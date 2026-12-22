@@ -102,4 +102,15 @@ class NationalTrafficTest {
         val e = NationalTrafficFile.parse(header + line("a")).events.single()
         assertEquals("Information fournie par DIR Nord · 19:42", RoadEventRules.attribution(e, "19:42"))
     }
+
+    @Test
+    fun mapMarks() {
+        val lanes = NationalTrafficFile.parse(header + line("a")).events.single()
+        assertEquals(RoadEventMark.LANES, RoadEventMark.of(lanes))
+        assertEquals(RoadEventMark.CLOSURE, RoadEventMark.of(lanes.copy(closed = true)))
+        assertEquals(RoadEventMark.CONGESTION, RoadEventMark.of(lanes.copy(category = "queue")))
+        assertEquals(RoadEventMark.HAZARD, RoadEventMark.of(lanes.copy(category = "winter")))
+        assertEquals(null, RoadEventMark.of(lanes.copy(category = "service")))
+        assertEquals(listOf(0, 1, 2, 3, null), RoadEventShown.entries.map(RoadEventMark::stateCode))
+    }
 }

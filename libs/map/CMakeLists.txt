@@ -15,8 +15,12 @@ set(SRC
   elevation_info.cpp
   elevation_info.hpp
   everywhere_search_params.hpp
+  destination_street.cpp
+  destination_street.hpp
   extrapolation/extrapolator.cpp
   extrapolation/extrapolator.hpp
+  extrapolation/vehicle_motion.cpp
+  extrapolation/vehicle_motion.hpp
   features_fetcher.cpp
   features_fetcher.hpp
   framework.cpp
@@ -33,6 +37,8 @@ set(SRC
   gps_tracker.hpp
   isolines_manager.cpp
   isolines_manager.hpp
+  map_context_tracker.cpp
+  map_context_tracker.hpp
   mwm_url.cpp
   mwm_url.hpp
   place_page_info.cpp
@@ -66,6 +72,8 @@ set(SRC
   track_statistics.hpp
   track_mark.cpp
   track_mark.hpp
+  traffic_event_mark.cpp
+  traffic_event_mark.hpp
   traffic_manager.cpp
   traffic_manager.hpp
   transit/transit_display.cpp

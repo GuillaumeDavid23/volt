@@ -1,0 +1,40 @@
+#pragma once
+
+#include "geometry/point2d.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+
+namespace df
+{
+// Volt: the light comes from the north-west and stays there when the map turns, as on paper maps.
+// In mercator coordinates, towards the light.
+inline m2::PointD const kLightDirection{-0.6, 0.8};
+
+// Each shade is a separate color of the texture, so there are only a few of them.
+size_t constexpr kWallShadesCount = 5;
+
+// |outerNormal| is a unit vector. 0 is the darkest shade.
+inline size_t GetWallShade(m2::PointD const & outerNormal)
+{
+  double const light = (m2::DotProduct(outerNormal, kLightDirection) + 1.0) / 2.0;
+  return static_cast<size_t>(std::lround(std::clamp(light, 0.0, 1.0) * (kWallShadesCount - 1)));
+}
+
+// Relative to the roof. The shader alone darkens a wall by 20% at most, and light buildings lose their volume.
+inline float GetWallBrightness(size_t shade)
+{
+  float constexpr kDark = 0.70f;
+  float constexpr kLight = 0.94f;
+  return kDark + (kLight - kDark) * static_cast<float>(shade) / (kWallShadesCount - 1);
+}
+
+// Shift of the shadow of a point at |height|, which is in the units of the result.
+inline m2::PointD GetShadowShift(double height)
+{
+  // Shorter than a real one: a long shadow hides the street and joins the next building.
+  double constexpr kLengthToHeight = 0.45;
+  return kLightDirection * (-kLengthToHeight * height);
+}
+}  // namespace df

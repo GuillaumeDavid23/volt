@@ -80,10 +80,10 @@ UNIT_CLASS_TEST(VisualParamsFixture, ArrowAnimatesWithinTheTimeLimit)
   controller.OnLocationUpdate(fix, false, screen);
   auto const start = controller.Position();
 
-  // A short move starts at the displayed pose and takes kShortMoveTimeSec. The controller reads the clock itself, so
+  // A short move starts at the displayed pose and takes kFollowMoveTimeSec. The controller reads the clock itself, so
   // the test checks only the ends of the move.
   auto const duration =
-      std::chrono::duration_cast<df::AnimationClock::duration>(std::chrono::duration<double>(df::kShortMoveTimeSec));
+      std::chrono::duration_cast<df::AnimationClock::duration>(std::chrono::duration<double>(df::kFollowMoveTimeSec));
   fix.m_longitude = mercator::XToLon(start.x + 0.3);
   fix.m_timestamp += 1.0;
   controller.OnLocationUpdate(fix, false, screen);

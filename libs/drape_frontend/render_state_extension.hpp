@@ -30,6 +30,8 @@ enum class DepthLayer : uint8_t
   SelectedUserLineLayer,
   // The render order is set in FrontendRenderer::RenderScene, which draws this layer under UserLineLayer.
   UserAreaLayer,
+  // Volt: drawn right after GeometryLayer and tested against its depth, so that a shadow never covers a road.
+  BuildingShadowLayer,
   LayersCount
 };
 
@@ -70,6 +72,7 @@ inline std::string DebugPrint(DepthLayer layer)
   case DepthLayer::GuiLayer: return "GuiLayer";
   case DepthLayer::SelectedUserLineLayer: return "SelectedUserLineLayer";
   case DepthLayer::UserAreaLayer: return "UserAreaLayer";
+  case DepthLayer::BuildingShadowLayer: return "BuildingShadowLayer";
   case DepthLayer::LayersCount: CHECK(false, ("Try to output LayersCount"));
   }
   CHECK(false, ("Unknown layer"));

@@ -17,6 +17,7 @@
 #include "map/share.hpp"
 #include "map/track.hpp"
 #include "map/track_statistics.hpp"
+#include "map/traffic_event_mark.hpp"
 #include "map/traffic_manager.hpp"
 #include "map/transit/transit_reader.hpp"
 
@@ -212,6 +213,7 @@ protected:
 
   // Note. |m_routingManager| should be declared before |m_trafficManager|
   RoutingManager m_routingManager;
+  std::vector<TrafficEvent> m_trafficEvents;
 
   TrafficManager m_trafficManager;
 
@@ -834,6 +836,10 @@ public:
 
 public:
   /// Routing Manager
+  // Volt: replaces the road events shown on the map. An event without a subtitle, which gives its producer and time, is
+  // not shown.
+  void SetTrafficEvents(std::vector<TrafficEvent> && events);
+
   RoutingManager & GetRoutingManager() { return m_routingManager; }
   RoutingManager const & GetRoutingManager() const { return m_routingManager; }
 

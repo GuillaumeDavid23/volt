@@ -7,6 +7,7 @@
 #include "drape_frontend/drape_engine_params.hpp"
 #include "drape_frontend/drape_hints.hpp"
 #include "drape_frontend/frontend_renderer.hpp"
+#include "drape_frontend/map_context.hpp"
 #include "drape_frontend/overlays_tracker.hpp"
 #include "drape_frontend/postprocess_renderer.hpp"
 #include "drape_frontend/route_shape.hpp"
@@ -253,6 +254,7 @@ public:
   void HideRouteTransit();
 
   void EnableIsolines(bool enable);
+  void SetMapContext(MapContext mapContext);
 
   void SetFontScaleFactor(double scaleFactor);
 

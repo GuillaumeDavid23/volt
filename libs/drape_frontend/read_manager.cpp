@@ -228,10 +228,10 @@ void ReadManager::PushTaskBackForTileKey(TileKey const & tileKey, ref_ptr<dp::Te
                                          ref_ptr<MetalineManager> metalineMng)
 {
   ASSERT(m_pool != nullptr, ());
-  auto context = make_unique_dp<EngineContext>(TileKey(tileKey, m_generationCounter, m_userMarksGenerationCounter),
-                                               m_commutator, texMng, metalineMng, m_customFeaturesContext,
-                                               m_have3dBuildings && m_allow3dBuildings, m_trafficEnabled,
-                                               m_isolinesEnabled, m_mapLangIndex, m_backgroundMode, m_areaOpacity);
+  auto context = make_unique_dp<EngineContext>(
+      TileKey(tileKey, m_generationCounter, m_userMarksGenerationCounter), m_commutator, texMng, metalineMng,
+      m_customFeaturesContext, m_have3dBuildings && m_allow3dBuildings, m_trafficEnabled, m_isolinesEnabled,
+      m_mapLangIndex, m_backgroundMode, m_areaOpacity, m_mapContext);
   std::shared_ptr<TileInfo> tileInfo = std::make_shared<TileInfo>(std::move(context));
   m_tileInfos.insert(tileInfo);
 
@@ -341,6 +341,15 @@ void ReadManager::SetIsolinesEnabled(bool isolinesEnabled)
   {
     m_modeChanged = true;
     m_isolinesEnabled = isolinesEnabled;
+  }
+}
+
+void ReadManager::SetMapContext(MapContext && mapContext)
+{
+  if (m_mapContext != mapContext)
+  {
+    m_modeChanged = true;
+    m_mapContext = std::move(mapContext);
   }
 }
 

@@ -502,6 +502,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mMissingMap = mResultsFrame.findViewById(R.id.volt_missing_map);
     mMissingMap.setOnShown(height -> {
       mResults.setPadding(mResults.getPaddingLeft(), height, mResults.getPaddingRight(), mResults.getPaddingBottom());
+      // The list keeps its first row where it was, under the bar (Caen, 22/12): bring it below when at the top.
+      if (!mResults.canScrollVertically(-1))
+        mResults.scrollToPosition(0);
       return kotlin.Unit.INSTANCE;
     });
     setRecyclerScrollListener(mResults);

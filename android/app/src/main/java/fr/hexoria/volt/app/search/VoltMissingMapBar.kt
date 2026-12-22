@@ -45,6 +45,10 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
             countryId?.let { id -> MapManagerHelper.warn3gAndDownload(context, id) { hide() } }
         }
         isVisible = false
+        // The height is only known once laid out, and changes when the text wraps: report it each time.
+        addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (isVisible && bottom - top != oldBottom - oldTop) onShown?.invoke(bottom - top)
+        }
     }
 
     /** Looks the query up off the main thread; a newer query cancels the answer of an older one. */
@@ -69,7 +73,7 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
         countryId = missing.countryId
         text.text = context.getString(R.string.volt_a5_search_missing_map, missing.town, missing.map)
         isVisible = true
-        post { onShown?.invoke(height) }
+        if (height > 0) onShown?.invoke(height)
     }
 
     private fun hide() {

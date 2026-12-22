@@ -1,0 +1,21 @@
+# Public map server (Alpha 6). NOT IN SERVICE until Guillaume validates the licences and provenance of the files.
+# Recreating THIS container is fine (VoltNav only); the shared Caddy (mana-metric-caddy-1) is never recreated:
+# it only gets voltnav-maps-public.inc imported and is reloaded.
+services:
+  voltnav-maps:
+    image: nginx:1.27-alpine
+    container_name: voltnav-maps
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /var/run]
+    volumes:
+      - /srv/voltmaps/publish:/srv/voltmaps/publish:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    networks: [caddy]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }   # access lines hold no address; bandwidth.py keeps daily sums
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:?name of the Docker network of the main Caddy}

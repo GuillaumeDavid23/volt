@@ -68,6 +68,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private RoutingInfo mLastRoutingInfo;
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
   private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
+  private final VoltCarQuestion mVoltQuestion;
 
   // This value is used to decide whether to display the "trip finished" toast or not
   // False: trip is finished -> show toast
@@ -86,6 +87,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     mRoutingController = RoutingController.get();
     mNavigationManager = builder.mCarContext.getCarService(NavigationManager.class);
     setMarker(MARKER);
+    mVoltQuestion = new VoltCarQuestion(
+        getCarContext(), question -> VoltCarVehicleScreen.askLevel(this, getSurfaceRenderer(), question));
   }
 
   @NonNull
@@ -199,6 +202,20 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     updateTrip(/* location */ null);
     mBatteryRefreshHandler = new Handler(Looper.getMainLooper());
     mBatteryRefreshHandler.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
+  }
+
+  @Override
+  public void onStart(@NonNull LifecycleOwner owner)
+  {
+    super.onStart(owner);
+    mVoltQuestion.start();
+  }
+
+  @Override
+  public void onStop(@NonNull LifecycleOwner owner)
+  {
+    mVoltQuestion.stop();
+    super.onStop(owner);
   }
 
   @Override

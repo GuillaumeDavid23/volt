@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
@@ -19,7 +20,12 @@ import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import fr.hexoria.volt.ev.ask.DriverAnswer;
+import fr.hexoria.volt.ev.ask.DriverChoice;
+import fr.hexoria.volt.ev.ask.DriverQuestion;
+import fr.hexoria.volt.ev.ask.DriverQuestions;
 import java.util.List;
+import java.util.Objects;
 
 /// Volt: the vehicle used for the trip and its battery level, with where the level comes from. Reading is always
 /// possible; every change needs the car to be parked (the host refuses the tap otherwise).
@@ -28,6 +34,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   private enum Page
   {
     SUMMARY,
+    QUESTION,
     VEHICLES,
     LEVEL
   }
@@ -41,20 +48,24 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   @NonNull
   private final Page mPage;
   private int mLevel;
+  // The question the entered level answers.
+  @Nullable
+  private final DriverQuestion mAsked;
 
   public VoltCarVehicleScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                               @NonNull Renderer surfaceRenderer, @NonNull VoltCarVehicle.Source source)
   {
-    this(carContext, organicMapsContext, surfaceRenderer, source, Page.SUMMARY);
+    this(carContext, organicMapsContext, surfaceRenderer, source, Page.SUMMARY, null);
   }
 
   private VoltCarVehicleScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                                @NonNull Renderer surfaceRenderer, @NonNull VoltCarVehicle.Source source,
-                               @NonNull Page page)
+                               @NonNull Page page, @Nullable DriverQuestion asked)
   {
     super(carContext, organicMapsContext, surfaceRenderer);
     mSource = source;
     mPage = page;
+    mAsked = asked;
     final Integer known = source.battery().percent();
     mLevel = known == null ? DEFAULT_LEVEL : known;
   }
@@ -67,6 +78,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     switch (mPage)
     {
     case SUMMARY -> list.setHeader(header(R.string.volt_car_vehicle_title)).setSingleList(createSummary());
+    case QUESTION -> list.setHeader(header(R.string.volt_car_vehicle_title)).setSingleList(createQuestion());
     case VEHICLES -> list.setHeader(header(R.string.volt_car_vehicle_choose)).setSingleList(createVehicles());
     case LEVEL -> list.setHeader(header(R.string.volt_car_battery_correct)).setSingleList(createLevel());
     }
@@ -86,6 +98,10 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   private ItemList createSummary()
   {
     final ItemList.Builder rows = new ItemList.Builder();
+    final DriverQuestion question = VoltCarQuestion.current();
+    if (question != null)
+      rows.addItem(
+          questionRow(question).setBrowsable(true).setOnClickListener(() -> open(Page.QUESTION, null)).build());
     final List<VoltCarVehicle.Item> vehicles = mSource.vehicles();
     final Row.Builder vehicle = new Row.Builder().setTitle(getCarContext().getString(R.string.volt_car_vehicle));
     String name = getCarContext().getString(R.string.volt_car_vehicle_none);
@@ -96,7 +112,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     }
     vehicle.addText(name);
     if (vehicles.size() > 1)
-      vehicle.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.VEHICLES)));
+      vehicle.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.VEHICLES, null)));
     rows.addItem(vehicle.build());
     if (!mSource.hasBattery())
       return rows.build();
@@ -107,8 +123,40 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
                                             : percent(battery.percent()) + " · " + battery.stateText());
     level.addText(VoltCarUi.rangeText(getCarContext()));
     if (!battery.measured())
-      level.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.LEVEL)));
+      level.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.LEVEL, null)));
     return rows.addItem(level.build()).build();
+  }
+
+  @NonNull
+  private static Row.Builder questionRow(@NonNull DriverQuestion question)
+  {
+    final VoltCarQuestion.Words words = Objects.requireNonNull(VoltCarQuestion.words());
+    final Row.Builder row = new Row.Builder().setTitle(words.title(question));
+    final String detail = words.detail(question);
+    if (detail != null)
+      row.addText(detail);
+    return row;
+  }
+
+  /// The question may be answered on the phone while this page is open.
+  @NonNull
+  private ItemList createQuestion()
+  {
+    final ItemList.Builder rows = new ItemList.Builder();
+    final DriverQuestion question = VoltCarQuestion.current();
+    if (question == null)
+      return rows.setNoItemsMessage(getCarContext().getString(R.string.volt_car_question_answered)).build();
+    rows.addItem(questionRow(question).build());
+    final VoltCarQuestion.Words words = Objects.requireNonNull(VoltCarQuestion.words());
+    for (DriverChoice choice : question.getChoices())
+    {
+      rows.addItem(new Row.Builder()
+                       .setTitle(words.button(question, choice))
+                       .setOnClickListener(
+                           VoltCarQuestion.onChoice(question, choice, asked -> open(Page.LEVEL, asked), this::finish))
+                       .build());
+    }
+    return rows.build();
   }
 
   @NonNull
@@ -156,13 +204,22 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     return getCarContext().getString(R.string.volt_car_battery_percent, level);
   }
 
-  private void open(@NonNull Page page)
+  /// Opens the level page for a question asked over the guidance.
+  static void askLevel(@NonNull BaseMapScreen from, @NonNull Renderer renderer, @NonNull DriverQuestion question)
+  {
+    final VoltCarVehicle.Source source = VoltCarVehicle.get();
+    if (source != null && from.getScreenManager().getTop() == from)
+      from.getScreenManager().push(new VoltCarVehicleScreen(from.getCarContext(), from.getOrganicMapsContext(),
+                                                            renderer, source, Page.LEVEL, question));
+  }
+
+  private void open(@NonNull Page page, @Nullable DriverQuestion asked)
   {
     // Details in UiHelpers.createSettingsAction()
     if (getScreenManager().getTop() != this)
       return;
     getScreenManager().push(
-        new VoltCarVehicleScreen(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer(), mSource, page));
+        new VoltCarVehicleScreen(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer(), mSource, page, asked));
   }
 
   private void select(@NonNull VoltCarVehicle.Item item)
@@ -182,6 +239,8 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   private void save()
   {
     mSource.enterLevel(mLevel);
+    if (mAsked != null)
+      DriverQuestions.board.answer(mAsked.getId(), new DriverAnswer.Level(mLevel));
     finish();
   }
 }

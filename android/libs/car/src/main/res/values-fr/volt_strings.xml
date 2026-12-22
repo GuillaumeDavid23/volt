@@ -50,6 +50,7 @@
   <string name="volt_car_search_diag_results">texte reçu, résultats trouvés</string>
   <string name="volt_car_search_diag_installed_by">VoltNav installée par %1$s</string>
   <!-- Android Auto : écran véhicule et batterie. -->
+  <string name="volt_car_question_answered">Déjà répondu</string>
   <string name="volt_car_vehicle_title">Véhicule et batterie</string>
   <string name="volt_car_vehicle_choose">Choisir le véhicule</string>
   <string name="volt_car_vehicle">Véhicule</string>

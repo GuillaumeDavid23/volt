@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -26,9 +27,13 @@ import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.ev.ask.DriverAnswer;
+import fr.hexoria.volt.ev.ask.DriverQuestion;
+import fr.hexoria.volt.ev.ask.DriverQuestions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import kotlin.Unit;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -123,6 +128,8 @@ public class VoltCarVehicleScreenTest
   public void close()
   {
     VoltCarVehicle.set(null);
+    VoltCarQuestion.setWords(null);
+    DriverQuestions.board.withdraw("confirm-level");
     mHelpers.close();
     mLogger.close();
   }
@@ -193,6 +200,28 @@ public class VoltCarVehicleScreenTest
         found.add("fuel");
     }
     return found;
+  }
+
+  @Test
+  public void aWaitingQuestionIsAnsweredWithTheLevelEntered()
+  {
+    final List<DriverAnswer> answers = new ArrayList<>();
+    VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
+    DriverQuestions.board.ask(new DriverQuestion.ConfirmLevel(62), answer -> {
+      answers.add(answer);
+      return Unit.INSTANCE;
+    });
+    assertEquals("ConfirmLevel", row(0).getTitle().toString());
+    tap(0);
+    assertFalse(Objects.requireNonNull(row(1).getOnClickDelegate()).isParkedOnly());
+    assertTrue(Objects.requireNonNull(row(2).getOnClickDelegate()).isParkedOnly());
+    tap(2);
+    tap(2);
+    tap(0);
+    assertEquals(List.of(new DriverAnswer.Level(57)), answers);
+    assertEquals(Integer.valueOf(57), mPhone.battery().percent());
+    // Back on the question page: nothing left to answer.
+    assertEquals(0, rows().getItems().size());
   }
 
   @Test

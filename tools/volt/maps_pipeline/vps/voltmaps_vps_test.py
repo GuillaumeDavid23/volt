@@ -53,6 +53,23 @@ class SignedDistributionTest(unittest.TestCase):
         with open(os.path.join(self.root, "data_version.json")) as f:
             self.assertEqual(json.load(f), [{"0": 261218}])
 
+    def test_deposit_serves_files_without_switching(self):
+        self.upload("261220")
+        self.assertEqual(self.srv.activate("261220"), 0)
+        self.upload("261223")
+        self.assertEqual(self.srv.deposit("261223"), 0)
+        self.assertEqual(self.srv.current(), "261220")
+        self.assertTrue(os.path.isdir(os.path.join(self.root, "releases", "261223")))
+        with open(os.path.join(self.root, "data_version.json")) as f:
+            self.assertEqual(json.load(f), [{"0": 261220}])
+        self.assertEqual(self.srv.rollback(), 5)  # never towards the deposited version
+        self.srv.prune()
+        self.assertTrue(os.path.isdir(os.path.join(self.root, "releases", "261223")))
+        part = self.upload("261224")
+        with open(os.path.join(part, "France_Picardy_Somme.mwm"), "ab") as f:
+            f.write(b"x")
+        self.assertEqual(self.srv.deposit("261224"), 3)
+
     def test_altered_file_is_refused_and_previous_kept(self):
         self.upload("261201")
         self.srv.activate("261201")

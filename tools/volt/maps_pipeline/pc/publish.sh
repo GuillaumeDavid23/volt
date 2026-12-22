@@ -5,12 +5,13 @@
 #
 #   publish.sh maps <YYMMDD>          validated + complete version from $VOLTMAPS_HOME/work/staging/; its
 #                                     countries.json becomes the whole-world tree (catalog_countries.py);
-#                                     ONLY_SERVED=1: only the regions of this version (no Organic Maps fallback)
+#                                     ONLY_SERVED=1: only the regions of this version (no Organic Maps fallback),
+#                                     and deposited without switching "current" (Alpha 5 unchanged)
 #   publish.sh france-only <from> <to> <dir>
 #                                     PREPARES (uploads nothing) version <to>: the .mwm of <from> hard-linked, plus
 #                                     World.mwm, WorldCoasts.mwm of <dir> (checked against <dir>/SHA256SUMS);
 #                                     countries.json of these regions only, validate, check_release.py. Then, with
-#                                     Guillaume's agreement: ONLY_SERVED=1 publish.sh maps <to>
+#                                     Guillaume's agreement: ONLY_SERVED=1 publish.sh maps <to> (deposit, current unchanged)
 #   publish.sh packs <CC> <dir>       <dir>/manifest.json (schema 2) + files laid out as packs/<CC>/<kind>/<file>
 #   publish.sh catalog <catalog.json> signed then activated as catalog/releases/<id>
 #   publish.sh make-catalog <YYMMDD> <packs/FR/manifest.json> <out dir>
@@ -79,7 +80,13 @@ case "${1:-}" in
 p = v('$st', '$PUB'); print('\n'.join(p)); sys.exit(1 if p else 0)" || { log "maps $v: signature check failed"; exit 4; }
     dirs releases
     up "$st/" "$VPS_HOST:releases/$v.partial/"
-    vps activate "$v" && log "maps $v: uploaded, verified and activated by the VPS" ;;
+    if [ -n "${ONLY_SERVED:-}" ]; then
+      # France only, read by builds that embed this countries.json: served under maps/$v/ without moving
+      # "current", so the apps that follow it (Alpha 5) see no change.
+      vps deposit "$v" && log "maps $v: uploaded, verified and deposited (current unchanged)"
+    else
+      vps activate "$v" && log "maps $v: uploaded, verified and activated by the VPS"
+    fi ;;
   france-only)
     from=$2; v=$3; wd=$(cd "$4" && pwd)
     [[ $from =~ ^[0-9]{6}$ && $v =~ ^[0-9]{6}$ && $v -gt $from ]] || { echo "usage: france-only <from> <newer to> <dir>"; exit 2; }

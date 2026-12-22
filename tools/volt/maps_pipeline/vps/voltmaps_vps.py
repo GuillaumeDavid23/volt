@@ -7,6 +7,9 @@ Nothing is ever served before it is verified:
   activate <version>  verify the signed manifest and every file (size + SHA-256), then switch
                       "current" atomically; if the switch can't be verified, go back to the
                       previous valid release
+  deposit <version>   verify like activate and serve the files under maps/<version>/, WITHOUT switching
+                      "current" (data_version.json, zones.json): for builds that embed their countries.json
+                      (Google Play, France only), while the apps that follow "current" stay where they are
   rollback            switch "current" back to the newest valid release older than it
   verify [<version>]  re-check a release (default: current); exit 1 if it is broken
   list                releases, marks valid/broken/current
@@ -304,6 +307,26 @@ class Server:
         self.prune()
         return 0
 
+    def deposit(self, version):
+        """Verified files under releases/<version>/ (served as maps/<version>/), "current" unchanged."""
+        partial = os.path.join(self.releases, version + ".partial")
+        final = os.path.join(self.releases, version)
+        src = partial if os.path.isdir(partial) else final
+        if not os.path.isdir(src):
+            self.event("deposit_refused", version=version, problems=["release not uploaded"])
+            return 2
+        problems = verify_release(src, self.pubkey)
+        if problems:
+            self.event("deposit_refused", version=version, problems=problems[:20])
+            return 3
+        if src == partial:
+            if os.path.isdir(final):
+                shutil.rmtree(final)
+            os.rename(partial, final)
+        # No .valid: rollback and prune only consider activated releases, so neither switches to it nor drops it.
+        self.event("deposited", version=version, current=self.current())
+        return 0
+
     def rollback(self):
         cur = self.current()
         older = [v for v in self.valid_versions() if cur is None or v < cur]
@@ -374,7 +397,7 @@ class Server:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["activate", "rollback", "verify", "list", "prune", "activate-packs",
+    ap.add_argument("command", choices=["activate", "deposit", "rollback", "verify", "list", "prune", "activate-packs",
                                         "rollback-packs", "activate-catalog", "rollback-catalog"])
     ap.add_argument("version", nargs="?", help="YYMMDD for maps; country code for packs; id for the catalogue")
     ap.add_argument("id", nargs="?", help="activate-packs: publication id (14 digits)")
@@ -384,7 +407,7 @@ def main(argv=None):
     ap.add_argument("--base-url", default=os.environ.get("VOLTMAPS_BASE_URL", "https://volt.hexoria.fr/"))
     args = ap.parse_args(argv)
     rid_ok = lambda v: bool(v) and v.isdigit() and len(v) == 14  # noqa: E731
-    if args.command in ("activate", "verify") and args.version and (not args.version.isdigit() or len(args.version) != 6):
+    if args.command in ("activate", "deposit", "verify") and args.version and (not args.version.isdigit() or len(args.version) != 6):
         sys.exit("version must be YYMMDD")
     if args.command.endswith("-packs") and not (args.version and len(args.version) == 2 and args.version.isupper()):
         sys.exit("packs need a country code (FR)")
@@ -395,6 +418,10 @@ def main(argv=None):
     srv = Server(args.root, args.pubkey, args.keep, args.base_url)
     with open(os.path.join(srv.state, "lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.command == "deposit":
+            if not args.version:
+                sys.exit("deposit needs a version")
+            return srv.deposit(args.version)
         if args.command == "activate":
             if not args.version:
                 sys.exit("activate needs a version")

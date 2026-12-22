@@ -8,7 +8,7 @@ Rien n'y est présenté comme validé sur matériel réel sans essai de Guillaum
 
 | | |
 |---|---|
-| Commit | `b458f0dd` sur `claude/project-thread-gm7j0x`, tag annoté `alpha-5-ref` créé sur le PC, poussé sur GitHub après accord écrit de Guillaume |
+| Commit | `b458f0dd` sur `claude/project-thread-gm7j0x`, tag annoté `alpha-5-ref` (poussé le 22/12 avec l'accord de Guillaume) |
 | APK S26 | `VoltNav-ALPHA5-b458f0dd-arm64-voltmaps.apk`, versionCode 30512151, SHA-256 `24d0738e87ceb750457c984a13f05e384396c899ad3165fe815998d483f93d35` |
 | APK émulateur | x86_64, même versionCode, SHA-256 `8e25cdb476634b78cc41f75d47c012dd64a94ee3bea3a6c70ce8b32e56bac576` |
 | Signature | clé debug publique héritée (empreinte certificat `96d62881…59f4`), identique depuis `2f03315d` : installation par-dessus possible |
@@ -59,8 +59,7 @@ saccades de caméra (P0 carte) ; recherche vocale Android Auto (P0 AA) ; premiè
 passe faux et stockage plein non testés ; 44 s entre itinéraire et demande d'accès sur Lille (cause inconnue).
 
 **Dette** : APK de test signées avec la clé debug publique (aucune distribution Play possible ainsi) ; identifiant
-testeur unique partagé ; identifiants stockés en préférences simples (Keystore à faire) ; 4 commits Maestro locaux en
-attente d'accord ; scénarios Maestro 9/11 à libellés périmés ; PROJECT_STATUS.md resté à la 4.5.3 jusqu'au 22/12 soir.
+testeur unique partagé ; identifiants stockés en préférences simples (Keystore à faire) ; scénarios Maestro 9/11 à libellés périmés ; PROJECT_STATUS.md resté à la 4.5.3 jusqu'au 22/12 soir.
 
 ## 3. Chantiers Alpha 6 et dépendances
 
@@ -111,6 +110,4 @@ Règles : pas de compilation et d'émulateur en même temps sur le PC ; une camp
 
 - Google Play : créer la clé d'envoi en sa présence et ouvrir le test interne (fil testeurs prépare les étapes).
 - iPhone : compte Apple Developer et Mac distant = dépense, à décider (fil iPhone chiffrera).
-- Tag `alpha-5-ref` : écrire « oui, pousse le tag alpha-5-ref » (dépôt public).
-- Maestro : écrire « oui, pousse les scénarios » pour publier les 4 commits locaux.
 - VPS : commande de dimensionnement en lecture seule (root) demandée par le fil testeurs.

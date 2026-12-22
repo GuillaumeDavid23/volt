@@ -29,6 +29,7 @@ class ConsentLevelsTest {
         val types = (json["types"] as Map<*, *>).mapValues { (_, v) -> (v as List<*>).toSet() }
         assertEquals(types, ConsentLevels.TYPES.mapValues { (_, v) -> v.map { it.id }.toSet() })
         assertEquals(json["fields"], ConsentLevels.FIELDS.mapValues { it.value.id })
+        assertEquals((json["shared"] as List<*>).toSet(), ConsentLevels.SHARED)
     }
 
     @Test
@@ -50,8 +51,36 @@ class ConsentLevelsTest {
     fun positionsNeedTheirOwnAgreement() {
         val fix = mapOf("lat" to 49.9, "lon" to 2.3, "speed_mps" to 20.0)
         assertEquals(mapOf("speed_mps" to 20.0), ConsentLevels.keep("gps", fix, setOf(ConsentLevel.ENERGY)))
-        assertEquals(fix, ConsentLevels.keep("gps", fix, setOf(ConsentLevel.TRACE)))
+        assertEquals(fix - "speed_mps", ConsentLevels.keep("gps", fix, setOf(ConsentLevel.TRACE)))
+        assertEquals(fix, ConsentLevels.keep("gps", fix, setOf(ConsentLevel.TRACE, ConsentLevel.ENERGY)))
         assertEquals(LocationPrecision.NONE, TelemetryConsent.ofLevels(setOf(ConsentLevel.ENERGY), 1).location)
+    }
+
+    @Test
+    fun whateverIsChosenAFieldNeedsItsOwnLevel() {
+        val all = (ConsentLevels.FIELDS.keys + ConsentLevels.SHARED + "a_new_field").associateWith { 1 }
+        val levels = ConsentLevel.entries - ConsentLevel.CORPUS
+        for (bits in 0 until (1 shl levels.size)) {
+            val chosen = levels.filterIndexed { i, _ -> bits shr i and 1 == 1 }.toSet()
+            for ((type, senders) in ConsentLevels.TYPES.filterValues { it.size > 1 }) {
+                val expected = (ConsentLevels.FIELDS.filterValues { it in chosen }.keys + ConsentLevels.SHARED)
+                    .takeIf { senders.any { it in chosen } }
+                assertEquals("$type $chosen", expected, ConsentLevels.keep(type, all, chosen)?.keys)
+            }
+        }
+    }
+
+    @Test
+    fun theJournalOfACrashHoldsNoPositionOfATester() {
+        val q = PersistentQueue(tmp.root)
+        VoltTelemetry.start(q, TelemetryConsent.ofLevels(ConsentLevel.entries.toSet(), 1), "s", emptyMap())
+        VoltTelemetry.emit(TelemetryTypes.GPS, mapOf("lat" to 49.123, "lon" to 2.456, "speed_mps" to 20.5))
+        VoltTelemetry.emit(TelemetryTypes.ENERGY_SAMPLE, mapOf("soc_pct" to 57))
+        VoltTelemetry.crash("main", IllegalStateException("x"))
+        VoltTelemetry.stop()
+        val journal = (records(q).single { it["type"] == "crash" }["f"] as Map<*, *>)["breadcrumbs"] as String
+        assertTrue("gps" in journal && "energy_sample" in journal)
+        listOf("49.12", "2.45", "20.5", "57").forEach { assertFalse(it, it in journal) }
     }
 
     @Test

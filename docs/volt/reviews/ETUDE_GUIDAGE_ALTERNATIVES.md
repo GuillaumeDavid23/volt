@@ -253,20 +253,19 @@ Le détail est dans `docs/volt/places/ROUTE_ALERTS_DATA.md`. Ce que Maps doit fo
 - Pour chaque groupe d'arrêts, on prend les deux chaussées d'autoroute à moins de 800 m. Sur chacune, on place un point 2,5 km en amont et un point 2,5 km en aval.
 - Détour aller-retour = L(amont → arrêt) + L(arrêt → aval) − L(amont → aval).
 - Classes de détour : direct (2 min au plus), court (6 min au plus), long (plus de 6 min, souvent l'autre sens ou une sortie éloignée).
-- Calcul : 2 115 trajets sur les cartes 261218.
+- Calcul : 2 400 trajets sur les cartes 261218.
 - Fichier : `/mnt/project-files/maps-pilot/guidage/acces_par_sens_A16_A1_A26.tsv`, une ligne par arrêt et par chaussée, avec le cap, le détour en m et en s, et le point d'arrivée.
 
-**Résultats par arrêt** (601 arrêts) :
+**Résultats par arrêt** (601 arrêts). Version 2 : l'extrait d'autoroutes couvre maintenant l'Aisne et l'Oise. La v1 n'avait pas leurs chaussées, d'où ses 86 arrêts sans chaussée. Une autoroute qui finit (A1 à Lille) garde un point de départ d'au moins 1 km.
 
 | Situation | Arrêts |
 |---|---|
-| Direct dans un sens, long dans l'autre (aire unilatérale) | 154 |
-| Court dans les deux sens (souvent hors autoroute, par une sortie) | 113 |
-| Long dans les deux sens | 65 |
-| Court dans un sens, long dans l'autre | 49 |
-| Direct ou court dans les deux sens | 30 |
-| Une chaussée non calculée : hors des cartes du cloud, ou point amont ou aval introuvable | 104 |
-| Aucune chaussée à moins de 800 m du centre du groupe | 86 |
+| Direct dans un sens, long dans l'autre (aire unilatérale) | 227 |
+| Court dans les deux sens (souvent hors autoroute, par une sortie) | 156 |
+| Court dans un sens, long dans l'autre | 89 |
+| Long dans les deux sens | 76 |
+| Direct ou court dans les deux sens | 39 |
+| Non calculé, au moins une chaussée (accroche trop loin ou inatteignable) | 14 |
 
 **Écarts entre arrêts, dans le sens du trajet** (recalcul de Places : ROUTE_ALERTS_DATA §2 bis, 161775df, `alertes-trajet/ecarts_par_sens_A16_A1_A26.json`). Seuls comptent les arrêts « direct » ou « court » depuis une chaussée de même cap, à 45° près.
 

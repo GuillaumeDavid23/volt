@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Study tool (22/12): input /mnt/project-files/places/alertes-trajet/arrets_*.tsv and a motorway-only OSM extract;
-# writes groups.json, runs/<group>.tsv and jobs.txt. Routes: volt_routing_bench --reach with start columns.
+# Study tool (22/12): input /mnt/project-files/places/alertes-trajet/arrets_*.tsv and a motorway-only OSM extract
+# covering every department of the axes; writes groups.json, runs/<group>.tsv and jobs.txt.
 # Two carriageways near each stop group, and a start 2.5 km upstream on each (like /home/user/mw/mw.py).
 import osmium, csv, math, collections, json, sys
 R=list(csv.DictReader(open('/mnt/project-files/places/alertes-trajet/arrets_A16_A1_A26.tsv'),delimiter='\t'))
@@ -33,7 +33,8 @@ def upstream(w,k,t,dist):
         left-=d; cur=p
         if i>0: i-=1; continue
         c=[x for x in pred.get(ww['pts'][0][0],[]) if x['id'] not in seen]
-        if not c: return None
+        if not c:  # the motorway starts here: keep the start if it is far enough upstream
+            return (cur[1]/111320, cur[0]/(111320*math.cos(math.radians(LAT0)))) if dist-left>=1000 else None
         ww=c[0]; seen.add(ww['id']); i=len(ww['pts'])-1
 succ=collections.defaultdict(list)
 for w in ways: succ[w['pts'][0][0]].append(w)
@@ -48,7 +49,8 @@ def downstream(w,k,t,dist):
         left-=d; cur=p
         if i<len(ww['pts'])-1: i+=1; continue
         c=[x for x in succ.get(ww['pts'][-1][0],[]) if x['id'] not in seen]
-        if not c: return None
+        if not c:  # the motorway ends here
+            return (cur[1]/111320, cur[0]/(111320*math.cos(math.radians(LAT0)))) if dist-left>=1000 else None
         ww=c[0]; seen.add(ww['id']); i=1
 G=collections.defaultdict(list)
 for w in ways:

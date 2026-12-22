@@ -75,6 +75,7 @@ def main(argv):
     ap.add_argument("overture")
     ap.add_argument("--seed", type=int, default=20261222)
     ap.add_argument("--n", type=int, default=400)
+    ap.add_argument("--offset", type=int, default=0, help="first rank of the draw (400: the second sample)")
     a = ap.parse_args(argv)
 
     stations = []
@@ -109,7 +110,7 @@ def main(argv):
         if len(groups) == 1:
             with_ref.append((sid, la, lo, pc, groups.pop()))
     random.Random(a.seed).shuffle(with_ref)
-    sample = with_ref[: a.n]
+    sample = with_ref[a.offset: a.offset + a.n]
 
     def judge(pred):
         """pred: sid -> (group, conf). Returns {conf: [right, n]} and coverage."""
@@ -133,9 +134,19 @@ def main(argv):
         c = [x for x in (osm_pred(sid, la, lo), nb_pred(sid, la, lo)) if x]
         return max(c, key=lambda x: RANK[x[1]]) if c else None  # max keeps the first (OSM) on a tie
 
+    def agreeing(sid, la, lo):
+        """§3.6.2: HIGH only when the OSM brand tag and the neighbouring shops give the same group."""
+        x = osm_pred(sid, la, lo)
+        if not x or x[1] != "HIGH":
+            return None
+        n = nb_pred(sid, la, lo)
+        return (x[0], "HIGH") if n and n[0] == x[0] else (x[0], "MEDIUM")
+
     print(f"reference stations: {len(with_ref)} (outside 80/62, positions to 100 m); sample {len(sample)}, "
           f"{len({s[3][:2] for s in sample})} departments, seed {a.seed}")
-    for name, pred in (("osm", osm_pred), ("neighbours", nb_pred), ("combined", combined)):
+    print(f"ranks {a.offset + 1}-{a.offset + len(sample)}")
+    for name, pred in (("osm", osm_pred), ("neighbours", nb_pred), ("combined", combined),
+                       ("osm_tag_and_neighbours", agreeing)):
         res = judge(pred)
         given = sum(v[1] for v in res.values())
         print(f"{name}: brand given {given}/{len(sample)}")

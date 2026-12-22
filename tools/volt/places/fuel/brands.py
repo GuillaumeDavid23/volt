@@ -1,9 +1,9 @@
-"""Brand of a fuel station, from the national brands pack (places-brands-<CC>.sqlite, FUEL_DATA.md §3.6).
+"""Brand of a fuel station from neighbouring shops (places-brands-<CC>.sqlite, FUEL_DATA.md §3.6, rule 2).
 
 The official flows carry no brand. A station takes the brand of a known shop of an oil brand within 100 m, or else
-of a supermarket brand within 150 m when no other supermarket group is within 300 m. Measured on 22/12 against the
-stations of the 80 and 62 places packs whose name or brand is known: 149 right, 8 wrong, 31 left without brand.
-So the brand is a probable one, written as such ("brand_src" = position), never a certainty.
+of a supermarket brand within 150 m when no other supermarket group is within 300 m. Nationally (22/12, 400
+stations outside 80/62, against the brands' own locators): oil 87 % right, supermarket 92 %, so both are LOW. The
+OpenStreetMap tags of the station come first (fuel_brands.py); this rule also confirms them for HIGH.
 """
 
 from __future__ import annotations
@@ -53,7 +53,8 @@ class Brands:
         near.sort()
         oil = [b for d, b in near if b in OIL and d <= OIL_KM]
         if oil:
-            return brand_names.lookup(oil[0])[0], "MEDIUM", False
+            # MEDIUM was set before measuring; 87 % right nationally (FUEL_DATA.md §3.6.1), under 90 %: LOW.
+            return brand_names.lookup(oil[0])[0], "LOW", False
         sup = [(d, b) for d, b in near if b in SUPERMARKETS]
         if sup and sup[0][0] <= SUPERMARKET_KM and len({_group(b) for _, b in sup}) == 1:
             return brand_names.lookup(sup[0][1])[0], "LOW", True

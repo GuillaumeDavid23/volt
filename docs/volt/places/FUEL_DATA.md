@@ -194,13 +194,52 @@ so the brand table now puts Cora and Match in the Carrefour group; the reference
 it, the first rule scored 358/384 = 93.2 %. The other disagreements are spread over 15 pairs of brands (a neighbouring
 station of another brand within 100 m, or a change of brand), without a pattern to fix.
 
-So no rule earns HIGH. 93 % of the stations get a brand from OSM (9,018 at the first rule), MEDIUM once shipped.
+So no rule earns HIGH. 9,018 of the 9,847 stations (92 %) get a brand from the first rule, MEDIUM once shipped.
 
 #### 3.6.2 Second rule for HIGH, set before measuring (22/12)
 
 HIGH = the OSM `brand` tag rule above **and** the neighbouring shops (§3.6, rule 2) give the same group. Measured on
 the next 400 stations of the same draw (ranks 401-800, none of the first sample), neighbours rebuilt without
 AllThePlaces as before. Target 97 %; if it misses, HIGH stays empty. Results in §3.6.3.
+
+#### 3.6.3 Result and levels shipped (22/12)
+
+Ranks 401-800, 87 departments: tag and neighbours agree 227/234 = **97.0 %** (95 % CI 94.0-98.5), target met by
+the smallest margin; the other tagged stations (tag alone) 142/152 = 93.4 %. On the same 400, the tag rule alone
+scores 369/386 = 95.6 %, which confirms the first sample. Levels now shipped:
+
+| Level | Rule | Measured | France (prices 22/12 20:45 UTC) |
+|---|---|---|---|
+| HIGH | OSM `brand` tag (id or ≤ 50 m) and neighbouring shops agree | 97.0 % | 5,575 stations |
+| MEDIUM | OSM `brand` tag alone, or `operator`/`name` | 93.4 % | 3,608 |
+| LOW | neighbouring shop only (oil 87 %, supermarket 92 %) | 87-92 % | 184 |
+| none | OSM brand outside the table, two brands in reach, nothing near | | 480 of 9,847 |
+
+On the server the neighbours come from `places-brands-FR`, which also holds AllThePlaces rows (CC0 via Overture):
+more neighbours can agree than in the check, which excluded them. The reference covers chains only, so the share of
+independent stations wrongly given a chain brand is not measured; an independent station rarely carries a table
+brand in OSM. A HIGH brand is still not a certainty: about 3 in 100 are wrong.
+
+### 3.8 OpenStreetMap brands file, schema 1 (`fuel-brands-osm-<CC>-<YYYYMMDD>.tsv.gz`, ODbL)
+
+Built weekly (OSM changes slowly), never mixed into the prices file:
+
+```
+osmium tags-filter -O -o fuel.osm.pbf france-latest.osm.pbf nwr/amenity=fuel      # 3.5 min, 4 cores
+python3 osm_stations.py fuel.osm.pbf osm-fuel-FR.tsv
+python3 fuel_brands.py --country=FR --source-date=<extract date> --neighbours=places-brands-FR.sqlite \
+    <current prices file> osm-fuel-FR.tsv <dir>/fuel-brands-osm-FR-<date>.tsv.gz
+```
+
+The France extract (`download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf`, 5.9 GB on 19/12) is
+deleted after filtering; the filtered file is 1.2 MB, 12,541 stations, 10,147 of them with
+`ref:FR:prix-carburants`. The index `fuel-brands-osm-<CC>.json` (file, size, sha256, source_date, licence,
+attribution) is written last. Header `# kind=fuel-brands schema=1 country= source_date= stations= license=ODbL-1.0`,
+then `# attribution=`, columns `id brand group conf src supermarket osm match`. 96 KB for France.
+
+App side: `FuelPricesCache.installBrands(country, stream, sha256)` (at most daily, older extract ignored) and
+`load()` returns the prices with `withBrands` applied. Station fields: `brand`, `brandConfidence`, `brandSource`,
+`supermarket` (null = unknown). Without the brands file the app keeps the LOW neighbour brands.
 
 ### 3.7 Opening hours declared closed
 
@@ -229,6 +268,21 @@ The trip cost may use the national median of the fuel when the user gave no pric
 RECENT prices are compared with each other, OLD is shown with its date but never as a saving, TOO_OLD or missing is
 an unknown price, and a station out of the fuel is not suggested. For a low-tank alert, a station with an unknown
 price can still be suggested, saying the price is unknown.
+
+Two ages, never merged (Guillaume, 22/12 21:23 Paris):
+
+- **Age of the national file** (`FuelPricesInfo.fileAge`, from `fetched`): one line for the whole list,
+  « Prix officiels actualisés il y a 2 h » or, offline, « Hors ligne : prix actualisés il y a 3 jours ». Above 7
+  days (OLDER), every price is shown as old, whatever its own date.
+- **Age of each price** (`PriceAge`, from the date the station declared): next to the price, « 1,899 € le 18/12 ».
+  A file refreshed an hour ago can hold a price declared 20 days ago; the file's freshness never makes it fresh.
+
+Opening hours: only `OpeningHours.isOpen` (ev.refuel) decides, and an unknown or unreadable text gives null, shown
+« horaires inconnus », never « ouvert ». A 24/24 card pump (`payAtPump24h`) is « automate 24 h/24 », not an open
+shop. Hours are local time of the station.
+
+Brand: the name is followed by nothing at HIGH, « probablement » at MEDIUM or LOW (« probablement Intermarché »),
+and the attribution of its source in the credits. A brand or supermarket preference applies at HIGH or MEDIUM only.
 
 ## 5. Reuse conditions and attributions (checked 22/12)
 

@@ -154,13 +154,13 @@ def test_probable_brand_from_the_brands_pack(tmp_path):
     ])
     con.commit()
     b = Brands(str(db))
-    assert b.of(50.105, 1.835) == ("TotalEnergies", "MEDIUM", False)
+    assert b.of(50.105, 1.835) == ("TotalEnergies", "LOW", False)
     assert b.of(50.201, 1.835) == ("E.Leclerc", "LOW", True)
     assert b.of(50.3005, 1.8355) is None
     assert b.of(50.4, 1.835) is None
     data, info = fp.build(fr, flow(1, geom={"lat": 50.105, "lon": 1.835}), NOW, b)
     assert info["brand_src"] == "position"
-    assert gzip.decompress(data).decode().splitlines()[4].split("\t")[11:] == ["TotalEnergies", "MEDIUM", "0"]
+    assert gzip.decompress(data).decode().splitlines()[4].split("\t")[11:] == ["TotalEnergies", "LOW", "0"]
 
 
 OSM_HEAD = "osm\tlat\tlon\tbrand\tbrand:wikidata\toperator\tname\tref:FR:prix-carburants\tshop\topening_hours\n"
@@ -196,16 +196,26 @@ def test_osm_brand_layer_trusts_ref_then_brand_then_operator_then_name(tmp_path)
                                 ("fr:80000003", 50.2, 2.0, 1), ("fr:80000004", 50.3, 2.0, 1),
                                 ("fr:80000005", 50.4, 2.0, 1), ("fr:80000006", 50.5, 2.0, 1),
                                 ("fr:80000007", 50.6002, 2.0, 1), ("fr:80000008", 50.7, 2.0, 1)])
-    data, info = fuel_brands.build(prices, osm, "FR", "2026-12-19")
-    rows = {r.split("\t")[0]: r.split("\t") for r in gzip.decompress(data).decode().splitlines()
-            if not r.startswith("#")}
+
+    class Neighbours:  # brands.Brands stand-in: Total next to station 1, BP next to station 2
+        def of(self, lat, lon):
+            return {50.05: ("TotalEnergies", "LOW", False), 50.1: ("BP", "LOW", False)}.get(lat)
+
+    def rows_of(data):
+        return {r.split("\t")[0]: r.split("\t") for r in gzip.decompress(data).decode().splitlines()
+                if not r.startswith("#")}
+
+    data, info = fuel_brands.build(prices, osm, "FR", "2026-12-19", Neighbours())
+    rows = rows_of(data)
     assert info["license"] == "ODbL-1.0"
+    # HIGH only when the brand tag and the neighbouring shops agree (§3.6.2).
     assert rows["fr:80000001"][1:6] == ["TotalEnergies", "totalenergies", "HIGH", "osm_brand", "0"]
-    assert rows["fr:80000002"][3] == "HIGH"
+    assert rows["fr:80000002"][1:4] == ["Esso", "esso", "MEDIUM"]
+    assert rows_of(fuel_brands.build(prices, osm, "FR", "2026-12-19")[0])["fr:80000001"][3] == "MEDIUM"
     assert rows["fr:80000003"][3] == "MEDIUM"           # brand tag, but 78 m away without the id
     assert rows["fr:80000004"][1:6] == ["Carrefour", "carrefour", "MEDIUM", "osm_operator", "1"]
     assert rows["fr:80000005"][1:6] == ["Super U", "u", "MEDIUM", "osm_name", "1"]
-    assert rows["fr:80000006"][1:6] == ["Garage Dupont", "garage dupont", "LOW", "osm_brand_unknown", ""]
+    assert "fr:80000006" not in rows                    # brand outside the table: 0/5 right nationally
     assert "fr:80000007" not in rows and "fr:80000008" not in rows
 
 

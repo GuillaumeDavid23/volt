@@ -3,8 +3,10 @@
 Writes the ODbL layer fuel-brands-osm-<CC>: kept apart from the Licence Ouverte prices file, and joined in the app
 by station id. Order of trust: the OSM ``brand`` tag, then ``operator``, then a brand at the start of ``name``.
 A station is matched through ``ref:FR:prix-carburants`` when the OSM station carries it, or else by position.
+Levels as measured on 22/12 (FUEL_DATA.md §3.6.1-3): HIGH needs the brand tag and the neighbouring shops to agree.
 
-    python3 fuel_brands.py --country=FR PRICES.tsv.gz osm-fuel-FR.tsv OUT.tsv.gz --source-date=2026-12-19
+    python3 fuel_brands.py --country=FR --source-date=2026-12-19 --neighbours=places-brands-FR.sqlite \
+        PRICES.tsv.gz osm-fuel-FR.tsv OUT.tsv.gz
 """
 
 from __future__ import annotations
@@ -12,6 +14,8 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
+import json
 import math
 import os
 import sys
@@ -71,7 +75,8 @@ def osm_brand(r: dict) -> tuple[str, str, bool | None, str] | None:
 
 
 class Matcher:
-    def __init__(self, osm: list[dict]):
+    def __init__(self, osm: list[dict], neighbours=None):
+        self.neighbours = neighbours
         self.by_ref: dict[str, dict] = {}
         self.grid: dict[tuple[int, int], list[dict]] = {}
         for r in osm:
@@ -98,7 +103,7 @@ class Matcher:
             if not b:
                 return None
             d = _m(lat, lon, r["lat"], r["lon"])
-            return self._row(sid, b, r, "ref", d, exact=True, unambiguous=True)
+            return self._row(sid, b, r, "ref", d, exact=True, agrees=self._agrees(b, lat, lon))
         radius = NEAR_M if pos_m <= 100 else COARSE_M
         cand = [(d, c) for d, c in self.near(lat, lon, radius) if not c["refs"] or num in c["refs"]]
         if not cand:
@@ -113,14 +118,22 @@ class Matcher:
             unambiguous = False
         if not unambiguous:
             return None
-        return self._row(sid, b, r, "position", d, exact=False, unambiguous=True)
+        return self._row(sid, b, r, "position", d, exact=False, agrees=self._agrees(b, lat, lon))
+
+    def _agrees(self, b, lat, lon) -> bool:
+        if self.neighbours is None:
+            return False
+        n = self.neighbours.of(lat, lon)
+        hit = brand_names.lookup(n[0]) if n else None
+        return hit is not None and hit[1] == b[1]
 
     @staticmethod
-    def _row(sid, b, r, how, d, exact, unambiguous):
+    def _row(sid, b, r, how, d, exact, agrees):
         display, group, supermarket, src = b
         if src == "osm_brand_unknown":
-            conf = "LOW"
-        elif src == "osm_brand" and (exact or d <= HIGH_M):
+            # 0 right of 5 in the national check (§3.6.1): no brand rather than a wrong one.
+            return None
+        if src == "osm_brand" and (exact or d <= HIGH_M) and agrees:
             conf = "HIGH"
         else:
             conf = "MEDIUM"
@@ -129,8 +142,8 @@ class Matcher:
                 "match": how if how == "ref" else f"{how}:{round(d)}"}
 
 
-def build(prices_path: str, osm_path: str, country: str, source_date: str) -> tuple[bytes, dict]:
-    m = Matcher(read_osm(osm_path))
+def build(prices_path: str, osm_path: str, country: str, source_date: str, neighbours=None) -> tuple[bytes, dict]:
+    m = Matcher(read_osm(osm_path), neighbours)
     rows = [x for x in (m.brand(*s) for s in read_prices(prices_path)) if x]
     info = {"kind": "fuel-brands", "schema": SCHEMA, "country": country, "source_date": source_date,
             "stations": len(rows), "license": "ODbL-1.0"}
@@ -144,15 +157,27 @@ def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--country", required=True)
     p.add_argument("--source-date", required=True, help="date of the OSM extract, YYYY-MM-DD")
+    p.add_argument("--neighbours", help="places-brands-<CC>.sqlite: HIGH needs its brand to agree (brands.py)")
     p.add_argument("prices")
     p.add_argument("osm")
     p.add_argument("out")
     a = p.parse_args(argv)
-    data, info = build(a.prices, a.osm, a.country.upper(), a.source_date)
+    neighbours = None
+    if a.neighbours:
+        from brands import Brands
+        neighbours = Brands(a.neighbours)
+    data, info = build(a.prices, a.osm, a.country.upper(), a.source_date, neighbours)
     tmp = a.out + ".tmp"
     with open(tmp, "wb") as f:
         f.write(data)
     os.replace(tmp, a.out)
+    # Index next to the file, written last, as for the prices (FUEL_DATA.md §3.1).
+    index = dict(info, file=os.path.basename(a.out), size=len(data), sha256=hashlib.sha256(data).hexdigest(),
+                 attribution=ATTRIBUTION)
+    ipath = os.path.join(os.path.dirname(os.path.abspath(a.out)), f"fuel-brands-osm-{info['country']}.json")
+    with open(ipath + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(index, f, ensure_ascii=False, indent=1)
+    os.replace(ipath + ".tmp", ipath)
     print(info, file=sys.stderr)
     return 0
 

@@ -13,6 +13,7 @@ import time
 import uuid
 
 import codes
+from erasures import Erasures
 
 DAY_MS = 86400000
 CHANNELS = ("dev", "alpha", "beta", "stable")
@@ -27,6 +28,8 @@ RELEASE_STATES = ("active", "paused", "withdrawn")
 MISSION_KINDS = ("search", "destination", "android_auto", "battery", "charge", "toll_free", "other")
 MISSION_RESULTS = ("done", "problem", "skipped")
 MAX_DEVICES = 3
+INACTIVE_DAYS = 365
+REVOKED_DAYS = 30
 TRANSFER_MS = 15 * 60_000
 TICKET_MS = 60 * 60_000
 MAX_COMMENT = 2000
@@ -136,6 +139,10 @@ class Store:
         self._local = threading.local()
         with self.tx() as db:
             db.executescript(SCHEMA)
+        self.erasures = Erasures(path)
+        with self.tx() as db:
+            for e in self.erasures.read():
+                self._apply(db, e)
 
     def db(self):
         conn = getattr(self._local, "conn", None)
@@ -162,6 +169,29 @@ class Store:
         """Never a code, a key, a comment or an e-mail in [detail]."""
         with self.tx() as db:
             db.execute("INSERT INTO audit VALUES(?,?,?,?,?)", (self.clock(), actor, action, target, detail))
+
+    # ---- erasures (erasures.py) ----------------------------------------------------------------------------------
+    def _erase(self, act, **what):
+        e = {"t": self.clock(), "act": act, **what}
+        with self.tx() as db:
+            self.erasures.add(**e)
+            return self._apply(db, e)
+
+    def _apply(self, db, e):
+        """Done when asked, and again on every start, in the same order."""
+        act, t, key = e["act"], e["t"], e["id"]
+        if act in ("revoke_device", "revoke_invitation"):
+            table = "devices" if act == "revoke_device" else "invitations"
+            return db.execute("UPDATE %s SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL" % table, (t, key)).rowcount > 0
+        if act == "disable":
+            return db.execute("UPDATE testers SET disabled_ms=? WHERE id=?", (t if e["on"] else None, key)).rowcount > 0
+        db.execute("DELETE FROM mission_answers WHERE device IN (SELECT id FROM devices WHERE tester=?)", (key,))
+        db.execute("DELETE FROM reports WHERE tester=?", (key,))
+        db.execute("DELETE FROM devices WHERE tester=?", (key,))
+        db.execute("DELETE FROM invitations WHERE tester=?", (key,))
+        for i in e["invitations"]:  # in a backup older than the enrolment, the invitation is not tied to the tester yet
+            db.execute("DELETE FROM invitations WHERE id=?", (i,))
+        return db.execute("DELETE FROM testers WHERE id=?", (key,)).rowcount > 0
 
     # ---- invitations ---------------------------------------------------------------------------------------------
     def create_invitation(self, label, grp="proches", channel="alpha", max_uses=2, days=30, tester=None,
@@ -201,9 +231,7 @@ class Store:
         return inv
 
     def revoke_invitation(self, iid):
-        with self.tx() as db:
-            return db.execute("UPDATE invitations SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL",
-                              (self.clock(), iid)).rowcount > 0
+        return self._erase("revoke_invitation", id=iid)
 
     # ---- devices -------------------------------------------------------------------------------------------------
     def enroll(self, code, install_id, name, email=None, version_code=None):
@@ -289,16 +317,14 @@ class Store:
             db.execute("UPDATE devices SET telemetry_client=? WHERE id=?", (client, did))
 
     def revoke_device(self, did):
-        with self.tx() as db:
-            return db.execute("UPDATE devices SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL",
-                              (self.clock(), did)).rowcount > 0
+        return self._erase("revoke_device", id=did)
 
     def set_tester(self, tid, disabled=None, grp=None, channel=None, note=None):
         with self.tx() as db:
             if not self.one("SELECT id FROM testers WHERE id=?", tid):
                 raise Refused("unknown_tester", 404)
             if disabled is not None:
-                db.execute("UPDATE testers SET disabled_ms=? WHERE id=?", (self.clock() if disabled else None, tid))
+                self._erase("disable", id=tid, on=bool(disabled))
             if grp is not None:
                 if not GROUP_RE.match(grp):
                     raise Refused("bad_request")
@@ -314,13 +340,8 @@ class Store:
     def erase_tester(self, tid):
         """Right to erasure: the person, the devices, the reports and answers. The audit keeps ids, never names."""
         with self.tx() as db:
-            ids = [d["id"] for d in self.tester_devices(tid)]
-            for d in ids:
-                db.execute("DELETE FROM mission_answers WHERE device=?", (d,))
-            db.execute("DELETE FROM reports WHERE tester=?", (tid,))
-            db.execute("DELETE FROM devices WHERE tester=?", (tid,))
-            db.execute("DELETE FROM invitations WHERE tester=?", (tid,))
-            return db.execute("DELETE FROM testers WHERE id=?", (tid,)).rowcount > 0
+            own = db.execute("SELECT id FROM invitations WHERE tester=?", (tid,)).fetchall()
+            return self._erase("erase", id=tid, invitations=[r["id"] for r in own])
 
     def export_tester(self, tid):
         t = self.one("SELECT id,name,email,grp,channel,created_ms FROM testers WHERE id=?", tid)
@@ -578,7 +599,11 @@ class Store:
                            FROM invitations WHERE kind!='transfer' ORDER BY created_ms DESC""")
 
     def purge(self):
-        """Screenshots go 90 days after a report is closed, reports after a year, dead invitations after 90 days."""
+        """Screenshots go 90 days after a report is closed, reports after a year, dead invitations after 90 days.
+
+        An access unused for a year is withdrawn; withdrawn accesses go after 30 days, once the telemetry has cut its side
+        (server.clean_revoked), and a tester with no access left goes with the last one.
+        """
         now = self.clock()
         with self.tx() as db:
             db.execute("UPDATE reports SET screenshot=NULL WHERE closed_ms<?", (now - 90 * DAY_MS,))
@@ -587,6 +612,18 @@ class Store:
             db.execute("DELETE FROM invitations WHERE kind='transfer' AND expires_ms<?", (now - DAY_MS,))
             db.execute("DELETE FROM tickets WHERE expires_ms<?", (now,))
             db.execute("DELETE FROM audit WHERE t<?", (now - 365 * DAY_MS,))
+            db.execute("UPDATE devices SET revoked_ms=? WHERE revoked_ms IS NULL AND coalesce(last_seen_ms,created_ms)<?",
+                       (now, now - INACTIVE_DAYS * DAY_MS))
+            gone = db.execute("SELECT id,tester FROM devices WHERE revoked_ms<? AND telemetry_client IS NULL",
+                              (now - REVOKED_DAYS * DAY_MS,)).fetchall()
+            for d in gone:
+                db.execute("DELETE FROM mission_answers WHERE device=?", (d["id"],))
+                db.execute("DELETE FROM devices WHERE id=?", (d["id"],))
+            for tid in {d["tester"] for d in gone}:
+                if not self.one("SELECT 1 FROM devices WHERE tester=?", tid):
+                    self.erase_tester(tid)
+        self.db().execute("PRAGMA wal_checkpoint(TRUNCATE)")  # the write-ahead log still has the pages as they were
+        self.erasures.trim(now)
         return n
 
     def backup(self, path):

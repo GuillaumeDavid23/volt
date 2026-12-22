@@ -21,6 +21,8 @@ import sqlite3
 import threading
 import time
 
+from erasures import Erasures
+
 SCHEMA_VERSION = 1
 MAX_EVENTS_PER_BATCH = 5000
 MAX_FIELDS_BYTES = 64 * 1024
@@ -41,6 +43,8 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "consent_leve
 TYPE_LEVELS, FIELD_LEVEL = _TABLE["types"], _TABLE["fields"]
 EARLIEST_MS = 1735689600000  # 2025-01-01: older timestamps are a wrong phone clock
 DAY_MS = 86400000
+ALL_TIMES = 1 << 62
+INACTIVE_DAYS = 365  # an access unused for that long is withdrawn, then forgotten with the retention
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
@@ -171,6 +175,7 @@ class Store:
         self.retention_days = retention_days
         self._write = threading.Lock()
         self._local = threading.local()
+        self.erasures = Erasures(path)
         with self._write:
             db = self.db()
             db.executescript(SCHEMA)
@@ -180,6 +185,12 @@ class Store:
                     db.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, col, decl))
             db.execute("CREATE INDEX IF NOT EXISTS trips_sid ON trips(sid, start_ms)")
             db.execute("INSERT OR IGNORE INTO meta VALUES('schema', ?)", (str(SCHEMA_VERSION),))
+            if db.execute("INSERT OR IGNORE INTO meta VALUES('free_pages_cleared', '1')").rowcount:
+                db.commit()
+                db.execute("VACUUM")  # once: what was deleted before secure_delete is still in the free pages
+            db.commit()
+            for e in self.erasures.read():
+                self._apply(db, e, e["t"])
             db.commit()
 
     def db(self):
@@ -190,6 +201,7 @@ class Store:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA synchronous=NORMAL")
             conn.execute("PRAGMA foreign_keys=ON")
+            conn.execute("PRAGMA secure_delete=ON")  # what is deleted does not stay readable in free pages
             self._local.conn = conn
         return conn
 
@@ -208,11 +220,41 @@ class Store:
         return cid, token
 
     def revoke_client(self, cid):
+        return self._erase("revoke", id=cid) > 0
+
+    # ---- erasures (erasures.py) ----------------------------------------------------------------------------------
+    def _erase(self, act, **what):
+        e = {"t": now_ms(), "act": act, **what}
         with self._write:
+            self.erasures.add(**e)
             db = self.db()
-            n = db.execute("UPDATE clients SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL", (now_ms(), cid)).rowcount
+            n = self._apply(db, e, ALL_TIMES)
             db.commit()
-        return n > 0
+        return n
+
+    def _apply(self, db, e, until):
+        """Done when asked, and again on every start: then only what was received before the request may go."""
+        act, t, key = e["act"], e["t"], e["id"]
+        if act == "revoke":
+            return db.execute("UPDATE clients SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL", (t, key)).rowcount
+        if act == "levels":
+            row = (key, e["chosen"], t, e["text_version"], json.dumps(e["levels"]))
+            if db.execute("SELECT 1 FROM consents WHERE (device,t,received_ms,text_version,levels)=(?,?,?,?,?)", row).fetchone():
+                return 0  # already in this database, and perhaps changed again since
+            before = self.levels(key)
+            if not db.execute("UPDATE clients SET levels=? WHERE id=?", (row[4], key)).rowcount:
+                return 0
+            db.execute("INSERT INTO consents VALUES(?,?,?,?,?)", row)
+            return self._erase_levels(db, key, e["levels"], before) if e["erase"] else 0
+        col = "sid" if act == "session" else "device"
+        n = db.execute("DELETE FROM events WHERE %s=? AND received_ms<=?" % col, (key, until)).rowcount
+        db.execute("DELETE FROM crash_reports WHERE %s=? AND received_ms<=?" % col, (key, until))
+        db.execute("DELETE FROM sessions WHERE %s=? AND received_ms<=?" % col, (key, until))
+        db.execute("DELETE FROM trips WHERE %s=? AND sid NOT IN (SELECT sid FROM sessions)" % col, (key,))
+        if act == "forget":
+            db.execute("DELETE FROM consents WHERE device=?", (key,))
+            db.execute("DELETE FROM clients WHERE id=? AND role='device'", (key,))
+        return n
 
     def clients(self):
         rows = self.db().execute("SELECT id,label,role,created_ms,revoked_ms,last_seen_ms FROM clients ORDER BY created_ms")
@@ -252,15 +294,7 @@ class Store:
         if any(isinstance(x, bool) or not isinstance(x, int) for x in (t, version)):
             raise BadRequest("t and text_version must be integers")
         levels = [x for x in LEVELS if x in levels]
-        with self._write:
-            db = self.db()
-            before = self.levels(device)
-            db.execute("UPDATE clients SET levels=? WHERE id=?", (json.dumps(levels), device))
-            db.execute("INSERT INTO consents VALUES(?,?,?,?,?)", (device, t, now_ms(), version, json.dumps(levels)))
-            erased = 0
-            if body.get("erase") is True:
-                erased = self._erase_levels(db, device, levels, before)
-            db.commit()
+        erased = self._erase("levels", id=device, levels=levels, chosen=t, text_version=version, erase=body.get("erase") is True)
         return {"levels": levels, "erased": erased}
 
     def _erase_levels(self, db, device, kept, before):
@@ -426,47 +460,34 @@ class Store:
     # ---- retention and deletion ----------------------------------------------------------------------------------
     def purge(self, now=None):
         """Deletes everything received more than retention_days ago. Returns the number of events deleted."""
-        cutoff = (now or now_ms()) - self.retention_days * DAY_MS
+        now = now or now_ms()
+        cutoff = now - self.retention_days * DAY_MS
         with self._write:
             db = self.db()
             n = db.execute("DELETE FROM events WHERE received_ms < ?", (cutoff,)).rowcount
             db.execute("DELETE FROM sessions WHERE received_ms < ? AND sid NOT IN (SELECT DISTINCT sid FROM events)", (cutoff,))
             db.execute("DELETE FROM trips WHERE sid NOT IN (SELECT sid FROM sessions)")
             db.execute("DELETE FROM crash_reports WHERE received_ms < ?", (cutoff,))
+            db.execute("""UPDATE clients SET revoked_ms=? WHERE role='device' AND revoked_ms IS NULL
+                          AND coalesce(last_seen_ms, created_ms) < ?""", (now, now - INACTIVE_DAYS * DAY_MS))
+            # An access withdrawn that long ago has no record left: its label and its consent journal go too.
+            gone = "SELECT id FROM clients WHERE role='device' AND revoked_ms < ? AND id NOT IN (SELECT device FROM sessions)"
+            db.execute("DELETE FROM consents WHERE device IN (%s)" % gone, (cutoff,))
+            db.execute("DELETE FROM clients WHERE id IN (%s)" % gone, (cutoff,))
             db.commit()
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # the write-ahead log still has the pages as they were
+            self.erasures.trim(now)
         return n
 
-    def delete_session(self, sid, device=None):
-        with self._write:
-            db = self.db()
-            q = "DELETE FROM %s WHERE sid=?" + (" AND device=?" if device else "")
-            args = (sid, device) if device else (sid,)
-            n = db.execute(q % "events", args).rowcount
-            db.execute(q % "trips", args)
-            db.execute(q % "crash_reports", args)
-            db.execute(q % "sessions", args)
-            db.commit()
-        return n
+    def delete_session(self, sid):
+        return self._erase("session", id=sid)
 
     def delete_device_data(self, device):
-        with self._write:
-            db = self.db()
-            n = db.execute("DELETE FROM events WHERE device=?", (device,)).rowcount
-            db.execute("DELETE FROM trips WHERE device=?", (device,))
-            db.execute("DELETE FROM crash_reports WHERE device=?", (device,))
-            db.execute("DELETE FROM sessions WHERE device=?", (device,))
-            db.commit()
-        return n
+        return self._erase("records", id=device)
 
     def forget_device(self, device):
         """Erasure of a tester: the records, the consent journal and the client itself."""
-        n = self.delete_device_data(device)
-        with self._write:
-            db = self.db()
-            db.execute("DELETE FROM consents WHERE device=?", (device,))
-            db.execute("DELETE FROM clients WHERE id=? AND role='device'", (device,))
-            db.commit()
-        return n
+        return self._erase("forget", id=device)
 
     def vacuum(self):
         with self._write:

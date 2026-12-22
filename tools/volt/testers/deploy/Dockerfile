@@ -2,7 +2,7 @@
 FROM mirror.gcr.io/library/python:3.12-alpine
 RUN apk add --no-cache tzdata && adduser -D -H -u 10003 testers && mkdir -p /data && chown testers /data
 WORKDIR /app
-COPY codes.py store.py server.py insights.py telemetry_link.py manage.py ./
+COPY codes.py store.py erasures.py server.py insights.py telemetry_link.py manage.py ./
 COPY admin ./admin
 USER testers
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TZ=Europe/Paris DB_PATH=/data/testers.db PORT=8091 LISTEN_HOST=127.0.0.1

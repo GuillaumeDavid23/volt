@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -15,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import analysis  # noqa: E402
 import base64  # noqa: E402
+import shutil  # noqa: E402
 import demo_data  # noqa: E402
 import tombstone  # noqa: E402
 from server import Api, Limiter, make_handler  # noqa: E402
@@ -164,6 +166,73 @@ class ServerTest(ServerBase):
         self.assertEqual(self.store.purge(now_ms() + 29 * DAY_MS), 0)
         self.assertGreater(self.store.purge(now_ms() + 31 * DAY_MS), 0)
         self.assertEqual(self.call("GET", "/v1/stats", self.reader)[1]["sessions"], 0)
+
+    def test_an_access_withdrawn_long_ago_is_forgotten(self):
+        cid, _ = self.store.add_client("Paul", "device")
+        self.store.revoke_client(cid)
+        known = lambda: cid in [c["id"] for c in self.store.clients()]  # noqa: E731
+        self.store.purge(now_ms() + 29 * DAY_MS)
+        self.assertTrue(known())
+        self.store.purge(now_ms() + 31 * DAY_MS)
+        self.assertFalse(known())
+        self.assertEqual(self.call("GET", "/v1/stats", self.reader)[0], 200)  # the live accesses stay
+        self.assertEqual(self.store.db().execute("PRAGMA secure_delete").fetchone()[0], 1)
+
+    def test_an_access_unused_for_a_year_is_forgotten(self):
+        known = lambda: self.dev in [c["id"] for c in self.store.clients()]  # noqa: E731
+        self.store.purge(now_ms() + 364 * DAY_MS)
+        self.store.purge(now_ms() + 364 * DAY_MS + 31 * DAY_MS)  # withdrawn here, still known
+        self.assertTrue(known())
+        self.assertEqual(self.ingest([])[0], 401)
+        self.store.purge(now_ms() + 800 * DAY_MS)
+        self.assertFalse(known())
+        self.assertEqual(self.call("GET", "/v1/stats", self.reader)[0], 200)  # readers do not expire
+
+    def test_a_restored_backup_does_not_bring_back_what_was_erased(self):
+        rec = lambda i, kind="gps", **f: {"id": "s%s:%s" % (i, kind), "sid": "s%s" % i, "t": now_ms(), "type": kind, "f": f}  # noqa: E731
+        phones = {}
+        for who in ("gone", "emptied", "narrowed", "cut", "kept"):
+            cid, token = self.store.add_client(who, "device")
+            self.store.set_consents(cid, {"levels": ["nav", "energy"], "t": 1, "text_version": 1})
+            self.store.ingest(cid, {"schema": 1, "events": [rec(who, "route_built"), rec(who, "energy_sample", soc_pct=50)]})
+            phones[who] = cid, token
+        backup = os.path.join(self.tmp.name, "backup.db")
+        self.store.db().execute("VACUUM INTO ?", (backup,))
+        self.store.forget_device(phones["gone"][0])
+        self.store.delete_device_data(phones["emptied"][0])
+        self.store.set_consents(phones["narrowed"][0], {"levels": ["energy"], "t": 2, "text_version": 1, "erase": True})
+        self.store.revoke_client(phones["cut"][0])
+        # The documented restore: the copy over the database, its -wal and -shm away; the list of erasures stays.
+        self.store.db().close()
+        self.store._local.conn = None
+        for end in ("-wal", "-shm"):
+            if os.path.exists(self.store.path + end):
+                os.remove(self.store.path + end)
+        shutil.copy(backup, self.store.path)
+
+        def check(st):
+            held = lambda who: {r["type"] for r in st.db().execute("SELECT type FROM events WHERE device=?", (phones[who][0],))}  # noqa: E731
+            self.assertEqual(held("gone"), set())
+            self.assertNotIn(phones["gone"][0], [c["id"] for c in st.clients()])
+            self.assertEqual(st.consents(phones["gone"][0]), [])
+            self.assertEqual(held("narrowed"), {"energy_sample"})
+            self.assertEqual(st.levels(phones["narrowed"][0]), ["energy"])
+            self.assertIsNone(st.authenticate(phones["cut"][1]))
+            self.assertEqual(held("kept"), {"route_built", "energy_sample"})
+            return held("emptied")
+
+        self.assertEqual(check(Store(self.store.path)), set())
+        st = Store(self.store.path)
+        time.sleep(0.01)
+        st.ingest(phones["emptied"][0], {"schema": 1, "events": [rec("later", "route_built")]})  # what comes after an erasure stays
+        self.assertEqual(check(Store(self.store.path)), {"route_built"})
+        st.purge(now_ms() + 61 * DAY_MS)
+        self.assertEqual(st.erasures.read(), [])
+
+    def test_both_services_keep_erasures_the_same_way(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "erasures.py")) as a, open(os.path.join(here, "..", "testers", "erasures.py")) as b:
+            self.assertEqual(a.read(), b.read())
 
     def test_body_limit(self):
         recs = [{"id": "z:%d" % i, "sid": "z", "t": now_ms(), "type": "gps", "f": {}} for i in range(5001)]

@@ -510,6 +510,50 @@ class Backup(Base):
         self.assertEqual(1, manage.check(path)["devices"])
         self.store.erase_tester(d["tester"])
         self.assertTrue(Store(path, self.clock).authenticate(d["id"], key))
+
+    def test_a_restored_backup_does_not_bring_back_what_was_erased(self):
+        inv, late_code = self.store.create_invitation("Paul")
+        gone, gone_key, _ = self.join()
+        cut, cut_key, _ = self.join()
+        off, off_key, _ = self.join()
+        back, back_key, _ = self.join()
+        kept, kept_key, _ = self.join()
+        path = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(path)
+        late, _, _ = self.store.enroll(late_code, str(uuid.uuid4()), "Paul")
+        self.store.erase_tester(gone["tester"])
+        self.store.erase_tester(late["tester"])  # enrolled after the backup: only the invitation is in it, with the name
+        self.store.revoke_device(cut["id"])
+        self.store.set_tester(off["tester"], disabled=True)
+        self.store.set_tester(back["tester"], disabled=True)
+        self.store.set_tester(back["tester"], disabled=False)
+        os.replace(self.store.path + ".erasures", path + ".erasures")
+        st = Store(path, self.clock)
+        self.assertEqual([False, False, False, True, True], [bool(st.authenticate(d["id"], k)) for d, k in (
+            (gone, gone_key), (cut, cut_key), (off, off_key), (back, back_key), (kept, kept_key))])
+        self.assertNotIn(gone["tester"], [t["id"] for t in st.testers()])
+        self.assertNotIn(inv["id"], [i["id"] for i in st.invitations()])
+        with open(path + ".erasures", encoding="utf-8") as f:
+            self.assertNotIn("Camille", f.read())
+
+    def test_an_access_unused_for_a_year_leaves_with_its_tester(self):
+        d, key, _ = self.join()
+        self.store.set_telemetry_client(d["id"], "device-1")
+        self.clock.ms += 366 * DAY_MS
+        self.store.purge()
+        self.assertIsNone(self.store.authenticate(d["id"], key))
+        self.clock.ms += 31 * DAY_MS
+        self.store.purge()
+        self.assertEqual(1, len(self.store.testers()))  # the telemetry has not cut its side yet
+        self.store.set_telemetry_client(d["id"], None)
+        self.store.purge()
+        self.assertEqual([], self.store.testers())
+        self.assertEqual([], self.store.invitations())
+
+    def test_a_damaged_backup_is_seen(self):
+        self.join()
+        path = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(path)
         with open(path, "r+b") as f:
             f.seek(4096)
             f.write(b"\xff" * 4096)

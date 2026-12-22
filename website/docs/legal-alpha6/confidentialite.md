@@ -157,6 +157,8 @@ Ce sont deux choix distincts du profil, et distincts entre eux. Vous pouvez part
 | Énergie | Trajets (distance, durée, vitesse, altitude), véhicule (identifiant tiré au sort, motorisation, carburant), consommation prévue et constatée, mesures OBD2. Aucune immatriculation |
 | Traces détaillées | La position pendant le guidage, précise. Les 500 premiers et derniers mètres de chaque trajet et les alentours de Domicile et Travail sont masqués avant l'envoi |
 
+Un cinquième partage, **« Trajets gardés pour les essais »**, demande un accord séparé et est éteint au départ. Il garde un résumé d'énergie de vos trajets, sans lieu, ni date, ni nom, mais relié à l'accès de votre téléphone (pseudonymisé, pas anonyme), pendant 12 mois au lieu de 30 jours, pour vérifier que les nouvelles versions de VoltNav ne dégradent pas les estimations. Il est supprimé quand vous retirez cet accord, quand vous supprimez la télémétrie ou votre compte. Il n'est jamais publié.
+
 Une position ne part qu'avec « Traces détaillées ». Ne sont jamais envoyés : vos lieux enregistrés, vos recherches, les adresses, les identifiants Bluetooth, le numéro d'identification du véhicule (VIN) ni l'immatriculation.
 
 **Signalements.** Vous pouvez écrire un signalement. Y joindre la position, la destination ou une capture d'écran est un choix séparé, case par case.
@@ -187,6 +189,8 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 | Journaux d'erreur des serveurs d'Hexoria | <mark data-validate>Environ 30 jours (à vérifier en production)</mark> |
 | Profil (pseudo, e-mail, accès des téléphones) | Jusqu'à sa suppression. Un profil dont aucun téléphone ne s'est connecté depuis 12 mois perd son accès, puis est effacé 30 jours plus tard. <mark data-validate>À vérifier en production.</mark> |
 | Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
+| Trajets gardés pour les essais (accord séparé) | 12 mois, ou jusqu'au retrait de l'accord. |
+| Déclaration d'âge (15 ans ou plus) | La date de la déclaration seulement, avec le profil ou l'accès. |
 | Signalements écrits | 12 mois. Captures jointes : 90 jours après la clôture du signalement. |
 | Copies de secours du serveur des profils | 14 jours. <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark> |
 | Journal des ouvertures de fiches de suivi | 1 an. |
@@ -229,7 +233,7 @@ Toutes les connexions de l'application se font en HTTPS : la configuration rése
 
 ## 17. Mineurs
 
-VoltNav est une application d'aide à la conduite automobile, destinée aux conducteurs. L'âge n'est pas demandé. Le profil et la télémétrie volontaire sont réservés aux personnes de 15 ans ou plus. La navigation sans compte reste ouverte à tous.
+VoltNav est une application d'aide à la conduite automobile, destinée aux conducteurs. L'âge n'est pas demandé. Le profil et la télémétrie volontaire sont réservés aux personnes de 15 ans ou plus, qui le déclarent en cochant une case ; aucune date de naissance n'est demandée, seul le moment de la déclaration est gardé. La navigation sans compte reste ouverte à tous.
 
 ## 18. Modifications
 

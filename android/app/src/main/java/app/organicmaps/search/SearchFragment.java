@@ -57,6 +57,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 import fr.hexoria.volt.app.search.VoltOnlineSearch;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
+import fr.hexoria.volt.app.telemetry.VoltSearchQuality;
 import fr.hexoria.volt.ev.search.SearchThrottle;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -690,6 +691,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   public void onDestroyView()
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    VoltSearchQuality.METER.left();
     SearchEngine.INSTANCE.removeListener(this);
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
@@ -740,6 +742,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   void showSingleResultOnMap(@NonNull SearchResult result, int resultIndex)
   {
+    VoltSearchQuality.METER.chosen(resultIndex + 1);
     final String query = getQuery();
     if (Config.isSearchHistoryEnabled())
     {
@@ -878,6 +881,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     }
 
+    VoltSearchQuality.METER.started(query.length());
     mSearchRunning = true;
     mRunningTimestamp = timestamp;
     mRunningQuery = query;
@@ -906,6 +910,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
 
     mShownQuery = mRunningQuery;
+    VoltSearchQuality.METER.results(results.length);
     refreshSearchResults(results);
   }
 
@@ -916,6 +921,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mRunningTimestamp = timestamp;
     if (timestamp != mRunningTimestamp)
       return;
+    VoltSearchQuality.METER.ended();
     onSearchEnd();
     completeOnline();
   }

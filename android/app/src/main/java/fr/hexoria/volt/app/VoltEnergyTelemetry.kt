@@ -7,9 +7,11 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.obd.EnergyLabRecorder
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
+import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.TripConditions
 import fr.hexoria.volt.ev.VoltVehicle
@@ -36,7 +38,7 @@ import java.util.UUID
  * trip records, predictions, contributions, weather, calibration, OBD2 samples and link events. Field rules live in
  * `fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry` (pure, tested); this only reads the app state and forwards.
  *
- * Nothing runs while telemetry is off ([VoltTelemetry.active], off by default and only offered in debug builds), and
+ * Nothing runs while telemetry is off ([VoltTelemetry.active], off by default and only offered in test builds), and
  * nothing here changes an estimate: navigation never depends on it. Main thread, except [obdListener] (OBD thread).
  */
 object VoltEnergyTelemetry {
@@ -96,7 +98,7 @@ object VoltEnergyTelemetry {
             System.currentTimeMillis(),
             TripVehicle(
                 pseudonym = vehiclePseudonym() ?: "",
-                profileId = garage?.catalogId ?: VoltVehicle.profile.id.takeIf { garage == null },
+                profileId = VoltGarage.telemetryProfile(ctx, VoltVehicle.profile.id),
                 usableKwh = VoltVehicle.profile.usableCapacityKwh,
                 sohPercent = battery?.sohPercent,
                 engineVersion = VoltVehicle.estimator.engineVersion,
@@ -105,6 +107,14 @@ object VoltEnergyTelemetry {
                 garage = garage,
             ),
             leftOpen,
+            // Navigating: the core exists, so its map version can be read (never from session_start, before the core).
+            mapOf(
+                "map_version" to MapManager.nativeGetDataVersion(),
+                "car_screen" to VoltTelemetryHost.carConnected,
+                "obd_paired" to (VoltSetup.isObdEnabled(ctx) && VoltSetup.obdAddress(ctx) != null),
+                "powertrain" to garage?.powertrain?.name,
+                "fuel" to garage?.fuel?.fuel?.name,
+            ),
         )
         stopsAhead = VoltNavBattery.chargingStopsAheadCount()
         planSent = false

@@ -1,0 +1,26 @@
+package fr.hexoria.volt.ev.testers
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TesterCodeTest {
+    @Test
+    fun typedPastedOrScanned() {
+        val code = "0123456789AB"
+        listOf("0123-4567-89ab", " o123 4567 89AB", "OI23-4567-89AB", "https://volt.hexoria.fr/invitation#0123456789AB")
+            .forEach { assertEquals(it, code, TesterCode.normalize(it)) }
+        assertEquals(code, TesterCode.fromLink("https", "volt.hexoria.fr", "/invitation/", code))
+        assertEquals("0123-4567-89AB", TesterCode.show(code))
+    }
+
+    @Test
+    fun anythingElseIsRefused() {
+        listOf(null, "", "0123-4567-89A", "0123-4567-89AU", "0123-4567-89ABC").forEach {
+            assertNull(TesterCode.normalize(it))
+        }
+        assertNull(TesterCode.fromLink("http", "volt.hexoria.fr", "/invitation", "0123456789AB"))
+        assertNull(TesterCode.fromLink("https", "volt.hexoria.fr.example.com", "/invitation", "0123456789AB"))
+        assertNull(TesterCode.fromLink("https", "volt.hexoria.fr", "/l/", "0123456789AB"))
+    }
+}

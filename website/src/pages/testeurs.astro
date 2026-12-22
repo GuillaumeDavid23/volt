@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+
+const steps = [
+  ['Vous recevez une invitation', 'Un lien personnel, ou un QR code à scanner. Il n’y a pas de compte à créer.'],
+  ['Vous installez VoltNav', 'La page du lien vous guide. Votre prénom ou un pseudonyme suffit pour commencer.'],
+  ['Vous roulez comme d’habitude', 'Rien à toucher en conduisant. Si quelque chose vous gêne, marquez le moment et décrivez-le à l’arrivée.'],
+];
+const shares = [
+  ['Stabilité de l’application', 'Plantages, blocages, fluidité.'],
+  ['Qualité de la navigation', 'Temps de calcul et de recherche, jamais les mots tapés.'],
+  ['Énergie et batterie', 'Batterie prévue et réelle, vitesse et altitude, sans votre position.'],
+  ['Traces détaillées', 'Un accord séparé. Départ, arrivée, domicile et travail sont masqués sur le téléphone.'],
+];
+---
+<Base title="Programme de testeurs" description="Participer au test privé de VoltNav, le GPS des voitures électriques : comment cela se passe, ce que vous choisissez de partager.">
+  <PageHead rubric="Programme de testeurs" title="Aidez-nous à faire un meilleur GPS électrique"
+    lede="VoltNav est essayé sur de vrais trajets par un petit groupe de conducteurs, sur invitation." />
+  <div class="paper body">
+    <section class="wrap" aria-labelledby="deroule">
+      <h2 id="deroule">Comment cela se passe</h2>
+      <ol class="steps" role="list">
+        {steps.map(([title, text], i) => <li><span class="n" aria-hidden="true">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
+      </ol>
+    </section>
+    <section class="wrap" aria-labelledby="partage">
+      <h2 id="partage">Vous décidez de ce que vous partagez</h2>
+      <p class="lede">Tout est désactivé au départ. Vous pouvez participer sans rien partager, et changer d’avis à tout moment.</p>
+      <dl class="shares">{shares.map(([title, text]) => <div><dt>{title}</dt><dd>{text}</dd></div>)}</dl>
+      <p><a href="/testeurs-confidentialite">Lire la page confidentialité du programme</a></p>
+    </section>
+    <section class="wrap" aria-labelledby="savoir">
+      <h2 id="savoir">À savoir avant de commencer</h2>
+      <ul class="know">
+        <li>Il faut un téléphone Android 6 ou plus récent, et de la place : environ 200 Mo pour l’application, plus les cartes de votre région.</li>
+        <li>C’est une version d’essai : elle peut se tromper. La signalisation et le code de la route passent toujours avant VoltNav.</li>
+        <li>Le boîtier OBD2 est facultatif. VoltNav ne fait que lire la voiture, il ne lui envoie aucune commande de réglage.</li>
+      </ul>
+      <p>Les invitations sont personnelles. Pour en demander une, adressez-vous à la personne qui vous a parlé de VoltNav.</p>
+    </section>
+  </div>
+</Base>
+<style>
+  .body { padding-block: var(--space-8) var(--space-9); }
+  section + section { margin-top: var(--space-8); }
+  h2 { font-size: var(--step-2); }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); margin-top: var(--space-5); }
+  .steps p, .shares dd, .know { color: var(--ink-2); }
+  .steps h3 { font-size: var(--step-1); margin-block: var(--space-3) var(--space-2); }
+  .n { display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: 50%; background: var(--ink); color: var(--snow); font-weight: 700; }
+  .lede { margin-top: var(--space-3); max-width: 60ch; }
+  .shares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-7); margin-block: var(--space-5); }
+  .shares dt { font-weight: 700; }
+  .shares dd { margin-top: var(--space-1); }
+  .know { padding-left: 1.3rem; display: grid; gap: var(--space-2); margin-block: var(--space-4); max-width: 65ch; }
+  @media (max-width: 48rem) { .steps, .shares { grid-template-columns: minmax(0, 1fr); } }
+</style>

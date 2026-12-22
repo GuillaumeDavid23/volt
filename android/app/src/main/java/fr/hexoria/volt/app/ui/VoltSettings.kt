@@ -22,6 +22,9 @@ import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.places.VoltPlacesActivity
 import fr.hexoria.volt.app.telemetry.VoltTelemetryActivity
+import fr.hexoria.volt.app.testers.VoltDataDeletion
+import fr.hexoria.volt.app.testers.VoltTesterActivity
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdatesActivity
 import fr.hexoria.volt.app.voice.VoiceSettingsActivity
 import fr.hexoria.volt.ev.routing.NavigationProfile
@@ -63,6 +66,7 @@ object VoltSettings {
             "volt_manage_maps" to Intent(context, DownloaderActivity::class.java),
             "volt_system_notifications" to notificationSettings(context.packageName),
             "volt_test_telemetry" to VoltTelemetryActivity.intent(context),
+            "volt_testers" to VoltTesterActivity.intent(context),
             "volt_updates" to VoltUpdatesActivity.intent(context),
         )
         intents.forEach { (key, intent) ->
@@ -72,6 +76,10 @@ object VoltSettings {
             VoltDiagnostics.share(fragment.requireActivity())
             true
         }
+        fragment.findPreference<Preference>("volt_delete_my_data")?.setOnPreferenceClickListener {
+            VoltDataDeletion.ask(fragment.requireActivity())
+            true
+        }
         bindRoutingProfile(fragment, routingProfile)
         bindDataDates(fragment)
         val weather = fragment.findPreference<SwitchPreferenceCompat>(VoltWeather.KEY_ONLINE)
@@ -79,8 +87,11 @@ object VoltSettings {
             VoltWeather.onOnlineChanged(pref.context, on as Boolean)
             true
         }
-        // Test telemetry exists only in debug builds: elsewhere the row would only say it is unavailable.
-        if (!BuildConfig.VOLT_TELEMETRY_ALLOWED) remove(fragment, "volt_test_telemetry")
+        // The raw telemetry screen (server, token) is a development tool: only debug builds declare it.
+        if (!BuildConfig.VOLT_DEV_TOOLS) remove(fragment, "volt_test_telemetry")
+        if (!VoltTesters.allowed) remove(fragment, "volt_testers")
+        // An enrolled tester chooses what is shared, level by level, on the programme's own screen.
+        if (VoltTesters.enrolled(context)) remove(fragment, "volt_test_telemetry")
         // Private updates likewise: a public build is updated by its store only.
         if (!BuildConfig.VOLT_UPDATES_ALLOWED) remove(fragment, "volt_updates")
         addAttribution(fragment)

@@ -1,0 +1,73 @@
+package fr.hexoria.volt.app.testers
+
+import android.content.Context
+import androidx.core.content.edit
+import fr.hexoria.volt.ev.testers.ReportMarker
+import fr.hexoria.volt.ev.testers.TesterProfile
+import fr.hexoria.volt.ev.testers.UserProfile
+import java.util.UUID
+
+/**
+ * What this phone knows of the tester programme. The access itself is not here: it is the login of the private updates
+ * (UpdatePrefs), encrypted by [SecretBox].
+ */
+class TesterStore(context: Context) {
+    private val sp = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+
+    /** Made once, so that an enrolment sent twice gives one access; nothing about the phone can be read from it. */
+    val installId: String
+        get() = sp.getString(KEY_INSTALL, null)
+            ?: UUID.randomUUID().toString().also { sp.edit { putString(KEY_INSTALL, it) } }
+
+    /** This phone's id at the tester server; empty when it is not enrolled. */
+    var device: String
+        get() = sp.getString(KEY_DEVICE, "").orEmpty()
+        set(v) = sp.edit { putString(KEY_DEVICE, v) }
+
+    var profile: TesterProfile?
+        get() = TesterProfile.decode(sp.getString(KEY_PROFILE, null))
+        set(v) = sp.edit { putString(KEY_PROFILE, v?.encode()) }
+
+    /** Who the phone belongs to; null before the first answer that says it. */
+    var user: UserProfile?
+        get() = UserProfile.decode(sp.getString(KEY_USER, null))
+        set(v) = sp.edit { putString(KEY_USER, v?.encode()) }
+
+    /** The server answered that this access no longer exists. */
+    var accessEnded: Boolean
+        get() = sp.getBoolean(KEY_ENDED, false)
+        set(v) = sp.edit { putBoolean(KEY_ENDED, v) }
+
+    /** The steps after the enrolment (sharing, then vehicle and maps) were seen. */
+    var welcomed: Boolean
+        get() = sp.getBoolean(KEY_WELCOMED, false)
+        set(v) = sp.edit { putBoolean(KEY_WELCOMED, v) }
+
+    var lastSyncMs: Long
+        get() = sp.getLong(KEY_SYNC, 0L)
+        set(v) = sp.edit { putLong(KEY_SYNC, v) }
+
+    var answeredMissions: Set<String>
+        get() = sp.getStringSet(KEY_MISSIONS, emptySet()).orEmpty().toSet()
+        set(v) = sp.edit { putStringSet(KEY_MISSIONS, v) }
+
+    var markers: List<ReportMarker>
+        get() = ReportMarker.decode(sp.getString(KEY_MARKERS, null), System.currentTimeMillis())
+        set(v) = sp.edit { putString(KEY_MARKERS, ReportMarker.encode(v)) }
+
+    /** Everything, the install id included: enrolling again later is a new phone for the server. */
+    fun clear() = sp.edit { clear() }
+
+    private companion object {
+        const val NAME = "volt_testers"
+        const val KEY_INSTALL = "install_id"
+        const val KEY_DEVICE = "device"
+        const val KEY_PROFILE = "profile"
+        const val KEY_USER = "user"
+        const val KEY_ENDED = "access_ended"
+        const val KEY_WELCOMED = "welcomed"
+        const val KEY_SYNC = "last_sync_ms"
+        const val KEY_MISSIONS = "answered_missions"
+        const val KEY_MARKERS = "markers"
+    }
+}

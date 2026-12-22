@@ -118,7 +118,7 @@ Hexoria peut modifier ces conditions, notamment pour suivre l'évolution de l'ap
 
 Ces conditions sont soumises au droit français.
 
-En cas de difficulté, contactez d'abord Hexoria : contact (arobase) volt.hexoria.fr.
+En cas de difficulté, contactez d'abord Hexoria : contact (arobase) hexoria.fr.
 
 L'application est fournie gratuitement, sans vente. Si une offre payante est proposée, les coordonnées du médiateur de la consommation auquel Hexoria aura adhéré seront indiquées ici.
 

@@ -15,7 +15,7 @@ Siège social : 6 rue Principale, 80150 Boufflers, France
 RCS Amiens 989 103 247 — SIRET 989 103 247 00015
 TVA intracommunautaire : FR19989103247
 Téléphone : 03 22 29 00 38
-E-mail : contact (arobase) volt.hexoria.fr
+E-mail : contact (arobase) hexoria.fr
 
 ## Directeur de la publication
 
@@ -57,6 +57,6 @@ La liste complète des licences figure dans les [conditions générales d'utilis
 
 ## Contact
 
-Pour toute question sur le site ou l'application : contact (arobase) volt.hexoria.fr, ou par courrier à HEXORIA, 6 rue Principale, 80150 Boufflers.
+Pour toute question sur le site ou l'application : contact (arobase) hexoria.fr, ou par courrier à HEXORIA, 6 rue Principale, 80150 Boufflers.
 
 Dernière mise à jour : 19 décembre 2026.

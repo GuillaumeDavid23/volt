@@ -33,7 +33,7 @@ Politique de confidentialité :
 
 CGU : accord OBD2 donné dans l'assistant de connexion (le laboratoire n'existe pas dans la version publique) ; Android Auto « pas encore validé en voiture » ; passagers et bagages non comptés, usure de la batterie prise en compte seulement si sa mesure est validée.
 
-Décision à prendre (non modifiée) : la politique donne `contact (arobase) hexoria.fr`, l'application affiche `contact@volt.hexoria.fr` (`SUPPORT_MAIL`, build.gradle). Il faut une seule adresse, et la boîte `contact@volt.hexoria.fr` doit exister avant toute publication sur Google Play.
+Décision à prendre (non modifiée) : la politique donne `contact (arobase) hexoria.fr`, l'application affiche `contact@hexoria.fr` (`SUPPORT_MAIL`, build.gradle). Il faut une seule adresse, et la boîte `contact@hexoria.fr` doit exister avant toute publication sur Google Play.
 
 ## 3. Ce qui est réel, simulé ou d'exemple
 

@@ -1,7 +1,7 @@
 # Suppression des données : page du site et durées réelles
 
 Page : `/suppression-donnees` (src/content/legal/suppression-donnees.md), en **brouillon**. À publier seulement quand :
-1. la boîte contact@volt.hexoria.fr existe (le courrier postal et la réponse au message d'invitation marchent déjà) ;
+1. ~~boîte de contact~~ : contact@hexoria.fr, qui existe déjà, est l'adresse officielle (décision de Guillaume, 22/12 19h14 Paris) ;
 2. le relevé du VPS ci-dessous confirme les durées ;
 3. Guillaume a donné son accord (c'est un changement de page juridique).
 

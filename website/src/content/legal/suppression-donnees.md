@@ -24,7 +24,7 @@ Le site volt.hexoria.fr ne dépose aucun cookie et ne garde aucun journal des vi
 
 Écrivez à Hexoria par l'un de ces moyens :
 
-- **Par e-mail** : contact (arobase) volt.hexoria.fr, avec pour objet « Suppression de mes données VoltNav ».
+- **Par e-mail** : contact (arobase) hexoria.fr, avec pour objet « Suppression de mes données VoltNav ».
 - **Si vous êtes testeur**, vous pouvez aussi répondre au message par lequel vous avez reçu votre invitation.
 - **Par courrier** : Hexoria, Suppression des données VoltNav, 6 rue Principale, 80150 Boufflers, France.
 

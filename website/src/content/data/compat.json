@@ -9,7 +9,7 @@
       "level": "simulated",
       "realCar": "Premier essai réel le 17/12/2026, sur une e-208 de 2020 avec un Vgate iCar Pro en Bluetooth classique : 684 échanges avec la voiture, 472 réponses valides, niveau de batterie lu à 37,6 % et confirmé une fois sur le tableau de bord. Ce n'est pas encore une validation : la comparaison sur trois niveaux de batterie reste à faire, et le décodeur corrigé depuis n'a pas encore été branché sur la voiture.",
       "reads": ["niveau de batterie", "tension et courant de la batterie", "température de la batterie", "énergie disponible", "état de santé de la batterie"],
-      "evidence": "docs/volt/OBD2_COMPATIBILITY.md ; docs/volt/OBD2.md (premier relevé réel) ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md ; ObdVehicleProfile.kt (PEUGEOT_E208_2020, aucun signal VEHICLE_VALIDATED)"
+      "evidence": "docs/volt/OBD2_COMPATIBILITY.md ; docs/volt/OBD2.md (premier relevé réel) ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS.md ; ObdVehicleProfile.kt (PEUGEOT_E208_2020, aucun signal VEHICLE_VALIDATED)"
     },
     {
       "id": "peugeot-e208-2023",
@@ -44,7 +44,7 @@
       "name": "Vgate iCar Pro, Bluetooth classique",
       "level": "tested",
       "detail": "Utilisé sur la e-208 le 17/12/2026 pendant trois trajets : reconnexion automatique, liaison stable. Une commande de démarrage que ce boîtier refusait a été retirée depuis.",
-      "evidence": "docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md §2-4"
+      "evidence": "docs/volt/reviews/ALPHA4_OBD2_EXPORTS.md §2-4"
     },
     {
       "name": "Boîtiers Bluetooth basse consommation (BLE), dont le Vgate iCar Pro BLE",

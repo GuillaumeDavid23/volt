@@ -29,7 +29,7 @@ import org.junit.Test
  * energy-2.0). Cause: the plan counted the PRUDENT energy of each leg (central + one spread) AND kept the full
  * 10 / 15 % minimums on top. Now one mechanism: central energy, margin = max(minimum, floor + spread).
  *
- * SYNTHETIC motorway route (the shape of Boufflers → Royan, 681 km, 118 km/h), real IRVE pack, December default
+ * SYNTHETIC motorway route (the shape of Rural start → Royan, 681 km, 118 km/h), real IRVE pack, December default
  * weather (no forecast). Figures on this corridor, printed by [winterRoyanAgainstTheLegacyEngine]:
  * legacy 4 stops 499 min; energy-2.0 stacked (candidate 2 code) 5 stops 543 min; energy-2.0 single 5 stops 512 min.
  * The remaining 13 min are the winter consumption (central 233 Wh/km against 218 for the legacy figure) and the
@@ -37,7 +37,7 @@ import org.junit.Test
  */
 class RoyanPrudenceTest {
     private val waypoints = listOf(
-        Triple(50.258, 2.019, 0.0),
+        Triple(50.250, 2.040, 0.0),
         Triple(50.105, 1.853, 80.0),
         Triple(49.443, 1.099, 118.0),
         Triple(48.432, 0.092, 118.0),

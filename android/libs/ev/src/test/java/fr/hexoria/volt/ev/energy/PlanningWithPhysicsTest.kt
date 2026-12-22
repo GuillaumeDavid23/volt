@@ -73,7 +73,7 @@ class PlanningWithPhysicsTest {
     }
 
     private val royan = listOf(
-        Triple(50.258, 2.019, 0.0),
+        Triple(50.250, 2.040, 0.0),
         Triple(50.105, 1.853, 80.0),
         Triple(49.443, 1.099, 118.0),
         Triple(48.432, 0.092, 118.0),

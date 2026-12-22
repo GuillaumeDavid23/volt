@@ -32,7 +32,7 @@ class EnergyTripTelemetryTest {
     private fun prediction(central: Double, prudent: Double, remainingM: Double, soc: TripSoc? = null) =
         TripPrediction(central, prudent, remainingM, soc)
 
-    /** 37 % at departure, 34 % predicted, about 30 % on arrival. */
+    /** Rural start → next town as it was announced: 37 % at departure, 34 % predicted, about 30 % on arrival. */
     @Test
     fun aGuidedTripGivesTheServerItsErrorLine() {
         trips.navigationStarted(0L, car)
@@ -136,7 +136,7 @@ class EnergyTripTelemetryTest {
         }
     }
 
-    /** 19/12: the car was left 370 m from the destination, navigation on, and the trip never ended. */
+    /** The car was left 370 m from the destination, navigation on, and the trip never ended. */
     @Test
     fun aCarParkedNearTheDestinationEndsTheTrip() {
         trips.navigationStarted(0L, car)
@@ -166,7 +166,7 @@ class EnergyTripTelemetryTest {
         assertTrue(of(TelemetryTypes.TRIP_END).isEmpty())
     }
 
-    /** 20/12: navigation started 2 s before the OBD2 link reopened; the start waits for the measured level. */
+    /** Navigation started 2 s before the OBD2 link reopened; the start waits for the measured level. */
     @Test
     fun theStartWaitsBrieflyForAMeasuredLevel() {
         trips.navigationStarted(0L, car)
@@ -184,7 +184,7 @@ class EnergyTripTelemetryTest {
     }
 
     /**
-     * 20/12: parked 1 km short of the destination, the car fell asleep (no more OBD2 level) and navigation stayed on
+     * Parked 1 km short of the destination, the car fell asleep (no more OBD2 level) and navigation stayed on
      * for 23 min. The trip ends after [EnergyTripTelemetry.PARKED_AWAY_MS] with the level read on arrival.
      */
     @Test
@@ -214,7 +214,7 @@ class EnergyTripTelemetryTest {
         assertEquals(53.4, of(TelemetryTypes.TRIP_END).single()["est_soc_end_pct"])
     }
 
-    /** 20/12: navigation went on 24 m from the destination after the arrival; that is no trip. */
+    /** Navigation went on 24 m from the destination after the arrival; that is no trip. */
     @Test
     fun aNavigationRestartedAtTheDestinationSendsNothing() {
         val open = mutableListOf<String?>()
@@ -226,7 +226,7 @@ class EnergyTripTelemetryTest {
         assertEquals(listOf("trip-2", null), open)
     }
 
-    /** 20/12: a native crash left a trip open; the next one names it. */
+    /** A native crash left a trip open; the next one names it. */
     @Test
     fun aTripResumedAfterTheAppDiedNamesThePreviousOne() {
         trips.navigationStarted(0L, car, resumedFrom = "trip-0")

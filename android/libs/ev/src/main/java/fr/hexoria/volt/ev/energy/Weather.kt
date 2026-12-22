@@ -217,7 +217,7 @@ class WeatherField(points: List<WeatherPoint>, private val nowMs: Long) {
 
 /**
  * Where to ask the weather along a route: the start, then a point every [spacingKm], and the destination, each with
- * its time of passage. A 30 km trip asks 2 places, Boufflers to Royan (about 700 km) 15: never one per segment.
+ * its time of passage. A 30 km trip asks 2 places, Rural start to Royan (about 700 km) 15: never one per segment.
  */
 object RouteWeatherPlan {
     const val DEFAULT_SPACING_KM = 50.0

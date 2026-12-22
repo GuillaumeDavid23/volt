@@ -5,8 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Replays of five REAL trips of one e-208 (OBD2 level every 10 s, 8 to 30 km, battery at 8 to 20 °C), reduced to the
- * energy the model still expected, the level read and the energy counted by voltage × current: no place, no date.
+ * Replays of five trips of one e-208 (OBD2 level every 10 s), reduced to the energy the model still expected, the level
+ * read and the energy counted by voltage × current, and moved to a made-up road (`energy-replay/README.md`).
  * They guard the in-trip correction, whatever trip it is; no constant of [InTripEnergy] was fitted on one of them.
  */
 class InTripReplayTest {
@@ -20,7 +20,7 @@ class InTripReplayTest {
             Row(c[0].toDouble(), c[1].toDouble(), c[2].toDouble(), c[4] == "1", c[5].toDouble())
         }
 
-    /** Level at the destination: the last one read, less what was left to drive (under 1 point, or b's 3 km). */
+    /** Level at the destination: the last one read, less what was left to drive (about a point at most). */
     private fun arrival(rows: List<Row>) = rows.last().let { it.level - it.remaining / KWH_PER_POINT }
 
     private fun replay(rows: List<Row>): List<Double> {
@@ -42,7 +42,7 @@ class InTripReplayTest {
 
     private fun after(name: String) = rows(name).let { r -> outcome(replay(r), arrival(r)) }
 
-    /** Trip d: the arrival climbed from 41 to 44 % in the first 4 km, then came back to the 41 % really reached. */
+    /** Trip d: the arrival climbed from 41 to 44 % at the start, then came back to the 41 % really reached. */
     @Test
     fun aSlowGaugeAtTheStartNoLongerLiftsTheArrival() {
         val before = before("d")

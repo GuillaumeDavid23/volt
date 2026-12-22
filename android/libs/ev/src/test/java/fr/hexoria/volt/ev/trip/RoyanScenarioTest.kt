@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The trip of the first Alpha 3 road test (Boufflers to Royan, e-208, 96 %), on the real bundled charger pack.
+ * The trip of the first Alpha 3 road test (Rural start to Royan, e-208, 96 %), on the real bundled charger pack.
  *
  * The route is NOT the router's: it follows the motorways such a route takes (A16/A28, A28, A10, N150) through
  * hand-picked waypoints, with distances scaled to the 681 km the phone showed and motorway speeds. It reproduces
@@ -28,7 +28,7 @@ class RoyanScenarioTest {
 
     // (lat, lon, speed km/h on the way to this point)
     private val waypoints = listOf(
-        Triple(50.258, 2.019, 0.0), // Boufflers
+        Triple(50.250, 2.040, 0.0), // Rural start
         Triple(50.105, 1.853, 80.0), // Abbeville
         Triple(49.443, 1.099, 118.0), // Rouen (A28)
         Triple(48.432, 0.092, 118.0), // Alençon (A28)
@@ -63,7 +63,7 @@ class RoyanScenarioTest {
     }
 
     @Test
-    fun boufflersToRoyanAt96Percent() {
+    fun ruralStartToRoyanAt96Percent() {
         val index = stations() ?: return
         val corridor = corridor()
         val candidates = corridor.stationsAlong(index)

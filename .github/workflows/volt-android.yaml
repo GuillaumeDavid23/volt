@@ -127,6 +127,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: No real trip in the public repository
+        run: |
+          python3 tools/volt/trip_privacy_check_test.py
+          python3 tools/volt/trip_privacy_check.py
+
       - name: Set up Gradle
         uses: ./.github/actions/setup-gradle
         with:

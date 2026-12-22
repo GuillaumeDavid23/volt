@@ -16,7 +16,7 @@ import org.junit.Test
 
 class TripPreparationTest {
     private fun key(soc: Int? = 96, finish: String = "45.6240,-1.0290") = TripKey(
-        TripKey.startPlace(50.258, 2.019),
+        TripKey.startPlace(50.250, 2.040),
         finish,
         emptyList(),
         "car-1",
@@ -123,7 +123,7 @@ class TripPreparationTest {
         assertNotEquals(key(), key().copy(userStops = listOf("49.0000,1.0000")))
         assertNotEquals(key(), key().copy(variant = 1))
         // A few metres of GPS drift at the start do not restart the plan.
-        assertEquals(TripKey.startPlace(50.2581, 2.0191), TripKey.startPlace(50.2583, 2.0193))
+        assertEquals(TripKey.startPlace(50.2501, 2.0401), TripKey.startPlace(50.2503, 2.0403))
     }
 
     @Test

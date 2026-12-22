@@ -5,7 +5,7 @@
 # simulation false NORMAL
 # transport SPP Android-Vlink …53:7F
 # stats ObdStats(exchanges=24, validAnswers=10, noData=0, invalidAnswers=1, timeouts=0, reconnections=0, adapterVersion=ELM327 v2.3, adapterVoltage=12.7V, lastError=22D8771: implausible, lastValidMs=1797518147503, linkUpSinceMs=1797518117268)
-# exported 2026-12-17 15:35
+# exported (day and hour removed)
 # t(s)	kind	command	response	detail
 0.000	EVENT			paused: app in background, no navigation
 23.179	EVENT			paused: app in background, no navigation

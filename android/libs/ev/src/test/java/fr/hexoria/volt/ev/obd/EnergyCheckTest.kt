@@ -32,7 +32,7 @@ class EnergyCheckTest {
 
     @Test
     fun aPlausibleLineIsNotEnoughWithoutTheVoltageTimesCurrentMeasurement() {
-        // Field trip of 19/12/2026 (e-208): 72.35 -> 62.16 % took 4.66 kWh by voltage x current (45.8 kWh per 100
+        // A real trip (e-208): 72.35 -> 62.16 % took 4.66 kWh by voltage x current (45.8 kWh per 100
         // points) while the signal read 26.66 -> 22.73 kWh (about 38.6 kWh per 100 points): not the usable energy.
         val field = check(42.0, 62.0, 72.0) { s -> 0.386 * s - 1.27 }
         assertEquals(EnergyCheck.Result.COLLECTING, field.evaluate(capacity))

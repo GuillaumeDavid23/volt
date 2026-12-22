@@ -36,7 +36,7 @@ data class Leg(
     val chargedPoints: Double get() = chargeTo?.let { (it - socArrival).coerceAtLeast(0.0) } ?: 0.0
 
     /**
-     * The stop brings energy worth stopping for. A stop below [PlanCheck.MIN_USEFUL_POINTS] (Boufflers → Amiens:
+     * The stop brings energy worth stopping for. A stop below [PlanCheck.MIN_USEFUL_POINTS] (Rural start → Amiens:
      * 29 → 29 %, 0 kWh) is a stop the final route does not need.
      */
     val chargesUsefully: Boolean get() = stop != null && chargedPoints >= PlanCheck.MIN_USEFUL_POINTS

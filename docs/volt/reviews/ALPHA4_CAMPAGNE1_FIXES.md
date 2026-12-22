@@ -39,7 +39,7 @@ Le « $ » rouge n'est pas un repère de borne : c'est l'alerte de début de pé
 **Tests.** `Campagne1Test` : séquence 30 → 50 %, requête plus ancienne ignorée, aucun retrait pour un plan qui a des
 arrêts.
 
-**À rejouer.** Boufflers → Amiens à 30 % puis 50 %. Attendu à 50 % : « sans recharge », arrivée et % recalculés, et
+**À rejouer.** départ rural → Amiens à 30 % puis 50 %. Attendu à 50 % : « sans recharge », arrivée et % recalculés, et
 des cartes d'alternatives qui ne passent plus par la borne.
 
 ## A2 — « Remplacer » doit proposer d'autres bornes et ne remplacer que cet arrêt
@@ -132,7 +132,7 @@ Le planificateur prend l'une ou l'autre. Or `ChargerNames.isIdentifier` ne recon
 - rien avant la vérification ;
 - itinéraire nettement plus rapide préféré.
 
-**À rejouer.** Boufflers → Amiens à 30 % : l'itinéraire sans recharge doit être affiché. Choisir ensuite l'autre carte :
+**À rejouer.** départ rural → Amiens à 30 % : l'itinéraire sans recharge doit être affiché. Choisir ensuite l'autre carte :
 le choix du conducteur doit rester.
 
 ## A6 — Durée de la carte de reprise

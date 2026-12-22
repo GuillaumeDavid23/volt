@@ -61,19 +61,24 @@ object FuelStops {
     /**
      * @param drivenKm where the car is on the route.
      * @param nowS UTC, for the age of the prices.
+     * @param toll null when the route is not to be checked for tolls.
      * @param arrival local time after some km from the car, for the opening hours.
      */
     @JvmStatic
+    @Suppress("LongParameterList")
     fun of(
         along: List<StationOnRoute>,
         prices: FuelPrices,
         drivenKm: Double,
         nowS: Long,
+        toll: TollCheck? = null,
         arrival: (Double) -> LocalTime,
     ): List<FuelStop> {
         val byId = prices.stations.associateBy { it.id }
         return along.filter { it.routeKm > drivenKm }.mapNotNull { on ->
-            byId[on.station.id]?.let { stop(it, on, on.routeKm - drivenKm, nowS, arrival) }
+            byId[on.station.id]?.let { s ->
+                stop(s, on, on.routeKm - drivenKm, nowS, arrival).copy(tollUnknown = toll?.mayPay(s, on) == true)
+            }
         }
     }
 
@@ -94,6 +99,29 @@ object FuelStops {
             // The position is given to 100 m at best: the side of a motorway cannot be read from it.
             accessToConfirm = on.accessToConfirm || on.farSide,
         )
+
+    /**
+     * Whether a stop means leaving a tolled motorway. The map gives the tolled length of a route, not where it is: a
+     * stretch driven at motorway speed on such a route is taken as tolled, and what the exit changes is unknown.
+     *
+     * @param tolledKm of the whole route; null when the map says nothing, which is not "none".
+     */
+    class TollCheck(private val corridor: RouteCorridor, private val tolledKm: Double?) {
+        internal fun mayPay(s: FuelStation, on: StationOnRoute): Boolean =
+            tolledKm != 0.0 && !s.motorway && speedAt(on.routeKm) >= MOTORWAY_KMH
+
+        private fun speedAt(km: Double): Double {
+            var end = 0.0
+            return corridor.segments.firstOrNull { s ->
+                end += s.lengthKm
+                end >= km
+            }?.speedKmh ?: 0.0
+        }
+
+        private companion object {
+            const val MOTORWAY_KMH = 100.0
+        }
+    }
 
     private val COMPARED = setOf(PriceAge.FRESH, PriceAge.RECENT)
 

@@ -9,7 +9,7 @@ import org.junit.Test
 class Campagne6Test {
     private val royan = "45.6240,-1.0290"
     private val amiens = 49.8941 to 2.2958
-    private val boufflers = 50.2580 to 2.0210
+    private val ruralStart = 50.250 to 2.040
     private val t0 = 1_700_000_000_000L
     private val minute = 60_000L
 
@@ -26,7 +26,7 @@ class Campagne6Test {
         assertEquals(setOf("FRORVP4901"), sameTrip.excluded)
 
         val otherTrip = DriverChoices()
-        assertTrue(otherTrip.forDestination(royan, disk, t0 + 30 * minute, boufflers))
+        assertTrue(otherTrip.forDestination(royan, disk, t0 + 30 * minute, ruralStart))
         assertTrue(otherTrip.pinned.isEmpty())
         assertTrue(otherTrip.excluded.isEmpty())
     }
@@ -35,7 +35,7 @@ class Campagne6Test {
     fun anOlderLineWithoutDepartureIsStillReadBack() {
         val legacy = "$royan|$t0|A|B"
         val back = DriverChoices()
-        back.forDestination(royan, legacy, t0 + minute, boufflers)
+        back.forDestination(royan, legacy, t0 + minute, ruralStart)
         assertEquals(setOf("A"), back.pinned)
         assertEquals(setOf("B"), back.excluded)
     }

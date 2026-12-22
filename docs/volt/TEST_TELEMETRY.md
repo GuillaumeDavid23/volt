@@ -33,6 +33,13 @@ Serveur privé et collecte dans l'app pour analyser automatiquement les trajets 
 - **Révocation** : désactiver arrête l'envoi avant le segment ou le rapport suivant (une requête déjà partie peut aboutir), efface la file locale et le journal ; retirer l'accord « plantages » arrête leur envoi au rapport suivant.
 - Publique un jour : la télémétrie distante reste absente (drapeau `false`), sauf nouvelle décision explicite de Guillaume.
 
+### Dépôt public
+
+Le dépôt est public et un fichier publié ne peut plus être repris. On n'y écrit donc jamais le lieu, le jour, l'heure ni l'identifiant d'un vrai trajet, ni dans un document, ni dans un essai, ni dans un message de commit ou de PR. On dit « un trajet réel », « départ rural ». Aucune donnée d'un testeur n'y entre, même transformée.
+
+- `tools/volt/trip_privacy_check.py` le vérifie à chaque PR. `VOLT_PRIVATE_WORDS` lui donne un fichier local de mots à refuser en plus, qui reste hors du dépôt. Une ligne sans rapport avec un trajet porte la marque `trip-privacy: ok`.
+- Les trajets réels sont rejoués par [`tools/volt/energy_bench`](../../tools/volt/energy_bench/README.md), sur une machine privée. Seuls des chiffres de groupe en sortent.
+
 ## 3. Interface pour les producteurs (fil Alpha 4 et autres)
 
 Un seul appel, n'importe quel fil :

@@ -39,7 +39,7 @@ object VoltWeather {
     private const val FILE_NAME = "volt_weather_cache.txt"
     private const val TIMEOUT_MS = 8_000
 
-    /** Never more than this many downloads for one route (Boufflers → Royan needs 15). */
+    /** Never more than this many downloads for one route (Rural start → Royan needs 15). */
     private const val MAX_FETCHES = 20
 
     /** MET Norway asks for an identifying User-Agent; no personal data in it. */

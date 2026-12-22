@@ -21,6 +21,9 @@
     <include layout="@layout/bottom_sheet_handle" />
     <include layout="@layout/layout_nav_bottom_numbers" />
 
+    <!-- Volt (Alpha 6): one question at a time to the driver, filled by VoltQuestionCard. Hidden otherwise. -->
+    <include layout="@layout/volt_question_card" />
+
     <!-- Volt: danger zone being crossed (France only, never the camera position). Hidden otherwise. -->
     <LinearLayout
       android:id="@+id/volt_nav_danger_zone"

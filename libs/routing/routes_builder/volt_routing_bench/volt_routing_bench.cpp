@@ -14,6 +14,7 @@
 #include "routing/volt_access.hpp"
 #include "routing/volt_avoid.hpp"
 #include "routing/volt_route_choice.hpp"
+#include "routing/volt_route_profile.hpp"
 #include "routing/volt_weighting.hpp"
 #endif
 
@@ -224,6 +225,8 @@ public:
     return cls;
   }
 
+  DataSource const & GetDataSource() const { return m_dataSource; }
+
 private:
   std::shared_ptr<storage::CountryParentGetter> m_cpg = std::make_shared<storage::CountryParentGetter>();
   std::shared_ptr<storage::CountryInfoGetter> m_cig =
@@ -256,6 +259,9 @@ struct RouteStats
   double m_kwh = 0;
   int m_maneuvers = 0, m_sharpTurns = 0, m_pedestrianTurns = 0;
   std::map<std::string, double> m_byClass;
+  // As the energy models see the route (volt::GetRouteEnergyProfile with the map reader).
+  std::map<std::string, double> m_byKind;
+  double m_cityM = 0;
   // Direction-independent road pieces, for the overlap.
   std::vector<std::tuple<uint32_t, uint32_t, uint32_t, double>> m_pieces;
 };
@@ -308,6 +314,16 @@ RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scen
 #ifndef VOLT_BASELINE
   volt::AvoidAreas const zones(ParseAvoid(sc.m_avoid));
 #endif
+  {
+    auto const profile = volt::GetRouteEnergyProfile(Route(route), volt::MakeRoadInfoFn(bench.GetDataSource()));
+    for (size_t i = 1; i < profile.size(); ++i)
+    {
+      double const len = profile[i].m_distM - profile[i - 1].m_distM;
+      st.m_byKind[DebugPrint(profile[i].m_road.m_kind)] += len;
+      if (profile[i].m_road.m_inCity)
+        st.m_cityM += len;
+    }
+  }
   auto const & segs = route.GetRouteSegments();
   double prevDist = 0, prevTime = 0;
   bool haveAlt = route.HaveAltitudes();
@@ -398,6 +414,13 @@ std::string StatsJson(RouteStats const & st)
   for (auto const & [cls, len] : st.m_byClass)
   {
     o << (first ? "" : ",") << "\"" << cls << "\":" << len;
+    first = false;
+  }
+  o << "},\"city_m\":" << st.m_cityM << ",\"by_kind_m\":{";
+  first = true;
+  for (auto const & [kind, len] : st.m_byKind)
+  {
+    o << (first ? "" : ",") << "\"" << kind << "\":" << len;
     first = false;
   }
   o << "}}";

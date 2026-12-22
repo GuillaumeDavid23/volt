@@ -29,6 +29,7 @@ object VoltAppStart {
         VoltTripPrep.init(app)
         VoltTripResume.init(app)
         VoltRouteChanges.init(app)
+        VoltEconomyRoute.init(app)
         VoltRouteVehicle.init(app)
         VoltVehicleWelcome.init(app)
         fr.hexoria.volt.app.ui.VoltTripFeedback.init(app)

@@ -403,10 +403,26 @@ public:
   /// The request is forgotten either way. Any thread.
   std::optional<VoltAccessResults> TakeVoltAccess(uint64_t id, double waitS);
 
+  enum class VoltStopStatus
+  {
+    None,
+    Building,
+    Added,
+    Failed,
+  };
+  /// Volt (Alpha 6): adds an intermediate stop while driving, without leaving the guidance: the present route is
+  /// followed until the one through |stop| is ready, and kept with its points when there is none.
+  /// \param position place of the stop among the intermediate points still ahead.
+  /// \returns false when nothing is followed, the position is unknown or there are too many points. GUI thread.
+  bool AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position);
+  VoltStopStatus GetVoltStopStatus() const { return m_voltStopStatus; }
+
 private:
   struct FollowSession;
 
   void SetRouterImpl(routing::RouterType type);
+  bool BuildThroughVoltStop();
+  void OnVoltStopRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
 
   FollowTrackResult CheckFollowedTrackEditable(bool allowFollowing = false) const;
   bool IsPreviewingTrack() const { return m_followSession && !IsRoutingFollowing(); }
@@ -540,6 +556,10 @@ private:
   TransitReadManager * m_transitReadManager = nullptr;
 
   DECLARE_THREAD_CHECKER(m_threadChecker);
+
+  // Volt (Alpha 6): stop being added while following, its RouteMarkData::m_intermediateIndex among the points ahead.
+  std::optional<RouteMarkData> m_voltStop;
+  VoltStopStatus m_voltStopStatus = VoltStopStatus::None;
 
   // Volt (planner D1): access requests by id. The thread is the last member: joined first, before what it uses.
   std::mutex m_voltAccessMutex;

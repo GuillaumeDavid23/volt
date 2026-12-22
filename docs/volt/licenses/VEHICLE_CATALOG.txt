@@ -4,8 +4,16 @@ VoltNav vehicle catalogue (assets/volt/vehicle_catalog.json): data sources and l
    modified by VoltNav (fragments merged, French market only, fields selected). Shared under the agreement below.
 
 2. Combustion and hybrid vehicles: ADEME, « ADEME - Car Labelling », https://www.data.gouv.fr/datasets/ademe-car-labelling
-   (file of 2026-12-15), Licence Ouverte / Open Licence 2.0 (Etalab), modified by VoltNav (one row per version, highest
+   (file of 2026-12-22), Licence Ouverte / Open Licence 2.0 (Etalab), modified by VoltNav (one row per version, highest
    mixed WLTP consumption kept).
+
+3. Older electric vehicles (2011-2020): open-ev-data, https://github.com/OpenChargingCloud/open-ev-data (commit
+   051ec6f, 2020-07-30), MIT License (text at the end), modified by VoltNav (battery electric cars, fields selected).
+
+4. Older combustion and hybrid vehicles (2012-2015): ADEME, « Emissions de CO2 et de polluants des véhicules
+   commercialisés en France », https://www.data.gouv.fr/datasets/emissions-de-co2-et-de-polluants-des-vehicules-commercialises-en-france
+   (files of June 2012, June 2013, March 2014 and March 2015), Licence Ouverte / Open Licence (Etalab), modified by
+   VoltNav (one row per make, model, energy and power, median NEDC consumption and mass kept).
 
 --------------------------------------------------------------------------------
 
@@ -44,3 +52,27 @@ NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, 
 5.3. "Data Recipient" means any person who receives Data directly or indirectly from a Data Provider and agrees to the terms of this agreement.
 
 5.4. "Results" means any outcome obtained by computational analysis of Data, including for example machine learning models and models' insights.
+
+--------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2019 Niklas Hösl
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

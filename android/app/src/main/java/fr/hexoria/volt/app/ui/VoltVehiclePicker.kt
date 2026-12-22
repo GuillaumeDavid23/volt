@@ -33,8 +33,7 @@ object VoltVehiclePicker {
     private val io = Executors.newSingleThreadExecutor()
 
     /**
-     * Shows the picker. [onPicked] receives a builder for the new garage vehicle (it needs the garage to choose a free
-     * id); [onManual] opens the manual form.
+     * Shows the picker. [onPicked] receives a builder for the new garage vehicle; [onManual] opens the manual form.
      */
     @JvmStatic
     fun show(context: Context, onPicked: ((Garage) -> GarageVehicle) -> Unit, onManual: () -> Unit) {
@@ -54,7 +53,7 @@ object VoltVehiclePicker {
         val results = view.findViewById<RecyclerView>(R.id.volt_picker_results)
         val adapter = ChoiceAdapter { choice ->
             dialog.dismiss()
-            onPicked { garage -> build(choice, garage) }
+            onPicked { build(choice) }
         }
         results.layoutManager = LinearLayoutManager(context)
         results.adapter = adapter
@@ -95,17 +94,9 @@ object VoltVehiclePicker {
         }
     }
 
-    private fun build(choice: CatalogChoice, garage: Garage): GarageVehicle = when (choice) {
-        is CatalogChoice.Curated -> GarageVehicle.fromProfile(
-            choice.profile,
-            VoltGarage.newId(garage, choice.profile.id),
-        )
-
-        is CatalogChoice.Open -> {
-            val e = choice.entry
-            val base = VehicleCatalog.normalize("${e.make} ${e.model} ${e.year ?: ""}").replace(' ', '-')
-            VehicleCatalog.toVehicle(e, VoltGarage.newId(garage, base.ifEmpty { "vehicle" }))
-        }
+    private fun build(choice: CatalogChoice): GarageVehicle = when (choice) {
+        is CatalogChoice.Curated -> GarageVehicle.fromProfile(choice.profile, VoltGarage.newId())
+        is CatalogChoice.Open -> VehicleCatalog.toVehicle(choice.entry, VoltGarage.newId())
     }
 
     /**

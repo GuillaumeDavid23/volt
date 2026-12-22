@@ -12,6 +12,7 @@ import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 import java.io.File
+import java.util.UUID
 
 /**
  * The driver's garage on this phone (`volt_garage.json` in the app files, a neutral format a future iOS app reads
@@ -68,6 +69,7 @@ object VoltGarage {
         val before = get(context)
         val after = change(before)
         if (after == before) return
+        if (before.selectedId != after.selectedId) VoltFuel.onTripChanged()
         GarageFile.write(file(context), after)
         cached = after
         val vehicleChanged = before.selectedId != after.selectedId
@@ -116,12 +118,12 @@ object VoltGarage {
         if (after.selectedId == vehicleId) VoltVehicle.restoreLearning(learned)
     }
 
-    /** An id not used in [garage], readable when possible ([base], then base-2, base-3…). */
+    /**
+     * The id of a vehicle being added: random, never made from its plate, its VIN or its model (docs/volt/IDENTITY.md).
+     * Vehicles added before Alpha 6 keep their readable id, unique in this garage only.
+     */
     @JvmStatic
-    fun newId(garage: Garage, base: String): String {
-        if (garage.vehicle(base) == null) return base
-        return generateSequence(2) { it + 1 }.map { "$base-$it" }.first { garage.vehicle(it) == null }
-    }
+    fun newId(): String = UUID.randomUUID().toString()
 
     /** Tests only: forget the cached garage. */
     @JvmStatic

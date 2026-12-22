@@ -1,0 +1,332 @@
+package fr.hexoria.volt.ev.charge
+
+import fr.hexoria.volt.ev.Availability
+import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.EVRoutePlanner
+import fr.hexoria.volt.ev.EnergyConsumptionEstimator
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.VehicleProfile
+
+/** Why a charge is proposed while driving. */
+enum class ChargeNeed {
+    NONE,
+
+    /** The car arrives, under the reserve the driver wants. */
+    COMFORT,
+
+    /** The car may not arrive. */
+    BREAKDOWN,
+}
+
+/**
+ * A charge to add to the trip being driven, worked out on the route still ahead.
+ *
+ * @param arrivalWithoutPercent estimated level at [atStop] or the destination if nothing changes.
+ * @param atStop that level is the one at the next planned charging stop, not at the destination.
+ * @param added stops to add, in route order, [StationOnRoute.routeKm] counted from the car; the stops already on the
+ * route stay. Empty when no known station helps ([need] is then [ChargeNeed.BREAKDOWN]).
+ * @param arrivalPercent estimated level at the destination with them.
+ * @param backup another station the car can reach, if the first one is taken or out of order.
+ */
+data class ChargeProposal(
+    val need: ChargeNeed,
+    val arrivalWithoutPercent: Double,
+    val atStop: Boolean,
+    val added: List<ChargeStop>,
+    val arrivalPercent: Double?,
+    val detourS: Double,
+    val backup: StationOnRoute? = null,
+) {
+    val first: ChargeStop? get() = added.firstOrNull()
+
+    /**
+     * The same proposal [drivenKm] further, with the arrival estimated now; null once its station is too close to
+     * turn to ([EnRouteChargePlanner.MIN_AHEAD_KM] is for new ones).
+     */
+    fun after(drivenKm: Double, need: ChargeNeed, now: ArrivalNow): ChargeProposal? {
+        val moved = added.map { it.copy(stationOnRoute = it.stationOnRoute.closer(drivenKm)) }
+        if (moved.isNotEmpty() && moved.first().stationOnRoute.routeKm < LAST_TURN_KM) return null
+        return copy(
+            need = need,
+            arrivalWithoutPercent = now.percent,
+            added = moved,
+            arrivalPercent = arrivalPercent?.let { it + now.percent - arrivalWithoutPercent },
+            backup = backup?.closer(drivenKm)?.takeIf { it.routeKm >= LAST_TURN_KM },
+        )
+    }
+
+    private fun StationOnRoute.closer(km: Double) = copy(routeKm = routeKm - km)
+
+    private companion object {
+        const val LAST_TURN_KM = 0.5
+    }
+}
+
+/**
+ * The trip as the arrival estimate sees it now.
+ *
+ * @param percent estimated level at the next planned charging stop ([atStop]) or at the destination.
+ * @param prudentPercent the same if the rest costs more than expected.
+ */
+data class ArrivalNow(
+    val atMs: Long,
+    val remainingKm: Double,
+    val percent: Double,
+    val prudentPercent: Double,
+    val atStop: Boolean = false,
+)
+
+/**
+ * Decides when a trip being driven needs a charge, and when to say it. Two different things: stations are looked for
+ * as soon as the arrival falls short ([Verdict.SEARCH], silent), and the driver is told once that lasts, or at once
+ * when the last useful station is close ([Verdict.PROPOSE]).
+ *
+ * A trip started knowingly under the reserve (the driver saw it before leaving) is not questioned again unless it
+ * gets worse. After « Continuer », only a clearly worse arrival or a real breakdown risk asks again.
+ */
+class ChargeWatch(private val reservePercent: Double, private val stopReservePercent: Double) {
+    enum class Verdict { NOTHING, SEARCH, PROPOSE, WITHDRAW }
+
+    private var startPercent = Double.NaN
+    private var startAtStop = false
+    private var shortSinceMs: Long? = null
+    private var shortSinceKm = 0.0
+    private var riskSinceMs: Long? = null
+    private var fineSinceMs: Long? = null
+    private var proposed = false
+    private var refused: Pair<ChargeNeed, Double>? = null
+
+    /** The need behind the last verdict. */
+    var need: ChargeNeed = ChargeNeed.NONE
+        private set
+
+    /**
+     * @param lastStationKm distance to the last station the car can still use, from the latest search; null before
+     * one or without any.
+     */
+    fun update(now: ArrivalNow, lastStationKm: Double?): Verdict {
+        noteStart(now)
+        need = needOf(now)
+        if (need == ChargeNeed.NONE) return fine(now)
+        fineSinceMs = null
+        val since = shortSinceMs ?: now.atMs.also {
+            shortSinceMs = it
+            shortSinceKm = now.remainingKm
+        }
+        riskSinceMs = if (need == ChargeNeed.BREAKDOWN) riskSinceMs ?: now.atMs else null
+        if (!worthAsking(now)) return Verdict.NOTHING
+        val lastChance = lastStationKm != null && lastStationKm <= LAST_CHANCE_KM
+        proposed = proposed || lastChance || lasted(now, since)
+        return if (proposed) Verdict.PROPOSE else Verdict.SEARCH
+    }
+
+    private fun lasted(now: ArrivalNow, shortSince: Long): Boolean = when (need) {
+        ChargeNeed.BREAKDOWN -> now.atMs - (riskSinceMs ?: now.atMs) >= RISK_LASTS_MS
+        else -> now.atMs - shortSince >= SHORT_LASTS_MS && shortSinceKm - now.remainingKm >= SHORT_LASTS_KM
+    }
+
+    /** « Continuer ». */
+    fun refused(percent: Double) {
+        refused = need to percent
+        proposed = false
+    }
+
+    /** A stop was added, or the route changed: the next arrival is judged afresh. */
+    fun restart() {
+        startPercent = Double.NaN
+        clear()
+        refused = null
+    }
+
+    private fun noteStart(now: ArrivalNow) {
+        if (startPercent.isFinite() && startAtStop == now.atStop) return
+        startPercent = now.percent
+        startAtStop = now.atStop
+    }
+
+    private fun needOf(now: ArrivalNow): ChargeNeed {
+        val reserve = if (now.atStop) stopReservePercent else reservePercent
+        val known = if (startPercent < reserve) startPercent - WORSE_THAN_KNOWN else reserve
+        // Once short, it takes a little more than the limit to be fine again: no flicker around it.
+        val limit = if (shortSinceMs != null) known + BACK_TO_FINE else known
+        return when {
+            now.percent < RISK_PERCENT || now.prudentPercent < RISK_PRUDENT_PERCENT -> ChargeNeed.BREAKDOWN
+            now.percent < limit -> ChargeNeed.COMFORT
+            else -> ChargeNeed.NONE
+        }
+    }
+
+    private fun fine(now: ArrivalNow): Verdict {
+        riskSinceMs = null
+        val since = fineSinceMs ?: now.atMs.also { fineSinceMs = it }
+        if (shortSinceMs == null || now.atMs - since < FINE_LASTS_MS) return Verdict.NOTHING
+        val shown = proposed
+        clear()
+        return if (shown) Verdict.WITHDRAW else Verdict.NOTHING
+    }
+
+    private fun worthAsking(now: ArrivalNow): Boolean {
+        val (level, percent) = refused ?: return true
+        val becameRisk = need == ChargeNeed.BREAKDOWN && level == ChargeNeed.COMFORT
+        return becameRisk || now.percent <= percent - WORSE_THAN_REFUSED
+    }
+
+    private fun clear() {
+        shortSinceMs = null
+        riskSinceMs = null
+        fineSinceMs = null
+        proposed = false
+    }
+
+    companion object {
+        /** Under this the car may not arrive: a detour, a headwind or a closed road takes as much. */
+        const val RISK_PERCENT = 5.0
+        const val RISK_PRUDENT_PERCENT = 2.0
+
+        /** An arrival estimate moves by about a point; two minutes and two kilometres short is a trend. */
+        const val SHORT_LASTS_MS = 120_000L
+        const val SHORT_LASTS_KM = 2.0
+        const val RISK_LASTS_MS = 30_000L
+        const val FINE_LASTS_MS = 60_000L
+        const val BACK_TO_FINE = 1.0
+
+        /** The last useful station this close: said now, trend or not. About five minutes to decide. */
+        const val LAST_CHANCE_KM = 8.0
+        const val WORSE_THAN_KNOWN = 2.0
+        const val WORSE_THAN_REFUSED = 3.0
+    }
+}
+
+/**
+ * Finds the charge to add on the route still ahead, with the planner used before leaving: same station preferences,
+ * prices, detours and charging curve. Pure: the app gives the route, the stations and what the trip showed so far.
+ *
+ * @param estimator with the trip's own ratio ([EnergyConsumptionEstimator.withTripRatio]), so the plan and the arrival
+ * on screen tell the same story.
+ */
+class EnRouteChargePlanner(
+    private val profile: VehicleProfile,
+    private val estimator: EnergyConsumptionEstimator,
+    private val prefs: PlannerPreferences,
+) {
+    /**
+     * @param rest route still ahead.
+     * @param arrivalPercent level at the destination without charging, as shown.
+     * @param stations along [rest], [StationOnRoute.routeKm] from the car.
+     * @param planned the charging stops already on the route: kept.
+     */
+    class Request(
+        val rest: List<RouteSegment>,
+        val arrivalPercent: Double,
+        val stations: List<StationOnRoute>,
+        val planned: List<StationOnRoute> = emptyList(),
+    )
+
+    /** Level the car has now for the planner: the one that gives the arrival on screen (gauge lag included). */
+    private fun startPercent(r: Request): Double =
+        (r.arrivalPercent + points(estimator.routeKwh(r.rest))).coerceIn(0.0, FULL)
+
+    /** Level on arriving [km] ahead on [Request.rest], without charging. */
+    fun percentAt(r: Request, km: Double): Double {
+        val done = ChargeReplanner.remaining(r.rest, km)
+        return r.arrivalPercent + points(estimator.routeKwh(done))
+    }
+
+    /**
+     * The estimate [km] ahead (the next planned stop) from the one at the destination without charging: the level at
+     * the destination plus what is saved by stopping there, the doubt shared by energy.
+     */
+    fun at(rest: List<RouteSegment>, km: Double, destination: ArrivalNow): ArrivalNow {
+        val total = estimator.routeKwh(rest)
+        val beyond = estimator.routeKwh(ChargeReplanner.remaining(rest, km))
+        val level = destination.percent + points(beyond)
+        val share = if (total > 0) ((total - beyond) / total).coerceIn(0.0, 1.0) else 1.0
+        val doubt = (destination.percent - destination.prudentPercent) * share
+        return ArrivalNow(destination.atMs, km, level, level - doubt, atStop = true)
+    }
+
+    /** Distance to the last station the car reaches with a margin; null without any. */
+    fun lastStationKm(r: Request): Double? = usable(r, MIN_KW).filter { reachable(r, it) }.maxOfOrNull { it.routeKm }
+
+    fun propose(r: Request, need: ChargeNeed, now: ArrivalNow): ChargeProposal {
+        val plan = plan(r)
+        val planned = r.planned.map { it.station.id }.toSet()
+        val added = plan?.stops.orEmpty().filter { it.stationOnRoute.station.id !in planned }
+        return ChargeProposal(
+            need = need,
+            arrivalWithoutPercent = now.percent,
+            atStop = now.atStop,
+            added = added,
+            arrivalPercent = plan?.arrivalSocPercent?.takeIf { added.isNotEmpty() },
+            detourS = added.sumOf { it.stationOnRoute.detourS(prefs.detourSpeedKmh) },
+            backup = added.firstOrNull()?.let { backup(r, it.stationOnRoute) },
+        )
+    }
+
+    /**
+     * A stop that brings the arrival comfortably above the reserve when the battery allows it (stopping for three
+     * points is not worth it), else just to it; slower chargers only when no fast one makes the trip possible.
+     */
+    private fun plan(r: Request): ChargePlan? {
+        val planner = EVRoutePlanner(profile, estimator)
+        val pinned = prefs.copy(
+            pinnedStationIds = prefs.pinnedStationIds + r.planned.map { it.station.id },
+            strictArrivalReserve = true,
+        )
+        val stations = (r.planned + usable(r, 0.0)).distinctBy { it.station.id }
+        val start = startPercent(r)
+        val comfortable = pinned.copy(arrivalMinSocPercent = prefs.arrivalMinSocPercent + COMFORT_POINTS)
+        return sequenceOf(
+            comfortable,
+            pinned,
+            pinned.copy(minStationPowerKw = SLOW_KW),
+            pinned.copy(minStationPowerKw = MIN_KW),
+        ).map { planner.plan(r.rest, start, stations, it) }.firstOrNull { it.feasible && !it.pinnedDropped }
+    }
+
+    /** The most powerful other station within reach, near the first or a little further. */
+    private fun backup(r: Request, chosen: StationOnRoute): StationOnRoute? = usable(r, SLOW_KW)
+        .filter { it.station.id != chosen.station.id && it.routeKm >= chosen.routeKm - BACKUP_BEFORE_KM }
+        .filter { ChargeReplanner.isAt(it.station.lat, it.station.lon, chosen).not() && reachable(r, it) }
+        .minByOrNull { it.routeKm + it.detourKm + if (it.farSide || it.accessToConfirm) BACKUP_DOUBT_KM else 0.0 }
+
+    private fun reachable(r: Request, s: StationOnRoute): Boolean {
+        val detour = estimator.segmentKwh(RouteSegment(s.detourKm / 2, prefs.detourSpeedKmh)).takeIf { s.detourKm > 0 }
+        return percentAt(r, s.routeKm) - points(detour ?: 0.0) >= ChargeWatch.RISK_PERCENT
+    }
+
+    private fun usable(r: Request, minKw: Double) = r.stations.filter {
+        it.routeKm >= MIN_AHEAD_KM && it.station.maxPowerKw >= minKw &&
+            it.station.availability != Availability.OUT_OF_SERVICE &&
+            it.station.connectors.any { c -> c in profile.connectors }
+    }
+
+    private fun points(kwh: Double) = kwh / profile.usableCapacityKwh * FULL
+
+    companion object {
+        /** [segments] up to [km]. */
+        fun until(segments: List<RouteSegment>, km: Double): List<RouteSegment> {
+            var left = km
+            return segments.mapNotNull { s ->
+                val part = minOf(s.lengthKm, left)
+                left -= part
+                val climb = s.elevationDeltaM * part / s.lengthKm
+                if (part <= 0) null else s.copy(lengthKm = part, elevationDeltaM = climb)
+            }
+        }
+
+        /** Closer than this there is no time to read, answer and turn. */
+        const val MIN_AHEAD_KM = 2.0
+
+        /** Points above the reserve a stop aims for. */
+        const val COMFORT_POINTS = 8.0
+        const val SLOW_KW = 20.0
+        const val MIN_KW = 7.0
+        private const val BACKUP_BEFORE_KM = 3.0
+        private const val BACKUP_DOUBT_KM = 10.0
+        private const val FULL = 100.0
+    }
+}

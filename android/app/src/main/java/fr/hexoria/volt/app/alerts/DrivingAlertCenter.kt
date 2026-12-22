@@ -33,6 +33,8 @@ import fr.hexoria.volt.ev.announce.AnnouncementUrgency
 import fr.hexoria.volt.ev.announce.DriverAnnouncement
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 import fr.hexoria.volt.ev.announce.PendingAnnouncement
+import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import java.util.Locale
 
 /**
@@ -145,7 +147,9 @@ object DrivingAlertCenter {
             onDisabled(context)
             return
         }
-        val update = engine.update(snapshot(now, lastInfo), prefs)
+        // The charge proposal (Alpha 6) already says it, with a station: never twice.
+        val asked = DriverQuestions.board.current is DriverQuestion.AddCharge
+        val update = engine.update(snapshot(now, lastInfo), prefs.copy(charge = prefs.charge && !asked))
         if (update.resolved.isNotEmpty()) {
             DrivingAlertNotifier.withdraw(context, update.resolved)
             DrivingAlertBoard.resolve(update.resolved)

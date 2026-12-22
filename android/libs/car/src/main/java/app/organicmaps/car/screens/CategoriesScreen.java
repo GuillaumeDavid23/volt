@@ -20,6 +20,7 @@ import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -29,10 +30,11 @@ public class CategoriesScreen extends BaseMapScreen
   {
   }
 
-  private static final List<CategoryData> CATEGORIES =
-      // Volt: charging replaces fuel, an electric car has no use for it.
-      Arrays.asList(new CategoryData(R.string.volt_car_category_charging, R.drawable.ic_category_charging),
-                    new CategoryData(R.string.category_parking, R.drawable.ic_category_parking),
+  private static final CategoryData CHARGING =
+      new CategoryData(R.string.volt_car_category_charging, R.drawable.ic_category_charging);
+  private static final CategoryData FUEL = new CategoryData(R.string.category_fuel, R.drawable.ic_category_fuel);
+  private static final List<CategoryData> OTHERS =
+      Arrays.asList(new CategoryData(R.string.category_parking, R.drawable.ic_category_parking),
                     new CategoryData(R.string.category_eat, R.drawable.ic_category_eat),
                     new CategoryData(R.string.category_food, R.drawable.ic_category_food),
                     new CategoryData(R.string.category_hotel, R.drawable.ic_category_hotel),
@@ -72,13 +74,20 @@ public class CategoriesScreen extends BaseMapScreen
   private GridTemplate createCategoriesListTemplate()
   {
     final ItemList.Builder builder = new ItemList.Builder();
-    final int categoriesSize = Math.min(CATEGORIES.size(), MAX_CATEGORIES_SIZE);
+    // Volt: what the selected vehicle runs on, both for a plug-in hybrid.
+    final List<CategoryData> categories = new ArrayList<>();
+    if (VoltCarVehicle.hasBattery())
+      categories.add(CHARGING);
+    if (VoltCarVehicle.burnsFuel())
+      categories.add(FUEL);
+    categories.addAll(OTHERS);
+    final int categoriesSize = Math.min(categories.size(), MAX_CATEGORIES_SIZE);
     for (int i = 0; i < categoriesSize; ++i)
     {
       final GridItem.Builder itemBuilder = new GridItem.Builder();
-      final String title = getCarContext().getString(CATEGORIES.get(i).nameResId);
+      final String title = getCarContext().getString(categories.get(i).nameResId);
       @DrawableRes
-      final int iconResId = CATEGORIES.get(i).iconResId;
+      final int iconResId = categories.get(i).iconResId;
 
       itemBuilder.setTitle(title);
       itemBuilder.setImage(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), iconResId)).build());

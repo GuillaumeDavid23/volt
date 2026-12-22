@@ -41,14 +41,16 @@ internal object VoltStationAccess {
      * Planner thread: asks again, on the main thread where the router is reached, the stops of a plan whose access is
      * still unknown, so the stops actually chosen get their check before the alternatives. Null when nothing to ask.
      */
-    fun askAgain(stops: List<StationOnRoute>): Ticket? {
-        val again = StationAccess.toAskAgain(stops)
-        if (again.isEmpty()) return null
+    fun askAgain(stops: List<StationOnRoute>): Ticket? = askFromWorker(StationAccess.toAskAgain(stops))
+
+    /** Planner thread: the router's answer for [stations], asked on the main thread. Null when nothing to ask. */
+    fun askFromWorker(stations: List<StationOnRoute>): Ticket? {
+        if (stations.isEmpty()) return null
         val ticket = AtomicReference<Ticket?>()
         val asked = CountDownLatch(1)
         main.post {
             try {
-                ticket.set(askThese(again))
+                ticket.set(askThese(stations))
             } finally {
                 asked.countDown()
             }

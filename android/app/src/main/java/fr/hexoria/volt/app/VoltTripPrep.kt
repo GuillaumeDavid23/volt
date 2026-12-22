@@ -697,7 +697,7 @@ object VoltTripPrep {
         if (prep.state !is PrepState.Ready) return
         val key = choiceKey() ?: return
         if (key == driverChoseFor || key == autoRevertFor) return
-        val better = options.preferred() ?: return
+        val better = VoltEconomyRoute.better(options, key == autoChoiceFor) ?: return
         if (key == autoChoiceFor) {
             if (!better.checked) return
             autoRevertFor = key

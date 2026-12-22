@@ -331,7 +331,8 @@ class VoltVehicleFragment : Fragment() {
         if (soh !=
             null
         ) {
-            sohTile.show(getString(R.string.volt_dash_soh), getString(R.string.volt_dash_soh_value, soh), null)
+            val given = getString(R.string.volt_provenance_manual).takeIf { battery.sohGiven }
+            sohTile.show(getString(R.string.volt_dash_soh), getString(R.string.volt_dash_soh_value, soh), given)
         } else {
             sohTile.hide()
         }

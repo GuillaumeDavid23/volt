@@ -6,6 +6,7 @@ import fr.hexoria.volt.ev.energy.CalibrationState
 import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.SegmentConditions
 import fr.hexoria.volt.ev.energy.WeatherSource
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.obd.CurrentSign
 import fr.hexoria.volt.ev.obd.LinkEvent
 import fr.hexoria.volt.ev.obd.ObdReading
@@ -17,7 +18,7 @@ import fr.hexoria.volt.ev.trip.PlanArrivals
 /** The car at departure, as a trip record names it: a pseudonym, never the garage name. */
 data class TripVehicle(
     val pseudonym: String,
-    val profileId: String,
+    val profileId: String?,
     val usableKwh: Double,
     val sohPercent: Double?,
     val engineVersion: String,
@@ -25,6 +26,8 @@ data class TripVehicle(
     val capacity: BatteryCapacity? = null,
     /** Cabin heating the energy model uses ([fr.hexoria.volt.ev.energy.HeaterKind] name), null without the model. */
     val heater: String? = null,
+    /** The garage vehicle: only its random id, powertrain and fuel are written, never its name. */
+    val garage: GarageVehicle? = null,
 )
 
 /** A battery level with its origin: an estimated level is never written under a measured name. */
@@ -253,6 +256,9 @@ class EnergyTripTelemetry(
         fields["engine_version"] = v?.engineVersion
         fields["vehicle"] = v?.pseudonym
         fields["vehicle_profile"] = v?.profileId
+        fields["vehicle_id"] = v?.garage?.id
+        fields["powertrain"] = v?.garage?.powertrain?.name
+        fields["fuel"] = v?.garage?.fuel?.fuel?.name
         fields["usable_kwh"] = v?.usableKwh
         fields["soh_pct"] = v?.sohPercent
         fields["effective_kwh"] = v?.capacity?.effectiveKwh

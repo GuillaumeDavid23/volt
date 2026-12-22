@@ -58,6 +58,10 @@ public:
   void RebuildRoute(m2::PointD const & startPoint, ReadyCallback const & readyCallback,
                     NeedMoreMapsCallback const & needMoreMapsCallback, RemoveRouteCallback const & removeRouteCallback,
                     uint32_t timeoutSec, SessionState routeRebuildingState, bool adjustToPrevRoute);
+  /// Volt (Alpha 6): replaces the points still to visit while following. Guidance goes on along the present route
+  /// until the new one is ready, and simply continues when it cannot be built or a point was passed meanwhile
+  /// (|readyCallback| then gets an error code). Not called when a later rebuild supersedes this one.
+  void RebuildThrough(Checkpoints const & checkpoints, ReadyCallback const & readyCallback);
 
   m2::PointD GetEndPoint() const;
 

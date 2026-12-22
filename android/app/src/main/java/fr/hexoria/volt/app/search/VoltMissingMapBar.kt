@@ -55,8 +55,9 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
             return
         }
         WORKER.execute {
-            val missing = find(query)
-            post { if (this.query == query) show(missing) }
+            val town = find(query)
+            // Storage answers on the main thread only (CHECK_THREAD_CHECKER aborts the app elsewhere).
+            post { if (this.query == query) show(town?.let(::missing)) }
         }
     }
 
@@ -80,10 +81,13 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
 
     private data class Missing(val town: String, val countryId: String, val map: String)
 
+    private data class Town(val name: String, val countryId: String)
+
     private companion object {
         val WORKER = Executors.newSingleThreadExecutor { r -> Thread(r, "VoltMissingMap") }
 
-        fun find(query: String): Missing? {
+        /** Off the main thread: the national index and the country borders, never storage. */
+        fun find(query: String): Town? {
             // The first town named that lies on a map decides: if its map is here (or coming), the search covers it.
             val town = PlacesPacks.nativeAreasEndingQuery(query, 3).asSequence()
                 .map { it.split(PlacesPacks.FIELD_SEPARATOR) }
@@ -95,10 +99,14 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
                 }
                 .firstOrNull() ?: return null
             val (f, id) = town
-            val status = MapManager.nativeGetStatus(id)
+            return Town(if (f[1].isEmpty()) f[0] else "${f[0]} (${f[1]})", id)
+        }
+
+        /** Main thread: the town's map, when it is neither on the phone nor coming. */
+        fun missing(town: Town): Missing? {
+            val status = MapManager.nativeGetStatus(town.countryId)
             if (status != CountryItem.STATUS_DOWNLOADABLE && status != CountryItem.STATUS_FAILED) return null
-            val name = if (f[1].isEmpty()) f[0] else "${f[0]} (${f[1]})"
-            return Missing(name, id, MapManager.nativeGetName(id))
+            return Missing(town.name, town.countryId, MapManager.nativeGetName(town.countryId))
         }
     }
 }

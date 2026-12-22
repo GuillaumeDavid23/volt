@@ -16,12 +16,21 @@ final class AppearanceSettingsPresenter {
     [
       SettingsSectionViewModel(section: .options,
                                items: MWMTheme.settingsOptions.map { item($0, state: state) }),
+      SettingsSectionViewModel(section: .mapTheme,
+                               header: L("map"),
+                               items: VoltMapTheme.allCases.map { item($0, state: state) }),
     ]
   }
 
   private func item(_ theme: MWMTheme, state: AppearanceSettingsState) -> AppearanceSettingsItemViewModel {
-    SettingsItemViewModel(item: theme,
+    SettingsItemViewModel(item: .theme(theme),
                           title: theme.title,
                           kind: .selectable(isSelected: theme == state.theme))
+  }
+
+  private func item(_ mapTheme: VoltMapTheme, state: AppearanceSettingsState) -> AppearanceSettingsItemViewModel {
+    SettingsItemViewModel(item: .mapTheme(mapTheme),
+                          title: mapTheme.title,
+                          kind: .selectable(isSelected: mapTheme == state.mapTheme))
   }
 }

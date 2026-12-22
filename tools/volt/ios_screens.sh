@@ -24,10 +24,10 @@ curl -fsS --retry 3 -o "$maps/$region.mwm" "https://volt.hexoria.fr/maps/$versio
 xcrun simctl location "$device" set "$here"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 || true
 
-shot() {  # name, link opened at start (may be empty)
+shot() {  # name, link opened at start (may be empty), seconds to wait
   SIMCTL_CHILD_VOLT_OPEN_URL="$2" xcrun simctl launch --terminate-running-process "$device" "$id" \
     -AppleLanguages '(fr)' -AppleLocale fr_FR >/dev/null
-  sleep 20
+  sleep "${3:-20}"
   xcrun simctl io "$device" screenshot "$out/$1.png"
 }
 
@@ -36,10 +36,22 @@ there=$(python3 -c "print('%.5f,%.5f' % ($lat + 0.008, $lon + 0.012))")
 for look in light dark; do
   xcrun simctl ui "$device" appearance "$look"
   shot "$look-1-carte" ''
-  shot "$look-2-recherche" "om://search?query=restaurant&cll=$here&locale=fr"
+  shot "$look-2-recherche" "om://search?query=restaurant&cll=$here&locale=fr" 45
   shot "$look-3-lieu" "om://map?ll=$there&n=Destination&z=15"
   shot "$look-4-itineraire" "om://route?sll=$here&saddr=D%C3%A9part&dll=$there&daddr=Arriv%C3%A9e&type=vehicle"
   shot "$look-5-menu" 'om://menu'
   shot "$look-6-reglages" 'om://settings'
+done
+
+# The other map themes of the settings. The app is stopped first: it owns this file.
+settings="$(dirname "$maps")/settings.ini"
+for theme in graphite nature; do
+  xcrun simctl terminate "$device" "$id" || true
+  sed -i.bak '/^MapTheme=/d' "$settings"
+  echo "MapTheme=$theme" >> "$settings"
+  for look in light dark; do
+    xcrun simctl ui "$device" appearance "$look"
+    shot "theme-$theme-$look" "om://map?ll=$here&z=15"
+  done
 done
 xcrun simctl ui "$device" appearance light

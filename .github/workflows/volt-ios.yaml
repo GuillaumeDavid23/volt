@@ -221,7 +221,7 @@ jobs:
           python3 tools/volt/places/make_test_pack.py "$packs/places-FR-80.sqlite"
           gunzip -c android/app/src/main/assets/volt/places-index-FR.sqlite.gz > "$packs/places-index-FR.sqlite"
           SIMCTL_CHILD_VOLT_SEARCH_CHECK='my kebab house,my kebap hous,macdo' \
-            xcrun simctl launch "$device" "$id" | tee "$RUNNER_TEMP/out/launch.txt"
+            xcrun simctl launch "$device" "$id" -AppleLanguages '(fr)' -AppleLocale fr_FR | tee "$RUNNER_TEMP/out/launch.txt"
           pid=$(awk '{print $NF}' "$RUNNER_TEMP/out/launch.txt")
           for t in 15 45; do
             sleep "$t"

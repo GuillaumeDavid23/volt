@@ -43,6 +43,22 @@ class SearchQualityMeterTest {
     }
 
     @Test
+    fun aSearchTriedAgainWithOtherWordsIsKnownWithoutTheWords() {
+        fun search(rank: Int?) {
+            meter.started(6)
+            if (rank == null) meter.left() else meter.chosen(rank)
+        }
+        search(null)
+        now += 5_000
+        search(1) // the second try finds it
+        now += 5_000
+        search(null) // follows a success: a new search
+        now += 31_000
+        search(null) // too late to be the same need
+        assertEquals(listOf(false, true, false, false), sent.map { it["reworded"] })
+    }
+
+    @Test
     fun nothingForTwoLettersOrForAnUnusedScreen() {
         meter.left()
         meter.started(2)

@@ -1272,6 +1272,40 @@
      }
     }
    }
+  },
+  "/v1/analysis/health": {
+   "get": {
+    "summary": "Same figures per group: version_code, phone_model or vehicle_profile",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "group",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "version_code",
+        "phone_model",
+        "vehicle_profile"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
   }
  }
 }

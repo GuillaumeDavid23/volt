@@ -95,12 +95,22 @@ class EnergyTripTelemetry(
     private var lastMeasured: TripSoc? = null
     private var lastMeasuredMs = 0L
     private var resumedFrom: String? = null
+    private var context: Map<String, Any?> = emptyMap()
 
-    /** Navigation started: a new trip id; nothing is emitted before a level or [START_WAIT_MS]. */
+    /**
+     * Navigation started: a new trip id; nothing is emitted before a level or [START_WAIT_MS]. [context]: how the trip
+     * is driven (map version, car screen, OBD2 adapter), added to `trip_start`.
+     */
     @Synchronized
-    fun navigationStarted(nowMs: Long, vehicle: TripVehicle, resumedFrom: String? = null) {
+    fun navigationStarted(
+        nowMs: Long,
+        vehicle: TripVehicle,
+        resumedFrom: String? = null,
+        context: Map<String, Any?> = emptyMap(),
+    ) {
         tripId = newTripId()
         this.resumedFrom = resumedFrom
+        this.context = context
         this.vehicle = vehicle
         startedMs = nowMs
         startSent = false
@@ -248,7 +258,7 @@ class EnergyTripTelemetry(
 
     private fun sendStart(trip: String, soc: TripSoc?) {
         val v = vehicle
-        val fields = LinkedHashMap<String, Any?>()
+        val fields = LinkedHashMap<String, Any?>(context)
         fields["trip"] = trip
         fields["engine_version"] = v?.engineVersion
         fields["vehicle"] = v?.pseudonym

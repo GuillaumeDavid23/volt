@@ -169,6 +169,16 @@ class ServerTest(ServerBase):
         recs = [{"id": "z:%d" % i, "sid": "z", "t": now_ms(), "type": "gps", "f": {}} for i in range(5001)]
         self.assertEqual(self.ingest(recs)[0], 400)
 
+    def test_battery_evidence_is_the_weaker_end(self):
+        import store
+        ev = lambda a, b, end=40.0: store.evidence({  # noqa: E731
+            "soc_start_pct": 60.0, "soc_start_source": a, "soc_end_pct": end, "soc_end_source": b})
+        self.assertEqual("measured", ev("MEASURED", "MEASURED"))
+        self.assertEqual("confirmed", ev("MEASURED", "MANUAL"))
+        self.assertEqual("estimated", ev("MEASURED", "ESTIMATED", None))
+        self.assertEqual("simulated", ev("SIMULATED", "MEASURED"))
+        self.assertEqual("unknown", ev(None, None))
+
     def test_openapi_and_schema_are_served(self):
         self.assertEqual(self.call("GET", "/v1/openapi.json", self.reader)[1]["openapi"], "3.1.0")
         self.assertIn("energy_prediction", self.call("GET", "/v1/schema", self.reader)[1]["types"])

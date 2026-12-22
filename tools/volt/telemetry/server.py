@@ -240,7 +240,7 @@ class Api:
         trips = lambda: st.trips(limit=5000, classes=classes)  # noqa: E731
         if parts == ["analysis", "prediction-errors"]:
             group = tuple(g for g in (one("group", "vehicle,engine_version")).split(",")
-                          if g in ("vehicle", "vehicle_profile", "engine_version", "app_version"))
+                          if g in ("vehicle", "vehicle_profile", "engine_version", "app_version", "evidence"))
             return self.table(analysis.prediction_errors(trips(), group or ("vehicle",)), fmt)
         if parts == ["analysis", "error-trend"]:
             return self.table(analysis.error_trend(trips()), fmt)
@@ -260,13 +260,13 @@ class Api:
             return self.table(analysis.performance(evs), fmt)
         if parts == ["analysis", "obd"]:
             return 200, analysis.obd(self.with_version(["obd_link", "obd_sample"], one("since"), classes)), None
-        if parts == ["analysis", "release-health"]:
+        if parts in (["analysis", "release-health"], ["analysis", "health"]):
+            key = "version_code" if parts[1] == "release-health" else one("group", "version_code")
+            if key not in health.GROUPS:
+                return 400, {"error": "unknown group"}, None
             sessions = st.sessions(since=one("since"), limit=1000, classes=classes)
-            by_sid = {s["sid"]: s.get("version_code") for s in sessions}
-            evs = [{**e, "version_code": by_sid[e["sid"]]} for e in st.events(
-                types=["route_built", "search_quality", "app_exit", "crash", "download_error"], since=one("since"), limit=200000)
-                if e["sid"] in by_sid]
-            return self.table(health.by_version(sessions, evs, trips()), fmt)
+            evs = st.events(types=health.TYPES, since=one("since"), limit=200000)
+            return self.table(health.by_group(sessions, evs, trips(), key), fmt)
         if parts == ["analysis", "versions"]:
             return self.table(analysis.versions(st.sessions(limit=1000, classes=classes), trips()), fmt)
         if parts == ["report.md"]:

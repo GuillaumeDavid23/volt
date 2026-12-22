@@ -59,7 +59,8 @@ import java.util.zip.GZIPOutputStream
  * need Android (position, frames, memory, Android Auto, exit history). Producers elsewhere only call
  * [VoltTelemetry.emit].
  *
- * Exists only in builds where BuildConfig.VOLT_TELEMETRY_ALLOWED is true (debug); off until the tester turns it on.
+ * Exists only in builds where BuildConfig.VOLT_TELEMETRY_ALLOWED is true (debug, playtest); off until the tester
+ * turns it on.
  * All work happens on one low-priority background thread, except the location and snapshot reads, which are main
  * thread APIs and cost a map allocation at most once a second.
  */
@@ -124,9 +125,15 @@ object VoltTelemetryHost {
         MapManager.nativeSubscribe(MapDownloads)
     }
 
+    /** Whether the app is shown on a car screen now: a trip record says so. */
+    @Volatile
+    var carConnected = false
+        private set
+
     /** From AndroidAutoSession.onCreate / onDestroy. */
     @JvmStatic
     fun onCarSession(connected: Boolean) {
+        carConnected = connected
         if (!VoltTelemetry.active) return
         val now = System.currentTimeMillis()
         if (connected) {

@@ -11,8 +11,14 @@ class SearchQualityMeter(private val clock: () -> Long, private val emit: (Map<S
     private var results = 0
     private var length = 0
 
+    /** When a search was last left without a choice, and whether the current one follows it closely. */
+    private var leftMs: Long? = null
+    private var reworded = false
+
     fun started(textLength: Int) {
-        startMs = clock()
+        val now = clock()
+        if (startMs == 0L) reworded = leftMs?.let { now - it <= REWORDED_WITHIN_MS } ?: false
+        startMs = now
         firstMs = null
         totalMs = null
         results = 0
@@ -39,6 +45,7 @@ class SearchQualityMeter(private val clock: () -> Long, private val emit: (Map<S
         startMs = 0L
         // One or two letters typed then deleted say nothing about the search.
         if (rank == null && length < MIN_LENGTH) return
+        leftMs = if (rank == null) clock() else null
         emit(
             mapOf(
                 "first_ms" to firstMs,
@@ -46,11 +53,13 @@ class SearchQualityMeter(private val clock: () -> Long, private val emit: (Map<S
                 "results" to results,
                 "chosen_rank" to rank,
                 "length" to length,
+                "reworded" to reworded,
             ),
         )
     }
 
     private companion object {
         const val MIN_LENGTH = 3
+        const val REWORDED_WITHIN_MS = 30_000L
     }
 }

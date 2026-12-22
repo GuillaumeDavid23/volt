@@ -228,4 +228,17 @@ class EnergyTripTelemetryTest {
         trips.tick(1_000L, TripSoc(54.06, DataOrigin.MEASURED), prediction(52.8, 52.6, 4_300.0))
         assertEquals("trip-0", of(TelemetryTypes.TRIP_START).single()["resumed_from"])
     }
+
+    @Test
+    fun theStartSaysHowTheTripIsDriven() {
+        val driven = mapOf("map_version" to 261220L, "car_screen" to true, "obd_paired" to false)
+        trips.navigationStarted(0L, car, context = driven)
+        trips.tick(1_000L, TripSoc(54.0, DataOrigin.MANUAL), prediction(52.8, 52.6, 4_300.0))
+        val start = of(TelemetryTypes.TRIP_START).single()
+        assertEquals(driven, start.filterKeys { it in driven })
+        assertEquals(DataOrigin.MANUAL, start["soc_source"])
+        trips.navigationStarted(9_000L, car)
+        trips.tick(10_000L, TripSoc(54.0, DataOrigin.MANUAL), prediction(52.8, 52.6, 4_300.0))
+        assertNull(of(TelemetryTypes.TRIP_START).last()["map_version"])
+    }
 }

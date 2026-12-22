@@ -99,6 +99,11 @@ MIGRATIONS = [
     ("trips", "wind_mps", "REAL"),
     ("trips", "temp_obs_c", "REAL"),
     ("trips", "n_predictions", "INTEGER"),
+    ("trips", "soc_start_source", "TEXT"),
+    ("trips", "soc_end_source", "TEXT"),
+    ("trips", "map_version", "INTEGER"),
+    ("trips", "car_screen", "INTEGER"),
+    ("trips", "obd_paired", "INTEGER"),
     ("trips", "dirty", "INTEGER NOT NULL DEFAULT 1"),
 ]
 DATA_CLASSES = ("real", "emulator", "synthetic")
@@ -393,10 +398,15 @@ class Store:
                         f.get("engine_version"), s["engine_version"], s["app_version"], _num(f.get("soh_pct")),
                         _num(f.get("usable_kwh")), _num(f.get("soc_start_pct")), _num(f.get("soc_pred_end_pct")),
                         _num(f.get("temp_c")), trip))
+            flag = lambda k: int(f[k]) if isinstance(f.get(k), bool) else None  # noqa: E731
+            db.execute("UPDATE trips SET soc_start_source=?, map_version=?, car_screen=?, obd_paired=? WHERE trip=?",
+                       (_word(f.get("soc_source")), f.get("map_version") if type(f.get("map_version")) is int else None,
+                        flag("car_screen"), flag("obd_paired"), trip))
         elif etype == "trip_end":
-            db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=?, end_reason=? WHERE trip=?""",
+            db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=?, end_reason=?,
+                          soc_end_source=? WHERE trip=?""",
                        (t, _num(f.get("soc_end_pct")), _num(f.get("distance_m")), f.get("duration_ms"),
-                        f.get("reason") if isinstance(f.get("reason"), str) else None, trip))
+                        f.get("reason") if isinstance(f.get("reason"), str) else None, _word(f.get("soc_source")), trip))
         elif etype == "energy_prediction" and f.get("reason") == "initial":
             db.execute("""UPDATE trips SET soc_pred_end_pct=?, soc_pred_prudent_pct=?, charge_stops=?,
                           engine_version=coalesce(?, engine_version) WHERE trip=?""",
@@ -661,6 +671,27 @@ def data_class(f):
     return "real"
 
 
+def _word(v):
+    return v[:20].upper() if isinstance(v, str) else None
+
+
+def evidence(trip):
+    """What the battery error of a trip rests on, the weaker of its two ends.
+
+    measured: read from the car at departure and at arrival. confirmed: at least one level typed by the driver.
+    simulated: never mixed with real ones. estimated: VoltNav's own estimate, so no error can be drawn from it.
+    unknown: recorded before the source was kept.
+    """
+    ends = [(trip.get("soc_%s_pct" % e), trip.get("soc_%s_source" % e)) for e in ("start", "end")]
+    if any("SIM" in (s or "") for _, s in ends):
+        return "simulated"
+    if any(p is None for p, _ in ends) or any("EST" in (s or "") for _, s in ends):
+        return "estimated"
+    if any(s is None for _, s in ends):
+        return "unknown"
+    return "measured" if all(s in ("MEASURED", "OBD2") for _, s in ends) else "confirmed"
+
+
 def with_errors(trip):
     """Adds prediction errors to a trip row. Positive error = VoltNav was optimistic (used more than predicted).
 
@@ -674,6 +705,7 @@ def with_errors(trip):
     reason = trip.get("end_reason")
     complete = None if trip.get("end_ms") is None else (reason in (None, "arrived"))
     trip["complete"] = complete
+    trip["evidence"] = evidence(trip)
     charged = trip.get("charged_pct") or 0.0
     with_charges = bool(trip.get("charge_stops")) or (trip.get("charges") or 0) > 0
     trip["with_charges"] = with_charges

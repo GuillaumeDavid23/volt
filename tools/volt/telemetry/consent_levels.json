@@ -50,6 +50,7 @@
     "est_soc_end_pct": "energy",
     "soc_source": "energy",
     "driven_observed_kwh": "energy",
-    "driven_predicted_kwh": "energy"
+    "driven_predicted_kwh": "energy",
+    "obd_paired": "energy"
   }
 }

@@ -222,13 +222,14 @@ def versions(sessions, trips):
 
 # ---- trips: figures that need several events (store.refresh_trips) --------------------------------------------------
 def _measured_soc(events):
-    """(t, %) battery levels that are measurements: estimates (`EST…` sources) and simulated values are left out."""
+    """(t, %) battery levels that are measurements: estimates (`EST…` sources), simulated and typed
+    values are left out (a corrected typed level would pass for a charge)."""
     out = []
     for e in events:
         f, typ = e["f"], e["type"]
         if typ in ("vehicle", "energy_sample", "energy_prediction") and _f(e, "soc_pct") is not None:
             src = str(f.get("soc_source") or f.get("source") or "")
-            if "EST" in src.upper() or "SIM" in src.upper():
+            if any(w in src.upper() for w in ("EST", "SIM", "MANUAL")):
                 continue
             out.append((e["t"], _f(e, "soc_pct")))
         elif typ == "obd_sample" and str(f.get("signal") or "").upper() in ("SOC", "SOC_DISPLAY") and _f(e, "value") is not None:

@@ -1,0 +1,94 @@
+package fr.hexoria.volt.ev.telemetry
+
+import fr.hexoria.volt.ev.voice.natural.MiniJson
+
+/** What a tester may agree to send, each on its own (docs/volt/TESTERS.md). None is on by default. */
+enum class ConsentLevel(val id: String) {
+    /** Versions, phone model, crashes, freezes, fluidity, download errors. */
+    TECH("tech"),
+
+    /** Route and search times and failures, recalculations, Android Auto. No place, no typed word. */
+    NAV("nav"),
+
+    /** Predicted and real battery, consumption, vehicle, OBD2 readings. No position. */
+    ENERGY("energy"),
+
+    /** Positions during guidance. A separate agreement: [TraceGuard] still hides the ends of trips. */
+    TRACE("trace"),
+    ;
+
+    companion object {
+        fun parse(ids: Collection<String>): Set<ConsentLevel> = entries.filter { it.id in ids }.toSet()
+    }
+}
+
+/**
+ * The table of what each level may send. Same table as the server's `consent_levels.json`, which applies it again
+ * (ConsentLevelsTest compares both). A type listed nowhere is not sent.
+ */
+object ConsentLevels {
+    /** Raise when the wording or the content of a level changes: the tester is asked again. */
+    const val TEXT_VERSION = 1
+
+    private val ANY = ConsentLevel.entries.toSet()
+    private val TECH = setOf(ConsentLevel.TECH)
+    private val NAV = setOf(ConsentLevel.NAV)
+    private val ENERGY = setOf(ConsentLevel.ENERGY)
+
+    val TYPES: Map<String, Set<ConsentLevel>> =
+        listOf(TelemetryTypes.SESSION_START, TelemetryTypes.SESSION_END, TelemetryTypes.QUEUE).associateWith { ANY } +
+            listOf(
+                TelemetryTypes.CRASH,
+                TelemetryTypes.APP_EXIT,
+                TelemetryTypes.PERF,
+                TelemetryTypes.MEMORY,
+                TelemetryTypes.GFX_ERROR,
+                TelemetryTypes.ERROR,
+                TelemetryTypes.DOWNLOAD_ERROR,
+            ).associateWith { TECH } +
+            listOf(
+                TelemetryTypes.ROUTE_BUILT,
+                TelemetryTypes.ROUTE_RECALC,
+                TelemetryTypes.SEARCH_QUALITY,
+                TelemetryTypes.AA_CONNECT,
+                TelemetryTypes.AA_DISCONNECT,
+            ).associateWith { NAV } +
+            listOf(TelemetryTypes.TRIP_START, TelemetryTypes.TRIP_END).associateWith { NAV + ENERGY } +
+            listOf(
+                TelemetryTypes.VEHICLE,
+                TelemetryTypes.ENERGY_SAMPLE,
+                TelemetryTypes.ENERGY_PREDICTION,
+                TelemetryTypes.ENERGY_CONTRIBUTIONS,
+                TelemetryTypes.CHARGE_PLAN,
+                TelemetryTypes.CALIBRATION,
+                TelemetryTypes.WEATHER,
+                TelemetryTypes.OBD_SAMPLE,
+                TelemetryTypes.OBD_LINK,
+            ).associateWith { ENERGY } +
+            (TelemetryTypes.GPS to ENERGY + ConsentLevel.TRACE)
+
+    /** Fields that need their own level, whatever the record. */
+    val FIELDS: Map<String, ConsentLevel> =
+        listOf("lat", "lon", "bearing_deg", "accuracy_m").associateWith { ConsentLevel.TRACE } +
+            listOf("device_model", "android_sdk").associateWith { ConsentLevel.TECH } +
+            listOf(
+                "vehicle", "vehicle_profile", "usable_kwh", "effective_kwh", "capacity_source", "soh_pct",
+                "applied_soh_pct", "heater", "soc_start_pct", "soc_end_pct", "est_soc_start_pct", "est_soc_end_pct",
+                "soc_source", "driven_observed_kwh", "driven_predicted_kwh",
+            ).associateWith { ConsentLevel.ENERGY }
+
+    /** [fields] without what [levels] do not cover; null when the whole record must not exist. */
+    fun keep(type: String, fields: Map<String, Any?>, levels: Set<ConsentLevel>): Map<String, Any?>? {
+        if (TYPES[type].orEmpty().none { it in levels }) return null
+        return fields.filterKeys { k -> FIELDS[k].let { it == null || it in levels } }
+    }
+
+    /** A record waiting on disk, under the new [levels] after one was withdrawn; null = delete it. */
+    fun refilter(line: String, levels: Set<ConsentLevel>): String? = try {
+        val record = MiniJson.parse(line) as Map<*, *>
+        val fields = (record["f"] as Map<*, *>).mapKeys { it.key as String }
+        keep(record["type"] as String, fields, levels)?.let { kept -> Json.write(record + ("f" to kept)) }
+    } catch (@Suppress("SwallowedException", "TooGenericExceptionCaught") e: RuntimeException) {
+        null // unreadable: what cannot be checked is not sent
+    }
+}

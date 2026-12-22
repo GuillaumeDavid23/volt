@@ -83,6 +83,24 @@ class PersistentQueue(
     /** Bytes waiting on disk, including the segment being written. */
     fun pendingBytes(): Long = synchronized(lock) { segments().sumOf { it.length() } }
 
+    /** Rewrites what waits, record by record; null deletes a record (a consent level was withdrawn). */
+    fun rewrite(change: (String) -> String?) {
+        synchronized(lock) {
+            closeCurrent()
+            for (f in segments()) {
+                val kept = readSegment(f).mapNotNull(change)
+                val tmp = File(dir, f.name + ".tmp")
+                try {
+                    if (kept.isNotEmpty()) tmp.writeText(kept.joinToString("\n", postfix = "\n"))
+                    if (kept.isEmpty() || !tmp.renameTo(f)) f.delete()
+                } catch (e: IOException) {
+                    f.delete() // no room to filter it: nothing withdrawn may leave
+                    tmp.delete()
+                }
+            }
+        }
+    }
+
     /** Deletes everything (user switched telemetry off or asked for deletion). */
     fun clear() {
         synchronized(lock) {

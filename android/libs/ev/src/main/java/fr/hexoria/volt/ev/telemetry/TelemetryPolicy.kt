@@ -23,11 +23,20 @@ data class TelemetryConsent(
     val location: LocationPrecision = LocationPrecision.COARSE,
     val version: Int = CURRENT_VERSION,
     val grantedAtMs: Long = 0L,
+    /** Levels chosen by a tester of the programme; null for a phone set up by hand, which sends everything. */
+    val levels: Set<ConsentLevel>? = null,
 ) {
     companion object {
         /** Raise when the collected data changes, so the app asks again. */
         const val CURRENT_VERSION = 1
         val OFF = TelemetryConsent()
+
+        fun ofLevels(levels: Set<ConsentLevel>, atMs: Long) = TelemetryConsent(
+            enabled = levels.isNotEmpty(),
+            location = if (ConsentLevel.TRACE in levels) LocationPrecision.PRECISE else LocationPrecision.NONE,
+            grantedAtMs = atMs,
+            levels = levels,
+        )
     }
 }
 

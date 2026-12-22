@@ -574,6 +574,9 @@ class ObdLabFragment : Fragment() {
             Signal.BATTERY_TEMP_MIN -> R.string.volt_obd_signal_temp_min
             Signal.BATTERY_TEMP_MAX -> R.string.volt_obd_signal_temp_max
             Signal.AVAILABLE_ENERGY -> R.string.volt_obd_signal_energy
+            Signal.FUEL_LEVEL -> R.string.volt_obd_signal_fuel_level
+            Signal.FUEL_RATE -> R.string.volt_obd_signal_fuel_rate
+            Signal.FUEL_TYPE -> R.string.volt_obd_signal_fuel_type
         },
     )
 

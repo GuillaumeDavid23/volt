@@ -13,6 +13,8 @@ import fr.hexoria.volt.ev.garage.FuelTank
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.range.FuelSample
+import fr.hexoria.volt.ev.range.RangeEstimator
 
 /**
  * Fuel side of the active vehicle for every screen (phone, Android Auto): the tank it was last given, followed while
@@ -20,6 +22,11 @@ import fr.hexoria.volt.ev.garage.Sourced
  */
 object VoltFuel {
     private const val KEY_TANK = "volt_fuel_tank_"
+    private const val PER_100_KM = 100.0
+
+    /** A finer figure would promise more than a fuel gauge can. */
+    private const val RANGE_STEP_KM = 10
+    private const val RANGE_SPEED_KMH = RangeEstimator.RANGE_SPEED_KMH
 
     /** Vehicle the model below belongs to, compared by value: any change of its figures builds it again. */
     private var modelOf: GarageVehicle? = null
@@ -47,12 +54,29 @@ object VoltFuel {
     fun level(context: Context): Sourced<Double>? =
         VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel }?.let { tank(context, it.id).level() }
 
+    /** How far [level] goes on a flat road at [RANGE_SPEED_KMH], as the range of an electric car is given. */
+    @JvmStatic
+    fun rangeKm(context: Context): Int? {
+        val liters = level(context)?.value ?: return null
+        val engine = VoltGarage.selected(context)?.let(::modelFor) ?: return null
+        val environment = VoltVehicle.environment.copy(cabinCold = false)
+        val per100 = engine.liters(listOf(RouteSegment(PER_100_KM, RANGE_SPEED_KMH)), environment)
+        return (liters / per100 * PER_100_KM / RANGE_STEP_KM).toInt() * RANGE_STEP_KM
+    }
+
     fun tank(context: Context, vehicleId: String): FuelTank =
         FuelTank.decode(prefs(context).getString(KEY_TANK + vehicleId, null))
 
     /** The driver says what is left in [vehicleId], litres. */
     fun typed(context: Context, vehicleId: String, liters: Double) {
         val tank = tank(context, vehicleId).confirmed(liters, Provenance.MANUAL, System.currentTimeMillis())
+        save(context, vehicleId, tank)
+        VoltFuelObd.interrupt(vehicleId)
+    }
+
+    /** The car itself says what is left in [vehicleId], litres. */
+    internal fun measured(context: Context, vehicleId: String, liters: Double) {
+        val tank = tank(context, vehicleId).confirmed(liters, Provenance.MEASURED, System.currentTimeMillis())
         save(context, vehicleId, tank)
     }
 
@@ -61,11 +85,13 @@ object VoltFuel {
         val (tank, sample) = tank(context, vehicle.id)
             .filled(liters, toFull, vehicle.fuel?.tankLiters?.value, odometerKm, System.currentTimeMillis())
         save(context, vehicle.id, tank)
-        if (sample == null) return
-        VoltGarage.update(context) { garage ->
-            val current = garage.vehicle(vehicle.id) ?: return@update garage
-            garage.put(current.copy(learnedFuel = current.learnedFuel.plus(sample)))
-        }
+        VoltFuelObd.interrupt(vehicle.id)
+        sample?.let { learn(context, vehicle.id, it) }
+    }
+
+    private fun learn(context: Context, vehicleId: String, sample: FuelSample) = VoltGarage.update(context) { garage ->
+        val current = garage.vehicle(vehicleId) ?: return@update garage
+        garage.put(current.copy(learnedFuel = current.learnedFuel.plus(sample)))
     }
 
     /** « Oui, plein fait »: full when the tank's size is known, else the level is unknown again rather than guessed. */
@@ -100,6 +126,7 @@ object VoltFuel {
         val liters = engine.liters(road, environment)
         val learned = vehicle.learnedFuel.effectiveFactor
         save(context, vehicle.id, tank(context, vehicle.id).drove(km, liters, liters / learned))
+        VoltFuelObd.drove(vehicle.id, km, km / speedKmh, liters / learned)?.let { learn(context, vehicle.id, it) }
     }
 
     private fun modelFor(vehicle: GarageVehicle): FuelModel? {

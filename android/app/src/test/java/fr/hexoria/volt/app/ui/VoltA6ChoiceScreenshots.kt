@@ -1,6 +1,5 @@
 package fr.hexoria.volt.app.ui
 
-import android.app.Application
 import android.graphics.Bitmap
 import android.view.LayoutInflater
 import android.view.View
@@ -11,10 +10,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltFuelPlan
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelPricesInfo
 import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.GarageEntries
+import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelStop
 import fr.hexoria.volt.ev.refuel.PumpPrice
@@ -24,6 +28,7 @@ import fr.hexoria.volt.ev.trip.DestinationStay
 import fr.hexoria.volt.ev.trip.OnSiteCharge
 import java.io.File
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -39,7 +44,7 @@ import org.robolectric.shadows.ShadowDialog
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = Application::class, qualifiers = "fr-rFR-w360dp-h740dp-xhdpi")
+@Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class, qualifiers = "fr-rFR-w360dp-h740dp-xhdpi")
 class VoltA6ChoiceScreenshots {
     private val outDir: File? = System.getenv("VOLT_SCREENSHOTS_DIR")?.let(::File)
     private val nowS = System.currentTimeMillis() / 1000
@@ -75,6 +80,9 @@ class VoltA6ChoiceScreenshots {
         ),
     )
 
+    @Before
+    fun emptyGarage() = VoltGarage.resetForTests()
+
     @Test
     fun light() = render("light")
 
@@ -108,10 +116,23 @@ class VoltA6ChoiceScreenshots {
                     .first { (it as? TextView)?.text?.toString() == other }.performClick()
             }
         },
+        "84-petrol-unknown" to { a -> petrol(a, null) },
+        "85-petrol-gauge" to { a -> dialog(a) { VoltFuelLevel.ask(a) {} } },
+        "86-petrol-home" to { a -> petrol(a, 21.0) },
+        "87-petrol-vehicle" to { a -> VoltA45FinHomeScreenshots().dashboard(a) },
         "83-stay" to { a ->
             dialog(a) { VoltStayDialog.show(a, DestinationStay(OnSiteCharge.YES, 7.4, 180, returnPlanned = true)) }
         },
     )
+
+    /** The home bar with a petrol car, whose gauge the driver gave when [level] is set. */
+    private fun petrol(a: AppCompatActivity, level: Double?): Bitmap {
+        val car = GarageEntries.manualFuel("p", "Renault Clio TCe 90", Powertrain.PETROL, FuelType.SP95_E10, 6.0)
+            .corrected(tankLiters = 42.0)
+        if (VoltGarage.selected(a) == null) VoltGarage.update(a) { it.put(car) }
+        level?.let { VoltFuel.typed(a, "p", it) }
+        return VoltA45FinHomeScreenshots().homeBar(a)
+    }
 
     private fun row(a: AppCompatActivity): Bitmap {
         val root = FrameLayout(a)

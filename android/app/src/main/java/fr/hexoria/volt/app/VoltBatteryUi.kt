@@ -170,7 +170,8 @@ object VoltBatteryUi {
 
     private fun obdWaitsForApproval(): Boolean {
         val obd = VoltSetup.obdProvider ?: return false
-        return !obd.navigationApproved && VoltSetup.simulator == null && obd.readings.isNotEmpty()
+        return obd.profile.navigationSocConfidence != null && !obd.navigationApproved && VoltSetup.simulator == null &&
+            obd.readings.isNotEmpty()
     }
 
     /** State of a fresh level by its origin, for a level already known to be usable. */

@@ -17,6 +17,7 @@ import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
+import fr.hexoria.volt.app.ui.VoltFuelLevel
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.ui.HomeLayout
 import fr.hexoria.volt.ev.ui.HomeVehicleSummary
@@ -57,6 +58,8 @@ internal object VoltHomeVehicle {
         batteryRow.isVisible = true
         card.findViewById<View>(R.id.volt_home_vehicle_divider).isVisible = true
 
+        VoltFuelLevel.of(activity)?.let { return bindFuel(card, activity, it, onChanged) }
+
         val telemetry = VoltVehicle.snapshot()
         val summary =
             HomeVehicleSummary.of(telemetry.battery, telemetry.status, telemetry.rangeKm, telemetry.measured)
@@ -66,6 +69,29 @@ internal object VoltHomeVehicle {
 
         bindBattery(card, activity, summary, VoltBatteryUi.stateLine(activity, telemetry), onChanged)
         layoutBattery(card, summary.offerUpdate, HomeLayout.stackBattery(config.fontScale, config.screenWidthDp))
+    }
+
+    /** A car without a traction battery: its tank, never a battery level to type. */
+    private fun bindFuel(card: View, activity: Activity, fuel: VoltFuelLevel, onChanged: () -> Unit) {
+        val config = activity.resources.configuration
+        val range = card.findViewById<TextView>(R.id.volt_home_vehicle_range)
+        range.isVisible = fuel.rangeKm != null && HomeLayout.showRange(config.fontScale, config.screenWidthDp)
+        fuel.rangeKm?.let { range.text = activity.getString(R.string.volt_finhome_range, it) }
+        val level = card.findViewById<TextView>(R.id.volt_home_vehicle_level)
+        level.isVisible = fuel.liters != null
+        level.text = fuel.liters
+        val bar = card.findViewById<LinearProgressIndicator>(R.id.volt_home_vehicle_bar)
+        bar.isVisible = fuel.percent != null
+        bar.progress = fuel.percent ?: 0
+        val detail = card.findViewById<TextView>(R.id.volt_home_vehicle_detail)
+        detail.text = fuel.origin
+        val color = if (fuel.liters == null) R.color.volt_brand else R.color.volt_on_surface_secondary
+        detail.setTextColor(ContextCompat.getColor(activity, color))
+        val row = card.findViewById<View>(R.id.volt_home_vehicle_battery)
+        val spoken = listOfNotNull(fuel.liters, fuel.origin).joinToString()
+        row.contentDescription = activity.getString(R.string.volt_a6_fuel_edit_desc, spoken)
+        row.setOnClickListener { VoltFuelLevel.ask(activity, onChanged) }
+        layoutBattery(card, true, HomeLayout.stackBattery(config.fontScale, config.screenWidthDp))
     }
 
     /**

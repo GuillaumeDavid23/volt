@@ -51,6 +51,8 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
   Elle n'a jamais démarré. `release_content.py` y refuse trois fichiers : World, WorldCoasts et packed_polygons.
 - Simulateur x86_64 (34 min) : seul échec, `blake3_neon.c`, réservé à arm64, exclu par `VOLT_EXCLUDED_SOURCES`.
 - Une poussée remplace la compilation du simulateur, mais laisse finir celle de l'iPhone.
+- Les PR brouillon ne compilent l'app que si elles portent l'étiquette `ios-build` ; sinon les compilations des branches
+  se bloquent entre elles (trois à la fois observées le 22/12).
 - Une PR en conflit avec sa base ne lance aucune compilation, sans le dire : fusionner la base d'abord.
 - Machines `xcode-27` de GitHub : standard, donc **gratuites et sans quota** sur un dépôt public (3 cœurs, 7 Go, 14 Go de
   disque annoncés). Les étiquettes `-large` et `-xlarge` sont payantes : ne jamais les utiliser.

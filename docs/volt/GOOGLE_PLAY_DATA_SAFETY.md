@@ -1,0 +1,139 @@
+# Google Play, « Sécurité des données » : réponses et preuves
+
+État au 22/12/2026. À mettre à jour en même temps que `tools/volt/data_safety/answers.json` (§9).
+
+**À retenir**
+
+- Une application présente **seulement en test interne** est dispensée de ce formulaire ([règle Google](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)). Il devient obligatoire au premier test fermé, ouvert ou à la production.
+- Le CSV se vérifie dans la Console, mais **il ne pourra pas être envoyé à Google** tant que la page de suppression n'est pas en ligne : le lien est laissé vide exprès.
+- Aucune version de VoltNav n'est distribuée sur Google Play aujourd'hui, et le serveur des testeurs n'est pas en service.
+- Méthode : lecture du code et du bundle compilé. **Aucune capture réseau n'a été faite sur un téléphone** (§8, point 5).
+
+## 1. Fichiers
+
+| Fichier | Pour quelle version |
+|---|---|
+| `voltnav-google-play-data-safety.csv` | `googlePlaytest` : la version des testeurs, la première qui sera envoyée |
+| `voltnav-google-play-data-safety-version-publique.csv` | `googleRelease` : la version publique, sans programme de testeurs ni télémétrie |
+
+Google ne tient qu'**un formulaire par application** : il décrit la somme de toutes les versions distribuées. Tant qu'une version de test est active, c'est le premier fichier qui vaut.
+
+**Structure du CSV.** Cinq colonnes et 782 lignes. Le modèle publié par Google date de 2021. Il a été complété par les lignes que portent les exports actuels de la Console (méthodes de création de compte, trois réponses sur la suppression, comptes externes), relevées à l'identique dans plusieurs exports publics. Seul un export de **cette** Console garantit la structure exacte : le générateur le prend tel quel comme modèle (§9).
+
+## 2. Réponses générales
+
+| Question | Testeurs | Publique | Pourquoi |
+|---|---|---|---|
+| Collecte ou partage de données | Oui | Oui | La zone météo suffit, même sans compte |
+| Chiffrement en transit | Oui | Oui | HTTPS imposé : `network_security_config.xml` (`cleartextTrafficPermitted="false"`), `TelemetryHttp.validUrl` |
+| Création de compte | **Autre** | Aucune | §4 |
+| Comptes créés hors de l'application | Non | Non | L'accès naît dans l'application, avec le code |
+| Demande de suppression | **Non, pour l'instant** | Non | §5 |
+| Politique Familles, audit indépendant, badge UPI | Vide | Vide | Sans objet |
+
+## 3. Données déclarées
+
+Aucune n'est éphémère : elles sont enregistrées, ou peuvent l'être par le destinataire. Toutes sont facultatives : l'application fonctionne sans inscription, sans partage et sans météo en ligne. Une seule est **partagée** au sens de Google. IONOS héberge le serveur pour le compte d'Hexoria : c'est un prestataire, pas un partage.
+
+| Type Google | Ce qui part réellement | Quand | Finalités | Conservation prévue | Code |
+|---|---|---|---|---|---|
+| Position approximative, **collectée et partagée** | Centre de zones de 0,1° (environ 80 km²) le long du trajet, vers MET Norway | Préparation d'un trajet, météo en ligne allumée (par défaut) | Fonctionnement | Fixée par MET Norway, inconnue | `VoltWeather.kt`, `Weather.kt` (`MetNoForecast.url`, `WeatherCell`) |
+| Position précise | Traces pendant le guidage ; position et destination d'un signalement | Niveau « Traces détaillées », ou case cochée dans le signalement | Analyse | 30 jours (traces), 12 mois (signalements) | `VoltTelemetryHost.kt`, `TraceGuard.kt`, `ReportContext.place` |
+| Nom | Prénom ou pseudonyme, facultatif | Inscription | Gestion du compte | Jusqu'au départ | `TesterClient.enroll` |
+| Adresse e-mail | Facultative | Inscription | Communications, gestion du compte | Jusqu'au départ | `TesterClient.enroll` |
+| Identifiants utilisateur | Identifiant du testeur et de l'accès du téléphone | Inscription, puis chaque échange | Fonctionnement, gestion du compte | Jusqu'au départ | `TesterClient.kt`, `testers/store.py` |
+| Identifiants de l'appareil ou autres | Identifiant d'installation tiré au sort. Ni IMEI, ni identifiant publicitaire | Inscription, télémétrie | Fonctionnement, analyse, gestion du compte | Jusqu'au départ ; 30 jours (télémétrie) | `TesterStore.installId`, `TelemetryPrefs.kt` |
+| Photos | Capture d'écran jointe à un signalement | Choisie par le testeur | Analyse | 90 jours après clôture | `VoltReportActivity.kt` |
+| Autres contenus de l'utilisateur | Texte des signalements, réponses aux missions | Écrit par le testeur | Analyse, communications | 12 mois | `VoltReportActivity.kt`, `TesterClient.report` |
+| Journaux de plantage | Erreur, pile, dernières lignes du journal | Niveau « Stabilité » | Analyse | 30 jours | `VoltDiagnostics.kt`, `TelemetryHttp.postCrashReport` |
+| Diagnostics | Fluidité, mémoire, batterie du téléphone, modèle, version d'Android | Niveau « Stabilité » | Analyse | 30 jours | `consent_levels.json` (`tech`) |
+| Autres données de performance | Erreurs graphiques et de téléchargement, écart des prévisions d'énergie | Niveaux « Stabilité » et « Énergie » | Analyse | 30 jours | `event_schema.json` |
+| Interactions avec l'application | Durée d'une recherche, nombre de caractères, rang choisi, recalculs. **Jamais les mots tapés** | Niveau « Navigation » | Analyse | 30 jours | `SearchQualityMeter.kt` |
+| Autres actions | Trajets (distance, durée, vitesse, altitude), véhicule, motorisation, consommation, mesures OBD2 | Niveau « Énergie » | Analyse | 30 jours | `EnergyTripTelemetry.kt`, `VoltEnergyTelemetry.kt` |
+
+La **version publique ne déclare que la première ligne**. Tout le reste en est absent à la compilation (`VOLT_TELEMETRY_ALLOWED` et `VOLT_TESTERS_ALLOWED` à `false`), ce que contrôle `volt-public-apk-check.gradle`.
+
+Une position arrondie à 0,01° reste « précise » pour Google : la surface est inférieure à 3 km².
+
+### Ce qui n'est pas déclaré, et pourquoi
+
+| Sujet | Raison |
+|---|---|
+| Historique de recherche | Reste sur le téléphone. Le complément de recherche en ligne (`VoltOnlineSearch.kt`) est éteint et **n'a aucune adresse** hors version de développement : rien ne peut partir. S'il est ouvert un jour, déclarer « Historique de recherche dans l'application » et la position |
+| Voix, audio | La dictée est faite par l'application vocale du téléphone, qui rend un texte. Aucune permission de micro dans les versions Google Play (`RECORD_AUDIO` est réservée à `debug` et refusée ailleurs, PR 79) |
+| Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris et des réglages dans le compte Google de la personne, sans passer par Hexoria |
+| Adaptateur OBD2 | Bluetooth local. Rien ne part sans le niveau « Énergie » ; ni VIN ni adresse Bluetooth |
+| Partage d'un lieu, d'un rapport, d'une trace | Geste de l'utilisateur vers l'application de son choix : cas exclu par Google |
+| Adresse IP | Reçue par tout serveur contacté. Ni exploitée ni reliée à une personne par VoltNav |
+| Téléchargement des cartes et des lieux | Nom des régions demandées. Pas une position, mais il peut révéler une zone : dit dans la politique |
+| Bornes, disponibilités, trafic, voix | Fichiers nationaux ou publics téléchargés en entier, sans position ni requête personnelle |
+| Vérification des mises à jour | L'installateur privé est absent des versions Google Play. La version des testeurs envoie son numéro avec l'identifiant déjà déclaré |
+
+## 4. Le programme de testeurs est-il une création de compte ?
+
+**Retenu : oui, méthode « Autre ».** Google définit un compte comme une identité unique, proposée à la personne, utilisable sur plusieurs appareils et qui permet de s'authentifier ([règle](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)). Ici un code à usage unique crée une fiche de testeur et un accès par téléphone, et « Changer de téléphone » transporte la même identité. Il n'y a ni mot de passe ni inscription libre, et Google ne cite pas ce cas : c'est une lecture prudente, pas une certitude.
+
+Conséquence : Google exige un chemin de suppression **dans l'application** et un **lien web** qui fonctionne sans elle.
+
+La version publique ne crée aucun compte.
+
+## 5. Suppression
+
+| Élément | État |
+|---|---|
+| « Quitter le test et tout effacer » (Programme de testeurs) | Écrit et testé sur serveur local ; serveur non déployé |
+| Réglages > Confidentialité > « Supprimer mes données » | Écrit le 22/12, dans toutes les versions ; pas essayé sur un téléphone |
+| Page `https://volt.hexoria.fr/suppression-donnees` | Brouillon prêt (PR 75), **non publiée** |
+| Boîte de contact qui reçoit les demandes | À créer ou à confirmer par Guillaume |
+
+La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, quand les quatre lignes fonctionnent et qu'une demande a été essayée de bout en bout. La réponse « supprimées automatiquement sous 90 jours » serait fausse : les signalements sont gardés 12 mois.
+
+## 6. Conservation : prévu et vérifié
+
+| Donnée | Durée | Vérifié ? |
+|---|---|---|
+| Télémétrie | 30 jours | Réglage lu sur le serveur en service. La purge passe chaque heure, mais n'a encore rien eu à supprimer : première suppression vers le 17/01 |
+| Accès de télémétrie retiré | 30 jours | Corrigé le 22/12 dans le code (avant : jamais effacé) ; **pas déployé** |
+| Signalements 12 mois, captures 90 jours après clôture | — | Code seulement, serveur non déployé |
+| Copies de secours des testeurs | 14 jours | Code seulement (`testers/deploy/backup.sh`) |
+| Copie `backup-pre-crash-reports-20261218` | À supprimer avant le 17/01 | Présente sur le serveur |
+| Journaux Docker, erreurs Caddy, instantanés IONOS | **Inconnue** | Demande un relevé en lecture seule par Guillaume |
+
+## 7. Alpha 5 et Alpha 6
+
+| | Alpha 5 (`b458f0dd`) | Alpha 6 (cette branche) |
+|---|---|---|
+| Version Google Play possible | `googleRelease` seulement | `googlePlaytest` et `googleRelease` |
+| Données déclarées | Position approximative | Version testeurs : 13 types. Publique : inchangée |
+| Compte | Aucun | Testeurs : « Autre » |
+| APK actuelle sur le S26 | Version de développement : hors formulaire, interdite sur Google Play | — |
+| Modèle du téléphone | Envoyé par Android dans l'en-tête technique de plusieurs téléchargements | Corrigé : l'en-tête ne dit plus que « VoltNav » et la version |
+
+## 8. Problèmes à corriger avant de distribuer
+
+**Avant le premier test interne**
+
+1. Fichiers et serveurs d'Organic Maps dans le bundle : en cours (fil Cartes). `tools/volt/play_bundle.py` refuse le bundle tant qu'il en reste.
+2. Politique en ligne contraire à la version des testeurs. Elle dit « il n'y a pas de compte », que la télémétrie et le service des testeurs n'existent « jamais dans la version distribuée par Google Play », et que rien d'autre que l'IP n'est envoyé aux services publics. Vrai pour la version publique de demain, **faux dès que `googlePlaytest` est envoyée**. Il faut distinguer les deux versions et publier la page des testeurs, encore en brouillon.
+3. Politique en ligne : cartes « d'Organic Maps ». À changer avec le nouveau serveur.
+
+**Avant tout test fermé, ouvert ou public**
+
+4. Publier la page de suppression, puis passer les réponses à « Oui » (§5).
+5. Capture réseau sur un téléphone, version réellement distribuée : démarrage, trajet avec et sans météo, téléchargement, inscription, signalement.
+6. Relevé des journaux et des sauvegardes du serveur (§6).
+
+## 9. Mettre à jour la déclaration
+
+À chaque version envoyée à Google Play :
+
+1. Comparer les adresses contactées, les permissions et les niveaux de partage avec le §3. Une adresse, un champ de télémétrie ou une bibliothèque de plus : relire la ligne concernée.
+2. Changer `tools/volt/data_safety/answers.json` **et** ce document dans le même commit. Déclarer ce que fait la version envoyée, jamais ce qui est prévu.
+3. Dans la Console : Contenu de l'application > Sécurité des données > « Exporter au format CSV ».
+4. Remplir cet export :
+   ```sh
+   python3 tools/volt/play_data_safety.py googlePlaytest --template export.csv -o voltnav-google-play-data-safety.csv
+   ```
+   L'outil ne change que la colonne des réponses. Il s'arrête si la Console pose une question qu'il ne connaît pas.
+5. Importer le CSV (il **remplace** toutes les réponses), relire l'aperçu, enregistrer. L'envoi à Google reste une décision de Guillaume.
+6. Vérifier que la politique en ligne dit la même chose.

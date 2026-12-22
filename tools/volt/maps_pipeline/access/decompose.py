@@ -78,6 +78,8 @@ def main():
     ap.add_argument("--aisle_counts_as_parking", action="store_true")
     ap.add_argument("--data_kinds", default="gate", help="candidate kinds derived from data (variants B, R, Dd)")
     ap.add_argument("--tau", type=float, default=0.8, help="rule R: minimum access confidence")
+    ap.add_argument("--r_select", choices=("fastest", "confidence"), default="fastest",
+                    help="rule R among the kept accesses: fastest (corpus 7 PREREG) or highest confidence, then fastest")
     ap.add_argument("--kind_conf", default="", help="confidence per candidate kind, e.g. gate=0.48,survey=0.9 "
                     "(default: the run's confidence column)")
     a = ap.parse_args()
@@ -187,7 +189,11 @@ def main():
             allowed = data_kinds if var == "R" else ("survey",)
             c = [ci for ci in range(len(L)) if kind[ci] in allowed and conf_of(L[ci]) >= a.tau
                  and okarr(ci, j) and not critical(ci, j)]
-            return min(c, key=lambda ci: L[ci]["arrivals"][j]["time_s"]) if c else 0
+            if not c:
+                return 0
+            if a.r_select == "confidence":
+                return max(c, key=lambda ci: (conf_of(L[ci]), -L[ci]["arrivals"][j]["time_s"]))
+            return min(c, key=lambda ci: L[ci]["arrivals"][j]["time_s"])
 
         res, func, res4, crit, creg = {}, {}, {}, {}, {}
         for var in VARIANTS:

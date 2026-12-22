@@ -499,3 +499,18 @@ Le corpus 7 est clos et rejoint les corpus de développement. Toute nouvelle rè
 2. **Recalibrer la famille « route ».** Elle est sous-confiante (0,49 prévu, environ 0,7 observé).
 3. **Aires d'autoroute.** C (10/23) fait pire que le pin (13/23). Il faut d'abord étudier le côté et la chaussée, avec le corpus autoroutes v1.
 4. **Corpus 8 « recharge ».** Il est stratifié selon les classes de bornes de Places (CHARGER_DESTINATIONS.md).
+
+### 12.8 Rejeu de diagnostic : R avec les scores q3i de Places (C7, développement)
+
+Places a fourni des scores par accès (`destinations/q3i-places/scores_access_good_lodo.tsv`). Chaque score est la probabilité d'une arrivée routée stricte, calculée hors département (validation croisée en retirant un département à la fois). J'ai rejoué R sans changer le seuil de 0,8.
+
+| Sélection parmi les accès ≥ 0,8 | strict | fonctionnel | 4/4 | régressions critiques |
+|---|---|---|---|---|
+| le plus rapide (règle du PREREG C7) | +2 / −3 | +3 / −0 | +2 / −3 | 0 |
+| la plus haute confiance, puis le plus rapide (`--r_select confidence`) | +2 / −0 | +2 / −0 | +2 / −0 | 0 |
+
+- 64 sites ont au moins un accès à 0,8 ou plus. Les arrivées critiques restent à 84, comme pour le pin.
+- Les 3 pertes du choix « le plus rapide » sont toutes réussies au sens fonctionnel. Sur ces sites, l'accès le plus rapide parmi plusieurs accès sûrs s'arrête en chemin vers l'entrée.
+- Choisir par fiabilité avant le temps respecte l'ordre demandé par Guillaume : fiabilité, puis accessibilité, puis temps.
+- **Ce n'est pas une preuve.** L'effet est de +2 sur 316, non significatif. Il a été mesuré sur C7, qui a servi à concevoir le modèle, même si les scores sont calculés hors département. Les sites non valides n'ont pas de score, donc leurs éventuelles arrivées critiques ne sont pas évaluées.
+- Pour le corpus 8, à préenregistrer : modèle gelé, R à 0,8 avec sélection par confiance, scores calculés sur tous les sites.

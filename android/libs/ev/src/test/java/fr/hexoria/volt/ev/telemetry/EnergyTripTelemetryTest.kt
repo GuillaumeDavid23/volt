@@ -32,7 +32,7 @@ class EnergyTripTelemetryTest {
     private fun prediction(central: Double, prudent: Double, remainingM: Double, soc: TripSoc? = null) =
         TripPrediction(central, prudent, remainingM, soc)
 
-    /** Boufflers → Hesdin as it was announced: 37 % at departure, 34 % predicted, about 30 % on arrival. */
+    /** 37 % at departure, 34 % predicted, about 30 % on arrival. */
     @Test
     fun aGuidedTripGivesTheServerItsErrorLine() {
         trips.navigationStarted(0L, car)

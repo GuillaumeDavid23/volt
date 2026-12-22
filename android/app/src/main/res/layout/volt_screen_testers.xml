@@ -79,6 +79,14 @@
             android:maxLines="1"
             android:textAppearance="@style/Volt.TextAppearance.Body" />
         </com.google.android.material.textfield.TextInputLayout>
+        <CheckBox
+          android:id="@+id/volt_testers_age"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:minHeight="48dp"
+          android:text="@string/volt_testers_age"
+          android:textAppearance="@style/Volt.TextAppearance.Body" />
       </LinearLayout>
       <TextView
         android:id="@+id/volt_testers_error"
@@ -213,6 +221,29 @@
           android:text="@string/volt_testers_share_trace_text"
           android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       </LinearLayout>
+      <LinearLayout
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_m">
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_xxs"
+          android:text="@string/volt_testers_share_separate"
+          android:textAppearance="@style/Volt.TextAppearance.Section" />
+        <com.google.android.material.switchmaterial.SwitchMaterial
+          android:id="@+id/volt_share_corpus"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:minHeight="48dp"
+          android:text="@string/volt_testers_share_corpus"
+          android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_xs"
+          android:text="@string/volt_testers_share_corpus_text"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      </LinearLayout>
       <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -320,6 +351,42 @@
           android:layout_height="wrap_content"
           android:layout_marginTop="@dimen/volt_space_m"
           android:text="@string/volt_testers_rejoin" />
+      </LinearLayout>
+      <LinearLayout
+        android:id="@+id/volt_home_suspended"
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:visibility="gone">
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_suspended_title"
+          android:textAppearance="@style/Volt.TextAppearance.Title" />
+        <TextView
+          android:id="@+id/volt_suspended_why"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:textAppearance="@style/Volt.TextAppearance.Body" />
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:text="@string/volt_suspended_keeps"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+        <TextView
+          android:id="@+id/volt_suspended_appeal"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:textAppearance="@style/Volt.TextAppearance.Body" />
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_suspended_contest"
+          style="@style/Volt.Button.Tonal"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_m"
+          android:text="@string/volt_suspended_contest" />
       </LinearLayout>
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_home_report"

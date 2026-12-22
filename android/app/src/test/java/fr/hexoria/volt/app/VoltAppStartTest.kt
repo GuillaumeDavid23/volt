@@ -4,6 +4,7 @@ import android.content.ComponentCallbacks2
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.location.LocationHelper
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -33,6 +34,13 @@ class VoltAppStartTest {
     @Test
     fun applicationStartHooksNeverCallTheNativeCore() {
         VoltAppStart.beforeCore(RuntimeEnvironment.getApplication())
+    }
+
+    /** The default agent of Android names the phone model to every server. */
+    @Test
+    fun theAppNeverNamesThePhoneToAServer() {
+        VoltAppStart.beforeCore(RuntimeEnvironment.getApplication())
+        assertTrue(System.getProperty("http.agent")!!.startsWith("VoltNav/"))
     }
 
     /** Android may report memory pressure before the splash screen created the core: nothing native is called. */

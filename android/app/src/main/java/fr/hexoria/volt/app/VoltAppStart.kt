@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.app.Application
+import app.organicmaps.BuildConfig
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
@@ -25,6 +26,8 @@ object VoltAppStart {
     /** From Application.onCreate: pure Kotlin/Java setup and listeners only, no native call. */
     @JvmStatic
     fun beforeCore(app: Application) {
+        // Android's default agent names the phone model: no server needs it (docs/volt/GOOGLE_PLAY_DATA_SAFETY.md).
+        System.setProperty("http.agent", "VoltNav/${BuildConfig.VERSION_NAME}")
         VoltSetup.start(app)
         VoltRouteCharging.init(app)
         VoltChargeTariffs.init(app)

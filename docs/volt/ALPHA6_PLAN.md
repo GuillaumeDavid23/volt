@@ -61,18 +61,38 @@ passe faux et stockage plein non testés ; 44 s entre itinéraire et demande d'a
 **Dette** : APK de test signées avec la clé debug publique (aucune distribution Play possible ainsi) ; identifiant
 testeur unique partagé ; identifiants stockés en préférences simples (Keystore à faire) ; scénarios Maestro 9/11 à libellés périmés ; PROJECT_STATUS.md resté à la 4.5.3 jusqu'au 22/12 soir.
 
-## 3. Chantiers Alpha 6 et dépendances
+## 3. Organisation permanente (neuf fils, validée le 22/12) et dépendances
 
-| Chantier (fil) | Sections | Priorité | Dépend de | Fournit à |
+Chaque fil est responsable de son domaine, y compris après l'Alpha 6, et parle directement aux autres fils quand
+leurs travaux se croisent. Ce tableau est le suivi unique des dépendances ; le fil « Assembler et livrer l'app
+Android » le tient à jour et assemble **une seule version Android consolidée par campagne de validation**.
+
+| Fil | Domaine | Priorité Alpha 6 | Dépend de | Fournit à |
 |---|---|---|---|---|
-| Application (fil principal) | 2, intégration | P0 | tous | une seule APK par étape, file émulateur, PC, VPS |
-| Testeurs privés | 3, 4 | P0 | Alpha 5 de référence ; **Guillaume** : clé d'envoi Play, console, invitations | inscription, mises à jour, télémétrie multi-utilisateur |
-| Batterie et recharges | 5-8 | P0 (5), P1 (6-8) | télémétrie des essais (transmise le 22/12) | `libs/ev` : moteur énergie commun Android/iOS |
-| Voix Android Auto | 9 | P0 | Alpha 5 de référence ; essai voiture de Guillaume | correctif `libs/car` |
-| Carte | 10, 11 | P0 (saccades), P1 (refonte) | Alpha 5 de référence | correctifs `drape`/`app`, maquettes avant intégration |
-| iPhone | 12, 13 | P0 (1re compilation) | `libs/ev` sans `android.*` ; **Guillaume** : compte Apple, Mac distant (dépense) | décision d'architecture, Alpha iPhone |
-| Maps | cartes, routage | continu | — | correctifs moteur éprouvés, frontières, retour 261223 |
-| Places | POI | continu | — | q3h après mesure, jamais activée sans comparaison |
+| Assembler et livrer l'app Android | intégration, APK, PC, VPS, file émulateur, suivi | P0 | tous | une APK par campagne |
+| Préparer les testeurs et Google Play | cahier §3-4 : distribution, inscription, télémétrie multi-utilisateur | P0 | Alpha 5 de référence ; **Guillaume** : clé d'envoi Play, console, invitations | testeurs, retours |
+| Fiabiliser batterie, autonomie et recharges | §5-8 | P0 (5), P1 (6-8) | télémétrie des essais (transmise le 22/12) | moteur énergie commun `libs/ev` |
+| Améliorer Android Auto et la voix | §9 | P0 | essai voiture de Guillaume | `libs/car` (PR 79 en file) |
+| Rendre la carte fluide et moderne | §10-11 | P0 (saccades), P1 (refonte) | — | `drape`, caméra, maquettes avant intégration |
+| Créer l'app iPhone et CarPlay | §12-13 | P0 (1re compilation) | GitHub Actions (activé par Guillaume) ; **Guillaume** : compte Apple, Mac distant (dépense) | décision d'architecture, Alpha iPhone |
+| Produire les cartes et les itinéraires | cartes, routage | continu | — | correctifs moteur, frontières, retour 261223 |
+| Améliorer la recherche de lieux et d'adresses | Places, recherche | continu | — | q3h (Alpha 6), transaction d'installation des packs, banc de bout en bout |
+| Gérer le site web officiel | site | hors Alpha | — | — |
+
+Principes (Guillaume, 22/12) : un seul moteur énergétique Android/iOS à terme (`libs/ev`) ; une seule infrastructure
+cartes et recherche, mêmes packs de données sur Android et iPhone (SQLite, aucun format propre à Apple) ; logique
+métier commune téléphone / Android Auto / CarPlay ; une seule infrastructure de télémétrie et de testeurs ; pas de
+nouveau chantier sans nécessité démontrée.
+
+En cours entre fils (22/12 soir) :
+
+| Travail | Qui | Vers | État |
+|---|---|---|---|
+| Recherche dictée AA, écran Véhicule et batterie | Android Auto | Application | 987cc29f (PR 79), JVM vert ; en file émulateur + DHU ; ajoute `RECORD_AUDIO` (Sécurité des données Play, signalé au fil testeurs) |
+| Couche OSM d'un autre lot refusée quand `meta.build` manque (q3g) | Application | — | fait (version + date de source) |
+| Installation atomique cœur + couche (espace, journal, `.prev`, reprise au démarrage) | Recherche (libs/ev) puis Application (branchement) | Application | en cours, patch attendu dans `/mnt/project-files/alpha6/packs-atomic/` |
+| Banc de recherche de bout en bout (saisie → affichage) | Recherche (corpus) + Application (`volt_search_bench`, émulateur 2 cœurs) | testeurs | à faire |
+| SQLite dans le projet Xcode | iPhone + Recherche | — | à faire |
 
 Points de couplage à surveiller :
 
@@ -100,7 +120,7 @@ une APK x86_64 unique et passe la campagne en une fois.
 | Ordre | Contenu | Condition |
 |---|---|---|
 | 1 | Alpha 5 : mot de passe faux, stockage plein | sur `alpha-5-ref`, avant toute remise aux testeurs |
-| 2 | Premier lot Alpha 6 (énergie, caméra, AA) | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
+| 2 | Premier lot Alpha 6 : AA (PR 79, protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
 | 3 | Testeurs : inscription et mise à jour | après accord de Guillaume sur la clé et la console |
 
 Règles : pas de compilation et d'émulateur en même temps sur le PC ; une campagne = un compte rendu horodaté dans

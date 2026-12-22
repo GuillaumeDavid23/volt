@@ -47,13 +47,17 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
   standard et gratuite elle aussi, attribuée en 5 min et avec 132 Go libres. Les tests Kotlin exigent arm64 et attendent.
 - Premier essai réel (0a7bdb92) : arrêt après 6 min sur un `#include` manquant de la recherche, corrigé. xcodebuild continue
   maintenant après une erreur, pour les voir toutes en une fois.
+- **Première app compilée le 22/12** (d2e5781d, run 51144810355) : iPhone, Release arm64, sans signature, 55 min, 142 Mo.
+  Elle n'a jamais démarré. `release_content.py` y refuse trois fichiers : World, WorldCoasts et packed_polygons.
+- Simulateur x86_64 (34 min) : seul échec, `blake3_neon.c`, réservé à arm64, exclu par `VOLT_EXCLUDED_SOURCES`.
+- Une poussée remplace la compilation du simulateur, mais laisse finir celle de l'iPhone.
 - Une PR en conflit avec sa base ne lance aucune compilation, sans le dire : fusionner la base d'abord.
 - Machines `xcode-27` de GitHub : standard, donc **gratuites et sans quota** sur un dépôt public (3 cœurs, 7 Go, 14 Go de
   disque annoncés). Les étiquettes `-large` et `-xlarge` sont payantes : ne jamais les utiliser.
 - Trois tâches : app simulateur + démarrage + captures, app iPhone en Release, code Kotlin partagé.
 - Aucun secret, permission `contents: read`, événement `pull_request` (jamais `pull_request_target`) : le code d'une
   proposition extérieure ne peut rien lire.
-- Durée, disque et besoin d'un cache : à mesurer sur la première exécution. Le cache du dépôt (10 Go) est partagé avec Android.
+- Un cache raccourcirait ces durées, mais celui du dépôt (10 Go) est partagé avec Android.
 
 ### Signature et TestFlight (plus tard, après le compte Apple)
 

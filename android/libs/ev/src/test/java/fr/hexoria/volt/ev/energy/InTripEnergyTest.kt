@@ -10,7 +10,7 @@ class InTripEnergyTest {
     private val perPoint = EnergyFixtures.E208_KWH_PER_POINT_SOH
 
     /**
-     * Boufflers → Hesdin-like: 2.5 kWh predicted for the trip, the car really uses 2.9 kWh (7 points from 37 %).
+     * Rural start → next town: 2.5 kWh predicted for the trip, the car really uses 2.9 kWh (7 points from 37 %).
      * Readings every 10 % of the way, SoC in whole percent as the car gives it.
      */
     @Test

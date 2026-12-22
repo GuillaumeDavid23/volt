@@ -4,7 +4,7 @@ Rédigé le 17/12/2026, branche `alpha4/obdmeas`. Rien de ce qui suit n'a été 
 
 ## 1. Données disponibles
 
-Seul l'export du 17/12 à 15 h 35 (`alpha4/releves/e208-vgate-2026-12-17-1535.txt`, 69 lignes, 24 échanges, voiture garée contact mis) était accessible. Les exports complets du 16 et du 17/12 cités dans le retour de Guillaume (684 échanges, 206 SOC, 107 tensions, 107 intensités, 41 énergies, 11 SOH, 34 erreurs Bluetooth) ne l'étaient pas : les chiffres ci-dessous qui en dépendent restent des **hypothèses à confirmer** en déposant ces fichiers dans `android/libs/ev/src/test/resources/obd/` (le chargeur des tests les prend tels quels, export du laboratoire ou journal `.tsv`).
+Seul l'export du premier essai (`alpha4/releves/e208-vgate-parked.txt`, 69 lignes, 24 échanges, voiture garée contact mis) était accessible. Les exports complets du 16 et du 17/12 cités dans le retour de Guillaume (684 échanges, 206 SOC, 107 tensions, 107 intensités, 41 énergies, 11 SOH, 34 erreurs Bluetooth) ne l'étaient pas : les chiffres ci-dessous qui en dépendent restent des **hypothèses à confirmer** en déposant ces fichiers dans `android/libs/ev/src/test/resources/obd/` (le chargeur des tests les prend tels quels, export du laboratoire ou journal `.tsv`).
 
 L'export de 15 h 35 est copié dans les ressources de test. Seule modification : le nom d'appareil « Buds3 Pro de … » est remplacé par « Buds3 Pro de X ». Les adresses étaient déjà tronquées (suffixe seul).
 
@@ -18,7 +18,7 @@ L'export de 15 h 35 est copié dans les ressources de test. Seule modification :
 | 34 erreurs de connexion Bluetooth | Non reclassables sans le fichier. Hypothèse forte : l'ancien journal écrivait `link lost` à chaque tentative de réouverture ratée (reprises à 2, 4, 8, 16 s… voiture garée ou téléphone hors de portée), pas seulement à chaque vraie perte. Les nouveaux journaux séparent pertes et tentatives (§5). |
 | Sémantique de D865 | Analyse au §4, sans conclusion possible avec un seul niveau. |
 | Données décodées « validées » | Aucune valeur n'est passée `VEHICLE_VALIDATED`. Les valeurs calculées sont étiquetées comme telles. |
-| Boufflers → Hesdin : 37 % → 30 %, 34 % prévu | Mesuré par le laboratoire énergétique (§7) ; la correction du modèle appartient au chantier énergie. |
+| trajet court vers la ville voisine : 37 % → 30 %, 34 % prévu | Mesuré par le laboratoire énergétique (§7) ; la correction du modèle appartient au chantier énergie. |
 
 Toutes les réponses `22xxxx` de l'export décodent aujourd'hui en valeurs plausibles : D410 37,57 %, D815 390,88 V, D816 0,84 / 0,91 / 0,55 A, D877 8 °C, D865 13,52 kWh, D860 90,56 %. Les valeurs écrites dans le journal à l'époque sont retrouvées à 0,01 près.
 
@@ -97,7 +97,7 @@ Réglages › Véhicule › Laboratoire énergétique, et bouton dans le laborat
 - liaison : résumé `LinkQuality` ;
 - export CSV par le `FileProvider` existant : identifiant de véhicule pseudonyme (SHA-256 salé par installation), ni adresse ni nom, positions GPS seulement si la case est cochée (elles ne sont gardées qu'en mémoire).
 
-Un échantillon toutes les 30 s pendant la navigation, en mémoire. Seuls les niveaux `MEASURED` comptent comme consommation réelle. Le trajet Boufflers → Hesdin, rejoué en test, donne −4 points à l'arrivée et une consommation réelle 2,33 fois la prévision.
+Un échantillon toutes les 30 s pendant la navigation, en mémoire. Seuls les niveaux `MEASURED` comptent comme consommation réelle. Le trajet court vers la ville voisine, rejoué en test, donne −4 points à l'arrivée et une consommation réelle 2,33 fois la prévision.
 
 ## 8. Tests
 
@@ -106,7 +106,7 @@ Un échantillon toutes les 30 s pendant la navigation, en mémoire. Seuls les ni
 - `ObdRealJournalTest` (+ chargeur `ObdJournalFixtures`) : chaque réponse `22` de chaque journal réel décode en valeur plausible, les valeurs du journal sont retrouvées, D877 `30`/`31`/`32`, synthèse de l'export ;
 - `MeasuredEnergyTest` : intégration exacte, décalage tension/intensité, trous, perte de liaison, passage par zéro, signe inconnu, simulateur exclu, détection du signe dans les deux sens, voiture garée sans verdict ;
 - `LinkQualityTest` : règles de classement, temps de reconnexion, fournisseur réel avec pertes en mouvement, à l'arrêt, réouvertures ratées, veille ;
-- `DeviceFilterTest`, `ElmStreamTest`, `EnergyCheckFitTest` (hypothèses D865), `EnergyLabTripTest` (Boufflers → Hesdin, export sans position).
+- `DeviceFilterTest`, `ElmStreamTest`, `EnergyCheckFitTest` (hypothèses D865), `EnergyLabTripTest` (trajet court vers la ville voisine, export sans position).
 
 ## 9. À faire sur la voiture
 

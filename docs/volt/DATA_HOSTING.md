@@ -12,7 +12,7 @@ France d'abord, sans coût supplémentaire et sans perturber les services en pla
 | Système | Ubuntu 24.04.4, 6 vCPU AMD EPYC-Milan, charge 0,4, en service depuis 113 jours |
 | Mémoire | 7,7 Gio, 5,2 disponibles, pas de swap |
 | Disque | `vda1` 232 Go : 85 utilisés, **148 libres**, inodes 4 % |
-| Docker | 17 conteneurs actifs (VoltNav site/télémétrie/mises à jour, Brindille, Hexoria, Alpyra, Boufflers, mariage, Mana-Metric) ; images 24,6 Go, cache de build 19,7 Go (non nettoyés : partagés) |
+| Docker | 17 conteneurs actifs (VoltNav site/télémétrie/mises à jour, Brindille, Hexoria, Alpyra, un site communal, mariage, Mana-Metric) ; images 24,6 Go, cache de build 19,7 Go (non nettoyés : partagés) |
 | Caddy | conteneur commun `mana-metric-caddy-1` ; sites dans `/opt/caddy-sites` monté en lecture seule ; bloc `volt.hexoria.fr` dans `voltnav-telemetry.caddy` : `/telemetrie/*` → télémétrie, `/updates/*` → `voltnav-updates`, le reste → `voltnav-site` |
 | Trafic | aucun compteur ni quota visible sur le serveur (57 Go reçus, 9 Go envoyés depuis le démarrage). **À vérifier dans le contrat IONOS** avant d'ouvrir les téléchargements aux testeurs |
 

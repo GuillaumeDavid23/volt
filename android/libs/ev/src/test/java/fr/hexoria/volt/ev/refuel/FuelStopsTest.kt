@@ -79,4 +79,26 @@ class FuelStopsTest {
         assertFalse("near" in s)
         assertEquals(22.3 - 15, s.getValue("week").kmAhead, 1.5)
     }
+
+    @Test
+    fun `leaving a tolled motorway is said and a free one is not suspected`() {
+        fun corridorAt(mps: Double) = RouteCorridor.fromFlat(
+            (0..100).flatMap { i -> listOf(45.0 + i / 100.0, 0.0, i * 1113.2, i * 1113.2 / mps, Double.NaN) }
+                .toDoubleArray(),
+        )!!
+        fun suspected(road: RouteCorridor, tolledKm: Double?, from: FuelPrices = prices) = FuelStops.of(
+            FuelStops.along(road, from, request),
+            from,
+            0.0,
+            now,
+            FuelStops.TollCheck(road, tolledKm),
+        ) { LocalTime(1, 600) }.any { it.tollUnknown }
+        val motorway = corridorAt(33.0)
+        assertTrue(suspected(motorway, 80.0))
+        assertTrue("an unknown toll is not a free road", suspected(motorway, null))
+        assertFalse(suspected(motorway, 0.0))
+        assertFalse(suspected(corridorAt(22.0), 80.0))
+        val area = FuelPrices(prices.info, prices.stations.map { it.copy(motorway = true) })
+        assertFalse(suspected(motorway, 80.0, area))
+    }
 }

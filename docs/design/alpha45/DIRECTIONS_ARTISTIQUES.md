@@ -10,7 +10,7 @@
 - `planches/comparer-{nav,prep,timeline,station,home}.png` : un écran, trois directions, jour et nuit.
 - `generateur/` : sources (MapLibre, Playwright). `node shoot.js` régénère tout.
 
-Trajets réels (OSRM) : Boufflers → Amiens (30 %, recharge Ville-le-Marclet, alternative directe) et Boufflers → Royan (697 km, 5 recharges). Chiffres = ceux de la campagne 4 sur la candidate b81e5a20.
+Trajets réels (OSRM) : départ rural → Amiens (30 %, recharge Ville-le-Marclet, alternative directe) et départ rural → Royan (697 km, 5 recharges). Chiffres = ceux de la campagne 4 sur la candidate b81e5a20.
 
 **Données fictives ou interpolées, à ne pas lire comme mesurées :**
 - vitesse 47 km/h et limite 50 ;

@@ -79,7 +79,7 @@
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "docs/volt/CHANGELOG_ALPHA3.md ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md §1"
+      "evidence": "docs/volt/CHANGELOG_ALPHA3.md ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS.md §1"
     },
     {
       "id": "estimation-arrivee",
@@ -321,7 +321,7 @@
       "status": "teste-reel",
       "default": null,
       "offline": true,
-      "evidence": "docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/Elm327.kt"
+      "evidence": "docs/volt/reviews/ALPHA4_OBD2_EXPORTS.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/Elm327.kt"
     },
     {
       "id": "obd2-assistant",
@@ -343,7 +343,7 @@
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/EnergyCheck.kt ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md §7"
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/EnergyCheck.kt ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS.md §7"
     },
     {
       "id": "obd2-ble",

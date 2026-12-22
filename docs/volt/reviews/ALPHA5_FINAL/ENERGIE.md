@@ -1,7 +1,7 @@
 # Moteur d'énergie : état et réexamen de deux trajets (Alpha 5, nuit du 20/12)
 
 Demande de Guillaume (20/12 21h55) : vérifier chaque facteur du moteur d'énergie et réexaminer
-Boufflers → Lidl Hesdin (37 % au départ, 34 % prévu, 30 % réel) et Abbeville → Boufflers (72 → 66 → 62) **sans
+trajet court vers la ville voisine (37 % au départ, 34 % prévu, 30 % réel) et trajet mesuré A (72 → 66 → 62) **sans
 correction arbitraire de 4 points**. Rien n'a été corrigé cette nuit : ce document explique l'écart facteur par
 facteur et dit ce qu'il faut mesurer pour trancher.
 
@@ -12,21 +12,21 @@ Moteur : `energy-2.1` (Alpha 4.5.3, `libs/ev/.../energy/PhysicsEnergyModel.kt`).
 
 | Facteur | Dans le moteur | Preuve | Limite connue |
 |---|---|---|---|
-| Capacité utile | Catalogue 46,3 kWh (e-208 2020) ; OBD2 seulement si elle recoupe U × I (4.5.2) | D T ; 19/12 batterie tiède : 46,0 kWh/100 % mesurés | 20/12 batterie à 9 °C : 36,6 à 39,6 kWh/100 %. Capacité ou froid : **non tranché** |
+| Capacité utile | Catalogue 46,3 kWh (e-208 2020) ; OBD2 seulement si elle recoupe U × I (4.5.2) | D T ; trajet A, batterie tiède : 46,0 kWh/100 % mesurés | autres trajets, batterie à 9 °C : 36,6 à 39,6 kWh/100 %. Capacité ou froid : **non tranché** |
 | Température extérieure | Météo MET Norway par segment et par heure, sinon saisonnier | D T ; rejoué | Prévision, pas mesure |
 | Chauffage | Résistif / pompe à chaleur / inconnu (moyenne) ; e-208 de Guillaume = résistif (choix Garage) | D T | À régler sur le S26 (« Sans pompe à chaleur ») |
 | Dénivelé et récupération | Altitudes des cartes, rendement de récupération, plafond de puissance, perte batterie froide | D T ; rejoué | Altitudes absentes = trajet « plat » signalé |
 | Vitesse réelle et profil de route | Vitesses du routeur par tronçon, ralentissements, pertes de transmission à faible charge (WLTP) | D T | Vitesse réelle plus haute que le routeur : effet mesuré ci-dessous |
 | Auxiliaires | Charge de base 12 V + chauffage ou clim sur la durée | D T | Pas de saisie passagers/bagages (4.6) |
-| Données OBD2 fiables | Niveau OBD2 fin, U × I toutes les 2 s, énergie restante OBD2 bloquée comme capacité si incohérente | D T ; voiture 19-20/12 (A partiel) | Le niveau affiché rattrape par paliers (−0,7 pt en 34 s) |
+| Données OBD2 fiables | Niveau OBD2 fin, U × I toutes les 2 s, énergie restante OBD2 bloquée comme capacité si incohérente | D T ; voiture (A partiel) | Le niveau affiché rattrape par paliers (−0,7 pt en 34 s) |
 | Sans OBD2 | Niveau saisi, arrivée stable depuis le dernier changement | D T E (4.5.3) | Moins précis, attendu |
 | Apprentissage | Facteur par véhicule, versionné, confiance, réinitialisation ; actif après 2 trajets et 40 km | D T | Aucun apprentissage de la conversion kWh → % (voir §3) |
 
 ## 2. Réexamen des deux trajets
 
-### Abbeville (Quick) → Boufflers, 19/12
+### Trajet mesuré A
 
-Mesures (télémétrie, trajet `5ce6851c`) : U × I 4,66 kWh, niveau 72,35 → 62,22 % (10,1 pts), soit 46,0 kWh pour
+Mesures (télémétrie) : U × I 4,66 kWh, niveau 72,35 → 62,22 % (10,1 pts), soit 46,0 kWh pour
 100 % (batterie 18-19 °C : la conversion du catalogue est juste ce jour-là). Écart à expliquer = l'énergie.
 
 | Hypothèse de rejeu (même tracé) | Écart prévu − réel |
@@ -44,7 +44,7 @@ Lecture : la prévision de la voiture n'avait pas d'altitudes et comptait un for
 le prend entier (avec le facteur 0,7 de hauteur de voiture). Piste : réduire le terme de vent selon l'incertitude de
 direction. **Non codé** : 1 trajet ne suffit pas, et ce serait caler le moteur sur ce cas.
 
-### Boufflers → Lidl Hesdin, 17/12
+### Trajet court vers la ville voisine
 
 Pas de télémétrie complète ce jour-là : tracé reconstitué, donc approximation.
 
@@ -52,9 +52,9 @@ Pas de télémétrie complète ce jour-là : tracé reconstitué, donc approxima
 |---|---|
 | energy-2.1, chauffage inconnu | −1,42 pt |
 | Chauffage résistif | −0,98 |
-| Résistif + conversion « batterie froide » 37 kWh/100 % (comme le 20/12) | +0,53 |
+| Résistif + conversion « batterie froide » 37 kWh/100 % (comme sur les trajets froids) | +0,53 |
 
-Lecture : avec le bon chauffage, l'énergie est à 1 point près. Le reste ressemble à l'effet du 20/12 : batterie
+Lecture : avec le bon chauffage, l'énergie est à 1 point près. Le reste ressemble à l'effet des trajets froids : batterie
 froide, chaque point affiché vaut moins de kWh. Le 37 % → 30 % du conducteur inclut aussi le niveau affiché qui
 rattrape par paliers.
 
@@ -65,7 +65,7 @@ rattrape par paliers.
    température batterie, seulement sur des trajets complets d'au moins 3 points. Il faut d'abord le protocole : un
    trajet ≥ 30 km batterie tiède et un batterie froide, OBD2 de bout en bout.
 2. **Vent** : réduire le crédit de vent prévu quand la direction est incertaine. À mesurer sur plusieurs trajets.
-3. **Chauffage** : régler « Sans pompe à chaleur » sur le S26 (la moitié de l'écart d'Abbeville).
+3. **Chauffage** : régler « Sans pompe à chaleur » sur le S26 (la moitié de l'écart du trajet A).
 
 Objectifs de précision (médiane < 2 pts, 90 % < 4) : **non mesurables** sur 3 trajets. Il faut une dizaine de
 trajets mesurés (protocole [PROTOCOLE_S26_E208.md](PROTOCOLE_S26_E208.md) §4).
@@ -79,7 +79,7 @@ Relu, rien recalibré. Le moteur ne peut pas se caler sur deux trajets, par cons
 | Capacité utile | Catalogue 46,3 kWh ; l'énergie restante OBD2 n'est prise comme capacité que si elle recoupe U × I (4.5.2) | Juste à 18-19 °C (46,0 mesurés) ; l'écart d'hiver est dans la conversion kWh → %, pas dans la capacité (§3) |
 | Température batterie | Perte batterie froide sur la récupération seulement ; la conversion kWh → % ne dépend pas de la température | Manque connu (§3.1), pas codé sans le protocole froid/tiède |
 | Chauffage | Résistif / pompe à chaleur / inconnu, réglé dans le Garage | Réglage du S26 à vérifier (« Sans pompe à chaleur ») |
-| Trajets courts | L'apprentissage ne prend un échantillon qu'à partir de 20 km **et** 8 points de batterie (`ConsumptionLearner.MIN_WINDOW_KM`, `MIN_DROP_POINTS`), échantillon écarté hors 0,6-1,6, facteur borné 0,75-1,6 et changé de 0,15 au plus par échantillon, actif après 2 trajets et 40 km | Les trajets courts du 20/12 (≈ 10 km, 3-4 points) **ne nourrissent pas** l'apprentissage. Un trajet comme Abbeville → Boufflers (10 points) ne donne qu'un échantillon, rétréci vers 1 (médiane robuste) et limité à 0,15 : pas de calage sur deux trajets |
+| Trajets courts | L'apprentissage ne prend un échantillon qu'à partir de 20 km **et** 8 points de batterie (`ConsumptionLearner.MIN_WINDOW_KM`, `MIN_DROP_POINTS`), échantillon écarté hors 0,6-1,6, facteur borné 0,75-1,6 et changé de 0,15 au plus par échantillon, actif après 2 trajets et 40 km | Les trajets courts du 20/12 (≈ 10 km, 3-4 points) **ne nourrissent pas** l'apprentissage. Un trajet comme trajet mesuré A (10 points) ne donne qu'un échantillon, rétréci vers 1 (médiane robuste) et limité à 0,15 : pas de calage sur deux trajets |
 | Fiabilité OBD2 | Niveau fin + U × I toutes les 2 s ; niveau affiché qui rattrape par paliers (−0,7 pt en 34 s) ; énergie restante OBD2 bloquée si incohérente | Les écarts de moins d'1 point sur un trajet court sont du bruit de mesure, pas un défaut du modèle |
 
 Prochaine mesure utile : le protocole ≥ 30 km tiède puis froid, OBD2 de bout en bout
@@ -92,7 +92,7 @@ Demande : séparer consommation, température, capacité utile, auxiliaires et e
 la e-208. La télémétrie de l'app n'est pas modifiée (consigne : fonctionnement inchangé) ; tout ce qu'il faut y est
 déjà envoyé (`trip_start` capacité et chauffage, `energy_contrib` contributions prévues, `trip_end` énergie prévue et
 mesurée du chemin roulé, `weather`, OBD2 U × I, niveau et `BATTERY_TEMP_AVG` de la e-208). Ce qui manquait, c'est la
-décomposition systématique : elle était faite à la main pour les trajets du 20/12.
+décomposition systématique : elle était faite à la main pour les trajets froids.
 
 `tools/volt/telemetry/energy_decomposition.py TRIP.json EVENTS.json…` sort maintenant, pour chaque trajet, un bloc
 `breakdown` :
@@ -109,7 +109,7 @@ décomposition systématique : elle était faite à la main pour les trajets du 
 | `capacity_model_kwh`, `kwh_per_100_measured`, `heater` | capacité utilisée par le modèle, capacité apparente mesurée, réglage chauffage |
 
 Chaque part vaut `null` quand une donnée manque, jamais une valeur supposée. Test :
-`tools/volt/telemetry/test_energy_decomposition.py` (le trajet 2 du 20/12 reconstitué donne −1,84 = −0,23 − 0,61 −
+`tools/volt/telemetry/test_energy_decomposition.py` (le trajet 2 reconstitué donne −1,84 = −0,23 − 0,61 −
 1,00, reste 0). Limite : la puissance du chauffage n'est lue par aucun signal OBD2, donc les auxiliaires mesurés ne
 sont pas isolables de la traction ; seuls les auxiliaires **prévus** sont donnés.
 

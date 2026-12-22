@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Energy of one trip from test telemetry exports, measured on one interval (docs/volt/reviews/DECOMPOSITION_ENERGIE_20DEC.md).
+"""Energy of one trip from test telemetry exports, measured on one interval (docs/volt/reviews/DECOMPOSITION_ENERGIE.md).
 
 Usage: energy_decomposition.py TRIP.json EVENTS.json [EVENTS.json ...] [--end-ms MS]
 
@@ -10,7 +10,7 @@ the ratio and from the regression of the level on the cumulated energy (with the
 of the trip, never one made while driving. --end-ms closes a trip left open (crash). Reads local files only.
 
 Then splits the departure error (predicted minus measured drop, in points, negative = more used than predicted) into
-the same causes as DECOMPOSITION_ENERGIE_20DEC.md §3: the path actually driven (app forecast for the driven portion
+the same causes as DECOMPOSITION_ENERGIE.md §3: the path actually driven (app forecast for the driven portion
 versus the departure forecast), the model energy (measured U x I versus that forecast) and the conversion of energy
 into points (measured kWh per point versus the capacity the model used), with the battery and outside temperatures
 and the predicted auxiliaries beside it. Nothing is corrected: these are the inputs for the conversion learning that

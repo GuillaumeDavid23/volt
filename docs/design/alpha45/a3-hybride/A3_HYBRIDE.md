@@ -77,7 +77,7 @@
 
 ## Coloration énergétique (fonction expérimentale)
 - **Règle :** ambre seulement là où (niveau prévu − incertitude du moteur) passe sous la **réserve configurée pour ce point** : bornes 10 %, destination 15 % dans la maquette = tes réglages. Aucun seuil fixe.
-- Sur Boufflers → Royan, l'ambre n'apparaît que sur les derniers kilomètres avant certaines bornes (Le Mans, Vivy, Angers). C'est voulu.
+- Sur départ rural → Royan, l'ambre n'apparaît que sur les derniers kilomètres avant certaines bornes (Le Mans, Vivy, Angers). C'est voulu.
 - **Confusions possibles et parades :**
   - **trafic :** il colore le tracé en rouge et en ambre. Donc l'énergie colorée est éteinte quand le trafic colore le tracé, ou bien le trafic garde la priorité. À trancher : je recommande « trafic prioritaire » ;
   - **recalcul :** le tracé en aperçu est gris (RoutePreview), donc pas de conflit ;

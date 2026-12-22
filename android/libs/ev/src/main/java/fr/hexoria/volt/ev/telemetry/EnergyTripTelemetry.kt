@@ -79,16 +79,16 @@ data class TripPrediction(
  * - `trip_start` waits for a battery level ([START_WAIT_MS] at most), so `soc_start_pct` is the departure level.
  * - The `initial` prediction is the first one after `trip_start`; later ones are `periodic` or `recalc`.
  * - `trip_end` carries the last level seen; `reason` is `arrived` within [ARRIVED_M] of the destination. A car left
- *   parked there with navigation still on (switched off before the end, as on 19/12) ends the trip after [PARKED_MS]
+ *   parked there with navigation still on (switched off before the end) ends the trip after [PARKED_MS]
  *   without the remaining distance moving, `ended_by` = `parked` (otherwise `navigation`). Parked a little farther
- *   away (within [PARKED_AWAY_M]; on 20/12, 1,1 km short of the destination for 23 min) it ends after
+ *   away (within [PARKED_AWAY_M]) it ends after
  *   [PARKED_AWAY_MS], long enough not to cut a traffic jam; a stop farther from the destination (a charge, a break)
  *   never ends the trip.
  * - `trip_start` waits up to [MEASURED_WAIT_MS] for a measured level when only an estimate is there (the OBD2 link
  *   reopens a few seconds after navigation starts), and `trip_end` keeps the last measured level when the car has
  *   not moved since it was read (the car falls asleep while parked, then only the estimate is left).
  * - A navigation shorter than [MIN_ROUTE_M] (restarted at the destination) is no trip: nothing is sent.
- * - A trip left open by the app's death (a crash on 20/12) is named in the next `trip_start` as `resumed_from`.
+ * - A trip left open by the app's death (a crash) is named in the next `trip_start` as `resumed_from`.
  * - An [DataOrigin.ESTIMATED] level (carried forward by the model itself) is written `est_soc_…_pct`: it would
  *   otherwise make the model look right by construction. Simulated levels keep their name and `soc_source`.
  */

@@ -22,13 +22,13 @@ object EnergyFixtures {
         physics(profile, EnergyEnvironment(measuredOutsideC = tempC, cabinCold = cabinCold))
 
     /**
-     * Boufflers → Lidl Hesdin, SYNTHETIC: 15.5 km (the two ends are 12.6 km apart as the crow flies; road ≈ 15 km),
+     * Rural start → next town, SYNTHETIC: 15.5 km (the two ends are 12.6 km apart as the crow flies; road ≈ 15 km),
      * village, D roads at 80-85 km/h over the plateau between the Authie and the Canche (+85 m, −90 m), a village,
      * and Hesdin's streets. Speeds are router-like guesses, not the router's output.
      *
      * @param scale stretches every leg (28 km variant: 1.81).
      */
-    fun boufflersHesdin(scale: Double = 1.0): RouteCorridor {
+    fun winterTownTrip(scale: Double = 1.0): RouteCorridor {
         val legs = listOf(
             Triple(1.0, 40.0, 45.0),
             Triple(3.0, 80.0, 110.0),
@@ -40,7 +40,7 @@ object EnergyFixtures {
         )
         val total = legs.sumOf { it.first }
         val points = ArrayList<RoutePoint>()
-        points += RoutePoint(BOUFFLERS.first, BOUFFLERS.second, 0.0, 0.0, 35.0)
+        points += RoutePoint(RURAL_START.first, RURAL_START.second, 0.0, 0.0, 35.0)
         var m = 0.0
         var s = 0.0
         var done = 0.0
@@ -50,8 +50,8 @@ object EnergyFixtures {
             done += km
             val f = done / total
             points += RoutePoint(
-                BOUFFLERS.first + (HESDIN.first - BOUFFLERS.first) * f,
-                BOUFFLERS.second + (HESDIN.second - BOUFFLERS.second) * f,
+                RURAL_START.first + (HESDIN.first - RURAL_START.first) * f,
+                RURAL_START.second + (HESDIN.second - RURAL_START.second) * f,
                 m,
                 s,
                 alt,
@@ -69,6 +69,6 @@ object EnergyFixtures {
         return RouteCorridor(points)
     }
 
-    val BOUFFLERS = 50.258 to 2.019
+    val RURAL_START = 50.250 to 2.040
     val HESDIN = 50.3715 to 2.0275
 }

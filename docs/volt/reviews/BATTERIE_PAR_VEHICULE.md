@@ -42,7 +42,7 @@ Le retard de la e-208 (0,5 kWh) était une constante appliquée à **toutes** le
 
 ## Corpus permanent et quatre mesures
 
-`EnergyCorpusTest` refuse tout changement qui dégrade une mesure sur un trajet. Niveau tel que lu, en points :
+`EnergyCorpusTest` refuse tout changement qui dégrade une mesure sur un trajet. Le corpus public suit une route inventée ; les trajets réels sont rejoués par le [banc privé](../../../tools/volt/energy_bench/README.md). Trajets réels, niveau tel que lu, en points :
 
 | Trajet | Première annonce | Écart moyen en route | Allers-retours affichés | Surconsommation de 25 % vue à mi-parcours |
 |---|---|---|---|---|

@@ -85,7 +85,7 @@ soit +12 %). La ville de fdrive (256 Wh/km à −2 °C) inclut la mise en tempé
 
 ## 5. Ce qui reste à mesurer
 
-1. Type de chauffage de la voiture de Guillaume (pompe à chaleur ou résistif : 6,0 contre 7,1 points sur Boufflers →
+1. Type de chauffage de la voiture de Guillaume (pompe à chaleur ou résistif : 6,0 contre 7,1 points sur départ rural →
    Hesdin, `ENERGY_MODEL.md` §8).
 2. Trajets OBD2 à vitesse stable (90, 110, 130 km/h) par températures différentes : c'est la seule référence qui
    vaudra pour cette voiture et ses pneus.

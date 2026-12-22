@@ -1,28 +1,28 @@
-# Écarts d'énergie sur les trajets réels du 18 et du 19/12/2026 (e-208 2020)
+# Écarts d'énergie sur les premiers trajets réels (e-208 2020)
 
-Analyse du 19/12/2026 sur la télémétrie de test, lue en lecture seule sur le serveur privé (classe « réel », un appareil,
-un véhicule `peugeot-e208-2020`). Aucune coordonnée ne figure ici. Les chiffres « mesurés » viennent de l'OBD2
+Analyse de la télémétrie de test, lue en lecture seule sur le serveur privé (classe « réel », un appareil,
+un véhicule `peugeot-e208-2020`). Ni lieu, ni date, ni identifiant ici. Les chiffres « mesurés » viennent de l'OBD2
 (Vgate, liaison SPP). Les chiffres « modèle » viennent de `PhysicsEnergyModel` (libs/ev), rejoué hors application.
 
 ## 1. Les trajets disponibles
 
 | Trajet | Version | Distance | OBD2 | Niveau départ → arrivée | Prévision de départ | Comparable |
 |---|---|---|---|---|---|---|
-| 19/12, 12h53-13h20 | 89449aa6 (Alpha 4.5 candidate) | 29,4 km roulés (27,0 prévus, 4 recalculs) | oui, sans coupure en roulant | 72,35 → 62,16 % | 65,94 % (prudente 65,24 %) | **oui** |
-| 18/12, 15h53-16h17 | 89449aa6 | 24,3 km, 60 km/h de moyenne | **non** | inconnu (dernier niveau saisi à la main, périmé) | aucune | **non** |
-| 19/12, 17h10 (en cours de réception) | 36b94db2 (4.5.2) | court | oui | 58,6 → ? | 57,4 % | à reprendre une fois terminé |
+| Trajet A | 89449aa6 (Alpha 4.5 candidate) | 29,4 km roulés (27,0 prévus, 4 recalculs) | oui, sans coupure en roulant | 72,35 → 62,16 % | 65,94 % (prudente 65,24 %) | **oui** |
+| Trajet B | 89449aa6 | 24,3 km, 60 km/h de moyenne | **non** | inconnu (dernier niveau saisi à la main, périmé) | aucune | **non** |
+| Trajet C (en cours de réception) | 36b94db2 (4.5.2) | court | oui | 58,6 → ? | 57,4 % | à reprendre une fois terminé |
 
-Le trajet du 18/12 n'a ni niveau mesuré, ni mesure tension × courant, ni prévision au départ. On ne peut donc
+Le trajet B n'a ni niveau mesuré, ni mesure tension × courant, ni prévision au départ. On ne peut donc
 comparer aucune estimation à une mesure. Il reste seulement un profil roulé : 24,3 km, 221 m de montées GPS, 9,6 °C et
 5,8 m/s de vent prévu.
 
-## 2. Ce qui a été mesuré le 19/12
+## 2. Ce qui a été mesuré sur le trajet A
 
 - **Énergie à la batterie** (tension × courant intégrés, 1 565 s couvertes sur 1 579, aucun trou de plus de 45 s) :
   5,22 kWh consommés, 0,56 kWh récupérés, soit **4,66 kWh nets**. Cela fait **158 Wh/km** sur 29,4 km.
 - **Niveau** : 72,35 → 62,16 %, soit 10,19 points.
 - **Capacité utile de la voiture** : 4,66 kWh ÷ 10,19 points donnent **45,8 kWh pour 100 points**, 1 % sous les
-  46,3 kWh du catalogue, que VoltNav utilise (`capacity_source = catalogue`). **Correction du 20/12 (contre-expertise
+  46,3 kWh du catalogue, que VoltNav utilise (`capacity_source = catalogue`). **Correction (contre-expertise
   4.5.3)** : ce n'est **pas** une confirmation. Tension et courant n'étaient lus que toutes les 20 s : sur un trajet
   de ville et de route, l'intégrale peut se tromper de ±0,6 à 0,75 kWh (1 écart-type, soit ±13 à 16 % de 4,66 kWh ;
   rééchantillonnage par moitiés : 3,1 à 6,6 kWh). Une seule mesure de ce bruit est **compatible** avec 46,3 kWh, elle
@@ -55,7 +55,7 @@ La prévision de départ était de 2,98 kWh pour 26,9 km (110 Wh/km). La mesure 
 
 Le rejeu utilise le modèle e-208 de la version 89449aa6, identique à celui de la 4.5.2 (aucune modification de
 `PhysicsEnergyModel` ni des paramètres e-208 entre les deux). Il prend des tronçons de 300 m du trajet GPS, avec la
-vitesse réelle, l'altitude lissée, le cap, la météo du départ (10,1 °C, 7,7 m/s venant du 196°) et la batterie à
+vitesse réelle, l'altitude lissée, le cap, la météo du départ (10,1 °C, vent 7,7 m/s) et la batterie à
 18,5 °C :
 
 | Variante du rejeu | Wh | Wh/km | Vent | Récupération | Auxiliaires |
@@ -102,12 +102,12 @@ Aucune de ces causes n'est compensée par un coefficient : le moteur n'a pas ét
   d'Amiens → La Flèche).
 - **`EnergyCheck`** : l'énergie restante lue par l'OBD2 n'est validée que si elle concorde à 8 % près avec la capacité
   mesurée par tension × courant (`throughputFullKwh`). Sans cette mesure, elle reste hors des calculs. Le tableau de
-  bord le dit au conducteur. VoltNav garde 46,3 kWh, avec lequel la mesure du 19/12 est compatible (pas une
+  bord le dit au conducteur. VoltNav garde 46,3 kWh, avec lequel la mesure du trajet A est compatible (pas une
   confirmation : voir la correction du §1).
 
 ## 6. Données manquantes, à relever en priorité
 
-- Trajets avec OBD2 dès le départ (le 18/12 n'en avait pas) et niveau mesuré au départ et à l'arrivée.
+- Trajets avec OBD2 dès le départ (le trajet B n'en avait pas) et niveau mesuré au départ et à l'arrivée.
 - Mode de conduite (D ou B), consigne et usage du chauffage, présence de la pompe à chaleur (fiche de la voiture).
 - Une minute à l'arrêt, voiture allumée et chauffage en marche, au début d'un trajet : c'est la puissance des
   auxiliaires mesurée directement.

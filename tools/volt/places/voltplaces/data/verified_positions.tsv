@@ -1,0 +1,44 @@
+# Positions relevées à la main sur orthophoto IGN BD ORTHO (WMS data.geopf.fr, Licence Ouverte 2.0), au bureau, pas sur le terrain.
+# Relevé du fil Maps le 20/12/2026 (campagne accès 2, ACCES_DESTINATIONS_CAMPAGNE2.md). Ces lieux sont exclus de toute mesure future.
+# lat/lon vides = position jugée incohérente, bon lieu non trouvé dans l'image : le pin reste mais passe « douteuse ».
+# id	lat	lon	entrances	date	note
+vn:FR-62:0007964	50.937354	1.859735	50.937822,1.859179	2026-12-20	magasin à 170 m à l'est du pin
+vn:FR-80:0007572	49.924954	2.302651	49.924720,2.303558	2026-12-20	pin sur le bâtiment voisin
+vn:FR-62:0017880	50.301026	2.728101	50.300910,2.728833|50.301961,2.728101	2026-12-20	
+vn:FR-80:0007597	49.920165	2.302543	49.921333,2.303088|49.919347,2.302906	2026-12-20	
+vn:FR-62:0019569	50.420678	2.770718	50.421146,2.769252|50.421613,2.771818	2026-12-20	pin juste, entrées ajoutées
+vn:FR-80:0007532	49.910235	2.293979	49.910352,2.293616|49.910001,2.293979	2026-12-20	
+vn:FR-80:0008100	50.156513	2.344099	50.156746,2.344464	2026-12-20	pin sur la cour de livraison
+vn:FR-80:0009901	49.707386	2.775369	49.707619,2.775188	2026-12-20	abri de recharge, pin sur un toit voisin à 110 m
+vn:FR-62:0055565				2026-12-20	maison, aucun supermarché visible
+vn:FR-80:0016932				2026-12-20	champ, aucun bâtiment à moins de 100 m
+vn:FR-80:0003541				2026-12-20	champ, aucun bâtiment à moins de 100 m
+vn:FR-62:0023335				2026-12-20	champ ; zone commerciale au sud de la voie ferrée, magasin non visible
+vn:FR-62:0022141				2026-12-20	corpus 3 : pin sur un carrefour de zone logistique
+vn:FR-80:0003660				2026-12-20	corpus 3 : pin sur une maison, magasin et pistes vers 150 m à l'est
+vn:FR-62:0029770				2026-12-20	corpus 3 : commerce introuvable à l'adresse
+vn:FR-62:0034030				2026-12-20	corpus 3 : commerce introuvable à l'adresse
+vn:FR-62:0039110				2026-12-20	corpus 3 : commerce introuvable à l'adresse
+vn:FR-80:0009575				2026-12-20	corpus 3 : usine, pas un hypermarché
+vn:FR-80:0011278				2026-12-20	corpus 4 : pin sur les voies ferrées
+vn:FR-62:0029110				2026-12-20	corpus 4 : pin dans des jardins
+vn:FR-80:0016921				2026-12-20	corpus 4 : pin sur une maison, station du supermarché à 170 m
+vn:FR-62:0024107				2026-12-20	corpus 4 : pin sur une maison de lotissement
+vn:FR-62:0023334				2026-12-20	corpus 4 : pin dans les champs
+vn:FR-80:0010377	49.765096	2.924591		2026-12-21	corpus 5 : pin dans le parking du garage voisin, pistes relevées sur orthophoto à 50 m
+vn:FR-80:0004022				2026-12-21	corpus 5 : pin dans un jardin, aucun supermarché visible
+vn:FR-80:0001284				2026-12-21	corpus 5 : pin dans la baie de Somme
+vn:FR-80:0009857				2026-12-21	corpus 5 : pin à l'entrée de la voie d'accès, pôle non visible sur l'orthophoto (plus ancienne)
+vn:FR-62:0013172				2026-12-21	corpus 5 : pin au bord de l'avenue, magasin non identifié
+vn:FR-62:0006348				2026-12-21	corpus 5 : pin sur des maisons, aucun Lidl visible
+siret:51768448600064				2026-12-21	corpus 6 (vn:FR-35:0024833 base de tirage) : pin dans un lotissement/champ ; magasins plutôt dans la zone au sud (hors image)
+ovt:8a35da9a-66a4-4c87-a4fa-e7c927a898f3				2026-12-21	corpus 6 (vn:FR-22:0005316 base de tirage) : pin sur la route près de maisons ; la galerie commerciale est en bas à gauche (A
+ovt:08606571-35ed-4dff-a1db-37920ede9d3f				2026-12-21	corpus 6 (vn:FR-27:0010695 base de tirage) : pin sur les voies de la barrière de péage ; le relais n'est pas à cet endroit
+siret:78548035102206				2026-12-21	corpus 6 (vn:FR-59:0055568 base de tirage) : pin dans un jardin ; le supermarché est en bas à gauche (C19-H22) avec son parki
+siret:52510020200015				2026-12-21	corpus 6 (vn:FR-02:0011090 base de tirage) : pin dans un champ au sud du centre commercial ; restaurant probablement dans la 
+siret:34326262222507				2026-12-21	corpus 6 (vn:FR-22:0015079 base de tirage) : pin sur une maison de lotissement ; supermarché probable en bas à gauche (A17-E2
+ovt:abe3c65e-af58-4f7b-b169-67204242b79c				2026-12-21	corpus 6 (vn:FR-53:0004494 base de tirage) : pin au milieu d un champ, aucun magasin
+siret:83134310800021				2026-12-21	corpus 6 (vn:FR-14:0022758 base de tirage) : pin sur la berge arboree du canal, aucun batiment
+ovt:64947ce3-901b-483e-baff-a0556313ed06				2026-12-21	corpus 6 (vn:FR-76:0002546 base de tirage) : pin sur un batiment de casse en zone artisanale, pas de supermarche
+siret:80863684902160				2026-12-21	corpus 6 (vn:FR-76:0027817 base de tirage) : ferme et bosquet, aucune station
+ovt:f8b26f0f-de96-4359-925a-8ccae4a24548				2026-12-21	corpus 6 (vn:FR-14:0007522 base de tirage) : maison en lotissement, aucune station

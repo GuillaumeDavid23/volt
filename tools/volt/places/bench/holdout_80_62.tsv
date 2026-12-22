@@ -1,0 +1,538 @@
+# id	kind	query	user_lat	user_lon	expected_name	expected_lat	expected_lon	radius_m	note	expected_cat
+# HOLDOUT VoltNav Places, 534 recherches, générées par make_holdout.py (graine fixe). NE JAMAIS
+# utiliser pour régler la chaîne ou le moteur : mesurer seulement. Positions attendues : OpenStreetMap
+# (ODbL). sha256 du corps : 3a3cc551b617c22a5e3c8ede345c1d874060f34435cf9b7874c65bd016ef8027
+H0001	nom	Maison Hemelsdaël - Walet	50.35757	2.36933	Maison Hemelsdaël - Walet	50.381488	2.335825	250	dep=62 zone=intermediaire grp=food typo=0	-
+H0002	nom	Office de tourisme Pays-d'Opale	50.86180	1.93117	Office de tourisme Pays-d'Opale	50.866208	1.861349	250	dep=62 zone=intermediaire grp=leisure typo=0	-
+H0003	nom	Hôtel Bristol	50.51010	1.58030	Hôtel Bristol	50.520992	1.582170	250	dep=62 zone=intermediaire grp=lodging typo=0	-
+H0004	nom	Place Charles Mathieu	50.42196	2.89029	Place Charles Mathieu	50.420550	2.910566	250	dep=62 zone=intermediaire grp=mobility typo=0	-
+H0005	nom	Vendin-le-Vieil	50.45352	2.84062	Vendin-le-Vieil	50.474932	2.865745	250	dep=62 zone=intermediaire grp=services typo=0	-
+H0006	nom	One-shot Brewpub	50.50596	2.62390	One-shot Brewpub	50.549618	2.614485	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0007	nom	Alaturka	50.64599	2.77350	Alaturka	50.658328	2.770153	250	dep=62 zone=intermediaire grp=food typo=0	-
+H0008	nom	Canon PAK 43 de 88 mm	50.81901	2.16987	Canon PAK 43 de 88 mm	50.827179	2.182176	250	dep=62 zone=intermediaire grp=leisure typo=0	-
+H0009	nom	Hypnos Hôtel	50.34980	2.06872	Hypnos Hôtel	50.374019	2.039582	250	dep=62 zone=intermediaire grp=lodging typo=0	-
+H0010	nom	Fruges P1	50.51690	2.14967	Fruges P1	50.513757	2.134273	250	dep=62 zone=intermediaire grp=mobility typo=0	-
+H0011	nom	Pharmacie Tailliez	50.37537	2.88066	Pharmacie Tailliez	50.392604	2.909820	250	dep=62 zone=intermediaire grp=services typo=0	-
+H0012	nom	Maison Perard	50.48590	1.61457	Maison Perard	50.511107	1.620110	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0013	nom	Le Saint-Martin	50.22275	2.06891	Le Saint-Martin	50.231792	2.116169	250	dep=62 zone=intermediaire grp=food typo=0	-
+H0014	nom	Aire Louis Aragon - Grenay	50.44485	2.75487	Aire Louis Aragon - Grenay	50.448380	2.738522	250	dep=62 zone=intermediaire grp=leisure typo=0	-
+H0015	nom	Appart'hotel des 2 caps	50.81070	1.62514	Appart'hotel des 2 caps	50.810418	1.608559	250	dep=62 zone=intermediaire grp=lodging typo=0	-
+H0016	nom	Aéroport du Touquet	50.51782	1.63293	Aéroport du Touquet	50.514013	1.618625	250	dep=62 zone=intermediaire grp=mobility typo=0	-
+H0017	nom	Pharmacie Bayard-Bultel	50.68480	1.86984	Pharmacie Bayard-Bultel	50.667448	1.834862	250	dep=62 zone=intermediaire grp=services typo=0	-
+H0018	nom	Sarl Thierry Barret	50.58776	1.60297	Sarl Thierry Barret	50.575175	1.581556	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0019	nom	À côté	50.46658	1.58356	À côté	50.485404	1.609432	250	dep=62 zone=intermediaire grp=food typo=0	-
+H0020	nom	Bains-douches, recettes et chevalement	50.45106	2.72457	Bains-douches, recettes et chevalement	50.442693	2.787962	250	dep=62 zone=intermediaire grp=leisure typo=0	-
+H0021	nom	Camping de l'Hermitage	50.72019	2.23157	Camping de l'Hermitage	50.705963	2.262199	250	dep=62 zone=intermediaire grp=lodging typo=0	-
+H0022	nom	Cap Blanc-Nez	50.92890	1.74376	Cap Blanc-Nez	50.924503	1.715742	250	dep=62 zone=intermediaire grp=mobility typo=0	-
+H0023	nom	Pharmacie de Stella	50.46835	1.60958	Pharmacie de Stella	50.481605	1.594262	250	dep=62 zone=intermediaire grp=services typo=0	-
+H0024	nom	Fleur de Saisons	50.55482	2.82841	Fleur de Saisons	50.521580	2.871073	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0025	nom	Boulangerie Duplouy	50.62585	2.48032	Boulangerie Duplouy	50.608171	2.466465	250	dep=62 zone=intermediaire grp=food typo=0	-
+H0026	nom	Office de Tourisme du Pays de Lumbres	50.69672	2.10621	Office de Tourisme du Pays de Lumbres	50.700886	2.119973	250	dep=62 zone=intermediaire grp=leisure typo=0	-
+H0027	nom	Fleur de Ciel	50.43006	2.80988	Fleur de Ciel	50.460949	2.798416	250	dep=62 zone=intermediaire grp=lodging typo=0	-
+H0028	nom	Mairie d'Oye-Plage	51.01355	2.05324	Mairie d'Oye-Plage	50.977468	2.042586	250	dep=62 zone=intermediaire grp=services typo=0	-
+H0029	nom_faute	Chauport	50.40835	3.01795	Chausport	50.410968	2.976134	250	dep=62 zone=intermediaire grp=shop typo=1	-
+H0030	nom_faute	Heni Boucher	50.73463	2.22269	Henri Boucher	50.714694	2.233999	250	dep=62 zone=intermediaire grp=food typo=1	-
+H0031	nom_faute	Condete	50.63718	1.63108	Condette	50.672708	1.644116	250	dep=62 zone=intermediaire grp=leisure typo=1	-
+H0032	nom_faute	Logdes de Malbrough	50.64450	2.34782	Lodges de Malbrough	50.631529	2.384243	250	dep=62 zone=intermediaire grp=lodging typo=1	-
+H0033	nom_faute	Plzce de la Paix	50.45653	2.47208	Place de la Paix	50.492936	2.499777	250	dep=62 zone=intermediaire grp=mobility typo=1	-
+H0034	nom_faute	Starwsah	50.37796	2.35532	Starwash	50.377294	2.322679	250	dep=62 zone=intermediaire grp=services typo=1	-
+H0035	nom_faute	Carppe Diem	50.36592	2.04701	Carpe Diem	50.381101	2.037365	250	dep=62 zone=intermediaire grp=food typo=1	-
+H0036	nom_faute	Géurite de garde	50.80988	2.19563	Guérite de garde	50.827812	2.182923	250	dep=62 zone=intermediaire grp=leisure typo=1	-
+H0037	nom_faute	Caping La Forêt	50.47160	1.61723	Camping La Forêt	50.474001	1.591291	250	dep=62 zone=intermediaire grp=lodging typo=1	-
+H0038	nom_faute	Aire de covoituraeg de Divion	50.45932	2.50776	Aire de covoiturage de Divion	50.473361	2.519201	250	dep=62 zone=intermediaire grp=mobility typo=1	-
+H0039	nom_faute	Inevntif	50.72817	2.33118	Inventif	50.715158	2.270436	250	dep=62 zone=intermediaire grp=services typo=1	-
+H0040	nom_faute	Le Réserboir	50.73447	1.60452	Le Réservoir	50.777800	1.619431	250	dep=62 zone=intermediaire grp=shop typo=1	-
+H0041	nom_faute	Saveuurs En Bouch'	50.50331	2.15096	Saveurs En Bouch'	50.513829	2.135126	250	dep=62 zone=intermediaire grp=food typo=1	-
+H0042	nom_faute	Maisn des Pèlerins	50.11338	2.90267	Maison des Pèlerins	50.102137	2.849938	250	dep=62 zone=intermediaire grp=leisure typo=1	-
+H0043	nom_faute	Vilal Trémail - Chambres d'Hôtes	50.77043	1.58278	Villa Trémail - Chambres d'Hôtes	50.765765	1.606655	250	dep=62 zone=intermediaire grp=lodging typo=1	-
+H0044	nom_faute	Huttte 23	51.03031	1.99880	Hutte 23	50.993882	2.013775	250	dep=62 zone=intermediaire grp=services typo=1	-
+H0045	nom_faute	Les Flerus de Cécile	50.81818	1.75764	Les Fleurs de Cécile	50.805386	1.725597	250	dep=62 zone=intermediaire grp=shop typo=1	-
+H0046	nom_faute	Billy Kebzb	50.45462	2.90491	Billy Kebab	50.419974	2.909171	250	dep=62 zone=intermediaire grp=food typo=1	-
+H0047	nom_faute	Piscinne Aquatis	50.33399	2.92355	Piscine Aquatis	50.333841	2.980121	250	dep=62 zone=intermediaire grp=leisure typo=1	-
+H0048	nom_faute	Camping Boscarel	50.97418	2.03094	Camping Bouscarel	50.985820	2.041624	250	dep=62 zone=intermediaire grp=lodging typo=1	-
+H0049	nom_faute	Palce de la Gare	50.39005	2.07889	Place de la Gare	50.378015	2.035217	250	dep=62 zone=intermediaire grp=mobility typo=1	-
+H0050	nom_faute	Caibnet Médical-Dr.Rigaud,Dr.Catrysse,Dr.Lesur,Dr.Philippe	50.31981	2.95036	Cabinet Médical-Dr.Rigaud,Dr.Catrysse,Dr.Lesur,Dr.Philippe	50.310493	2.948924	250	dep=62 zone=intermediaire grp=services typo=1	-
+H0051	nom_faute	Jean Hugbart Oticien	50.39664	2.35411	Jean Hugbart Opticien	50.382355	2.337133	250	dep=62 zone=intermediaire grp=shop typo=1	-
+H0052	nom_faute	Peppiao	50.67204	2.77707	Peppino	50.632915	2.767801	250	dep=62 zone=intermediaire grp=food typo=1	-
+H0053	nom_faute	Capming du Grand Marais	50.40258	1.58940	Camping du Grand Marais	50.404274	1.632804	250	dep=62 zone=intermediaire grp=lodging typo=1	-
+H0054	nom_faute	Parrking St Jean 3	50.52406	1.54640	Parking St Jean 3	50.523714	1.580131	250	dep=62 zone=intermediaire grp=mobility typo=1	-
+H0055	nom_faute	Pharmavie Centrale	50.42266	2.93429	Pharmacie Centrale	50.417104	2.912026	250	dep=62 zone=intermediaire grp=services typo=1	-
+H0056	nom_faute	Au vieuux four	50.82049	1.66701	Au vieux four	50.813291	1.704434	250	dep=62 zone=intermediaire grp=food typo=1	-
+H0057	enseigne	Renault Biache-Saint-Vaast	50.31136	2.93722	Renault Garage Bonne	50.308722	2.946569	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0058	enseigne	E.Leclerc Location Hesdin-la-Forêt	50.37719	2.04287	E.Leclerc Location	50.365806	2.033684	250	dep=62 zone=intermediaire grp=services typo=0	-
+H0059	enseigne	Renault Saint-Venant	50.62368	2.53581	Renault	50.623459	2.551568	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0060	enseigne	Gamm Vert Dainville	50.27607	2.71094	Gamm Vert	50.281109	2.735445	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0061	enseigne	Basic-Fit Hesdin-la-Forêt	50.37719	2.04287	Basic-Fit	50.366264	2.032001	250	dep=62 zone=intermediaire grp=leisure typo=0	-
+H0062	enseigne	Bricomarché Saint-Pol-sur-Ternoise	50.38783	2.35070	Bricomarché	50.388753	2.347459	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0063	enseigne	Flying Tiger Copenhagen Noyelles-Godault	50.41717	2.99015	Flying Tiger Copenhagen	50.411516	2.977303	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0064	enseigne	Point Vert Sains-en-Gohelle	50.45218	2.68839	Point Vert	50.448893	2.689927	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0065	enseigne	Tamaris Le Touquet-Paris-Plage	50.51217	1.60247	Tamaris	50.524670	1.582864	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0066	enseigne	Crédit Agricole Souchez	50.38936	2.74614	Crédit Agricole	50.391870	2.741817	250	dep=62 zone=intermediaire grp=services typo=0	-
+H0067	enseigne	Courir Noyelles-Godault	50.41717	2.99015	Courir	50.411970	2.977965	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0068	enseigne	Carrefour Express Angres	50.41177	2.74986	Carrefour Express	50.406827	2.763167	250	dep=62 zone=intermediaire grp=food typo=0	-
+H0069	enseigne	Triumph Coquelles	50.92753	1.80612	Triumph	50.929312	1.807160	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0070	enseigne	Peugeot Vitry-en-Artois	50.32518	2.98234	Peugeot	50.331166	2.997428	250	dep=62 zone=intermediaire grp=shop typo=0	-
+H0071	enseigne	Orpi Hesdin-la-Forêt	50.37719	2.04287	Orpi	50.373640	2.036778	250	dep=62 zone=intermediaire grp=services typo=0	-
+H0072	enseigne	Esso Grenay	50.44940	2.74551	Esso	50.446562	2.740024	250	dep=62 zone=intermediaire grp=mobility typo=0	-
+H0073	categorie	supermarché Neufchâtel-Hardelot	50.61641	1.61640	Carrefour Contact	50.649745	1.625805	4766	dep=62 zone=intermediaire grp=food typo=0	osm:shop=supermarket
+H0074	categorie	hôtel Vendin-lès-Béthune	50.54727	2.60899	Tourhôtel	50.528306	2.625288	3403	dep=62 zone=intermediaire grp=lodging typo=0	osm:tourism=hotel
+H0075	categorie	tabac Drocourt	50.39033	2.93131	L'Amaryllis	50.389803	2.969628	3717	dep=62 zone=intermediaire grp=shop typo=0	osm:shop=tobacco
+H0076	categorie	médecin Courcelles-lès-Lens	50.41384	3.01533	Maison Médicale Santé Gak	50.431767	2.998670	3317	dep=62 zone=intermediaire grp=services typo=0	osm:amenity=doctors
+H0077	categorie	bar Isbergues	50.61482	2.45534	Le Flash	50.639218	2.399707	5771	dep=62 zone=intermediaire grp=food typo=0	osm:amenity=bar
+H0078	categorie	pharmacie Le Touquet-Paris-Plage	50.51217	1.60247	Pharmacie de la Côte d'Opale	50.524017	1.584743	2818	dep=62 zone=intermediaire grp=services typo=0	osm:amenity=pharmacy
+H0079	categorie	hôtel Lestrem	50.61228	2.67905	Hôtel Mervil Airport	50.626309	2.643407	3960	dep=62 zone=intermediaire grp=lodging typo=0	osm:tourism=hotel
+H0080	categorie	boulangerie Grenay	50.44940	2.74551	Aux Délices	50.448035	2.749420	1316	dep=62 zone=intermediaire grp=food typo=0	osm:shop=bakery
+H0081	categorie	tabac Oye-Plage	50.98224	2.04193	La Corvette	50.986069	2.127631	7014	dep=62 zone=intermediaire grp=shop typo=0	osm:shop=tobacco
+H0082	categorie	garage Rinxent	50.80626	1.74086	Motrio - Garage Arnoux	50.811256	1.751319	1921	dep=62 zone=intermediaire grp=mobility typo=0	osm:shop=car_repair
+H0083	categorie	supermarché Hersin-Coupigny	50.44484	2.64038	Aldi	50.451006	2.636755	1732	dep=62 zone=intermediaire grp=food typo=0	osm:shop=supermarket
+H0084	categorie	coiffeur Vimy	50.37797	2.81273	O coup d Cizo	50.373443	2.809360	1557	dep=62 zone=intermediaire grp=services typo=0	osm:shop=hairdresser
+H0085	categorie	pharmacie Condette	50.65129	1.63974	Pharmacie Baurain-Watine	50.651181	1.624427	2080	dep=62 zone=intermediaire grp=services typo=0	osm:amenity=pharmacy
+H0086	categorie	hôtel Audruicq	50.88095	2.08381	Hôtel du Beffroi	50.986860	2.126123	13144	dep=62 zone=intermediaire grp=lodging typo=0	osm:tourism=hotel
+H0087	categorie	boulangerie Frévent	50.27002	2.28923	La mie Fréventine	50.275087	2.289330	1563	dep=62 zone=intermediaire grp=food typo=0	osm:shop=bakery
+H0088	categorie	hôtel Beaurainville	50.41852	1.90119	Le Val de Canche	50.424520	1.900172	1671	dep=62 zone=intermediaire grp=lodging typo=0	osm:tourism=hotel
+H0089	categorie	bar Annequin	50.50285	2.72228	Le Normandy	50.502856	2.667129	4901	dep=62 zone=intermediaire grp=food typo=0	osm:amenity=bar
+H0090	categorie	camping Beuvry	50.53500	2.69449	Camping municipal	50.550401	2.766999	6403	dep=62 zone=intermediaire grp=lodging typo=0	osm:tourism=camp_site
+H0091	categorie	café Labourse	50.49387	2.68062	Le Globe	50.480304	2.663663	2927	dep=62 zone=intermediaire grp=food typo=0	osm:amenity=cafe
+H0092	categorie	boucherie Vermelles	50.48736	2.75808	Chez Freddy	50.488487	2.744333	1981	dep=62 zone=intermediaire grp=food typo=0	osm:shop=butcher
+H0093	nom	Le Relais D'Estrée	50.50757	1.80354	Le Relais D'Estrée	50.499477	1.789494	250	dep=62 zone=rural grp=food typo=0	-
+H0094	nom	Aire de Jeux pour enfants	50.24026	2.68504	Aire de Jeux pour enfants	50.246869	2.724757	250	dep=62 zone=rural grp=leisure typo=0	-
+H0095	nom	Le Clos des Capucins	50.49525	1.72448	Le Clos des Capucins	50.462196	1.760493	250	dep=62 zone=rural grp=lodging typo=0	-
+H0096	nom	Parking Artois	50.41995	2.61389	Parking Artois	50.443639	2.574573	250	dep=62 zone=rural grp=mobility typo=0	-
+H0097	nom	Sous-Préfecture de Montreuil-sur-Mer	50.46876	1.74624	Sous-Préfecture de Montreuil-sur-Mer	50.463393	1.761706	250	dep=62 zone=rural grp=services typo=0	-
+H0098	nom	Senlis.sarl	50.28091	2.71116	Senlis.sarl	50.272992	2.665725	250	dep=62 zone=rural grp=shop typo=0	-
+H0099	nom	Le P'tit Cabanon	50.73572	1.65999	Le P'tit Cabanon	50.730984	1.716201	250	dep=62 zone=rural grp=food typo=0	-
+H0100	nom	Musée Batterie Todt (Turm I)	50.88504	1.62036	Musée Batterie Todt (Turm I)	50.844260	1.600030	250	dep=62 zone=rural grp=leisure typo=0	-
+H0101	nom	Camping de la Route Fleurie	50.34954	2.06688	Camping de la Route Fleurie	50.361960	2.067940	250	dep=62 zone=rural grp=lodging typo=0	-
+H0102	nom	Garage Leroy	50.30260	2.65087	Garage Leroy	50.321392	2.587318	250	dep=62 zone=rural grp=mobility typo=0	-
+H0103	nom	Mairie d'Hermelinghen	50.77364	1.87750	Mairie d'Hermelinghen	50.802270	1.859145	250	dep=62 zone=rural grp=services typo=0	-
+H0104	nom	f.e.lvelopourtous	50.28303	2.86269	f.e.lvelopourtous	50.278923	2.818417	250	dep=62 zone=rural grp=shop typo=0	-
+H0105	nom	La Marie Galante	50.85363	1.63620	La Marie Galante	50.824098	1.590680	250	dep=62 zone=rural grp=food typo=0	-
+H0106	nom	Gîtes Abbaye de Saint-André-au-Bois	50.42092	1.92433	Gîtes Abbaye de Saint-André-au-Bois	50.380803	1.922833	250	dep=62 zone=rural grp=leisure typo=0	-
+H0107	nom	Camping Le Rivage	50.77734	2.16086	Camping Le Rivage	50.798615	2.180415	250	dep=62 zone=rural grp=lodging typo=0	-
+H0108	nom	Agent Renault	50.62293	2.06170	Agent Renault	50.597396	2.098128	250	dep=62 zone=rural grp=mobility typo=0	-
+H0109	nom	Chez Hervet	50.87613	2.07970	Chez Hervet	50.899677	2.137119	250	dep=62 zone=rural grp=services typo=0	-
+H0110	nom	La ferme des noisetiers	50.07238	3.04779	La ferme des noisetiers	50.065277	3.060018	250	dep=62 zone=rural grp=shop typo=0	-
+H0111	nom	Les Margats de Raoul	50.88834	1.59191	Les Margats de Raoul	50.864628	1.590530	250	dep=62 zone=rural grp=food typo=0	-
+H0112	nom	Domaine de l'Authie	50.14350	2.40840	Domaine de l'Authie	50.135112	2.398102	250	dep=62 zone=rural grp=leisure typo=0	-
+H0113	nom	Camping Saint-Louis	50.82940	1.99611	Camping Saint-Louis	50.837857	1.975664	250	dep=62 zone=rural grp=lodging typo=0	-
+H0114	nom	Garage Le Goff	50.33810	2.63100	Garage Le Goff	50.306079	2.619417	250	dep=62 zone=rural grp=mobility typo=0	-
+H0115	nom	L'Auberge de Wismes	50.64381	2.09484	L'Auberge de Wismes	50.653765	2.071115	250	dep=62 zone=rural grp=services typo=0	-
+H0116	nom	Le Longchamp	50.23344	2.96021	Le Longchamp	50.248948	2.938473	250	dep=62 zone=rural grp=shop typo=0	-
+H0117	nom	Café Dechamps-Havart	50.71601	1.96686	Café Dechamps-Havart	50.740398	1.992402	250	dep=62 zone=rural grp=food typo=0	-
+H0118	nom	Aire de camping-cars de Montreuil-sur-Mer	50.45209	1.69887	Aire de camping-cars de Montreuil-sur-Mer	50.459172	1.760036	250	dep=62 zone=rural grp=leisure typo=0	-
+H0119	nom	Camping Municipal du Mont Saint-Frieux	50.57890	1.63453	Camping Municipal du Mont Saint-Frieux	50.588529	1.610357	250	dep=62 zone=rural grp=lodging typo=0	-
+H0120	nom	Place Julien Lestage	50.64242	2.63106	Place Julien Lestage	50.626646	2.568884	250	dep=62 zone=rural grp=mobility typo=0	-
+H0121	nom_faute	Mairrie d'Étaing	50.28391	3.00595	Mairie d'Étaing	50.274109	3.000186	250	dep=62 zone=rural grp=services typo=1	-
+H0122	nom_faute	Le Flonart	50.89594	1.70522	Le Flobart	50.885429	1.663604	250	dep=62 zone=rural grp=shop typo=1	-
+H0123	nom_faute	Boucherie aux Enfnts	50.63526	2.30486	Boucherie aux Enfants	50.634718	2.320891	250	dep=62 zone=rural grp=food typo=1	-
+H0124	nom_faute	Ecuries de la Croox Saint-Nicolas	50.60422	2.69801	Ecuries de la Croix Saint-Nicolas	50.595354	2.727346	250	dep=62 zone=rural grp=leisure typo=1	-
+H0125	nom_faute	Camping les Sorces	50.29051	2.45154	Camping les Sources	50.270743	2.454989	250	dep=62 zone=rural grp=lodging typo=1	-
+H0126	nom_faute	Aire de covoiturae de Saint-Martin-d'Hardinghem	50.60129	2.06293	Aire de covoiturage de Saint-Martin-d'Hardinghem	50.606205	2.100984	250	dep=62 zone=rural grp=mobility typo=1	-
+H0127	nom_faute	Mairie de Lisbbourg	50.47209	2.21217	Mairie de Lisbourg	50.507424	2.216820	250	dep=62 zone=rural grp=services typo=1	-
+H0128	nom_faute	Bouhcerie Pérard	50.78236	2.19782	Boucherie Pérard	50.771944	2.203349	250	dep=62 zone=rural grp=food typo=1	-
+H0129	nom_faute	Les 3 Longgères	50.48533	1.80571	Les 3 Longères	50.491696	1.874707	250	dep=62 zone=rural grp=leisure typo=1	-
+H0130	nom_faute	Chez Fifne	50.37594	2.64754	Chez Fifine	50.344432	2.676120	250	dep=62 zone=rural grp=lodging typo=1	-
+H0131	nom_faute	Lys autombile	50.59286	2.38068	Lys automobile	50.620653	2.392929	250	dep=62 zone=rural grp=mobility typo=1	-
+H0132	nom_faute	Gendarmerie natonale	50.50841	2.28272	Gendarmerie nationale	50.473980	2.270069	250	dep=62 zone=rural grp=services typo=1	-
+H0133	nom_faute	Reve Atuos	50.28344	2.83078	Reve Autos	50.277601	2.812997	250	dep=62 zone=rural grp=shop typo=1	-
+H0134	nom_faute	Camping de la Scietie	50.39023	2.33421	Camping de la Scierie	50.403941	2.307914	250	dep=62 zone=rural grp=lodging typo=1	-
+H0135	nom_faute	Garnd Place	50.55935	1.91850	Grand Place	50.568573	1.906342	250	dep=62 zone=rural grp=mobility typo=1	-
+H0136	nom_faute	Montreiil	50.44478	1.77924	Montreuil	50.464321	1.762696	250	dep=62 zone=rural grp=services typo=1	-
+H0137	nom_faute	Les Belles Échappése	50.74181	2.31949	Les Belles Échappées	50.769316	2.305929	250	dep=62 zone=rural grp=shop typo=1	-
+H0138	nom_faute	Estamnet Le Saint-Eloi	50.80948	1.68193	Estaminet Le Saint-Eloi	50.825750	1.660981	250	dep=62 zone=rural grp=food typo=1	-
+H0139	nom_faute	Isqus	50.69949	1.60088	Isques	50.682932	1.632890	250	dep=62 zone=rural grp=leisure typo=1	-
+H0140	nom_faute	Gîte des Moonts d'Artois	50.42387	2.72920	Gîte des Monts d'Artois	50.391098	2.721010	250	dep=62 zone=rural grp=lodging typo=1	-
+H0141	nom_faute	Plaec Armand Duval	50.28888	2.80752	Place Armand Duval	50.274728	2.816894	250	dep=62 zone=rural grp=mobility typo=1	-
+H0142	nom_faute	Mairie de Salpewick	50.79463	2.26559	Mairie de Salperwick	50.772177	2.229791	250	dep=62 zone=rural grp=services typo=1	-
+H0143	nom_faute	Otique Regards	50.35780	2.64080	Optique Regards	50.352506	2.591285	250	dep=62 zone=rural grp=shop typo=1	-
+H0144	nom_faute	Frites Délice friteerie	50.29829	2.68615	Frites Délice friterie	50.308078	2.702476	250	dep=62 zone=rural grp=food typo=1	-
+H0145	nom_faute	Le Relais de la Paalme	50.90386	1.98980	Le Relais de la Palme	50.889848	2.033123	250	dep=62 zone=rural grp=leisure typo=1	-
+H0146	nom_faute	La Pettite Madeleine	50.43961	1.72993	La Petite Madeleine	50.469937	1.748003	250	dep=62 zone=rural grp=lodging typo=1	-
+H0147	nom_faute	Parkong des Dunes du Mont Saint-Frieux	50.60312	1.65208	Parking des Dunes du Mont Saint-Frieux	50.591666	1.603548	250	dep=62 zone=rural grp=mobility typo=1	-
+H0148	nom_faute	Maairie de Villers-Châtel	50.39573	2.60665	Mairie de Villers-Châtel	50.376734	2.585728	250	dep=62 zone=rural grp=services typo=1	-
+H0149	enseigne	Renault Longfossé	50.65414	1.81164	Garage des Courteaux	50.656514	1.837990	250	dep=62 zone=rural grp=mobility typo=0	-
+H0150	enseigne	Avis Fréthun	50.90937	1.80585	Avis	50.901646	1.811135	250	dep=62 zone=rural grp=services typo=0	-
+H0151	enseigne	Renault La Capelle-lès-Boulogne	50.73147	1.71597	Renault	50.734120	1.697630	250	dep=62 zone=rural grp=mobility typo=0	-
+H0152	enseigne	Aldi Aubigny-en-Artois	50.35033	2.58820	Aldi	50.349595	2.578268	250	dep=62 zone=rural grp=food typo=0	-
+H0153	enseigne	Caisse d'Épargne Montreuil-sur-Mer	50.46525	1.77495	Caisse d'Épargne	50.461312	1.759313	250	dep=62 zone=rural grp=services typo=0 alt:50.461276,1.759416	-
+H0154	enseigne	Gamm Vert Hucqueliers	50.57213	1.91532	Gamm Vert	50.567863	1.904809	250	dep=62 zone=rural grp=shop typo=0	-
+H0155	enseigne	Krys Marconnelle	50.36914	2.00976	Krys	50.371524	2.026785	250	dep=62 zone=rural grp=shop typo=0	-
+H0156	enseigne	Leader Price Groffliers	50.38518	1.60573	Leader Price Express	50.384331	1.614067	250	dep=62 zone=rural grp=food typo=0	-
+H0157	enseigne	La Poste Mondicourt	50.17429	2.46457	Mondicourt	50.173615	2.462282	250	dep=62 zone=rural grp=services typo=0	-
+H0158	enseigne	Carrefour Contact Hermies	50.10858	3.03042	Carrefour Contact	50.111443	3.035563	250	dep=62 zone=rural grp=food typo=0	-
+H0159	enseigne	Norauto Duisans	50.30084	2.69633	Norauto	50.303311	2.725966	250	dep=62 zone=rural grp=mobility typo=0	-
+H0160	enseigne	E.Leclerc Herlin-le-Sec	50.35470	2.33338	E. Leclerc	50.364252	2.331170	250	dep=62 zone=rural grp=mobility typo=0 alt:50.366163,2.331921	-
+H0161	enseigne	GiFi Marconnelle	50.36914	2.00976	GiFi	50.371156	2.026667	250	dep=62 zone=rural grp=shop typo=0	-
+H0162	enseigne	McDonald's Fouquières-lès-Béthune	50.51264	2.61317	McDonald's	50.516050	2.621744	250	dep=62 zone=rural grp=food typo=0	-
+H0163	enseigne	Amazon Locker Aubigny-en-Artois	50.35033	2.58820	-	50.352940	2.592491	250	dep=62 zone=rural grp=services typo=0	-
+H0164	enseigne	La Poste Groffliers	50.38518	1.60573	Poste Annexe	50.383992	1.616793	250	dep=62 zone=rural grp=services typo=0	-
+H0165	categorie	fast food Berles-au-Bois	50.19877	2.62563	McDonald's	50.282846	2.737753	13287	dep=62 zone=rural grp=food typo=0	osm:amenity=fast_food
+H0166	categorie	supermarché Fréthun	50.90937	1.80585	Carrefour	50.932836	1.808924	3618	dep=62 zone=rural grp=food typo=0	osm:shop=supermarket
+H0167	categorie	camping Bavincourt	50.22342	2.56731	Camping La Kilienne	50.172840	2.505536	8139	dep=62 zone=rural grp=lodging typo=0	osm:tourism=camp_site
+H0168	categorie	restaurant Inxent	50.53695	1.78844	Auberge d'Inxent	50.532618	1.783338	1602	dep=62 zone=rural grp=food typo=0	osm:amenity=restaurant
+H0169	categorie	borne de recharge Barastre	50.06890	2.93679	-	50.029037	2.911717	5780	dep=62 zone=rural grp=mobility typo=0	osm:amenity=charging_station
+H0170	categorie	boulangerie Robecq	50.59172	2.54515	Pain et gourmandises de Busnes	50.596944	2.522858	2677	dep=62 zone=rural grp=food typo=0	osm:shop=bakery
+H0171	categorie	bar Fressin	50.45335	2.04357	Café de la place	50.398872	2.101714	8325	dep=62 zone=rural grp=food typo=0	osm:amenity=bar
+H0172	categorie	pharmacie Farbus	50.36131	2.82188	Pharmacie de la Source	50.370353	2.814453	2135	dep=62 zone=rural grp=services typo=0	osm:amenity=pharmacy
+H0173	categorie	supermarché Dennebrœucq	50.58253	2.15852	Aldi	50.592777	2.097984	5423	dep=62 zone=rural grp=food typo=0	osm:shop=supermarket
+H0174	categorie	camping Lagnicourt-Marcel	50.15674	2.95665	La Paille Haute	50.274544	2.947424	14116	dep=62 zone=rural grp=lodging typo=0	osm:tourism=camp_site
+H0175	categorie	fleuriste Basseux	50.22710	2.64634	Senlis.sarl	50.272992	2.665725	6286	dep=62 zone=rural grp=shop typo=0	osm:shop=florist
+H0176	categorie	hôtel Torcy	50.48614	2.01717	Le Missisippi - Hotel & Restaurant	50.538009	1.934223	9226	dep=62 zone=rural grp=food typo=0	osm:tourism=hotel
+H0177	categorie	supermarché Warlencourt-Eaucourt	50.08001	2.78891	Intermarché Super	50.099156	2.852353	6002	dep=62 zone=rural grp=food typo=0	osm:shop=supermarket
+H0178	categorie	supermarché Roclincourt	50.33187	2.79307	Intermarché Super	50.313954	2.764754	3830	dep=62 zone=rural grp=food typo=0	osm:shop=supermarket
+H0179	categorie	hôtel Beussent	50.55833	1.81585	Auberge d'Inxent	50.532618	1.783338	4668	dep=62 zone=rural grp=food typo=0	osm:tourism=hotel
+H0180	categorie	médecin Bimont	50.53747	1.91411	Maison de Santé	50.424548	1.901478	13589	dep=62 zone=rural grp=services typo=0	osm:amenity=doctors
+H0181	categorie	station essence Amplier	50.13552	2.39522	Total	50.161390	2.354671	5077	dep=62 zone=rural grp=mobility typo=0	osm:amenity=fuel
+H0182	categorie	supermarché Noyelles-lès-Humières	50.37613	2.17702	Lidl	50.365188	2.035776	11091	dep=62 zone=rural grp=food typo=0	osm:shop=supermarket
+H0183	categorie	tabac Waben	50.37993	1.64964	Café du Cygne	50.407922	1.592039	6134	dep=62 zone=rural grp=food typo=0	osm:shop=tobacco
+H0184	categorie	boucherie Bermicourt	50.40766	2.23241	Centrale Viande	50.381639	2.337093	8964	dep=62 zone=rural grp=food typo=0	osm:shop=butcher
+H0185	nom	Fraicheur du Soir	50.52434	2.67157	Fraicheur du Soir	50.523076	2.640269	250	dep=62 zone=urbain grp=food typo=0	-
+H0186	nom	Jardin éphémère	50.69215	1.63235	Jardin éphémère	50.724800	1.613484	250	dep=62 zone=urbain grp=leisure typo=0	-
+H0187	nom	Métropol Hotel	50.97328	1.83089	Métropol Hotel	50.953559	1.848565	250	dep=62 zone=urbain grp=lodging typo=0	-
+H0188	nom	Louvre Lens	50.39514	2.78578	Louvre Lens	50.431987	2.810514	250	dep=62 zone=urbain grp=mobility typo=0	-
+H0189	nom	Eccelenza	50.25200	2.75796	Eccelenza	50.289875	2.779171	250	dep=62 zone=urbain grp=services typo=0	-
+H0190	nom	L'appartement	50.74308	2.18659	L'appartement	50.749194	2.251233	250	dep=62 zone=urbain grp=food typo=0	-
+H0191	nom	Jardin public	50.51424	2.58335	Jardin public	50.529132	2.631489	250	dep=62 zone=urbain grp=leisure typo=0	-
+H0192	nom	La Saint-Martinoise	50.70171	1.57167	La Saint-Martinoise	50.730014	1.624806	250	dep=62 zone=urbain grp=lodging typo=0	-
+H0193	nom	Damax Carrosserie	50.48171	1.65151	Damax Carrosserie	50.520165	1.658579	250	dep=62 zone=urbain grp=mobility typo=0	-
+H0194	nom	I Love My Barbe	50.75198	1.65067	I Love My Barbe	50.726889	1.617123	250	dep=62 zone=urbain grp=services typo=0	-
+H0195	nom	Gibé Chausseur	50.49818	1.66609	Gibé Chausseur	50.514614	1.635496	250	dep=62 zone=urbain grp=shop typo=0	-
+H0196	nom	King	50.77393	2.31033	King	50.747166	2.257344	250	dep=62 zone=urbain grp=food typo=0	-
+H0197	nom	Salle des Familles	50.28289	2.74011	Salle des Familles	50.283975	2.761722	250	dep=62 zone=urbain grp=leisure typo=0	-
+H0198	nom	Le Vieux Beffroi	50.55185	2.58901	Le Vieux Beffroi	50.531234	2.640210	250	dep=62 zone=urbain grp=lodging typo=0	-
+H0199	nom	Garage LT	50.28512	2.74002	Garage LT	50.297708	2.753976	250	dep=62 zone=urbain grp=mobility typo=0	-
+H0200	nom	Centre Médico Psychologique	50.53260	1.65942	Centre Médico Psychologique	50.514340	1.645685	250	dep=62 zone=urbain grp=services typo=0	-
+H0201	nom	Le Fash	50.45194	2.58803	Le Fash	50.483409	2.555155	250	dep=62 zone=urbain grp=shop typo=0	-
+H0202	nom	Beers'n Paradise	50.75568	1.65304	Beers'n Paradise	50.725248	1.602148	250	dep=62 zone=urbain grp=food typo=0	-
+H0203	nom	L'Atelier	50.52064	2.66627	L'Atelier	50.523470	2.640254	250	dep=62 zone=urbain grp=leisure typo=0	-
+H0204	nom	T'es O Spa	50.43034	2.77398	T'es O Spa	50.430813	2.828845	250	dep=62 zone=urbain grp=lodging typo=0	-
+H0205	nom	Boulevard Vauban	50.30682	2.77358	Boulevard Vauban	50.285938	2.768632	250	dep=62 zone=urbain grp=mobility typo=0	-
+H0206	nom	Pharmacie Mutualiste	50.98670	1.85745	Pharmacie Mutualiste	50.948453	1.856508	250	dep=62 zone=urbain grp=services typo=0	-
+H0207	nom	annick lingerie	50.74868	1.61433	annick lingerie	50.723074	1.607768	250	dep=62 zone=urbain grp=shop typo=0	-
+H0208	nom	Spot Factory	50.50950	2.94085	Spot Factory	50.493337	2.958294	250	dep=62 zone=urbain grp=food typo=0	-
+H0209	nom	Pavillon de Verre	50.44132	2.80889	Pavillon de Verre	50.430704	2.806741	250	dep=62 zone=urbain grp=leisure typo=0	-
+H0210	nom	Hôtel Campanile Lens	50.46902	2.83668	Hôtel Campanile Lens	50.453097	2.817772	250	dep=62 zone=urbain grp=lodging typo=0	-
+H0211	nom	Parking de la Gare	50.47090	2.69056	Parking de la Gare	50.482763	2.674114	250	dep=62 zone=urbain grp=mobility typo=0	-
+H0212	nom	Arago - Ludothèque	50.91719	1.81583	Arago - Ludothèque	50.941295	1.864102	250	dep=62 zone=urbain grp=services typo=0	-
+H0213	nom_faute	Au fil des tendancees	50.50701	2.97165	Au fil des tendances	50.499429	2.946007	250	dep=62 zone=urbain grp=shop typo=1	-
+H0214	nom_faute	Boulangerei pâtisserie Ponseel	50.72188	2.26613	Boulangerie pâtisserie Ponseel	50.753342	2.258613	250	dep=62 zone=urbain grp=food typo=1	-
+H0215	nom_faute	Square Rbiot	50.23915	2.75967	Square Ribot	50.272894	2.786320	250	dep=62 zone=urbain grp=leisure typo=1	-
+H0216	nom_faute	Hôtel Particulier Richellieu	50.96318	1.87596	Hôtel Particulier Richelieu	50.956607	1.851020	250	dep=62 zone=urbain grp=lodging typo=1	-
+H0217	nom_faute	Garage Czppart	50.39121	2.77073	Garage Cappart	50.423608	2.782668	250	dep=62 zone=urbain grp=mobility typo=1	-
+H0218	nom_faute	Gendarmerie nztionale	50.60076	2.49426	Gendarmerie nationale	50.571763	2.484697	250	dep=62 zone=urbain grp=services typo=1	-
+H0219	nom_faute	Beruier	50.29675	2.84533	Berquier	50.288393	2.778697	250	dep=62 zone=urbain grp=shop typo=1	-
+H0220	nom_faute	Aux Pêchrurs d'Etaples	50.49116	1.57705	Aux Pêcheurs d'Etaples	50.514884	1.634041	250	dep=62 zone=urbain grp=food typo=1	-
+H0221	nom_faute	Tour de Lambrees	50.44839	2.55838	Tour de Lambres	50.485799	2.543543	250	dep=62 zone=urbain grp=leisure typo=1	-
+H0222	nom_faute	Le Ceercle de Malines	50.93556	1.87404	Le Cercle de Malines	50.945223	1.855022	250	dep=62 zone=urbain grp=lodging typo=1	-
+H0223	nom_faute	Parking Mztch	50.45657	2.97713	Parking Match	50.421598	2.949491	250	dep=62 zone=urbain grp=mobility typo=1	-
+H0224	nom_faute	Grande Phamacie de Paris	50.69797	1.63322	Grande Pharmacie de Paris	50.724630	1.604430	250	dep=62 zone=urbain grp=services typo=1	-
+H0225	nom_faute	La Grriffe d'Arras	50.28850	2.75161	La Griffe d'Arras	50.291000	2.778457	250	dep=62 zone=urbain grp=shop typo=1	-
+H0226	nom_faute	La Roseeraie	50.70529	1.62734	La Roseraie	50.737708	1.624945	250	dep=62 zone=urbain grp=leisure typo=1	-
+H0227	nom_faute	Hôtel Terrrasse	50.37601	1.54094	Hôtel Terrasse	50.407730	1.567302	250	dep=62 zone=urbain grp=lodging typo=1	-
+H0228	nom_faute	Palce Léon Blum	50.72955	1.55965	Place Léon Blum	50.715564	1.603339	250	dep=62 zone=urbain grp=mobility typo=1	-
+H0229	nom_faute	Le Royl	50.71925	1.57832	Le Royal	50.724471	1.604605	250	dep=62 zone=urbain grp=services typo=1	-
+H0230	nom_faute	Stock Américian	50.90894	1.83655	Stock Américain	50.943112	1.833401	250	dep=62 zone=urbain grp=shop typo=1	-
+H0231	nom_faute	IT - Italian Trattoria Léivin	50.42911	2.75974	IT - Italian Trattoria Liévin	50.423373	2.779963	250	dep=62 zone=urbain grp=food typo=1	-
+H0232	nom_faute	Salle des Sprots du Chemin Vert	50.75277	1.65587	Salle des Sports du Chemin Vert	50.736034	1.602793	250	dep=62 zone=urbain grp=leisure typo=1	-
+H0233	nom_faute	Campng Belle Dune	50.45059	1.57956	Camping Belle Dune	50.424348	1.572247	250	dep=62 zone=urbain grp=lodging typo=1	-
+H0234	nom_faute	Bery	50.48764	2.50175	Berry	50.479301	2.545924	250	dep=62 zone=urbain grp=mobility typo=1	-
+H0235	nom_faute	Camimle Rouanet (Pédicure - Podologue)	50.44777	2.55190	Camille Rouanet (Pédicure - Podologue)	50.490545	2.565027	250	dep=62 zone=urbain grp=services typo=1	-
+H0236	nom_faute	Love Suhi	50.45402	2.76026	Love Sushi	50.421592	2.778429	250	dep=62 zone=urbain grp=food typo=1	-
+H0237	nom_faute	Famiia	50.39061	2.84725	Familia	50.408583	2.825430	250	dep=62 zone=urbain grp=leisure typo=1	-
+H0238	nom_faute	HECO Calias Centre - Gare	50.91846	1.84405	HECO Calais Centre - Gare	50.953897	1.851775	250	dep=62 zone=urbain grp=lodging typo=1	-
+H0239	nom_faute	Formu Gambetta P2	50.94378	1.88561	Forum Gambetta P2	50.946074	1.850702	250	dep=62 zone=urbain grp=mobility typo=1	-
+H0240	nom_faute	Le corent d'amour	50.39765	1.57931	Le cornet d'amour	50.397044	1.556513	250	dep=62 zone=urbain grp=services typo=1	-
+H0241	enseigne	Orpi Boulogne-sur-Mer	50.73035	1.60778	Orpi	50.723309	1.606135	250	dep=62 zone=urbain grp=services typo=0 alt:50.727541,1.617771	-
+H0242	enseigne	McDonald's Carvin	50.49022	2.94899	McDonald's	50.479220	2.965647	250	dep=62 zone=urbain grp=food typo=0	-
+H0243	enseigne	Stéphane Plaza Immobilier Boulogne-sur-Mer	50.73035	1.60778	Stéphane Plaza Immobilier	50.723422	1.606330	250	dep=62 zone=urbain grp=services typo=0	-
+H0244	enseigne	Lidl Arras	50.28906	2.77469	Lidl	50.277339	2.778266	250	dep=62 zone=urbain grp=food typo=0 alt:50.299232,2.740496	-
+H0245	enseigne	Stokomani Hénin-Beaumont	50.41895	2.95316	Stokomani	50.411233	2.970205	250	dep=62 zone=urbain grp=shop typo=0	-
+H0246	enseigne	Orpi Béthune	50.52994	2.64183	Orpi	50.533203	2.643800	250	dep=62 zone=urbain grp=services typo=0	-
+H0247	enseigne	Carrefour City Béthune	50.52994	2.64183	Carrefour City	50.517137	2.631280	250	dep=62 zone=urbain grp=food typo=0 alt:50.533035,2.642517|50.527326,2.634369	-
+H0248	enseigne	Alain Afflelou Hénin-Beaumont	50.41895	2.95316	Alain Afflelou	50.420659	2.951528	250	dep=62 zone=urbain grp=shop typo=0	-
+H0249	enseigne	Happy Cash Berck	50.41496	1.58358	Happy Cash	50.405901	1.600717	250	dep=62 zone=urbain grp=shop typo=0	-
+H0250	enseigne	Zeeman Saint-Omer	50.76708	2.26151	Zeeman	50.751928	2.255626	250	dep=62 zone=urbain grp=shop typo=0	-
+H0251	enseigne	Jeff de Bruges Arras	50.28906	2.77469	Jeff de Bruges	50.290323	2.772972	250	dep=62 zone=urbain grp=shop typo=0	-
+H0252	enseigne	Bouygues Telecom Saint-Martin-Boulogne	50.72322	1.65652	Bouygues Telecom	50.735031	1.676047	250	dep=62 zone=urbain grp=shop typo=0	-
+H0253	enseigne	Banque Populaire Carvin	50.49022	2.94899	Banque Populaire	50.493865	2.957692	250	dep=62 zone=urbain grp=services typo=0	-
+H0254	enseigne	Rapid Pare-Brise Liévin	50.42297	2.77448	Rapid Pare-Brise	50.423481	2.781243	250	dep=62 zone=urbain grp=mobility typo=0	-
+H0255	enseigne	Krys Longuenesse	50.73486	2.24140	Krys	50.736250	2.271523	250	dep=62 zone=urbain grp=shop typo=0	-
+H0256	enseigne	Boulangerie Louise Arras	50.28906	2.77469	Boulangerie Louise	50.300360	2.733868	250	dep=62 zone=urbain grp=food typo=0	-
+H0257	categorie	hôtel Calais	50.95272	1.87112	Campanile Calais	50.948383	1.877363	1651	dep=62 zone=urbain grp=lodging typo=0	osm:tourism=hotel
+H0258	categorie	tabac Saint-Omer	50.76708	2.26151	Le Penalty	50.749515	2.251694	3072	dep=62 zone=urbain grp=shop typo=0	osm:shop=tobacco
+H0259	categorie	médecin Béthune	50.52994	2.64183	Maison médicale Louis Pasteur	50.535370	2.628684	2108	dep=62 zone=urbain grp=services typo=0	osm:amenity=doctors
+H0260	categorie	café Oignies	50.46391	2.99366	Café Le Bellevue	50.468312	2.990832	1529	dep=62 zone=urbain grp=food typo=0	osm:amenity=cafe
+H0261	categorie	garage Nœux-les-Mines	50.47575	2.66565	Midas	50.476374	2.682443	2191	dep=62 zone=urbain grp=mobility typo=0	osm:shop=car_repair
+H0262	categorie	station essence Boulogne-sur-Mer	50.73035	1.60778	-	50.724044	1.599392	1917	dep=62 zone=urbain grp=mobility typo=0	osm:amenity=fuel
+H0263	categorie	pharmacie Hénin-Beaumont	50.41895	2.95316	Pharmacie Couliou	50.420481	2.950883	1234	dep=62 zone=urbain grp=services typo=0	osm:amenity=pharmacy
+H0264	categorie	pharmacie Liévin	50.42297	2.77448	Pharmacie Nouvelle	50.422322	2.778244	1277	dep=62 zone=urbain grp=services typo=0	osm:amenity=pharmacy
+H0265	categorie	fleuriste Bruay-la-Buissière	50.48909	2.55046	Isa Fleurs	50.481677	2.537211	2248	dep=62 zone=urbain grp=shop typo=0	osm:shop=florist
+H0266	categorie	tabac Courrières	50.45312	2.94303	La Civette Du Rotois	50.461173	2.953530	2164	dep=62 zone=urbain grp=shop typo=0	osm:shop=tobacco
+H0267	categorie	restaurant Saint-Martin-Boulogne	50.72322	1.65652	Buffalo Grill	50.726663	1.645524	1864	dep=62 zone=urbain grp=food typo=0	osm:amenity=restaurant
+H0268	categorie	tabac Lillers	50.56209	2.49145	Le central	50.515871	2.538940	7138	dep=62 zone=urbain grp=shop typo=0	osm:shop=tobacco
+H0269	categorie	hôtel Avion	50.40344	2.81985	Résidence Orfea Lens	50.423753	2.831893	3415	dep=62 zone=urbain grp=lodging typo=0	osm:tourism=hotel
+H0270	categorie	café Marck	50.95148	1.95723	Café Brouillard	50.925679	1.887549	6663	dep=62 zone=urbain grp=food typo=0	osm:amenity=cafe
+H0271	categorie	banque Berck	50.41496	1.58358	CIC	50.404188	1.595314	2458	dep=62 zone=urbain grp=services typo=0	osm:amenity=bank
+H0272	categorie	station essence Lens	50.43976	2.81856	Total Access	50.443424	2.831302	1991	dep=62 zone=urbain grp=mobility typo=0	osm:amenity=fuel
+H0273	categorie	bar Longuenesse	50.73486	2.24140	Dream's	50.748629	2.251743	2696	dep=62 zone=urbain grp=food typo=0	osm:amenity=bar
+H0274	categorie	boulangerie Étaples	50.52482	1.65568	Le Fournil Etaplois	50.516011	1.638494	2561	dep=62 zone=urbain grp=food typo=0	osm:shop=bakery
+H0275	categorie	coiffeur Auchel	50.51068	2.47189	XS Coiffure	50.506567	2.473063	1464	dep=62 zone=urbain grp=services typo=0	osm:shop=hairdresser
+H0276	categorie	fast food Arras	50.28906	2.77469	Émilie	50.289620	2.774796	1063	dep=62 zone=urbain grp=food typo=0	osm:amenity=fast_food
+H0277	nom	Grain de Sel	49.80652	2.72419	Grain de Sel	49.822570	2.712625	250	dep=80 zone=intermediaire grp=food typo=0	-
+H0278	nom	Complexe Sportif Pierre Normand	49.76968	2.31982	Complexe Sportif Pierre Normand	49.745076	2.357214	250	dep=80 zone=intermediaire grp=leisure typo=0	-
+H0279	nom	Camping La Vieille Eglise	50.20456	1.53029	Camping La Vieille Eglise	50.169597	1.497294	250	dep=80 zone=intermediaire grp=lodging typo=0	-
+H0280	nom	Borne de charge rapide IECharge	50.26282	1.70954	Borne de charge rapide IECharge	50.263733	1.692319	250	dep=80 zone=intermediaire grp=mobility typo=0	-
+H0281	nom	En Tête à Tête	50.29236	1.62670	En Tête à Tête	50.271333	1.670950	250	dep=80 zone=intermediaire grp=services typo=0	-
+H0282	nom	BIJOUTERIE Clivia-Damay	49.64641	2.59035	BIJOUTERIE Clivia-Damay	49.647502	2.567418	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0283	nom	Novotelcafé	49.88827	2.34543	Novotelcafé	49.865612	2.371444	250	dep=80 zone=intermediaire grp=food typo=0	-
+H0284	nom	Notre patrimoine, nos richesses	50.24009	1.54045	Notre patrimoine, nos richesses	50.215426	1.565818	250	dep=80 zone=intermediaire grp=leisure typo=0	-
+H0285	nom	Garden Cottage	50.18114	1.60131	Garden Cottage	50.186720	1.636649	250	dep=80 zone=intermediaire grp=lodging typo=0	-
+H0286	nom	Place du Jeu de Battoir	50.14727	1.62431	Place du Jeu de Battoir	50.187632	1.630521	250	dep=80 zone=intermediaire grp=mobility typo=0	-
+H0287	nom	Mairie de Rue	50.26949	1.73142	Mairie de Rue	50.272646	1.667470	250	dep=80 zone=intermediaire grp=services typo=0	-
+H0288	nom	Blue Marée	50.15888	2.31511	Blue Marée	50.155789	2.341715	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0289	nom	Le Saint-Bernard	49.90284	2.31444	Le Saint-Bernard	49.909460	2.328349	250	dep=80 zone=intermediaire grp=food typo=0	-
+H0290	nom	La Porte de Bécray	50.25617	1.66152	La Porte de Bécray	50.271758	1.666661	250	dep=80 zone=intermediaire grp=leisure typo=0	-
+H0291	nom	Hôtel du Port et des Bains	50.18598	1.62214	Hôtel du Port et des Bains	50.184773	1.643705	250	dep=80 zone=intermediaire grp=lodging typo=0	-
+H0292	nom	Parking de l'Hôtel Guillaume de Normandy	50.16916	1.62582	Parking de l'Hôtel Guillaume de Normandy	50.188252	1.632662	250	dep=80 zone=intermediaire grp=mobility typo=0	-
+H0293	nom	Gendarmerie nationale	50.05727	1.52355	Gendarmerie nationale	50.075058	1.541262	250	dep=80 zone=intermediaire grp=services typo=0	-
+H0294	nom	Chaussures Deheul	49.92516	2.57094	Chaussures Deheul	49.908388	2.512234	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0295	nom	La mer	50.18523	1.46713	La mer	50.183890	1.494055	250	dep=80 zone=intermediaire grp=food typo=0	-
+H0296	nom	Stade Daniel Boinet	49.91655	2.97568	Stade Daniel Boinet	49.937582	2.929591	250	dep=80 zone=intermediaire grp=leisure typo=0	-
+H0297	nom	Le Relais Guillaume de Normandy	50.18567	1.69270	Le Relais Guillaume de Normandy	50.188409	1.632585	250	dep=80 zone=intermediaire grp=lodging typo=0	-
+H0298	nom	Garage Porquet	49.89462	2.32922	Garage Porquet	49.905532	2.321588	250	dep=80 zone=intermediaire grp=mobility typo=0	-
+H0299	nom	Centre Hospitalier Intercommunal Baie de Somme	50.20127	1.63254	Centre Hospitalier Intercommunal Baie de Somme	50.187061	1.632075	250	dep=80 zone=intermediaire grp=services typo=0	-
+H0300	nom	Quincaillerie Demortain	50.28192	1.69588	Quincaillerie Demortain	50.272943	1.668420	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0301	nom	La Chocolaterie Restaurant	50.07025	1.42085	La Chocolaterie Restaurant	50.059271	1.409598	250	dep=80 zone=intermediaire grp=food typo=0	-
+H0302	nom	Le Commerce et les Foires Médiévales	50.28155	1.62149	Le Commerce et les Foires Médiévales	50.273375	1.667281	250	dep=80 zone=intermediaire grp=leisure typo=0	-
+H0303	nom	Camping Le Brochet	49.91020	2.97877	Camping Le Brochet	49.934465	2.940541	250	dep=80 zone=intermediaire grp=lodging typo=0	-
+H0304	nom	SOS Pare-Brise	49.86387	2.38918	SOS Pare-Brise	49.869246	2.369339	250	dep=80 zone=intermediaire grp=mobility typo=0	-
+H0305	nom_faute	La Pooste	49.90159	2.46609	La Poste	49.909228	2.508573	250	dep=80 zone=intermediaire grp=services typo=1	-
+H0306	nom_faute	Restaruant Le 43	50.20851	1.60263	Restaurant Le 43	50.188005	1.631830	250	dep=80 zone=intermediaire grp=food typo=1	-
+H0307	nom_faute	Square du Dcoteur Lourdel	49.80072	2.00437	Square du Docteur Lourdel	49.775752	1.980503	250	dep=80 zone=intermediaire grp=leisure typo=1	-
+H0308	nom_faute	Camipng Le Rompval	50.10615	1.36958	Camping Le Rompval	50.077573	1.415154	250	dep=80 zone=intermediaire grp=lodging typo=1	-
+H0309	nom_faute	Plcae Jean Moulin	49.91918	2.97011	Place Jean Moulin	49.911859	2.930223	250	dep=80 zone=intermediaire grp=mobility typo=1	-
+H0310	nom_faute	Hôtel de Vile de Moreuil	49.74939	2.48350	Hôtel de Ville de Moreuil	49.772291	2.483327	250	dep=80 zone=intermediaire grp=services typo=1	-
+H0311	nom_faute	Wind's Mariagge	49.93518	2.27391	Wind's Mariage	49.902381	2.320684	250	dep=80 zone=intermediaire grp=shop typo=1	-
+H0312	nom_faute	La Portte de Grève	50.26838	1.68977	La Porte de Grève	50.273971	1.664499	250	dep=80 zone=intermediaire grp=leisure typo=1	-
+H0313	nom_faute	Virat Jean-François	50.18869	1.58483	Viart Jean-François	50.180507	1.620874	250	dep=80 zone=intermediaire grp=lodging typo=1	-
+H0314	nom_faute	La Gailote	50.04048	1.40628	La Galiote	50.063678	1.387064	250	dep=80 zone=intermediaire grp=mobility typo=1	-
+H0315	nom_faute	Potse D'Albert	50.00130	2.61805	Poste D'Albert	50.002849	2.648617	250	dep=80 zone=intermediaire grp=services typo=1	-
+H0316	nom_faute	BM Motorport 80	50.08245	1.51549	BM Motorsport 80	50.081094	1.537300	250	dep=80 zone=intermediaire grp=shop typo=1	-
+H0317	nom_faute	Boucherie Charrcuterie Géron	49.98445	2.19856	Boucherie Charcuterie Géron	50.012218	2.196724	250	dep=80 zone=intermediaire grp=food typo=1	-
+H0318	nom_faute	Aire Campign Cars Saint-Valery-sur-Somme	50.19486	1.64014	Aire Camping Cars Saint-Valery-sur-Somme	50.182606	1.628856	250	dep=80 zone=intermediaire grp=leisure typo=1	-
+H0319	nom_faute	La Logeie du Val de Noye	49.71066	2.36161	La Logerie du Val de Noye	49.746132	2.348650	250	dep=80 zone=intermediaire grp=lodging typo=1	-
+H0320	nom_faute	Éyape Auto	49.65387	2.63677	Étape Auto	49.647275	2.589830	250	dep=80 zone=intermediaire grp=mobility typo=1	-
+H0321	nom_faute	Maison de Santé Pluridisciplinnaire de Doullens	50.14856	2.34954	Maison de Santé Pluridisciplinaire de Doullens	50.159921	2.348828	250	dep=80 zone=intermediaire grp=services typo=1	-
+H0322	nom_faute	Mosih moshi	49.84188	2.37701	Moshi moshi	49.868480	2.371880	250	dep=80 zone=intermediaire grp=food typo=1	-
+H0323	nom_faute	Galerie des duaes	50.20323	1.67265	Galerie des dunes	50.186158	1.640172	250	dep=80 zone=intermediaire grp=leisure typo=1	-
+H0324	nom_faute	Campign Municipal Le Bois Des Pêcheurs	49.75285	1.96399	Camping Municipal Le Bois Des Pêcheurs	49.776443	1.975070	250	dep=80 zone=intermediaire grp=lodging typo=1	-
+H0325	nom_faute	Place Pierre Lfeort	50.07878	1.38361	Place Pierre Lefort	50.066271	1.385585	250	dep=80 zone=intermediaire grp=mobility typo=1	-
+H0326	nom_faute	Théâtre Les Dockks	49.89835	2.48847	Théâtre Les Docks	49.908871	2.513696	250	dep=80 zone=intermediaire grp=services typo=1	-
+H0327	nom_faute	Vote Opticien	49.74178	2.40575	Votre Opticien	49.756928	2.362761	250	dep=80 zone=intermediaire grp=shop typo=1	-
+H0328	nom_faute	Le Bavchus	49.86059	2.26719	Le Bacchus	49.858153	2.238277	250	dep=80 zone=intermediaire grp=food typo=1	-
+H0329	nom_faute	Aire de camping-car de Cayeux-sur-Mer, Brighhton	50.16825	1.49500	Aire de camping-car de Cayeux-sur-Mer, Brighton	50.194889	1.520154	250	dep=80 zone=intermediaire grp=leisure typo=1	-
+H0330	nom_faute	Camping d'Albert le vélodome	50.02489	2.62548	Camping d'Albert le vélodrome	50.011882	2.655248	250	dep=80 zone=intermediaire grp=lodging typo=1	-
+H0331	nom_faute	Parkig PL	49.87359	2.37320	Parking PL	49.859964	2.393611	250	dep=80 zone=intermediaire grp=mobility typo=1	-
+H0332	nom_faute	Agence Demoncchy	49.79205	2.01732	Agence Demonchy	49.774540	1.981910	250	dep=80 zone=intermediaire grp=services typo=1	-
+H0333	enseigne	DistriCenter Péronne	49.92625	2.92536	DistriCenter	49.939600	2.928870	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0334	enseigne	Midas Péronne	49.92625	2.92536	Midas	49.941572	2.929371	250	dep=80 zone=intermediaire grp=mobility typo=0	-
+H0335	enseigne	Intersport Longueau	49.87269	2.35619	Intersport Outlet	49.872174	2.367585	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0336	enseigne	Vallée de Somme Corbie	49.92134	2.49483	Étangs de la Barette	49.922984	2.531909	250	dep=80 zone=intermediaire grp=leisure typo=0 alt:49.904870,2.509549	-
+H0337	enseigne	Optic 2000 Péronne	49.92625	2.92536	Optic 2000	49.929654	2.934308	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0338	enseigne	Krys Albert	50.00338	2.64880	Krys	50.003005	2.648810	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0339	enseigne	E.Leclerc Rivery	49.90998	2.34196	E. Leclerc	49.912501	2.337775	250	dep=80 zone=intermediaire grp=mobility typo=0 alt:49.913500,2.336915	-
+H0340	enseigne	Gamm Vert Péronne	49.92625	2.92536	Gamm Vert	49.941532	2.926997	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0341	enseigne	Biocoop Boves	49.83926	2.38970	Biocoop	49.863287	2.378534	250	dep=80 zone=intermediaire grp=food typo=0	-
+H0342	enseigne	Lidl Rue	50.27959	1.66189	Lidl	50.264646	1.668209	250	dep=80 zone=intermediaire grp=food typo=0	-
+H0343	enseigne	Julien d'Orcel Friville-Escarbotin	50.08651	1.54013	Julien d'Orcel	50.090733	1.548739	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0344	enseigne	Marie Blachère Albert	50.00338	2.64880	Marie Blachère	50.008714	2.668292	250	dep=80 zone=intermediaire grp=food typo=0	-
+H0345	enseigne	Caisse d'Épargne Corbie	49.92134	2.49483	Caisse d'Épargne	49.908137	2.511786	250	dep=80 zone=intermediaire grp=services typo=0	-
+H0346	enseigne	Screwfix Rivery	49.90998	2.34196	Screwfix	49.911706	2.337248	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0347	enseigne	Grain de Malice Mers-les-Bains	50.07234	1.40416	Grain de Malice	50.060436	1.405407	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0348	enseigne	Giant Boves	49.83926	2.38970	Giant	49.867472	2.362505	250	dep=80 zone=intermediaire grp=shop typo=0	-
+H0349	categorie	médecin Corbie	49.92134	2.49483	Maison de Santé Pluriprofessionnelle Masabawa	50.012878	2.524649	11399	dep=80 zone=intermediaire grp=services typo=0	osm:amenity=doctors
+H0350	categorie	médecin Saint-Valery-sur-Somme	50.17416	1.62311	Cabinet Médical de Saint-Valery	50.174185	1.631106	1570	dep=80 zone=intermediaire grp=services typo=0	osm:amenity=doctors
+H0351	categorie	boucherie Péronne	49.92625	2.92536	Alain Tulliez	49.928320	2.933638	1636	dep=80 zone=intermediaire grp=food typo=0	osm:shop=butcher
+H0352	categorie	boulangerie Feuquières-en-Vimeu	50.05997	1.60310	Boulangerie Steph et Alex	50.060662	1.608465	1390	dep=80 zone=intermediaire grp=food typo=0	osm:shop=bakery
+H0353	categorie	poste Doullens	50.15143	2.35338	La Poste	50.157445	2.341852	2059	dep=80 zone=intermediaire grp=services typo=0	osm:amenity=post_office
+H0354	categorie	café Rosières-en-Santerre	49.81608	2.70471	Le Santerre	49.814195	2.701345	1320	dep=80 zone=intermediaire grp=food typo=0	osm:amenity=cafe
+H0355	categorie	mairie Ailly-sur-Somme	49.91564	2.18512	Mairie d'Ailly-sur-Somme	49.927329	2.200024	2681	dep=80 zone=intermediaire grp=services typo=0	osm:amenity=townhall
+H0356	categorie	fast food Nesle	49.76007	2.91500	Mama Rosa	49.698638	2.790791	12241	dep=80 zone=intermediaire grp=food typo=0	osm:amenity=fast_food
+H0357	categorie	banque Rue	50.27959	1.66189	Crédit du Nord	50.271261	1.671671	2158	dep=80 zone=intermediaire grp=services typo=0	osm:amenity=bank
+H0358	categorie	café Friville-Escarbotin	50.08651	1.54013	Café Les Molières	50.105516	1.528443	3272	dep=80 zone=intermediaire grp=food typo=0	osm:amenity=cafe
+H0359	categorie	restaurant Cayeux-sur-Mer	50.17720	1.51479	La Pêcheuse	50.182344	1.495041	2518	dep=80 zone=intermediaire grp=food typo=0	osm:amenity=restaurant
+H0360	categorie	camping Saleux	49.86139	2.21855	Parc des Cygnes	49.921318	2.256494	8197	dep=80 zone=intermediaire grp=lodging typo=0	osm:tourism=camp_site
+H0361	categorie	garage Gamaches	49.99784	1.54547	Top Garage	50.061803	1.604397	9264	dep=80 zone=intermediaire grp=mobility typo=0	osm:shop=car_repair
+H0362	categorie	bar Montdidier	49.64743	2.56302	PMU Café de l'Union	49.771811	2.482701	15988	dep=80 zone=intermediaire grp=food typo=0	osm:amenity=bar
+H0363	categorie	hôtel Flixecourt	50.01312	2.08429	Hôtel Restaurant du Canard	49.981932	2.065937	4708	dep=80 zone=intermediaire grp=food typo=0	osm:tourism=hotel
+H0364	categorie	bar Villers-Bretonneux	49.86231	2.51354	Au Coup Franc	49.900314	2.503207	5290	dep=80 zone=intermediaire grp=food typo=0	osm:amenity=bar
+H0365	categorie	borne de recharge Airaines	49.97091	1.94278	-	49.965600	1.942770	1590	dep=80 zone=intermediaire grp=mobility typo=0	osm:amenity=charging_station
+H0366	categorie	médecin Pont-de-Metz	49.88398	2.22637	Maison Médicale de Saleux	49.857104	2.237488	4092	dep=80 zone=intermediaire grp=services typo=0	osm:amenity=doctors
+H0367	categorie	garage Roye	49.69138	2.79311	Citroën	49.704759	2.774633	2995	dep=80 zone=intermediaire grp=mobility typo=0	osm:shop=car_repair
+H0368	categorie	pharmacie Ailly-sur-Noye	49.74893	2.34951	Pharmacie Detoisien	49.757000	2.361525	2245	dep=80 zone=intermediaire grp=services typo=0	osm:amenity=pharmacy
+H0369	nom	Acheux Kebab	50.07256	2.54765	Acheux Kebab	50.073098	2.533052	250	dep=80 zone=rural grp=food typo=0	-
+H0370	nom	Le vieux moulin	50.05948	2.72307	Le vieux moulin	50.088616	2.719480	250	dep=80 zone=rural grp=leisure typo=0	-
+H0371	nom	Camping municipal Les Prairies	50.14393	1.53741	Camping municipal Les Prairies	50.161644	1.553130	250	dep=80 zone=rural grp=lodging typo=0	-
+H0372	nom	Ipc Carrosserie	49.85134	2.65246	Ipc Carrosserie	49.849441	2.703778	250	dep=80 zone=rural grp=mobility typo=0	-
+H0373	nom	Mairie de Forest-Montiers	50.24280	1.75733	Mairie de Forest-Montiers	50.246549	1.737914	250	dep=80 zone=rural grp=services typo=0	-
+H0374	nom	Soins de soie	49.99116	1.78575	Soins de soie	49.959544	1.768497	250	dep=80 zone=rural grp=shop typo=0	-
+H0375	nom	Boulangerie Emmanuel Cochin	50.23014	1.90929	Boulangerie Emmanuel Cochin	50.252187	1.881518	250	dep=80 zone=rural grp=food typo=0	-
+H0376	nom	La Flore des Étangs	49.88890	2.46980	La Flore des Étangs	49.880924	2.430628	250	dep=80 zone=rural grp=leisure typo=0	-
+H0377	nom	Brise du Large	50.06593	1.41929	Brise du Large	50.103492	1.447733	250	dep=80 zone=rural grp=lodging typo=0	-
+H0378	nom	Garage MD Auto	50.10437	2.44088	Garage MD Auto	50.087921	2.395037	250	dep=80 zone=rural grp=mobility typo=0	-
+H0379	nom	Mairie de Naours	50.01594	2.26382	Mairie de Naours	50.035623	2.275345	250	dep=80 zone=rural grp=services typo=0	-
+H0380	nom	Adopt Parfums	49.86616	2.22444	Adopt Parfums	49.862371	2.280286	250	dep=80 zone=rural grp=shop typo=0	-
+H0381	nom	Boulangerie Miette	50.01864	2.68101	Boulangerie Miette	49.998375	2.715136	250	dep=80 zone=rural grp=food typo=0	-
+H0382	nom	Réception	50.32572	1.57367	Réception	50.324833	1.554360	250	dep=80 zone=rural grp=leisure typo=0	-
+H0383	nom	Camping La Randonnière	50.19496	1.70294	Camping La Randonnière	50.219617	1.681848	250	dep=80 zone=rural grp=lodging typo=0	-
+H0384	nom	Ds Store Amiens	49.83885	2.23296	Ds Store Amiens	49.865408	2.278866	250	dep=80 zone=rural grp=mobility typo=0	-
+H0385	nom	Mairie de Camps-en-Amiénois	49.90185	1.97119	Mairie de Camps-en-Amiénois	49.880720	1.972229	250	dep=80 zone=rural grp=services typo=0	-
+H0386	nom	Eolia Marquenterre - Location de vélos	50.38538	1.56145	Eolia Marquenterre - Location de vélos	50.343105	1.551219	250	dep=80 zone=rural grp=shop typo=0	-
+H0387	nom	La Bonne Franquette II	50.24885	1.59305	La Bonne Franquette II	50.214799	1.627916	250	dep=80 zone=rural grp=food typo=0	-
+H0388	nom	Aire de camping car de Fort Mahon Plage	50.36784	1.62273	Aire de camping car de Fort Mahon Plage	50.339414	1.572720	250	dep=80 zone=rural grp=leisure typo=0	-
+H0389	nom	Camping Le Focanard	49.93505	2.81286	Camping Le Focanard	49.953729	2.844156	250	dep=80 zone=rural grp=lodging typo=0	-
+H0390	nom	Contart Didier	50.01606	1.98131	Contart Didier	50.014748	1.995294	250	dep=80 zone=rural grp=mobility typo=0	-
+H0391	nom	Médiathèque de Cardonnette	49.98146	2.32468	Médiathèque de Cardonnette	49.951278	2.358274	250	dep=80 zone=rural grp=services typo=0	-
+H0392	nom	Livres d'occasion	50.31624	1.51866	Livres d'occasion	50.323173	1.549741	250	dep=80 zone=rural grp=shop typo=0	-
+H0393	nom	à Table!	49.91849	2.79519	à Table!	49.887711	2.837474	250	dep=80 zone=rural grp=food typo=0	-
+H0394	nom	swing	50.28218	1.59560	swing	50.316822	1.579094	250	dep=80 zone=rural grp=leisure typo=0	-
+H0395	nom	Le Samager	50.18136	1.68864	Le Samager	50.184940	1.708632	250	dep=80 zone=rural grp=lodging typo=0	-
+H0396	nom	SJ Automobile	50.12350	1.49484	SJ Automobile	50.084624	1.495159	250	dep=80 zone=rural grp=mobility typo=0	-
+H0397	nom_faute	Maitie d'Estrées-sur-Noye	49.78022	2.34437	Mairie d'Estrées-sur-Noye	49.786470	2.330170	250	dep=80 zone=rural grp=services typo=1	-
+H0398	nom_faute	Maisn éclusière de Long	50.02629	2.02059	Maison éclusière de Long	50.038320	1.977831	250	dep=80 zone=rural grp=shop typo=1	-
+H0399	nom_faute	La Source aux pans	49.92064	1.71820	La Source aux pains	49.887943	1.720430	250	dep=80 zone=rural grp=food typo=1	-
+H0400	nom_faute	Les rzpaces	50.24853	1.60552	Les rapaces	50.259342	1.572077	250	dep=80 zone=rural grp=leisure typo=1	-
+H0401	nom_faute	Caming les Prés Marcotte	50.19667	2.27982	Camping les Prés Marcotte	50.167652	2.282844	250	dep=80 zone=rural grp=lodging typo=1	-
+H0402	nom_faute	Place de la Mairoe	50.06063	2.09256	Place de la Mairie	50.074395	2.122899	250	dep=80 zone=rural grp=mobility typo=1	-
+H0403	nom_faute	Mairie de Penddé	50.16312	1.60318	Mairie de Pendé	50.158442	1.586385	250	dep=80 zone=rural grp=services typo=1	-
+H0404	nom_faute	La Presde	50.10842	1.43027	La Presse	50.101667	1.445991	250	dep=80 zone=rural grp=shop typo=1	-
+H0405	nom_faute	Ô Pimou	50.34455	1.57172	Ô Pilou	50.323276	1.547501	250	dep=80 zone=rural grp=food typo=1	-
+H0406	nom_faute	Cotny	49.67177	2.19076	Conty	49.702613	2.236275	250	dep=80 zone=rural grp=leisure typo=1	-
+H0407	nom_faute	Le Vert Gazzon	50.34310	1.52496	Le Vert Gazon	50.334489	1.575049	250	dep=80 zone=rural grp=lodging typo=1	-
+H0408	nom_faute	S.f.c. Garzge	49.92773	2.95515	S.f.c. Garage	49.960843	2.943678	250	dep=80 zone=rural grp=mobility typo=1	-
+H0409	nom_faute	Maitie de Tailly-l'Arbre-à-Mouches	49.89667	1.90773	Mairie de Tailly-l'Arbre-à-Mouches	49.929828	1.947859	250	dep=80 zone=rural grp=services typo=1	-
+H0410	nom_faute	Hôtrl de Paris	50.12571	1.41343	Hôtel de Paris	50.101104	1.447662	250	dep=80 zone=rural grp=food typo=1	-
+H0411	nom_faute	The Rose Gardrn	50.33339	1.82059	The Rose Garden	50.347801	1.820014	250	dep=80 zone=rural grp=leisure typo=1	-
+H0412	nom_faute	Les Piuts Tournants	49.93577	2.53509	Les Puits Tournants	49.917861	2.577698	250	dep=80 zone=rural grp=lodging typo=1	-
+H0413	nom_faute	Place du Général Leclerc de Hautecloque	50.35738	1.55229	Place du Général Leclerc de Hauteclocque	50.339045	1.555380	250	dep=80 zone=rural grp=mobility typo=1	-
+H0414	nom_faute	Mariie de Saint-Léger-sur-Bresle	49.88703	1.69701	Mairie de Saint-Léger-sur-Bresle	49.869566	1.720896	250	dep=80 zone=rural grp=services typo=1	-
+H0415	nom_faute	Le Ctotage	50.06005	2.69391	Le Cottage	50.051536	2.688079	250	dep=80 zone=rural grp=food typo=1	-
+H0416	nom_faute	Australian Cprps Memorial Park	49.87539	2.58567	Australian Corps Memorial Park	49.898523	2.580915	250	dep=80 zone=rural grp=leisure typo=1	-
+H0417	nom_faute	Le Moulin de Biinard	49.88349	3.01048	Le Moulin de Binard	49.919382	3.003817	250	dep=80 zone=rural grp=lodging typo=1	-
+H0418	nom_faute	Plaec Charles de Gaulle	50.06482	1.48959	Place Charles de Gaulle	50.100422	1.448926	250	dep=80 zone=rural grp=mobility typo=1	-
+H0419	nom_faute	Mairrie de Parvillers-le-Quesnoy	49.73778	2.71281	Mairie de Parvillers-le-Quesnoy	49.746526	2.737775	250	dep=80 zone=rural grp=services typo=1	-
+H0420	nom_faute	Otique Bellegueulle	50.00960	2.33007	Optique Bellegueulle	50.002217	2.314039	250	dep=80 zone=rural grp=shop typo=1	-
+H0421	nom_faute	Bouulangerie Bertrand	50.02839	1.99404	Boulangerie Bertrand	50.011331	1.993077	250	dep=80 zone=rural grp=food typo=1	-
+H0422	nom_faute	Fere de l'Écluse	49.94029	2.79638	Ferme de l'Écluse	49.943688	2.817699	250	dep=80 zone=rural grp=leisure typo=1	-
+H0423	nom_faute	La Tour Blaanche	50.25423	1.69597	La Tour Blanche	50.245303	1.739043	250	dep=80 zone=rural grp=lodging typo=1	-
+H0424	nom_faute	KiWhi Pass Charging Staton	49.89484	2.84602	KiWhi Pass Charging Station	49.859565	2.832007	250	dep=80 zone=rural grp=mobility typo=1	-
+H0425	enseigne	Carrefour Chaulnes	49.81647	2.80161	Carrefour	49.815907	2.804263	250	dep=80 zone=rural grp=mobility typo=0	-
+H0426	enseigne	Vallée de Somme Sailly-le-Sec	49.92540	2.58770	Vallée de Somme	49.915322	2.580176	250	dep=80 zone=rural grp=leisure typo=0	-
+H0427	enseigne	La Poste Berteaucourt-les-Dames	50.04339	2.15260	Relais Poste	50.047112	2.155807	250	dep=80 zone=rural grp=services typo=0	-
+H0428	enseigne	New Yorker Glisy	49.87239	2.38911	New Yorker	49.867109	2.375476	250	dep=80 zone=rural grp=shop typo=0	-
+H0429	enseigne	TotalEnergies Glisy	49.87239	2.38911	Station GNV	49.869382	2.379942	250	dep=80 zone=rural grp=mobility typo=0	-
+H0430	enseigne	Orange Dury	49.85140	2.27828	Orange	49.862803	2.280255	250	dep=80 zone=rural grp=shop typo=0	-
+H0431	enseigne	Ibis Budget Vauchelles-les-Quesnoy	50.10184	1.88683	Ibis Budget Abbeville	50.103429	1.868730	250	dep=80 zone=rural grp=lodging typo=0	-
+H0432	enseigne	Vallée de Somme Daours	49.90362	2.44624	Daours Écluse	49.898480	2.455485	250	dep=80 zone=rural grp=leisure typo=0 alt:49.902432,2.456257	-
+H0433	enseigne	Total Morvillers-Saint-Saturnin	49.77972	1.82548	Total	49.767486	1.800714	250	dep=80 zone=rural grp=mobility typo=0	-
+H0434	enseigne	Carrefour Villers-Bocage	50.00246	2.32456	Carrefour	50.003554	2.313775	250	dep=80 zone=rural grp=mobility typo=0	-
+H0435	enseigne	Carrefour Contact Beaucamps-le-Vieux	49.84393	1.77898	Carrefour Contact	49.842705	1.777516	250	dep=80 zone=rural grp=food typo=0	-
+H0436	enseigne	Amazon Hub Gauville	49.78229	1.78407	Amazon Hub Locker	49.780745	1.760016	250	dep=80 zone=rural grp=services typo=0	-
+H0437	enseigne	La Poste Dury	49.85140	2.27828	Relais La Poste	49.862803	2.280455	250	dep=80 zone=rural grp=services typo=0	-
+H0438	enseigne	Etam Glisy	49.87239	2.38911	Etam	49.867049	2.376522	250	dep=80 zone=rural grp=shop typo=0 alt:49.866847,2.376844	-
+H0439	enseigne	La Poste Crécy-en-Ponthieu	50.24049	1.83460	La Poste	50.253165	1.884433	250	dep=80 zone=rural grp=services typo=0	-
+H0440	enseigne	Tesla Supercharger Sailly-Flibeaucourt	50.18028	1.76815	Aire de la Baie de Somme Supercharger	50.167377	1.755289	250	dep=80 zone=rural grp=mobility typo=0	-
+H0441	categorie	fleuriste Argœuves	49.93959	2.24214	Conter Fleurette	49.896618	2.291290	6934	dep=80 zone=rural grp=shop typo=0	osm:shop=florist
+H0442	categorie	coiffeur Fossemanant	49.80212	2.19075	Nadine coiffure	49.796894	2.203579	2089	dep=80 zone=rural grp=services typo=0	osm:shop=hairdresser
+H0443	categorie	poste Cerisy	49.89667	2.62021	Poste Annexe	49.911732	2.607509	2906	dep=80 zone=rural grp=services typo=0	osm:amenity=post_office
+H0444	categorie	tabac Belleuse	49.70423	2.10808	Le Val de Selle	49.775175	2.174014	10202	dep=80 zone=rural grp=food typo=0	osm:shop=tobacco
+H0445	categorie	banque Braches	49.72949	2.50181	Caisse d'Épargne	49.757006	2.362401	11474	dep=80 zone=rural grp=services typo=0	osm:amenity=bank
+H0446	categorie	boucherie Beauval	50.10160	2.33595	Boucherie Charcuterie Géron	50.012218	2.196724	15056	dep=80 zone=rural grp=food typo=0	osm:shop=butcher
+H0447	categorie	bar Le Mesge	49.93929	2.04007	Le Terminus	49.945801	2.142776	8385	dep=80 zone=rural grp=food typo=0	osm:amenity=bar
+H0448	categorie	mairie Sailly-le-Sec	49.92540	2.58770	Mairie de Sailly-le-Sec	49.921030	2.582578	1609	dep=80 zone=rural grp=services typo=0	osm:amenity=townhall
+H0449	categorie	borne de recharge Chilly	49.79787	2.76952	EFFIA Charging Station	49.859573	2.831778	9187	dep=80 zone=rural grp=mobility typo=0	osm:amenity=charging_station
+H0450	categorie	médecin Halloy-lès-Pernois	50.04415	2.20559	Infirmier De Pourcq	50.013444	2.196859	4471	dep=80 zone=rural grp=services typo=0	osm:amenity=doctors
+H0451	categorie	café Longuevillette	50.13072	2.27355	Café de la Poste	50.107935	2.333119	5945	dep=80 zone=rural grp=food typo=0	osm:amenity=cafe
+H0452	categorie	garage Varennes	50.04353	2.52548	Garage Droulin	50.072403	2.532929	4254	dep=80 zone=rural grp=mobility typo=0	osm:shop=car_repair
+H0453	categorie	boucherie Fleury	49.73954	2.11846	Charcuterie Hatté	49.741106	2.152613	3460	dep=80 zone=rural grp=food typo=0	osm:shop=butcher
+H0454	categorie	mairie Aubigny	49.88905	2.47158	Mairie d'Aubigny	49.899698	2.483576	2463	dep=80 zone=rural grp=services typo=0	osm:amenity=townhall
+H0455	categorie	coiffeur Bosquel	49.73843	2.21155	Christelle Coiffure	49.741035	2.152409	5260	dep=80 zone=rural grp=services typo=0	osm:shop=hairdresser
+H0456	categorie	restaurant Avesnes-Chaussoy	49.89245	1.86561	Bistrot du Village	49.856785	1.817829	6239	dep=80 zone=rural grp=food typo=0	osm:amenity=restaurant
+H0457	categorie	boulangerie Le Plessier-Rozainvillers	49.75154	2.55240	Boulangerie Hemery	49.744551	2.647118	7850	dep=80 zone=rural grp=food typo=0	osm:shop=bakery
+H0458	categorie	garage Neuville-Coppegueule	49.85714	1.73713	Auto F1rst	49.906302	1.671282	8221	dep=80 zone=rural grp=mobility typo=0	osm:shop=car_repair
+H0459	categorie	coiffeur Soues	49.95125	2.06683	Coiffure mixte Hugo	50.015478	2.081958	8223	dep=80 zone=rural grp=services typo=0	osm:shop=hairdresser
+H0460	categorie	banque Le Meillard	50.17154	2.19561	Crédit Agricole	50.132809	2.169004	5705	dep=80 zone=rural grp=services typo=0	osm:amenity=bank
+H0461	nom	1001 Bières	49.86428	2.31716	1001 Bières	49.876524	2.282002	250	dep=80 zone=urbain grp=food typo=0	-
+H0462	nom	Ancien Prieuré Saint-Pierre et Saint-PauL	50.12817	1.89303	Ancien Prieuré Saint-Pierre et Saint-PauL	50.109109	1.834766	250	dep=80 zone=urbain grp=leisure typo=0	-
+H0463	nom	Hôtel Victor Hugo	49.88469	2.27305	Hôtel Victor Hugo	49.893258	2.304557	250	dep=80 zone=urbain grp=lodging typo=0	-
+H0464	nom	Place Alfred Manessier	50.09268	1.83575	Place Alfred Manessier	50.110124	1.835965	250	dep=80 zone=urbain grp=mobility typo=0	-
+H0465	nom	Pharmacie de Montières	49.90398	2.30739	Pharmacie de Montières	49.911304	2.259737	250	dep=80 zone=urbain grp=services typo=0	-
+H0466	nom	Au Forum Du Batiment	50.07983	1.80960	Au Forum Du Batiment	50.102202	1.864781	250	dep=80 zone=urbain grp=shop typo=0	-
+H0467	nom	Au 170 - Boucherie Artisanale	49.90549	2.31457	Au 170 - Boucherie Artisanale	49.882120	2.319003	250	dep=80 zone=urbain grp=food typo=0	-
+H0468	nom	Punch'Fit Academy	50.09846	1.89355	Punch'Fit Academy	50.102609	1.863392	250	dep=80 zone=urbain grp=leisure typo=0	-
+H0469	nom	Appart'hôtel Odalys Blamont	49.89611	2.29263	Appart'hôtel Odalys Blamont	49.887793	2.311203	250	dep=80 zone=urbain grp=lodging typo=0	-
+H0470	nom	Carrosserie Olivier Bettembos	49.91496	2.31974	Carrosserie Olivier Bettembos	49.918810	2.293081	250	dep=80 zone=urbain grp=mobility typo=0	-
+H0471	nom	L'atelier intermède	49.91992	2.24570	L'atelier intermède	49.892867	2.297340	250	dep=80 zone=urbain grp=services typo=0	-
+H0472	nom	Saint-Pierre Fleurs	49.93913	2.30518	Saint-Pierre Fleurs	49.903752	2.307002	250	dep=80 zone=urbain grp=shop typo=0	-
+H0473	nom	Superette	49.90599	2.27550	Superette	49.895239	2.306253	250	dep=80 zone=urbain grp=food typo=0	-
+H0474	nom	La Traverse du Ponthieux	50.12732	1.85183	La Traverse du Ponthieux	50.109550	1.842740	250	dep=80 zone=urbain grp=leisure typo=0	-
+H0475	nom	Hôtel Marotte	49.88838	2.35459	Hôtel Marotte	49.891069	2.301193	250	dep=80 zone=urbain grp=lodging typo=0	-
+H0476	nom	Parking-Relais Shopping Promenade	49.94607	2.26007	Parking-Relais Shopping Promenade	49.921933	2.308992	250	dep=80 zone=urbain grp=mobility typo=0	-
+H0477	nom	Centre Culturel Le Safran	49.94966	2.29289	Centre Culturel Le Safran	49.910282	2.300185	250	dep=80 zone=urbain grp=services typo=0	-
+H0478	nom	I Love Optic	49.88470	2.27089	I Love Optic	49.881591	2.284703	250	dep=80 zone=urbain grp=shop typo=0	-
+H0479	nom	Henri	49.88895	2.32953	Henri	49.923151	2.309067	250	dep=80 zone=urbain grp=food typo=0	-
+H0480	nom	Amiens Sporting Club	49.93859	2.30573	Amiens Sporting Club	49.922769	2.309163	250	dep=80 zone=urbain grp=leisure typo=0	-
+H0481	nom	The Gem	49.85391	2.30509	The Gem	49.888856	2.291948	250	dep=80 zone=urbain grp=lodging typo=0	-
+H0482	nom	Jean-Marc Petit	49.88681	2.32520	Jean-Marc Petit	49.889747	2.274796	250	dep=80 zone=urbain grp=mobility typo=0	-
+H0483	nom	L'Etoile du Sud	49.88043	2.28312	L'Etoile du Sud	49.873945	2.335216	250	dep=80 zone=urbain grp=services typo=0	-
+H0484	nom	Nature	49.89947	2.25751	Nature	49.903756	2.308086	250	dep=80 zone=urbain grp=shop typo=0	-
+H0485	nom	Chez Amandine	50.13015	1.84330	Chez Amandine	50.102544	1.825127	250	dep=80 zone=urbain grp=food typo=0	-
+H0486	nom	Parc de l'Evêché	49.90471	2.30764	Parc de l'Evêché	49.894787	2.303406	250	dep=80 zone=urbain grp=leisure typo=0	-
+H0487	nom	Appart'Hotel - Résidence Coliseum Amiens Centre	49.86570	2.29652	Appart'Hotel - Résidence Coliseum Amiens Centre	49.892355	2.289218	250	dep=80 zone=urbain grp=lodging typo=0	-
+H0488	nom	Parking parc Saint-Pierre (zone bleue limitée à 1h30)	49.86155	2.27567	Parking parc Saint-Pierre (zone bleue limitée à 1h30)	49.900039	2.310785	250	dep=80 zone=urbain grp=mobility typo=0	-
+H0489	nom_faute	Bibliothèque muniicpale Louis Aragon	49.91426	2.28761	Bibliothèque municipale Louis Aragon	49.889969	2.294890	250	dep=80 zone=urbain grp=services typo=1	-
+H0490	nom_faute	Optiqe Douillet	49.90806	2.27506	Optique Douillet	49.894680	2.299167	250	dep=80 zone=urbain grp=shop typo=1	-
+H0491	nom_faute	Le Nerod	49.92741	2.27054	Le Nemrod	49.895040	2.298238	250	dep=80 zone=urbain grp=food typo=1	-
+H0492	nom_faute	Amiens Ayhletic club	49.85487	2.27996	Amiens Athletic club	49.881430	2.289018	250	dep=80 zone=urbain grp=leisure typo=1	-
+H0493	nom_faute	Le gtand hôtel de la gare	50.12263	1.84138	Le grand hôtel de la gare	50.102672	1.825298	250	dep=80 zone=urbain grp=lodging typo=1	-
+H0494	nom_faute	Mairie Secteur Ceatre	49.88288	2.27928	Mairie Secteur Centre	49.893738	2.292602	250	dep=80 zone=urbain grp=services typo=1	-
+H0495	nom_faute	Aux Caevs de la gare	50.08054	1.84462	Aux Caves de la gare	50.102955	1.825131	250	dep=80 zone=urbain grp=shop typo=1	-
+H0496	nom_faute	Zone piéotnne	49.90085	2.27504	Zone piétonne	49.893964	2.295075	250	dep=80 zone=urbain grp=leisure typo=1	-
+H0497	nom_faute	Hôetl Normandie	49.86290	2.30416	Hôtel Normandie	49.891557	2.304363	250	dep=80 zone=urbain grp=lodging typo=1	-
+H0498	nom_faute	Amieens Dépannage Atelier	49.92949	2.30574	Amiens Dépannage Atelier	49.934313	2.272415	250	dep=80 zone=urbain grp=mobility typo=1	-
+H0499	nom_faute	La Cibette	50.10107	1.86954	La Civette	50.104564	1.829248	250	dep=80 zone=urbain grp=services typo=1	-
+H0500	nom_faute	Kenay Racing	49.93508	2.29689	Kenny Racing	49.932469	2.276008	250	dep=80 zone=urbain grp=shop typo=1	-
+H0501	nom_faute	Kebab de la Neuvlle	49.88043	2.28895	Kebab de la Neuville	49.885596	2.331095	250	dep=80 zone=urbain grp=food typo=1	-
+H0502	nom_faute	Gymnase Auguste Jannvier	49.85738	2.27480	Gymnase Auguste Janvier	49.887318	2.313486	250	dep=80 zone=urbain grp=leisure typo=1	-
+H0503	nom_faute	Hôtrl Spatial	49.91081	2.29858	Hôtel Spatial	49.891897	2.306029	250	dep=80 zone=urbain grp=lodging typo=1	-
+H0504	nom_faute	Alebrt 1er	49.87158	2.31980	Albert 1er	49.888473	2.296486	250	dep=80 zone=urbain grp=mobility typo=1	-
+H0505	nom_faute	L'Art de la Cooiffure	49.88177	2.30919	L'Art de la Coiffure	49.891731	2.306423	250	dep=80 zone=urbain grp=services typo=1	-
+H0506	nom_faute	Centre Commmercial Les 2 Vallées	50.13119	1.82311	Centre Commercial Les 2 Vallées	50.099225	1.858836	250	dep=80 zone=urbain grp=shop typo=1	-
+H0507	nom_faute	Centte de formation Amiens SC	49.91270	2.27881	Centre de formation Amiens SC	49.890689	2.268253	250	dep=80 zone=urbain grp=leisure typo=1	-
+H0508	nom_faute	Puviis de Chavannes	49.88233	2.34009	Puvis de Chavannes	49.890648	2.294026	250	dep=80 zone=urbain grp=lodging typo=1	-
+H0509	nom_faute	HG Automoibles	50.09772	1.79499	HG Automobiles	50.100582	1.863053	250	dep=80 zone=urbain grp=mobility typo=1	-
+H0510	nom_faute	Amiens Métroppole	49.91354	2.29599	Amiens Métropole	49.894146	2.296076	250	dep=80 zone=urbain grp=services typo=1	-
+H0511	nom_faute	La Crooisée des Arts	49.87958	2.25637	La Croisée des Arts	49.902824	2.304549	250	dep=80 zone=urbain grp=shop typo=1	-
+H0512	nom_faute	Espace enfants Câhteau Milan	49.90988	2.29465	Espace enfants Château Milan	49.901241	2.282817	250	dep=80 zone=urbain grp=leisure typo=1	-
+H0513	nom_faute	Alsace Loraine	49.88856	2.29206	Alsace Lorraine	49.893303	2.309845	250	dep=80 zone=urbain grp=lodging typo=1	-
+H0514	nom_faute	Parkong KFC	49.90139	2.28440	Parking KFC	49.874110	2.282709	250	dep=80 zone=urbain grp=mobility typo=1	-
+H0515	nom_faute	Ploice municipale	49.86060	2.27716	Police municipale	49.889352	2.280212	250	dep=80 zone=urbain grp=services typo=1	-
+H0516	nom_faute	Institut de bezuté Zen'elles	49.91177	2.27374	Institut de beauté Zen'elles	49.910650	2.257940	250	dep=80 zone=urbain grp=shop typo=1	-
+H0517	enseigne	Aldi Amiens	49.89872	2.27245	Aldi	49.877966	2.342635	250	dep=80 zone=urbain grp=food typo=0 alt:49.909706,2.325933	-
+H0518	enseigne	Calzedonia Amiens	49.89872	2.27245	Calzedonia	49.891890	2.301605	250	dep=80 zone=urbain grp=shop typo=0	-
+H0519	enseigne	Écouter Voir Abbeville	50.11017	1.82926	Écouter Voir	50.104944	1.832326	250	dep=80 zone=urbain grp=shop typo=0	-
+H0520	enseigne	Carrefour City Amiens	49.89872	2.27245	Carrefour City	49.885013	2.320507	250	dep=80 zone=urbain grp=food typo=0 alt:49.892860,2.295461|49.878428,2.304137|49.891508,2.303643|49.903645,2.306670|49.886635,2.303301|49.896719,2.301164|49.894869,2.297367|49.883351,2.325487	-
+H0521	enseigne	Midas Amiens	49.89872	2.27245	Midas	49.902240	2.283982	250	dep=80 zone=urbain grp=mobility typo=0	-
+H0522	enseigne	Selecta Amiens	49.89872	2.27245	-	49.890456	2.308285	250	dep=80 zone=urbain grp=services typo=0 alt:49.890704,2.308392|49.890592,2.308387|49.890597,2.308374	-
+H0523	enseigne	Bréal Amiens	49.89872	2.27245	Bréal	49.892070	2.300326	250	dep=80 zone=urbain grp=shop typo=0	-
+H0524	enseigne	LCL Amiens	49.89872	2.27245	LCL	49.895806	2.294337	250	dep=80 zone=urbain grp=services typo=0 alt:49.892438,2.300052	-
+H0525	enseigne	Lacoste Amiens	49.89872	2.27245	Lacoste	49.892758	2.298371	250	dep=80 zone=urbain grp=shop typo=0	-
+H0526	enseigne	Banque Populaire Amiens	49.89872	2.27245	Banque Populaire	49.904025	2.308070	250	dep=80 zone=urbain grp=services typo=0 alt:49.893949,2.297546|49.884593,2.320845	-
+H0527	enseigne	Kyriad Amiens	49.89872	2.27245	Kyriad	49.924937	2.304455	250	dep=80 zone=urbain grp=lodging typo=0	-
+H0528	enseigne	Proxi Amiens	49.89872	2.27245	Proxi Super	49.911830	2.325490	250	dep=80 zone=urbain grp=food typo=0 alt:49.902517,2.272107	-
+H0529	enseigne	Marie Blachère Abbeville	50.11017	1.82926	Marie Blachère	50.111179	1.838115	250	dep=80 zone=urbain grp=food typo=0	-
+H0530	enseigne	GrandOptical Amiens	49.89872	2.27245	GrandOptical	49.891470	2.303598	250	dep=80 zone=urbain grp=shop typo=0 alt:49.891854,2.301011	-
+H0531	enseigne	Atol Amiens	49.89872	2.27245	Atol	49.891545	2.303328	250	dep=80 zone=urbain grp=shop typo=0	-
+H0532	enseigne	Norauto Abbeville	50.11017	1.82926	Norauto	50.118287	1.829629	250	dep=80 zone=urbain grp=mobility typo=0	-
+H0533	categorie	poste Amiens	49.89872	2.27245	Amiens Faubourg de Hem	49.902714	2.273043	1446	dep=80 zone=urbain grp=services typo=0	osm:amenity=post_office
+H0534	categorie	mairie Abbeville	50.11017	1.82926	Hôtel de Ville d'Abbeville	50.105855	1.834116	1591	dep=80 zone=urbain grp=services typo=0	osm:amenity=townhall

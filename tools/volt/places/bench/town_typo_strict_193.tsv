@@ -1,0 +1,196 @@
+# Corpus de développement (non gelé) : enseigne + commune avec une faute, 193 requêtes (graine 4242, town_typo_check.py),
+# ids du banc du fil Application. ambiguous=1 : le mot tapé est lui-même une vraie commune française (index national).
+id	query	brand	expected_city	ambiguous	typed_town
+t0	Lidl maruise	Lidl	Marquise	0	maruise
+t1	Aldi wizeres	Aldi	Wizernes	0	wizeres
+t2	La Poste risxent	La Poste	Rinxent	0	risxent
+t3	La Poste laboure	La Poste	Labourse	0	laboure
+t4	Intermarché arquse	Intermarché	Arques	0	arquse
+t5	E.Leclerc brebieras	E.Leclerc	Brebières	0	brebieras
+t6	Carrefour Market liein	Carrefour Market	Liévin	0	liein
+t7	Tesla Supercharger longueuu	Tesla Supercharger	Longueau	0	longueuu
+t8	Société Générale lutbres	Société Générale	Lumbres	0	lutbres
+t9	Aldi moreil	Aldi	Moreuil	0	moreil
+t10	Carrefour Contact ambleteuie	Carrefour Contact	Ambleteuse	0	ambleteuie
+t11	Carrefour City sagnatte	Carrefour City	Sangatte	0	sagnatte
+t12	Point S wnigles	Point S	Wingles	0	wnigles
+t13	Caisse d'Épargne morueil	Caisse d'Épargne	Moreuil	0	morueil
+t14	Aldi vignaaourt	Aldi	Vignacourt	0	vignaaourt
+t15	Subway calas	Subway	Calais	1	calas
+t16	Carrefour lenorest	Carrefour	Leforest	0	lenorest
+t17	Carrefour Market frgues	Carrefour Market	Fruges	0	frgues
+t18	KFC abbevile	KFC	Abbeville	0	abbevile
+t19	Caisse d'Épargne otreau	Caisse d'Épargne	Outreau	0	otreau
+t20	Carrefour Market ainaines	Carrefour Market	Airaines	0	ainaines
+t21	Crédit Mutuel bariln	Crédit Mutuel	Barlin	0	bariln
+t22	Crédit Mutuel ahcicourt	Crédit Mutuel	Achicourt	0	ahcicourt
+t23	Midas rviery	Midas	Rivery	0	rviery
+t24	E.Leclerc beaurainvlle	E.Leclerc	Beaurainville	0	beaurainvlle
+t25	Action brbieres	Action	Brebières	0	brbieres
+t26	Intermarché achiourt	Intermarché	Achicourt	0	achiourt
+t27	Carrefour Express courrierss	Carrefour Express	Courrières	0	courrierss
+t28	TotalEnergies albret	TotalEnergies	Albert	0	albret
+t29	Jardiland lognuenesse	Jardiland	Longuenesse	0	lognuenesse
+t30	La Poste alebrt	La Poste	Albert	0	alebrt
+t31	La Poste vrquin	La Poste	Verquin	0	vrquin
+t32	Lidl abbeille	Lidl	Abbeville	0	abbeille
+t33	Gamm Vert gunies	Gamm Vert	Guînes	0	gunies
+t34	Carrefour Express couogne	Carrefour Express	Coulogne	0	couogne
+t35	LCL albart	LCL	Albert	0	albart
+t36	Shell coqueoles	Shell	Coquelles	0	coqueoles
+t37	Domino's abteville	Domino's	Abbeville	0	abteville
+t38	Midas amrens	Midas	Amiens	0	amrens
+t39	Buffalo Grill abeville	Buffalo Grill	Abbeville	0	abeville
+t40	Proxi burbue	Proxi	Burbure	0	burbue
+t41	Darty longeau	Darty	Longueau	1	longeau
+t42	Carrefour Express calas	Carrefour Express	Calais	1	calas
+t43	Carrefour Express agnres	Carrefour Express	Angres	0	agnres
+t44	E.Leclerc salruel	E.Leclerc	Salouël	0	salruel
+t45	Proxi rouvry	Proxi	Rouvroy	0	rouvry
+t46	E.Leclerc flixecout	E.Leclerc	Flixecourt	0	flixecout
+t47	Burger King betuune	Burger King	Béthune	0	betuune
+t48	Caisse d'Épargne annein	Caisse d'Épargne	Annezin	0	annein
+t49	La Poste houdin	La Poste	Houdain	0	houdin
+t50	McDonald's amtens	McDonald's	Amiens	0	amtens
+t51	Picard abberille	Picard	Abbeville	0	abberille
+t52	Pizza Hut calaes	Pizza Hut	Calais	0	calaes
+t53	Crédit Agricole outerau	Crédit Agricole	Outreau	0	outerau
+t54	Société Générale mroeuil	Société Générale	Moreuil	0	mroeuil
+t55	Crédit Agricole livein	Crédit Agricole	Liévin	0	livein
+t56	Caisse d'Épargne beuvny	Caisse d'Épargne	Beuvry	0	beuvny
+t57	Mr.Bricolage amines	Mr.Bricolage	Amiens	0	amines
+t58	Lidl lengueau	Lidl	Longueau	0	lengueau
+t59	Marie Blachère catais	Marie Blachère	Calais	0	catais
+t60	Crédit Agricole laupgnoy	Crédit Agricole	Lapugnoy	0	laupgnoy
+t61	Crédit Mutuel lestsem	Crédit Mutuel	Lestrem	0	lestsem
+t62	La Poste carvn	La Poste	Carvin	0	carvn
+t63	Crédit Agricole drocorut	Crédit Agricole	Drocourt	0	drocorut
+t64	TotalEnergies preonne	TotalEnergies	Péronne	0	preonne
+t65	La Poste liein	La Poste	Liévin	0	liein
+t66	Gamm Vert morueil	Gamm Vert	Moreuil	0	morueil
+t67	Basic-Fit abbeuille	Basic-Fit	Abbeville	0	abbeuille
+t68	ibis abbevile	ibis	Abbeville	0	abbevile
+t69	Marie Blachère lumnres	Marie Blachère	Lumbres	0	lumnres
+t70	Action marqise	Action	Marquise	0	marqise
+t71	Aldi montdidire	Aldi	Montdidier	0	montdidire
+t72	Maxi Zoo pronne	Maxi Zoo	Péronne	0	pronne
+t73	Crédit Agricole amiesn	Crédit Agricole	Amiens	0	amiesn
+t74	Crédit Mutuel rvery	Crédit Mutuel	Rivery	0	rvery
+t75	Société Générale albrt	Société Générale	Albert	0	albrt
+t76	Crédit Agricole flieecourt	Crédit Agricole	Flixecourt	0	flieecourt
+t77	Marie Blachère lilers	Marie Blachère	Lillers	0	lilers
+t78	La Halle dosllens	La Halle	Doullens	0	dosllens
+t79	Crédit Mutuel fressneneville	Crédit Mutuel	Fressenneville	0	fressneneville
+t80	Carrefour Contact lilelrs	Carrefour Contact	Lillers	0	lilelrs
+t81	Marie Blachère litercourt	Marie Blachère	Libercourt	0	litercourt
+t82	Speedy montiddier	Speedy	Montdidier	0	montiddier
+t83	Action lievn	Action	Liévin	0	lievn
+t84	Subway bthune	Subway	Béthune	0	bthune
+t85	Caisse d'Épargne flixecuurt	Caisse d'Épargne	Flixecourt	0	flixecuurt
+t86	Shell calias	Shell	Calais	0	calias
+t87	Crédit Agricole lforest	Crédit Agricole	Leforest	0	lforest
+t88	Paul longueesse	Paul	Longuenesse	0	longueesse
+t89	La Poste fruies	La Poste	Fruges	0	fruies
+t90	Flunch coqelles	Flunch	Coquelles	0	coqelles
+t91	Caisse d'Épargne doinville	Caisse d'Épargne	Dainville	0	doinville
+t92	Weldom montiddier	Weldom	Montdidier	0	montiddier
+t93	Carrefour etapees	Carrefour	Étaples	0	etapees
+t94	Aldi outraeu	Aldi	Outreau	0	outraeu
+t95	Aldi ruvroy	Aldi	Rouvroy	0	ruvroy
+t96	Carrefour Market isberguse	Carrefour Market	Isbergues	0	isberguse
+t97	BNP Paribas dsevres	BNP Paribas	Desvres	0	dsevres
+t98	Paul amies	Paul	Amiens	0	amies
+t99	Carrefour aimens	Carrefour	Amiens	0	aimens
+t100	Crédit Agricole audricq	Crédit Agricole	Audruicq	0	audricq
+t101	Crédit Agricole lillesr	Crédit Agricole	Lillers	0	lillesr
+t102	Intermarché calas	Intermarché	Calais	1	calas
+t103	La Poste doulles	La Poste	Doullens	0	doulles
+t104	Gifi outraeu	Gifi	Outreau	0	outraeu
+t105	Caisse d'Épargne ardees	Caisse d'Épargne	Ardres	0	ardees
+t106	Crédit Agricole albret	Crédit Agricole	Albert	0	albret
+t107	Noz pesonne	Noz	Péronne	0	pesonne
+t108	Noz calsis	Noz	Calais	0	calsis
+t109	Aldi btehune	Aldi	Béthune	0	btehune
+t110	E.Leclerc agnres	E.Leclerc	Angres	0	agnres
+t111	Crédit Mutuel hudain	Crédit Mutuel	Houdain	0	hudain
+t112	La Halle levin	La Halle	Liévin	0	levin
+t113	CIC lellers	CIC	Lillers	0	lellers
+t114	Carrefour Market outeau	Carrefour Market	Outreau	0	outeau
+t115	Carrefour btuvry	Carrefour	Beuvry	0	btuvry
+t116	Carrefour flurbaix	Carrefour	Fleurbaix	0	flurbaix
+t117	Boulangerie Ange lsllers	Boulangerie Ange	Lillers	0	lsllers
+t118	Carrefour City betaune	Carrefour City	Béthune	0	betaune
+t119	Bricomarché alaert	Bricomarché	Albert	0	alaert
+t120	La Poste fressnneville	La Poste	Fressenneville	0	fressnneville
+t121	Aldi salalumines	Aldi	Sallaumines	0	salalumines
+t122	McDonald's montdiider	McDonald's	Montdidier	0	montdiider
+t123	Carrefour Market moreiul	Carrefour Market	Moreuil	0	moreiul
+t124	E.Leclerc bapuame	E.Leclerc	Bapaume	0	bapuame
+t125	Lidl chcques	Lidl	Chocques	0	chcques
+t126	Conforama cequelles	Conforama	Coquelles	0	cequelles
+t127	Carrefour Express wmereux	Carrefour Express	Wimereux	0	wmereux
+t128	Casino cauvin	Casino	Carvin	0	cauvin
+t129	Midas cotuelles	Midas	Coquelles	0	cotuelles
+t130	Leroy Merlin etalpes	Leroy Merlin	Étaples	0	etalpes
+t131	Carrefour cndette	Carrefour	Condette	0	cndette
+t132	Proxi amies	Proxi	Amiens	0	amies
+t133	Caisse d'Épargne antres	Caisse d'Épargne	Angres	0	antres
+t134	Caisse d'Épargne doulens	Caisse d'Épargne	Doullens	0	doulens
+t135	Crédit Mutuel cilais	Crédit Mutuel	Calais	0	cilais
+t136	Dekra labuorse	Dekra	Labourse	0	labuorse
+t137	Speedy lievni	Speedy	Liévin	0	lievni
+t138	Leroy Merlin atiens	Leroy Merlin	Amiens	0	atiens
+t139	La Poste pernone	La Poste	Péronne	0	pernone
+t140	Maxi Zoo amieas	Maxi Zoo	Amiens	0	amieas
+t141	Carrefour Market libercurt	Carrefour Market	Libercourt	0	libercurt
+t142	Carrefour ardrse	Carrefour	Ardres	0	ardrse
+t143	Aldi dullens	Aldi	Doullens	0	dullens
+t144	Speedy abeville	Speedy	Abbeville	0	abeville
+t145	Autosur eperlecqus	Autosur	Éperlecques	0	eperlecqus
+t146	Intersport courrirees	Intersport	Courrières	0	courrirees
+t147	Pathé amins	Pathé	Amiens	0	amins
+t148	Leroy Merlin clais	Leroy Merlin	Calais	1	clais
+t149	Carrefour Contact rixent	Carrefour Contact	Rinxent	0	rixent
+t150	Carrefour librrcourt	Carrefour	Libercourt	0	librrcourt
+t151	Intermarché crvin	Intermarché	Carvin	0	crvin
+t152	McDonald's albret	McDonald's	Albert	0	albret
+t153	Crédit Agricole hordain	Crédit Agricole	Houdain	1	hordain
+t154	Crédit Agricole isbeegues	Crédit Agricole	Isbergues	0	isbeegues
+t155	Société Générale montddier	Société Générale	Montdidier	0	montddier
+t156	Caisse d'Épargne burlin	Caisse d'Épargne	Barlin	0	burlin
+t157	Euromaster ameins	Euromaster	Amiens	0	ameins
+t158	TotalEnergies angaes	TotalEnergies	Angres	0	angaes
+t159	Crédit Mutuel beaurainrille	Crédit Mutuel	Beaurainville	0	beaurainrille
+t160	Crédit Agricole frgues	Crédit Agricole	Fruges	0	frgues
+t161	E.Leclerc cauvin	E.Leclerc	Carvin	0	cauvin
+t162	Gamm Vert airaiens	Gamm Vert	Airaines	0	airaiens
+t163	Banque Populaire calasi	Banque Populaire	Calais	0	calasi
+t164	Carrefour Market brthune	Carrefour Market	Béthune	0	brthune
+t165	Burger King amiess	Burger King	Amiens	0	amiess
+t166	Noz haisens	Noz	Haisnes	0	haisens
+t167	Maxi Zoo lieivn	Maxi Zoo	Liévin	0	lieivn
+t168	Carrefour haillciourt	Carrefour	Haillicourt	0	haillciourt
+t169	Brico Dépôt bthune	Brico Dépôt	Béthune	0	bthune
+t170	CIC aimens	CIC	Amiens	0	aimens
+t171	Caisse d'Épargne chcoques	Caisse d'Épargne	Chocques	0	chcoques
+t172	Crédit Mutuel feuges	Crédit Mutuel	Fruges	1	feuges
+t173	Crédit Agricole mrelimont	Crédit Agricole	Merlimont	0	mrelimont
+t174	Action courieres	Action	Courrières	0	courieres
+t175	Intermarché lognueau	Intermarché	Longueau	0	lognueau
+t176	Société Générale wmereux	Société Générale	Wimereux	0	wmereux
+t177	Aldi lilters	Aldi	Lillers	0	lilters
+t178	La Poste eoerlecques	La Poste	Éperlecques	0	eoerlecques
+t179	Carrefour muroeuil	Carrefour	Marœuil	0	muroeuil
+t180	hotelF1 bethnue	hotelF1	Béthune	0	bethnue
+t181	TotalEnergies vignacouut	TotalEnergies	Vignacourt	0	vignacouut
+t182	Banque Populaire coquellse	Banque Populaire	Coquelles	0	coquellse
+t183	Midas marnuise	Midas	Marquise	0	marnuise
+t184	Subway etples	Subway	Étaples	0	etples
+t185	O'Tacos livein	O'Tacos	Liévin	0	livein
+t186	Burger King pernne	Burger King	Péronne	0	pernne
+t187	Autosur riveoy	Autosur	Rivery	0	riveoy
+t188	Carrefour rouvry	Carrefour	Rouvroy	0	rouvry
+t189	Noz isbegues	Noz	Isbergues	0	isbegues
+t190	Conforama dainviole	Conforama	Dainville	0	dainviole
+t191	Gamm Vert lumbrse	Gamm Vert	Lumbres	0	lumbrse
+t192	Dekra abeville	Dekra	Abbeville	0	abeville

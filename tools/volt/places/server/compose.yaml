@@ -1,0 +1,25 @@
+# VoltNav Places API on the existing VPS, behind the shared Caddy (no port published on the host).
+# Packs are the published, signed files of /srv/voltnav/packs/FR/places (read-only mount, same files as the
+# static /packs/ tree: nothing is duplicated). Deployment goes through the Application workstream's chain.
+name: voltnav-places
+services:
+  api:
+    build: { context: .., dockerfile: server/Dockerfile }
+    image: voltnav-places-api:local
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - /srv/voltnav/packs/current/FR/places:/data/packs:ro
+    environment:
+      VOLT_PLACES_RATE: "120"
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+    security_opt: [no-new-privileges:true]
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+    networks: [caddy]
+networks:
+  caddy:
+    external: true
+    name: mana-metric_default   # shared Caddy network on the VPS: check `docker network ls` before deploying

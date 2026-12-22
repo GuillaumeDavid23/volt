@@ -1,0 +1,15 @@
+VoltNav - fichiers carburants servis sous /packs/fuel/ (FUEL_DATA.md §5)
+
+fuel-prices-FR-<version>.tsv.gz et fuel-prices-FR.json
+  Prix, ruptures, horaires, services : Ministère de l'Économie, « Prix des carburants en France - Flux instantané - v2 »
+  (prix-carburants.gouv.fr, data.gouv.fr), Licence Ouverte 2.0 (Etalab) :
+  https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+  Date de la donnée : champ « fetched » (téléchargement) et date de chaque prix.
+  Colonne brand (commerces voisins) : INSEE SIRENE, Licence Ouverte 2.0 ;
+  Overture Maps Foundation, Community Data License Agreement – Permissive 2.0 :
+  https://cdla.dev/permissive-2-0/
+
+fuel-brands-osm-FR-<date>.tsv.gz et fuel-brands-osm-FR.json
+  © les contributeurs d'OpenStreetMap, base de données sous Open Database License 1.0 :
+  https://www.openstreetmap.org/copyright  -  https://opendatacommons.org/licenses/odbl/1-0/
+  Base dérivée : cette même base reste disponible sous ODbL à cette adresse.

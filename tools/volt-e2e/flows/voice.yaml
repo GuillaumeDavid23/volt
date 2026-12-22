@@ -5,15 +5,14 @@ name: Natural voice download and preview
 tags: [e2e, voice]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
+- runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: Voice and announcements
+- tapOn: ^Navigation and voice$
+- scrollUntilVisible:
+    element: Navigation voice \(experimental\)
 - tapOn: Navigation voice (experimental)
 - assertVisible:
     id: volt_natural_status

@@ -212,7 +212,7 @@ railway-level_crossing                              # icon z17-
 
 amenity-car_wash                                    # icon z17- (also has caption(optional) z17-)
 amenity-vehicle_inspection                          # icon z17-
-amenity-vending_machine-parking_tickets             # icon z17- (also has caption(optional) z17-)
+amenity-vending_machine-parking_tickets             # WARNING: no style defined (the type will be not included into map data)
 shop-car_parts                                      # icon z17-
 shop-car_repair                                     # icon z17-
 shop-car_repair-tyres                               # icon z15- (also has caption(optional) z15-)
@@ -277,7 +277,7 @@ historic-fort                                       # icon z12- (also has captio
 
 amenity-car_rental                                  # icon z18- (also has caption(optional) z18-)
 amenity-car_sharing                                 # icon z18- (also has caption(optional) z18-)
-amenity-motorcycle_rental                           # icon z18- (also has caption(optional) z18-)
+amenity-motorcycle_rental                           # WARNING: no style defined (the type will be not included into map data)
 shop-car                                            # icon z17-
 === 2400
 
@@ -488,22 +488,22 @@ tourism-gallery                                     # icon z15- (also has captio
 === 1250
 
 historic-battlefield                                # icon z15- (also has caption(optional) z15-)
-historic-memorial                                   # icon z15- (also has caption(optional) z15-)
-historic-memorial-sculpture                         # icon z15- (also has caption(optional) z15-)
-historic-memorial-statue                            # icon z15- (also has caption(optional) z15-)
-historic-memorial-war_memorial                      # icon z15- (also has caption(optional) z15-)
+historic-memorial                                   # WARNING: no style defined (the type will be not included into map data)
+historic-memorial-sculpture                         # WARNING: no style defined (the type will be not included into map data)
+historic-memorial-statue                            # WARNING: no style defined (the type will be not included into map data)
+historic-memorial-war_memorial                      # WARNING: no style defined (the type will be not included into map data)
 tourism-attraction                                  # icon z15- (also has caption(optional) z15-)
 === 1200
 
 amenity-community_centre                            # icon z16- (also has caption(optional) z16-)
-tourism-artwork                                     # icon z18- (also has caption(optional) z18-)
-tourism-artwork-architecture                        # icon z18- (also has caption(optional) z18-)
-tourism-artwork-painting                            # icon z18- (also has caption(optional) z18-)
-tourism-artwork-sculpture                           # icon z18- (also has caption(optional) z18-)
-tourism-artwork-statue                              # icon z18- (also has caption(optional) z18-)
+tourism-artwork                                     # WARNING: no style defined (the type will be not included into map data)
+tourism-artwork-architecture                        # WARNING: no style defined (the type will be not included into map data)
+tourism-artwork-painting                            # WARNING: no style defined (the type will be not included into map data)
+tourism-artwork-sculpture                           # WARNING: no style defined (the type will be not included into map data)
+tourism-artwork-statue                              # WARNING: no style defined (the type will be not included into map data)
 === 1150
 
-amenity-cafe                                        # icon z15- (also has caption(optional) z15-)
+amenity-cafe                                        # icon z19- (also has caption(optional) z19-)
 amenity-theatre                                     # icon z15- (also has caption(optional) z15-)
 === 1100
 
@@ -524,17 +524,17 @@ natural-beach-sand                                  # caption z15- (also has are
 amenity-charging_station-bicycle                    # icon z16- (also has caption(optional) z16-)
 === 850
 
-historic-boundary_stone                             # icon z16- (also has caption(optional) z16-)
+historic-boundary_stone                             # WARNING: no style defined (the type will be not included into map data)
 historic-gallows                                    # icon z16- (also has caption(optional) z16-)
 historic-pillory                                    # icon z16- (also has caption(optional) z16-)
 historic-ship                                       # icon z16- (also has caption(optional) z16-)
 historic-tomb                                       # icon z16- (also has caption(optional) z16-)
 historic-wayside_cross                              # icon z16- (also has caption(optional) z16-)
-historic-wayside_shrine                             # icon z16- (also has caption(optional) z17-)
+historic-wayside_shrine                             # WARNING: no style defined (the type will be not included into map data)
 === 800
 
-amenity-pub                                         # icon z16- (also has caption(optional) z16-)
-amenity-restaurant                                  # icon z16- (also has caption(optional) z16-)
+amenity-pub                                         # icon z19- (also has caption(optional) z19-)
+amenity-restaurant                                  # icon z19- (also has caption(optional) z19-)
 === 750
 
 railway-rail-tourism                                # pathtext z16- (also has line z10-, line::dash z16-)
@@ -704,20 +704,20 @@ natural-wetland-marsh                               # caption z16- (also has are
 railway-tram_stop                                   # icon z17- (also has caption(optional) z17-)
 === 400
 
-historic-memorial-cross                             # icon z17- (also has caption(optional) z17-)
+historic-memorial-cross                             # WARNING: no style defined (the type will be not included into map data)
 === 350
 
-amenity-arts_centre                                 # icon z17- (also has caption(optional) z17-)
-historic-archaeological_site                        # icon z17- (also has caption(optional) z17-)
-historic-ruins                                      # icon z17- (also has caption(optional) z17-)
+amenity-arts_centre                                 # WARNING: no style defined (the type will be not included into map data)
+historic-archaeological_site                        # WARNING: no style defined (the type will be not included into map data)
+historic-ruins                                      # WARNING: no style defined (the type will be not included into map data)
 === 300
 
-amenity-fast_food                                   # icon z17- (also has caption(optional) z17-)
+amenity-fast_food                                   # icon z19- (also has caption(optional) z19-)
 shop-convenience                                    # icon z17- (also has caption(optional) z18-)
 === 250
 
 amenity-bank                                        # icon z17- (also has caption(optional) z17-)
-amenity-parcel_locker                               # icon z17- (also has caption(optional) z17-)
+amenity-parcel_locker                               # WARNING: no style defined (the type will be not included into map data)
 amenity-police                                      # icon z17-
 amenity-post_office                                 # icon z17- (also has caption(optional) z17-)
 amenity-toilets                                     # icon z17- (also has caption(optional) z17-)
@@ -800,7 +800,6 @@ entrance-main                                       # icon z18- (also has captio
 # === -7250
 
 # amenity-car_wash                                  # caption(optional) z17- (also has icon z17-)
-# amenity-vending_machine-parking_tickets           # caption(optional) z17- (also has icon z17-)
 # shop-car_repair-tyres                             # caption(optional) z15- (also has icon z15-)
 # === -7350
 
@@ -850,7 +849,6 @@ entrance-main                                       # icon z18- (also has captio
 
 # amenity-car_rental                                # caption(optional) z18- (also has icon z18-)
 # amenity-car_sharing                               # caption(optional) z18- (also has icon z18-)
-# amenity-motorcycle_rental                         # caption(optional) z18- (also has icon z18-)
 # === -7600
 
 # leisure-park                                      # caption(optional) z14- (also has icon z14-, area z10-)
@@ -1012,22 +1010,13 @@ entrance-main                                       # icon z18- (also has captio
 # === -8750
 
 # historic-battlefield                              # caption(optional) z15- (also has icon z15-)
-# historic-memorial                                 # caption(optional) z15- (also has icon z15-)
-# historic-memorial-sculpture                       # caption(optional) z15- (also has icon z15-)
-# historic-memorial-statue                          # caption(optional) z15- (also has icon z15-)
-# historic-memorial-war_memorial                    # caption(optional) z15- (also has icon z15-)
 # tourism-attraction                                # caption(optional) z15- (also has icon z15-)
 # === -8800
 
 # amenity-community_centre                          # caption(optional) z16- (also has icon z16-)
-# tourism-artwork                                   # caption(optional) z18- (also has icon z18-)
-# tourism-artwork-architecture                      # caption(optional) z18- (also has icon z18-)
-# tourism-artwork-painting                          # caption(optional) z18- (also has icon z18-)
-# tourism-artwork-sculpture                         # caption(optional) z18- (also has icon z18-)
-# tourism-artwork-statue                            # caption(optional) z18- (also has icon z18-)
 # === -8850
 
-# amenity-cafe                                      # caption(optional) z15- (also has icon z15-)
+# amenity-cafe                                      # caption(optional) z19- (also has icon z19-)
 # amenity-theatre                                   # caption(optional) z15- (also has icon z15-)
 # === -8900
 
@@ -1042,17 +1031,15 @@ entrance-main                                       # icon z18- (also has captio
 # amenity-charging_station-bicycle                  # caption(optional) z16- (also has icon z16-)
 # === -9150
 
-# historic-boundary_stone                           # caption(optional) z16- (also has icon z16-)
 # historic-gallows                                  # caption(optional) z16- (also has icon z16-)
 # historic-pillory                                  # caption(optional) z16- (also has icon z16-)
 # historic-ship                                     # caption(optional) z16- (also has icon z16-)
 # historic-tomb                                     # caption(optional) z16- (also has icon z16-)
 # historic-wayside_cross                            # caption(optional) z16- (also has icon z16-)
-# historic-wayside_shrine                           # caption(optional) z17- (also has icon z16-)
 # === -9200
 
-# amenity-pub                                       # caption(optional) z16- (also has icon z16-)
-# amenity-restaurant                                # caption(optional) z16- (also has icon z16-)
+# amenity-pub                                       # caption(optional) z19- (also has icon z19-)
+# amenity-restaurant                                # caption(optional) z19- (also has icon z19-)
 # === -9250
 
 # amenity-place_of_worship                          # caption(optional) z17- (also has icon z16-)
@@ -1202,20 +1189,11 @@ entrance-main                                       # icon z18- (also has captio
 # railway-tram_stop                                 # caption(optional) z17- (also has icon z17-)
 # === -9600
 
-# historic-memorial-cross                           # caption(optional) z17- (also has icon z17-)
-# === -9650
-
-# amenity-arts_centre                               # caption(optional) z17- (also has icon z17-)
-# historic-archaeological_site                      # caption(optional) z17- (also has icon z17-)
-# historic-ruins                                    # caption(optional) z17- (also has icon z17-)
-# === -9700
-
-# amenity-fast_food                                 # caption(optional) z17- (also has icon z17-)
+# amenity-fast_food                                 # caption(optional) z19- (also has icon z19-)
 # shop-convenience                                  # caption(optional) z18- (also has icon z17-)
 # === -9750
 
 # amenity-bank                                      # caption(optional) z17- (also has icon z17-)
-# amenity-parcel_locker                             # caption(optional) z17- (also has icon z17-)
 # amenity-post_office                               # caption(optional) z17- (also has icon z17-)
 # amenity-toilets                                   # caption(optional) z17- (also has icon z17-)
 # post_office-post_partner                          # caption(optional) z18- (also has icon z18-)

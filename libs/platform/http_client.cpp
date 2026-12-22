@@ -8,6 +8,7 @@
 
 #include <cctype>
 #include <condition_variable>
+#include <mutex>
 #include <ranges>
 #include <sstream>
 
@@ -15,7 +16,43 @@ namespace platform
 {
 using std::string;
 
-HttpClient::HttpClient(string const & url) : m_urlRequested(url) {}
+namespace
+{
+// VoltNav: HTTP Basic credentials of the private data server, sent only to URLs under its prefix.
+std::mutex g_serverAuthMutex;
+string g_serverAuthPrefix;
+string g_serverAuthHeader;
+}  // namespace
+
+void HttpClient::SetServerAuthorization(string const & urlPrefix, string const & user, string const & password)
+{
+  CHECK(urlPrefix.empty() || urlPrefix.back() == '/', ("The prefix must end with a slash:", urlPrefix));
+  std::lock_guard lock(g_serverAuthMutex);
+  bool const enabled = !urlPrefix.empty() && !user.empty();
+  g_serverAuthPrefix = enabled ? urlPrefix : string();
+  g_serverAuthHeader = enabled ? "Basic " + base64::Encode(user + ":" + password) : string();
+}
+
+string HttpClient::GetServerAuthorization(string const & url)
+{
+  std::lock_guard lock(g_serverAuthMutex);
+  return !g_serverAuthPrefix.empty() && url.starts_with(g_serverAuthPrefix) ? g_serverAuthHeader : string();
+}
+
+void HttpClient::AddServerAuthorization()
+{
+  std::lock_guard lock(g_serverAuthMutex);
+  bool const ours = !g_serverAuthPrefix.empty() && m_urlRequested.starts_with(g_serverAuthPrefix);
+  if (ours)
+    m_headers["Authorization"] = g_serverAuthHeader;
+  else if (auto const it = m_headers.find("Authorization"); it != m_headers.end() && it->second == g_serverAuthHeader)
+    m_headers.erase(it);  // The same client sent to another host keeps no tester login.
+}
+
+HttpClient::HttpClient(string const & url) : m_urlRequested(url)
+{
+  AddServerAuthorization();
+}
 
 void HttpClient::RequestHandle::Cancel()
 {
@@ -91,6 +128,7 @@ bool HttpClient::RunHttpRequest(string & response, SuccessChecker checker /* = n
 HttpClient & HttpClient::SetUrlRequested(string const & url)
 {
   m_urlRequested = url;
+  AddServerAuthorization();
   return *this;
 }
 

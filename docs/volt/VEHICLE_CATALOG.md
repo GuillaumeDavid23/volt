@@ -1,16 +1,18 @@
 # Vehicle catalogue (Alpha 3, lot A3-2)
 
 The « Add a vehicle » screen and the first-launch offer search one file shipped in the APK:
-`android/app/src/main/assets/volt/vehicle_catalog.json`. It is built by `tools/volt/vehicle_catalog.py` from two open datasets. Their licences ship next to it in `assets/volt/vehicle_catalog_LICENSES.txt` (copy: `docs/volt/licenses/VEHICLE_CATALOG.txt`).
+`android/app/src/main/assets/volt/vehicle_catalog.json`. It is built by `tools/volt/vehicle_catalog.py` from four open datasets (3 819 cars on 22/12/2026). Their licences ship next to it in `assets/volt/vehicle_catalog_LICENSES.txt` (copy: `docs/volt/licenses/VEHICLE_CATALOG.txt`).
 
 ## Sources
 
 | Vehicles | Source | Licence | Version used | Entries |
 |---|---|---|---|---|
-| Electric | [OpenEV Data](https://github.com/open-ev-data/open-ev-data-dataset), layered `src/` fragments merged as the dataset documents it, French market only | CDLA-Permissive-2.0: data may be shared modified if the agreement text ships with it (done); no obligation on results | commit 8edb266d (2025-12-30) | 760 |
-| Combustion, hybrid, plug-in hybrid | [ADEME Car Labelling](https://www.data.gouv.fr/datasets/ademe-car-labelling), one entry per make + model + commercial description + energy, highest mixed WLTP consumption kept | Licence Ouverte 2.0: attribution (shown in the picker and the licence file) | file of 2026-12-15 | 558 |
+| Electric | [OpenEV Data](https://github.com/open-ev-data/open-ev-data-dataset), layered `src/` fragments merged as the dataset documents it, French market only | CDLA-Permissive-2.0: data may be shared modified if the agreement text ships with it (done); no obligation on results | commit 8edb266d (2025-12-30), years 2023-2025 | 760 |
+| Combustion, hybrid, plug-in hybrid | [ADEME Car Labelling](https://www.data.gouv.fr/datasets/ademe-car-labelling), one entry per make + model + commercial description + energy, highest mixed WLTP consumption kept | Licence Ouverte 2.0: attribution (shown in the picker and the licence file) | file of 2026-12-22, cars on sale now | 558 |
+| Electric, 2011-2020 | [open-ev-data](https://github.com/OpenChargingCloud/open-ev-data): usable capacity, AC and DC power, sockets, mean consumption | MIT (text shipped) | commit 051ec6f (2020-07-30) | 109 |
+| Combustion, hybrid, plug-in hybrid, 2012-2015 | [ADEME yearly files](https://www.data.gouv.fr/datasets/emissions-de-co2-et-de-polluants-des-vehicules-commercialises-en-france), one entry per make + model + energy + power, median consumption and mass | Licence Ouverte | June 2012, June 2013, March 2014, March 2015 | 2 392 |
 
-Both licences allow a paid version of VoltNav. No personal data. No vehicle registration lookup: no open and free source exists (decision of 16/12/2026).
+All these licences allow a paid version of VoltNav. No personal data. No vehicle registration lookup: see [PLATE_LOOKUP.md](PLATE_LOOKUP.md).
 
 ## Format (version 1)
 
@@ -22,7 +24,7 @@ Both licences allow a paid version of VoltNav. No personal data. No vehicle regi
    "massKg":1455,"lengthMm":4055,"widthMm":1745,"heightMm":1430,"source":"openev"}, …]}
 ```
 
-Optional fields: `year`, `variant`, `fuel` (`FuelType` name), `usableKwh`, `maxAcKw`, `maxDcKw`, `wltpKm`, `liters100km`, `electricWhKm`, `electricRangeKm`, `massKg`, `lengthMm`, `widthMm`, `heightMm`. A missing field is unknown, never zero. `powertrain` and `kind` are the names of the Kotlin enums. The file is neutral: a future iOS app reads it as is.
+Optional fields: `year`, `variant`, `fuel` (`FuelType` name), `usableKwh`, `maxAcKw`, `maxDcKw`, `wltpKm`, `liters100km`, `electricWhKm`, `electricRangeKm`, `massKg`, `lengthMm`, `widthMm`, `heightMm`, `yearTo` (last year listed, `year` being the first), `cycle` (`NEDC` when the consumption predates WLTP), `meanWhKm`, `connectors`, `dcCurve`, `noDc` (the source says there is no fast charging socket). A missing field is unknown, never zero. `powertrain` and `kind` are the names of the Kotlin enums. The file is neutral: a future iOS app reads it as is.
 
 ## How the app uses it
 
@@ -33,6 +35,10 @@ Optional fields: `year`, `variant`, `fuel` (`FuelType` name), `usableKwh`, `maxA
   - the DC charging curve is the cautious curve under the peak power, **estimated**;
   - a missing consumption or peak power gets the same cautious default as a vehicle typed by hand (170 Wh/km, 50 kW), **estimated**;
   - the height fills the vehicle size (toll class, restrictions).
+  - a consumption measured on the NEDC cycle (2012-2015) is raised to its WLTP equivalent, x 1.19 for petrol and x 1.24 for diesel, and marked **estimated** ([ICCT, May 2020](https://theicct.org/sites/default/files/publications/On-the-way-to-real-world-WLTP_May2020.pdf), p. 12; hybrids have no published ratio and use the one of their fuel);
+  - a car without a fast charging socket (`noDc`: most Zoe) gets no DC power and is planned at its AC power.
+- `VehicleChooser` (same package) gives the lists of the first launch: `makes`, `models(make)`, `years(make, model)`, `powertrains(make, model, year)`, `versions(...)`, then `VehicleChooser.vehicle(choice, id, year)`. No step is a dead end. A year no source lists offers the nearest version with `exactYear = false`, which the screen says.
+- No open source gives the **tank capacity**: it stays unknown until the driver types it, never guessed.
 - Plug-in hybrids have no usable battery capacity in ADEME: they get no battery estimate until the driver types it.
 
 ## Known limits (checked on 16/12/2026)
@@ -41,15 +47,19 @@ Optional fields: `year`, `variant`, `fuel` (`FuelType` name), `usableKwh`, `maxA
 - Corrections at generation (`OPENEV_CORRECTIONS` in `tools/volt/vehicle_catalog.py`, 18/12/2026): Hyundai Kona Electric 2023-2025 is the 2nd generation, but OpenEV gave it 36/58 kWh, 305/484 km and 4180 mm (none of its versions). Replaced by ev-database cars 1829 (48.4 kWh, 1690 kg, 75 kW DC, 377 km) and 1830 (65.4 kWh, 1773 kg, 105 kW DC, 514 km), 11 kW AC, 4355 × 1825 × 1575 mm, variants named « 48 kWh » / « 65 kWh ». The 48 kWh entries get the Kona physics parameters (`EnergyParamsCatalog`). `KonaParamsTest` checks the shipped file.
 - No charging curves and no consumption in OpenEV: both are estimates until trips or OBD2 correct them (lot A3-3).
 - 71 electric entries have no WLTP range (only Chinese cycles) and 39 no DC power: they use the cautious defaults.
-- ADEME lists the models currently homologated in France, without model years. Older combustion cars are typed by hand.
-- The file is 0.36 MB (30 kB gzipped), read once in the background when the picker opens.
+- **Gaps**: combustion cars of 2016-2025 no longer on sale, and electric cars first sold in 2021-2022 and dropped since. The nearest known version is offered. The European Environment Agency's registrations (`CO2 emissions from new passenger cars`, mass and WLTP consumption per version, every year since 2010) would fill the first gap; its servers were down on 22/12/2026 (« Temporary disruption »): to try again.
+- The file is 1.06 MB (94 kB compressed in the APK), read once in the background when the picker opens.
 
 ## Updating
 
 ```
 git clone --depth 1 https://github.com/open-ev-data/open-ev-data-dataset /tmp/openev
+git clone --depth 1 https://github.com/OpenChargingCloud/open-ev-data /tmp/openev2020
 curl -L -o /tmp/ademe.csv https://data.ademe.fr/data-fair/api/v1/datasets/ademe-car-labelling/raw
-python3 -I tools/volt/vehicle_catalog.py /tmp/openev /tmp/ademe.csv android/app/src/main/assets/volt/vehicle_catalog.json
+# and the yearly ADEME files 2012 to 2015 from the data.gouv.fr page above, unzipped
+python3 -I tools/volt/vehicle_catalog.py --openev /tmp/openev --ademe /tmp/ademe.csv \
+  --openev2020 /tmp/openev2020/data/ev-data.json --ademe-old 2012=A.csv 2013=B.csv 2014=C.csv 2015=D.csv \
+  --out android/app/src/main/assets/volt/vehicle_catalog.json
 ```
 
-Then update the commit and date in `assets/volt/vehicle_catalog_LICENSES.txt` and in this file, and run `VehicleCatalogTest` (it checks every entry of the shipped file parses and yields a vehicle the planner can use).
+Then update the commit and date in `assets/volt/vehicle_catalog_LICENSES.txt` and in this file, and run `VehicleCatalogTest` and `VehicleChooserTest` (they check every entry of the shipped file parses and yields a vehicle the planner can use).

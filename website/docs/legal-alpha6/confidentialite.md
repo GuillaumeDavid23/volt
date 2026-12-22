@@ -87,7 +87,7 @@ Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l
 | Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées ; aucun compte ni invitation n'est nécessaire | Serveur d'Hexoria (volt.hexoria.fr) <mark data-validate>(capture réseau de la version distribuée à faire)</mark> |
 | Base nationale des bornes | Quand vous lancez la mise à jour | Aucune donnée en dehors de l'adresse IP | transport.data.gouv.fr (État français) |
 | État des bornes en temps réel | Quand vous le demandez pour un trajet | Aucune donnée en dehors de l'adresse IP : le fichier national est téléchargé en entier | proxy.transport.data.gouv.fr (données QualiCharge) |
-| Infos trafic | Seulement si « Afficher les informations trafic » est allumé (éteint par défaut), toutes les 5 minutes pendant le guidage | Aucune position, destination ni identifiant : fichier national | Serveur d'Hexoria (volt.hexoria.fr), qui reprend les données publiques de Bison Futé |
+| Infos trafic | Pendant le guidage, toutes les 5 minutes, si « Afficher les informations trafic » est allumé (il l'est par défaut ; il se coupe dans les réglages) | Aucune position, destination ni identifiant : fichier national | Serveur d'Hexoria (volt.hexoria.fr), qui relaie les données publiques de Bison Futé <mark data-validate>(relais pas encore en service)</mark> |
 | Prix des carburants | Au plus une fois par heure, seulement si le véhicule choisi consomme du carburant | Aucune position ni identifiant : fichier national | Serveur d'Hexoria (volt.hexoria.fr) |
 | Voix VoltNav Natural | Seulement si vous la téléchargez (éteinte par défaut) | Aucune donnée en dehors de l'adresse IP | GitHub et Hugging Face |
 | Fond satellite | Seulement si vous saisissez vous-même l'adresse d'un serveur | Coordonnées des tuiles de la zone affichée | Le serveur que vous avez choisi |
@@ -141,6 +141,7 @@ Vous pouvez utiliser VoltNav sans profil. Le profil sert seulement à vous recon
 - **Récupération** : vous pouvez noter un code de récupération de 20 caractères, affiché une seule fois. Pour changer de téléphone, vous pouvez aussi utiliser l'ancien. **Sans l'ancien téléphone et sans ce code, le profil ne peut pas être récupéré**, même avec l'adresse e-mail : celle-ci n'est pas vérifiée et ne sert pas à la récupération. Vos véhicules, lieux et réglages restent sur le téléphone et ne dépendent pas du profil.
 - **Ce que le profil ne fait pas** : il n'active aucun envoi de mesures. Il ne contient ni votre position, ni vos lieux, ni vos véhicules.
 - **Immatriculation** : si vous l'utilisez pour identifier votre véhicule, elle n'est ni enregistrée, ni journalisée, ni envoyée à la télémétrie. Aucun service d'identification par immatriculation n'est utilisé à ce jour.
+- **Compte** : pour Google Play, le profil comme l'inscription au programme de testeurs sont des comptes VoltNav. L'application reste entièrement utilisable sans.
 - **Où** : sur le serveur d'Hexoria (volt.hexoria.fr), hébergé par IONOS en Union européenne. Les mesures de télémétrie sont gardées dans une base séparée, qui ne contient ni pseudo ni e-mail. <mark data-validate>À vérifier en production.</mark>
 - **Vous pouvez** voir et exporter ce que le serveur détient sur vous, modifier votre pseudo et votre e-mail, et supprimer votre profil (section 15).
 
@@ -203,9 +204,9 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 Hexoria ne transmet vos données à personne. Les destinataires de la section 6 sont contactés directement par votre téléphone, chacun agissant comme responsable de ses propres traitements.
 
 - MET Norway est en Norvège, pays de l'Espace économique européen auquel le RGPD s'applique.
-- transport.data.gouv.fr et Bison Futé sont des services de l'État français.
+- transport.data.gouv.fr est un service de l'État français. Les infos trafic de Bison Futé (ministère chargé des transports) et les prix des carburants sont relayés par le serveur d'Hexoria, en Union européenne.
 - GitHub et Hugging Face, contactés seulement si vous téléchargez la voix VoltNav Natural, ont leurs serveurs aux États-Unis. Le seul élément qu'ils reçoivent est l'adresse IP, au moment d'un téléchargement que vous déclenchez. GitHub, Inc. est certifiée au cadre de protection des données UE–États-Unis (Data Privacy Framework). Hugging Face a son établissement européen en France (Hugging Face SAS, Paris) et ne mentionne pas ce cadre dans sa politique.
-- Les serveurs de téléchargement des cartes indiqués dans l'application sont situés aux Pays-Bas et au Royaume-Uni ; le Royaume-Uni bénéficie d'une décision d'adéquation de la Commission européenne.
+- Les cartes sont téléchargées depuis le serveur d'Hexoria (volt.hexoria.fr), hébergé par IONOS en Union européenne.
 
 ## 15. Vos droits
 

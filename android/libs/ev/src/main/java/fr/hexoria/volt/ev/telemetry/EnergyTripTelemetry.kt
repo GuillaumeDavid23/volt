@@ -6,24 +6,41 @@ import fr.hexoria.volt.ev.energy.CalibrationState
 import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.SegmentConditions
 import fr.hexoria.volt.ev.energy.WeatherSource
+import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.obd.CurrentSign
 import fr.hexoria.volt.ev.obd.LinkEvent
 import fr.hexoria.volt.ev.obd.ObdReading
 import fr.hexoria.volt.ev.obd.PolarityEnergy
 import fr.hexoria.volt.ev.obd.PowerSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.traffic.TrafficExposure
 import fr.hexoria.volt.ev.trip.PlanArrivals
 
 /** The car at departure, as a trip record names it: a pseudonym, never the garage name. */
 data class TripVehicle(
     val pseudonym: String,
-    val profileId: String,
-    val usableKwh: Double,
+    val profileId: String?,
+    /** Null without a traction battery, as every battery figure below. */
+    val usableKwh: Double?,
     val sohPercent: Double?,
     val engineVersion: String,
     /** [fr.hexoria.volt.ev.BatteryCapacity] the trip's figures use; null when the producer does not give it. */
     val capacity: BatteryCapacity? = null,
+    /** Cabin heating the energy model uses ([fr.hexoria.volt.ev.energy.HeaterKind] name), null without the model. */
+    val heater: String? = null,
+    /** The garage vehicle: only its random id, powertrain and fuel are written, never its name. */
+    val garage: GarageVehicle? = null,
+    /** Tank of a car that burns fuel; null for the others. */
+    val tank: TripTank? = null,
 )
+
+/**
+ * Fuel left with its origin, and what the model gives for the route ahead, both read when needed. Unknown figures stay
+ * null, never 0.
+ */
+class TripTank(val level: () -> Sourced<Double>?, val predictedLiters: () -> Double?)
 
 /** A battery level with its origin: an estimated level is never written under a measured name. */
 data class TripSoc(val percent: Double, val origin: DataOrigin)
@@ -45,6 +62,11 @@ data class TripPrediction(
     val observedKwh: Double? = null,
     val predictedKwh: Double? = null,
     val planCentralPercent: Double? = null,
+    /** The model alone for the road ahead, and one point in kWh: what a replay of the trip needs. */
+    val remainingKwh: Double? = null,
+    val kwhPerPoint: Double? = null,
+    /** Traffic reported ahead when the prediction was made; it changes no figure. Null: not known. */
+    val traffic: TrafficExposure? = null,
 ) {
     val hasArrival: Boolean get() = centralPercent != null || prudentPercent != null || planCentralPercent != null
 }
@@ -57,12 +79,25 @@ data class TripPrediction(
  * - `trip_start` waits for a battery level ([START_WAIT_MS] at most), so `soc_start_pct` is the departure level.
  * - The `initial` prediction is the first one after `trip_start`; later ones are `periodic` or `recalc`.
  * - `trip_end` carries the last level seen; `reason` is `arrived` within [ARRIVED_M] of the destination. A car left
- *   parked there with navigation still on (switched off before the end, as on 19/12) ends the trip after [PARKED_MS]
- *   without the remaining distance moving, `ended_by` = `parked` (otherwise `navigation`).
+ *   parked there with navigation still on (switched off before the end) ends the trip after [PARKED_MS]
+ *   without the remaining distance moving, `ended_by` = `parked` (otherwise `navigation`). Parked a little farther
+ *   away (within [PARKED_AWAY_M]) it ends after
+ *   [PARKED_AWAY_MS], long enough not to cut a traffic jam; a stop farther from the destination (a charge, a break)
+ *   never ends the trip.
+ * - `trip_start` waits up to [MEASURED_WAIT_MS] for a measured level when only an estimate is there (the OBD2 link
+ *   reopens a few seconds after navigation starts), and `trip_end` keeps the last measured level when the car has
+ *   not moved since it was read (the car falls asleep while parked, then only the estimate is left).
+ * - A navigation shorter than [MIN_ROUTE_M] (restarted at the destination) is no trip: nothing is sent.
+ * - A trip left open by the app's death (a crash) is named in the next `trip_start` as `resumed_from`.
  * - An [DataOrigin.ESTIMATED] level (carried forward by the model itself) is written `est_soc_…_pct`: it would
  *   otherwise make the model look right by construction. Simulated levels keep their name and `soc_source`.
  */
-class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit, private val newTripId: () -> String) {
+class EnergyTripTelemetry(
+    private val emit: (String, Map<String, Any?>) -> Unit,
+    private val newTripId: () -> String,
+    /** The open trip, kept by the app across a process death (null once it ended). */
+    private val openTrip: (String?) -> Unit = {},
+) {
     @Volatile
     var tripId: String? = null
         private set
@@ -77,11 +112,28 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
     private var lastDriven: TripPrediction? = null
     private var planChanged = false
     private var lastMoveMs = 0L
+    private var lastMeasured: TripSoc? = null
+    private var lastMeasuredMs = 0L
+    private var resumedFrom: String? = null
+    private var fuelStart: Sourced<Double>? = null
+    private var fuelLowest = Double.MAX_VALUE
+    private var refuelled = false
+    private var context: Map<String, Any?> = emptyMap()
 
-    /** Navigation started: a new trip id; nothing is emitted before a level or [START_WAIT_MS]. */
+    /**
+     * Navigation started: a new trip id; nothing is emitted before a level or [START_WAIT_MS]. [context]: how the trip
+     * is driven (map version, car screen, OBD2 adapter), added to `trip_start`.
+     */
     @Synchronized
-    fun navigationStarted(nowMs: Long, vehicle: TripVehicle) {
+    fun navigationStarted(
+        nowMs: Long,
+        vehicle: TripVehicle,
+        resumedFrom: String? = null,
+        context: Map<String, Any?> = emptyMap(),
+    ) {
         tripId = newTripId()
+        this.resumedFrom = resumedFrom
+        this.context = context
         this.vehicle = vehicle
         startedMs = nowMs
         startSent = false
@@ -92,6 +144,12 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         lastDriven = null
         planChanged = false
         lastMoveMs = nowMs
+        lastMeasured = null
+        lastMeasuredMs = 0L
+        fuelStart = null
+        fuelLowest = Double.MAX_VALUE
+        refuelled = false
+        openTrip(tripId)
     }
 
     /**
@@ -101,14 +159,19 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
     @Synchronized
     fun tick(nowMs: Long, soc: TripSoc?, prediction: TripPrediction?): Boolean {
         val trip = tripId ?: return false
-        soc?.let { lastSoc = it }
+        soc?.let { note(nowMs, it) }
+        vehicle?.tank?.level?.invoke()?.let(::noteFuel)
         prediction?.remainingM?.let { remaining(nowMs, it) }
-        if (parkedAtDestination(nowMs)) {
+        if (!startSent && (routeM ?: Double.MAX_VALUE) < MIN_ROUTE_M) {
+            drop()
+            return false
+        }
+        if (parked(nowMs)) {
             end(trip, nowMs, null, null, ENDED_PARKED)
             return false
         }
         if (!startSent) {
-            if (soc == null && nowMs - startedMs < START_WAIT_MS) return false
+            if (waitForLevel(nowMs, soc)) return false
             sendStart(trip, soc)
         }
         prediction?.takeIf { it.predictedKwh != null }?.let { lastDriven = it }
@@ -127,8 +190,58 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         lastRemainingM = m
     }
 
-    private fun parkedAtDestination(nowMs: Long) =
-        (lastRemainingM ?: Double.MAX_VALUE) <= ARRIVED_M && nowMs - lastMoveMs >= PARKED_MS
+    private fun note(nowMs: Long, soc: TripSoc) {
+        lastSoc = soc
+        if (soc.origin == DataOrigin.MEASURED) {
+            lastMeasured = soc
+            lastMeasuredMs = nowMs
+        }
+    }
+
+    private fun noteFuel(level: Sourced<Double>) {
+        if (level.value > fuelLowest + REFUEL_L) refuelled = true
+        fuelLowest = minOf(fuelLowest, level.value)
+    }
+
+    private fun waitForLevel(nowMs: Long, soc: TripSoc?): Boolean {
+        val waited = nowMs - startedMs
+        return when {
+            // A car without a traction battery never has one.
+            vehicle?.garage?.powertrain?.hasBattery == false -> false
+
+            soc == null -> waited < START_WAIT_MS
+
+            soc.origin == DataOrigin.ESTIMATED -> waited < MEASURED_WAIT_MS
+
+            else -> false
+        }
+    }
+
+    private fun drop() {
+        tripId = null
+        openTrip(null)
+    }
+
+    private fun parked(nowMs: Long): Boolean {
+        val still = nowMs - lastMoveMs
+        val remaining = lastRemainingM ?: return false
+        return when {
+            remaining <= ARRIVED_M -> still >= PARKED_MS
+
+            remaining <= PARKED_AWAY_M -> still >= PARKED_AWAY_MS
+
+            // Farther away a long stop is a charge or a break: the trip goes on.
+            else -> false
+        }
+    }
+
+    /** The level at the end: [soc], else the last measured one if the car has not moved since, else the last seen. */
+    private fun endLevel(soc: TripSoc?): TripSoc? {
+        if (soc != null && soc.origin != DataOrigin.ESTIMATED) return soc
+        // Only a read level: a typed or simulated one is not more true than the estimate carried from it.
+        val measured = lastMeasured?.takeIf { lastMeasuredMs >= lastMoveMs }
+        return measured ?: soc ?: lastSoc
+    }
 
     /** The route was built again while navigating ([fromChargePlan]: VoltNav's charging stops changed). */
     @Synchronized
@@ -159,8 +272,8 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
     }
 
     private fun end(trip: String, nowMs: Long, soc: TripSoc?, drivenM: Double?, endedBy: String) {
-        if (!startSent) sendStart(trip, soc ?: lastSoc)
-        val end = soc ?: lastSoc
+        val end = endLevel(soc)
+        if (!startSent) sendStart(trip, end)
         val fields = LinkedHashMap<String, Any?>()
         fields["trip"] = trip
         putSoc(fields, "soc_end", end)
@@ -175,24 +288,47 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         fields["prediction_comparable"] = arrived && !planChanged
         fields["driven_observed_kwh"] = lastDriven?.observedKwh
         fields["driven_predicted_kwh"] = lastDriven?.predictedKwh
+        val left = vehicle?.tank?.level?.invoke()?.also(::noteFuel)
+        fields["fuel_end_l"] = left?.value
+        fields["fuel_source"] = left?.provenance
+        fields["fuel_used_l"] = used(fuelStart, left)
         emit(TelemetryTypes.TRIP_END, fields)
         tripId = null
+        openTrip(null)
+    }
+
+    /** Real litres of the trip: only between two levels somebody read, never from the model's own estimate. */
+    private fun used(start: Sourced<Double>?, end: Sourced<Double>?): Double? {
+        if (start == null || end == null) return null
+        if (refuelled || start.asOfMs == end.asOfMs) return null
+        val read = setOf(Provenance.MEASURED, Provenance.MANUAL)
+        if (start.provenance !in read || end.provenance !in read) return null
+        return (start.value - end.value).takeIf { it >= 0 }
     }
 
     private fun sendStart(trip: String, soc: TripSoc?) {
         val v = vehicle
-        val fields = LinkedHashMap<String, Any?>()
+        val fields = LinkedHashMap<String, Any?>(context)
         fields["trip"] = trip
         fields["engine_version"] = v?.engineVersion
         fields["vehicle"] = v?.pseudonym
         fields["vehicle_profile"] = v?.profileId
+        fields["vehicle_id"] = v?.garage?.id
+        fields["powertrain"] = v?.garage?.powertrain?.name
+        fields["fuel"] = v?.garage?.fuel?.fuel?.name
         fields["usable_kwh"] = v?.usableKwh
         fields["soh_pct"] = v?.sohPercent
         fields["effective_kwh"] = v?.capacity?.effectiveKwh
         fields["capacity_source"] = v?.capacity?.provenance
         fields["applied_soh_pct"] = v?.capacity?.appliedSohPercent
+        fields["heater"] = v?.heater
         putSoc(fields, "soc_start", soc)
+        fuelStart = v?.tank?.level?.invoke()
+        fields["fuel_start_l"] = fuelStart?.value
+        fields["fuel_source"] = fuelStart?.provenance
+        fields["fuel_pred_l"] = v?.tank?.predictedLiters?.invoke()
         fields["distance_m"] = routeM
+        fields["resumed_from"] = resumedFrom
         emit(TelemetryTypes.TRIP_START, fields)
         startSent = true
     }
@@ -212,6 +348,11 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         "observed_kwh" to p.observedKwh,
         "predicted_kwh" to p.predictedKwh,
         "plan_arrival_pct" to p.planCentralPercent,
+        "remaining_kwh" to p.remainingKwh,
+        "kwh_per_point" to p.kwhPerPoint,
+        "traffic_events" to p.traffic?.events,
+        "traffic_km" to p.traffic?.km,
+        "traffic_no_length" to p.traffic?.withoutLength,
     )
 
     /** `charge_plan` of the current trip: per-leg arrivals of a trip with charges ([EnergyTelemetryFields]). */
@@ -226,6 +367,9 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         const val REASON_PERIODIC = "periodic"
         const val REASON_RECALC = "recalc"
 
+        /** A tank that rises by this many litres was filled: what the trip burnt is then unknown. */
+        const val REFUEL_L = 3.0
+
         /** Longest wait for a battery level before `trip_start` goes without one. */
         const val START_WAIT_MS = 60_000L
 
@@ -234,6 +378,18 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
 
         /** Parked near the destination this long, navigation on: the trip ended there. */
         const val PARKED_MS = 5 * 60_000L
+
+        /** Parked away from the destination this long, navigation on: the trip ended there. */
+        const val PARKED_AWAY_MS = 15 * 60_000L
+
+        /** Farthest from the destination a long stop can still be the end of the trip. */
+        const val PARKED_AWAY_M = 3_000.0
+
+        /** Longest wait for a measured level when an estimated one is already there. */
+        const val MEASURED_WAIT_MS = 20_000L
+
+        /** A route shorter than this when navigation starts is no trip (navigation restarted at the destination). */
+        const val MIN_ROUTE_M = 100.0
 
         /** Remaining distance changes under this are GPS noise, not driving. */
         const val STILL_M = 30.0

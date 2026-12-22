@@ -105,6 +105,19 @@ class VoltTripSheetViewTest {
     }
 
     @Test
+    fun anUnverifiedAccessShowsOnTheFoldedStop() {
+        val input = VoltTripSamples.royanInput().copy(
+            accessNote = { step ->
+                // Only the stops after Poitiers (180 km).
+                "Accès à confirmer".takeIf { step.stop.charge.stationOnRoute.routeKm > 200 }
+            },
+        )
+        val steps = panel(input).timeline()
+        assertTrue(steps[3].text(R.id.volt_trip_stop_line2).endsWith("Accès à confirmer"))
+        assertTrue(!steps[1].text(R.id.volt_trip_stop_line2).contains("Accès"))
+    }
+
+    @Test
     fun replaceAsksToReplanWithoutThatCharger() {
         var replaced: String? = null
         val p = panel(

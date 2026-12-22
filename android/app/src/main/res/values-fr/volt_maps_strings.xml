@@ -28,6 +28,7 @@
   <string name="volt_nearby_no_space">Espace insuffisant : VoltNav garde au moins %1$s libres.</string>
   <string name="volt_nearby_offline">Pas de connexion. Connectez-vous pour télécharger.</string>
   <string name="volt_nearby_hint">Rien n’est téléchargé avant l’appui sur le bouton. Les cartes viennent des serveurs Organic Maps, avec les données OpenStreetMap.</string>
+  <string name="volt_nearby_hint_voltnav">Rien n’est téléchargé avant l’appui sur le bouton. Les cartes viennent seulement du serveur VoltNav, avec les données OpenStreetMap.</string>
   <string name="volt_nearby_over_limit_hint">Plus de 10 cartes ou 1 Go : une confirmation vous sera demandée.</string>
   <string name="volt_nearby_over_limit_title">Téléchargement important</string>
   <string name="volt_nearby_over_limit_message">Vous allez télécharger %1$d cartes, %2$s au total. VoltNav s’arrête d’habitude à %3$d cartes ou %4$s à la fois. Les contrôles d’espace et de données mobiles restent appliqués.</string>

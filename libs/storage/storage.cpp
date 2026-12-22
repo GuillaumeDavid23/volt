@@ -1827,12 +1827,11 @@ void Storage::OnDownloadFinished(QueuedCountry const & queuedCountry, DownloadSt
       {
         if (lifetime.expired())
           return;
-        // Clean up and notify before error logging can abort a Debug build.
         fn(status);
         if (status == DownloadStatus::Completed)
           LOG(LDEBUG, ("Successful integrity check"));
-        else
-          LOG(LERROR, ("Integrity check error for", path, readError));
+        else  // VoltNav: a warning, not LERROR, which aborts the debug builds given to testers on a damaged download.
+          LOG(LWARNING, ("Integrity check error for", path, readError));
       });
     });
   }
@@ -2208,6 +2207,48 @@ int64_t Storage::ParseIndexAndGetDataVersion(std::string const & index) const
   {
     return 0;
   }
+}
+
+bool Storage::ApplyVerifiedCountries(std::string const & countriesBuffer)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  Storage storage(7);
+  storage.m_currentVersion = LoadCountriesFromBuffer(countriesBuffer, storage.m_countries, storage.m_countriesInfo);
+  if (storage.m_currentVersion <= 0)
+    return false;
+  ApplyCountries(countriesBuffer, storage);
+  return m_currentVersion == storage.m_currentVersion;
+}
+
+bool Storage::StoreVerifiedCountriesWithBorders(std::string const & countriesBuffer, std::string const & bordersBuffer)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CountryTree countries;
+  CountriesInfo countriesInfo;
+  int64_t const version = LoadCountriesFromBuffer(countriesBuffer, countries, countriesInfo);
+  if (version <= 0 || version <= m_currentVersion || bordersBuffer.empty())
+    return false;
+
+  auto const & pl = GetPlatform();
+  auto const write = [&pl](std::string const & name, std::string const & buffer)
+  {
+    std::string const path = base::JoinPath(pl.WritableDir(), name);
+    std::string const tmp = path + EXTENSION_TMP;
+    {
+      FileWriter writer(tmp);
+      writer.Write(buffer.data(), buffer.size());
+    }
+    return base::RenameFileX(tmp, path);
+  };
+
+  std::string const previousBorders = PackedPolygonsFileToRead();
+  // Borders first: until countries.json is replaced, the stored list still picks its own borders.
+  if (!write(PackedPolygonsFileName(version), bordersBuffer) || !write(COUNTRIES_FILE, countriesBuffer))
+    return false;
+  if (previousBorders != PACKED_POLYGONS_FILE && previousBorders != PackedPolygonsFileName(version))
+    base::DeleteFileX(base::JoinPath(pl.WritableDir(), previousBorders));
+  LOG(LINFO, ("Version", version, "and its borders are stored for the next start"));
+  return true;
 }
 
 void Storage::ApplyCountries(std::string const & countriesBuffer, Storage & storage)

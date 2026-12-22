@@ -415,7 +415,11 @@ double SmoothAutoScale(double current, double target, double elapsedSec)
   double constexpr kDefaultElapsedSec = 1.0;
   double constexpr kMaxElapsedSec = 5.0;
 
-  if (current <= 0.0 || target <= 0.0)
+  // A fix without accuracy (GPS provider, accuracy 0) gives 0/0: keep the zoom instead of a NaN that would stick.
+  // math::is_finite: std::isfinite is folded to true under -ffast-math.
+  if (!math::is_finite(target))
+    return current;
+  if (!math::is_finite(current) || current <= 0.0 || target <= 0.0)
     return target;
 
   double const logDelta = std::log(target / current);
@@ -440,7 +444,9 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
   m_errorRadius = rect.SizeX() * 0.5;
   m_horizontalAccuracy = info.m_horizontalAccuracy;
 
-  if (info.m_speed > 0.0)
+  // VoltNav: the GPS provider may give fixes without accuracy (accepted by LocationUtils.isAccuracySatisfied); their
+  // error radius is 0 and cannot give the speed zoom.
+  if (info.m_speed > 0.0 && info.m_horizontalAccuracy > 0.0 && math::is_finite(info.m_horizontalAccuracy))
   {
     double const mercatorPerMeter = m_errorRadius / info.m_horizontalAccuracy;
     double const target2d = mercatorPerMeter * CalculateZoomBySpeed(info.m_speed, false /* isPerspectiveAllowed */);
@@ -451,9 +457,10 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
     m_autoScale2d = SmoothAutoScale(m_autoScale2d, target2d, elapsedSec);
     m_autoScale3d = SmoothAutoScale(m_autoScale3d, target3d, elapsedSec);
   }
-  else
+  else if (info.m_speed <= 0.0)
   {
-    m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+    ResetAutoScale();
+    m_lastAutoScaleTimestamp = info.m_timestamp;
   }
 
   // Sets direction based on GPS if:
@@ -589,9 +596,16 @@ void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, S
   }
 }
 
+void MyPositionController::ResetAutoScale()
+{
+  // VoltNav: a stop at a light or a lost signal keeps the zoom, else the map jumps to a closer one on departure.
+  if (!m_isInRouting)
+    m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+}
+
 bool MyPositionController::UpdateViewportWithAutoZoom()
 {
-  double const autoScale = m_enablePerspectiveInRouting ? m_autoScale3d : m_autoScale2d;
+  double const autoScale = GetAutoScale();
   if (autoScale > 0.0 && m_mode == location::FollowAndRotate && m_isInRouting && m_enableAutoZoomInRouting &&
       !m_needBlockAutoZoom)
   {
@@ -650,8 +664,7 @@ bool MyPositionController::IsRouteFollowingActive() const
 
 bool MyPositionController::AlmostCurrentPosition(m2::PointD const & pos) const
 {
-  double constexpr kPositionEqualityDelta = 1e-5;
-  return pos.EqualDxDy(m_position, kPositionEqualityDelta);
+  return pos.EqualDxDy(m_position, kArrowPositionEps);
 }
 
 bool MyPositionController::AlmostCurrentAzimut(double azimut) const
@@ -831,7 +844,9 @@ void MyPositionController::AnimateArrow(ArrowPose const & oldPose, ScreenBase co
 {
   ArrowPose const target{AdjustPointForViewport(m_position, screen), m_drawDirection};
   m2::PointD const start(mercator::NearestWrapX(oldPose.m_position.x, target.m_position.x), oldPose.m_position.y);
-  double const moveDuration = GetMoveDuration(start, target.m_position, screen);
+  double moveDuration = GetMoveDuration(start, target.m_position, screen);
+  if (moveDuration > 0.0)
+    moveDuration = std::max(moveDuration, kFollowMoveTimeSec);
   double const rotateDuration = GetRotateDuration(oldPose.m_azimuth, target.m_azimuth);
   double const duration = std::max(moveDuration, rotateDuration);
   if (duration == 0.0 || duration > kMaxAnimationTimeSec)
@@ -941,7 +956,7 @@ void MyPositionController::CheckUpdateLocation()
     if (m_updateLocationTimer.ElapsedSeconds() >= kMaxUpdateLocationInvervalSec)
     {
       m_positionIsObsolete = true;
-      m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+      ResetAutoScale();
     }
   }
 }

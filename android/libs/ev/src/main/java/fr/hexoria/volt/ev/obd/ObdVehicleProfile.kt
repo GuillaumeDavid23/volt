@@ -279,18 +279,19 @@ object ObdProfiles {
         fits = listOf(ObdFitment(listOf("Hyundai"), KONA_NAMES, 2023..OPEN_END)),
     )
 
+    /** Battery profiles, one family of cars each. [StandardObd.PROFILE] reads fuel and fits no make in particular. */
     @JvmField
     val ALL = listOf(PEUGEOT_E208_2020, PEUGEOT_E208_2023, HYUNDAI_KONA_EV_GEN2_48, HYUNDAI_KONA_EV_GEN1)
 
     @JvmStatic
-    fun byId(id: String?): ObdVehicleProfile? = ALL.firstOrNull { it.id == id }
+    fun byId(id: String?): ObdVehicleProfile? = (ALL + StandardObd.PROFILE).firstOrNull { it.id == id }
 
     /** Battery level: 10 s, reading it more often adds bus traffic for nothing. */
     const val POLL_FAST_MS = 10_000L
 
     /**
      * Pack voltage and current, read back to back (one request each on the e-CMP), so the energy meter integrates
-     * U × I finely: read every 20 s, a 26 min trip's energy was uncertain by about ±15 % (19/12/2026). Two short
+     * U × I finely: read every 20 s, a 26 min trip's energy was uncertain by about ±15 %. Two short
      * read-only requests every 2 s keep most of the link free.
      */
     const val POLL_ENERGY_MS = 2_000L

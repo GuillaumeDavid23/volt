@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Road events ahead (Bison Futé), phone and car. -->
+  <string name="volt_a6_event_direction">Direction not checked</string>
+  <string name="volt_a6_event_confirmed">Confirmed</string>
+  <string name="volt_a6_event_unconfirmed">Not confirmed</string>
+  <string name="volt_a6_event_planned">Planned from %1$s</string>
+  <string name="volt_a6_event_stale">Old information</string>
+  <string name="volt_a6_event_distance">in %1$s km</string>
+  <string name="volt_a6_event_no_time">time unknown</string>
+  <string name="volt_a6_event_other_way">Other direction</string>
+</resources>

@@ -145,4 +145,12 @@ struct CountriesInfo
 /// @return version of country file or -1 if error was encountered
 int64_t LoadCountriesFromBuffer(std::string const & buffer, CountryTree & countries, CountriesInfo & countriesInfo);
 int64_t LoadCountriesFromFile(std::string const & path, CountryTree & countries, CountriesInfo & countriesInfo);
+
+/// VoltNav: countries.json and packed_polygons.bin are one pair: a region in the borders but not in the tree
+/// crashes Storage. A downloaded pair is stored in the writable dir as countries.json + packed_polygons-<v>.bin.
+std::string PackedPolygonsFileName(int64_t version);
+/// Borders that go with the countries.json LoadCountriesFromFile picks: packed_polygons-<v>.bin from the
+/// writable dir when that countries.json is the newer one and its borders were stored with it, else the
+/// packed_polygons.bin shipped with the app.
+std::string PackedPolygonsFileToRead();
 }  // namespace storage

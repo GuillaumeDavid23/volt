@@ -1032,3 +1032,38 @@ area|z19-[amenity=parking_entrance][access=private],
 node|z17-[amenity=motorcycle_parking],
 area|z17-[amenity=motorcycle_parking],
 {icon-image: motorcycle-parking-m.svg;}
+
+
+/* 8. DRIVING CLUTTER */
+
+/* Sights and services that nobody looks for from the wheel. They stay searchable and in the default style.
+   Food comes back at the closest zoom, when the car is stopped. */
+node|z15-[historic=memorial],
+area|z15-[historic=memorial],
+node|z15-18[amenity=cafe],
+area|z15-18[amenity=cafe],
+node|z15-18[amenity=restaurant],
+area|z15-18[amenity=restaurant],
+node|z15-18[amenity=pub],
+area|z15-18[amenity=pub],
+node|z15-18[amenity=fast_food],
+area|z15-18[amenity=fast_food],
+node|z15-[historic=wayside_shrine],
+area|z15-[historic=wayside_shrine],
+node|z15-[historic=boundary_stone],
+area|z15-[historic=boundary_stone],
+node|z15-[historic=archaeological_site],
+area|z15-[historic=archaeological_site],
+node|z15-[historic=ruins],
+area|z15-[historic=ruins],
+node|z15-[tourism=artwork],
+area|z15-[tourism=artwork],
+node|z15-[amenity=arts_centre],
+area|z15-[amenity=arts_centre],
+node|z15-[amenity=parcel_locker],
+area|z15-[amenity=parcel_locker],
+node|z15-[amenity=motorcycle_rental],
+area|z15-[amenity=motorcycle_rental],
+node|z17-[amenity=vending_machine][vending=parking_tickets],
+area|z17-[amenity=vending_machine][vending=parking_tickets],
+{icon-image: none; text: none;}

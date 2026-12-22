@@ -5,6 +5,9 @@ import fr.hexoria.volt.ev.energy.EnergyEnvironment
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
 import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.EnergyReport
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
+import fr.hexoria.volt.ev.energy.GaugeTrip
+import fr.hexoria.volt.ev.energy.GaugeWatch
 import fr.hexoria.volt.ev.energy.InTripEnergy
 import fr.hexoria.volt.ev.energy.InTripEstimate
 import fr.hexoria.volt.ev.energy.OutsideTemperature
@@ -13,9 +16,11 @@ import fr.hexoria.volt.ev.energy.SocSource
 import fr.hexoria.volt.ev.energy.SteadyArrival
 import fr.hexoria.volt.ev.energy.VehicleEnergyParams
 import fr.hexoria.volt.ev.energy.WeatherField
+import fr.hexoria.volt.ev.range.DashboardFigures
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.range.RangeEstimate
 import fr.hexoria.volt.ev.range.RangeEstimator
+import fr.hexoria.volt.ev.range.SpeedBand
 import kotlin.math.roundToInt
 
 /** See [VoltVehicle.telemetryStatus]. */
@@ -65,10 +70,14 @@ object VoltVehicle {
         if (newProfile != profile) {
             // What was learned on another vehicle never carries over: the app restores this one's factor.
             profile = newProfile
+            dashboardPrior = 1.0
             energyParams = energyParams?.let { EnergyParamsCatalog.forProfile(newProfile) }
             estimator = build(null, 1.0)
             consumptionLearned = false
+            setEnvironment(environment.copy(packReadingC = null))
             tripEnergy.reset()
+            tripEnergy.gauge = GaugeBehaviour()
+            gaugeWatch.finish()
             steadyArrival.reset()
         }
         provider = newProvider
@@ -107,6 +116,13 @@ object VoltVehicle {
     @JvmField
     val tripEnergy = InTripEnergy(ArrivalEstimate.LOW_ARRIVAL_SOC_PERCENT)
 
+    /** Judges the displayed level of the current vehicle on every measured trip; [onGaugeTrip] keeps the result. */
+    private val gaugeWatch = GaugeWatch()
+
+    @Volatile
+    @JvmStatic
+    var onGaugeTrip: ((GaugeTrip) -> Unit)? = null
+
     /** The arrival shown while navigating, held against sub-point wander ([SteadyArrival]). */
     private val steadyArrival = SteadyArrival()
 
@@ -128,10 +144,18 @@ object VoltVehicle {
     fun remainingKm(displayedKm: Double, completionPercent: Double): Double =
         RemainingDistance.km(displayedKm, routeLengthKm?.invoke(), completionPercent)
 
-    /** Switches to the physics engine with [params] and what was [learned] on this vehicle (migrated if older). */
+    /** Starting correction from the driver's dashboard ([DashboardFigures]); 1.0 without. */
+    private var dashboardPrior = 1.0
+
+    /**
+     * Switches to the physics engine with [params] and what was [learned] on this vehicle (migrated if older).
+     * [dashboardWhKm] is the mean consumption its dashboard shows, when the driver gave it.
+     */
     @JvmStatic
-    fun useEnergyModel(params: VehicleEnergyParams, learned: LearnedConsumption) {
+    @JvmOverloads
+    fun useEnergyModel(params: VehicleEnergyParams, learned: LearnedConsumption, dashboardWhKm: Double? = null) {
         energyParams = params
+        dashboardPrior = DashboardFigures.prior(PhysicsEnergyModel(params), dashboardWhKm)
         val knowledge = learned.forEngine(EnergyEngine.VERSION)
         estimator = build(knowledge, knowledge.effectiveFactor)
         consumptionLearned = knowledge.active
@@ -153,6 +177,7 @@ object VoltVehicle {
     @JvmStatic
     fun useLegacyEnergyModel() {
         energyParams = null
+        dashboardPrior = 1.0
         environment = EnergyEnvironment()
         routeAhead = null
         tripEnergy.reset()
@@ -173,6 +198,7 @@ object VoltVehicle {
     @JvmStatic
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
         navigating = active
+        gaugeWatch.finish()?.let { trip -> onGaugeTrip?.invoke(trip) }
         steadyArrival.reset()
         tripEnergy.reset()
         lastInTrip = null
@@ -190,7 +216,8 @@ object VoltVehicle {
 
     private fun build(learned: LearnedConsumption?, factor: Double): EnergyConsumptionEstimator {
         val params = energyParams ?: return EnergyConsumptionEstimator(profile, factor)
-        return EnergyConsumptionEstimator(profile, factor, PhysicsEnergyModel(params), environment, learned)
+        val known = learned?.copy(prior = dashboardPrior)
+        return EnergyConsumptionEstimator(profile, factor, PhysicsEnergyModel(params), environment, known)
     }
 
     /**
@@ -289,7 +316,16 @@ object VoltVehicle {
     fun freshBattery(nowMs: Long = System.currentTimeMillis()): BatteryState? {
         val source = provider ?: return null
         source.refresh()
-        return source.lastBattery?.takeIf { it.usableAt(nowMs) }
+        return source.lastBattery?.takeIf { it.usableAt(nowMs) }?.also(::notePackTemperature)
+    }
+
+    /** Keeps the last battery temperature read on the car for every estimate, plans included. */
+    private fun notePackTemperature(battery: BatteryState) {
+        val temp = battery.packTempReadingC?.takeIf { battery.origin == DataOrigin.MEASURED } ?: return
+        val env = environment
+        val recent = battery.timestampMs - env.packReadingAtMs < PACK_NOTE_MS
+        if (recent && env.packReadingC == temp) return
+        setEnvironment(env.copy(packReadingC = temp, packReadingAtMs = battery.timestampMs))
     }
 
     /**
@@ -325,6 +361,7 @@ object VoltVehicle {
             ?: TelemetrySnapshot(source.connectionState, source.lastBattery)
         val battery = read.battery
         val usable = battery?.usableAt(nowMs) == true
+        if (usable) battery?.let(::notePackTemperature)
         val status = when {
             battery == null || !battery.source.usableForCalculations -> TelemetryStatus.WAITING
             battery.isStale(nowMs) -> TelemetryStatus.STALE
@@ -403,6 +440,11 @@ object VoltVehicle {
     private fun arrivalSocFor(battery: BatteryState, remainingKm: Double, remainingS: Double, nowMs: Long): Double? =
         Model(profile, estimator, consumptionLearned, nowMs).arrivalSoc(battery, remainingKm, remainingS)
 
+    private fun watchGauge(battery: BatteryState) {
+        if (!navigating || battery.origin != DataOrigin.MEASURED) return
+        gaugeWatch.observe(battery.socPercent, battery.timestampMs, tripEnergy.meter?.observed())
+    }
+
     /** One vehicle model and its estimator, so every estimate of a snapshot uses the same car. */
     private class Model(
         val profile: VehicleProfile,
@@ -425,7 +467,11 @@ object VoltVehicle {
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central
             val error = readingErrorPoints(battery)
-            val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error)
+            val next = ahead?.firstOrNull() ?: flat
+            tripEnergy.levelFactor = est.levelFactor(next)
+            val bands = byBand(est, ahead)
+            watchGauge(battery)
+            val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error, bands)
             lastInTrip = trip
             if (trip != null && trip.predictedKwh > 0) {
                 return trip.centralArrivalSocPercent to trip.prudentArrivalSocPercent
@@ -433,8 +479,16 @@ object VoltVehicle {
             // No evidence yet (or a typed level still held): the in-trip figure is counted from the level's last
             // change, so it does not climb while the level does not move; the model's share stays.
             val shown = trip?.centralArrivalSocPercent?.takeIf { it.isFinite() } ?: central
-            val share = est.planningShare(ahead?.firstOrNull() ?: flat) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
+            val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
+        }
+
+        /** Energy of [segments] by [SpeedBand], which stands for the kind of road; null without a route. */
+        private fun byBand(est: EnergyConsumptionEstimator, segments: List<RouteSegment>?): DoubleArray? {
+            if (segments == null) return null
+            val kwh = DoubleArray(SpeedBand.entries.size)
+            segments.forEach { s -> SpeedBand.of(s.speedKmh)?.let { kwh[it.ordinal] += est.segmentKwh(s) } }
+            return kwh
         }
 
         /** The estimator with the outside temperature of this reading, when reliable and recent. */
@@ -521,6 +575,7 @@ object VoltVehicle {
     private fun isUsable(value: Double) = value.isFinite() && value >= 0
 
     private const val PERCENT = 100.0
+    private const val PACK_NOTE_MS = 10 * 60_000L
     private const val S_PER_H = 3600.0
 
     /** A typed level is read on a rounded gauge: about 2 points either way. */

@@ -77,13 +77,17 @@ class VoltA45Fin2DialogsScreenshots {
     /** The "Plus" grid never breaks a word: fewer columns, then rows, as the text grows. */
     @Test
     fun menuColumns() {
-        assertEquals(3, VoltMenuGrid.columns(412, 1.0f))
-        assertEquals(3, VoltMenuGrid.columns(320, 1.0f))
-        assertEquals(3, VoltMenuGrid.columns(412, 1.3f))
-        assertEquals(2, VoltMenuGrid.columns(320, 1.3f))
-        assertEquals(2, VoltMenuGrid.columns(412, 2.0f))
+        // Alpha 5: two columns, a list at large text or on a narrow screen.
+        assertEquals(2, VoltMenuGrid.columns(412, 1.0f))
+        assertEquals(1, VoltMenuGrid.columns(360, 1.0f))
+        assertEquals(1, VoltMenuGrid.columns(320, 1.0f))
+        assertEquals(1, VoltMenuGrid.columns(412, 1.3f))
+        assertEquals(1, VoltMenuGrid.columns(320, 1.3f))
+        assertEquals(1, VoltMenuGrid.columns(412, 2.0f))
         assertEquals(1, VoltMenuGrid.columns(320, 2.0f))
-        assertEquals(3, VoltMenuGrid.columns(320, 0.85f))
+        assertEquals(1, VoltMenuGrid.columns(360, 0.85f))
+        assertEquals(2, VoltMenuGrid.span(6, 7, 2))
+        assertEquals(1, VoltMenuGrid.span(5, 7, 2))
     }
 
     @Test
@@ -167,22 +171,30 @@ class VoltA45Fin2DialogsScreenshots {
         val dialog = BottomSheetDialog(a)
         val view = LayoutInflater.from(a).inflate(R.layout.bottom_sheet, null)
         view.findViewById<TextView>(R.id.bottomSheetTitle).visibility = View.GONE
+        // MwmActivity.getMenuBottomSheetItems(MAIN_MENU_ID), Alpha 5 order and labels.
         val items = arrayListOf(
-            MenuBottomSheetItem(R.string.download_maps, R.drawable.ic_download, 2) {},
-            MenuBottomSheetItem(R.string.volt_nearby_title, R.drawable.ic_volt_pin) {},
+            MenuBottomSheetItem(R.string.volt_my_places, R.drawable.ic_volt_star) {},
+            MenuBottomSheetItem(R.string.volt_menu_offline_maps, R.drawable.ic_download, 2) {},
+            MenuBottomSheetItem(R.string.volt_menu_garage, R.drawable.ic_volt_car) {},
             MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_route) {},
-            MenuBottomSheetItem(R.string.volt_home_vehicle, R.drawable.ic_volt_car) {},
             // ic_track_recording_off would ask the native track recorder (not loaded here).
-            MenuBottomSheetItem(R.string.start_track_recording, R.drawable.ic_track_recording_on) {},
-            MenuBottomSheetItem(R.string.share_my_location, R.drawable.ic_share) {},
-            MenuBottomSheetItem(R.string.placepage_add_place_button, R.drawable.ic_plus) {},
+            MenuBottomSheetItem(R.string.volt_menu_record, R.drawable.ic_track_recording_on) {},
+            MenuBottomSheetItem(R.string.volt_menu_share, R.drawable.ic_share) {},
             MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings) {},
         )
         val list = view.findViewById<RecyclerView>(R.id.bottomSheetMenuContainer)
         list.layoutParams.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         list.adapter =
             MenuAdapter(items, null, if (grid) R.layout.volt_menu_grid_item else R.layout.bottom_sheet_menu_item)
-        list.layoutManager = if (grid) GridLayoutManager(a, columns) else LinearLayoutManager(a)
+        list.layoutManager = if (grid) {
+            GridLayoutManager(a, columns).apply {
+                spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(position: Int) = VoltMenuGrid.span(position, items.size, columns)
+                }
+            }
+        } else {
+            LinearLayoutManager(a)
+        }
         if (grid) {
             val padding = a.resources.getDimensionPixelSize(R.dimen.volt_space_m)
             list.setPadding(padding, 0, padding, padding)
@@ -244,7 +256,7 @@ class VoltA45Fin2DialogsScreenshots {
 
     private companion object {
         val SCRIM = Color.argb(0x66, 0, 0, 0)
-        val SIZES = listOf(320 to 640, 412 to 915)
+        val SIZES = listOf(320 to 640, 360 to 780, 390 to 844, 412 to 915)
         val FONTS = listOf(1.0f, 2.0f)
         val THEMES = listOf("notnight", "night")
     }

@@ -40,6 +40,7 @@ import app.organicmaps.sdk.wear.WearBridge;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
 import app.organicmaps.widget.TrackRecordingWidget;
+import fr.hexoria.volt.app.update.VoltUpdates;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 
@@ -175,7 +176,12 @@ public class MwmApplication extends Application implements Application.ActivityL
   public void initOrganicMaps() throws IOException
   {
     ThemeSwitcher.INSTANCE.initialize(this);
+    // VoltNav: before the framework, whose first request checks data_version.json on the map server.
+    VoltUpdates.INSTANCE.applyMapsCredentials(this);
     mOrganicMaps.init();
+    // VoltNav: new maps only through the signed data catalog on builds with a private map server.
+    fr.hexoria.volt.app.data.VoltTerrain.applyAtStart();
+    fr.hexoria.volt.app.data.VoltDataManager.INSTANCE.checkAtStart(this);
   }
 
   private final LifecycleObserver mProcessLifecycleObserver = new DefaultLifecycleObserver() {

@@ -16,7 +16,7 @@ import org.junit.Test
 
 class TripPreparationTest {
     private fun key(soc: Int? = 96, finish: String = "45.6240,-1.0290") = TripKey(
-        TripKey.startPlace(50.258, 2.019),
+        TripKey.startPlace(50.250, 2.040),
         finish,
         emptyList(),
         "car-1",
@@ -123,7 +123,7 @@ class TripPreparationTest {
         assertNotEquals(key(), key().copy(userStops = listOf("49.0000,1.0000")))
         assertNotEquals(key(), key().copy(variant = 1))
         // A few metres of GPS drift at the start do not restart the plan.
-        assertEquals(TripKey.startPlace(50.2581, 2.0191), TripKey.startPlace(50.2583, 2.0193))
+        assertEquals(TripKey.startPlace(50.2501, 2.0401), TripKey.startPlace(50.2503, 2.0403))
     }
 
     @Test
@@ -204,5 +204,63 @@ class TripPreparationTest {
         }
         assertEquals(EnergyStatus.WithinReserve, RouteValidation.status(arriving(14.94), PlannerPreferences()))
         assertTrue(RouteValidation.status(arriving(14.0), PlannerPreferences()) is EnergyStatus.BelowReserve)
+    }
+
+    @Test
+    fun anUnreachableChargerIsLeftOutAFewTimesThenTheTripFails() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, reachesAlone = false)
+        repeat(TripPreparation.MAX_UNREACHABLE_PASSES) {
+            assertTrue(p.planned(gen, withStop))
+            assertTrue(p.leaveOutUnreachable(gen))
+            assertEquals(PrepState.Planning(gen, chargingNeeded = true), p.state)
+        }
+        assertTrue(p.planned(gen, withStop))
+        assertFalse(p.leaveOutUnreachable(gen))
+        assertEquals(PrepState.Unreachable(gen, PrepState.Reason.ROUTE_FAILED), p.buildFailed(gen))
+        // A new request has its passes again; an old generation never changes the state.
+        val next = p.request(key(soc = 80))
+        p.routeBuilt(next, use, reachesAlone = false)
+        assertTrue(p.planned(next, withStop))
+        assertFalse(p.leaveOutUnreachable(gen))
+        assertTrue(p.leaveOutUnreachable(next))
+    }
+
+    @Test
+    fun theChargerFarthestFromTheRouteIsSuspectedFirstNeverTheDriversOwn() {
+        fun at(id: String, detourKm: Double) = stop.copy(
+            stationOnRoute = stop.stationOnRoute.copy(
+                station = stop.stationOnRoute.station.copy(id = id),
+                detourKm = detourKm,
+            ),
+        )
+        val stops = listOf(at("a", 0.4), at("b", 2.6), at("c", 2.6), at("d", 1.0))
+        assertEquals(2, UnreachableStop.suspect(stops) { false })
+        assertEquals(1, UnreachableStop.suspect(stops) { it.stationOnRoute.station.id == "c" })
+        assertEquals(null, UnreachableStop.suspect(stops) { true })
+    }
+
+    @Test
+    fun aRouteThroughTheStopsOnAnotherRoadIsPlannedAgainOnItBeforeRaisingMargins() {
+        // Planned on 300 km, stop 1 km off: 301 km follows the same road, 290 km took another one (Royan, D7).
+        assertFalse(TripPreparation.onOtherRoad(300.0, withStop, 301.0))
+        assertTrue(TripPreparation.onOtherRoad(300.0, withStop, 290.0))
+        assertFalse(TripPreparation.onOtherRoad(null, withStop, 290.0))
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, reachesAlone = false)
+        p.planned(gen, withStop)
+        val margins = p.prefs
+        assertTrue(p.checked(gen, check(true, 3.0), otherRoute = true))
+        assertEquals(margins, p.prefs)
+        // Once per request: the next short check raises the margins as before.
+        p.planned(gen, withStop)
+        assertTrue(p.checked(gen, check(true, 3.0), otherRoute = true))
+        assertNotEquals(margins, p.prefs)
+        // A check that holds is never planned again, other road or not.
+        p.planned(gen, withStop)
+        assertFalse(p.checked(gen, check(true, 0.0), otherRoute = true))
+        assertTrue(p.state is PrepState.Ready)
     }
 }

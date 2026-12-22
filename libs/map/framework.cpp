@@ -421,6 +421,9 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   m_storage.Subscribe([this](storage::CountryId const &) { InvalidateIsolines(); }, {});
 
   m_storage.SetDownloadingPolicy(&m_storageDownloadingPolicy);
+  // VoltNav: RunCountriesCheckAsync is not started on builds with a private map server: nothing ties its
+  // data_version.json and countries.json to the signed data catalog. VoltDataManager checks countries.json against
+  // the catalog and calls Storage::ApplyVerifiedCountries.
   m_storage.SetStartDownloadingCallback([this]()
   {
     // Don't call UpdatePlacePageInfoForCurrentSelection -> BuildPlacePageInfo, just need to update UI.
@@ -787,6 +790,13 @@ bool Framework::FillUserMarkInfo(UserMark const * mark, place_page::Info & outIn
   case UserMark::Type::SEARCH: FillSearchResultInfo(*static_cast<SearchMarkPoint const *>(mark), outInfo); break;
   case UserMark::Type::ROUTING: FillRouteMarkInfo(*static_cast<RouteMarkPoint const *>(mark), outInfo); break;
   case UserMark::Type::ROAD_WARNING: FillRoadTypeMarkInfo(*static_cast<RoadWarningMark const *>(mark), outInfo); break;
+  case UserMark::Type::TRAFFIC_EVENT:
+  {
+    auto const & event = static_cast<TrafficEventMark const *>(mark)->GetEvent();
+    outInfo.SetCustomNames(event.m_title, event.m_subtitle);
+    outInfo.SetMercator(event.m_position);
+    break;
+  }
   case UserMark::Type::TRACK_INFO:
   {
     auto const & infoMark = *static_cast<TrackInfoMark const *>(mark);
@@ -1054,6 +1064,27 @@ void Framework::FillTransitMarkInfo(TransitMark const & transitMark, place_page:
 {
   GetSelectionProcessor().FillFeatureInfo(transitMark.GetFeatureID(), info);
   /// @todo Add useful info in PP for TransitMark (public transport).
+}
+
+void Framework::SetTrafficEvents(std::vector<TrafficEvent> && events)
+{
+  std::erase_if(events, [](TrafficEvent const & event)
+  {
+    if (!event.m_subtitle.empty())
+      return false;
+    LOG(LWARNING, ("Road event without its producer and time:", event.m_title));
+    return true;
+  });
+  // New marks are drawn with an animation, so an unchanged feed must not replace them.
+  if (events == m_trafficEvents)
+    return;
+  m_trafficEvents = std::move(events);
+
+  auto session = GetBookmarkManager().GetEditSession();
+  session.ClearGroup(UserMark::Type::TRAFFIC_EVENT);
+  session.SetIsVisible(UserMark::Type::TRAFFIC_EVENT, true);
+  for (auto event : m_trafficEvents)
+    session.CreateUserMark<TrafficEventMark>(event.m_position)->SetEvent(std::move(event));
 }
 
 void Framework::FillRoadTypeMarkInfo(RoadWarningMark const & roadTypeMark, place_page::Info & info) const
@@ -2934,7 +2965,8 @@ UserMark const * Framework::FindUserMarkInTapPosition(place_page::BuildInfo cons
     if (type == UserMark::Type::BOOKMARK || type == UserMark::Type::TRACK_INFO)
       return df::TapInfo::GetBookmarkTapRect(buildInfo.m_mercator, m_currentModelView);
 
-    if (type == UserMark::Type::ROUTING || type == UserMark::Type::ROAD_WARNING)
+    if (type == UserMark::Type::ROUTING || type == UserMark::Type::ROAD_WARNING ||
+        type == UserMark::Type::TRAFFIC_EVENT)
       return df::TapInfo::GetRoutingPointTapRect(buildInfo.m_mercator, m_currentModelView);
 
     return df::TapInfo::GetDefaultTapRect(buildInfo.m_mercator, m_currentModelView);

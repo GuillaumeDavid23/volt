@@ -24,6 +24,7 @@ import app.organicmaps.R
 import fr.hexoria.volt.app.obd.ObdDevicePicker
 import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.obd.ObdStatusUi
+import fr.hexoria.volt.app.ui.VoltFuelLevel
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
@@ -65,7 +66,10 @@ class VoltVehicleActivity : VoltToolbarActivity() {
         Section.CHARGING -> VoltChargingFragment::class.java
     }
 
-    override fun getToolbarTitle(): Int = section.title
+    override fun getToolbarTitle(): Int {
+        val fuelOnly = VoltGarage.selected(this)?.powertrain?.hasBattery == false
+        return if (section == Section.VEHICLE && fuelOnly) R.string.volt_a6_vehicle_title else section.title
+    }
 
     companion object {
         private const val EXTRA_SECTION = "volt_section"
@@ -178,7 +182,14 @@ class VoltVehicleFragment : Fragment() {
             startActivity(Intent(requireContext(), fr.hexoria.volt.app.obd.EnergyLabActivity::class.java))
         }
         manual = view.findViewById(R.id.volt_manual_level)
-        manual.setOnClickListener { VoltBatteryUi.askManualLevel(requireContext()) { if (isAdded) render() } }
+        manual.setOnClickListener {
+            val onDone = { if (isAdded) render() }
+            if (VoltFuelLevel.of(requireContext()) != null) {
+                VoltFuelLevel.ask(requireContext(), onDone)
+            } else {
+                VoltBatteryUi.askManualLevel(requireContext(), onDone)
+            }
+        }
         charge = view.findViewById(R.id.volt_start_charge)
         charge.setOnClickListener { startActivity(VoltChargeActivity.intent(requireContext())) }
         // OBD2 lab, energy lab and simulator: development tools, absent from builds that may reach testers.
@@ -209,6 +220,7 @@ class VoltVehicleFragment : Fragment() {
 
     private fun render() {
         val ctx = requireContext()
+        VoltFuelLevel.of(ctx)?.let { return renderFuel(ctx, it) }
         // One read (PR #9): level, colour, range and energy all come from the same reading.
         val telemetry = VoltVehicle.snapshot()
         val battery = telemetry.battery
@@ -233,6 +245,31 @@ class VoltVehicleFragment : Fragment() {
         renderBatteryTiles(if (telemetry.usable) battery else null)
         renderActions(ctx, telemetry.measured)
         renderConnection(ctx)
+    }
+
+    /** A car without a traction battery: its tank and the adapter, no battery figure and no charge. */
+    private fun renderFuel(ctx: Context, fuel: VoltFuelLevel) {
+        vehicle.text = VoltGarage.selected(ctx)?.name
+        state.setText(dashboardState(ctx))
+        soc.text = fuel.liters ?: getString(R.string.volt_a451_coherence_level_unknown)
+        socBar.progress = fuel.percent ?: 0
+        socBar.visibility = if (fuel.percent == null) View.GONE else View.VISIBLE
+        origin.text = fuel.origin
+        origin.setTextColor(ContextCompat.getColor(ctx, R.color.volt_on_surface_secondary))
+        val range = fuel.rangeKm
+        if (range == null) {
+            rangeTile.root.visibility = View.GONE
+        } else {
+            val basis = getString(R.string.volt_dash_range_basis, RangeEstimator.RANGE_SPEED_KMH.roundToInt())
+            rangeTile.show(getString(R.string.volt_dash_range), getString(R.string.volt_dash_range_value, range), basis)
+        }
+        energyTile.root.visibility = View.GONE
+        batteryTiles.visibility = View.GONE
+        note.visibility = View.GONE
+        charge.visibility = View.GONE
+        (manual as TextView).setText(R.string.volt_a6_fuel_button)
+        renderConnection(ctx)
+        if (VoltSetup.obdAddress(ctx) == null) obdSummary.setText(R.string.volt_a6_obd_summary)
     }
 
     private fun renderRange(range: RangeEstimate?) {
@@ -331,7 +368,8 @@ class VoltVehicleFragment : Fragment() {
         if (soh !=
             null
         ) {
-            sohTile.show(getString(R.string.volt_dash_soh), getString(R.string.volt_dash_soh_value, soh), null)
+            val given = getString(R.string.volt_provenance_manual).takeIf { battery.sohGiven }
+            sohTile.show(getString(R.string.volt_dash_soh), getString(R.string.volt_dash_soh_value, soh), given)
         } else {
             sohTile.hide()
         }

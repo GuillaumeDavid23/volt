@@ -119,8 +119,16 @@ public class MenuBottomSheetFragment extends BottomSheetDialogFragment
       recyclerView.setAdapter(menuAdapter);
       if (grid)
       {
-        recyclerView.setLayoutManager(
-            new GridLayoutManager(requireActivity(), columns));
+        final GridLayoutManager layout = new GridLayoutManager(requireActivity(), columns);
+        final int count = mMenuBottomSheetItems.size();
+        layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+          @Override
+          public int getSpanSize(int position)
+          {
+            return fr.hexoria.volt.app.ui.home.VoltMenuGrid.span(position, count, columns);
+          }
+        });
+        recyclerView.setLayoutManager(layout);
         final int padding = getResources().getDimensionPixelSize(R.dimen.volt_space_m);
         recyclerView.setPadding(padding, 0, padding, padding);
       }

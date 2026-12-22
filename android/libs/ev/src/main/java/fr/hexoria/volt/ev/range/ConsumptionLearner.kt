@@ -4,10 +4,13 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.energy.EnergyEngine
+import fr.hexoria.volt.ev.obd.CurrentSign
+import fr.hexoria.volt.ev.obd.PolarityEnergy
 
 /**
  * What VoltNav learned about one vehicle's real consumption: a factor applied to the model's figure (1.0 = the model
- * is right), with how much driving it rests on. Stored with the garage vehicle.
+ * is right), with how much driving it rests on. Stored with the garage vehicle. How fast the battery level falls for
+ * that energy is kept apart ([levelFactorFor]).
  *
  * @param measured true when every trip behind it started and ended on OBD2 levels; typed levels make it an estimate.
  * @param engineVersion energy engine the factor was learned against ([EnergyEngine]); a factor of another engine is
@@ -23,6 +26,8 @@ data class LearnedConsumption(
     val engineVersion: String = EnergyEngine.LEGACY_VERSION,
     val samples: List<CalibrationSample> = emptyList(),
     val legacyFactor: Double? = null,
+    /** Where the factor starts from, given by the driver's dashboard ([DashboardFigures]); never stored nor learned. */
+    val prior: Double = 1.0,
 ) {
     /** Whether the factor rests on enough driving to change estimates. */
     val active: Boolean get() = trips >= MIN_TRIPS && km >= MIN_KM
@@ -38,7 +43,7 @@ data class LearnedConsumption(
     val confidence: LearningConfidence
         get() {
             if (!active) return LearningConfidence.NONE
-            val kept = EnergyCalibration.inliers(samples)
+            val kept = EnergyCalibration.inliers(EnergyCalibration.consumptionOnly(samples))
             val keptKm = kept.sumOf { it.km }
             val weight = keptKm / (keptKm + EnergyCalibration.GLOBAL_PRIOR_KM)
             return when {
@@ -53,7 +58,19 @@ data class LearnedConsumption(
 
     /** Factor for driving at [speedKmh] and [tempC] (bands, else the global one); 1.0 until [active]. */
     fun factorFor(speedKmh: Double, tempC: Double?, wet: Boolean): Double =
-        if (active) EnergyCalibration.factor(samples, factor, speedKmh, tempC, wet) else 1.0
+        if (active) EnergyCalibration.factor(consumption, factor, speedKmh, tempC, wet) * priorLeft() else prior
+
+    /** The share of [prior] that driving has not replaced yet, as the learned factor is shrunk towards 1.0. */
+    private fun priorLeft(): Double {
+        val km = EnergyCalibration.inliers(consumption).sumOf { it.km }
+        return 1 + (prior - 1) * EnergyCalibration.GLOBAL_PRIOR_KM / (km + EnergyCalibration.GLOBAL_PRIOR_KM)
+    }
+
+    /** How much faster the level falls with the battery at [packTempC] ([EnergyCalibration.levelFactor]). */
+    fun levelFactorFor(packTempC: Double?): Double =
+        if (active) EnergyCalibration.levelFactor(samples, packTempC) else 1.0
+
+    private val consumption: List<CalibrationSample> by lazy { EnergyCalibration.consumptionOnly(samples) }
 
     /**
      * This knowledge for [engine]: unchanged when learned against it, otherwise started again from the physics model,
@@ -105,6 +122,81 @@ data class EnergySegment(
 /** Weather while a window was driven, for the calibration bands. */
 data class WindowWeather(val tempC: Double?, val wet: Boolean)
 
+/** The voltage × current meter as it stands: energy since its last reset, and the current's sign once known. */
+data class PackMeter(val energy: PolarityEnergy, val sign: CurrentSign)
+
+/**
+ * Energy a window took from the battery by the meter, over the model's for the same segments. Added up segment by
+ * segment: the meter restarts with trips.
+ */
+private class MeteredWindow {
+    private var last: PolarityEnergy? = null
+    private var sign = CurrentSign.UNKNOWN
+    private var rawKwh = 0.0
+    private var modelKwh = 0.0
+    private var varianceKwh2 = 0.0
+    private var driveS = 0.0
+    private var missedS = 0.0
+    private var startKnown = false
+
+    /** A window opens; [now] is the meter at its start, null when it was not read then. */
+    fun restart(now: PackMeter?) {
+        last = now?.energy
+        startKnown = now != null
+        rawKwh = 0.0
+        modelKwh = 0.0
+        varianceKwh2 = 0.0
+        driveS = 0.0
+        missedS = 0.0
+    }
+
+    fun add(now: PackMeter?, segmentDriveS: Double, segmentModelKwh: Double) {
+        val energy = now?.energy
+        if (!startKnown) {
+            driveS += segmentDriveS
+            missedS += segmentDriveS
+            last = energy
+            startKnown = energy != null
+            return
+        }
+        // Less time than before: restarted in between, only what it counted since is known.
+        val from = last?.takeIf { energy != null && energy.coveredS + energy.gapS >= it.coveredS + it.gapS } ?: ZERO
+        if (now != null && now.sign != CurrentSign.UNKNOWN) sign = now.sign
+        driveS += segmentDriveS
+        val covered = if (energy == null) 0.0 else energy.coveredS - from.coveredS
+        val missed = segmentDriveS - covered
+        if (missed > READ_SKEW_S) missedS += missed
+        if (energy != null) {
+            modelKwh += segmentModelKwh
+            rawKwh += (energy.positiveKwh - energy.negativeKwh) - (from.positiveKwh - from.negativeKwh)
+            varianceKwh2 += energy.sigmaKwh * energy.sigmaKwh - from.sigmaKwh * from.sigmaKwh
+        }
+        last = energy
+        startKnown = energy != null
+    }
+
+    /** Measured over modelled energy, or null when the meter missed driving, is too coarse, or its sign is unknown. */
+    fun energyRatio(): Double? {
+        val used = when (sign) {
+            CurrentSign.DISCHARGE_POSITIVE -> rawKwh
+            CurrentSign.DISCHARGE_NEGATIVE -> -rawKwh
+            CurrentSign.UNKNOWN -> return null
+        }
+        val complete = driveS > 0 && missedS <= driveS * MAX_MISSED_SHARE
+        val precise = varianceKwh2 <= used * used * MAX_SIGMA_SHARE * MAX_SIGMA_SHARE
+        return if (complete && precise && modelKwh > 0) (used / modelKwh).takeIf { it > 0 } else null
+    }
+
+    private companion object {
+        val ZERO = PolarityEnergy(0.0, 0.0, 0.0, 0.0, 0.0)
+
+        /** The level and the last power sample are read a few seconds apart. */
+        const val READ_SKEW_S = 5.0
+        const val MAX_MISSED_SHARE = 0.05
+        const val MAX_SIGMA_SHARE = 0.05
+    }
+}
+
 /**
  * Cautious learning of the real consumption (ALPHA3_PLAN.md A3-3). Segments are summed into a window from one
  * reliable level to a later one; the window becomes a sample once it covers [MIN_WINDOW_KM] and [MIN_DROP_POINTS] of
@@ -114,7 +206,9 @@ data class WindowWeather(val tempC: Double?, val wet: Boolean)
  * the samples ([EnergyCalibration]), moves by at most [MAX_STEP] per window and stays within
  * [MIN_FACTOR]..[MAX_FACTOR]: one odd trip (towing, snow, a wrong typed level) cannot swing the estimates. The energy
  * of a stretch is counted as the range counts it ([RangeEstimator.energyKwh]), so a measured energy or a SoH is never
- * applied twice. The app applies the learned factors to the energy model, so predictions arrive with them already in.
+ * applied twice. With the [meter] (OBD2 voltage × current), the energy really used is told apart from how fast the
+ * level fell for it, which depends on the battery's temperature ([EnergyCalibration.levelFactor]).
+ * The app applies the learned factors to the energy model, so predictions arrive with them already in.
  *
  * Calibration exclusions (docs/volt/ENERGY_MODEL.md §6): a window only ever compares the energy really used with the
  * model's energy **for the distance GPS saw driven**, never with a trip prediction, so a cancelled navigation or a
@@ -126,6 +220,7 @@ data class WindowWeather(val tempC: Double?, val wet: Boolean)
 class ConsumptionLearner(
     private val capacityKwh: () -> Double,
     private val weather: () -> WindowWeather? = { null },
+    private val meter: () -> PackMeter? = { null },
     private val onLearned: (LearnedConsumption) -> Unit,
 ) {
     private var windowStart: BatteryState? = null
@@ -136,6 +231,9 @@ class ConsumptionLearner(
     private var driveS = 0.0
     private var measuredOnly = true
     private var unseenMs = 0L
+    private val metered = MeteredWindow()
+    private var packTempKm = 0.0
+    private var packTempSum = 0.0
 
     /** The current knowledge; set when the vehicle changes. */
     var learned: LearnedConsumption = LearnedConsumption()
@@ -164,11 +262,17 @@ class ConsumptionLearner(
             }
 
             // Not the continuation of the window (a level was missed): start over from this segment.
-            start == null || lastEnd?.timestampMs != segment.start.timestampMs -> restart(segment.start)
+            start == null || lastEnd?.timestampMs != segment.start.timestampMs -> restart(
+                segment.start,
+                meterNow = null,
+            )
         }
         lastEnd = segment.end
+        val segmentRawKwh = segment.rawPredictedKwh ?: (segment.predictedKwh / learned.effectiveFactor)
+        metered.add(meter(), segment.driveS, segmentRawKwh)
+        notePackTemp(segment)
         predictedKwh += segment.predictedKwh
-        rawKwh += segment.rawPredictedKwh ?: (segment.predictedKwh / learned.effectiveFactor)
+        rawKwh += segmentRawKwh
         km += segment.km
         driveS += segment.driveS
         unseenMs += segment.unseenMs
@@ -182,6 +286,12 @@ class ConsumptionLearner(
         // The prediction used the factor applied at the time: the sample compares with the raw model.
         learn(observedKwh / rawKwh, km, measuredOnly)
         restart(segment.end)
+    }
+
+    private fun notePackTemp(segment: EnergySegment) {
+        val temp = segment.end.packTempReadingC ?: segment.end.batteryTempC ?: return
+        packTempKm += segment.km
+        packTempSum += temp * segment.km
     }
 
     /** GPS saw enough of the window: otherwise the prediction misses driving the battery paid for. */
@@ -215,14 +325,16 @@ class ConsumptionLearner(
             tempC = now?.tempC,
             wet = now?.wet == true,
             measured = measuredWindow,
+            energyRatio = metered.energyRatio()?.takeIf { it in MIN_RATIO..MAX_RATIO },
+            packTempC = if (packTempKm > 0) packTempSum / packTempKm else null,
         )
         val samples = (learned.samples + sample).takeLast(MAX_SAMPLES)
-        val kept = EnergyCalibration.inliers(samples)
+        val kept = EnergyCalibration.inliers(EnergyCalibration.consumptionOnly(samples))
         // An outlier is kept in the history (it may be the first of a real change) but moves nothing now.
         val target = EnergyCalibration.globalFactor(kept)
         val factor = target.coerceIn(
-            learned.factor - MAX_STEP,
-            learned.factor + MAX_STEP,
+            before(samples) - MAX_STEP,
+            before(samples) + MAX_STEP,
         ).coerceIn(MIN_FACTOR, MAX_FACTOR)
         learned = learned.copy(
             factor = factor,
@@ -234,7 +346,21 @@ class ConsumptionLearner(
         onLearned(learned)
     }
 
-    private fun restart(from: BatteryState?) {
+    /**
+     * The factor the step is counted from: the current one, except with the first window measured apart. What a cold
+     * battery added to the older windows then moves to the level factor at once, or it would count twice meanwhile.
+     */
+    private fun before(samples: List<CalibrationSample>): Double {
+        val firstSplit = samples.last().energyRatio != null && learned.samples.none { it.energyRatio != null }
+        if (!firstSplit || learned.samples.isEmpty()) return learned.factor
+        val old = EnergyCalibration.consumptionOnly(samples).dropLast(1)
+        return EnergyCalibration.globalFactor(EnergyCalibration.inliers(old))
+    }
+
+    private fun restart(from: BatteryState?, meterNow: PackMeter? = meter()) {
+        metered.restart(meterNow)
+        packTempKm = 0.0
+        packTempSum = 0.0
         windowStart = from
         lastEnd = from
         predictedKwh = 0.0

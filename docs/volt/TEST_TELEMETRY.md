@@ -32,6 +32,13 @@ Serveur privé et collecte dans l'app pour analyser automatiquement les trajets 
 - **Révocation** : désactiver arrête l'envoi avant le segment ou le rapport suivant (une requête déjà partie peut aboutir), efface la file locale et le journal ; retirer l'accord « plantages » arrête leur envoi au rapport suivant.
 - Publique un jour : la télémétrie distante reste absente (drapeau `false`), sauf nouvelle décision explicite de Guillaume.
 
+### Dépôt public
+
+Le dépôt est public et un fichier publié ne peut plus être repris. On n'y écrit donc jamais le lieu, le jour, l'heure ni l'identifiant d'un vrai trajet, ni dans un document, ni dans un essai, ni dans un message de commit ou de PR. On dit « un trajet réel », « départ rural ». Aucune donnée d'un testeur n'y entre, même transformée.
+
+- `tools/volt/trip_privacy_check.py` le vérifie à chaque PR. `VOLT_PRIVATE_WORDS` lui donne un fichier local de mots à refuser en plus, qui reste hors du dépôt. Une ligne sans rapport avec un trajet porte la marque `trip-privacy: ok`.
+- Les trajets réels sont rejoués par [`tools/volt/energy_bench`](../../tools/volt/energy_bench/README.md), sur une machine privée. Seuls des chiffres de groupe en sortent.
+
 ## 3. Interface pour les producteurs (fil Alpha 4 et autres)
 
 Un seul appel, n'importe quel fil :
@@ -51,8 +58,8 @@ Règles : clés en `snake_case`, unité en suffixe (`_pct`, `_kwh`, `_wh`, `_wh_
 | Type | Producteur | Champs principaux |
 |---|---|---|
 | `session_start` / `session_end` | hôte | version, commit, build, profil véhicule, capacité utile, pseudonymes, modèle de téléphone, SDK, précision des positions ; compteurs de pertes |
-| `trip_start` / `trip_end` | moteur énergétique (Alpha 4) | `trip`, `engine_version`, `soc_start_pct`, `soh_pct`, `usable_kwh`, `soc_pred_end_pct` ; `soc_end_pct`, `distance_m`, `duration_ms`, `reason` |
-| `energy_prediction` | Alpha 4 | `soc_arrival_pct`, `soc_arrival_prudent_pct`, `remaining_m`, `confidence`, `reason` (`initial` sert de référence pour l'erreur du trajet) |
+| `trip_start` / `trip_end` | moteur énergétique (Alpha 4) | `trip`, `engine_version`, `soc_start_pct`, `soh_pct`, `usable_kwh`, `soc_pred_end_pct` ; `soc_end_pct`, `distance_m`, `duration_ms`, `reason`. Voiture à carburant : `powertrain`, `fuel`, `fuel_start_l`, `fuel_pred_l`, `fuel_end_l`, `fuel_source`, et `fuel_used_l` seulement entre deux niveaux lus ou saisis, sans plein entre les deux ; aucune valeur de batterie, et un inconnu reste vide, jamais 0 |
+| `energy_prediction` | Alpha 4 | `soc_arrival_pct`, `soc_arrival_prudent_pct`, `remaining_m`, `confidence`, `reason` (`initial` sert de référence pour l'erreur du trajet), `remaining_kwh` et `kwh_per_point` (rejeu du trajet), `traffic_events`, `traffic_km`, `traffic_no_length` (trafic signalé sur la route, sans effet sur le calcul ; absent = inconnu) |
 | `energy_sample` | Alpha 4 (énergie, OBD2) | `soc_pct`, `soc_source`, `soc_trust`, `power_kw`, `voltage_v`, `current_a`, `kwh_used`, `kwh_regen`, `available_kwh`, `battery_temp_c`, `consumption_wh_km`, `est_consumption_wh_km`, `road_class` |
 | `energy_contrib` | Alpha 4 | `contrib` : `speed_wh`, `elevation_wh`, `regen_wh`, `weather_wh`, `wind_wh`, `aux_wh`, `temp_wh`, `urban_wh` |
 | `calibration`, `weather` | Alpha 4 | état de calibration en lecture ; `temp_c`, `wind_mps`, `wind_dir_deg`, `rain_mm_h`, `source`, `age_ms`, `fallback` |
@@ -185,3 +192,23 @@ Sauvegarde : `telemetry-data/telemetry.db` (SQLite, mode WAL ; copier à chaud a
 - Coût batterie / processeur / réseau : mesuré par l'enregistrement `queue` et affiché dans le dashboard (Performances), **aucune mesure réelle encore** ; la batterie n'est pas isolée (Android ne donne pas la part d'un fil).
 - Implémenté et testé automatiquement : tout ce qui précède. Validé sur émulateur, téléphone, voiture : **rien** à ce jour pour les ajouts du 17/12 soir.
 - Performances Android Auto : non mesurées (seuls connexion et déconnexion).
+
+## 10. Niveaux de partage des testeurs (Alpha 5.1, non déployé)
+Un appareil créé par le programme de testeurs ([TESTERS.md](TESTERS.md)) commence sans aucun niveau : le serveur refuse
+tout tant que le testeur n'a pas choisi, puis ne garde que ce que permet `consent_levels.json` (`tech`, `nav`, `energy`,
+`trace`). Chaque choix est conservé avec sa date et la version du texte (`GET /v1/me/consents`). Les appareils ajoutés
+avec `add-device` ne changent pas. `manage.py add-provisioner` crée le jeton du service des testeurs : il ouvre et ferme
+des accès, ne lit rien, et est refusé si la demande est passée par le proxy public.
+
+`phone_model` n'arrivait jamais au serveur : « phone » fait partie des mots refusés par le filtre des champs.
+L'application envoie désormais `device_model` et `device_battery_pct`.
+
+### Alpha 6 (22/12, développé et testé automatiquement, non déployé)
+- `trip_start` porte la version des cartes (`map_version`), l'affichage sur l'écran de la voiture (`car_screen`) et la
+  présence d'un boîtier OBD2 (`obd_paired`, niveau énergie).
+- Chaque trajet a une nature de preuve : `measured` (OBD2), `confirmed` (batterie saisie par le conducteur), `estimated`,
+  `simulated` ou `unknown`. Seuls les trajets mesurés entrent dans la précision de la batterie ; une batterie saisie n'est
+  plus comptée comme mesurée, ni prise pour une recharge.
+- `/v1/analysis/health?group=version_code|phone_model|vehicle_profile` : plantages, blocages, fluidité, anomalies
+  graphiques, pertes OBD2, par version, téléphone ou véhicule. `prediction-errors` se regroupe aussi par `evidence`.
+- La télémétrie existe dans la version de test Google Play, éteinte tant que le testeur n'a rien choisi.

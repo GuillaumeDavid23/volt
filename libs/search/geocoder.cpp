@@ -12,6 +12,7 @@
 #include "search/token_slice.hpp"
 #include "search/tracer.hpp"
 #include "search/utils.hpp"
+#include "search/volt/national_index.hpp"
 
 #include "storage/country_info_getter.hpp"
 
@@ -59,6 +60,9 @@ size_t constexpr kMaxNumCities = 10;
 size_t constexpr kMaxNumStates = 10;
 size_t constexpr kMaxNumVillages = 5;
 size_t constexpr kMaxNumCountries = 10;
+// VoltNav: see ForEachCountry().
+size_t constexpr kShortPrefixMaxChars = 2;
+size_t constexpr kVoltMaxAreasPerPhrase = 8;
 
 double constexpr kMaxViewportRadiusM = 50.0 * 1000;
 double constexpr kMaxPostcodeRadiusM = 1000;
@@ -451,12 +455,10 @@ void Geocoder::SetParamsForCategorialSearch(Params const & params)
       request.SetLangs(m_params.GetLangs());
     };
     for (size_t i = 0; i < m_params.GetNumTokens(); ++i)
-    {
       if (m_params.IsPrefixToken(i))
         makeRequest(i, m_prefixTokenRequest);
       else
         makeRequest(i, m_tokenRequests.emplace_back());
-    }
   }
 
   LOG(LDEBUG, (static_cast<QueryParams const &>(m_params)));
@@ -577,6 +579,7 @@ void Geocoder::GoImpl(std::vector<MwmInfoPtr> const & infos, bool inViewport)
   // MatchAroundPivot() on them as soon as at least one feature is
   // found.
   auto const infosWithType = OrderCountries(inViewport, infos);
+  SelectVoltMwms(inViewport);
 
   // MatchAroundPivot() should always be matched in mwms
   // intersecting with position and viewport.
@@ -893,6 +896,36 @@ bool Geocoder::CityHasPostcode(BaseContext const & ctx) const
   return m_postcodes.Has(ctx.m_city->GetFeatureIndex(), ctx.m_city->m_featureId.IsWorld());
 }
 
+void Geocoder::SelectVoltMwms(bool inViewport)
+{
+  // Each map pays for the retrieval of every token, and a last word of one or two letters ("carrefour m", "bk")
+  // is a prefix of a large share of its names: 1.3 s at p95 with 3 departments, twice that with 12. Before reading
+  // the maps, the national index tells which towns the query names, in full or by the word being typed
+  // ("carrefour roy" → Royan, Roye): then only their maps and the maps around are searched. With no town named, a
+  // query ending in one or two letters stays around the user; any other query searches everywhere, as before.
+  m_voltAreaMwms.clear();
+  m_voltRestrictMwms = false;
+  if (inViewport || m_params.m_mode != Mode::Everywhere || m_params.IsCategorialRequest())
+    return;
+  auto const & index = volt::NationalIndex::Instance();
+  if (!index.IsEmpty())
+  {
+    std::vector<std::string> tokens;
+    for (size_t i = 0; i < m_params.GetNumTokens(); ++i)
+      tokens.push_back(strings::ToUtf8(m_params.GetToken(i).GetOriginal()));
+    for (auto const & center : index.MatchAreas(tokens, m_params.LastTokenIsPrefix(), kVoltMaxAreasPerPhrase))
+      m_voltAreaMwms.insert(m_infoGetter.GetRegionCountryId(mercator::FromLatLon(center)));
+  }
+  m_voltRestrictMwms = !m_voltAreaMwms.empty() || IsShortPrefixQuery();
+}
+
+bool Geocoder::IsShortPrefixQuery() const
+{
+  if (!m_params.LastTokenIsPrefix() || m_params.IsCategorialRequest())
+    return false;
+  return m_params.GetToken(m_params.GetNumTokens() - 1).GetOriginal().size() <= kShortPrefixMaxChars;
+}
+
 template <typename Fn>
 void Geocoder::ForEachCountry(ExtendedMwmInfos const & extendedInfos, Fn && fn)
 {
@@ -912,6 +945,14 @@ void Geocoder::ForEachCountry(ExtendedMwmInfos const & extendedInfos, Fn && fn)
       continue;
     bool const updatePreranker = i + 1 >= extendedInfos.m_firstBatchSize;
     auto const & mwmType = extendedInfos.m_infos[i].m_type;
+    // VoltNav: see SelectVoltMwms(). Maps around the viewport and the user, of a town of the World map and of the
+    // towns the national index finds in the query are always searched.
+    if (info->GetType() == MwmInfo::COUNTRY && m_voltRestrictMwms && !mwmType.m_viewportIntersected &&
+        !mwmType.m_containsUserPosition && !mwmType.m_containsMatchedCity &&
+        !m_voltAreaMwms.count(info->GetCountryName()))
+    {
+      continue;
+    }
     if (fn(std::make_unique<MwmContext>(std::move(handle), mwmType), updatePreranker) == base::ControlFlow::Break)
       break;
   }

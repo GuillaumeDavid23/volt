@@ -1,10 +1,77 @@
 # État du projet VoltNav
 
-Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 20/12/2026 (nuit, Paris), Alpha 4.5.3 précision énergétique.
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « État au 22/12 soir » fait foi.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
 Niveaux de validation utilisés partout : **D** développé · **T** tests automatiques (JVM / Robolectric) · **S** simulé (données simulées) · **E** testé sur émulateur · **A** testé sur téléphone (S26 Ultra) · **V** validé en voiture · **AA** validé dans Android Auto.
+
+
+## État au 22/12 soir (Alpha 6)
+
+**Référence Alpha 5 figée** : `b458f0dd`, APK arm64 `VoltNav-ALPHA5-b458f0dd-arm64-voltmaps.apk` (versionCode 30512151, SHA-256 `24d0738e…3d35`), x86_64 `8e25cdb4…c576`, clé debug publique `96d62881…59f4`. Archivée sur le PC ; tag `alpha-5-ref` poussé le 22/12. Scénarios Maestro Alpha 5 publiés (`baf9fe9b`…`754a4a9a`, vérifiés sans secret ni donnée personnelle). Les APK debug ne sont jamais publiées comme versions officielles. Verdict du 22/12 midi : GO diagnostic S26, GO sous conditions essai personnel France + Belgique, NO GO proches.
+
+| Chantier | Existe | Développé (D/T) | Émulateur (E) | Réel (A/V/AA) | Blocage / action de Guillaume |
+|---|---|---|---|---|---|
+| Alpha 5 stable | `b458f0dd` | oui | C1-C10 sauf mot de passe faux et stockage plein ; Royan, Annecy, Lille sans plantage | trajets réels (S26, e-208, OBD2, AA) | — |
+| Testeurs + télémétrie (3-4) | PR 77 prototype | prototype | non | non | clé d'envoi Play, console, invitations ; commande VPS lecture seule |
+| Énergie (5) | `energy-2.1` | à faire | — | arrivée 40,8 % pour 40,9 % prévus ; pic affiché 44,1 % à 5,8 min | — |
+| Recharge dynamique, destination, retour (6-7) | planificateur D1-D7 | à faire | — | — | — |
+| Thermiques et hybrides (Alpha 6, ALPHA6_PLAN §3 bis) | garage (motorisation, carburant), coût L/100 renseigné | modèle à faire | — | — | — |
+| Sans OBD2 (8) | saisie manuelle partielle | à faire | — | — | — |
+| Android Auto (9) | écrans AA, voix | à faire | — | recherche vocale défaillante (Guillaume) | essai voiture |
+| Carte (10-11) | rendu OM, caméra | à faire | — | sauts du véhicule (Guillaume) | — |
+| iPhone (12-13) | `libs/ev` portable, étude PR 32 | PR 78 : workflow, packs SQLite, identité ; 885 tests `libs/ev` en natif Linux ; jamais compilé sur Mac | — | — | compte Apple, Mac distant (dépense) |
+| Indépendance d'Organic Maps (ALPHA6_PLAN §3 ter) | CDN OM utilisé pour le relief et 1 072 régions | serveurs OM coupés dans les builds VoltNav (c9ec27da) | capture réseau à faire | — | Play bloqué jusqu'à conformité (décision du 22/12) |
+| Cartes | 89 mwm 261220 sur le VPS, intégrité contrôlée le 22/12 (`check_release.py` rc=0) | oui | appliquées et téléchargées à l'émulateur | Belgique 12/12 au banc | LU/DE/CH/IT/ES non mesurés ; retour 261223 jamais publié |
+
+Essais émulateur : file commune tenue par le fil principal ([`ALPHA6_PLAN.md`](ALPHA6_PLAN.md) §5). Une compilation ou un simulateur n'est jamais compté comme un essai réel.
+
+## 0. Suivi global des trois chantiers
+
+Chantiers permanents depuis le 20/12 : **Application** (fil principal, branche `claude/project-thread-gm7j0x`, PR 69),
+**Maps** (cartes et routage, PR 70), **Places** (POI, branche du fil Places). Contrat commun des données :
+[`DATA_CONTRACT.md`](DATA_CONTRACT.md). Une seule APK de référence, assemblée par Application.
+
+| Chantier | Fait | Reste à intégrer | Blocages |
+|---|---|---|---|
+| Application (Alpha 5) | **D+T** (développé, tests automatiques) : garde-fou caméra NaN + `app_exit` (P0 plantage natif, **non validé en voiture**) ; chronologie de calcul d'itinéraire ; packs d'adresses BAN 80/62 dans la recherche native ; complément de recherche en ligne (éteint, sans service) ; niveau batterie daté de sa mesure ; accusés des rapports de plantage ; menu rapide 2 colonnes ; contrat commun des données ; catalogue v2 + gestionnaire de téléchargements (Range, doublons supprimés, carte de test en debug) ; vérification Ed25519 ; `make_catalog.py` + catalogue local ; déduplication local/en ligne ; réglages en 6 entrées ; écran télémétrie court + Avancé ; dates par type de données ; barre d'accueil réduite ; plan d'hébergement VPS et procédure de clé ; **planificateur D4, D7, D1, D3, D5** (6997a51d → ca4239b1, 1 137 tests `libs/ev`) ; décomposition de l'écart d'énergie du 20/12 (455200bb) ; bouton Arrêter du guidage à 3 choix (7f238cd4) ; **D1 par les accès routiers réels des bornes** (API du fil Maps sur un routeur à part, `StationAccess`, D+T, C++ compilé hors NDK, pas encore dans une APK). **Banc natif sur cartes réelles** (cloud, pas le S26) : recherche, 300 adresses BAN jamais vues, adresse exacte en tête 25 % sans pack → 98,3 % avec (93cd59b2) ; planificateur : Abbeville seulement (60 combinaisons identiques), les autres trajets demandent le PC. **Rien validé en voiture.** | Validation finale du planificateur sur cartes réelles (PC) : 5 anciens `ROUTE_FAILED`, avant/après Annecy, Royan, Paris, Beauvais, Amiens, détours dans les deux sens, surcoût de calcul, recharges inutiles ou marges excessives ; mesure de D1 par accès réels (journal `access`) ; packs Places ; clé publique « données » ; URL de catalogue par défaut (builds de test) ; campagne émulateur unique ; APK Alpha 5 | PC occupé par la génération des cartes jusqu'au 21/12 (rejeux, clé « données », déploiement VPS ensuite) ; quota de trafic IONOS à vérifier par Guillaume |
+| Maps | Pilote France, correctifs générateur, routage (demi-tours) intégré dans la 4.5.2 ; zones 1 et 2 validées ; génération France complète en cours sur le PC (fin estimée 21/12 matin) ; publication signée `voltmaps_vps.py` (packs, catalogue, refus d'une génération incomplète, fb1eb054) ; `zones.json` (936ecd15) ; chaîne PC `data_key.sh` (DPAPI) + `publish.sh` ; comparaison au manifeste (`reviews/MAPS_DATA_CATALOG.md`) | Validation des cartes France 261220 ; World/WorldCoasts | PC occupé jusqu'au 21/12 (puis zone 18 : Seine-Saint-Denis + Saint-Nazaire) ; pas de section d'identifiants OSM dans le .mwm pour l'Alpha 5 ; Europe ≈ 25 Go/version et 100-120 h de génération (machine ou plusieurs nuits = décision) |
+| Places | Pipeline `voltplaces` (Overture + SIRENE + carburants + liens IRVE + communes IGN ; couche OSM séparée ODbL avec horaires et La Poste) ; packs schéma 2 ; référence Alpha **q3g** (validée le 21/12, code Places 2a925446, `/mnt/project-files/places/2026-12-21-q3g/alpha/`, registre gardé ; q3f 9051abce gelée = retour arrière ; évolutions suivantes dans q3h) ; variantes alpha/commercial (sans AllThePlaces) ; index national des communes (dans l'APK) ; corpus holdout gelé 82,4/91,6/93,1 % (moteur Python), indépendant d'OSM 69,5/76,6/77,4 % | Packs France (4 lots, ~1 h 30 au PC) ; `pin`, `pin_check`, `entrances` livrés mais **non lus par l'app** ; attributions OSM/La Poste à vérifier à l'émulateur | DATAtourisme trouvé à 59 % ; écart app/Python surtout dû au banc (jugé comme Python : C++ 313/360 contre 302) ; faute de commune C++ 157/186 contre Python 178 |
+
+### 0.1 Matrice Alpha 5 à six niveaux (nuit du 20 au 21/12)
+
+D développé · T testé automatiquement (JVM/Robolectric/C++ ou banc sur cartes réelles dans le cloud) · I intégré
+dans la branche de l'APK candidate · VV validé visuellement (émulateur ou capture Robolectric, noté R) · Tél validé
+sur le S26 Ultra · Voit validé en voiture. Détail par fonction : [`reviews/ALPHA5_FINAL/FONCTIONNALITES.md`](reviews/ALPHA5_FINAL/FONCTIONNALITES.md).
+
+| Chantier / bloc | D | T | I | VV | Tél | Voit |
+|---|---|---|---|---|---|---|
+| App : stabilité (garde-fou caméra, `app_exit`, accusés de plantage) | oui | oui | oui | non | non | non |
+| App : recherche unifiée (BAN, Places, index national, instantanée, Eu/BK/McDo ; contre-expertise 20/12 soir : packs d'abord, 2e passe annulable, « quoi + commune », corpus final indépendant, voir reviews/ALPHA5_FINAL/CONTRE_EXPERTISE.md) | oui | oui + bancs 3/12/26 dép. (12 dép. à froid : pertinent p95 1 467 → 445 ms, objectifs pas atteints ; corpus final 288 → 284 en tête) | oui | R (écran de recherche, plantage corrigé c0d14e08) | non | — |
+| App : données hors ligne (catalogue, manifestes, Ed25519, gestionnaire) | oui | oui | oui | non | non | — |
+| App : interface (menu, réglages, accueil, arrêt du guidage) | oui | oui | oui | R | non | non |
+| App : planificateur D1-D7, accès réels des bornes | oui | oui (JVM) ; C++ compilé, non exécuté | oui | non | non | non |
+| App : énergie (décomposition, pas de correction arbitraire) | oui | oui | oui | — | non | non |
+| Maps : cartes France 261220 | en génération | validation PC prête (`validate_france.sh`) | non (APK en 261110) | — | non | non |
+| Maps : routage (demi-tours, patch 10de5f2a) | oui | oui | **oui** (fd3809bd, 4.5.3) | oui (4.5.3) | 4.5.3 | partiel (4.5.x) |
+| Maps : accès aux lieux (`ComputeAccess`) | oui | corpus aléatoires 85 % | oui (a3878e9f) | non | non | non |
+| Places : packs q3g 80/62 (q3f gelée) | oui | holdout 82,4 % (Python), 72,5 % (app, q3) | oui (lecture schéma 2) | non | non | non |
+| Places : index national | oui | oui | oui (asset de l'APK) | non | non | — |
+
+Aucune APK Alpha 5 n'existe encore : elle se construit au PC après la génération ([`DEMAIN.md`](reviews/ALPHA5_FINAL/DEMAIN.md)).
+
+| Dépendance | De → vers | État |
+|---|---|---|
+| Contrat des données (catalogue, manifestes, identifiants) | Application → Maps, Places | Publié 74a116e0, Maps d'accord |
+| `zones.json` | Maps → Application, Places | Fait (936ecd15), lu par `make_manifest.py` |
+| Cartes France 261220 | Maps → Application (APK, bancs) | En génération ; l'APK garde 261110 en attendant |
+| Packs lieux FR-80/FR-62 | Places → Application (recherche) | q3g référence (21/12, bancs C++ identiques à q3f), lu par l'app (schéma 2 + couche OSM) ; importé à la main tant que rien n'est hébergé |
+| Correctifs moteur éprouvés | Maps → Application | Par message, intégrés par vagues |
+| Serveur commun `/maps/` `/packs/` `/irve/` | Maps (publication) + Application (catalogue) | Accord de Guillaume le 20/12 ; outils prêts des deux côtés ; déploiement France après la génération |
+
+Règle : aucun chantier n'attend un autre pour coder. Application lit les packs déposés à la main (`/mnt/project-files/`)
+tant que rien n'est hébergé ; Places produit selon le contrat sans toucher au code de l'app ; Maps publie hors ligne.
 
 ## 1. Version Android de référence
 
@@ -12,7 +79,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 |---|---|
 | Version candidate | **Alpha 4.5.3** (précision énergétique) : commit `f13b164d` = `4510f5c6` + correctif de routage du fil Maps (profil intelligent : un demi-tour compte 120 s dans la borne de détour ; profil rapide inchangé ; 1 trajet changé sur 124, 0 sur 364 autres) + moteur `energy-2.1` (pertes de transmission à faible charge calées sur le WLTP officiel, rendement 0,89, chauffage e-208 « inconnu »), U × I e-208 toutes les 2 s avec incertitude, prévision en roulant fondée sur le niveau OBD2 fin, apprentissage versionné avec confiance et réinitialisation (Garage > Modifier), bandes sans double comptage, arrivée affichée stable, trajet de télémétrie clos garé près de l'arrivée, Energy lab « (SIMULATED) », baisse d'un niveau en demi-points comptée entre deux changements de niveau et distance restante précise pour l'énergie (la distance d'affichage du routeur est arrondie au km dès 10 km : l'arrivée remontait d'un coup à chaque km, vu à l'émulateur ; corrigé pour le téléphone, les alertes et Android Auto). arrivée comptée depuis le dernier changement du niveau (un niveau saisi gardé plusieurs km faisait monter l'arrivée de 18 à 26 % en 4 min ; un niveau OBD2 lu toutes les 10 s la faisait osciller d'un point), choix « Chauffage de l'habitacle » par véhicule dans Garage > Modifier (20/12 matin : la e-208 de Guillaume n'a pas de pompe à chaleur ; sans réponse, moyenne des deux cas). APK `VoltNav-ALPHA453-f13b164d-arm64.apk`, versionCode 30508868, SHA-256 `4a529c39883252f2ca6ba2f16529a9e7155be837936a0877a737fc9b34ef7f71` (be263ee6, campagne émulateur de la nuit, et versions intermédiaires dans `obsoletes/` ; f13b164d n'ajoute que le choix du chauffage, non repassé à l'émulateur), même certificat que la 4.5.2 (installable par-dessus), natif recompilé de zéro (Build ID `1ee1b41c…`, .so non strippé à côté de l'APK). Tests : 1460 JVM/Robolectric (ev + app + car) verts, ktlint/detekt verts, `release_guard verify-apk` OK. Campagne émulateur : voir §5. Rapport : `docs/volt/reviews/PRECISION_ENERGIE_453.md` ; essai : `docs/volt/TERRAIN_ALPHA453.md` |
 | Retour arrière | **Alpha 4.5.2** : commit `4510f5c6` = `843edd66` + 2 correctifs d'énergie issus des trajets réels (altitudes des cartes chargées pour le calcul d'énergie des trajets en voiture, sans changer l'itinéraire choisi ; capacité OBD2 validée seulement si elle recoupe l'énergie mesurée V×I) ; `843edd66` = `36b94db2` + 2 correctifs de la campagne émulateur + client de mises à jour privées ; `36b94db2` = 4.5.1 `8f9910dc` (D2/D6) + reconnexion OBD2 (PR 73) + routage C++ du fil Maps (PR 70 `cca3b048`), branche `claude/project-thread-gm7j0x` (PR 69) |
-| APK de référence | `VoltNav-ALPHA452-4510f5c6-arm64.apk`, versionCode 30507978, SHA-256 `3f936e34894db9a48a3c9c200d47688c6f5a113f644dfacd2af843dfad26a249` (fichiers du projet, `alpha45/integration/apk/` ; 843edd66 et 36b94db2 dans `obsoletes/`). Natif recompilé de zéro (changement C++ `routing_manager.cpp`) : `liborganicmaps.so` Build ID `25d8755d…`, version non strippée à côté de l'APK. Tests : 1431 JVM/Robolectric (ev + app + car) verts, 0 échec. `release_guard verify-apk` OK. Analyse énergie : `docs/volt/reviews/TERRAIN_ENERGIE_19DEC.md` |
+| APK de référence | `VoltNav-ALPHA452-4510f5c6-arm64.apk`, versionCode 30507978, SHA-256 `3f936e34894db9a48a3c9c200d47688c6f5a113f644dfacd2af843dfad26a249` (fichiers du projet, `alpha45/integration/apk/` ; 843edd66 et 36b94db2 dans `obsoletes/`). Natif recompilé de zéro (changement C++ `routing_manager.cpp`) : `liborganicmaps.so` Build ID `25d8755d…`, version non strippée à côté de l'APK. Tests : 1431 JVM/Robolectric (ev + app + car) verts, 0 échec. `release_guard verify-apk` OK. Analyse énergie : `docs/volt/reviews/TERRAIN_ENERGIE_1.md` |
 | Versions précédentes | 4.5.2 sans routage `b3cc9295` (vc 30507697, SHA-256 `5dc1bee5…cf36`) et 4.5.1 `8f9910dc` (vc 30507590) : rangées dans `obsoletes/`. Aucune pré-release GitHub publiée pour elles |
 | Branche d'intégration | `claude/project-thread-gm7j0x` : toute correction finalisée y entre ; une seule APK de référence par version |
 | main | Inchangée depuis l'Alpha 2. Aucune fusion dans main sans validation de Guillaume |
@@ -59,10 +126,11 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 | 50 | `claude/project-thread-ex02pm` | integration/alpha-3 | Trafic (licences Bison Futé) | En attente de licences |
 
 ## 4. Bugs connus et priorités
+- **P0 plantage natif en roulant (f13b164d, guidage + Android Auto)** : relance automatique 3 s après. Tombstone bien reçu et symbolisé : caméra du guidage devenue NaN, abandon Debug dans `ScaleInto` (même chemin que le premier plantage). Garde-fou `882af5cf` + zoom auto sans NaN, déclencheur exact non prouvé, **non validé en voiture** : `reviews/CRASH_NATIF_CAMERA.md`. Deux trajets réels : écart −0,8 et −1,5 à −1,8 pt (optimiste), batterie à 9 °C, 1 % ≈ 0,37-0,40 kWh mesuré en U × I à 2 s : capacité ou effet du froid, non tranché. Défauts de télémétrie (découpage, niveaux manquants) corrigés 7b328b73. Rapport `reviews/TERRAIN_ENERGIE_2.md`.
 
 1. **Signature** : toutes les APK livrées sont encore signées avec la clé debug publique héritée de MAPS.ME. La clé privée K1 existe (empreinte `83a854f4…ac6b5f`) ; bascule après la confirmation par Guillaume de sa sauvegarde des secrets, via une version pont.
 2. **Cartes** servies par Organic Maps (licence) : traité par le fil Maps.
-3. **Planificateur**, défauts non codés (audit `docs/volt/reviews/PLANNER_AUDIT.md`) : D3 marges relevées globalement, D5 appoint final contradictoire (10 % contre 15 %), D4 une borne injoignable abandonne le trajet (5 échecs restants), D1 aires du sens opposé, D7 plan fait sur un autre chemin que le contrôle.
+3. **Planificateur** (audit `docs/volt/reviews/PLANNER_AUDIT.md` §10-13) : D1, D3, D4, D5, D7 **développés et testés automatiquement**, **non validés sur cartes réelles** hors Abbeville (le banc du cloud ne calcule plus les trajets entre plusieurs cartes) et **non validés en voiture**. Validation finale exigée par Guillaume (20/12) : rejouer les 5 anciens `ROUTE_FAILED`, mesurer avant/après sur Annecy, Royan, Paris, Beauvais et Amiens, détours dans les deux sens, surcoût de calcul des nouvelles tentatives, absence de recharges inutiles et de trajets trop prudents. D1 par accès réels (§13 bis) : développé et testé automatiquement, la règle géométrique reste en repli ; à mesurer sur cartes réelles.
 4. **OBD2** : causes du désappairage forcé non tranchées (H1-H5 de `docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`) ; recalcul du plan au retour des mesures non fait.
 5. **Télémétrie** : après un refus anticipé (401), la requête suivante sur la même connexion peut recevoir 501 (corps non lu). Correctif validé par Guillaume, sans redéploiement.
 6. **Arrivée en navigation (4.5.3, émulateur)** : chute unique de 3 points vers 50 s au départ (le simulateur tire peut-être 14 kW à l'arrêt : non prouvé) ; niveau prévu à la borne laissé à « 14 % » quand la borne passe de 2 à 12 km après recalculs ; borne choisie qui varie d'un essai à l'autre sur le même trajet (Lidl ou Maison de la Culture, lien avec l'échec de la météo possible, non prouvé).
@@ -71,7 +139,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 ## 5. Tests réalisés et validations terrain restantes
 
 - Cartes (fil Maps, 20/12 5h47 UTC) : zones 1 et 2 (23 cartes, nord) faites et validées ; zone 3 (16 régions) n'a PAS avancé de la nuit (conteneur cloud recyclé vers 1h48 UTC), relancée à 5h46 UTC au même point, ~12 h restantes et seulement si le conteneur reste en vie ; zones 3 à 7 et World doivent passer par le PC après la décision de Guillaume sur le disque (VHDX ext4 sur D:) ; zones 4 à 7 non commencées ; World/WorldCoasts non produits (planète ~80 Go = tâche PC ; l'APK garde ceux d'Organic Maps). Détail : `MAPS_PILOT_FRANCE.md` §11.7 (PR 70).
-- Alpha 4.5.3 (20/12, nuit) : 1448 tests verts ; rejeu des trajets réels (Quick Abbeville → Boufflers : −3,8 → −2,4 points ; Hesdin reconstitué : −2,4 → −1,4 ; trajet court partiel : +0,1 → +0,5) ; contrôles WLTP et références publiées verts. Objectifs (médiane < 2 points, 90 % < 4) **non mesurables** sur 3 trajets. Campagne émulateur groupée sur le PC (x86_64, nuit du 20/12, versions successives jusqu'à be263ee6) : 6 parcours sur 6 + Stop + recalcul avec les deux moteurs, 0 plantage / ANR ; La Flèche 91,4 s (avant 87-92 s), pic mémoire 641 Mo ; mises à jour par-dessus chaque version OK. Quatre défauts d'arrivée en navigation trouvés et corrigés pendant la campagne, vérifiés à l'émulateur : remontée de 4 à 6 points à chaque km (distance d'affichage arrondie), sauts Kona (demi-points), alternance d'un point (e-208 lue toutes les 10 s), arrivée qui montait avec un niveau saisi (18 → 26 %, maintenant stable à 18 % sur 260 s). Non concluant : chute unique de 3-4 points vers 50-65 s au départ (simulateur à 14 kW constants, cause non prouvée) ; borne choisie qui varie d'un essai à l'autre. Échecs de test (cause prouvée sur captures) corrigés dans le patch Maestro v5 sur le PC (non commité). Rotation Caddy réelle vérifiée le 20/12 à 03h00 UTC (archive .gz, nouveau journal vide, télémétrie 200, aucun redémarrage) ; suppression des archives après 30 jours pas encore vérifiable.
+- Alpha 4.5.3 (20/12, nuit) : 1448 tests verts ; rejeu des trajets réels (trajet mesuré A : −3,8 → −2,4 points ; Hesdin reconstitué : −2,4 → −1,4 ; trajet court partiel : +0,1 → +0,5) ; contrôles WLTP et références publiées verts. Objectifs (médiane < 2 points, 90 % < 4) **non mesurables** sur 3 trajets. Campagne émulateur groupée sur le PC (x86_64, nuit du 20/12, versions successives jusqu'à be263ee6) : 6 parcours sur 6 + Stop + recalcul avec les deux moteurs, 0 plantage / ANR ; La Flèche 91,4 s (avant 87-92 s), pic mémoire 641 Mo ; mises à jour par-dessus chaque version OK. Quatre défauts d'arrivée en navigation trouvés et corrigés pendant la campagne, vérifiés à l'émulateur : remontée de 4 à 6 points à chaque km (distance d'affichage arrondie), sauts Kona (demi-points), alternance d'un point (e-208 lue toutes les 10 s), arrivée qui montait avec un niveau saisi (18 → 26 %, maintenant stable à 18 % sur 260 s). Non concluant : chute unique de 3-4 points vers 50-65 s au départ (simulateur à 14 kW constants, cause non prouvée) ; borne choisie qui varie d'un essai à l'autre. Échecs de test (cause prouvée sur captures) corrigés dans le patch Maestro v5 sur le PC (non commité). Rotation Caddy réelle vérifiée le 20/12 à 03h00 UTC (archive .gz, nouveau journal vide, télémétrie 200, aucun redémarrage) ; suppression des archives après 30 jours pas encore vérifiable.
 
 - Campagne émulateur 4.5.2 sur 4510f5c6 (PC, 19/12 soir, x86_64) : 6 parcours + bouton Stop + recalcul hors itinéraire réussis avec les deux moteurs, aucun échec ; flows Maestro adaptés relus (4 contrôles affaiblis rétablis, moteur VoltNav prouvé par le journal). Altitudes : Amiens centre → La Flèche 87-92 s (avant 87-89 s), pic mémoire 648-657 Mo (avant 641-651), itinéraire identique. Ouverts : écran Energy lab affiche MEASURED_ENERGY en simulation (outil debug, non validé), seuil 300 km à vol d'oiseau (3 recherches ~30 s en dessous) = piste de vitesse, temps/mémoire S26 à mesurer.
 - Campagne émulateur 4.5.2 (PC, 19/12, APK 36b94db2 recompilée x86_64) : 6 parcours (garage, trajet, trajet avec recharge, OBD2 simulé, recharge, changement de moteur) + recalcul hors itinéraire réussis, aucun plantage ; 2 défauts corrigés (843edd66) ; non concluant : temps réels (à chronométrer sur S26 : Amiens → La Flèche), cartes Oise/Eure-et-Loir absentes de l'émulateur, borne changée après redémarrage (53 → 58 min, à reproduire). Flows Maestro adaptés à la 4.5 sur le PC (patch non commité).
@@ -86,9 +154,9 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 - ~~Pompe à chaleur de la e-208~~ : **non** (Guillaume, 20/12). Choix « Chauffage de l'habitacle » ajouté dans Garage > Modifier ; à régler sur « Sans pompe à chaleur » sur le S26.
 - Saisie de la charge (passagers, bagages) dans la 4.6 : facteur absent du modèle.
 
-- D3 (réserve par tronçon au lieu du relèvement global) et D5 (seuil de l'appoint final, touche Hesdin) : changements d'algorithme.
+- ~~D3 / D5~~ : traités dans l'Alpha 5 (D3 : seule la marge en défaut est relevée, plafond 30 % ; D5 : au-delà de 5 km la réserve de destination fait foi, règle Hesdin inchangée en dessous). À confirmer par les rejeux.
 - Clé privée : créée sur son PC le 19/12 (secrets protégés DPAPI, sauvegarde AES-256 testée, copie NAS) ; il recopie les 4 secrets dans son gestionnaire à son retour (seule action physique), puis bascule par version pont. Accord de principe pour héberger les mises à jour sur le VPS (`/srv/voltnav-updates`).
-- Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@volt.hexoria.fr, empreintes de signature pour `assetlinks.json`.
+- Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@hexoria.fr, empreintes de signature pour `assetlinks.json`.
 - Play : formulaire Sécurité des données après la capture réseau ; bascule du partage vers les liens VoltNav après mise en ligne de `/l/`.
 - Licences Bison Futé Action B/C (trafic).
 
@@ -97,6 +165,6 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 1. Alpha 4.5.3 : essais S26 / e-208 (`TERRAIN_ALPHA453.md` + blocs OBD2/AA de `TERRAIN_ALPHA452.md`), une dizaine de trajets mesurés avant de juger la précision ; recouper la capacité par U × I à 2 s.
 2. Site : relecture des pages légales en ligne, captures 4.5.1, puis démonstrateur régénéré avec D2.
 3. Capture réseau et dossier Play interne (proches).
-4. Planificateur : D4 puis D3 / D5 selon arbitrage ; intégration des correctifs moteur éprouvés transmis par le fil Maps.
+4. Planificateur : validation finale des correctifs D1-D7 sur le PC (rejeux, avant/après, surcoût), dont D1 par accès réels ; intégration des correctifs moteur éprouvés transmis par le fil Maps.
 5. Mises à jour automatiques et signature privée.
 6. Alpha 5 : stratégies de recharge et optimisation énergétique.

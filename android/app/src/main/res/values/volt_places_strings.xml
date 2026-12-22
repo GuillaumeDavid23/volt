@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- VoltNav: offline Places packs (shops and services from Overture Maps and SIRENE). -->
 <resources>
-  <string name="volt_places_title">Offline shops</string>
-  <string name="volt_places_summary">Shops and services missing from the map, in the search results</string>
+  <string name="volt_places_title">Offline search</string>
+  <string name="volt_places_summary">Addresses, shops and services missing from the map, in the search results</string>
   <string name="volt_places_enabled">Show them in search results</string>
   <string name="volt_places_none">No pack on this phone. Import a pack file (.sqlite or .sqlite.gz).</string>
   <string name="volt_places_off">Packs are kept but not used in search results.</string>
@@ -16,8 +16,27 @@
   <string name="volt_places_importing">Importing…</string>
   <string name="volt_places_imported">%1$s: %2$d places imported.</string>
   <string name="volt_places_import_failed">Import failed: %1$s</string>
+  <string name="volt_places_import_layer_no_core">Not imported: this OpenStreetMap layer needs the places pack of its department. Import that pack first.</string>
+  <string name="volt_places_import_layer_other_build">Not imported: this OpenStreetMap layer does not belong to the installed places pack (another build).</string>
+  <string name="volt_places_osm_row_title">%1$s · OpenStreetMap layer · %2$d places</string>
+  <string name="volt_places_import_same">%1$s: this pack is already installed.</string>
+  <string name="volt_places_import_older">Not imported: the installed pack is more recent (%1$s). Delete it first to go back to this one.</string>
+  <string name="volt_places_import_app_update">Not imported: this pack needs a newer version of VoltNav.</string>
+  <string name="volt_places_import_same_date">Not imported: a different pack of the same date (%1$s) is installed. Delete it first to replace it.</string>
+  <string name="volt_places_import_damaged">Not imported: the file is damaged or incomplete. Download it again.</string>
   <string name="volt_places_delete_title">Delete the %1$s pack?</string>
   <string name="volt_places_delete">Delete</string>
-  <string name="volt_places_hint">Places come from Overture Maps and the SIRENE register, never from OpenStreetMap. A place already on the map is not shown twice. Places not confirmed by SIRENE are marked “to check”. No download server yet: packs are imported from a file on the phone.</string>
-  <string name="volt_about_places">Offline shops: © Overture Maps Foundation (CDLA-Permissive-2.0, Apache 2.0, CC0 depending on the source) and INSEE SIRENE register (Licence Ouverte 2.0). Packs published under ODbL, without OpenStreetMap data.</string>
+  <string name="volt_places_hint">Places come from Overture Maps and the SIRENE register; opening hours and some places come from a separate OpenStreetMap layer (© OpenStreetMap contributors, ODbL) and La Poste. A place already on the map is not shown twice. Places not confirmed by SIRENE are marked “to check”. Addresses come from the Base Adresse Nationale; the date shown is the date of the BAN batch, not a field check. A street number missing from the pack is never shown as the address. No download server yet: packs are imported from a file on the phone.</string>
+  <string name="volt_about_places">Offline places: © Overture Maps Foundation (CDLA-Permissive-2.0, Apache 2.0, CC0 depending on the source), INSEE SIRENE register, fuel prices, IRVE and service-public.fr directory (Licence Ouverte 2.0). Separate “places-osm” layer: © OpenStreetMap contributors and La Poste opening hours (ODbL 1.0). Addresses: Base Adresse Nationale (Licence Ouverte 2.0).</string>
+  <string name="volt_addresses_row_title">%1$s · %2$d addresses</string>
+  <string name="volt_addresses_row_summary">BAN batch of %1$s · %2$s</string>
+  <string name="volt_addresses_imported">%1$s: %2$d addresses imported.</string>
+  <string name="volt_online_search_title">Complete searches online</string>
+  <string name="volt_online_search_explain">Off by default. Once on, when the search on the phone does not find the address typed or finds almost nothing, the text typed and a position rounded to about 1 km are sent to the VoltNav search service, only once typing is finished. No history, exact position or identifier is sent and the service keeps no searches. Turning it off stops sending at once.</string>
+  <string name="volt_online_search_off">Off: no search leaves the phone.</string>
+  <string name="volt_online_search_on">On: searches poorly answered on the phone are completed online.</string>
+  <string name="volt_online_search_unavailable">The VoltNav online search service is not open yet: nothing is sent for now.</string>
+  <string name="volt_online_search_endpoint">Service address (tests)</string>
+  <string name="volt_online_result_type">Online</string>
+  <string name="volt_online_result_source_dated">%1$s · batch of %2$s</string>
 </resources>

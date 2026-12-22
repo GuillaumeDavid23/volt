@@ -21,6 +21,7 @@
 
 #include "platform/country_file.hpp"
 #include "platform/downloader_defines.hpp"
+#include "platform/downloader_utils.hpp"
 #include "platform/local_country_file.hpp"
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
@@ -1464,5 +1465,68 @@ UNIT_CLASS_TEST(StorageTest, MultipleMaps)
 
   // Unfortunately, whole country was not downloaded.
   TEST_EQUAL(storage.CountryStatusEx(nodeId), Status::NotDownloaded, ());
+}
+// VoltNav: a phone already on a newer release only takes a strictly newer countries.json, so a rollback is
+// published as a new version whose leaves list the previous release's files (catalog_countries.py).
+UNIT_TEST(StorageTest_RollbackIsANewerVersion)
+{
+  WritableDirChanger const dir("rollback-is-a-newer-version", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  auto const countries = [](int64_t v, uint64_t size)
+  {
+    return R"({"id":"Countries","v":)" + strings::to_string(v) + R"(,"g":[{"id":"Wonderland","s":)" +
+           strings::to_string(size) + "}]}";
+  };
+  Storage storage(countries(261220, 2048), make_unique<TestMapFilesDownloader>());
+  storage.Init(&OnCountryDownloaded, [](CountryId const &, LocalFilePtr const) { return false; });
+  CreateDummyMapFile(storage.GetCountryFile("Wonderland"), 261220, 2048);
+  storage.RegisterAllLocalMaps();
+  TEST_EQUAL(storage.CountryStatusEx("Wonderland"), Status::OnDisk, ());
+
+  // The server going back to 261110 changes nothing on the phone.
+  TEST(!storage.ApplyVerifiedCountries(countries(261110, 1024)), ());
+  TEST(!storage.ApplyVerifiedCountries("not json"), ());
+  TEST_EQUAL(storage.GetCurrentDataVersion(), 261220, ());
+  TEST_EQUAL(storage.CountryStatusEx("Wonderland"), Status::OnDisk, ());
+
+  // 261223 with the 261110 sizes: the 261220 file is out of date and is downloaded again under 261223.
+  TEST(storage.ApplyVerifiedCountries(countries(261223, 1024)), ());
+  TEST_EQUAL(storage.GetCurrentDataVersion(), 261223, ());
+  TEST_EQUAL(storage.CountryStatusEx("Wonderland"), Status::OnDiskOutOfDate, ());
+  TEST_EQUAL(storage.GetRemoteSize(storage.GetCountryFile("Wonderland")), 1024, ());
+  TEST_EQUAL(downloader::GetFileDownloadUrl("Wonderland.mwm", storage.GetCurrentDataVersion()),
+             "maps/261223/Wonderland.mwm", ());
+  storage.DeleteCountry("Wonderland", MapFileType::Map);
+}
+// A map version that adds a country ships its own borders: stored together for the next start, never applied
+// to the lists in use.
+UNIT_TEST(StorageTest_StoreCountriesWithTheirBorders)
+{
+  WritableDirChanger const dir("store-countries-with-borders", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  auto const countries = [](int64_t v)
+  { return R"({"id":"Countries","v":)" + strings::to_string(v) + R"(,"g":[{"id":"Wonderland","s":1024}]})"; };
+  Storage storage(countries(261220), make_unique<TestMapFilesDownloader>());
+  auto const & pl = GetPlatform();
+  auto const stored = [&pl](std::string const & name)
+  { return Platform::IsFileExistsByFullPath(base::JoinPath(pl.WritableDir(), name)); };
+
+  TEST(!storage.StoreVerifiedCountriesWithBorders(countries(261110), "borders"), ());
+  TEST(!storage.StoreVerifiedCountriesWithBorders(countries(9999990), ""), ());
+  TEST(!storage.StoreVerifiedCountriesWithBorders("not json", "borders"), ());
+  TEST_EQUAL(PackedPolygonsFileToRead(), PACKED_POLYGONS_FILE, ());
+
+  TEST(storage.StoreVerifiedCountriesWithBorders(countries(9999990), "borders 1"), ());
+  TEST_EQUAL(storage.GetCurrentDataVersion(), 261220, ());
+  TEST(stored(COUNTRIES_FILE), ());
+  TEST_EQUAL(PackedPolygonsFileToRead(), "packed_polygons-9999990.bin", ());
+
+  // The next version replaces the pair and drops the borders it no longer needs.
+  TEST(storage.StoreVerifiedCountriesWithBorders(countries(9999991), "borders 2"), ());
+  TEST_EQUAL(PackedPolygonsFileToRead(), "packed_polygons-9999991.bin", ());
+  TEST(!stored("packed_polygons-9999990.bin"), ());
+
+  // A list without its borders (Alpha 5 catalogue) keeps the shipped borders.
+  base::DeleteFileX(base::JoinPath(pl.WritableDir(), "packed_polygons-9999991.bin"));
+  TEST_EQUAL(PackedPolygonsFileToRead(), PACKED_POLYGONS_FILE, ());
+  base::DeleteFileX(base::JoinPath(pl.WritableDir(), COUNTRIES_FILE));
 }
 }  // namespace storage_tests

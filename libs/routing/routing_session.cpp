@@ -114,6 +114,40 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
   }, needMoreMapsCallback, removeRouteCallback, m_progressCallback, timeoutSec, options);
 }
 
+void RoutingSession::RebuildThrough(Checkpoints const & checkpoints, ReadyCallback const & readyCallback)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CHECK(m_router, ());
+  CHECK(m_isFollowing && !IsTrackRoute(), ());
+  SetState(SessionState::RouteRebuilding);
+
+  auto const & direction =
+      m_routingSettings.m_useDirectionForRouteBuilding ? m_positionAccumulator.GetDirection() : m2::PointD::Zero();
+  auto const onReady = [this, checkpoints, passedIdx = m_checkpoints.GetPassedIdx(), readyCallback](
+                           std::shared_ptr<RoutesResult> const & result, RouterResultCode code)
+  {
+    // A stop passed during the calculation is still among the new points: the driver would be sent back to it.
+    if (code == RouterResultCode::NoError && m_checkpoints.GetPassedIdx() != passedIdx)
+      code = RouterResultCode::Cancelled;
+    if (code == RouterResultCode::NoError && result && result->IsValid())
+      m_checkpoints = checkpoints;
+    AssignRoute(result, code);
+    readyCallback(result ? *result : RoutesResult{}, code);
+  };
+  // The router reports failures apart, and missing maps also after a route it did find.
+  auto const answered = std::make_shared<bool>(false);
+  m_router->CalculateRoute(checkpoints, direction, false /* adjustToPrevRoute */, false /* needAlternatives */,
+                           [onReady, answered](std::shared_ptr<RoutesResult> const & result, RouterResultCode code)
+  {
+    *answered = true;
+    onReady(result, code);
+  }, [onReady, answered](uint64_t, auto const &)
+  {
+    if (!*answered)
+      onReady(nullptr, RouterResultCode::NeedMoreMaps);
+  }, [onReady](RouterResultCode code) { onReady(nullptr, code); }, m_progressCallback, RouterDelegate::kNoTimeout);
+}
+
 m2::PointD RoutingSession::GetEndPoint() const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());

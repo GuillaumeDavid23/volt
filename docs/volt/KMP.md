@@ -2,6 +2,8 @@
 
 Date : 16/12/2026. Orientation **validée par Guillaume** le 16/12 : préparer la future version iOS avec Kotlin Multiplatform (KMP), **sans migration massive et sans retarder l'Alpha 2**, sans abonnement Apple ni interface iOS complète. Contexte général : `reviews/PORTABILITY_IOS.md`.
 
+> **Mise à jour du 22/12/2026.** Les §2 et 3 décrivent la preuve de concept du 16/12. Depuis, presque tout `libs/ev` compile pour iOS avec ses tests, grâce à des équivalents des appels Java côté iOS plutôt qu'à des retouches de `libs/ev`. État à jour : `IOS.md`.
+
 ## 1. Architecture cible
 
 ```

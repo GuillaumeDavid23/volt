@@ -4,6 +4,7 @@ import android.content.ComponentCallbacks2
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.location.LocationHelper
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -22,7 +23,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
 class VoltAppStartTest {
     /** The application as Application.onCreate leaves it before the core: its Java helpers exist, no native code. */
-    class NoCoreApplication : MwmApplication() {
+    open class NoCoreApplication : MwmApplication() {
         private val location = mock(LocationHelper::class.java)
 
         override fun onCreate() = Unit // the real one loads the native library
@@ -33,6 +34,13 @@ class VoltAppStartTest {
     @Test
     fun applicationStartHooksNeverCallTheNativeCore() {
         VoltAppStart.beforeCore(RuntimeEnvironment.getApplication())
+    }
+
+    /** The default agent of Android names the phone model to every server. */
+    @Test
+    fun theAppNeverNamesThePhoneToAServer() {
+        VoltAppStart.beforeCore(RuntimeEnvironment.getApplication())
+        assertTrue(System.getProperty("http.agent")!!.startsWith("VoltNav/"))
     }
 
     /** Android may report memory pressure before the splash screen created the core: nothing native is called. */

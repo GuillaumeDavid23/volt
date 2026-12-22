@@ -197,4 +197,23 @@
     <item quantity="one">Trip with %d charging stop</item>
     <item quantity="other">Trip with %d charging stops</item>
   </plurals>
+  <string name="volt_cat_garage">My garage</string>
+  <string name="volt_cat_garage_summary">Vehicles, battery, OBD2, trip feedback</string>
+  <string name="volt_cat_navigation_voice">Navigation and voice</string>
+  <string name="volt_cat_navigation_voice_summary">Routes, guidance, voice, alerts</string>
+  <string name="volt_cat_charging_costs">Charging and costs</string>
+  <string name="volt_cat_charging_costs_summary">Energy prices, charging station database</string>
+  <string name="volt_energy_prices_title">Energy prices</string>
+  <string name="volt_energy_prices_summary">Home electricity, public chargers: set per vehicle in My garage</string>
+  <string name="volt_cat_maps_display">Maps and display</string>
+  <string name="volt_cat_maps_display_summary">Offline maps, offline search, theme, units</string>
+  <string name="volt_cat_data_privacy">Data and privacy</string>
+  <string name="volt_cat_data_privacy_summary">Online weather, history, mobile data, diagnostics</string>
+  <string name="volt_cat_about_support">About and support</string>
+  <string name="volt_cat_about_support_summary">Version, diagnostic to send, licenses</string>
+  <string name="volt_section_test_tools">Test tools</string>
+  <string name="volt_about_row_title">Version and licenses</string>
+  <string name="volt_data_dates_title">Data dates</string>
+  <string name="volt_data_dates">Maps: version of %1$s\nAddresses (BAN): batch of %2$s\nPlaces: pack of %3$s\nChargers (IRVE): file of %4$s</string>
+  <string name="volt_data_date_none">none</string>
 </resources>

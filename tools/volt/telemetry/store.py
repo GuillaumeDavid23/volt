@@ -14,11 +14,14 @@ Data model (docs/volt/TEST_TELEMETRY.md):
 import hashlib
 import json
 import math
+import os
 import re
 import secrets
 import sqlite3
 import threading
 import time
+
+from erasures import Erasures
 
 SCHEMA_VERSION = 1
 MAX_EVENTS_PER_BATCH = 5000
@@ -33,9 +36,15 @@ DENIED_WORDS = {
     "name", "firstname", "lastname", "username", "owner", "contact",
     "vin", "plate", "imei", "serial", "mac", "ssid", "bssid",
 }
-ROLES = ("device", "reader", "admin")
+ROLES = ("device", "reader", "admin", "provisioner")
+LEVELS = ("tech", "nav", "energy", "trace")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "consent_levels.json"), encoding="utf-8") as _f:
+    _TABLE = json.load(_f)
+TYPE_LEVELS, FIELD_LEVEL = _TABLE["types"], _TABLE["fields"]
 EARLIEST_MS = 1735689600000  # 2025-01-01: older timestamps are a wrong phone clock
 DAY_MS = 86400000
+ALL_TIMES = 1 << 62
+INACTIVE_DAYS = 365  # an access unused for that long is withdrawn, then forgotten with the retention
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
@@ -67,9 +76,16 @@ CREATE TABLE IF NOT EXISTS crash_reports(
   signature TEXT, app_version TEXT, version_code INTEGER, commit_sha TEXT, abort_message TEXT, report TEXT NOT NULL,
   tombstone BLOB, PRIMARY KEY(device, id)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS crash_reports_t ON crash_reports(exit_ms);
+CREATE TABLE IF NOT EXISTS consents(
+  device TEXT NOT NULL, t INTEGER NOT NULL, received_ms INTEGER NOT NULL, text_version INTEGER NOT NULL,
+  levels TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS consents_device ON consents(device, received_ms);
 """
 # Columns added after the first deployment: created on start when missing (ALTER TABLE ... ADD COLUMN).
 MIGRATIONS = [
+    ("clients", "levels", "TEXT"),       # JSON list; NULL = enrolled before the levels existed, not filtered
+    ("clients", "made_by", "TEXT"),      # provisioner that created it: it may only revoke its own
+    ("sessions", "version_code", "INTEGER"),
     ("sessions", "data_class", "TEXT NOT NULL DEFAULT 'real'"),
     ("trips", "data_class", "TEXT NOT NULL DEFAULT 'real'"),
     ("trips", "end_reason", "TEXT"),
@@ -87,11 +103,22 @@ MIGRATIONS = [
     ("trips", "wind_mps", "REAL"),
     ("trips", "temp_obs_c", "REAL"),
     ("trips", "n_predictions", "INTEGER"),
+    ("trips", "soc_start_source", "TEXT"),
+    ("trips", "soc_end_source", "TEXT"),
+    ("trips", "map_version", "INTEGER"),
+    ("trips", "car_screen", "INTEGER"),
+    ("trips", "obd_paired", "INTEGER"),
+    ("trips", "powertrain", "TEXT"),
+    ("trips", "fuel", "TEXT"),
+    ("trips", "fuel_pred_l", "REAL"),
+    ("trips", "fuel_start_l", "REAL"),
+    ("trips", "fuel_start_source", "TEXT"),
+    ("trips", "fuel_end_l", "REAL"),
+    ("trips", "fuel_end_source", "TEXT"),
+    ("trips", "fuel_used_l", "REAL"),
     ("trips", "dirty", "INTEGER NOT NULL DEFAULT 1"),
 ]
 DATA_CLASSES = ("real", "emulator", "synthetic")
-SOC_RISE_PTS = 1.0     # a measured level rising by at least this between two readings counts as charging
-CHARGE_MIN_PTS = 2.0   # an episode adding less than this is noise, not a charge
 WINDOW_SLACK_MS = 60_000
 
 
@@ -129,6 +156,13 @@ def clean_fields(f, precise, depth=1):
     return out
 
 
+def keep_consented(etype, f, levels):
+    """The fields a device with these levels may send, or None when the whole record is refused."""
+    if not set(TYPE_LEVELS.get(etype, ())) & set(levels):
+        return None
+    return {k: v for k, v in f.items() if FIELD_LEVEL.get(k) is None or FIELD_LEVEL[k] in levels}
+
+
 def _num(v):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
@@ -145,6 +179,7 @@ class Store:
         self.retention_days = retention_days
         self._write = threading.Lock()
         self._local = threading.local()
+        self.erasures = Erasures(path)
         with self._write:
             db = self.db()
             db.executescript(SCHEMA)
@@ -154,6 +189,12 @@ class Store:
                     db.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, col, decl))
             db.execute("CREATE INDEX IF NOT EXISTS trips_sid ON trips(sid, start_ms)")
             db.execute("INSERT OR IGNORE INTO meta VALUES('schema', ?)", (str(SCHEMA_VERSION),))
+            if db.execute("INSERT OR IGNORE INTO meta VALUES('free_pages_cleared', '1')").rowcount:
+                db.commit()
+                db.execute("VACUUM")  # once: what was deleted before secure_delete is still in the free pages
+            db.commit()
+            for e in self.erasures.read():
+                self._apply(db, e, e["t"])
             db.commit()
 
     def db(self):
@@ -164,28 +205,60 @@ class Store:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA synchronous=NORMAL")
             conn.execute("PRAGMA foreign_keys=ON")
+            conn.execute("PRAGMA secure_delete=ON")  # what is deleted does not stay readable in free pages
             self._local.conn = conn
         return conn
 
     # ---- clients -------------------------------------------------------------------------------------------------
-    def add_client(self, label, role):
+    def add_client(self, label, role, made_by=None):
         if role not in ROLES:
             raise ValueError("role must be one of %s" % (ROLES,))
         token = "vt_%s_%s" % (role[0], secrets.token_urlsafe(32))
         cid = "%s-%s" % (role, secrets.token_hex(4))
         with self._write:
             db = self.db()
-            db.execute("INSERT INTO clients(id,label,role,token_hash,created_ms) VALUES(?,?,?,?,?)",
-                       (cid, label, role, hash_token(token), now_ms()))
+            # A provisioned device starts with no level at all: nothing is stored before its owner has chosen.
+            db.execute("INSERT INTO clients(id,label,role,token_hash,created_ms,made_by,levels) VALUES(?,?,?,?,?,?,?)",
+                       (cid, label, role, hash_token(token), now_ms(), made_by, "[]" if made_by else None))
             db.commit()
         return cid, token
 
     def revoke_client(self, cid):
+        return self._erase("revoke", id=cid) > 0
+
+    # ---- erasures (erasures.py) ----------------------------------------------------------------------------------
+    def _erase(self, act, **what):
+        e = {"t": now_ms(), "act": act, **what}
         with self._write:
+            self.erasures.add(**e)
             db = self.db()
-            n = db.execute("UPDATE clients SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL", (now_ms(), cid)).rowcount
+            n = self._apply(db, e, ALL_TIMES)
             db.commit()
-        return n > 0
+        return n
+
+    def _apply(self, db, e, until):
+        """Done when asked, and again on every start: then only what was received before the request may go."""
+        act, t, key = e["act"], e["t"], e["id"]
+        if act == "revoke":
+            return db.execute("UPDATE clients SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL", (t, key)).rowcount
+        if act == "levels":
+            row = (key, e["chosen"], t, e["text_version"], json.dumps(e["levels"]))
+            if db.execute("SELECT 1 FROM consents WHERE (device,t,received_ms,text_version,levels)=(?,?,?,?,?)", row).fetchone():
+                return 0  # already in this database, and perhaps changed again since
+            before = self.levels(key)
+            if not db.execute("UPDATE clients SET levels=? WHERE id=?", (row[4], key)).rowcount:
+                return 0
+            db.execute("INSERT INTO consents VALUES(?,?,?,?,?)", row)
+            return self._erase_levels(db, key, e["levels"], before) if e["erase"] else 0
+        col = "sid" if act == "session" else "device"
+        n = db.execute("DELETE FROM events WHERE %s=? AND received_ms<=?" % col, (key, until)).rowcount
+        db.execute("DELETE FROM crash_reports WHERE %s=? AND received_ms<=?" % col, (key, until))
+        db.execute("DELETE FROM sessions WHERE %s=? AND received_ms<=?" % col, (key, until))
+        db.execute("DELETE FROM trips WHERE %s=? AND sid NOT IN (SELECT sid FROM sessions)" % col, (key,))
+        if act == "forget":
+            db.execute("DELETE FROM consents WHERE device=?", (key,))
+            db.execute("DELETE FROM clients WHERE id=? AND role='device'", (key,))
+        return n
 
     def clients(self):
         rows = self.db().execute("SELECT id,label,role,created_ms,revoked_ms,last_seen_ms FROM clients ORDER BY created_ms")
@@ -204,6 +277,65 @@ class Store:
             db.execute("UPDATE clients SET last_seen_ms=? WHERE id=?", (now_ms(), cid))
             db.commit()
 
+    def made_by(self, cid):
+        r = self.db().execute("SELECT made_by FROM clients WHERE id=? AND role='device'", (cid,)).fetchone()
+        return r["made_by"] if r else None
+
+    def levels(self, device):
+        r = self.db().execute("SELECT levels FROM clients WHERE id=?", (device,)).fetchone()
+        return json.loads(r["levels"]) if r and r["levels"] is not None else None
+
+    def set_consents(self, device, body):
+        """Records the owner's choice (kept as proof) and applies it to what arrives from now on.
+
+        With `erase`, what the levels taken back had sent is deleted too.
+        """
+        if not isinstance(body, dict):
+            raise BadRequest("an object is expected")
+        levels, t, version = body.get("levels"), body.get("t"), body.get("text_version")
+        if not isinstance(levels, list) or any(x not in LEVELS for x in levels):
+            raise BadRequest("levels must be among %s" % (LEVELS,))
+        if any(isinstance(x, bool) or not isinstance(x, int) for x in (t, version)):
+            raise BadRequest("t and text_version must be integers")
+        levels = [x for x in LEVELS if x in levels]
+        erased = self._erase("levels", id=device, levels=levels, chosen=t, text_version=version, erase=body.get("erase") is True)
+        return {"levels": levels, "erased": erased}
+
+    def _erase_levels(self, db, device, kept, before):
+        gone = [x for x in (LEVELS if before is None else before) if x not in kept]
+        n = 0
+        for etype, allowed in TYPE_LEVELS.items():
+            if set(allowed) & set(gone) and not set(allowed) & set(kept):
+                n += db.execute("DELETE FROM events WHERE device=? AND type=?", (device, etype)).rowcount
+        paths = ["$." + k for k, level in FIELD_LEVEL.items() if level in gone]
+        if paths:
+            db.execute("UPDATE events SET f=json_remove(f,%s) WHERE device=?" % ",".join("?" * len(paths)), (*paths, device))
+        if "tech" in gone:
+            db.execute("DELETE FROM crash_reports WHERE device=?", (device,))
+            db.execute("UPDATE sessions SET phone_model=NULL, android_sdk=NULL WHERE device=?", (device,))
+        if "energy" in gone:
+            db.execute("UPDATE sessions SET vehicle=NULL, vehicle_profile=NULL, usable_kwh=NULL WHERE device=?", (device,))
+            db.execute("DELETE FROM trips WHERE device=?", (device,))  # their figures are mostly battery levels
+        return n
+
+    def consents(self, device):
+        return [{**dict(r), "levels": json.loads(r["levels"])} for r in self.db().execute(
+            "SELECT t,received_ms,text_version,levels FROM consents WHERE device=? ORDER BY received_ms", (device,))]
+
+    def export_device(self, device):
+        """Everything held about a device, line by line (right of access)."""
+        db = self.db()
+        yield json.dumps({"kind": "consents", "list": self.consents(device)}, ensure_ascii=False)
+        for table in ("sessions", "trips"):
+            for r in db.execute("SELECT * FROM %s WHERE device=?" % table, (device,)):
+                yield json.dumps({"kind": table[:-1], **dict(r)}, ensure_ascii=False)
+        for r in db.execute("SELECT id,kind,exit_ms,app_version,report FROM crash_reports WHERE device=?", (device,)):
+            yield json.dumps({"kind": "crash_report", "id": r["id"], "exit_ms": r["exit_ms"], "app_version": r["app_version"],
+                              "report": json.loads(r["report"])}, ensure_ascii=False)
+        for r in db.execute("SELECT t,type,trip,f FROM events WHERE device=? ORDER BY t", (device,)):
+            yield json.dumps({"kind": "record", "t": r["t"], "type": r["type"], "trip": r["trip"], "f": json.loads(r["f"])},
+                             ensure_ascii=False)
+
     # ---- ingestion -----------------------------------------------------------------------------------------------
     def ingest(self, device, body):
         if not isinstance(body, dict) or body.get("schema") != SCHEMA_VERSION:
@@ -217,9 +349,10 @@ class Store:
         accepted = duplicates = rejected = 0
         with self._write:
             db = self.db()
+            levels = self.levels(device)
             try:
                 for e in events:
-                    r = self._ingest_one(db, device, e, received)
+                    r = self._ingest_one(db, device, e, received, levels)
                     if r == 1:
                         accepted += 1
                     elif r == 0:
@@ -232,7 +365,7 @@ class Store:
                 raise
         return {"accepted": accepted, "duplicates": duplicates, "rejected": rejected}
 
-    def _ingest_one(self, db, device, e, received):
+    def _ingest_one(self, db, device, e, received, levels=None):
         if not isinstance(e, dict):
             return -1
         eid, sid, seq, t, etype, f = e.get("id"), e.get("sid"), e.get("seq"), e.get("t"), e.get("type"), e.get("f", {})
@@ -246,6 +379,11 @@ class Store:
         if owner and owner["device"] != device:
             return -1  # a session id belongs to one device
         precise = (owner["location"] if owner else f.get("location")) == "PRECISE"
+        if levels is not None:
+            precise = "trace" in levels
+            f = keep_consented(etype, f, levels)
+            if f is None:
+                return -1
         f = clean_fields(f, precise)
         if t < EARLIEST_MS or t > received + DAY_MS:
             f["clock_suspect"] = True
@@ -269,9 +407,10 @@ class Store:
             db.execute("""UPDATE sessions SET app_version=?, commit_sha=?, build_type=?, engine_version=?, vehicle=?,
                           vehicle_profile=?, usable_kwh=?, phone_model=?, android_sdk=?, location=? WHERE sid=?""",
                        (f.get("app_version"), f.get("commit"), f.get("build_type"), f.get("engine_version"),
-                        f.get("vehicle"), f.get("vehicle_profile"), _num(f.get("usable_kwh")), f.get("phone_model"),
+                        f.get("vehicle"), f.get("vehicle_profile"), _num(f.get("usable_kwh")), f.get("device_model"),
                         f.get("android_sdk"), f.get("location"), sid))
-            db.execute("UPDATE sessions SET data_class=? WHERE sid=?", (data_class(f), sid))
+            db.execute("UPDATE sessions SET data_class=?, version_code=? WHERE sid=?",
+                       (data_class(f), f.get("version_code") if isinstance(f.get("version_code"), int) else None, sid))
         elif etype == "session_end":
             db.execute("UPDATE sessions SET ended_reason=? WHERE sid=?", (f.get("reason"), sid))
         elif etype in ("crash", "app_exit") and (etype == "crash" or f.get("crash")):
@@ -299,10 +438,18 @@ class Store:
                         f.get("engine_version"), s["engine_version"], s["app_version"], _num(f.get("soh_pct")),
                         _num(f.get("usable_kwh")), _num(f.get("soc_start_pct")), _num(f.get("soc_pred_end_pct")),
                         _num(f.get("temp_c")), trip))
+            flag = lambda k: int(f[k]) if isinstance(f.get(k), bool) else None  # noqa: E731
+            db.execute("UPDATE trips SET soc_start_source=?, map_version=?, car_screen=?, obd_paired=?, powertrain=?,"
+                       " fuel=?, fuel_pred_l=?, fuel_start_l=?, fuel_start_source=? WHERE trip=?",
+                       (_word(f.get("soc_source")), f.get("map_version") if type(f.get("map_version")) is int else None,
+                        flag("car_screen"), flag("obd_paired"), _word(f.get("powertrain")), _word(f.get("fuel")),
+                        _num(f.get("fuel_pred_l")), _num(f.get("fuel_start_l")), _word(f.get("fuel_source")), trip))
         elif etype == "trip_end":
-            db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=?, end_reason=? WHERE trip=?""",
+            db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=?, end_reason=?,
+                          soc_end_source=?, fuel_end_l=?, fuel_end_source=?, fuel_used_l=? WHERE trip=?""",
                        (t, _num(f.get("soc_end_pct")), _num(f.get("distance_m")), f.get("duration_ms"),
-                        f.get("reason") if isinstance(f.get("reason"), str) else None, trip))
+                        f.get("reason") if isinstance(f.get("reason"), str) else None, _word(f.get("soc_source")),
+                        _num(f.get("fuel_end_l")), _word(f.get("fuel_source")), _num(f.get("fuel_used_l")), trip))
         elif etype == "energy_prediction" and f.get("reason") == "initial":
             db.execute("""UPDATE trips SET soc_pred_end_pct=?, soc_pred_prudent_pct=?, charge_stops=?,
                           engine_version=coalesce(?, engine_version) WHERE trip=?""",
@@ -319,37 +466,34 @@ class Store:
     # ---- retention and deletion ----------------------------------------------------------------------------------
     def purge(self, now=None):
         """Deletes everything received more than retention_days ago. Returns the number of events deleted."""
-        cutoff = (now or now_ms()) - self.retention_days * DAY_MS
+        now = now or now_ms()
+        cutoff = now - self.retention_days * DAY_MS
         with self._write:
             db = self.db()
             n = db.execute("DELETE FROM events WHERE received_ms < ?", (cutoff,)).rowcount
             db.execute("DELETE FROM sessions WHERE received_ms < ? AND sid NOT IN (SELECT DISTINCT sid FROM events)", (cutoff,))
             db.execute("DELETE FROM trips WHERE sid NOT IN (SELECT sid FROM sessions)")
             db.execute("DELETE FROM crash_reports WHERE received_ms < ?", (cutoff,))
+            db.execute("""UPDATE clients SET revoked_ms=? WHERE role='device' AND revoked_ms IS NULL
+                          AND coalesce(last_seen_ms, created_ms) < ?""", (now, now - INACTIVE_DAYS * DAY_MS))
+            # An access withdrawn that long ago has no record left: its label and its consent journal go too.
+            gone = "SELECT id FROM clients WHERE role='device' AND revoked_ms < ? AND id NOT IN (SELECT device FROM sessions)"
+            db.execute("DELETE FROM consents WHERE device IN (%s)" % gone, (cutoff,))
+            db.execute("DELETE FROM clients WHERE id IN (%s)" % gone, (cutoff,))
             db.commit()
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # the write-ahead log still has the pages as they were
+            self.erasures.trim(now)
         return n
 
-    def delete_session(self, sid, device=None):
-        with self._write:
-            db = self.db()
-            q = "DELETE FROM %s WHERE sid=?" + (" AND device=?" if device else "")
-            args = (sid, device) if device else (sid,)
-            n = db.execute(q % "events", args).rowcount
-            db.execute(q % "trips", args)
-            db.execute(q % "crash_reports", args)
-            db.execute(q % "sessions", args)
-            db.commit()
-        return n
+    def delete_session(self, sid):
+        return self._erase("session", id=sid)
 
     def delete_device_data(self, device):
-        with self._write:
-            db = self.db()
-            n = db.execute("DELETE FROM events WHERE device=?", (device,)).rowcount
-            db.execute("DELETE FROM trips WHERE device=?", (device,))
-            db.execute("DELETE FROM crash_reports WHERE device=?", (device,))
-            db.execute("DELETE FROM sessions WHERE device=?", (device,))
-            db.commit()
-        return n
+        return self._erase("records", id=device)
+
+    def forget_device(self, device):
+        """Erasure of a tester: the records, the consent journal and the client itself."""
+        return self._erase("forget", id=device)
 
     def vacuum(self):
         with self._write:
@@ -398,8 +542,11 @@ class Store:
         s["trips"] = [dict(x) for x in self.db().execute("SELECT * FROM trips WHERE sid=? ORDER BY start_ms", (sid,))]
         return s
 
-    def events(self, sid=None, types=None, trip=None, since=None, until=None, limit=20000):
+    def events(self, sid=None, types=None, trip=None, since=None, until=None, limit=20000, device=None):
         q, args = "SELECT sid, seq, t, type, trip, f FROM events WHERE 1=1", []
+        if device:
+            q += " AND device=?"
+            args.append(device)
         if sid:
             q += " AND sid=?"
             args.append(sid)
@@ -424,9 +571,12 @@ class Store:
             out.append(d)
         return out
 
-    def trips(self, vehicle=None, engine=None, limit=500, classes=("real",)):
+    def trips(self, vehicle=None, engine=None, limit=500, classes=("real",), device=None):
         self.refresh_trips()
         q, args = "SELECT * FROM trips WHERE data_class IN %s" % _in(classes), list(classes)
+        if device:
+            q += " AND device=?"
+            args.append(device)
         if vehicle:
             q += " AND vehicle=?"
             args.append(vehicle)
@@ -491,6 +641,9 @@ class Store:
         reports = body.get("reports")
         if not isinstance(reports, list) or len(reports) > 20:
             raise BadRequest("reports must be a list of at most 20")
+        levels = self.levels(device)
+        if levels is not None and "tech" not in levels:
+            return {"accepted": 0, "duplicates": 0, "rejected": len(reports)}
         received = now_ms()
         accepted = duplicates = rejected = 0
         with self._write:
@@ -554,6 +707,30 @@ def data_class(f):
     return "real"
 
 
+def _word(v):
+    return v[:20].upper() if isinstance(v, str) else None
+
+
+def evidence(trip):
+    """What the battery error of a trip rests on, the weaker of its two ends.
+
+    measured: read from the car at departure and at arrival. confirmed: at least one level typed by the driver.
+    simulated: never mixed with real ones. estimated: VoltNav's own estimate, so no error can be drawn from it.
+    unknown: recorded before the source was kept. engine: a car that burns fuel, even a plug-in hybrid: its battery level
+    says nothing of the electric forecast.
+    """
+    if trip.get("powertrain") not in (None, "ELECTRIC"):
+        return "engine"
+    ends = [(trip.get("soc_%s_pct" % e), trip.get("soc_%s_source" % e)) for e in ("start", "end")]
+    if any("SIM" in (s or "") for _, s in ends):
+        return "simulated"
+    if any(p is None for p, _ in ends) or any("EST" in (s or "") for _, s in ends):
+        return "estimated"
+    if any(s is None for _, s in ends):
+        return "unknown"
+    return "measured" if all(s in ("MEASURED", "OBD2") for _, s in ends) else "confirmed"
+
+
 def with_errors(trip):
     """Adds prediction errors to a trip row. Positive error = VoltNav was optimistic (used more than predicted).
 
@@ -567,11 +744,13 @@ def with_errors(trip):
     reason = trip.get("end_reason")
     complete = None if trip.get("end_ms") is None else (reason in (None, "arrived"))
     trip["complete"] = complete
+    trip["evidence"] = evidence(trip)
     charged = trip.get("charged_pct") or 0.0
     with_charges = bool(trip.get("charge_stops")) or (trip.get("charges") or 0) > 0
     trip["with_charges"] = with_charges
     trip["used_pct"] = None if s is None or e is None else round(s - e + charged, 2)
-    ok = complete is not False
+    # The battery forecast is for electric cars: judging a car with an engine by it would mean nothing.
+    ok = complete is not False and trip["evidence"] != "engine"
     direct = ok and not with_charges
     trip["pred_used_pct"] = None if s is None or p is None or not direct else round(s - p, 2)
     trip["error_pts"] = None if e is None or p is None or not direct else round(p - e, 2)

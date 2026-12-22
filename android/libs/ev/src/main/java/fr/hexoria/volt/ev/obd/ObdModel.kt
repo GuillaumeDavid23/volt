@@ -1,6 +1,6 @@
 package fr.hexoria.volt.ev.obd
 
-/** A battery value VoltNav knows how to name. Each profile says which ones its car exposes. */
+/** A battery or fuel value VoltNav knows how to name. Each profile says which ones its car exposes. */
 enum class Signal(val unit: String) {
     /** SoC as shown on the dashboard. The one used by navigation. */
     SOC_DISPLAY("%"),
@@ -16,6 +16,15 @@ enum class Signal(val unit: String) {
     BATTERY_TEMP_MIN("°C"),
     BATTERY_TEMP_MAX("°C"),
     AVAILABLE_ENERGY("kWh"),
+
+    /** Tank level as the engine computer reports it: % of the tank, not litres. */
+    FUEL_LEVEL("%"),
+
+    /** Fuel burnt now, engine stopped included (0). */
+    FUEL_RATE("L/h"),
+
+    /** SAE J1979 fuel type code: only used to notice that the adapter sits in another car ([StandardObd]). */
+    FUEL_TYPE(""),
 }
 
 /**
@@ -49,7 +58,8 @@ enum class PidConfidence {
 /**
  * One value inside the answer to an [ObdRequest].
  *
- * @param decode receives the data bytes after "62 DID DID" (index 0 = byte A); returns null if a byte is missing.
+ * @param decode receives the data bytes after the echoed identifier (index 0 = byte A); returns null if a byte is
+ * missing.
  * @param plausible values outside this range are logged as invalid and never published.
  * @param sources short references, detailed in docs/volt/OBD2.md.
  */
@@ -63,10 +73,11 @@ class ObdSignalDef(
 )
 
 /**
- * One UDS "read data by identifier" (service 0x22) request and the values in its answer.
+ * One read-only request and the values in its answer: UDS "read data by identifier" (service 0x22) by default, or
+ * [Service.CURRENT_DATA], the standard OBD2 service 01.
  *
  * @param txHeader CAN id we send to (ATSH), [rxHeader] the id the ECU answers from (ATCRA).
- * @param did 2-byte data identifier as 4 hex digits.
+ * @param did identifier in hex: 2 bytes for service 22, 1 byte (PID) for service 01.
  * @param multiFrame the answer spans several CAN frames. Single-frame requests get a trailing "1" so the adapter
  * returns as soon as the first answer arrives instead of waiting for its timeout.
  * @param intervalMs how often to ask while the car answers.
@@ -80,25 +91,26 @@ class ObdRequest(
     val multiFrame: Boolean,
     val intervalMs: Long,
     val signals: List<ObdSignalDef>,
+    val service: Service = Service.READ_BY_ID,
 ) {
-    init {
-        require(did.matches(Regex("^[0-9A-F]{4}$"))) { "DID must be 4 hex digits: $did" }
+    /** The two read services VoltNav uses; [answer] is the first byte of a positive answer (service + 0x40). */
+    enum class Service(val code: String, val idBytes: Int, val answer: Int) {
+        CURRENT_DATA("01", 1, 0x41),
+        READ_BY_ID("22", 2, 0x62),
     }
 
-    /** Text sent to the adapter. Always a service 0x22 read, checked again by [Elm327.requireAllowed]. */
-    val command: String get() = "22$did" + if (multiFrame) "" else "1"
+    init {
+        require(did.matches(Regex("^[0-9A-F]{${2 * service.idBytes}}$"))) { "Bad identifier for $service: $did" }
+    }
 
-    /** Data bytes after "62 DID DID", or null when [payload] is not the positive answer to this request. */
+    /** Text sent to the adapter. Always a read, checked again by [Elm327.requireAllowed]. */
+    val command: String get() = service.code + did + if (multiFrame) "" else "1"
+
+    /** Data bytes after the echoed identifier, or null when [payload] is not the positive answer to this request. */
     fun dataBytes(payload: ByteArray): IntArray? {
         val u = payload.map { it.toInt() and 0xFF }
-        if (u.size < 3) return null
-        if (u[0] != POSITIVE_READ_RESPONSE) return null
-        if (u[1] != did.substring(0, 2).toInt(16) || u[2] != did.substring(2, 4).toInt(16)) return null
-        return u.drop(3).toIntArray()
-    }
-
-    private companion object {
-        const val POSITIVE_READ_RESPONSE = 0x62
+        val echo = listOf(service.answer) + did.chunked(2).map { it.toInt(16) }
+        return if (u.take(echo.size) == echo) u.drop(echo.size).toIntArray() else null
     }
 }
 

@@ -57,7 +57,7 @@ Statuts : `prévu` (décidé, pas codé), `codé` (dans une branche, avec des te
 
 ## 5. Déclarations des boutiques
 
-- Google Play, sécurité des données : CSV et réponses dans `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md` (fil testeurs). L'inscription est déclarée comme compte, méthode « Autre ». URL de suppression : https://volt.hexoria.fr/suppression-donnees. Permission RECORD_AUDIO (PR 79) à déclarer.
+- Google Play, sécurité des données : CSV et réponses dans `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md` (fil testeurs). L'inscription est déclarée comme compte, méthode « Autre ». URL de suppression : https://volt.hexoria.fr/suppression-donnees. RECORD_AUDIO : absente du bundle Google Play (debug seulement), rien à déclarer.
 - App Store, étiquettes de confidentialité : à rédiger avec le fil iPhone, sur la même matrice.
 
 ## 6. Flux réseau réels

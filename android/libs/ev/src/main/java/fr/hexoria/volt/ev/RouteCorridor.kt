@@ -2,6 +2,8 @@ package fr.hexoria.volt.ev
 
 import fr.hexoria.volt.ev.energy.headingDeg
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.hypot
 
 /** A route point as the router reports it: cumulative distance and time from the start, altitude if known. */
 data class RoutePoint(
@@ -22,6 +24,10 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
     private val marks = ArrayList<Mark>()
     private val chunks = ArrayList<RouteSegment>()
 
+    /** The router's points (long stretches split at [chunkKm]) and, for each mark, its index among them. */
+    private val dense: List<RoutePoint>
+    private val markAt = ArrayList<Int>()
+
     val segments: List<RouteSegment> get() = chunks
     val lengthKm: Double get() = marks.lastOrNull()?.km ?: 0.0
 
@@ -35,10 +41,11 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
 
     init {
         require(points.size >= 2) { "A route needs at least two points" }
-        val dense = densify(points)
+        dense = densify(points)
         var start = dense.first()
         var startAlt = start.altM
         marks.add(Mark(start.lat, start.lon, 0.0))
+        markAt.add(0)
         for (i in 1..dense.lastIndex) {
             val p = dense[i]
             val lengthKm = (p.distM - start.distM) / M_PER_KM
@@ -60,6 +67,7 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
                     ),
                 )
                 marks.add(Mark(p.lat, p.lon, p.distM / M_PER_KM))
+                markAt.add(i)
             }
             start = p
             if (p.altM.isFinite()) startAlt = p.altM
@@ -69,23 +77,70 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
     /**
      * Stations within [corridorKm] of the route, each placed at its closest sample point. The detour is the
      * straight-line distance there and back times [roadFactor], since roads are not straight.
+     *
+     * A station a few metres off a fast road but on the side of the oncoming traffic ([drivesOnRight] tells which
+     * side that is) is marked [StationOnRoute.farSide]: most often a service area of the other carriageway, which the
+     * straight line shows at 0.1 km and the road at 20 to 80 km (D1 of the planner audit, Annecy and Royan).
      */
     fun stationsAlong(
         provider: ChargingStationProvider,
         corridorKm: Double = 3.0,
         roadFactor: Double = 1.3,
+        drivesOnRight: Boolean = true,
     ): List<StationOnRoute> {
-        val best = HashMap<String, Pair<Double, StationOnRoute>>()
-        for (m in marks) {
+        val best = HashMap<String, Triple<Double, Int, ChargingStation>>()
+        for ((k, m) in marks.withIndex()) {
             for (s in provider.stationsNear(m.lat, m.lon, corridorKm)) {
                 val d = Geo.distanceKm(m.lat, m.lon, s.lat, s.lon)
-                if (d < (best[s.id]?.first ?: Double.MAX_VALUE)) {
-                    best[s.id] = d to StationOnRoute(s, m.km, 2 * d * roadFactor)
-                }
+                if (d < (best[s.id]?.first ?: Double.MAX_VALUE)) best[s.id] = Triple(d, k, s)
             }
         }
-        return best.values.map { it.second }.sortedBy { it.routeKm }
+        return best.values.map { (d, k, s) ->
+            val side = side(k, s.lat, s.lon, drivesOnRight)
+            StationOnRoute(s, marks[k].km, 2 * d * roadFactor, side == Side.FAR, side != Side.OFF)
+        }.sortedBy { it.routeKm }
     }
+
+    /**
+     * Whether ([lat], [lon]) lies within [FAR_SIDE_M] of the route near mark [k], on a stretch the router drives at
+     * [FAST_ROAD_KMH] or more, on the left of travel where traffic drives on the right (the right otherwise). Measured
+     * on the router's own points, not on the 1 km samples, whose chords cut curves by more than that distance.
+     */
+    private fun side(k: Int, lat: Double, lon: Double, drivesOnRight: Boolean): Side {
+        val from = markAt[maxOf(0, k - 1)]
+        val to = markAt[minOf(markAt.lastIndex, k + 1)]
+        val cosLat = cos(Math.toRadians(lat))
+        var bestM = Double.MAX_VALUE
+        var bestLeft = false
+        var bestKmh = 0.0
+        for (i in from until to) {
+            val a = dense[i]
+            val b = dense[i + 1]
+            val ax = (a.lon - lon) * M_PER_DEG * cosLat
+            val ay = (a.lat - lat) * M_PER_DEG
+            val dx = (b.lon - a.lon) * M_PER_DEG * cosLat
+            val dy = (b.lat - a.lat) * M_PER_DEG
+            val l2 = dx * dx + dy * dy
+            if (l2 <= 0) continue
+            val t = (-(ax * dx + ay * dy) / l2).coerceIn(0.0, 1.0)
+            val m = hypot(ax + t * dx, ay + t * dy)
+            if (m < bestM) {
+                bestM = m
+                // Cross product of the travel direction with the vector to the station: positive on the left.
+                bestLeft = dx * -ay - dy * -ax > 0
+                val dt = b.timeS - a.timeS
+                bestKmh = if (dt > 0) (b.distM - a.distM) / dt * KMH_PER_MS else 0.0
+            }
+        }
+        return when {
+            bestKmh < FAST_ROAD_KMH || bestM > ACCESS_CHECK_M -> Side.OFF
+            bestM <= FAR_SIDE_M && bestLeft == drivesOnRight -> Side.FAR
+            else -> Side.NEAR
+        }
+    }
+
+    /** Where a station lies from a fast road of the route: not by one, by it, or on the oncoming side. */
+    private enum class Side { OFF, NEAR, FAR }
 
     /**
      * Approximate km left to drive before the route reaches ([lat], [lon]), given [remainingKm] to the destination
@@ -177,6 +232,15 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         private const val AMBIGUOUS_KM = 2.0
         private const val NEAR_KM = 0.3
         private const val LEFT_KM = 5.0
+        private const val M_PER_DEG = 111_195.0
+        private const val KMH_PER_MS = 3.6
+
+        /** A station this close to a fast road, on the side of the oncoming traffic, is suspected across it (D1). */
+        private const val FAR_SIDE_M = 150.0
+
+        /** A station this close to a fast road of the route gets its real access checked when the router can. */
+        const val ACCESS_CHECK_M = 300.0
+        private const val FAST_ROAD_KMH = 90.0
 
         /** Builds from the router's flat array: [lat, lon, distM, timeS, altM] per point. */
         @JvmStatic

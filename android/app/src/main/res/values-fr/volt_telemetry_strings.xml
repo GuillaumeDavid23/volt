@@ -44,7 +44,10 @@
   <string name="volt_telemetry_state_on">Active</string>
   <string name="volt_telemetry_state_off">Désactivée</string>
   <string name="volt_telemetry_state_last_ok">Dernier envoi réussi : %1$s</string>
-  <string name="volt_telemetry_state_pending">En attente : %1$d ko de mesures, %2$d rapport(s) de plantage</string>
+  <plurals name="volt_telemetry_state_pending">
+    <item quantity="one">En attente : %1$d ko de mesures, %2$d rapport de plantage</item>
+    <item quantity="other">En attente : %1$d ko de mesures, %2$d rapports de plantage</item>
+  </plurals>
   <string name="volt_telemetry_error_network">Dernière erreur : pas de réseau ou serveur injoignable (%1$s). Les données attendent sur le téléphone.</string>
   <string name="volt_telemetry_error_token">Dernière erreur : jeton refusé (%1$s). Vérifiez le jeton de l’appareil.</string>
   <string name="volt_telemetry_error_rate">Dernière erreur : trop de requêtes (%1$s), nouvel essai plus tard.</string>
@@ -54,9 +57,26 @@
   <string name="volt_telemetry_crash_summary">Envoie aussi le rapport complet de chaque plantage ou fermeture forcée (pile d’appels native, dernières lignes du journal de l’app, contexte), pour en trouver la cause</string>
   <string name="volt_telemetry_crash_consent">Envoyer aussi les rapports de plantage complets. Ils contiennent la pile d’appels, le modèle du téléphone et les dernières lignes du journal de VoltNav, qui peuvent mentionner des lieux ou des recherches récentes. Gardés 30 jours sur le serveur privé.</string>
   <string name="volt_telemetry_crash_send_old">Envoyer les plantages déjà enregistrés</string>
-  <string name="volt_telemetry_crash_send_old_summary">%1$d rapport(s) sur le téléphone pas encore envoyé(s), y compris ceux d’avant l’activation</string>
+  <plurals name="volt_telemetry_crash_send_old_summary">
+    <item quantity="one">%1$d rapport sur le téléphone pas encore envoyé, y compris ceux d’avant l’activation</item>
+    <item quantity="other">%1$d rapports sur le téléphone pas encore envoyés, y compris ceux d’avant l’activation</item>
+  </plurals>
   <string name="volt_telemetry_crash_send_old_confirm">Les rapports de plantage et de fermeture encore sur le téléphone, y compris ceux enregistrés avant l’activation de la télémétrie, seront envoyés au serveur privé (pile d’appels, dernières lignes du journal de l’app).</string>
   <string name="volt_telemetry_crash_send_accept">Envoyer</string>
-  <string name="volt_telemetry_crash_sent">%1$d rapport(s) envoyé(s).</string>
   <string name="volt_telemetry_crash_need_on">Activez d’abord la télémétrie de test.</string>
+  <string name="volt_telemetry_crash_none_new">Aucun nouveau rapport</string>
+  <plurals name="volt_telemetry_crash_received">
+    <item quantity="one">%1$d rapport reçu par le serveur</item>
+    <item quantity="other">%1$d rapports reçus par le serveur</item>
+  </plurals>
+  <plurals name="volt_telemetry_crash_trace_missing">
+    <item quantity="one">Rapport reçu, trace manquante</item>
+    <item quantity="other">%1$d rapports reçus, trace manquante</item>
+  </plurals>
+  <string name="volt_telemetry_crash_retry">Envoi à réessayer : le rapport reste sur le téléphone</string>
+  <string name="volt_telemetry_crash_last">Derniers rapports de plantage : %1$s</string>
+  <string name="volt_telemetry_explain_short">Réservée aux testeurs. Si vous l’activez, VoltNav envoie à un serveur de test privé des mesures de trajet (batterie, consommation, OBD2, itinéraires) et les plantages, avec des identifiants pseudonymes et des positions arrondies à 1 km par défaut. Supprimées après 30 jours. La navigation ne dépend jamais du serveur.</string>
+  <string name="volt_telemetry_details_show">Détails de ce qui est envoyé</string>
+  <string name="volt_telemetry_details_hide">Masquer les détails</string>
+  <string name="volt_telemetry_advanced">Avancé</string>
 </resources>

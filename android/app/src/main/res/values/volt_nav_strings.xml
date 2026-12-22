@@ -27,7 +27,7 @@
   <string name="volt_notif_next_stop">Charge: %1$s</string>
   <!-- Back while navigating. -->
   <string name="volt_nav_back_title">Stop navigation?</string>
-  <string name="volt_nav_back_continue">Continue navigation</string>
-  <string name="volt_nav_back_stop">Stop navigation</string>
-  <string name="volt_nav_back_keep">Stop and keep the route</string>
+  <string name="volt_nav_back_continue">Continue</string>
+  <string name="volt_nav_back_stop">End</string>
+  <string name="volt_nav_back_keep">Stop and keep the destination</string>
 </resources>

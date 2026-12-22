@@ -1266,11 +1266,18 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   size_t constexpr kMaxRefinedCandidates = 3;
   double constexpr kRefineMargin = 1.03;
   std::sort(estimates.begin(), estimates.end(), [](auto const & l, auto const & r) { return l.first < r.first; });
-  RoutingResultT result;
-  for (size_t k = 0; k < estimates.size() && k < kMaxRefinedCandidates; ++k)
+  size_t refinedCount = 1;
+  while (refinedCount < estimates.size() && refinedCount < kMaxRefinedCandidates &&
+         estimates[refinedCount].first.GetWeight() <= estimates[0].first.GetWeight() * kRefineMargin)
   {
-    if (k > 0 && estimates[k].first.GetWeight() > estimates[0].first.GetWeight() * kRefineMargin)
-      break;
+    ++refinedCount;
+  }
+  RoutingResultT result;
+  for (size_t k = 0; k < refinedCount; ++k)
+  {
+    // Each refined candidate gets its share of this stage: the progress must not pass kMaxPercent.
+    progress->AppendSubProgress(AStarSubProgress(1.0 / refinedCount));
+    SCOPE_GUARD(refineGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     RoutingResultT refined;
     ProcessLeapsJoints(candidates[estimates[k].second].m_path, starter, progress, calculator, refined);
     if (!refined.Empty() && (result.Empty() || refined.m_distance < result.m_distance))
@@ -1465,6 +1472,15 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
       return 1;
   }
 
+  // One of startEnding or finishEnding will be empty here.
+  if (startEnding.m_projections.empty())
+    startEnding = MakeFakeEnding(m_startSegments, start, m_graph);
+
+  // VoltNav: a finish given by the caller (guides, a charging-station access leg pinned on the route) is not
+  // searched again: off main roads, that search widens to 2 km around a motorway point for nothing.
+  if (!finishEnding.m_projections.empty())
+    return 0;
+
   // Re-fill the dead-ends cache for the finish neighbourhood: FindBestSegments(start) above leaves
   // m_deadEnds describing the *start* surroundings, but the finish snapping must vouch its own
   // dead-end candidates. Otherwise the finish snapping silently depends on where the start is
@@ -1477,13 +1493,7 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
   if (!FindBestSegments(finish, {} /* direction */, false /* isOutgoing */, finishSegments, dummy))
     return 2;
 
-  // One of startEnding or finishEnding will be empty here.
-  if (startEnding.m_projections.empty())
-    startEnding = MakeFakeEnding(m_startSegments, start, m_graph);
-
-  if (finishEnding.m_projections.empty())
-    finishEnding = MakeFakeEnding(finishSegments, finish, m_graph);
-
+  finishEnding = MakeFakeEnding(finishSegments, finish, m_graph);
   return 0;
 }
 
@@ -1626,14 +1636,31 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestSegments(m2::PointD const & che
   // candidates, so A* can choose the best start/finish segment among several alternatives instead of
   // being locked onto the first (often not the best) nearby road. The intentional single codirectional
   // pick (a car starting in a known direction) short-circuits and is never widened.
+  std::vector<Edge> mainRoadEdges;
   for (double const radiusM : {double(kFirstSearchDistanceM), 500.0, 2000.0})
   {
     if (!FindBestEdges(checkpoint, direction, isOutgoing, radiusM, bestEdges, bestSegmentIsAlmostCodirectional))
       continue;
+    if (m_offMainRoads)
+    {
+      auto const isMainRoad = [this](Edge const & e)
+      {
+        auto const seg = GetSegmentByEdge(e);
+        auto const type = m_graph.GetIndexGraph(seg.GetMwmId()).GetRoadGeometry(seg.GetFeatureId()).GetHighwayType();
+        return type == HighwayType::HighwayMotorway || type == HighwayType::HighwayTrunk;
+      };
+      if (mainRoadEdges.empty())
+        mainRoadEdges = bestEdges;
+      base::EraseIf(bestEdges, isMainRoad);
+      if (bestEdges.empty())
+        continue;
+    }
     if (bestSegmentIsAlmostCodirectional || bestEdges.size() >= kMinRoadCandidates)
       break;
   }
 
+  if (bestEdges.empty())
+    bestEdges = std::move(mainRoadEdges);  // VoltNav: only main roads around, keep them.
   if (bestEdges.empty())
     return false;
 

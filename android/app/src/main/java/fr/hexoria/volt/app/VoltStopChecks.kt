@@ -1,0 +1,73 @@
+package fr.hexoria.volt.app
+
+import android.util.Log
+import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.trip.BatteryInput
+import fr.hexoria.volt.ev.trip.RoadDetours
+import fr.hexoria.volt.ev.trip.TripPreparation
+import fr.hexoria.volt.ev.trip.UnreachableStop
+import kotlin.math.roundToInt
+
+/**
+ * Checks of the chargers once the router built (or failed to build) the route through them: a charger with a long
+ * road detour, or one the router cannot reach, is left out and the trip planned again from the plan's route
+ * ([VoltTripPrep.planAgain]), within the passes [TripPreparation] allows per request.
+ */
+internal object VoltStopChecks {
+    private const val TAG = "VoltTrip"
+
+    private val trip get() = VoltTripPrep
+    private val choices get() = VoltDriverChoices.choices
+
+    private fun hasLevel() = trip.batteryInput(trip.finishKey()) is BatteryInput.Use
+
+    /**
+     * Road validation of the chosen chargers: a stop whose real detour is far beyond the planner's estimate (other
+     * carriageway, long exit loop) is left out and the trip planned again. Every new plan is checked, up to
+     * [TripPreparation.MAX_DETOUR_PASSES] times per preparation: a replacement can be on the other carriageway too.
+     */
+    fun badDetours(gen: Int, corridor: RouteCorridor, plan: ChargePlan, placed: List<Double>): Boolean {
+        val base = trip.planCorridor ?: return false
+        if (!trip.prep.detourCheckAllowed(gen)) return false
+        val detours = RoadDetours.perStop(
+            plan.stops.map { it.stationOnRoute.routeKm },
+            placed,
+            base.lengthKm,
+            corridor.lengthKm,
+        )
+        val km = detours.map { it.roundToInt() }
+        Log.i(TAG, "road detours km $km, route ${base.lengthKm.roundToInt()} -> ${corridor.lengthKm.roundToInt()} km")
+        // A charger the driver chose in place of another stays: they saw its detour.
+        val bad = RoadDetours.excessive(detours, plan.stops.map { it.stationOnRoute.detourKm })
+            .filterNot { plan.stops[it].stationOnRoute.station.id in choices.pinned }
+        if (bad.isEmpty()) return false
+        trip.prep.detourReplanned(gen)
+        bad.forEach { choices.exclude(plan.stops[it].stationOnRoute.station.id) }
+        trip.appContext?.let { VoltDriverChoices.changed(it) }
+        if (!hasLevel()) return false
+        Log.i(TAG, "Leaving out ${bad.size} chargers with a long road detour, planning again")
+        trip.prep.replanning(gen)
+        trip.notifyChanged()
+        return trip.planAgain(gen)
+    }
+
+    /**
+     * D4 of the planner audit: the route through the chargers cannot be built, even from a clean slate (a charger
+     * reached only by roads the trip avoids, « sans autoroute »). The most suspect VoltNav charger is left out and the
+     * trip planned again, a few times per request ([TripPreparation.leaveOutUnreachable]), before the trip is reported
+     * unreachable. The driver's own stops stay; a charger left out comes back when no feasible plan can do without it
+     * ([fr.hexoria.volt.ev.trip.ExclusionRescue]). True when [gen] is being planned again.
+     */
+    fun leaveOut(gen: Int, plan: ChargePlan): Boolean {
+        val i = UnreachableStop.suspect(plan.stops, VoltDriverChoices.keptStops()) ?: return false
+        if (trip.planCorridor == null || !hasLevel()) return false
+        if (!trip.prep.leaveOutUnreachable(gen)) return false
+        val id = plan.stops[i].stationOnRoute.station.id
+        Log.w(TAG, "Route through the chargers not built: leaving out $id and planning again")
+        choices.exclude(id)
+        trip.appContext?.let { VoltDriverChoices.changed(it) }
+        trip.notifyChanged()
+        return trip.planAgain(gen)
+    }
+}

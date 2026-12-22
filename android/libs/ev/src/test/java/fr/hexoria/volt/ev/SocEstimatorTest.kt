@@ -47,6 +47,27 @@ class SocEstimatorTest {
     }
 
     @Test
+    fun aSimulatedLevelNeverComesBackAsAnEstimate() {
+        val e = estimator()
+        e.anchor(obd(25.0))
+        val simulated = BatteryState(
+            64.0,
+            now,
+            DataOrigin.SIMULATED,
+            source = TelemetrySource.SIMULATOR,
+            trust = DataTrust.SIMULATED,
+        )
+        e.anchor(simulated)
+        e.onFix(0.0, now)
+        e.drive(1.0)
+        assertEquals(25.0 - 0.15 / 46 * 100, e.lastBattery!!.socPercent, 0.1)
+        assertEquals(DataOrigin.ESTIMATED, e.lastBattery!!.origin)
+        val fresh = estimator()
+        fresh.anchor(simulated)
+        assertNull(fresh.lastBattery)
+    }
+
+    @Test
     fun aNewMeasureRecalibratesAtOnce() {
         val e = estimator()
         e.anchor(obd(60.0))
@@ -188,5 +209,30 @@ class SocEstimatorTest {
         val other = estimator()
         other.resume(before.copy(origin = DataOrigin.MANUAL))
         assertNull(other.lastBattery)
+    }
+
+    /**
+     * S26 capture of 20/12: « 48 % · Ancien, à confirmer · à l’instant ». A stale estimate is recomputed on every
+     * read with the time of the computation; the driver must see the time of the reading it came from.
+     */
+    @Test
+    fun anEstimateKeepsTheTimeOfItsSourceReading() {
+        val e = estimator()
+        val readAt = now
+        e.anchor(obd(48.0))
+        now += 40 * 60_000L // parked 40 min without GPS: too uncertain
+        e.refresh()
+        val late = e.lastBattery!!
+        assertFalse(late.usableAt(now))
+        assertEquals(now, late.timestampMs)
+        assertEquals(readAt, late.sourceTimeMs)
+        // Carried through a restart or a vehicle switch, saved and read back.
+        val saved = fr.hexoria.volt.ev.garage.ManualLevels.EMPTY.leave("e208", late.copy(validUntilMs = null))
+        val back = fr.hexoria.volt.ev.garage.ManualLevels.decode(saved.encode(now)).levelOf("e208", now)!!
+        assertEquals(readAt, back.asEstimate().sourceTimeMs)
+        val again = estimator()
+        now += 60_000L
+        again.resume(back.asEstimate())
+        assertEquals(readAt, again.lastBattery!!.sourceTimeMs)
     }
 }

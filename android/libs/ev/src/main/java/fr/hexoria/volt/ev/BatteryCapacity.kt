@@ -25,6 +25,8 @@ data class BatteryCapacity(
     val basis: EnergyBasis,
     val appliedSohPercent: Double? = null,
     val grossKwh: Double? = null,
+    /** [appliedSohPercent] was given by the driver, not read on the car. */
+    val sohGiven: Boolean = false,
 ) {
     /** Energy of one SoC point. */
     val kwhPerPoint: Double get() = effectiveKwh / PERCENT
@@ -42,11 +44,11 @@ data class BatteryCapacity(
         return minOf(measured, computed).takeIf { battery.socPercent >= MIN_SOC_FOR_RATIO } ?: measured
     }
 
-    /** Short provenance for telemetry and logs: `measured`, `validated_soh` or `catalogue`. */
+    /** Short provenance for telemetry and logs: `measured`, `validated_soh`, `typed_soh` or `catalogue`. */
     val provenance: String
         get() = when (basis) {
             EnergyBasis.MEASURED_ENERGY -> "measured"
-            EnergyBasis.SOC_AND_HEALTH -> "validated_soh"
+            EnergyBasis.SOC_AND_HEALTH -> if (sohGiven) "typed_soh" else "validated_soh"
             EnergyBasis.SOC_AND_NEW_CAPACITY -> "catalogue"
         }
 
@@ -82,9 +84,23 @@ data class BatteryCapacity(
                 return BatteryCapacity(nominalUsableKwh, effective, EnergyBasis.MEASURED_ENERGY, null, grossKwh)
             }
             if (fromSoh != null) {
-                return BatteryCapacity(nominalUsableKwh, fromSoh, EnergyBasis.SOC_AND_HEALTH, soh, grossKwh)
+                val given = battery.sohGiven
+                return BatteryCapacity(nominalUsableKwh, fromSoh, EnergyBasis.SOC_AND_HEALTH, soh, grossKwh, given)
             }
             return catalogue
         }
+    }
+}
+
+/**
+ * What the driver said of the battery's ageing: its health, %, or that the capacity given is today's, so that no
+ * health applies on top of it.
+ */
+data class GivenHealth(val percent: Double? = null, val capacityIsCurrent: Boolean = false) {
+    /** [read] with the health the car gave, else the driver's: plugging OBD2 in alone changes nothing. */
+    fun on(read: BatteryState): BatteryState {
+        val measured = read.sohPercent.takeUnless { capacityIsCurrent }
+        val given = percent.takeIf { measured == null }
+        return read.copy(sohPercent = measured ?: given, sohGiven = given != null)
     }
 }

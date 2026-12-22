@@ -271,9 +271,25 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
   auto const & current = GetCurrentScreen();
   if (auto screen = m_animationSystem.GetScreen(current); screen && *screen != current)
   {
-    // Keep the unwrapped origin. Normalizing it would invalidate all visible tile X keys.
-    m_navigator.SetFromScreen(*screen);
-    modelViewChanged = true;
+    if (IsUsableCameraScreen(*screen))
+    {
+      // Keep the unwrapped origin. Normalizing it would invalidate all visible tile X keys.
+      m_navigator.SetFromScreen(*screen);
+      modelViewChanged = true;
+    }
+    else
+    {
+      // VoltNav (native crashes of 17/12 and 20/12 under Android Auto): ScaleInto cannot bring such a screen back
+      // into the world and its LOG(LERROR) aborts Debug builds while driving. Keep the current screen, stop the
+      // camera animation, and name what produced it in the native log ring.
+      auto const * map = m_animationSystem.GetMapAnimation();
+      LOG(LWARNING, ("VoltNav: camera animation gave an unusable screen, kept the current one. Animation",
+                     map ? static_cast<int>(map->GetType()) : -1, "screen org", screen->GetOrg(), "scale",
+                     screen->GetScale(), "angle", screen->GetAngle(), "3d", screen->isPerspective(), "current org",
+                     current.GetOrg(), "scale", current.GetScale(), "pixel rect", current.PixelRect(), "stage",
+                     map ? map->DescribeForLog() : std::string()));
+      m_animationSystem.CancelMapAnimation();
+    }
   }
 
   if (GetValidTouchesCount(m_touches) == 1)

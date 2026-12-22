@@ -24,6 +24,9 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
   private final SearchFragment mSearchFragment;
   @Nullable
   private SearchResult[] mResults;
+  // VoltNav: engine position of each row once the list was narrowed while typing; null = rows in engine order.
+  @Nullable
+  private int[] mEngineOrder;
 
   static abstract class SearchDataViewHolder extends RecyclerView.ViewHolder
   {
@@ -141,6 +144,9 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
     {
       super.bind(result, order);
       setBackground();
+      // VoltNav (A5): long press = add as a stop, or the other places of the same name.
+      mFrame.setOnLongClickListener(v -> fr.hexoria.volt.app.search.VoltSearchResultActions.INSTANCE.show(
+          v, mResult.name, () -> mSearchFragment.addResultAsStop(mResult), name -> mSearchFragment.setQuery(name, false)));
 
       formatOpeningHours(mResult);
       UiUtils.setTextAndHideIfEmpty(mDescription, mResult.description.description);
@@ -230,7 +236,7 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
   @Override
   public void onBindViewHolder(@NonNull SearchDataViewHolder holder, int position)
   {
-    holder.bind(mResults[position], position);
+    holder.bind(mResults[position], mEngineOrder == null ? position : mEngineOrder[position]);
   }
 
   @Override
@@ -264,6 +270,37 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
   void refreshData(@Nullable SearchResult[] results)
   {
     mResults = results;
+    mEngineOrder = null;
+    notifyDataSetChanged();
+  }
+
+  /**
+   * VoltNav: keeps the rows that still answer the text typed since they were found, in their order, until the
+   * engine's results for that text replace them. A click still reaches the engine's result by its own position.
+   */
+  void narrowTo(@NonNull String query)
+  {
+    if (mResults == null || mResults.length == 0)
+      return;
+    final java.util.List<java.util.List<String>> rows = new java.util.ArrayList<>(mResults.length);
+    for (SearchResult r : mResults)
+    {
+      final String type = r.description == null ? null : r.description.localizedFeatureType;
+      final String address = r.description == null ? null : r.description.region;
+      rows.add(java.util.Arrays.asList(r.name, r.suggestion, type, address));
+    }
+    final int[] keep = fr.hexoria.volt.ev.search.SearchRefine.keep(query, rows);
+    if (keep == null)
+      return;
+    final SearchResult[] narrowed = new SearchResult[keep.length];
+    final int[] order = new int[keep.length];
+    for (int i = 0; i < keep.length; i++)
+    {
+      narrowed[i] = mResults[keep[i]];
+      order[i] = mEngineOrder == null ? keep[i] : mEngineOrder[keep[i]];
+    }
+    mResults = narrowed;
+    mEngineOrder = order;
     notifyDataSetChanged();
   }
 }

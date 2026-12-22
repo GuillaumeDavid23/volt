@@ -5,8 +5,11 @@
 #include "coding/reader.hpp"
 
 #include "base/assert.hpp"
+#include "base/file_name_utils.hpp"
 #include "base/logging.hpp"
 #include "base/stl_helpers.hpp"
+
+#include "defines.hpp"
 
 #include <glaze/json.hpp>
 
@@ -331,7 +334,44 @@ std::unique_ptr<Reader> GetReaderImpl(Platform & pl, std::string const & file, s
   {}
   return nullptr;
 }
+
+struct CountriesVersion
+{
+  int64_t v = -1;
+};
+
+int64_t ReadCountriesVersion(Platform & pl, std::string const & scope)
+{
+  auto const reader = GetReaderImpl(pl, COUNTRIES_FILE, scope);
+  if (!reader)
+    return -1;
+  std::string json;
+  reader->ReadAsString(json);
+  CountriesVersion version;
+  glz::opts constexpr opts{.error_on_unknown_keys = false, .error_on_missing_keys = false};
+  if (glz::read<opts>(version, json))
+    return -1;
+  return version.v;
+}
 }  // namespace
+
+std::string PackedPolygonsFileName(int64_t version)
+{
+  return "packed_polygons-" + std::to_string(version) + ".bin";
+}
+
+std::string PackedPolygonsFileToRead()
+{
+  auto & pl = GetPlatform();
+  int64_t const writable = ReadCountriesVersion(pl, "w");
+  if (writable > ReadCountriesVersion(pl, "fr"))
+  {
+    std::string const name = PackedPolygonsFileName(writable);
+    if (pl.IsFileExistsByFullPath(base::JoinPath(pl.WritableDir(), name)))
+      return name;
+  }
+  return PACKED_POLYGONS_FILE;
+}
 
 int64_t LoadCountriesFromFile(std::string const & path, CountryTree & countries, CountriesInfo & countriesInfo)
 {

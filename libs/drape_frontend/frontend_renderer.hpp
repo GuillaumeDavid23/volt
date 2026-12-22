@@ -3,6 +3,7 @@
 #include "drape_frontend/animation_system.hpp"
 #include "drape_frontend/base_renderer.hpp"
 #include "drape_frontend/drape_api_renderer.hpp"
+#include "drape_frontend/follow_frame_rate.hpp"
 #include "drape_frontend/frame_values.hpp"
 #include "drape_frontend/gps_track_renderer.hpp"
 #include "drape_frontend/gui/layer_render.hpp"
@@ -194,9 +195,14 @@ private:
 
     void Sort(ref_ptr<dp::OverlayTree> overlayTree);
   };
+
+  void RenderBuildings(ScreenBase const & modelView, RenderLayer & layer);
   // Render part of scene
   void RenderTileBackgroundLayer(ScreenBase const & modelView);
   void Render2dLayer(ScreenBase const & modelView);
+  // From 0 to 1, how much of their height the buildings show.
+  float GetBuildingsGrowth(ScreenBase const & modelView) const;
+  void RenderBuildingShadows(ScreenBase const & modelView);
   void PreRender3dLayer(ScreenBase const & modelView);
   void Render3dLayer(ScreenBase const & modelView);
   void RenderMwmBorderLayer(ScreenBase const & modelView);
@@ -473,6 +479,7 @@ private:
     static uint32_t constexpr kMaxInactiveFrames = 2;
   };
   FrameData m_frameData;
+  FollowFrameRate m_followFrameRate;
 
 #ifdef DEBUG
   bool m_isTeardowned;

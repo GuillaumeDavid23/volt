@@ -89,15 +89,17 @@ std::string Result::GetLocalizedFeatureType() const
   {
   case Type::Feature: return GetLocalizedTypeName(m_mainType);
   case Type::Postcode: return platform::GetLocalizedString("postal_code");
-  case Type::VoltPlace: return GetDescription();
+  case Type::VoltPlace: return m_voltCategory;
   default: return {};
   }
 }
 
 std::string Result::GetFeatureDescription(std::string res) const
 {
-  // VoltNav: the description is already the localized type of a Places pack result.
-  if (res.empty() || m_resultType == Type::VoltPlace)
+  // VoltNav: a Places pack result has its own line (category, « à vérifier »).
+  if (m_resultType == Type::VoltPlace)
+    return GetDescription();
+  if (res.empty())
     return res;
 
   auto const append = [&res](std::string_view sv)
@@ -294,6 +296,14 @@ void Results::AddBookmarkResult(bookmarks::Result const & result)
 void Results::InsertResultAt(size_t pos, Result && result)
 {
   InsertResult(m_results.begin() + std::min(pos, m_results.size()), std::move(result));
+}
+
+void Results::MoveResultToFront(size_t pos)
+{
+  ASSERT_LESS(pos, m_results.size(), ());
+  std::rotate(m_results.begin(), m_results.begin() + pos, m_results.begin() + pos + 1);
+  for (size_t i = 0; i <= pos; ++i)
+    m_results[i].SetPositionInResults(static_cast<int32_t>(i));
 }
 
 void Results::Clear()

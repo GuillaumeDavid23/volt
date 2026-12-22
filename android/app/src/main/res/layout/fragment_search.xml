@@ -92,6 +92,12 @@
           android:layout_width="match_parent"
           android:layout_height="match_parent"
           android:visibility="gone" />
+        <!-- VoltNav: town found in the national index, its map not downloaded. -->
+        <fr.hexoria.volt.app.search.VoltMissingMapBar
+          android:id="@+id/volt_missing_map"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_gravity="top" />
       </FrameLayout>
 
       <!-- Country download suggest fragment -->

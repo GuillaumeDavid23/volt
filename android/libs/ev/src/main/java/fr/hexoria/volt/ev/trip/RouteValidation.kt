@@ -81,7 +81,7 @@ object RouteValidation {
             if (TripPreparation.holds(check)) return result
             if (check.feasible) reachable = result
             last = result
-            prefs = prefs.raisedBy(check.shortfallPercent)
+            prefs = prefs.raisedFor(check)
         }
         return reachable ?: checkNotNull(last).copy(status = EnergyStatus.Unreachable)
     }

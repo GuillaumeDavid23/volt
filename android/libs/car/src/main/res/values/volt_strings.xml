@@ -33,4 +33,42 @@
   <string name="volt_car_place_work">Work</string>
   <string name="volt_car_place_not_set">Set on phone</string>
   <string name="volt_car_place_set_on_phone">%1$s is not set. On the phone, open a place in VoltNav and choose “%1$s”.</string>
+  <string name="volt_aa_stop_title">Stop guidance?</string>
+  <string name="volt_aa_stop_message">Guidance goes on until you choose End.</string>
+  <string name="volt_aa_stop_continue">Continue</string>
+  <string name="volt_aa_stop_end">End</string>
+  <!-- Android Auto: voice search and its diagnostic (Help screen). -->
+  <string name="volt_car_voice_test">Microphone test (diagnostic)</string>
+  <string name="volt_car_voice_test_text">Say a place, with the car parked</string>
+  <string name="volt_car_voice_permission">Allow the microphone on the phone, then start the test again</string>
+  <string name="volt_car_voice_not_understood">I did not understand. Start the test again.</string>
+  <string name="volt_car_voice_no_microphone">The car microphone is not available</string>
+  <string name="volt_car_voice_network">Voice search needs the internet for this language</string>
+  <string name="volt_car_voice_unavailable">Voice search is not available right now</string>
+  <string name="volt_car_search_diag_title">Last car search</string>
+  <string name="volt_car_search_diag_never">none since VoltNav started</string>
+  <string name="volt_car_search_diag_no_text">no text received from Android Auto</string>
+  <string name="volt_car_search_diag_no_answer">text received, no answer from the search</string>
+  <string name="volt_car_search_diag_nothing_found">text received, nothing found</string>
+  <string name="volt_car_search_diag_results">text received, results found</string>
+  <string name="volt_car_search_diag_installed_by">VoltNav installed by %1$s</string>
+  <!-- Android Auto: vehicle and battery screen. -->
+  <string name="volt_car_question_answered">Already answered</string>
+  <string name="volt_car_vehicle_title">Vehicle and battery</string>
+  <string name="volt_car_vehicle_choose">Choose the vehicle</string>
+  <string name="volt_car_vehicle">Vehicle</string>
+  <string name="volt_car_vehicle_none">none, add one on the phone</string>
+  <string name="volt_car_vehicle_selected">Used for the trip</string>
+  <string name="volt_car_vehicle_locked">Stop guidance before changing vehicle</string>
+  <string name="volt_car_fuel">Fuel</string>
+  <string name="volt_car_battery">Battery</string>
+  <string name="volt_car_battery_unknown">Battery ?</string>
+  <string name="volt_car_battery_percent">%1$d\u00A0%%</string>
+  <string name="volt_car_battery_correct">Correct the level</string>
+  <string name="volt_car_battery_save">Save</string>
+  <string name="volt_car_battery_plus">+ 5 points</string>
+  <string name="volt_car_battery_minus">− 5 points</string>
+  <!-- Android Auto: road events ahead. -->
+  <string name="volt_car_events">Events on the route</string>
+  <string name="volt_car_events_none">No event reported ahead</string>
 </resources>

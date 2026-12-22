@@ -82,7 +82,7 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.ViewHolder>
     {
       iv.setImageResource(R.drawable.ic_track_recording_on);
       iv.setImageTintMode(null);
-      viewHolder.getTitleTextView().setText(R.string.stop_track_recording);
+      viewHolder.getTitleTextView().setText(R.string.volt_menu_record_stop);
       badge.setBackgroundResource(R.drawable.track_recorder_badge);
       badge.setVisibility(View.VISIBLE);
     }

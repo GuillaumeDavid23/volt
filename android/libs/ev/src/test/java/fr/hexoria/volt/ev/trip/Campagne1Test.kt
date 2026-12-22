@@ -19,7 +19,7 @@ import org.junit.Test
 /** Alpha 4 emulator campaign (17/12), A1 and A5: the preparation state and the default route. */
 class Campagne1Test {
     private fun key(soc: Int) = TripKey(
-        TripKey.startPlace(50.258, 2.019),
+        TripKey.startPlace(50.250, 2.040),
         "49.8940,2.2957",
         emptyList(),
         "e208",

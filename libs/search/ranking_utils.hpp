@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <limits>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class CategoriesHolder;
@@ -183,10 +184,34 @@ std::string DebugPrint(NameScores const & scores);
 // Returns true when |s| is a stop-word and may be removed from a query.
 bool IsStopWord(strings::UniString const & s);
 
+// VoltNav: the DFAs of the words of feature names, built once per ranking batch. The same words ("rue", "de",
+// "lille") come back in hundreds of results of a short query, and each DFA costs far more than its use.
+class TokenDFACache
+{
+public:
+  /// The reference is valid until the next call.
+  strings::LevenshteinDFA const & Get(strings::UniString const & token);
+
+private:
+  struct Hash
+  {
+    size_t operator()(strings::UniString const & s) const noexcept
+    {
+      size_t h = s.size();
+      for (auto const c : s)
+        h = h * 31 + c;
+      return h;
+    }
+  };
+
+  std::unordered_map<strings::UniString, strings::LevenshteinDFA, Hash> m_dfas;
+};
+
 class TokensVector
 {
   std::vector<strings::UniString> m_tokens;
   std::vector<strings::LevenshteinDFA> m_dfas;
+  TokenDFACache * m_cache = nullptr;
 
 private:
   void Init() { m_dfas.resize(m_tokens.size()); }
@@ -196,11 +221,15 @@ public:
   explicit TokensVector(std::string_view name);
   explicit TokensVector(std::vector<strings::UniString> && tokens) : m_tokens(std::move(tokens)) { Init(); }
 
+  void SetCache(TokenDFACache * cache) { m_cache = cache; }
+
   std::vector<strings::UniString> const & GetTokens() const { return m_tokens; }
   size_t Size() const { return m_tokens.size(); }
   strings::UniString const & Token(size_t i) const { return m_tokens[i]; }
   strings::LevenshteinDFA const & DFA(size_t i)
   {
+    if (m_cache)
+      return m_cache->Get(m_tokens[i]);
     if (m_dfas[i].IsEmpty())
       m_dfas[i] = BuildLevenshteinDFA(m_tokens[i]);
     return m_dfas[i];
@@ -287,10 +316,45 @@ NameScores GetNameScores(TokensVector & tokens, uint8_t lang, Slice const & slic
 
       // Count the errors. If GetErrorsMade finds a match, count it towards
       // the matched length and check against the prior best.
-      auto errorsMade = impl::GetErrorsMade(slice.Get(i), tokens.Token(tIdx), tokens.DFA(tIdx));
+      // VoltNav: an exact word or an exact prefix being typed has 0 errors, as the DFA would find, without building
+      // the DFA of the feature's word (half of the time of a 2-letter query, one DFA per word of every result).
+      auto const & queryToken = slice.Get(i);
+      auto const & text = tokens.Token(tIdx);
+      auto const & original = queryToken.GetOriginal();
+      bool const isPrefix = slice.IsPrefix(i);
+      ErrorsMade errorsMade;
+      bool exactPrefix = false;
+      bool rejected = false;
+      // A word the DFA can only reject: no misprint allowed in it (under 4 letters, digits), or, for a whole query
+      // word, a length too different. Synonyms are compared as the DFA path would.
+      auto const dfaCanOnlyReject = [&]()
+      {
+        auto const maxErrors = GetMaxErrorsForToken(text);
+        auto const sizeDiff =
+            text.size() > original.size() ? text.size() - original.size() : original.size() - text.size();
+        if (maxErrors != 0 && (isPrefix || sizeDiff <= maxErrors))
+          return false;
+        return !queryToken.AnyOfSynonyms([&](strings::UniString const & s)
+        { return text == s || (isPrefix && strings::StartsWith(text, s)); });
+      };
+      if (text == original)
+        errorsMade = ErrorsMade(0);
+      else if (isPrefix && strings::StartsWith(text, original) &&
+               !queryToken.AnyOfSynonyms([&text](strings::UniString const & s) { return text == s; }))
+        exactPrefix = true;
+      else if (dfaCanOnlyReject())
+        rejected = true;
+      else
+        errorsMade = impl::GetErrorsMade(queryToken, text, tokens.DFA(tIdx));
 
+      if (exactPrefix)
+      {
+        errorsMade = ErrorsMade(0);
+        if (isFullScore())
+          nameScore = NameScore::PREFIX;
+      }
       // Also, check like prefix, if we've got token-like matching errors.
-      if (!errorsMade.IsZero() && slice.IsPrefix(i))
+      else if (!errorsMade.IsZero() && isPrefix && !rejected)
       {
         auto const prefixErrors = impl::GetPrefixErrorsMade(slice.Get(i), tokens.Token(tIdx), tokens.DFA(tIdx));
         if (prefixErrors.IsBetterThan(errorsMade))

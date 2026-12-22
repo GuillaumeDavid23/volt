@@ -42,7 +42,7 @@ case "${1:-start}" in
     done
     gpu=$(gpu_mode)
     snap="clean-$gpu"   # a snapshot only loads with the GPU mode it was taken with
-    opts=(-avd "$VOLT_AVD" $window -no-audio -no-boot-anim -memory 4096 -cores 4 -no-snapshot-save ${VOLT_PORT:+-port "$VOLT_PORT"})
+    opts=(-avd "$VOLT_AVD" $window -no-audio -no-boot-anim -memory 2048 -cores 3 -no-snapshot-save ${VOLT_PORT:+-port "$VOLT_PORT"})
     env=()
     if [ "$gpu" = host ]; then
       opts+=(-gpu host -feature -Vulkan)

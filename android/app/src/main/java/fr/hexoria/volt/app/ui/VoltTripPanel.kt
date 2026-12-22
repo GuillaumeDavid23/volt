@@ -19,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltChargeAvailability
+import fr.hexoria.volt.app.VoltDestinationCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavTrip
@@ -26,11 +27,14 @@ import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
+import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
+import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
+import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
@@ -113,14 +117,16 @@ object VoltTripPanel {
             weatherNote = if (ready != null) VoltWeather.sourceNote(ctx, VoltTripPrep.planCorridor) else null,
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),
             topUp = ready?.plan?.topUp,
+            stay = VoltDestinationCharge.shown?.let { VoltStayDialog.line(ctx, it) },
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
-                availability(
-                    ctx,
-                    step.stop.charge.stationOnRoute.station.id,
-                    step.stop.charge.stationOnRoute.routeKm.roundToInt(),
-                )
+                val along = step.stop.charge.stationOnRoute
+                availability(ctx, along.station.id, along.routeKm.roundToInt())
+            },
+            accessNote = { step ->
+                ctx.getString(R.string.volt_trip_access_to_confirm)
+                    .takeIf { step.stop.charge.stationOnRoute.accessToConfirm }
             },
         )
     }
@@ -155,6 +161,10 @@ object VoltTripPanel {
                 .setPositiveButton(go) { _, _ -> VoltTripPrep.chooseAlternative(option) }
                 .setNegativeButton(R.string.volt_trip_choice_keep, null)
                 .show()
+        }
+
+        override fun editStay() {
+            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay) }
         }
 
         override fun askLevel() {
@@ -309,7 +319,7 @@ object VoltTripPanel {
         PrepState.Reason.ROUTE_FAILED -> ctx.getString(R.string.volt_trip_route_failed)
 
         else -> ctx.getString(R.string.volt_trip_unreachable) + "\n" +
-            ctx.getString(R.string.volt_trip_unreachable_hint)
+            (VoltUnknownArea.chargers(ctx) ?: ctx.getString(R.string.volt_trip_unreachable_hint))
     } + "\n" + ctx.getString(R.string.volt_trip_start_anyway)
 
     private fun ready(ctx: Context, state: PrepState.Ready): String? {
@@ -318,6 +328,8 @@ object VoltTripPanel {
         return listOfNotNull(
             lowFirst?.let { ctx.getString(R.string.volt_trip_low_first_leg, first!!.toInt()) },
             ctx.getString(R.string.volt_trip_tight).takeIf { state.check?.comfortable == false },
+            // A trip that needs no charge is not bothered with it.
+            state.plan?.takeIf { it.stops.isNotEmpty() }?.let { VoltUnknownArea.chargers(ctx) },
         ).joinToString("\n").ifEmpty { null }
     }
 
@@ -336,7 +348,7 @@ object VoltTripPanel {
      * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h); otherwise why
      * not: no status downloaded or published (« disponibilité inconnue »), report too old, or stop too far ahead.
      */
-    private fun availability(ctx: Context, stationId: String, km: Int): String =
+    internal fun availability(ctx: Context, stationId: String, km: Int): String =
         when (val s = VoltChargeAvailability.explain(stationId, km * SECONDS_PER_KM_AT_100)) {
             StatusShown.NotChecked, StatusShown.NoReport -> ctx.getString(R.string.volt_trip_availability_unknown)
 
@@ -354,6 +366,14 @@ object VoltTripPanel {
                 }
             }
         }
+
+    /** What the router said of the stop's access; nothing for a stop away from fast roads (nothing to cross). */
+    private fun access(ctx: Context, along: StationOnRoute): String? = when {
+        !along.nearFastRoad -> null
+        along.access == AccessCheck.VERIFIED -> ctx.getString(R.string.volt_trip_access_verified)
+        along.access == AccessCheck.UNREACHABLE -> ctx.getString(R.string.volt_trip_access_unreachable)
+        else -> ctx.getString(R.string.volt_trip_access_unchecked)
+    }
 
     /** « 6 min ago », « yesterday at 10:06 »: when a report was made, the same words as a battery level. */
     private fun age(ctx: Context, ms: Long): String {
@@ -437,6 +457,7 @@ object VoltTripPanel {
             stopCost(ctx, step),
             // Dated report (QualiCharge) or « unknown »: the same wording as the timeline.
             availability(ctx, s.id, km),
+            access(ctx, stop.stationOnRoute),
             ctx.getString(R.string.volt_charger_availability_unknown),
             ChargerNames.operator(s.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
             s.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },

@@ -159,6 +159,39 @@ UNIT_TEST(MaxspeedsSerializer_Conditional)
   TestMaxspeedsSerialization({forward, backward, condOnly});
 }
 
+UNIT_TEST(MaxspeedsSerializer_ConditionalNotSerializable)
+{
+  // Valid opening hours that the routing serializer refuses must not desynchronize the section.
+  // Found in France (Ille-et-Vilaine): valid, but rules have different headers.
+  for (auto const * time : {"Mo-Fr 19:00-07:00,Sa,Su", "Mo-Fr 19:00-31:00,Sa,Su"})
+  {
+    osmoh::OpeningHours oh(time);
+    TEST(oh.IsValid(), (time));
+
+    FeatureMaxspeed conditional(0, Units::Metric, 30);
+    conditional.SetConditional(50, oh);
+    FeatureMaxspeed next(1, Units::Metric, 20, 40);
+
+    vector<char> buffer;
+    MemWriter<vector<char>> w(buffer);
+    MaxspeedConverter const & converter = GetMaxspeedConverter();
+    std::vector<MaxspeedsSerializer::FeatureSpeedMacro> inputSpeeds;
+    inputSpeeds.emplace_back(conditional.GetFeatureId(), conditional.GetMaxspeed(), converter);
+    inputSpeeds.emplace_back(next.GetFeatureId(), next.GetMaxspeed(), converter);
+    MaxspeedsSerializer::HW2SpeedMap defaultMap[MaxspeedsSerializer::DEFAULT_SPEEDS_COUNT];
+    MaxspeedsSerializer::Serialize(inputSpeeds, defaultMap, w);
+
+    MemReader r(buffer.data(), buffer.size());
+    ReaderSource<MemReader> src(r);
+    Maxspeeds maxspeeds;
+    MaxspeedsSerializer::Deserialize(src, maxspeeds);
+
+    TEST_EQUAL(src.Size(), 0, (time));
+    TEST_EQUAL(maxspeeds.GetMaxspeed(0).GetForward(), 30, (time));
+    TEST_EQUAL(maxspeeds.GetMaxspeed(1), next.GetMaxspeed(), (time));
+  }
+}
+
 UNIT_TEST(MaxspeedsSerializer_BigMetric)
 {
   std::vector<FeatureMaxspeed> const maxspeeds = {

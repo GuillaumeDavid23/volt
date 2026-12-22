@@ -74,6 +74,8 @@ data class EnergyContributions(
  * @param precipitationMmH rain or snow; [snow] true when it falls as snow or lies on the road.
  * @param batteryTempC pack temperature; null when unknown (estimated from the outside temperature then).
  * @param cabinWarmUp the cabin starts cold: the warm-up energy is added to the first segment of the trip.
+ * @param packTempC battery temperature for what was learned on this car, read (even unvalidated) or estimated; the
+ * physics only uses [batteryTempC].
  */
 data class SegmentConditions(
     val outsideTempC: Double,
@@ -84,4 +86,5 @@ data class SegmentConditions(
     val batteryTempC: Double? = null,
     val hvacOn: Boolean = true,
     val cabinWarmUp: Boolean = false,
+    val packTempC: Double? = null,
 )

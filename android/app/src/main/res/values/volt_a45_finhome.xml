@@ -2,12 +2,12 @@
 <!-- Alpha 4.5 finishing (home, battery and responsive). Strings in English, French in values-fr. -->
 <resources>
   <!-- State of a battery level, the same on every screen (LevelState). -->
-  <string name="volt_finhome_state_obd">Measured by OBD2</string>
+  <string name="volt_finhome_state_obd">OBD2 live</string>
   <string name="volt_finhome_state_car">Read from the car</string>
   <string name="volt_finhome_state_manual">Entered manually</string>
   <string name="volt_finhome_state_estimated">Estimated</string>
   <string name="volt_finhome_state_simulated">Simulated</string>
-  <string name="volt_finhome_state_old">Old, to confirm</string>
+  <string name="volt_finhome_state_old">To confirm</string>
   <string name="volt_finhome_state_unknown">Unknown</string>
 
   <!-- When a level was read (HumanTime), inside a line: "Entered manually · 15 min ago". -->
@@ -50,4 +50,8 @@
   <dimen name="volt_finhome_chip_min_width">104dp</dimen>
   <dimen name="volt_finhome_handle">16dp</dimen>
   <dimen name="volt_finhome_tile_text_max">400dp</dimen>
+  <string name="volt_finhome_manual_when">Entered %1$s</string>
+  <string name="volt_finhome_estimated_when">Estimated from the level %1$s</string>
+  <string name="volt_battery_to_confirm_detail">Last known level: %1$s, %2$s. Too old or too uncertain for calculations: tap the level to correct it.</string>
+  <string name="volt_level_origin_obd">Measured by OBD2</string>
 </resources>

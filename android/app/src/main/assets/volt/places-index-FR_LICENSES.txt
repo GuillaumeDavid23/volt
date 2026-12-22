@@ -1,0 +1,5 @@
+places-index-FR.sqlite.gz : index national VoltNav (communes, communes déléguées, départements, régions, codes postaux, enseignes, catégories), généré le 2026-12-20 par le pipeline VoltNav Places (docs/volt/places/NATIONAL_INDEX.md).
+Communes, départements, régions : IGN ADMIN EXPRESS COG CARTO 2026 (Licence Ouverte 2.0 / etalab-2.0).
+Codes postaux : La Poste, base officielle des codes postaux (Licence Ouverte 2.0 / etalab-2.0).
+Enseignes et catégories : VoltNav (Apache-2.0).
+Mis à jour indépendamment de l'application par le manifeste des données (kind places-index).

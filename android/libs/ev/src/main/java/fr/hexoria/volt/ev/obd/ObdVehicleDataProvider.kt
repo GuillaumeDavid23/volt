@@ -5,84 +5,17 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
+import fr.hexoria.volt.ev.GivenHealth
 import fr.hexoria.volt.ev.TelemetrySource
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
-/** Byte link to an ELM327 adapter (Bluetooth Classic SPP, BLE GATT, or the simulator). Blocking calls. */
-interface ObdTransport {
-    /** Short adapter description for the log, without its address. */
-    val description: String get() = javaClass.simpleName
-
-    /**
-     * The physical adapter this transport reaches (its Bluetooth address), or null for a private one (simulator):
-     * every source of the process using the same key takes turns on it ([ObdLinks]).
-     */
-    val linkKey: String? get() = null
-
-    /**
-     * Opens the link. A [close] from another thread must abort a pending [open] promptly (it then throws), and never
-     * leave a link open behind it.
-     *
-     * @throws IOException when the link cannot be opened.
-     */
-    fun open()
-
-    /**
-     * Send one command and return the raw text up to the '>' prompt. Implementations drop any late bytes left from
-     * an earlier command before sending.
-     *
-     * @throws ObdTimeoutException when no prompt arrives in time, [IOException] on link loss.
-     */
-    fun exchange(command: String, timeoutMs: Long): String
-
-    /**
-     * Resynchronises after a timeout or an interrupted command: discards whatever the adapter still sends (a late
-     * answer, the end of a fragment) for up to [maxMs], so it cannot be read as the answer to the next command.
-     */
-    fun drain(maxMs: Long) = Unit
-
-    fun close()
-}
-
-/** The adapter did not answer in time. The link may still be usable. */
-class ObdTimeoutException(message: String) : IOException(message)
-
-/** The provider itself gave up the link for [reason] (too many failures, permission withdrawn). */
-class ObdLinkLossException(val reason: LinkLossReason, message: String, cause: Throwable? = null) :
-    IOException(message, cause)
-
-/** One decoded value, with everything the UI needs to present it honestly. */
-data class ObdReading(
-    val signal: Signal,
-    val value: Double,
-    val timestampMs: Long,
-    val confidence: PidConfidence,
-    val origin: DataOrigin,
-    val requestId: String,
-)
-
-/** Counters shown in the OBD lab. */
-data class ObdStats(
-    val exchanges: Int = 0,
-    val validAnswers: Int = 0,
-    val noData: Int = 0,
-    val invalidAnswers: Int = 0,
-    val timeouts: Int = 0,
-    val reconnections: Int = 0,
-    val adapterVersion: String? = null,
-    val adapterVoltage: String? = null,
-    val lastError: String? = null,
-    val lastValidMs: Long? = null,
-    val linkUpSinceMs: Long? = null,
-)
-
 /**
  * Reads battery values through an ELM327 adapter, for any [ObdVehicleProfile].
  *
  * Requests run one at a time from a single thread (the adapter cannot interleave them), each at its own interval.
- * Only service 0x22 reads and adapter-local AT commands are sent, all checked by [Elm327.requireAllowed].
+ * Only service 0x22 and 0x01 reads and adapter-local AT commands are sent, all checked by [Elm327.requireAllowed].
  *
  * - Car asleep (every answer is NO DATA or a bus error): state [ConnectionState.VEHICLE_ASLEEP], last reading kept
  *   with its age, one probe every [ASLEEP_PROBE_MS] for [SLEEP_GRACE_MS] (a car switched off and on again). Then
@@ -188,12 +121,21 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     /** Which signals of [profile] this car really provides, learnt from its answers (partial compatibility). */
     val availability = SignalAvailability()
 
+    /** Standard parameters (service 01) this car declares; asked again on every link, the adapter may change car. */
+    private val supported = SupportedPids()
+
+    /** Whether the car said which standard parameters it has, so a missing one is really missing. */
+    val standardPidsKnown: Boolean get() = supported.known
+
     /** Latest value of every signal decoded so far, including those navigation does not use. */
     val readings: Map<Signal, ObdReading> get() = HashMap(readingsMap)
 
     @Volatile
     var stats = ObdStats()
         private set
+
+    @Volatile
+    var givenHealth: GivenHealth = GivenHealth()
 
     /**
      * Set when the driver confirmed in the OBD lab that this profile's battery level matches the dashboard.
@@ -547,6 +489,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         initialised = false
         currentEcu = null
         consecutiveFailures = 0
+        supported.clear()
     }
 
     /**
@@ -560,10 +503,13 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         if (!initialised) connect()
         val now = clock()
         val asleep = connectionState == ConnectionState.VEHICLE_ASLEEP
-        // Asleep: probe with the first request only, the others would just add NO DATA lines.
-        val candidates = if (asleep) profile.requests.take(1) else profile.requests
         // A due time further away than any interval means the wall clock went back: run it now rather than wait.
-        val due = candidates.filter { (nextDue[it.id] ?: 0L).let { at -> at <= now || at - now > MAX_INTERVAL_MS } }
+        val due = supported.candidates(profile, asleep).filter {
+            (nextDue[it.id] ?: 0L).let { at ->
+                at <= now ||
+                    at - now > MAX_INTERVAL_MS
+            }
+        }
         val outcomes = due.map { request ->
             val outcome = execute(request)
             val interval = if (outcome == Outcome.SILENT) asleepProbeMs else request.intervalMs
@@ -585,7 +531,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             suspend(Dormancy.VEHICLE_ASLEEP, "vehicle silent for ${(clock() - silentSince) / MS_PER_S} s")
             return DORMANT_WAIT_MS
         }
-        val next = candidates.minOf { nextDue[it.id] ?: 0L }
+        val next = supported.candidates(profile, asleep).minOf { nextDue[it.id] ?: 0L }
         return (next - clock()).coerceIn(MIN_WAIT_MS, asleepProbeMs)
     }
 
@@ -594,7 +540,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         attempts++
         attemptStartMs = clock()
         log.event("open ${transport.description}: attempt #$attempts, ${ObdLinks.openLinks().size} link(s) open")
-        openWithWatchdog()
+        transport.openWithin(timing.openTimeoutMs)
         log.event("link open after ${clock() - attemptStartMs} ms")
         transport.linkKey?.let(ObdLinks::opened)
         try {
@@ -604,32 +550,6 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             runCatching { transport.close() }
             throw e
         }
-    }
-
-    /** Opens the transport, closing it from a timer if it hangs longer than [ObdLinkTiming.openTimeoutMs]. */
-    private fun openWithWatchdog() {
-        val fired = java.util.concurrent.atomic.AtomicBoolean()
-        val watchdog = WATCHDOG.schedule(
-            {
-                fired.set(true)
-                runCatching { transport.close() }
-            },
-            timing.openTimeoutMs,
-            java.util.concurrent.TimeUnit.MILLISECONDS,
-        )
-        val failure = try {
-            transport.open()
-            null
-        } catch (e: IOException) {
-            e
-        } finally {
-            watchdog.cancel(false)
-        }
-        if (fired.get()) {
-            runCatching { transport.close() }
-            throw ObdConnectException(ObdFailureCause.CONNECT_TIMEOUT, "no connection after ${timing.openTimeoutMs} ms")
-        }
-        failure?.let { throw it }
     }
 
     private fun initialise() {
@@ -704,6 +624,15 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             return Outcome.INVALID
         }
         val now = clock()
+        if (supported.answered(request, data)) {
+            profile.requests.filter {
+                supported.denies(it)
+            }.forEach { r -> availability.undeclared(r.signals.map { it.signal }) }
+            log.exchange(request.command, raw, "supported parameters: data=${hexString(data)}")
+            consecutiveFailures = 0
+            stats = stats.copy(validAnswers = stats.validAnswers + 1, lastValidMs = now)
+            return Outcome.OK
+        }
         val decoded = mutableListOf<String>()
         var anyValid = false
         for (def in request.signals) {
@@ -814,7 +743,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
                 else -> DataTrust.APPROVED_BY_DRIVER
             },
             vehicleId = profile.vehicleId,
-        )
+            packTempReadingC = readingsMap[Signal.BATTERY_TEMP_AVG]
+                ?.takeIf { soc.timestampMs - it.timestampMs < PACK_TEMP_MAX_AGE_MS }?.value,
+        ).let(givenHealth::on)
     }
 
     private var jumpCandidate: Double? = null
@@ -876,13 +807,12 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         private const val MS_PER_S = 1_000L
         private const val NANOS_PER_MS = 1_000_000L
 
-        /** Cuts hung connection attempts; one daemon thread for the whole process. */
-        private val WATCHDOG = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "volt-obd-watchdog").apply { isDaemon = true }
-        }
         const val MIN_WAIT_MS = 200L
         const val MAX_CONSECUTIVE_FAILURES = 5
         private const val FRESH_IN_CYCLE_MS = 90_000L
+
+        /** A pack changes by a degree in several minutes, and is read less often than the level. */
+        private const val PACK_TEMP_MAX_AGE_MS = 10 * 60_000L
 
         /** A plausible answer this recent means the car is on: a silent request then says the car lacks it. */
         private const val AWAKE_WINDOW_MS = 2 * 60_000L

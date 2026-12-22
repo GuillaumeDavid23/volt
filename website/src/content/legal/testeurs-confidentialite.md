@@ -1,0 +1,60 @@
+---
+title: "Confidentialité du programme de testeurs"
+description: "Ce que partage un testeur de VoltNav, sur quel choix, pendant combien de temps, et comment tout effacer."
+updated: 2026-12-22
+status: brouillon
+---
+
+## En bref
+
+- Participer ne vous oblige à rien partager : tout est désactivé tant que vous ne l'avez pas choisi.
+- Vous choisissez séparément quatre partages : stabilité de l'application, qualité de la navigation, énergie, traces détaillées.
+- Vous pouvez arrêter un partage à tout moment, et demander en même temps la suppression de ce qu'il avait envoyé.
+- Personne ne peut vous suivre sur une carte : l'espace d'administration n'en contient pas.
+- Rien n'est vendu, ni transmis à un annonceur.
+
+## 1. Qui est responsable
+
+HEXORIA, SASU, 6 rue Principale, 80150 Boufflers, éditrice de VoltNav. <mark data-validate>Adresse électronique de contact du programme</mark>.
+
+## 2. Ce que le programme connaît de vous
+
+| Donnée | Pourquoi | Durée |
+| --- | --- | --- |
+| Prénom ou pseudonyme | Savoir à qui répondre | Jusqu'à votre départ |
+| E-mail, si vous le donnez | Vous répondre à propos du test | Jusqu'à votre départ |
+| Version installée, date de dernière connexion | Vous proposer la bonne mise à jour | Jusqu'à votre départ |
+| Vos signalements | Corriger VoltNav | <mark data-validate>Jusqu'à votre départ, 12 mois au plus</mark> |
+
+Aucun mot de passe n'est créé. Chaque téléphone reçoit son propre accès, conservé chiffré sur le téléphone, et retirable séparément.
+
+## 3. Ce que vous pouvez choisir de partager
+
+| Choix | Contenu | Jamais |
+| --- | --- | --- |
+| Stabilité de l'application | Plantages, blocages, fluidité, échecs de téléchargement, version, modèle du téléphone. Un rapport de plantage peut contenir les dernières lignes du journal de l'application. | Votre position dans les mesures techniques |
+| Qualité de la navigation | Durées de calcul et de recherche, recalculs, rang du résultat choisi | Les mots tapés, vos destinations |
+| Énergie et batterie | Batterie ou carburant, prévus et réels, consommation, véhicule, vitesse, altitude, longueur des ralentissements sur l'itinéraire, mesures OBD2 en lecture seule | Votre position |
+| Traces détaillées | Positions pendant le guidage | Les 500 premiers et derniers mètres, les alentours de Domicile et Travail |
+
+Les traces détaillées font l'objet d'un accord séparé. Leur protection a une limite : un lieu privé que vous n'avez pas enregistré dans VoltNav, devant lequel vous passez au milieu d'un trajet, n'est pas masqué.
+
+L'autorisation de localisation d'Android sert à vous guider. Elle ne vaut pas accord pour envoyer votre position.
+
+## 4. Où vont ces données, et combien de temps
+
+Elles sont enregistrées sur un serveur loué par Hexoria chez IONOS, <mark data-validate>situé dans l'Union européenne</mark>. Les mesures sont séparées de votre prénom : elles portent un identifiant tiré au sort. Elles sont supprimées automatiquement après 30 jours. Des copies de secours du programme sont gardées 14 jours : une suppression y devient complète au bout de ce délai.
+
+## 5. Vos droits
+
+Dans VoltNav, Réglages puis Programme de testeurs :
+
+- **changer vos choix** : l'envoi s'arrête tout de suite et les données en attente sont supprimées du téléphone ;
+- **obtenir vos données** dans un fichier ;
+- **quitter le test et tout effacer** : accès, signalements et données partagées, pour tous vos téléphones.
+
+Vous pouvez aussi écrire à Hexoria pour exercer vos droits d'accès, de rectification, d'effacement, de limitation et de portabilité, et adresser une réclamation à la [CNIL](https://www.cnil.fr/fr/plaintes).
+
+## 6. Fondement
+
+<mark data-validate>Votre consentement pour chacun des quatre partages ; l'exécution du programme de test auquel vous avez demandé à participer pour l'accès et les signalements.</mark> <mark data-validate>Âge minimum des participants : 18 ans.</mark>

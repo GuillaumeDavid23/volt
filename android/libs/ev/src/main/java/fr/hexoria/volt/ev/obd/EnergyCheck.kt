@@ -45,7 +45,7 @@ data class EnergyCheck(
     /**
      * Result for a vehicle of [usableCapacityKwh] (new battery). [throughputFullKwh]: energy of 100 points of level
      * measured on this car by pack voltage × current over real level drops, null while not measured. A straight,
-     * plausible line is not enough: on the e-208 of the field tests (19/12/2026) the signal rose 3.9 kWh while
+     * plausible line is not enough: on the e-208 of the field tests the signal rose 3.9 kWh while
      * voltage × current measured 4.66 kWh over the same 10.2 points (45.8 kWh per 100 points), so the signal is not
      * the usable energy. It is validated only when it agrees with that measurement within [MAX_THROUGHPUT_GAP].
      */

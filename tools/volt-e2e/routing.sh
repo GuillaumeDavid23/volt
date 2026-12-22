@@ -17,10 +17,10 @@ adb() { timeout "${VOLT_ADB_TIMEOUT_S:-120}" adb "$@"; }
 ROUTES=(
   "amiens-gare-chu|urban|49.8906,2.3080|49.8697,2.2588"
   "abbeville-gare-hopital|urban|50.1028,1.8246|50.1180,1.8480"
-  "abbeville-boufflers|rural, departmental roads|50.1054,1.8350|50.2578,2.0195"
+  "abbeville-crecy|rural, departmental roads|50.1054,1.8350|50.2517,1.8817"
   "amiens-abbeville|motorway A16|49.8941,2.2957|50.1054,1.8350"
   "amiens-peronne|motorway A29|49.8941,2.2957|49.9322,2.9363"
-  "boufflers-amiens|rural then main roads|50.2578,2.0195|49.8941,2.2957"
+  "crecy-amiens|rural then main roads|50.2517,1.8817|49.8941,2.2957"
 )
 
 [ "${VOLT_SKIP_BENCH:-0}" = 1 ] && ROUTES=()

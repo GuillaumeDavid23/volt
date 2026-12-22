@@ -22,6 +22,9 @@ import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.places.VoltPlacesActivity
 import fr.hexoria.volt.app.telemetry.VoltTelemetryActivity
+import fr.hexoria.volt.app.testers.VoltDataDeletion
+import fr.hexoria.volt.app.testers.VoltTesterActivity
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdatesActivity
 import fr.hexoria.volt.app.voice.VoiceSettingsActivity
 import fr.hexoria.volt.ev.routing.NavigationProfile
@@ -47,6 +50,7 @@ object VoltSettings {
         val context = fragment.requireContext()
         val intents = mapOf(
             "volt_garage" to VoltGarageActivity.intent(context),
+            "volt_energy_prices" to VoltGarageActivity.intent(context),
             "volt_trip_feedback" to fr.hexoria.volt.app.VoltTripFeedbackActivity.intent(context),
             "volt_vehicle" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.VEHICLE),
             "volt_obd" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.OBD),
@@ -62,6 +66,7 @@ object VoltSettings {
             "volt_manage_maps" to Intent(context, DownloaderActivity::class.java),
             "volt_system_notifications" to notificationSettings(context.packageName),
             "volt_test_telemetry" to VoltTelemetryActivity.intent(context),
+            "volt_testers" to VoltTesterActivity.intent(context),
             "volt_updates" to VoltUpdatesActivity.intent(context),
         )
         intents.forEach { (key, intent) ->
@@ -71,25 +76,39 @@ object VoltSettings {
             VoltDiagnostics.share(fragment.requireActivity())
             true
         }
+        fragment.findPreference<Preference>("volt_delete_my_data")?.setOnPreferenceClickListener {
+            VoltDataDeletion.ask(fragment.requireActivity())
+            true
+        }
         bindRoutingProfile(fragment, routingProfile)
+        bindDataDates(fragment)
         val weather = fragment.findPreference<SwitchPreferenceCompat>(VoltWeather.KEY_ONLINE)
         weather?.setOnPreferenceChangeListener { pref, on ->
             VoltWeather.onOnlineChanged(pref.context, on as Boolean)
             true
         }
-        // Test telemetry exists only in debug builds: elsewhere the row would only say it is unavailable.
-        if (!BuildConfig.VOLT_TELEMETRY_ALLOWED) remove(fragment, "volt_test_telemetry")
+        // The raw telemetry screen (server, token) is a development tool: only debug builds declare it.
+        if (!BuildConfig.VOLT_DEV_TOOLS) remove(fragment, "volt_test_telemetry")
+        if (!VoltTesters.allowed) remove(fragment, "volt_testers")
+        // An enrolled tester chooses what is shared, level by level, on the programme's own screen.
+        if (VoltTesters.enrolled(context)) remove(fragment, "volt_test_telemetry")
         // Private updates likewise: a public build is updated by its store only.
         if (!BuildConfig.VOLT_UPDATES_ALLOWED) remove(fragment, "volt_updates")
         addAttribution(fragment)
     }
+
+    /** Section of the test builds only (test telemetry, private updates). */
+    const val KEY_TEST_TOOLS = "volt_test_tools"
 
     /** Key of the map data attribution at the end of the settings hub. */
     const val KEY_ATTRIBUTION = "volt_attribution"
 
     private fun remove(fragment: PreferenceFragmentCompat, key: String) {
         val pref = fragment.findPreference<Preference>(key) ?: return
-        pref.parent?.removePreference(pref)
+        val parent = pref.parent ?: return
+        parent.removePreference(pref)
+        // "Outils de test" disappears with its last row: a public build shows no empty section.
+        if (parent.preferenceCount == 0 && parent.key == KEY_TEST_TOOLS) parent.parent?.removePreference(parent)
     }
 
     /**
@@ -98,7 +117,8 @@ object VoltSettings {
      */
     private fun addAttribution(fragment: PreferenceFragmentCompat) {
         val screen = fragment.preferenceScreen ?: return
-        if (screen.findPreference<Preference>("volt_about") == null) return
+        // The hub is the root screen (no key); nested screens have one.
+        if (screen.key != null || screen.findPreference<Preference>("volt_about") == null) return
         if (screen.findPreference<Preference>(KEY_ATTRIBUTION) != null) return
         val context = fragment.requireContext()
         screen.addPreference(
@@ -132,6 +152,17 @@ object VoltSettings {
             setting.set(value as String)
             true
         }
+    }
+
+    /** Reads the packs off the main thread; the row stays without a summary if the screen is gone by then. */
+    private fun bindDataDates(fragment: PreferenceFragmentCompat) {
+        val row = fragment.findPreference<Preference>("volt_data_dates") ?: return
+        val app = fragment.requireContext().applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        Thread({
+            val text = runCatching { fr.hexoria.volt.app.data.VoltDataDates.summary(app) }.getOrNull()
+            main.post { if (text != null && fragment.isAdded) row.summary = text }
+        }, "VoltDataDates").start()
     }
 
     private fun notificationSettings(packageName: String): Intent =

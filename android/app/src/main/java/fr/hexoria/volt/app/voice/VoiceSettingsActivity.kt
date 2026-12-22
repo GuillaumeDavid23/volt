@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
+import fr.hexoria.volt.app.VoltDevTools
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.voice.natural.NaturalEngine
 import fr.hexoria.volt.app.voice.natural.NaturalLabActivity
@@ -102,8 +103,9 @@ class VoiceSettingsFragment : Fragment() {
         view.findViewById<Button>(R.id.volt_voice_android_tts).setOnClickListener {
             tryStart(Intent("com.android.settings.TTS_SETTINGS"))
         }
-        view.findViewById<Button>(R.id.volt_voice_open_lab).setOnClickListener {
-            startActivity(Intent(ctx, VoiceLabActivity::class.java))
+        view.findViewById<Button>(R.id.volt_voice_open_lab).apply {
+            visibility = if (VoltDevTools.enabled) View.VISIBLE else View.GONE
+            setOnClickListener { startActivity(Intent(ctx, VoiceLabActivity::class.java)) }
         }
         naturalCard = NaturalVoiceCard(this, view) {
             // The VoltNav Natural switch saved another navigation voice: reload it.

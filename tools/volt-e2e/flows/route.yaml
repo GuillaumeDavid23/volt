@@ -4,10 +4,7 @@ name: Route Amiens - Abbeville
 tags: [e2e, maps]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
+- runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
@@ -21,14 +18,28 @@ tags: [e2e, maps]
     text: Abbeville
     index: 1
 - extendedWaitUntil:
-    visible: Route to
+    visible: ^Route$
     timeout: 20000
-- tapOn: Route to
+- tapOn: ^Route$
+# A charging stop that costs time or distance asks to be kept (VoltNav notice): keep it, with a capture.
 - extendedWaitUntil:
-    visible:
-      id: time_vehicle
-      text: .*km
+    visible: The new stop changes the route
+    timeout: 12000
+    optional: true
+- runFlow:
+    when:
+      visible: The new stop changes the route
+    commands:
+      - takeScreenshot: stop-cost-notice
+      - tapOn: ^Keep$
+- extendedWaitUntil:
+    visible: To Abbeville
     timeout: 60000
+- extendedWaitUntil:
+    visible: (.|\n)*5[0-9].km(.|\n)*
+    timeout: 30000
+# The size notice only opens for a known restriction: without restriction data it must stay silent.
+- assertNotVisible: "Vehicle size: no data"
 - assertVisible:
     id: start
 - takeScreenshot: route-amiens-abbeville

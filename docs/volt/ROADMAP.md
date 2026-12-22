@@ -202,6 +202,20 @@ algorithme d'énergie, de recharge, de réserve, de trafic ou d'OBD2 modifié.
 | Android Auto : vue d'ensemble et itinéraires pendant le guidage | non fait |
 | Carte : coloration énergétique du tracé (expérimental, **éteinte par défaut**, trafic prioritaire, [revue](reviews/ALPHA45_ENERGY_COLORING.md)) | développée, tests JVM et C++, captures bureau avec bandes forcées ; **non essayée sur téléphone, en voiture ni sur Android Auto** |
 
+## Alpha 6 : carte fluide et moderne (en cours, branche `claude/project-thread-yymn07`)
+
+Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
+
+- 🟡 Mouvement continu de la voiture, avec ou sans itinéraire (simulation C++ ; ni téléphone ni voiture)
+- 🟡 Suivi à 60 images par seconde ; en cas de retard, la carte retire d'abord les ombres, puis passe à 30, puis retire les bâtiments (tests C++ ; cadence réelle et chaleur à mesurer)
+- 🟡 Numéros de maison retirés de la carte, sauf dans la rue de destination à l'approche d'une adresse précise (images de rendu PC)
+- 🟡 Contenu de la carte selon la vitesse, le type de route, la proximité de la destination et la motorisation (tests C++, images de rendu PC)
+- 🟡 Événements routiers sur la carte : confirmés, non confirmés, prévus, périmés (tests C++, images de rendu PC ; JNI jamais compilé ni essayé sur téléphone)
+- 🟡 Style de conduite allégé ; trois variantes jour et nuit : Clarté, Graphite, Nature (choix de Guillaume attendu)
+- 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
+- ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
+- ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
+
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 
 Demandé par Guillaume le 17/12/2026. **Rien n'est développé** : architecture et feuille de route seulement, l'Alpha 3 n'est pas retardée. Seul ajout immédiat utile à la navigation existante : la détection des signaux réellement fournis par chaque voiture (`SignalAvailability`, Alpha 3) et l'association véhicule / profil OBD2 indépendante de la marque (`docs/volt/OBD2_COMPATIBILITY.md`).
@@ -241,6 +255,22 @@ Lecture seule ; liste blanche des requêtes (`Elm327.isAllowed`) ; arrêt des in
 
 A4-0 (registre de capacités, provenance calculée, profil service 01 standard en simulation) → A4-7 et A4-2 (servent directement recharge, coût et autonomie) → A4-4, A4-6, A4-11 → A4-9, A4-10, A4-14 → A4-12, A4-13 après décision sur la liste blanche et la base d'explications.
 
+## Alpha 6 : énergie et recharges
+
+| Élément | État |
+|---|---|
+| Arrivée stable au départ (retard de la jauge) et part prolongée selon le type de route ([rapport](reviews/PRECISION_ENERGIE_ALPHA6.md)) | développé, tests JVM et rejeu de 5 trajets réels ; **non essayé en voiture** |
+| Consommation et effet de la batterie froide appris séparément | développé, tests JVM ; **non essayé en voiture** |
+| Comportement de la jauge appris par véhicule, corpus permanent de cinq trajets jugé sur quatre mesures ([étude](reviews/BATTERIE_PAR_VEHICULE.md)) | développé, tests JVM et rejeu ; une seule voiture réelle ; **non essayé en voiture** |
+| Thermiques et hybrides : consommation en litres, réservoir, autonomie, arrêts carburant, apprentissage par véhicule | développé, tests JVM ; écrans vérifiés par captures sur ordinateur ; **aucun véhicule réel** |
+| Rentabilité d'un détour carburant : litres achetés, carburant et temps du détour, sortie d'une autoroute à péage signalée (prix du péage **inconnu, non compté**) | développé, tests JVM et Robolectric ; **jamais essayé sur téléphone ni en voiture** |
+| Rejeu privé des trajets réels (`tools/volt/energy_bench`) | essayé sur cinq trajets électriques ; service de prêt des testeurs **non déployé** ; aucun trajet essence, diesel ou hybride |
+| Itinéraire économique selon le véhicule | développé, tests JVM ; sur [six trajets types](reviews/ITINERAIRE_ECONOMIQUE_6CAS.md) il garde toujours l'itinéraire recommandé ; **non essayé en route** |
+| OBD2 standard (niveau, débit, type de carburant) pour les voitures sans batterie | développé, simulateur ; **aucune voiture réelle** |
+| Trafic signalé devant, noté à côté de chaque prévision sans changer les chiffres | développé, tests JVM ; **non essayé en route** |
+| Trajet hors de France : dit que les bornes ou stations y sont inconnues, au lieu de « aucune » | développé, tests JVM ; données de recharge et de carburant hors de France **à faire** |
+| Recharge proposée en route si la batterie baisse plus vite que prévu : une question (« Ajouter l'arrêt » / « Continuer »), refus respecté tant que la situation ne change pas, guidage conservé pendant le calcul | développé, tests JVM et `routing_tests` ; écran, voix et JNI compilés seulement ; **non essayé sur téléphone, en voiture ni dans Android Auto** |
+
 ## Alpha 5 (à l'étude, non développé)
 
 Demandé par Guillaume le 18/12/2026. **Pas développé dans l'Alpha 4** : études seulement. L'Alpha 4 garde le planificateur actuel (20 min perçues par arrêt, 5 arrêts sur Royan) ; ces pénalités restent dans l'objectif du choix et ne sont jamais ajoutées au temps affiché (§11.C de [`reviews/ALPHA4_GLOBAL_REVIEW.md`](reviews/ALPHA4_GLOBAL_REVIEW.md)).
@@ -270,6 +300,22 @@ Pistes :
 
 - ⬜ Étude des trois stratégies (valeurs, simulations, libellés)
 - ⬜ Étude de l'optimisation des quantités rechargées (prototype JVM, gain mesuré sur les scénarios)
+
+## Alpha 6 : Android Auto (section 9 du cahier du 22/12)
+
+| Sujet | État |
+|---|---|
+| Recherche vocale : défauts de l'écran de recherche corrigés, diagnostic sans texte recherché | développé, tests JVM et Robolectric ; cause en voiture **non prouvée**, non essayé sur DHU ni en voiture |
+| Essai du micro dans l'Aide (diagnostic temporaire, versions debug, Android 13+) | développé ; non essayé, ni sur téléphone ni en voiture |
+| Écran véhicule et batterie en deux lignes (origine du niveau, correction à l'arrêt, choix du véhicule) | développé, tests Robolectric ; non essayé |
+| Écran adapté à la motorisation (ni batterie ni recharge en essence, diesel ou hybride simple) | développé, tests Robolectric ; non essayé  |
+| Ligne carburant (reste, autonomie ou plein à prévoir, litres et coût du trajet) | développé, tests Robolectric ; non essayé |
+| Station-service proposée en route, « Avez-vous fait le plein ? » | décision du fil énergie ; affichage commun avec les recharges, tests Robolectric ; non essayé |
+| Recharge proposée en route, répondue depuis la voiture (tableau de questions commun) | développé, tests Robolectric ; non essayé |
+| Une alerte par question, signe critique, résultat de l'ajout d'arrêt | développé, tests JVM et Robolectric ; non essayé |
+| Événements routiers le long de l'itinéraire (liste et alerte sans voix) | affichage développé, tests JVM et Robolectric ; branché sur le fichier national ; demande le relais en service et le réglage trafic allumé ; non essayé |
+| Guidage conservé à la déconnexion de la voiture | test automatique ; non essayé avec une vraie liaison |
+| Confirmation après pause, niveau après recharge, charge à destination | affichage prêt ; le fil énergie ne pose pas encore ces questions |
 
 ## Phase 1 : fondations
 
@@ -409,3 +455,26 @@ Extensions possibles à terme : pauses café, toilettes, repos, animaux, bébé,
 - ⬜ Pause repas facultative (tous véhicules)
 - ⬜ Pause repas combinée à la recharge (électrique)
 - ⬜ Autres types de pauses
+
+## Alpha 5.1 : programme de testeurs privés (prototype sur branche)
+
+Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et mise en service : [`TESTERS.md`](TESTERS.md).
+
+| Point | État |
+|---|---|
+| Serveur des testeurs, back-office, niveaux de partage dans la télémétrie | développés, tests automatiques ; **non déployés** |
+| Inscription, partages, signalements, missions, versions retenues dans l'application | développés, tests JVM et captures Robolectric ; **non essayés sur téléphone, en voiture ni dans Android Auto** |
+| Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
+| Bascule K1 et conservation des données entre versions | à faire sur le téléphone de Guillaume ; ne bloque plus les proches (Google Play) |
+
+## Alpha 6 : testeurs Android par Google Play, télémétrie
+
+Préparation et actions de Guillaume : [`PLAY_INTERNAL_TEST_PREP.md`](PLAY_INTERNAL_TEST_PREP.md).
+
+| Point | État |
+|---|---|
+| Variante `googlePlaytest` (`fr.hexoria.volt`, non débogable) | développée ; bundle arm64 compilé **non signé** et contrôlé ; **jamais installé** |
+| Première ouverture sans invitation, pseudonyme facultatif, page Android et iPhone | développées, tests automatiques ; **non essayées sur téléphone ni émulateur** |
+| Télémétrie : preuve de la batterie, écran de voiture, santé par version, téléphone et véhicule | développée, tests automatiques ; **non déployée** |
+| Compte Google Play, clé d'envoi, licence Organic Maps | **attendus de Guillaume** |
+| Android Auto en voiture depuis Google Play | **à valider sur matériel réel** |

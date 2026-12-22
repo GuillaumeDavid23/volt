@@ -14,7 +14,14 @@ import java.util.zip.GZIPInputStream
 object PackedAsset {
     /** [name] without `.gz`; [open] throws [FileNotFoundException] (or any IOException) for a missing file. */
     @JvmStatic
-    fun reader(name: String, open: (String) -> InputStream): BufferedReader {
+    fun reader(name: String, open: (String) -> InputStream): BufferedReader = stream(name, open).bufferedReader()
+
+    /**
+     * The uncompressed bytes of [name], for binary files: the national index was opened as `.gz` only and never
+     * installed from the APK (campaign of 22/12).
+     */
+    @JvmStatic
+    fun stream(name: String, open: (String) -> InputStream): InputStream {
         val plain = name.removeSuffix(GZ)
         val stream = try {
             open(plain)
@@ -26,7 +33,7 @@ object PackedAsset {
                 throw alsoMissing
             }
         }
-        return stream.bufferedReader()
+        return stream
     }
 
     private const val GZ = ".gz"

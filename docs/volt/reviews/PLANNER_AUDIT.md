@@ -203,7 +203,7 @@ Autres constats, sans effet mesuré sur ces trajets :
    et aucun relèvement de marge non expliqué.
 
 L'algorithme est gelé pendant la finition 4.5.1. Rien de ce qui précède n'est codé dans `libs/ev` ni dans
-l'application. Le cas Boufflers → Abbeville (terre-plein près de l'Auberge Fleurie) est traité par le fil cartes et
+l'application. Le cas du terre-plein en sortie de village est traité par le fil cartes et
 routage (PR 70 : demi-tour en bout de terre-plein désormais pénalisé de 2 min). Il n'est pas repris ici.
 
 ## 8. Fichiers
@@ -231,3 +231,96 @@ Guillaume a choisi d'intégrer D2 et D6 dans la 4.5.1 avant les essais.
   restant (hiver, 100 %) respecte le plancher prudent, comme expliqué en D6.
 - Non testé sur téléphone ni en voiture. Le coût du contrôle supplémentaire (un itinéraire par les bornes de plus
   quand une borne est écartée) n'est pas mesuré sur le S26.
+
+## 10. D4 dans l'Alpha 5 (20/12)
+
+- Quand l'itinéraire par les bornes ne se construit pas, même après la reconstruction à blanc, VoltNav écarte la borne
+  la plus suspecte et replanifie, au plus `TripPreparation.MAX_UNREACHABLE_PASSES` = 3 fois par calcul, avant de
+  déclarer le trajet impossible (`ROUTE_FAILED`). Le routeur ne dit pas quel point il n'atteint pas : la première
+  écartée est la borne la plus éloignée de l'itinéraire selon l'estimation du planificateur (`UnreachableStop`).
+  Les étapes du conducteur et les bornes qu'il a choisies ne sont jamais écartées ; une borne écartée revient si aucun
+  plan faisable ne s'en passe (`ExclusionRescue`). Chaque nouveau plan a droit à sa propre reconstruction à blanc.
+- Code : `libs/ev` `UnreachableStop`, `TripPreparation.leaveOutUnreachable` (2 tests) ; app `VoltUnreachableStops` ;
+  pilote du démonstrateur aligné.
+- **Non mesuré sur les cas d'échec** : les 5 cas `ROUTE_FAILED` (Beauvais, Paris, Annecy sans autoroute) demandent des
+  itinéraires entre plusieurs cartes, que le banc du conteneur cloud ne construit plus (`RouteNotFound` même sans
+  borne). Non-régression vérifiée sur Abbeville (60 combinaisons, toutes abouties, D4 jamais déclenché). À rejouer sur
+  le PC avec les 39 cartes du démonstrateur, puis sur le S26.
+
+## 11. D7 dans l'Alpha 5 (20/12)
+
+- Le contrôle étape par étape portait déjà sur l'itinéraire réellement construit par les bornes. Ce qui manquait :
+  quand ce contrôle échouait, le nouveau plan était refait sur l'ancien itinéraire sans arrêt, avec des marges
+  relevées. Désormais, si l'itinéraire par les bornes ne suit pas la route planifiée (écart de longueur, détours
+  estimés des arrêts déduits, au-delà de 2 km ou 2 %, `TripPreparation.onOtherRoad`), le trajet est d'abord
+  replanifié **sur l'itinéraire construit, avec les mêmes marges**, une fois par calcul. Le relèvement des marges
+  ne vient qu'ensuite.
+- Le corridor de planification suit chaque nouveau plan (`planCorridor` posé par `plan`), donc le contrôle des détours
+  et les reprises comparent toujours au bon itinéraire. Le contrôle des détours et D4 sont regroupés dans
+  `VoltStopChecks`.
+- Tests : 1 test `TripPreparationTest` ; pilote du démonstrateur aligné ; Abbeville 60 combinaisons strictement
+  identiques avant/après (D7 jamais déclenché). Le cas Royan sans autoroute reste à rejouer sur le PC (cartes
+  multiples), puis sur le S26.
+
+## 12. D1 dans l'Alpha 5 (20/12)
+
+- `RouteCorridor.stationsAlong` marque `farSide` une borne à 150 m au plus d'un tronçon que le routeur parcourt à
+  90 km/h ou plus, du côté de la circulation opposée (à gauche en France ; à droite si `drivesOnRight = false`, pour
+  l'Europe). La mesure se fait sur les points du routeur, pas sur les échantillons de 1 km dont les cordes coupent les
+  courbes de plus de 150 m. C'est la règle du §6 (9 vrais positifs, 2 faux, 3 manqués sur 156 bornes d'Annecy et
+  Royan).
+- Le planificateur ne la rend pas inaccessible : elle passe après les autres dans le tri par fenêtre de 2 km et coûte
+  15 min de pénalité de choix (`FAR_SIDE_PENALTY_S`), jamais du temps de conduite. Une borne du bon côté gagne donc,
+  sauf si elle coûte plus d'un quart d'heure ; le contrôle des détours réels (D2) mesure ensuite la borne retenue.
+- Tests : `RouteCorridorFarSideTest` (côté, distance, route lente, circulation à gauche), 1 136 tests `libs/ev` verts.
+  Abbeville (60 combinaisons) identique. L'effet sur Annecy et Royan reste à mesurer sur le PC (cartes multiples).
+
+## 13. D3 et D5 dans l'Alpha 5 (20/12)
+
+- **D3** : le contrôle dit maintenant quelle arrivée manque sa marge (`Shortfalls` : à une borne, à la première borne,
+  à la destination) et `PlannerPreferences.raisedFor` relève **seulement** cette marge, jusqu'au besoin de l'étape plus
+  le manque et un point, jamais au-delà de 30 % (`MAX_RAISED_MARGIN_PERCENT`). Une dernière étape courte ne relève
+  plus les marges de toutes les bornes, et une étape vers une borne ne relève plus la réserve de destination. Même
+  règle pour l'itinéraire affiché (`TripPreparation`) et les cartes d'itinéraires (`RouteValidation`). Au-delà du
+  plafond, le plan est montré serré (au-dessus du plancher) ou le trajet impossible, jamais relâché en silence.
+- **D5, règle retenue** : la réserve de destination fait foi pour le planificateur comme pour le contrôle. Une petite
+  recharge finale n'est retirée (avec le choix proposé au conducteur) qu'à 5 km ou moins de l'arrivée, la règle
+  Hesdin déjà validée. Plus loin, le planificateur la garde au lieu de la retirer puis de la voir revenir plus longue
+  après un relèvement de marges (Paris en hiver : 7 min pour arriver à 19 %). La réserve choisie par le conducteur
+  est donc respectée et rien n'est relâché sans qu'il le voie. L'autre lecture (proposer le choix à toute distance)
+  contredit la campagne 4 (A5 Amiens 30 %) et n'est pas retenue.
+- Tests : `Campagne4A5Test` (relèvement par marge, plafond), `ReserveChoiceTest` et `HesdinTopUpTest` inchangés et
+  verts, 1 137 tests `libs/ev`. Abbeville identique. Paris hiver et les trajets longs : à rejouer sur le PC.
+
+## 13 bis. D1 par les accès réels (20/12 soir)
+
+- Moteur (fil Maps, 65f2fb1f repris) : `routing::volt::ComputeAccess` route du vrai tronçon amont de l'itinéraire,
+  sur la chaussée parcourue, jusqu'à la borne puis de la borne vers l'aval ; détour = aller + retour − itinéraire
+  direct. Mesures banc Maps (cartes 261218) : A1 aire Cœur des Hauts-de-France côté Est 95 s, côté Ouest 1 066 s ;
+  A16 Vignacourt Est 86 s, Ouest 1 442 s ; 0,1 à 0,2 s par borne.
+- Application : `RoutingManager::RequestVoltAccess` / `TakeVoltAccess` (libs/map) calculent sur un **routeur et un
+  fil à part**, créés pour le lot : la construction d'itinéraire n'attend jamais, et le routeur principal (non sûr en
+  parallèle) n'est pas touché. Le JNI ne fait que convertir. `StationAccess` (libs/ev) n'interroge que les bornes à
+  300 m au plus d'un tronçon ≥ 90 km/h, des deux côtés (24 au plus, 3 s pour le lot) ; une réponse trouvée remplace
+  le détour estimé (km et temps) et lève le soupçon `farSide` ; sans réponse (trop loin, inaccessible, hors délai)
+  l'estimation et la règle des 150 m restent. Seule la préparation du trajet l'utilise ; remplacement de borne,
+  cartes d'itinéraires et replanification en route gardent l'estimation (étape suivante si la mesure le justifie).
+- Niveaux : développé ; testé automatiquement (`StationAccessTest` dont le choix du planificateur qui suit les
+  détours mesurés, 1 140+ tests `libs/ev` verts, C++ compilé hors NDK) ; **pas encore compilé dans une APK, ni mesuré
+  sur cartes réelles ni en voiture**. Le journal `VoltNav access: N asked, {statuts}, X ms` donne le surcoût de calcul.
+- Cas ouvert (Maps) : un point urbain (50,1065 ; 1,837) rend « inaccessible », non analysé ; sans effet ici (pas de
+  route rapide, donc pas interrogé).
+
+## 14. Validation finale demandée par Guillaume (20/12, 17h50 Paris)
+
+À faire avant de valider l'Alpha 5, sur le PC (cartes complètes du démonstrateur), sans bloquer les autres chantiers.
+Niveaux distingués partout : développé · testé automatiquement · validé sur cartes réelles · validé en voiture.
+
+| Vérification | État |
+|---|---|
+| Rejouer les 5 anciens `ROUTE_FAILED` (Beauvais ×2, Paris ×2, Annecy, sans autoroute) | à faire (PC) |
+| Avant/après sur Annecy, Royan, Paris, Beauvais, Amiens (arrêts, durée, arrivée, relèvements, échecs) | à faire (PC) ; Abbeville fait, identique |
+| Détours vérifiés dans les deux sens de circulation (aller et retour, aires des deux chaussées) | à faire (PC) |
+| Surcoût de calcul des nouvelles tentatives (D4, D7 : nombre de plans et de routes par calcul, temps) | à faire (banc puis S26) |
+| Pas de recharge inutile ni de trajet trop prudent (arrivée > 20 % avec recharge, marges relevées sans cause) | à faire (PC) |
+| D1 par la topologie routière et les accès automobiles réels des bornes (au lieu du côté de la route) | développé + testé auto (§13 bis) ; à mesurer sur le PC (APK, Annecy/Royan, journal `access`) |

@@ -3,16 +3,11 @@ package fr.hexoria.volt.ev.traffic
 import java.util.Calendar
 import java.util.TimeZone
 
-/**
+/*
  * Provider-independent traffic model. Every provider (Bison Futé, a future commercial feed, a VoltNav
  * community feed) is converted to these types; nothing downstream knows where the data came from except
  * through [TrafficSource], which the UI must show (licence attribution).
  */
-data class GeoPoint(val lat: Double, val lon: Double) {
-    init {
-        require(lat in -90.0..90.0 && lon in -180.0..180.0) { "Invalid coordinates: $lat, $lon" }
-    }
-}
 
 /** What happens on the road. Only [CLOSURE] can block an edge; everything else is informative or slows. */
 enum class TrafficEventType {

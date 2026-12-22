@@ -3,15 +3,18 @@ package fr.hexoria.volt.app
 import android.content.Context
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageFile
 import fr.hexoria.volt.ev.garage.GarageMigration
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 import java.io.File
+import java.util.UUID
 
 /**
  * The driver's garage on this phone (`volt_garage.json` in the app files, a neutral format a future iOS app reads
@@ -21,6 +24,7 @@ object VoltGarage {
     private const val KEY_SIZE_ADOPTED = "volt_garage_size_adopted"
 
     private var cached: Garage? = null
+    private var coreReady = false
 
     private fun file(context: Context) = File(context.applicationContext.filesDir, GarageFile.FILE_NAME)
 
@@ -29,6 +33,15 @@ object VoltGarage {
 
     @JvmStatic
     fun selected(context: Context): GarageVehicle? = get(context).selected
+
+    /**
+     * What the telemetry calls the car: its catalogue entry or powertrain, never the name the driver gave it. Without a
+     * battery the energy engine keeps the profile of an electric car, which must not be taken for this one.
+     */
+    fun telemetryProfile(context: Context, electricProfile: String): String {
+        val car = selected(context)?.takeIf { !it.powertrain.hasBattery } ?: return electricProfile
+        return car.catalogId ?: car.powertrain.name
+    }
 
     private fun load(context: Context): Garage {
         val f = file(context)
@@ -68,6 +81,7 @@ object VoltGarage {
         val before = get(context)
         val after = change(before)
         if (after == before) return
+        if (before.selectedId != after.selectedId) VoltFuel.onTripChanged()
         GarageFile.write(file(context), after)
         cached = after
         val vehicleChanged = before.selectedId != after.selectedId
@@ -78,6 +92,7 @@ object VoltGarage {
             vehicleChanged -> VoltSetup.onVehicleChanged(context, clearBattery = true, before.selectedId)
             energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)
         }
+        if (coreReady) applyEnergyToMap(after.selected)
         // Vehicle or charging choices: the interrupted trip is saved with them at once.
         VoltTripResume.onTripChanged()
     }
@@ -88,6 +103,8 @@ object VoltGarage {
      */
     @JvmStatic
     fun onCoreReady(context: Context) {
+        coreReady = true
+        applyEnergyToMap(selected(context))
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         if (prefs.getBoolean(KEY_SIZE_ADOPTED, false)) return
         val size = VoltVehicleSize.loadLegacy()
@@ -108,19 +125,36 @@ object VoltGarage {
      */
     @JvmStatic
     fun recordLearning(context: Context, vehicleId: String, learned: LearnedConsumption) {
-        val garage = get(context)
-        val vehicle = garage.vehicle(vehicleId) ?: return
-        val after = garage.put(vehicle.copy(learned = learned))
-        GarageFile.write(file(context), after)
-        cached = after
+        val vehicle = get(context).vehicle(vehicleId) ?: return
+        val after = record(context, vehicle.copy(learned = learned))
         if (after.selectedId == vehicleId) VoltVehicle.restoreLearning(learned)
     }
 
-    /** An id not used in [garage], readable when possible ([base], then base-2, base-3…). */
+    /** Saves [vehicle] with something learned on it, without restarting the data sources. */
+    internal fun record(context: Context, vehicle: GarageVehicle): Garage {
+        val after = get(context).put(vehicle)
+        GarageFile.write(file(context), after)
+        cached = after
+        return after
+    }
+
+    /**
+     * The id of a vehicle being added: random, never made from its plate, its VIN or its model (docs/volt/IDENTITY.md).
+     * Vehicles added before Alpha 6 keep their readable id, unique in this garage only.
+     */
     @JvmStatic
-    fun newId(garage: Garage, base: String): String {
-        if (garage.vehicle(base) == null) return base
-        return generateSequence(2) { it + 1 }.map { "$base-$it" }.first { garage.vehicle(it) == null }
+    fun newId(): String = UUID.randomUUID().toString()
+
+    /** While navigating, the map hides the chargers or the fuel stations that the vehicle cannot use. */
+    private fun applyEnergyToMap(vehicle: GarageVehicle?) {
+        Framework.nativeSetVehicleEnergy(
+            when (vehicle?.powertrain) {
+                null -> Framework.VEHICLE_ENERGY_UNKNOWN
+                Powertrain.ELECTRIC -> Framework.VEHICLE_ENERGY_ELECTRIC
+                Powertrain.PLUG_IN_HYBRID -> Framework.VEHICLE_ENERGY_HYBRID
+                Powertrain.PETROL, Powertrain.DIESEL, Powertrain.HYBRID -> Framework.VEHICLE_ENERGY_THERMAL
+            },
+        )
     }
 
     /** Tests only: forget the cached garage. */

@@ -16,6 +16,7 @@ import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.download.DownloadMapsScreen;
+import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.car.util.CurrentCountryChangedListener;
 import app.organicmaps.car.util.IntentUtils;
 import app.organicmaps.car.util.ThemeUtils;
@@ -242,7 +243,8 @@ public abstract class CarAppSessionBase
   public final void onMyPositionModeChanged(int newMode)
   {
     final Screen screen = mScreenManager.getTop();
-    if (screen instanceof BaseMapScreen)
+    // Volt: the search template shows no map, and redrawing it may end the driver's dictation.
+    if (screen instanceof BaseMapScreen && !(screen instanceof SearchScreen))
       screen.invalidate();
   }
 

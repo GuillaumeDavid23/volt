@@ -22,7 +22,7 @@
   <string name="volt_notif_battery_dest">Batterie %1$s (%2$s) → %3$s %4$s</string>
   <string name="volt_notif_next_stop">Recharge : %1$s</string>
   <string name="volt_nav_back_title">Arrêter la navigation ?</string>
-  <string name="volt_nav_back_continue">Continuer la navigation</string>
-  <string name="volt_nav_back_stop">Arrêter la navigation</string>
-  <string name="volt_nav_back_keep">Arrêter et conserver l\'itinéraire</string>
+  <string name="volt_nav_back_continue">Continuer</string>
+  <string name="volt_nav_back_stop">Terminer</string>
+  <string name="volt_nav_back_keep">Arrêter et garder la destination</string>
 </resources>

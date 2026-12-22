@@ -30,7 +30,6 @@ import kotlin.math.abs
  * MapButtonsController wires them), a swipe up or a tap on the handle opens [VoltHomeSheet].
  */
 object VoltHomeBar {
-    private const val MAX_RECENT_CHIPS = 3
 
     /** Binds the bar of a map buttons frame; no-op for the navigation layout, which has no bar. */
     @JvmStatic
@@ -91,7 +90,12 @@ object VoltHomeBar {
         }
     }
 
-    /** Rebuilds the vehicle card and the chips around the fixed "My places" chip: Home, Work, chargers, recents. */
+    /**
+     * Idle bar (Alpha 5): « Où allez-vous ? », the menu and the vehicle line, plus compact Home and Work chips only
+     * once they are set (no distance: the sheet has room for it). Chargers, recents and setting a place are one swipe
+     * up, in [VoltHomeSheet]. The fixed "My places" chip keeps its id for MapButtonsController but is hidden: My
+     * places is in the menu.
+     */
     fun refresh(bar: View, fragment: Fragment) {
         val chips = bar.findViewById<ViewGroup>(R.id.volt_home_chips) ?: return
         val activity = fragment.activity ?: return
@@ -100,21 +104,20 @@ object VoltHomeBar {
         chips.removeAllViews()
         nearbyMapsOffer(activity)?.let { chips.addView(chip(chips, it)) }
         ShortcutKind.entries.forEach { kind ->
-            chips.addView(chip(chips, VoltPlaceShortcuts.shortcut(activity, kind) {}))
+            val place = VoltPlaceStore.get(activity, kind) ?: return@forEach
+            val compact = HomeShortcut(
+                VoltPlaceShortcuts.icon(kind),
+                VoltPlaceShortcuts.title(activity, kind),
+                subtitle = null,
+            ) { VoltPlaceShortcuts.routeTo(activity, place) }
+            chips.addView(chip(chips, compact))
         }
-        val chargers = HomeShortcut(
-            R.drawable.ic_volt_charging,
-            activity.getString(R.string.volt_home_chargers),
-            activity.getString(R.string.volt_home_chargers_nearby),
-            energy = true,
-        ) { VoltHomeActions.searchChargers(activity) }
-        chips.addView(chip(chips, chargers))
-        chips.addView(fixed)
-        VoltRecents.load(MAX_RECENT_CHIPS).forEach { query ->
-            val recent = HomeShortcut(R.drawable.ic_volt_clock, query, activity.getString(R.string.volt_home_recent)) {
-                VoltHomeActions.openSearch(activity, query)
-            }
-            chips.addView(chip(chips, recent))
+        fixed?.let {
+            it.isVisible = false
+            chips.addView(it)
+        }
+        bar.findViewById<View>(R.id.volt_home_chips_scroll)?.isVisible = (0 until chips.childCount).any {
+            chips.getChildAt(it).isVisible
         }
     }
 

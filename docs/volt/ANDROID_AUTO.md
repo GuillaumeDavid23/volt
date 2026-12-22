@@ -20,7 +20,7 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 ## Ce que Volt affiche dans la voiture
 
 - Écran carte (Alpha 4) : tuiles « Domicile » et « Travail » avant Rechercher, Catégories, Favoris et Paramètres. Lieu défini : distance à vol d'oiseau (ou son nom sans position), un appui ouvre la préparation de l'itinéraire. Lieu non défini : « À définir », un appui rappelle de le choisir sur le téléphone (aucun formulaire dans la voiture). Si l'hôte limite la grille à moins de 6 tuiles, les lieux non définis disparaissent d'abord, puis Catégories, puis Favoris.
-- Écran carte : une action « 62 % » dans la barre d'actions quand une lecture batterie fraîche existe. Un appui affiche l'autonomie estimée.
+- Écran carte : une action « 62 % » dans la barre d'actions (« Batterie ? » sans niveau récent). Un appui ouvre « Véhicule et batterie » (Alpha 6, voir plus bas).
 - Navigation :
   - barre d'actions : « 62 % → ≈ 18 % » (ou « → ⚠ ≈ 8 % », « → ⚠ ≈ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;
   - à côté de l'heure d'arrivée (texte de trajet du `TravelEstimate`), en version longue et courte ; l'hôte choisit celle qui tient :
@@ -39,6 +39,110 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 - Données simulées : préfixe « SIM ». Lecture de plus de 2 minutes : rien n'est estimé (« ? » dans la barre d'actions, pas de texte près de l'heure d'arrivée). La batterie affichée vient uniquement de l'adaptateur OBD2 ou du simulateur. Android Auto prévoit un niveau de batterie fourni par la voiture (`CarInfo.addEnergyLevelListener`), mais sa présence dépend du constructeur : VoltNav l'affiche seulement dans le diagnostic ci-dessous.
 - Réglages > Aide > « Données fournies par la voiture » : ce que la voiture transmet elle-même à Android Auto (marque, modèle, année, batterie, autonomie). Une valeur n'est affichée que si elle est récente (moins de 2 minutes), numérique et plausible (batterie entre 0 et 100 %, autonomie positive ou nulle). Sinon le statut est affiché, chacun avec son libellé : « en attente », « non fournie par la voiture », « momentanément indisponible », « trop ancienne », « valeur invalide », « permission refusée », « non prise en charge par Android Auto ». C'est un diagnostic : ces valeurs ne servent ni à l'affichage batterie ni au planificateur tant qu'un essai n'a pas montré qu'elles sont fiables sur la e-208. Permission ajoutée : `com.google.android.gms.permission.CAR_FUEL`.
 - Catégories : « Borne de recharge » en premier. Les résultats viennent des données OpenStreetMap des cartes téléchargées, pas encore du pack IRVE. Leur disponibilité n'est pas connue.
+
+## Alpha 6 : recherche vocale (P0), micro VoltNav, véhicule et batterie
+
+État : développé et testé en JVM / Robolectric. **Rien vu sur DHU ni en voiture.**
+
+### Recherche vocale : ce qui est établi et ce qui ne l'est pas
+
+Constat de Guillaume : sur l'écran de recherche, le micro d'Android Auto écoute, puis ni texte ni résultat. Dans un `SearchTemplate`, c'est l'hôte (Android Auto) qui écoute et transcrit ; VoltNav ne reçoit que du texte par `onSearchTextChanged` et `onSearchSubmitted`. Deux familles de causes restent donc possibles : l'hôte n'envoie rien, ou VoltNav perd ce qu'il reçoit. **La cause en voiture n'est pas prouvée**, et rien ne démontre que King Installer soit en cause.
+
+Côté VoltNav, l'audit a trouvé des défauts réels, corrigés (`SearchScreen`, `CarSearchInput`) :
+
+| Défaut | Effet possible |
+|---|---|
+| Texte reçu pendant que la dictée masque l'écran : résultats arrivés sans personne pour les écouter | ni texte ni résultat |
+| Écran masqué puis repris : recherche annulée, jamais relancée, même en redisant le même texte | aucun résultat |
+| Champ vidé par l'hôte juste après la dictée, pris pour un effacement par le conducteur | texte et résultats effacés |
+| Écran renvoyé à l'hôte pendant que le conducteur parle (résultats partiels, changement de mode de position) | dictée interrompue (comportement de l'hôte non documenté par Google ; constaté par un autre projet avec le clavier) |
+| Recherche terminée sans réponse | attente sans fin |
+
+Au passage, une ligne touchée ouvre le lieu affiché et non celui qui occupe le même rang dans une liste plus récente.
+
+### Ce qu'un autre projet a mesuré sur DHU (22/12)
+
+[kalinjul/PowerTrip, pull request 231](https://github.com/kalinjul/PowerTrip/pull/231) a journalisé une vraie dictée Android Auto (Pixel 7, DHU). L'hôte vide le champ avant chaque texte partiel, **valide la dictée avant sa fin**, vide parfois le champ juste après, puis envoie le texte final comme une simple modification. Même symptôme que chez nous : texte reconnu, champ vide, aucun résultat. L'ancien écran VoltNav perdait bien le texte dans cet ordre ; `SearchScreenTest` le rejoue. C'est l'explication la plus probable, pas une preuve pour la e-208.
+
+Limite de l'hôte constatée par ce projet : quand Android Auto a vidé le champ, il ignore souvent le texte renvoyé par l'app. Les résultats sont justes mais le champ reste vide. VoltNav met donc aussi le texte entendu dans l'indication grise du champ (à vérifier sur DHU).
+
+Une phrase naturelle est comprise : « emmène-moi à Chartres » cherche « Chartres » (`SpokenDestination`, français et anglais).
+
+### Un seul micro ; essai du micro VoltNav dans l'Aide
+
+Décision de Guillaume (22/12) : une seule recherche vocale, celle d'Android Auto. Le micro VoltNav n'est plus dans la recherche. Il reste **temporairement** dans Paramètres > Aide > « Essai du micro (diagnostic) », à l'arrêt, versions de test (debug) seulement : `RECORD_AUDIO` n'est déclarée que dans `app/src/debug`, et une APK publique qui la déclarerait est refusée (`volt-public-apk-check.gradle`). À supprimer une fois la dictée d'Android Auto validée en voiture (`VoltCarVoice`, sa ligne dans `HelpScreen`, la permission).
+
+| Point | État |
+|---|---|
+| Règles Android Auto | L'API est officielle (`CarAudioRecord`) et suit la [page de Google](https://developer.android.com/training/cars/apps/library/car-microphone) : permission demandée à l'usage, focus audio avant d'enregistrer, arrêt à sa perte. |
+| Google Play | Rien à déclarer tant que le micro reste dans les versions debug. S'il devait être publié : fiche Sécurité des données et politique de confidentialité à compléter, car le moteur du téléphone peut envoyer le son sur Internet. |
+| Guidage | Une consigne ou un appel coupe l'essai (testé en JVM). L'essai ne coupe jamais une consigne à venir, mais une consigne en cours s'arrête au moment de l'appui. |
+| Musique | Focus exclusif et temporaire, rendu après un texte, une erreur, un silence du moteur ou la sortie de l'écran (testé en JVM). La reprise dépend ensuite de l'app de musique : à vérifier en voiture. |
+| Moteurs | Moteur hors ligne s'il annonce la langue, sinon moteur par défaut. Tous n'acceptent pas un son fourni par l'app (`EXTRA_AUDIO_SOURCE`) : un refus donne un message et un code dans le diagnostic, avec la liste des moteurs du téléphone. S26 inconnu. |
+| Sans Internet | Marche en principe si la langue est installée dans le moteur hors ligne d'Android ; sinon le message le dit. Non essayé. |
+| Téléphone verrouillé | **Inconnu.** Le micro est celui de la voiture, mais Android limite la permission micro aux apps au premier plan et peut refuser. Le diagnostic note « phone locked ». La permission elle-même se donne téléphone déverrouillé. |
+
+La dictée d'Android Auto ne dépend d'aucune de ces permissions : micro, musique, verrouillage et moteur y sont gérés par Google. Seuls les points 1 et 2 du protocole la concernent.
+
+### Diagnostic
+
+Paramètres > Aide sur l'écran de la voiture, ligne « Dernière recherche en voiture » : aucun texte reçu d'Android Auto / texte reçu, pas de réponse / aucun résultat / résultats trouvés, et l'application qui a installé VoltNav. Le détail (`aa.search`, `aa.voice` : durées, longueurs, nombre d'envois, codes d'erreur, version de l'hôte) va dans le diagnostic local du téléphone. Le texte recherché n'est jamais enregistré.
+
+### Véhicule et batterie
+
+Un appui sur la batterie ouvre deux lignes : le véhicule, et la batterie (niveau, origine et âge, autonomie). Toucher la batterie corrige le niveau par pas de 5 points (impossible si l'OBD2 mesure en direct) ; le niveau exact et tous les autres réglages restent sur le téléphone. Toucher le véhicule en change s'il y en a plusieurs. Les deux exigent l'arrêt (`ParkedOnlyOnClickListener`), et changer de véhicule est refusé pendant un guidage. Les données sont celles du téléphone (`VoltGarage`, `VoltSetup.enterManual`).
+
+Questions au conducteur : la voiture affiche la question en attente du tableau commun (`DriverQuestions.board`, fil énergie), avec les mots du téléphone (`VoltQuestionText`), et n'a aucune règle à elle.
+
+- En guidage : une alerte de 30 s au plus avec deux boutons (`VoltCarQuestion`). Fermée ou expirée, elle ne répond rien.
+- Une seule alerte par question (`QuestionAlert`, `libs/ev`, prévu aussi pour CarPlay) : ni de nouveaux chiffres, ni un itinéraire recalculé, ni une reconnexion ne la ramènent. Elle revient si le conducteur a répondu et que la logique énergie repose la question, si elle devient critique, ou après 10 minutes sans objet.
+- Critique (`DriverQuestion.critical` : le véhicule risque de ne pas arriver) : triangle rouge. Un conseil n'a pas de signe.
+- Ajout de l'arrêt : la voiture annonce « ajout en cours », puis « arrêt ajouté » ou « arrêt non ajouté, l'itinéraire continue ».
+- Ensuite : la question reste en haut de l'écran Véhicule et batterie, avec toutes ses réponses. Hors guidage, c'est son seul emplacement.
+- Une réponse donnée sur un écran la retire de l'autre, page ouverte comprise. Entrer un niveau exige l'arrêt.
+- Posée aujourd'hui : la recharge en route. La confirmation du niveau, le niveau après une recharge et la charge à destination sont prêtes à l'affichage, le fil énergie ne les pose pas encore.
+
+L'écran suit la motorisation du véhicule sélectionné (`Powertrain`). Essence, diesel, hybride simple : ni batterie ni recharge, le bouton de la carte devient « Véhicule », les catégories proposent le carburant au lieu des bornes, et rien n'est affiché sur la batterie pendant le guidage. Hybride rechargeable : bornes et carburant. Sans véhicule choisi : électrique, comme avant.
+
+Essence, diesel, hybrides : une ligne « Carburant » dit ce qui reste, d'où vient le chiffre (saisi, estimation), l'autonomie ou le plein à prévoir, puis les litres, la consommation et le coût du trajet (`VoltFuel`, `VoltFuelText`, fil énergie). Un chiffre manquant est demandé, un prix inconnu n'est pas affiché. Le niveau se saisit sur le téléphone. La station proposée en route (`AddFuel`, critique seulement si la panne sèche menace) et « Avez-vous fait le plein ? » (`FuelFilled`) passent par la même alerte et le même écran que les recharges.
+
+### Événements routiers (Bison Futé)
+
+Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, puis `RoadEventsAhead` et `RoadEventsBoard`, `libs/ev`). `TrafficCenter` les publie pendant le guidage, si le réglage « Afficher les infos trafic » du téléphone est allumé et si l'app connaît un serveur VoltNav qui fournit le fichier national.
+
+- Paramètres > « Événements sur l'itinéraire », en guidage et s'il y en a : les plus proches d'abord, avec distance, état (confirmé, non confirmé, prévu, ancien), producteur et heure. La ligne prend la place de la translittération, car l'hôte peut limiter la liste à 6 lignes.
+- Alerte de 10 s, sans voix, une fois par événement : seulement une fermeture, un accident, un obstacle ou un ralentissement **confirmé** à moins de 10 km, et jamais par-dessus une question au conducteur.
+- Sens de circulation : rien d'ajouté si l'événement concerne le sens suivi, « Sens opposé » et aucune alerte s'il concerne l'autre, « Sens de circulation non vérifié » si le fichier ne permet pas de le savoir (`RoadEventOnRoute.sameWay`).
+
+### Déconnexion et reconnexion
+
+Quand la session voiture se ferme, la bibliothèque `androidx.car.app` demande elle-même à l'app d'arrêter la navigation. VoltNav retire son rappel avant que cette demande n'arrive : l'itinéraire et le guidage restent sur le téléphone (`VoltCarDisconnectTest`, avec le vrai `NavigationManager`). À la reconnexion, l'écran de guidage reprend l'itinéraire en cours et la question en attente, sans rejouer une alerte déjà fermée. **Inconnu** : si Android Auto envoie un arrêt explicite avant de couper la liaison, VoltNav le suit et arrête le guidage, car rien ne le distingue d'un arrêt voulu. Étape 9 du protocole.
+
+### Protocole d'essai
+
+DHU, dans la campagne Alpha 6 (fil Application) :
+
+1. Recherche > micro du champ > « Chartres », puis « Emmène-moi à la gare d'Orléans ». Attendu : résultats, et texte visible dans le champ ou en gris.
+2. Aide > « Dernière recherche en voiture ». Attendu : « texte reçu, résultats trouvés ».
+3. Même dictée avec une musique en cours, puis pendant un guidage, puis téléphone verrouillé, puis en mode avion.
+4. Aide > « Essai du micro (diagnostic) » : permission, puis « Chartres », mêmes quatre situations. Avec la commande DHU `mic reject on` : message clair, musique qui reprend.
+5. Batterie > corriger le niveau, enregistrer : même valeur sur le téléphone.
+6. Véhicule essence sélectionné : aucune batterie sur la carte, en guidage ni dans l'écran véhicule ; catégorie carburant présente. Revenir à la e-208 : tout réapparaît.
+7. Guidage simulé avec une batterie trop basse : alerte de recharge, « Continuer » la retire du téléphone ; recommencer, répondre sur le téléphone ; recommencer, laisser expirer puis répondre depuis l'écran batterie ; « Ajouter l'arrêt » garde le guidage actif, les étapes et la destination, et la voiture annonce le résultat. Conseil sans signe, risque de ne pas arriver avec triangle rouge. Après « Continuer », rien ne revient tant que l'arrivée prévue ne perd pas 3 points.
+8. APK release : `checkGoogleReleaseApkPermissions` et `checkGoogleReleasePublicApkManifest` passent, pas de ligne « Essai du micro ».
+9. Guidage avec une étape, question de recharge fermée : couper la DHU (fermer la fenêtre, puis débrancher le câble), attendre une minute, reconnecter. Attendu : guidage continu sur le téléphone, même étape et même destination dans la voiture, pas d'alerte rejouée, question toujours dans l'écran véhicule. Si le guidage s'arrête, garder le logcat (`onStopNavigation`).
+10. Véhicule diesel avec niveau saisi : ligne « Carburant » identique aux chiffres du téléphone. Niveau trop bas pour le trajet : station proposée, « Ajouter l'arrêt » garde le guidage, puis question du plein après l'arrêt.
+11. Réglage trafic allumé et serveur en service : guidage simulé passant près d'un accident confirmé. Attendu : une alerte, sans voix, avec producteur et heure ; la même information dans Paramètres > « Événements sur l'itinéraire » ; rien après l'avoir dépassé.
+
+Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
+
+| Ligne d'Aide après l'étape 1 | Conclusion |
+|---|---|
+| aucun texte reçu d'Android Auto | l'hôte n'a rien transmis : comparer avec la même révision installée par Google Play |
+| texte reçu, pas de réponse / aucun résultat | défaut côté VoltNav, à corriger avec le diagnostic |
+| texte reçu, résultats trouvés, mais écran vide | défaut d'affichage du template |
+
+Comparaison King Installer / Google Play : même commit, même téléphone, même voiture, étapes 1 et 2 seulement, une installation après l'autre. Google Play re-signe l'APK : l'installation précédente doit être désinstallée, donc exporter les données avant.
 
 ## Limites des templates (vérifiées dans `androidx.car.app` 1.8.0-alpha02)
 

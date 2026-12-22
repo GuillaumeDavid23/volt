@@ -1,0 +1,182 @@
+package fr.hexoria.volt.app
+
+import android.content.Context
+import android.location.Location
+import android.util.Log
+import androidx.core.content.edit
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RouteMarkData
+import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.ui.home.VoltPlaceStore
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.ask.DriverAnswer
+import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestions
+import fr.hexoria.volt.ev.places.PlaceShortcut
+import fr.hexoria.volt.ev.places.ShortcutKind
+import fr.hexoria.volt.ev.trip.DestinationCharge
+import fr.hexoria.volt.ev.trip.DestinationStay
+import fr.hexoria.volt.ev.trip.OnSiteCharge
+import fr.hexoria.volt.ev.trip.TripKey
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * Alpha 6, section 7: the charge at the destination and the way back, in the plan of an electric trip. Home and work
+ * are said once ([VoltUsualCharge]); elsewhere one question is asked, only when its answer changes the trip. Answers
+ * stay on the phone, by destination. Main thread.
+ */
+object VoltDestinationCharge {
+    private const val TAG = "VoltTrip"
+    private const val PREFS = "volt_places"
+    private const val KEY = "stays"
+    private const val MAX_STAYS = 60
+    private const val SAME_PLACE_KM = 0.3
+    private const val SAME_START_KM = 2.0
+    private const val ROAD_FACTOR = 1.35
+    private const val PUBLIC_RADIUS_KM = 40.0
+    private const val PUBLIC_MIN_KW = 22.0
+    private const val PERCENT = 100.0
+    private const val M_PER_KM = 1000.0
+
+    /** The destination on screen and what comes of it; kept while nothing it depends on changes. */
+    class Shown(val finish: String, val stay: DestinationStay, val advice: DestinationCharge.Advice)
+
+    var shown: Shown? = null
+        private set
+    private var madeFor: List<Any?>? = null
+
+    /** Before each plan. The route through the chargers must not move the reserve: the trip counts, not its length. */
+    internal fun prepare(context: Context, corridor: RouteCorridor, socPercent: Double) {
+        listen()
+        val points = Framework.nativeGetRoutePoints()
+        val start = points.first()
+        val end = points.last()
+        val finish = TripKey.place(end.mLat, end.mLon)
+        val stay = stay(context, finish, end)
+        val vehicle = VoltGarage.selected(context) ?: return
+        val inputs = listOf(
+            TripKey.startPlace(start.mLat, start.mLon),
+            finish,
+            socPercent.roundToInt(),
+            vehicle.id,
+            vehicle.chargeChoice,
+            stay,
+            VoltRouteCharging.packDate,
+        )
+        if (inputs == madeFor) return
+        madeFor = inputs
+        val trip = trip(context, corridor, socPercent, start to end, PlannerPreferences.of(vehicle.chargeChoice))
+        val advice = DestinationCharge.advise(stay, trip)
+        shown = Shown(finish, stay, advice)
+        Log.i(TAG, "Destination: ${stay.charge}, return ${stay.returnPlanned}: arrive at ${advice.arrivalPercent} %")
+        if (DestinationCharge.worthAsking(stay, trip)) ask(context, finish, stay) else withdraw()
+    }
+
+    /** [prefs] with the level to keep at the destination of the trip being planned. */
+    fun applied(prefs: PlannerPreferences, finish: String): PlannerPreferences {
+        val advice = shown?.takeIf { it.finish == finish }?.advice ?: return prefs
+        return prefs.copy(arrivalMinSocPercent = advice.arrivalPercent)
+    }
+
+    /**
+     * While driving a charger at the destination avoids a needless proposal; a level wished for the way back is no
+     * reason to interrupt the driver.
+     */
+    internal fun whileDriving(prefs: PlannerPreferences): PlannerPreferences {
+        val end = Framework.nativeGetRoutePoints().lastOrNull() ?: return prefs
+        val planned = applied(prefs, TripKey.place(end.mLat, end.mLon)).arrivalMinSocPercent
+        return prefs.copy(arrivalMinSocPercent = min(prefs.arrivalMinSocPercent, planned))
+    }
+
+    /** The driver said more about the destination on screen. */
+    fun set(context: Context, stay: DestinationStay) {
+        val finish = shown?.finish ?: return
+        val kept = stays(context).filterNot { it.first == finish }.takeLast(MAX_STAYS - 1) + (finish to stay.encode())
+        prefs(context).edit { putString(KEY, kept.joinToString("\n") { "${it.first}|${it.second}" }) }
+        VoltTripPrep.onInputsChanged()
+    }
+
+    private fun stay(context: Context, finish: String, end: RouteMarkData): DestinationStay {
+        val home = VoltPlaceStore.get(context, ShortcutKind.HOME)
+        val kind = ShortcutKind.entries.firstOrNull { VoltPlaceStore.get(context, it)?.isAt(end) == true }
+        val said = stays(context).firstOrNull { it.first == finish }?.let { DestinationStay.decode(it.second) }
+            ?: DestinationStay(returnPlanned = home != null && kind != ShortcutKind.HOME)
+        val usualKw = kind?.let { VoltUsualCharge.kw(context, it) } ?: return said
+        return said.copy(charge = said.charge ?: OnSiteCharge.YES, kw = said.kw ?: usualKw)
+    }
+
+    private fun trip(
+        context: Context,
+        corridor: RouteCorridor,
+        socPercent: Double,
+        ends: Pair<RouteMarkData, RouteMarkData>,
+        prefs: PlannerPreferences,
+    ): DestinationCharge.Trip {
+        val (start, end) = ends
+        val profile = VoltVehicle.planningProfile()
+        val estimator = VoltVehicle.estimator
+        fun percent(kwh: Double) = kwh / profile.usableCapacityKwh * PERCENT
+        val out = percent(estimator.routeKwh(corridor.segments))
+        val perKm = out / corridor.lengthKm
+        val home = VoltPlaceStore.get(context, ShortcutKind.HOME)
+        val back = if (home == null || home.straightLineKmFrom(start.mLat, start.mLon) <= SAME_START_KM) {
+            percent(estimator.routeKwh(DestinationCharge.reversed(corridor.segments)))
+        } else {
+            home.straightLineKmFrom(end.mLat, end.mLon) * ROAD_FACTOR * perKm
+        }
+        val public = VoltRouteCharging.stationsNear(end.mLat, end.mLon, PUBLIC_RADIUS_KM)
+            .filter { it.maxPowerKw >= PUBLIC_MIN_KW && it.connectors.any { c -> c in profile.connectors } }
+            .minOfOrNull { straightKm(end, it.lat, it.lon) }
+        return DestinationCharge.Trip(
+            withoutStopPercent = socPercent - out,
+            wishPercent = prefs.arrivalMinSocPercent,
+            imposed = prefs.strictArrivalReserve || prefs.choice.arrivalReservePercent != null,
+            stationMinPercent = prefs.stationMinSocPercent,
+            usableKwh = profile.usableCapacityKwh,
+            carAcKw = profile.maxAcKw,
+            returnPercent = back,
+            toPublicPercent = public?.let { it * ROAD_FACTOR * perKm },
+        )
+    }
+
+    private fun straightKm(from: RouteMarkData, lat: Double, lon: Double): Double {
+        val meters = FloatArray(1)
+        Location.distanceBetween(from.mLat, from.mLon, lat, lon, meters)
+        return meters[0] / M_PER_KM
+    }
+
+    private fun ask(context: Context, finish: String, stay: DestinationStay) {
+        DriverQuestions.board.ask(DriverQuestion.ChargeThere(VoltNavTrip.destinationName())) { answer ->
+            val charge = when (answer) {
+                DriverAnswer.Yes -> OnSiteCharge.YES
+                DriverAnswer.No -> OnSiteCharge.NO
+                else -> OnSiteCharge.UNKNOWN
+            }
+            if (shown?.finish == finish) set(context, stay.copy(charge = charge))
+        }
+    }
+
+    private fun withdraw() = DriverQuestions.board.withdraw(QUESTION_ID)
+
+    private var listening = false
+
+    /** Asked while the trip is prepared only: on the road, or on another screen, it is out of place. */
+    private fun listen() {
+        if (listening) return
+        listening = true
+        RoutingController.get().addNavigationStateListener { withdraw() }
+        VoltTripPrep.addListener { if (!VoltTripPrep.applies()) withdraw() }
+    }
+
+    private fun PlaceShortcut.isAt(p: RouteMarkData) = straightLineKmFrom(p.mLat, p.mLon) <= SAME_PLACE_KM
+
+    private fun stays(context: Context): List<Pair<String, String>> = prefs(context).getString(KEY, null).orEmpty()
+        .lines().filter { '|' in it }.map { it.substringBefore('|') to it.substringAfter('|') }
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private const val QUESTION_ID = "charge-there"
+}

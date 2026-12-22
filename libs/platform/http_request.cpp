@@ -90,6 +90,13 @@ class FileHttpRequest : public HttpRequest
       // of a partial response.
       client.SetReceivedFileSegment({m_downloadingPath, begRange, endRange - begRange + 1, m_progress.m_bytesTotal});
       client.LoadHeaders(true);
+#ifndef VOLT_MAPS_BASE_URL
+      // A map server may send the regions it does not host to another mirror (302). The HTTP Basic
+      // login of SetServerAuthorization is never sent to another host on such a redirect.
+      client.SetFollowRedirects(true);
+#endif
+      // VoltNav builds download only from their own server: a redirect elsewhere fails, it never falls back
+      // silently to another provider's files.
 
       auto alive = m_alive;
       auto handle = client.RunHttpRequestAsync([this, alive, begRange, endRange](platform::HttpClient::Result result)

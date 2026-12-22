@@ -94,6 +94,16 @@ public:
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
   void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
 
+  /// VoltNav: the road graph of a batch of charging-station access legs, loaded once for all of them.
+  std::unique_ptr<WorldGraph> MakeVoltAccessGraph() { return MakeWorldGraph(); }
+
+  /// VoltNav: one leg of a charging-station access check (volt_access.cpp), on |graph| from MakeVoltAccessGraph().
+  /// A non-null |fromSegment| / |toSegment| pins that end to this exact segment (the route's carriageway);
+  /// otherwise the point is snapped.
+  RouterResultCode CalculateVoltAccessLeg(WorldGraph & graph, m2::PointD const & from, Segment const * fromSegment,
+                                          m2::PointD const & to, Segment const * toSegment,
+                                          RouterDelegate const & delegate, double & meters, double & seconds);
+
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 
   VehicleType GetVehicleType() const { return m_vehicleType; }
@@ -152,6 +162,7 @@ private:
     // dead-end candidates if they belong to one graph's cluster (island).
     std::set<Segment> m_deadEnds[2];
     std::vector<Segment> m_startSegments;
+    bool m_offMainRoads = false;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
 
@@ -163,6 +174,9 @@ private:
              FakeEnding & startEnding, FakeEnding & finishEnding, bool & startIsCodirectional);
 
     void SetNextStartSegment(Segment const & seg) { m_startSegments = {seg}; }
+    /// VoltNav: snap points to roads other than motorway/trunk carriageways when possible (a charging station
+    /// in a service area must not be reached from the carriageway passing by).
+    void SetOffMainRoads(bool offMainRoads) { m_offMainRoads = offMainRoads; }
 
   private:
     void FillDeadEndsCache(m2::PointD const & point);

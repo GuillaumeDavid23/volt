@@ -102,11 +102,11 @@ const attr = (bottom) => `<div class="attr" style="bottom:${bottom}px">© OpenSt
 // =====================================================================
 // SCÈNES
 // =====================================================================
-const BOUFFLERS = [2.0206519, 50.2615709];
+const START = [2.046791, 50.255115];
 
 function sceneHome() {
   const carColor = P.route;
-  makeMap({ route: { type: 'FeatureCollection', features: [] } }, { init: { center: BOUFFLERS, zoom: 13.3 }, jump: { center: [2.0206519, 50.2555], zoom: 13.3 } }, (map) => addMk(map, carEl(42), BOUFFLERS));
+  makeMap({ route: { type: 'FeatureCollection', features: [] } }, { init: { center: START, zoom: 13.3 }, jump: { center: [2.046791, 50.2490], zoom: 13.3 } }, (map) => addMk(map, carEl(42), START));
   let sheet;
   if (D === 'A1') sheet = `
     <div class="sheet" style="height:300px">
@@ -150,7 +150,7 @@ function scenePrep() {
   const H = { A1: 404, A2: 410, A3: 418 }[D];
   const tot = total(main);
   const grad = energyGradient([[0, 30], [32 / tot, 20], [32 / tot + 0.001, 29], [1, 16]]);
-  makeMap({ route: line(main), alt: line(alt), gradient: grad }, { init: { center: BOUFFLERS, zoom: 9 }, fit: bbox([main, alt]), pad: { top: 90, bottom: H + 30, left: 56, right: 70 } }, (map) => {
+  makeMap({ route: line(main), alt: line(alt), gradient: grad }, { init: { center: START, zoom: 9 }, fit: bbox([main, alt]), pad: { top: 90, bottom: H + 30, left: 56, right: 70 } }, (map) => {
     addMk(map, startEl(), main[0]); addMk(map, chargerEl(D === 'A3' ? '20 %' : ''), stop, D === 'A3' ? 'left' : 'center'); addMk(map, destEl(), dest);
     const a = along(main, tot * 0.72).p, b = along(alt, total(alt) * 0.55).p;
     const selSty = `background:${P.route};color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)`;
@@ -205,7 +205,7 @@ function tripStrip(pts, progress) {
 
 // ---------- Chronologie Royan ----------
 const ROYAN = [
-  { k: 'dep', n: 'Départ · Boufflers', a: null, d: '05:01', s0: null, s1: 95, sub: 'Niveau estimé ±5 points' },
+  { k: 'dep', n: 'Départ · Village', a: null, d: '05:01', s0: null, s1: 95, sub: 'Niveau estimé ±5 points' },
   { k: 'chg', n: 'Lidl', net: null, km: 161, a: '06:46', d: '07:42', s0: 15, s1: 90, m: 56, e: '17,46', leg: '2 h 45 · 161 km' },
   { k: 'chg', n: 'Relais la Dentelle', net: 'Alençon', km: 286, a: '08:53', d: '09:08', s0: 14, s1: 42, m: 15, e: '8,36', leg: '1 h 11 · 125 km' },
   { k: 'chg', n: 'Tesla Supercharger', net: 'Le Mans', km: 336, a: '09:43', d: '10:03', s0: 10, s1: 79, m: null, e: null, leg: '≈ 35 min · 50 km' },

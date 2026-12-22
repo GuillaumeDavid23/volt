@@ -11,8 +11,10 @@
 #include "routing/routing_options.hpp"
 #include "routing/turns.hpp"
 #ifndef VOLT_BASELINE
+#include "routing/volt_access.hpp"
 #include "routing/volt_avoid.hpp"
 #include "routing/volt_route_choice.hpp"
+#include "routing/volt_route_profile.hpp"
 #include "routing/volt_weighting.hpp"
 #endif
 
@@ -61,6 +63,10 @@ DEFINE_string(profile, "fast", "VoltNav car profile: fast|intelligent|economic|c
 DEFINE_string(label, "", "Engine label written in each line.");
 DEFINE_int32(launches, 3, "Builds per route; the median build time is kept.");
 DEFINE_string(only, "", "Run only the scenario with this id.");
+DEFINE_double(access_budget_s, -1, "--access: deadline of the whole batch in seconds (< 0 = none), as the app sets it");
+DEFINE_double(access_leg_timeout_s, 2.0, "--access: timeout of each leg in seconds");
+DEFINE_string(access, "",
+              "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
 namespace
@@ -219,6 +225,8 @@ public:
     return cls;
   }
 
+  DataSource const & GetDataSource() const { return m_dataSource; }
+
 private:
   std::shared_ptr<storage::CountryParentGetter> m_cpg = std::make_shared<storage::CountryParentGetter>();
   std::shared_ptr<storage::CountryInfoGetter> m_cig =
@@ -251,6 +259,9 @@ struct RouteStats
   double m_kwh = 0;
   int m_maneuvers = 0, m_sharpTurns = 0, m_pedestrianTurns = 0;
   std::map<std::string, double> m_byClass;
+  // As the energy models see the route (volt::GetRouteEnergyProfile with the map reader).
+  std::map<std::string, double> m_byKind;
+  double m_cityM = 0;
   // Direction-independent road pieces, for the overlap.
   std::vector<std::tuple<uint32_t, uint32_t, uint32_t, double>> m_pieces;
 };
@@ -303,6 +314,16 @@ RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scen
 #ifndef VOLT_BASELINE
   volt::AvoidAreas const zones(ParseAvoid(sc.m_avoid));
 #endif
+  {
+    auto const profile = volt::GetRouteEnergyProfile(Route(route), volt::MakeRoadInfoFn(bench.GetDataSource()));
+    for (size_t i = 1; i < profile.size(); ++i)
+    {
+      double const len = profile[i].m_distM - profile[i - 1].m_distM;
+      st.m_byKind[DebugPrint(profile[i].m_road.m_kind)] += len;
+      if (profile[i].m_road.m_inCity)
+        st.m_cityM += len;
+    }
+  }
   auto const & segs = route.GetRouteSegments();
   double prevDist = 0, prevTime = 0;
   bool haveAlt = route.HaveAltitudes();
@@ -395,6 +416,13 @@ std::string StatsJson(RouteStats const & st)
     o << (first ? "" : ",") << "\"" << cls << "\":" << len;
     first = false;
   }
+  o << "},\"city_m\":" << st.m_cityM << ",\"by_kind_m\":{";
+  first = true;
+  for (auto const & [kind, len] : st.m_byKind)
+  {
+    o << (first ? "" : ",") << "\"" << kind << "\":" << len;
+    first = false;
+  }
   o << "}}";
   return o.str();
 }
@@ -404,6 +432,7 @@ struct RunResult
   RouterResultCode m_code = RouterResultCode::RouteNotFound;
   double m_buildS = 0;
   std::vector<RouteStats> m_routes;
+  std::string m_accessJson;
 };
 
 void WriteGeoJson(Bench & bench, RouteBase const & route, Scenario const & sc, bool avoidToll)
@@ -431,6 +460,53 @@ void WriteGeoJson(Bench & bench, RouteBase const & route, Scenario const & sc, b
   }
   out << "]}\n";
 }
+
+#ifndef VOLT_BASELINE
+std::string AccessJson(IndexRouter & router, Route const & route)
+{
+  std::vector<volt::AccessQuery> queries;
+  auto const & rs = route.GetRouteSegments();
+  std::istringstream in(FLAGS_access);
+  std::string item;
+  while (std::getline(in, item, ';'))
+  {
+    double lat = 0, lon = 0;
+    CHECK_EQUAL(std::sscanf(item.c_str(), "%lf,%lf", &lat, &lon), 2, (item));
+    volt::AccessQuery q{ms::LatLon(lat, lon), 0};
+    auto const p = mercator::FromLatLon(q.m_point);
+    double best = std::numeric_limits<double>::max();
+    for (size_t i = 0; i < rs.size(); ++i)
+    {
+      double const d = mercator::DistanceOnEarth(rs[i].GetJunction().GetPoint(), p);
+      if (d < best)
+        best = d, q.m_routeSegmentIdx = i;
+    }
+    queries.push_back(q);
+  }
+  base::Timer timer;
+  volt::AccessParams params;
+  params.m_queryTimeoutS = FLAGS_access_leg_timeout_s;
+  if (FLAGS_access_budget_s >= 0)
+    params.m_deadline =
+        std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                               std::chrono::duration<double>(FLAGS_access_budget_s));
+  auto const results = volt::ComputeAccess(router, route, queries, params);
+  double const totalS = timer.ElapsedSeconds();
+  std::ostringstream o;
+  o.precision(6);
+  o << "{\"total_s\":" << totalS << ",\"stations\":[";
+  for (size_t i = 0; i < results.size(); ++i)
+  {
+    auto const & r = results[i];
+    o << (i ? "," : "") << "{\"lat\":" << queries[i].m_point.m_lat << ",\"lon\":" << queries[i].m_point.m_lon
+      << ",\"status\":\"" << volt::DebugPrint(r.m_status) << "\",\"to_m\":" << r.m_toM << ",\"to_s\":" << r.m_toS
+      << ",\"back_m\":" << r.m_backM << ",\"back_s\":" << r.m_backS << ",\"direct_m\":" << r.m_directM
+      << ",\"detour_s\":" << r.m_detourS << "}";
+  }
+  o << "]}";
+  return o.str();
+}
+#endif
 
 RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
 {
@@ -462,6 +538,10 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
       res.m_routes.push_back(Analyze(bench, routes.GetActive(), sc));
       if (!FLAGS_geojson_dir.empty())
         WriteGeoJson(bench, routes.GetActive(), sc, avoidToll);
+#ifndef VOLT_BASELINE
+      if (!FLAGS_access.empty() && !avoidToll)
+        res.m_accessJson = AccessJson(router, Route(routes.GetActive()));
+#endif
       for (size_t r = 0; r < routes.m_routes.size(); ++r)
         if (r != routes.m_activeIdx)
           res.m_routes.push_back(Analyze(bench, routes.m_routes[r], sc));
@@ -481,7 +561,10 @@ std::string RunJson(RunResult const & r)
   o << "{\"code\":\"" << DebugPrint(r.m_code) << "\",\"build_s\":" << r.m_buildS << ",\"routes\":[";
   for (size_t i = 0; i < r.m_routes.size(); ++i)
     o << (i ? "," : "") << StatsJson(r.m_routes[i]);
-  o << "],\"overlap_main_alt\":";
+  o << "],";
+  if (!r.m_accessJson.empty())
+    o << "\"access\":" << r.m_accessJson << ",";
+  o << "\"overlap_main_alt\":";
   if (r.m_routes.size() >= 2)
     o << Overlap(r.m_routes[0], r.m_routes[1]);
   else

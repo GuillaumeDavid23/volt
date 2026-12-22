@@ -1,12 +1,19 @@
 #include "testing/testing.hpp"
 
 #include "search/result.hpp"
+#include "search/volt/national_index.hpp"
 #include "search/volt/places.hpp"
 #include "search/volt/places_merge.hpp"
+
+#include "indexer/classificator.hpp"
+#include "indexer/classificator_loader.hpp"
+#include "indexer/mwm_set.hpp"
 
 #include "platform/platform.hpp"
 
 #include "geometry/mercator.hpp"
+
+#include "coding/internal/file_data.hpp"
 
 #include "base/file_name_utils.hpp"
 #include "base/scope_guard.hpp"
@@ -14,11 +21,13 @@
 
 #include "geometry/distance_on_sphere.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <memory>
 #include <string>
 
 #include <sqlite3.h>
@@ -38,7 +47,8 @@ void Exec(sqlite3 * db, std::string const & sql)
 }
 
 // A pack with the schema written by tools/volt/places/build_pack.py.
-std::string MakePack(std::string const & name, std::string const & region)
+std::string MakePack(std::string const & name, std::string const & region, int schema = 1,
+                     std::string const & kind = {})
 {
   std::string const path = base::JoinPath(GetPlatform().TmpDir(), name);
   std::remove(path.c_str());
@@ -50,11 +60,15 @@ std::string MakePack(std::string const & name, std::string const & region)
                        lon REAL, cell INTEGER, address TEXT, city TEXT, sources TEXT, conf REAL, flags INTEGER,
                        updated INTEGER);
     CREATE TABLE synonym(variant TEXT PRIMARY KEY, canonical TEXT);
+    CREATE TABLE commune(code TEXT, name TEXT, folded TEXT, lat REAL, lon REAL, population INTEGER, kind TEXT);
+    CREATE TABLE catword(word TEXT, cat TEXT);
+    INSERT INTO commune VALUES ('80716', 'Saint-Riquier', 'saint riquier', 50.1330, 1.9470, 1200, 'commune');
+    INSERT INTO catword VALUES ('du pain', '10.71C');
     CREATE TABLE name(place INTEGER, kind TEXT, name TEXT);
     CREATE VIRTUAL TABLE fts USING fts5(names, city, cat, content='', contentless_delete=1,
                                         tokenize='unicode61 remove_diacritics 2', prefix='2 3');
     CREATE VIRTUAL TABLE tri USING fts5(names, content='', contentless_delete=1, tokenize='trigram');
-    INSERT INTO meta VALUES ('schema', '1'), ('generated', '"2026-12-16T10:00:00Z"'),
+    INSERT INTO meta VALUES ('generated', '"2026-12-16T10:00:00Z"'),
                             ('unverified_label', '"à vérifier"'), ('attribution', '"test"');
     INSERT INTO synonym VALUES ('macdo', 'mcdonald s');
     INSERT INTO place VALUES
@@ -70,7 +84,9 @@ std::string MakePack(std::string const & name, std::string const & region)
       (2, 'mcdonald s', 'abbeville', 'fast food'), (3, 'boulangerie saint riquier', 'saint riquier', 'boulangerie');
     INSERT INTO tri(rowid, names) VALUES (1, 'my kebab house'), (2, 'mcdonald s'), (3, 'boulangerie saint riquier');
   )");
-  Exec(db, "INSERT INTO meta VALUES ('region', '\"" + region + "\"')");
+  Exec(db, "INSERT INTO meta VALUES ('region', '\"" + region + "\"'), ('schema', '" + std::to_string(schema) + "')");
+  if (!kind.empty())
+    Exec(db, "INSERT INTO meta VALUES ('kind', '\"" + kind + "\"')");
   sqlite3_close(db);
   return path;
 }
@@ -108,6 +124,18 @@ UNIT_TEST(VoltPlaces_Scores)
   TEST(!NamesMatch("le royal kebab", "my kebab house"), ());
 }
 
+// The town asked for does not make a name: « Fruges Carrosserie » is not « carrefour fruges ».
+UNIT_TEST(VoltPlaces_TownWordsDoNotMakeTheName)
+{
+  std::vector<std::string> const q = {"carrefour", "fruges"};
+  double const store = PlaceTextScore(q, {"carrefour", "market", "supermarche"}, {"fruges"}, {});
+  double const garage = PlaceTextScore(q, {"fruges", "carrosserie", "garage"}, {"fruges"}, {});
+  TEST_ALMOST_EQUAL_ABS(store, 1.0, 1e-9, ());
+  TEST_LESS(garage, store - 0.05, ());
+  // Only town words: the name decides ("Abbeville" asked, « Auto Clean Abbeville » in Drucat).
+  TEST_ALMOST_EQUAL_ABS(PlaceTextScore({"abbeville"}, {"abbeville"}, {"abbeville"}, {}), 1.0, 1e-9, ());
+}
+
 UNIT_TEST(VoltPlaces_SearchExactTypoSynonymAbbreviation)
 {
   PacksFixture f;
@@ -137,6 +165,57 @@ UNIT_TEST(VoltPlaces_SearchExactTypoSynonymAbbreviation)
   TEST(index.Search("zzzz qqqq", kCrecy, 5).empty(), ());
 }
 
+// PACK_FORMAT §6 (22/12): an OpenStreetMap layer without its core, or of another build, is not searched.
+UNIT_TEST(VoltPlaces_LoadDirectoryPairsEachLayerWithItsCore)
+{
+  PlacesIndex::Instance().Clear();
+  std::string const dir = base::JoinPath(GetPlatform().TmpDir(), "volt_places_pairs");
+  Platform::RmDirRecursively(dir);
+  TEST_EQUAL(Platform::MkDir(dir), Platform::ERR_OK, ());
+  SCOPE_GUARD(remove, [&]
+  {
+    PlacesIndex::Instance().Clear();
+    Platform::RmDirRecursively(dir);
+  });
+  auto const make =
+      [&](std::string const & name, std::string const & region, std::string const & kind, std::string const & meta)
+  {
+    auto const tmp = MakePack(name, region, 2, kind);
+    sqlite3 * db = nullptr;
+    TEST_EQUAL(sqlite3_open(tmp.c_str(), &db), SQLITE_OK, ());
+    if (!meta.empty())
+      Exec(db, "INSERT INTO meta VALUES " + meta);
+    sqlite3_close(db);
+    TEST(base::RenameFileX(tmp, base::JoinPath(dir, name)), ());
+  };
+  // Same build: kept. Packs up to q3g have no build: same version and source date pair them.
+  make("places-FR-80.sqlite", "FR-80", "places", "('build', '\"b1\"')");
+  make("places-osm-FR-80.sqlite", "FR-80", "places-osm", "('build', '\"b1\"')");
+  make("places-FR-76.sqlite", "FR-76", "places", "('version', '\"2026-12-21\"'), ('source_date', '\"2026-12-16\"')");
+  make("places-osm-FR-76.sqlite", "FR-76", "places-osm",
+       "('version', '\"2026-12-21\"'), ('source_date', '\"2026-12-16\"')");
+  // Another build than its core, an older version, and a layer alone: ignored.
+  make("places-FR-59.sqlite", "FR-59", "places", "('build', '\"b2\"')");
+  make("places-osm-FR-59.sqlite", "FR-59", "places-osm", "('build', '\"b3\"')");
+  make("places-FR-60.sqlite", "FR-60", "places", "('version', '\"2026-12-21\"'), ('source_date', '\"2026-12-16\"')");
+  make("places-osm-FR-60.sqlite", "FR-60", "places-osm",
+       "('version', '\"2026-12-01\"'), ('source_date', '\"2026-11-20\"')");
+  make("places-osm-FR-62.sqlite", "FR-62", "places-osm", "('build', '\"b1\"')");
+  // Builds absent from both files are compatible; from one only, not.
+  make("places-FR-02.sqlite", "FR-02", "places", "");
+  make("places-osm-FR-02.sqlite", "FR-02", "places-osm", "");
+  make("places-FR-27.sqlite", "FR-27", "places", "");
+  make("places-osm-FR-27.sqlite", "FR-27", "places-osm", "('build', '\"b1\"')");
+
+  TEST_EQUAL(PlacesIndex::Instance().LoadDirectory(dir), 9, ());
+  std::vector<std::string> layers;
+  for (auto const & p : PlacesIndex::Instance().GetPacks())
+    if (p->GetKind() == "places-osm")
+      layers.push_back(p->GetRegion());
+  std::sort(layers.begin(), layers.end());
+  TEST_EQUAL(layers, (std::vector<std::string>{"FR-02", "FR-76", "FR-80"}), ());
+}
+
 UNIT_TEST(VoltPlaces_ReplacePackOfSameRegion)
 {
   PacksFixture f;
@@ -144,6 +223,51 @@ UNIT_TEST(VoltPlaces_ReplacePackOfSameRegion)
   SCOPE_GUARD(removeOther, [&] { std::remove(other.c_str()); });
   TEST(PlacesIndex::Instance().AddPack(other), ());
   TEST_EQUAL(PlacesIndex::Instance().GetRegions().size(), 1, ());
+}
+
+// Schema 2 (Places 20/12) adds tables to schema 1; its ODbL companion file has the same region and a place table.
+UNIT_TEST(VoltPlaces_Schema2AndTheOsmLayerAreRead)
+{
+  PlacesIndex::Instance().Clear();
+  auto const v2 = MakePack("volt_places_v2.sqlite", "FR-62", 2, "places");
+  auto const v3 = MakePack("volt_places_v3.sqlite", "FR-59", 3, "places");
+  auto const osm = MakePack("volt_places_osm.sqlite", "FR-62", 2, "places-osm");
+  SCOPE_GUARD(remove, [&]
+  {
+    PlacesIndex::Instance().Clear();
+    for (auto const & p : {v2, v3, osm})
+      std::remove(p.c_str());
+  });
+  {
+    sqlite3 * db = nullptr;
+    TEST_EQUAL(sqlite3_open(osm.c_str(), &db), SQLITE_OK, ());
+    Exec(db, R"(
+      CREATE TABLE attr(sid TEXT, key TEXT, value TEXT, src TEXT, updated INTEGER);
+      INSERT INTO attr VALUES ('ov:a', 'opening_hours', '24/7', 'osm', NULL), ('ov:b', 'opening_hours', 'off', 'osm', NULL);
+    )");
+    sqlite3_close(db);
+  }
+  TEST(PlacesIndex::Instance().AddPack(v2), ());
+  TEST(!PlacesIndex::Instance().AddPack(v3), ());
+  // The OpenStreetMap layer sits beside the core pack of its region instead of replacing it.
+  TEST(PlacesIndex::Instance().AddPack(osm), ());
+  TEST_EQUAL(PlacesIndex::Instance().GetPacks().size(), 2, ());
+  TEST_EQUAL(PlacesIndex::Instance().GetRegions(), std::vector<std::string>{"FR-62"}, ());
+
+  // Its hours complete the core's place; real hours only, so the list can say open or closed.
+  auto const kebab = PlacesIndex::Instance().Search("kebab", kCrecy, 5);
+  TEST(!kebab.empty(), ());
+  TEST_EQUAL(kebab[0].m_openingHours, "24/7", ());
+  TEST(MakeResult(kebab[0]).IsOpenNow() == osm::Yes, ());
+  // A category around the town typed: no word of the name, found by its category near Saint-Riquier.
+  auto const bread = PlacesIndex::Instance().Search("du pain Saint-Riquier", kCrecy, 5);
+  TEST(!bread.empty(), ());
+  TEST_EQUAL(bread[0].m_place.m_name, "Boulangerie Saint-Riquier", ());
+  TEST_GREATER_OR_EQUAL(bread[0].m_textScore, kCategoryMatchScore, ());
+  auto const bakery = PlacesIndex::Instance().Search("boulangerie saint riquier", kCrecy, 5);
+  TEST(!bakery.empty(), ());
+  TEST(bakery[0].m_openingHours.empty(), ());
+  TEST(MakeResult(bakery[0]).IsOpenNow() == osm::Unknown, ());
 }
 
 UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
@@ -163,8 +287,8 @@ UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
   // LatLon results score as "keep first".
   TEST_EQUAL(results[1].GetResultType(), Result::Type::VoltPlace, ());
   TEST_EQUAL(results[1].GetString(), "My Kebab House", ());
-  TEST_EQUAL(results[1].GetLocalizedFeatureType(), "Kebab • Overture + Sirene", ());
-  TEST_EQUAL(results[1].GetFeatureDescription(results[1].GetLocalizedFeatureType()), "Kebab • Overture + Sirene", ());
+  TEST_EQUAL(results[1].GetLocalizedFeatureType(), "Kebab", ());
+  TEST_EQUAL(results[1].GetFeatureDescription(results[1].GetLocalizedFeatureType()), "Kebab", ());
   TEST_EQUAL(results[1].GetPositionInResults(), 1, ());
 
   // A native result with the same name within 100 m hides the pack place (deduplication on the device).
@@ -174,6 +298,188 @@ UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
   dup.AddResultNoChecks(std::move(same));
   MergePlaces("kebab", places, pivot, dup);
   TEST_EQUAL(dup.GetCount(), 1, ());
+}
+
+// Result::FromFeature asserts a live mwm (Debug).
+struct RegisteredMwmInfo : MwmInfo
+{
+  RegisteredMwmInfo() { SetStatus(STATUS_REGISTERED); }
+};
+
+UNIT_TEST(VoltPlaces_TownNamedAsTypedGoesFirst)
+{
+  classificator::Load();
+  MwmSet::MwmId const mwm(std::make_shared<RegisteredMwmInfo>());
+  auto const town = classif().GetTypeByPath({"place", "town"});
+  auto const village = classif().GetTypeByPath({"place", "village"});
+  auto const shop = classif().GetTypeByPath({"shop", "car"});
+  Results results;
+  auto add = [&](std::string const & name, uint32_t type)
+  {
+    Result r(m2::PointD(0, 0), name);
+    r.FromFeature(FeatureID(mwm, static_cast<uint32_t>(results.GetCount())), type, type, {});
+    results.AddResultNoChecks(std::move(r));
+  };
+  add("European Netherlands", town);
+  add("Eu", shop);
+  add("Eu", town);
+  add("Europe", village);
+  add("Eu", village);
+  add("Manhattan", town);
+
+  // Without the national index, or for a name that is no commune, nothing moves.
+  PromoteTownsNamedAsTyped("eu ", results);
+  TEST_EQUAL(results[0].GetString(), "European Netherlands", ());
+
+  auto const path = base::JoinPath(GetPlatform().TmpDir(), "volt_promote_index.sqlite");
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  TEST_EQUAL(sqlite3_exec(db,
+                          "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);"
+                          "INSERT INTO meta VALUES ('kind','places-index'),('schema','1'),('country','FR');"
+                          "CREATE TABLE area(code TEXT PRIMARY KEY, level TEXT, name TEXT, dep TEXT, lat REAL, "
+                          "lon REAL, population INTEGER);"
+                          "CREATE TABLE area_name(code TEXT, folded TEXT);"
+                          "INSERT INTO area VALUES ('76255','commune','Eu','76',50.05,1.42,4600);"
+                          "INSERT INTO area_name VALUES ('76255','eu');",
+                          nullptr, nullptr, nullptr),
+             SQLITE_OK, ());
+  sqlite3_close(db);
+  SCOPE_GUARD(cleanIndex, [&path]
+  {
+    NationalIndex::Instance().Clear();
+    std::remove(path.c_str());
+  });
+  TEST(NationalIndex::Instance().Add(path), ());
+  PromoteTownsNamedAsTyped("manhattan", results);
+  TEST_EQUAL(results[0].GetString(), "European Netherlands", ());
+  PromoteTownsNamedAsTyped("eu ", results);
+  std::vector<std::string> order;
+  for (auto const & r : results)
+    order.push_back(r.GetString() + (r.GetFeatureType() == shop ? " shop" : ""));
+  TEST_EQUAL(order, (std::vector<std::string>{"Eu", "Eu", "European Netherlands", "Eu shop", "Europe", "Manhattan"}),
+             ());
+  TEST_EQUAL(results[1].GetFeatureType(), village, ());
+  for (size_t i = 0; i < results.GetCount(); ++i)
+    TEST_EQUAL(results[i].GetPositionInResults(), static_cast<int32_t>(i), ());
+}
+
+namespace
+{
+// A national index of a few communes, cleared at the end of the test.
+std::string MakeNationalIndex(std::string const & name, std::string const & rows)
+{
+  auto const path = base::JoinPath(GetPlatform().TmpDir(), name);
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  std::string const sql =
+      "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);"
+      "INSERT INTO meta VALUES ('kind','places-index'),('schema','1'),('country','FR');"
+      "CREATE TABLE area(code TEXT PRIMARY KEY, level TEXT, name TEXT, dep TEXT, lat REAL, lon REAL, population "
+      "INTEGER);"
+      "CREATE TABLE area_name(code TEXT, folded TEXT);" +
+      rows;
+  TEST_EQUAL(sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr), SQLITE_OK, ());
+  sqlite3_close(db);
+  TEST(NationalIndex::Instance().Add(path), ());
+  return path;
+}
+}  // namespace
+
+UNIT_TEST(VoltPlaces_OneEdit)
+{
+  TEST(OneEdit("abeville", "abbeville"), ());
+  TEST(OneEdit("amines", "amiens"), ());  // Two neighbours swapped.
+  TEST(OneEdit("amiems", "amiens"), ());
+  TEST(!OneEdit("amiens", "amiens"), ());
+  TEST(!OneEdit("abvile", "abbeville"), ());
+  TEST(!OneEdit("amisne", "amiens"), ());
+}
+
+UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
+{
+  auto const path = MakeNationalIndex(
+      "volt_read_town.sqlite",
+      "INSERT INTO area VALUES ('80001','commune','Abbeville','80',50.10,1.83,22000),"
+      "('80002','commune','Roye','80',49.70,2.79,5800),('85003','commune','Roye','85',46.6,-1.0,300),"
+      "('80004','commune','Amiens','80',49.89,2.30,133000),('80005','commune','Amy','80',49.65,2.83,200),"
+      "('76255','commune','Eu','76',50.05,1.42,4600),('75056','commune','Paris','75',48.86,2.35,2100000),"
+      "('75118','arrondissement_municipal','Paris 18e Arrondissement','75',48.89,2.35,190000),"
+      "('80006','commune','Abbevillers','80',47.4,6.9,900);"
+      "INSERT INTO area_name VALUES ('80001','abbeville'),('80002','roye'),('85003','roye'),('80004','amiens'),"
+      "('80005','amy'),('76255','eu'),('75056','paris'),('75118','paris 18e arrondissement'),('75118','paris'),"
+      "('80006','abbevillers');");
+  SCOPE_GUARD(cleanIndex, [&path]
+  {
+    NationalIndex::Instance().Clear();
+    std::remove(path.c_str());
+  });
+  auto const & index = NationalIndex::Instance();
+
+  // Last words, every homonym kept; first words too; the town alone is no reading.
+  auto town = index.ReadTown({"carrefour", "roye"});
+  TEST(town, ());
+  TEST_EQUAL(town->m_rest, (std::vector<std::string>{"carrefour"}), ());
+  TEST_EQUAL(town->m_centers.size(), 2, ());
+  town = index.ReadTown({"amiens", "gare"});
+  TEST(town && town->m_town == "amiens", ());
+  TEST(!index.ReadTown({"amiens"}), ());
+  // One typing error, only to a single big town: "abeville" is Abbeville, not the small Abbevillers.
+  town = index.ReadTown({"leclerc", "abeville"});
+  TEST(town && town->m_town == "abbeville", ());
+  TEST_EQUAL(town->m_rest, (std::vector<std::string>{"leclerc"}), ());
+  TEST(!index.ReadTown({"leclerc", "zzzzzz"}), ());
+  // From Amiens: the small Roye of Vendée is too far to be meant, Paris is not.
+  ms::LatLon const amiens(49.89, 2.30);
+  town = index.ReadTown({"carrefour", "roye"}, amiens);
+  TEST(town && town->m_centers.size() == 1, ());
+  TEST(index.ReadTown({"gare", "paris"}, amiens), ());
+  TEST(!index.ReadTown({"leclerc", "abeville"}, ms::LatLon(43.3, 5.4)), ());  // A typo only near the user.
+  // With the installed packs' regions: a typo is corrected towards their communes only, and a commune elsewhere names
+  // the town only at the end of the query ("eu ..." first is not Eu, Seine-Maritime, without its pack).
+  std::vector<std::string> const somme = {"FR-80"};
+  TEST(index.ReadTown({"leclerc", "abeville"}, {}, somme), ());
+  TEST(!index.ReadTown({"leclerc", "abeville"}, {}, {"FR-62"}), ());
+  TEST(index.ReadTown({"gare", "eu"}, {}, somme), ());
+  TEST(!index.ReadTown({"eu", "gare"}, {}, somme), ());
+  TEST(index.ReadTown({"amiens", "gare"}, {}, somme), ());
+
+  // Communes typed: a whole name first, by its displayed name; a beginning after the first three results.
+  Results results;
+  for (auto const * name : {"A", "B", "C", "D"})
+    results.AddResultNoChecks(Result(m2::PointD(0, 0), name));
+  AddTypedCommunes("ami", mercator::FromLatLon(49.9, 2.3), results);
+  TEST_EQUAL(results[3].GetString(), "Amiens", ());
+  TEST_EQUAL(results[3].GetResultType(), Result::Type::VoltPlace, ());
+  Results paris;
+  AddTypedCommunes("paris", {}, paris);
+  TEST_EQUAL(paris.GetCount(), 1, ());
+  TEST_EQUAL(paris[0].GetString(), "Paris", ());
+  // Two letters only for a whole name.
+  Results am;
+  AddTypedCommunes("am", {}, am);
+  TEST_EQUAL(am.GetCount(), 0, ());
+  Results eu;
+  AddTypedCommunes("eu", {}, eu);
+  TEST_EQUAL(eu.GetCount(), 1, ());
+  // Already found by the engine near the same place: not added again.
+  Results known;
+  known.AddResultNoChecks(Result(mercator::FromLatLon(50.05, 1.42), "Eu"));
+  AddTypedCommunes("eu", {}, known);
+  TEST_EQUAL(known.GetCount(), 1, ());
+}
+
+UNIT_TEST(VoltPlaces_Reorder)
+{
+  Results results;
+  for (auto const * name : {"a", "b", "c"})
+    results.AddResultNoChecks(Result(m2::PointD(0, 0), name));
+  results.Reorder({2, 0, 1});
+  TEST_EQUAL(results[0].GetString(), "c", ());
+  TEST_EQUAL(results[2].GetString(), "b", ());
+  TEST_EQUAL(results[1].GetPositionInResults(), 1, ());
 }
 
 UNIT_TEST(VoltPlaces_LowTextScoreIsNotMerged)

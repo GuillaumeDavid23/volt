@@ -36,7 +36,7 @@ data class Leg(
     val chargedPoints: Double get() = chargeTo?.let { (it - socArrival).coerceAtLeast(0.0) } ?: 0.0
 
     /**
-     * The stop brings energy worth stopping for. A stop below [PlanCheck.MIN_USEFUL_POINTS] (Boufflers → Amiens:
+     * The stop brings energy worth stopping for. A stop below [PlanCheck.MIN_USEFUL_POINTS] (Rural start → Amiens:
      * 29 → 29 %, 0 kWh) is a stop the final route does not need.
      */
     val chargesUsefully: Boolean get() = stop != null && chargedPoints >= PlanCheck.MIN_USEFUL_POINTS
@@ -51,6 +51,8 @@ data class PlanCheckResult(
     val comfortable: Boolean,
     /** Largest shortfall against the margins, in points; 0 when comfortable. */
     val shortfallPercent: Double,
+    /** What fell short, per kind of arrival ([PlannerPreferences.raisedFor]); empty for older callers. */
+    val shortfalls: Shortfalls = Shortfalls(),
 ) {
     val arrivalSocPercent: Double get() = legs.last().socArrival
     val chargeTimeS: Double get() = legs.sumOf { it.chargeTimeS }
@@ -58,6 +60,29 @@ data class PlanCheckResult(
 
     /** Central and prudent arrival of every leg and of the trip, for telemetry and screens ([PlanArrivals]). */
     fun arrivals(): PlanArrivals = PlanArrivals.of(this)
+}
+
+/**
+ * Where a route check fell short (D3 of the planner audit): at a charger ([stopPercent], the worst one, which needed
+ * [stopNeedPercent]; [firstLeg] when that is the first one) and at the destination ([arrivalPercent], needing
+ * [arrivalNeedPercent]). A raise then touches the margin that fell short only.
+ */
+data class Shortfalls(
+    val stopPercent: Double = 0.0,
+    val stopNeedPercent: Double = 0.0,
+    val firstLeg: Boolean = false,
+    val arrivalPercent: Double = 0.0,
+    val arrivalNeedPercent: Double = 0.0,
+) {
+    val known: Boolean get() = stopPercent > 0 || arrivalPercent > 0
+
+    /** Adds the shortfall of one leg ([toStop]: arriving at a charger) that needed [need] and arrived [short] under. */
+    fun with(toStop: Boolean, firstLeg: Boolean, short: Double, need: Double): Shortfalls = when {
+        short <= 0 -> this
+        !toStop -> if (short > arrivalPercent) copy(arrivalPercent = short, arrivalNeedPercent = need) else this
+        short > stopPercent -> copy(stopPercent = short, stopNeedPercent = need, firstLeg = firstLeg)
+        else -> this
+    }
 }
 
 /**
@@ -161,6 +186,7 @@ object PlanCheck {
         var soc = startSocPercent
         var feasible = true
         var shortfall = 0.0
+        var shortfalls = Shortfalls()
         for (i in 0 until marks.lastIndex) {
             val kwh = kwhAt(marks[i + 1]) - kwhAt(marks[i])
             val arrival = soc - kwh / profile.usableCapacityKwh * 100
@@ -171,6 +197,7 @@ object PlanCheck {
             // The prudent arrival (central minus spread) must stay above the floor.
             if (arrival - spread < HARD_FLOOR_PERCENT) feasible = false
             shortfall = max(shortfall, reserve - arrival)
+            shortfalls = shortfalls.with(stop != null, i == 0, reserve - arrival, reserve)
             if (stop == null) {
                 val driveS = secondsBetween(marks[i], marks[i + 1])
                 legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, null, null, 0.0, driveS, spread)
@@ -193,7 +220,7 @@ object PlanCheck {
             legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, chargeS, driveS, spread)
             soc = target
         }
-        return PlanCheckResult(legs, feasible, shortfall <= 0.0, max(shortfall, 0.0))
+        return PlanCheckResult(legs, feasible, shortfall <= 0.0, max(shortfall, 0.0), shortfalls)
     }
 
     /** The usual minimum on arriving at a charger ([toStop]) or at the destination. */

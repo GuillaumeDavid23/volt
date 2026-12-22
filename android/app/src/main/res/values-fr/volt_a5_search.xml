@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_a5_search_add_stop">Ajouter comme étape</string>
+  <string name="volt_a5_search_same_brand">Autres « %1$s »</string>
+  <string name="volt_a5_search_missing_map">%1$s est sur la carte « %2$s », pas encore téléchargée. Téléchargez-la pour trouver ses commerces et adresses.</string>
+  <string name="volt_a5_search_missing_map_download">Télécharger</string>
+</resources>

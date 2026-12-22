@@ -18,7 +18,7 @@ Branche `claude/project-thread-iq9uzf`, partie de la tête de `claude/project-th
 
 Contenus corrigés d'après l'audit du code 4.5.3 (branche gm7j0x, be215f36) :
 - `energy-factors.json` : la température extérieure n'est pas lue par l'OBD2 ; choix du type de chauffage (4.5.3) ; statut « trois trajets réels seulement ».
-- `features.json` : Android Auto passe de « disponible » à « expérimental » (un seul essai en voiture, terminé par un plantage le 17/12, rien revérifié depuis).
+- `features.json` : Android Auto passe de « disponible » à « expérimental » (un seul essai en voiture, terminé par un plantage, rien revérifié depuis).
 - `versions.json` : Alpha 4.5.2 (référence) et 4.5.3 (en essai).
 - Crédit Millau retiré (photo plus utilisée).
 

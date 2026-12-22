@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Road events ahead (Bison Futé), phone and car. -->
+  <string name="volt_a6_event_direction">Sens de circulation non vérifié</string>
+  <string name="volt_a6_event_confirmed">Confirmé</string>
+  <string name="volt_a6_event_unconfirmed">Non confirmé</string>
+  <string name="volt_a6_event_planned">Prévu à partir du %1$s</string>
+  <string name="volt_a6_event_stale">Information ancienne</string>
+  <string name="volt_a6_event_distance">dans %1$s km</string>
+  <string name="volt_a6_event_no_time">heure inconnue</string>
+  <string name="volt_a6_event_other_way">Sens opposé</string>
+</resources>

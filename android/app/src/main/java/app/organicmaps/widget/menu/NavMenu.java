@@ -1,7 +1,7 @@
 package app.organicmaps.widget.menu;
 
-import android.location.Location;
 import android.graphics.drawable.Drawable;
+import android.location.Location;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -133,6 +133,9 @@ public class NavMenu implements DefaultLifecycleObserver
     VoltNavPanelView.install(mActivity, bottomFrame, this::toggleNavMenu,
                              () -> mNavMenuListener.onTtsVoiceSettingsClicked());
 
+    // Volt (Alpha 6): the question waiting for the driver (charge to add, level to confirm).
+    fr.hexoria.volt.app.VoltQuestionCard.install(mActivity, bottomFrame);
+
     // Bottom frame buttons
     ImageView mSettings = bottomFrame.findViewById(R.id.settings);
     mSettings.setOnClickListener(v -> onSettingsClicked());
@@ -156,7 +159,8 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void onStopClicked()
   {
-    mNavMenuListener.onStopClicked();
+    // Volt (Alpha 5): Stop asks « Continuer / Arrêter et garder la destination / Terminer », as Back does.
+    fr.hexoria.volt.app.VoltNavBack.onStopClicked(mActivity);
   }
 
   /** Volt (FB-029): the user confirms a probable arrival; the destination stays on the map as after an arrival. */
@@ -332,6 +336,8 @@ public class NavMenu implements DefaultLifecycleObserver
   {
     mLastInfo = info;
     VoltChargeOffer.onRouteProgress(mActivity);
+    fr.hexoria.volt.app.VoltEnRouteCharge.onNavigationUpdate(mActivity, info);
+    fr.hexoria.volt.app.VoltEnRouteFuel.onNavigationUpdate(mActivity, info);
     mBatteryRow.removeCallbacks(mBatteryRefresh);
     mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
     VoltNavPanelView.bind(mBottomFrame, panel);

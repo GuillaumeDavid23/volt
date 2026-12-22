@@ -6,6 +6,8 @@ from store import with_errors
 
 GAP_MS = 45_000  # no power integration across a hole longer than this (app: MeasuredEnergyIntegrator.MAX_GAP_MS)
 PAIR_MS = 2_000  # a voltage and a current further apart than this are not multiplied
+SOC_RISE_PTS = 1.0     # a measured level rising by at least this between two readings counts as charging
+CHARGE_MIN_PTS = 2.0   # an episode adding less than this is noise, not a charge
 
 
 def _f(e, k):
@@ -222,13 +224,14 @@ def versions(sessions, trips):
 
 # ---- trips: figures that need several events (store.refresh_trips) --------------------------------------------------
 def _measured_soc(events):
-    """(t, %) battery levels that are measurements: estimates (`EST…` sources) and simulated values are left out."""
+    """(t, %) battery levels that are measurements: estimates (`EST…` sources), simulated and typed
+    values are left out (a corrected typed level would pass for a charge)."""
     out = []
     for e in events:
         f, typ = e["f"], e["type"]
         if typ in ("vehicle", "energy_sample", "energy_prediction") and _f(e, "soc_pct") is not None:
             src = str(f.get("soc_source") or f.get("source") or "")
-            if "EST" in src.upper() or "SIM" in src.upper():
+            if any(w in src.upper() for w in ("EST", "SIM", "MANUAL")):
                 continue
             out.append((e["t"], _f(e, "soc_pct")))
         elif typ == "obd_sample" and str(f.get("signal") or "").upper() in ("SOC", "SOC_DISPLAY") and _f(e, "value") is not None:
@@ -242,7 +245,6 @@ def _measured_soc(events):
 def charges(soc):
     """Charging episodes in a measured level series: rises of at least SOC_RISE_PTS between readings, grouped while the
     level keeps rising; episodes under CHARGE_MIN_PTS are reading noise. Returns [(t_start, t_end, points)]."""
-    from store import CHARGE_MIN_PTS, SOC_RISE_PTS
     eps, cur = [], None
     for (t0, a), (t1, b) in zip(soc, soc[1:]):
         rise = b - a

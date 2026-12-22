@@ -107,6 +107,14 @@ public:
   HttpClient() = default;
   explicit HttpClient(std::string const & url);
 
+  // VoltNav private data server: every request whose URL starts with urlPrefix carries these HTTP Basic
+  // credentials (map downloads, meta.json, data_version.json). An empty user clears them. Thread-safe.
+  // On Android, OkHttp drops them on a redirect to another host (e.g. the Organic Maps CDN).
+  static void SetServerAuthorization(std::string const & urlPrefix, std::string const & user,
+                                     std::string const & password);
+  // The Authorization header of a URL of that server, empty for any other URL: for the downloads iOS runs itself.
+  static std::string GetServerAuthorization(std::string const & url);
+
   HttpClient(HttpClient const &) = delete;
   HttpClient & operator=(HttpClient const &) = delete;
   HttpClient(HttpClient &&) = default;
@@ -203,6 +211,8 @@ public:
                                                                            ReceivedFileSegment const & segment);
 
 private:
+  void AddServerAuthorization();
+
   std::string m_urlRequested;
   // Contains final content's url taking redirects (if any) into an account.
   std::string m_urlReceived;

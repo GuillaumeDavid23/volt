@@ -9,6 +9,8 @@ bool CheckMinScale(ScreenBase const & screen);
 bool CheckMaxScale(ScreenBase const & screen);
 bool CheckMaxScale(ScreenBase const & screen, uint32_t tileSize, double visualScale);
 bool CheckBorders(ScreenBase const & screen);
+// VoltNav: false for a screen ScaleInto cannot bring back into the world (non-finite, or centred beyond a pole).
+bool IsUsableCameraScreen(ScreenBase const & screen);
 
 bool CanShrinkInto(ScreenBase const & screen, m2::RectD const & boundRect);
 

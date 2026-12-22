@@ -29,6 +29,8 @@ set(SRC
   base_renderer.hpp
   batcher_bucket.hpp
   batchers_pool.hpp
+  building_height.hpp
+  building_light.hpp
   circles_pack_shape.cpp
   circles_pack_shape.hpp
   clip_splines_builder.cpp
@@ -57,6 +59,7 @@ set(SRC
   drape_measurer.hpp
   engine_context.cpp
   engine_context.hpp
+  follow_frame_rate.hpp
   frame_values.hpp
   frontend_renderer.cpp
   frontend_renderer.hpp
@@ -92,6 +95,8 @@ set(SRC
   line_shape.hpp
   line_shape_helper.cpp
   line_shape_helper.hpp
+  map_context.cpp
+  map_context.hpp
   map_data_provider.cpp
   map_data_provider.hpp
   map_shape.hpp

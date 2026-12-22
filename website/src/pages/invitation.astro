@@ -1,0 +1,170 @@
+---
+// A tester's invitation: https://volt.hexoria.fr/invitation#CODE. The code is in the fragment, which browsers never
+// send: only this page's script reads it, and gives it to the tester server to learn where to install from: Google Play
+// Internal Testing, TestFlight once it exists, or a private APK.
+// Nothing is stored. After the installation the app takes the code from the « Ouvrir VoltNav » button or by hand.
+import Base from '../layouts/Base.astro';
+---
+<Base title="Votre invitation" description="Installer la version de test de VoltNav avec une invitation personnelle." noindex>
+  <meta slot="head" name="referrer" content="no-referrer" />
+  <section aria-labelledby="titre">
+    <div class="wrap stack" style="--flow: var(--space-5)">
+      <p class="rubric">Testeurs de VoltNav</p>
+      <h1 id="titre">Vous êtes invité à essayer VoltNav</h1>
+      <p class="lede" id="etat" aria-live="polite">Vérification de votre invitation…</p>
+      <noscript><p>Cette page a besoin de JavaScript pour lire votre invitation. Vous pouvez aussi demander l’application à la personne qui vous a invité.</p></noscript>
+
+      <form id="saisie" class="panel" hidden>
+        <label for="code">Code d’invitation</label>
+        <div class="line">
+          <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX" aria-describedby="aide" />
+          <button class="btn btn-primary" type="submit">Continuer</button>
+        </div>
+        <p id="aide" class="muted small">12 caractères, sous le QR code ou dans le message reçu.</p>
+      </form>
+
+      <div id="iphone" class="panel" hidden>
+        <h2>VoltNav sur iPhone</h2>
+        <p id="iphone-attente">La version iPhone est en préparation. Gardez ce lien : votre invitation servira aussi quand elle sera prête, si elle n’a pas expiré.</p>
+        <p id="iphone-pret" hidden>Apple propose la version de test dans son application TestFlight, à installer d’abord. <a id="testflight" class="btn btn-primary" rel="noreferrer">Ouvrir TestFlight</a></p>
+      </div>
+
+      <ol id="etapes" class="steps" role="list" hidden>
+        <li id="play" hidden>
+          <h2>Installez VoltNav depuis Google Play</h2>
+          <p class="ordinateur" hidden>Vous pouvez accepter ici, puis installer VoltNav sur votre téléphone Android. Le plus simple est d’ouvrir ce lien sur le téléphone.</p>
+          <p><a id="play-lien" class="btn btn-primary" target="_blank" rel="noreferrer">Rejoindre le test sur Google Play</a></p>
+          <p>Touchez « Accepter l’invitation », puis « Télécharger ». Les nouvelles versions arriveront ensuite toutes seules.</p>
+          <details>
+            <summary>Google Play dit que l’application n’est pas disponible</summary>
+            <p>Utilisez le compte Google dont vous avez donné l’adresse à la personne qui vous invite : le test n’est ouvert qu’à ces comptes. Juste après votre ajout, Google peut mettre quelques heures à l’ouvrir.</p>
+          </details>
+        </li>
+        <li id="prive">
+          <h2>Installez VoltNav</h2>
+          <p class="ordinateur" hidden>Ouvrez cette page sur votre téléphone Android : renvoyez-vous le lien, ou scannez le QR code de l’invitation.</p>
+          <p><a id="apk" class="btn btn-primary" rel="noreferrer">Télécharger VoltNav</a></p>
+          <p id="apk-info" class="muted small"></p>
+          <details>
+            <summary>Android me demande une autorisation</summary>
+            <p>Cette version de développement ne vient pas de Google Play. À l’ouverture du fichier, Android demande d’autoriser votre navigateur à installer des applications : acceptez, puis touchez Installer. Vous pourrez retirer cette autorisation ensuite.</p>
+          </details>
+          <details>
+            <summary>Vérifier le fichier téléchargé</summary>
+            <p class="small">Empreinte SHA-256 : <code id="sha"></code></p>
+          </details>
+        </li>
+        <li>
+          <h2>Ouvrez VoltNav avec votre invitation</h2>
+          <p><a id="ouvrir" class="btn btn-ghost">Ouvrir VoltNav</a></p>
+          <p>Si rien ne s’ouvre, lancez VoltNav et saisissez ce code quand il vous est demandé. Plus tard, il se saisit dans Réglages, Connectivité et OBD2, Programme de testeurs :</p>
+          <p class="line"><output id="montre" class="code"></output><button id="copier" class="btn btn-ghost" type="button">Copier</button></p>
+        </li>
+        <li>
+          <h2>Choisissez ce que vous partagez</h2>
+          <p>Tout est désactivé au départ. <a href="/testeurs-confidentialite">Ce que chaque choix contient</a></p>
+        </li>
+      </ol>
+      <p class="muted small">Cette invitation est personnelle : ne la publiez pas. Son code est écrit après le « # » de l’adresse, que les navigateurs n’envoient pas en ouvrant la page.</p>
+    </div>
+  </section>
+</Base>
+<style>
+  section { padding-block: clamp(3rem, 2rem + 4vw, 6rem); }
+  .lede { max-width: 52ch; }
+  .panel, .steps > li { background: var(--night-700); border-radius: 1rem; padding: var(--space-5); }
+  .panel { max-width: 34rem; }
+  .steps { display: grid; gap: var(--space-4); max-width: 46rem; counter-reset: etape; }
+  .steps[hidden], .steps > li[hidden], .panel[hidden] { display: none; }
+  .steps > li { counter-increment: etape; display: grid; gap: var(--space-3); }
+  .steps h2 { font-size: var(--step-1); }
+  .steps h2::before { content: counter(etape) '. '; color: var(--cyan); }
+  .line { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-2); }
+  #copier { background: transparent; }
+  input { flex: 1 1 14rem; min-height: 3rem; padding: 0 var(--space-4); border-radius: 0.75rem; border: 1px solid var(--steel); background: var(--night-900); color: var(--snow); letter-spacing: 0.06em; }
+  .code { font-size: var(--step-2); font-weight: 700; letter-spacing: 0.06em; }
+  code { overflow-wrap: anywhere; }
+  summary { cursor: pointer; padding-block: var(--space-2); }
+</style>
+<script>
+  import { device, normalize, show, refusal, size, openLink } from '../lib/invitation';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const state = $('etat');
+
+  function ask(message: string) {
+    state.textContent = message;
+    $('etapes').hidden = true;
+    $('iphone').hidden = true;
+    $('saisie').hidden = false;
+  }
+
+  async function check(code: string) {
+    state.textContent = 'Vérification de votre invitation…';
+    let answer: Response;
+    let body: any = {};
+    try {
+      answer = await fetch('/testeurs/api/v1/invitation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+        credentials: 'omit',
+        cache: 'no-store',
+      });
+      body = await answer.json();
+    } catch {
+      return ask('Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.');
+    }
+    if (!answer.ok) return ask(refusal(body.error));
+    $('saisie').hidden = true;
+    const holds = device(navigator.userAgent, navigator.maxTouchPoints);
+    if (holds === 'ios') {
+      state.textContent = 'Votre invitation est valable.';
+      $('iphone').hidden = false;
+      $('etapes').hidden = true;
+      if (body.ios) {
+        $<HTMLAnchorElement>('testflight').href = body.ios;
+        $('iphone-attente').hidden = true;
+        $('iphone-pret').hidden = false;
+      }
+      return;
+    }
+    $('iphone').hidden = true;
+    $('etapes').hidden = false;
+    const fromPlay = body.channel === 'play';
+    $('play').hidden = !(fromPlay && body.play);
+    $('prive').hidden = fromPlay && !!body.play;
+    if (body.play) $<HTMLAnchorElement>('play-lien').href = body.play;
+    state.textContent = 'Trois étapes, environ deux minutes. Les cartes se téléchargent ensuite, de préférence en Wi-Fi.';
+    $('montre').textContent = show(code);
+    $<HTMLAnchorElement>('ouvrir').href = openLink(code, fromPlay);
+    document.querySelectorAll<HTMLElement>('.ordinateur').forEach((e) => (e.hidden = holds === 'android'));
+    const apk = $<HTMLAnchorElement>('apk');
+    if (body.apk) {
+      apk.href = body.apk.url;
+      $('apk-info').textContent = `Version ${body.apk.name}, ${size(body.apk.size)}. Le lien de téléchargement est valable une heure ; rouvrez cette page pour en obtenir un autre.`;
+      $('sha').textContent = body.apk.sha256;
+    } else {
+      apk.hidden = true;
+      $('apk-info').textContent = 'Aucune version n’est disponible pour le moment. Votre invitation reste valable : revenez un peu plus tard.';
+    }
+  }
+
+  $('saisie').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = normalize($<HTMLInputElement>('code').value);
+    if (code) check(code);
+    else ask('Ce code n’est pas complet : il compte 12 lettres et chiffres.');
+  });
+  $('copier').addEventListener('click', async () => {
+    await navigator.clipboard?.writeText($('montre').textContent ?? '');
+    $('copier').textContent = 'Copié';
+  });
+  const start = () => {
+    const code = normalize(location.hash);
+    if (code) check(code);
+    else ask('Saisissez le code de votre invitation.');
+  };
+  window.addEventListener('hashchange', start);
+  start();
+</script>

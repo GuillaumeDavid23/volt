@@ -224,4 +224,6 @@ tools/volt-e2e/data_backup.sh restore ~/voltnav-backups/<date>            # apr�
 
 - Confier K1/M1 à GitHub Actions (environnement `voltnav-sign`, relecteur obligatoire) : seulement si la
   signature locale devient un frein.
-- Clé d'importation Play (K2) : même méthode, fichier distinct, le jour où l'on prépare Play.
+- Clé d'importation Play (K2) : même méthode, fichier distinct, voir
+  [PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md) §6. Google garde la clé de l'application : la bascule K1 ne
+  concerne donc pas les proches.

@@ -2,6 +2,7 @@
 
 #include "base/logging.hpp"
 #include "platform/downloader_utils.hpp"
+#include "platform/http_client.hpp"
 
 // How many seconds to wait before the request fails.
 static constexpr NSTimeInterval kTimeoutIntervalInSeconds = 10;
@@ -177,8 +178,13 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
     NSData * resumeData = self.resumeData[url.absoluteString];
     if (resumeData)
       [self.resumeData removeObjectForKey:url.absoluteString];
-    NSURLSessionTask * task =
-        resumeData ? [self.session downloadTaskWithResumeData:resumeData] : [self.session downloadTaskWithURL:url];
+    // VoltNav: the login of the private map server, for its URLs only. NSURLSession drops it on a redirect.
+    NSMutableURLRequest * request = [NSMutableURLRequest requestWithURL:url];
+    auto const authorization = platform::HttpClient::GetServerAuthorization(url.absoluteString.UTF8String);
+    if (!authorization.empty())
+      [request setValue:@(authorization.c_str()) forHTTPHeaderField:@"Authorization"];
+    NSURLSessionTask * task = resumeData ? [self.session downloadTaskWithResumeData:resumeData]
+                                         : [self.session downloadTaskWithRequest:request];
     task.taskDescription = filePath;
     TaskInfo * info = [[TaskInfo alloc] initWithTask:task completion:completion progress:progress];
     [self.tasks setObject:info forKey:@(task.taskIdentifier)];
@@ -307,6 +313,13 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
     LOG(LWARNING,
         ("Failed to download", downloadTask.originalRequest.URL.absoluteString, "HTTP statusCode:", statusCode));
     error = [[NSError alloc] initWithDomain:BackgroundDownloaderHttpErrorDomain code:statusCode userInfo:nil];
+    [[NSFileManager defaultManager] removeItemAtURL:location.filePathURL error:nil];
+  }
+  else if (![downloadTask.response.URL.host isEqualToString:downloadTask.originalRequest.URL.host])
+  {
+    // VoltNav: a background session always follows redirects, so a file from another provider is refused here.
+    LOG(LWARNING, ("Refused a redirect to", downloadTask.response.URL.host));
+    error = [[NSError alloc] initWithDomain:BackgroundDownloaderHttpErrorDomain code:302 userInfo:nil];
     [[NSFileManager defaultManager] removeItemAtURL:location.filePathURL error:nil];
   }
   else

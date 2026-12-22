@@ -36,6 +36,14 @@ std::optional<MetaConfig> ParseMetaConfig(std::string_view jsonStr)
   if (!outMetaConfig.productsConfig)
     LOG(LINFO, ("No ProductsConfig in meta configuration"));
 
+#ifdef VOLT_MAPS_BASE_URL
+  // Whatever the meta document says, a VoltNav build only uses its own server (no other provider's mirror).
+  auto const keepOwn = [](MetaConfig::ServersList & list)
+  { std::erase_if(list, [](std::string const & s) { return !s.starts_with(VOLT_MAPS_BASE_URL); }); };
+  keepOwn(outMetaConfig.servers);
+  keepOwn(outMetaConfig.terrainServers);
+#endif
+
   // TODO(AB): Return  settings/product configs or insert fallback servers?
   if (outMetaConfig.servers.empty())
     return std::nullopt;

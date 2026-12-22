@@ -141,7 +141,15 @@ class VoltA45FinHomeScreenshots {
         val chips = bottom.findViewById<ViewGroup>(R.id.volt_home_chips)
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
         chips.removeAllViews()
-        sampleShortcuts(a).take(3).forEach { chips.addView(VoltHomeBar.chip(chips, it)) }
+        // Alpha 5 idle bar: Home set (compact, no distance), Work not set (so absent), My places in the menu.
+        chips.addView(
+            VoltHomeBar.chip(
+                chips,
+                HomeShortcut(R.drawable.ic_volt_home, a.getString(R.string.volt_place_home), null) {
+                },
+            ),
+        )
+        fixed.visibility = View.GONE
         chips.addView(fixed)
         VoltHomeVehicle.bind(bottom, a) {}
         return overMap(a, bottom, share = true)

@@ -2,3 +2,7 @@
 # par règle, avec sa raison vérifiée ; jamais pour faire passer un rejeu sans l'avoir examiné.
 # Règles : route_failed_toujours, plus_de_trajet, arret_en_plus, arrivee_sous_minimum, recharge_inutile, plus_long, detour
 # scenario	route	vehicle	soc	season	règle	raison
+abbeville	motorway	peugeot-e208-2020	40	winter	arrivee_sous_minimum	identique avant/après (rejeu 22/12, cartes 261220) ; trajet sans arrêt, recharge proposée à moins de 5 km de l'arrivée, laissée au choix du conducteur (D5, ChargePlan.topUp) : 13 % au lieu de 15 %, borne à 2,7 km
+abbeville	motorway	peugeot-e208-2023	40	winter	arrivee_sous_minimum	identique avant/après (rejeu 22/12, cartes 261220) ; trajet sans arrêt, recharge proposée à moins de 5 km de l'arrivée, laissée au choix du conducteur (D5, ChargePlan.topUp) : 14 % au lieu de 15 %, borne à 2,7 km
+beauvais	motorway	peugeot-e208-2020	40	summer	arrivee_sous_minimum	identique avant/après (rejeu 22/12, cartes 261220) ; trajet sans arrêt, recharge proposée à moins de 5 km de l'arrivée, laissée au choix du conducteur (D5, ChargePlan.topUp) : 12 % au lieu de 15 %, borne à 3,5 km
+beauvais	motorway	peugeot-e208-2023	40	summer	arrivee_sous_minimum	identique avant/après (rejeu 22/12, cartes 261220) ; trajet sans arrêt, recharge proposée à moins de 5 km de l'arrivée, laissée au choix du conducteur (D5, ChargePlan.topUp) : 13 % au lieu de 15 %, borne à 3,5 km

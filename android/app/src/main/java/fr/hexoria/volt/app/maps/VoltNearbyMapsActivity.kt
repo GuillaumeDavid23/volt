@@ -96,6 +96,9 @@ class VoltNearbyMapsFragment : Fragment() {
         list = view.findViewById(R.id.volt_nearby_list)
         summary = view.findViewById(R.id.volt_nearby_summary)
         download = view.findViewById(R.id.volt_nearby_download)
+        if (app.organicmaps.BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty()) {
+            view.findViewById<TextView>(R.id.volt_nearby_hint).setText(R.string.volt_nearby_hint_voltnav)
+        }
 
         radiusGroup.check(buttonFor(savedRadius()))
         radiusGroup.addOnButtonCheckedListener { _, id, checked ->
@@ -172,8 +175,16 @@ class VoltNearbyMapsFragment : Fragment() {
     private fun statusText(radius: NearbyRadius, found: List<RegionCandidate>, offered: List<RegionCandidate>): String =
         when {
             found.isEmpty() -> getString(R.string.volt_nearby_none, radius.km)
+
             offered.isEmpty() -> getString(R.string.volt_nearby_all_present, found.size, radius.km)
-            else -> getString(R.string.volt_nearby_found, found.size, radius.km, found.size - offered.size)
+
+            // Maps to update are on the phone too (campaign of 22/12: 37 maps to update showed "0 already").
+            else -> getString(
+                R.string.volt_nearby_found,
+                found.size,
+                radius.km,
+                found.count { it.state == RegionState.INSTALLED || it.state == RegionState.OUTDATED },
+            )
         }
 
     private fun show(message: String, found: List<RegionCandidate>) {

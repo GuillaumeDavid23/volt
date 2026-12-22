@@ -27,6 +27,7 @@
   <string name="volt_nearby_no_space">Not enough storage: VoltNav keeps at least %1$s free.</string>
   <string name="volt_nearby_offline">No connection. Connect to download.</string>
   <string name="volt_nearby_hint">Nothing is downloaded until you press the button. Maps come from the Organic Maps servers, with OpenStreetMap data.</string>
+  <string name="volt_nearby_hint_voltnav">Nothing is downloaded until you press the button. Maps come from the VoltNav server, and from the Organic Maps servers for the regions VoltNav does not build, with OpenStreetMap data.</string>
   <string name="volt_nearby_over_limit_hint">More than 10 maps or 1 GB: you will be asked to confirm.</string>
   <string name="volt_nearby_over_limit_title">Large download</string>
   <string name="volt_nearby_over_limit_message">You are about to download %1$d maps, %2$s in total. VoltNav normally stops at %3$d maps or %4$s at once. Storage and mobile data checks still apply.</string>

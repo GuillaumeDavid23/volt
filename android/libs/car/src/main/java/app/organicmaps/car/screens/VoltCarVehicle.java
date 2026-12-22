@@ -27,6 +27,12 @@ public final class VoltCarVehicle
     /// @return false when the vehicle cannot change now, such as during guidance.
     boolean select(@NonNull String id);
 
+    /// Whether the selected vehicle runs on a battery to charge. True without any vehicle.
+    boolean hasBattery();
+
+    /// Whether the selected vehicle needs fuel; a plug-in hybrid has both.
+    boolean burnsFuel();
+
     @NonNull
     Battery battery();
 
@@ -42,6 +48,19 @@ public final class VoltCarVehicle
   public static void set(@Nullable Source source)
   {
     sSource = source;
+  }
+
+  /// Whether battery levels and charging mean anything for the driver.
+  static boolean hasBattery()
+  {
+    final Source source = sSource;
+    return source == null || source.hasBattery();
+  }
+
+  static boolean burnsFuel()
+  {
+    final Source source = sSource;
+    return source != null && source.burnsFuel();
   }
 
   @Nullable

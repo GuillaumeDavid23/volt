@@ -22,6 +22,10 @@ class VoltCarVehicleSource(private val context: Context) : VoltCarVehicle.Source
         return true
     }
 
+    override fun hasBattery() = VoltGarage.selected(context)?.powertrain?.hasBattery ?: true
+
+    override fun burnsFuel() = VoltGarage.selected(context)?.powertrain?.burnsFuel ?: false
+
     override fun battery(): VoltCarVehicle.Battery {
         val telemetry = VoltVehicle.snapshot()
         return VoltCarVehicle.Battery(

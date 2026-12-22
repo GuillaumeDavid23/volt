@@ -9,6 +9,8 @@ import static org.mockito.Mockito.mockStatic;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.ScreenManager;
+import androidx.car.app.model.GridItem;
+import androidx.car.app.model.GridTemplate;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
@@ -17,9 +19,12 @@ import androidx.car.app.testing.ScreenController;
 import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
+import app.organicmaps.car.R;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
+import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +50,7 @@ public class VoltCarVehicleScreenTest
   {
     VoltCarVehicle.Battery mBattery = new VoltCarVehicle.Battery(62, "Entered 5 min ago", false);
     boolean mGuiding;
+    boolean mElectric = true;
     String mSelected = "e208";
 
     @Override
@@ -63,6 +69,18 @@ public class VoltCarVehicleScreenTest
         return false;
       mSelected = id;
       return true;
+    }
+
+    @Override
+    public boolean hasBattery()
+    {
+      return mElectric;
+    }
+
+    @Override
+    public boolean burnsFuel()
+    {
+      return !mElectric;
     }
 
     @Override
@@ -104,6 +122,7 @@ public class VoltCarVehicleScreenTest
   @After
   public void close()
   {
+    VoltCarVehicle.set(null);
     mHelpers.close();
     mLogger.close();
   }
@@ -144,6 +163,36 @@ public class VoltCarVehicleScreenTest
   {
     mPhone.mBattery = new VoltCarVehicle.Battery(48, "OBD2 live", true);
     assertNull(row(1).getOnClickDelegate());
+  }
+
+  @Test
+  public void aPetrolCarSeesNoBatteryAnywhere()
+  {
+    VoltCarVehicle.set(mPhone);
+    assertEquals(List.of("charging"), energyCategories());
+    mPhone.mElectric = false;
+    assertEquals(1, rows().getItems().size());
+    assertEquals(List.of("fuel"), energyCategories());
+    final BaseMapScreen screen = (BaseMapScreen) mManager.getTop();
+    final String title = mContext.getString(R.string.volt_car_vehicle);
+    assertEquals(title, VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null).getTitle().toString());
+    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class)));
+  }
+
+  private List<String> energyCategories()
+  {
+    final CategoriesScreen screen = new CategoriesScreen(mContext, mock(OrganicMaps.class), mock(Renderer.class));
+    final MapWithContentTemplate template = (MapWithContentTemplate) screen.onGetTemplate();
+    final List<String> found = new ArrayList<>();
+    for (var item : ((GridTemplate) template.getContentTemplate()).getSingleList().getItems())
+    {
+      final String title = ((GridItem) item).getTitle().toString();
+      if (title.equals(mContext.getString(R.string.volt_car_category_charging)))
+        found.add("charging");
+      else if (title.equals(mContext.getString(R.string.category_fuel)))
+        found.add("fuel");
+    }
+    return found;
   }
 
   @Test

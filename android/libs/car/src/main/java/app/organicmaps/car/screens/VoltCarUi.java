@@ -25,12 +25,15 @@ final class VoltCarUi
 
   /// @return an action titled "62 %" (or "62 % → 18 %", "→ ⚠ −12 %", "→ ⚡" on a route) that opens the vehicle
   /// screen. Without battery data: null on a route, else a title that invites to enter the level.
+  /// A vehicle without a battery to charge only gets its name's screen, away from guidance.
   @Nullable
   static Action createBatteryAction(@NonNull BaseMapScreen screen, @NonNull Renderer renderer,
                                     @Nullable RoutingInfo info)
   {
     final CarContext context = screen.getCarContext();
     final VoltCarVehicle.Source source = VoltCarVehicle.get();
+    if (!VoltCarVehicle.hasBattery())
+      return info == null ? openVehicle(screen, renderer, source, context.getString(R.string.volt_car_vehicle)) : null;
     final boolean onRoute = info != null && info.distToTarget != null && info.distToTarget.isValid();
     // One read of the vehicle state for the level, its tag and the arrival estimate.
     final VehicleTelemetry telemetry =
@@ -43,8 +46,16 @@ final class VoltCarUi
       label = context.getString(R.string.volt_car_battery_unknown);
     if (label == null)
       return null;
+    return openVehicle(screen, renderer, source, label);
+  }
+
+  @NonNull
+  private static Action openVehicle(@NonNull BaseMapScreen screen, @NonNull Renderer renderer,
+                                    @Nullable VoltCarVehicle.Source source, @NonNull String title)
+  {
+    final CarContext context = screen.getCarContext();
     return new Action.Builder()
-        .setTitle(label)
+        .setTitle(title)
         .setOnClickListener(() -> {
           if (source == null)
             CarToast.makeText(context, rangeText(context), CarToast.LENGTH_LONG).show();

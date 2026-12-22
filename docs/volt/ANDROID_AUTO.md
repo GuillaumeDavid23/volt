@@ -92,6 +92,8 @@ Paramètres > Aide sur l'écran de la voiture, ligne « Dernière recherche en v
 
 Un appui sur la batterie ouvre deux lignes : le véhicule, et la batterie (niveau, origine et âge, autonomie). Toucher la batterie corrige le niveau par pas de 5 points (impossible si l'OBD2 mesure en direct) ; le niveau exact et tous les autres réglages restent sur le téléphone. Toucher le véhicule en change s'il y en a plusieurs. Les deux exigent l'arrêt (`ParkedOnlyOnClickListener`), et changer de véhicule est refusé pendant un guidage. Les données sont celles du téléphone (`VoltGarage`, `VoltSetup.enterManual`). Confirmation après une pause, actualisation après une recharge, recharge à destination et recharge proposée : la logique vient du chantier batterie (`libs/ev`), la voiture ne fera que l'afficher.
 
+L'écran suit la motorisation du véhicule sélectionné (`Powertrain`). Essence, diesel, hybride simple : ni batterie ni recharge, le bouton de la carte devient « Véhicule », les catégories proposent le carburant au lieu des bornes, et rien n'est affiché sur la batterie pendant le guidage. Hybride rechargeable : bornes et carburant. Sans véhicule choisi : électrique, comme avant. Consommation prévue, litres, coût, autonomie et stations attendent le moteur du fil énergie.
+
 ### Protocole d'essai
 
 DHU, dans la campagne Alpha 6 (fil Application) :
@@ -101,7 +103,8 @@ DHU, dans la campagne Alpha 6 (fil Application) :
 3. Même dictée avec une musique en cours, puis pendant un guidage, puis téléphone verrouillé, puis en mode avion.
 4. Aide > « Essai du micro (diagnostic) » : permission, puis « Abbeville », mêmes quatre situations. Avec la commande DHU `mic reject on` : message clair, musique qui reprend.
 5. Batterie > corriger le niveau, enregistrer : même valeur sur le téléphone.
-6. APK release : `checkGoogleReleaseApkPermissions` et `checkGoogleReleasePublicApkManifest` passent, pas de ligne « Essai du micro ».
+6. Véhicule essence sélectionné : aucune batterie sur la carte, en guidage ni dans l'écran véhicule ; catégorie carburant présente. Revenir à la e-208 : tout réapparaît.
+7. APK release : `checkGoogleReleaseApkPermissions` et `checkGoogleReleasePublicApkManifest` passent, pas de ligne « Essai du micro ».
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 

@@ -278,6 +278,7 @@ Pistes :
 | Recherche vocale : défauts de l'écran de recherche corrigés, diagnostic sans texte recherché | développé, tests JVM et Robolectric ; cause en voiture **non prouvée**, non essayé sur DHU ni en voiture |
 | Essai du micro dans l'Aide (diagnostic temporaire, versions debug, Android 13+) | développé ; non essayé, ni sur téléphone ni en voiture |
 | Écran véhicule et batterie en deux lignes (origine du niveau, correction à l'arrêt, choix du véhicule) | développé, tests Robolectric ; non essayé |
+| Écran adapté à la motorisation (ni batterie ni recharge en essence, diesel ou hybride simple) | développé, tests Robolectric ; non essayé ; consommation, coût et stations attendent le moteur du fil énergie |
 | Confirmation après pause, actualisation après recharge, recharge à destination ou proposée | non fait, attend la logique du chantier batterie |
 
 ## Phase 1 : fondations

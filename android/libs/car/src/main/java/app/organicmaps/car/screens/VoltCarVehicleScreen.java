@@ -98,6 +98,8 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     if (vehicles.size() > 1)
       vehicle.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.VEHICLES)));
     rows.addItem(vehicle.build());
+    if (!mSource.hasBattery())
+      return rows.build();
 
     final VoltCarVehicle.Battery battery = mSource.battery();
     final Row.Builder level = new Row.Builder().setTitle(getCarContext().getString(R.string.volt_car_battery));

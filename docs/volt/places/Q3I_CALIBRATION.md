@@ -75,3 +75,36 @@ surface ou borne en parking privé), et pas seulement la qualité de l'entrée.
 - 163 sites, 252 parkings : intervalles larges (par exemple 0,70 observé en 0,8-0,9 sur 8 parkings équivalents).
 - Critère géométrique 30 m ; le critère fonctionnel de Maps peut différer.
 - Les 7 départements C6 du lot national n'ont plus d'extrait OSM dans le cloud.
+
+## 7. Étiquette routée de Maps sur C7 : gain contre accès bon (22/12, suite)
+
+Données : `good_access_below_tau.tsv`, `decomp-c7.tsv` (fil Maps, C7 en développement) et la couche q3h gelée.
+Le pin réussit déjà sur 240 des 316 sites valides. On compte 1 610 accès sur 313 sites. Chaque site compte pour
+une observation. Validation croisée : un département retiré à la fois (11). Les variables sont seulement celles
+disponibles sans vérité terrain : famille d'accès, route traversée, restriction, sortie seule, famille de catégorie
+(pas les strates du tirage), densité, pin dans un parking, distance du pin à la route, source unique, distance de
+l'accès au pin. Script : `bench/q3i_gain.py`. Sorties : `q3i-places/q3i_gain.json`,
+`scores_*_lodo.tsv`.
+
+| Cible | AUC | Brier | Au seuil 0,8 |
+|---|---|---|---|
+| Gain direct (accès bon ET pin faux) | 0,669 | 0,053 | ne dépasse jamais 0,5 : rien ne change (événement rare, 39 sites) |
+| Accès bon à l'arrivée routée stricte | 0,825 | 0,168 | 63 sites changés, **4 gains, 0 perte** |
+
+Pour la cible « accès bon », la calibration est correcte : 0,84 prévu pour 0,86 observé au-dessus de 0,8
+(113 accès, 23,5 sites équivalents), et 0,75 prévu pour 0,77 observé entre 0,7 et 0,8. Les 59 autres changements
+sont neutres : le pin et l'accès réussissent tous les deux. Au seuil 0,7, on compte 7 gains et 2 pertes ; à 0,9,
+un seul site change.
+
+Lecture : modéliser le gain directement ne marche pas, l'événement est trop rare. En revanche, une probabilité
+calibrée d'arrivée routée stricte, avec R inchangée à 0,8, donne une amélioration **sélective** : +4 sites sur
+316 (environ 1,3 point), sans perte sur le développement. Variables les plus fortes du modèle complet : distance
+de l'accès au pin (−2,6 par 100 m), route traversée (−0,8), pin dans un parking (+0,8), pin loin de la route
+(+0,6 par 100 m).
+
+À faire avant toute conclusion :
+1. Maps rejoue R sur ces scores (`scores_access_good_lodo.tsv`) avec les critères strict, fonctionnel et 4/4,
+   et compte les régressions critiques, même parmi les changements neutres.
+2. Geler le modèle (`model_all_c7`, coefficients dans `q3i_gain.json`) **avant** le corpus 8, puis juger sur le
+   corpus 8 seulement.
+3. Ne rien activer ; un gain de 4 sites en développement n'est pas une performance.

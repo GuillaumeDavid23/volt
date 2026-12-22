@@ -13,4 +13,4 @@ Rejoué par `EnergyCorpusTest` à chaque passage des tests. **Aucune position, a
 | `instability` | allers-retours de l'arrivée affichée |
 | `detection` | part d'une surconsommation réelle de 25 % déjà visible à mi-parcours (0,5 : ce qui est déjà brûlé) |
 
-Ajouter un trajet de testeur qui a donné son accord : `tools/volt/telemetry/energy_corpus.py`, puis une ligne dans `index.csv` et les lignes de référence imprimées par le test. Le trajet doit être mesuré de bout en bout.
+**Aucun trajet de testeur ici, ni ailleurs dans le dépôt** : leur accord couvre une analyse par l'équipe pendant 30 jours, pas une publication, et un fichier publié ne peut plus être effacé. `tools/volt/telemetry/energy_corpus.py` prépare un tel trajet pour un rejeu privé, dans une copie de travail jamais envoyée : une ligne dans `index.csv`, les lignes de référence imprimées par le test, puis tout est supprimé au bout de 30 jours, ou dès que le testeur efface ses données. Le trajet doit être mesuré de bout en bout.

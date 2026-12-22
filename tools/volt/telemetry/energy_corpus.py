@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Turns one telemetry trip into a line-up for the energy corpus (android/libs/ev/src/test/resources/energy-replay).
+"""Turns one telemetry trip into a file for the energy replay (android/libs/ev/src/test/resources/energy-replay).
 
 usage: energy_corpus.py EVENTS.json TRIP_ID > trip-f.csv
 
 EVENTS.json is an export of the session's events. Only durations, energies and levels are written: no place, no date,
-no identifier. A trip with a hole is refused, since the corpus judges the model and not the recording.
+no identifier. The result still belongs to the person who drove: a tester's trip is replayed privately, never committed
+(the repository is public and their consent covers 30 days of analysis, not a publication). A trip with a hole is refused, since the corpus judges the model and not the recording.
 """
 import json
 import sys

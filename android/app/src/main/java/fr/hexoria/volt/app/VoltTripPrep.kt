@@ -19,6 +19,8 @@ import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.StationAccess
+import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeChoiceExplainer
@@ -436,17 +438,43 @@ object VoltTripPrep {
         val priced = VoltChargeTariffs.plannerPrefs(ctx, prefs).copy(pinnedStationIds = pinned)
         worker.execute {
             val t0 = SystemClock.elapsedRealtime()
-            val along = VoltStationAccess.applied(guessed, access)
-            val all = along.filterNot { it.station.id in left }
-            val stations = VoltChargeAvailability.mark(all)
-            val t1 = SystemClock.elapsedRealtime()
+            var along = VoltStationAccess.applied(guessed, access)
             val planner = EVRoutePlanner(vehicle, estimator)
-            // A report can be wrong: never let it make the trip impossible.
-            val first = planner.plan(corridor.segments, soc, stations, priced).takeIf { it.feasible || stations == all }
-                ?: planner.plan(corridor.segments, soc, all, priced)
-            val (plan, released) = ExclusionRescue.choose(first, left) {
-                planner.plan(corridor.segments, soc, along, priced)
+            fun planWith(candidates: List<StationOnRoute>): Pair<ChargePlan, List<String>> {
+                // A station the router found no way to is never picked by itself; kept only if the trip needs it.
+                val reachable = StationAccess.reachable(candidates, pinned)
+                val all = reachable.filterNot { it.station.id in left }
+                val stations = VoltChargeAvailability.mark(all)
+                // A report can be wrong: never let it make the trip impossible.
+                val first = planner.plan(corridor.segments, soc, stations, priced)
+                    .takeIf { it.feasible || stations == all }
+                    ?: planner.plan(corridor.segments, soc, all, priced)
+                val chosen = ExclusionRescue.choose(first, left) {
+                    planner.plan(corridor.segments, soc, reachable, priced)
+                }
+                if (chosen.first.feasible || reachable.size == candidates.size) return chosen
+                return ExclusionRescue.choose(planner.plan(corridor.segments, soc, candidates, priced), left) {
+                    planner.plan(corridor.segments, soc, candidates, priced)
+                }
             }
+            var (plan, released) = planWith(along)
+            // The stops actually chosen first: those still unchecked are asked alone, then planned again once.
+            VoltStationAccess.askAgain(plan.stops.map { it.stationOnRoute })?.let { ticket ->
+                val checked = VoltStationAccess.applied(along, ticket, "access stops")
+                if (checked != along) {
+                    along = checked
+                    planWith(along).let { (p, r) ->
+                        plan = p
+                        released = r
+                    }
+                }
+            }
+            val stations = VoltChargeAvailability.mark(
+                StationAccess.reachable(along, pinned).filterNot { it.station.id in left },
+            )
+            val t1 = SystemClock.elapsedRealtime()
+            val toConfirm = plan.stops.count { it.stationOnRoute.accessToConfirm }
+            Log.i(TAG, "access of the plan: ${plan.stops.size} stops, $toConfirm to confirm")
             trace.planned(t1 - t0, plan)
             val why = ChargeChoiceExplainer.explain(planner, corridor.segments, soc, stations, priced, plan)
             val rescue = if (plan.feasible) null else VoltTripInputs.firstCharger(corridor, soc, ends)

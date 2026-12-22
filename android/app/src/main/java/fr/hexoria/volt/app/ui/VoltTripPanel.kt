@@ -27,10 +27,12 @@ import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltWeather
+import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
+import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
@@ -116,11 +118,11 @@ object VoltTripPanel {
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
-                availability(
-                    ctx,
-                    step.stop.charge.stationOnRoute.station.id,
-                    step.stop.charge.stationOnRoute.routeKm.roundToInt(),
-                )
+                val along = step.stop.charge.stationOnRoute
+                listOfNotNull(
+                    availability(ctx, along.station.id, along.routeKm.roundToInt()),
+                    ctx.getString(R.string.volt_trip_access_to_confirm).takeIf { along.accessToConfirm },
+                ).joinToString(" · ")
             },
         )
     }
@@ -355,6 +357,14 @@ object VoltTripPanel {
             }
         }
 
+    /** What the router said of the stop's access; nothing for a stop away from fast roads (nothing to cross). */
+    private fun access(ctx: Context, along: StationOnRoute): String? = when {
+        !along.nearFastRoad -> null
+        along.access == AccessCheck.VERIFIED -> ctx.getString(R.string.volt_trip_access_verified)
+        along.access == AccessCheck.UNREACHABLE -> ctx.getString(R.string.volt_trip_access_unreachable)
+        else -> ctx.getString(R.string.volt_trip_access_unchecked)
+    }
+
     /** « 6 min ago », « yesterday at 10:06 »: when a report was made, the same words as a battery level. */
     private fun age(ctx: Context, ms: Long): String {
         val now = System.currentTimeMillis()
@@ -437,6 +447,7 @@ object VoltTripPanel {
             stopCost(ctx, step),
             // Dated report (QualiCharge) or « unknown »: the same wording as the timeline.
             availability(ctx, s.id, km),
+            access(ctx, stop.stationOnRoute),
             ctx.getString(R.string.volt_charger_availability_unknown),
             ChargerNames.operator(s.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
             s.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },

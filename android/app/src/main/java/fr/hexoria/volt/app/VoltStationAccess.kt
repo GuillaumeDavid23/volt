@@ -1,10 +1,15 @@
 package fr.hexoria.volt.app
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.ev.StationAccess
 import fr.hexoria.volt.ev.StationOnRoute
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Planner D1, real access: the stations by a fast road are sent to the router (a router and a thread of their own,
@@ -18,20 +23,46 @@ internal object VoltStationAccess {
     fun ask(along: List<StationOnRoute>): Ticket? {
         val asked = StationAccess.candidates(along)
         if (asked.isEmpty()) return null
-        val id = Framework.nativeVoltRequestStationAccess(StationAccess.encode(asked), StationAccess.BUDGET_S)
-        return if (id == 0L) null else Ticket(id, asked, SystemClock.elapsedRealtime())
+        return askThese(asked)
     }
 
-    /** Planner thread: [along] with the measured detours of [ticket], or unchanged. */
-    fun applied(along: List<StationOnRoute>, ticket: Ticket?): List<StationOnRoute> {
+    /** Planner thread: [along] with the measured detours of [ticket] and the router's answer for each one asked. */
+    fun applied(along: List<StationOnRoute>, ticket: Ticket?, label: String = "access"): List<StationOnRoute> {
         ticket ?: return along
         val flat = Framework.nativeVoltTakeStationAccess(ticket.id, StationAccess.BUDGET_S + WAIT_MARGIN_S)
         val results = StationAccess.decode(ticket.asked, flat)
         val counts = results.values.groupingBy { it.status }.eachCount()
         // The cost of the check, for the planner validation (time added before the plan).
-        Log.i(TAG, "access: ${ticket.asked.size} asked, $counts, ${SystemClock.elapsedRealtime() - ticket.sinceMs} ms")
-        return StationAccess.apply(along, results)
+        Log.i(TAG, "$label: ${ticket.asked.size} asked, $counts, ${SystemClock.elapsedRealtime() - ticket.sinceMs} ms")
+        return StationAccess.apply(along, results, ticket.asked.map { it.station.id }.toSet())
     }
+
+    /**
+     * Planner thread: asks again, on the main thread where the router is reached, the stops of a plan whose access is
+     * still unknown, so the stops actually chosen get their check before the alternatives. Null when nothing to ask.
+     */
+    fun askAgain(stops: List<StationOnRoute>): Ticket? {
+        val again = StationAccess.toAskAgain(stops)
+        if (again.isEmpty()) return null
+        val ticket = AtomicReference<Ticket?>()
+        val asked = CountDownLatch(1)
+        main.post {
+            try {
+                ticket.set(askThese(again))
+            } finally {
+                asked.countDown()
+            }
+        }
+        return if (asked.await(MAIN_WAIT_S, TimeUnit.SECONDS)) ticket.get() else null
+    }
+
+    private fun askThese(asked: List<StationOnRoute>): Ticket? {
+        val id = Framework.nativeVoltRequestStationAccess(StationAccess.encode(asked), StationAccess.BUDGET_S)
+        return if (id == 0L) null else Ticket(id, asked, SystemClock.elapsedRealtime())
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private const val MAIN_WAIT_S = 2L
 
     private const val WAIT_MARGIN_S = 1.0
     private const val TAG = "VoltNav"

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_trip_access_to_confirm">Accès à confirmer</string>
+  <string name="volt_trip_access_verified">Accès vérifié sur la carte routière : depuis l’itinéraire et retour</string>
+  <string name="volt_trip_access_unchecked">Accès à confirmer : non vérifié sur la carte routière, estimé d’après la distance</string>
+  <string name="volt_trip_access_unreachable">Accès à confirmer : aucune route trouvée jusqu’à cette borne, gardée seulement parce que le trajet en a besoin</string>
+</resources>

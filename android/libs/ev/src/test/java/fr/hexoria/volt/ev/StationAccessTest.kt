@@ -63,7 +63,47 @@ class StationAccessTest {
         // An unknown status reads as no access: the estimate stays.
         val odd = StationAccess.decode(asked, doubleArrayOf(9.0, 1.0, 1.0, 2.0, 1.0, 1.0))
         assertTrue(odd.values.all { it.status == StationAccess.Status.UNREACHABLE })
-        assertEquals(along, StationAccess.apply(along, odd))
+        val unreached = StationAccess.apply(along, odd)
+        assertEquals(along.map { it.detourKm to it.farSide }, unreached.map { it.detourKm to it.farSide })
+        assertTrue(unreached.filter { it.nearFastRoad }.all { it.access == AccessCheck.UNREACHABLE })
+    }
+
+    @Test
+    fun everyStationKeepsWhatTheRouterSaid() {
+        val along = north(130.0).stationsAlong({ _, _, _ -> stations })
+        val asked = StationAccess.candidates(along)
+        val ids = asked.map { it.station.id }.toSet()
+        // No answer at all: the asked stations are « not calculated », the others were never asked.
+        val lost = StationAccess.apply(along, emptyMap(), ids).associateBy { it.station.id }
+        assertEquals(AccessCheck.NOT_CALCULATED, lost.getValue("left").access)
+        assertEquals(AccessCheck.NOT_ASKED, lost.getValue("away").access)
+        assertTrue(lost.getValue("left").accessToConfirm)
+        assertFalse(lost.getValue("away").accessToConfirm)
+        val answers = StationAccess.decode(asked, doubleArrayOf(0.0, 100.0, 1_000.0, 3.0, 0.0, 0.0))
+        val after = StationAccess.apply(along, answers, ids).associateBy { it.station.id }
+        assertEquals(AccessCheck.VERIFIED, after.getValue("left").access)
+        assertFalse(after.getValue("left").accessToConfirm)
+        assertEquals(AccessCheck.TIMEOUT, after.getValue("right").access)
+        assertTrue(after.getValue("right").accessToConfirm)
+        // Asked again, only the unverified stop: the verified one stays verified.
+        val again = StationAccess.toAskAgain(after.values.toList())
+        assertEquals(listOf("right"), again.map { it.station.id })
+        val second = StationAccess.apply(after.values.toList(), emptyMap(), setOf("right"))
+            .associateBy { it.station.id }
+        assertEquals(AccessCheck.VERIFIED, second.getValue("left").access)
+        assertEquals(AccessCheck.NOT_CALCULATED, second.getValue("right").access)
+    }
+
+    @Test
+    fun anUnreachableStationIsNotPickedUnlessChosen() {
+        val along = north(130.0).stationsAlong({ _, _, _ -> stations })
+        val asked = StationAccess.candidates(along)
+        val answers = StationAccess.decode(asked, doubleArrayOf(2.0, 0.0, 0.0, 0.0, 50.0, 500.0))
+        val after = StationAccess.apply(along, answers)
+        val picked = StationAccess.reachable(after, emptySet()).map { it.station.id }
+        assertFalse("left" in picked)
+        assertEquals(along.size - 1, picked.size)
+        assertTrue(StationAccess.reachable(after, setOf("left")).any { it.station.id == "left" })
     }
 
     @Test

@@ -115,9 +115,10 @@ contrôle avant livraison (`tools/volt/release_content.py`, commun avec Android)
 | Élément | Origine et licence | État |
 |---|---|---|
 | `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | fichiers d'Organic Maps, `DATA_LICENSE.txt` (pas de changement de marque sans accord écrit) | **bloquant**, remplacés par ceux du fil Cartes dans `data/`, l'iPhone en hérite |
+| `twm_grid.json` | grille de relief qui désigne les fichiers d'Organic Maps | retirée de l'app, comme sur Android ; sans elle le moteur coupe le relief |
 | `drules_*.bin` | calculés depuis les styles du dépôt, mais visés par la clause « autres .bin » | à régénérer par nous |
 | Code2000 (partagiciel) et Khmer OS (LGPL) | retirées sur Android et iPhone | remplacées par des polices Noto (OFL) : khmer, tamoul, télougou, kannada, gujarati, gurmukhi, odia, éthiopien, mongol, thâna. Perdus : écritures rares (yi, cherokee, syllabaire canadien étendu, runes, syriaque) et chiffres cerclés ; latin, cyrillique, grec, arabe, hébreu et chinois/japonais/coréen inchangés |
-| `fonts/organic_maps_emoji.ttf` | « Copyright 2025, david », licence non précisée | à clarifier ou remplacer |
+| `fonts/organic_maps_emoji.ttf` | dessins du dépôt, Apache 2.0 (`.reuse/dep5`, verdict du fil Cartes) | conservée, Organic Maps cité |
 | autres polices | Noto, Jomolhari, Padauk : OFL ; Droid Sans Fallback, Roboto : Apache 2.0 ; DejaVu : libre | conservées, mentions à garder |
 | `Alert 5.m4a` | origine et licence inconnues | remplacé par un son créé pour VoltNav |
 | logos de réseaux sociaux et de connexion (`Images.xcassets`) | marques de tiers | 17 images retirées ; restent GitHub, Facebook et Google dans une alerte OpenStreetMap jamais affichée, à retirer avec l'éditeur |

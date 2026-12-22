@@ -180,6 +180,49 @@ class BandedChecker:
 
 
 class Checker:
+    # "followed": private, one-way and barrier findings only on the ways the route really follows (both ends of a
+    # tail segment on the way, same direction). "nearby" (corpora 1-7): any way within 2 m of a tail segment's middle,
+    # which also caught parallel bus lanes, crossing tracks and barriers of side ways.
+    tail_match = "followed"
+
+    def nearby_ways(self, T):
+        out = []
+        for i in range(len(T) - 1):
+            dx, dy = T[i + 1][0] - T[i][0], T[i + 1][1] - T[i][1]
+            if math.hypot(dx, dy) < 1:
+                continue
+            mid = ((T[i][0] + T[i + 1][0]) / 2, (T[i][1] + T[i + 1][1]) / 2)
+            d, r, kk = self.roads.closest(mid, 5)
+            if r and d <= 2:
+                out.append((r, (i, kk)))
+        return out
+
+    def followed_ways(self, T, tol=3.0, cos_min=0.94):
+        out = []
+        for i in range(len(T) - 1):
+            a, b = T[i], T[i + 1]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            L = math.hypot(dx, dy)
+            if L < 1:
+                continue
+            mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            best = None
+            for ri, kk in self.roads.around(mid, L / 2 + tol):
+                r = self.roads.items[ri]
+                p, q = r["xy"][kk], r["xy"][kk + 1]
+                ux, uy = q[0] - p[0], q[1] - p[1]
+                lu = math.hypot(ux, uy)
+                if lu < 0.5 or abs(ux * dx + uy * dy) / (lu * L) < cos_min:
+                    continue
+                d = max(min(seg_point_dist(a, r["xy"][k], r["xy"][k + 1])[0] for k in range(len(r["xy"]) - 1)),
+                        min(seg_point_dist(b, r["xy"][k], r["xy"][k + 1])[0] for k in range(len(r["xy"]) - 1)),
+                        seg_point_dist(mid, p, q)[0])
+                if d <= tol and (best is None or d < best[0]):
+                    best = (d, r, kk)
+            if best:
+                out.append((best[1], (i, best[2])))
+        return out
+
     def __init__(self, ctx):
         self.roads = Index(ctx["roads"])
         self.linear = Index(ctx["linear"])
@@ -244,25 +287,27 @@ class Checker:
                 f.append("crosses_waterway")
         # Last metres driven.
         T = [xy(*q) for q in arr.get("tail") or []]
+        followed = self.followed_ways(T) if self.tail_match == "followed" else None
         seen = set()
         for b in self.barriers_near(A, 320):
             kind = b["tags"].get("barrier")
             if kind not in GATE_BARRIERS or b["id"] in seen:
                 continue
-            if any(seg_point_dist(b["xy"], T[i], T[i + 1])[0] < 2 for i in range(len(T) - 1)):
+            if followed is not None:
+                # Only a barrier node of a way the route follows (not one on a side way or a footpath nearby).
+                on_route = any(b["id"] in (r.get("nodes") or ()) for r, _ in followed) and \
+                    any(seg_point_dist(b["xy"], T[i], T[i + 1])[0] < 2 for i in range(len(T) - 1))
+            else:
+                on_route = any(seg_point_dist(b["xy"], T[i], T[i + 1])[0] < 2 for i in range(len(T) - 1))
+            if on_route:
                 seen.add(b["id"])
                 open_ = b["tags"].get("access") in ("yes", "customers", "permissive", "destination") or \
                     b["tags"].get("motor_vehicle") in ("yes", "customers", "permissive", "destination")
                 f.append("tail_open_gate" if open_ else "tail_barrier_" + kind)
         wrong_way = private_tail = False
-        for i in range(len(T) - 1):
+        steps = followed if followed is not None else self.nearby_ways(T)
+        for r, (i, kk) in steps:
             dx, dy = T[i + 1][0] - T[i][0], T[i + 1][1] - T[i][1]
-            if math.hypot(dx, dy) < 1:
-                continue
-            mid = ((T[i][0] + T[i + 1][0]) / 2, (T[i][1] + T[i + 1][1]) / 2)
-            d, r, kk = self.roads.closest(mid, 5)
-            if not r or d > 2:
-                continue
             if no_access(r["tags"]):
                 private_tail = True
             ow = r["tags"].get("oneway")

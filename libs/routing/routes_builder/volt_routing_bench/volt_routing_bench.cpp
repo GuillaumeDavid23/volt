@@ -63,6 +63,9 @@ DEFINE_string(profile, "fast", "VoltNav car profile: fast|intelligent|economic|c
 DEFINE_string(label, "", "Engine label written in each line.");
 DEFINE_int32(launches, 3, "Builds per route; the median build time is kept.");
 DEFINE_string(only, "", "Run only the scenario with this id.");
+DEFINE_bool(finish_off_motorways, false,
+            "Experiment: never end a route on a motorway or a motorway link "
+            "when another road can be snapped to.");
 DEFINE_string(avoid, "", "Roads avoided in every run, comma separated: motorway, toll, ferry, dirty.");
 DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
@@ -200,6 +203,9 @@ public:
           [cig](m2::PointD const & pt) { return cig->GetRegionCountryId(pt); }, [cig](std::string const & id) {
         return cig->GetLimitRectForLeaf(id);
       }, m_numMwmIds, MakeNumMwmTree(*m_numMwmIds, *m_cig), m_trafficCache, m_dataSource);
+#ifndef VOLT_BASELINE
+      router->SetFinishOffMotorways(FLAGS_finish_off_motorways);
+#endif
     }
     return *router;
   }
@@ -502,7 +508,6 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   if (avoidToll)
     options.Add(RoutingOptions::Road::Toll);
   for (auto const & road : strings::Tokenize(FLAGS_avoid, ","))
-  {
     if (road == "motorway")
       options.Add(RoutingOptions::Road::Motorway);
     else if (road == "toll")
@@ -513,7 +518,6 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
       options.Add(RoutingOptions::Road::Dirty);
     else
       CHECK(false, ("Unknown --avoid road", road));
-  }
   RouterDelegate delegate(options);
   delegate.SetTimeout(10 * 60);
 

@@ -82,6 +82,8 @@ public:
   void ClearState() override;
 
   void SetGuides(GuidesTracks && guides) override;
+  /// VoltNav experiment (off by default), see PointsOnEdgesSnapping::SetFinishOffMotorways.
+  void SetFinishOffMotorways(bool off) { m_finishOffMotorways = off; }
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                   bool adjustToPrevRoute, bool needAlternatives, RouterDelegate const & delegate,
                                   RoutesResult & result) override;
@@ -159,6 +161,7 @@ private:
     std::set<Segment> m_deadEnds[2];
     std::vector<Segment> m_startSegments;
     bool m_offMainRoads = false;
+    bool m_finishOffMotorways = false;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
 
@@ -173,6 +176,9 @@ private:
     /// VoltNav: snap points to roads other than motorway/trunk carriageways when possible (a charging station
     /// in a service area must not be reached from the carriageway passing by).
     void SetOffMainRoads(bool offMainRoads) { m_offMainRoads = offMainRoads; }
+    /// VoltNav (experimental, off by default): never end a route on a motorway or a motorway link when another
+    /// road can be snapped to (a destination next to an interchange must not be reached from the ramp).
+    void SetFinishOffMotorways(bool off) { m_finishOffMotorways = off; }
 
   private:
     void FillDeadEndsCache(m2::PointD const & point);
@@ -325,6 +331,7 @@ private:
 
   // If a ckeckpoint is near to the guide track we need to build route through this track.
   GuidesConnections m_guides;
+  bool m_finishOffMotorways = false;
 
   CountryParentNameGetterFn m_countryParentNameGetterFn;
 

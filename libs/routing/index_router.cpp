@@ -822,6 +822,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
   PointsOnEdgesSnapping snapping(*this, *graph);
+  snapping.SetFinishOffMotorways(m_finishOffMotorways);
   size_t const subroutesCount = checkpoints.GetNumSubroutes();
   for (size_t i = checkpoints.GetPassedIdx(); i < subroutesCount; ++i)
   {
@@ -1631,6 +1632,20 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestSegments(m2::PointD const & che
   {
     if (!FindBestEdges(checkpoint, direction, isOutgoing, radiusM, bestEdges, bestSegmentIsAlmostCodirectional))
       continue;
+    if (!isOutgoing && m_finishOffMotorways && !m_offMainRoads)
+    {
+      auto const isMotorway = [this](Edge const & e)
+      {
+        auto const seg = GetSegmentByEdge(e);
+        auto const type = m_graph.GetIndexGraph(seg.GetMwmId()).GetRoadGeometry(seg.GetFeatureId()).GetHighwayType();
+        return type == HighwayType::HighwayMotorway || type == HighwayType::HighwayMotorwayLink;
+      };
+      if (mainRoadEdges.empty())
+        mainRoadEdges = bestEdges;
+      base::EraseIf(bestEdges, isMotorway);
+      if (bestEdges.empty())
+        continue;
+    }
     if (m_offMainRoads)
     {
       auto const isMainRoad = [this](Edge const & e)

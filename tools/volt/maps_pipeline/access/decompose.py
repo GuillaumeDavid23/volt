@@ -50,7 +50,7 @@ import pickle
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from campaign2 import WEAK_ROADS, BandedChecker, dist, no_access, seg_point_dist, xy  # noqa: E402
+from campaign2 import WEAK_ROADS, BandedChecker, Checker, dist, no_access, seg_point_dist, xy  # noqa: E402
 
 RESTRICTION = ("tail_private_or_delivery", "tail_against_oneway")
 CRITICAL = {"arrival_fast_road", "crosses_opposite_carriageway", "tail_against_oneway", "arrival_private_or_delivery",
@@ -78,6 +78,10 @@ def main():
     ap.add_argument("--aisle_counts_as_parking", action="store_true")
     ap.add_argument("--data_kinds", default="gate", help="candidate kinds derived from data (variants B, R, Dd)")
     ap.add_argument("--tau", type=float, default=0.8, help="rule R: minimum access confidence")
+    ap.add_argument("--tail_match", choices=("followed", "nearby"), default="followed",
+                    help="ways checked in the last metres: followed by the route (default) or nearby (corpora 1-7)")
+    ap.add_argument("--labels_out", help="TSV, one line per candidate and direction: arrival judgement and "
+                    "critical findings (all sites, valid or not)")
     ap.add_argument("--r_select", choices=("fastest", "confidence"), default="fastest",
                     help="rule R among the kept accesses: fastest (corpus 7 PREREG) or highest confidence, then fastest")
     ap.add_argument("--kind_conf", default="", help="confidence per candidate kind, e.g. gate=0.48,survey=0.9 "
@@ -90,6 +94,7 @@ def main():
     def conf_of(run):
         return kconf.get(run["kind"], float(run.get("confidence") or 0))
 
+    Checker.tail_match = a.tail_match
     banded = BandedChecker(pickle.load(open(a.context, "rb")))
     pins = {r["id"]: (float(r["lat"]), float(r["lon"])) for r in csv.DictReader(open(a.pins), delimiter="\t")}
     ent = collections.defaultdict(list)
@@ -140,6 +145,9 @@ def main():
         return road is not None and d <= r
 
     rows = []
+    lab = open(a.labels_out, "w") if a.labels_out else None
+    if lab:
+        lab.write("id\tstatus\tkind\trank\tconfidence\tdir\tarrived\tstrict_ok\tentrance_m\troad\tcritical\tfindings\n")
     for sid, L in runs.items():
         if sid not in pins or sid not in ver:
             continue
@@ -284,6 +292,17 @@ def main():
         conf = v.get("confidence", "")
         uncertain = conf == "basse" or (bool(kinds) and all(k in ("client?", "livraison") for k in kinds))
         only_urbain = bool(kinds) and not any(k in ("client", "client?") for k in kinds)
+        if lab:
+            for ci, r in enumerate(L):
+                for j in range(n):
+                    arrived = okarr(ci, j)
+                    jd = J.get((ci, j))
+                    arr = L[ci]["arrivals"][j] if j < len(L[ci]["arrivals"]) else {}
+                    fs = chk.arrival(pins[sid], arr, place_ctx.setdefault(sid, chk.place(pins[sid]))) if arrived else []
+                    em = "" if not jd or jd[2] is None else f"{jd[2]:.0f}"
+                    lab.write(f"{sid}\t{st}\t{r['kind']}\t{r.get('rank', '')}\t{r.get('confidence', '')}\t{j}\t"
+                              f"{int(arrived)}\t{'' if not jd else int(jd[0])}\t{em}\t{arr.get('road', '')}\t"
+                              f"{','.join(critical(ci, j)) if arrived else ''}\t{','.join(fs)}\n")
         rows.append({
             "id": sid, "stratum": strat.get(sid, ""), "group": meta.get(sid, ("", "", ""))[0],
             "dept": meta.get(sid, ("", "", ""))[1], "density": meta.get(sid, ("", "", ""))[2], "status": st, "confidence": conf,

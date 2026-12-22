@@ -22,12 +22,12 @@ Source détaillée et preuves : `website/src/content/data/features.json` (champ 
 
 | Fonction | Ce qui a été vu | Preuve |
 |---|---|---|
-| Guidage voiture | Utilisé sur le S26 Ultra les 16-17/12 ; défauts relevés (zoom saccadé, annonces de rond-point, fin à l'arrivée), corrigés dans le code, non revérifiés | `USER_FEEDBACK.md` FB-025, FB-026, FB-029 |
+| Guidage voiture | Utilisé sur le S26 Ultra lors des premiers essais ; défauts relevés (zoom saccadé, annonces de rond-point, fin à l'arrivée), corrigés dans le code, non revérifiés | `USER_FEEDBACK.md` FB-025, FB-026, FB-029 |
 | Cartes hors ligne | Utilisées sur le téléphone (retour FB-006 sur les zones frontières) | `USER_FEEDBACK.md` FB-006 |
 | Recherche | Utilisée ; défauts FB-009, FB-010, FB-024 ; corrections non revérifiées | `USER_FEEDBACK.md` |
 | Base des bornes et sa mise à jour | 9 essais réussis sur le S26 Ultra le 15/12 | `ROADMAP.md` Phase 3, `IRVE_REVIEW_REPORT.md` |
 | Consignes vocales (voix système) | Utilisées en essai ; annonces de rond-point en trop | `ALPHA2_FIELD_FEEDBACK.md` FB-026 |
-| Lecture OBD2 sur e-208 2020 | Session réelle du 17/12, Vgate iCar Pro en Bluetooth classique, 684 échanges, niveau comparé une fois au tableau de bord ; validation à 3 niveaux non faite ; décodeur v2 jamais connecté à la voiture | `reviews/ALPHA4_OBD2_EXPORTS_16-18.md` |
+| Lecture OBD2 sur e-208 2020 | Session réelle, Vgate iCar Pro en Bluetooth classique, 684 échanges, niveau comparé une fois au tableau de bord ; validation à 3 niveaux non faite ; décodeur v2 jamais connecté à la voiture | `reviews/ALPHA4_OBD2_EXPORTS_16-18.md` |
 
 ### Présent dans la version de test, non validé en réel (`test-prive`)
 
@@ -35,8 +35,8 @@ Mes véhicules (catalogue 1 318), niveau au départ, estimation d'arrivée `ener
 
 Cas particuliers à ne pas surévaluer :
 
-- **Android Auto** : un guidage a bien été lancé dans la e-208 le 17/12, puis carte noire et plantage (`reviews/ALPHA4_ANDROID_AUTO.md`). Classé `test-prive`, pas `teste-reel`, parce que l'essai a échoué et que les corrections n'ont pas été revues en voiture.
-- **Estimation d'arrivée** : l'essai réel du 17/12 (ancien moteur) prévoyait 34 % pour environ 30 % constatés. Le nouveau moteur n'est validé que sur scénarios synthétiques (`ENERGY_MODEL.md`, « Statut honnête »).
+- **Android Auto** : un guidage a bien été lancé dans la e-208 lors d'un essai, puis carte noire et plantage (`reviews/ALPHA4_ANDROID_AUTO.md`). Classé `test-prive`, pas `teste-reel`, parce que l'essai a échoué et que les corrections n'ont pas été revues en voiture.
+- **Estimation d'arrivée** : un premier essai réel (ancien moteur) prévoyait 34 % pour environ 30 % constatés. Le nouveau moteur n'est validé que sur scénarios synthétiques (`ENERGY_MODEL.md`, « Statut honnête »).
 - **Autonomie** : après correction, ≈ 96 km calculés contre 80 km au tableau de bord sur le même relevé (`CHANGELOG_ALPHA4.md`). Écart non résolu.
 
 ### Expérimental, éteint par défaut (`experimental`)

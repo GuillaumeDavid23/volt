@@ -62,7 +62,7 @@
     "limits": [
       "Le nouveau moteur d'énergie n'est vérifié que sur des scénarios calculés ; aucun trajet réel ne le valide encore.",
       "Le contrôle de l'énergie lue par l'OBD2 n'est pas validé sur la voiture.",
-      "Un plantage dans Android Auto a été constaté le 17/12 avec une version précédente ; les corrections n'ont pas été revérifiées en voiture."
+      "Un plantage dans Android Auto a été constaté lors d'un essai avec une version précédente ; les corrections n'ont pas été revérifiées en voiture."
     ]
   },
   {

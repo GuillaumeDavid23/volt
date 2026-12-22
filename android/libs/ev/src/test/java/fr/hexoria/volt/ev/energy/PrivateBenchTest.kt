@@ -8,8 +8,8 @@ import org.junit.Test
 
 /**
  * The real trips, in a folder outside the repository that `tools/volt/energy_bench/bench.py` fills, reads back
- * and deletes. Skipped without it. The scores of each trip go to that folder only: nothing about a trip is printed, and a
- * failure names none.
+ * and deletes. Skipped without it. The scores of each trip go to that folder only: nothing about a trip is printed,
+ * and a failure names none.
  */
 class PrivateBenchTest {
     @Test

@@ -179,6 +179,15 @@ class ServerTest(ServerBase):
         self.assertEqual("simulated", ev("SIMULATED", "MEASURED"))
         self.assertEqual("unknown", ev(None, None))
 
+    def test_a_car_with_an_engine_is_not_judged_by_the_battery_forecast(self):
+        import store
+        trip = {"soc_start_pct": 60.0, "soc_start_source": "MEASURED", "soc_end_pct": 40.0, "soc_end_source": "MEASURED",
+                "soc_pred_end_pct": 45.0, "pred_wh": 7000, "usable_kwh": 46.3, "end_ms": 1, "end_reason": "arrived"}
+        self.assertEqual(5.0, store.with_errors({**trip, "powertrain": "ELECTRIC"})["error_pts"])
+        for kind in ("DIESEL", "PETROL", "HYBRID", "PLUG_IN_HYBRID"):
+            t = store.with_errors({**trip, "powertrain": kind})
+            self.assertEqual(("engine", None, None), (t["evidence"], t["error_pts"], t["error_energy_pts"]))
+
     def test_openapi_and_schema_are_served(self):
         self.assertEqual(self.call("GET", "/v1/openapi.json", self.reader)[1]["openapi"], "3.1.0")
         self.assertIn("energy_prediction", self.call("GET", "/v1/schema", self.reader)[1]["types"])

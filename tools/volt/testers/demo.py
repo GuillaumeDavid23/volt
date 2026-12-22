@@ -58,7 +58,7 @@ def main(folder, port):
     try:
         time.sleep(1)
         st, rnd = Store(os.path.join(folder, "testers.db")), random.Random(4)
-        api = server.Api(st, TelemetryLink("http://127.0.0.1:%d" % (port + 1), prov, reader))
+        api = server.Api(st, TelemetryLink("http://127.0.0.1:%d" % (port + 1), prov, reader), play_url="https://play.google.com/apps/internaltest/demo")
         for vc, name, state, grp, pc in ((30520100, "Alpha 5.1 (démo)", "active", ["famille"], 50), (30512010, "Alpha 5 (démo)", "active", [], 100)):
             st.put_release({"version_code": vc, "name": name, "channel": "alpha", "state": state, "groups": grp, "percent": pc, "size": 190_000_000,
                             "sha256": "0" * 64, "file": "VoltNav-%d-demo-arm64.apk" % vc, "notes": "Exemple de notes\nRecherche plus rapide"})

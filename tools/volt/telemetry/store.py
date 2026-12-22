@@ -104,6 +104,8 @@ MIGRATIONS = [
     ("trips", "map_version", "INTEGER"),
     ("trips", "car_screen", "INTEGER"),
     ("trips", "obd_paired", "INTEGER"),
+    ("trips", "powertrain", "TEXT"),
+    ("trips", "fuel", "TEXT"),
     ("trips", "dirty", "INTEGER NOT NULL DEFAULT 1"),
 ]
 DATA_CLASSES = ("real", "emulator", "synthetic")
@@ -399,9 +401,10 @@ class Store:
                         _num(f.get("usable_kwh")), _num(f.get("soc_start_pct")), _num(f.get("soc_pred_end_pct")),
                         _num(f.get("temp_c")), trip))
             flag = lambda k: int(f[k]) if isinstance(f.get(k), bool) else None  # noqa: E731
-            db.execute("UPDATE trips SET soc_start_source=?, map_version=?, car_screen=?, obd_paired=? WHERE trip=?",
+            db.execute("UPDATE trips SET soc_start_source=?, map_version=?, car_screen=?, obd_paired=?, powertrain=?,"
+                       " fuel=? WHERE trip=?",
                        (_word(f.get("soc_source")), f.get("map_version") if type(f.get("map_version")) is int else None,
-                        flag("car_screen"), flag("obd_paired"), trip))
+                        flag("car_screen"), flag("obd_paired"), _word(f.get("powertrain")), _word(f.get("fuel")), trip))
         elif etype == "trip_end":
             db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=?, end_reason=?,
                           soc_end_source=? WHERE trip=?""",
@@ -680,8 +683,11 @@ def evidence(trip):
 
     measured: read from the car at departure and at arrival. confirmed: at least one level typed by the driver.
     simulated: never mixed with real ones. estimated: VoltNav's own estimate, so no error can be drawn from it.
-    unknown: recorded before the source was kept.
+    unknown: recorded before the source was kept. engine: a car that burns fuel, even a plug-in hybrid: its battery level
+    says nothing of the electric forecast.
     """
+    if trip.get("powertrain") not in (None, "ELECTRIC"):
+        return "engine"
     ends = [(trip.get("soc_%s_pct" % e), trip.get("soc_%s_source" % e)) for e in ("start", "end")]
     if any("SIM" in (s or "") for _, s in ends):
         return "simulated"
@@ -710,7 +716,8 @@ def with_errors(trip):
     with_charges = bool(trip.get("charge_stops")) or (trip.get("charges") or 0) > 0
     trip["with_charges"] = with_charges
     trip["used_pct"] = None if s is None or e is None else round(s - e + charged, 2)
-    ok = complete is not False
+    # The battery forecast is for electric cars: judging a car with an engine by it would mean nothing.
+    ok = complete is not False and trip["evidence"] != "engine"
     direct = ok and not with_charges
     trip["pred_used_pct"] = None if s is None or p is None or not direct else round(s - p, 2)
     trip["error_pts"] = None if e is None or p is None or not direct else round(p - e, 2)

@@ -30,6 +30,15 @@ object VoltGarage {
     @JvmStatic
     fun selected(context: Context): GarageVehicle? = get(context).selected
 
+    /**
+     * What the telemetry calls the car: its catalogue entry or powertrain, never the name the driver gave it. Without a
+     * battery the energy engine keeps the profile of an electric car, which must not be taken for this one.
+     */
+    fun telemetryProfile(context: Context, electricProfile: String): String {
+        val car = selected(context)?.takeIf { !it.powertrain.hasBattery } ?: return electricProfile
+        return car.catalogId ?: car.powertrain.name
+    }
+
     private fun load(context: Context): Garage {
         val f = file(context)
         if (f.isFile) {

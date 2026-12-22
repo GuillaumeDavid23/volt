@@ -92,12 +92,13 @@ object VoltEnergyTelemetry {
         if (!VoltTelemetry.active) return
         val battery = VoltVehicle.snapshot().battery
         val ctx = app ?: return
+        val car = VoltGarage.selected(ctx)
         val leftOpen = PreferenceManager.getDefaultSharedPreferences(ctx).getString(KEY_OPEN_TRIP, null)
         trips.navigationStarted(
             System.currentTimeMillis(),
             TripVehicle(
                 pseudonym = vehiclePseudonym() ?: "",
-                profileId = VoltVehicle.profile.id,
+                profileId = VoltGarage.telemetryProfile(ctx, VoltVehicle.profile.id),
                 usableKwh = VoltVehicle.profile.usableCapacityKwh,
                 sohPercent = battery?.sohPercent,
                 engineVersion = VoltVehicle.estimator.engineVersion,
@@ -110,6 +111,8 @@ object VoltEnergyTelemetry {
                 "map_version" to MapManager.nativeGetDataVersion(),
                 "car_screen" to VoltTelemetryHost.carConnected,
                 "obd_paired" to (VoltSetup.isObdEnabled(ctx) && VoltSetup.obdAddress(ctx) != null),
+                "powertrain" to car?.powertrain?.name,
+                "fuel" to car?.fuel?.fuel?.name,
             ),
         )
         stopsAhead = VoltNavBattery.chargingStopsAheadCount()

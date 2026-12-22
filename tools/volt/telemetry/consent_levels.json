@@ -51,6 +51,8 @@
     "soc_source": "energy",
     "driven_observed_kwh": "energy",
     "driven_predicted_kwh": "energy",
-    "obd_paired": "energy"
+    "obd_paired": "energy",
+    "powertrain": "energy",
+    "fuel": "energy"
   }
 }

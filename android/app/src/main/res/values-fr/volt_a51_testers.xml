@@ -43,7 +43,7 @@
   <string name="volt_testers_start_title">Vous êtes prêt</string>
   <string name="volt_testers_start_intro">Trois étapes utiles avant le premier trajet. Vous pouvez les faire plus tard.</string>
   <string name="volt_testers_start_vehicle">Choisir mon véhicule</string>
-  <string name="volt_testers_start_vehicle_text">Pour calculer l’autonomie et les recharges</string>
+  <string name="volt_testers_start_vehicle_text">Électrique, hybride, essence ou diesel</string>
   <string name="volt_testers_start_maps">Télécharger les cartes proches</string>
   <string name="volt_testers_start_maps_text">De préférence en Wi-Fi : elles servent ensuite sans réseau</string>
   <string name="volt_testers_start_obd">Connecter un boîtier OBD2</string>

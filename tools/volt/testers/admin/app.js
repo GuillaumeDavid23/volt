@@ -198,9 +198,9 @@ const pages = {
     const list = (rows, name, none) => (rows === null ? away() : rows.length ? table([
       { name, of: (r) => r.name }, { name: 'Sessions', num: true, of: (r) => num(r.sessions) },
       { name: 'Sans plantage', num: true, of: (r) => pct(r.crash_free) }, { name: 'Blocages', num: true, of: (r) => num(r.anr) },
-      { name: 'Images saccadées', num: true, of: (r) => pct(r.janky_share) }, { name: 'Erreurs graphiques', num: true, of: (r) => num(r.gfx_errors) },
+      { name: 'Saccades', num: true, of: (r) => pct(r.janky_share) }, { name: 'Graphisme', num: true, of: (r) => num(r.gfx_errors) },
       { name: 'Itinéraire (95 %)', num: true, of: (r) => ms(r.route_p95_ms) },
-      { name: 'OBD2 perdu en route', num: true, of: (r) => num(r.obd_lost) },
+      { name: 'OBD2 perdu', num: true, of: (r) => num(r.obd_lost) },
       { name: 'Écart batterie', num: true, of: (r) => (r.energy_abs_error_pts === null ? '–' : num(r.energy_abs_error_pts, 1) + ' pt sur ' + num(r.energy_trips)) },
       { name: 'Signalements', num: true, of: (r) => num(r.reports) },
     ], rows) : empty(none));
@@ -214,7 +214,7 @@ const pages = {
   async energy() {
     const { rows, telemetry, min_trips: least } = await api('energy');
     return [
-      head('Énergie', 'Écart entre la batterie prévue et la batterie constatée à l\'arrivée, par véhicule et par version. « Mesurée » : lue dans la voiture au départ et à l\'arrivée. « Confirmée » : au moins un niveau saisi par le conducteur. Un trajet sans niveau réel n\'a pas d\'écart.'),
+      head('Énergie', 'Écart entre la batterie prévue et la batterie constatée à l\'arrivée, par véhicule et par version. « Mesurée » : lue dans la voiture au départ et à l\'arrivée. « Confirmée » : au moins un niveau saisi par le conducteur. Un trajet sans niveau réel n\'a pas d\'écart. Les voitures essence, diesel et hybrides ne sont pas comptées ici : leur consommation n\'est pas encore mesurée.'),
       !telemetry ? away() : rows.length ? table([
         { name: 'Véhicule', of: (r) => r.vehicle_profile }, { name: 'Version', of: (r) => r.app_version },
         { name: 'Batterie', of: (r) => tag(...(EVIDENCE[r.evidence] || EVIDENCE.unknown)) },

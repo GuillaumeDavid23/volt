@@ -135,7 +135,7 @@ Permissions de l'APK `googlePlaytest` (relues le 22/12 dans l'APK produite ; mê
 | `POST_NOTIFICATIONS` | Notification de guidage, téléchargements, alertes de conduite | Aucune déclaration spéciale (permission d'exécution). |
 | `POST_PROMOTED_NOTIFICATIONS` | Live Updates Android 16 de la notification de guidage | Permission normale |
 | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH`/`BLUETOOTH_ADMIN` (≤ API 30) | Adaptateur OBD2 (lecture seule, services 01/09/22) | Aucun formulaire. Le scan ne sert pas à localiser. Avant Android 12, le scan BLE exige la position (déjà demandée). |
-| `RECORD_AUDIO` | **Absente de la référence Alpha 5.** Ajoutée par le chantier Android Auto (PR 79, non intégrée) pour un micro de secours dans la recherche en voiture ; le moteur de reconnaissance du téléphone peut utiliser Internet | À ajouter à la politique de confidentialité et à la « Sécurité des données » **avant** d'envoyer une version qui la contient |
+| `RECORD_AUDIO` | Absente. Le micro de secours d'Android Auto (PR 79, `7d1b4ad6`) ne la demande que dans la variante de développement ; `volt-public-apk-check.gradle` refuse une variante Play qui la contiendrait | Aucune |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Cartes, bornes, météo, modèles de voix | Section « Sécurité des données » |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | Bibliothèques AndroidX (JobIntentService, WorkManager) | Aucune |
 | `READ_EXTERNAL_STORAGE` (≤ API 22) | Amont, anciens appareils | Aucune |
@@ -179,6 +179,22 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 - [ ] Une seconde version envoyée : le téléphone la reçoit et garde véhicule, favoris et cartes.
 - [ ] Suspension du canal essayée une fois.
 - [ ] Lien d'invitation : il ouvre VoltNav après l'ajout de l'empreinte dans `assetlinks.json`.
+
+## 7 bis. Protocole émulateur (10 minutes, à grouper avec la campagne Alpha 6)
+
+Compiler `:app:assembleGooglePlaytest` pour l'architecture de l'émulateur. L'APK sort non signée : la signer avec une clé
+jetable créée pour l'essai, puis la supprimer. **Cette APK ne sort pas du PC.**
+
+1. Installer à côté de l'APK `.debug` : deux icônes, les favoris et le véhicule de `.debug` intacts.
+2. Première ouverture : après l'autorisation de position, l'écran des testeurs s'ouvre une seule fois.
+3. « Continuer sans invitation » : véhicule, cartes, boîtier sont proposés ; la carte revient ; rien n'est redemandé au
+   redémarrage.
+4. Ajouter une voiture diesel : aucun pourcentage de batterie, aucune recharge. Puis une électrique : l'autonomie revient.
+5. Réglages : ni laboratoire, ni simulation, ni installateur privé. « Mises à jour » nomme Google Play.
+6. `adb shell dumpsys package fr.hexoria.volt | grep -i "REQUEST_INSTALL\|RECORD_AUDIO\|DEBUGGABLE"` ne trouve rien.
+7. Rechercher, calculer un itinéraire, lancer puis arrêter le guidage : c'est la première exécution du code réduit par
+   R8, surveiller `NoSuchMethodError`, `ClassNotFoundException` et `UnsatisfiedLinkError` dans `logcat`.
+8. Installer par-dessus une seconde compilation au numéro plus élevé : véhicule, favoris et cartes conservés.
 
 ## 8. Versions, défaut et notes
 

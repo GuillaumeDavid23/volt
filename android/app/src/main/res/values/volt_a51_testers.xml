@@ -43,7 +43,7 @@
   <string name="volt_testers_start_title">You are ready</string>
   <string name="volt_testers_start_intro">Three useful steps before the first trip. You can do them later.</string>
   <string name="volt_testers_start_vehicle">Choose my vehicle</string>
-  <string name="volt_testers_start_vehicle_text">To calculate range and charging stops</string>
+  <string name="volt_testers_start_vehicle_text">Electric, hybrid, petrol or diesel</string>
   <string name="volt_testers_start_maps">Download the maps nearby</string>
   <string name="volt_testers_start_maps_text">Preferably over Wi-Fi: they then work without a network</string>
   <string name="volt_testers_start_obd">Connect an OBD2 adapter</string>

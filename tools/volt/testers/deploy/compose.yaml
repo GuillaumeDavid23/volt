@@ -1,0 +1,34 @@
+# VoltNav tester programme, behind the VPS's existing Caddy. Nothing is published on the host.
+# Installation, backup and rollback: docs/volt/TESTERS.md. The real .env and secrets/ stay on the VPS.
+services:
+  testers:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: voltnav-testers
+    user: "${TEL_UID}:${TEL_GID}"
+    environment:
+      LISTEN_HOST: 0.0.0.0
+      TRUST_PROXY: "1"
+      PUBLIC_URL: https://volt.hexoria.fr
+      TELEMETRY_URL: http://voltnav-telemetry:8090
+      TELEMETRY_PROVISION_FILE: /run/secrets/provision
+      TELEMETRY_READER_FILE: /run/secrets/reader
+    volumes:
+      - ./testers-data:/data
+      - ./secrets/provision:/run/secrets/provision:ro   # manage.py add-provisioner testers, in the telemetry container
+      - ./secrets/reader:/run/secrets/reader:ro         # manage.py add-reader "back office", same place
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 128
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+    networks: [caddy]
+    restart: unless-stopped
+
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK}

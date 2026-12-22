@@ -1,0 +1,367 @@
+import { qr } from './qr.js';
+
+const main = document.getElementById('main'), dialog = document.getElementById('dialog');
+let csrf = null;
+
+// Everything shown comes from testers' phones: text only ever goes through textContent.
+function h(tag, attrs, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...children.flat(3).filter((c) => c !== null && c !== undefined && c !== false && c !== 0));
+  return e;
+}
+
+const ERRORS = {
+  wrong_login: 'Identifiants ou code incorrects.', too_many: 'Trop d\'essais. Réessayez dans un quart d\'heure.',
+  telemetry_unreachable: 'La télémétrie ne répond pas : rien n\'a été supprimé, réessayez plus tard.',
+  withdrawn_is_final: 'Une version retirée ne peut pas être rouverte : publiez un correctif avec un numéro plus élevé.',
+  fixed_in_required: 'Indiquez le numéro de la version qui corrige le problème.', bad_request: 'Une valeur n\'est pas valable.',
+};
+
+async function api(path, body, method) {
+  const r = await fetch('api/' + path, {
+    method: method || (body ? 'POST' : 'GET'), credentials: 'same-origin',
+    headers: { ...(body || method ? { 'Content-Type': 'application/json' } : {}), ...(csrf ? { 'X-CSRF': csrf } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const out = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== 'login') { csrf = null; login(); throw new Error('Session terminée.'); }
+  if (!r.ok) throw new Error(ERRORS[out.error] || 'Le serveur a refusé (' + (out.error || r.status) + ').');
+  return out;
+}
+
+const toast = (text) => {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.textContent = ''; }, 4000);
+};
+const act = (what, done) => async (ev) => {
+  const b = ev?.currentTarget;
+  if (b) b.disabled = true;
+  try { await what(); if (done) toast(done); await show(); } catch (e) { toast(e.message); } finally { if (b) b.disabled = false; }
+};
+
+const num = (v, digits = 0) => (v === null || v === undefined ? '–' : v.toLocaleString('fr-FR', { maximumFractionDigits: digits }));
+const pct = (v) => (v === null || v === undefined ? '–' : num(v * 100, 1) + ' %');
+const ms = (v) => (v === null || v === undefined ? '–' : v < 1000 ? num(v) + ' ms' : num(v / 1000, 1) + ' s');
+const day = (v) => (v ? new Date(v).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '–');
+const moment = (v) => new Date(v).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+const size = (v) => num(v / 1e6) + ' Mo';
+const tag = (text, kind) => h('span', { class: 'tag ' + (kind || '') }, text);
+const empty = (text) => h('p', { class: 'card muted' }, text);
+const head = (title, about, ...actions) => h('div', { class: 'top' }, h('div', null, h('h1', null, title), h('p', { class: 'muted' }, about)), h('div', { class: 'row' }, actions));
+
+function table(columns, rows) {
+  const cls = (c) => (c.num ? 'num' : null);
+  return h('div', { class: 'card scroll' }, h('table', { class: 'cards' },
+    h('thead', null, h('tr', null, columns.map((c) => h('th', { class: cls(c), scope: 'col' }, c.name)))),
+    h('tbody', null, rows.map((r) => h('tr', null, columns.map((c) => h('td', { class: cls(c), 'data-l': c.name }, c.of(r))))))));
+}
+
+function field(name, label, input, value) {
+  const el = Array.isArray(input) ? h('select', { name }, input.map(([v, t]) => h('option', { value: v, selected: v === value }, t)))
+    : h(input.tag || 'input', { name, value, ...input, tag: null });
+  return h('label', null, label, el);
+}
+
+/** Dialog with a form. [send] gets the values; what it returns, if anything, replaces the form. */
+function ask(title, fields, button, send) {
+  const error = h('p', { class: 'error', role: 'alert' });
+  const form = h('form', {
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      error.textContent = '';
+      const b = form.querySelector('.main');
+      b.disabled = true;
+      try {
+        const next = await send(Object.fromEntries(new FormData(form)));
+        if (next) dialog.replaceChildren(next); else dialog.close();
+        await show();
+      } catch (e) { error.textContent = e.message; } finally { b.disabled = false; }
+    },
+  }, h('h2', null, title), fields, error,
+  h('div', { class: 'row' }, h('button', { class: 'main' }, button), h('button', { type: 'button', onclick: () => dialog.close() }, 'Annuler')));
+  dialog.replaceChildren(form);
+  dialog.showModal();
+}
+
+const sure = (title, text, button, what, done) => ask(title, [h('p', null, text)], button, async () => { await what(); toast(done); });
+
+const CHANNELS = [['dev', 'Développement'], ['alpha', 'Alpha privée'], ['beta', 'Bêta']];
+const channel = (c) => (CHANNELS.find(([v]) => v === c) || [c, c === 'stable' ? 'Stable' : c])[1];
+const CATEGORY = { route: 'Mauvais itinéraire', exit: 'Mauvaise sortie', blocked_road: 'Route bloquée', destination: 'Mauvaise destination', charging: 'Recharge', range: 'Autonomie', voice: 'Voix', display: 'Affichage', suggestion: 'Suggestion', other: 'Autre' };
+const STATUS = { new: ['Nouveau', 'warn'], confirmed: ['Confirmé', 'warn'], in_progress: ['En cours', ''], fixed: ['Corrigé', 'good'], closed: ['Clos', ''] };
+const SOURCE = { form: 'formulaire', marker: 'repère posé en route', trip: 'fin de trajet' };
+const STATE = { active: ['Ouverte', 'good'], paused: ['En pause', 'warn'], withdrawn: ['Retirée', 'bad'] };
+const METRIC = { crash_free: ['Sessions sans plantage', pct], route_p95_ms: ['Calcul d\'itinéraire (95 %)', ms], search_p95_ms: ['Recherche (95 %)', ms], energy_abs_error_pts: ['Écart batterie à l\'arrivée', (v) => num(v, 1) + ' pt'], recalc_per_trip: ['Recalculs par trajet', (v) => num(v, 1)] };
+const VERDICT = { worse: ['▲ Moins bien', 'bad'], better: ['✓ Mieux', 'good'], same: ['Stable', ''], too_few: ['Trop peu de données', ''] };
+const away = () => empty('La télémétrie ne répond pas. Les chiffres reviendront avec elle ; le reste fonctionne.');
+
+const changes = (list) => list.map((c) => h('div', { class: 'row small' }, tag(...VERDICT[c.verdict]),
+  h('span', null, METRIC[c.key][0] + ' : ' + METRIC[c.key][1](c.before) + ' → ' + METRIC[c.key][1](c.now)), h('span', { class: 'muted' }, 'sur ' + num(c.n))));
+
+const tile = (value, label, note) => h('div', { class: 'card tile' }, h('span', { class: 'small muted' }, label), h('strong', null, value), note && h('span', { class: 'small muted' }, note));
+
+const pages = {
+  async overview() {
+    const o = await api('overview'), last = o.latest, most = Math.max(1, ...o.versions.map((v) => v.devices));
+    badge(o.reports_new);
+    return [
+      head('Vue d\'ensemble', 'Chiffres cumulés de tous ceux qui ont accepté de partager. Aucune position, aucun suivi individuel.'),
+      h('div', { class: 'tiles' },
+        tile(num(o.testers), 'Testeurs', num(o.invitations_open) + ' invitation(s) utilisable(s)'),
+        tile(num(o.active_7d) + ' / ' + num(o.devices), 'Téléphones actifs', 'sur 7 jours'),
+        tile(num(o.reports_open), 'Signalements ouverts', num(o.reports_new) + ' nouveau(x)'),
+        o.shared && tile(num(o.shared.km) + ' km', 'Partagés', num(o.shared.trips) + ' trajets'),
+        last && tile(pct(last.crash_free), 'Sessions sans plantage', 'version ' + last.version_code + ', ' + num(last.sessions_tech) + ' sessions')),
+      h('h2', null, 'Dernière version comparée à la précédente'),
+      o.telemetry ? (o.changes.length ? h('div', { class: 'card stack' }, changes(o.changes)) : empty('Il faut deux versions utilisées pour comparer.')) : away(),
+      h('h2', null, 'Versions installées'),
+      o.versions.length ? h('div', { class: 'card bars' }, o.versions.map((v) => {
+        const bar = h('i');
+        bar.style.width = 100 * v.devices / most + '%';
+        return [h('span', null, v.version_code ? String(v.version_code) : 'Inconnue'), h('div', { class: 'track' }, bar), h('span', { class: 'num' }, num(v.devices))];
+      })) : empty('Aucun téléphone inscrit pour le moment.'),
+    ];
+  },
+
+  async testers() {
+    const { testers, invitations } = await api('testers'), now = Date.now();
+    const state = (i) => (i.revoked_ms ? ['Révoquée', 'bad'] : i.expires_ms <= now ? ['Expirée', ''] : i.uses >= i.max_uses ? ['Utilisée', 'good'] : i.uses ? ['En partie utilisée', 'warn'] : ['En attente', 'warn']);
+    return [
+      head('Testeurs', 'Une invitation par personne ; un accès par téléphone, révocable seul.', h('button', { class: 'main', onclick: () => invite() }, 'Inviter')),
+      testers.length ? h('div', { class: 'cols' }, testers.map(testerCard)) : empty('Personne n\'est encore inscrit.'),
+      h('h2', null, 'Invitations'),
+      invitations.length ? table([
+        { name: 'Pour', of: (i) => i.label + (i.kind === 'group' ? ' (groupe)' : '') },
+        { name: 'Code', of: (i) => i.hint + '…' },
+        { name: 'Groupe, canal', of: (i) => i.grp + ', ' + channel(i.channel) },
+        { name: 'Utilisations', num: true, of: (i) => i.uses + ' / ' + i.max_uses },
+        { name: 'Expire', of: (i) => day(i.expires_ms) },
+        { name: 'État', of: (i) => tag(...state(i)) },
+        { name: '', of: (i) => (state(i)[1] === 'warn' ? h('button', { class: 'danger', onclick: act(() => api('invitations/' + i.id + '/revoke', {}), 'Invitation révoquée.') }, 'Révoquer') : []) },
+      ], invitations) : empty('Aucune invitation.'),
+    ];
+  },
+
+  async reports() {
+    const all = await api('reports');
+    badge(all.filter((r) => r.status === 'new').length);
+    return [
+      head('Signalements', 'Le commentaire est celui du testeur ; il ne sort pas d\'ici.'),
+      all.length ? h('div', { class: 'cols' }, all.map(reportCard)) : empty('Aucun signalement.'),
+    ];
+  },
+
+  async releases() {
+    const { rows, devices, telemetry, groups } = await api('releases');
+    return [
+      head('Versions', 'Le serveur peut seulement retenir une version. C\'est la signature du manifeste, faite sur votre PC, qui l\'autorise.'),
+      !telemetry && away(),
+      rows.length ? h('div', { class: 'stack' }, rows.map((r) => releaseCard(r, groups, devices))) : empty('Aucune version enregistrée.'),
+    ];
+  },
+
+  async issues() {
+    const { topics, crashes } = await api('issues');
+    return [
+      head('Anomalies', 'Ce qui revient : plantages par signature, signalements par sujet.', h('button', { onclick: download }, 'Exporter sans données personnelles')),
+      h('h2', null, 'Signalements par sujet'),
+      topics.length ? table([
+        { name: 'Sujet', of: (g) => g.topic || CATEGORY[g.category] + ' (sans sujet)' },
+        { name: 'Signalements', num: true, of: (g) => num(g.count) },
+        { name: 'Ouverts', num: true, of: (g) => num(g.open) },
+        { name: 'Testeurs', num: true, of: (g) => num(g.testers) },
+        { name: 'Versions', of: (g) => g.versions.join(', ') },
+        { name: 'Corrigé dans', of: (g) => (g.fixed_in ? [g.fixed_in + ' ', g.back && tag('▲ Revenu après', 'bad')] : '–') },
+        { name: 'Dernier', of: (g) => day(g.last_ms) },
+      ], topics) : empty('Aucun signalement.'),
+      h('h2', null, 'Plantages'),
+      crashes === null ? away() : crashes.length ? table([
+        { name: 'Type', of: (c) => c.kind || '–' }, { name: 'Détail', of: (c) => c.detail || c.signature },
+        { name: 'Nombre', num: true, of: (c) => num(c.count || c.reports) }, { name: 'Versions', of: (c) => c.versions },
+        { name: 'Premier', of: (c) => day(c.first_ms) }, { name: 'Dernier', of: (c) => day(c.last_ms) },
+      ], crashes) : empty('Aucun plantage reçu.'),
+    ];
+  },
+
+  async energy() {
+    const { rows, telemetry, min_trips: least } = await api('energy');
+    return [
+      head('Énergie', 'Écart entre la batterie prévue et la batterie constatée à l\'arrivée, par véhicule et par version.'),
+      !telemetry ? away() : rows.length ? table([
+        { name: 'Véhicule', of: (r) => r.vehicle_profile }, { name: 'Version', of: (r) => r.app_version },
+        { name: 'Trajets', num: true, of: (r) => num(r.trips) },
+        { name: 'Écart moyen', num: true, of: (r) => num(r.mean_abs_error_energy_pts, 1) + ' pt' },
+        { name: 'Tendance', of: (r) => (r.mean_error_energy_pts === null ? '–' : (r.mean_error_energy_pts > 0 ? '+' : '') + num(r.mean_error_energy_pts, 1) + ' pt') },
+        { name: 'Borne prudente tenue', num: true, of: (r) => pct(r.prudent_held_share) },
+        { name: '', of: (r) => (r.trips < least ? tag('Trop peu de trajets') : []) },
+      ], rows) : empty('Aucun trajet partagé au niveau Énergie.'),
+    ];
+  },
+
+  async missions() {
+    const list = await api('missions');
+    const RESULT = { done: 'Réussi', problem: 'Problème rencontré', skipped: 'Passé' };
+    return [
+      head('Missions', 'Facultatives, proposées à l\'arrêt seulement.', h('button', { class: 'main', onclick: mission }, 'Proposer une mission')),
+      list.length ? h('div', { class: 'cols' }, list.map((m) => h('article', { class: 'card stack' },
+        h('div', { class: 'row' }, h('h3', null, m.title), m.closed_ms ? tag('Close') : tag('Jusqu\'au ' + day(m.ends_ms), 'good')),
+        h('p', null, m.body), h('p', { class: 'small muted' }, m.groups.length ? 'Groupes : ' + m.groups.join(', ') : 'Tous les testeurs'),
+        m.answers.map((a) => h('p', { class: 'small' }, (RESULT[a.result] || a.result) + (a.comment ? ' : ' + a.comment : ''))),
+        !m.closed_ms && h('div', null, h('button', { onclick: act(() => api('missions/' + m.id + '/close', {}), 'Mission close.') }, 'Clore'))))) : empty('Aucune mission.'),
+    ];
+  },
+
+  async audit() {
+    const rows = await api('audit');
+    return [head('Journal', 'Ce qui a été fait dans cet espace, gardé un an.'),
+      table([{ name: 'Quand', of: (a) => moment(a.t) }, { name: 'Par', of: (a) => a.actor }, { name: 'Action', of: (a) => a.action },
+        { name: 'Sur', of: (a) => a.target || '' }, { name: 'Détail', of: (a) => a.detail || '' }], rows)];
+  },
+};
+const NAV = { overview: 'Ensemble', testers: 'Testeurs', reports: 'Signalements', releases: 'Versions', issues: 'Anomalies', energy: 'Énergie', missions: 'Missions', audit: 'Journal' };
+
+function testerCard(t) {
+  const change = (body, done) => act(() => api('testers/' + t.id, body), done);
+  return h('article', { class: 'card stack' },
+    h('div', { class: 'row' }, h('h3', null, t.name), t.disabled_ms && tag('Suspendu', 'bad'), tag(t.grp), tag(channel(t.channel))),
+    t.devices.map((d) => h('div', { class: 'row small' },
+      h('span', null, d.revoked_ms ? 'Téléphone révoqué' : 'Version ' + (d.version_code || 'inconnue') + ', vu ' + (d.last_seen_ms ? 'le ' + day(d.last_seen_ms) : 'jamais')),
+      !d.revoked_ms && h('button', { class: 'danger', onclick: act(() => api('devices/' + encodeURIComponent(d.id) + '/revoke', {}), 'Téléphone révoqué.') }, 'Révoquer'))),
+    h('div', { class: 'row' },
+      h('button', { onclick: () => invite(t) }, 'Nouveau téléphone'),
+      h('button', { onclick: () => ask('Groupe et canal de ' + t.name, [field('group', 'Groupe', { maxlength: 40, required: true }, t.grp), field('channel', 'Canal', CHANNELS, t.channel)], 'Enregistrer', async (v) => { await api('testers/' + t.id, v); }) }, 'Modifier'),
+      h('button', { onclick: change({ disabled: !t.disabled_ms }, t.disabled_ms ? 'Accès rétabli.' : 'Accès suspendu.') }, t.disabled_ms ? 'Rétablir' : 'Suspendre'),
+      h('button', { class: 'danger', onclick: () => sure('Supprimer ' + t.name + ' ?', 'Son compte, ses téléphones, ses signalements et toute la télémétrie de ses téléphones seront effacés. C\'est définitif.', 'Tout supprimer', () => api('testers/' + t.id, null, 'DELETE'), 'Testeur supprimé.') }, 'Supprimer')));
+}
+
+function invite(tester) {
+  ask(tester ? 'Nouveau téléphone pour ' + tester.name : 'Inviter un testeur', [
+    !tester && field('label', 'Prénom ou pseudonyme', { required: true, maxlength: 60, autocomplete: 'off' }),
+    !tester && h('div', { class: 'pair' }, field('group', 'Groupe', { required: true, maxlength: 40 }, 'proches'), field('channel', 'Canal', CHANNELS, 'alpha')),
+    h('div', { class: 'pair' }, field('max_uses', 'Téléphones autorisés', { type: 'number', min: 1, max: 100 }, tester ? 1 : 2), field('days', 'Valable (jours)', { type: 'number', min: 1, max: 365 }, 30)),
+    !tester && field('kind', 'Pour', [['invitation', 'Une seule personne'], ['group', 'Un groupe : chaque téléphone est un testeur différent']], 'invitation'),
+  ], 'Créer l\'invitation', async (v) => {
+    const r = await api('invitations', { ...v, max_uses: +v.max_uses, days: +v.days, ...(tester ? { label: tester.name, group: tester.grp, channel: tester.channel, tester: tester.id } : {}) });
+    const code = r.code.match(/.{4}/g).join('-'), cells = qr(r.link), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '-4 -4 41 41');
+    svg.setAttribute('class', 'qr');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Code QR de l\'invitation');
+    path.setAttribute('d', cells.map((row, y) => row.map((on, x) => (on ? 'M' + x + ' ' + y + 'h1v1h-1z' : '')).join('')).join(''));
+    path.setAttribute('fill', '#000000');
+    svg.append(path);
+    const copy = (text) => () => navigator.clipboard.writeText(text).then(() => toast('Copié.'), () => toast('Copie refusée par le navigateur.'));
+    return h('div', { class: 'stack' }, h('h2', null, 'Invitation prête'), h('p', { class: 'muted' }, 'Affichée une seule fois : le serveur n\'en garde qu\'une empreinte.'),
+      svg, h('p', { class: 'code' }, code), h('p', { class: 'small' }, r.link),
+      h('div', { class: 'row' }, h('button', { class: 'main', onclick: copy(r.link) }, 'Copier le lien'), h('button', { onclick: copy(code) }, 'Copier le code'), h('button', { onclick: () => dialog.close() }, 'Fermer')));
+  });
+}
+
+function reportCard(r) {
+  const more = Object.keys(r.context).length > 0;
+  return h('article', { class: 'card stack' },
+    h('div', { class: 'row' }, h('h3', null, CATEGORY[r.category] || r.category), tag(...STATUS[r.status]), r.topic && tag(r.topic)),
+    h('p', null, r.comment || h('span', { class: 'muted' }, 'Sans commentaire')),
+    h('p', { class: 'small muted' }, [r.name, moment(r.t), 'version ' + (r.version_code || 'inconnue'), SOURCE[r.source]].join(' · ')),
+    r.has_screenshot && h('details', null, h('summary', null, 'Capture d\'écran'), h('img', { class: 'shot', loading: 'lazy', alt: 'Capture jointe par le testeur', src: 'api/reports/' + encodeURIComponent(r.device) + '/' + r.id + '/screenshot.jpg' })),
+    more && h('details', null, h('summary', null, 'Contexte technique partagé'), h('pre', null, JSON.stringify(r.context, null, 2))),
+    h('div', null, h('button', {
+      onclick: () => ask('Suivre ce signalement', [
+        field('status', 'État', Object.entries(STATUS).map(([k, v]) => [k, v[0]]), r.status),
+        field('topic', 'Sujet (le même pour les signalements identiques)', { maxlength: 80 }, r.topic || ''),
+        field('fixed_in', 'Corrigé dans la version (numéro)', { inputmode: 'numeric', pattern: '[0-9]*' }, r.fixed_in || ''),
+        field('answer', 'Réponse visible par le testeur', { tag: 'textarea', maxlength: 500 }, r.answer || ''),
+      ], 'Enregistrer', async (v) => { await api('reports/' + encodeURIComponent(r.device) + '/' + r.id, { ...v, fixed_in: v.fixed_in ? +v.fixed_in : null }); }),
+    }, 'Traiter')));
+}
+
+function releaseCard({ version_code: vc, release: r, installed, reaches, health: s, changes: c }, groups, devices) {
+  const set = (body, done) => act(() => api('releases/' + vc + '/rollout', body), done);
+  return h('article', { class: 'card stack' },
+    h('div', { class: 'row' }, h('h3', null, (r ? r.name + ' · ' : '') + vc), r ? [tag(...STATE[r.state]), tag(channel(r.channel))] : tag('Installée à la main')),
+    r && h('p', { class: 'small muted' }, size(r.size) + ' · ' + (r.groups.length ? 'groupes ' + r.groups.join(', ') : 'tous les groupes') + ' · ' + r.percent + ' % · atteint ' + num(reaches) + ' téléphone(s) · installée sur ' + num(installed)),
+    r?.notes && h('details', null, h('summary', null, 'Nouveautés'), h('pre', null, r.notes)),
+    s && h('p', { class: 'small' }, num(s.sessions) + ' sessions · ' + num(s.trips) + ' trajets · ' + num(s.km) + ' km · ' + pct(s.crash_free) + ' sans plantage · ' + num(s.anr) + ' blocage(s) · Android Auto : ' + num(s.aa_sessions) + ' sessions dont ' + num(s.aa_crashed) + ' avec plantage'),
+    c.length > 0 && changes(c),
+    r && r.state !== 'withdrawn' && h('div', { class: 'row' },
+      h('button', { class: r.state === 'paused' ? 'main' : null, onclick: () => rollout(vc, r, groups) }, r.state === 'paused' ? 'Ouvrir…' : 'Élargir ou réduire…'),
+      r.state === 'active' && h('button', { onclick: set({ state: 'paused' }, 'Version suspendue.') }, 'Suspendre'),
+      h('button', { class: 'danger', onclick: () => sure('Retirer la version ' + vc + ' ?', 'Elle ne sera plus jamais proposée. Les téléphones qui l\'ont déjà la gardent jusqu\'à un correctif au numéro plus élevé.', 'Retirer', () => api('releases/' + vc + '/rollout', { state: 'withdrawn' }), 'Version retirée.') }, 'Retirer')));
+}
+
+function rollout(vc, r, groups) {
+  const checks = groups.map((g) => h('label', { class: 'row' }, h('input', { type: 'checkbox', name: 'g', value: g, checked: r.groups.includes(g), class: 'check' }), g));
+  ask('Qui reçoit la version ' + vc + ' ?', [
+    h('p', { class: 'small muted' }, 'Aucun groupe coché = tous les testeurs du canal ' + channel(r.channel) + '.'), checks,
+    field('percent', 'Part des téléphones', [[5, '5 %'], [10, '10 %'], [25, '25 %'], [50, '50 %'], [100, '100 %']].map(([v, t]) => [String(v), t]), String(r.percent)),
+  ], 'Proposer cette version', async (v) => {
+    const chosen = [...dialog.querySelectorAll('[name=g]:checked')].map((e) => e.value);
+    await api('releases/' + vc + '/rollout', { state: 'active', groups: chosen, percent: +v.percent });
+  });
+}
+
+function mission() {
+  ask('Proposer une mission', [
+    field('kind', 'Type', [['search', 'Chercher un lieu'], ['destination', 'Aller à une destination'], ['android_auto', 'Android Auto'], ['battery', 'Estimation de batterie'], ['charge', 'Recharge'], ['toll_free', 'Itinéraire sans péage'], ['other', 'Autre']], 'search'),
+    field('title', 'Titre', { required: true, maxlength: 80 }), field('body', 'Ce qu\'il faut essayer, à l\'arrêt', { tag: 'textarea', required: true, maxlength: 500 }),
+    h('div', { class: 'pair' }, field('groups', 'Groupes (vide = tous)', { placeholder: 'proches, club' }), field('days', 'Pendant (jours)', { type: 'number', min: 1, max: 90 }, 14)),
+  ], 'Proposer', async (v) => { await api('missions', { ...v, days: +v.days, groups: v.groups.split(',').map((g) => g.trim()).filter(Boolean) }); });
+}
+
+async function download() {
+  try {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(await api('export'), null, 2)], { type: 'application/json' }));
+    h('a', { href: url, download: 'voltnav-export-technique.json' }).click();
+    URL.revokeObjectURL(url);
+  } catch (e) { toast(e.message); }
+}
+
+function badge(n) {
+  const a = document.querySelector('nav a[href="#reports"]');
+  a?.replaceChildren(NAV.reports, ...(n ? [h('b', { 'aria-label': n + ' nouveaux' }, String(n))] : []));
+}
+
+async function show() {
+  const name = pages[location.hash.slice(1)] ? location.hash.slice(1) : 'overview';
+  document.querySelectorAll('nav a').forEach((a) => (a.hash === '#' + name ? (a.setAttribute('aria-current', 'page'), a.scrollIntoView({ block: 'nearest', inline: 'center' })) : a.removeAttribute('aria-current')));
+  try {
+    const content = await pages[name]();
+    if (csrf) main.replaceChildren(...content.flat().filter(Boolean));
+  } catch (e) { if (csrf) main.replaceChildren(h('p', { class: 'card error' }, e.message)); }
+}
+
+function start(token) {
+  csrf = token;
+  document.querySelector('header').hidden = false;
+  document.querySelector('nav').replaceChildren(...Object.entries(NAV).map(([k, v]) => h('a', { href: '#' + k }, v)));
+  show();
+}
+
+function login() {
+  document.querySelector('header').hidden = true;
+  if (dialog.open) dialog.close();
+  const error = h('p', { class: 'error', role: 'alert' });
+  main.replaceChildren(h('form', {
+    class: 'login card',
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      try { start((await api('login', Object.fromEntries(new FormData(ev.target)))).csrf); } catch (e) { error.textContent = e.message; }
+    },
+  }, h('h1', null, 'Testeurs VoltNav'), field('login', 'Identifiant', { required: true, autocomplete: 'username' }),
+  field('password', 'Mot de passe', { type: 'password', required: true, autocomplete: 'current-password' }),
+  field('otp', 'Code à 6 chiffres', { required: true, inputmode: 'numeric', pattern: '[0-9]{6}', autocomplete: 'one-time-code' }),
+  error, h('button', { class: 'main' }, 'Se connecter')));
+}
+
+document.getElementById('logout').addEventListener('click', async () => { await api('logout', {}).catch(() => {}); csrf = null; login(); });
+window.addEventListener('hashchange', show);
+api('session').then((s) => start(s.csrf), () => {});

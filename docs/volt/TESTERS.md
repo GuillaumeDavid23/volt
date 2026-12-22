@@ -212,13 +212,18 @@ télémétrie n'a que des colonnes et tables ajoutées : l'ancienne image la lit
 
 **Sauvegarde** : `deploy/backup.sh` chaque nuit, copie vérifiée, 14 jours. La restauration est testée automatiquement
 (`test_backup_restores_a_working_service`), pas encore sur le VPS. Les copies restent sur le VPS : une copie chiffrée
-sur le NAS est conseillée.
+sur le NAS est conseillée. La télémétrie n'a pas de copie régulière : ses mesures ne vivent que 30 jours.
+
+**Suppressions et restauration** : chaque effacement, retrait d'accès ou changement de partage est noté dans
+`<base>.erasures`, à côté de la base (identifiants tirés au sort et dates, 60 jours), et rejoué à chaque démarrage. Une
+copie restaurée ne ramène donc pas un testeur parti. Ne jamais restaurer ni effacer ce fichier avec la base. Un instantané
+complet du disque le ramène aussi en arrière : remettre alors la version la plus récente avant de démarrer.
 
 ## 10. À faire valider juridiquement
 
-1. Responsable, adresse de contact et exercice des droits.
+1. Responsable, adresse de contact (contact@hexoria.fr) et exercice des droits.
 2. Base légale de chaque traitement : consentement pour les quatre partages, exécution du programme pour le compte.
-3. Durées : 30 jours, 12 mois, 90 jours, sauvegardes 14 jours.
+3. Durées : 30 jours, 12 mois, 90 jours, sauvegardes 14 jours, accès inutilisé effacé après 13 mois.
 4. Hébergeur, lieu des serveurs, contrat de sous-traitance IONOS.
 5. Âge minimum (18 ans proposé) et cas d'un véhicule conduit par plusieurs personnes.
 6. Besoin d'une analyse d'impact pour les traces détaillées.

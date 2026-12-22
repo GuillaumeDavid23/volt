@@ -16,6 +16,7 @@ import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.ev.packs.DataCatalog
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.DataPackDevice
+import fr.hexoria.volt.ev.packs.DataPackGroups
 import fr.hexoria.volt.ev.packs.DataPackInstaller
 import fr.hexoria.volt.ev.packs.DataPackManifest
 import fr.hexoria.volt.ev.packs.DataPackPlan
@@ -275,16 +276,17 @@ object VoltDataManager {
 
     private fun install(context: Context, planned: State): State {
         val dir = VoltPlacesStore.dir(context)
-        val installer = DataPackInstaller(dir, { PlacesPacks.nativeInspect(it.absolutePath) != null })
-        installer.cleanLeftovers()
-        for (action in planned.pending) {
+        val transaction = VoltPlacesStore.transaction(context)
+        for (group in DataPackGroups.of(planned.pending.map { it.entry })) {
             if (cancelled) return planned.copy(lastCancelled = true)
-            post(planned.copy(running = true, current = action.entry.id))
-            val file = installer.install(action.entry, ::open) { cancelled }
+            post(planned.copy(running = true, current = group.first().id))
+            val files = transaction.install(group, ::open) { cancelled }
             // An imported copy of the same pack under another name would be searched twice.
-            dir.listFiles { f -> f.name.endsWith(".sqlite") && f != file }.orEmpty()
-                .filter { sameId(it) == action.entry.id }
-                .forEach { it.delete() }
+            for ((entry, file) in group.zip(files)) {
+                dir.listFiles { f -> f.name.endsWith(".sqlite") && f != file }.orEmpty()
+                    .filter { sameId(it) == entry.id }
+                    .forEach { it.delete() }
+            }
         }
         VoltPlacesStore.reload(context)
         return planned.copy(

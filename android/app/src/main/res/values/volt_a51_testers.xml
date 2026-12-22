@@ -4,7 +4,7 @@
   <string name="volt_testers_title">Tester programme</string>
   <string name="volt_testers_entry">Your participation, what you share, report a problem</string>
   <string name="volt_testers_join_title">Welcome to the VoltNav test</string>
-  <string name="volt_testers_join_intro">VoltNav guides you in an electric car: route, battery on arrival and charging stops, even offline. Your invitation is enough: no account to create, no password to remember.</string>
+  <string name="volt_testers_join_intro">VoltNav guides you in an electric car: route, battery on arrival and charging stops, even offline. Your invitation is enough: no password to create or remember.</string>
   <string name="volt_testers_code">Invitation code</string>
   <string name="volt_testers_code_help">12 characters, in your link or under the QR code</string>
   <string name="volt_testers_name">First name or nickname (optional)</string>
@@ -50,7 +50,10 @@
   <string name="volt_testers_start_obd_text">Optional: reads the real battery level</string>
   <string name="volt_testers_start_done">Open the map</string>
   <string name="volt_testers_hello">Hello %1$s</string>
-  <string name="volt_testers_status">Version %1$s · %2$s channel</string>
+  <string name="volt_testers_status">%3$s\nVersion %1$s · %2$s channel</string>
+  <string name="volt_testers_status_on">Volunteer tester, telemetry on</string>
+  <string name="volt_testers_status_off">Tester, telemetry off</string>
+  <string name="volt_testers_status_ended">Standard user, no telemetry</string>
   <string name="volt_testers_ended">Your access to the test has ended. Nothing is sent any more. VoltNav, your places and your maps keep working on this phone.</string>
   <string name="volt_testers_rejoin">I have a new invitation</string>
   <string name="volt_testers_report">Report a problem or an idea</string>

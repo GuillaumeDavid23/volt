@@ -11,25 +11,34 @@
 
 ## 1. Fichiers
 
-| Fichier | Pour quelle version |
-|---|---|
-| `voltnav-google-play-data-safety.csv` | `googlePlaytest` : la version des testeurs, la première qui sera envoyée |
-| `voltnav-google-play-data-safety-version-publique.csv` | `googleRelease` : la version publique, sans programme de testeurs ni télémétrie |
+`voltnav-google-play-data-safety.csv` décrit `googlePlaytest`, la seule version prévue pour Google Play, quel que soit le canal de test ou de production. Google ne tient qu'**un formulaire par application** : il décrit la somme de toutes les versions distribuées.
 
-Google ne tient qu'**un formulaire par application** : il décrit la somme de toutes les versions distribuées. Tant qu'une version de test est active, c'est le premier fichier qui vaut.
+`googleRelease` existe encore dans le code, sans programme de testeurs ni télémétrie. Elle n'est pas destinée à Google Play.
+
+### Trois statuts, sans lien avec le canal d'installation
+
+| Statut | Ce qui part | Comment on y entre |
+|---|---|---|
+| **Utilisateur standard** | Rien vers Hexoria, sauf les téléchargements. Zone météo vers MET Norway, désactivable | À l'installation. Aucun compte, aucune télémétrie |
+| **Testeur volontaire** | Les niveaux choisis un par un, tous éteints au départ, et les signalements qu'il écrit | Une invitation acceptée, puis au moins un niveau choisi |
+| **Testeur, télémétrie désactivée** | Son accès, la version installée et les signalements qu'il écrit | Aucun niveau choisi, ou tous retirés |
+
+Quitter le programme ou supprimer ses données ramène au statut standard. Lieux, réglages, véhicules et cartes restent sur le téléphone. **Les cartes se téléchargent sans compte, sans invitation et sans télémétrie** (décision de Guillaume du 22/12). Ce service n'est pas encore ouvert : il attend la validation des licences.
+
+L'installateur de mises à jour privé est absent de `googlePlaytest`. La télémétrie volontaire ne dépend pas de lui.
 
 **Structure du CSV.** Cinq colonnes et 782 lignes. Le modèle publié par Google date de 2021. Il a été complété par les lignes que portent les exports actuels de la Console (méthodes de création de compte, trois réponses sur la suppression, comptes externes), relevées à l'identique dans plusieurs exports publics. Seul un export de **cette** Console garantit la structure exacte : le générateur le prend tel quel comme modèle (§9).
 
 ## 2. Réponses générales
 
-| Question | Testeurs | Publique | Pourquoi |
-|---|---|---|---|
-| Collecte ou partage de données | Oui | Oui | La zone météo suffit, même sans compte |
-| Chiffrement en transit | Oui | Oui | HTTPS imposé : `network_security_config.xml` (`cleartextTrafficPermitted="false"`), `TelemetryHttp.validUrl` |
-| Création de compte | **Autre** | Aucune | §4 |
-| Comptes créés hors de l'application | Non | Non | L'accès naît dans l'application, avec le code |
-| Demande de suppression | **Non, pour l'instant** | Non | §5 |
-| Politique Familles, audit indépendant, badge UPI | Vide | Vide | Sans objet |
+| Question | Réponse | Pourquoi |
+|---|---|---|
+| Collecte ou partage de données | Oui | La zone météo suffit, même sans compte |
+| Chiffrement en transit | Oui | HTTPS imposé : `network_security_config.xml` (`cleartextTrafficPermitted="false"`), `TelemetryHttp.validUrl` |
+| Création de compte | **Autre** | §4 |
+| Comptes créés hors de l'application | Non | L'accès naît dans l'application, avec le code |
+| Demande de suppression | **Non, pour l'instant** | §5 |
+| Politique Familles, audit indépendant, badge UPI | Vide | Sans objet |
 
 ## 3. Données déclarées
 
@@ -51,7 +60,7 @@ Aucune n'est éphémère : elles sont enregistrées, ou peuvent l'être par le d
 | Interactions avec l'application | Durée d'une recherche, nombre de caractères, rang choisi, recalculs. **Jamais les mots tapés** | Niveau « Navigation » | Analyse | 30 jours | `SearchQualityMeter.kt` |
 | Autres actions | Trajets (distance, durée, vitesse, altitude), véhicule, motorisation, consommation, mesures OBD2 | Niveau « Énergie » | Analyse | 30 jours | `EnergyTripTelemetry.kt`, `VoltEnergyTelemetry.kt` |
 
-La **version publique ne déclare que la première ligne**. Tout le reste en est absent à la compilation (`VOLT_TELEMETRY_ALLOWED` et `VOLT_TESTERS_ALLOWED` à `false`), ce que contrôle `volt-public-apk-check.gradle`.
+Pour un **utilisateur standard**, seule la première ligne s'applique. Les autres sont déclarées parce que Google demande la somme de ce que l'application *peut* envoyer ; elles sont toutes marquées facultatives.
 
 Une position arrondie à 0,01° reste « précise » pour Google : la surface est inférieure à 3 km².
 
@@ -65,9 +74,9 @@ Une position arrondie à 0,01° reste « précise » pour Google : la surface es
 | Adaptateur OBD2 | Bluetooth local. Rien ne part sans le niveau « Énergie » ; ni VIN ni adresse Bluetooth |
 | Partage d'un lieu, d'un rapport, d'une trace | Geste de l'utilisateur vers l'application de son choix : cas exclu par Google |
 | Adresse IP | Reçue par tout serveur contacté. Ni exploitée ni reliée à une personne par VoltNav |
-| Téléchargement des cartes et des lieux | Nom des régions demandées. Pas une position, mais il peut révéler une zone : dit dans la politique |
+| Téléchargement des cartes et des lieux | Nom des régions demandées, sans identifiant de personne. Ce n'est pas une position, mais il peut révéler une zone : à dire dans la politique. Le service prévu limite le débit par adresse IP et tient des sommes par jour, sans journal des adresses |
 | Bornes, disponibilités, trafic, voix | Fichiers nationaux ou publics téléchargés en entier, sans position ni requête personnelle |
-| Vérification des mises à jour | L'installateur privé est absent des versions Google Play. La version des testeurs envoie son numéro avec l'identifiant déjà déclaré |
+| Vérification des mises à jour | L'installateur privé est absent des versions Google Play. Elle envoie son numéro avec l'identifiant déjà déclaré |
 
 ## 4. Le programme de testeurs est-il une création de compte ?
 
@@ -75,7 +84,7 @@ Une position arrondie à 0,01° reste « précise » pour Google : la surface es
 
 Conséquence : Google exige un chemin de suppression **dans l'application** et un **lien web** qui fonctionne sans elle.
 
-La version publique ne crée aucun compte.
+Un utilisateur standard ne crée aucun compte et garde toute l'application.
 
 ## 5. Suppression
 
@@ -84,7 +93,7 @@ La version publique ne crée aucun compte.
 | « Quitter le test et tout effacer » (Programme de testeurs) | Écrit et testé sur serveur local ; serveur non déployé |
 | Réglages > Confidentialité > « Supprimer mes données » | Écrit le 22/12, dans toutes les versions ; pas essayé sur un téléphone |
 | Page `https://volt.hexoria.fr/suppression-donnees` | Brouillon prêt (PR 75), **non publiée** |
-| Boîte de contact qui reçoit les demandes | À créer ou à confirmer par Guillaume |
+| Adresse qui reçoit les demandes : **contact@hexoria.fr** | Existe déjà (Guillaume, 22/12). Aucune demande essayée |
 
 La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, quand les quatre lignes fonctionnent et qu'une demande a été essayée de bout en bout. La réponse « supprimées automatiquement sous 90 jours » serait fausse : les signalements sont gardés 12 mois.
 
@@ -93,19 +102,25 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 | Donnée | Durée | Vérifié ? |
 |---|---|---|
 | Télémétrie | 30 jours | Réglage lu sur le serveur en service. La purge passe chaque heure, mais n'a encore rien eu à supprimer : première suppression vers le 17/01 |
-| Accès de télémétrie retiré | 30 jours | Corrigé le 22/12 dans le code (avant : jamais effacé) ; **pas déployé** |
+| Accès retiré | 30 jours | Corrigé le 22/12 dans le code (avant : jamais effacé) ; **pas déployé** |
+| Accès sans connexion depuis 12 mois | Retiré, puis effacé 30 jours après | Même état |
+| Données effacées, dans le fichier de la base | Écrasées aussitôt, et au plus une heure après dans le journal d'écriture | Même état (`secure_delete`, `wal_checkpoint`) |
+| Liste des suppressions, rejouée à chaque démarrage | 60 jours. Identifiants tirés au sort et dates, sans nom | Même état ; testé en restaurant une vraie copie de base (`erasures.py`) |
 | Signalements 12 mois, captures 90 jours après clôture | — | Code seulement, serveur non déployé |
 | Copies de secours des testeurs | 14 jours | Code seulement (`testers/deploy/backup.sh`) |
+| Copies de secours de la télémétrie | Aucune copie régulière | Choix : ces mesures ne vivent que 30 jours |
 | Copie `backup-pre-crash-reports-20261218` | À supprimer avant le 17/01 | Présente sur le serveur |
-| Journaux Docker, erreurs Caddy, instantanés IONOS | **Inconnue** | Demande un relevé en lecture seule par Guillaume |
+| Journaux Docker, erreurs Caddy, instantanés IONOS | **Inconnue** | Demande un relevé en lecture seule par Guillaume (`telemetry/deploy/audit_retention.sh`) |
+
+**Limite.** Un instantané complet du disque ramènerait aussi l'ancienne liste des suppressions. Après une telle restauration, il faut remettre la liste la plus récente avant de démarrer les services ; si elle est perdue, les suppressions faites depuis l'instantané sont à refaire à la main.
 
 ## 7. Alpha 5 et Alpha 6
 
 | | Alpha 5 (`b458f0dd`) | Alpha 6 (cette branche) |
 |---|---|---|
-| Version Google Play possible | `googleRelease` seulement | `googlePlaytest` et `googleRelease` |
-| Données déclarées | Position approximative | Version testeurs : 13 types. Publique : inchangée |
-| Compte | Aucun | Testeurs : « Autre » |
+| Version Google Play | Aucune | `googlePlaytest` |
+| Données déclarées | Sans objet | 13 types, tous facultatifs |
+| Compte | Sans objet | « Autre », pour les seuls testeurs |
 | APK actuelle sur le S26 | Version de développement : hors formulaire, interdite sur Google Play | — |
 | Modèle du téléphone | Envoyé par Android dans l'en-tête technique de plusieurs téléchargements | Corrigé : l'en-tête ne dit plus que « VoltNav » et la version |
 
@@ -114,7 +129,7 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 **Avant le premier test interne**
 
 1. Fichiers et serveurs d'Organic Maps dans le bundle : en cours (fil Cartes). `tools/volt/play_bundle.py` refuse le bundle tant qu'il en reste.
-2. Politique en ligne contraire à la version des testeurs. Elle dit « il n'y a pas de compte », que la télémétrie et le service des testeurs n'existent « jamais dans la version distribuée par Google Play », et que rien d'autre que l'IP n'est envoyé aux services publics. Vrai pour la version publique de demain, **faux dès que `googlePlaytest` est envoyée**. Il faut distinguer les deux versions et publier la page des testeurs, encore en brouillon.
+2. Politique en ligne contraire à `googlePlaytest`. Elle dit « il n'y a pas de compte », que la télémétrie et le service des testeurs n'existent « jamais dans la version distribuée par Google Play », et que rien d'autre que l'IP n'est envoyé aux services publics. **Faux dès que `googlePlaytest` est envoyée.** Elle doit distinguer les trois statuts (§1), pas le canal d'installation. La page des testeurs est encore en brouillon.
 3. Politique en ligne : cartes « d'Organic Maps ». À changer avec le nouveau serveur.
 
 **Avant tout test fermé, ouvert ou public**

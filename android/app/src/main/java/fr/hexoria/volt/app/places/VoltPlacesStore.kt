@@ -10,6 +10,8 @@ import app.organicmaps.sdk.search.PlacesPacks
 import app.organicmaps.sdk.util.log.Logger
 import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.packs.BundledPack
+import fr.hexoria.volt.ev.packs.DataPackInstaller
+import fr.hexoria.volt.ev.packs.DataPackTransaction
 import fr.hexoria.volt.ev.packs.InstalledDataPack
 import fr.hexoria.volt.ev.packs.PackImport
 import fr.hexoria.volt.ev.packs.PackLayers
@@ -81,6 +83,8 @@ object VoltPlacesStore {
     fun loadInBackground(context: Context) {
         val app = context.applicationContext
         Thread({
+            // Before the first native load: a core/layer update cut short goes back to the previous packs.
+            if (transaction(app).recover()) Logger.w(TAG, "Interrupted pack update recovered")
             installBundledIndex(app)
             reload(app)
         }, "VoltPlaces").start()
@@ -116,6 +120,31 @@ object VoltPlacesStore {
             tmp.delete()
         }
     }
+
+    /**
+     * Installs packs as one unit ([DataPackTransaction]); the switch holds this object's lock, so [reload] never
+     * loads a half-switched folder. Validation: every file opens natively and each OSM layer matches its core.
+     */
+    fun transaction(context: Context): DataPackTransaction {
+        val dir = dir(context)
+        val installer = DataPackInstaller(dir, { PlacesPacks.nativeInspect(it.absolutePath) != null })
+        return DataPackTransaction(
+            dir,
+            installer,
+            { dir.usableSpace },
+            { files -> files.all(::opensNatively) && layersMatchCores(dir, files) },
+            switchLock = this,
+        )
+    }
+
+    private fun opensNatively(file: File): Boolean = PlacesPacks.nativeInspect(file.absolutePath) != null
+
+    private fun layersMatchCores(dir: File, files: List<File>): Boolean = files
+        .filter { it.name.startsWith("$LAYER-") }
+        .all { layer ->
+            val core = File(dir, "$CORE-" + layer.name.removePrefix("$LAYER-"))
+            PackLayers.problem(core.exists(), metaBuild(core), metaBuild(layer)) == null
+        }
 
     @Synchronized
     fun reload(context: Context) {

@@ -13,7 +13,7 @@ S = téléphone, V = voiture.
 |---|---|---|
 | 69 Application (candidate) | gm7j0x `d1c26121` | brouillon ; tout ce bilan |
 | 70 Maps | ewlifn `09d436e6` | brouillon ; rapport destinations (OM 38/69 contre VoltNav 49/69, 108/130), rien à intégrer dans l'APK ; génération France en cours |
-| 75 Site | iq9uzf `4b4f6d70` | brouillon ; adresse de contact unique en attente de la boîte `contact@volt.hexoria.fr` ; sans effet sur l'APK |
+| 75 Site | iq9uzf `4b4f6d70` | brouillon ; adresse de contact unique en attente de la boîte `contact@hexoria.fr` ; sans effet sur l'APK |
 | 76 Places | o5i3ww `978f6a59` | brouillon ; q3g validée par Guillaume (21/12), q3f gelée ; sans effet sur l'APK hors packs importés |
 
 ## 2. Commits de ce matin, avant → après
@@ -77,7 +77,7 @@ importer les quatre fichiers ensemble (pas de contrôle de version cœur/couche 
 2. Accord pour compacter le VHDX après validation (D: 25,1 Go libres, plancher ~20,6 Go).
 3. Trois points de licence ([LICENCES_APP.md](LICENCES_APP.md) §4) et la date de la bascule de signature
    ([SIGNATURE.md](SIGNATURE.md)).
-4. Création de la boîte `contact@volt.hexoria.fr` (site, sans effet sur l'APK).
+4. Création de la boîte `contact@hexoria.fr` (site, sans effet sur l'APK).
 
 ## 7. Chemin critique (heures de Paris)
 

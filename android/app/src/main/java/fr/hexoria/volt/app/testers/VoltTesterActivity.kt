@@ -342,8 +342,13 @@ class VoltTesterFragment : Fragment() {
         view.findViewById<TextView>(R.id.volt_home_hello).text =
             getString(R.string.volt_testers_hello, profile?.name.orEmpty())
         val channel = if (VoltUpdates.allowed) VoltUpdates.prefs(ctx).channel.id else "Google Play"
+        val status = when {
+            ended -> R.string.volt_testers_status_ended
+            VoltTesters.levels(ctx).isEmpty() -> R.string.volt_testers_status_off
+            else -> R.string.volt_testers_status_on
+        }
         view.findViewById<TextView>(R.id.volt_home_status).text =
-            getString(R.string.volt_testers_status, BuildConfig.VERSION_NAME, channel)
+            getString(R.string.volt_testers_status, BuildConfig.VERSION_NAME, channel, getString(status))
         view.findViewById<View>(R.id.volt_home_ended).isVisible = ended
         fillUpdates(view, profile)
         listOf(R.id.volt_home_report, R.id.volt_home_rows, R.id.volt_home_missions).forEach {

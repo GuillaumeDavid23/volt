@@ -71,13 +71,13 @@ Android » le tient à jour et assemble **une seule version Android consolidée 
 |---|---|---|---|---|
 | Assembler et livrer l'app Android | intégration, APK, PC, VPS, file émulateur, suivi | P0 | tous | une APK par campagne |
 | Préparer les testeurs et Google Play | cahier §3-4 : distribution, inscription, télémétrie multi-utilisateur | P0 | Alpha 5 de référence ; **Guillaume** : clé d'envoi Play, console, invitations | testeurs, retours |
-| Fiabiliser batterie, autonomie et recharges | §5-8 | P0 (5), P1 (6-8) | télémétrie des essais (transmise le 22/12) | moteur énergie commun `libs/ev` |
+| Optimiser consommation, autonomie et énergie | §5-8 + toutes motorisations (§3 bis) | P0 (5), P1 (6-8) | télémétrie des essais (transmise le 22/12) | moteur énergie commun `libs/ev` |
 | Améliorer Android Auto et la voix | §9 | P0 | essai voiture de Guillaume | `libs/car` (PR 79 en file) |
 | Rendre la carte fluide et moderne | §10-11 | P0 (saccades), P1 (refonte) | — | `drape`, caméra, maquettes avant intégration |
 | Créer l'app iPhone et CarPlay | §12-13 | P0 (1re compilation) | GitHub Actions (activé par Guillaume) ; **Guillaume** : compte Apple, Mac distant (dépense) | décision d'architecture, Alpha iPhone |
 | Produire les cartes et les itinéraires | cartes, routage | continu | — | correctifs moteur, frontières, retour 261223 |
 | Améliorer la recherche de lieux et d'adresses | Places, recherche | continu | — | q3h (Alpha 6), transaction d'installation des packs, banc de bout en bout |
-| Gérer le site web officiel | site | hors Alpha | — | — |
+| Gérer le site web officiel | site | procédure de suppression des données sans l'app | Testeurs | page de demande |
 
 Principes (Guillaume, 22/12) : un seul moteur énergétique Android/iOS à terme (`libs/ev`) ; une seule infrastructure
 cartes et recherche, mêmes packs de données sur Android et iPhone (SQLite, aucun format propre à Apple) ; logique
@@ -88,11 +88,23 @@ En cours entre fils (22/12 soir) :
 
 | Travail | Qui | Vers | État |
 |---|---|---|---|
-| Recherche dictée AA, écran Véhicule et batterie | Android Auto | Application | 987cc29f (PR 79), JVM vert ; en file émulateur + DHU ; ajoute `RECORD_AUDIO` (Sécurité des données Play, signalé au fil testeurs) |
+| Recherche dictée AA (un seul micro, celui d'AA), écran Véhicule et batterie, rien de batterie pour un thermique | Android Auto | Application | 7d1b4ad6 (PR 79, remplace 987cc29f), JVM vert ; micro VoltNav = essai de l'Aide en debug seulement, `RECORD_AUDIO` absent des APK publiques ; protocole DHU 7 étapes (`ANDROID_AUTO.md` § Alpha 6), étape 7 sur APK release |
+| Recharge proposée, charge à destination, confirmation du niveau ; consommation, litres, coût, stations (thermique) | Énergie | Android Auto (affichage seul) | à faire |
 | Couche OSM d'un autre lot refusée quand `meta.build` manque (q3g) | Application | — | fait (version + date de source) |
-| Installation atomique cœur + couche (espace, journal, `.prev`, reprise au démarrage) | Recherche (libs/ev) puis Application (branchement) | Application | en cours, patch attendu dans `/mnt/project-files/alpha6/packs-atomic/` |
+| Installation atomique cœur + couche (espace, journal, `.prev`, reprise au démarrage) | Recherche (libs/ev) puis Application (branchement) | Application | fait : `DataPackTransaction` 575687fb (8 tests), branché e29dae17 (téléchargements groupés par cœur, reprise avant le premier chargement natif, échange sous le verrou de `VoltPlacesStore`) ; import manuel encore fichier par fichier ; non essayé à l'émulateur |
+| Intégrité des cartes 261220 (`check_release.py`, ewlifn 94e53b4d) sur le vrai dossier publié | Cartes → Application (PC) | Cartes | lancé sur le PC le 22/12 soir |
+| Même règle de régions voisines pour cartes et packs (proposition 50 km en Wi-Fi) | Cartes + Recherche | Testeurs (décision produit) | proposé |
+| Prix des carburants | Recherche → Énergie | Application | remplacé par l'infrastructure automatisée (§3 ter) |
+| Règle cœur/couche aussi en C++ (`PlacesIndex::LoadDirectory`) | Recherche | iPhone | fait 3398cc96 (+ test corrigé 2e commit : `VoltPlaces_TownNamedAsTypedGoesFirst` abandonnait en Debug, test seulement) |
+| Type du résultat choisi pour les compteurs de qualité (`SearchQualityMeter.chosen`) | Testeurs | Application | sur la branche testeurs (PR 77), branché quand la liste unique expose la source de la ligne |
+| Profil économique selon la motorisation | Cartes ↔ Énergie | — | interface en cours |
+| Suppression des données personnelles et de télémétrie : écran Confidentialité de l'app + procédure sur volt.hexoria.fr sans l'app ; durées réelles et réponses du formulaire Sécurité des données Play | Testeurs (pilote) + Site + Application (relevé serveur) | Guillaume (commande root lecture seule pour journaux Caddy/Docker, sauvegardes IONOS) | serveur : rétention 30 j en service, purge horaire, `DELETE /v1/me/data` existant ; journaux d'accès, journaux Docker et sauvegardes non vérifiés |
 | Banc de recherche de bout en bout (saisie → affichage) | Recherche (corpus) + Application (`volt_search_bench`, émulateur 2 cœurs) | testeurs | à faire |
 | SQLite dans le projet Xcode | iPhone + Recherche | — | à faire |
+| App iPhone (PR 78, `claude/project-thread-t1ioev`, base b458f0dd) : workflow de compilation, mêmes packs SQLite qu'Android, identité `fr.hexoria.volt` | iPhone | GitHub Actions (Guillaume) | développé, **jamais compilé sur Mac** ; 885 tests `libs/ev` en natif sous Linux ; touche peu Android (`ObdTransport.kt` extrait, 3 tests `libs/ev`) |
+| Règle « pas de couche OSM sans son cœur du même lot » commune | Application | iPhone | décision déjà dans `libs/ev` (`PackLayers.problem` + `identity`, 70558335) ; seule la lecture de `meta` reste côté plateforme |
+| Un résultat énergie unique par motorisation, lu par téléphone, AA, iPhone, CarPlay | Énergie | Application, AA, iPhone | à faire |
+| Contrat d'inscription et de télémétrie | Testeurs | iPhone | repris tel quel par iOS |
 
 Points de couplage à surveiller :
 
@@ -103,6 +115,51 @@ Points de couplage à surveiller :
 3. **Carte ↔ Android Auto.** Le rendu de la carte AA passe par le même `drape` : toute modification de la caméra se
    rejoue aussi sur AA (émulateur DHU) avant livraison.
 4. **Batterie ↔ télémétrie.** Les nouveaux champs de télémétrie s'ajoutent sans modifier ni interrompre les existants.
+
+## 3 bis. Véhicules thermiques et hybrides dans l'Alpha 6 (Guillaume, 22/12 18h47)
+
+Périmètre Alpha 6, pas une évolution future : électrique, essence, diesel, hybride, hybride rechargeable, GPL et E85
+quand les données existent. Pilote : « Optimiser consommation, autonomie et énergie ». La distribution de l'Alpha 5
+aux premiers testeurs n'attend pas cette extension. Une fonction qui ne peut pas être validée est désactivée
+explicitement plutôt que de montrer une estimation trompeuse.
+
+**Existe déjà (lu le 22/12, à réutiliser, pas à refaire)** : `Powertrain` (électrique, thermique, `HYBRID`,
+`PLUG_IN_HYBRID`), `FuelType` (noms du flux « Prix des carburants »), `FuelSpec` dans le garage ; coût d'un trajet en
+carburant à partir d'une consommation L/100 km renseignée (`TripCostEngine.fuel`, coût inconnu si consommation
+inconnue) ; prix du litre dans les tarifs ; stations-service dans les packs Places (flux carburants : prix datés,
+services). Il n'existe pas de modèle de consommation thermique physique, ni d'interface adaptée à la motorisation.
+
+| Travail | Fil | Dépend de | Règle |
+|---|---|---|---|
+| Séparer dans `libs/ev` les données physiques communes (profil de route, dénivelé, vitesses, météo, masse, aéro, roulement, ralentissements) des modèles par motorisation ; modèle thermique (rendement, ralenti, démarrage à froid, clim, température, urbain/route/autoroute) ; hybride (récupération, ville) sans caractéristiques inventées ; apprentissage par véhicule sans mélange | Énergie | — | jamais de conversion kWh → litres ; fonctionne sans OBD2 |
+| Garage : motorisation, carburant, consommation réelle, réservoir, niveau, prix du litre ; préremplissage catalogue corrigeable ; avancé facultatif | Énergie (modèle), Testeurs (premier lancement) | modèle | aucune configuration avancée imposée |
+| Itinéraires : reclasser d'abord les candidats existants avec le modèle détaillé (temps, distance, consommation, coût, péages, confort) ; étudier `volt_weighting.cpp` ensuite seulement | Énergie + Cartes et itinéraires | modèle ; métriques par candidat exposées par Maps | routage naturel préservé : pas de petites routes pour quelques centimes |
+| Stations compatibles avec le carburant, prix, détour, autonomie ; alerte de ravitaillement si le niveau est connu | Recherche (données prix datés) + Énergie (autonomie) | packs Places | prix toujours datés, jamais présentés comme actuels sans date |
+| OBD2 : PID standard du service 01 (niveau, débit carburant, débit d'air, température moteur, vitesse) avec source citée dans `OBD2.md` ; détection des PID réellement supportés | Énergie | — | lecture seule, `Elm327.isAllowed` jamais élargi ; mesuré / estimé / saisi toujours distingués |
+| Interface adaptée : plus de batterie ni de puissance de recharge pour un thermique ; consommation, litres, coût, autonomie si connue, stations | Énergie (contenu) + Application (téléphone) + Android Auto + iPhone/CarPlay | modèle | même logique métier sur les trois écrans |
+| Télémétrie : champs carburant ajoutés sans toucher aux existants | Testeurs + Énergie | — | télémétrie existante intouchée |
+| Scénarios essence, diesel, hybride, électrique × urbain, rural, autoroute, vallonné ; non-régression du moteur électrique (rejeu des trajets réels) | Énergie (JVM) + Application (campagne) | modèle | dans la campagne globale Alpha 6 |
+
+## 3 ter. Indépendance d'Organic Maps, relief, confidentialité, prix des carburants (22/12 soir)
+
+**Distribution Google Play bloquée jusqu'à la conformité complète** (Guillaume, 22/12 19h07). Les tests internes
+français n'attendent ni l'Europe ni le relief.
+
+| Travail | Fil | État |
+|---|---|---|
+| Aucun serveur Organic Maps dans les builds VoltNav : listes de serveurs filtrées (y compris `meta.json`), pas de redirection suivie, Release/Playtest refusés sans `volt.mapsBaseUrl`, contrôle `tools/volt/independence/` | Application | fait c9ec27da (tests C++/JVM, rien à l'émulateur) ; capture réseau à la prochaine campagne : zéro requête vers `*.organicmaps.app` / `omaps.app` |
+| Catalogue sans les 1 072 régions de repli (arbre = ce que nous hébergeons) | Cartes | à faire ; publication VPS avec accord de Guillaume |
+| World.mwm / WorldCoasts.mwm à nous, étude `packed_polygons.bin`, inventaire et licences des binaires hérités (polices, icônes, symboles, sons, classificateur) | Cartes (cartes), Application (ressources de l'APK) | à faire |
+| Contrôle automatique avant chaque livraison Android et iOS : fichiers embarqués, licences, dépendances réseau | Testeurs (`play_bundle.py`, AAB) + Application (sources) + iPhone | sources fait ; AAB en cours |
+| Relief indépendant : IGN pour la France, meilleure source nationale par pays, puis Copernicus/SRTM ; contrôles de précision | Cartes + Carte et rendu 3D | à faire ; en attendant, courbes de niveau et ombrage masqués (affichage seulement, le routage et l'énergie lisent les altitudes des cartes) |
+| Partage de liens `omaps.app`, liens de don et d'affiliation hérités | Application | à remplacer par volt.hexoria.fr |
+| Chaîne cartographique industrialisée (sources, reprise, publication, versions, dernière génération gardée, VPS possible), puis Belgique + Luxembourg, frontières et énergie entre pays | Cartes ; file PC/VPS par Application | à faire ; France 261220 non régénérée |
+| Mise à jour des cartes indépendante de l'app, dernière génération fonctionnelle conservée | Application + Cartes | catalogue signé déjà en place (`ApplyVerifiedCountries`) ; retour arrière à outiller |
+| Télémétrie volontaire pour toute installation (Play compris) : standard / testeur volontaire / testeur désactivé ; mise à jour privée coupée pour Play ; quitter le programme, supprimer ses données | Testeurs (pilote) + Application (app) + Site (page) | à faire ; page de suppression en brouillon, non publiée |
+| Serveur : effacement définitif de la base, purge des identifiants d'appareil, anciennes copies de la base, durée des sauvegardes, limite des journaux Docker ; restauration sans retour des données supprimées | Application (commande root fournie à Guillaume) + Testeurs | à faire ; aucune donnée d'autres projets touchée, `mana-metric-caddy-1` intouché |
+| Adresse de contact unique `contact@hexoria.fr` (existante ; aussi RGPD et suppression), plus aucune autre adresse | Site (site) + Application (app, docs) + iPhone + Testeurs (fiches stores) | app et docs faits ; site par le fil site |
+| Prix des carburants : collecte automatique côté serveur (horaire si la source le permet), même données Android/iOS, cache hors ligne, date affichée, prix anciens signalés, filtre par carburant, coût du détour, jamais de prix nul par défaut, extensible à l'Europe | Recherche (outil) + Énergie (détour, coût) + Application (app, mise en service serveur) | à faire ; aucun fichier statique déposé |
+| Banc recherche de bout en bout : p50/p95/p99, mémoire, annulation des recherches obsolètes | Recherche + Application | à lancer, dans la campagne commune |
 
 ## 4. Télémétrie des essais du 22/12 (transmise au chantier batterie)
 
@@ -120,7 +177,7 @@ une APK x86_64 unique et passe la campagne en une fois.
 | Ordre | Contenu | Condition |
 |---|---|---|
 | 1 | Alpha 5 : mot de passe faux, stockage plein | sur `alpha-5-ref`, avant toute remise aux testeurs |
-| 2 | Premier lot Alpha 6 : AA (PR 79, protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
+| 2 | Premier lot Alpha 6 : AA (PR 79, protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif ; scénarios essence/diesel/hybride/électrique et rejeu électrique de non-régression quand le modèle thermique est en JVM vert | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
 | 3 | Testeurs : inscription et mise à jour | après accord de Guillaume sur la clé et la console |
 
 Règles : pas de compilation et d'émulateur en même temps sur le PC ; une campagne = un compte rendu horodaté dans

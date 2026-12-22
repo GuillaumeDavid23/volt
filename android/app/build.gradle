@@ -74,7 +74,7 @@ android {
     // VoltNav: no support address yet. Bug reports open the share sheet without a recipient, so they never
     // reach the Organic Maps team's mailboxes.
     // Volt: single VoltNav domain (decided 18/12); the mailbox is created by Guillaume.
-    buildConfigField 'String', 'SUPPORT_MAIL', '"contact@volt.hexoria.fr"'
+    buildConfigField 'String', 'SUPPORT_MAIL', '"contact@hexoria.fr"'
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     // Should be customized in flavors.
     buildConfigField 'String', 'REVIEW_URL', '""'
@@ -96,9 +96,10 @@ android {
     // Volt: private updates from volt.hexoria.fr/updates (docs/volt/UPDATES.md §6), test builds only: a Play build must
     // never update itself (REQUEST_INSTALL_PACKAGES and the update screen are refused in public APKs).
     buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'false'
-    // Volt: private tester programme (docs/volt/TESTERS.md): invitation, chosen sharing, reports. Never in release.
+    // Volt: private tester programme (docs/volt/TESTERS.md): invitation, chosen sharing, reports. Not in `release`.
     buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'false'
-    // Volt: private map and data server (-Pvolt.mapsBaseUrl, as in sdk/build.gradle); empty = Organic Maps servers.
+    // Volt: private map and data server (-Pvolt.mapsBaseUrl, as in sdk/build.gradle); empty = Organic Maps servers,
+    // allowed for local debug builds only (see the release guard at the end of this file).
     buildConfigField 'String', 'VOLT_MAPS_BASE_URL', "\"${findProperty('volt.mapsBaseUrl') ?: ''}\""
 
     ndk.debugSymbolLevel = 'full'
@@ -215,9 +216,9 @@ android {
       }
     }
 
-    // Volt: what Google Play Internal Testing receives (docs/volt/PLAY_INTERNAL_TEST_PREP.md). The release app, same
-    // application ID and upload key, plus the tester programme with its opt-in telemetry. Updated by Play only: no
-    // private updater, no development tool. Production is `release`, never a promoted playtest bundle.
+    // Volt: what Google Play receives (docs/volt/PLAY_INTERNAL_TEST_PREP.md). The release app, same application ID and
+    // upload key, plus the tester programme with its opt-in telemetry: everything is off until an invitation is accepted
+    // and a sharing level chosen, whatever the track. Updated by Play only: no private updater, no development tool.
     playtest {
       initWith release
       versionNameSuffix '-test'
@@ -509,4 +510,15 @@ huaweiPublish {
       releaseNotes = new ReleaseNotesExtension(releaseDescriptions, true)
     }
   }
+}
+
+// Volt: a build meant for testers or users never downloads from Organic Maps servers (cartographic independence,
+// Alpha 6): release and playtest builds need their own map server.
+gradle.taskGraph.whenReady { graph ->
+  def distributed = graph.allTasks.any { t ->
+    t.project == project && (t.name ==~ /(assemble|bundle|package)\w*(Release|Playtest)/)
+  }
+  if (distributed && !findProperty('volt.mapsBaseUrl'))
+    throw new GradleException('Release and playtest builds need -Pvolt.mapsBaseUrl=<VoltNav map server>: ' +
+                              'without it the app would download maps from Organic Maps servers.')
 }

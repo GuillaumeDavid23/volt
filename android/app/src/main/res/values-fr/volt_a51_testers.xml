@@ -4,7 +4,7 @@
   <string name="volt_testers_title">Programme de testeurs</string>
   <string name="volt_testers_entry">Votre participation, ce que vous partagez, signaler un problème</string>
   <string name="volt_testers_join_title">Bienvenue dans le test de VoltNav</string>
-  <string name="volt_testers_join_intro">VoltNav vous guide en voiture électrique : trajet, batterie à l’arrivée et recharges, même sans réseau. Votre invitation suffit : pas de compte à créer, pas de mot de passe à retenir.</string>
+  <string name="volt_testers_join_intro">VoltNav vous guide en voiture électrique : trajet, batterie à l’arrivée et recharges, même sans réseau. Votre invitation suffit : pas de mot de passe à créer ni à retenir.</string>
   <string name="volt_testers_code">Code d’invitation</string>
   <string name="volt_testers_code_help">12 caractères, dans votre lien ou sous le QR code</string>
   <string name="volt_testers_name">Prénom ou pseudonyme (facultatif)</string>
@@ -50,7 +50,10 @@
   <string name="volt_testers_start_obd_text">Facultatif : lit le niveau réel de la batterie</string>
   <string name="volt_testers_start_done">Ouvrir la carte</string>
   <string name="volt_testers_hello">Bonjour %1$s</string>
-  <string name="volt_testers_status">Version %1$s · canal %2$s</string>
+  <string name="volt_testers_status">%3$s\nVersion %1$s · canal %2$s</string>
+  <string name="volt_testers_status_on">Testeur volontaire, télémétrie activée</string>
+  <string name="volt_testers_status_off">Testeur, télémétrie désactivée</string>
+  <string name="volt_testers_status_ended">Utilisateur standard, sans télémétrie</string>
   <string name="volt_testers_ended">Votre accès au test a pris fin. Rien n’est plus envoyé. VoltNav, vos lieux et vos cartes restent utilisables sur ce téléphone.</string>
   <string name="volt_testers_rejoin">J’ai une nouvelle invitation</string>
   <string name="volt_testers_report">Signaler un problème ou une idée</string>

@@ -15,7 +15,7 @@ status: brouillon
 
 ## 1. Qui est responsable
 
-HEXORIA, SASU, 6 rue Principale, 80150 Boufflers, éditrice de VoltNav. <mark data-validate>Adresse électronique de contact du programme</mark>.
+HEXORIA, SASU, 6 rue Principale, 80150 Boufflers, éditrice de VoltNav. Contact : [contact@hexoria.fr](mailto:contact@hexoria.fr).
 
 ## 2. Ce que le programme connaît de vous
 

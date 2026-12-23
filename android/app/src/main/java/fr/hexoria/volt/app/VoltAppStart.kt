@@ -33,6 +33,7 @@ object VoltAppStart {
         VoltChargeTariffs.init(app)
         VoltTripPrep.init(app)
         VoltTripResume.init(app)
+        VoltPlanningCamera.init()
         VoltRouteChanges.init(app)
         VoltEconomyRoute.init(app)
         VoltRouteVehicle.init(app)

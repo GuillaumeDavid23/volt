@@ -1,6 +1,7 @@
 package app.organicmaps.routing;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -158,6 +159,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
     setInsets();
     setupBottomSheetBehavior();
+    // VoltNav: the whole trip is framed in the part of the map this panel leaves free.
+    fr.hexoria.volt.app.VoltPlanningCamera.INSTANCE.attach(requireActivity(), this::getRestingPanel);
 
     mSheetVisible.addSource(mViewModel.getShowRoutingBottomSheet(), show -> updateSheetVisible());
     mSheetVisible.addSource(mViewModel.getIsPlacePageActive(), active -> updateSheetVisible());
@@ -218,6 +221,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
           mViewModel.setBottomSheetState(newState);
         if (newState == BottomSheetBehavior.STATE_HIDDEN)
           UiUtils.hide(mButtonsLayout);
+        fr.hexoria.volt.app.VoltPlanningCamera.onPanelChanged();
       }
 
       @Override
@@ -243,6 +247,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   {
     super.onDestroyView();
     fr.hexoria.volt.app.VoltTripPrep.removeListener(mVoltTripListener);
+    fr.hexoria.volt.app.VoltPlanningCamera.detach(requireActivity());
     mRoutingContainer.removeOnLayoutChangeListener(this);
   }
 
@@ -323,6 +328,20 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     resettleOnInsetChange();
     final int newDistanceTop = mFrame.getTop();
     mViewModel.setRoutingBottomDistanceToTop(newDistanceTop);
+    fr.hexoria.volt.app.VoltPlanningCamera.onPanelChanged();
+  }
+
+  // VoltNav: where the panel covers the map, null while it moves or another panel replaces it.
+  @Nullable
+  private Rect getRestingPanel()
+  {
+    final int state = mSheetBehavior.getState();
+    if (!mFrame.isShown() || !Boolean.TRUE.equals(mSheetVisible.getValue())
+        || (state != BottomSheetBehavior.STATE_COLLAPSED && state != BottomSheetBehavior.STATE_EXPANDED))
+      return null;
+    final Rect panel = fr.hexoria.volt.app.VoltMapArea.INSTANCE.box(mFrame);
+    panel.bottom = Math.max(panel.bottom, mRoutingRoot.getRootView().getHeight());
+    return panel;
   }
 
   private void updateSheetHeights()

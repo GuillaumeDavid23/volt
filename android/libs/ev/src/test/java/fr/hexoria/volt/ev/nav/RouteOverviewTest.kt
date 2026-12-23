@@ -1,9 +1,16 @@
 package fr.hexoria.volt.ev.nav
 
+import fr.hexoria.volt.ev.nav.RouteOverview.Area
 import fr.hexoria.volt.ev.nav.RouteOverview.Bounds
 import fr.hexoria.volt.ev.nav.RouteOverview.Box
-import fr.hexoria.volt.ev.nav.RouteOverview.Insets
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.roundToInt
+import kotlin.math.tan
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,48 +53,111 @@ class RouteOverviewTest {
         assertNull(RouteOverview.remaining(profile, 220_000.0))
     }
 
+    // Phone in portrait, 3 px per dp: 1080 x 2400, status bar 90, navigation bar 60.
+    private val portrait = Box(0, 90, 1080, 2340)
+    private val route = Bounds(48.85, 2.35, 50.63, 3.06)
+    private val wide = Bounds(48.60, 2.30, 48.70, 5.20)
+
+    private val upright = Area(1080, 2400, portrait, emptyList(), emptyList(), 3.0)
+    private val sideways = Area(2400, 1080, Box(90, 70, 2340, 1020), emptyList(), emptyList(), 3.0)
+
+    private fun fit(route: Bounds, area: Area, panels: List<Box>, buttons: List<Box> = emptyList()) =
+        RouteOverview.fitted(route, area.copy(panels = panels, buttons = buttons))
+
+    /** Where [route] is drawn when the engine fits [box] to a [w] x [h] map. */
+    private fun pixels(route: Bounds, box: Bounds, w: Int, h: Int): Box {
+        fun y(lat: Double) = ln(tan(PI / 4 + Math.toRadians(lat) / 2))
+        fun px(lon: Double) = ((lon - box.minLon) / (box.maxLon - box.minLon) * w).roundToInt()
+        fun py(lat: Double) = ((y(box.maxLat) - y(lat)) / (y(box.maxLat) - y(box.minLat)) * h).roundToInt()
+        return Box(px(route.minLon), py(route.maxLat), px(route.maxLon), py(route.minLat))
+    }
+
+    private fun assertInside(inner: Box, outer: Box) = assertTrue(
+        "$inner not in $outer",
+        inner.left >= outer.left && inner.top >= outer.top &&
+            inner.right <= outer.right && inner.bottom <= outer.bottom,
+    )
+
+    /** The engine keeps the zoom of the larger side: any other proportions would move the free part. */
+    private fun assertProportions(box: Bounds, w: Int, h: Int) {
+        fun y(lat: Double) = Math.toDegrees(ln(tan(PI / 4 + Math.toRadians(lat) / 2)))
+        assertEquals(
+            w.toDouble() / h,
+            (box.maxLon - box.minLon) / (y(box.maxLat) - y(box.minLat)),
+            1e-6,
+        )
+    }
+
     @Test
-    fun portraitBannerAndPanelTakeTopAndBottom() {
-        val insets = RouteOverview.insets(
+    fun routeIsAboveAPanelCoveringMoreThanHalfTheScreen() {
+        val panel = Box(0, 990, 1080, 2400)
+        for (r in listOf(route, wide)) {
+            val box = fit(r, upright, listOf(panel))!!
+            assertProportions(box, 1080, 2400)
+            assertInside(pixels(r, box, 1080, 2400), Box(0, 90, 1080, 990))
+        }
+    }
+
+    @Test
+    fun routeAvoidsTheFloatingButtonsAndTheirSide() {
+        val panel = Box(0, 1500, 1080, 2400)
+        val zoom = Box(900, 700, 1050, 1000)
+        val position = Box(900, 1200, 1050, 1350)
+        val layers = Box(30, 120, 180, 270)
+        val drawn = pixels(
+            route,
+            fit(route, upright, listOf(panel), listOf(zoom, position, layers))!!,
             1080,
             2400,
-            listOf(Box(0, 0, 1080, 480), Box(0, 1920, 1080, 2400)),
         )
-        assertEquals(0.2, insets.top, 1e-9)
-        assertEquals(0.2, insets.bottom, 1e-9)
-        assertEquals(0.0, insets.left, 1e-9)
-        assertEquals(0.0, insets.right, 1e-9)
+        assertInside(drawn, Box(0, 90, 1080, 1500))
+        listOf(zoom, position, layers).forEach { assertFalse(drawn.overlaps(it)) }
     }
 
     @Test
-    fun landscapeSidePanelTakesItsSide() {
-        val insets = RouteOverview.insets(2400, 1080, listOf(Box(0, 0, 840, 1080)))
-        assertEquals(0.35, insets.left, 1e-9)
-        assertEquals(0.0, insets.top, 1e-9)
+    fun routeIsBesideTheLandscapePanelOnEitherSide() {
+        val left = pixels(route, fit(route, sideways, listOf(Box(90, 100, 1100, 1080)))!!, 2400, 1080)
+        assertInside(left, Box(1100, 70, 2340, 1020))
+        val right = pixels(route, fit(route, sideways, listOf(Box(1300, 100, 2340, 1080)))!!, 2400, 1080)
+        assertInside(right, Box(90, 70, 1300, 1020))
     }
 
     @Test
-    fun hugeViewsAreCappedAndEmptyOnesIgnored() {
-        val insets = RouteOverview.insets(1000, 1000, listOf(Box(0, 100, 1000, 1000), Box(5, 5, 5, 5)))
-        assertEquals(0.45, insets.bottom, 1e-9)
-        assertEquals(Insets.NONE, RouteOverview.insets(0, 0, emptyList()))
+    fun bannerAndPanelOfTheGuidance() {
+        val covers = listOf(Box(30, 90, 1050, 480), Box(0, 1920, 1080, 2400))
+        val drawn = pixels(route, fit(route, upright, covers)!!, 1080, 2400)
+        assertInside(drawn, Box(0, 480, 1080, 1920))
     }
 
     @Test
-    fun framedBoxContainsTheRouteWithRoomForThePanel() {
-        val route = Bounds(48.85, 2.35, 50.63, 3.06)
-        val framed = RouteOverview.framed(route, Insets(0.2, 0.3, 0.0, 0.0))
-        assertTrue(framed.minLat < route.minLat && framed.maxLat > route.maxLat)
-        assertTrue(framed.minLon < route.minLon && framed.maxLon > route.maxLon)
-        // More room is left below (panel 30 %) than above (banner 20 %).
-        assertTrue(route.minLat - framed.minLat > framed.maxLat - route.maxLat)
+    fun theRouteFillsTheFreePart() {
+        val drawn = pixels(route, fit(route, upright, listOf(Box(0, 1500, 1080, 2400)))!!, 1080, 2400)
+        // 1410 px free in height, 120 px (40 dp) kept above and below.
+        assertEquals(1170, drawn.height, 2)
+        assertEquals(795, (drawn.top + drawn.bottom) / 2, 2)
     }
 
     @Test
-    fun tinyBoxNearTheArrivalStaysReadable() {
-        val framed = RouteOverview.framed(Bounds(50.0, 3.0, 50.0, 3.0), Insets.NONE)
+    fun aPanelOverEverythingLeavesTheCameraAlone() {
+        assertNull(fit(route, upright, listOf(Box(0, 200, 1080, 2400))))
+        assertNull(RouteOverview.fitted(route, Area(0, 0, Box(0, 0, 0, 0), emptyList(), emptyList(), 3.0)))
+    }
+
+    @Test
+    fun buttonsThatWouldLeaveNoRoomAreIgnored() {
+        val panel = Box(0, 600, 1080, 2400)
+        val buttons = listOf(Box(300, 100, 780, 590))
+        assertNotNull(fit(route, upright, listOf(panel), buttons))
+    }
+
+    @Test
+    fun aVeryShortTripStaysReadable() {
+        val box = fit(Bounds(50.0, 3.0, 50.0, 3.0), upright, emptyList())!!
         // At least 1.5 km of latitude (about 0.0135°).
-        assertTrue(framed.maxLat - framed.minLat > 0.0134)
-        assertTrue(framed.maxLon - framed.minLon > 0.0134)
+        assertTrue(box.maxLat - box.minLat > 0.0134)
+        assertTrue(box.maxLon - box.minLon > 0.0134)
     }
+
+    private fun assertEquals(expected: Int, actual: Int, tolerance: Int) =
+        assertTrue("$actual, expected $expected", abs(actual - expected) <= tolerance)
 }

@@ -10,8 +10,9 @@ Attribution required:
   Map data (c) OpenStreetMap contributors - https://www.openstreetmap.org/copyright
 
 Sources:
-  - OpenStreetMap (ODbL 1.0). Version 261220: extract of France of 17 December 2026; World and WorldCoasts:
-    the same extract filtered to world-scale features, and the OpenStreetMap coastline of France.
+  - OpenStreetMap (ODbL 1.0). Regions of France (version 261220, served in 261223): extract of France of
+    17 December 2026. World and WorldCoasts (261223): the same extract filtered to world-scale features,
+    and the OpenStreetMap coastline from 14 W to 20 E and 35 N to 60 N.
   - Region borders: data/borders of the Organic Maps source repository (OpenStreetMap, ODbL 1.0).
   - Altitudes in France: IGN - BD ALTI 25 m, editions 2019-2023, Licence Ouverte 2.0
     (https://www.etalab.gouv.fr/licence-ouverte-open-licence).

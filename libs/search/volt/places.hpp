@@ -99,6 +99,8 @@ struct ScoredPlace
   bool m_weakCategory = false;
   // Unconfirmed place whose name names another commune, far from where the source puts it: likely misplaced.
   bool m_doubtfulPosition = false;
+  // Found in the town the query names ("parking <town>"), the thing asked being there.
+  bool m_inNamedTown = false;
 };
 
 // Score factors of a weak category answer and of a doubtful position: still found, below the sound ones.
@@ -108,6 +110,9 @@ double constexpr kDoubtfulPositionKm = 5.0;
 
 // Whether the folded words of a place's own names support its pack category. Only categories that sources fill
 // too broadly are checked (a hospital category holding care homes, surgeries and insurers); others always are.
+// « Parking » and nothing else: one of many the list cannot tell apart.
+bool NamedOnlyByItsCategory(Place const & p);
+
 bool NameSupportsCategory(std::string const & category, std::vector<std::string> const & nameTokens);
 
 // A commune of a pack (schema 2), to read "parking Houdain" as a category around a town.

@@ -633,7 +633,7 @@ void Processor::Search(SearchParams params)
       {
         if (!*places)
           *places =
-              volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 3 * volt::kMaxPlacesInResults);
+              volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 2 * volt::kMaxPlacesInNamedTown);
         volt::MergePlaces(query, **places, pivot, results, categoryWord);
       }
       if (hasAddresses)

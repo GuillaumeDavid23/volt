@@ -183,6 +183,14 @@ bool EndsWithOfTown(std::string const & foldedName, std::string const & town)
 }
 }  // namespace
 
+bool NamedOnlyByItsCategory(Place const & p)
+{
+  auto const label = SplitTokens(FoldForSearch(p.m_label));
+  auto const name = SplitTokens(FoldForSearch(p.m_name));
+  return !name.empty() && std::all_of(name.begin(), name.end(), [&](std::string const & t)
+  { return std::find(label.begin(), label.end(), t) != label.end() || kStopWords.count(t); });
+}
+
 bool NameSupportsCategory(std::string const & category, std::vector<std::string> const & nameTokens)
 {
   // Folded words that name the category itself in French and in the sources' English.
@@ -996,7 +1004,10 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
         bool const inTown = std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
         { return ms::DistanceOnEarth(c, sp.m_place.m_latLon) <= kTownReadingRadiusKm * 1000; });
         if (inTown)
+        {
+          sp.m_inNamedTown = true;
           continue;
+        }
         auto const nameWords = SplitTokens(FoldForSearch(sp.m_place.m_name));
         if (std::search(nameWords.begin(), nameWords.end(), townWords.begin(), townWords.end()) == nameWords.end())
           sp.m_score *= kOutOfNamedTownFactor;

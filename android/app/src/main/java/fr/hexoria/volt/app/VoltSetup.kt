@@ -594,10 +594,11 @@ object VoltSetup {
                 // Monotonic time: a clock change cannot create or erase distance.
                 val t = location.elapsedRealtimeNanos / NANOS_PER_MS
                 estimate.onFix(location.speed.toDouble(), t)
-                VoltLevelQuestions.onFix(app, location)
                 VoltFuel.onFix(app, location.speed.toDouble(), t)
                 if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
             }
+            // Some positions come without a speed: a charger left with those only is still noticed.
+            VoltLevelQuestions.onFix(app, location)
         }
         RoutingController.get().addNavigationStateListener { active ->
             navigating = active

@@ -227,6 +227,38 @@ class VoltChargeStopTest {
         assertNull("nothing to confirm", DriverQuestions.board.current)
     }
 
+    @Test
+    fun aLevelConfirmedAfterTheChargeClosedItselfIsNotRecordedTwice() {
+        val session = charging(System.currentTimeMillis() - 15 * MIN)
+        // The driver opens the level picker, the car leaves with the guidance, then the level is confirmed.
+        guiding(true) { fixes(4, 10f) }
+        val stop = session.finish(System.currentTimeMillis(), 30.0).stop
+        assertFalse(VoltChargeStore.endOnce(app, session, stop))
+        assertEquals(1, VoltChargeStore.stops(app).size)
+
+        val next = charging(System.currentTimeMillis())
+        assertFalse("another charge is not ended by an old picker", VoltChargeStore.endOnce(app, session, stop))
+        assertTrue(VoltChargeStore.endOnce(app, next, stop))
+        assertEquals(2, VoltChargeStore.stops(app).size)
+    }
+
+    @Test
+    fun aDepartureIsNoticedWithPositionsWithoutSpeed() {
+        val session = charging(System.currentTimeMillis() - 15 * MIN)
+        guiding(false) {
+            repeat(20) { second ->
+                val fix = Location("test").apply {
+                    latitude = 48.0 + second * 14 / 111_195.0
+                    longitude = 2.0
+                    accuracy = 10f
+                    elapsedRealtimeNanos = (second + 1) * 1_000_000_000L
+                }
+                VoltLevelQuestions.onFix(app, fix)
+            }
+        }
+        assertNotNull(VoltLevelQuestions.leftAtMs(app, session))
+    }
+
     private companion object {
         const val MIN = 60_000L
     }

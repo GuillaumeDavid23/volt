@@ -19,6 +19,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
+import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -124,6 +125,18 @@ class VoltChargeScreenTest {
     }
 
     @Test
+    fun aCarThatLeftShowsTheChargeUntilThenAndNoTimeLeft() {
+        val start = System.currentTimeMillis() - 14 * 60_000L
+        val left = start + 4 * 60_000L
+        PreferenceManager.getDefaultSharedPreferences(app).edit { putString("volt_charge_left", "$start;;;$left;;") }
+        val v = screen(null, session = true, startMs = start)
+        val level = VoltChargeStore.active(app)!!.progressAt(left).socPercent.roundToInt()
+        assertEquals("≈ $level %", text(v, R.id.volt_prep_charge_level))
+        assertFalse(v.findViewById<View>(R.id.volt_prep_charge_time).isShown)
+        assertFalse(v.findViewById<View>(R.id.volt_prep_charge_departure_cell).isShown)
+    }
+
+    @Test
     fun chargingWithObdReadingIsSaidMeasured() {
         val reading = BatteryState(
             61.0,
@@ -159,10 +172,11 @@ class VoltChargeScreenTest {
         target: Double? = null,
         session: Boolean = false,
         kw: Double? = null,
+        startMs: Long = System.currentTimeMillis() - 14 * 60_000L,
     ): View {
         VoltVehicle.use(battery?.let(::Fixed), VehicleProfile.PEUGEOT_E208_2020)
         if (session) {
-            val start = ChargeStart(38.0, 2.0, System.currentTimeMillis() - 14 * 60_000L)
+            val start = ChargeStart(38.0, 2.0, startMs)
             VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 50.0, start, 80.0))
         }
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)

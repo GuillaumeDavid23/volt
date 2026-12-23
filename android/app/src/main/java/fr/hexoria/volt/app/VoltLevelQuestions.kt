@@ -17,6 +17,7 @@ import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.places.ShortcutKind
 import fr.hexoria.volt.ev.trip.ChargeDeparture
 import fr.hexoria.volt.ev.trip.LevelWatch
+import fr.hexoria.volt.ev.trip.MissingSpeed
 import kotlin.math.roundToInt
 
 /**
@@ -35,6 +36,7 @@ object VoltLevelQuestions {
     private var asked: LevelWatch.Ask? = null
     private var askedAtMs = 0L
     private var departure: ChargeDeparture? = null
+    private val missingSpeed = MissingSpeed()
 
     /** The driver was asked for the level after a probable charge and has not answered yet. */
     internal val awaitingCharge: Boolean get() = asked is LevelWatch.Ask.AfterCharge
@@ -46,8 +48,9 @@ object VoltLevelQuestions {
         val level = VoltVehicle.provider?.lastBattery
         val measured = level?.origin == DataOrigin.MEASURED && level.usableAt(now)
         followAsked(measured, now)
+        val speed = speedOf(location) ?: return
         val watch = watch ?: LevelWatch.decode(prefs(context).getString(KEY, null)).also { watch = it }
-        val fix = LevelWatch.Fix(now, location.latitude, location.longitude, location.speed.toDouble())
+        val fix = LevelWatch.Fix(now, location.latitude, location.longitude, speed)
         val ask = watch.onFix(fix, level) { place(context, location) }
         // Written when a stop begins or ends, not at every fix.
         if (watch.stoppedSinceMs != savedStop || ask != null) {
@@ -64,6 +67,17 @@ object VoltLevelQuestions {
         departure.onFix(fix, VoltSetup.estimate.lastBattery?.socPercent)
         departure.encode().takeIf { it != saved }?.let { prefs(context).edit { putString(KEY_LEFT, it) } }
         if (RoutingController.get().isNavigating) closeIfLeft(context, now)
+    }
+
+    /** Its own speed, else the one from the distance driven; null while it is not clear. */
+    private fun speedOf(location: Location): Double? {
+        if (location.hasSpeed()) {
+            missingSpeed.reset()
+            return location.speed.toDouble()
+        }
+        if (!location.hasAccuracy()) return null
+        val atMs = location.elapsedRealtimeNanos / NANOS_PER_MS
+        return missingSpeed.onFix(atMs, location.latitude, location.longitude, location.accuracy.toDouble())
     }
 
     /**
@@ -196,6 +210,7 @@ object VoltLevelQuestions {
     private fun prefs(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
 
     private const val AROUND_PLACE_M = 200
+    private const val NANOS_PER_MS = 1_000_000L
 
     /** VoltNav silent this long during a charge: it was closed, the charge may have stopped meanwhile. */
     internal const val CLOSED_GAP_MS = 5 * 60_000L

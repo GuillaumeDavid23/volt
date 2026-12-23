@@ -270,6 +270,22 @@ UNIT_TEST(VoltPlaces_Schema2AndTheOsmLayerAreRead)
   TEST(MakeResult(bakery[0]).IsOpenNow() == osm::Unknown, ());
 }
 
+UNIT_TEST(VoltPlaces_ResultAddressNamesItsTownOnce)
+{
+  ScoredPlace sp;
+  sp.m_place.m_address = "80 Route de Doullens, 80100 Abbeville";
+  sp.m_place.m_city = "Abbeville";
+  TEST_EQUAL(MakeResult(sp).GetAddress(), "80 Route de Doullens, 80100 Abbeville", ());
+  sp.m_place.m_address = "Woincourt, Yzengremer";
+  sp.m_place.m_city = "Yzengremer";
+  TEST_EQUAL(MakeResult(sp).GetAddress(), "Woincourt, Yzengremer", ());
+  sp.m_place.m_address = "12 Place de l'Eglise";
+  sp.m_place.m_city = "Saint-Riquier";
+  TEST_EQUAL(MakeResult(sp).GetAddress(), "12 Place de l'Eglise, Saint-Riquier", ());
+  sp.m_place.m_address.clear();
+  TEST_EQUAL(MakeResult(sp).GetAddress(), "Saint-Riquier", ());
+}
+
 UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
 {
   PacksFixture f;

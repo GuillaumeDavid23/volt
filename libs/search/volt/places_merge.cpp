@@ -58,7 +58,8 @@ Result MakeResult(ScoredPlace const & sp)
   Result r(mercator::FromLatLon(p.m_latLon), p.m_name);
   r.SetType(Result::Type::VoltPlace);
   std::string address = p.m_address;
-  if (!p.m_city.empty())
+  // The pack's address often ends with its town already ("80100 Abbeville"): the town is not repeated.
+  if (!p.m_city.empty() && !FoldForSearch(address).ends_with(FoldForSearch(p.m_city)))
     address += (address.empty() ? "" : ", ") + p.m_city;
   r.SetAddress(std::move(address));
   // "Category • to be checked": a pack place is never shown as verified unless SIRENE confirms it. The sources are on

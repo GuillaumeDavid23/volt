@@ -243,8 +243,9 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
    1. reprendre chaque accès déjà utilisé par un téléphone, au clavier et par lui seul (16 caractères au moins) :
       `docker exec -it voltnav-testers python3 manage.py import-access <identifiant> <nom>`. Oublié, ce téléphone perd ses accès ;
    2. copier `voltnav-private-files.inc` dans le dossier des sites de Caddy, et garder une copie des fichiers modifiés ;
-   3. remplacer le bloc `basic_auth` par son import à **chaque** endroit : `/updates/*`, les données (`/catalog.json`, `/packs/*`,
-      `/maps/*` hors 261223) et `/traffic/*`. La règle publique de `/maps/261223/` et `/maps/LICENSE.txt` ne change pas ;
+   3. remplacer le bloc `basic_auth` par son import aux **deux** endroits relevés le 23/12 : `/updates/*` dans
+      `voltnav-telemetry.caddy`, et `@voltdata` dans `voltnav-data.inc` (catalogue, `/packs/*`, `/traffic/*`, `/maps/*`). La règle
+      publique `@voltpublic` (`/maps/261223/`, `/maps/LICENSE.txt`) ne change pas ;
    4. `caddy validate`, puis `caddy reload`, jamais recréer le conteneur ;
    5. contrôler : sans accès, 401 partout sauf 261223 ; accès repris, 200 ; accès d'un testeur révoqué, 401. Puis, sur un
       téléphone invité : catalogue, un pack, prix, trafic.

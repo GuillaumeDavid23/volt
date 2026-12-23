@@ -125,7 +125,16 @@ map_drawn() {
   [ -n "$p" ] && adb logcat -d -b main --pid="$p" 2>/dev/null | grep -q "support_manager.cpp.*Init(): Renderer"
 }
 gone() { [ -z "$(pid)" ]; }
-map_or_gone() { gone || { on_map && map_drawn; }; }
+# The tester presentation opens once over the map of a new install (VoltTesterWelcome): Back must lead to the map.
+WELCOMED=0
+leave_welcome() {
+  [ "$WELCOMED" = 0 ] && top | grep -q "$VOLT_PKG/.*VoltTesterActivity" || return 0
+  WELCOMED=1
+  shot tester-welcome
+  log "tester presentation shown, closed with Back"
+  adb shell input keyevent KEYCODE_BACK
+}
+map_or_gone() { gone || { leave_welcome; on_map && map_drawn; }; }
 not_on_top() { ! top | grep -q "$VOLT_PKG/"; }
 
 # Launches the app, waits for the map (or the death of the process), then checks it stays alive.

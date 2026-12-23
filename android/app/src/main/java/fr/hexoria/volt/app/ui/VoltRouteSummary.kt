@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app.ui
 
+import android.content.Context
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
@@ -11,6 +12,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltNavBattery
 
 /**
@@ -37,15 +39,43 @@ object VoltRouteSummary {
         // its timeline); the time line, the battery row and the cost row would only repeat them.
         val panel = VoltTripPanel.bind(anchor, info?.takeIf { carPlanning })
         VoltRouteCost.bind(anchor, carPlanning && !panel)
-        if (panel) anchor.isVisible = false
-        val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack && !panel }
+        if (panel) {
+            anchor.isVisible = false
+            row.isVisible = false
+            return
+        }
+        val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
             ?.let { VoltNavBattery.arrivalLine(ctx, it) }
-        val line = arrival ?: if (panel) null else departurePrompt(anchor, carPlanning)
+        bindBattery(row, anchor, info, arrival, carPlanning)
+    }
+
+    /** The arrival line of a trip without the trip sheet, or what is missing to have it. */
+    private fun bindBattery(
+        row: View,
+        anchor: View,
+        info: RoutingInfo?,
+        arrival: VoltNavBattery.Line?,
+        carPlanning: Boolean,
+    ) {
+        val ctx = anchor.context
+        val noVehicle = if (arrival != null && carPlanning) vehiclePrompt(ctx) else null
+        val line = noVehicle ?: arrival ?: departurePrompt(anchor, carPlanning)
         row.isVisible = line != null
         if (line == null) return
-        row.setOnClickListener { askLevel(anchor, info) }
-        bindDeparture(row, arrival != null)
+        row.setOnClickListener {
+            if (noVehicle != null) ctx.startActivity(VoltGarageActivity.intent(ctx)) else askLevel(anchor, info)
+        }
+        bindDeparture(row, arrival != null && noVehicle == null)
         draw(row, line)
+    }
+
+    /**
+     * A level but an empty garage: no charging stop is ever planned then ([fr.hexoria.volt.app.VoltTripPrep.applies]),
+     * so « a charge is needed », worked out for a car of no make, would lead nowhere. The vehicle is asked for instead.
+     */
+    internal fun vehiclePrompt(ctx: Context): VoltNavBattery.Line? {
+        if (VoltGarage.selected(ctx) != null) return null
+        return VoltNavBattery.Line(ctx.getString(R.string.volt_route_no_vehicle), VoltNavBattery.Level.WARNING)
     }
 
     private fun scheduleRefresh(row: View, anchor: View, info: RoutingInfo?) {

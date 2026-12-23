@@ -43,7 +43,8 @@ cartes). Les règles sont dans `ev/packs/OfflineDownload.kt`, sans Android, pour
 - Les cartes n'attendent jamais les packs. Serveur des packs absent, accès refusé, pas de pack pour la région : la
   carte est utilisable et l'écran le dit. Les deux suivent des accès différents (cartes 261223 publiques, packs sur
   invitation).
-- Reprise : les octets reçus restent (cartes et `.part` des packs). Le téléchargement repart au retour du réseau, après
+- Reprise : les octets reçus restent (cartes, `.part` des packs, et `.staged` pour un pack complet qui attend l'autre
+  moitié de sa transaction, revérifié avant usage et effacé après 7 jours sans suite). Le téléchargement repart au retour du réseau, après
   30 s puis de plus en plus tard (10 min au plus) tant que l'app vit, et au lancement suivant. Une pause tient jusqu'à
   « Reprendre », même après un redémarrage. Un refus du serveur n'est pas redemandé en boucle.
 - Données mobiles : l'accord donné pour les cartes vaut pour leurs packs. Sans téléchargement en cours, les packs

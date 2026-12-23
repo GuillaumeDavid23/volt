@@ -13,6 +13,7 @@ import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.search.PlacesPacks
 import com.google.android.material.button.MaterialButton
+import fr.hexoria.volt.ev.search.SearchDedup
 import java.util.concurrent.Executors
 
 /**
@@ -95,6 +96,8 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
             // The first town named that lies on a map decides: if its map is here (or coming), the search covers it.
             val town = PlacesPacks.nativeAreasEndingQuery(query, 3).asSequence()
                 .map { it.split(PlacesPacks.FIELD_SEPARATOR) }
+                // The whole name typed, article included: « hopital » asks for hospitals, not the town of L'Hôpital.
+                .filter { f -> namesWholly(query, f[0]) }
                 .mapNotNull { f ->
                     val lat = f.getOrNull(2)?.toDoubleOrNull()
                     val lon = f.getOrNull(3)?.toDoubleOrNull()
@@ -104,6 +107,14 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
                 .firstOrNull() ?: return null
             val (f, id) = town
             return Town(if (f[1].isEmpty()) f[0] else "${f[0]} (${f[1]})", id)
+        }
+
+        private fun words(s: String) = SearchDedup.fold(s).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+        /** Every word of [name] is in [query]. */
+        internal fun namesWholly(query: String, name: String): Boolean {
+            val typed = words(query).toSet()
+            return words(name).all { it in typed }
         }
 
         /** Main thread: the town's map, when it is neither on the phone nor coming. */

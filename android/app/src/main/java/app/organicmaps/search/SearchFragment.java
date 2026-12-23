@@ -246,6 +246,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // observer instance, so a fresh lambda would stack up another observer on each foreground.
   private final Observer<Integer> mMyPositionModeObserver = mode -> updatePickerRowsIfPicking();
   private boolean mSearchRunning;
+  /** VoltNav: the text of the last search that ended, null after a stop. */
+  @Nullable
+  private String mEndedQuery;
 
   private static boolean doShowDownloadSuggest()
   {
@@ -428,7 +431,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void updateResultsPlaceholder()
   {
-    final boolean show = !mSearchRunning && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
+    // VoltNav: "not found" only for the text whose search ended empty, not for a shorter one while typing goes on.
+    final boolean typedOn = mEndedQuery != null && !mEndedQuery.equals(getQuery());
+    final boolean show =
+        !mSearchRunning && !typedOn && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
 
     if (show)
       mResultsPlaceholder.bind(getQuery(), mapsDate());
@@ -862,12 +868,14 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     mRunningQuery = null;
+    mEndedQuery = null;
     SearchEngine.INSTANCE.cancel();
     updateSearchView();
   }
 
   private void runSearchDebounced()
   {
+    updateResultsPlaceholder();
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     mSearchDebounceHandler.postDelayed(mDebouncedRunSearch,
                                        fr.hexoria.volt.ev.search.SearchRefine.debounceMs(getQuery()));
@@ -964,6 +972,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     if (timestamp != mRunningTimestamp)
       return;
     VoltSearchQuality.METER.ended();
+    mEndedQuery = mRunningQuery;
     onSearchEnd();
     // VoltNav: the last batch is shown now, even within the first hold.
     final boolean shown = mRunningQuery != null && mRunningQuery.equals(mShownQuery) && mCoreResults != null;

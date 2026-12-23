@@ -110,3 +110,12 @@ une priorité basse ; c'est à confirmer par une mesure dans le cloud avant tout
 générer sur le PC, publier et vérifier sur le VPS.
 Relevé à faire par Guillaume, en lecture seule, regroupé avec les autres fils : `df -h / ; free -m ; nproc ;
 uptime ; docker stats --no-stream`.
+
+## 8. Côtes de World (23/12)
+
+La mer de World/WorldCoasts s'arrêtait au rectangle des côtes France (-6..10° E, 41..52° N) : rectangles visibles à
+l'échelle du pays. Côtes recalculées par `assets/build_coasts.sh` sur les côtes OSM de la planète avec
+`VOLT_COAST_RECT=-14,35,20,60` (1 h 38, 11,8 Go de mémoire, 4 cœurs), puis `build_world_fr.sh` avec
+`VOLT_COASTS_DIR` (1 h 12, 3,7 Go). WorldCoasts passe de 95 Ko à 532 Ko, World 905 Ko. Les côtes (144 Mo en xz) ne sont
+pas dans le dépôt : `/mnt/project-files/maps-pilot/coasts-west-europe/` (SHA256SUMS : geom c993fcdd…, rawgeom
+112e3e10…). Même source et même licence (OpenStreetMap, ODbL).

@@ -2,7 +2,9 @@
 # Builds VoltNav's own World.mwm, WorldCoasts.mwm and packed_polygons.bin for a France-only catalogue,
 # with no Organic Maps binary as input (docs/volt/reviews/INDEPENDANCE_CARTO.md).
 #   build_world_fr.sh <france.osm.pbf or .o5m> <work dir> <build dir with generator_tool, world_roads_builder_tool>
-# Inputs: an OSM extract of France (ODbL), the France coasts of assets/coasts-france, data/borders.
+# Inputs: an OSM extract of France (ODbL), coasts (VOLT_COASTS_DIR with latest_coasts.*.xz + SHA256SUMS, by
+# default assets/coasts-france, made by assets/build_coasts.sh), data/borders. The coasts set the sea of World:
+# outside their rectangle the map shows no sea, so they cover Western Europe for the France catalogue.
 # Measured 22/12 on 4 vCPU: tag filter 5 min, World + WorldCoasts 36 min, peak RAM 3.9 GB, ~3 GB disk.
 set -euo pipefail
 SRC=${1:?france extract}; W=${2:?work dir}; B=${3:?build dir}
@@ -14,8 +16,9 @@ mkdir -p "$W/coasts" "$W/pp/data"
   nwr/natural=water,glacier,coastline,bay,strait nwr/water w/waterway=river,canal,riverbank \
   nwr/highway=motorway,trunk,primary,motorway_link,trunk_link w/route=ferry r/route=ferry nwr/aeroway=aerodrome
 (cd "$W" && md5sum fr_world.osm.pbf > fr_world.osm.pbf.md5)
-for f in latest_coasts.geom latest_coasts.rawgeom; do xz -dc "$HERE/assets/coasts-france/$f.xz" > "$W/coasts/$f"; done
-(cd "$W/coasts" && sha256sum -c "$HERE/assets/coasts-france/SHA256SUMS")
+COASTS=${VOLT_COASTS_DIR:-$HERE/assets/coasts-france}
+for f in latest_coasts.geom latest_coasts.rawgeom; do xz -dc "$COASTS/$f.xz" > "$W/coasts/$f"; done
+(cd "$W/coasts" && sha256sum -c "$COASTS/SHA256SUMS")
 # 2. World and WorldCoasts. The France coasts cannot be rebuilt from an extract (open coastline), so the
 #    Coastline stage falls back to the prepared geometry; VOLT_ALL_BORDERS gives the features stage every border.
 INI="$REPO/tools/python/maps_generator/var/etc/map_generator.ini"

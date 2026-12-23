@@ -534,6 +534,16 @@ class VoltOfflineDownloadTest {
         assertEquals("https://other/x", VoltDataManager.located("https://other/x", "$BASE/catalog.json", prod))
     }
 
+    /** The build for Google Play reads the packs of its own server too, and no other. */
+    @Test
+    fun aPublicBuildReadsOnlyTheCatalogOfItsServer() {
+        val prod = "https://volt.hexoria.fr/"
+        assertEquals("${prod}catalog.json", VoltDataManager.catalogUrl("", prod, development = false))
+        assertEquals("${prod}catalog.json", VoltDataManager.catalogUrl("https://other/x", prod, development = false))
+        assertNull(VoltDataManager.catalogUrl("$BASE/catalog.json", "", development = false))
+        assertEquals("$BASE/catalog.json", VoltDataManager.catalogUrl("$BASE/catalog.json", prod, development = true))
+    }
+
     @Test
     fun aDeletedPackComesBackOnlyWhenTheUserAsks() {
         ask(SOMME)

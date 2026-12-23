@@ -145,11 +145,15 @@ object VoltDataManager {
     }
 
     fun catalogUrl(context: Context): String? {
-        if (!BuildConfig.DEBUG) return null
-        val base = BuildConfig.VOLT_MAPS_BASE_URL
-        val url = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_CATALOG_URL, "").orEmpty()
-            .ifBlank { if (base.isEmpty()) "" else "${base}catalog.json" }
-        return url.trim().takeIf { it.startsWith("https://") || it.startsWith(TEST_HOST) }
+        val typed = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_CATALOG_URL, "").orEmpty()
+        return catalogUrl(typed, BuildConfig.VOLT_MAPS_BASE_URL, BuildConfig.DEBUG)
+    }
+
+    /** Only a development build reads another catalog than the one of its server. */
+    internal fun catalogUrl(typed: String, server: String, development: Boolean): String? {
+        val own = if (server.isEmpty()) "" else "${server}catalog.json"
+        val url = (if (development) typed.ifBlank { own } else own).trim()
+        return url.takeIf { it.startsWith("https://") || (development && it.startsWith(TEST_HOST)) }
     }
 
     fun setCatalogUrl(context: Context, url: String) =
@@ -307,9 +311,10 @@ object VoltDataManager {
         val catalogBytes = fetch(url, null)
         val unsigned = !checkSignature(catalogBytes, url, keys)
         val catalog = DataCatalog.parse(String(catalogBytes, Charsets.UTF_8), BuildConfig.DEBUG)
-        // A map release that cannot be applied must not stop the packs: logged, tried again at the next check.
+        // A map release that cannot be applied must not stop the packs: logged, tried again at the next check. The builds
+        // for Google Play keep the list of maps they ship with, checked with the bundle (play_bundle.py).
         val maps = catalog.maps
-        if (!unsigned && maps != null) {
+        if (!unsigned && maps != null && BuildConfig.DEBUG) {
             runCatching { applyMaps(maps) }.onFailure { e -> Log.w(TAG, "Maps: ${e.message}") }
         }
         val wanted = mapRegions() + request.coming

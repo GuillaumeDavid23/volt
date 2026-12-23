@@ -39,12 +39,19 @@ class TelemetryLink:
 
     def revoke(self, client, erase=False):
         """True once done. The caller keeps the client id and tries again when it is not."""
+        return self._done(client, "DELETE", "?erase=1" if erase else "")
+
+    def end_programme(self, client, since):
+        """Turns off what was shared for the tests (telemetry store.py, end_programme). True once done."""
+        return self._done(client, "POST", "/programme-end", {"since": since})
+
+    def _done(self, client, method, path, body=None):
         if not client:
             return True
         if not (self.base and self.provision):
             return False
         try:
-            self._call("DELETE", "/v1/clients/%s%s" % (urllib.parse.quote(client), "?erase=1" if erase else ""), self.provision)
+            self._call(method, "/v1/clients/%s%s" % (urllib.parse.quote(client), path), self.provision, body)
             return True
         except urllib.error.HTTPError as e:
             return e.code == 404

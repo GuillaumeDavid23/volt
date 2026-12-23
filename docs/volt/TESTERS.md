@@ -72,6 +72,7 @@ Cinq choix, tous éteints au départ, modifiables à tout moment. La table uniqu
 - L'autorisation de localisation d'Android sert à guider. Elle ne vaut jamais accord d'envoi, et l'écran le dit.
 - Le masquage est fait **sur le téléphone** : la fin d'un trajet attend d'être sortie de la zone avant de partir.
 - File locale bornée à 32 Mo, compressée, reprise au retour du réseau, sans doublon, « Wi-Fi seulement » en option.
+- Quitter le programme coupe les partages choisis depuis l'entrée ; ceux d'avant continuent ([IDENTITY.md](IDENTITY.md) §6).
 - Retrait d'un niveau : l'envoi s'arrête, ce qui attendait dans la file est effacé, et le testeur peut demander
   d'effacer aussi ce qui était déjà parti.
 - Le serveur refuse lui-même ce qu'un appareil n'a pas choisi, même si une application défectueuse l'envoyait.
@@ -93,6 +94,10 @@ Cinq choix, tous éteints au départ, modifiables à tout moment. La table uniqu
 - En conduisant : un bouton « Marquer » dans les commandes du guidage, sans texte ni question. Au-dessus de 5 km/h, le
   formulaire est remplacé par ce seul bouton.
 - À l'arrêt : neuf sujets et « Autre », un commentaire facultatif, une capture choisie par le testeur.
+- **Accord explicite pour chaque signalement**, capture comprise (décision du 23/12) : une case jamais cochée d'avance, avec
+  l'éditeur, le but et les durées. Sans elle rien ne part, et le serveur refuse (`consent_required`). Joindre une capture ou
+  changer ce qui part décoche la case. Le serveur garde la version du texte accepté. Le retour après un trajet a son propre
+  accord, éteint. « Mes signalements » > « Supprimer » retire l'accord et efface.
 - « Ce qui sera envoyé » affiche exactement le contexte transmis. L'endroit et la destination sont à part, éteints.
 - Après un trajet, la question « Comment s'est passé votre trajet ? » reste espacée (`TripPromptPolicy`) : jamais
   systématique, et refusable définitivement.
@@ -222,6 +227,9 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
    sh $S check       # un testeur fictif s'inscrit, partage, efface et part ; rien de lui ne doit rester sur le disque
    sh $S open        # route /testeurs/, Caddy rechargé, jamais recréé
    ```
+   **Mise à jour d'une version déjà installée** : mêmes étapes `telemetry`, `testers`, `check`, dans cet ordre (le service des
+   testeurs s'appuie sur la télémétrie). La copie d'avant les testeurs n'est ni refaite ni touchée. Une application plus
+   ancienne que l'accord par signalement voit ses signalements refusés : serveur et APK vont ensemble.
    Chaque étape s'arrête d'elle-même au premier défaut (`STOP`). `close` retire la route ; `back` remet tout comme avant.
    Aucun jeton n'est affiché. Guillaume crée ensuite l'accès à l'espace de suivi, lui seul connaissant le mot de passe :
    `docker exec -it voltnav-testers python3 manage.py set-admin <identifiant>`. Le mot de passe commun marche toujours.

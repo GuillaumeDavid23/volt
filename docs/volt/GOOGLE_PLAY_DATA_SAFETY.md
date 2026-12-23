@@ -107,7 +107,7 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 | Accès sans connexion depuis 12 mois | Retiré, puis effacé 30 jours après | Même état |
 | Données effacées, dans le fichier de la base | Écrasées aussitôt, et au plus une heure après dans le journal d'écriture | Même état (`secure_delete`, `wal_checkpoint`) |
 | Liste des suppressions, rejouée à chaque démarrage | 60 jours. Identifiants tirés au sort et dates, sans nom | Même état ; testé en restaurant une vraie copie de base (`erasures.py`) |
-| Signalements | 12 mois au plus, ou au départ du programme ; captures : 90 jours après clôture | Corrigé le 23/12 (quitter le programme les gardait) ; durées testées à un jour près (`test_the_durations_announced`) ; **pas déployé** |
+| Signalements | 12 mois au plus, au départ du programme, ou quand le testeur supprime le sien ; captures : 90 jours après clôture | Corrigé le 23/12 (quitter le programme les gardait) ; durées testées à un jour près (`test_the_durations_announced`) ; **pas déployé** |
 | Invitation jamais utilisée (son libellé peut être un prénom) | 90 jours après son expiration | Même état |
 | Journal d'administration (identifiants tirés au sort, sans nom) | 12 mois | Code |
 | Copies de secours des testeurs | 14 jours au plus. Avant le 23/12, la commande gardait une copie un quinzième jour et plus | Corrigé, testé nuit après nuit avec le script réel (`DeployBackup`) ; **pas déployé** |

@@ -166,6 +166,10 @@ class Api:
         """Out of the programme. Without a user name nothing would be left but figures nobody can reach: all goes."""
         if not d["username"]:
             return self.erase(d["tester"], d["id"])
+        if d["tester_ms"]:
+            for dev in self.store.tester_devices(d["tester"]):
+                if not self.telemetry.end_programme(dev["telemetry_client"], d["tester_ms"]):
+                    raise Refused("telemetry_unreachable", 503)
         self.store.leave(d["tester"])
         self.store.audit(d["id"], "left_programme", d["tester"])
         return self.profile(self.store.device(d["id"]))
@@ -184,6 +188,11 @@ class Api:
     # ---- the app -------------------------------------------------------------------------------------------------
     def device(self, method, parts, d, body):
         st = self.store
+        if method == "DELETE" and len(parts) == 2 and parts[0] == "reports":  # a consent is taken back at any time
+            if not st.erase_report(d["tester"], parts[1]):
+                raise Refused("not_found", 404)
+            st.audit(d["id"], "report_erased", parts[1])
+            return {"erased": True}
         if d["suspended_ms"] and (method, "/".join(parts)) not in WHILE_SUSPENDED:
             raise Refused("suspended", 403)
         if method == "POST" and parts == ["me", "appeal"]:

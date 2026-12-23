@@ -65,7 +65,10 @@ enum class ReportCategory(val id: String) {
 
 enum class ReportSource(val id: String) { FORM("form"), MARKER("marker"), TRIP("trip") }
 
-/** A tester's report. [context] is exactly what the preview showed before sending; nothing is added afterwards. */
+/**
+ * A tester's report. [context] is exactly what the preview showed before sending; nothing is added afterwards. To be
+ * made only once its author agreed to send this very report, picture included, on a text of version [CONSENT_TEXT].
+ */
 data class TesterReport(
     val id: String,
     val timeMs: Long,
@@ -84,16 +87,21 @@ data class TesterReport(
             "comment" to comment.take(MAX_COMMENT),
             "context" to context,
             "version_code" to versionCode,
+            "consent" to CONSENT_TEXT,
         ).apply { screenshotBase64?.let { put("screenshot_b64", it) } },
     )
 
     companion object {
         const val MAX_COMMENT = 2_000
+
+        /** Raised when what the agreement says changes; the server keeps it with the report. */
+        const val CONSENT_TEXT = 1
     }
 }
 
 /** A report already received, and what became of it. */
 data class SentReport(
+    val id: String,
     val timeMs: Long,
     val category: ReportCategory,
     val comment: String,
@@ -105,6 +113,7 @@ data class SentReport(
         fun list(value: Any?): List<SentReport> = (value as? List<*>).orEmpty().mapNotNull { x ->
             val m = x as? Map<*, *> ?: return@mapNotNull null
             SentReport(
+                m["id"] as? String ?: return@mapNotNull null,
                 (m["t"] as? Number)?.toLong() ?: return@mapNotNull null,
                 ReportCategory.entries.firstOrNull { it.id == m["category"] } ?: ReportCategory.OTHER,
                 m["comment"] as? String ?: "",

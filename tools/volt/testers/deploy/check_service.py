@@ -65,8 +65,14 @@ try:
         s, p = me("POST", "/profile", {"username": MARK})
         recovery = p.get("recovery_code")
         ok("an invited tester takes a user name", s == 200 and p["username"] == MARK, (s, p.get("error")))
-        s, r = call("POST", TESTERS + "/reports", {"id": str(uuid.uuid4()), "category": "suggestion", "comment": NOTE, "t": int(time.time() * 1000)}, key)
+        note = {"id": str(uuid.uuid4()), "category": "suggestion", "comment": NOTE, "t": int(time.time() * 1000)}
+        s, r = call("POST", TESTERS + "/reports", note, key)
+        ok("report refused without its own agreement", r.get("error") == "consent_required", (s, r.get("error")))
+        for i in (note["id"], str(uuid.uuid4())):
+            s, r = call("POST", TESTERS + "/reports", {**note, "id": i, "consent": 1}, key)
         ok("report sent", s == 200, (s, r.get("error")))
+        s, r = call("DELETE", TESTERS + "/reports/" + note["id"], auth=key)
+        ok("one report taken back, the other stays", s == 200 and [x["id"] for x in call("GET", TESTERS + "/reports", auth=key)[1]] == [i], (s, r))
     ok("recovery code given once", bool(recovery) and "recovery_code" not in me("GET", "")[1])
 
     s, t = me("POST", "/telemetry", {})
@@ -90,6 +96,15 @@ try:
         got = [send(10 * (i + 1) + j, k, f) for j, (_, k, f) in enumerate(kinds)]
         ok("level %s opens itself only" % level, got == [int(j == i) for j in range(3)], got)
 
+    if invite:
+        s, p = me("DELETE", "/programme")
+        ok("programme left, profile kept", s == 200 and p["tester"] is False and p["username"] == MARK, (s, p.get("error")))
+        s, c = call("GET", TELEMETRY + "/me/consents", auth=token)
+        ok("what was shared for the tests is off", s == 200 and c.get("levels") == [], (s, c))
+        got = [send(90 + i, k, f) for i, (_, k, f) in enumerate(kinds)]
+        ok("nothing accepted after leaving", got == [0, 0, 0], got)
+        call("POST", TELEMETRY + "/me/consents", {"levels": ["nav"], "t": int(time.time() * 1000), "text_version": 2}, token)
+        ok("a new choice still counts", send(99, *kinds[1][1:]) == 1)
     s, r = me("DELETE", "/telemetry")
     ok("telemetry erased alone", s == 200, (s, r.get("error")))
     s, _ = call("GET", TELEMETRY + "/me/consents", auth=token)

@@ -53,6 +53,10 @@ class TelemetryPrefs(context: Context) {
         val before = levels.orEmpty()
         prefs.edit {
             putStringSet(KEY_LEVELS, new.map { it.id }.toSet())
+            // Withdrawn once, a level chosen again later was chosen for the tests.
+            prefs.getStringSet(KEY_OWN_LEVELS, null)?.let { own ->
+                putStringSet(KEY_OWN_LEVELS, own intersect new.map { it.id }.toSet())
+            }
             putInt(KEY_LEVELS_VERSION, ConsentLevels.TEXT_VERSION)
             // Exits and crashes from before the technical level stay on the phone.
             if (ConsentLevel.TECH in new && ConsentLevel.TECH !in before) putLong(KEY_CRASH_GRANTED_AT, nowMs)
@@ -61,6 +65,16 @@ class TelemetryPrefs(context: Context) {
             putBoolean(KEY_CHOICE_ERASE, erase || (prefs.getBoolean(KEY_CHOICE_ERASE, false) && choiceMs > 0))
             putLong(KEY_CHOICE_MS, nowMs)
         }
+    }
+
+    /** Enters the tester programme: what is shared today was chosen without it, and will outlive it. */
+    fun joinedProgramme() = prefs.edit { putStringSet(KEY_OWN_LEVELS, levels.orEmpty().map { it.id }.toSet()) }
+
+    /** What goes on after the programme; what was chosen since the entry stops. */
+    fun leftProgramme(nowMs: Long) {
+        val own = ConsentLevel.parse(prefs.getStringSet(KEY_OWN_LEVELS, null).orEmpty())
+        setLevels(levels.orEmpty() intersect own, nowMs, erase = false)
+        prefs.edit { remove(KEY_OWN_LEVELS) }
     }
 
     /** When the choice the server does not know yet was made; 0 = it knows. */
@@ -81,8 +95,15 @@ class TelemetryPrefs(context: Context) {
     /** The phone left the programme: no access, no choice, and new pseudonyms if it ever comes back. */
     fun forgetTester() {
         prefs.edit {
-            listOf(KEY_LEVELS, KEY_LEVELS_VERSION, KEY_CHOICE_MS, KEY_CHOICE_ERASE, KEY_DEVICE_TOKEN, KEY_ENABLED)
-                .forEach { remove(it) }
+            listOf(
+                KEY_LEVELS,
+                KEY_LEVELS_VERSION,
+                KEY_OWN_LEVELS,
+                KEY_CHOICE_MS,
+                KEY_CHOICE_ERASE,
+                KEY_DEVICE_TOKEN,
+                KEY_ENABLED,
+            ).forEach { remove(it) }
         }
         resetSalt()
     }
@@ -162,6 +183,7 @@ class TelemetryPrefs(context: Context) {
         const val KEY_LAST_ERROR = "last_error"
         const val KEY_LAST_ATTEMPT = "last_attempt_ms"
         const val KEY_LEVELS = "levels"
+        const val KEY_OWN_LEVELS = "own_levels"
         const val KEY_LEVELS_VERSION = "levels_text_version"
         const val KEY_CHOICE_MS = "choice_waiting_ms"
         const val KEY_CHOICE_ERASE = "choice_waiting_erase"

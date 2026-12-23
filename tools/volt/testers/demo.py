@@ -80,7 +80,7 @@ def main(folder, port):
             st.seen(dev, 30520100 if i < 3 else 30512010)
             for cat in rnd.sample(sorted(words), 2):
                 rid = str(uuid.uuid4())
-                st.add_report(dev, {"id": rid, "t": st.clock() - rnd.randrange(1, 9 * DAY_MS), "category": cat, "comment": words[cat][0],
+                st.add_report(dev, {"id": rid, "t": st.clock() - rnd.randrange(1, 9 * DAY_MS), "category": cat, "consent": 1, "comment": words[cat][0],
                                     "source": rnd.choice(["form", "marker", "trip"]), "context": {"phone": "Téléphone %d" % (i % 3), "vehicle": ["peugeot_e208_2020", "hyundai_kona_48"][i % 2], "route": {"distance_km": 61, "recalculs": 1}, "reseau": "4G"}})
                 st.update_report(dev["id"], rid, {"topic": words[cat][1], "status": rnd.choice(["new", "new", "confirmed", "in_progress"])})
         _, invitation = st.create_invitation("Dominique", "amis")

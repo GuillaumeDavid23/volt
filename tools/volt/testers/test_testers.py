@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 import uuid
 from http.server import ThreadingHTTPServer
 
@@ -256,7 +257,7 @@ class Releases(Base):
 
 class Reports(Base):
     def report(self, **k):
-        return {"id": str(uuid.uuid4()), "t": self.clock(), "category": "route", "comment": "Sortie ratée", **k}
+        return {"id": str(uuid.uuid4()), "t": self.clock(), "category": "route", "consent": 1, "comment": "Sortie ratée", **k}
 
     def test_stored_once_limited_and_followed(self):
         d, _, _ = self.join()
@@ -269,6 +270,8 @@ class Reports(Base):
         self.assertEqual(("fixed", 210, "Merci"), (mine["status"], mine["fixed_in"], mine["answer"]))
         for bad in ({"category": "x"}, {"id": "x"}, {"context": []}, {"t": "now"}):
             self.refused("bad_request", self.store.add_report, d, self.report(**bad))
+        for none in (None, 0, True, "yes"):
+            self.refused("consent_required", self.store.add_report, d, self.report(consent=none))
         self.refused("bad_screenshot", self.store.add_report, d, self.report(), b"<svg onload=alert(1)>")
         self.refused("too_large", self.store.add_report, d, self.report(context={"x": "y" * 20000}))
         for _ in range(39):
@@ -528,7 +531,7 @@ class Http(HttpBase):
     def test_every_admin_page_answers(self):
         admin, _ = self.login()
         e = self.enroll()
-        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "comment": "Secret words",
+        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "consent": 1, "comment": "Secret words",
                                               "screenshot_b64": base64.b64encode(b"\xff\xd8\xff.").decode()}, self.basic(e))
         for page in ("overview", "testers", "reports", "releases", "issues", "equipment", "energy", "missions", "audit", "export"):
             s, r = self.call("GET", "/admin/api/" + page, headers=admin)
@@ -562,7 +565,7 @@ class Http(HttpBase):
         latest = self.call("GET", "/admin/api/overview", headers=admin)[1]["latest"]
         self.assertEqual((1.0, 900, 120, 1), (latest["crash_free"], latest["route_p50_ms"], latest["search_p50_ms"], latest["search_empty"]))
         self.assertEqual((1, 1, 1), (latest["search_first_rank"], latest["search_left"], latest["search_reworded"]))
-        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "display", "context": {"phone": "S26"}}, self.basic(e))
+        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "display", "consent": 1, "context": {"phone": "S26"}}, self.basic(e))
         phones = self.call("GET", "/admin/api/equipment", headers=admin)[1]["phones"]
         self.assertEqual([("S26", 1, 1)], [(p["name"], p["sessions"], p["reports"]) for p in phones])
 
@@ -751,7 +754,7 @@ class Profiles(HttpBase):
         self.call("POST", "/api/v1/me/join", {"code": code}, me)
 
         def send(words):
-            self.assertEqual(200, self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "comment": words}, me)[0])
+            self.assertEqual(200, self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "consent": 1, "comment": words}, me)[0])
 
         send("before leaving")
         copy = os.path.join(self.dir.name, "copy.db")
@@ -773,6 +776,97 @@ class Profiles(HttpBase):
         self.assertEqual(["after coming back"], [r["comment"] for r in Store(self.store.path, self.clock).reports()])
         shutil.copy(self.store.path + ".erasures", copy + ".erasures")
         self.assertEqual([], Store(copy, self.clock).reports())
+
+    def test_leaving_stops_what_was_shared_for_the_tests_on_every_phone(self):
+        # The telemetry has the real clock here: so has the tester service.
+        self.store.clock = TEL_STORE.now_ms
+        _, e = self.make()
+        me = self.basic(e)
+        _, back = self.call("POST", "/api/v1/recover", {"recovery_code": e["recovery_code"], "install_id": str(uuid.uuid4())})
+        phones = [me, self.basic(back)]
+        toks = [self.call("POST", "/api/v1/me/telemetry", {}, p)[1]["telemetry_token"] for p in phones]
+        ids = [self.store.device(x["device"])["telemetry_client"] for x in (e, back)]
+
+        def choose(i, levels, t=None):
+            time.sleep(0.003)
+            t = t or TEL_STORE.now_ms()
+            self.assertEqual(200, self.tel_call("POST", "/v1/me/consents", toks[i], {"levels": levels, "t": t, "text_version": 2})[0])
+            time.sleep(0.003)
+
+        def join():
+            self.assertEqual(200, self.call("POST", "/api/v1/me/join", {"code": self.store.create_invitation("Zoé")[1]}, me)[0])
+
+        def leave():
+            time.sleep(0.003)
+            s, p = self.call("DELETE", "/api/v1/me/programme", headers=me)
+            self.assertEqual((200, False, "Zoé"), (s, p["tester"], p["username"]))
+            return [self.tel.levels(i) for i in ids]
+
+        # Shared as a plain profile before joining: goes on. Added for the tests: stops, the kept trips with it.
+        choose(0, ["tech", "nav"])
+        join()
+        choose(0, ["tech", "energy", "trace", "corpus"])
+        choose(1, ["tech", "nav", "energy"])
+        self.assertEqual([["tech"], []], leave())
+        self.assertEqual(TEL_STORE.PROGRAMME_END, self.tel.consents(ids[1])[-1]["text_version"])
+        # A choice made before the departure, by a phone without network, opens nothing; a new one does.
+        choose(1, ["energy"], t=TEL_STORE.now_ms() - DAY_MS)
+        self.assertEqual([], self.tel.levels(ids[1]))
+        choose(1, ["energy"])
+        self.assertEqual(["energy"], self.tel.levels(ids[1]))
+        # A restart applies the departure again without touching the choice made after it.
+        self.assertEqual(["energy"], TEL_STORE.Store(self.tel.path).levels(ids[1]))
+        join()
+        choose(1, ["energy", "nav"])
+        self.assertEqual([["tech"], ["energy"]], leave())
+
+    def test_leaving_waits_for_the_telemetry(self):
+        _, e = self.make()
+        me = self.basic(e)
+        self.call("POST", "/api/v1/me/telemetry", {}, me)
+        self.call("POST", "/api/v1/me/join", {"code": self.store.create_invitation("Zoé")[1]}, me)
+        base, self.link.base = self.link.base, "http://127.0.0.1:1"
+        self.assertEqual((503, {"error": "telemetry_unreachable"}), self.call("DELETE", "/api/v1/me/programme", headers=me))
+        self.assertTrue(self.call("GET", "/api/v1/me", headers=me)[1]["tester"])
+        self.link.base = base
+        self.assertFalse(self.call("DELETE", "/api/v1/me/programme", headers=me)[1]["tester"])
+
+    def test_only_its_own_provisioner_ends_a_programme(self):
+        _, t = self.call("POST", "/api/v1/me/telemetry", {}, self.basic(self.make()[1]))
+        cid = self.tel.authenticate(t["telemetry_token"])["id"]
+        other = self.tel.add_client("other", "provisioner")[1]
+        path = "/v1/clients/%s/programme-end" % cid
+        for token, since, status in ((other, 1, 404), (self.prov, "x", 400), (t["telemetry_token"], 1, 405), (self.prov, 1, 200)):
+            with self.subTest(status=status):
+                if status == 200:
+                    self.assertEqual({"ended": True}, self.link._call("POST", path, token, {"since": since}))
+                    continue
+                with self.assertRaises(urllib.error.HTTPError) as e:
+                    self.link._call("POST", path, token, {"since": since})
+                self.assertEqual(status, e.exception.code)
+                e.exception.close()
+        self.assertEqual(401, self.tel_call("POST", path, self.prov, {"since": 1})[0])  # never from outside
+
+    def test_one_report_is_taken_back_for_good(self):
+        a, b = self.enroll(), self.enroll()
+        ids = [str(uuid.uuid4()) for _ in range(2)]
+        for i in ids:
+            self.call("POST", "/api/v1/reports", {"id": i, "t": T0, "category": "voice", "consent": 1, "comment": "words of " + i}, self.basic(a))
+        copy = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(copy)
+        path = "/api/v1/reports/" + ids[0]
+        self.assertEqual(404, self.call("DELETE", path, headers=self.basic(b))[0])
+        self.store.suspend(a["user_id"], "fraud", "Essai")
+        self.assertEqual((200, {"erased": True}), self.call("DELETE", path, headers=self.basic(a)))
+        self.assertEqual(404, self.call("DELETE", path, headers=self.basic(a))[0])
+        self.assertEqual([ids[1]], [r["id"] for r in self.store.reports()])
+        for f in (os.path.basename(self.store.path), os.path.basename(self.store.path) + "-wal"):
+            full = os.path.join(self.dir.name, f)
+            if os.path.exists(full):
+                with open(full, "rb") as h:
+                    self.assertNotIn(("words of " + ids[0]).encode(), h.read(), f)
+        shutil.copy(self.store.path + ".erasures", copy + ".erasures")
+        self.assertEqual([ids[1]], [r["id"] for r in Store(copy, self.clock).reports()])
 
     def test_a_volunteer_without_profile(self):
         s, e = self.call("POST", "/api/v1/volunteer", {"install_id": str(uuid.uuid4()), "email": "kept@nowhere.fr", "age_15": True})

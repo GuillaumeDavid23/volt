@@ -195,7 +195,7 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 | Signalements écrits | 12 mois, ou jusqu'à ce que vous quittiez le programme. Captures jointes : 90 jours après la clôture du signalement. |
 | Invitation jamais utilisée (son libellé peut être un prénom) | 90 jours après son expiration. |
 | Copie de la télémétrie faite lors d'un changement de serveur | Une seule copie, effacée au bout de 6 jours. |
-| Copies de secours du serveur des profils | 14 jours. <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark> |
+| Copies de secours du serveur des profils | Sur le serveur : 14 jours au plus. Copie externe chiffrée, en France (section 14) : Conservation prévue : 14 jours au plus. Le dispositif de purge automatique de cette copie est en cours de configuration : cette durée n'est pas encore appliquée. IONOS ne fait ni instantané ni sauvegarde de ce serveur. |
 | Journal des ouvertures de fiches de suivi | 1 an. |
 | Liste des suppressions (identifiants tirés au sort et dates, sans nom) | 60 jours. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître des données supprimées. |
 | Rapports que vous envoyez vous-même à Hexoria par e-mail | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. Suppression faite à la main, sans mécanisme automatique. |
@@ -210,6 +210,14 @@ Hexoria ne transmet vos données à personne. Les destinataires de la section 6 
 - GitHub et Hugging Face, contactés seulement si vous téléchargez la voix VoltNav Natural, ont leurs serveurs aux États-Unis. Le seul élément qu'ils reçoivent est l'adresse IP, au moment d'un téléchargement que vous déclenchez. GitHub, Inc. est certifiée au cadre de protection des données UE–États-Unis (Data Privacy Framework). Hugging Face a son établissement européen en France (Hugging Face SAS, Paris) et ne mentionne pas ce cadre dans sa politique.
 - Les cartes sont téléchargées depuis le serveur d'Hexoria (volt.hexoria.fr), hébergé par IONOS en Union européenne.
 
+**Où Hexoria garde les données qu'il détient.**
+
+- **Hébergement principal** : un serveur loué chez IONOS SARL, sous-traitant d'Hexoria, dans un centre de données situé en Espagne. IONOS ne fait ni instantané ni sauvegarde de ce serveur.
+- **Sauvegardes** : des copies des bases du programme de testeurs et de la télémétrie sont gardées sur ce même serveur, 14 jours au plus. Une autre copie est envoyée sur un stockage administré par Hexoria et situé en France. Elle est chiffrée avant de quitter le serveur. Conservation prévue : 14 jours au plus. Le dispositif de purge automatique de cette copie est en cours de configuration : cette durée n'est pas encore appliquée.
+- **Liaison vers la copie externe** : elle passe par le service Tailscale, qui peut relayer ce trafic chiffré sans pouvoir le lire. <mark data-validate>Rôle de Tailscale et lieux de relais à vérifier.</mark>
+
+Une copie restaurée ne fait pas réapparaître des données supprimées : la liste des suppressions est rejouée au démarrage (section 13).
+
 ## 15. Vos droits
 
 Selon le RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, d'opposition, de limitation du traitement et de portabilité, et du droit de retirer votre consentement à tout moment quand il est la base du traitement.
@@ -222,7 +230,7 @@ Pour ce qu'Hexoria détient, trois gestes distincts, depuis l'application ou san
 |---|---|---|
 | **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements |
 | **Quitter le programme de testeurs** | Votre rôle de testeur, vos signalements et leurs captures, vos réponses aux missions, votre invitation. Les partages choisis depuis votre entrée dans le programme s'arrêtent sur tous vos téléphones ; ce qu'ils ont envoyé est effacé sous 30 jours (tout de suite pour les trajets gardés pour les essais) | Votre profil, vos réglages, et les partages activés avec votre profil avant d'entrer dans le programme (ils se coupent dans « Mon profil »). Sans profil : tout est effacé |
-| **Supprimer le compte** | Profil, pseudo, e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) |
+| **Supprimer le compte** | Profil, pseudo, e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus sur le serveur ; copie externe : voir la section sur les copies de secours) |
 
 Si le serveur des mesures ne répond pas, le départ du programme est refusé et rien ne change : réessayez plus tard. <mark data-validate>Règle du 23/12, pas encore en service.</mark>
 

@@ -18,7 +18,7 @@ status: brouillon
 |---|---|---|---|
 | **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements | Réglages › Programme de testeurs › « Supprimer seulement ma télémétrie », ou Réglages › Confidentialité › « Supprimer mes données » › « Télémétrie seule » |
 | **Quitter le programme de testeurs** | Votre rôle de testeur, vos signalements et leurs captures, vos réponses aux missions, votre invitation. Les partages choisis depuis votre entrée dans le programme s'arrêtent sur tous vos téléphones ; ce qu'ils ont envoyé est effacé sous 30 jours (tout de suite pour les trajets gardés pour les essais) | Votre profil, vos réglages, et les partages activés avec votre profil avant d'entrer dans le programme (ils se coupent dans « Mon profil ») | Réglages › Programme de testeurs › « Quitter le programme de testeurs » (avec un profil seulement) |
-| **Supprimer le compte** | Profil, pseudo, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) | Réglages › Mon profil › « Supprimer », Réglages › Programme de testeurs › « Supprimer mon profil et toutes mes données », ou Réglages › Confidentialité › « Supprimer mes données » › « Tout supprimer » |
+| **Supprimer le compte** | Profil, pseudo, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus sur le serveur ; copie externe : voir la section sur les copies de secours) | Réglages › Mon profil › « Supprimer », Réglages › Programme de testeurs › « Supprimer mon profil et toutes mes données », ou Réglages › Confidentialité › « Supprimer mes données » › « Tout supprimer » |
 
 <mark data-validate>Règle du 23/12, pas encore en service.</mark>
 
@@ -48,7 +48,7 @@ Vous recevez une confirmation quand la suppression est faite.
 ## 3. Ce qui reste après une suppression, et pourquoi
 
 - **La liste des suppressions**, 60 jours : des identifiants tirés au sort et des dates, sans nom. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître vos données.
-- **Les copies de secours**, 14 jours au plus. <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark>
+- **Les copies de secours** : 14 jours au plus sur le serveur ; une copie externe chiffrée est gardée en France. Conservation prévue : 14 jours au plus. Le dispositif de purge automatique de cette copie est en cours de configuration : cette durée n'est pas encore appliquée. IONOS ne fait ni instantané ni sauvegarde du serveur.
 - **Votre demande et notre réponse**, si vous avez écrit : 3 ans, comme le reste de la correspondance, pour prouver que la demande a été traitée.
 
 ## 4. Autres données

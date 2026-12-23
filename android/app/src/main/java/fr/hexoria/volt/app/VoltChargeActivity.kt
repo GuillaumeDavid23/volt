@@ -159,7 +159,9 @@ class VoltChargeFragment : Fragment() {
             return
         }
         val now = System.currentTimeMillis()
-        val p = session.progressAt(now)
+        // The car may already have left, without the guidance: nothing was charged since.
+        val leftMs = VoltLevelQuestions.leftAtMs(ctx, session)
+        val p = session.progressAt(leftMs ?: now)
         // Leaving: one gesture on the dashboard level, preset on a fresh OBD2 measure when there is one, else on the
         // estimate. Either way the driver confirms it.
         val measured = VoltVehicle.freshBattery(now)?.takeIf { it.origin == DataOrigin.MEASURED }
@@ -177,7 +179,7 @@ class VoltChargeFragment : Fragment() {
             else -> getString(R.string.volt_charge_estimate_line, preset, p.uncertaintyPoints.roundToInt())
         }
         VoltBatteryPicker.show(ctx, preset, source) { level ->
-            val result = session.finish(System.currentTimeMillis(), level.toDouble())
+            val result = session.finish(leftMs ?: System.currentTimeMillis(), level.toDouble())
             VoltChargeStore.end(ctx, result.stop)
             Toast.makeText(ctx, getString(R.string.volt_charge_done, level), Toast.LENGTH_LONG).show()
             val activity = activity ?: return@show

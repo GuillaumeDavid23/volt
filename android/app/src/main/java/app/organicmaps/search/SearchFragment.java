@@ -56,6 +56,7 @@ import app.organicmaps.widget.SearchToolbarController;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 import fr.hexoria.volt.app.search.VoltOnlineSearch;
+import fr.hexoria.volt.app.search.VoltSearchList;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
 import fr.hexoria.volt.app.telemetry.VoltSearchQuality;
 import fr.hexoria.volt.ev.search.SearchThrottle;
@@ -120,6 +121,14 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // VoltNav: the results of the core, which online results (VoltOnlineSearch) may follow in the list.
   @Nullable
   private SearchResult[] mCoreResults;
+  // VoltNav: one list for the engine's batches and the online complement, which never moves the rows already read
+  // nor the rows under the finger (docs/volt/places/SEARCH_STABLE_LIST.md).
+  private final VoltSearchList mStableList = new VoltSearchList(rows -> {
+    if (this.mSearchAdapter != null)
+      this.mSearchAdapter.submit(rows, mCoreResults);
+    updateResultsPlaceholder();
+    return kotlin.Unit.INSTANCE;
+  });
 
   // Last (hasQuery, activeTab) snapshot applied by syncNestedScrollingState(); both null until the
   // first call. Used to skip the repeat work / requestLayout() when neither input changed.
@@ -500,6 +509,28 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     root.findViewById(R.id.choose_on_map).setOnClickListener(v -> mSearchFragmentListener.onChooseOnMapClicked());
     mResultsFrame = root.findViewById(R.id.results_frame);
     mResults = mResultsFrame.findViewById(R.id.recycler);
+    // VoltNav: rows are only inserted, moved or removed by the stable list; rebinding a row in place must not fade.
+    if (mResults.getItemAnimator() instanceof androidx.recyclerview.widget.SimpleItemAnimator animator)
+      animator.setSupportsChangeAnimations(false);
+    mResults.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+      @Override
+      public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull android.view.MotionEvent e)
+      {
+        final int action = e.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN)
+          mStableList.touch(true);
+        else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL)
+          mStableList.touch(false);
+        return false;
+      }
+    });
+    mResults.addOnScrollListener(new RecyclerView.OnScrollListener() {
+      @Override
+      public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState)
+      {
+        mStableList.scroll(newState != RecyclerView.SCROLL_STATE_IDLE);
+      }
+    });
     mMissingMap = mResultsFrame.findViewById(R.id.volt_missing_map);
     mMissingMap.setOnShown(height -> {
       mResults.setPadding(mResults.getPaddingLeft(), height, mResults.getPaddingRight(), mResults.getPaddingBottom());
@@ -570,6 +601,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mSearchRunning = true;
       mRunningTimestamp = ADOPT_RUNNING_SEARCH;
       mRunningQuery = cachedQuery;
+      mStableList.start(mSearchAdapter.shownKeys());
       updateFrames();
       updateResultsPlaceholder();
       mSearchViewModel.clearPendingRequest();
@@ -885,6 +917,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mSearchRunning = true;
     mRunningTimestamp = timestamp;
     mRunningQuery = query;
+    // VoltNav: rows still shown after narrowing keep their place when the new results confirm them.
+    mStableList.start(mSearchAdapter.shownKeys());
     mSearchThrottle.onSearchStarted(SystemClock.uptimeMillis());
     mToolbarController.showProgress(true);
     updateResultsPlaceholder();
@@ -923,6 +957,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     VoltSearchQuality.METER.ended();
     onSearchEnd();
+    // VoltNav: the last batch is shown now, even within the first hold.
+    final boolean shown = mRunningQuery != null && mRunningQuery.equals(mShownQuery) && mCoreResults != null;
+    mStableList.local(shown ? mCoreResults : new SearchResult[0], true);
     completeOnline();
   }
 
@@ -934,17 +971,16 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     // No update at all means the core found nothing for this text.
     final SearchResult[] core = query.equals(mShownQuery) && mCoreResults != null ? mCoreResults : new SearchResult[0];
+    final long generation = mStableList.getGeneration();
     VoltOnlineSearch.onLocalResults(requireContext(), query, core, online -> {
       if (!isAdded() || !query.equals(getQuery()) || (core.length > 0 && core != mCoreResults))
         return kotlin.Unit.INSTANCE;
-      final SearchResult[] all = java.util.Arrays.copyOf(core, core.length + online.length);
-      System.arraycopy(online, 0, all, core.length, online.length);
       mCoreResults = core;
       mShownQuery = query;
       hideShimmer();
       updateFrames();
-      mSearchAdapter.refreshData(all);
-      updateResultsPlaceholder();
+      // Appended below the local rows, without duplicates; ignored if another search started meanwhile.
+      mStableList.online(generation, online);
       return kotlin.Unit.INSTANCE;
     });
   }
@@ -989,7 +1025,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mSearchRunning = true;
     hideShimmer();
     updateFrames();
-    mSearchAdapter.refreshData(results);
+    mStableList.local(results, false);
     mToolbarController.showProgress(true);
   }
 

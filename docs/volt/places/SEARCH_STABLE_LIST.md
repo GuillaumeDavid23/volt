@@ -51,16 +51,21 @@ batches (same place, same and different house numbers), the row under the finger
 and settled rows, offline and narrowing. The three timings (120 ms, 3 rows, 300 ms) are starting values, to be
 checked on the phone, not measured yet.
 
-Wiring in the app (fil Application, which builds and tests on the PC):
+Wiring in the app (`fr.hexoria.volt.app.search.VoltSearchList`, hooks in `SearchFragment.java` and
+`SearchAdapter.java`; compiled and style-checked, not yet run on an emulator or a phone):
 
-1. `SearchFragment.onResultsUpdate`/`onResultsEnd` feed `StableResults.onLocal(timestamp, rows, now, last)`, the
-   online callback `onOnline`; a 120 ms main-thread timer calls `tick`. Row key: feature id when the engine has
-   one, else Places sid, else folded name and position rounded to 10 m.
-2. The adapter shows `shown` through `ListAdapter`/`DiffUtil` with stable ids instead of `notifyDataSetChanged`:
-   unchanged rows are not rebound, inserted rows fade in below.
-3. An `OnItemTouchListener` and the scroll state call `hold(true/false)`; a click uses `rowAt(position)` and then
-   `selectShownResult` by identity.
-4. Count, per query, the rows that moved after being shown (should be 0 after 300 ms) in the search quality meter.
+1. Each engine batch (`refreshSearchResults`) goes to `onLocal(…, last = false)`, the end of the search to
+   `onLocal(…, last = true)`, the online callback to `onOnline` with the generation of the search that asked; a
+   120 ms main-thread timer calls `tick`. A new search starts a new generation and keeps the rows still shown
+   after `narrowTo`. Row key: the Java `SearchResult` carries no feature id, so type, folded name, folded
+   suggestion and position rounded to about 10 m.
+2. `SearchAdapter.submit` applies `DiffUtil` on that key instead of `notifyDataSetChanged`; change animations are
+   off, so a row whose data was refreshed in place does not fade.
+3. An `OnItemTouchListener` holds the list from ACTION_DOWN and releases it after the click that UP may start;
+   dragging and flinging hold it too. A click takes the row's current position: an online row goes to
+   `VoltOnlineSearch.show`, a local one to `selectShownResult` with its index in the engine's latest results,
+   found by identity.
+4. Not done: counting, per query, the rows that moved after being shown in the search quality meter.
 
 Campaign checks (emulator, then phone): type « abbeville » at 150 ms per letter and record the screen; a tap on
 the 2nd row while results arrive opens that row; changing the text while the online prototype is slowed to 2 s

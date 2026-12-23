@@ -11,13 +11,18 @@ import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
 import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.util.Graphics;
 import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
+import fr.hexoria.volt.app.search.VoltSearchList;
 import fr.hexoria.volt.app.search.VoltSearchResultRow;
+import fr.hexoria.volt.ev.search.ResultRow;
+import fr.hexoria.volt.ev.search.ResultSource;
+import java.util.List;
 
 class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHolder>
 {
@@ -27,6 +32,12 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
   // VoltNav: engine position of each row once the list was narrowed while typing; null = rows in engine order.
   @Nullable
   private int[] mEngineOrder;
+  // VoltNav: rows that came from the online complement (VoltSearchList), and the engine's latest results, to give a
+  // click the engine position of the row touched rather than the position it had when it was bound.
+  @Nullable
+  private boolean[] mOnline;
+  @Nullable
+  private SearchResult[] mCore;
 
   static abstract class SearchDataViewHolder extends RecyclerView.ViewHolder
   {
@@ -145,8 +156,11 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       super.bind(result, order);
       setBackground();
       // VoltNav (A5): long press = add as a stop, or the other places of the same name.
-      mFrame.setOnLongClickListener(v -> fr.hexoria.volt.app.search.VoltSearchResultActions.INSTANCE.show(
-          v, mResult.name, () -> mSearchFragment.addResultAsStop(mResult), name -> mSearchFragment.setQuery(name, false)));
+      mFrame.setOnLongClickListener(
+          v
+          -> fr.hexoria.volt.app.search.VoltSearchResultActions.INSTANCE.show(
+              v, mResult.name,
+              () -> mSearchFragment.addResultAsStop(mResult), name -> mSearchFragment.setQuery(name, false)));
 
       formatOpeningHours(mResult);
       UiUtils.setTextAndHideIfEmpty(mDescription, mResult.description.description);
@@ -208,7 +222,7 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
     @Override
     void processClick(SearchResult result, int order)
     {
-      mSearchFragment.showSingleResultOnMap(result, order);
+      mSearchFragment.showSingleResultOnMap(result, orderOf(result, getBindingAdapterPosition(), order));
     }
   }
 
@@ -271,7 +285,82 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
   {
     mResults = results;
     mEngineOrder = null;
+    mOnline = null;
+    mCore = results;
     notifyDataSetChanged();
+  }
+
+  /**
+   * VoltNav: shows the rows of the stable list (VoltSearchList). Only the rows that changed are rebound, so rows
+   * already read do not flash, and an inserted row comes in below them.
+   */
+  void submit(@NonNull List<ResultRow<SearchResult>> rows, @Nullable SearchResult[] core)
+  {
+    final SearchResult[] old = mResults == null ? new SearchResult[0] : mResults;
+    final SearchResult[] next = new SearchResult[rows.size()];
+    final boolean[] online = new boolean[rows.size()];
+    for (int i = 0; i < next.length; i++)
+    {
+      next[i] = rows.get(i).getPayload();
+      online[i] = rows.get(i).getSource() == ResultSource.ONLINE;
+    }
+    final DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+      @Override
+      public int getOldListSize()
+      {
+        return old.length;
+      }
+
+      @Override
+      public int getNewListSize()
+      {
+        return next.length;
+      }
+
+      @Override
+      public boolean areItemsTheSame(int o, int n)
+      {
+        return VoltSearchList.key(old[o]).equals(VoltSearchList.key(next[n]));
+      }
+
+      @Override
+      public boolean areContentsTheSame(int o, int n)
+      {
+        return old[o] == next[n];
+      }
+    });
+    mResults = next;
+    mEngineOrder = null;
+    mOnline = online;
+    mCore = core;
+    diff.dispatchUpdatesTo(this);
+  }
+
+  /** Stable keys of the rows shown, to keep them when the next search starts (narrowed text). */
+  @NonNull
+  java.util.Set<String> shownKeys()
+  {
+    final java.util.Set<String> keys = new java.util.HashSet<>();
+    if (mResults != null)
+      for (SearchResult r : mResults)
+        keys.add(VoltSearchList.key(r));
+    return keys;
+  }
+
+  /**
+   * Engine position of [result] now: past the engine's results for an online row (the core does not know it), its index
+   * in the engine's latest results by identity, else the position it was bound with (the engine then matches by name
+   * and position, SearchEngine.selectShownResult).
+   */
+  private int orderOf(@NonNull SearchResult result, int position, int bound)
+  {
+    if (mOnline != null && position >= 0 && position < mOnline.length && mOnline[position])
+      return (mCore == null ? 0 : mCore.length) + position;
+    if (mCore != null)
+      for (int i = 0; i < mCore.length; i++)
+        if (mCore[i] == result)
+          return i;
+    return bound;
   }
 
   /**
@@ -298,6 +387,13 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
     {
       narrowed[i] = mResults[keep[i]];
       order[i] = mEngineOrder == null ? keep[i] : mEngineOrder[keep[i]];
+    }
+    if (mOnline != null)
+    {
+      final boolean[] online = new boolean[keep.length];
+      for (int i = 0; i < keep.length; i++)
+        online[i] = mOnline[keep[i]];
+      mOnline = online;
     }
     mResults = narrowed;
     mEngineOrder = order;

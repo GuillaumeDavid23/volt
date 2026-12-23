@@ -123,7 +123,7 @@ class StableResults<T>(
                 next += rest.next()
             }
         }
-        rest.forEachRemaining { next += it }
+        for (r in rest) next += r
         val changed = next != shown
         shown = next
         val present = next.map { it.key }.toSet()

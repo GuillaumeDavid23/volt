@@ -25,6 +25,7 @@
 #include "base/file_name_utils.hpp"
 #include "base/logging.hpp"
 #include "base/macros.hpp"
+#include "base/scope_guard.hpp"
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 #include "base/timer.hpp"
@@ -1492,6 +1493,65 @@ void Storage::RestoreDownloadQueue()
   if (dropped)
     SaveDownloadQueue();
   SweepTerrainArtifacts();
+  KeepUnchangedMaps();
+}
+
+void Storage::KeepUnchangedMaps()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+
+  // The queue is restored each time the map surface is created again.
+  if (std::exchange(m_keptVersion, m_currentVersion) == m_currentVersion)
+    return;
+
+  for (auto const & [countryId, _] : m_localFiles)
+  {
+    auto const file = GetLatestLocalFile(countryId);
+    if (file->IsInBundle() || !file->OnDisk(MapFileType::Map) || file->GetVersion() >= m_currentVersion)
+      continue;
+    auto const & remote = GetCountryFile(countryId);
+    if (remote.GetHash().empty() || remote.GetRemoteSize() != file->GetSize(MapFileType::Map))
+      continue;
+
+    GetPlatform().RunTask(Platform::Thread::File,
+                          [this, countryId, from = file->GetPath(MapFileType::Map), hash = remote.GetHash(),
+                           version = m_currentVersion, lifetime = std::weak_ptr(m_keepLifetime)]
+    {
+      if (lifetime.expired())
+        return;
+      // A copy, one map at a time: the installed file stays in use until the new one is registered.
+      std::string const copy = from + EXTENSION_TMP;
+      SCOPE_GUARD(removeCopy, [&copy] { Platform::RemoveFileIfExists(copy); });
+      try
+      {
+        if (coding::Blake3::CalculateMwmBase64(from) != hash || !base::CopyFileX(from, copy))
+          return;
+      }
+      catch (Reader::Exception const & ex)
+      {
+        LOG(LWARNING, ("Can't check", from, ex.what()));
+        return;
+      }
+      removeCopy.release();
+
+      GetPlatform().RunTask(Platform::Thread::Gui, [this, countryId, copy, version, lifetime]
+      {
+        SCOPE_GUARD(removeCopy, [&copy] { Platform::RemoveFileIfExists(copy); });
+        // Deleted, updated or queued by the user in the meantime.
+        if (lifetime.expired() || version != m_currentVersion || IsCountryInQueue(countryId) ||
+            m_downloadingCountries.contains(countryId))
+          return;
+        auto const file = GetLatestLocalFile(countryId);
+        if (!file || file->GetVersion() >= version || file->GetPath(MapFileType::Map) + EXTENSION_TMP != copy)
+          return;
+        if (!PreparePlaceForCountryFiles(version, m_dataDir, GetCountryFile(countryId)) ||
+            !base::RenameFileX(copy, GetFileDownloadPath(countryId, MapFileType::Map)))
+          return;
+        LOG(LINFO, ("Unchanged in version", version, ":", countryId));
+        RegisterDownloadedFiles(countryId, MapFileType::Map);
+      });
+    });
+  }
 }
 
 void Storage::DownloadCountry(CountryId const & countryId, MapFileType type)

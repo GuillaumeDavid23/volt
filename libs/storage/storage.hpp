@@ -374,6 +374,10 @@ private:
   };
   std::unordered_map<CountryId, DownloadingCountry> m_downloadingCountries;
 
+  /// Version KeepUnchangedMaps already looked at.
+  int64_t m_keptVersion = 0;
+  std::shared_ptr<int> const m_keepLifetime = std::make_shared<int>(0);
+
   void LoadCountriesFile(std::string const & pathToCountriesFile);
 
   downloader::Progress GetActiveMapProgress(CountryId const & countryId, bool includeCompleted = false) const;
@@ -772,6 +776,10 @@ public:
   std::string GetFilePath(CountryId const & countryId, MapFileType file) const;
 
   void RestoreDownloadQueue();
+
+  /// A new version that did not change a map is not downloaded: once checked against the hash of the version in use,
+  /// the installed file moves to it. In the background, for every such map; called by RestoreDownloadQueue.
+  void KeepUnchangedMaps();
 
 protected:
   void OnFinishDownloading();

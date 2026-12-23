@@ -47,6 +47,7 @@ object VoltDataManager {
     const val KEY_CATALOG_URL = "volt_data_catalog_url"
     const val KEY_WIFI_ONLY = "volt_data_wifi_only"
     const val NO_CATALOG = "no catalog"
+    const val ACCESS_DENIED = "access denied"
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
     private const val MAX_MANIFEST_BYTES = 4L * 1024 * 1024
@@ -301,6 +302,7 @@ object VoltDataManager {
         val c = connect(url)
         if (from > 0) c.setRequestProperty("Range", "bytes=$from-")
         val code = c.responseCode
+        checkAccess(code)
         if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
             c.disconnect()
             throw IOException("HTTP $code for $url")
@@ -308,10 +310,15 @@ object VoltDataManager {
         return DataPackInstaller.Download(c.inputStream, if (code == HttpURLConnection.HTTP_PARTIAL) from else 0L)
     }
 
+    private fun checkAccess(code: Int) = ensure(
+        code != HttpURLConnection.HTTP_UNAUTHORIZED && code != HttpURLConnection.HTTP_FORBIDDEN,
+    ) { ACCESS_DENIED }
+
     /** Small JSON documents; [sha256] is checked when the catalog gives it. */
     private fun fetch(url: String, sha256: String?): ByteArray {
         val c = connect(url)
         try {
+            checkAccess(c.responseCode)
             ensure(c.responseCode == HttpURLConnection.HTTP_OK) { "HTTP ${c.responseCode} for $url" }
             val bytes = c.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()

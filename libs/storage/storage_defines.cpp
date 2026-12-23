@@ -60,6 +60,7 @@ std::string DebugPrint(NodeErrorCode status)
   case NodeErrorCode::UnknownError: return "UnknownError"s;
   case NodeErrorCode::OutOfMemFailed: return "OutOfMemFailed"s;
   case NodeErrorCode::NoInetConnection: return "NoInetConnection"s;
+  case NodeErrorCode::AccessDenied: return "AccessDenied"s;
   }
   UNREACHABLE();
 }

@@ -150,7 +150,7 @@ class FileHttpRequest : public HttpRequest
 
     ChunksDownloadStrategy::ResultT const nextResult = StartChunks();
     if (nextResult == ChunksDownloadStrategy::EDownloadFailed)
-      m_status = result.m_errorCode == 404 ? DownloadStatus::FileNotFound : DownloadStatus::Failed;
+      m_status = StatusOfError(result.m_errorCode);
     else if (nextResult == ChunksDownloadStrategy::EDownloadSucceeded)
       m_status = DownloadStatus::Completed;
 
@@ -167,10 +167,21 @@ class FileHttpRequest : public HttpRequest
     FinishDownloading();
   }
 
+  static DownloadStatus StatusOfError(int httpCode)
+  {
+    switch (httpCode)
+    {
+    case 404: return DownloadStatus::FileNotFound;
+    case 401:
+    case 403: return DownloadStatus::AccessDenied;
+    default: return DownloadStatus::Failed;
+    }
+  }
+
   void FinishDownloading()
   {
     // 1. Save downloaded chunks if some error occurred.
-    if (m_status == DownloadStatus::Failed || m_status == DownloadStatus::FileNotFound)
+    if (m_status != DownloadStatus::Completed)
       SaveResumeChunks();
 
     // 2. Clean up resume file with chunks range on success.

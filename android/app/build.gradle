@@ -251,8 +251,11 @@ android {
 
   // Volt: what goes to Google Play carries VoltNav's own map files instead of the Organic Maps ones of data/
   // (an app asset replaces the library asset of the same name). PLAY_INTERNAL_TEST_PREP.md §2, release_content.py.
+  // The private test build that has our map server takes them too: 261223 is the only map version served without a login.
   sourceSets {
     playtest.assets.srcDir '../../data/volt-france'
+    if (findProperty('volt.mapsBaseUrl'))
+      debug.assets.srcDir '../../data/volt-france'
   }
 
   // Keep uncompressed only what truly benefits. .mwm, packed_polygons.bin (memory-mapped and seeked)

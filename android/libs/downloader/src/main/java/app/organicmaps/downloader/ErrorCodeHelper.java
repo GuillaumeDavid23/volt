@@ -12,6 +12,7 @@ public final class ErrorCodeHelper
     {
       case CountryItem.ERROR_NO_INTERNET -> R.string.common_check_internet_connection_dialog;
       case CountryItem.ERROR_OOM -> R.string.downloader_no_space_title;
+      case CountryItem.ERROR_ACCESS_DENIED -> R.string.volt_maps_access_denied;
       default -> throw new IllegalArgumentException("Given error can not be displayed: " + errorCode);
     };
   }

@@ -106,7 +106,7 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 | Position et données locales | Faire fonctionner la carte, le guidage et les estimations que vous demandez | Exécution du service que vous utilisez (art. 6.1.b) ; ces données ne quittent pas votre téléphone |
 | Zone météo envoyée à MET Norway | Améliorer l'estimation de la batterie à l'arrivée | Intérêt légitime d'Hexoria à fournir des estimations fiables (art. 6.1.f) ; vous pouvez vous y opposer à tout moment en coupant « Météo en ligne ». |
 | Adresse IP reçue par les serveurs contactés | Acheminer la demande | Intérêt légitime (art. 6.1.f) ; chaque service est responsable de ses propres journaux |
-| Inscription au programme de testeurs (nom, e-mail facultatif, accès des téléphones) | Vous reconnaître, vous envoyer les versions de test et vous permettre de gérer vos données | Exécution du service que vous demandez en créant le profil (art. 6.1.b) |
+| Inscription au programme de testeurs (nom, e-mail facultatif, accès des téléphones) | Vous reconnaître, vous envoyer les versions de test et vous permettre de gérer vos données | Exécution du service que vous demandez en vous inscrivant (art. 6.1.b) |
 | Télémétrie volontaire et signalements | Mesurer la précision des estimations et corriger des défauts | Consentement (art. 6.1.a), donné type par type et retirable à tout moment |
 
 Aucune décision automatisée produisant des effets juridiques à votre égard n'est prise. Aucune donnée n'est vendue ni utilisée à des fins publicitaires.
@@ -127,7 +127,7 @@ Si la sauvegarde Android est activée sur votre téléphone, Mes lieux et une pa
 
 Le site est statique. Il ne dépose aucun cookie, n'utilise aucun traceur ni outil de mesure d'audience, ne contient aucun formulaire et ne charge aucun service tiers (les polices sont hébergées sur le site).
 
-Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées environ 30 jours, puis supprimées automatiquement. Si vous ouvrez un lien de la forme volt.hexoria.fr/l/…, Android peut demander au serveur du site un fichier public (assetlinks.json) pour vérifier que l'application VoltNav est autorisée à ouvrir ces liens. Cette demande ne contient que les informations techniques habituelles d'une connexion ; le lieu partagé est placé après le signe « # » du lien et n'est jamais envoyé au serveur.
+Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées 30 jours au plus par le serveur d'entrée, puis supprimées automatiquement ; le journal propre au site est limité en taille (section 13). Si vous ouvrez un lien de la forme volt.hexoria.fr/l/…, Android peut demander au serveur du site un fichier public (assetlinks.json) pour vérifier que l'application VoltNav est autorisée à ouvrir ces liens. Cette demande ne contient que les informations techniques habituelles d'une connexion ; le lieu partagé est placé après le signe « # » du lien et n'est jamais envoyé au serveur.
 
 Le serveur est hébergé par IONOS SARL (Sarreguemines, France), dans un centre de données situé en Espagne (Union européenne).
 
@@ -185,7 +185,7 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 |---|---|
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est éteint par défaut ; si vous l'allumez, il est gardé 14 jours (50 Mo au plus). Les relevés OBD2 sont gardés 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
-| Journaux d'erreur des serveurs d'Hexoria | <mark data-validate>Environ 30 jours (à vérifier en production)</mark> |
+| Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : 30 jours. Services de VoltNav : journal limité en taille (deux fichiers de 2 Mo), les plus anciennes lignes sont effacées en premier. <mark data-validate>Limite pas encore appliquée en production.</mark> |
 | Inscription (nom, e-mail, accès des téléphones) | Jusqu'à ce que vous quittiez le programme. Un accès inutilisé depuis 12 mois est retiré, puis effacé 30 jours plus tard. <mark data-validate>À vérifier en production.</mark> |
 | Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
 | Trajets gardés pour les essais (accord séparé) | 12 mois, ou jusqu'au retrait de l'accord. |

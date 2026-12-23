@@ -81,6 +81,7 @@
   <string name="volt_resume_failed_title">Route not found</string>
   <string name="volt_resume_failed_text">Your trip is still saved. You can try again.</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
+  <string name="volt_charge_left_line">The car seems to have left at %1$s: the charge is counted until then. Check the level on the dashboard.</string>
   <!-- Maps needed by a trip (VoltMapsDownload). -->
   <string name="volt_maps_dl_title">Maps needed for this trip</string>
   <plurals name="volt_maps_dl_regions">

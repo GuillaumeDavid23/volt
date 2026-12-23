@@ -67,6 +67,20 @@ class ChargeDepartureTest {
     }
 
     @Test
+    fun `killed while leaving then found on the road the charge stops when last seen there`() {
+        fix(0.0)
+        fix(0.0, 14 * 60_000L)
+        val seen = now
+        fix(10.0)
+        fix(10.0)
+        restart()
+        fix(20.0, 3 * 60_000L, lat = 48.03)
+        repeat(2) { fix(20.0, lat = 48.03) }
+        val left = departure.leftAtMs!!
+        assertEquals("to the minute, never later", seen, left + (seen - left) % 60_000L)
+    }
+
+    @Test
     fun `back at the charger without the car having moved cancels it`() {
         fix(0.0)
         repeat(5) { fix(8.0) }

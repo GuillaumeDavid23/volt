@@ -113,6 +113,16 @@ object VoltChargeStore {
         }
     }
 
+    /**
+     * Ends [session] with [stop], unless it was closed meanwhile (the car left while the driver was still typing the
+     * level): a charge is recorded once.
+     */
+    fun endOnce(context: Context, session: ChargeSession, stop: ChargeStopEnergy): Boolean {
+        if (active(context)?.startMs != session.startMs) return false
+        end(context, stop)
+        return true
+    }
+
     /** Stops recorded since [clearStops] (the trip cost reads them). */
     @JvmStatic
     fun stops(context: Context): List<ChargeStopEnergy> =

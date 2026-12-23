@@ -150,6 +150,10 @@ class VoltChargeFragment : Fragment() {
         super.onStop()
     }
 
+    /** Now, or when the car left without the guidance: nothing was charged since. Shown and recorded alike. */
+    private fun chargedUntil(ctx: Context, session: ChargeSession): Long =
+        VoltLevelQuestions.leftAtMs(ctx, session) ?: System.currentTimeMillis()
+
     private fun onMain() {
         val ctx = requireContext()
         val session = VoltChargeStore.active(ctx)
@@ -159,9 +163,7 @@ class VoltChargeFragment : Fragment() {
             return
         }
         val now = System.currentTimeMillis()
-        // The car may already have left, without the guidance: nothing was charged since.
-        val leftMs = VoltLevelQuestions.leftAtMs(ctx, session)
-        val p = session.progressAt(leftMs ?: now)
+        val p = session.progressAt(chargedUntil(ctx, session))
         // Leaving: one gesture on the dashboard level, preset on a fresh OBD2 measure when there is one, else on the
         // estimate. Either way the driver confirms it.
         val measured = VoltVehicle.freshBattery(now)?.takeIf { it.origin == DataOrigin.MEASURED }
@@ -179,8 +181,7 @@ class VoltChargeFragment : Fragment() {
             else -> getString(R.string.volt_charge_estimate_line, preset, p.uncertaintyPoints.roundToInt())
         }
         VoltBatteryPicker.show(ctx, preset, source) { level ->
-            val result = session.finish(leftMs ?: System.currentTimeMillis(), level.toDouble())
-            VoltChargeStore.end(ctx, result.stop)
+            VoltChargeStore.endOnce(ctx, session, session.finish(chargedUntil(ctx, session), level.toDouble()).stop)
             Toast.makeText(ctx, getString(R.string.volt_charge_done, level), Toast.LENGTH_LONG).show()
             val activity = activity ?: return@show
             // The rest of the trip with this level: next stops kept, dropped or replaced (A3-4).
@@ -205,8 +206,7 @@ class VoltChargeFragment : Fragment() {
             VoltBatteryPicker.show(ctx) { if (isAdded) render() }
             return
         }
-        val now = System.currentTimeMillis()
-        val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(now), now)
+        val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(), chargedUntil(ctx, session))
         val source = basisText(shown)
         VoltBatteryPicker.show(ctx, shown.socPercent, source) { if (isAdded) render() }
     }
@@ -346,14 +346,15 @@ class VoltChargeFragment : Fragment() {
 
     /** Charging: time left first, then the gauge, level, target and departure, with where the level comes from. */
     private fun renderRunning(v: View, session: ChargeSession) {
-        val now = System.currentTimeMillis()
-        val p = session.progressAt(now)
+        val leftMs = VoltLevelQuestions.leftAtMs(v.context, session)
+        val until = leftMs ?: System.currentTimeMillis()
+        val p = session.progressAt(until)
         binding = true
         v.findViewById<Spinner>(R.id.volt_charge_power).setSelection(closest(session.kind, session.stationKw))
         binding = false
         idleReached = false
         leaveInline(v, false)
-        val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(now), now)
+        val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(), until)
         v.findViewById<TextView>(R.id.volt_charge_state).setText(R.string.volt_prep_charging)
         showGauge(v, shown.socPercent, shown.targetPercent, shown.basis)
         showCells(
@@ -361,7 +362,7 @@ class VoltChargeFragment : Fragment() {
             shown.socPercent,
             shown.isEstimate,
             shown.targetPercent,
-            shown.departureMs?.let(::clock),
+            shown.departureMs?.takeIf { leftMs == null }?.let(::clock),
         )
         showBasis(v, basisText(shown), shown.isEstimate)
         v.findViewById<TextView>(R.id.volt_charge_detail).apply {
@@ -378,6 +379,16 @@ class VoltChargeFragment : Fragment() {
             isVisible = shown.basis != ChargeScreen.Basis.MEASURED
             setText(R.string.volt_prep_update_level)
         }
+        if (leftMs != null) {
+            showHero(v, null, null)
+            showReached(v, null, getString(R.string.volt_charge_left_line, clock(leftMs)), null)
+        } else {
+            showTimeLeft(v, shown)
+        }
+        v.findViewById<Button>(R.id.volt_charge_main).setText(R.string.volt_charge_leave)
+    }
+
+    private fun showTimeLeft(v: View, shown: ChargeScreen) {
         when (val e = shown.eta) {
             is ChargeEta.Minutes -> {
                 showHero(
@@ -403,7 +414,6 @@ class VoltChargeFragment : Fragment() {
                 )
             }
         }
-        v.findViewById<Button>(R.id.volt_charge_main).setText(R.string.volt_charge_leave)
     }
 
     /** The time left (or charging time) and its label; both hidden when null. */

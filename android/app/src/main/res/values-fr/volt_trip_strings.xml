@@ -79,6 +79,7 @@
   <string name="volt_resume_failed_title">Itinéraire introuvable</string>
   <string name="volt_resume_failed_text">Votre trajet reste enregistré. Vous pouvez réessayer.</string>
   <string name="volt_charge_resumed_line">Entre %1$d %% et %2$d %% : VoltNav était fermé et la recharge a pu s\'arrêter. Vérifiez sur le tableau de bord.</string>
+  <string name="volt_charge_left_line">La voiture semble être partie à %1$s : la recharge est comptée jusque-là. Vérifiez le niveau sur le tableau de bord.</string>
   <string name="volt_maps_dl_title">Cartes nécessaires pour ce trajet</string>
   <plurals name="volt_maps_dl_regions">
     <item quantity="one">%1$d région · %2$s</item>

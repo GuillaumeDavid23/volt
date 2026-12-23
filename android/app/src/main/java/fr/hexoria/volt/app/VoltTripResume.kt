@@ -17,6 +17,7 @@ import app.organicmaps.sdk.location.LocationState
 import app.organicmaps.sdk.location.LocationState.NOT_FOLLOW_NO_POSITION
 import app.organicmaps.sdk.location.LocationState.PENDING_POSITION
 import app.organicmaps.sdk.routing.ResultCodes
+import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.ui.VoltResumeSheet
@@ -36,6 +37,7 @@ import fr.hexoria.volt.ev.trip.SavedRoutePoints
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.SnapshotStore
 import fr.hexoria.volt.ev.trip.StartupAction
+import fr.hexoria.volt.ev.trip.TripIds
 import fr.hexoria.volt.ev.trip.TripKeeper
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
@@ -71,9 +73,7 @@ object VoltTripResume {
     private val periodic = object : Runnable {
         override fun run() {
             touch()
-            // A charge of this trip opened during the guidance stays a charge: a resume never restarts the guidance.
-            val charging = keeper.snapshot()?.takeIf { it.status == TripSnapshot.Status.CHARGING }
-            save(charging?.status ?: TripSnapshot.Status.DRIVING, keepFlags = charging)
+            appContext?.let { save(guidedStatus(it)) }
             main.postDelayed(this, SAVE_EVERY_MS)
         }
     }
@@ -107,6 +107,9 @@ object VoltTripResume {
 
     /** `Framework.nativeSaveRoutePoints`, replaced by JVM tests (a native method cannot be mocked). */
     internal var saveRoutePointsNow: () -> Unit = { Framework.nativeSaveRoutePoints() }
+
+    /** `Framework.nativeGetRoutePoints`, replaced by JVM tests. */
+    internal var routePoints: () -> Array<RouteMarkData> = { Framework.nativeGetRoutePoints() }
 
     private const val KEY_ALIVE = "volt_alive_ms"
     private const val ALIVE_EVERY_MS = 60_000L
@@ -271,22 +274,35 @@ object VoltTripResume {
         return false
     }
 
+    /**
+     * The guidance starts with a session open. Another trip's (or none's) is over: the car is driving (N3). This
+     * trip's too when the car left the charger while the route was being prepared; else it still charges.
+     */
+    private fun settleCharge(ctx: Context) {
+        val finish = routePoints().lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return
+        val tripId = TripIds.idFor(keeper.snapshot(), finish.mLat, finish.mLon, now())
+        if (ChargeSessions.closeAtGuidanceStart(VoltChargeStore.openSession(ctx), tripId)) {
+            VoltChargeStore.end(ctx, null)
+        } else {
+            VoltLevelQuestions.closeIfLeft(ctx)
+        }
+    }
+
+    /** While guiding: a charge of this trip stays one as long as it is open, so a resume never starts by itself. */
+    private fun guidedStatus(ctx: Context): TripSnapshot.Status =
+        if (ChargeSessions.belongsTo(VoltChargeStore.openSession(ctx), keeper.snapshot())) {
+            TripSnapshot.Status.CHARGING
+        } else {
+            TripSnapshot.Status.DRIVING
+        }
+
     private fun onNavigation(active: Boolean) {
         main.removeCallbacks(periodic)
         val ctx = appContext ?: return
         if (active) {
-            save(TripSnapshot.Status.DRIVING, started = true)?.let { trip ->
-                // A session left open by another trip (or by none) is over: the car is driving (N3).
-                val tripId = trip.tripId
-                if (tripId != null && ChargeSessions.closeAtGuidanceStart(VoltChargeStore.openSession(ctx), tripId)) {
-                    VoltChargeStore.end(ctx, null)
-                    // Saved with that session's remaining time: a resume would announce it for this trip.
-                    save(TripSnapshot.Status.DRIVING)
-                } else if (VoltLevelQuestions.closeIfLeft(ctx)) {
-                    // The car left the charger while the route was being prepared.
-                    save(TripSnapshot.Status.DRIVING)
-                }
-            }
+            // Settled before the trip is written: a death in between never leaves it driving with a charge open.
+            settleCharge(ctx)
+            save(guidedStatus(ctx), started = true)
             main.postDelayed(periodic, SAVE_EVERY_MS)
             return
         }
@@ -325,7 +341,7 @@ object VoltTripResume {
     fun onTripChanged() {
         val last = keeper.snapshot() ?: return
         if (last.status != TripSnapshot.Status.DRIVING && last.status != TripSnapshot.Status.CHARGING) return
-        val finish = Framework.nativeGetRoutePoints().lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return
+        val finish = routePoints().lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return
         if (last.supersededBy(finish.mLat, finish.mLon)) return
         save(last.status, keepFlags = last)
     }
@@ -352,14 +368,14 @@ object VoltTripResume {
         keepFlags: TripSnapshot? = null,
     ): TripSnapshot? {
         val ctx = appContext ?: return null
-        val points = Framework.nativeGetRoutePoints()
+        val points = routePoints()
         val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return null
         // Organic Maps' own copy of the route points, so a crash keeps them too (it saves them only when paused).
         if (RoutingController.get().isNavigating) RoutingController.get().saveRoute()
         val position = MwmApplication.from(ctx).locationHelper.savedLocation
         val battery = VoltVehicle.snapshot().battery
         val info = RoutingController.get().cachedRoutingInfo
-        val (pinned, excluded) = VoltDriverChoices.forSnapshot(VoltTripPrep.finishKey())
+        val (pinned, excluded) = VoltDriverChoices.forSnapshot(TripKey.place(finish.mLat, finish.mLon))
         val snapshot = TripSnapshot(
             status = status,
             destination = SavedStop(

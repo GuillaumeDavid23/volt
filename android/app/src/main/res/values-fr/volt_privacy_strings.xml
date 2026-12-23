@@ -28,4 +28,7 @@
   <string name="volt_withdraw_waiting_quit">Les partages du test sont arrêtés sur ce téléphone. Le serveur n’a pas encore confirmé votre départ : VoltNav le redemandera tout seul dès qu’il sera joignable. Vous pouvez aussi écrire à %1$s.</string>
   <string name="volt_withdraw_unknown">Le partage est arrêté sur ce téléphone. Le serveur ne reconnaît plus cet accès : VoltNav ne peut donc pas confirmer la suppression. Pour en être sûr, écrivez à %1$s.</string>
   <string name="volt_withdraw_status">Suppression demandée, en attente du serveur</string>
+  <string name="volt_old_request">Vous avez demandé une suppression que le serveur n’a jamais confirmée. S’inscrire de nouveau ne l’annule pas : écrivez à %1$s pour qu’elle soit traitée.</string>
+  <string name="volt_old_request_done">C’est réglé</string>
+  <string name="volt_old_request_confirm">Ne retirez ce rappel qu’après avoir reçu notre réponse.</string>
 </resources>

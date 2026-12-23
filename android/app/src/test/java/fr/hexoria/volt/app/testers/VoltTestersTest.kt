@@ -306,6 +306,7 @@ class VoltTestersTest {
             assertTrue(VoltTesters.sync(app)) // the daily exchange, or the retry
             waitFor { !VoltTesters.enrolled(app) }
             assertFalse(VoltTesters.leaving(app))
+            assertFalse("confirmed: nothing to remind", TesterStore(app).oldRequest)
             assertEquals(setOf("DELETE /me"), asked.toSet())
         }
     }
@@ -333,8 +334,13 @@ class VoltTestersTest {
             assertFalse(VoltTesters.active(app))
             assertTrue(VoltTesters.sync(app)) // and it is not asked for ever
             assertEquals(1, asked.size)
-            enrol() // a new invitation starts afresh
+            assertFalse("the screen says it already", TesterStore(app).oldRequest)
+            enrol() // a new invitation starts afresh, without hiding that the old request was never confirmed
             assertFalse(VoltTesters.leaving(app))
+            assertTrue(VoltTesters.active(app))
+            assertTrue(TesterStore(app).oldRequest)
+            VoltTesters.leave(app)
+            assertTrue("nor when this phone forgets the access", TesterStore(app).oldRequest)
         }
     }
 

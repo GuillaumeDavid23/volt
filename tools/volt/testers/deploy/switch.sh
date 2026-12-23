@@ -8,8 +8,10 @@
 #   switch.sh testers      tester service, daily backup; still closed from outside
 #   switch.sh check        an invented tester lives and leaves, on the private network; nothing of it may stay on disk
 #   switch.sh open         the /testeurs/ route
+#   switch.sh private      invited phones read the private files (updates, packs, catalog, traffic); the shared password stays
+#   switch.sh shared       takes that back: the shared password alone
 #   switch.sh close        removes that route (first thing to do if anything looks wrong)
-#   switch.sh back         close, tester service stopped, previous telemetry on the same data
+#   switch.sh back         shared, close, tester service stopped, previous telemetry on the same data
 set -eu
 umask 077
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -19,11 +21,13 @@ TST="${TST_DIR:-/opt/voltnav/testers}"
 KEEP="${KEEP_DIR:-/opt/voltnav/before-testers}"
 CADDY="${CADDY_CONTAINER:-mana-metric-caddy-1}"
 CADDY_FILE="${CADDY_FILE:-/opt/caddy-sites/voltnav-telemetry.caddy}"
+DATA_FILE="${DATA_FILE:-$(dirname "$CADDY_FILE")/voltnav-data.inc}"
 CADDY_INSIDE="${CADDY_INSIDE:-/etc/caddy/sites}"
 CADDY_CONFIG="${CADDY_CONFIG:-/etc/caddy/Caddyfile}"
 CRON="${CRON_FILE:-/etc/cron.d/voltnav-testers}"
 PYTHON=mirror.gcr.io/library/python:3.12-alpine
 IMPORT="import $CADDY_INSIDE/voltnav-testers.inc"
+PRIVATE="import $CADDY_INSIDE/voltnav-private-files.inc"
 
 die() { echo "STOP: $*" >&2; exit 1; }
 value() { sed -n "s/^$1=//p" "$2" | tail -1; }
@@ -66,11 +70,41 @@ close() {
   echo "route closed"
 }
 
+private() { # each file has one basic_auth; both change, or none
+  for f in "$CADDY_FILE" "$DATA_FILE"; do
+    ! grep -qF "$PRIVATE" "$f" || die "already done in $f"
+    [ "$(grep -cE '^[[:space:]]*basic_auth[[:space:]]*\{[[:space:]]*$' "$f")" = 1 ] || die "one 'basic_auth {' expected in $f, nothing changed"
+  done
+  mkdir -p "$KEEP/private"
+  cp "$CADDY_FILE" "$KEEP/private/site"
+  cp "$DATA_FILE" "$KEEP/private/data"
+  (umask 022; cp "$HERE/voltnav-private-files.inc" "$(dirname "$CADDY_FILE")/voltnav-private-files.inc")
+  for f in "$CADDY_FILE" "$DATA_FILE"; do
+    new="$(awk -v line="$PRIVATE" '/^[[:space:]]*basic_auth[[:space:]]*\{[[:space:]]*$/ {
+      match($0, /^[[:space:]]*/); print substr($0, 1, RLENGTH) line; sub(/basic_auth[[:space:]]*/, "basic_auth @voltshared ") } { print }' "$f")"
+    printf '%s\n' "$new" > "$f"
+  done
+  reload || { cat "$KEEP/private/site" > "$CADDY_FILE"; cat "$KEEP/private/data" > "$DATA_FILE"; reload || true; die "Caddy refused the rule, files put back"; }
+  echo "private files open to invited phones, shared password kept"
+}
+
+shared() {
+  for f in "$CADDY_FILE" "$DATA_FILE"; do
+    if grep -qF "$PRIVATE" "$f"; then
+      new="$(grep -vF "$PRIVATE" "$f" | sed 's/basic_auth @voltshared /basic_auth /')"
+      printf '%s\n' "$new" > "$f"
+    fi
+  done
+  reload || die "Caddy refused the files without the rule: look at $CADDY_FILE and $DATA_FILE"
+  echo "private files: shared password only"
+}
+
 case "${1:-}" in
   state)
     docker ps -a --filter name=voltnav-te --format '{{.Names}} {{.Image}} {{.Status}}'
     echo "Caddy started: $(docker inspect -f '{{.State.StartedAt}}' "$CADDY")"
     grep -qF "$IMPORT" "$CADDY_FILE" && echo "route: open" || echo "route: closed"
+    grep -qF "$PRIVATE" "$CADDY_FILE" "$DATA_FILE" 2>/dev/null && echo "private files: invited phones and shared password" || echo "private files: shared password only"
     [ ! -e "$KEEP/telemetry" ] || echo "copy before the switch: $KEEP/telemetry"
     ;;
   telemetry)
@@ -142,8 +176,11 @@ EOF
     fi
     echo "route open"
     ;;
+  private) healthy voltnav-testers 8091; private ;;
+  shared) shared ;;
   close) close ;;
   back)
+    [ ! -f "$DATA_FILE" ] || shared
     close
     docker stop voltnav-testers >/dev/null 2>&1 || true
     rm -f "$CRON"
@@ -153,5 +190,5 @@ EOF
       echo "previous telemetry back, on the present data"
     fi
     ;;
-  *) sed -n '2,14p' "$0"; exit 2 ;;
+  *) sed -n '2,16p' "$0"; exit 2 ;;
 esac

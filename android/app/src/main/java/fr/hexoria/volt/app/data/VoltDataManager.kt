@@ -120,6 +120,9 @@ object VoltDataManager {
     private var catalogUrl: String? = null
     private var checkedAtStart = false
 
+    /** A build with a private map server. */
+    internal var privateServer = BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty()
+
     /** Asked while a run was going on: done right after it, with the regions known by then. */
     private var next: Ask? = null
 
@@ -142,11 +145,15 @@ object VoltDataManager {
     }
 
     fun catalogUrl(context: Context): String? {
-        if (!BuildConfig.DEBUG) return null
-        val base = BuildConfig.VOLT_MAPS_BASE_URL
-        val url = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_CATALOG_URL, "").orEmpty()
-            .ifBlank { if (base.isEmpty()) "" else "${base}catalog.json" }
-        return url.trim().takeIf { it.startsWith("https://") || it.startsWith(TEST_HOST) }
+        val typed = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_CATALOG_URL, "").orEmpty()
+        return catalogUrl(typed, BuildConfig.VOLT_MAPS_BASE_URL, BuildConfig.DEBUG)
+    }
+
+    /** Only a development build reads another catalog than the one of its server. */
+    internal fun catalogUrl(typed: String, server: String, development: Boolean): String? {
+        val own = if (server.isEmpty()) "" else "${server}catalog.json"
+        val url = (if (development) typed.ifBlank { own } else own).trim()
+        return url.takeIf { it.startsWith("https://") || (development && it.startsWith(TEST_HOST)) }
     }
 
     fun setCatalogUrl(context: Context, url: String) =
@@ -186,14 +193,15 @@ object VoltDataManager {
      * reach the core (the native data_version.json check, which nothing signs, is off on those builds).
      */
     fun checkAtStart(context: Context) {
-        if (checkedAtStart || BuildConfig.VOLT_MAPS_BASE_URL.isEmpty()) return
+        if (checkedAtStart || !privateServer) return
         checkedAtStart = true
         keepUpToDate(context)
     }
 
     /**
      * Main thread. Brings the packs of the maps on the phone, on Wi-Fi (or as the user set it): after an invitation,
-     * an update of the app or a new release of the packs, the search follows the maps without another action.
+     * an update of the app or a new release of the packs, the search follows the maps without another action. Regions
+     * of a download the user paused wait for it to resume, their maps already here or not.
      */
     fun keepUpToDate(context: Context) = start(context, Ask.KEEP_UP_TO_DATE)
 
@@ -219,9 +227,9 @@ object VoltDataManager {
     fun missingBytes(regions: Set<String>): Long? = state.takeIf { it.known.containsAll(regions) }
         ?.let { DataPackPlan.missing(it.manifests, regions, it.installed) }?.sumOf { it.size }
 
-    /** Whether the server has a detailed search for one of [regions], null while it has not told. */
-    fun hasSearch(regions: Set<String>): Boolean? =
-        state.takeIf { it.known.containsAll(regions) }?.let { DataPackPlan.hasSearch(it.manifests, regions) }
+    /** Which of [regions] the server has no detailed search for, null while it has not told. */
+    fun withoutSearch(regions: Set<String>): Set<String>? = state.takeIf { it.known.containsAll(regions) }
+        ?.let { s -> regions.filterNot { DataPackPlan.hasSearch(s.manifests, setOf(it)) }.toSet() }
 
     private fun start(context: Context, ask: Ask) {
         if (state.running) {
@@ -239,10 +247,17 @@ object VoltDataManager {
         catalogUrl = url
         state = state.copy(running = true, lastError = null, lastCancelled = false, doneBytes = 0, totalBytes = 0)
         post(state)
-        val job = VoltOfflineDownload.regions(app)
+        val job = VoltOfflineDownload.job(app)
         // A download accepted on mobile data brings its packs with it.
-        val metered = job.isNotEmpty() && MapManager.nativeIsDownloadOn3gEnabled()
-        val request = Request(url, ask, job, around, wifiOnly = isWifiOnly(app) && !metered)
+        val metered = job?.paused == false && MapManager.nativeIsDownloadOn3gEnabled()
+        val request = Request(
+            url,
+            ask,
+            coming = job?.maps?.keys.orEmpty(),
+            held = job?.takeIf { it.paused && ask == Ask.KEEP_UP_TO_DATE }?.maps?.keys.orEmpty(),
+            around,
+            wifiOnly = isWifiOnly(app) && !metered,
+        )
         worker.execute { run(app, request) }
     }
 
@@ -252,6 +267,8 @@ object VoltDataManager {
         val ask: Ask,
         /** Maps being downloaded: their packs come with them, without waiting for the end. */
         val coming: Set<String>,
+        /** Regions of a paused download: the app brings them nothing by itself. */
+        val held: Set<String>,
         val around: Set<String>,
         val wifiOnly: Boolean,
     ) {
@@ -294,13 +311,15 @@ object VoltDataManager {
         val catalogBytes = fetch(url, null)
         val unsigned = !checkSignature(catalogBytes, url, keys)
         val catalog = DataCatalog.parse(String(catalogBytes, Charsets.UTF_8), BuildConfig.DEBUG)
-        // A map release that cannot be applied must not stop the packs: logged, tried again at the next check.
+        // A map release that cannot be applied must not stop the packs: logged, tried again at the next check. The
+        // builds for Google Play keep the list of maps they ship with, checked with the bundle (play_bundle.py).
         val maps = catalog.maps
-        if (!unsigned && maps != null) {
+        if (!unsigned && maps != null && BuildConfig.DEBUG) {
             runCatching { applyMaps(maps) }.onFailure { e -> Log.w(TAG, "Maps: ${e.message}") }
         }
-        val regions = mapRegions() + request.coming
-        val known = regions + request.around
+        val wanted = mapRegions() + request.coming
+        val regions = wanted - request.held
+        val known = wanted + request.around
         val manifests = catalog.manifestsFor(known).map {
             val bytes = fetch(it.url, it.sha256)
             checkSignature(bytes, it.url, keys)
@@ -322,7 +341,7 @@ object VoltDataManager {
             known = known,
             manifests = manifests,
             installed = installed,
-            unused = DataPackPlan.unused(manifests, regions, installed),
+            unused = DataPackPlan.unused(manifests, wanted, installed),
             unsigned = unsigned,
         )
     }

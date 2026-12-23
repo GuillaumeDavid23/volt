@@ -1,7 +1,10 @@
-# Step 2 of the switch, once every phone in use has been imported (manage.py import-access) and checked: put
-# `import /etc/caddy/sites/voltnav-private-files.inc` in place of the `basic_auth` block of /updates/* and of
-# voltnav-data.inc. One access per phone instead of a shared one. The app keeps sending the same Basic header, and
-# Range requests go through untouched. Going back = putting the basic_auth block back and reloading.
-forward_auth voltnav-testers:8091 {
+# Step 2 of the switch (switch.sh private): imported just before the `basic_auth` of /updates/* and of voltnav-data.inc, which
+# becomes `basic_auth @voltshared`. Each request goes through exactly one door: an invited phone, whose login starts with
+# "d-" ("ZC" once encoded), or a download ticket of the invitation page, asks the tester service; anything else needs the
+# shared password as before, so that no phone in use loses its access. Range requests go through untouched.
+# Going back = switch.sh shared.
+@voltinvited expression `header({'Authorization': 'Basic ZC*'}) || query({'t': '*'})`
+@voltshared expression `!(header({'Authorization': 'Basic ZC*'}) || query({'t': '*'}))`
+forward_auth @voltinvited voltnav-testers:8091 {
 	uri /internal/auth
 }

@@ -7,6 +7,9 @@ enum class SearchPart {
     DOWNLOADING,
     READY,
 
+    /** On the phone for some regions; the server has nothing for the others ([without]). */
+    PARTIAL,
+
     /** The server has no search file for these regions: the map and its own search are all there is. */
     NONE,
     WAITING_WIFI,
@@ -20,20 +23,31 @@ enum class SearchPart {
     ;
 
     /** Nothing more will come without an action of the user. */
-    val settled: Boolean get() = this == READY || this == NONE || this == DENIED
+    val settled: Boolean get() = this == READY || this == PARTIAL || this == NONE || this == DENIED
 
     companion object {
-        /** From the plan of the packs, once read. The national index follows any region: it says nothing here. */
-        fun of(actions: List<DataPackAction>, regions: Set<String>): SearchPart {
-            val here = actions.filter { a ->
-                a.entry.kind != DataPackKind.PLACES_INDEX && a.entry.mwm.any { it in regions }
-            }
+        /** The national index follows any region: it is not a detailed search. */
+        private fun here(actions: List<DataPackAction>, regions: Set<String>) = actions.filter { a ->
+            a.entry.kind != DataPackKind.PLACES_INDEX && a.entry.mwm.any { it in regions }
+        }
+
+        /** Those of [regions] with no search file on the phone, [installed] being the ids of the packs it has. */
+        fun without(actions: List<DataPackAction>, regions: Set<String>, installed: Set<String>): Set<String> =
+            regions.filterNot { region ->
+                here(actions, setOf(region)).any { it is DataPackAction.UpToDate || it.entry.id in installed }
+            }.toSet()
+
+        /** From the plan of the packs, once read: ready only when each region is. */
+        fun of(actions: List<DataPackAction>, regions: Set<String>, installed: Set<String> = emptySet()): SearchPart {
+            val here = here(actions, regions)
+            val without = without(actions, regions, installed)
             return when {
-                here.isEmpty() -> NONE
                 here.any { it is DataPackAction.Download } -> DOWNLOADING
                 here.any { it is DataPackAction.WaitingForWifi } -> WAITING_WIFI
                 here.any { it is DataPackAction.NotEnoughSpace } -> NO_SPACE
-                else -> READY
+                without.isEmpty() -> READY
+                without.size == regions.size -> NONE
+                else -> PARTIAL
             }
         }
     }
@@ -100,6 +114,8 @@ data class OfflineView(
     val mapsReady: Int,
     val maps: Int,
     val search: SearchPart,
+    /** Regions left without a detailed search, once [search] is settled. */
+    val without: Set<String> = emptySet(),
 ) {
     /** 0 to 100, and 100 only when there is nothing left to receive. */
     val percent: Int

@@ -13,13 +13,14 @@ from store import Store
 st = Store(os.environ["DB_PATH"])
 st.put_release({"version_code": 200, "name": "x", "channel": "alpha", "state": "active", "file": "VoltNav-200-a-arm64.apk", "size": 4, "sha256": "0" * 64})
 _, code = st.create_invitation("A", max_uses=9)
-dev, key, _ = st.enroll(code, str(uuid.uuid4()), "A")
+dev, key, _ = st.enroll(code, str(uuid.uuid4()), "A", age_15=True)
 print(dev["id"], key, code, st.ticket(200))
 P
 read -r dev key code ticket < "$d/ids"
 DB_PATH=$d/t.db PORT=18091 TRUST_PROXY=1 python3 server.py 2>"$d/server.log" & echo $! > "$d/server.pid"
 sed 's/voltnav-testers:8091/127.0.0.1:18091/' deploy/voltnav-testers.inc > "$d/testers.inc"
 sed 's/voltnav-testers:8091/127.0.0.1:18091/' deploy/voltnav-private-files.inc > "$d/private.inc"
+hash=$("$caddy" hash-password --plaintext shared)
 cat > "$d/Caddyfile" <<C
 {
 	admin off
@@ -30,6 +31,9 @@ http://127.0.0.1:18080 {
 	@private path /updates/* /maps/*
 	handle @private {
 		import $d/private.inc
+		basic_auth @voltshared {
+			phone $hash
+		}
 		root * $d/files
 		file_server
 	}
@@ -55,6 +59,8 @@ t 401 "map without access" $u/maps/1/A.mwm
 grep -qi '^www-authenticate: basic' "$d/head" || { echo "FAIL no WWW-Authenticate"; bad=1; }
 t 401 "map with a wrong key" -u "$dev:wrong" $u/maps/1/A.mwm
 t 200 "map with the phone's access" -u "$dev:$key" $u/maps/1/A.mwm
+t 200 "map with the shared password" -u phone:shared $u/maps/1/A.mwm
+t 401 "map with a wrong password" -u phone:wrong $u/maps/1/A.mwm
 t 206 "map piece" -u "$dev:$key" -H 'Range: bytes=512-1023' $u/maps/1/A.mwm
 [ "$(wc -c < "$d/out")" = 512 ] || { echo "FAIL piece size"; bad=1; }
 t 200 "APK with a ticket, no access" "$u/updates/v1/apk/VoltNav-200-a-arm64.apk?t=$ticket"

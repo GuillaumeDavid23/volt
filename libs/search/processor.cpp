@@ -561,6 +561,9 @@ Locales Processor::GetCategoryLocales() const
   result.Insert(static_cast<uint64_t>(CategoriesHolder::kEnglishCode));
   result.Insert(static_cast<uint64_t>(m_currentLocaleCode));
   result.Insert(static_cast<uint64_t>(m_inputLocaleCode));
+  // VoltNav covers France: « hôpital » or « borne » typed on an English or bilingual keyboard is still the category.
+  static int8_t const kFrenchCode = CategoriesHolder::MapLocaleToInteger("fr");
+  result.Insert(static_cast<uint64_t>(kFrenchCode));
 
   return result;
 }

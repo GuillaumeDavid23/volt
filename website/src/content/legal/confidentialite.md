@@ -172,7 +172,7 @@ Une position ne part qu'avec « Traces détaillées ». Ne sont jamais envoyés 
 
 **Arrêter.** Vous pouvez à tout moment décocher un type, ou tout arrêter, depuis l'application. Vous choisissez alors : arrêter seulement (ce qui est déjà parti est effacé sous 30 jours) ou arrêter et effacer tout de suite. VoltNav fonctionne exactement de la même façon ensuite.
 
-<mark data-validate>État : code écrit et testé, serveur non déployé, rien essayé sur un téléphone (22/12). Section à publier seulement une fois vérifiée.</mark>
+<mark data-validate>Serveur en service et écrans essayés sur émulateur ; « Traces détaillées » et « Trajets gardés pour les essais » pas encore essayés de bout en bout.</mark>
 
 ## 12 bis. Mises à jour privées (versions de test hors Google Play)
 

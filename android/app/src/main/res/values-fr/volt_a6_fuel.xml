@@ -30,7 +30,11 @@
   <string name="volt_fuel_card_pump">automate 24 h/24</string>
   <string name="volt_fuel_brand_unsure">enseigne à confirmer</string>
   <string name="volt_fuel_brand_probable">enseigne probable</string>
-  <string name="volt_fuel_plug_in_all_fuel">Compté tout au carburant : la batterie n’est pas prise en compte</string>
+  <string name="volt_fuel_plug_in_no_capacity">Compté tout au carburant : indiquez la capacité de la batterie dans votre garage</string>
+  <string name="volt_fuel_plug_in_no_level">Compté tout au carburant : indiquez le niveau de la batterie</string>
+  <string name="volt_fuel_plug_in_empty">Batterie au minimum : trajet au carburant</string>
+  <string name="volt_fuel_plug_in_battery">Tout sur la batterie : ≈ %1$s kWh, arrivée ≈ %2$d %%</string>
+  <string name="volt_fuel_plug_in_both">Batterie d’abord (≈ %1$s kWh), puis carburant</string>
   <string name="volt_fuel_tank_unknown">Taille du réservoir inconnue : la suite du trajet n’est pas vérifiée. Indiquez-la dans votre garage.</string>
   <string name="volt_fuel_supermarkets">Privilégier les stations de supermarché</string>
   <string name="volt_fuel_hours_unknown">horaires inconnus</string>

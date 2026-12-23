@@ -48,8 +48,8 @@ Aucune n'est éphémère : elles sont enregistrées, ou peuvent l'être par le d
 |---|---|---|---|---|---|
 | Position approximative, **collectée et partagée** | Centre de zones de 0,1° (environ 80 km²) le long du trajet, vers MET Norway | Préparation d'un trajet, météo en ligne allumée (par défaut) | Fonctionnement | Fixée par MET Norway, inconnue | `VoltWeather.kt`, `Weather.kt` (`MetNoForecast.url`, `WeatherCell`) |
 | Position précise | Traces pendant le guidage ; position et destination d'un signalement | Niveau « Traces détaillées », ou case cochée dans le signalement | Analyse | 30 jours (traces), 12 mois (signalements) | `VoltTelemetryHost.kt`, `TraceGuard.kt`, `ReportContext.place` |
-| Nom | Prénom ou pseudonyme, facultatif | Inscription | Gestion du compte | Jusqu'au départ | `TesterClient.enroll` |
-| Adresse e-mail | Facultative | Inscription | Communications, gestion du compte | Jusqu'au départ | `TesterClient.enroll` |
+| Nom | Prénom, ou pseudo du profil, facultatif | Inscription, profil | Gestion du compte | Jusqu'au départ | `TesterClient.enroll`, `register` |
+| Adresse e-mail | Facultative | Inscription | Communications, gestion du compte | Jusqu'au départ | `TesterClient.enroll`, `register` |
 | Identifiants utilisateur | Identifiant du testeur et de l'accès du téléphone | Inscription, puis chaque échange | Fonctionnement, gestion du compte | Jusqu'au départ | `TesterClient.kt`, `testers/store.py` |
 | Identifiants de l'appareil ou autres | Identifiant d'installation tiré au sort. Ni IMEI, ni identifiant publicitaire | Inscription, télémétrie | Fonctionnement, analyse, gestion du compte | Jusqu'au départ ; 30 jours (télémétrie) | `TesterStore.installId`, `TelemetryPrefs.kt` |
 | Photos | Capture d'écran jointe à un signalement | Choisie par le testeur | Analyse | 90 jours après clôture | `VoltReportActivity.kt` |
@@ -110,8 +110,10 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 | Signalements 12 mois, captures 90 jours après clôture | — | Code seulement, serveur non déployé |
 | Copies de secours des testeurs | 14 jours | Code seulement (`testers/deploy/backup.sh`) |
 | Copies de secours de la télémétrie | Aucune copie régulière | Choix : ces mesures ne vivent que 30 jours |
-| Copie `backup-pre-crash-reports-20261218` | À supprimer avant le 17/01 | Présente sur le serveur |
-| Journaux Docker, erreurs Caddy, instantanés IONOS | **Inconnue** | Demande un relevé en lecture seule par Guillaume (`telemetry/deploy/audit_retention.sh`) |
+| Ancienne copie de la télémétrie (18/12) | — | Absente du relevé du 22/12, qui ne montre que la base en service |
+| Erreurs du Caddy commun (peuvent contenir une adresse IP) | 30 jours, 40 fichiers au plus | Réglage lu sur le serveur le 22/12. Aucun journal des accès réussis dans la configuration relevée |
+| Journaux Docker du site, des mises à jour et de la télémétrie | **Sans limite aujourd'hui** (800 Ko au plus au 22/12) | Relevé du 22/12. Télémétrie : 4 Mo au plus et plus aucun identifiant de trajet, de session ou d'appareil, corrigé dans le code, **pas déployé**. Site et mises à jour : à limiter |
+| Instantanés IONOS | **Inconnue** | Visibles seulement dans la console IONOS de Guillaume |
 
 **Limite.** Un instantané complet du disque ramènerait aussi l'ancienne liste des suppressions. Après une telle restauration, il faut remettre la liste la plus récente avant de démarrer les services ; si elle est perdue, les suppressions faites depuis l'instantané sont à refaire à la main.
 

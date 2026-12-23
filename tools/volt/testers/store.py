@@ -318,13 +318,21 @@ class Store:
         recovery = codes.new_code(codes.RECOVERY_CHARS) if username is not None else None
         with self.tx() as db:
             problem = self.username_problem(username) if username is not None else None
+            # The same installation asks again: the answer was lost on the way, the name is still its own.
+            install = codes.digest(install_id)
+            mine = problem == "taken" and self.one("""SELECT t.id, d.id AS device FROM testers t JOIN devices d ON d.tester=t.id
+                WHERE t.username_key=? AND d.install_hash=? AND d.revoked_ms IS NULL""", codes.username_key(username), install)
+            if mine:
+                self.revoke_device(mine["device"])
+                did = self._add_device(db, mine["id"], None, install, key, version_code, platform and one_of(platform, PLATFORMS))
+                return self.device(did), key, self.new_recovery(mine["id"])
             if problem:
                 raise Refused(problem, 409 if problem == "taken" else 400)
             db.execute("""INSERT INTO testers(id,name,email,grp,channel,created_ms,age_ms,username,username_key,recovery_hash)
                           VALUES(?,?,?,?,?,?,?,?,?,?)""",
                        (user, username or "", email, "public", PLAY, self.clock(), self.clock(), username,
                         username and codes.username_key(username), recovery and codes.digest(recovery)))
-            did = self._add_device(db, user, None, codes.digest(install_id), key, version_code, platform and one_of(platform, PLATFORMS))
+            did = self._add_device(db, user, None, install, key, version_code, platform and one_of(platform, PLATFORMS))
         return self.device(did), key, recovery
 
     def recover(self, code, install_id, version_code=None, platform=None):
@@ -353,18 +361,28 @@ class Store:
         return code
 
     def set_profile(self, user, change):
+        """The recovery code when [user] takes a first name (invited tester, volunteer), else None."""
+        first = None
         with self.tx() as db:
+            t = self.one("SELECT username,age_ms FROM testers WHERE id=?", user)
+            if t["username"] is None:
+                if not change.get("username"):
+                    raise Refused("no_profile", 409)
+                self._age(t["age_ms"] is not None)
             if "username" in change:
                 problem = self.username_problem(change["username"], user)
                 if problem:
                     raise Refused(problem, 409 if problem == "taken" else 400)
                 db.execute("UPDATE testers SET username=?, username_key=?, name=? WHERE id=?",
                            (change["username"], codes.username_key(change["username"]), change["username"], user))
+                if t["username"] is None:
+                    first = self.new_recovery(user)
             if "email" in change and not change["email"]:
                 self._erase("forget_email", id=user)
             elif "email" in change:
                 db.execute("UPDATE testers SET email=? WHERE id=?", (self._email(change["email"]), user))
         self._truncate_log()
+        return first
 
     def join(self, device, code):
         """An existing profile accepts an invitation: same user, same phone, now a tester."""

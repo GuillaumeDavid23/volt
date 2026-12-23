@@ -93,4 +93,35 @@ class TripEnergyPlannerTest {
         assertEquals("unknown level: counted on fuel", empty.fuel!!.liters, unknown.fuel!!.liters, 1e-9)
         assertTrue(MissingFigure.BATTERY_LEVEL in unknown.missing)
     }
+
+    private fun plugIn(consumption: Double? = 6.5) = GarageVehicle(
+        id = "h",
+        name = "PHEV",
+        powertrain = Powertrain.PLUG_IN_HYBRID,
+        battery = BatterySpec(Sourced.manual(10.0)),
+        fuel = FuelSpec(FuelType.SP95_E10, consumptionL100km = consumption?.let { Sourced.manual(it) }),
+        tariffs = EnergyTariffs(homeEurPerKwh = Sourced.manual(0.2), fuelEurPerLiter = Sourced.manual(1.8)),
+    )
+
+    @Test
+    fun `both energies of a plug-in hybrid are paid and its engine keeps its own consumption`() {
+        val o = TripEnergyPlanner(plugIn(), mild, e208, 10.0).outlook(route, Sourced.manual(30.0), 100.0)
+        val (battery, fuel) = o.battery!! to o.fuel!!
+        assertEquals(battery.kwh * 0.2 + fuel.liters * 1.8, (o.cost as Money.Known).eur, 1e-9)
+        assertTrue("spread over the whole trip ${fuel.averageL100km}", fuel.averageL100km < 5.0)
+        assertTrue("on the engine alone ${fuel.prudentL100km}", fuel.prudentL100km > 5.5)
+        assertTrue(!o.fuelFree)
+    }
+
+    @Test
+    fun `a short trip on the battery needs neither fuel nor its consumption`() {
+        val o = TripEnergyPlanner(plugIn(consumption = null), mild, e208, 10.0).outlook(route.take(20), null, 90.0)
+        assertTrue(o.fuelFree)
+        assertNull(o.fuel)
+        assertTrue(MissingFigure.CONSUMPTION !in o.missing)
+        assertEquals(o.battery!!.kwh * 0.2, (o.cost as Money.Known).eur, 1e-9)
+        val long = TripEnergyPlanner(plugIn(consumption = null), mild, e208, 10.0).outlook(route, null, 90.0)
+        assertTrue(MissingFigure.CONSUMPTION in long.missing)
+        assertTrue(long.cost is Money.Unknown)
+    }
 }

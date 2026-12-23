@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The user's profile: choosing a name, the recovery code, finding a profile again, then the profile itself. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:id="@+id/volt_profile_scroll"
+  style="@style/Volt.Screen">
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+      android:id="@+id/volt_profile_edit"
+      style="@style/Volt.Screen.Content"
+      android:visibility="gone">
+      <TextView
+        android:id="@+id/volt_profile_edit_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Headline" />
+      <TextView
+        android:id="@+id/volt_profile_edit_intro"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <LinearLayout
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l">
+        <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/volt_profile_name_box"
+          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_m"
+          android:hint="@string/volt_profile_name"
+          app:errorTextColor="@color/volt_danger"
+          app:helperText="@string/volt_profile_name_help">
+          <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/volt_profile_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="textNoSuggestions"
+            android:maxLength="20"
+            android:maxLines="1"
+            android:textAppearance="@style/Volt.TextAppearance.Body" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/volt_profile_email_box"
+          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_m"
+          android:hint="@string/volt_testers_email"
+          app:errorTextColor="@color/volt_danger"
+          app:helperText="@string/volt_profile_email_help">
+          <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/volt_profile_email"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="textEmailAddress"
+            android:maxLines="1"
+            android:textAppearance="@style/Volt.TextAppearance.Body" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <CheckBox
+          android:id="@+id/volt_profile_age"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:minHeight="48dp"
+          android:text="@string/volt_testers_age"
+          android:textAppearance="@style/Volt.TextAppearance.Body" />
+      </LinearLayout>
+      <TextView
+        android:id="@+id/volt_profile_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="@color/volt_danger"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        android:visibility="gone" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_profile_save"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_profile_create" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_profile_known"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_profile_known" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_profile_notice"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:text="@string/volt_testers_notice" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/volt_profile_code_page"
+      style="@style/Volt.Screen.Content"
+      android:visibility="gone">
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_profile_code_title"
+        android:textAppearance="@style/Volt.TextAppearance.Headline" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_profile_code_intro"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <LinearLayout
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l">
+        <TextView
+          android:id="@+id/volt_profile_code"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center"
+          android:textAppearance="@style/Volt.TextAppearance.Title"
+          android:textIsSelectable="true"
+          android:typeface="monospace" />
+      </LinearLayout>
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_profile_code_copy"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:text="@string/volt_profile_code_copy" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_profile_code_warning"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_profile_code_done"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_profile_code_done" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/volt_profile_recover_page"
+      style="@style/Volt.Screen.Content"
+      android:visibility="gone">
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_profile_recover_title"
+        android:textAppearance="@style/Volt.TextAppearance.Headline" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_profile_recover_intro"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <LinearLayout
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l">
+        <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/volt_profile_recover_code_box"
+          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_m"
+          android:hint="@string/volt_profile_recover_code"
+          app:errorTextColor="@color/volt_danger"
+          app:helperText="@string/volt_profile_recover_help">
+          <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/volt_profile_recover_code"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="textCapCharacters|textNoSuggestions"
+            android:maxLines="1"
+            android:textAppearance="@style/Volt.TextAppearance.Body" />
+        </com.google.android.material.textfield.TextInputLayout>
+      </LinearLayout>
+      <TextView
+        android:id="@+id/volt_profile_recover_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="@color/volt_danger"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        android:visibility="gone" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_profile_recover"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_profile_recover" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_profile_recover_back"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_profile_recover_back" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/volt_profile_home"
+      style="@style/Volt.Screen.Content"
+      android:visibility="gone">
+      <TextView
+        android:id="@+id/volt_profile_hello"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Headline" />
+      <TextView
+        android:id="@+id/volt_profile_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <LinearLayout
+        style="@style/Volt.Card.Flush"
+        android:layout_marginTop="@dimen/volt_space_l">
+        <include
+          android:id="@+id/volt_profile_row_name"
+          layout="@layout/volt_preference" />
+        <include
+          android:id="@+id/volt_profile_row_code"
+          layout="@layout/volt_preference" />
+      </LinearLayout>
+      <LinearLayout
+        style="@style/Volt.Card.Flush"
+        android:layout_marginTop="@dimen/volt_space_l">
+        <include
+          android:id="@+id/volt_profile_row_share"
+          layout="@layout/volt_preference" />
+        <include
+          android:id="@+id/volt_profile_row_testers"
+          layout="@layout/volt_preference" />
+      </LinearLayout>
+      <LinearLayout
+        style="@style/Volt.Card.Flush"
+        android:layout_marginTop="@dimen/volt_space_xl">
+        <include
+          android:id="@+id/volt_profile_row_export"
+          layout="@layout/volt_preference" />
+        <include
+          android:id="@+id/volt_profile_row_delete"
+          layout="@layout/volt_preference" />
+      </LinearLayout>
+    </LinearLayout>
+  </FrameLayout>
+</ScrollView>

@@ -79,7 +79,7 @@ object SearchDedup {
         return kept
     }
 
-    private fun same(a: LocalPoint, b: LocalPoint): Boolean {
+    fun same(a: LocalPoint, b: LocalPoint): Boolean {
         val d = distanceM(a.lat, a.lon, b.lat, b.lon)
         val numberA = houseNumber(a.name)
         val numberB = houseNumber(b.name)
@@ -96,7 +96,7 @@ object SearchDedup {
         return candidates.firstOrNull { it.isNotEmpty() && it.first().isDigit() }?.lowercase(Locale.ROOT)
     }
 
-    internal fun fold(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+    fun fold(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "")
         .lowercase(Locale.ROOT)
         .replace(Regex("[^a-z0-9]+"), " ")

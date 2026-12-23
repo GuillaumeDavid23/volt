@@ -650,6 +650,32 @@ class Profiles(HttpBase):
         self.assertEqual(400, self.call("POST", "/api/v1/me/profile", {"email": "nope"}, me)[0])
         self.assertEqual(200, self.make("zoe")[0])  # the old name is free
 
+    def test_an_invited_tester_takes_a_name(self):
+        _, code = self.store.create_invitation("Camille")
+        e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille", "age_15": True})[1]
+        me = self.basic(e)
+        self.make("Paul")
+        self.assertEqual((409, {"error": "no_profile"}), self.call("POST", "/api/v1/me/profile", {"email": "a@example.org"}, me))
+        self.assertEqual((409, {"error": "taken"}), self.call("POST", "/api/v1/me/profile", {"username": "paul"}, me))
+        s, p = self.call("POST", "/api/v1/me/profile", {"username": "Camille"}, me)
+        self.assertEqual((200, "Camille", True, e["user_id"]), (s, p["username"], p["tester"], p["user_id"]))
+        self.assertNotIn("recovery_code", self.call("POST", "/api/v1/me/profile", {"username": "Camille2"}, me)[1])  # the first name only
+        s, back = self.call("POST", "/api/v1/recover", {"recovery_code": p["recovery_code"], "install_id": str(uuid.uuid4())})
+        self.assertEqual((200, e["user_id"]), (s, back["user_id"]))
+        # An access set up by hand never declared an age.
+        self.store.import_access("guest", "x" * 32, "Invité")
+        got = self.call("POST", "/api/v1/me/profile", {"username": "Invite"}, self.basic({"device": "guest", "key": "x" * 32}))
+        self.assertEqual((400, {"error": "age_required"}), got)
+
+    def test_a_lost_answer_does_not_lose_the_name(self):
+        install = str(uuid.uuid4())
+        _, lost = self.make(install_id=install)
+        s, again = self.make(install_id=install)
+        self.assertEqual((200, lost["user_id"]), (s, again["user_id"]))
+        self.assertEqual(401, self.call("GET", "/api/v1/me", headers=self.basic(lost))[0])
+        self.assertEqual(200, self.call("GET", "/api/v1/me", headers=self.basic(again))[0])
+        self.assertEqual(409, self.make()[0])  # another phone
+
     def test_account_telemetry_and_programme_end_apart(self):
         _, e = self.make()
         me = self.basic(e)

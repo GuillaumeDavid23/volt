@@ -23,7 +23,7 @@ find / -xdev \( -name 'telemetry*.db*' -o -name '*telemetrie*.db*' -o -name '*te
 for c in $(docker ps --format '{{.Names}}' | grep -i voltnav); do
   if docker exec "$c" test -f /data/telemetry.db 2>/dev/null; then
     echo "== $c: database figures (opened read-only)"
-    docker exec "$c" python3 - <<'PY'
+    docker exec -i "$c" python3 - <<'PY'
 import sqlite3, time
 db = sqlite3.connect("file:/data/telemetry.db?mode=ro", uri=True)
 q = lambda s: db.execute(s).fetchone()

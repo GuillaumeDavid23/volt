@@ -25,14 +25,32 @@ import kotlin.math.roundToLong
 
 /** Words for the fuel side of a trip, the same on the phone and in the car. */
 object VoltFuelText {
-    /** « ≈ 6,2 l · 5,4 l/100 km », then the refuel advice when there is one. Null when the figures are missing. */
+    /**
+     * What the route uses, then the refuel advice when there is one: « ≈ 6,2 l · 5,4 l/100 km ». Null when the figures
+     * are missing.
+     */
     @JvmStatic
-    fun trip(ctx: Context, outlook: TripEnergyOutlook): String? {
-        val fuel = outlook.fuel ?: return null
-        val use = ctx.getString(R.string.volt_fuel_trip, number(ctx, fuel.liters), number(ctx, fuel.averageL100km))
-        val batteryLeftOut = outlook.powertrain == Powertrain.PLUG_IN_HYBRID && outlook.battery == null
-        val hybrid = if (batteryLeftOut) ctx.getString(R.string.volt_fuel_plug_in_all_fuel) else null
-        return listOfNotNull(use, hybrid, advice(ctx, fuel)).joinToString("\n")
+    fun trip(ctx: Context, outlook: TripEnergyOutlook): String? =
+        (use(ctx, outlook) + outlook.fuel?.let { advice(ctx, it) }).filterNotNull().ifEmpty { null }?.joinToString("\n")
+
+    /** One line, and a second for a plug-in hybrid: its battery's part, or why everything is counted on fuel. */
+    fun use(ctx: Context, outlook: TripEnergyOutlook): List<String> {
+        val fuel = outlook.fuel?.takeIf { it.liters > 0 }
+            ?.let { ctx.getString(R.string.volt_fuel_trip, number(ctx, it.liters), number(ctx, it.averageL100km)) }
+        val plugIn = if (outlook.powertrain == Powertrain.PLUG_IN_HYBRID) plugIn(ctx, outlook) else null
+        return listOfNotNull(fuel, plugIn.takeIf { fuel != null || outlook.fuelFree })
+    }
+
+    private fun plugIn(ctx: Context, outlook: TripEnergyOutlook): String {
+        val battery = outlook.battery
+        val arrival = battery?.arrivalPercent?.roundToInt()
+        return when {
+            MissingFigure.BATTERY_CAPACITY in outlook.missing -> ctx.getString(R.string.volt_fuel_plug_in_no_capacity)
+            battery == null || arrival == null -> ctx.getString(R.string.volt_fuel_plug_in_no_level)
+            battery.kwh <= 0 -> ctx.getString(R.string.volt_fuel_plug_in_empty)
+            outlook.fuelFree -> ctx.getString(R.string.volt_fuel_plug_in_battery, number(ctx, battery.kwh), arrival)
+            else -> ctx.getString(R.string.volt_fuel_plug_in_both, number(ctx, battery.kwh))
+        }
     }
 
     /** « Plein à prévoir d'ici 60 km environ », or how far the tank goes; null when the level is unknown. */

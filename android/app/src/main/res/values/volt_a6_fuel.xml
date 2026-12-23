@@ -30,6 +30,7 @@
   <string name="volt_fuel_card_pump">card pump 24/7</string>
   <string name="volt_fuel_brand_unsure">brand to confirm</string>
   <string name="volt_fuel_brand_probable">probable brand</string>
+  <string name="volt_fuel_plug_in_missing_consumption">Enter this vehicle\'s consumption with an empty battery</string>
   <string name="volt_fuel_plug_in_no_capacity">Counted on fuel alone: enter the battery capacity in your garage</string>
   <string name="volt_fuel_plug_in_no_level">Counted on fuel alone: enter the battery level</string>
   <string name="volt_fuel_plug_in_empty">Battery at its minimum: driven on fuel</string>

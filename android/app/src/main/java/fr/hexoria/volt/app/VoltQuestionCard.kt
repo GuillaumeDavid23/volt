@@ -1,7 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.os.SystemClock
-import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -64,8 +64,9 @@ object VoltQuestionCard {
         row.tag = key
         row.removeAllViews()
         choices.forEach { choice ->
-            val style = if (choice == choices.first()) R.style.Volt_Button else R.style.Volt_Button_Text
-            val button = MaterialButton(ContextThemeWrapper(activity, style), null, 0)
+            // From a layout: a style given as the theme of the view loses to the library's own button colours.
+            val layout = if (choice == choices.first()) R.layout.volt_question_main else R.layout.volt_question_other
+            val button = LayoutInflater.from(row.context).inflate(layout, row, false) as MaterialButton
             button.text = VoltQuestionText.button(activity, question, choice)
             button.setOnClickListener { choose(activity, question.id, choice) }
             row.addView(button)

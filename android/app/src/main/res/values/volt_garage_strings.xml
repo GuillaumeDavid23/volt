@@ -106,6 +106,7 @@
   <string name="volt_cost_hint_estimated">Indicative prices · tap to use yours</string>
   <string name="volt_cost_hint_own">Your prices · tap to change them</string>
   <string name="volt_cost_hint_missing">Tap to enter your prices</string>
+  <string name="volt_cost_hint_vehicle">Tap to complete your vehicle</string>
   <string name="volt_tariff_title">Energy prices, %1$s</string>
   <string name="volt_tariff_home">Electricity at home (€/⁠kWh)</string>
   <string name="volt_tariff_off_peak">Off-peak price at home (€/⁠kWh, optional)</string>

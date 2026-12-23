@@ -184,6 +184,13 @@ class VoltGarageTest {
         assertTrue(text, "Battery first" in text)
         assertTrue(VoltFuelText.trip(app, unknown)!!.contains("enter the battery level"))
 
+        // From the catalogue: no consumption with an empty battery yet. Asked for, with the battery's part still said.
+        VoltGarage.update(app) { it.put(hybrid.copy(fuel = FuelSpec(FuelType.SP95_E10))) }
+        val asked = VoltFuelText.trip(app, VoltFuel.outlook(app, route)!!)!!.lines()
+        assertTrue(asked[0], "Battery first" in asked[0])
+        assertEquals("Enter this vehicle's consumption with an empty battery", asked[1])
+        VoltGarage.update(app) { it.put(hybrid) }
+
         // Another car: neither its battery nor its level is used.
         VoltGarage.update(app) {
             it.put(GarageEntries.manualFuel("d", "Diesel", Powertrain.DIESEL, FuelType.DIESEL, 5.5)).select("d")

@@ -8,7 +8,7 @@
 #   <work dir>:        holds maps/261110/*.mwm and ne/<layer>/ (Natural Earth); routes and results are written in
 #                      <work dir>/run-<set>;
 #   set:               public (default): trips.public.json, written to website/src/data/demo;
-#                      internal: trips.internal.json (Boufflers regression cases), written to <work dir>/out-internal,
+#                      internal: trips.internal.json (rural-start regression cases), written to <work dir>/out-internal,
 #                      never to the website;
 #   [out dir]:         overrides the output directory (refused for the internal set inside the website).
 set -euo pipefail

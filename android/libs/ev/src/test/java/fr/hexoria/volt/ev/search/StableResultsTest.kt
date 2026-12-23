@@ -1,0 +1,113 @@
+package fr.hexoria.volt.ev.search
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The single search list: late online results, changed queries, duplicates, a touch during enrichment. */
+class StableResultsTest {
+    private fun row(name: String, lat: Double = 50.1, lon: Double = 1.83, source: ResultSource = ResultSource.LOCAL) =
+        ResultRow("$name@$lat,$lon", name, lat, lon, source, name)
+
+    private fun names(s: StableResults<String>) = s.shown.map { it.name }
+
+    private val abbeville = row("Abbeville")
+    private val gare = row("Gare d'Abbeville", 50.102, 1.826)
+    private val leclerc = row("E.Leclerc Abbeville", 50.115, 1.85)
+    private val mairie = row("Mairie d'Abbeville", 50.105, 1.834)
+
+    @Test
+    fun lateOnlineResultsOnlyFillTheListBelowTheLocalOnes() {
+        val s = StableResults<String>()
+        s.start(1)
+        assertTrue(s.onLocal(1, listOf(abbeville, gare), 0, last = true))
+        val online = row("Musée Boucher-de-Perthes", 50.106, 1.832, ResultSource.ONLINE)
+        // 1.5 s later the network answers: appended, the local rows have not moved.
+        assertTrue(s.onOnline(1, listOf(online), 1_500))
+        assertEquals(listOf("Abbeville", "Gare d'Abbeville", "Musée Boucher-de-Perthes"), names(s))
+    }
+
+    @Test
+    fun answersOfAReplacedQueryAreIgnored() {
+        val s = StableResults<String>()
+        s.start(1)
+        s.onLocal(1, listOf(abbeville), 0, last = false)
+        s.start(2)
+        // The old local batch and the old online answer arrive while the new search runs: nothing changes.
+        assertFalse(s.onLocal(1, listOf(gare), 50, last = true))
+        assertFalse(s.onOnline(1, listOf(row("Ancien résultat", source = ResultSource.ONLINE)), 900))
+        assertTrue(s.shown.isEmpty())
+        assertTrue(s.onLocal(2, listOf(leclerc), 200, last = true))
+        assertEquals(listOf("E.Leclerc Abbeville"), names(s))
+    }
+
+    @Test
+    fun duplicatesAcrossSourcesAndBatchesAreShownOnce() {
+        val s = StableResults<String>()
+        s.start(1)
+        s.onLocal(1, listOf(abbeville, gare, gare), 0, last = true)
+        val sameGare = row("Gare d'Abbeville", 50.1024, 1.8262, ResultSource.ONLINE) // 50 m away
+        val sameKey = abbeville.copy(source = ResultSource.ONLINE)
+        val number12 = row("12 Rue Duchesne de la Motte", 50.108396, 1.832247, ResultSource.ONLINE)
+        val number14 = row("14 Rue Duchesne de la Motte", 50.10845, 1.8323, ResultSource.ONLINE)
+        s.onOnline(1, listOf(sameGare, sameKey, number12, number14), 800)
+        assertEquals(
+            listOf("Abbeville", "Gare d'Abbeville", "12 Rue Duchesne de la Motte", "14 Rue Duchesne de la Motte"),
+            names(s),
+        )
+    }
+
+    @Test
+    fun theRowUnderTheFingerStaysUntilRelease() {
+        val s = StableResults<String>()
+        s.start(1)
+        s.onLocal(1, listOf(abbeville, gare, leclerc), 0, last = false)
+        assertTrue(s.tick(130))
+        s.hold(true, 400)
+        val touched = s.rowAt(1)
+        // The engine refines and the network answers while the finger is down: the list does not move.
+        assertFalse(s.onLocal(1, listOf(mairie, abbeville, leclerc, gare), 450, last = true))
+        assertFalse(s.onOnline(1, listOf(row("Office de tourisme", 50.104, 1.833, ResultSource.ONLINE)), 600))
+        assertEquals(touched, s.rowAt(1))
+        assertEquals("Gare d'Abbeville", s.rowAt(1)!!.name)
+        // On release the latest state comes in; the rows settled at the top keep their places.
+        assertTrue(s.hold(false, 700))
+        assertEquals(
+            listOf("Abbeville", "Gare d'Abbeville", "E.Leclerc Abbeville", "Mairie d'Abbeville", "Office de tourisme"),
+            names(s),
+        )
+    }
+
+    @Test
+    fun theFirstBatchWaitsBrieflyThenSettledRowsKeepTheirPlace() {
+        val s = StableResults<String>()
+        s.start(1)
+        // The offline packs answer first; the map results follow 60 ms later: one display, no reordering seen.
+        assertFalse(s.onLocal(1, listOf(leclerc), 0, last = false))
+        assertFalse(s.onLocal(1, listOf(abbeville, leclerc), 60, last = false))
+        assertTrue(s.tick(120))
+        assertEquals(listOf("Abbeville", "E.Leclerc Abbeville"), names(s))
+        // Without a second batch, the hold ends by the timer.
+        val t = StableResults<String>()
+        t.start(1)
+        t.onLocal(1, listOf(gare), 0, last = false)
+        assertTrue(t.tick(130))
+        assertEquals(listOf("Gare d'Abbeville"), names(t))
+        // A better result after the top rows have settled goes below them.
+        assertTrue(s.onLocal(1, listOf(mairie, abbeville, leclerc), 600, last = true))
+        assertEquals(listOf("Abbeville", "E.Leclerc Abbeville", "Mairie d'Abbeville"), names(s))
+    }
+
+    @Test
+    fun offlineTheLocalListIsFinalAndNarrowingKeepsFittingRows() {
+        val s = StableResults<String>()
+        s.start(1)
+        assertTrue(s.onLocal(1, listOf(abbeville, gare, leclerc), 0, last = true))
+        // No network: no online batch ever comes, the list is complete as it is.
+        assertFalse(s.tick(5_000))
+        // The user types on ("abbeville g"): rows that still fit stay while the new search runs.
+        s.start(2) { it.name.startsWith("Gare") || it.name == "Abbeville" }
+        assertEquals(listOf("Abbeville", "Gare d'Abbeville"), names(s))
+    }
+}

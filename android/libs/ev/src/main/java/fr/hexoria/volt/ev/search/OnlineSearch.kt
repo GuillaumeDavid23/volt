@@ -79,7 +79,7 @@ object SearchDedup {
         return kept
     }
 
-    private fun same(a: LocalPoint, b: LocalPoint): Boolean {
+    fun same(a: LocalPoint, b: LocalPoint): Boolean {
         val d = distanceM(a.lat, a.lon, b.lat, b.lon)
         val numberA = houseNumber(a.name)
         val numberB = houseNumber(b.name)

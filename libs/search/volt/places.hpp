@@ -95,8 +95,8 @@ struct ScoredPlace
   std::string m_region;
   std::string m_unverifiedLabel;  // Pack text ("to be checked") for a place SIRENE does not confirm, else empty.
   std::string m_openingHours;     // OSM opening_hours of the place (places-osm layer), empty when unknown.
-  // Found by a category its name does not support ("Maison de retraite" filed as a hospital by a source).
-  bool m_weakCategory = false;
+  // How well the name supports the category the place was found by (CategoryNameFactor), 1 if fully.
+  double m_categoryFactor = 1.0;
   // Unconfirmed place whose name names another commune, far from where the source puts it: likely misplaced.
   bool m_doubtfulPosition = false;
   // Found in the town the query names ("parking <town>"), the thing asked being there.
@@ -105,15 +105,22 @@ struct ScoredPlace
 
 // Score factors of a weak category answer and of a doubtful position: still found, below the sound ones.
 double constexpr kWeakCategoryFactor = 0.35;
+// A service named after the category but not the place itself ("Day Hospital Psychiatrie", "Unité de soins").
+double constexpr kSecondaryCategoryFactor = 0.6;
 double constexpr kDoubtfulPositionFactor = 0.2;
 double constexpr kDoubtfulPositionKm = 5.0;
+// Named places of one kind a typed town must have for them to go before its places named only by the kind.
+size_t constexpr kNamedTownListMin = 5;
 
 // Whether the folded words of a place's own names support its pack category. Only categories that sources fill
 // too broadly are checked (a hospital category holding care homes, surgeries and insurers); others always are.
 // « Parking » and nothing else: one of many the list cannot tell apart.
 bool NamedOnlyByItsCategory(Place const & p);
 
-bool NameSupportsCategory(std::string const & category, std::vector<std::string> const & nameTokens);
+// 1 when the main name starts with the category ("Centre Hospitalier…", "Clinique…"), kSecondaryCategoryFactor when
+// it only contains it, kWeakCategoryFactor when only another name (the legal entity of a service) or none does.
+double CategoryNameFactor(std::string const & category, std::vector<std::string> const & mainTokens,
+                          std::vector<std::string> const & allTokens);
 
 // A commune of a pack (schema 2), to read "parking Houdain" as a category around a town.
 struct Commune

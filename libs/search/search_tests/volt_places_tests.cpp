@@ -286,15 +286,23 @@ UNIT_TEST(VoltPlaces_ResultAddressNamesItsTownOnce)
   TEST_EQUAL(MakeResult(sp).GetAddress(), "Givors", ());
 }
 
-UNIT_TEST(VoltPlaces_NameSupportsCategory)
+UNIT_TEST(VoltPlaces_CategoryNameFactor)
 {
-  TEST(NameSupportsCategory("services.hospital", {"centre", "hospitalier", "de", "vienne"}), ());
-  TEST(NameSupportsCategory("services.hospital", {"clinique", "du", "parc"}), ());
-  TEST(!NameSupportsCategory("services.hospital", {"cabinet", "medical", "dupont"}), ());
-  TEST(!NameSupportsCategory("services.hospital", {"ehpad", "les", "tilleuls"}), ());
-  TEST(!NameSupportsCategory("services.pharmacy", {"centre", "d", "audition"}), ());
+  auto const f = [](std::string const & cat, std::string const & name, std::string const & other = {})
+  {
+    auto const main = SplitTokens(FoldForSearch(name));
+    return CategoryNameFactor(cat, main, SplitTokens(FoldForSearch(name + " " + other)));
+  };
+  TEST_EQUAL(f("services.hospital", "Centre Hospitalier de Vienne"), 1.0, ());
+  TEST_EQUAL(f("services.hospital", "Clinique du Parc"), 1.0, ());
+  // A service of the hospital: named after it, but not the hospital itself.
+  TEST_EQUAL(f("services.hospital", "Day Hospital Psychiatrie Adulte"), kSecondaryCategoryFactor, ());
+  // Only the legal entity's name (another name of the record) says hospital.
+  TEST_EQUAL(f("services.hospital", "Cmp Adultes Enfants", "Centre Hospitalier de Vienne"), kWeakCategoryFactor, ());
+  TEST_EQUAL(f("services.hospital", "Ehpad les Tilleuls"), kWeakCategoryFactor, ());
+  TEST_EQUAL(f("services.pharmacy", "Centre d'Audition"), kWeakCategoryFactor, ());
   // Categories without a list of words keep every place.
-  TEST(NameSupportsCategory("mobility.parking", {"effia", "gare"}), ());
+  TEST_EQUAL(f("mobility.parking", "Effia Gare"), 1.0, ());
 }
 
 // Around Lyon: a category word finds the places that are what it names first.
@@ -358,7 +366,7 @@ UNIT_TEST(VoltPlaces_CategoryAnswersThePlacesItNames)
   std::remove(path.c_str());
 }
 
-// "parking <town>": past the usual rows, the town's named places come last; one named only « Parking » does not.
+// "parking <town>": past the usual rows, the town's named places still come; one named only « Parking » does not.
 UNIT_TEST(VoltPlaces_NamedTownPlacesFillMoreRows)
 {
   std::vector<std::string> const names = {"Terreaux",  "Bellecour", "Brotteaux", "Perrache", "Cordeliers",
@@ -381,9 +389,12 @@ UNIT_TEST(VoltPlaces_NamedTownPlacesFillMoreRows)
   native.SetType(Result::Type::LatLon);
   results.AddResultNoChecks(std::move(native));
   MergePlaces("parking lyon", places, mercator::FromLatLon(ms::LatLon(45.76, 4.84)), results);
-  // The usual rows, the native one, then only the extra named place of the town.
+  // The usual rows, the native one and only the extra named place of the town.
   TEST_EQUAL(results.GetCount(), kMaxPlacesInResults + 2, ());
-  TEST_EQUAL(results[results.GetCount() - 1].GetString(), "Parking Fourviere", ());
+  bool found = false;
+  for (auto const & r : results)
+    found = found || r.GetString() == "Parking Fourviere";
+  TEST(found, ());
 }
 
 UNIT_TEST(VoltPlaces_MergeIntoNativeResults)

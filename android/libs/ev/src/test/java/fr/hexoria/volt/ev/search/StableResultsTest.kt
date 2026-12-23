@@ -139,4 +139,18 @@ class StableResultsTest {
         assertTrue(s.onLocal(2, emptyList(), 400, last = true))
         assertTrue(s.shown.isEmpty())
     }
+
+    @Test
+    fun rowsShownBeforeTheEndDoNotMoveBetweenBatches() {
+        val s = StableResults<String>()
+        s.start(1)
+        s.onLocal(1, listOf(gare, abbeville), 0, last = false)
+        s.tick(130)
+        assertEquals(listOf("Gare d'Abbeville", "Abbeville"), names(s))
+        // The engine reorders and adds a row: the shown rows keep their order, the new one comes below.
+        s.onLocal(1, listOf(abbeville, leclerc, gare), 150, last = false)
+        assertEquals(listOf("Gare d'Abbeville", "Abbeville", "E.Leclerc Abbeville"), names(s))
+        s.onLocal(1, listOf(mairie, abbeville, leclerc, gare), 200, last = false)
+        assertEquals(listOf("Gare d'Abbeville", "Abbeville", "E.Leclerc Abbeville", "Mairie d'Abbeville"), names(s))
+    }
 }

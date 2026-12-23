@@ -509,9 +509,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     root.findViewById(R.id.choose_on_map).setOnClickListener(v -> mSearchFragmentListener.onChooseOnMapClicked());
     mResultsFrame = root.findViewById(R.id.results_frame);
     mResults = mResultsFrame.findViewById(R.id.recycler);
-    // VoltNav: rows are only inserted, moved or removed by the stable list; rebinding a row in place must not fade.
-    if (mResults.getItemAnimator() instanceof androidx.recyclerview.widget.SimpleItemAnimator animator)
-      animator.setSupportsChangeAnimations(false);
+    // VoltNav: no item animation. The default animator fades the removed rows out before the new ones fade in,
+    // so a list whose rows were replaced looked empty for about 120 ms (emulator, 23/12); rows now change at once.
+    mResults.setItemAnimator(null);
     mResults.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
       @Override
       public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull android.view.MotionEvent e)

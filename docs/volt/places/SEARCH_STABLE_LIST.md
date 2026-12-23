@@ -43,10 +43,10 @@ Model in `libs/ev` (pure Kotlin, shared with iOS): `fr.hexoria.volt.ev.search.St
   later go below it;
 - online rows go after the local ones, without what the list already has (`SearchDedup`), and never move a local
   row;
-- until the engine's last batch, a batch only adds or reorders rows: a row still shown (kept from the shorter
-  text or from an earlier batch) stays, so an empty or partial intermediate batch never blanks the list (seen on
-  the emulator on 23/12: « Abbeville, Commune » vanished for a moment before the full list); the last batch
-  decides what goes;
+- until the engine's last batch, nothing shown moves or goes: shown rows keep their order (with their newest data)
+  and new rows come below; the last batch applies the engine's order once, except for the settled first rows (an
+  empty or partial batch blanked the list on the emulator on 23/12, and rows were reordered three times while
+  typing);
 - while the finger is on the list, nothing changes; the latest state is applied on release;
 - `rowAt(index)` gives the row shown, so a touch selects what the user saw.
 
@@ -63,8 +63,9 @@ Wiring in the app (`fr.hexoria.volt.app.search.VoltSearchList`, hooks in `Search
    120 ms main-thread timer calls `tick`. A new search starts a new generation and keeps the rows still shown
    after `narrowTo`. Row key: the Java `SearchResult` carries no feature id, so type, folded name, folded
    suggestion and position rounded to about 10 m.
-2. `SearchAdapter.submit` applies `DiffUtil` on that key instead of `notifyDataSetChanged`; change animations are
-   off, so a row whose data was refreshed in place does not fade.
+2. `SearchAdapter.submit` applies `DiffUtil` on that key instead of `notifyDataSetChanged`. The list has no item
+   animator: the default one fades removed rows out before the new ones fade in, which showed an empty list for
+   about 120 ms when rows were replaced (emulator, 23/12).
 3. An `OnItemTouchListener` holds the list from ACTION_DOWN and releases it after the click that UP may start;
    dragging and flinging hold it too. A click takes the row's current position: an online row goes to
    `VoltOnlineSearch.show`, a local one to `selectShownResult` with its index in the engine's latest results,

@@ -21,7 +21,11 @@ atteignable si le niveau est connu, doublons d'un même parking) vient du fil é
 La ligne donne la puissance que la voiture peut prendre (plafond du véhicule compris) et, si le niveau est connu,
 le pourcentage estimé à l'arrivée, présenté comme une estimation. Aucune disponibilité n'est affichée ; chaque ligne
 porte « Accès à confirmer ». Le catalogue est lu hors du fil principal. Si aucune borne n'est atteignable
-d'après l'estimation, les plus proches sont montrées avec « au-delà de l'autonomie estimée ».
+d'après l'estimation, les plus proches sont montrées avec « niveau peut-être insuffisant », sans pourcentage. Sans
+véhicule décrit, toutes les prises sont proposées avec « prise à vérifier ».
+
+Une position de plus de 2 minutes n'est pas utilisée (la recherche habituelle à la place) ; son cap, au-delà de
+10 secondes.
 
 ## Stations-service
 

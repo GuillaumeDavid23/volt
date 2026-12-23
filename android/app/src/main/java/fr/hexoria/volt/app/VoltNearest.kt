@@ -5,6 +5,7 @@ import android.content.Context
 import android.location.Location
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import app.organicmaps.MwmActivity
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
@@ -48,7 +49,8 @@ internal object VoltNearest {
     /** Reading the charger catalogue around the car takes tens of milliseconds: off the main thread. */
     @JvmStatic
     fun show(activity: Activity, kind: Kind) {
-        val here = MwmApplication.from(activity).locationHelper.savedLocation
+        // A position kept from another place would offer that place's stops: then the usual search.
+        val here = MwmApplication.from(activity).locationHelper.savedLocation?.takeIf { ageMs(it) <= MAX_AGE_MS }
         // Fuel prices are read on the main thread by their own cache ([VoltFuelPrices.current]).
         val prices = if (kind == Kind.FUEL) VoltFuelPrices.current(activity) else null
         worker.execute {
@@ -72,7 +74,7 @@ internal object VoltNearest {
     }
 
     private fun rows(activity: Activity, kind: Kind, here: Location, prices: FuelPrices?): List<Row>? {
-        val heading = if (here.hasBearing() && here.hasSpeed()) {
+        val heading = if (here.hasBearing() && here.hasSpeed() && ageMs(here) <= HEADING_AGE_MS) {
             Heading(here.bearing.toDouble(), here.speed * MPS_TO_KMH)
         } else {
             null
@@ -90,13 +92,18 @@ internal object VoltNearest {
         return NearestStops.chargers(found.stations, here.latitude, here.longitude, heading).map { n ->
             val s = n.stop
             val parts = mutableListOf(distance(context, n))
+            parts += context.getString(R.string.volt_nearest_access_unconfirmed)
             val kw = ChargerChoice.powerKw(s, car?.profile).roundToInt()
             if (kw > 0) parts += context.getString(R.string.volt_nearest_kw, kw)
-            ChargerChoice.arrivalPercent(s, here.latitude, here.longitude, car)?.takeIf { it >= 0 }?.let {
-                parts += context.getString(R.string.volt_nearest_arrival, it.roundToInt())
+            // No vehicle described: every plug is offered, the driver checks the car's.
+            if (car == null) parts += context.getString(R.string.volt_nearest_plug_unchecked)
+            if (warn) {
+                parts += context.getString(R.string.volt_nearest_out_of_reach)
+            } else {
+                ChargerChoice.arrivalPercent(s, here.latitude, here.longitude, car)?.takeIf { it >= 0 }?.let {
+                    parts += context.getString(R.string.volt_nearest_arrival, it.roundToInt())
+                }
             }
-            if (warn) parts += context.getString(R.string.volt_nearest_out_of_reach)
-            parts += context.getString(R.string.volt_nearest_access_unconfirmed)
             val name = s.name.ifBlank { s.town ?: context.getString(R.string.volt_category_charging) }
             Row(name, parts.joinToString(" · "), s.lat, s.lon)
         }
@@ -156,6 +163,11 @@ internal object VoltNearest {
         Kind.FUEL -> VoltHomeActions.searchFuel(activity)
     }
 
+    private fun ageMs(l: Location) = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / NANOS_PER_MS
+
+    private const val MAX_AGE_MS = 2 * 60_000L
+    private const val HEADING_AGE_MS = 10_000L
+    private const val NANOS_PER_MS = 1_000_000L
     private const val MPS_TO_KMH = 3.6
     private const val MS_PER_S = 1000L
     private const val S_PER_DAY = 86_400L

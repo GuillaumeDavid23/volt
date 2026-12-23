@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!-- Splash and About signature (VoltNav brand line). -->
-  <string name="volt_brand_tagline">Je elektrische gps</string>
+  <string name="volt_brand_tagline">De gps die je auto kent</string>
 </resources>

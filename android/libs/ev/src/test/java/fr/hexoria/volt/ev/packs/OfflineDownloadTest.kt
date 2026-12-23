@@ -62,7 +62,7 @@ class OfflineDownloadTest {
     fun theSearchNeverHoldsTheMaps() {
         assertEquals(OfflineStatus.READY, view(0, 2, SearchPart.DENIED).status)
         assertEquals(OfflineStatus.READY, view(0, 2, SearchPart.NONE).status)
-        for (s in listOf(SearchPart.UNREACHABLE, SearchPart.WAITING_WIFI, SearchPart.NO_SPACE)) {
+        for (s in listOf(SearchPart.CHECKING, SearchPart.UNREACHABLE, SearchPart.WAITING_WIFI, SearchPart.NO_SPACE)) {
             assertEquals(OfflineStatus.MAPS_READY, view(0, 2, s).status)
             assertEquals(OfflineStatus.RUNNING, view(50, 0, s, active = 1).status)
         }

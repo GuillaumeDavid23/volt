@@ -15,7 +15,7 @@ enum class SearchPart {
     /** Only for invited testers, and this phone has no access. */
     DENIED,
 
-    /** Server or network down: asked again later. */
+    /** Server or network down, or files refused by the checks of the app: asked again later. */
     UNREACHABLE,
     ;
 
@@ -118,16 +118,10 @@ data class OfflineView(
             val mapsReady = maps.ready >= job.maps.size
             val status = when {
                 mapsReady && search.settled -> OfflineStatus.READY
-
                 job.paused -> OfflineStatus.PAUSED
-
                 maps.denied && !mapsReady && maps.active == 0 -> OfflineStatus.REFUSED
-
-                mapsReady && search != SearchPart.DOWNLOADING && search != SearchPart.CHECKING ->
-                    OfflineStatus.MAPS_READY
-
+                mapsReady && search != SearchPart.DOWNLOADING -> OfflineStatus.MAPS_READY
                 !mapsReady && maps.active == 0 -> OfflineStatus.INTERRUPTED
-
                 else -> OfflineStatus.RUNNING
             }
             return OfflineView(

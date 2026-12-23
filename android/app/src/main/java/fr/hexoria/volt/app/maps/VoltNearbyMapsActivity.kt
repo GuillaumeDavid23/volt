@@ -39,7 +39,7 @@ import fr.hexoria.volt.ev.maps.NearbySections
 import fr.hexoria.volt.ev.maps.NetworkKind
 import fr.hexoria.volt.ev.maps.RegionCandidate
 import fr.hexoria.volt.ev.maps.RegionState
-import fr.hexoria.volt.ev.packs.OfflineStatus
+import fr.hexoria.volt.ev.packs.OfflineView
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -90,18 +90,24 @@ class VoltNearbyMapsFragment : Fragment() {
 
     /** Bytes of the search files that come with [plan]. */
     private var searchBytes = 0L
-    private var downloadStatus: OfflineStatus? = null
+
+    /** What the rows depend on in the download shown above them, not its search files. */
+    private var downloadStep: List<Any?>? = null
 
     // The size of the search files is known once the server was read.
     private val onPacks = VoltDataManager.Listener { if (candidates.isNotEmpty()) refreshPlan() }
 
     // A map that arrives or leaves the queue changes its row.
     private val onDownload = VoltOfflineDownload.Listener {
-        if (it?.status != downloadStatus) {
-            downloadStatus = it?.status
-            search(savedRadius())
+        val step = step(it)
+        if (step != downloadStep) {
+            downloadStep = step
+            refreshRows()
         }
     }
+
+    private fun step(v: OfflineView?): List<Any?>? =
+        v?.let { listOf(it.maps, it.mapsReady, it.status.takeIf { _ -> it.mapsReady < it.maps }) }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_nearby_maps, container, false)
@@ -130,7 +136,7 @@ class VoltNearbyMapsFragment : Fragment() {
         }
         // Once the screen was seen, from any entry, the first launch proposal is not needed any more.
         VoltNearbyMapsActivity.markOffered(requireContext())
-        downloadStatus = VoltOfflineDownload.view?.status
+        downloadStep = step(VoltOfflineDownload.view)
         search(savedRadius())
         VoltDataManager.addListener(onPacks)
         VoltOfflineDownload.addListener(onDownload)
@@ -176,6 +182,15 @@ class VoltNearbyMapsFragment : Fragment() {
         }
     }
 
+    /** The same regions with their new state: neither the position nor the server is asked again. */
+    private fun refreshRows() {
+        if (candidates.isEmpty()) return
+        val found = candidates.map { candidate(it.id, it.distanceKm) }
+        val offered = MapBatchPlanner.offer(found)
+        selected.retainAll(offered.map { it.id }.toSet())
+        show(statusText(savedRadius(), found, offered), found)
+    }
+
     /** Reads the region's state from the map storage; this runs on the main thread like the downloader. */
     private fun candidate(id: String, distanceKm: Double): RegionCandidate {
         val item = CountryItem.fill(id)
@@ -203,6 +218,13 @@ class VoltNearbyMapsFragment : Fragment() {
     private fun statusText(radius: NearbyRadius, found: List<RegionCandidate>, offered: List<RegionCandidate>): String =
         when {
             found.isEmpty() -> getString(R.string.volt_nearby_none, radius.km)
+
+            offered.isEmpty() && found.any { it.state == RegionState.IN_QUEUE } -> getString(
+                R.string.volt_nearby_coming,
+                found.size,
+                radius.km,
+                found.count { it.state == RegionState.IN_QUEUE },
+            )
 
             offered.isEmpty() -> getString(R.string.volt_nearby_all_present, found.size, radius.km)
 
@@ -286,7 +308,7 @@ class VoltNearbyMapsFragment : Fragment() {
                 size(p.totalBytes + searchBytes),
             )
         }
-        summary.visibility = if (candidates.isEmpty()) View.GONE else View.VISIBLE
+        summary.visibility = if (p.selected.isEmpty()) View.GONE else View.VISIBLE
         summary.text = summaryText(p)
     }
 

@@ -1474,6 +1474,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // VoltNav: missing maps are downloaded from one sheet with real progress, not two dialogs in a row.
     if (fr.hexoria.volt.app.maps.VoltMapsDownload.showIfMapsMissing(this, lastResultCode, lastMissingMaps))
       return;
+    // VoltNav: a resumed trip is kept, and may be asked for again.
+    if (fr.hexoria.volt.app.VoltTripResume.tellsFailure(this))
+      return;
     RoutingErrorDialogFragment fragment = RoutingErrorDialogFragment.create(
         getSupportFragmentManager().getFragmentFactory(), getApplicationContext(), lastResultCode, lastMissingMaps);
     fragment.show(getSupportFragmentManager(), RoutingErrorDialogFragment.class.getSimpleName());
@@ -1526,6 +1529,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public boolean showStartPointNotice()
   {
     final RoutingController controller = RoutingController.get();
+    // VoltNav: a resumed trip starts by itself from the car, once its position is known (RoutingController.start).
+    if (fr.hexoria.volt.app.VoltTripResume.waitsForPosition())
+      return true;
 
     // S - start, F - finish, L - my position
     // -S-F-L -> Start

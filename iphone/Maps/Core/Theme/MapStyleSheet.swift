@@ -1,7 +1,6 @@
 enum MapStyleSheet: String, CaseIterable {
   case mapMenuButtonDisabled = "MenuButtonDisabled"
   case mapMenuButtonEnabled = "MenuButtonEnabled"
-  case mapStreetNameBackgroundView = "StreetNameBackgroundView"
   case mapButtonZoomIn = "ButtonZoomIn"
   case mapButtonZoomOut = "ButtonZoomOut"
   case mapButtonPending = "ButtonPending"
@@ -12,8 +11,6 @@ enum MapStyleSheet: String, CaseIterable {
   case mapPromoDiscoveryButton = "PromoDiscroveryButton"
   case mapButtonBookmarksBack = "ButtonBookmarksBack"
   case mapButtonBookmarksBackOpaque = "ButtonBookmarksBackOpaque"
-  case mapFirstTurnView = "FirstTurnView"
-  case mapSecondTurnView = "SecondTurnView"
   case mapAutoupdateView = "MapAutoupdateView"
   case mapGuidesNavigationBar = "GuidesNavigationBar"
 }
@@ -38,14 +35,6 @@ extension MapStyleSheet: IStyleSheet {
         s.borderColor = .linkBlue
         s.borderWidth = 3
         s.cornerRadius = .buttonDefault
-      }
-    case .mapStreetNameBackgroundView:
-      return .add { s in
-        s.backgroundColor = .whitePrimary
-        s.shadowRadius = 2
-        s.shadowColor = .shadow
-        s.shadowOpacity = 1
-        s.shadowOffset = CGSize(width: 0, height: 1)
       }
     case .mapButtonZoomIn:
       return .add { s in
@@ -86,19 +75,6 @@ extension MapStyleSheet: IStyleSheet {
     case .mapButtonBookmarksBackOpaque:
       return .add { s in
         s.mwmImage = "btn_back_opaque"
-      }
-    case .mapFirstTurnView:
-      return .add { s in
-        s.backgroundColor = .voltNavBanner
-        s.cornerRadius = .buttonSmall
-        s.shadowRadius = 2
-        s.shadowColor = .blackHintText
-        s.shadowOpacity = 1
-        s.shadowOffset = CGSize(width: 0, height: 2)
-      }
-    case .mapSecondTurnView:
-      return .addFrom(Self.mapFirstTurnView) { s in
-        s.backgroundColor = .whitePrimary
       }
     case .mapAutoupdateView:
       return .add { s in

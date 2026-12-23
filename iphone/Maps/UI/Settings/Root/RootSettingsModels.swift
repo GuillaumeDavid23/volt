@@ -1,14 +1,63 @@
-enum RootSettingsSection: String, CaseIterable, Hashable {
-  case profile
-  case general
-  case map
+/// VoltNav: the entries of the settings of Android, in the same order and with the same names (prefs_main.xml).
+/// An entry whose functions do not exist on iPhone yet is not shown: garage, charging and costs.
+enum SettingsCategory: String, CaseIterable, Hashable {
   case navigation
-  case network
+  case display
   case privacy
+  case about
+
+  var title: String {
+    switch self {
+    case .navigation: VoltString("volt_cat_navigation_voice")
+    case .display: VoltString("volt_cat_maps_display")
+    case .privacy: VoltString("volt_cat_data_privacy")
+    case .about: VoltString("volt_cat_about_support")
+    }
+  }
+
+  /// What the entry holds, from its own sections.
+  var summary: String {
+    guard self != .about else { return VoltString("volt_about_row_title") }
+    return sections.compactMap(\.title).joined(separator: ", ")
+  }
+
+  var symbolName: String {
+    switch self {
+    case .navigation: "location.north.fill"
+    case .display: "map.fill"
+    case .privacy: "hand.raised.fill"
+    case .about: "info"
+    }
+  }
+
+  var sections: [RootSettingsSection] {
+    switch self {
+    case .navigation: [.route, .guidance, .screen, .voice]
+    case .display: [.downloads, .appearance, .labels, .layers]
+    case .privacy: [.policy, .data, .diagnostics, .network]
+    case .about: []
+    }
+  }
 }
 
-enum RootSettings: String, Hashable {
-  case profile
+enum RootSettingsSection: String, Hashable {
+  case categories
+  case route
+  case guidance
+  case screen
+  case voice
+  case downloads
+  case appearance
+  case labels
+  case layers
+  case policy
+  case data
+  case diagnostics
+  case network
+}
+
+enum RootSettings: Hashable {
+  case category(SettingsCategory)
   case units
   case zoomButtons
   case buildings3D
@@ -28,32 +77,38 @@ enum RootSettings: String, Hashable {
   case voiceInstructions
   case routingOptions
   case searchHistory
+  case mapTheme
+  case manageMaps
+  case privacyPolicy
 }
 
 extension RootSettingsSection {
   var title: String? {
     switch self {
-    case .profile: nil
-    case .general: L("general_settings")
-    case .map: L("map")
-    case .navigation: L("prefs_group_route")
-    case .network: L("prefs_group_network")
-    case .privacy: L("privacy")
+    case .categories, .policy: nil
+    case .route: VoltString("volt_section_route")
+    case .guidance: VoltString("volt_section_guidance")
+    case .screen: VoltString("volt_section_screen")
+    case .voice: VoltString("volt_cat_voice")
+    case .downloads: VoltString("volt_section_downloads")
+    case .appearance: VoltString("volt_section_appearance")
+    case .labels: VoltString("volt_section_labels")
+    case .layers: VoltString("volt_section_layers")
+    case .data: VoltString("volt_section_data")
+    case .diagnostics: VoltString("volt_section_diagnostics")
+    case .network: VoltString("volt_section_network")
     }
   }
 
   var footer: String? {
-    switch self {
-    case .profile, .map, .navigation, .network, .privacy: nil
-    case .general: L("enable_logging_warning_message")
-    }
+    self == .diagnostics ? L("enable_logging_warning_message") : nil
   }
 }
 
 extension RootSettings {
   var title: String {
     switch self {
-    case .profile: return L("profile")
+    case .category(let category): return category.title
     case .units: return L("measurement_units")
     case .zoomButtons: return L("pref_zoom_title")
     case .buildings3D: return L("pref_map_3d_buildings_title")
@@ -73,6 +128,9 @@ extension RootSettings {
     case .voiceInstructions: return L("pref_tts_enable_title")
     case .routingOptions: return L("driving_options_title")
     case .searchHistory: return L("search_history_title")
+    case .mapTheme: return VoltString("volt_map_theme_title")
+    case .manageMaps: return VoltString("volt_manage_maps_title")
+    case .privacyPolicy: return VoltString("volt_privacy_policy_title")
     }
   }
 }
@@ -80,7 +138,9 @@ extension RootSettings {
 extension RootSettings {
   var screen: SettingsScreen? {
     switch self {
-    case .profile: return .profile
+    case .category(let category): return .category(category)
+    case .mapTheme: return .mapTheme
+    case .manageMaps: return .manageMaps
     case .units: return .units
     case .mobileInternet: return .mobileInternet
     case .powerManagement: return .powerManagement
@@ -89,6 +149,7 @@ extension RootSettings {
     case .voiceInstructions: return .voiceInstructions
     case .mapTiles: return .mapTiles
     case .routingOptions,
+         .privacyPolicy,
          .zoomButtons,
          .buildings3D,
          .autoDownload,
@@ -161,14 +222,13 @@ extension SettingsItemViewModel where Item == RootSettings {
 extension SettingsSectionViewModel where Section == RootSettingsSection, Item == RootSettings {
   init(section: RootSettingsSection, items: [SettingsItemViewModel<RootSettings>]) {
     self.section = section
-    header = section.title?.capitalized
+    header = section.title
     footer = section.footer
     self.items = items
   }
 }
 
 struct RootSettingsState {
-  let osmUserName: String
   let measurementUnits: Units
   let zoomButtonsEnabled: Bool
   let buildings3DEnabled: Bool
@@ -181,6 +241,7 @@ struct RootSettingsState {
   let largeFontSize: Bool
   let transliteration: Bool
   let theme: MWMTheme
+  let mapTheme: VoltMapTheme
   let iCloudSynchronizationEnabled: Bool
   let iCloudSynchronizationState: SynchronizationManagerState?
   let map3DEnabled: Bool

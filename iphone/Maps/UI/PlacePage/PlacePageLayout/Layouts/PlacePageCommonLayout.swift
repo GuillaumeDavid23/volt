@@ -153,8 +153,7 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
     }
     placePageData.onMapNodeProgressUpdate = { [weak self] downloadedBytes, totalBytes in
       guard let self = self else { return }
-      self.actionBar.downloadButton?.mapDownloadProgress?.progress =
-        CGFloat(AppConstants.maxProgress) * CGFloat(downloadedBytes) / CGFloat(totalBytes)
+      self.actionBar.downloadButton?.downloadState = .progress(CGFloat(downloadedBytes) / CGFloat(totalBytes))
     }
 
     return viewControllers

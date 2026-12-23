@@ -13,7 +13,6 @@
 #import "DeepLinkRouteStrategyAdapter.h"
 #import "EAGLView.h"
 #import "FirstSession.h"
-#import "MWMActionBarButton.h"
 #import "MWMActivityViewController.h"
 #import "MWMAlertViewController.h"
 #import "MWMAvailableAreaAffectDirection.h"

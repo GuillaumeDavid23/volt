@@ -61,7 +61,7 @@
                             <constraint firstItem="inM-UW-vpv" firstAttribute="leading" secondItem="WOB-EV-vjA" secondAttribute="leading" id="apX-d6-VvF"/>
                             <constraint firstItem="inM-UW-vpv" firstAttribute="top" secondItem="dJ0-97-CDh" secondAttribute="bottom" id="mk3-a2-JVy"/>
                             <constraint firstAttribute="trailing" secondItem="inM-UW-vpv" secondAttribute="trailing" id="oNS-yS-5VJ"/>
-                            <constraint firstItem="gXh-A8-hCx" firstAttribute="bottom" secondItem="dJ0-97-CDh" secondAttribute="bottom" constant="50" id="xwz-cT-wns"/>
+                            <constraint firstItem="gXh-A8-hCx" firstAttribute="bottom" secondItem="dJ0-97-CDh" secondAttribute="bottom" constant="68" id="xwz-cT-wns"/>
                         </constraints>
                         <connections>
                             <outletCollection property="gestureRecognizers" destination="ma4-y4-Clu" appends="YES" id="j1q-OJ-cqS"/>
@@ -332,17 +332,17 @@
                         <rect key="frame" x="0.0" y="0.0" width="414" height="44"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacingType="standard" translatesAutoresizingMaskIntoConstraints="NO" id="6hx-NK-Og5">
+                            <stackView opaque="NO" contentMode="scaleToFill" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="6hx-NK-Og5">
                                 <rect key="frame" x="0.0" y="0.0" width="414" height="44"/>
                             </stackView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="NiY-No-EBo"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <constraints>
-                            <constraint firstAttribute="bottom" secondItem="6hx-NK-Og5" secondAttribute="bottom" id="9bE-ge-nWJ"/>
-                            <constraint firstItem="6hx-NK-Og5" firstAttribute="leading" secondItem="NiY-No-EBo" secondAttribute="leading" id="FYB-Ch-K2h"/>
-                            <constraint firstAttribute="top" secondItem="6hx-NK-Og5" secondAttribute="top" id="PMP-6g-3ge"/>
-                            <constraint firstItem="NiY-No-EBo" firstAttribute="trailing" secondItem="6hx-NK-Og5" secondAttribute="trailing" id="fuv-Uw-eLp"/>
+                            <constraint firstAttribute="bottom" secondItem="6hx-NK-Og5" secondAttribute="bottom" constant="8" id="9bE-ge-nWJ"/>
+                            <constraint firstItem="6hx-NK-Og5" firstAttribute="leading" secondItem="NiY-No-EBo" secondAttribute="leading" constant="16" id="FYB-Ch-K2h"/>
+                            <constraint firstItem="6hx-NK-Og5" firstAttribute="top" secondItem="Odt-s0-pOf" secondAttribute="top" constant="8" id="PMP-6g-3ge"/>
+                            <constraint firstItem="NiY-No-EBo" firstAttribute="trailing" secondItem="6hx-NK-Og5" secondAttribute="trailing" constant="16" id="fuv-Uw-eLp"/>
                         </constraints>
                         <userDefinedRuntimeAttributes>
                             <userDefinedRuntimeAttribute type="string" keyPath="styleName" value="Background"/>

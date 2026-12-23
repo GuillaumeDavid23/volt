@@ -54,6 +54,9 @@ COLOR_SETS = {
     "voltOnCta": "volt_on_cta",
     "voltNavBanner": "volt_nav_banner",
     "voltNavArrow": "volt_nav_arrow",
+    "voltNavBannerNext": "volt_nav_banner_next",
+    "voltOnNavBannerSecondary": "volt_on_nav_banner_secondary",
+    "voltEta": "volt_eta",
 }
 
 # Template icons, tinted by the app.
@@ -85,6 +88,37 @@ TEXTS = {
     "volt_home_more": "volt_home_strings",
     "volt_my_places": "volt_home_strings",
     "volt_cat_about": "volt_ui_strings",
+    "volt_place_route_short": "volt_a45_place",
+    # Guidance
+    "volt_nav_then": "volt_a45_nav",
+    "volt_nav_cmd_voice": "volt_a45_nav",
+    "volt_nav_cmd_voice_settings": "volt_a45_nav",
+    "volt_nav_cmd_settings": "volt_a45_nav",
+    "volt_nav_cmd_more": "volt_a45_nav",
+    "volt_nav_back_title": "volt_nav_strings",
+    "volt_nav_back_keep": "volt_nav_strings",
+    "volt_nav_back_stop": "volt_nav_strings",
+    "volt_nav_back_continue": "volt_nav_strings",
+    # Settings
+    "volt_cat_navigation_voice": "volt_ui_strings",
+    "volt_section_route": "volt_ui_strings",
+    "volt_section_guidance": "volt_ui_strings",
+    "volt_section_screen": "volt_ui_strings",
+    "volt_cat_voice": "volt_ui_strings",
+    "volt_cat_maps_display": "volt_ui_strings",
+    "volt_section_downloads": "volt_ui_strings",
+    "volt_manage_maps_title": "volt_ui_strings",
+    "volt_section_appearance": "volt_ui_strings",
+    "volt_map_theme_title": "volt_strings",
+    "volt_section_labels": "volt_ui_strings",
+    "volt_section_layers": "volt_ui_strings",
+    "volt_cat_data_privacy": "volt_ui_strings",
+    "volt_privacy_policy_title": "volt_privacy_strings",
+    "volt_section_data": "volt_ui_strings",
+    "volt_section_diagnostics": "volt_ui_strings",
+    "volt_section_network": "volt_ui_strings",
+    "volt_cat_about_support": "volt_ui_strings",
+    "volt_about_row_title": "volt_ui_strings",
 }
 
 

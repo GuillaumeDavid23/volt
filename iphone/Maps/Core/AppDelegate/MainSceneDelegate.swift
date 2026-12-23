@@ -102,10 +102,14 @@ private enum DebugScreens {
     if let url = environment["VOLT_OPEN_URL"].flatMap(URL.init(string:)) {
       DeepLinkHandler.shared.prepareForColdLaunch(url: url)
     }
-    if environment["VOLT_OPEN_APPEARANCE"] != nil {
+    // A category of the settings, or the choice of the map theme.
+    let settings = environment["VOLT_OPEN_SETTINGS"]
+    let settingsScreen: SettingsScreen? = settings == "theme" ? .mapTheme :
+      settings.flatMap(SettingsCategory.init(rawValue:)).map { SettingsScreen.category($0) }
+    if let settingsScreen {
       DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
         MapsAppDelegate.theApp().mainNavigationController
-          .pushViewController(SettingsBuilder.build(.appearance), animated: false)
+          .pushViewController(SettingsBuilder.build(settingsScreen), animated: false)
       }
     }
     // "latitude,longitude": guidance from the simulated position.

@@ -248,8 +248,6 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
         MWMPlacePageManagerHelper.addBookmark(placePageData)
       }
     case .call:
-      // since `.call` is a case in an obj-c enum, it can't have associated data, so there is no easy way to
-      // pass the exact phone, and we have to ask the user here which one to use, if there are multiple ones
       let phones = placePageData.infoData?.phones ?? []
       let hasOnePhoneNumber = phones.count == 1
       if hasOnePhoneNumber {
@@ -307,8 +305,6 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
       }
     case .deleteTrackRecording:
       showTrackRecordingDiscardingConfirmationDialog()
-    @unknown default:
-      fatalError()
     }
   }
 

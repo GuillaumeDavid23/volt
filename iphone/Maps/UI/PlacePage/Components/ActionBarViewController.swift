@@ -13,7 +13,14 @@ final class ActionBarViewController: UIViewController {
   var canReplaceStop = false
   var shouldAppendNewPoints = false
 
+  private enum Constants {
+    static let tileWidth: CGFloat = 72
+    static let maxTiles = 3
+  }
+
+  /// The main button is the last one, at the right.
   private var visibleButtons: [ActionBarButtonType] = []
+  private var primaryButton: ActionBarButtonType?
   private var additionalButtons: [ActionBarButtonType] = []
   private var canRouteToAndFrom: Bool { !canReplaceStop && !shouldAppendNewPoints }
 
@@ -73,15 +80,18 @@ final class ActionBarViewController: UIViewController {
       (shouldAppendNewPoints ? .routeAddDestination : .routeAddStop)
     switch placePageData.objectType {
     case .POI, .bookmark, .track, .relationTrack:
-      if canRouteToAndFrom {
-        buttons.append(.routeFrom)
-      }
       if canReplaceStop || shouldAppendNewPoints || canAddStop {
         buttons.append(routePointButton)
       }
-      buttons.append(.bookmark)
       if canRouteToAndFrom {
         buttons.append(.routeTo)
+      }
+      buttons.append(.bookmark)
+      if let phones = placePageData.infoData?.phones, !phones.isEmpty {
+        buttons.append(.call)
+      }
+      if canRouteToAndFrom {
+        buttons.append(.routeFrom)
       }
       if placePageData.objectType == .track || placePageData.objectType == .relationTrack {
         buttons.append(.routeAlongTrack)
@@ -96,40 +106,50 @@ final class ActionBarViewController: UIViewController {
       fatalError()
     }
 
-    guard !buttons.isEmpty else { return }
-    let buttonLimit = 5
-    let availableSlots = buttonLimit - visibleButtons.count
-    if buttons.count > availableSlots {
-      let visibleActionCount = availableSlots - 1
-      if let index = buttons.firstIndex(of: .routeAlongTrack), index >= visibleActionCount {
-        buttons.remove(at: index)
-        buttons.insert(.routeAlongTrack, at: visibleActionCount - 1)
-      }
-      visibleButtons.append(contentsOf: buttons.prefix(visibleActionCount))
-      visibleButtons.append(.more)
-      additionalButtons.append(contentsOf: buttons.suffix(from: visibleActionCount))
-    } else {
-      visibleButtons.append(contentsOf: buttons)
-    }
+    visibleButtons.append(contentsOf: buttons)
   }
 
+  /// VoltNav: as on Android, one main button at the right, two or three tiles, the rest behind "More".
   private func setupButtonsState() {
-    // Download takes priority over routing actions.
-    let primaryButton: ActionBarButtonType? = [.download, .routeAlongTrack, .routeTo, .routeAddDestination, .routeReplaceStop]
-      .first { visibleButtons.contains($0) }
+    let candidates = visibleButtons
+    let mainActions: [ActionBarButtonType] =
+      [.download, .routeAlongTrack, .routeAddDestination, .routeReplaceStop, .routeTo, .saveTrackRecording]
+    primaryButton = mainActions.first { candidates.contains($0) }
+    if primaryButton == nil, candidates.count == 1 {
+      primaryButton = candidates.first
+    }
+    var tiles = candidates.filter { $0 != primaryButton }
+    // "From here" and the deletion of a track are never one tap away.
+    let hidden: [ActionBarButtonType] = primaryButton == nil ? [] : tiles.filter { $0 == .routeFrom || $0 == .track }
+    if !hidden.isEmpty || tiles.count > Constants.maxTiles {
+      tiles.removeAll { hidden.contains($0) }
+      additionalButtons = Array(tiles.dropFirst(Constants.maxTiles - 1)) + hidden
+      tiles = Array(tiles.prefix(Constants.maxTiles - 1)) + [.more]
+    }
+    visibleButtons = tiles + (primaryButton.map { [$0] } ?? [])
+
+    stackView.distribution = primaryButton == nil ? .fillEqually : .fill
     for buttonType in visibleButtons {
-      let selected = isButtonSelected(buttonType)
-      let button = ActionBarButton(delegate: self,
-                                   buttonType: buttonType,
-                                   isSelected: selected,
-                                   isPrimary: buttonType == primaryButton)
+      let isPrimary = buttonType == primaryButton
+      let button = ActionBarButton(type: buttonType, isSelected: isButtonSelected(buttonType), isPrimary: isPrimary)
       stackView.addArrangedSubview(button)
-      switch buttonType {
-      case .download:
+      if primaryButton != nil, !isPrimary {
+        let width = button.widthAnchor.constraint(equalToConstant: Constants.tileWidth)
+        width.priority = UILayoutPriority(999)
+        width.isActive = true
+      }
+      if buttonType == .more {
+        button.menu = moreMenu()
+        button.showsMenuAsPrimaryAction = true
+      } else {
+        button.addAction(UIAction { [weak self] _ in
+          guard let self else { return }
+          delegate?.actionBar(self, didPressButton: buttonType)
+        }, for: .touchUpInside)
+      }
+      if buttonType == .download {
         downloadButton = button
         updateDownloadButton()
-      default:
-        break
       }
     }
   }
@@ -145,26 +165,16 @@ final class ActionBarViewController: UIViewController {
     }
   }
 
-  private func showMore() {
-    let actionSheet = UIAlertController(title: placePageData.previewData.title,
-                                        message: placePageData.previewData.subtitle,
-                                        preferredStyle: .actionSheet)
-    for button in additionalButtons {
-      let selected = isButtonSelected(button)
-      let action = UIAlertAction(title: titleForButton(button, selected),
-                                 style: .default,
-                                 handler: { [weak self] _ in
-                                   guard let self = self else { return }
-                                   self.delegate?.actionBar(self, didPressButton: button)
-                                 })
-      actionSheet.addAction(action)
-    }
-    actionSheet.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
-    if let popover = actionSheet.popoverPresentationController, let sourceView = stackView.arrangedSubviews.last {
-      popover.sourceView = sourceView
-      popover.sourceRect = sourceView.bounds
-    }
-    present(actionSheet, animated: true)
+  private func moreMenu() -> UIMenu {
+    UIMenu(children: additionalButtons.map { type in
+      let isSelected = isButtonSelected(type)
+      return UIAction(title: titleForButton(type, isSelected),
+                      image: UIImage(systemName: type.symbolName(isSelected: isSelected)),
+                      attributes: type.isDestructive ? .destructive : []) { [weak self] _ in
+        guard let self else { return }
+        delegate?.actionBar(self, didPressButton: type)
+      }
+    })
   }
 
   // MARK: - Public methods
@@ -178,6 +188,7 @@ final class ActionBarViewController: UIViewController {
     }
     visibleButtons.removeAll()
     additionalButtons.removeAll()
+    primaryButton = nil
     downloadButton = nil
     configureButtons()
   }
@@ -199,28 +210,15 @@ final class ActionBarViewController: UIViewController {
     guard let downloadButton = downloadButton, let mapNodeAttributes = placePageData.mapNodeAttributes else { return }
     switch mapNodeAttributes.nodeStatus {
     case .downloading:
-      downloadButton.mapDownloadProgress?.progress = CGFloat(AppConstants.maxProgress * mapNodeAttributes.downloadingProgress)
+      downloadButton.downloadState = .progress(CGFloat(mapNodeAttributes.downloadingProgress))
     case .applying, .inQueue:
-      downloadButton.mapDownloadProgress?.state = .spinner
+      downloadButton.downloadState = .waiting
     case .error:
-      downloadButton.mapDownloadProgress?.state = .failed
-    case .onDisk, .undefined, .onDiskOutOfDate:
-      downloadButton.mapDownloadProgress?.state = .completed
-    case .notDownloaded, .partly:
-      downloadButton.mapDownloadProgress?.state = .normal
+      downloadButton.downloadState = .failed
+    case .onDisk, .undefined, .onDiskOutOfDate, .notDownloaded, .partly:
+      downloadButton.downloadState = .ready
     @unknown default:
       fatalError()
-    }
-  }
-}
-
-extension ActionBarViewController: ActionBarButtonDelegate {
-  func tapOnButton(with type: ActionBarButtonType) {
-    switch type {
-    case .more:
-      showMore()
-    default:
-      delegate?.actionBar(self, didPressButton: type)
     }
   }
 }

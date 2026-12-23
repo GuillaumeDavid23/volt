@@ -187,6 +187,14 @@ en restant cohérent avec Android.
   carte. Les quatre icônes d'Organic Maps ont disparu ; « Mes lieux » et « À propos » sont dans le menu. Pas encore repris
   d'Android : la ligne du véhicule et les raccourcis Domicile et Travail, car l'iPhone n'a ni garage ni adresses
   enregistrées.
+- Même organisation qu'Android sur tous les écrans déjà présents (demande de Guillaume, 23/12) :
+  - fiche d'un lieu : un grand bouton Itinéraire à droite, deux ou trois actions avec leur nom, le reste derrière « Plus » ;
+  - préparation d'un trajet : Rechercher et Plus à côté de Démarrer ;
+  - guidage : bandeau de manœuvre en haut, vitesse dessous, panneau du bas avec l'arrivée, puis six commandes et Arrêter.
+    Arrêter demande toujours une confirmation. « Arrêter et garder la destination » n'est proposé que sans étape ;
+  - réglages : mêmes rubriques, même ordre et mêmes noms (`prefs_main.xml`). Une rubrique dont les fonctions n'existent pas
+    sur iPhone n'apparaît pas : garage, recharge, coûts.
+- Pas encore sur iPhone, donc absent de ces écrans : garage, énergie, recharge, trafic, profil.
 - Les textes propres à VoltNav (`VoltNav.strings`, lus par `VoltString()`) viennent aussi d'Android, en français et en
   anglais ; les autres langues affichent l'anglais.
 - Restent propres à iOS : panneaux coulissants, barres de navigation, interrupteurs, polices, tailles et gestes.

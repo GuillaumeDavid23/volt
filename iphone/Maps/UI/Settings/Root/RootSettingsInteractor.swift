@@ -2,6 +2,8 @@ final class RootSettingsInteractor {
   var presenter: RootSettingsPresenter?
 
   private let settings: Settings.Type
+  private let category: SettingsCategory?
+  private var highlight: RootSettings?
   private var iCloudSynchronizationState: SynchronizationManagerState?
   private var isObserving = false
 
@@ -9,8 +11,11 @@ final class RootSettingsInteractor {
     iCloudSynchronizaionManager.shared.removeObserver(self)
   }
 
-  init(settings: Settings.Type = Settings.self) {
+  /// - Parameter highlight: setting to show when the screen appears.
+  init(settings: Settings.Type = Settings.self, category: SettingsCategory? = nil, highlight: RootSettings? = nil) {
     self.settings = settings
+    self.category = category
+    self.highlight = highlight
   }
 
   func loadSettings() {
@@ -23,8 +28,14 @@ final class RootSettingsInteractor {
   }
 
   func highlightInAppFeature() {
-    guard let setting = highlightedSetting() else { return }
-    presenter?.presentHighlight(setting)
+    if category == nil {
+      // The setting is one screen further.
+      guard let setting = highlightedSetting() else { return }
+      select(.category(.privacy, highlight: setting))
+    } else if let setting = highlight {
+      highlight = nil
+      presenter?.presentHighlight(setting)
+    }
   }
 
   func select(_ screen: SettingsScreen) {
@@ -113,8 +124,7 @@ final class RootSettingsInteractor {
   }
 
   private func loadState() -> RootSettingsState {
-    RootSettingsState(osmUserName: settings.osmUserName() ?? "",
-                      measurementUnits: settings.measurementUnits(),
+    RootSettingsState(measurementUnits: settings.measurementUnits(),
                       zoomButtonsEnabled: settings.zoomButtonsEnabled(),
                       buildings3DEnabled: settings.map3dBuildingsEnabled(),
                       buildings3DEditable: isBuildings3DEditable,
@@ -126,6 +136,7 @@ final class RootSettingsInteractor {
                       largeFontSize: settings.largeFontSize(),
                       transliteration: settings.transliteration(),
                       theme: settings.theme(),
+                      mapTheme: VoltMapTheme(rawValue: settings.mapTheme()) ?? .clarte,
                       iCloudSynchronizationEnabled: settings.iCLoudSynchronizationEnabled(),
                       iCloudSynchronizationState: iCloudSynchronizationState,
                       map3DEnabled: settings.perspectiveViewEnabled(),
@@ -167,7 +178,7 @@ final class RootSettingsInteractor {
       if !enabled {
         MWMSearchFrameworkHelper.clearSearchHistory()
       }
-    case .profile,
+    case .category,
          .units,
          .mobileInternet,
          .powerManagement,
@@ -175,7 +186,10 @@ final class RootSettingsInteractor {
          .appearance,
          .mapTiles,
          .voiceInstructions,
-         .routingOptions:
+         .routingOptions,
+         .mapTheme,
+         .manageMaps,
+         .privacyPolicy:
       break
     }
   }
@@ -226,6 +240,10 @@ extension RootSettingsInteractor: SettingsViewControllerInteractor {
   private func select(_ setting: RootSettings) {
     if setting == .routingOptions {
       presenter?.presentRoutingProfiles()
+      return
+    }
+    if setting == .privacyPolicy {
+      presenter?.presentPrivacyPolicy()
       return
     }
     if setting == .buildings3D, !isBuildings3DEditable {

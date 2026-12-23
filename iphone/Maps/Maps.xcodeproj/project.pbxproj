@@ -240,8 +240,8 @@
 		ED82C5702F90180300FA103D /* MapViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3A52F90180300FA103D /* MapViewController.mm */; };
 		ED82C5712F90180300FA103D /* MWMNavigationInfoView.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3A82F90180300FA103D /* MWMNavigationInfoView.mm */; };
 		ED82C5722F90180300FA103D /* NavigationControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AA2F90180300FA103D /* NavigationControlView.swift */; };
-		ED82C5732F90180300FA103D /* NavigationStreetNameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AC2F90180300FA103D /* NavigationStreetNameView.swift */; };
-		ED82C5742F90180300FA103D /* NavigationTurnsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AD2F90180300FA103D /* NavigationTurnsView.swift */; };
+		ED82C5732F90180300FA103D /* NavigationBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AC2F90180300FA103D /* NavigationBannerView.swift */; };
+		ED82C5742F90180300FA103D /* NavigationSpeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AD2F90180300FA103D /* NavigationSpeedView.swift */; };
 		ED82C5752F90180300FA103D /* RouteActionsBottomMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AF2F90180300FA103D /* RouteActionsBottomMenuView.swift */; };
 		ED82C5762F90180300FA103D /* StartRouteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3B02F90180300FA103D /* StartRouteButton.swift */; };
 		ED82C5772F90180300FA103D /* RoutePointCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3B22F90180300FA103D /* RoutePointCollectionViewCell.swift */; };
@@ -302,7 +302,7 @@
 		ED82C5B32F90180300FA103D /* PlacePageOSMContributionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4092F90180300FA103D /* PlacePageOSMContributionViewController.swift */; };
 		ED82C5B42F90180300FA103D /* PlacePagePreviewViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C40A2F90180300FA103D /* PlacePagePreviewViewController.swift */; };
 		ED82C5B52F90180300FA103D /* DirectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C40C2F90180300FA103D /* DirectionView.swift */; };
-		ED82C5B62F90180300FA103D /* MWMActionBarButton.m in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4102F90180300FA103D /* MWMActionBarButton.m */; };
+		ED82C5B62F90180300FA103D /* ActionBarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4102F90180300FA103D /* ActionBarButton.swift */; };
 		ED82C5B72F90180300FA103D /* MWMPlacePageOpeningHoursCell.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4142F90180300FA103D /* MWMPlacePageOpeningHoursCell.mm */; };
 		ED82C5B82F90180300FA103D /* MWMPlacePageOpeningHoursDayView.m in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4172F90180300FA103D /* MWMPlacePageOpeningHoursDayView.m */; };
 		ED82C5B92F90180300FA103D /* IPlacePageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C41B2F90180300FA103D /* IPlacePageLayout.swift */; };
@@ -435,14 +435,12 @@
 		ED82C64A2F90180300FA103D /* MWMTrafficButtonViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3942F90180300FA103D /* MWMTrafficButtonViewController.xib */; };
 		ED82C64B2F90180300FA103D /* MWMMapDownloadDialog.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C39E2F90180300FA103D /* MWMMapDownloadDialog.xib */; };
 		ED82C64C2F90180300FA103D /* MWMNavigationInfoView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3A92F90180300FA103D /* MWMNavigationInfoView.xib */; };
-		ED82C64D2F90180300FA103D /* NavigationControlView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3AB2F90180300FA103D /* NavigationControlView.xib */; };
 		ED82C64E2F90180300FA103D /* TransportRuler.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3B92F90180300FA103D /* TransportRuler.xib */; };
 		ED82C64F2F90180300FA103D /* TransportTransitIntermediatePoint.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3BD2F90180300FA103D /* TransportTransitIntermediatePoint.xib */; };
 		ED82C6502F90180300FA103D /* TransportTransitPedestrian.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3BF2F90180300FA103D /* TransportTransitPedestrian.xib */; };
 		ED82C6512F90180300FA103D /* TransportTransitTrain.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3C42F90180300FA103D /* TransportTransitTrain.xib */; };
 		ED82C6522F90180300FA103D /* Authorization.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3DA2F90180300FA103D /* Authorization.storyboard */; };
 		ED82C6542F90180300FA103D /* DirectionView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C40D2F90180300FA103D /* DirectionView.xib */; };
-		ED82C6552F90180300FA103D /* MWMActionBarButton.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C4112F90180300FA103D /* MWMActionBarButton.xib */; };
 		ED82C6562F90180300FA103D /* MWMPlacePageOpeningHoursCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C4152F90180300FA103D /* MWMPlacePageOpeningHoursCell.xib */; };
 		ED82C6572F90180300FA103D /* MWMPlacePageOpeningHoursWeekDayView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C4182F90180300FA103D /* MWMPlacePageOpeningHoursWeekDayView.xib */; };
 		ED82C6582F90180300FA103D /* PlacePage.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = ED82C42D2F90180300FA103D /* PlacePage.storyboard */; };
@@ -1223,9 +1221,8 @@
 		ED82C3A82F90180300FA103D /* MWMNavigationInfoView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMNavigationInfoView.mm; sourceTree = "<group>"; };
 		ED82C3A92F90180300FA103D /* MWMNavigationInfoView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MWMNavigationInfoView.xib; sourceTree = "<group>"; };
 		ED82C3AA2F90180300FA103D /* NavigationControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationControlView.swift; sourceTree = "<group>"; };
-		ED82C3AB2F90180300FA103D /* NavigationControlView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = NavigationControlView.xib; sourceTree = "<group>"; };
-		ED82C3AC2F90180300FA103D /* NavigationStreetNameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationStreetNameView.swift; sourceTree = "<group>"; };
-		ED82C3AD2F90180300FA103D /* NavigationTurnsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationTurnsView.swift; sourceTree = "<group>"; };
+		ED82C3AC2F90180300FA103D /* NavigationBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationBannerView.swift; sourceTree = "<group>"; };
+		ED82C3AD2F90180300FA103D /* NavigationSpeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationSpeedView.swift; sourceTree = "<group>"; };
 		ED82C3AF2F90180300FA103D /* RouteActionsBottomMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteActionsBottomMenuView.swift; sourceTree = "<group>"; };
 		ED82C3B02F90180300FA103D /* StartRouteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartRouteButton.swift; sourceTree = "<group>"; };
 		ED82C3B22F90180300FA103D /* RoutePointCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePointCollectionViewCell.swift; sourceTree = "<group>"; };
@@ -1300,9 +1297,7 @@
 		ED82C40A2F90180300FA103D /* PlacePagePreviewViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePagePreviewViewController.swift; sourceTree = "<group>"; };
 		ED82C40C2F90180300FA103D /* DirectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectionView.swift; sourceTree = "<group>"; };
 		ED82C40D2F90180300FA103D /* DirectionView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = DirectionView.xib; sourceTree = "<group>"; };
-		ED82C40F2F90180300FA103D /* MWMActionBarButton.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMActionBarButton.h; sourceTree = "<group>"; };
-		ED82C4102F90180300FA103D /* MWMActionBarButton.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MWMActionBarButton.m; sourceTree = "<group>"; };
-		ED82C4112F90180300FA103D /* MWMActionBarButton.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MWMActionBarButton.xib; sourceTree = "<group>"; };
+		ED82C4102F90180300FA103D /* ActionBarButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionBarButton.swift; sourceTree = "<group>"; };
 		ED82C4132F90180300FA103D /* MWMPlacePageOpeningHoursCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMPlacePageOpeningHoursCell.h; sourceTree = "<group>"; };
 		ED82C4142F90180300FA103D /* MWMPlacePageOpeningHoursCell.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMPlacePageOpeningHoursCell.mm; sourceTree = "<group>"; };
 		ED82C4152F90180300FA103D /* MWMPlacePageOpeningHoursCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MWMPlacePageOpeningHoursCell.xib; sourceTree = "<group>"; };
@@ -2861,9 +2856,8 @@
 				ED82C3A82F90180300FA103D /* MWMNavigationInfoView.mm */,
 				ED82C3A92F90180300FA103D /* MWMNavigationInfoView.xib */,
 				ED82C3AA2F90180300FA103D /* NavigationControlView.swift */,
-				ED82C3AB2F90180300FA103D /* NavigationControlView.xib */,
-				ED82C3AC2F90180300FA103D /* NavigationStreetNameView.swift */,
-				ED82C3AD2F90180300FA103D /* NavigationTurnsView.swift */,
+				ED82C3AC2F90180300FA103D /* NavigationBannerView.swift */,
+				ED82C3AD2F90180300FA103D /* NavigationSpeedView.swift */,
 			);
 			path = Navigation;
 			sourceTree = "<group>";
@@ -3064,9 +3058,7 @@
 		ED82C4122F90180300FA103D /* ActionBar */ = {
 			isa = PBXGroup;
 			children = (
-				ED82C40F2F90180300FA103D /* MWMActionBarButton.h */,
-				ED82C4102F90180300FA103D /* MWMActionBarButton.m */,
-				ED82C4112F90180300FA103D /* MWMActionBarButton.xib */,
+				ED82C4102F90180300FA103D /* ActionBarButton.swift */,
 			);
 			path = ActionBar;
 			sourceTree = "<group>";
@@ -4539,14 +4531,12 @@
 				ED82C64A2F90180300FA103D /* MWMTrafficButtonViewController.xib in Resources */,
 				ED82C64B2F90180300FA103D /* MWMMapDownloadDialog.xib in Resources */,
 				ED82C64C2F90180300FA103D /* MWMNavigationInfoView.xib in Resources */,
-				ED82C64D2F90180300FA103D /* NavigationControlView.xib in Resources */,
 				ED82C64E2F90180300FA103D /* TransportRuler.xib in Resources */,
 				ED82C64F2F90180300FA103D /* TransportTransitIntermediatePoint.xib in Resources */,
 				ED82C6502F90180300FA103D /* TransportTransitPedestrian.xib in Resources */,
 				ED82C6512F90180300FA103D /* TransportTransitTrain.xib in Resources */,
 				ED82C6522F90180300FA103D /* Authorization.storyboard in Resources */,
 				ED82C6542F90180300FA103D /* DirectionView.xib in Resources */,
-				ED82C6552F90180300FA103D /* MWMActionBarButton.xib in Resources */,
 				ED82C6562F90180300FA103D /* MWMPlacePageOpeningHoursCell.xib in Resources */,
 				ED82C6572F90180300FA103D /* MWMPlacePageOpeningHoursWeekDayView.xib in Resources */,
 				ED82C6582F90180300FA103D /* PlacePage.storyboard in Resources */,
@@ -4744,8 +4734,8 @@
 				ED82C5702F90180300FA103D /* MapViewController.mm in Sources */,
 				ED82C5712F90180300FA103D /* MWMNavigationInfoView.mm in Sources */,
 				ED82C5722F90180300FA103D /* NavigationControlView.swift in Sources */,
-				ED82C5732F90180300FA103D /* NavigationStreetNameView.swift in Sources */,
-				ED82C5742F90180300FA103D /* NavigationTurnsView.swift in Sources */,
+				ED82C5732F90180300FA103D /* NavigationBannerView.swift in Sources */,
+				ED82C5742F90180300FA103D /* NavigationSpeedView.swift in Sources */,
 				ED82C5752F90180300FA103D /* RouteActionsBottomMenuView.swift in Sources */,
 				ED82C5762F90180300FA103D /* StartRouteButton.swift in Sources */,
 				ED82C5772F90180300FA103D /* RoutePointCollectionViewCell.swift in Sources */,
@@ -4931,7 +4921,7 @@
 				ED82C5B32F90180300FA103D /* PlacePageOSMContributionViewController.swift in Sources */,
 				ED82C5B42F90180300FA103D /* PlacePagePreviewViewController.swift in Sources */,
 				ED82C5B52F90180300FA103D /* DirectionView.swift in Sources */,
-				ED82C5B62F90180300FA103D /* MWMActionBarButton.m in Sources */,
+				ED82C5B62F90180300FA103D /* ActionBarButton.swift in Sources */,
 				ED82C5B72F90180300FA103D /* MWMPlacePageOpeningHoursCell.mm in Sources */,
 				ED82C5B82F90180300FA103D /* MWMPlacePageOpeningHoursDayView.m in Sources */,
 				ED82C5B92F90180300FA103D /* IPlacePageLayout.swift in Sources */,

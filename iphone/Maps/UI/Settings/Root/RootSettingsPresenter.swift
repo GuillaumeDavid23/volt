@@ -1,15 +1,18 @@
 final class RootSettingsPresenter {
   private weak var viewController: RootSettingsViewController?
+  /// None on the first screen, which lists the categories.
+  private let category: SettingsCategory?
   weak var interactor: RootSettingsInteractor?
 
-  init(viewController: RootSettingsViewController) {
+  init(viewController: RootSettingsViewController, category: SettingsCategory? = nil) {
     self.viewController = viewController
+    self.category = category
   }
 
   func presentSettings(_ state: RootSettingsState,
                        reconfiguredItems: [RootSettings] = [],
                        animatingDifferences: Bool = true) {
-    viewController?.display(SettingsViewModel(title: L("settings"),
+    viewController?.display(SettingsViewModel(title: category?.title ?? L("settings"),
                                               sections: buildSections(from: state),
                                               reconfiguredItems: reconfiguredItems,
                                               animatingDifferences: animatingDifferences))
@@ -17,6 +20,10 @@ final class RootSettingsPresenter {
 
   func present(_ screen: SettingsScreen) {
     viewController?.display(screen)
+  }
+
+  func presentPrivacyPolicy() {
+    viewController?.openUrl(AppConstants.siteURL + "confidentialite/")
   }
 
   func presentRoutingProfiles() {
@@ -91,94 +98,67 @@ final class RootSettingsPresenter {
   }
 
   private func buildSections(from state: RootSettingsState) -> [RootSettingsSectionViewModel] {
-    [
-      // VoltNav: no OpenStreetMap account, there is no editor.
-      SettingsSectionViewModel(section: .general,
-                               items: generalItems(state)),
-      SettingsSectionViewModel(section: .map,
-                               items: mapItems(state)),
-      SettingsSectionViewModel(section: .navigation,
-                               items: navigationItems(state)),
-      SettingsSectionViewModel(section: .network,
-                               items: networkItems(state)),
-      SettingsSectionViewModel(section: .privacy,
-                               items: privacyItems(state)),
-    ]
+    guard let category else {
+      let items = SettingsCategory.allCases.map { category in
+        RootSettingsItemViewModel(setting: .category(category),
+                                  detail: category.summary,
+                                  kind: .category(symbolName: category.symbolName))
+      }
+      return [SettingsSectionViewModel(section: .categories, items: items)]
+    }
+    return category.sections.map { SettingsSectionViewModel(section: $0, items: items($0, state)) }
   }
 
-  private func generalItems(_ state: RootSettingsState) -> [RootSettingsItemViewModel] {
-    [
-      SettingsItemViewModel(setting: .appearance,
-                            detail: state.theme.title,
-                            kind: .link),
-      SettingsItemViewModel(setting: .units,
-                            detail: state.measurementUnits.title,
-                            kind: .link),
-      SettingsItemViewModel(setting: .powerManagement,
-                            detail: state.powerManagement.title,
-                            kind: .link),
-      SettingsItemViewModel(setting: .logging,
-                            detail: logFileDetail(state.logFileSize),
-                            kind: .switcher(isOn: state.fileLoggingEnabled, isEnabled: true)),
-    ]
+  private func items(_ section: RootSettingsSection, _ state: RootSettingsState) -> [RootSettingsItemViewModel] {
+    switch section {
+    case .categories:
+      return []
+    case .route:
+      return [link(.routingOptions)]
+    case .guidance:
+      return [switcher(.autoZoom, isOn: state.autoZoomEnabled),
+              switcher(.perspectiveView, isOn: state.map3DEnabled)]
+    case .screen:
+      return [link(.powerManagement, detail: state.powerManagement.title)]
+    case .voice:
+      return [link(.voiceInstructions, detail: state.ttsEnabled ? L("on") : L("off"))]
+    case .downloads:
+      return [link(.manageMaps),
+              switcher(.autoDownload, isOn: state.autoDownloadEnabled),
+              switcher(.showDownloadedRegions, isOn: state.showDownloadedRegions)]
+    case .appearance:
+      return [link(.mapTheme, detail: state.mapTheme.title),
+              link(.appearance, detail: state.theme.title),
+              switcher(.buildings3D,
+                       isOn: state.buildings3DEditable && state.buildings3DEnabled,
+                       isEnabled: state.buildings3DEditable),
+              switcher(.zoomButtons, isOn: state.zoomButtonsEnabled)]
+    case .labels:
+      return [link(.units, detail: state.measurementUnits.title),
+              switcher(.largeFont, isOn: state.largeFontSize),
+              switcher(.transliteration, isOn: state.transliteration),
+              link(.bookmarksTextPlacement, detail: state.bookmarksTextPlacement.title)]
+    case .layers:
+      return [link(.mapTiles)]
+    case .policy:
+      return [link(.privacyPolicy)]
+    case .data:
+      return [switcher(.searchHistory, isOn: state.searchHistoryEnabled),
+              SettingsItemViewModel(setting: .iCloud, kind: iCloudItemKind(state))]
+    case .diagnostics:
+      return [switcher(.logging, detail: logFileDetail(state.logFileSize), isOn: state.fileLoggingEnabled)]
+    case .network:
+      return [link(.mobileInternet, detail: MobileInternetSetting(permission: state.mobileInternetPermission).title)]
+    }
   }
 
-  private func mapItems(_ state: RootSettingsState) -> [RootSettingsItemViewModel] {
-    [
-      SettingsItemViewModel(setting: .zoomButtons,
-                            detail: nil,
-                            kind: .switcher(isOn: state.zoomButtonsEnabled, isEnabled: true)),
-      SettingsItemViewModel(setting: .buildings3D,
-                            detail: nil,
-                            kind: .switcher(isOn: state.buildings3DEditable && state.buildings3DEnabled,
-                                            isEnabled: state.buildings3DEditable)),
-      SettingsItemViewModel(setting: .showDownloadedRegions,
-                            detail: nil,
-                            kind: .switcher(isOn: state.showDownloadedRegions, isEnabled: true)),
-      SettingsItemViewModel(setting: .bookmarksTextPlacement,
-                            detail: state.bookmarksTextPlacement.title,
-                            kind: .link),
-      SettingsItemViewModel(setting: .largeFont,
-                            kind: .switcher(isOn: state.largeFontSize, isEnabled: true)),
-      SettingsItemViewModel(setting: .transliteration,
-                            kind: .switcher(isOn: state.transliteration, isEnabled: true)),
-      SettingsItemViewModel(setting: .mapTiles,
-                            kind: .link),
-    ]
+  private func link(_ setting: RootSettings, detail: String? = nil) -> RootSettingsItemViewModel {
+    SettingsItemViewModel(setting: setting, detail: detail, kind: .link)
   }
 
-  private func navigationItems(_ state: RootSettingsState) -> [RootSettingsItemViewModel] {
-    [
-      SettingsItemViewModel(setting: .perspectiveView,
-                            kind: .switcher(isOn: state.map3DEnabled, isEnabled: true)),
-      SettingsItemViewModel(setting: .autoZoom,
-                            kind: .switcher(isOn: state.autoZoomEnabled, isEnabled: true)),
-      SettingsItemViewModel(setting: .voiceInstructions,
-                            detail: state.ttsEnabled ? L("on") : L("off"),
-                            kind: .link),
-      SettingsItemViewModel(setting: .routingOptions,
-                            kind: .link),
-    ]
-  }
-
-  private func networkItems(_ state: RootSettingsState) -> [RootSettingsItemViewModel] {
-    [
-      SettingsItemViewModel(setting: .autoDownload,
-                            detail: nil,
-                            kind: .switcher(isOn: state.autoDownloadEnabled, isEnabled: true)),
-      SettingsItemViewModel(setting: .mobileInternet,
-                            detail: MobileInternetSetting(permission: state.mobileInternetPermission).title,
-                            kind: .link),
-      SettingsItemViewModel(setting: .iCloud,
-                            kind: iCloudItemKind(state)),
-    ]
-  }
-
-  private func privacyItems(_ state: RootSettingsState) -> [RootSettingsItemViewModel] {
-    [
-      SettingsItemViewModel(setting: .searchHistory,
-                            kind: .switcher(isOn: state.searchHistoryEnabled, isEnabled: true)),
-    ]
+  private func switcher(_ setting: RootSettings, detail: String? = nil, isOn: Bool,
+                        isEnabled: Bool = true) -> RootSettingsItemViewModel {
+    SettingsItemViewModel(setting: setting, detail: detail, kind: .switcher(isOn: isOn, isEnabled: isEnabled))
   }
 
   private func iCloudItemKind(_ state: RootSettingsState) -> SettingsItemKind {

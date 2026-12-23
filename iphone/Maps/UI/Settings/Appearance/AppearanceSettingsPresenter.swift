@@ -1,25 +1,26 @@
 final class AppearanceSettingsPresenter {
   private weak var viewController: AppearanceSettingsViewController?
 
-  init(viewController: AppearanceSettingsViewController) {
+  private let section: AppearanceSettingsSection
+
+  init(viewController: AppearanceSettingsViewController, section: AppearanceSettingsSection) {
     self.viewController = viewController
+    self.section = section
   }
 
   func present(_ state: AppearanceSettingsState,
                animatingDifferences: Bool = true) {
-    viewController?.display(SettingsViewModel(title: RootSettings.appearance.title,
+    viewController?.display(SettingsViewModel(title: (section == .mapTheme ? RootSettings.mapTheme : .appearance).title,
                                               sections: sections(from: state),
                                               animatingDifferences: animatingDifferences))
   }
 
   private func sections(from state: AppearanceSettingsState) -> [AppearanceSettingsSectionViewModel] {
-    [
-      SettingsSectionViewModel(section: .options,
-                               items: MWMTheme.settingsOptions.map { item($0, state: state) }),
-      SettingsSectionViewModel(section: .mapTheme,
-                               header: L("map"),
-                               items: VoltMapTheme.allCases.map { item($0, state: state) }),
-    ]
+    let items = switch section {
+    case .options: MWMTheme.settingsOptions.map { item($0, state: state) }
+    case .mapTheme: VoltMapTheme.allCases.map { item($0, state: state) }
+    }
+    return [SettingsSectionViewModel(section: section, items: items)]
   }
 
   private func item(_ theme: MWMTheme, state: AppearanceSettingsState) -> AppearanceSettingsItemViewModel {

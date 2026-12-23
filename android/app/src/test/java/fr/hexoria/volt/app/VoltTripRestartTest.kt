@@ -1,9 +1,11 @@
 package fr.hexoria.volt.app
 
+import android.content.DialogInterface
 import android.location.Location
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
@@ -11,8 +13,10 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.location.LocationListener
+import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.trip.SavedStop
+import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.util.concurrent.TimeUnit
 import org.junit.After
@@ -27,6 +31,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.MockedStatic
 import org.mockito.Mockito.atLeastOnce
+import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
@@ -55,6 +60,11 @@ class VoltTripRestartTest {
     private val nativeStart = VoltTripResume.replaceStart
     private val nativePosition = VoltTripResume.mapHasPosition
     private val nativeBuilding = VoltTripResume.routeBuilding
+    private val nativeFinish = VoltTripResume.routeFinish
+    private val nativePlan = VoltTripResume.plan
+    private val nativeFinishKey = VoltResumeStart.finishKey
+    private var finish: Pair<Double, Double>? = 47.32 to 5.04
+    private val planned = mutableListOf<Pair<Double, Double>>()
     private var mapHasPosition = true
     private val starts = mutableListOf<Pair<Double, Double>>()
 
@@ -84,9 +94,15 @@ class VoltTripRestartTest {
         VoltTripResume.replaceStart = { _, lat, lon -> starts += lat to lon }
         VoltTripResume.mapHasPosition = { mapHasPosition }
         VoltTripResume.routeBuilding = { false }
+        VoltTripResume.routeFinish = { finish }
+        VoltTripResume.plan = { _, _, from, _ -> planned += from }
+        VoltResumeStart.finishKey = { finish?.let { TripKey.place(it.first, it.second) } }
         singleton = mockStatic(RoutingController::class.java)
         singleton.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
         `when`(routing.hasSavedRoute()).thenReturn(true)
+        `when`(routing.restoreRoute()).thenReturn(true)
+        `when`(routing.isVehicleRouterType).thenReturn(true)
+        clearInvocations(routing)
     }
 
     @After
@@ -97,6 +113,9 @@ class VoltTripRestartTest {
         VoltTripResume.replaceStart = nativeStart
         VoltTripResume.mapHasPosition = nativePosition
         VoltTripResume.routeBuilding = nativeBuilding
+        VoltTripResume.routeFinish = nativeFinish
+        VoltTripResume.plan = nativePlan
+        VoltResumeStart.finishKey = nativeFinishKey
         `when`(app.locationHelper.savedLocation).thenReturn(null)
         VoltTripResume.useContextForTests(null)
         prefs.edit(commit = true) { clear() }
@@ -188,6 +207,156 @@ class VoltTripRestartTest {
         assertTrue(starts.isEmpty())
         verify(routing, never()).checkAndBuildRoute()
         assertTrue(VoltTripResume.routeStartsHere())
+    }
+
+    private val fromCar = MapObject.createMapObject(MapObject.MY_POSITION, "", "", 47.1, 5.0)
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+
+    @Test
+    fun theResumedGuidanceStartsFromTheCar() {
+        val listener = resumedFrom(fromCar)
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, times(1)).start()
+    }
+
+    @Test
+    fun aResumeAskedForOneTripNeverStartsAnother() {
+        val listener = resumedFrom(origin)
+        // No position yet: the driver closes the trip and prepares another one, then the position comes.
+        VoltTripResume.onPlanningClosed()
+        finish = 48.85 to 2.35
+        `when`(routing.startPoint).thenReturn(fromCar)
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        VoltResumeStart.tryStart()
+        idle()
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun aDestinationReplacedWithoutClosingNeverStarts() {
+        val listener = resumedFrom(fromCar)
+        finish = 48.85 to 2.35
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        // Nor when the first destination comes back.
+        finish = 47.32 to 5.04
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun aTripClosedJustBeforeTheStartRunsNeverStarts() {
+        val listener = resumedFrom(fromCar)
+        listener.onLocationUpdated(fix(47.1, 5.0)) // decided, not run yet
+        VoltTripResume.onPlanningClosed()
+        idle()
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun aChargeStartedMeanwhileKeepsTheGuidanceStopped() {
+        val listener = resumedFrom(fromCar)
+        VoltTripResume.onCharging(true, "trip-test")
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun aTapOnStartWaitsForThePosition() {
+        val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 46.9, 4.8))
+        fix(46.9, 4.8, ageMs = 60_000)
+        assertTrue(VoltTripResume.waitsForPosition())
+        assertFalse(VoltTripResume.mayStart())
+        // The position is there, the route is built again from it.
+        `when`(routing.startPoint).thenReturn(fromCar)
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        assertTrue(VoltTripResume.mayStart())
+        idle()
+        verify(routing, times(1)).start()
+    }
+
+    @Test
+    fun aPlainTripStartsAsBefore() {
+        assertFalse(VoltTripResume.waitsForPosition())
+        assertTrue(VoltTripResume.mayStart())
+    }
+
+    @Test
+    fun aFailedRouteIsNotStartedLaterAndMayBeAskedAgain() {
+        val a = screen()
+        start(a)
+        tap(R.id.volt_resume_yes)
+        `when`(routing.isPlanning).thenReturn(true)
+        `when`(routing.startPoint).thenReturn(fromCar)
+        fix(47.1, 5.0)
+        VoltTripResume.onRouteFailed(ResultCodes.ROUTE_NOT_FOUND)
+        assertTrue(VoltTripResume.tellsFailure(a))
+        idle()
+        assertFalse(VoltResumeStart.tryStart())
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.isShowing)
+        assertNotNull(saved())
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        idle()
+        verify(routing).checkAndBuildRoute()
+        assertTrue(VoltResumeStart.tryStart())
+    }
+
+    @Test
+    fun aRouteBuiltAgainByThePreparationIsNotAFailure() {
+        val a = screen()
+        start(a)
+        tap(R.id.volt_resume_yes)
+        `when`(routing.isPlanning).thenReturn(true)
+        VoltTripResume.onRouteFailed(ResultCodes.ROUTE_NOT_FOUND)
+        VoltTripResume.tellsFailure(a)
+        VoltTripResume.routeBuilding = { true }
+        idle()
+        assertTrue(VoltResumeStart.tryStart())
+    }
+
+    @Test
+    fun aTripWithoutAnyPlaceToStartFromWaitsForThePosition() {
+        prefs.edit(commit = true) { putString(KEY, trip.copy(lastLat = null, lastLon = null).toJson()) }
+        `when`(routing.restoreRoute()).thenReturn(false)
+        start(screen())
+        tap(R.id.volt_resume_yes)
+        assertTrue(planned.isEmpty())
+        val listener = ArgumentCaptor.forClass(LocationListener::class.java)
+        verify(app.locationHelper, atLeastOnce()).addListener(listener.capture() ?: NO_LISTENER)
+        listener.value.onLocationUpdated(fix(47.1, 5.0, ageMs = 60_000))
+        assertTrue(planned.isEmpty())
+        listener.value.onLocationUpdated(fix(47.1, 5.0))
+        assertEquals(listOf(47.1 to 5.0), planned)
+        assertEquals("trip-test", saved()?.tripId)
+    }
+
+    @Test
+    fun anOldPositionNeverErasesTheTrip() {
+        SystemClock.setCurrentTimeMillis(HOUR_MS)
+        // At the destination, an hour ago.
+        fix(47.32, 5.04, ageMs = HOUR_MS / 2)
+        start(screen())
+        assertEquals(trip, saved())
+    }
+
+    @Test
+    fun aVaguePositionNeverErasesTheTrip() {
+        fix(47.32, 5.04).accuracy = 2_000f
+        start(screen())
+        assertEquals(trip, saved())
+    }
+
+    @Test
+    fun aGoodPositionAtTheDestinationEndsTheTrip() {
+        fix(47.32, 5.04).accuracy = 10f
+        start(screen())
+        assertNull(saved())
     }
 
     @Test

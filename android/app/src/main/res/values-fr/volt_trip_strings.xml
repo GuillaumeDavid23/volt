@@ -75,6 +75,9 @@
   <string name="volt_resume_keep">Garder ce trajet</string>
   <string name="volt_resume_left">Reste %1$s</string>
   <string name="volt_resume_charging">Une recharge était en cours</string>
+  <string name="volt_resume_waiting">En attente de votre position. Le guidage démarrera dès qu\'elle arrivera.</string>
+  <string name="volt_resume_failed_title">Itinéraire introuvable</string>
+  <string name="volt_resume_failed_text">Votre trajet reste enregistré. Vous pouvez réessayer.</string>
   <string name="volt_charge_resumed_line">Entre %1$d %% et %2$d %% : VoltNav était fermé et la recharge a pu s\'arrêter. Vérifiez sur le tableau de bord.</string>
   <string name="volt_maps_dl_title">Cartes nécessaires pour ce trajet</string>
   <plurals name="volt_maps_dl_regions">

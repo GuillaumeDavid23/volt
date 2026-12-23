@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.nav.PlanningCamera
@@ -36,11 +37,15 @@ object VoltPlanningCamera {
     private var fold: () -> Unit = {}
     private val measure = Runnable { onSettled() }
 
+    /** The planned route is read again before it is framed. */
+    private var unread = false
+
     /** Engine calls, replaced by JVM tests. */
     internal var showBox: (Bounds) -> Unit = {
         Framework.nativeShowLatLonRect(it.minLat, it.minLon, it.maxLat, it.maxLon)
     }
     internal var setFramedByApp: (Boolean) -> Unit = { Framework.nativeSetRouteFramedByApp(it) }
+    internal var routePoints: () -> Array<RouteMarkData> = { Framework.nativeGetRoutePoints() }
     internal var routeRect: () -> DoubleArray? = { Framework.nativeGetRouteRect() }
 
     @JvmStatic
@@ -61,6 +66,8 @@ object VoltPlanningCamera {
         setFramedByApp(true)
         // A new screen (rotation, font size): the map's view may not be the one framed before.
         camera.onNewView()
+        // A route may have been built while no screen was there to frame it.
+        unread = true
         watchMap(host)
     }
 
@@ -121,16 +128,28 @@ object VoltPlanningCamera {
         val host = activity ?: return
         if (!RoutingController.get().isPlanning) return
         val covered = panel() ?: return
+        if (unread) {
+            // Still being built: framed once it is there.
+            if (!RoutingController.get().isBuilt) return
+            readRoute()
+        }
         VoltMapArea.of(host, listOf(covered))?.let { camera.onArea(it) }?.let(showBox)
     }
 
     private fun onRouteBuilt() {
+        if (activity == null || !RoutingController.get().isPlanning) return
+        readRoute()
+        // The panel takes the height of the new summary.
+        onPanelChanged()
+    }
+
+    private fun readRoute() {
+        unread = false
         val controller = RoutingController.get()
-        if (activity == null || !controller.isPlanning) return
         // They keep the engine's behaviour.
         if (controller.isFollowingTrack || controller.isRulerRouterType) return
         val line = routeRect() ?: return
-        val points = Framework.nativeGetRoutePoints().filter { !it.mIsPassed }
+        val points = routePoints().filter { !it.mIsPassed }
         val start = points.firstOrNull { it.mPointType == RouteMarkType.Start }
         val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish }
         // From the current position, its small changes are not another trip.
@@ -142,7 +161,5 @@ object VoltPlanningCamera {
         if (camera.replaces(trip)) fold()
         val bounds = Bounds(lats.min(), lons.min(), lats.max(), lons.max())
         camera.onRoute(trip, bounds, bubbles = line[ROUTES] > 1)?.let(showBox)
-        // The panel takes the height of the new summary.
-        onPanelChanged()
     }
 }

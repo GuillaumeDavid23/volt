@@ -27,6 +27,12 @@ class ResumeOriginTest {
     }
 
     @Test
+    fun aPositionFromTheFutureIsNotOne() {
+        assertEquals(Step.WAIT, step(here.copy(ageMs = -60_000), Start(47.10, 5.01, isPosition = true)))
+        assertEquals(Step.READY, step(here.copy(ageMs = -20), Start(47.10, 5.01, isPosition = true)))
+    }
+
+    @Test
     fun theTripsOriginIsReplaced() {
         assertEquals(Step.REBUILD, step(here, old))
         // A place just next to the car is still a place: the engine would not follow a route from it.

@@ -225,14 +225,16 @@ brand in OSM. A HIGH brand is still not a certainty: about 3 in 100 are wrong.
 Built weekly (OSM changes slowly), never mixed into the prices file:
 
 ```
-osmium tags-filter -O -o fuel.osm.pbf france-latest.osm.pbf nwr/amenity=fuel      # 3.5 min, 4 cores
+osmium tags-filter -R -O -o fuel.osm.pbf france-latest.osm.pbf nwr/amenity=fuel   # about 40 MB of memory
 python3 osm_stations.py fuel.osm.pbf osm-fuel-FR.tsv
 python3 fuel_brands.py --country=FR --source-date=<extract date> --neighbours=places-brands-FR.sqlite \
     <current prices file> osm-fuel-FR.tsv <dir>/fuel-brands-osm-FR-<date>.tsv.gz
 ```
 
-The France extract (`download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf`, 5.9 GB on 19/12) is
-deleted after filtering; the filtered file is 1.2 MB, 12,541 stations, 10,147 of them with
+`-R` matters: without it osmium keeps a node id set of over 1 GB (killed at 512 MB on the VPS, 23/12). With it,
+stations mapped as areas lose their nodes and are matched by `ref:FR:prix-carburants` only; on Île-de-France both
+ways give the same 823 brands. The France extract (`download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf`,
+5.9 GB on 19/12) is deleted after filtering; the filtered file is 1.2 MB, 12,541 stations, 10,147 of them with
 `ref:FR:prix-carburants`. The index `fuel-brands-osm-<CC>.json` (file, size, sha256, source_date, licence,
 attribution) is written last. Header `# kind=fuel-brands schema=1 country= source_date= stations= license=ODbL-1.0`,
 then `# attribution=`, columns `id brand group conf src supermarket osm match`. 96 KB for France.

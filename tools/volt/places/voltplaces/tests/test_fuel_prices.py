@@ -282,3 +282,14 @@ def test_admin_alert_is_retried_when_the_command_fails(tmp_path, monkeypatch):
     out = tmp_path / "sent.txt"
     assert cf.main(["--dir", str(d), "--alert-state", str(state), "--notify-cmd", f"cat > {out}"]) == 2
     assert "panne prolongée" in out.read_text() and json.loads(state.read_text())["sent"]
+
+
+def test_area_without_coordinates_is_matched_by_official_id_only(tmp_path):
+    # osmium tags-filter -R keeps memory low but drops the nodes of areas: no position, the id still links.
+    import fuel_brands
+    osm = _osm(tmp_path, [("w1", "", "", "Total", "", "", "", "80000001", "", ""),
+                          ("w2", "", "", "Esso", "", "", "", "", "", "")])
+    prices = _prices(tmp_path, [("fr:80000001", 50.05, 2.0, 1), ("fr:80000002", 50.1, 2.0, 1)])
+    rows = [r.split("\t") for r in gzip.decompress(fuel_brands.build(prices, osm, "FR", "d")[0]).decode().splitlines()
+            if not r.startswith("#")]
+    assert [r[:2] for r in rows] == [["fr:80000001", "TotalEnergies"]]

@@ -2,7 +2,11 @@
 
 Output is ODbL (© OpenStreetMap contributors): it never goes into the Licence Ouverte prices file.
 
-    python3 osm_stations.py france.osm.pbf osm-fuel-FR.tsv
+    osmium tags-filter -R -o fuel.osm.pbf france-latest.osm.pbf nwr/amenity=fuel   # about 40 MB of memory
+    python3 osm_stations.py fuel.osm.pbf osm-fuel-FR.tsv
+
+With -R (no referenced nodes, which needs gigabytes for the node id set), stations mapped as areas come without
+coordinates: they are written with empty lat/lon and matched only by ref:FR:prix-carburants.
 """
 
 from __future__ import annotations
@@ -22,8 +26,8 @@ class _Stations(osmium.SimpleHandler):
         self.count = 0
 
     def _write(self, kind, oid, lat, lon, tags):
-        self.out.writerow([f"{kind}{oid}", f"{lat:.6f}", f"{lon:.6f}"] + [tags.get(k, "").replace("\t", " ")
-                                                                      for k in TAGS])
+        pos = [f"{lat:.6f}", f"{lon:.6f}"] if lat is not None else ["", ""]
+        self.out.writerow([f"{kind}{oid}"] + pos + [tags.get(k, "").replace("\t", " ") for k in TAGS])
         self.count += 1
 
     def node(self, n):
@@ -36,6 +40,8 @@ class _Stations(osmium.SimpleHandler):
         pts = [(nd.lat, nd.lon) for nd in w.nodes if nd.location.valid()]
         if pts:
             self._write("w", w.id, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts), w.tags)
+        else:
+            self._write("w", w.id, None, None, w.tags)
 
 
 def main(argv: list[str]) -> int:

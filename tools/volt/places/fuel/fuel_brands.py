@@ -52,7 +52,8 @@ def read_osm(path: str) -> list[dict]:
     with open(path, encoding="utf-8") as f:
         rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE, escapechar="\\"))
     for r in rows:
-        r["lat"], r["lon"] = float(r["lat"]), float(r["lon"])
+        # Areas extracted without their nodes (osmium -R) have no position: matched by official id only.
+        r["lat"], r["lon"] = (float(r["lat"]), float(r["lon"])) if r["lat"] else (None, None)
         r["refs"] = {x.strip() for x in r["ref:FR:prix-carburants"].split(";") if x.strip()}
     return rows
 
@@ -82,7 +83,8 @@ class Matcher:
         for r in osm:
             for ref in r["refs"]:
                 self.by_ref[ref] = r
-            self.grid.setdefault((int(r["lat"] * 200), int(r["lon"] * 200)), []).append(r)
+            if r["lat"] is not None:
+                self.grid.setdefault((int(r["lat"] * 200), int(r["lon"] * 200)), []).append(r)
 
     def near(self, lat, lon, radius_m):
         out = []
@@ -102,7 +104,7 @@ class Matcher:
             b = osm_brand(r)
             if not b:
                 return None
-            d = _m(lat, lon, r["lat"], r["lon"])
+            d = _m(lat, lon, r["lat"], r["lon"]) if r["lat"] is not None else 0.0
             return self._row(sid, b, r, "ref", d, exact=True, agrees=self._agrees(b, lat, lon))
         radius = NEAR_M if pos_m <= 100 else COARSE_M
         cand = [(d, c) for d, c in self.near(lat, lon, radius) if not c["refs"] or num in c["refs"]]

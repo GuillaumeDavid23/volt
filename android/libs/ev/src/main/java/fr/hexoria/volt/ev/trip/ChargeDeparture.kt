@@ -64,10 +64,15 @@ class ChargeDeparture(val startMs: Long) {
         return (before - (percent ?: before)).coerceAtLeast(0.0)
     }
 
-    fun encode(): String = listOf(startMs, lat, lon, leftAtMs, percentWhenLeft).joinToString(";") { "${it ?: ""}" }
+    /** The last time at the charger is saved to the minute before: the text changes, and is written, once a minute. */
+    fun encode(): String {
+        val seenMs = seenThereMs?.let { maxOf(startMs, it - it % SEEN_EVERY_MS) }
+        return listOf(startMs, lat, lon, leftAtMs, percentWhenLeft, seenMs).joinToString(";") { "${it ?: ""}" }
+    }
 
     companion object {
-        private const val FIELDS = 5
+        private const val FIELDS = 6
+        private const val SEEN_EVERY_MS = 60_000L
 
         /** The departure saved for the session started at [startMs]; another session's says nothing about it. */
         fun decode(text: String?, startMs: Long): ChargeDeparture {
@@ -78,6 +83,7 @@ class ChargeDeparture(val startMs: Long) {
             departure.lon = f[2].toDoubleOrNull()
             departure.leftAtMs = f[3].toLongOrNull()
             departure.percentWhenLeft = f[4].toDoubleOrNull()
+            departure.seenThereMs = f[5].toLongOrNull()
             return departure
         }
     }

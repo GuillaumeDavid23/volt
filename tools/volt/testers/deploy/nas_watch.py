@@ -10,7 +10,8 @@ Independent of the nightly job: the age of the latest backup is asked to restic 
   3. its last run holds no FAILED, REFUSED or NOT COMPLIANT.
 
 Warning: VOLTNAV_ALERT_URL, when set (in /root/.voltnav-restic.env), receives one POST of plain text with the problems,
-when the state turns bad, then once a day while it lasts, and once when it is fixed. The text holds no path, password,
+when the state turns bad, then once a day while it lasts, and once when it is fixed. Only a POST that succeeded counts:
+a warning not sent (no address yet, network down) is tried again at the next run. The text holds no path, password,
 address or tester data. Without it, only the exit code and the state file tell. State: /var/lib/voltnav-nas-watch/state.json.
 """
 import datetime
@@ -71,25 +72,25 @@ def main(state_path=STATE, log=LOG, now=None, send=warn):
         with open(state_path, encoding="utf-8") as f:
             state = json.load(f)
     except (OSError, ValueError):
-        state = {"bad": False, "warned": 0}
+        state = {}
+    told, warned = state.get("told", "ok"), state.get("warned", 0)  # what was really sent, and when
     url = os.environ.get("VOLTNAV_ALERT_URL")
     message = None
-    if found and (not state["bad"] or now - state["warned"] > REMIND_HOURS * 3600):
+    if found and (told != "bad" or now - warned > REMIND_HOURS * 3600):
         message = "VoltNav: NAS backup in trouble\n- " + "\n- ".join(found)
-    elif not found and state["bad"]:
+    elif not found and told == "bad":
         message = "VoltNav: NAS backup working again"
     stamp = datetime.datetime.fromtimestamp(now, datetime.timezone.utc).isoformat(timespec="seconds")
     print("%s %s" % (stamp, "PROBLEM " + "; ".join(found) if found else "ok"))
-    if message and url:
+    # Only a warning that left counts: otherwise the next run tries again.
+    if message and not url:
+        print("no VOLTNAV_ALERT_URL: nobody was warned")
+    elif message:
         try:
             send(message, url)
-            state["warned"] = now
+            state = {"told": "bad" if found else "ok", "warned": now}
         except OSError as e:
             print("the warning could not be sent: %s" % type(e).__name__)
-    elif message:
-        state["warned"] = now
-        print("no VOLTNAV_ALERT_URL: nobody was warned")
-    state["bad"] = bool(found)
     os.makedirs(os.path.dirname(state_path), mode=0o700, exist_ok=True)
     with open(state_path, "w", encoding="utf-8") as f:
         json.dump(state, f)

@@ -56,4 +56,5 @@
   <string name="volt_offline_search_unreachable">La recherche détaillée n’a pas pu être téléchargée. Un nouvel essai aura lieu. Cartes et navigation fonctionnent sans elle.</string>
   <string name="volt_offline_included">Recherche détaillée comprise : %1$s.</string>
   <string name="volt_offline_missing">Pas encore de recherche détaillée pour : %1$s.</string>
+  <string name="volt_nearby_locating">Recherche de votre position…</string>
 </resources>

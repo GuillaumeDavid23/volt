@@ -311,9 +311,8 @@ object VoltDataManager {
         val catalogBytes = fetch(url, null)
         val unsigned = !checkSignature(catalogBytes, url, keys)
         val catalog = DataCatalog.parse(String(catalogBytes, Charsets.UTF_8), BuildConfig.DEBUG)
-        // A map release that cannot be applied must not stop the packs: logged, tried again at the next check. The builds
-        // for Google Play keep the list of maps they ship with, checked with the bundle (play_bundle.py).
-        val maps = catalog.maps
+        // A map release that cannot be applied must not stop the packs: logged, tried again at the next check. The
+        // builds for Google Play keep the list of maps they ship with, checked with the bundle (play_bundle.py).
         if (!unsigned && maps != null && BuildConfig.DEBUG) {
             runCatching { applyMaps(maps) }.onFailure { e -> Log.w(TAG, "Maps: ${e.message}") }
         }

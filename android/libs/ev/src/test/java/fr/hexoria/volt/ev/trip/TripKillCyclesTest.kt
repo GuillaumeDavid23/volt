@@ -91,13 +91,16 @@ class TripKillCyclesTest {
         }
 
         // RoutingManager::LoadRoutePoints reads AND deletes the file, then the route is built in planning.
-        override fun restore() {
-            val saved = disk.omPoints ?: return
-            if (marks.isNotEmpty()) return
+        override fun restore(): Pair<Double, Double>? {
+            val saved = disk.omPoints ?: return null
+            if (marks.isNotEmpty()) return null
             disk.omPoints = null
+            // RoutingManager::LoadRoutePoints refuses an empty or unreadable file.
+            if (saved.isEmpty()) return null
             marks = saved
             planning = true
             built = false
+            return marks.last().let { it.lat to it.lon }
         }
 
         override fun delete() {

@@ -77,6 +77,9 @@
   <string name="volt_resume_keep">Keep this trip</string>
   <string name="volt_resume_left">%1$s left</string>
   <string name="volt_resume_charging">A charging session was in progress</string>
+  <string name="volt_resume_waiting">Waiting for your position. The guidance will start when it comes.</string>
+  <string name="volt_resume_failed_title">Route not found</string>
+  <string name="volt_resume_failed_text">Your trip is still saved. You can try again.</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
   <!-- Maps needed by a trip (VoltMapsDownload). -->
   <string name="volt_maps_dl_title">Maps needed for this trip</string>

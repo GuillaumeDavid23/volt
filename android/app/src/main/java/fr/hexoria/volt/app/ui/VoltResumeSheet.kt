@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.ui
 
 import android.app.Activity
 import android.app.Application
+import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
 import android.os.Handler
@@ -13,6 +14,7 @@ import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.ev.trip.ResumeCard
 
@@ -34,7 +36,7 @@ object VoltResumeSheet {
 
     private const val REFRESH_MS = 2_000L
     private val main by lazy { Handler(Looper.getMainLooper()) }
-    private var shown: BottomSheetDialog? = null
+    private var shown: Dialog? = null
 
     fun show(activity: Activity, trip: Trip) {
         // The map surface may be created again under the same screen: never two sheets.
@@ -53,16 +55,32 @@ object VoltResumeSheet {
                 main.postDelayed(this, REFRESH_MS)
             }
         }
+        closeWith(activity, dialog) { main.removeCallbacks(refresh) }
+        shown = dialog
+        dialog.show()
+        main.postDelayed(refresh, REFRESH_MS)
+    }
+
+    private fun closeWith(activity: Activity, dialog: Dialog, onDismiss: () -> Unit = {}) {
         val screen = CloseWith(activity, dialog)
         dialog.setOnDismissListener {
-            main.removeCallbacks(refresh)
+            onDismiss()
             activity.application.unregisterActivityLifecycleCallbacks(screen)
             if (shown === dialog) shown = null
         }
         activity.application.registerActivityLifecycleCallbacks(screen)
-        shown = dialog
-        dialog.show()
-        main.postDelayed(refresh, REFRESH_MS)
+    }
+
+    /** The resumed trip's route could not be built: the trip is kept, [again] asks for it once more. */
+    fun askRetry(activity: Activity, again: () -> Unit) {
+        shown?.dismiss()
+        shown = MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
+            .setTitle(R.string.volt_resume_failed_title)
+            .setMessage(R.string.volt_resume_failed_text)
+            .setNegativeButton(R.string.close, null)
+            .setPositiveButton(R.string.volt_setup_retry) { _, _ -> again() }
+            .show()
+            .also { closeWith(activity, it) }
     }
 
     /** [close] runs before the answer, which may open another screen. */
@@ -125,7 +143,7 @@ object VoltResumeSheet {
     }
 
     /** Closes [dialog] with its screen, without any answer. */
-    private class CloseWith(private val screen: Activity, private val dialog: BottomSheetDialog) :
+    private class CloseWith(private val screen: Activity, private val dialog: Dialog) :
         Application.ActivityLifecycleCallbacks {
         override fun onActivityDestroyed(activity: Activity) {
             if (activity === screen) dialog.dismiss()

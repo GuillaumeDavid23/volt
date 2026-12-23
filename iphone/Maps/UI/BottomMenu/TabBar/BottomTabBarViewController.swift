@@ -1,11 +1,7 @@
 class BottomTabBarViewController: UIViewController {
   var presenter: BottomTabBarPresenterProtocol!
 
-  @IBOutlet var searchButton: MWMButton!
-  @IBOutlet var helpButton: MWMButton!
-  @IBOutlet var bookmarksButton: MWMButton!
-  @IBOutlet var moreButton: MWMButton!
-  @IBOutlet var downloadBadge: UIView!
+  private let barView = BottomTabBarView()
 
   private var avaliableArea = CGRect.zero
   @objc var isHidden: Bool = false {
@@ -22,19 +18,15 @@ class BottomTabBarViewController: UIViewController {
 
   @objc static var controller: BottomTabBarViewController? { MWMMapViewControlsManager.manager()?.tabBarController }
 
+  override func loadView() {
+    view = barView
+  }
+
   override func viewDidLoad() {
     super.viewDidLoad()
     view.alpha = 0 // Hide the view until it receives a first available area update.
-  }
-
-  override func viewWillAppear(_ animated: Bool) {
-    super.viewWillAppear(animated)
-    presenter.viewWillAppear()
-  }
-
-  func updateAboutButtonIcon(isCrowdfunding: Bool) {
-    let icon: ImageResource = isCrowdfunding ? .icCrowdfunding : (Settings.isNY() ? .icChristmasTree : .logo)
-    helpButton.setImage(UIImage(resource: icon), for: .normal)
+    barView.searchButton.addTarget(self, action: #selector(onSearchButtonPressed), for: .touchUpInside)
+    barView.menuButton.addTarget(self, action: #selector(onMenuButtonPressed), for: .touchUpInside)
     updateBadge()
   }
 
@@ -42,19 +34,11 @@ class BottomTabBarViewController: UIViewController {
     BottomTabBarViewController.controller?.updateAvailableArea(frame)
   }
 
-  @IBAction func onSearchButtonPressed(_: Any) {
+  @objc private func onSearchButtonPressed() {
     presenter.onSearchButtonPressed()
   }
 
-  @IBAction func onHelpButtonPressed(_: Any) {
-    presenter.onHelpButtonPressed()
-  }
-
-  @IBAction func onBookmarksButtonPressed(_: Any) {
-    presenter.onBookmarksButtonPressed()
-  }
-
-  @IBAction func onMenuButtonPressed(_: Any) {
+  @objc private func onMenuButtonPressed() {
     presenter.onMenuButtonPressed()
   }
 
@@ -88,6 +72,6 @@ class BottomTabBarViewController: UIViewController {
   }
 
   private func updateBadge() {
-    downloadBadge.isHidden = isApplicationBadgeHidden
+    barView.downloadBadge.isHidden = isApplicationBadgeHidden
   }
 }

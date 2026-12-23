@@ -28,6 +28,13 @@ private func voltNavName(_ text: String) -> String {
 
 func L(_ key: String) -> String { voltNavName(NSLocalizedString(key, comment: "")) }
 
+/// Text of VoltNav.strings, written from the Android app by tools/volt/ios_design.py: English and French only.
+func VoltString(_ key: String) -> String {
+  let text = NSLocalizedString(key, tableName: "VoltNav", comment: "")
+  guard text == key, let path = Bundle.main.path(forResource: "en", ofType: "lproj") else { return text }
+  return Bundle(path: path)?.localizedString(forKey: key, value: nil, table: "VoltNav") ?? text
+}
+
 func L(_ key: String, languageCode: String) -> String {
   guard let path = Bundle.main.path(forResource: languageCode, ofType: "lproj"),
         let bundle = Bundle(path: path)

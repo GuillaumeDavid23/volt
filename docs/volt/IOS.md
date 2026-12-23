@@ -183,6 +183,12 @@ en restant cohérent avec Android.
 
 - Source unique : `volt_colors.xml` (jour et nuit) et les icônes `ic_volt_*` d'Android. `tools/volt/ios_design.py` les
   écrit dans l'app iPhone ; `--check` échoue dans `volt-ios.yaml` si l'iPhone a pris du retard.
+- Barre du bas (demande de Guillaume, 23/12) : celle d'Android, un champ « Où allez-vous ? » et un bouton de menu, dans une
+  carte. Les quatre icônes d'Organic Maps ont disparu ; « Mes lieux » et « À propos » sont dans le menu. Pas encore repris
+  d'Android : la ligne du véhicule et les raccourcis Domicile et Travail, car l'iPhone n'a ni garage ni adresses
+  enregistrées.
+- Les textes propres à VoltNav (`VoltNav.strings`, lus par `VoltString()`) viennent aussi d'Android, en français et en
+  anglais ; les autres langues affichent l'anglais.
 - Restent propres à iOS : panneaux coulissants, barres de navigation, interrupteurs, polices, tailles et gestes.
 - Contraste calculé des textes et icônes principaux : au moins 4,6 pour 1, en clair et en sombre.
 - Vérifié seulement dans le simulateur, avec les captures de `tools/volt/ios_screens.sh`.

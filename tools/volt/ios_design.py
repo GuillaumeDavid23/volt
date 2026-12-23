@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Give the iPhone app the colors and map icons of the Android app.
+"""Give the iPhone app the colors, map icons and own texts of the Android app.
 
-Android stays the only source: this reads values/volt_colors.xml, values-night/volt_colors.xml and the ic_volt_*
-vectors, and writes the color sets and image sets of the iPhone app. Run it again after a change on Android.
+Android stays the only source: this reads values/volt_colors.xml, values-night/volt_colors.xml, the ic_volt_* vectors
+and volt_*_strings.xml, and writes the color sets, image sets and VoltNav.strings of the iPhone app. Run it again after a change on Android.
 --check writes nothing and fails when the iPhone app is out of date.
 """
 
@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "android/app/src/main/res"
 COLORS = ROOT / "iphone/Maps/Resources/Colors.xcassets"
 IMAGES = ROOT / "iphone/Maps/Resources/Images.xcassets"
+STRINGS = ROOT / "iphone/Maps/LocalizedStrings"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 DARK = [{"appearance": "luminosity", "value": "dark"}]
 
@@ -58,6 +59,7 @@ COLOR_SETS = {
 # Template icons, tinted by the app.
 TEMPLATES = {
     "Bottom Menu/ic_menu_search": "ic_volt_search",
+    "Bottom Menu/ic_menu_grid": "ic_volt_grid",
     "Bottom Menu/ic_menu": "ic_volt_p2ui_menu",
     "Bottom Menu/ic_menu_bookmark_list": "ic_volt_star",
     "Bottom Menu/ic_menu_download": "ic_volt_set_offline",
@@ -74,6 +76,25 @@ ROUND_BUTTONS = {
     "Location/btn_pending": ("ic_volt_p2ui_position_pending", "volt_brand"),
     "Layers/btn_layers": ("ic_volt_p2ui_layers", "volt_icon"),
 }
+
+
+# Texts that Organic Maps does not have, read by VoltString(): name and Android file.
+TEXTS = {
+    "volt_home_where_to": "volt_home_strings",
+    "volt_home_more": "volt_home_strings",
+    "volt_my_places": "volt_home_strings",
+    "volt_cat_about": "volt_ui_strings",
+}
+
+
+def strings_file(folder):
+    lines = ["/* Written by tools/volt/ios_design.py from the Android app. */"]
+    for name, source in TEXTS.items():
+        root = ET.parse(RES / folder / f"{source}.xml").getroot()
+        text = root.find(f"string[@name='{name}']").text
+        assert not set(text) & set('\\"%'), name
+        lines.append(f'"{name}" = "{text}";')
+    return "\n".join(lines) + "\n"
 
 
 def read_colors(folder):
@@ -194,6 +215,8 @@ def expected():
                 for look, colors in (("light", LIGHT_COLORS), ("dark", NIGHT_COLORS))
             }
             folders[folder] = image_set(files, False)
+    for language, folder in (("en", "values"), ("fr", "values-fr")):
+        folders[STRINGS / f"{language}.lproj"] = {"VoltNav.strings": strings_file(folder)}
     return folders
 
 
@@ -201,7 +224,9 @@ def main():
     check = "--check" in sys.argv[1:]
     stale = []
     for folder, files in expected().items():
-        found = {f.name: f.read_text(errors="replace") for f in folder.glob("*")} if folder.exists() else {}
+        # The folders of languages also hold the texts of Organic Maps: only our own file there.
+        pattern = "VoltNav.strings" if folder.suffix == ".lproj" else "*"
+        found = {f.name: f.read_text(errors="replace") for f in folder.glob(pattern)}
         if found == files:
             continue
         stale.append(folder.relative_to(ROOT))

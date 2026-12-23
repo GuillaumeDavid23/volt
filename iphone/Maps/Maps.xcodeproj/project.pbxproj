@@ -16,6 +16,7 @@
 		165953942CB44B5600CFED7C /* symbols in Resources */ = {isa = PBXBuildFile; fileRef = 165953932CB44B3B00CFED7C /* symbols */; };
 		16CDB3FB2F15B0C30040FC4F /* libtimezone.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 16CDB3FA2F15B0C30040FC4F /* libtimezone.a */; };
 		34F73F9C1E082FF800AC1FD6 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 34F73F5F1E082FF700AC1FD6 /* InfoPlist.strings */; };
+		F0170A700000000000000001 /* VoltNav.strings in Resources */ = {isa = PBXBuildFile; fileRef = F0170A700000000000000002 /* VoltNav.strings */; };
 		34F73F9F1E082FF800AC1FD6 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 34F73F611E082FF800AC1FD6 /* Localizable.strings */; };
 		34F73FA31E08300E00AC1FD6 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 34F73FA11E08300E00AC1FD6 /* Images.xcassets */; };
 		408645FC21495EB1000A4A1D /* categories_cuisines.txt in Resources */ = {isa = PBXBuildFile; fileRef = 408645FB21495EB1000A4A1D /* categories_cuisines.txt */; };
@@ -402,7 +403,6 @@
 		ED82C6282F90180300FA103D /* BottomMenuItemCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2D52F90180300FA103D /* BottomMenuItemCell.xib */; };
 		ED82C6292F90180300FA103D /* BottomMenuLayersCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2D82F90180300FA103D /* BottomMenuLayersCell.xib */; };
 		ED82C62A2F90180300FA103D /* BottomMenuViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2DE2F90180300FA103D /* BottomMenuViewController.xib */; };
-		ED82C62B2F90180300FA103D /* BottomTabBarViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2EA2F90180300FA103D /* BottomTabBarViewController.xib */; };
 		ED82C62C2F90180300FA103D /* CarPlay.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2EE2F90180300FA103D /* CarPlay.storyboard */; };
 		ED82C62D2F90180300FA103D /* MWMMapDownloaderButtonTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2F82F90180300FA103D /* MWMMapDownloaderButtonTableViewCell.xib */; };
 		ED82C62E2F90180300FA103D /* MWMMapDownloaderLargeCountryTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2FD2F90180300FA103D /* MWMMapDownloaderLargeCountryTableViewCell.xib */; };
@@ -815,12 +815,14 @@
 		34F73F6C1E082FF800AC1FD6 /* en-GB */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-GB"; path = "en-GB.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		34F73F6D1E082FF800AC1FD6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F6E1E082FF800AC1FD6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F0170A700000000000000003 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/VoltNav.strings; sourceTree = "<group>"; };
 		34F73F6F1E082FF800AC1FD6 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F701E082FF800AC1FD6 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		34F73F711E082FF800AC1FD6 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F721E082FF800AC1FD6 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		34F73F731E082FF800AC1FD6 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F741E082FF800AC1FD6 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F0170A700000000000000004 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/VoltNav.strings; sourceTree = "<group>"; };
 		34F73F751E082FF800AC1FD6 /* hu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hu; path = hu.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F761E082FF800AC1FD6 /* hu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hu; path = hu.lproj/Localizable.strings; sourceTree = "<group>"; };
 		34F73F771E082FF800AC1FD6 /* id */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = id; path = id.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -1061,7 +1063,6 @@
 		ED82C2E72F90180300FA103D /* BottomTabBarPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomTabBarPresenter.swift; sourceTree = "<group>"; };
 		ED82C2E82F90180300FA103D /* BottomTabBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomTabBarView.swift; sourceTree = "<group>"; };
 		ED82C2E92F90180300FA103D /* BottomTabBarViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomTabBarViewController.swift; sourceTree = "<group>"; };
-		ED82C2EA2F90180300FA103D /* BottomTabBarViewController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = BottomTabBarViewController.xib; sourceTree = "<group>"; };
 		ED82C2EC2F90180300FA103D /* MWMBottomMenuState.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMBottomMenuState.h; sourceTree = "<group>"; };
 		ED82C2EE2F90180300FA103D /* CarPlay.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = CarPlay.storyboard; sourceTree = "<group>"; };
 		ED82C2EF2F90180300FA103D /* CarPlayMapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayMapViewController.swift; sourceTree = "<group>"; };
@@ -2045,6 +2046,7 @@
 			children = (
 				34F73F5F1E082FF700AC1FD6 /* InfoPlist.strings */,
 				34F73F611E082FF800AC1FD6 /* Localizable.strings */,
+				F0170A700000000000000002 /* VoltNav.strings */,
 				A630D1E8207CA95900976DEA /* Localizable.stringsdict */,
 				ED8A91DE2D759B50009E063B /* LocalizableTypes.strings */,
 			);
@@ -2487,7 +2489,6 @@
 				ED82C2E72F90180300FA103D /* BottomTabBarPresenter.swift */,
 				ED82C2E82F90180300FA103D /* BottomTabBarView.swift */,
 				ED82C2E92F90180300FA103D /* BottomTabBarViewController.swift */,
-				ED82C2EA2F90180300FA103D /* BottomTabBarViewController.xib */,
 			);
 			path = TabBar;
 			sourceTree = "<group>";
@@ -4506,7 +4507,6 @@
 				ED82C6282F90180300FA103D /* BottomMenuItemCell.xib in Resources */,
 				ED82C6292F90180300FA103D /* BottomMenuLayersCell.xib in Resources */,
 				ED82C62A2F90180300FA103D /* BottomMenuViewController.xib in Resources */,
-				ED82C62B2F90180300FA103D /* BottomTabBarViewController.xib in Resources */,
 				ED82C62C2F90180300FA103D /* CarPlay.storyboard in Resources */,
 				ED82C62D2F90180300FA103D /* MWMMapDownloaderButtonTableViewCell.xib in Resources */,
 				ED82C62E2F90180300FA103D /* MWMMapDownloaderLargeCountryTableViewCell.xib in Resources */,
@@ -4575,6 +4575,7 @@
 				34F73FA31E08300E00AC1FD6 /* Images.xcassets in Resources */,
 				34F73F9C1E082FF800AC1FD6 /* InfoPlist.strings in Resources */,
 				34F73F9F1E082FF800AC1FD6 /* Localizable.strings in Resources */,
+				F0170A700000000000000001 /* VoltNav.strings in Resources */,
 				ED0B1C312BC2951F00FB8EDD /* PrivacyInfo.xcprivacy in Resources */,
 				A630D1EA207CA95900976DEA /* Localizable.stringsdict in Resources */,
 				ED8A91E02D759B50009E063B /* LocalizableTypes.strings in Resources */,
@@ -5259,6 +5260,15 @@
 				64F3DBF9E5A12B390D68C585 /* is */,
 			);
 			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		F0170A700000000000000002 /* VoltNav.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F0170A700000000000000003 /* en */,
+				F0170A700000000000000004 /* fr */,
+			);
+			name = VoltNav.strings;
 			sourceTree = "<group>";
 		};
 		34F73F611E082FF800AC1FD6 /* Localizable.strings */ = {

@@ -195,13 +195,13 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 | Signalements écrits | 12 mois, ou jusqu'à ce que vous quittiez le programme. Captures jointes : 90 jours après la clôture du signalement. |
 | Invitation jamais utilisée (son libellé peut être un prénom) | 90 jours après son expiration. |
 | Copie de la télémétrie faite lors d'un changement de serveur | Une seule copie, effacée au bout de 6 jours. |
-| Copies de secours | Copie de nuit de la base des testeurs, sur le serveur : 14 jours au plus. Copie externe chiffrée, en France (section 14) : Conservation prévue : 14 jours au plus. Le dispositif de purge automatique de cette copie est en cours de configuration : cette durée n'est pas encore appliquée. IONOS ne fait ni instantané ni sauvegarde de ce serveur. |
+| Copies de secours | Copie de nuit de la base des testeurs, sur le serveur : 14 jours au plus. Copie externe chiffrée, en France (section 14) : Les sauvegardes chiffrées sont conservées 12 jours, et 14 jours au plus, puis supprimées automatiquement. <mark data-validate>Purge en service depuis le 23/12, à valider par Guillaume.</mark> IONOS ne fait ni instantané ni sauvegarde de ce serveur. |
 | Journal des ouvertures de fiches de suivi | 1 an. |
 | Liste des suppressions (identifiants tirés au sort et dates, sans nom) | 60 jours. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître des données supprimées, à condition de remettre la liste la plus récente. Limite : si le serveur était perdu, les suppressions faites depuis la dernière copie seraient refaites à la main. |
 | Rapports que vous envoyez vous-même à Hexoria par e-mail | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. Suppression faite à la main, sans mécanisme automatique. |
 | Correspondance avec Hexoria | 3 ans après le dernier échange. Suppression faite à la main. |
 
-Une fois la purge de la copie externe en service, les données serveur ci-dessus peuvent rester jusqu'à 14 jours de plus dans les copies de secours.
+Les données serveur ci-dessus peuvent rester jusqu'à 14 jours de plus dans les copies de secours.
 
 ## 14. Destinataires et transferts hors de l'Union européenne
 
@@ -215,7 +215,7 @@ Hexoria ne transmet vos données à personne. Les destinataires de la section 6 
 **Où Hexoria garde les données qu'il détient.**
 
 - **Hébergement principal** : un serveur loué chez IONOS SARL, sous-traitant d'Hexoria, dans un centre de données situé en Espagne. IONOS ne fait ni instantané ni sauvegarde de ce serveur.
-- **Sauvegardes** : une copie de nuit de la base du programme de testeurs est gardée sur ce même serveur, 14 jours au plus, puis retirée automatiquement. Une copie des bases du programme de testeurs et de la télémétrie est aussi envoyée, par SFTP, sur un stockage administré par Hexoria et situé en France. Elle est chiffrée avant de quitter le serveur. Conservation prévue : 14 jours au plus. Le dispositif de purge automatique de cette copie est en cours de configuration : cette durée n'est pas encore appliquée.
+- **Sauvegardes** : une copie de nuit de la base du programme de testeurs est gardée sur ce même serveur, 14 jours au plus, puis retirée automatiquement. Une copie des bases du programme de testeurs et de la télémétrie est aussi envoyée, par SFTP, sur un stockage administré par Hexoria et situé en France. Elle est chiffrée avant de quitter le serveur. Les sauvegardes chiffrées sont conservées 12 jours, et 14 jours au plus, puis supprimées automatiquement. <mark data-validate>Purge en service depuis le 23/12, à valider par Guillaume.</mark>
 - **Liaison vers la copie externe** : elle passe par le réseau privé Tailscale (Tailscale Inc., Canada), chiffré de bout en bout. Quand une liaison directe est impossible, le trafic peut transiter, toujours chiffré, par un serveur relais de Tailscale, qui ne peut pas le lire et qui peut se trouver hors de l'Union européenne. Tailscale connaît les adresses IP des deux machines reliées, pas le contenu des copies, elles-mêmes chiffrées avant l'envoi.
 
 Après une restauration, les suppressions des 60 derniers jours sont rejouées au démarrage (section 13). Limite : si le serveur était perdu, les suppressions faites depuis la dernière copie seraient refaites à la main.

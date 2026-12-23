@@ -78,7 +78,7 @@ Niveaux : C codé, I intégré dans `gm7j0x`, B compilé dans le bundle, S dépl
 | Variante `googlePlaytest`, contrôle du bundle, cartes du monde | oui | oui | oui | sans objet | non | non |
 | Invitations, partages, signalements, trois suppressions | oui | oui | oui | non | non | non |
 | Profil : pseudo, code de récupération (serveur et client) | oui | oui | oui | non | non | non |
-| Profil : écran de création | non | non | non | non | non | non |
+| Profil : écran Android (créer, code, retrouver, modifier, supprimer), essayé contre le vrai serveur en local | oui | non | non | non | non | non |
 | Espace de suivi des testeurs | oui | oui | sans objet | non | sans objet | sans objet |
 | 15 ans, suspension contestable, corpus d'essais | oui | oui | oui | non | non | non |
 | Déclaration Google Play (CSV) | oui | oui | sans objet | sans objet | sans objet | sans objet |

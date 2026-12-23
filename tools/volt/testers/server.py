@@ -200,10 +200,10 @@ class Api:
             if method == "DELETE":
                 return self.erase(d["tester"], d["id"])
         if method == "POST" and parts == ["me", "profile"]:
-            if d["username"] is None:
-                raise Refused("no_profile", 409)
-            st.set_profile(d["tester"], {k: body[k] for k in ("username", "email") if k in body})
-            return self.profile(st.device(d["id"]))
+            recovery = st.set_profile(d["tester"], {k: body[k] for k in ("username", "email") if k in body})
+            if recovery:
+                st.audit(d["id"], "profile_created", d["tester"])
+            return {**self.profile(st.device(d["id"])), **({"recovery_code": recovery} if recovery else {})}
         if method == "POST" and parts == ["me", "recovery"]:
             if d["username"] is None:
                 raise Refused("no_profile", 409)

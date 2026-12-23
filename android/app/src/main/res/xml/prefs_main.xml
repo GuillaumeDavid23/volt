@@ -358,6 +358,11 @@
       android:key="volt_test_tools"
       android:title="@string/volt_section_test_tools">
       <Preference
+        android:key="volt_profile"
+        android:title="@string/volt_profile_title"
+        android:summary="@string/volt_profile_entry"
+        android:persistent="false" />
+      <Preference
         android:key="volt_testers"
         android:title="@string/volt_testers_title"
         android:summary="@string/volt_testers_entry"

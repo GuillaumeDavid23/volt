@@ -421,9 +421,6 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
 
     if (m_moveAwayCounter > kOnRouteMissedCount)
     {
-      // A frozen track retains its prefix; adding it here would count that distance twice.
-      if (!IsTrackRoute())
-        m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
       if (m_reachedFollowedTrack)
       {
         if (m_isFollowing && m_turnNotificationsMgr.IsEnabled())
@@ -725,6 +722,11 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
   // A rebuild can finish after a rejoin; an off-track rebuild needs a fresh approach.
   if (m_isFollowing && m_reachedFollowedTrack && IsTrackRoute() && route->IsTrack())
     route->CopyTrackMatchingState(*m_route);
+
+  // Volt: counted once, when the route is replaced: a rebuild that fails keeps the route and its own progress.
+  // A frozen track retains its prefix; adding it here would count that distance twice.
+  if (m_isFollowing && IsRouteValid() && !IsTrackRoute())
+    m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
 
   RemoveRoute();
   SetState(SessionState::RouteNotStarted);

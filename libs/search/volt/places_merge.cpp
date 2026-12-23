@@ -392,7 +392,7 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
   {
     if (sp.m_textScore < kMinPlaceTextScore)
       continue;
-    // Past the usual rows, only the named places of the town typed, at the very end: the list above is unchanged.
+    // Past the usual rows, only the named places of the town typed.
     bool const extra = added >= kMaxPlacesInResults;
     if (extra && (added >= kMaxPlacesInNamedTown || !sp.m_inNamedTown || NamedOnlyByItsCategory(sp.m_place)))
       continue;
@@ -422,8 +422,6 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     for (size_t i = pos; i < nativeScores.size(); ++i)
       if (namedTown[i])
         pos = i + 1;
-    if (extra)
-      pos = nativeScores.size();
     // A place scoring lower than everything goes after the native results, still sorted by its own score.
     results.InsertResultAt(pos, MakeResult(sp));
     nativeScores.insert(nativeScores.begin() + pos, sp.m_score);

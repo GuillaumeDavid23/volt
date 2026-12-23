@@ -50,6 +50,8 @@ Application ── code ──► voltnav-testers ── crée un appareil ─�
 - Le code est après le `#` du lien : le navigateur ne l'envoie pas en ouvrant la page, il n'est dans aucun journal.
 - Réglables : durée (1 à 365 jours, 30 par défaut), nombre d'utilisations (2 par défaut : installation, puis
   réinstallation), groupe, canal. Une invitation se révoque sans couper les téléphones déjà inscrits.
+- **Lien ouvert alors que VoltNav est fermé** : l'écran de démarrage charge les cartes, puis rend la main à l'inscription avec
+  le lien et le code (`waitsBehindSplash`). Avant le 23/12 au soir, il ouvrait la carte et l'invitation était perdue.
 - **Lien perdu pendant l'installation** : c'est le cas normal, l'application ne reçoit pas le lien de la page. La page garde donc trois chemins : le bouton « Ouvrir VoltNav », rouvrir le lien, ou recopier le code.
 - Réinstallation : le même code tant qu'il lui reste une utilisation. Changement de téléphone : l'ancien affiche un code
   valable 15 minutes, et son accès est coupé quand le nouveau s'en sert. Téléphone perdu : « Nouveau téléphone » dans le

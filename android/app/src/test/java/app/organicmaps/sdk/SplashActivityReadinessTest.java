@@ -12,6 +12,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Looper;
 import app.organicmaps.DownloadResourcesLegacyActivity;
 import app.organicmaps.MwmApplication;
@@ -19,6 +20,7 @@ import app.organicmaps.R;
 import app.organicmaps.SplashActivity;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.app.testers.VoltTesterActivity;
 import java.time.Duration;
 import org.junit.After;
 import org.junit.Before;
@@ -98,9 +100,38 @@ public class SplashActivityReadinessTest
     }
   }
 
+  /** Volt: the « Open VoltNav » button of the invitation page, right after the installation. */
+  @Test
+  public void anInvitationOpenedWhileTheAppIsClosedReachesTheTesterScreen()
+  {
+    final Uri link = Uri.parse("https://volt.hexoria.fr/invitation#ABCD-EFGH-JKLM");
+    final Intent invitation = new Intent(Intent.ACTION_VIEW, link).putExtra("code", "ABCD-EFGH-JKLM");
+    final Intent redirected;
+    try (ActivityController<VoltTesterActivity> tester =
+             Robolectric.buildActivity(VoltTesterActivity.class, invitation))
+    {
+      tester.get().setTheme(R.style.MwmTheme);
+      tester.create();
+      redirected = shadowOf(tester.get()).getNextStartedActivity();
+      assertEquals(SplashActivity.class.getName(), redirected.getComponent().getClassName());
+    }
+    try (ActivityController<SplashActivity> splash = startSplash(redirected))
+    {
+      mReadiness.complete();
+      final Intent opened = shadowOf(splash.get()).getNextStartedActivity();
+      assertEquals(VoltTesterActivity.class.getName(), opened.getComponent().getClassName());
+      assertEquals(link, opened.getData());
+      assertEquals("ABCD-EFGH-JKLM", opened.getStringExtra("code"));
+    }
+  }
+
   private ActivityController<SplashActivity> startSplash()
   {
-    final Intent intent = new Intent().putExtra("payload", "route");
+    return startSplash(new Intent().putExtra("payload", "route"));
+  }
+
+  private ActivityController<SplashActivity> startSplash(Intent intent)
+  {
     final ActivityController<SplashActivity> activity = Robolectric.buildActivity(SplashActivity.class, intent);
     activity.get().setTheme(R.style.MwmTheme);
     activity.create().start().resume();

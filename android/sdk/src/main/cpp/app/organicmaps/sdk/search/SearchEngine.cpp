@@ -10,6 +10,8 @@
 #include "search/mode.hpp"
 #include "search/result.hpp"
 
+#include "geometry/mercator.hpp"
+
 #include "platform/network_policy.hpp"
 
 #include "geometry/distance_on_sphere.hpp"
@@ -266,6 +268,8 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_search_SearchEngine_nativeRunSearch(
       {},  // default timeout
       static_cast<bool>(isCategory),
       std::bind(&OnResults, std::placeholders::_1, timestamp, false, hasPosition, lat, lon)};
+  if (hasPosition)
+    params.m_position = mercator::FromLatLon(lat, lon);
   bool const searchStarted = g_framework->NativeFramework()->GetSearchAPI().SearchEverywhere(std::move(params));
   if (searchStarted)
     g_queryTimestamp = timestamp;
@@ -296,6 +300,9 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_search_SearchEngine_nativeRunInterac
         {},  // default timeout
         static_cast<bool>(isCategory),
         std::bind(&OnResults, std::placeholders::_1, timestamp, isMapAndTable, hasPosition, lat, lon)};
+    // VoltNav: the position the app knows, if the map has none yet (search_api.cpp).
+    if (hasPosition)
+      eparams.m_position = mercator::FromLatLon(lat, lon);
 
     started =
         g_framework->NativeFramework()->GetSearchAPI().SearchEverywhere(std::move(eparams)) ? JNI_TRUE : JNI_FALSE;

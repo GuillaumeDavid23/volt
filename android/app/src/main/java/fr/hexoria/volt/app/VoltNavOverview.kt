@@ -16,6 +16,8 @@ import fr.hexoria.volt.ev.nav.RouteOverview
  * `kMaxNotFollowRoutingTimeSec`).
  */
 object VoltNavOverview {
+    private val TOP_WIDGETS = listOf(R.id.volt_nav_banner_card, R.id.nav_speed_limit, R.id.lanes)
+
     /** @return false when there is no route ahead to show. */
     @JvmStatic
     fun show(activity: Activity): Boolean {
@@ -35,10 +37,12 @@ object VoltNavOverview {
         return true
     }
 
-    /** What covers the map: the manoeuvre banner and the navigation panel at its folded height. */
+    /** What covers the map: the banner, the speed, the lanes and the navigation panel at its folded height. */
     private fun covers(root: View): List<Rect> {
         val covers = mutableListOf<Rect>()
-        root.findViewById<View>(R.id.volt_nav_banner_card)?.takeIf { it.isShown }?.let { covers += VoltMapArea.box(it) }
+        for (id in TOP_WIDGETS) {
+            root.findViewById<View>(id)?.takeIf { it.isShown && it.width > 0 }?.let { covers += VoltMapArea.box(it) }
+        }
         val header = root.findViewById<View>(R.id.line_frame)
         if (header != null && header.isShown && header.height > 0) {
             val navBar = root.findViewById<View>(R.id.nav_bottom_sheet_nav_bar)?.height ?: 0

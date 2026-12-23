@@ -172,6 +172,10 @@ public class SplashActivity extends AppCompatActivity
     {
       intent.setComponent(new ComponentName(this, DownloaderActivity.class));
     }
+    else if (fr.hexoria.volt.app.testers.VoltTesterActivity.waitsBehindSplash(intent))
+    {
+      intent.setComponent(new ComponentName(this, fr.hexoria.volt.app.testers.VoltTesterActivity.class));
+    }
     else
     {
       intent.setComponent(new ComponentName(this, DownloadResourcesLegacyActivity.class));

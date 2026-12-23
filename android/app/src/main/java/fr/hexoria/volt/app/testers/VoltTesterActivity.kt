@@ -45,8 +45,18 @@ class VoltTesterActivity : VoltToolbarActivity() {
 
     override fun getToolbarTitle(): Int = R.string.volt_testers_title
 
+    /** App closed: the splash loads the maps first, then has to come back here, not to the map. */
+    override fun prepareIntentForCoreRestart(intent: Intent, savedInstanceState: Bundle?) {
+        intent.putExtra(EXTRA_AFTER_SPLASH, true)
+    }
+
     companion object {
         internal const val EXTRA_SHARE = "share"
+        private const val EXTRA_AFTER_SPLASH = "volt_testers_after_splash"
+
+        /** An invitation or a message of the programme opened the app, which was closed (SplashActivity). */
+        @JvmStatic
+        fun waitsBehindSplash(intent: Intent): Boolean = intent.getBooleanExtra(EXTRA_AFTER_SPLASH, false)
 
         /** Opened by the first run, which offers the vehicle and the maps itself: joining goes back to it. */
         internal const val EXTRA_FIRST_RUN = "first_run"

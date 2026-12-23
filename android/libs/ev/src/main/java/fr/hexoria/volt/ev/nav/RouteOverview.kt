@@ -45,6 +45,9 @@ object RouteOverview {
     private const val MARGIN_DP = 40
     private const val MARGIN_SHARE = 0.15
 
+    /** How much smaller the route may be drawn to lie in a larger free part. */
+    private const val ROOMY_SCALE = 1.4
+
     /** A smaller free part shows nothing useful. */
     private const val MIN_FREE_DP = 120
 
@@ -80,9 +83,9 @@ object RouteOverview {
     }
 
     /**
-     * The box to show so that [route] lies in the part of the map [area] leaves free, as large as possible. Buttons are
-     * ignored when they would leave no room. Null when the panels cover nearly everything: the camera then stays
-     * where it is.
+     * The box to show so that [route] lies in the part of the map [area] leaves free, large and with room around it.
+     * Buttons are ignored when they would leave no room. Null when the panels cover nearly everything: the
+     * camera then stays where it is.
      */
     @JvmStatic
     fun fitted(route: Bounds, area: Area): Bounds? {
@@ -99,19 +102,27 @@ object RouteOverview {
 
         val minPx = MIN_FREE_DP * area.density
 
-        fun best(free: Box, covers: List<Box>): Box? {
-            if (free.width < minPx || free.height < minPx) return null
-            val cover = covers.firstOrNull { it.overlaps(free) } ?: return free
-            // The route goes beside, above or below what covers the map: whichever shows it largest.
+        // Beside, above and below what covers the map.
+        fun parts(free: Box, covers: List<Box>): List<Box> {
+            if (free.width < minPx || free.height < minPx) return emptyList()
+            val cover = covers.firstOrNull { it.overlaps(free) } ?: return listOf(free)
             return listOf(
                 free.copy(bottom = cover.top),
                 free.copy(top = cover.bottom),
                 free.copy(right = cover.left),
                 free.copy(left = cover.right),
-            ).mapNotNull { best(it, covers) }.minByOrNull(::scale)
+            ).flatMap { parts(it, covers) }
         }
 
-        val free = best(area.screen, area.panels + area.buttons) ?: best(area.screen, area.panels) ?: return null
+        // The largest part among those which show the route nearly as large as the best one: a narrow strip above the
+        // panel would squeeze a flat route against the edge while the rest of the map stays empty.
+        fun best(covers: List<Box>): Box? {
+            val parts = parts(area.screen, covers).distinct()
+            val closest = parts.minOfOrNull(::scale) ?: return null
+            return parts.filter { scale(it) <= closest * ROOMY_SCALE }.maxBy { it.width.toLong() * it.height }
+        }
+
+        val free = best(area.panels + area.buttons) ?: best(area.panels) ?: return null
         val s = scale(free)
         val centerX = (b.minLon + b.maxLon) / 2 + (area.width / 2.0 - (free.left + free.right) / 2.0) * s
         val centerY = (mercY(b.minLat) + mercY(b.maxLat)) / 2 - (area.height / 2.0 - (free.top + free.bottom) / 2.0) * s

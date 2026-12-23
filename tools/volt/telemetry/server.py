@@ -337,8 +337,10 @@ def make_handler(api, limiter=None, trust_proxy=False):
                     return fwd
             return self.client_address[0]
 
-        def log_message(self, fmt, *args):  # no query strings, no tokens in logs
-            sys.stderr.write("%s %s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), self.command, urlparse(self.path).path))
+        def log_message(self, fmt, *args):
+            """Kind of request only: a session, trip or device id in the path would outlive its deletion."""
+            route = "/".join(urlparse(self.path).path.split("/")[:3])
+            sys.stderr.write("%s %s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), self.command, route))
 
         def send(self, status, payload, ctype=None):
             if isinstance(payload, (dict, list)):

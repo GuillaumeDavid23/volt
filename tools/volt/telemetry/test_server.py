@@ -1,6 +1,8 @@
 """Tests of the telemetry server: python3 -m unittest discover -s tools/volt/telemetry (no dependency)."""
 
+import contextlib
 import gzip
+import io
 import json
 import os
 import sys
@@ -578,6 +580,20 @@ class AnalysisTest(unittest.TestCase):
                {"t": 40, "type": "obd_sample", "f": {"signal": "PACK_CURRENT", "value": 0.8}},
                {"t": 40, "type": "energy_sample", "f": {"raw_power_kw": 0.31, "current_sign": "UNKNOWN"}}]
         self.assertEqual(analysis.power_samples(evs), [])
+
+
+class RequestLogTest(ServerBase):
+    def test_no_identifier_in_the_request_log(self):
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            self.call("GET", "/v1/trips/trip-0123456789", self.reader)
+            self.call("DELETE", "/v1/devices/%s/data" % self.dev, self.admin)
+            self.call("GET", "/v1/me", self.dev_token)
+        text = log.getvalue()
+        self.assertIn("GET /v1/trips\n", text)
+        self.assertIn("DELETE /v1/devices\n", text)
+        self.assertNotIn("0123456789", text)
+        self.assertNotIn(self.dev, text)
 
 
 if __name__ == "__main__":

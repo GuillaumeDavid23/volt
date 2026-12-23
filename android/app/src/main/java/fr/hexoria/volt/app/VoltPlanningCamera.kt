@@ -79,8 +79,9 @@ object VoltPlanningCamera {
     /** The panel moved, changed size or came back: the trip is framed again once it is at rest. */
     @JvmStatic
     fun onPanelChanged() {
+        if (activity == null) return
         main.removeCallbacks(measure)
-        if (activity != null) main.postDelayed(measure, SETTLE_MS)
+        main.postDelayed(measure, SETTLE_MS)
     }
 
     /** Zoom or position button. */

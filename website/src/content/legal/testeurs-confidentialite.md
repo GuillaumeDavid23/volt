@@ -46,7 +46,7 @@ L'autorisation de localisation d'Android sert à vous guider. Elle ne vaut pas a
 
 ## 4. Où vont ces données, et combien de temps
 
-Elles sont enregistrées sur un serveur loué par Hexoria chez IONOS, situé en Espagne (Union européenne). Les mesures sont séparées de votre prénom : elles portent un identifiant tiré au sort. Elles sont supprimées automatiquement après 30 jours, sauf les résumés de trajets, gardés 12 mois si vous l'avez accepté. Des copies de secours du programme sont gardées 14 jours sur ce serveur : une suppression y devient complète au bout de ce délai. Une copie chiffrée est aussi gardée en France, sur un stockage administré par Hexoria. Les sauvegardes chiffrées sont conservées 12 jours, et 14 jours au plus, puis supprimées automatiquement. <mark data-validate>Purge en service depuis le 23/12, à valider par Guillaume.</mark>
+Elles sont enregistrées sur un serveur loué par Hexoria chez IONOS, situé en Espagne (Union européenne). Les mesures sont séparées de votre prénom : elles portent un identifiant tiré au sort. Elles sont supprimées automatiquement après 30 jours, sauf les résumés de trajets, gardés 12 mois si vous l'avez accepté. Des copies de secours du programme sont gardées 14 jours sur ce serveur : une suppression y devient complète au bout de ce délai. Une copie chiffrée est aussi gardée en France, sur un stockage administré par Hexoria. Les sauvegardes chiffrées sont conservées 12 jours, et 14 jours au plus, puis supprimées automatiquement.
 
 ## 5. Vos droits
 

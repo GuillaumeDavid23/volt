@@ -2,7 +2,7 @@
 title: "Supprimer vos données"
 description: "Supprimer votre compte VoltNav, vos mesures de télémétrie ou quitter le programme de testeurs, depuis l'application ou sans elle."
 updated: 2026-12-22
-status: brouillon
+status: valide
 ---
 
 ## En bref
@@ -21,8 +21,6 @@ status: brouillon
 | **Supprimer le compte** | Profil, pseudo, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus sur le serveur ; copie externe : voir la section sur les copies de secours) | Réglages › Mon profil › « Supprimer », Réglages › Programme de testeurs › « Supprimer mon profil et toutes mes données », ou Réglages › Confidentialité › « Supprimer mes données » › « Tout supprimer » |
 
 Sans profil, il n'y a qu'un geste : « Quitter le test et tout effacer », qui efface tout ce que le serveur détient pour ce téléphone.
-
-<mark data-validate>Écrans écrits et testés sur ordinateur, pas encore essayés sur un téléphone (22/12).</mark>
 
 Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, réglages, véhicules et cartes restent sur votre téléphone.
 

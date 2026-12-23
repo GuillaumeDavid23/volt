@@ -2,7 +2,7 @@
 title: "Politique de confidentialité"
 description: "Ce que VoltNav fait de vos données : ce qui reste sur votre téléphone, ce qui part vers des services tiers, vos droits."
 updated: 2026-12-22
-status: brouillon
+status: valide
 ---
 
 ## En bref
@@ -172,8 +172,6 @@ Une position ne part qu'avec « Traces détaillées ». Ne sont jamais envoyés 
 
 **Arrêter.** Vous pouvez à tout moment décocher un type, ou tout arrêter, depuis l'application. Vous choisissez alors : arrêter seulement (ce qui est déjà parti est effacé sous 30 jours) ou arrêter et effacer tout de suite. VoltNav fonctionne exactement de la même façon ensuite.
 
-<mark data-validate>Serveur en service et écrans essayés sur émulateur ; « Traces détaillées » et « Trajets gardés pour les essais » pas encore essayés de bout en bout.</mark>
-
 ## 12 bis. Mises à jour privées (versions de test hors Google Play)
 
 Les versions de test installées hors de Google Play peuvent recevoir leurs mises à jour par un service privé d'Hexoria. **Ce service est absent des versions distribuées par Google Play**, qui se mettent à jour par Google Play.
@@ -187,7 +185,7 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 |---|---|
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est éteint par défaut ; si vous l'allumez, il est gardé 14 jours (50 Mo au plus). Les relevés OBD2 sont gardés 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
-| Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : environ 30 jours. Services de VoltNav : journal limité en taille (de 2 à 30 Mo selon le service), les plus anciennes lignes sont effacées en premier. <mark data-validate>Limite pas encore appliquée en production.</mark> |
+| Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : environ 30 jours. Services de VoltNav : journal limité en taille (de 2 à 30 Mo selon le service), les plus anciennes lignes sont effacées en premier. Le journal du service des mises à jour privées, qui ne contient que des erreurs techniques, n'est pas encore limité en taille. |
 | Profil (pseudo, e-mail, accès des téléphones) | Jusqu'à sa suppression. Un profil dont aucun téléphone ne s'est connecté depuis 12 mois perd son accès, puis est effacé 30 jours plus tard. |
 | Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
 | Trajets gardés pour les essais (accord séparé) | 12 mois, ou jusqu'au retrait de l'accord. |
@@ -236,7 +234,7 @@ Pour ce qu'Hexoria détient, trois gestes distincts, depuis l'application ou san
 
 Si le serveur des mesures ne répond pas, le départ du programme est refusé et rien ne change : réessayez plus tard.
 
-Dans l'application : Réglages › Programme de testeurs (« Supprimer seulement ma télémétrie », « Quitter le programme de testeurs », « Supprimer mon profil et toutes mes données »), Réglages › Mon profil, ou Réglages › Confidentialité › « Supprimer mes données ». <mark data-validate>Écrans pas encore essayés sur un téléphone.</mark> Sans l'application : la page [Supprimer vos données](/suppression-donnees).
+Dans l'application : Réglages › Programme de testeurs (« Supprimer seulement ma télémétrie », « Quitter le programme de testeurs », « Supprimer mon profil et toutes mes données »), Réglages › Mon profil, ou Réglages › Confidentialité › « Supprimer mes données ». Sans l'application : la page [Supprimer vos données](/suppression-donnees).
 
 Pour toute demande à Hexoria, y compris l'accès à vos données ou leur suppression : contact@hexoria.fr, ou par courrier à l'adresse de la section 1. Une demande par e-mail doit venir de l'adresse enregistrée dans le profil ou donnée à l'inscription au programme, donner le code de récupération, ou répondre au message par lequel vous avez reçu votre invitation : **un prénom ou un pseudo seul ne suffit pas**, sinon n'importe qui pourrait effacer les données d'un autre. L'adresse e-mail n'est pas vérifiée à l'inscription : si plusieurs inscriptions portent la même, Hexoria vous demande une précision avant d'effacer. Sans profil ni invitation, la preuve est la clé gardée dans votre téléphone : la suppression se fait depuis l'application ; après une désinstallation, les mesures s'effacent à 30 jours et l'accès est retiré après 12 mois sans usage, puis effacé 30 jours plus tard. Une réponse vous est donnée dans un délai d'un mois.
 

@@ -18,6 +18,7 @@ import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.nearest.ChargerChoice
 import fr.hexoria.volt.ev.nearest.Heading
 import fr.hexoria.volt.ev.nearest.NearStop
+import fr.hexoria.volt.ev.nearest.NearestLabels
 import fr.hexoria.volt.ev.nearest.NearestStops
 import fr.hexoria.volt.ev.places.ShortcutDistance
 import java.text.NumberFormat
@@ -93,8 +94,10 @@ internal object VoltNearest {
             val s = n.stop
             val parts = mutableListOf(distance(context, n))
             parts += context.getString(R.string.volt_nearest_access_unconfirmed)
-            val kw = ChargerChoice.powerKw(s, car?.profile).roundToInt()
-            if (kw > 0) parts += context.getString(R.string.volt_nearest_kw, kw)
+            NearestLabels.chargerPower(s, car?.profile)?.let { p ->
+                parts += context.getString(R.string.volt_nearest_kw, p.stationKw)
+                p.carKw?.let { parts += context.getString(R.string.volt_nearest_kw_car, it) }
+            }
             // No vehicle described: every plug is offered, the driver checks the car's.
             if (car == null) parts += context.getString(R.string.volt_nearest_plug_unchecked)
             if (warn) {
@@ -104,7 +107,7 @@ internal object VoltNearest {
                     parts += context.getString(R.string.volt_nearest_arrival, it.roundToInt())
                 }
             }
-            val name = s.name.ifBlank { s.town ?: context.getString(R.string.volt_category_charging) }
+            val name = NearestLabels.chargerName(s) ?: context.getString(R.string.volt_category_charging)
             Row(name, parts.joinToString(" · "), s.lat, s.lon)
         }
     }

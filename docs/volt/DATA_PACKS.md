@@ -21,8 +21,8 @@ document n'a jamais été publié et n'est plus lu.
 
 - `DataPackPlan` (sans entrée/sortie) : seulement les fichiers qui couvrent une région de carte choisie, chacun une
   fois même s'il est listé par plusieurs régions ; `unused` liste ceux qu'aucune région ne demande plus ; schéma de pack plus récent que l'app →
-  « mise à jour de l'app nécessaire », le pack installé reste ; même `source_date` → à jour ; `source_date` plus
-  ancienne que l'installée → jamais de retour en arrière silencieux ; réseau facturé avec « Wi-Fi seulement » →
+  « mise à jour de l'app nécessaire », le pack installé reste ; même version → à jour (un pack de lieux se compare par sa date de
+  génération, un pack d'adresses par sa date de données) ; plus ancien que l'installé → jamais de retour en arrière silencieux ; réseau facturé avec « Wi-Fi seulement » →
   attente ; place insuffisante (fichier compressé + décompressé + réserve de 200 Mo) → refus avec le manque.
 - `DataPackInstaller` : téléchargement repris depuis le `.part` (requête `Range`, redémarrage à zéro si le serveur
   l'ignore), SHA-256 du compressé puis du décompressé, contrôle par le moteur natif (`PlacesPacks.nativeInspect`),
@@ -33,6 +33,34 @@ document n'a jamais été publié et n'est plus lu.
 Reste à faire : branchement de l'écran « Cartes et données » (date par type de données, Wi-Fi seulement) et
 hébergement `/packs/` (accord requis), signature du manifeste à aligner sur celle des mises à jour
 ([UPDATES.md](UPDATES.md)) avant toute diffusion hors des testeurs.
+
+## Cartes et recherche en une seule action (Alpha 6.1)
+
+Demander une carte, depuis n'importe quel écran, demande aussi ses packs. `VoltOfflineDownload` suit les deux comme un
+seul téléchargement ; `VoltOfflineCard` montre la progression commune (écrans « Cartes autour de vous » et liste des
+cartes). Les règles sont dans `ev/packs/OfflineDownload.kt`, sans Android, pour l'iPhone aussi.
+
+- Les cartes n'attendent jamais les packs. Serveur des packs absent, accès refusé, pas de pack pour la région : la
+  carte est utilisable et l'écran le dit. Les deux suivent des accès différents (cartes 261223 publiques, packs sur
+  invitation).
+- Reprise : les octets reçus restent (cartes et `.part` des packs). Le téléchargement repart au retour du réseau, après
+  30 s puis de plus en plus tard (10 min au plus) tant que l'app vit, et au lancement suivant. Une pause tient jusqu'à
+  « Reprendre », même après un redémarrage. Un refus du serveur n'est pas redemandé en boucle.
+- Données mobiles : l'accord donné pour les cartes vaut pour leurs packs. Sans téléchargement en cours, les packs
+  suivent le réglage « Wi-Fi seulement ».
+- À jour sans action : `VoltDataManager.keepUpToDate` au lancement et juste après une invitation. Un pack supprimé par
+  l'utilisateur ne revient que s'il redemande un téléchargement.
+- Hors ligne : ni les cartes ni les packs installés ne dépendent d'un serveur ou d'un accès encore valable.
+
+Mises à jour différentielles, état réel :
+
+- une carte identique d'une version à l'autre (même BLAKE3) change de dossier sans téléchargement
+  (`Storage::KeepUnchangedMaps`) ;
+- un pack n'est retéléchargé que si sa version change ;
+- une carte modifiée est retéléchargée en entier. Mesure de référence sur deux versions d'Organic Maps à 40 jours
+  d'écart : un correctif binaire ferait 35 à 38 % du fichier. Le moteur sait déjà en appliquer un ; il manque leur
+  production et leur place dans le catalogue signé ;
+- un correctif binaire de pack ne gagne presque rien d'un mois à l'autre (45 à 55 % du fichier).
 
 ## Index national (`places-index-FR`, Alpha 5)
 

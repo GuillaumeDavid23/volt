@@ -381,6 +381,18 @@ class VoltOfflineDownloadTest {
         assertEquals(listOf("addresses/FR-80"), VoltDataManager.installed(app).map { it.id })
     }
 
+    /** The real signed files served by the emulator's host: only the address changes, never on another catalog. */
+    @Test
+    fun aLocalCopyOfTheServerIsReadOnlyFromTheEmulatorHost() {
+        val prod = "https://volt.hexoria.fr/"
+        val pack = "${prod}packs/FR/x.gz"
+        assertEquals("$BASE/packs/FR/x.gz", VoltDataManager.located(pack, "$BASE/catalog.json", prod))
+        assertEquals(pack, VoltDataManager.located(pack, "${prod}catalog.json", prod))
+        assertEquals(pack, VoltDataManager.located(pack, "https://10.0.2.2.example/catalog.json", prod))
+        assertEquals(pack, VoltDataManager.located(pack, "$BASE/catalog.json", ""))
+        assertEquals("https://other/x", VoltDataManager.located("https://other/x", "$BASE/catalog.json", prod))
+    }
+
     @Test
     fun aDeletedPackComesBackOnlyWhenTheUserAsks() {
         ask(SOMME)

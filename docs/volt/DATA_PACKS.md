@@ -72,6 +72,16 @@ Fichier du pipeline Places (`docs/volt/places/NATIONAL_INDEX.md`) : communes, co
 
 ## Essai local (campagne émulateur)
 
+Un build qui contient une clé de données (`assets/volt/data-keys`) refuse un catalogue non signé. Il s'essaie avec une
+copie du serveur, telle quelle et sans nouvelle clé : `catalog.json`, `packs/FR/manifest.json`, leurs `.sig` et les
+packs voulus, aux mêmes chemins que sur le serveur, puis
+`tools/volt/packs/serve_copy.py <dossier>`. L'app garde ses contrôles (signature, SHA-256) ; seules les adresses du
+serveur privé mènent à `10.0.2.2`, dans un build de test dont l'adresse de catalogue est
+`http://10.0.2.2:8788/catalog.json`. Créer `refuse` dans le dossier donne des 401, l'effacer rouvre l'accès ; `--rate`
+ralentit pour couper en plein téléchargement.
+
+Pour un build sans clé, avec des packs non publiés :
+
 `tools/volt/packs/local_catalog.sh <zones.json> <pack.sqlite.gz>…` construit un manifeste FR et un catalogue (cartes
 absentes : le stockage d'Organic Maps garde son propre serveur) et les sert sur `http://10.0.2.2:8788/catalog.json`,
 l'hôte vu depuis l'émulateur Android. Dans un build de test, Réglages › Recherche hors ligne › « Mises à jour des

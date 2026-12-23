@@ -71,14 +71,18 @@ object VoltResumeSheet {
         activity.application.registerActivityLifecycleCallbacks(screen)
     }
 
-    /** The resumed trip's route could not be built: the trip is kept, [again] asks for it once more. */
-    fun askRetry(activity: Activity, again: () -> Unit) {
+    /**
+     * The resumed trip's route could not be built: the trip is kept. [answer] tells whether to ask for it again; it is
+     * not called when the screen goes away without an answer.
+     */
+    fun askRetry(activity: Activity, answer: (again: Boolean) -> Unit) {
         shown?.dismiss()
         shown = MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
             .setTitle(R.string.volt_resume_failed_title)
             .setMessage(R.string.volt_resume_failed_text)
-            .setNegativeButton(R.string.close, null)
-            .setPositiveButton(R.string.volt_setup_retry) { _, _ -> again() }
+            .setNegativeButton(R.string.close) { _, _ -> answer(false) }
+            .setPositiveButton(R.string.volt_setup_retry) { _, _ -> answer(true) }
+            .setOnCancelListener { answer(false) }
             .show()
             .also { closeWith(activity, it) }
     }

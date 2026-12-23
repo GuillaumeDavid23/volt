@@ -48,8 +48,8 @@ Aucune n'est éphémère : elles sont enregistrées, ou peuvent l'être par le d
 |---|---|---|---|---|---|
 | Position approximative, **collectée et partagée** | Centre de zones de 0,1° (environ 80 km²) le long du trajet, vers MET Norway | Préparation d'un trajet, météo en ligne allumée (par défaut) | Fonctionnement | Fixée par MET Norway, inconnue | `VoltWeather.kt`, `Weather.kt` (`MetNoForecast.url`, `WeatherCell`) |
 | Position précise | Traces pendant le guidage ; position et destination d'un signalement | Niveau « Traces détaillées », ou case cochée dans le signalement | Analyse | 30 jours (traces), 12 mois (signalements) | `VoltTelemetryHost.kt`, `TraceGuard.kt`, `ReportContext.place` |
-| Nom | Prénom ou pseudonyme, facultatif | Inscription | Gestion du compte | Jusqu'au départ | `TesterClient.enroll` |
-| Adresse e-mail | Facultative | Inscription | Communications, gestion du compte | Jusqu'au départ | `TesterClient.enroll` |
+| Nom | Prénom, ou pseudo du profil, facultatif | Inscription, profil | Gestion du compte | Jusqu'au départ | `TesterClient.enroll`, `register` |
+| Adresse e-mail | Facultative | Inscription | Communications, gestion du compte | Jusqu'au départ | `TesterClient.enroll`, `register` |
 | Identifiants utilisateur | Identifiant du testeur et de l'accès du téléphone | Inscription, puis chaque échange | Fonctionnement, gestion du compte | Jusqu'au départ | `TesterClient.kt`, `testers/store.py` |
 | Identifiants de l'appareil ou autres | Identifiant d'installation tiré au sort. Ni IMEI, ni identifiant publicitaire | Inscription, télémétrie | Fonctionnement, analyse, gestion du compte | Jusqu'au départ ; 30 jours (télémétrie) | `TesterStore.installId`, `TelemetryPrefs.kt` |
 | Photos | Capture d'écran jointe à un signalement | Choisie par le testeur | Analyse | 90 jours après clôture | `VoltReportActivity.kt` |

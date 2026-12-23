@@ -7,10 +7,7 @@ import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.UserProfile
 import java.util.UUID
 
-/**
- * What this phone knows of the tester programme. The access itself is not here: it is the login of the private updates
- * (UpdatePrefs), encrypted by [SecretBox].
- */
+/** What this phone knows of the tester programme and of the profile of its user. */
 class TesterStore(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
@@ -23,6 +20,11 @@ class TesterStore(context: Context) {
     var device: String
         get() = sp.getString(KEY_DEVICE, "").orEmpty()
         set(v) = sp.edit { putString(KEY_DEVICE, v) }
+
+    /** The secret that goes with [device], encrypted. */
+    var key: String
+        get() = SecretBox.read(sp, KEY_KEY)
+        set(v) = SecretBox.write(sp, KEY_KEY, v)
 
     var profile: TesterProfile?
         get() = TesterProfile.decode(sp.getString(KEY_PROFILE, null))
@@ -67,6 +69,7 @@ class TesterStore(context: Context) {
         const val NAME = "volt_testers"
         const val KEY_INSTALL = "install_id"
         const val KEY_DEVICE = "device"
+        const val KEY_KEY = "key"
         const val KEY_PROFILE = "profile"
         const val KEY_USER = "user"
         const val KEY_ENDED = "access_ended"

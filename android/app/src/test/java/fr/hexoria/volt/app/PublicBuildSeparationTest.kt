@@ -53,6 +53,7 @@ class PublicBuildSeparationTest {
         val manifest = text("src/playtest/AndroidManifest.xml")
         assertTrue(manifest.contains("fr.hexoria.volt.app.testers.VoltTesterActivity"))
         assertTrue(manifest.contains("fr.hexoria.volt.app.testers.VoltReportActivity"))
+        assertTrue(manifest.contains("fr.hexoria.volt.app.testers.VoltProfileActivity"))
         for (kept in listOf("app.update.", "app.telemetry.", "REQUEST_INSTALL_PACKAGES")) {
             assertFalse(kept, manifest.contains(kept))
         }

@@ -6,12 +6,13 @@ import android.content.Context
 import android.os.Bundle
 import androidx.core.content.edit
 import app.organicmaps.MwmActivity
-import fr.hexoria.volt.app.update.VoltUpdates
+import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.VoltTripResume
 
 /**
- * First start of the Google Play test build: the short tester presentation opens once, over the map. A tester coming
- * from Play has no link to follow (Play passes nothing on), so the app has to ask by itself. Never on the private
- * debug builds, never again once seen, whatever was answered.
+ * The short tester presentation opens once, over the map, on every test build: neither Google Play nor an APK passed on
+ * by hand gives a link to follow, so the app has to ask by itself. An update over an older version shows it too. Never
+ * again once seen, whatever was answered, and never over a trip: it then waits for the next return to the map.
  */
 object VoltTesterWelcome {
     const val EXTRA_FIRST_START = "first_start"
@@ -22,10 +23,7 @@ object VoltTesterWelcome {
         if (!due(app)) return
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
-                if (activity !is MwmActivity || !due(activity)) return
-                markSeen(activity)
-                app.unregisterActivityLifecycleCallbacks(this)
-                activity.startActivity(VoltTesterActivity.intent(activity).putExtra(EXTRA_FIRST_START, true))
+                if (activity is MwmActivity && offer(activity)) app.unregisterActivityLifecycleCallbacks(this)
             }
 
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
@@ -42,9 +40,19 @@ object VoltTesterWelcome {
         })
     }
 
+    /** Opens the presentation over the map, true once done. */
+    internal fun offer(map: Activity): Boolean {
+        if (!due(map) || tripWaiting()) return false
+        markSeen(map)
+        map.startActivity(VoltTesterActivity.intent(map).putExtra(EXTRA_FIRST_START, true))
+        return true
+    }
+
     internal fun due(context: Context): Boolean =
-        VoltTesters.allowed && !VoltUpdates.allowed && !VoltTesters.enrolled(context) &&
-            !prefs(context).getBoolean(KEY_SEEN, false)
+        VoltTesters.allowed && !VoltTesters.enrolled(context) && !prefs(context).getBoolean(KEY_SEEN, false)
+
+    private fun tripWaiting(): Boolean =
+        VoltTripResume.hasTrip() || RoutingController.get().let { it.isPlanning || it.isNavigating }
 
     internal fun markSeen(context: Context) = prefs(context).edit { putBoolean(KEY_SEEN, true) }
 

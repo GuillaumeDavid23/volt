@@ -24,6 +24,7 @@ import com.google.android.material.textfield.TextInputLayout
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
+import fr.hexoria.volt.app.onboarding.VoltFirstRun
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.update.VoltUpdates
@@ -328,6 +329,7 @@ class VoltTesterFragment : Fragment() {
         ) { startActivity(VoltVehicleActivity.intent(it, VoltVehicleActivity.Section.OBD)) }
         view.findViewById<View>(R.id.volt_start_done).setOnClickListener {
             store.welcomed = true
+            VoltFirstRun.finish(it.context)
             startActivity(
                 Intent(it.context, MwmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
             )

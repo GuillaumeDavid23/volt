@@ -74,12 +74,16 @@ Avec « Supprimer les animations » dans Android, toutes deviennent instantanée
 Du plus visible au plus coûteux. Tout se fait dans le moteur, sans régénération.
 
 1. **Tracé.** Aujourd'hui un aplat avec un contour (`libs/shaders/GL/route.fsh.glsl`). Proposé : liseré net, cœur un peu plus
-   clair, ombre douce, partie parcourue atténuée. Même épaisseur, même position. Variante Metal à écrire en même temps.
+   clair, ombre douce, sans toucher aux couleurs du trafic. Même largeur visible, même position. La partie parcourue reste effacée
+   (avis du fil Carte : l'atténuer remettrait du tracé derrière la voiture et aux boucles). Variante Metal en même temps.
 2. **Transition de départ.** Du trajet entier à la voiture en un seul mouvement.
 3. **Caméra.** Horizon plus lointain sur route rapide, plus proche avant une manœuvre. L'approche existe déjà
    (`drive_camera`, 18 s avant) : il faut la régler en roulant, pas la réécrire.
 4. **Bâtiments.** Base légèrement assombrie et sommet clair, dans `area3d.vsh.glsl`. Ils restent transparents près du tracé.
-5. **Horizon.** Brume courte de la couleur du ciel, qui cache aussi la limite des données.
+5. **Horizon.** Brume courte de la couleur du ciel, qui cache aussi la limite des données. En dernier, et premier effet retiré ;
+   elle passe sous le tracé et les noms.
+
+Préalable : `map_frames.py` sur le S26 avec l'Alpha 6, puis après chaque effet. Un émulateur ne remplace pas cette mesure.
 
 Non retenu pour la 6.1 : textures de façade, reflets, météo animée, modèles 3D de monuments, relief sombre. Coût élevé en
 chaleur et en lecture, gain faible en conduisant.

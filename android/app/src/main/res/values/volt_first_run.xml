@@ -16,6 +16,7 @@
   <string name="volt_first_run_maps_title">Your maps, even without a network</string>
   <string name="volt_first_run_maps_text">Your location is used to find the maps around you. You see their size before anything is downloaded.</string>
   <string name="volt_first_run_maps_refused">Without your location, choose your maps from the list of regions.</string>
+  <string name="volt_first_run_maps_private">This test version downloads its maps with a tester invitation. You can enter your code later, in Settings, Tester programme.</string>
   <string name="volt_first_run_maps_find">Find my maps</string>
   <string name="volt_first_run_maps_list">Open the list of regions</string>
   <string name="volt_nearby_locating">Finding your location…</string>

@@ -73,7 +73,7 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
         super.onResume()
         if (isFinishing) return
         val step = state().screen(facts())
-        if (step == FirstRunStep.WELCOME && VoltTesters.enrolled(this)) answered() else show()
+        if (step == FirstRunStep.WELCOME && VoltTesters.tester(this)) answered() else show()
     }
 
     private fun state(): FirstRunState = VoltFirstRun.state(this)
@@ -104,14 +104,24 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
     }
 
     private fun welcome() {
-        val testers = VoltTesters.allowed && !VoltTesters.enrolled(this)
+        // A profile made without joining the programme leaves the invitation on offer.
+        val testers = VoltTesters.allowed && !VoltTesters.tester(this)
+        val account = VoltTesters.enrolled(this)
         page(
             R.drawable.volt_splash_mark,
             getString(R.string.volt_first_run_title),
             getString(R.string.volt_first_run_text),
-            note = getString(R.string.volt_first_run_privacy),
+            note = getString(R.string.volt_first_run_privacy).takeIf { VoltFirstRun.sharesNothing(this) },
         )
-        main(if (testers) R.string.volt_first_run_no_account else R.string.volt_first_run_start) { answered() }
+        main(
+            if (testers &&
+                !account
+            ) {
+                R.string.volt_first_run_no_account
+            } else {
+                R.string.volt_first_run_start
+            },
+        ) { answered() }
         second(R.string.volt_first_run_invited.takeIf { testers }) {
             startActivity(VoltTesterActivity.intent(this).putExtra(VoltTesterActivity.EXTRA_FIRST_RUN, true))
         }
@@ -155,6 +165,7 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
             R.drawable.ic_volt_set_offline,
             getString(R.string.volt_first_run_maps_title),
             getString(if (locationRefused) R.string.volt_first_run_maps_refused else R.string.volt_first_run_maps_text),
+            note = getString(R.string.volt_first_run_maps_private).takeIf { VoltFirstRun.mapsNeedInvitation(this) },
         )
         if (locationRefused) {
             main(R.string.volt_first_run_maps_list) { startActivity(Intent(this, DownloaderActivity::class.java)) }
@@ -205,7 +216,7 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
     }
 
     private fun openMap() {
-        VoltFirstRun.save(this, state().copy(finished = true))
+        VoltFirstRun.finish(this)
         VoltFirstRun.mapOpened(this)
         startActivity(Intent(Intent.ACTION_MAIN).setClass(this, DownloadResourcesLegacyActivity::class.java))
         finish()

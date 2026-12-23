@@ -5,10 +5,12 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import app.organicmaps.BuildConfig
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltTripResume
+import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.ev.onboarding.FirstRunFacts
 import fr.hexoria.volt.ev.onboarding.FirstRunState
@@ -32,6 +34,19 @@ object VoltFirstRun {
     internal var locationAsked: () -> Unit = { Config.setLocationRequested() }
     internal var mapOpened: (Context) -> Unit = { Config.setFirstStartDialogSeen(it) }
 
+    /** The maps of the private version answer to an access only (docs/volt/TESTERS.md). Replaced in tests. */
+    internal var privateMaps: () -> Boolean = { BuildConfig.DEBUG && BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty() }
+
+    /** Without an access, the maps of this version cannot be downloaded: said before trying. */
+    internal fun mapsNeedInvitation(context: Context): Boolean = privateMaps() && !VoltTesters.enrolled(context)
+
+    /** After an update, a sharing chosen earlier may still be on. */
+    internal fun sharesNothing(context: Context): Boolean =
+        VoltTesters.levels(context).isEmpty() && !TelemetryPrefs(context).consent.enabled
+
+    /** The screen opened by an invitation link has its own offer of a vehicle and maps: it is not made twice. */
+    fun finish(context: Context) = save(context, state(context).copy(finished = true))
+
     /** Before the core is loaded: the first run may still ask for the location itself, at the maps screen. */
     @JvmStatic
     fun mayOpen(context: Context, intent: Intent): Boolean =
@@ -42,7 +57,7 @@ object VoltFirstRun {
     fun open(splash: Activity, intent: Intent): Boolean {
         if (!mayOpen(splash, intent)) return false
         if (state(splash).screen(facts(splash)) == null) {
-            save(splash, state(splash).copy(finished = true))
+            finish(splash)
             return false
         }
         splash.startActivity(Intent(splash, VoltFirstRunActivity::class.java))

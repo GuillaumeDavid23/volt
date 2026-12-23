@@ -18,6 +18,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
+import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.testers.TesterStore
 import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesterScreenTest
@@ -25,6 +26,8 @@ import fr.hexoria.volt.app.ui.VoltScreenshots
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.onboarding.FirstRunStep
+import fr.hexoria.volt.ev.telemetry.ConsentLevel
+import fr.hexoria.volt.ev.testers.UserProfile
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.io.File
@@ -56,6 +59,7 @@ class VoltFirstRunTest {
     private val launcher = Intent(Intent.ACTION_MAIN)
     private var maps = false
     private val before = VoltFirstRun.mapsOnPhone
+    private val privateBefore = VoltFirstRun.privateMaps
     private val askedBefore = VoltFirstRun.locationAsked
     private val openedBefore = VoltFirstRun.mapOpened
 
@@ -72,6 +76,7 @@ class VoltFirstRunTest {
     @After
     fun tearDown() {
         VoltFirstRun.mapsOnPhone = before
+        VoltFirstRun.privateMaps = privateBefore
         VoltFirstRun.locationAsked = askedBefore
         VoltFirstRun.mapOpened = openedBefore
         VoltGarage.resetForTests()
@@ -86,6 +91,10 @@ class VoltFirstRunTest {
 
     private fun Activity.title() = findViewById<TextView>(R.id.volt_first_run_title).text.toString()
 
+    private fun Activity.note() = findViewById<TextView>(R.id.volt_first_run_note).takeIf {
+        it.isShown
+    }?.text?.toString()
+
     private fun progress(a: Activity) = a.findViewById<LinearProgressIndicator>(R.id.volt_first_run_progress)
         .contentDescription.toString()
 
@@ -94,6 +103,9 @@ class VoltFirstRunTest {
     private fun addVehicle() = VoltGarage.update(app) {
         it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020))
     }
+
+    private fun profile(tester: Boolean) =
+        UserProfile(userId = "u-1", username = "essai", email = null, tester = tester, telemetry = false)
 
     private fun nextStarted(): String? = shadowOf(app).nextStartedActivity?.component?.className
 
@@ -130,7 +142,17 @@ class VoltFirstRunTest {
         // Back without joining: the choice is still there.
         c.pause().resume()
         assertEquals(FirstRunStep.WELCOME, step())
+        // A profile alone is not the programme: the invitation stays on offer.
         TesterStore(app).device = "d-1"
+        TesterStore(app).user = profile(tester = false)
+        c.pause().resume()
+        assertEquals(app.getString(R.string.volt_first_run_title), c.get().title())
+        assertTrue(c.get().findViewById<View>(R.id.volt_first_run_second).isShown)
+        assertEquals(
+            app.getString(R.string.volt_first_run_start),
+            c.get().findViewById<TextView>(R.id.volt_first_run_main).text.toString(),
+        )
+        TesterStore(app).user = profile(tester = true)
         c.pause().resume()
         assertEquals(FirstRunStep.VEHICLE, step())
     }
@@ -211,6 +233,35 @@ class VoltFirstRunTest {
         TesterStore(app).device = "d-1"
         assertFalse(VoltFirstRun.open(splash(), launcher))
         assertFalse(VoltFirstRun.mayOpen(app, launcher))
+    }
+
+    @Test
+    fun nothingIsSaidToBeOffWhenASharingIsOn() {
+        val c = Robolectric.buildActivity(VoltFirstRunActivity::class.java).setup()
+        assertEquals(app.getString(R.string.volt_first_run_privacy), c.get().note())
+        TelemetryPrefs(app).setLevels(setOf(ConsentLevel.TECH), 1L, erase = false)
+        c.pause().resume()
+        assertNull(c.get().note())
+    }
+
+    @Test
+    fun privateMapsSayThatTheyNeedAnInvitation() {
+        VoltFirstRun.privateMaps = { true }
+        val a = run()
+        a.press(R.id.volt_first_run_main)
+        a.press(R.id.volt_first_run_second)
+        assertEquals(app.getString(R.string.volt_first_run_maps_private), a.note())
+        TesterStore(app).device = "d-1"
+        assertFalse(VoltFirstRun.mapsNeedInvitation(app))
+        VoltFirstRun.privateMaps = { false }
+        TesterStore(app).device = ""
+        assertFalse(VoltFirstRun.mapsNeedInvitation(app))
+    }
+
+    @Test
+    fun theOfferOfAnInvitationLinkIsNotMadeAgain() {
+        VoltFirstRun.finish(app)
+        assertFalse(VoltFirstRun.open(splash(), launcher))
     }
 
     @Test

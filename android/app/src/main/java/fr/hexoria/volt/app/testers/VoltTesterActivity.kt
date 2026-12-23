@@ -125,6 +125,7 @@ class VoltTesterFragment : Fragment() {
         page = p
         Page.entries.forEach { view.findViewById<View>(it.id).isVisible = it == p }
         (view as ScrollView).scrollTo(0, 0)
+        fillOldRequest(view)
         when (p) {
             Page.JOIN -> fillJoin(view)
 
@@ -136,6 +137,23 @@ class VoltTesterFragment : Fragment() {
             }
 
             else -> Unit
+        }
+    }
+
+    /** Asked with an earlier access: a new one neither carries it on nor cancels it. */
+    private fun fillOldRequest(view: View) {
+        view.findViewById<View>(R.id.volt_old_request).isVisible =
+            store.oldRequest && (page == Page.JOIN || page == Page.HOME)
+        view.findViewById<TextView>(R.id.volt_old_request_text).text =
+            getString(R.string.volt_old_request, VoltDataDeletion.CONTACT)
+        view.findViewById<View>(R.id.volt_old_request_write).setOnClickListener {
+            VoltDataDeletion.write(requireActivity())
+        }
+        view.findViewById<View>(R.id.volt_old_request_done).setOnClickListener {
+            confirm(R.string.volt_old_request_done, R.string.volt_old_request_confirm) {
+                store.oldRequest = false
+                this.view?.let(::fillOldRequest)
+            }
         }
     }
 

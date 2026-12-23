@@ -72,7 +72,10 @@ object VoltOfflineDownload {
 
     // ---- life ------------------------------------------------------------------------------------------------------
 
-    /** Once the core is up. From then on every map asked for joins the job. */
+    /**
+     * Once the core is up. From then on every map asked for joins the job. The check of the packs at the start comes
+     * from here, after the job is read: it must know what the user paused.
+     */
     @JvmStatic
     fun init(context: Context) {
         if (app != null) return
@@ -80,6 +83,7 @@ object VoltOfflineDownload {
         job = OfflineJob.decode(prefs().getString(KEY_JOB, null))
         MapManager.nativeSubscribe(maps)
         VoltDataManager.addListener { onPacks() }
+        VoltDataManager.checkAtStart(context)
     }
 
     /** Once the maps on the phone are known: goes on with a job left unfinished, unless the user paused it. */
@@ -91,9 +95,8 @@ object VoltOfflineDownload {
         if (job?.paused == false) goOn() else render()
     }
 
-    /** Regions whose packs are wanted before their map is there. */
-    fun regions(context: Context): Set<String> =
-        (job ?: OfflineJob.decode(prefs(context).getString(KEY_JOB, null)))?.maps?.keys.orEmpty()
+    /** The job of the user, paused or not: its packs are wanted before its maps are there. */
+    fun job(context: Context): OfflineJob? = job ?: OfflineJob.decode(prefs(context).getString(KEY_JOB, null))
 
     fun addListener(listener: Listener) {
         listeners += listener
@@ -198,7 +201,7 @@ object VoltOfflineDownload {
         }
         save(after)
         // Not inside the storage notification, which still walks its observers.
-        if (joined.isNotEmpty()) main.post { app?.let(VoltDataManager::downloadAll) }
+        if (joined.isNotEmpty()) main.post { if (job?.paused == false) app?.let(VoltDataManager::downloadAll) }
     }
 
     private fun reset() {
@@ -233,12 +236,17 @@ object VoltOfflineDownload {
             s.lastError == VoltDataManager.ACCESS_DENIED -> SearchPart.DENIED
             s.lastError == VoltDataManager.NO_CATALOG -> SearchPart.NONE
             s.running && !planned -> SearchPart.CHECKING
-            s.running -> SearchPart.of(s.actions, regions)
+            s.running -> part(regions)
             s.lastError != null || s.lastCancelled -> SearchPart.UNREACHABLE
             !planned -> SearchPart.CHECKING
-            else -> SearchPart.of(s.actions, regions)
+            else -> part(regions)
         }
     }
+
+    private fun part(regions: Set<String>) =
+        VoltDataManager.state.let { SearchPart.of(it.actions, regions, installed(it)) }
+
+    private fun installed(s: VoltDataManager.State) = s.installed.map { it.id }.toSet()
 
     // ---- what is shown ---------------------------------------------------------------------------------------------
 
@@ -272,7 +280,9 @@ object VoltOfflineDownload {
             active = status.count { it in QUEUED },
             denied = denied,
         )
+        val packs = VoltDataManager.state
         return OfflineView.of(j, part, search(ids), bytes)
+            .copy(without = SearchPart.without(packs.actions, ids, installed(packs)))
     }
 
     /** Tries again by itself while something is missing that only the network or the server can give. */

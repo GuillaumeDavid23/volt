@@ -40,16 +40,19 @@
   <string name="volt_offline_refused">The server refused these maps</string>
   <string name="volt_offline_maps_ready">Maps ready, search to complete</string>
   <string name="volt_offline_ready">Everything is ready offline</string>
+  <string name="volt_offline_ready_maps">Maps are ready offline</string>
   <string name="volt_offline_detail">%1$s of %2$s · maps %3$d/%4$d</string>
   <string name="volt_offline_pause">Pause</string>
   <string name="volt_offline_resume">Resume</string>
   <string name="volt_offline_search_checking">Detailed search: checking what exists for these regions…</string>
   <string name="volt_offline_search_downloading">Detailed search comes with the maps.</string>
   <string name="volt_offline_search_ready">Detailed search (addresses and places) is on this phone.</string>
+  <string name="volt_offline_search_partial">Detailed search is on this phone, except for: %1$s. There, the search of the maps works offline.</string>
   <string name="volt_offline_search_none">No detailed search for these regions yet. The search of the maps works offline.</string>
   <string name="volt_offline_search_wifi">Detailed search is waiting for Wi-Fi. Resume to get it now.</string>
   <string name="volt_offline_search_space">Not enough storage for the detailed search. The search of the maps works offline.</string>
   <string name="volt_offline_search_denied">Detailed search is for invited testers. The search of the maps works offline.</string>
   <string name="volt_offline_search_unreachable">The detailed search could not be downloaded. It will be tried again. Maps and navigation work without it.</string>
   <string name="volt_offline_included">Detailed search included: %1$s.</string>
+  <string name="volt_offline_missing">No detailed search yet for: %1$s.</string>
 </resources>

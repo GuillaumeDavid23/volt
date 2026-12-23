@@ -41,16 +41,19 @@
   <string name="volt_offline_refused">Le serveur a refusé ces cartes</string>
   <string name="volt_offline_maps_ready">Cartes prêtes, recherche à compléter</string>
   <string name="volt_offline_ready">Tout est prêt hors connexion</string>
+  <string name="volt_offline_ready_maps">Les cartes sont prêtes hors connexion</string>
   <string name="volt_offline_detail">%1$s sur %2$s · cartes %3$d/%4$d</string>
   <string name="volt_offline_pause">Pause</string>
   <string name="volt_offline_resume">Reprendre</string>
   <string name="volt_offline_search_checking">Recherche détaillée : vérification de ce qui existe pour ces régions…</string>
   <string name="volt_offline_search_downloading">La recherche détaillée arrive avec les cartes.</string>
   <string name="volt_offline_search_ready">La recherche détaillée (adresses et lieux) est sur ce téléphone.</string>
+  <string name="volt_offline_search_partial">La recherche détaillée est sur ce téléphone, sauf pour : %1$s. Là, la recherche des cartes fonctionne hors connexion.</string>
   <string name="volt_offline_search_none">Pas encore de recherche détaillée pour ces régions. La recherche des cartes fonctionne hors connexion.</string>
   <string name="volt_offline_search_wifi">La recherche détaillée attend le Wi-Fi. Appuyez sur Reprendre pour la recevoir maintenant.</string>
   <string name="volt_offline_search_space">Espace insuffisant pour la recherche détaillée. La recherche des cartes fonctionne hors connexion.</string>
   <string name="volt_offline_search_denied">La recherche détaillée est réservée aux testeurs invités. La recherche des cartes fonctionne hors connexion.</string>
   <string name="volt_offline_search_unreachable">La recherche détaillée n’a pas pu être téléchargée. Un nouvel essai aura lieu. Cartes et navigation fonctionnent sans elle.</string>
   <string name="volt_offline_included">Recherche détaillée comprise : %1$s.</string>
+  <string name="volt_offline_missing">Pas encore de recherche détaillée pour : %1$s.</string>
 </resources>

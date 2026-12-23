@@ -30,4 +30,7 @@
   <string name="volt_withdraw_waiting_quit">What you shared for the test has stopped on this phone. The server has not confirmed your departure yet: VoltNav will ask again by itself once it can be reached. You can also write to %1$s.</string>
   <string name="volt_withdraw_unknown">Sharing has stopped on this phone. The server no longer knows this access, so VoltNav cannot confirm the deletion. To be sure, write to %1$s.</string>
   <string name="volt_withdraw_status">Deletion asked for, waiting for the server</string>
+  <string name="volt_old_request">You once asked for a deletion that the server never confirmed. Joining again does not cancel it: write to %1$s to have it dealt with.</string>
+  <string name="volt_old_request_done">It is settled</string>
+  <string name="volt_old_request_confirm">Remove this reminder only once you have received our answer.</string>
 </resources>

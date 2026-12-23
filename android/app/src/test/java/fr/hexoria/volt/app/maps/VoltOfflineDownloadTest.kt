@@ -192,6 +192,7 @@ class VoltOfflineDownloadTest {
         VoltDataManager.readKeys = { emptyList() }
         VoltDataManager.setCatalogUrl(app, "$BASE/catalog.json")
         VoltDataManager.setWifiOnly(app, false)
+        VoltDataManager.privateServer = true // the check of a real start
         launch()
     }
 
@@ -217,6 +218,8 @@ class VoltOfflineDownloadTest {
                 phone.set(it, CountryItem.STATUS_ENQUEUED)
             }
         }
+        core.`when`<String> { MapManager.nativeGetName(anyString()) }
+            .thenAnswer { it.getArgument<String>(0).substringAfterLast('_') }
         for (stop in listOf({ MapManager.nativePause(anyString()) }, { MapManager.cancel(anyString()) })) {
             core.`when`<Unit> { stop() }.thenAnswer { phone.set(it.getArgument(0), CountryItem.STATUS_DOWNLOADABLE) }
         }
@@ -426,6 +429,55 @@ class VoltOfflineDownloadTest {
         VoltOfflineDownload.resume()
         idle()
         assertEquals(setOf(SOMME, OISE), phone.asked.toSet())
+    }
+
+    /** The check of the packs at each start must not do what the user paused, the map being here or not. */
+    @Test
+    fun aPausedDownloadGetsNoPackAtTheNextStart() {
+        server.down = true
+        ask(SOMME)
+        VoltOfflineDownload.pause()
+        for (mapHere in listOf(false, true)) {
+            if (mapHere) mapArrives(SOMME)
+            VoltOfflineDownload.pause()
+            server.down = false
+            server.ranges.clear()
+            restart()
+            assertEquals(OfflineStatus.PAUSED, view?.status)
+            VoltDataManager.keepUpToDate(app) // an invitation accepted meanwhile
+            idle(20 * 60_000)
+            assertEquals("map here: $mapHere", emptyList<String?>(), server.ranges)
+            assertFalse(pack.exists())
+        }
+        VoltOfflineDownload.resume()
+        idle()
+        assertTrue(pack.exists())
+        assertEquals(OfflineStatus.READY, view?.status)
+    }
+
+    /** Paused right after the request, before the packs were asked for. */
+    @Test
+    fun aPauseAlsoStopsWhatWasAboutToStart() {
+        MapManager.startDownload(arrayOf(SOMME), true)
+        VoltOfflineDownload.pause()
+        idle()
+        assertEquals(emptyList<String?>(), server.ranges)
+        assertEquals(OfflineStatus.PAUSED, view?.status)
+    }
+
+    /** One region with its search file, the other without: one download, and the truth for each. */
+    @Test
+    fun aMixedDownloadNamesTheRegionWithoutSearch() {
+        val card = VoltOfflineCard(ContextThemeWrapper(app, R.style.MwmTheme))
+        VoltOfflineDownload.addListener { card.show(it) }
+        ask(SOMME, OISE)
+        mapArrives(SOMME)
+        mapArrives(OISE)
+        assertEquals(OfflineStatus.READY to SearchPart.PARTIAL, view?.status to view?.search)
+        assertEquals(setOf(OISE), view?.without)
+        fun text(id: Int) = card.findViewById<TextView>(id).text.toString()
+        assertEquals(app.getString(R.string.volt_offline_ready_maps), text(R.id.volt_offline_title))
+        assertEquals(app.getString(R.string.volt_offline_search_partial, "Oise"), text(R.id.volt_offline_search))
     }
 
     @Test

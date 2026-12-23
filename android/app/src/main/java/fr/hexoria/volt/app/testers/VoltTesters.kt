@@ -121,7 +121,7 @@ object VoltTesters {
             device = access.device
             key = access.key
             accessEnded = false
-            withdrawals = emptySet()
+            closeWithdrawals()
         }
         // A profile alone opens no private file: an access typed by hand before must keep working.
         if (access.user?.tester != false) openFiles(context)
@@ -326,7 +326,10 @@ object VoltTesters {
         }
         val answer = (reply as? TesterReply.Ok)?.value as? Map<*, *> ?: return false
         if (what == Withdrawal.ALL || (what == Withdrawal.PROGRAMME && answer["erased"] == true)) {
-            main.post { leave(context) } // also forgets what was waiting
+            main.post {
+                TesterStore(context).withdrawals = emptySet() // confirmed
+                leave(context)
+            }
             return true
         }
         TesterStore(context).run { withdrawals -= what }

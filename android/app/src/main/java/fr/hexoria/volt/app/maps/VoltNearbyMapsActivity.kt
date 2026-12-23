@@ -334,18 +334,24 @@ class VoltNearbyMapsFragment : Fragment() {
 
     /** What the detailed search of the chosen regions will be, before the download. */
     private fun searchText(p: MapBatchPlan): String? {
-        val has = VoltDataManager.hasSearch(selected)
+        val without = VoltDataManager.withoutSearch(selected)
+        val included = if (searchBytes > 0) getString(R.string.volt_offline_included, size(searchBytes)) else null
         return when {
             p.selected.isEmpty() -> null
 
             VoltDataManager.state.lastError == VoltDataManager.ACCESS_DENIED ->
                 getString(R.string.volt_offline_search_denied)
 
-            has == false -> getString(R.string.volt_offline_search_none)
+            without == null -> null
 
-            has == true && searchBytes > 0 -> getString(R.string.volt_offline_included, size(searchBytes))
+            without == selected -> getString(R.string.volt_offline_search_none)
 
-            else -> null
+            without.isEmpty() -> included
+
+            else -> listOfNotNull(
+                included,
+                getString(R.string.volt_offline_missing, VoltOfflineCard.names(without)),
+            ).joinToString("\n")
         }
     }
 

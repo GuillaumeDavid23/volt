@@ -1,7 +1,12 @@
 package fr.hexoria.volt.app
 
+import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.TextView
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import app.organicmaps.R
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.ev.ChargeStop
@@ -70,6 +75,40 @@ class VoltChargeStopTest {
         val intent = VoltChargeOffer.screen(app, null)
         assertFalse(intent.hasExtra(VoltChargeActivity.EXTRA_KW))
         assertFalse(intent.hasExtra(VoltChargeActivity.EXTRA_TARGET))
+    }
+
+    @Test
+    fun theOfferStaysAsLongAsTheCarIsAtTheStop() {
+        val panel = LayoutInflater.from(ContextThemeWrapper(app, R.style.MwmTheme))
+            .inflate(R.layout.layout_nav_bottom, null)
+        val row = panel.findViewById<View>(R.id.volt_nav_charge_prompt)
+        val text = panel.findViewById<TextView>(R.id.volt_nav_charge_text)
+        VoltChargeOffer.bind(panel, null)
+        assertEquals("hidden on the road", View.GONE, row.visibility)
+
+        repeat(3) { VoltChargeOffer.bind(panel, mark("⚡ Station")) }
+        assertEquals(View.VISIBLE, row.visibility)
+        assertTrue("${text.text}", text.text.startsWith("Charging at"))
+
+        val session =
+            ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 120.0, ChargeStart(9.0, 2.0, MIN), 38.0)
+        VoltChargeStore.start(app, session)
+        VoltChargeOffer.bind(panel, mark("⚡ Station"))
+        assertEquals("the way back to a charge under way", View.VISIBLE, row.visibility)
+        assertEquals(app.getString(R.string.volt_prep_charging), text.text.toString())
+
+        VoltChargeStore.end(app, null)
+        VoltChargeOffer.bind(panel, mark("⚡ Station"))
+        assertEquals("cancelled: can be followed again", View.VISIBLE, row.visibility)
+
+        VoltChargeStore.start(app, session)
+        VoltChargeStore.end(app, session.finish(2 * MIN, 38.0).stop)
+        VoltChargeOffer.bind(panel, mark("⚡ Station"))
+        assertEquals("charged: nothing more to offer", View.GONE, row.visibility)
+
+        VoltChargeOffer.bind(panel, null)
+        VoltChargeOffer.bind(panel, mark("⚡ Next station"))
+        assertEquals("the next stop has its own", View.VISIBLE, row.visibility)
     }
 
     @Test

@@ -4,23 +4,24 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.location.Location
+import android.view.View
+import android.widget.TextView
+import androidx.core.view.isVisible
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
-import com.google.android.material.snackbar.Snackbar
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 
 /**
  * Offers the charging screen when the car reaches a charging stop that Volt added to the route (A3-4). The offer is
- * a dismissable bar, never a screen that opens by itself while driving, and it is made once per stop.
+ * a line of the navigation panel, never a screen that opens by itself while driving.
  */
 object VoltChargeOffer {
     private data class Planned(val stationKw: Double, val departureSoc: Double, val energy: ChargeStopEnergy)
 
     private val planned = mutableMapOf<String, Planned>()
-    private val offered = mutableSetOf<String>()
 
     /**
      * Called by the charge planner for each stop it adds, so the screen opens with the station power and target and
@@ -28,7 +29,6 @@ object VoltChargeOffer {
      */
     fun remember(title: String, stationKw: Double, departureSoc: Double, energy: ChargeStopEnergy) {
         planned[title] = Planned(stationKw, departureSoc, energy)
-        offered.remove(title)
     }
 
     /** Energy of the planned charging stops still on the current route, in route order. */
@@ -97,26 +97,36 @@ object VoltChargeOffer {
 
     private const val AT_CHARGER_M = 300
 
-    /** Navigation panel hook: called on each routing update. */
-    @JvmStatic
-    fun onRouteProgress(activity: Activity) {
-        val stops = Framework.nativeGetRoutePoints().filter {
-            VoltAutoStops.isChargingStop(it)
-        }
-        if (stops.isEmpty()) return
-        val reached = stops.firstOrNull { it.mIsPassed && it.mTitle !in offered } ?: return
-        val title = reached.mTitle ?: return
-        offered += title
-        if (VoltChargeStore.active(activity) != null) return
-        val root = activity.findViewById<android.view.View>(android.R.id.content) ?: return
-        Snackbar.make(
-            root,
-            activity.getString(R.string.volt_charge_offer, title.removePrefix(ChargingStopMarks.TITLE_PREFIX)),
-            OFFER_MS,
-        ).setAction(R.string.volt_charge_offer_action) {
-            activity.startActivity(screen(activity, reached))
-        }.show()
+    /** A charge at the stop where the car stands was recorded: nothing more to offer there. */
+    private var recorded = false
+
+    internal fun onChargeRecorded() {
+        recorded = true
     }
 
-    private const val OFFER_MS = 20_000
+    /** Navigation panel hook: called on each routing update. */
+    @JvmStatic
+    fun onRouteProgress(activity: Activity, panel: View) = bind(panel, reachedStop(activity))
+
+    /** The offer stays in the panel as long as the car is at [stop]; during a charge it leads back to its screen. */
+    internal fun bind(panel: View, stop: RouteMarkData?) {
+        if (stop == null) recorded = false
+        val row = panel.findViewById<View>(R.id.volt_nav_charge_prompt)
+        val context = panel.context
+        val charging = VoltChargeStore.active(context) != null
+        row.isVisible = stop != null && (charging || !recorded)
+        if (stop == null) return
+        val name = stop.mTitle.orEmpty().removePrefix(ChargingStopMarks.TITLE_PREFIX)
+        val text = if (charging) {
+            context.getString(R.string.volt_prep_charging)
+        } else {
+            context.getString(R.string.volt_charge_offer, name)
+        }
+        // Set only on change: a screen reader says each new text.
+        val view = panel.findViewById<TextView>(R.id.volt_nav_charge_text)
+        if (view.text.toString() != text) view.text = text
+        panel.findViewById<View>(R.id.volt_nav_charge_follow).setOnClickListener {
+            context.startActivity(screen(context, stop))
+        }
+    }
 }

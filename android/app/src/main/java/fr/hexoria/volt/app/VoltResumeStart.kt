@@ -5,6 +5,7 @@ import android.util.Log
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.ResumeStart
+import fr.hexoria.volt.ev.trip.TripKey
 
 /**
  * Starts the guidance of a resumed trip by itself, once its route is ready from the car's position. Never when the
@@ -15,11 +16,16 @@ internal object VoltResumeStart {
     private const val TAG = "VoltTrip"
     private val permission = ResumeStart()
 
-    /** Engine call, replaced by JVM tests: the planned destination ([fr.hexoria.volt.ev.trip.TripKey.place]). */
-    internal var finishKey: () -> String? = { VoltTripPrep.finishKey() }
+    /** Replaced by JVM tests: the trip as planned now ([ResumeStart.planOf]), null without route points. */
+    internal var planKey: () -> String? = {
+        VoltTripPrep.finishKey()?.let { finish ->
+            val vehicle = VoltTripPrep.appContext?.let { VoltGarage.selected(it)?.id }
+            ResumeStart.planOf(vehicle, VoltAutoStops.userStops().map { TripKey.place(it.mLat, it.mLon) }, finish)
+        }
+    }
 
-    fun allow(tripId: String, finish: String, byHand: Boolean = false) =
-        permission.allow(tripId, finish, SystemClock.elapsedRealtime(), byHand)
+    fun allow(tripId: String, plan: String, byHand: Boolean = false) =
+        permission.allow(tripId, plan, SystemClock.elapsedRealtime(), byHand)
 
     fun revoke() = permission.revoke()
 
@@ -40,7 +46,13 @@ internal object VoltResumeStart {
 
     private fun permitted(): ResumeStart.Permission? {
         if (RoutingController.get().isNavigating) revoke()
-        return permission.of(VoltTripResume.resumedTripId(), finishKey(), SystemClock.elapsedRealtime())
+        val permitted = permission.of(VoltTripResume.resumedTripId(), planKey(), SystemClock.elapsedRealtime())
+        // A charge is open: the car is at the charger, only the driver starts.
+        if (permitted?.byHand == false && VoltTripResume.isCharging()) {
+            revoke()
+            return null
+        }
+        return permitted
     }
 
     private fun ready(permitted: ResumeStart.Permission): Boolean {

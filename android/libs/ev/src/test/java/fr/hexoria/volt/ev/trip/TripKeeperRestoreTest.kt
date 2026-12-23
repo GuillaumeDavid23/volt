@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev.trip
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -90,5 +91,17 @@ class TripKeeperRestoreTest {
         val action = keeper.startup(2_000, navigationRunning = false, here = null) { rebuilt += it }
         assertTrue(action is StartupAction.RestorePlanning)
         assertEquals(1, rebuilt.size)
+    }
+
+    @Test
+    fun atStartTheRouteBeingPlannedLastWinsOverTheKeptTrip() {
+        json = trip.copy(status = TripSnapshot.Status.CANCELLED, guiding = false).toJson()
+        restored = 48.85 to 2.35
+        keeper.startup(2_000, navigationRunning = false, here = null) { rebuilt += it }
+        assertTrue(rebuilt.isEmpty())
+        assertNotNull(keeper.snapshot())
+        // Built, it takes the kept trip's place.
+        keeper.routeBuilt(RouteState(navigating = false, planning = true, built = true), restored)
+        assertNull(keeper.snapshot())
     }
 }

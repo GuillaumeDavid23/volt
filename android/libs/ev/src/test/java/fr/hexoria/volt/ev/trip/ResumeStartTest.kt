@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.trip
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -8,8 +9,8 @@ import org.junit.Test
 class ResumeStartTest {
     private val start = ResumeStart().apply { allow("trip-a", "47.3200,5.0400", nowMs = 1_000) }
 
-    private fun of(trip: String? = "trip-a", finish: String? = "47.3200,5.0400", nowMs: Long = 2_000) =
-        start.of(trip, finish, nowMs)
+    private fun of(trip: String? = "trip-a", plan: String? = "47.3200,5.0400", nowMs: Long = 2_000) =
+        start.of(trip, plan, nowMs)
 
     @Test
     fun forTheResumedTripOnly() {
@@ -22,7 +23,7 @@ class ResumeStartTest {
 
     @Test
     fun anotherDestinationTakesItBack() {
-        assertNull(of(finish = "48.8000,2.3000"))
+        assertNull(of(plan = "48.8000,2.3000"))
         assertNull(of())
     }
 
@@ -34,7 +35,7 @@ class ResumeStartTest {
 
     @Test
     fun routePointsBeingReplacedOnlySuspendIt() {
-        assertNull(of(finish = null))
+        assertNull(of(plan = null))
         assertNotNull(of())
     }
 
@@ -49,5 +50,14 @@ class ResumeStartTest {
     fun revoked() {
         start.revoke()
         assertNull(of())
+    }
+
+    @Test
+    fun theSameDestinationThroughOtherStopsOrInAnotherCarIsAnotherPlan() {
+        val plan = ResumeStart.planOf("e-208", listOf("47.2000,5.0000"), "47.3200,5.0400")
+        assertEquals(plan, ResumeStart.planOf("e-208", listOf("47.2000,5.0000"), "47.3200,5.0400"))
+        assertNotEquals(plan, ResumeStart.planOf("e-208", emptyList(), "47.3200,5.0400"))
+        assertNotEquals(plan, ResumeStart.planOf("kona", listOf("47.2000,5.0000"), "47.3200,5.0400"))
+        assertNotEquals(plan, ResumeStart.planOf(null, listOf("47.2000,5.0000"), "47.3200,5.0400"))
     }
 }

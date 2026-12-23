@@ -82,7 +82,7 @@ Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l
 
 | Service | Quand | Ce qui est transmis | Destinataire |
 |---|---|---|---|
-| Météo en ligne des estimations d'énergie | À chaque calcul ou nouveau calcul d'itinéraire, pour les zones absentes du cache ou dont la prévision date de plus de 2 heures, si le réglage « Météo en ligne » est allumé (il l'est par défaut) | Coordonnées du centre de zones d'environ 10 km le long du trajet (20 au plus), version de l'application ; aucun identifiant | MET Norway (institut météorologique norvégien), api.met.no |
+| Météo en ligne des estimations d'énergie | À chaque itinéraire préparé avec un véhicule, pour les zones absentes du cache du téléphone ou dont la prévision date de plus de 2 heures, si le réglage « Météo en ligne » est allumé (il l'est par défaut) | Coordonnées du centre de zones d'environ 10 km le long du trajet, environ une tous les 50 km (20 au plus), version de l'application ; aucun identifiant | MET Norway (institut météorologique norvégien), api.met.no |
 | Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées ; aucun compte ni invitation n'est nécessaire | Serveur d'Hexoria (volt.hexoria.fr) |
 | Base nationale des bornes | Quand vous lancez la mise à jour | Aucune donnée en dehors de l'adresse IP | transport.data.gouv.fr (État français) |
 | État des bornes en temps réel | Quand vous le demandez pour un trajet | Aucune donnée en dehors de l'adresse IP : le fichier national est téléchargé en entier | proxy.transport.data.gouv.fr (données QualiCharge) |

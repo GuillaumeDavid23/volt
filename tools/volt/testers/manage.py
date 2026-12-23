@@ -4,6 +4,8 @@
   import-access LOGIN NAME     access already used by a phone (password asked): it keeps working after the switch
   release FILE.json [...]      registers versions, paused, from the signed manifest of update_manifest.py
   invite LABEL [GROUP]         one invitation, from the shell
+  find EMAIL_OR_USER_NAME      who wrote to contact@hexoria.fr: the ids to erase, never on a user name alone (IDENTITY.md §6)
+  erase ID                     that person, telemetry included, as if asked from the phone
   backup FILE                  copy of the live database (then checked)
   check FILE                   opens a backup and counts what it holds
   purge                        applies the retention now
@@ -16,6 +18,7 @@ import sqlite3
 import sys
 
 import codes
+import server
 from store import Refused, Store
 
 
@@ -69,6 +72,14 @@ def main(argv):
     elif cmd == "invite" and args:
         inv, code = st.create_invitation(args[0], *(args[1:2]))
         print("%s: %s/invitation#%s" % (codes.show_code(code), os.environ.get("PUBLIC_URL", "https://volt.hexoria.fr"), code))
+    elif cmd == "find" and args:
+        for t in st.find(args[0]):
+            print(json.dumps(t, ensure_ascii=False))
+    elif cmd == "erase" and len(args) == 1:
+        if not st.one("SELECT 1 FROM testers WHERE id=?", args[0]):
+            sys.exit("unknown id: " + args[0])
+        server.Api(st, server.telemetry_link()).erase(args[0], "shell")
+        print("erased")
     elif cmd == "backup" and args:
         if os.path.exists(args[0]):
             sys.exit("file exists: " + args[0])

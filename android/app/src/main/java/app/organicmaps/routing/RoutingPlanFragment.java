@@ -143,7 +143,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mDrivingOptionsBadge = mChartPanel.findViewById(R.id.driving_options_badge);
     mDrivingOptionsBtn = mChartPanel.findViewById(R.id.driving_options_btn_img);
     mDrivingOptionsContainer = mChartPanel.findViewById(R.id.driving_options_btn_container);
-    mDrivingOptionsBtn.setOnClickListener(v -> DrivingOptionsActivity.start(requireActivity()));
+    mDrivingOptionsBtn.setOnClickListener(v -> onOptionsClicked());
     mReverseRouteBtn = mChartPanel.findViewById(R.id.reverse_route_btn);
     mReverseRouteBtn.setOnClickListener(v -> onReverseClicked());
 
@@ -409,6 +409,21 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     setRouterClick(R.id.ruler, Router.Ruler);
   }
 
+  // VoltNav: on a car trip, the other travel modes are in « Options ».
+  private void onOptionsClicked()
+  {
+    if (showsTravelModes(RoutingController.get().getLastRouterType()))
+      DrivingOptionsActivity.start(requireActivity());
+    else
+      fr.hexoria.volt.app.ui.VoltTravelModes.open(requireActivity(), mRouterTypes,
+                                                  () -> DrivingOptionsActivity.start(requireActivity()));
+  }
+
+  private static boolean showsTravelModes(@NonNull Router router)
+  {
+    return router != Router.Vehicle || RoutingController.get().isFollowingTrack();
+  }
+
   private void updateTrackFollowMode()
   {
     final RoutingController controller = RoutingController.get();
@@ -417,6 +432,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     // Check the follow profile: the user's own Transit or Ruler pick may still be checked, and its radio is hidden now.
     if (followsTrack)
       mRouterTypes.check(routerToButtonId(controller.getLastRouterType()));
+    if (mVoltCompact != null)
+      mVoltCompact.showModes(showsTravelModes(controller.getLastRouterType()));
     mRoutingBottomMenuController.updateSaveButton();
   }
 
@@ -523,6 +540,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mDrivingOptionsBtn.setEnabled(mRoutingContentActive && hasSettings);
     mDrivingOptionsContainer.setAlpha(hasSettings ? 1.0f : 0.5f);
     mViewModel.setDrivingOptionsCount(RoutingOptions.getActiveRoadTypes(router).size());
+    if (mVoltCompact != null)
+      mVoltCompact.showModes(showsTravelModes(router));
   }
 
   private void updateBuildProgress(int progress, @NonNull Router router)

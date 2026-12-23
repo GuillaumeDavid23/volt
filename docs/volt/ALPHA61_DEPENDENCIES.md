@@ -20,7 +20,7 @@ Règle : un fichier, un responsable à la fois. Ce fil ne refait pas ce qu'un au
 
 | Fichier | Utilisé par | Règle |
 |---|---|---|
-| `RoutingPlanFragment`, `VoltCompactPanel`, panneaux de guidage | Alpha 6 (PR 106), puis lot 3 | aucun changement 6.1 avant l'acceptation de l'Alpha 6 |
+| `RoutingPlanFragment`, `VoltCompactPanel`, panneaux de guidage | Alpha 6 (PR 106), puis lot 3 | aucun changement 6.1 avant l'acceptation de l'Alpha 6, sauf le rangement des modes dans « Options » : petit commit isolé sur la branche 6.1, annulable |
 | `SearchFragment` | Alpha 6, puis lot 4 | idem |
 | `SplashActivity`, `MwmActivity` | lot 1 | trois crochets courts, listés dans `ARCHITECTURE.md` |
 | `VoltTesterActivity`, `volt_screen_testers.xml` | Testeurs (PR 108) et lot 1 | la PR 108 passe d'abord ; le lot 1 la contient |

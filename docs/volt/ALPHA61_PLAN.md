@@ -64,7 +64,7 @@ Icône de l'app → écran de lancement → 1. Bienvenue → 2. Véhicule → 3.
 | Pertinence | corpus gelés sans baisse ; un nouveau corpus, jamais vu pendant le réglage |
 | Départ | itinéraire affiché puis guidage en 2 appuis depuis un résultat |
 | Panneaux | repliés, 20 % de la hauteur au plus à 100 % de taille de texte, 30 % à 200 % |
-| Carte | sur S26, p95 ≤ 20 ms par image en suivi, aucun saut visible ; 30 min sans palier dégradé permanent |
+| Carte | sur S26, p95 ≤ 20 ms par image en suivi au palier normal (60 images/s), temps passé en palier dégradé noté à part, aucun saut visible ; 30 min sans palier dégradé permanent |
 | Énergie | arrivée à ± 3 points sur au moins 5 trajets de l'e-208, moyenne des écarts ≤ 2 ; toute estimation porte son origine |
 | Reprise | app tuée en route : trajet repris en 1 appui |
 | Android Auto | tous les parcours vus au DHU, puis en voiture ; aucune fenêtre bloquante |
@@ -78,9 +78,9 @@ revus après la première mesure sur S26, et tout changement sera écrit ici.
 
 1. Ouvrir le service testeurs, une fois la seconde APK prête : sans cela l'inscription ne peut pas être validée.
 2. Créer la clé de signature définitive avant toute remise à un proche.
-3. Remplacer « Votre GPS électrique ». Proposition : « Le GPS qui connaît votre voiture ».
-4. Ranger marche, transports, vélo et règle dans « Options ».
-5. Ajouter les tests C++ à l'intégration continue (minutes GitHub en plus, seulement quand `libs/` change).
+3. Remplacer « Votre GPS électrique ». Proposition : « Le GPS qui connaît votre voiture ». Codée dans un commit isolé, à confirmer.
+4. Ranger marche, transports, vélo et règle dans « Options ». Codé dans un commit isolé, à confirmer.
+5. Ajouter les tests C++ à l'intégration continue (dépôt public : exécuteurs standard gratuits ; le coût est l'attente, d'où un lancement seulement quand `libs/` change).
 6. Fermer les PR 59 et 71, entièrement contenues ailleurs.
 7. Toute fusion vers `main`, publication ou invitation.
 

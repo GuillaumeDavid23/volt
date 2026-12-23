@@ -117,6 +117,38 @@ class VoltCompactPanelTest {
     }
 
     @Test
+    fun aCarTripKeepsTheOtherModesInOptions() {
+        val s = screen()
+        val track = s.modes.findViewById<View>(R.id.volt_mode_track)
+        assertFalse(s.modes.isVisible)
+        s.controls.showModes(true)
+        assertTrue(s.modes.isVisible && track.isVisible)
+        s.controls.showModes(false)
+        // Without the compact part, the row keeps the close button.
+        s.compact.isVisible = false
+        s.settle()
+        assertTrue(s.modes.isVisible && s.modes.findViewById<View>(R.id.back).isVisible)
+        assertFalse(track.isVisible)
+    }
+
+    @Test
+    fun optionsOpenTheSettingsOrPressTheButtonOfTheMode() {
+        val s = screen()
+        val modes = listOf(R.id.pedestrian, R.id.bicycle, R.id.transit, R.id.ruler)
+        val pressed = mutableListOf<Int>()
+        modes.forEach { id -> s.modes.findViewById<View>(id).setOnClickListener { pressed += id } }
+        var settings = 0
+        for (i in 0..modes.size) {
+            val dialog = VoltTravelModes.open(s.root.context as AppCompatActivity, s.modes) { settings++ }
+            assertEquals(modes.size + 1, dialog.listView.adapter.count)
+            shadowOf(dialog.listView).performItemClick(i)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(1, settings)
+        assertEquals(modes, pressed)
+    }
+
+    @Test
     fun inLandscapeAQuestionScrollsAboveTheButtons() {
         RuntimeEnvironment.setQualifiers("fr-rFR-w800dp-h360dp-land-xxhdpi")
         val s = screen()

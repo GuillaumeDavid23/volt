@@ -5,10 +5,15 @@ import android.content.Context
 import android.location.Location
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.Map
 import app.organicmaps.sdk.location.LocationListener
+import app.organicmaps.sdk.location.LocationState
+import app.organicmaps.sdk.location.LocationState.NOT_FOLLOW_NO_POSITION
+import app.organicmaps.sdk.location.LocationState.PENDING_POSITION
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.ui.VoltResumeSheet
@@ -20,6 +25,7 @@ import fr.hexoria.volt.ev.trip.OpenSession
 import fr.hexoria.volt.ev.trip.ResumeCard
 import fr.hexoria.volt.ev.trip.ResumeLevel
 import fr.hexoria.volt.ev.trip.ResumeLevelHold
+import fr.hexoria.volt.ev.trip.ResumeOrigin
 import fr.hexoria.volt.ev.trip.ResumePlan
 import fr.hexoria.volt.ev.trip.ResumePolicy
 import fr.hexoria.volt.ev.trip.RouteState
@@ -110,6 +116,7 @@ object VoltTripResume {
     internal fun useContextForTests(context: Context?) {
         keeper = TripKeeper(store, points)
         levelHold = null
+        waiting = null
         appContext = context?.applicationContext
     }
 
@@ -183,6 +190,8 @@ object VoltTripResume {
                 val tripId = trip.tripId
                 if (tripId != null && ChargeSessions.closeAtGuidanceStart(VoltChargeStore.openSession(ctx), tripId)) {
                     VoltChargeStore.end(ctx, null)
+                    // Saved with that session's remaining time: a resume would announce it for this trip.
+                    save(TripSnapshot.Status.DRIVING)
                 }
             }
             main.postDelayed(periodic, SAVE_EVERY_MS)
@@ -385,30 +394,74 @@ object VoltTripResume {
     }
 
     /**
-     * Right after a restart the first position is often still to come: Organic Maps then restores the route from the
-     * trip's origin, and only a fix within 2 s replaces it. The resumed route starts from the car at the first fix,
-     * however late; the guidance waits for it ([VoltTripPrep.startWhenReady]).
+     * Right after a restart the first position is often still to come, or is the last known one: Organic Maps then
+     * restores the route from the trip's origin. The resumed route starts from the car as soon as its position is
+     * known ([ResumeOrigin]), however late; the guidance waits for it ([VoltTripPrep.startWhenReady]).
      */
     private fun startFromHere(context: Context) {
+        stopWaiting()
         val helper = MwmApplication.from(context).locationHelper
-        firstFix?.let(helper::removeListener)
         val title = context.getString(app.organicmaps.sdk.R.string.core_my_position)
-        val listener = object : LocationListener {
-            override fun onLocationUpdated(location: Location) {
-                helper.removeListener(this)
-                if (firstFix === this) firstFix = null
+        val wait = object : LocationListener, Runnable {
+            override fun onLocationUpdated(location: Location) = run()
+
+            override fun run() {
+                main.removeCallbacks(this)
                 val c = RoutingController.get()
-                val preparing = c.isPlanning && !c.isNavigating && keeper.tripRoute
-                if (!preparing || c.startPoint?.isMyPosition == true) return
-                replaceStart(title, location.latitude, location.longitude)
-                c.checkAndBuildRoute()
+                if (!c.isPlanning || c.isNavigating || !keeper.tripRoute) return stopWaiting()
+                val here = helper.savedLocation ?: return
+                when (origin(here)) {
+                    // The map gets the position a moment after this listener: no need to wait for the next one.
+                    ResumeOrigin.Step.WAIT -> if (!mapHasPosition()) main.postDelayed(this, MAP_POSITION_MS)
+
+                    ResumeOrigin.Step.REBUILD -> {
+                        replaceStart(title, here.latitude, here.longitude)
+                        c.checkAndBuildRoute()
+                    }
+
+                    ResumeOrigin.Step.READY -> if (!VoltTripPrep.startIfResumed()) stopWaiting()
+                }
             }
         }
-        firstFix = listener
-        helper.addListener(listener)
+        waiting = wait
+        helper.addListener(wait)
     }
 
-    private var firstFix: LocationListener? = null
+    private var waiting: LocationListener? = null
+
+    private fun stopWaiting() {
+        val listener = waiting ?: return
+        waiting = null
+        (listener as? Runnable)?.let(main::removeCallbacks)
+        appContext?.let { MwmApplication.from(it).locationHelper.removeListener(listener) }
+    }
+
+    /** The planned route starts from the car's present position: a resumed guidance may start on it. */
+    internal fun routeStartsHere(): Boolean {
+        val here = appContext?.let { MwmApplication.from(it).locationHelper.savedLocation } ?: return false
+        return origin(here) == ResumeOrigin.Step.READY
+    }
+
+    private fun origin(here: Location): ResumeOrigin.Step {
+        val c = RoutingController.get()
+        val ageMs = (SystemClock.elapsedRealtimeNanos() - here.elapsedRealtimeNanos) / NANOS_PER_MS
+        return ResumeOrigin.step(
+            ResumeOrigin.Fix(here.latitude, here.longitude, ageMs),
+            c.startPoint?.let { ResumeOrigin.Start(it.lat, it.lon, it.isMyPosition) },
+            mapHasPosition(),
+            c.isBuilding || routeBuilding(),
+        )
+    }
+
+    private const val MAP_POSITION_MS = 300L
+    private const val NANOS_PER_MS = 1_000_000L
+
+    /** Engine calls, replaced by JVM tests. */
+    internal var mapHasPosition: () -> Boolean = {
+        Map.isEngineCreated() &&
+            LocationState.getMode().let { it != PENDING_POSITION && it != NOT_FOLLOW_NO_POSITION }
+    }
+    internal var routeBuilding: () -> Boolean = { Framework.nativeIsRouteBuilding() }
 
     /** `Framework.nativeReplaceRoutePoint` for the start, replaced by JVM tests. */
     internal var replaceStart: (String, Double, Double) -> Unit = { title, lat, lon ->

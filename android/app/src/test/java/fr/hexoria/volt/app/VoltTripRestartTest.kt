@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.location.Location
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
@@ -13,8 +14,10 @@ import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -50,6 +53,9 @@ class VoltTripRestartTest {
     private lateinit var singleton: MockedStatic<RoutingController>
     private val nativeSave = VoltTripResume.saveRoutePointsNow
     private val nativeStart = VoltTripResume.replaceStart
+    private val nativePosition = VoltTripResume.mapHasPosition
+    private val nativeBuilding = VoltTripResume.routeBuilding
+    private var mapHasPosition = true
     private val starts = mutableListOf<Pair<Double, Double>>()
 
     private val trip = TripSnapshot(
@@ -76,6 +82,8 @@ class VoltTripRestartTest {
         VoltTripResume.useContextForTests(app)
         VoltTripResume.saveRoutePointsNow = {}
         VoltTripResume.replaceStart = { _, lat, lon -> starts += lat to lon }
+        VoltTripResume.mapHasPosition = { mapHasPosition }
+        VoltTripResume.routeBuilding = { false }
         singleton = mockStatic(RoutingController::class.java)
         singleton.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
         `when`(routing.hasSavedRoute()).thenReturn(true)
@@ -87,6 +95,9 @@ class VoltTripRestartTest {
         singleton.close()
         VoltTripResume.saveRoutePointsNow = nativeSave
         VoltTripResume.replaceStart = nativeStart
+        VoltTripResume.mapHasPosition = nativePosition
+        VoltTripResume.routeBuilding = nativeBuilding
+        `when`(app.locationHelper.savedLocation).thenReturn(null)
         VoltTripResume.useContextForTests(null)
         prefs.edit(commit = true) { clear() }
     }
@@ -114,35 +125,69 @@ class VoltTripRestartTest {
         assertTrue(saved()!!.guiding)
     }
 
-    @Test
-    fun aLateFirstPositionBecomesTheStart() {
+    /** « Resume » is tapped; the route comes back in planning from [start]. */
+    private fun resumedFrom(start: MapObject): LocationListener {
         start(screen())
         tap(R.id.volt_resume_yes)
         val listener = ArgumentCaptor.forClass(LocationListener::class.java)
         verify(app.locationHelper, atLeastOnce()).addListener(listener.capture() ?: NO_LISTENER)
-        // Organic Maps restored the trip's origin: no position yet.
         `when`(routing.isPlanning).thenReturn(true)
-        `when`(routing.startPoint).thenReturn(MapObject.createMapObject(MapObject.POI, "Départ", "", 46.9, 4.8))
-        val fix = Location("gps").apply {
-            latitude = 47.1
-            longitude = 5.01
-        }
-        listener.value.onLocationUpdated(fix)
+        `when`(routing.isBuilt).thenReturn(true)
+        `when`(routing.startPoint).thenReturn(start)
+        return listener.value
+    }
+
+    private fun fix(lat: Double, lon: Double, ageMs: Long = 0) = Location("gps").apply {
+        latitude = lat
+        longitude = lon
+        elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos() - ageMs * 1_000_000
+        `when`(app.locationHelper.savedLocation).thenReturn(this)
+    }
+
+    private val origin = MapObject.createMapObject(MapObject.POI, "Départ", "", 46.9, 4.8)
+
+    @Test
+    fun aLateFirstPositionBecomesTheStart() {
+        val listener = resumedFrom(origin)
+        assertFalse(VoltTripResume.routeStartsHere())
+        listener.onLocationUpdated(fix(47.1, 5.01))
         assertEquals(listOf(47.1 to 5.01), starts)
         verify(routing, times(1)).checkAndBuildRoute()
+        `when`(routing.startPoint).thenReturn(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 47.1, 5.01))
+        assertTrue(VoltTripResume.routeStartsHere())
+    }
+
+    @Test
+    fun theRouteWaitsForTheMapToGetThePosition() {
+        val listener = resumedFrom(origin)
+        mapHasPosition = false
+        listener.onLocationUpdated(fix(47.1, 5.01))
+        assertTrue(starts.isEmpty())
+        mapHasPosition = true
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        assertEquals(listOf(47.1 to 5.01), starts)
+    }
+
+    @Test
+    fun theLastKnownPlaceNeverStartsTheGuidance() {
+        // The phone's last known position, where the trip began: Organic Maps builds the route from it.
+        val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 46.9, 4.8))
+        SystemClock.setCurrentTimeMillis(HOUR_MS)
+        listener.onLocationUpdated(fix(46.9, 4.8, ageMs = HOUR_MS / 2))
+        assertFalse(VoltTripResume.routeStartsHere())
+        assertTrue(starts.isEmpty())
+        // The first real one, 20 km further.
+        listener.onLocationUpdated(fix(47.05, 5.0))
+        assertEquals(listOf(47.05 to 5.0), starts)
     }
 
     @Test
     fun aStartAlreadyAtThePositionIsLeftAlone() {
-        start(screen())
-        tap(R.id.volt_resume_yes)
-        val listener = ArgumentCaptor.forClass(LocationListener::class.java)
-        verify(app.locationHelper, atLeastOnce()).addListener(listener.capture() ?: NO_LISTENER)
-        `when`(routing.isPlanning).thenReturn(true)
-        `when`(routing.startPoint).thenReturn(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 47.1, 5.0))
-        listener.value.onLocationUpdated(Location("gps"))
+        val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 47.1, 5.0))
+        listener.onLocationUpdated(fix(47.1, 5.0))
         assertTrue(starts.isEmpty())
         verify(routing, never()).checkAndBuildRoute()
+        assertTrue(VoltTripResume.routeStartsHere())
     }
 
     @Test
@@ -169,6 +214,7 @@ class VoltTripRestartTest {
 
     private companion object {
         const val KEY = "volt_trip_snapshot"
+        const val HOUR_MS = 3_600_000L
         val NO_LISTENER = LocationListener { }
     }
 }

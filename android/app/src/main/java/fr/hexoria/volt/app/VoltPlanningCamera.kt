@@ -24,6 +24,9 @@ object VoltPlanningCamera {
     /** The panel's last layout and slide are over, and the map buttons have followed it. */
     private const val SETTLE_MS = 120L
 
+    /** Index of the number of routes in [routeRect]. */
+    private const val ROUTES = 4
+
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private val camera = PlanningCamera()
     private var activity: Activity? = null
@@ -51,12 +54,19 @@ object VoltPlanningCamera {
      * The preparation panel exists: [restingPanel] gives its place, or null while it moves or is hidden; [foldPanel]
      * folds it when another trip takes the place of the one it shows.
      */
-    @SuppressLint("ClickableViewAccessibility") // Only watches: the map handles its touches itself.
     fun attach(host: Activity, restingPanel: () -> Rect?, foldPanel: () -> Unit) {
         activity = host
         panel = restingPanel
         fold = foldPanel
         setFramedByApp(true)
+        // A new screen (rotation, font size): the map's view may not be the one framed before.
+        camera.onNewView()
+        watchMap(host)
+    }
+
+    /** Tells the planned trip's framing and the guidance's overview when the driver moves the map. */
+    @SuppressLint("ClickableViewAccessibility") // Only watches: the map handles its touches itself.
+    internal fun watchMap(host: Activity) {
         val config = ViewConfiguration.get(host)
         val gestures =
             PlanningCamera.Gestures(config.scaledTouchSlop.toFloat(), ViewConfiguration.getDoubleTapTimeout().toLong())
@@ -66,7 +76,7 @@ object VoltPlanningCamera {
                 MotionEvent.ACTION_MOVE -> gestures.move(e.x, e.y, e.pointerCount)
                 else -> false
             }
-            if (moved) camera.onMovedByDriver()
+            if (moved) onMapButton()
             false
         }
     }
@@ -75,7 +85,6 @@ object VoltPlanningCamera {
     fun detach(host: Activity) {
         if (activity !== host) return
         main.removeCallbacks(measure)
-        host.findViewById<View>(R.id.map)?.setOnTouchListener(null)
         activity = null
         panel = { null }
         fold = {}
@@ -97,9 +106,12 @@ object VoltPlanningCamera {
         onPanelChanged()
     }
 
-    /** Zoom or position button. */
+    /** The map was moved by hand, or with the zoom or position button. */
     @JvmStatic
-    fun onMapButton() = camera.onMovedByDriver()
+    fun onMapButton() {
+        camera.onMovedByDriver()
+        VoltNavOverview.end()
+    }
 
     /** The planning is closed without a guidance. */
     @JvmStatic
@@ -123,11 +135,13 @@ object VoltPlanningCamera {
         val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish }
         // From the current position, its small changes are not another trip.
         val ends = listOfNotNull(start?.takeIf { !it.mIsMyPosition }, finish)
-        val trip = ends.map { it.mLat to it.mLon }
+        // Another transport mode is another trip to show: its route, on the folded panel.
+        val trip = ends.map { it.mLat to it.mLon } to controller.lastRouterType
         val lats = points.map { it.mLat } + line[0] + line[2]
         val lons = points.map { it.mLon } + line[1] + line[3]
         if (camera.replaces(trip)) fold()
-        camera.onRoute(trip, Bounds(lats.min(), lons.min(), lats.max(), lons.max()))?.let(showBox)
+        val bounds = Bounds(lats.min(), lons.min(), lats.max(), lons.max())
+        camera.onRoute(trip, bounds, bubbles = line[ROUTES] > 1)?.let(showBox)
         // The panel takes the height of the new summary.
         onPanelChanged()
     }

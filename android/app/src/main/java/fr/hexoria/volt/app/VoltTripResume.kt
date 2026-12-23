@@ -93,7 +93,7 @@ object VoltTripResume {
         override fun delete() = RoutingController.get().deleteSavedRoute()
     }
 
-    private val keeper = TripKeeper(store, points)
+    private var keeper = TripKeeper(store, points)
 
     /** `Framework.nativeSaveRoutePoints`, replaced by JVM tests (a native method cannot be mocked). */
     internal var saveRoutePointsNow: () -> Unit = { Framework.nativeSaveRoutePoints() }
@@ -106,8 +106,10 @@ object VoltTripResume {
     private var processStartMs = 0L
     private var lastTouchMs = 0L
 
-    /** Robolectric: the stores without the routing listeners (each test has its own application). */
+    /** Robolectric: a new process, with the stores but without the routing listeners. */
     internal fun useContextForTests(context: Context?) {
+        keeper = TripKeeper(store, points)
+        levelHold = null
         appContext = context?.applicationContext
     }
 

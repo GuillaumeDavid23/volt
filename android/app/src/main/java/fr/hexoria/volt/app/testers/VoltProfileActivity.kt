@@ -174,7 +174,7 @@ class VoltProfileFragment : Fragment() {
         view.findViewById<View>(R.id.volt_profile_save).setOnClickListener { save(view) }
         view.findViewById<View>(R.id.volt_profile_known).setOnClickListener { show(view, Page.RECOVER) }
         view.findViewById<View>(R.id.volt_profile_notice).setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+            VoltDataDeletion.openLink(requireActivity(), PRIVACY_URL)
         }
     }
 
@@ -321,6 +321,7 @@ class VoltProfileFragment : Fragment() {
         view.findViewById<TextView>(R.id.volt_profile_hello).text = user?.username.orEmpty()
         view.findViewById<TextView>(R.id.volt_profile_status).setText(
             when {
+                VoltTesters.leaving(view.context) -> R.string.volt_withdraw_status
                 user?.suspension != null -> R.string.volt_suspended_title
                 tester -> R.string.volt_profile_status_tester
                 else -> R.string.volt_profile_status_plain
@@ -348,10 +349,10 @@ class VoltProfileFragment : Fragment() {
     private fun delete() {
         val app = requireContext().applicationContext
         VoltTesters.eraseAll(app) { erased ->
-            val text = if (erased) R.string.volt_testers_left else R.string.volt_testers_failed
-            Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+            VoltDataDeletion.finished(app, activity, erased, R.string.volt_testers_left)
             if (erased) activity?.finish()
         }
+        view?.let(::fillHome) // the sharing has stopped already
     }
 
     private fun confirm(title: Int, text: Int, action: (Context) -> Unit) {

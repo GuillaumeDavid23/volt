@@ -102,6 +102,7 @@ object VoltChargeStore {
         val tripId = prefs.getString(KEY_TRIP, null)
         cached = null
         VoltTripResume.onCharging(started = false, tripId)
+        if (stop != null) VoltChargeOffer.onChargeRecorded()
         prefs.edit {
             remove(KEY)
             remove(KEY_TRIP)

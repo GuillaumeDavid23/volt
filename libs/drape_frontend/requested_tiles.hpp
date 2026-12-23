@@ -15,6 +15,7 @@ public:
   void Set(ScreenBase const & screen, bool have3dBuildings, bool forceRequest, bool forceUserMarksRequest,
            TTilesCollection && tiles);
   TTilesCollection GetTiles();
+  /// Takes the forced updates asked since the previous call.
   void GetParams(ScreenBase & screen, bool & have3dBuildings, bool & forceRequest, bool & forceUserMarksRequest);
 
 private:

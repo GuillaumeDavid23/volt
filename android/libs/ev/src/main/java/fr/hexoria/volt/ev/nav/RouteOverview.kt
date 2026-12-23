@@ -45,6 +45,9 @@ object RouteOverview {
     private const val MARGIN_DP = 40
     private const val MARGIN_SHARE = 0.15
 
+    /** The arrival's flag stands above its point (route-point-finish.svg), however small the free part. */
+    private const val FLAG_DP = 44
+
     /** The same with a duration bubble on each route: it stands above or below the route's middle. */
     private const val BUBBLE_MARGIN_DP = 76
     private const val BUBBLE_MARGIN_SHARE = 0.25
@@ -101,8 +104,10 @@ object RouteOverview {
 
         // Degrees per pixel of the route in a free part: the smaller, the larger the route is drawn.
         fun scale(free: Box): Double {
-            fun inner(size: Int) = size - 2 * margin(size, area.density, bubbles)
-            return max(spanX / inner(free.width), spanY / inner(free.height))
+            val innerX = free.width - 2 * margin(free.width, area.density, bubbles)
+            val bottom = margin(free.height, area.density, bubbles)
+            val innerY = free.height - topMargin(free, area.density, bubbles) - bottom
+            return max(spanX / innerX, spanY / innerY)
         }
 
         val minPx = MIN_FREE_DP * area.density
@@ -129,8 +134,11 @@ object RouteOverview {
 
         val free = best(area.panels + area.buttons) ?: best(area.panels) ?: return null
         val s = scale(free)
+        // The top margin may be the larger one: the route is centered in what the margins leave.
+        val top = free.top + topMargin(free, area.density, bubbles)
+        val bottom = free.bottom - margin(free.height, area.density, bubbles)
         val centerX = (b.minLon + b.maxLon) / 2 + (area.width / 2.0 - (free.left + free.right) / 2.0) * s
-        val centerY = (mercY(b.minLat) + mercY(b.maxLat)) / 2 - (area.height / 2.0 - (free.top + free.bottom) / 2.0) * s
+        val centerY = (mercY(b.minLat) + mercY(b.maxLat)) / 2 - (area.height / 2.0 - (top + bottom) / 2.0) * s
         return Bounds(
             latOf(centerY - area.height / 2.0 * s),
             centerX - area.width / 2.0 * s,
@@ -138,6 +146,9 @@ object RouteOverview {
             centerX + area.width / 2.0 * s,
         )
     }
+
+    private fun topMargin(free: Box, density: Double, bubbles: Boolean) =
+        max(margin(free.height, density, bubbles), FLAG_DP * density)
 
     private fun margin(size: Int, density: Double, bubbles: Boolean): Double {
         val dp = if (bubbles) BUBBLE_MARGIN_DP else MARGIN_DP

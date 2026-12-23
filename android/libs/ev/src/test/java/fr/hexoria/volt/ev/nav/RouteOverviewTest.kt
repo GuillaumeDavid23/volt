@@ -167,6 +167,24 @@ class RouteOverviewTest {
     }
 
     @Test
+    fun theFlagIsNotUnderTheLandscapeManeuverCard() {
+        // The flag stands 40 dp above the arrival, which may be the route's highest point.
+        val flag = 40 * 3
+        val speed = Box(1130, 24, 1400, 228)
+        for (bannerBottom in 250..800 step 50) {
+            val banner = Box(114, 24, 1106, bannerBottom)
+            for (menu in listOf(Box(90, 900, 1130, 1080), Box(0, 900, 2400, 1080))) {
+                for (r in listOf(route, wide)) {
+                    val drawn = pixels(r, fit(r, sideways, listOf(banner, speed, menu))!!, 2400, 1080)
+                    val withFlag = drawn.copy(top = drawn.top - flag)
+                    listOf(banner, speed, menu).forEach { assertFalse("$withFlag $it", withFlag.overlaps(it)) }
+                    assertInside(withFlag, sideways.screen)
+                }
+            }
+        }
+    }
+
+    @Test
     fun bannerAndPanelOfTheGuidance() {
         val covers = listOf(Box(30, 90, 1050, 480), Box(0, 1920, 1080, 2400))
         val drawn = pixels(route, fit(route, upright, covers)!!, 1080, 2400)
@@ -176,9 +194,9 @@ class RouteOverviewTest {
     @Test
     fun theRouteFillsTheFreePart() {
         val drawn = pixels(route, fit(route, upright, listOf(Box(0, 1500, 1080, 2400)))!!, 1080, 2400)
-        // 1410 px free in height, 120 px (40 dp) kept above and below.
-        assertEquals(1170, drawn.height, 2)
-        assertEquals(795, (drawn.top + drawn.bottom) / 2, 2)
+        // 1410 px free in height: 132 px (44 dp, the flag) kept above, 120 px (40 dp) below.
+        assertEquals(1158, drawn.height, 2)
+        assertEquals(801, (drawn.top + drawn.bottom) / 2, 2)
     }
 
     @Test

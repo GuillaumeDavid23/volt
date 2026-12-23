@@ -1,10 +1,13 @@
 package fr.hexoria.volt.app.maps
 
 import android.content.Context
+import android.location.Location
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
@@ -12,6 +15,7 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.search.PlacesPacks
+import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.places.VoltPlacesStore
@@ -35,6 +39,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -44,10 +49,14 @@ import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.`when`
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 
 private const val SOMME = "France_Picardy_Somme"
 private const val OISE = "France_Picardy_Oise"
@@ -60,6 +69,7 @@ private const val BASE = "http://10.0.2.2:8788"
     application = VoltAppStartTest.NoCoreApplication::class,
     // Robolectric gives a body to the native methods, which Mockito can then replace.
     instrumentedPackages = ["app.organicmaps.sdk"],
+    shadows = [VoltOfflineDownloadTest.Regions::class],
 )
 class VoltOfflineDownloadTest {
     private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
@@ -95,6 +105,7 @@ class VoltOfflineDownloadTest {
         /** The connection drops after this many bytes of the pack. */
         var cutAt: Int? = null
         val ranges = mutableListOf<String?>()
+        var catalogReads = 0
 
         private fun sha(b: ByteArray) =
             MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
@@ -126,6 +137,7 @@ class VoltOfflineDownloadTest {
             override fun usingProxy() = false
 
             override fun getResponseCode(): Int {
+                if (body === catalog) catalogReads++
                 if (down) throw IOException("no server")
                 return if (denied) {
                     HTTP_UNAUTHORIZED
@@ -181,6 +193,9 @@ class VoltOfflineDownloadTest {
             .thenAnswer { phone.status[it.getArgument(0)] == CountryItem.STATUS_DONE }
         core.`when`<Long> { MapManager.nativeGetRemainingDownloadSize(any(), anyBoolean()) }
             .thenAnswer { call -> ids(call.getArgument(0)).sumOf { phone.left.getValue(it) } }
+        core.`when`<Unit> { MapManager.nativeGetAttributes(any()) }.thenAnswer { call ->
+            call.getArgument<CountryItem>(0).run { status = phone.status.getValue(id) }
+        }
         core.`when`<Boolean> { MapManager.isDownloading() }.thenReturn(true)
         core.`when`<Unit> { MapManager.startDownload(any(), anyBoolean()) }.thenAnswer { call ->
             ids(call.getArgument(0)).forEach {
@@ -273,6 +288,45 @@ class VoltOfflineDownloadTest {
         idle(11 * 60_000)
         assertTrue(pack.exists())
         assertEquals(OfflineStatus.READY, view?.status)
+    }
+
+    /** Emulator, 23/12: the screen and the download asked each other for the catalog again, every second. */
+    @Test
+    fun aMissingSearchServerIsAskedLessAndLessWithTheScreenOpen() {
+        val location = Location("test").apply {
+            latitude = 49.89
+            longitude = 2.29
+        }
+        `when`(app.locationHelper.savedLocation).thenReturn(location)
+        ConnectionState.INSTANCE.initialize(app)
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        val screen = VoltNearbyMapsFragment()
+        server.down = true
+        a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
+        val list = screen.requireView().findViewById<ViewGroup>(R.id.volt_nearby_list)
+        val until = System.currentTimeMillis() + 10_000
+        while (list.childCount == 0 && System.currentTimeMillis() < until) idle(10)
+        assertTrue("no region shown", list.childCount > 0)
+
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.MAPS_READY, view?.status)
+        val row = list.getChildAt(1)
+        server.catalogReads = 0
+        repeat(200) { idle(1000) }
+        assertTrue("${server.catalogReads} reads in 200 s", server.catalogReads in 1..6)
+        assertSame("the list is rebuilt", row, list.getChildAt(1))
+        assertEquals(OfflineStatus.MAPS_READY, view?.status)
+    }
+
+    /** Asked from the thread of the screen, where Mockito does not reach. */
+    @Implements(MapManager::class)
+    object Regions {
+        @JvmStatic
+        @Implementation
+        @Suppress("UNUSED_PARAMETER")
+        fun nativeFindCountries(lats: DoubleArray, lons: DoubleArray): Array<String> = Array(lats.size) { SOMME }
     }
 
     @Test
@@ -378,6 +432,18 @@ class VoltOfflineDownloadTest {
         assertTrue(pack.exists())
         assertEquals(setOf(SOMME), VoltDataManager.mapRegions())
         assertEquals(listOf("addresses/FR-80"), VoltDataManager.installed(app).map { it.id })
+    }
+
+    /** The real signed files served by the emulator's host: only the address changes, never on another catalog. */
+    @Test
+    fun aLocalCopyOfTheServerIsReadOnlyFromTheEmulatorHost() {
+        val prod = "https://volt.hexoria.fr/"
+        val pack = "${prod}packs/FR/x.gz"
+        assertEquals("$BASE/packs/FR/x.gz", VoltDataManager.located(pack, "$BASE/catalog.json", prod))
+        assertEquals(pack, VoltDataManager.located(pack, "${prod}catalog.json", prod))
+        assertEquals(pack, VoltDataManager.located(pack, "https://10.0.2.2.example/catalog.json", prod))
+        assertEquals(pack, VoltDataManager.located(pack, "$BASE/catalog.json", ""))
+        assertEquals("https://other/x", VoltDataManager.located("https://other/x", "$BASE/catalog.json", prod))
     }
 
     @Test

@@ -99,6 +99,42 @@
         android:text="@string/volt_nav_arrival_end" />
     </LinearLayout>
 
+    <!-- Volt (Alpha 6): the car is at a planned charging stop, filled by VoltChargeOffer. Hidden otherwise. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_charge_prompt"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_battery_row_height"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:layout_marginBottom="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_battery"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingEnd="@dimen/volt_space_s"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <TextView
+        android:id="@+id/volt_nav_charge_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:maxLines="3"
+        android:ellipsize="end"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        android:accessibilityLiveRegion="polite"
+        tools:text="@string/volt_charge_offer" />
+
+      <Button
+        android:id="@+id/volt_nav_charge_follow"
+        style="@style/Volt.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_charge_offer_action" />
+    </LinearLayout>
+
     <!-- Volt: next traffic event reported near the route (experimental, off by default). Hidden otherwise. -->
     <LinearLayout
       android:id="@+id/volt_nav_traffic"

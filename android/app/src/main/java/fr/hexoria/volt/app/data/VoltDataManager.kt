@@ -54,6 +54,7 @@ object VoltDataManager {
     /** Packs the user deleted: only an action of the user brings them back. */
     private const val KEY_REMOVED = "volt_data_removed"
     private const val PROGRESS_EVERY_MS = 300L
+    private const val TEST_HOST = "http://10.0.2.2:"
     const val NO_CATALOG = "no catalog"
     const val ACCESS_DENIED = "access denied"
     private const val CONNECT_TIMEOUT_MS = 15_000
@@ -114,6 +115,9 @@ object VoltDataManager {
     /** HTTP Basic header for the private data server, read at the start of each run. */
     @Volatile
     private var serverAuth: String? = null
+
+    @Volatile
+    private var catalogUrl: String? = null
     private var checkedAtStart = false
 
     /** Asked while a run was going on: done right after it, with the regions known by then. */
@@ -142,7 +146,7 @@ object VoltDataManager {
         val base = BuildConfig.VOLT_MAPS_BASE_URL
         val url = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_CATALOG_URL, "").orEmpty()
             .ifBlank { if (base.isEmpty()) "" else "${base}catalog.json" }
-        return url.trim().takeIf { it.startsWith("https://") || it.startsWith("http://10.0.2.2:") }
+        return url.trim().takeIf { it.startsWith("https://") || it.startsWith(TEST_HOST) }
     }
 
     fun setCatalogUrl(context: Context, url: String) =
@@ -232,6 +236,7 @@ object VoltDataManager {
         }
         cancelled = false
         serverAuth = serverAuthorization(app)
+        catalogUrl = url
         state = state.copy(running = true, lastError = null, lastCancelled = false, doneBytes = 0, totalBytes = 0)
         post(state)
         val job = VoltOfflineDownload.regions(app)
@@ -478,7 +483,18 @@ object VoltDataManager {
             "Basic " + android.util.Base64.encodeToString(pair, android.util.Base64.NO_WRAP)
         }
 
-    private fun connect(url: String): HttpURLConnection = openConnection(url).apply {
+    /** With a catalog on the emulator's host, the private server's addresses in the signed files lead there too. */
+    internal fun located(url: String, catalog: String, server: String): String {
+        val local = catalog.startsWith(TEST_HOST) && server.isNotEmpty() && url.startsWith(server)
+        return if (local) catalog.substringBeforeLast('/') + "/" + url.removePrefix(server) else url
+    }
+
+    private fun connect(address: String): HttpURLConnection {
+        val url = located(address, catalogUrl.orEmpty(), BuildConfig.VOLT_MAPS_BASE_URL)
+        return openConnection(url).apply { prepare(url) }
+    }
+
+    private fun HttpURLConnection.prepare(url: String) {
         connectTimeout = CONNECT_TIMEOUT_MS
         readTimeout = READ_TIMEOUT_MS
         instanceFollowRedirects = false

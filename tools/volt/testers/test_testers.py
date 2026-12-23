@@ -5,10 +5,13 @@ import http.client
 import importlib
 import json
 import os
+import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import uuid
 from http.server import ThreadingHTTPServer
@@ -295,6 +298,52 @@ class Reports(Base):
         self.clock.ms += 300 * DAY_MS
         self.store.purge()
         self.assertEqual([], self.store.reports())
+
+
+    def test_the_durations_announced(self):
+        """The figures of the privacy pages, a day before and a day after. Copies: DeployBackup."""
+        d, key, _ = self.join()
+        open_one, closed = self.report(), self.report()
+        for r in (open_one, closed):
+            self.store.add_report(d, r, b"\xff\xd8\xff rest")
+        self.store.update_report(d["id"], closed["id"], {"status": "closed"})
+        self.store.create_invitation("Never used", days=30)
+
+        def after(days):
+            self.clock.ms = start + days * DAY_MS
+            self.store.purge()
+
+        start = self.clock.ms
+        self.store.audit("guillaume", "sheet_opened", d["tester"])
+        self.store.revoke_device(self.join()[0]["id"])
+
+        def journals():
+            return any(r["action"] == "sheet_opened" for r in self.store.all("SELECT * FROM audit")), any(e["act"] == "revoke_device" for e in self.store.erasures.read())
+
+        after(59)
+        self.assertEqual((True, True), journals())
+        after(61)
+        self.assertEqual((True, False), journals())
+        after(89)
+        self.assertIsNotNone(self.store.screenshot(d["id"], closed["id"]))
+        after(91)
+        self.assertIsNone(self.store.screenshot(d["id"], closed["id"]))
+        self.assertIsNotNone(self.store.screenshot(d["id"], open_one["id"]))
+        after(119)
+        self.assertIn("Never used", [i["label"] for i in self.store.invitations()])
+        after(121)
+        self.assertNotIn("Never used", [i["label"] for i in self.store.invitations()])
+        after(364)
+        self.assertEqual(2, len(self.store.reports()))
+        self.assertTrue(journals()[0])
+        after(366)
+        self.assertFalse(journals()[0])
+        self.assertEqual([], self.store.reports())
+        self.assertIsNone(self.store.authenticate(d["id"], key))  # unused for a year
+        after(395)
+        self.assertEqual(1, len(self.store.testers()))
+        after(397)
+        self.assertEqual([], self.store.testers())
 
 
 class HttpBase(Base):
@@ -695,6 +744,36 @@ class Profiles(HttpBase):
         self.assertEqual(401, self.call("GET", "/api/v1/me", headers=me)[0])
         self.assertIsNone(self.store.username_problem("Zoé"))
 
+    def test_leaving_the_programme_takes_the_reports_not_the_profile(self):
+        _, e = self.make()
+        me = self.basic(e)
+        inv, code = self.store.create_invitation("Zoé Martin")
+        self.call("POST", "/api/v1/me/join", {"code": code}, me)
+
+        def send(words):
+            self.assertEqual(200, self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "comment": words}, me)[0])
+
+        send("before leaving")
+        copy = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(copy)
+        s, p = self.call("DELETE", "/api/v1/me/programme", headers=me)
+        self.assertEqual((200, False, "Zoé"), (s, p["tester"], p["username"]))
+        self.assertEqual([], self.call("GET", "/api/v1/me/export", headers=me)[1]["reports"])
+        s, r = self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice"}, me)  # another phone
+        self.assertEqual((409, "not_tester"), (s, r["error"]))
+        self.assertNotIn(inv["id"], [i["id"] for i in self.store.invitations()])
+        for f in os.listdir(self.dir.name):
+            if not f.startswith("copy.db"):
+                with open(os.path.join(self.dir.name, f), "rb") as h:
+                    self.assertNotIn(b"before leaving", h.read(), f)
+        # Back later: a restart applies the departure again, and must not touch what came after it.
+        self.clock.ms += DAY_MS
+        self.call("POST", "/api/v1/me/join", {"code": self.store.create_invitation("Zoé")[1]}, me)
+        send("after coming back")
+        self.assertEqual(["after coming back"], [r["comment"] for r in Store(self.store.path, self.clock).reports()])
+        shutil.copy(self.store.path + ".erasures", copy + ".erasures")
+        self.assertEqual([], Store(copy, self.clock).reports())
+
     def test_a_volunteer_without_profile(self):
         s, e = self.call("POST", "/api/v1/volunteer", {"install_id": str(uuid.uuid4()), "email": "kept@nowhere.fr", "age_15": True})
         self.assertEqual((200, None, None, None, False), (s, e["username"], e["email"], e["recovery_code"], e["telemetry"]))
@@ -774,6 +853,36 @@ class Backup(Base):
             f.write(b"\xff" * 4096)
         with self.assertRaises((SystemExit, sqlite3.DatabaseError)):
             manage.check(path)
+
+
+class DeployBackup(unittest.TestCase):
+    def test_no_copy_is_older_than_14_days(self):
+        """deploy/backup.sh as it is, night after night, with one night missed; only docker is replaced."""
+        here = os.path.dirname(os.path.abspath(__file__))
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copy(os.path.join(here, "deploy", "backup.sh"), d)
+            folder = os.path.join(d, "testers-data", "backup")
+            os.makedirs(folder)
+            fake = os.path.join(d, "docker")
+            with open(fake, "w", encoding="utf-8") as f:  # docker exec voltnav-testers python3 manage.py backup /data/backup/NAME
+                f.write('#!/bin/sh\n[ -z "$FAIL" ] && : > "%s/$(basename "$6")"\n' % folder)
+            os.chmod(fake, 0o755)
+            now = time.time()
+
+            def night(ages, **env):
+                for f in os.listdir(folder):
+                    os.remove(os.path.join(folder, f))
+                for days in ages:
+                    p = os.path.join(folder, "testers-%s.db" % days)
+                    with open(p, "w", encoding="utf-8"):
+                        pass
+                    os.utime(p, (now - days * 86400, now - days * 86400))
+                r = subprocess.run([os.path.join(d, "backup.sh")], env={**os.environ, "PATH": d + ":" + os.environ["PATH"], **env})
+                return r.returncode, sorted(f for f in os.listdir(folder) if f in ["testers-%s.db" % a for a in ages])
+
+            self.assertEqual((0, ["testers-1.db", "testers-12.db"]), night([1, 12, 13, 14, 15, 40]))
+            self.assertEqual((0, ["testers-1.db"]), night([1, 13.99]))  # a missed night: gone before the 14th day ends
+            self.assertEqual([], night([13, 14], FAIL="1")[1])  # a copy that fails does not keep the old ones
 
 
 class Totp(unittest.TestCase):

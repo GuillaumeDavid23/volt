@@ -222,6 +222,8 @@ class Api:
         if parts == ["reports"] and method == "GET":
             return st.my_reports(d)
         if parts == ["reports"] and method == "POST":
+            if not d["tester_ms"]:  # waiting on another phone of someone who left: it would outlive the departure
+                raise Refused("not_tester", 409)
             shot = body.get("screenshot_b64")
             try:
                 shot = base64.b64decode(shot, validate=True) if shot else None

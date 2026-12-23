@@ -4,7 +4,7 @@
   <string name="volt_testers_title">Tester programme</string>
   <string name="volt_testers_entry">Your participation, what you share, report a problem</string>
   <string name="volt_testers_join_title">Welcome to the VoltNav test</string>
-  <string name="volt_testers_join_intro">VoltNav guides you in an electric car: route, battery on arrival and charging stops, even offline. Your invitation is enough: no password to create or remember.</string>
+  <string name="volt_testers_join_intro">VoltNav guides you by car: route, battery or fuel on arrival and charging stops, even offline. Your invitation is enough: no password to create or remember.</string>
   <string name="volt_testers_code">Invitation code</string>
   <string name="volt_testers_code_help">12 characters, in your link or under the QR code</string>
   <string name="volt_testers_name">First name or nickname (optional)</string>
@@ -17,7 +17,7 @@
   <string name="volt_testers_error_used">This invitation was already used. Ask for a new one.</string>
   <string name="volt_testers_error_devices">You already have the maximum number of phones. Ask to remove the old one.</string>
   <string name="volt_testers_error_many">Too many tries. Try again in a few minutes.</string>
-  <string name="volt_testers_error_network">The server does not answer. Check your connection and try again.</string>
+  <string name="volt_testers_error_network">The tester service does not answer. Check your connection. If it is not open yet, try again later: navigation works without it.</string>
   <string name="volt_testers_error_email">This address is not valid. You can also leave the field empty.</string>
   <string name="volt_testers_already">This phone already takes part in the test.</string>
   <string name="volt_testers_share_title">What do you want to share?</string>

@@ -205,6 +205,9 @@ object VoltTripResume {
     @JvmStatic
     fun liveTripId(): String? = keeper.liveTripId()
 
+    /** A trip is under way, or waits to be offered again. */
+    internal fun hasTrip(): Boolean = keeper.snapshot() != null
+
     /** Called by the charging screen when a session of [tripId] starts or ends. */
     @JvmStatic
     fun onCharging(started: Boolean, tripId: String?) = keeper.charging(started, OpenSession(tripId), now())

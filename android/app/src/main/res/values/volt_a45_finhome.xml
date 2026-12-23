@@ -24,9 +24,6 @@
   <string name="volt_finhome_level_line">%1$d %% · %2$s</string>
   <!-- Level entry: the level VoltNav knows, before the driver types a new one. -->
   <string name="volt_finhome_picker_last">Last level: %1$s</string>
-  <!-- Trip resume card. -->
-  <string name="volt_finhome_resume_used">Battery: %1$s</string>
-  <string name="volt_finhome_resume_old">Battery to confirm: last level %1$d %%, %2$s</string>
 
   <!-- Home vehicle card: two tap zones. -->
   <string name="volt_finhome_vehicle_add">Add a vehicle</string>

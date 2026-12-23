@@ -3,6 +3,7 @@ package fr.hexoria.volt.app
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import fr.hexoria.volt.app.ui.VoltReplaceDialog
+import fr.hexoria.volt.app.ui.VoltResumeSheet
 import fr.hexoria.volt.app.ui.VoltRouteCost
 import fr.hexoria.volt.app.ui.VoltTripSheetView
 import fr.hexoria.volt.ev.ChargePlan
@@ -11,6 +12,8 @@ import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.trip.ResumeCard
+import fr.hexoria.volt.ev.trip.ResumeLevel
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.StopReplacement
 import fr.hexoria.volt.ev.trip.TripSnapshot
@@ -46,10 +49,12 @@ class VoltCampagne1Test {
     @Test
     fun resumeCardShowsHoursAndMinutesLikeTheTripSheet() {
         // Campaign: « Reste 61 km et 57 min » from the router's drive alone, « 1:04 » style elsewhere.
-        assertEquals("Reste 61 km et 1\u00A0h\u00A004", VoltTripResume.remaining(context, snapshot(61.0, 3840.0)))
-        assertEquals("Reste 61 km et 57\u00A0min", VoltTripResume.remaining(context, snapshot(61.0, 57 * 60.0)))
-        assertEquals("Reste 61 km", VoltTripResume.remaining(context, snapshot(61.0, null)))
-        assertNull(VoltTripResume.remaining(context, snapshot(null, 600.0)))
+        fun left(km: Double?, seconds: Double?) =
+            VoltResumeSheet.left(context, ResumeCard.of(snapshot(km, seconds), ResumeLevel.Asked(null, null), false))
+        assertEquals("Reste 61 km · 1\u00A0h\u00A004", left(61.0, 3840.0))
+        assertEquals("Reste 61 km · 57\u00A0min", left(61.0, 57 * 60.0))
+        assertEquals("Reste 61 km", left(61.0, null))
+        assertNull(left(null, null))
     }
 
     private fun choice(keepsOthers: Boolean, extraS: Double, eur: Double?, detourKm: Double) = StopReplacement.Choice(

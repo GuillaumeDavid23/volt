@@ -1,7 +1,6 @@
 package fr.hexoria.volt.app.ui
 
 import android.app.Application
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -84,13 +83,8 @@ class VoltRouteCardsTest {
     private fun panel(input: VoltTripSheetView.Input, actions: VoltTripSheetView.Actions): View {
         val a = Robolectric.buildActivity(AppCompatActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
             .setup().get()
-        val p = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, null)
-        VoltTripSheetView.bind(
-            p.findViewById(R.id.volt_trip_header),
-            p.findViewById(R.id.volt_trip_details),
-            input,
-            actions,
-        )
+        val p = VoltPlanningPanel.inflate(a)
+        VoltTripSheetView.bind(p, p, input, actions)
         return p
     }
 

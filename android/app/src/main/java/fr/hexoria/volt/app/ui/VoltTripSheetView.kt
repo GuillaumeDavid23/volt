@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
+import androidx.core.widget.TextViewCompat
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
 import fr.hexoria.volt.app.VoltNavTrip
@@ -51,6 +52,8 @@ object VoltTripSheetView {
         val routerKm: Double,
         val destination: String?,
         val nowMs: Long,
+        /** What the destination is (« Bus stop »), for a name that does not say it. */
+        val destinationDetail: String? = null,
         val assumingFull: Boolean = false,
         /** « OBD2 · il y a 1 min »: where the departure level comes from. */
         val departureNote: String? = null,
@@ -119,33 +122,55 @@ object VoltTripSheetView {
     fun checked(input: Input): TripOption? = input.sheet?.shown
         ?.takeIf { it.checked && input.state is PrepState.Ready && it.id.generation == input.state.generation }
 
-    /** [header] is volt_trip_header, [details] volt_trip_details (both may be in the same panel). */
-    fun bind(header: View, details: View?, input: Input, actions: Actions) {
+    /** [compact] holds volt_trip_compact, always visible; [panel] the opened panel's volt_trip_summary and details. */
+    fun bind(compact: View, panel: View, input: Input, actions: Actions) {
         // A new request (destination, level, vehicle, route) starts collapsed.
         if (input.state.generation != boundGeneration) {
             boundGeneration = input.state.generation
             expanded.clear()
         }
-        bindSummary(header, input, actions)
-        details?.let { bindDetails(it, input, actions) }
+        bindCompact(compact, input)
+        bindSummary(panel, input, actions)
+        bindDetails(panel.findViewById(R.id.volt_trip_details), input, actions)
     }
 
-    private fun bindSummary(header: View, input: Input, actions: Actions) {
-        val ctx = header.context
+    private fun bindCompact(compact: View, input: Input) {
+        val ctx = compact.context
         val option = checked(input)
-        header.findViewById<TextView>(R.id.volt_trip_destination).apply {
+        compact.findViewById<TextView>(R.id.volt_trip_destination).apply {
             isVisible = input.destination != null
-            text = input.destination?.let { ctx.getString(R.string.volt_trip_destination, it) }
+            text = input.destination?.let {
+                listOfNotNull(ctx.getString(R.string.volt_trip_destination, it), input.destinationDetail)
+                    .joinToString(SEP)
+            }
         }
         val totalS = option?.totalS?.roundToLong() ?: input.routerDriveS
         val km = option?.distanceKm ?: input.routerKm
-        header.findViewById<TextView>(R.id.volt_trip_total).text =
+        compact.findViewById<TextView>(R.id.volt_trip_total).text =
             total(ctx, totalS, km, option?.let { clock(ctx, it.arrivalMs(input.nowMs)) })
-        // The rest of the summary sits full width below the headline and its buttons (volt_trip_summary).
-        val summary = summaryOf(header)
-        summary.isVisible = header.isVisible
+        val arrival = option?.arrivalSocPercent?.takeIf { input.state !is PrepState.Unreachable }
+        compact.findViewById<TextView>(R.id.volt_trip_arrival).apply {
+            isVisible = arrival != null
+            if (arrival == null) return@apply
+            text = listOfNotNull(
+                arrivalSoc(ctx, arrival, input.assumingFull),
+                option.stopCount.takeIf { it > 0 }?.let {
+                    ctx.resources.getQuantityString(R.plurals.volt_trip_stops, it, it)
+                },
+            ).joinToString(SEP)
+            val low = arrival < input.reservePercent
+            val color = ContextCompat.getColorStateList(ctx, if (low) R.color.volt_warning else R.color.volt_energy)
+            TextViewCompat.setCompoundDrawableTintList(this, color)
+            setTextColor(ContextCompat.getColor(ctx, if (low) R.color.volt_warning else R.color.volt_on_surface))
+        }
+    }
+
+    private fun bindSummary(panel: View, input: Input, actions: Actions) {
+        val ctx = panel.context
+        val option = checked(input)
+        val summary = panel.findViewById<View>(R.id.volt_trip_summary)
         val facts = summary.findViewById<TextView>(R.id.volt_trip_facts)
-        val energy = summary.findViewById<TextView>(R.id.volt_trip_energy)
+        val energy = panel.findViewById<TextView>(R.id.volt_trip_energy)
         val block = summary.findViewById<View>(R.id.volt_prep_energy)
         val routes = input.sheet?.routes.orEmpty()
         summary.findViewById<MaterialButton>(R.id.volt_prep_compare)?.apply {
@@ -303,10 +328,6 @@ object VoltTripSheetView {
         )
         return text.append('\n').append(word)
     }
-
-    /** The summary block of the sheet [header] belongs to; [header] itself in a layout without one. */
-    @JvmStatic
-    fun summaryOf(header: View): View = header.rootView.findViewById(R.id.volt_trip_summary) ?: header
 
     /** « 9 h 42 » in the headline size, then « 681 km · arr. 15:15 » smaller on the same line or the next. */
     private fun total(ctx: Context, seconds: Long, km: Double, arrival: String?): CharSequence {

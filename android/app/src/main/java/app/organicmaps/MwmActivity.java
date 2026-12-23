@@ -799,6 +799,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onMapButtonClick(MapButtonsController.MapButtons button)
   {
+    // VoltNav: the driver's own view replaces the framing of the planned trip.
+    if (button == MapButtonsController.MapButtons.zoomIn || button == MapButtonsController.MapButtons.zoomOut
+        || button == MapButtonsController.MapButtons.myPosition)
+      fr.hexoria.volt.app.VoltPlanningCamera.onMapButton();
     switch (button)
     {
     case zoomIn -> Map.zoomIn();
@@ -1396,6 +1400,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     // VoltNav: closing the planning ends a kept or resumed trip.
     fr.hexoria.volt.app.VoltTripResume.onPlanningClosed();
+    fr.hexoria.volt.app.VoltPlanningCamera.onPlanningClosed();
     closeFloatingToolbarsAndPanels();
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);
     refreshLightStatusBar();

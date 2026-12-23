@@ -219,6 +219,14 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
 
+### Correctif Alpha 6 : retour de test sur téléphone (cadrage, reprise, préparation)
+
+| Point | État |
+|---|---|
+| Cadrage du trajet préparé : départ, arrivée et tracé dans la partie de la carte laissée libre par le panneau, les boutons et les barres système ; refait quand le panneau ou l'écran change ; un déplacement manuel gagne pour le même trajet | développé, calcul et règles testés en JVM (portrait et paysage) ; **non essayé sur émulateur ni sur téléphone** |
+| Reprise d'un trajet interrompu : feuille compacte (destination, reste à parcourir, batterie si elle est fiable, « Reprendre », « Nouveau trajet » avec confirmation) ; l'itinéraire repart de la position même quand le GPS arrive tard après un redémarrage | développé, règles et déroulé testés en JVM, rendus contrôlés clair et sombre ; **non essayé sur émulateur ni sur téléphone** |
+| Préparation compacte par défaut (destination, durée, distance, batterie à l'arrivée, « Démarrer »), le reste derrière « Détails » | développé, disposition testée en JVM, rendus contrôlés (petit écran, grande police, paysage, tablette, sombre) ; **non essayé sur émulateur ni sur téléphone** |
+
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 
 Demandé par Guillaume le 17/12/2026. **Rien n'est développé** : architecture et feuille de route seulement, l'Alpha 3 n'est pas retardée. Seul ajout immédiat utile à la navigation existante : la détection des signaux réellement fournis par chaque voiture (`SignalAvailability`, Alpha 3) et l'association véhicule / profil OBD2 indépendante de la marque (`docs/volt/OBD2_COMPATIBILITY.md`).

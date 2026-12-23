@@ -27,35 +27,28 @@ object VoltNavOverview {
             Framework.nativeGetRouteDistanceFromBeginM(),
             here,
         ) ?: return false
-        val box = RouteOverview.framed(route, insets(activity.window.decorView))
+        val box = VoltMapArea.of(activity, covers(activity.window.decorView))?.let {
+            RouteOverview.fitted(route, it)
+        } ?: return false
         Framework.nativeStopLocationFollow()
         Framework.nativeShowLatLonRect(box.minLat, box.minLon, box.maxLat, box.maxLon)
         return true
     }
 
     /** What covers the map: the manoeuvre banner and the navigation panel at its folded height. */
-    private fun insets(root: View): RouteOverview.Insets {
-        val map = boxOf(root)
-        val views = mutableListOf<RouteOverview.Box>()
-        root.findViewById<View>(R.id.volt_nav_banner_card)?.takeIf { it.isShown }?.let { views += relative(it, map) }
+    private fun covers(root: View): List<Rect> {
+        val covers = mutableListOf<Rect>()
+        root.findViewById<View>(R.id.volt_nav_banner_card)?.takeIf { it.isShown }?.let { covers += VoltMapArea.box(it) }
         val header = root.findViewById<View>(R.id.line_frame)
         if (header != null && header.isShown && header.height > 0) {
             val navBar = root.findViewById<View>(R.id.nav_bottom_sheet_nav_bar)?.height ?: 0
-            val panel = relative(header, map)
             // The sheet may still be folding: its resting place is the header right above the system bar.
-            views += panel.copy(top = map.height() - header.height - navBar, bottom = map.height())
+            val bottom = VoltMapArea.box(root).bottom
+            covers += VoltMapArea.box(header).apply {
+                top = bottom - header.height - navBar
+                this.bottom = bottom
+            }
         }
-        return RouteOverview.insets(map.width(), map.height(), views)
-    }
-
-    private fun relative(view: View, map: Rect): RouteOverview.Box {
-        val box = boxOf(view)
-        return RouteOverview.Box(box.left - map.left, box.top - map.top, box.right - map.left, box.bottom - map.top)
-    }
-
-    private fun boxOf(view: View): Rect {
-        val xy = IntArray(2)
-        view.getLocationInWindow(xy)
-        return Rect(xy[0], xy[1], xy[0] + view.width, xy[1] + view.height)
+        return covers
     }
 }

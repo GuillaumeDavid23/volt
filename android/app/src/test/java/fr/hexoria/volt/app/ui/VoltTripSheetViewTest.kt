@@ -1,7 +1,6 @@
 package fr.hexoria.volt.app.ui
 
 import android.app.Application
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -28,13 +27,8 @@ class VoltTripSheetViewTest {
     ): View {
         val a = Robolectric.buildActivity(AppCompatActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
             .setup().get()
-        val p = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, null)
-        VoltTripSheetView.bind(
-            p.findViewById(R.id.volt_trip_header),
-            p.findViewById(R.id.volt_trip_details),
-            input,
-            actions,
-        )
+        val p = VoltPlanningPanel.inflate(a)
+        VoltTripSheetView.bind(p, p, input, actions)
         return p
     }
 
@@ -62,6 +56,8 @@ class VoltTripSheetViewTest {
         assertEquals("62 %\ndépart", p.text(R.id.volt_prep_strip_start))
         assertEquals("15 %\narrivée", p.text(R.id.volt_prep_strip_end))
         assertEquals("Vers Royan", p.text(R.id.volt_trip_destination))
+        // The folded panel: the level at arrival and the charges it needs.
+        assertEquals("15 % à l'arrivée · 3 recharges", p.text(R.id.volt_trip_arrival))
     }
 
     @Test
@@ -138,6 +134,7 @@ class VoltTripSheetViewTest {
     fun amiensWithoutChargeHasNoCardsNorCharges() {
         val p = panel(VoltTripSamples.amiensInput())
         assertEquals("58 min  63 km · arr. 17:41", p.text(R.id.volt_trip_total))
+        assertEquals("52 % à l'arrivée", p.text(R.id.volt_trip_arrival))
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_facts).visibility)
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_alternatives).visibility)
         // Direct trip: one line, neither strip nor timeline.
@@ -147,9 +144,16 @@ class VoltTripSheetViewTest {
     }
 
     @Test
+    fun theKindOfPlaceFollowsAVagueName() {
+        val p = panel(VoltTripSamples.amiensInput().copy(destination = "Hôpital", destinationDetail = "Arrêt de bus"))
+        assertEquals("Vers Hôpital · Arrêt de bus", p.text(R.id.volt_trip_destination))
+    }
+
+    @Test
     fun whilePlanningOnlyTheRouterFiguresShowWithoutChargingClaims() {
         val p = panel(VoltTripSamples.searchingInput())
         assertEquals("7 h 25  681 km", p.text(R.id.volt_trip_total))
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_arrival).visibility)
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_facts).visibility)
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_energy).visibility)
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_details).visibility)

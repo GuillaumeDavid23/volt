@@ -257,13 +257,27 @@ restauré une fois les deux bases avec succès (23/12). **La purge automatique n
 annoncer qu'elle l'est. Règle décidée le 23/12 : 14 jours au plus pour VoltNav, sans toucher aux autres projets.
 - **Un dépôt réservé à VoltNav**, chaque sauvegarde étiquetée `voltnav-testers`. `prune` agit sur tout un dépôt : dans un
   dépôt commun, il détruirait aussi ce que les autres projets ont oublié sans l'avoir encore purgé.
-- **Contenu** : une copie fraîche des deux bases (`.backup` de SQLite) et leurs deux fichiers `.erasures`. Jamais
-  `testers-data/backup/` ni `before-testers` : ces copies ont déjà jusqu'à 14 jours et en dureraient 28.
-- **Nettoyage** : `deploy/nas_retention.py apply` chaque nuit après la sauvegarde, avec `RESTIC_REPOSITORY` et
-  `RESTIC_PASSWORD_FILE` dans un fichier lisible par root seul. Il compte l'âge depuis aujourd'hui, retire à 12 jours,
-  purge, puis contrôle ; code de sortie 1 au moindre écart, à surveiller. `restic forget --keep-within` ne convient pas :
-  il compte depuis la dernière sauvegarde, par machine et par dossier, et a gardé une copie de 40 jours lors de l'essai.
-- **Ordre** : `plan` (ne change rien), puis `trial` (retire une sauvegarde vide datée d'il y a 30 jours), puis `apply`.
+- **Contenu** : `deploy/nas_backup.py save` prend une copie fraîche et contrôlée des deux bases, sans arrêter les services, et
+  leurs deux fichiers `.erasures`. Jamais `testers-data/backup/` ni `before-testers` : ces copies ont déjà jusqu'à
+  14 jours et en dureraient 28.
+- **Restauration** : `nas_backup.py verify` restaure la dernière sauvegarde dans un dossier provisoire, compare les
+  fichiers à ceux envoyés et contrôle les deux bases.
+- **Nettoyage** : `deploy/nas_retention.py apply` compte l'âge depuis aujourd'hui, retire à 12 jours, purge, puis contrôle.
+  `restic forget --keep-within` ne convient pas : il compte depuis la dernière sauvegarde, par machine et par dossier, et a
+  gardé une copie de 40 jours lors de l'essai.
+- **Mise en service**, avec l'accord de Guillaume du 23/12 pour ce dépôt. `RESTIC_REPOSITORY` et `RESTIC_PASSWORD_FILE` dans
+  `/root/.voltnav-restic.env`, lisible par root seul :
+  1. nouveau dossier à côté de l'ancien dépôt, mot de passe neuf, `restic init`. Guillaume garde le mot de passe ailleurs
+     que sur le VPS : sans lui, un VPS perdu rend les sauvegardes illisibles ;
+  2. `nas_backup.py save`, puis `verify` ;
+  3. `nas_retention.py plan` (essai à blanc, 0 à retirer), puis `trial`, qui n'ajoute et ne retire qu'une sauvegarde vide ;
+  4. résultats montrés à Guillaume, puis `/etc/cron.d/voltnav-nas`, à part car `switch.sh` réécrit `voltnav-testers` :
+     `50 3 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_backup.py nightly >> /var/log/voltnav-nas.log 2>&1`.
+     La première vraie purge tombe 12 jours plus tard : contrôler le journal ce jour-là. Rien n'alerte encore tout seul en
+     cas d'échec : lire la sortie de `nas_retention.py check` chaque semaine d'ici là.
+- **Ancienne copie VoltNav du dépôt commun** : jamais le dépôt entier. Montrer à Guillaume `restic snapshots`,
+  `restic ls <id>` (rien d'autre que VoltNav dedans), `restic prune --dry-run --max-unused 0` (doit dire 0 : sinon une purge
+  toucherait un autre projet) et `restic forget --dry-run --prune <id>`. Retrait seulement après sa réponse.
 - **Hors de portée de Restic** : corbeille ou instantanés du NAS, et copie du NAS ailleurs, gardent les fichiers purgés.
   À exclure pour ce dossier. NAS éteint : rien n'est retiré tant qu'il ne répond pas ; deux nuits de marge, puis alerte.
 

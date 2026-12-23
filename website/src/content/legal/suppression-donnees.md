@@ -47,7 +47,7 @@ Vous recevez une confirmation quand la suppression est faite.
 
 ## 3. Ce qui reste après une suppression, et pourquoi
 
-- **La liste des suppressions**, 60 jours : des identifiants tirés au sort et des dates, sans nom. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître vos données.
+- **La liste des suppressions**, 60 jours : des identifiants tirés au sort et des dates, sans nom. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître vos données. Limite : si le serveur était perdu, les suppressions faites depuis la dernière copie seraient refaites à la main.
 - **Les copies de secours** : 14 jours au plus sur le serveur ; une copie externe chiffrée est gardée en France. Conservation prévue : 14 jours au plus. Le dispositif de purge automatique de cette copie est en cours de configuration : cette durée n'est pas encore appliquée. IONOS ne fait ni instantané ni sauvegarde du serveur.
 - **Votre demande et notre réponse**, si vous avez écrit : 3 ans, comme le reste de la correspondance, pour prouver que la demande a été traitée.
 

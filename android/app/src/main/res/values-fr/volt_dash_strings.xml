@@ -31,6 +31,7 @@
   <string name="volt_dash_soh_value">%1$.1f %%</string>
   <string name="volt_dash_temp">Température batterie</string>
   <string name="volt_dash_temp_value">%1$d °C</string>
+  <string name="volt_dash_explain">Comprendre ces chiffres</string>
   <string name="volt_dash_note">Autonomie calculée par VoltNav, pas celle affichée par la voiture.</string>
   <string name="volt_dash_energy_check">VoltNav vérifie encore l’énergie lue par l’adaptateur OBD2 (%1$d relevé(s) sur 3). En attendant, il l’estime à partir du niveau de batterie.</string>
   <string name="volt_dash_energy_check_throughput">VoltNav a lu l’énergie à assez de niveaux et la compare maintenant à l’énergie mesurée par tension × courant en roulant. En attendant, il l’estime à partir du niveau de batterie.</string>

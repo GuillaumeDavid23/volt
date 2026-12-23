@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_vehicle_title">Véhicule électrique</string>
+  <string name="volt_vehicle_title">Véhicule et énergie</string>
   <string name="volt_vehicle_summary">Adaptateur OBD2, batterie, simulation</string>
   <string name="volt_allow_bluetooth">Autoriser l’accès Bluetooth</string>
   <string name="volt_simulation_mode">Mode simulation (données factices, pour les tests)</string>

@@ -33,8 +33,11 @@ enum class LevelState {
     UNKNOWN,
     ;
 
-    /** Whether the level must be drawn as a warning (not a fresh measure). */
-    val warn: Boolean get() = this != MEASURED_OBD2 && this != MEASURED_CAR
+    /**
+     * Whether the driver has something to check or to do. A recent typed or estimated level is the normal case without
+     * an adapter: its words say where it comes from, the warning colour is kept for what needs an action.
+     */
+    val warn: Boolean get() = this == OLD_TO_CONFIRM || this == UNKNOWN || this == SIMULATED
 
     companion object {
         /** From one telemetry snapshot: [battery] and [status] must come from the same `VoltVehicle.snapshot`. */

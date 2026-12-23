@@ -64,7 +64,7 @@ Vous pouvez aussi écrire à Hexoria pour exercer vos droits d'accès, de rectif
 
 ## 6. Fondement
 
-Votre consentement, individuel, facultatif et révocable, pour chacun des cinq partages. L'exécution du programme de test auquel vous avez demandé à participer (art. 6.1.b du RGPD), seulement pour ce qui lui est strictement nécessaire : votre nom, votre accès et l'envoi des versions de test. Vos signalements reposent aussi sur votre consentement : ils sont facultatifs. <mark data-validate>Proposition, à valider.</mark> Il faut avoir 15 ans ou plus pour participer. Aucune date de naissance n'est demandée.
+Votre consentement, individuel, facultatif et révocable, pour chacun des cinq partages. L'exécution du programme de test auquel vous avez demandé à participer (art. 6.1.b du RGPD), seulement pour ce qui lui est strictement nécessaire : votre nom, votre accès et l'envoi des versions de test. Vos signalements reposent aussi sur votre consentement : ils sont facultatifs. Il faut avoir 15 ans ou plus pour participer. Aucune date de naissance n'est demandée.
 
 ## 7. Suspension d'un accès
 

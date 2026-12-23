@@ -108,7 +108,7 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 | Adresse IP reçue par les serveurs contactés | Acheminer la demande | Intérêt légitime (art. 6.1.f) ; chaque service est responsable de ses propres journaux |
 | Profil (pseudo, e-mail facultatif, accès des téléphones) | Vous reconnaître d'un téléphone à l'autre, vous permettre de participer et de gérer vos données | Exécution du service que vous demandez en créant le profil (art. 6.1.b) |
 | Télémétrie volontaire | Mesurer la précision des estimations et corriger des défauts | Consentement (art. 6.1.a), donné type par type et retirable à tout moment |
-| Signalements | Corriger les défauts que vous signalez | Consentement (art. 6.1.a) : un signalement est facultatif, et chaque pièce jointe se choisit à part. <mark data-validate>Proposition, à valider.</mark> |
+| Signalements | Corriger les défauts que vous signalez | Consentement (art. 6.1.a) : un signalement est facultatif, et chaque pièce jointe, capture comprise, se choisit à part. |
 
 Aucune décision automatisée produisant des effets juridiques à votre égard n'est prise. Aucune donnée n'est vendue ni utilisée à des fins publicitaires.
 

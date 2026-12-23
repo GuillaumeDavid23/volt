@@ -16,7 +16,7 @@ import fr.hexoria.volt.ev.search.StableResults
 class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Unit) {
     private val stable = StableResults<SearchResult>()
     private val main = Handler(Looper.getMainLooper())
-    private val tick = Runnable { if (stable.tick(now())) onShown(stable.shown) }
+    private val tick = Runnable { if (stable.tick()) onShown(stable.shown) }
     private var touching = false
     private var scrolling = false
 
@@ -44,23 +44,23 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
 
     /** Online results of the search [generation]; ignored when another search started since. */
     fun online(generation: Long, results: Array<SearchResult>) {
-        if (stable.onOnline(generation, rows(results, ResultSource.ONLINE), now())) onShown(stable.shown)
+        if (stable.onOnline(generation, rows(results, ResultSource.ONLINE))) onShown(stable.shown)
     }
 
     /** The finger is on the list. Released after the click it may start, so the tapped row cannot change first. */
     fun touch(down: Boolean) {
         touching = down
-        if (down) stable.hold(true, now()) else main.post { release() }
+        if (down) stable.hold(true) else main.post { release() }
     }
 
     /** The list is dragged or still flinging. */
     fun scroll(moving: Boolean) {
         scrolling = moving
-        if (moving) stable.hold(true, now()) else release()
+        if (moving) stable.hold(true) else release()
     }
 
     private fun release() {
-        if (!touching && !scrolling && stable.hold(false, now())) onShown(stable.shown)
+        if (!touching && !scrolling && stable.hold(false)) onShown(stable.shown)
     }
 
     private fun now() = SystemClock.uptimeMillis()

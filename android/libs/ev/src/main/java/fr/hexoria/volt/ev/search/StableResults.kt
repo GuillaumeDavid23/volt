@@ -26,18 +26,15 @@ data class ResultRow<T>(
  * Rules:
  * - A batch of an older search ([generation]) is ignored, local or online.
  * - The first batch is held at most [firstHoldMs] for the engine's next one, then shown.
- * - Once a row has been shown in the first [pinned] places for [settleMs], it keeps its place for this search;
- *   better results found later go below it.
+ * - Until the engine's last batch, shown rows do not move nor go: new rows come below them. The last batch gives
+ *   the engine's order, once: the place asked for comes first even when it arrives after other rows (the town
+ *   « abbeville » comes with the maps, after the packs' shops; pinning the first rows put it 4th, 23/12).
  * - Online results go after the local ones (their scores are not comparable), without the ones the list
  *   already has (SearchDedup), and only fill the list: they never move a local row.
  * - While the finger is on the list ([hold]), nothing changes; the latest state is applied on release.
  * - [rowAt] gives the row that is shown, never what an index means in a newer batch.
  */
-class StableResults<T>(
-    private val pinned: Int = PINNED,
-    private val firstHoldMs: Long = FIRST_HOLD_MS,
-    private val settleMs: Long = SETTLE_MS,
-) {
+class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     private var generation = -1L
     private var local: List<ResultRow<T>> = emptyList()
     private var online: List<ResultRow<T>> = emptyList()
@@ -50,9 +47,6 @@ class StableResults<T>(
     var shown: List<ResultRow<T>> = emptyList()
         private set
 
-    /** When each shown key first appeared at its place (for pinning). */
-    private val shownSince = HashMap<String, Long>()
-
     /** A new search; rows of an older one are ignored from now on. [keep] rows may stay (text narrowed). */
     fun start(generation: Long, keep: (ResultRow<T>) -> Boolean = { false }) {
         this.generation = generation
@@ -62,7 +56,6 @@ class StableResults<T>(
         pending = false
         finished = false
         shown = shown.filter(keep)
-        shownSince.keys.retainAll(shown.map { it.key }.toSet())
     }
 
     /** A local batch (the whole current list of the engine). Returns true when [shown] changed. */
@@ -71,33 +64,33 @@ class StableResults<T>(
         local = distinct(rows)
         if (last) finished = true
         if (firstBatchAtMs < 0) firstBatchAtMs = nowMs
-        if (!last && shownSince.isEmpty() && nowMs - firstBatchAtMs < firstHoldMs) {
+        if (!last && shown.isEmpty() && nowMs - firstBatchAtMs < firstHoldMs) {
             pending = true
             return false
         }
-        return publish(nowMs)
+        return publish()
     }
 
     /** Called by the timer of the first hold, or when the user stops touching. */
-    fun tick(nowMs: Long): Boolean = if (pending) publish(nowMs) else false
+    fun tick(): Boolean = if (pending) publish() else false
 
     /** Online results of [generation], after the local ones. */
-    fun onOnline(generation: Long, rows: List<ResultRow<T>>, nowMs: Long): Boolean {
+    fun onOnline(generation: Long, rows: List<ResultRow<T>>): Boolean {
         if (generation != this.generation) return false
         online = rows
-        return publish(nowMs)
+        return publish()
     }
 
     /** The finger is on the list (true) or left it (false). */
-    fun hold(down: Boolean, nowMs: Long): Boolean {
+    fun hold(down: Boolean): Boolean {
         held = down
-        return if (!down && pending) publish(nowMs) else false
+        return if (!down && pending) publish() else false
     }
 
     /** The row shown at [index] now, or null. */
     fun rowAt(index: Int): ResultRow<T>? = shown.getOrNull(index)
 
-    private fun publish(nowMs: Long): Boolean {
+    private fun publish(): Boolean {
         if (held) {
             pending = true
             return false
@@ -108,40 +101,18 @@ class StableResults<T>(
             local.none { it.key == o.key } && known.none { SearchDedup.same(LocalPoint(o.name, o.lat, o.lon), it) }
         }
         val found = distinct(local + extra)
-        return if (finished) publishFinal(found, nowMs) else publishAppending(found, nowMs)
+        return if (finished) publishFinal(found) else publishAppending(found)
     }
 
-    /**
-     * Rows settled in the first places keep them, with their newest data, or with the row of the same place that
-     * the engine now gives instead (a Places commune merged into the map's town); the others follow in order.
-     */
-    private fun publishFinal(found: List<ResultRow<T>>, nowMs: Long): Boolean {
-        val used = HashSet<String>()
-        val kept = ArrayList<ResultRow<T>?>(pinned)
-        for (i in 0 until minOf(pinned, shown.size)) {
-            val r = shown[i]
-            val since = shownSince[r.key]
-            kept += if (since != null && nowMs - since >= settleMs) counterpart(r, found, used) else null
-        }
-        val rest = found.filter { it.key !in used }.iterator()
-        val next = ArrayList<ResultRow<T>>(found.size)
-        for (r in kept) {
-            if (r != null) {
-                next += r
-            } else if (rest.hasNext()) {
-                next += rest.next()
-            }
-        }
-        rest.forEachRemaining { next += it }
-        return show(next, nowMs)
-    }
+    /** The engine's order: what it ranks first is shown first, online rows below. */
+    private fun publishFinal(found: List<ResultRow<T>>): Boolean = show(found)
 
     /**
      * Until the engine's last batch, the rows it confirms keep their order (with their newest data) and new rows
      * come below them. Rows of the shorter text it does not give (yet) go below the new ones; an empty batch changes
      * nothing, so the list never blanks.
      */
-    private fun publishAppending(found: List<ResultRow<T>>, nowMs: Long): Boolean {
+    private fun publishAppending(found: List<ResultRow<T>>): Boolean {
         if (found.isEmpty()) return false
         val used = HashSet<String>()
         val confirmed = ArrayList<ResultRow<T>>()
@@ -150,7 +121,7 @@ class StableResults<T>(
             val c = counterpart(r, found, used)
             if (c != null) confirmed += c else unconfirmed += r
         }
-        return show(confirmed + found.filter { it.key !in used } + unconfirmed, nowMs)
+        return show(confirmed + found.filter { it.key !in used } + unconfirmed)
     }
 
     /** The row of [found] that stands for the shown [row]: same key, else the same place under another key. */
@@ -164,8 +135,6 @@ class StableResults<T>(
             ?: onlyNamesake(row, found, used, shownKeys)
             ?: return null
         used += c.key
-        // The place keeps the time it has been shown, whichever row now stands for it.
-        shownSince[row.key]?.let { since -> shownSince.putIfAbsent(c.key, since) }
         return c
     }
 
@@ -188,12 +157,9 @@ class StableResults<T>(
         return only.takeIf { it.key !in used && it.key !in shownKeys }
     }
 
-    private fun show(next: List<ResultRow<T>>, nowMs: Long): Boolean {
+    private fun show(next: List<ResultRow<T>>): Boolean {
         val changed = next != shown
         shown = next
-        val present = next.map { it.key }.toSet()
-        shownSince.keys.retainAll(present)
-        for (r in next) shownSince.getOrPut(r.key) { nowMs }
         return changed
     }
 
@@ -203,9 +169,7 @@ class StableResults<T>(
     }
 
     companion object {
-        const val PINNED = 3
         const val FIRST_HOLD_MS = 120L
-        const val SETTLE_MS = 300L
         const val NAMESAKE_M = 1_000.0
     }
 }

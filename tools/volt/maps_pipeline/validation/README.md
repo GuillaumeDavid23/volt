@@ -4,7 +4,7 @@ Tirés le 20/12/2026 pour vérifier les correctifs de routage sur des trajets qu
 (les réglages ont été faits sur les 244 longs, les 120 urbains Amiens/Abbeville/Arras/Lille graine 7 et les cas
 permanents de `../regression/`).
 
-- `val_abbeville.tsv` : 24 trajets nommés autour d'Abbeville (Boufflers, centre, gare, Auberge Fleurie sur la
+- `val_abbeville.tsv` : 24 trajets nommés autour d'Abbeville (Auxi-le-Château, centre, gare, Auberge Fleurie sur la
   côte de la Justice, Saint-Riquier, Le Crotoy, Amiens, Hesdin...), giratoires de la D1001/A28/D928 compris.
 - `val_random.tsv` : 100 trajets urbains aléatoires (graine 2026) : Abbeville élargi (40, 2-12 km), Beauvais,
   Béthune, Saint-Quentin (20 chacun) ; produit par `val_sample.py <extrait .osm.pbf>`.

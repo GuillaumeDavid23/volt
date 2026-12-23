@@ -14,7 +14,7 @@ Measures, scenarios and costs: `docs/volt/reviews/MAPS_PILOT_FRANCE.md`.
 | Plan zones | `voltmaps plan` | — | Splits the regions (`regions_france.txt`) into compact zones whose weight fits the memory budget (`zone_max_weight`). Weight = size of the region in the last release, else bbox area. |
 | Fetch OSM | `voltmaps fetch` | yes | First time: Geofabrik France `.osm.pbf` + md5 check, converted to `.o5m`. Afterwards: `osmupdate` applies the daily regional diffs (`osmupdate_base_url`), a few minutes instead of a 6 GB download. Falls back to a full download if diffs fail. |
 | Generate | `voltmaps generate [--zone 2,3 \| --regions A,B]` | yes | Per zone: `osmconvert -b=<bbox + 0.25°> --complete-ways --complete-multipolygons` (reused while the source and the bbox are unchanged), then `maps_generator` for the zone's regions only. An interrupted zone restarts with `--continue` from the last finished stage of each region (status files of `maps_generator`). Finished zones are skipped. |
-| Validate | `voltmaps validate --version YYMMDD` | — | Required sections present and non-empty (`altitudes`, `cross_mwm`, `routing`, `addr`, …), `cross_mwm` not suspiciously small (sign of an extract cut at the border), size within ±15 % of the last release, `countries.json` present, routing smoke bench (Boufflers routes + mountain + rural) ≥ 95 % found. |
+| Validate | `voltmaps validate --version YYMMDD` | — | Required sections present and non-empty (`altitudes`, `cross_mwm`, `routing`, `addr`, …), `cross_mwm` not suspiciously small (sign of an extract cut at the border), size within ±15 % of the last release, `countries.json` present, routing smoke bench (Auxi-le-Château routes + mountain + rural) ≥ 95 % found. |
 | Publish | `voltmaps publish --version YYMMDD` | yes | Refused unless validation passed. Copies to `releases/<version>.partial`, writes `manifest.json` (size + sha256 per file) signed with Ed25519 (`signing_key`, refused unsigned for a remote), then either switches the local `current` symlink atomically or uploads with `rsync --partial --delay-updates` and asks the VPS to activate (`vps/voltmaps_vps.py`: re-checks signature, sizes and hashes, switches `current` and `data_version.json` atomically, rolls back on failure). Optional `archive_target` (NAS). A failed run never touches `current`. |
 | All | `voltmaps run` | yes | fetch → generate → validate → publish; one lock per work dir, so an overlapping run exits. The version is pinned in `state/run_version`: a resumed run continues the same version without fetching again. |
 | Due? | `voltmaps due` | — | Exit 0 when this month is not published yet (or a run is pending): the daily scheduler check runs `run` only then, so a PC that was off catches up. |
@@ -76,7 +76,7 @@ The app reads a VoltNav server when built with `-Pvolt.mapsBaseUrl=https://…/`
 `cd tools/volt/maps_pipeline && python3 -m unittest voltmaps_test.py vps/voltmaps_vps_test.py vps/irve_daily_test.py` (voltmaps 13, VPS side 6
 with real Ed25519 keys, IRVE 1).
 
-Bench files: `bench_routes_108.tsv` (108 routes incl. the 8 Boufflers routes) and
+Bench files: `bench_routes_108.tsv` (108 routes incl. the 8 Auxi-le-Château routes) and
 `bench_addresses_387.tsv` (addresses sampled from OpenStreetMap, © OpenStreetMap contributors,
 ODbL), used with `volt_routing_bench` / `volt_search_bench`. `border_routes.py` writes routes that
 cross every border between two regions (two per border), to check the connections between maps,

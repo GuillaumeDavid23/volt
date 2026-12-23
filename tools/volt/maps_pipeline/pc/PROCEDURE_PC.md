@@ -44,7 +44,7 @@ Ne jamais lancer en même temps une compilation lourde ou l'émulateur.
    Image voltmaps existante (pas de reconstruction), 4 CPU, scripts de ce dépôt. Durée estimée : 30 à 60 min
    (non mesurée sur le PC). Ne pas lancer en même temps que l'émulateur ni qu'une compilation lourde.
    Contrôle : cas permanents de routage, accès aux bornes d'autoroute, accès destinations (Quick Abbeville,
-   Lidl Hesdin, 4 directions), 23 trajets réels / interdépartementaux / longs (`validation/france_trips.tsv`),
+   Hesdin, 4 directions), 23 trajets ruraux / interdépartementaux / longs (`validation/france_trips.tsv`),
    banc de 108 trajets, 24 trajets d'Abbeville ; avec une référence, écarts de distance et de temps de calcul.
    Résultat : `$VOLTMAPS_HOME/night/checks-261220/SUMMARY.txt` (à rapporter au fil Maps avec `rc.txt`).
    Sans faketime dans l'image, les cas dépendant de l'heure (marchés) tournent à l'heure réelle.

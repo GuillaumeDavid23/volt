@@ -1,13 +1,13 @@
 #id	category	vehicle	lat1	lon1	lat2	lon2	note
-boufflers-hesdin-lidl	reel	car	50.261	2.021	50.3652	2.0355	Trajet réel : Boufflers -> Lidl Hesdin (37 % -> 30 %)
-abbeville-boufflers	reel	car	50.1055	1.8335	50.261	2.021	Trajet réel : Abbeville -> Boufflers (72 % -> 62 %)
-boufflers-abbeville	reel	car	50.261	2.021	50.1055	1.8335	Boufflers -> Abbeville
-boufflers-amiens	region	car	50.261	2.021	49.8942	2.2957	Boufflers -> Amiens (80)
-amiens-boufflers	region	car	49.8942	2.2957	50.261	2.021	Amiens -> Boufflers
-boufflers-beauvais	interdep	car	50.261	2.021	49.4300	2.0810	Boufflers -> Beauvais (80 -> 60)
-beauvais-boufflers	interdep	car	49.4300	2.0810	50.261	2.021	Beauvais -> Boufflers (60 -> 80)
-boufflers-paris	interdep	car	50.261	2.021	48.8780	2.2830	Boufflers -> Paris Porte Maillot (80 -> 75)
-paris-boufflers	interdep	car	48.8780	2.2830	50.261	2.021	Paris -> Boufflers
+auxi-hesdin	rural	car	50.2307	2.1170	50.3737	2.0386	Auxi-le-Château -> Hesdin
+abbeville-auxi	rural	car	50.1055	1.8335	50.2307	2.1170	Abbeville -> Auxi-le-Château
+auxi-abbeville	rural	car	50.2307	2.1170	50.1055	1.8335	Auxi-le-Château -> Abbeville
+auxi-amiens	region	car	50.2307	2.1170	49.8942	2.2957	Auxi-le-Château -> Amiens (80)
+amiens-auxi	region	car	49.8942	2.2957	50.2307	2.1170	Amiens -> Auxi-le-Château
+auxi-beauvais	interdep	car	50.2307	2.1170	49.4300	2.0810	Auxi-le-Château -> Beauvais (80 -> 60)
+beauvais-auxi	interdep	car	49.4300	2.0810	50.2307	2.1170	Beauvais -> Auxi-le-Château (60 -> 80)
+auxi-paris	interdep	car	50.2307	2.1170	48.8780	2.2830	Auxi-le-Château -> Paris Porte Maillot (80 -> 75)
+paris-auxi	interdep	car	48.8780	2.2830	50.2307	2.1170	Paris -> Auxi-le-Château
 amiens-paris	interdep	car	49.8942	2.2957	48.8780	2.2830	Amiens -> Paris
 abbeville-rouen	interdep	car	50.1055	1.8335	49.4431	1.0993	Abbeville -> Rouen (80 -> 76)
 amiens-reims	interdep	car	49.8942	2.2957	49.2583	4.0317	Amiens -> Reims (80 -> 02 -> 51)
@@ -16,9 +16,9 @@ calais-lille	interdep	car	50.9513	1.8587	50.6366	3.0635	Calais -> Lille (62 -> 5
 beauvais-rouen	interdep	car	49.4300	2.0810	49.4431	1.0993	Beauvais -> Rouen (60 -> 76)
 touquet-amiens	interdep	car	50.5211	1.5850	49.8942	2.2957	Le Touquet -> Amiens (62 -> 80)
 lille-paris	interdep	car	50.6366	3.0635	48.8780	2.2830	Lille -> Paris
-boufflers-annecy	long	car	50.261	2.021	45.8992	6.1294	Boufflers -> Annecy (~800 km)
-annecy-boufflers	long	car	45.8992	6.1294	50.261	2.021	Annecy -> Boufflers
-boufflers-royan	long	car	50.261	2.021	45.6246	-1.0290	Boufflers -> Royan (~700 km)
-royan-boufflers	long	car	45.6246	-1.0290	50.261	2.021	Royan -> Boufflers
+auxi-annecy	long	car	50.2307	2.1170	45.8992	6.1294	Auxi-le-Château -> Annecy (~800 km)
+annecy-auxi	long	car	45.8992	6.1294	50.2307	2.1170	Annecy -> Auxi-le-Château
+auxi-royan	long	car	50.2307	2.1170	45.6246	-1.0290	Auxi-le-Château -> Royan (~700 km)
+royan-auxi	long	car	45.6246	-1.0290	50.2307	2.1170	Royan -> Auxi-le-Château
 paris-annecy	long	car	48.8780	2.2830	45.8992	6.1294	Paris -> Annecy
 paris-royan	long	car	48.8780	2.2830	45.6246	-1.0290	Paris -> Royan

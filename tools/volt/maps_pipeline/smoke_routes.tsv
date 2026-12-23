@@ -1,12 +1,12 @@
 #id	category	vehicle	lat1	lon1	lat2	lon2	note
-boufflers-hesdin-lidl	boufflers	car	50.261	2.021	50.3652	2.0355	Boufflers -> Hesdin Lidl
-boufflers-amiens	boufflers	car	50.261	2.021	49.8942	2.2957	Boufflers -> Amiens
-boufflers-abbeville	boufflers	car	50.261	2.021	50.1055	1.8335	Boufflers -> Abbeville
-boufflers-lille	boufflers	car	50.261	2.021	50.6366	3.0635	Boufflers -> Lille
-boufflers-paris	boufflers	car	50.261	2.021	48.8566	2.3522	Boufflers -> Paris Hotel de Ville (the Notre-Dame parvis has no car access)
-boufflers-royan	boufflers	car	50.261	2.021	45.6248	-1.028	Boufflers -> Royan
-boufflers-strasbourg	boufflers	car	50.261	2.021	48.5839	7.7455	Boufflers -> Strasbourg
-boufflers-marseille	boufflers	car	50.261	2.021	43.2965	5.3698	Boufflers -> Marseille
+auxi-hesdin	auxi	car	50.2307	2.1170	50.3737	2.0386	Auxi-le-Château -> Hesdin
+auxi-amiens	auxi	car	50.2307	2.1170	49.8942	2.2957	Auxi-le-Château -> Amiens
+auxi-abbeville	auxi	car	50.2307	2.1170	50.1055	1.8335	Auxi-le-Château -> Abbeville
+auxi-lille	auxi	car	50.2307	2.1170	50.6366	3.0635	Auxi-le-Château -> Lille
+auxi-paris	auxi	car	50.2307	2.1170	48.8566	2.3522	Auxi-le-Château -> Paris Hotel de Ville (the Notre-Dame parvis has no car access)
+auxi-royan	auxi	car	50.2307	2.1170	45.6248	-1.028	Auxi-le-Château -> Royan
+auxi-strasbourg	auxi	car	50.2307	2.1170	48.5839	7.7455	Auxi-le-Château -> Strasbourg
+auxi-marseille	auxi	car	50.2307	2.1170	43.2965	5.3698	Auxi-le-Château -> Marseille
 montagne-080	montagne	car	47.05694	6.60472	46.40098	6.58979	Morteau (770 m) -> Évian-les-Bains 73 km
 montagne-081	montagne	car	43.70700	2.69088	43.90168	1.89679	Lacaune (798 m) -> Gaillac 67 km
 montagne-082	montagne	car	45.04597	3.88555	45.44015	4.38731	Le Puy-en-Velay (690 m) -> Saint-Étienne 59 km

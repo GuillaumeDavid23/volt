@@ -14,38 +14,38 @@
     ],
     "no_reversal": true
   },
-  "boufflers-hesdin-lidl": {
+  "auxi-hesdin": {
     "dist_km": [
-      14.0,
-      16.0
+      20.5,
+      23.0
     ],
     "no_reversal": true
   },
-  "boufflers-abbeville": {
+  "auxi-abbeville": {
     "dist_km": [
       25.0,
-      27.5
+      28.0
     ],
     "no_reversal": true
   },
-  "boufflers-amiens": {
+  "auxi-amiens": {
     "dist_km": [
-      57.0,
-      62.0
+      53.5,
+      59.0
     ],
     "no_reversal": true
   },
-  "boufflers-berck": {
+  "auxi-berck": {
     "dist_km": [
-      49.0,
-      53.5
+      53.5,
+      59.5
     ],
     "no_reversal": true
   },
-  "berck-boufflers": {
+  "berck-auxi": {
     "dist_km": [
-      49.5,
-      54.0
+      54.0,
+      60.0
     ],
     "no_reversal": true
   },

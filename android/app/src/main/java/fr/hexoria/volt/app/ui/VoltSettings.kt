@@ -25,7 +25,9 @@ import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.places.VoltPlacesActivity
 import fr.hexoria.volt.app.telemetry.VoltTelemetryActivity
+import fr.hexoria.volt.app.testers.TesterStore
 import fr.hexoria.volt.app.testers.VoltDataDeletion
+import fr.hexoria.volt.app.testers.VoltProfileActivity
 import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdatesActivity
@@ -88,6 +90,7 @@ object VoltSettings {
             "volt_manage_maps" to Intent(context, DownloaderActivity::class.java),
             "volt_system_notifications" to notificationSettings(context.packageName),
             "volt_test_telemetry" to VoltTelemetryActivity.intent(context),
+            "volt_profile" to VoltProfileActivity.intent(context),
             "volt_testers" to VoltTesterActivity.intent(context),
             "volt_updates" to VoltUpdatesActivity.intent(context),
         )
@@ -112,7 +115,11 @@ object VoltSettings {
         }
         // The raw telemetry screen (server, token) is a development tool: only debug builds declare it.
         if (!BuildConfig.VOLT_DEV_TOOLS) remove(fragment, "volt_test_telemetry")
-        if (!VoltTesters.allowed) remove(fragment, "volt_testers")
+        if (!VoltTesters.allowed) listOf("volt_profile", "volt_testers").forEach { remove(fragment, it) }
+        TesterStore(context).user?.username?.let {
+            fragment.findPreference<Preference>("volt_profile")?.summary =
+                context.getString(R.string.volt_profile_entry_named, it)
+        }
         // An enrolled tester chooses what is shared, level by level, on the programme's own screen.
         if (VoltTesters.enrolled(context)) remove(fragment, "volt_test_telemetry")
         // Private updates likewise: a public build is updated by its store only.

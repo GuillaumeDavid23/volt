@@ -10,7 +10,9 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingOptions
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteVariant
+import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.routing.EconomyCandidate
 import fr.hexoria.volt.ev.routing.EconomyChoice
 import fr.hexoria.volt.ev.routing.NavigationProfile
@@ -73,12 +75,17 @@ object VoltEconomyRoute {
     private fun fuelCandidate(context: Context, ordinal: Int, v: RouteVariant): EconomyCandidate? {
         val flat = Framework.nativeGetRouteVariantEnergyProfile(ordinal) ?: return null
         val outlook = VoltFuel.outlook(context, RouteCorridor.fromFlat(flat)?.segments) ?: return null
-        val liters = outlook.fuel?.liters ?: return null
+        // Kilowatt-hours and litres only add up in money: without both prices a plug-in hybrid keeps its route.
+        val energy = if (outlook.powertrain == Powertrain.PLUG_IN_HYBRID) {
+            (outlook.cost as? Money.Known)?.eur
+        } else {
+            outlook.fuel?.liters
+        } ?: return null
         val shape = shape(ordinal, flat)
         return EconomyCandidate(
             v.facts.totalTimeS,
             v.facts.distanceKm,
-            liters,
+            energy,
             outlook.cost,
             shape?.minorKm,
             v.facts.tolledKm,

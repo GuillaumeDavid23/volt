@@ -289,7 +289,7 @@ object VoltVehicle {
     @JvmStatic
     @JvmOverloads
     fun arrivalRange(remainingKm: Double, remainingS: Double, nowMs: Long = System.currentTimeMillis()): ArrivalRange? {
-        val battery = freshBattery(nowMs) ?: return null
+        val battery = freshBattery(nowMs)?.takeUnless { profile.plugInHybrid } ?: return null
         val (central, prudent) = Model(profile, estimator, consumptionLearned, nowMs)
             .arrivalPair(battery, remainingKm, remainingS) ?: return null
         return ArrivalRange(central, prudent, battery.socPercent, battery.origin)
@@ -465,9 +465,12 @@ object VoltVehicle {
         val nowMs: Long,
     ) {
         fun arrivalSoc(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? =
-            arrivalPair(battery, remainingKm, remainingS)?.first
+            if (profile.plugInHybrid) null else arrivalPair(battery, remainingKm, remainingS)?.first
 
-        /** Central and prudent arrival SoC. The legacy engine has no prudent figure (both equal). */
+        /**
+         * Central and prudent arrival SoC. The legacy engine has no prudent figure (both equal). Never asked for a
+         * plug-in hybrid, nor is its range: they would count the battery alone, and it still has its engine.
+         */
         fun arrivalPair(battery: BatteryState, remainingKm: Double, remainingS: Double): Pair<Double, Double>? {
             if (!isUsable(remainingKm) || !isUsable(remainingS)) return null
             if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent to battery.socPercent
@@ -515,6 +518,7 @@ object VoltVehicle {
             remainingS: Double,
             chargingStopsAhead: Boolean,
         ): ArrivalEstimate? {
+            if (profile.plugInHybrid) return null
             val simulated = battery.origin == DataOrigin.SIMULATED
             if (chargingStopsAhead) return ArrivalEstimate.ChargingPlanned(simulated)
             val pair = arrivalPair(battery, remainingKm, remainingS) ?: return null
@@ -526,8 +530,11 @@ object VoltVehicle {
             return ArrivalEstimate.of(arrival, battery.socPercent, simulated, prudent)
         }
 
-        fun range(battery: BatteryState): RangeEstimate? =
+        fun range(battery: BatteryState): RangeEstimate? = if (profile.plugInHybrid) {
+            null
+        } else {
             RangeEstimator.estimate(battery, profile.usableCapacityKwh, estimator, learned, nowMs)
+        }
     }
 
     /**

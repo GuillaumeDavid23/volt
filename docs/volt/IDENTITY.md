@@ -52,7 +52,7 @@ Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<cod
 | `POST recover` | non | `recovery_code`, `install_id`, `version_code`, `platform` | `device`, `key`, nouveau `recovery_code` |
 | `POST enroll` | non | `code` d'invitation ou de changement de téléphone, `age_15` pour une nouvelle personne… | Existant |
 | `GET me` | oui | | `user_id`, `username`, `email`, `tester`, `telemetry`, `suspension`… |
-| `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil |
+| `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil. Premier pseudo d'un testeur invité ou d'un volontaire : avec `recovery_code`, une seule fois |
 | `POST me/recovery` | oui | | Nouveau `recovery_code` ; l'ancien ne vaut plus rien |
 | `POST me/appeal` | oui | `message` (2 000 caractères) | Profil. Seulement si le compte est suspendu ; `appeal_waiting` tant que la précédente n'a pas de réponse |
 | `POST me/join` | oui | `code` | Devient testeur |
@@ -62,7 +62,9 @@ Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<cod
 | `GET me/export` | oui | | Tout ce que le service détient |
 | `DELETE me` | oui | | Efface profil, téléphones, signalements et télémétrie |
 
-L'application appelle `username` après une pause de frappe. `profile` peut encore répondre `taken` : c'est lui qui fait foi. Hors réseau, l'étape se passe et se retrouve dans Réglages.
+L'application appelle `username` après une pause de frappe. `profile` peut encore répondre `taken` : c'est lui qui fait foi. Hors réseau, l'étape se passe et se retrouve dans Réglages. Une réponse perdue ne perd pas le pseudo : le même `install_id` qui redemande le même nom retrouve son profil, avec une clé et un code neufs.
+
+**Écran Android** (`VoltProfileActivity`, variantes debug et `googlePlaytest`) : Réglages > Mon profil, ou « Pas de code ? Créer un profil » sur la page d'invitation, ou la ligne « Mon profil » de l'espace testeur. Le code de récupération s'affiche une fois, survit à une rotation et n'est jamais écrit sur le téléphone ; l'accès est chiffré par le Keystore. Un profil hors programme n'ouvre aucun fichier privé et ne remplace donc pas un accès aux cartes saisi à la main ; une invitation, elle, le remplace. Comme l'inscription, il remet à zéro les partages choisis auparavant sur ce téléphone, télémétrie de développement comprise.
 
 ## 5. Tableau de bord
 

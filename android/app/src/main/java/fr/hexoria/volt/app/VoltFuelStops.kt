@@ -39,15 +39,12 @@ internal object VoltFuelStops {
             need = need,
             rangeKm = use.rangeKm ?: 0.0,
             liters = RefuelAdvisor.litersToAdd(size, level, prefs.liters),
-            l100km = prudentL100km(use),
+            l100km = use.prudentL100km,
             secondsPerEuro = choice.secondsPerEuro ?: choice.strategy.secondsPerEuro,
             prefs = prefs,
             tank = if (size == null || level == null) null else RefuelAdvisor.TankNow(size, level),
         )
     }
-
-    fun prudentL100km(use: FuelUse): Double =
-        if (use.liters > 0) use.averageL100km * use.prudentLiters / use.liters else use.averageL100km
 
     /** Tolled length of a [Framework.nativeGetRouteSummary]; null when the map does not say. */
     fun tolledKm(summary: List<Double>?): Double? =

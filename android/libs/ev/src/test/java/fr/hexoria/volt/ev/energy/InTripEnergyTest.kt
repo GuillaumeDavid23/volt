@@ -175,4 +175,20 @@ class InTripEnergyTest {
         for (i in 1..20) last = trip.observe(60.0 - 0.01 * i, 8.0 - 0.03 * i, 0.463, 0.0)!!.centralArrivalSocPercent
         assertTrue("$first -> $last", last - first < 2.0)
     }
+
+    /** The first kilometres cost a third more: the arrival falls by more than what is already burnt, never less. */
+    @Test
+    fun anUnknownGaugeNeverHidesARealLoss() {
+        fun arrival(gauge: GaugeBehaviour): Double {
+            val trip = InTripEnergy(reservePercent = 15.0).also { it.gauge = gauge }
+            var e: InTripEstimate? = null
+            for (i in 0..30) e = trip.observe(60.0 - 1.3 * 0.05 * i / 0.463, 6.0 - 0.05 * i, 0.463, 0.0)
+            return e!!.centralArrivalSocPercent
+        }
+        val burnt = 60.0 - (6.0 + 0.3 * 1.5) / 0.463
+        assertTrue(arrival(GaugeBehaviour()) < burnt - 0.5)
+        // The same drop on a car whose level is known to fall too fast at first says less.
+        val early = GaugeBehaviour(List(GaugeBehaviour.MAX_TRIPS) { GaugeTrip(-2.0, 0.463, 0.1, 10.0) })
+        assertTrue(arrival(early) > arrival(GaugeBehaviour()) + 0.5)
+    }
 }

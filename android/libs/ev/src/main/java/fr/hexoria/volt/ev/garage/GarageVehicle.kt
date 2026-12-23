@@ -227,14 +227,29 @@ data class GarageVehicle(
      * Energy profile for the existing electric engines (consumption estimator, charge planner), or null when a
      * figure they cannot do without is unknown: usable capacity, consumption, a charging curve. The mass falls back
      * to [DEFAULT_MASS_KG], used only for the elevation term. Null too for a plug-in hybrid: these engines plan fast
-     * charging stops along the road, which it neither needs nor accepts; its trips are counted on fuel for now.
+     * charging stops along the road, which it neither needs nor accepts ([batteryProfile] has its battery).
      */
-    fun toEnergyProfile(): VehicleProfile? {
-        if (powertrain.burnsFuel) return null
+    fun toEnergyProfile(): VehicleProfile? = if (powertrain.burnsFuel) null else batteryProfile()
+
+    /**
+     * What follows the battery level: [toEnergyProfile] of an electric car, and the battery side of a plug-in hybrid as
+     * soon as its capacity is known. A hybrid's level never plans a charge, so its missing peak power and consumption
+     * take the cautious defaults of the garage.
+     */
+    fun batteryProfile(): VehicleProfile? {
         val spec = battery ?: return null
+        val plugIn = powertrain.burnsFuel
         val capacity = spec.usableKwh?.takeIf { it.provenance.usableInCalculations } ?: return null
-        val consumption = spec.consumptionWhKm?.takeIf { it.provenance.usableInCalculations } ?: return null
-        val curve = spec.planningCurve() ?: return null
+        val consumption = spec.consumptionWhKm?.takeIf { it.provenance.usableInCalculations }
+            ?: Sourced.estimated(GarageEntries.DEFAULT_CONSUMPTION_WH_KM, GarageEntries.DEFAULT_SOURCE).takeIf {
+                plugIn
+            }
+            ?: return null
+        val curve = spec.planningCurve()
+            ?: Sourced.estimated(BatterySpec.cautiousCurve(DEFAULT_AC_KW), GarageEntries.DEFAULT_SOURCE).takeIf {
+                plugIn
+            }
+            ?: return null
         return VehicleProfile(
             id = id,
             displayName = name,
@@ -245,6 +260,7 @@ data class GarageVehicle(
             massKg = massKg?.value ?: DEFAULT_MASS_KG,
             referenceConsumptionWhKm = consumption.value,
             referenceSpeedKmh = spec.referenceSpeedKmh,
+            plugInHybrid = plugIn,
         )
     }
 

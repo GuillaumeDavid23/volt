@@ -74,38 +74,39 @@ object VoltTesters {
 
     // ---- enrolment -------------------------------------------------------------------------------------------------
 
-    private fun installation(context: Context) =
+    internal fun installation(context: Context) =
         TesterClient.Installation(TesterStore(context).installId, BuildConfig.VERSION_CODE, "android")
 
     /** Exchanges an invitation for this phone's own access. Blocking. */
-    fun enroll(context: Context, code: String, name: String, email: String?, age15: Boolean): TesterReply {
-        val reply = client.enroll(code, name, email, age15, installation(context))
-        val access = (reply as? TesterReply.Ok)?.let { TesterClient.access(it.value) }
-        if (reply is TesterReply.Ok && access == null) return TesterReply.Unreachable
-        access?.let { save(context, it) }
-        if (access != null) {
-            main.post {
-                VoltTelemetryHost.apply()
-                VoltUpdates.applyMapsCredentials(context.applicationContext)
-                VoltUpdates.schedule(context.applicationContext)
-                schedule(context.applicationContext)
-            }
-        }
-        return reply
-    }
+    fun enroll(context: Context, code: String, name: String, email: String?, age15: Boolean): TesterReply =
+        adopt(context, client.enroll(code, name, email, age15, installation(context)))
 
     /** The same invitation, for a phone that already has a profile: nothing else changes. Blocking. */
     fun join(context: Context, code: String): TesterReply = call(context) { login, key -> join(login, key, code) }
-        .also { reply -> ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.let { keep(context, it) } }
+        .also { reply ->
+            val m = (reply as? TesterReply.Ok)?.value as? Map<*, *> ?: return@also
+            keep(context, m)
+            openFiles(context)
+            start(context)
+        }
+
+    /** Keeps the access that [reply] gives; an incomplete one is no answer at all. */
+    internal fun adopt(context: Context, reply: TesterReply): TesterReply {
+        if (reply !is TesterReply.Ok) return reply
+        save(context, TesterClient.access(reply.value) ?: return TesterReply.Unreachable)
+        start(context)
+        return reply
+    }
+
+    private fun start(context: Context) = main.post {
+        VoltTelemetryHost.apply()
+        VoltUpdates.applyMapsCredentials(context.applicationContext)
+        VoltUpdates.schedule(context.applicationContext)
+        schedule(context.applicationContext)
+    }
 
     /** Keeps the access, encrypted, with nothing shared yet. */
     internal fun save(context: Context, access: TesterAccess) {
-        VoltUpdates.prefs(context).run {
-            login = access.device
-            password = access.key
-            autoCheck = true
-            lastError = null
-        }
         TelemetryPrefs(context).run {
             deviceToken = "" // asked for with the first level chosen, see [openTelemetry]
             // A choice made for another access, or by hand before, is not a choice for this one.
@@ -113,12 +114,26 @@ object VoltTesters {
         }
         TesterStore(context).run {
             device = access.device
+            key = access.key
             accessEnded = false
         }
+        // A profile alone opens no private file: an access typed by hand before must keep working.
+        if (access.user?.tester != false) openFiles(context)
         keep(context, access.profile, access.user)
     }
 
-    private fun keep(context: Context, m: Map<*, *>) = keep(context, TesterProfile.of(m), UserProfile.of(m))
+    /** A tester's access is also the one of the private updates and maps. */
+    private fun openFiles(context: Context) {
+        val store = TesterStore(context)
+        VoltUpdates.prefs(context).run {
+            login = store.device
+            password = store.key
+            autoCheck = true
+            lastError = null
+        }
+    }
+
+    internal fun keep(context: Context, m: Map<*, *>) = keep(context, TesterProfile.of(m), UserProfile.of(m))
 
     private fun keep(context: Context, profile: TesterProfile, user: UserProfile?) {
         val store = TesterStore(context)
@@ -159,8 +174,8 @@ object VoltTesters {
 
     /** One call with this phone's access. A refused access ends the participation until a new invitation. Blocking. */
     fun <T : Any> call(context: Context, request: TesterClient.(login: String, key: String) -> T): T {
-        val p = VoltUpdates.prefs(context)
-        val reply = client.request(p.login, p.password)
+        val store = TesterStore(context)
+        val reply = client.request(store.device, store.key)
         if (reply is TesterReply.Refused && reply.status == HttpURLConnection.HTTP_UNAUTHORIZED) end(context)
         return reply
     }
@@ -266,9 +281,11 @@ object VoltTesters {
         val app = context.applicationContext
         TelemetryPrefs(app).forgetTester()
         VoltUpdates.prefs(app).run {
-            login = ""
-            password = ""
-            clearOffer()
+            if (login == TesterStore(app).device) {
+                login = ""
+                password = ""
+                clearOffer()
+            }
         }
         VoltUpdates.applyMapsCredentials(app)
         TesterStore(app).clear()

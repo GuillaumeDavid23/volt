@@ -185,14 +185,16 @@ object DrivingAlertCenter {
 
     /**
      * The only read of the vehicle source for alerts (PR #9 snapshot): one reading per decision, every estimate is
-     * computed by the engine from it; display-only sources (Android Auto host data) are excluded.
+     * computed by the engine from it; display-only sources (Android Auto host data) are excluded. A plug-in hybrid
+     * with a low battery goes on with its engine: no alert on it.
      */
     private fun readTelemetry(wallMs: Long): TelemetryInput = VoltVehicle.snapshot(nowMs = wallMs).let {
+        val plugIn = it.vehicle.plugInHybrid
         TelemetryInput(
             wallMs,
-            it.battery,
-            it.usable,
-            sourceConfigured = it.status != TelemetryStatus.NO_SOURCE,
+            it.battery.takeUnless { plugIn },
+            it.usable && !plugIn,
+            sourceConfigured = it.status != TelemetryStatus.NO_SOURCE && !plugIn,
             readingMarginPercent = if (it.battery?.origin == DataOrigin.MANUAL) {
                 ChargeOutlook.MANUAL_READING_MARGIN_PERCENT
             } else {

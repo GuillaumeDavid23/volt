@@ -1025,7 +1025,11 @@ void Ranker::ProcessSuggestions(std::vector<RankerResult> const & vec)
 
     /// @todo Add suburb to suggestions?
     auto const types = r.GetTypes();
-    if (IsCountryOrCity(m_reverseGeocoder.m_isLocality.GetType(types)) || m_reverseGeocoder.m_isStreetOrSquare(types))
+    // Volt: after other words ("clinique ver"), a street completing the last one drops them ("clinique Rue de
+    // Verdun"): only a town is a useful completion there.
+    bool const streetOk = m_params.m_query.m_tokens.empty();
+    if (IsCountryOrCity(m_reverseGeocoder.m_isLocality.GetType(types)) ||
+        (streetOk && m_reverseGeocoder.m_isStreetOrSquare(types)))
     {
       std::string suggestion = GetSuggestion(r.GetName(), m_params.m_query);
       if (!suggestion.empty())

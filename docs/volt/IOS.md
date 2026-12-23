@@ -196,7 +196,8 @@ en restant cohérent avec Android.
     sur iPhone n'apparaît pas : garage, recharge, coûts.
   - À propos : version, code source, licences, crédits d'Organic Maps, d'OpenStreetMap et des lieux, pages légales. Les
     promesses d'Organic Maps et sa foire aux questions sont retirées. L'app porte la date et le numéro des versions Android.
-- Pas encore sur iPhone, donc absent de ces écrans : garage, énergie, recharge, trafic, profil.
+- Pas encore sur iPhone, donc absent de ces écrans : garage, énergie, recharge, trafic, profil. Décision du 23/12 : ces
+  fonctions attendent la validation d'Android sur le terrain.
 - Les textes propres à VoltNav (`VoltNav.strings`, lus par `VoltString()`) viennent aussi d'Android, en français et en
   anglais ; les autres langues affichent l'anglais.
 - Restent propres à iOS : panneaux coulissants, barres de navigation, interrupteurs, polices, tailles et gestes.

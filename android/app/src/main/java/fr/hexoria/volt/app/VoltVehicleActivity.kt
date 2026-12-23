@@ -194,7 +194,7 @@ class VoltVehicleFragment : Fragment() {
             }
         }
         charge = view.findViewById(R.id.volt_start_charge)
-        charge.setOnClickListener { startActivity(VoltChargeActivity.intent(requireContext())) }
+        charge.setOnClickListener { startActivity(VoltChargeOffer.screen(requireContext())) }
         // OBD2 lab, energy lab and simulator: development tools, absent from builds that may reach testers.
         view.findViewById<View>(R.id.volt_dev_tools).visibility = if (VoltDevTools.enabled) View.VISIBLE else View.GONE
         simulation.isChecked = VoltSetup.isSimulation(requireContext())

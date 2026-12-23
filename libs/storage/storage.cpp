@@ -1102,6 +1102,7 @@ void Storage::Clear()
     DeleteDownloaderFilesForCountry(m_currentVersion, m_dataDir, GetCountryFile(countryId));
   m_justDownloaded.clear();
   m_failedCountries.clear();
+  m_deniedCountries.clear();
   m_localFiles.clear();
   m_localFilesForFakeCountries.clear();
   m_localTerrainFiles.clear();
@@ -1934,6 +1935,11 @@ void Storage::OnMapDownloadFinished(CountryId const & countryId, DownloadStatus 
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(m_didDownload != nullptr, ("Storage::Init wasn't called"));
 
+  if (status == DownloadStatus::AccessDenied)
+    m_deniedCountries.insert(countryId);
+  else
+    m_deniedCountries.erase(countryId);
+
   if (status != DownloadStatus::Completed)
   {
     if (status == DownloadStatus::FileNotFound && type == MapFileType::Diff)
@@ -2733,7 +2739,10 @@ StatusAndError Storage::GetNodeStatusInfo(CountryTree::Node const & node,
   if (node.IsLeaf())
   {
     auto const & countryId = node.Value().Name();
-    StatusAndError const statusAndError = ParseStatus(CountryStatusEx(countryId));
+    auto const status = CountryStatusEx(countryId);
+    StatusAndError statusAndError = ParseStatus(status);
+    if (status == Status::DownloadFailed && m_deniedCountries.contains(countryId))
+      statusAndError.error = NodeErrorCode::AccessDenied;
     if (isDisputedTerritoriesCounted && IsDisputed(node))
       disputedTerritories.push_back(std::make_pair(countryId, statusAndError.status));
     return statusAndError;

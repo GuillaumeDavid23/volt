@@ -29,6 +29,7 @@ using std::bind, std::string, std::string_view, std::vector;
 
 char constexpr kTestUrl1[] = "http://localhost:24568/unit_tests/1.txt";
 char constexpr kTestUrl404[] = "http://localhost:24568/unit_tests/notexisting_unittest";
+char constexpr kTestUrl403[] = "http://localhost:24568/unit_tests/403";
 char constexpr kTestUrlBigFile[] = "http://localhost:24568/unit_tests/47kb.file";
 
 // Should match file size in tools/python/ResponseProvider.py
@@ -104,6 +105,13 @@ public:
     TEST_NOT_EQUAL(0, m_statuses.size(), ("Observer was not called."));
     for (auto const & status : m_statuses)
       TEST_EQUAL(status, DownloadStatus::FileNotFound, ());
+  }
+
+  void TestAccessDenied()
+  {
+    TEST_NOT_EQUAL(0, m_statuses.size(), ("Observer was not called."));
+    for (auto const & status : m_statuses)
+      TEST_EQUAL(status, DownloadStatus::AccessDenied, ());
   }
 
   void OnDownloadProgress(HttpRequest & request)
@@ -356,6 +364,18 @@ UNIT_TEST(DownloadChunks)
     observer.TestFailed();
     FinishDownloadFail(files.m_path);
   }
+}
+
+// VoltNav: a private map refused by the server is not a lost connection; the download can go on once the login is
+// there.
+UNIT_TEST(HttpRequest_Refused_IsAccessDenied)
+{
+  ScopedDownloadArtifacts files{"http_refused_"};
+  DownloadObserver observer;
+  auto const request = MakeRequest({kTestUrl403}, files.m_path, kBigFileSize, observer);
+  QCoreApplication::exec();
+  observer.TestAccessDenied();
+  FinishDownloadFail(files.m_path);
 }
 
 UNIT_TEST(HttpRequest_EmptyUrls_Fails)

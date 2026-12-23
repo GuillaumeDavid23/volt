@@ -14,17 +14,22 @@ import kotlin.math.hypot
 class PlanningCamera {
     private var trip: Any? = null
     private var route: Bounds? = null
+    private var bubbles = false
     private var area: Area? = null
     private var movedByDriver = false
     private var shown: Bounds? = null
 
-    /** A route of [trip] (its ends, any value with equals) is built; [bounds] holds its line and its points. */
-    fun onRoute(trip: Any, bounds: Bounds): Bounds? {
+    /**
+     * A route of [trip] (its ends and its transport mode, any value with equals) is built; [bounds] holds its line,
+     * its points and the other routes proposed, which come with duration [bubbles].
+     */
+    fun onRoute(trip: Any, bounds: Bounds, bubbles: Boolean = false): Bounds? {
         if (trip != this.trip) {
             this.trip = trip
             movedByDriver = false
         }
         route = bounds
+        this.bubbles = bubbles
         shown = null
         return show()
     }
@@ -61,7 +66,7 @@ class PlanningCamera {
         val r = route ?: return null
         val a = area ?: return null
         if (movedByDriver) return null
-        val box = RouteOverview.fitted(r, a) ?: return null
+        val box = RouteOverview.fitted(r, a, bubbles) ?: return null
         if (box == shown) return null
         shown = box
         return box

@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
+import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -162,6 +163,21 @@ class ChargeSession(
         // With a confirmed level, the energy stored follows from it rather than from the model.
         val stored = soc?.let { max(0.0, it - startSoc) / 100 * car.usableKwh } ?: p.storedKwh
         return ChargeResult(level, ChargeStopEnergy(stored, p.elapsedMin, kind), p.socPercent)
+    }
+
+    /**
+     * The car left without the driver ending the session: [finish] without a confirmed level, carried on from
+     * [reading] when it was typed or measured during this charge.
+     */
+    fun left(nowMs: Long, reading: BatteryState?): ChargeResult {
+        val during = reading?.takeIf {
+            it.timestampMs in startMs + 1..nowMs && (it.origin == DataOrigin.MEASURED || it.origin == DataOrigin.MANUAL)
+        } ?: return finish(nowMs, null)
+        val from = ChargeStart(during.socPercent, SocEstimator.TYPED_POINTS, during.timestampMs)
+        val level = ChargeSession(car, kind, stationKw, from, targetSoc).finish(nowMs, null).level
+        val stored = max(0.0, level.socPercent - startSoc) / 100 * car.usableKwh
+        val minutes = (nowMs - startMs) / MS_PER_MIN
+        return ChargeResult(level, ChargeStopEnergy(stored, minutes, kind), level.socPercent)
     }
 
     private fun settle(nowMs: Long) {

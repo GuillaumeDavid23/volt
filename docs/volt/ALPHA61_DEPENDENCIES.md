@@ -24,6 +24,7 @@ Règle : un fichier, un responsable à la fois. Ce fil ne refait pas ce qu'un au
 | `SearchFragment` | Alpha 6, puis lot 4 | idem |
 | `SplashActivity`, `MwmActivity` | lot 1 | trois crochets courts, listés dans `ARCHITECTURE.md` |
 | `VoltTesterActivity`, `volt_screen_testers.xml` | Testeurs (PR 108) et lot 1 | la PR 108 passe d'abord ; le lot 1 la contient |
+| `VoltNearbyMapsActivity` | Testeurs (PR 115) et lot 1 | à la reprise de la PR 115 : fermeture du premier lancement gardée, sa progression sur place sinon, et `VoltOfflineCard` à l'étape des cartes |
 | `VoltVehicleActivity` | Énergie et lot 1 | présentation seulement, aucun calcul modifié |
 | `route.fsh.glsl` et sa version Metal | lot 7 | les deux dans la même PR |
 
@@ -40,7 +41,6 @@ Règle : un fichier, un responsable à la fois. Ce fil ne refait pas ce qu'un au
 | Dépendance | Sans elle |
 |---|---|
 | Essai S26 de Guillaume | niveau 7 impossible, la 6.1 n'est pas proposée |
-| PR 112 (l'APK privée lit les cartes publiques) | sans invitation, « Trouver mes cartes » échoue (réponse 401) sur l'APK privée ; à intégrer avant cette branche |
 | Essai voiture et Android Auto | niveau 8 impossible |
 | Ouverture du service testeurs | l'inscription reste au niveau 6 |
 | PC de Guillaume (émulateur, DHU) | l'Alpha 6 passe d'abord ; la 6.1 attend son tour |

@@ -110,4 +110,33 @@ class StableResultsTest {
         s.start(2) { it.name.startsWith("Gare") || it.name == "Abbeville" }
         assertEquals(listOf("Abbeville", "Gare d'Abbeville"), names(s))
     }
+
+    @Test
+    fun anEmptyOrPartialBatchBeforeTheEndNeverBlanksTheList() {
+        val s = StableResults<String>()
+        s.start(1)
+        s.onLocal(1, listOf(abbeville), 0, last = true)
+        // One more letter: the row still fits and stays; the packs answer first with nothing.
+        s.start(2) { true }
+        assertFalse(s.onLocal(2, emptyList(), 1_500, last = false))
+        assertEquals(listOf("Abbeville"), names(s))
+        // A partial batch adds its rows without dropping the one shown.
+        s.onLocal(2, listOf(gare), 1_550, last = false)
+        assertEquals(listOf("Abbeville", "Gare d'Abbeville"), names(s))
+        // The last batch decides: a row it no longer has goes then.
+        s.onLocal(2, listOf(gare, leclerc), 1_700, last = true)
+        assertEquals(listOf("Gare d'Abbeville", "E.Leclerc Abbeville"), names(s))
+    }
+
+    @Test
+    fun aSearchThatFindsNothingEmptiesTheListAtItsEnd() {
+        val s = StableResults<String>()
+        s.start(1)
+        s.onLocal(1, listOf(abbeville), 0, last = true)
+        s.start(2) { true }
+        s.onLocal(2, emptyList(), 100, last = false)
+        assertEquals(listOf("Abbeville"), names(s))
+        assertTrue(s.onLocal(2, emptyList(), 400, last = true))
+        assertTrue(s.shown.isEmpty())
+    }
 }

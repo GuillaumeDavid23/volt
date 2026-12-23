@@ -44,6 +44,7 @@ class StableResults<T>(
     private var firstBatchAtMs = -1L
     private var held = false
     private var pending = false
+    private var finished = false
 
     /** Rows as shown now. */
     var shown: List<ResultRow<T>> = emptyList()
@@ -59,6 +60,7 @@ class StableResults<T>(
         online = emptyList()
         firstBatchAtMs = -1
         pending = false
+        finished = false
         shown = shown.filter(keep)
         shownSince.keys.retainAll(shown.map { it.key }.toSet())
     }
@@ -67,6 +69,7 @@ class StableResults<T>(
     fun onLocal(generation: Long, rows: List<ResultRow<T>>, nowMs: Long, last: Boolean): Boolean {
         if (generation != this.generation) return false
         local = distinct(rows)
+        if (last) finished = true
         if (firstBatchAtMs < 0) firstBatchAtMs = nowMs
         if (!last && shownSince.isEmpty() && nowMs - firstBatchAtMs < firstHoldMs) {
             pending = true
@@ -104,7 +107,16 @@ class StableResults<T>(
         val extra = online.filter { o ->
             local.none { it.key == o.key } && known.none { SearchDedup.same(LocalPoint(o.name, o.lat, o.lon), it) }
         }
-        val candidates = distinct(local + extra)
+        val found = distinct(local + extra)
+        // Until the engine has finished, a batch only adds or reorders: a row still shown (kept from the shorter
+        // text, or from an earlier batch) stays until the last batch, so an empty or partial intermediate batch
+        // never blanks the list.
+        val candidates = if (finished) {
+            found
+        } else {
+            val foundKeys = found.map { it.key }.toSet()
+            found + shown.filter { it.key !in foundKeys }
+        }
         val byKey = candidates.associateBy { it.key }
         // Rows settled in the first places keep them, with their newest data; the others follow in order.
         val kept = ArrayList<ResultRow<T>?>(pinned)

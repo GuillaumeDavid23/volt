@@ -43,6 +43,10 @@ Model in `libs/ev` (pure Kotlin, shared with iOS): `fr.hexoria.volt.ev.search.St
   later go below it;
 - online rows go after the local ones, without what the list already has (`SearchDedup`), and never move a local
   row;
+- until the engine's last batch, a batch only adds or reorders rows: a row still shown (kept from the shorter
+  text or from an earlier batch) stays, so an empty or partial intermediate batch never blanks the list (seen on
+  the emulator on 23/12: « Abbeville, Commune » vanished for a moment before the full list); the last batch
+  decides what goes;
 - while the finger is on the list, nothing changes; the latest state is applied on release;
 - `rowAt(index)` gives the row shown, so a touch selects what the user saw.
 

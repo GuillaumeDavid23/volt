@@ -3,6 +3,7 @@
 
 import hashlib
 import io
+import json
 import tempfile
 import unittest
 import zipfile
@@ -78,6 +79,19 @@ class ReleaseContent(unittest.TestCase):
             return package("apk", [("assets/World.mwm", world), ("assets/countries.json", '{"v":%d,"g":[{"id":"World","s":%d}]}' % (version, len(world)))])
         self.assertEqual([], rc.problems(z(261222), ours))
         self.refused("offer an update at once", z(261223), allowed=ours)
+
+    def test_every_region_of_the_list_has_its_borders(self):
+        # The real files of the private build: each of the 89 regions is found under a point.
+        france = Path(__file__).resolve().parents[2] / "data" / "volt-france"
+        borders, listed = (france / "packed_polygons.bin").read_bytes(), json.loads((france / "countries.json").read_text())
+        self.assertEqual(89, len(rc.borders(borders)))
+        ours = [("*", "*", "-")]
+
+        def z(catalogue):
+            return package("apk", [("assets/packed_polygons.bin", borders), ("assets/countries.json", json.dumps(catalogue))])
+        self.assertNotIn("packed_polygons", " ".join(rc.problems(z(listed), ours)))
+        listed["g"].append({"id": "Belgium_Hainaut", "s": 1})
+        self.refused("1 without borders (Belgium_Hainaut)", z(listed), allowed=ours)
 
     def test_every_ios_framework_and_extension_has_an_origin(self):
         root = ROOTS["ipa"] + "Frameworks/"

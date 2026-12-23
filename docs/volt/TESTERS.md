@@ -311,8 +311,16 @@ essayée sur une fausse vieille copie ; la première vraie copie à retirer ne l
   3. `nas_retention.py plan` (essai à blanc, 0 à retirer), puis `trial`, qui n'ajoute et ne retire qu'une sauvegarde vide ;
   4. résultats montrés à Guillaume, puis `/etc/cron.d/voltnav-nas`, à part car `switch.sh` réécrit `voltnav-testers` :
      `50 3 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_backup.py nightly >> /var/log/voltnav-nas.log 2>&1`.
-     La première vraie purge tombe 12 jours plus tard : contrôler le journal ce jour-là. Rien n'alerte encore tout seul en
-     cas d'échec : lire la sortie de `nas_retention.py check` chaque semaine d'ici là.
+     La première vraie purge tombe 12 jours plus tard : contrôler le journal ce jour-là.
+  5. alerte (préparée, pas encore installée : accord de Guillaume) : `deploy/nas_watch.py`, sur sa propre ligne, ne dépend
+     pas de la tâche de nuit. Il demande à restic l'âge de la dernière sauvegarde (moins de 26 h), vérifie que le journal a
+     été écrit dans les 26 h et que sa dernière nuit ne contient ni `FAILED`, ni `REFUSED`, ni `NOT COMPLIANT`. Il prévient
+     par un POST de texte à `VOLTNAV_ALERT_URL` (dans `/root/.voltnav-restic.env`, adresse choisie par Guillaume, par
+     exemple un sujet ntfy privé ou un webhook Home Assistant) : au premier problème, puis une fois par jour, puis au retour
+     à la normale. Le texte ne contient ni chemin, ni mot de passe, ni donnée de testeur. Sans adresse, seul le code de
+     sortie le dit. Ligne à ajouter dans `/etc/cron.d/voltnav-nas`, après la nuit :
+     `0 7 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_watch.py >> /var/log/voltnav-nas-watch.log 2>&1`.
+     Limite : le VPS éteint toute la matinée ne prévient personne ; seul un contrôle hors du VPS le verrait.
 - **Ancienne copie VoltNav du dépôt commun** : jamais le dépôt entier. Montrer à Guillaume `restic snapshots`,
   `restic ls <id>` (rien d'autre que VoltNav dedans), `restic prune --dry-run --max-unused 0` (doit dire 0 : sinon une purge
   toucherait un autre projet) et `restic forget --dry-run --prune <id>`. Retrait seulement après sa réponse.

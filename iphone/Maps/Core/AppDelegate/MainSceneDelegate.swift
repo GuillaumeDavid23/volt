@@ -45,10 +45,7 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
       }
     }
 #if DEBUG
-    // The iOS workflow opens the screens it photographs this way (tools/volt/ios_screens.sh).
-    if let link = ProcessInfo.processInfo.environment["VOLT_OPEN_URL"], let url = URL(string: link), !link.isEmpty {
-      DeepLinkHandler.shared.prepareForColdLaunch(url: url)
-    }
+    DebugScreens.open()
 #endif
     // The launch-time invalidation runs before an app window exists, so refresh again to apply its style.
     ThemeManager.invalidate()
@@ -96,3 +93,33 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
     MapsAppDelegate.theApp().handleShortcutItem(shortcutItem, completionHandler: completionHandler)
   }
 }
+
+#if DEBUG
+/// Opens the screens photographed by the iOS workflow (tools/volt/ios_screens.sh), from variables of the environment.
+private enum DebugScreens {
+  static func open() {
+    let environment = ProcessInfo.processInfo.environment
+    if let url = environment["VOLT_OPEN_URL"].flatMap(URL.init(string:)) {
+      DeepLinkHandler.shared.prepareForColdLaunch(url: url)
+    }
+    if environment["VOLT_OPEN_APPEARANCE"] != nil {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+        MapsAppDelegate.theApp().mainNavigationController
+          .pushViewController(SettingsBuilder.build(.appearance), animated: false)
+      }
+    }
+    // "latitude,longitude": guidance from the simulated position.
+    let guideTo = environment["VOLT_GUIDE_TO"]?.split(separator: ",").compactMap { Double($0) } ?? []
+    if guideTo.count == 2 {
+      let mercatorY = log(tan(.pi / 4 + guideTo[0] * .pi / 360)) * 180 / .pi
+      DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
+        Settings.setRoutingDisclaimerApproved()
+        MWMRouter.build(to: MWMRoutePoint(cgPoint: CGPoint(x: guideTo[1], y: mercatorY),
+                                          title: "Destination", subtitle: nil, type: .finish, intermediateIndex: 0),
+                        bestRouter: false)
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 35) { MWMRouter.startRouting() }
+    }
+  }
+}
+#endif

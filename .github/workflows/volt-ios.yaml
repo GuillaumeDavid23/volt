@@ -18,6 +18,7 @@ on:
       - tools/volt/compare_model_traces.py
       - tools/volt/independence/**
       - tools/volt/ios_screens.sh
+      - tools/volt/ios_design.py
       - tools/volt/release_content.*
       - tools/volt/places/make_test_pack.py
       - tools/volt/xcode_sources_check.py
@@ -48,6 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: python3 tools/volt/xcode_sources_check.py
+      - run: python3 tools/volt/ios_design.py --check
       - run: python3 tools/volt/independence/independence_check.py
       - name: Choose the builds
         id: plan
@@ -245,7 +247,7 @@ jobs:
 
       - name: Photograph the screens
         if: matrix.name == 'simulator'
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: tools/volt/ios_screens.sh "$DEVICE" "$BUNDLE" France_Ile-de-France_Paris 48.8606,2.3376 "$RUNNER_TEMP/out/screens"
 
       - name: Upload the log and the screenshots

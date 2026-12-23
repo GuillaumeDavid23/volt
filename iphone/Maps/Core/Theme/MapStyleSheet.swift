@@ -89,7 +89,7 @@ extension MapStyleSheet: IStyleSheet {
       }
     case .mapFirstTurnView:
       return .add { s in
-        s.backgroundColor = .linkBlue
+        s.backgroundColor = .voltNavBanner
         s.cornerRadius = .buttonSmall
         s.shadowRadius = 2
         s.shadowColor = .blackHintText

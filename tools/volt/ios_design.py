@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Give the iPhone app the colors and map icons of the Android app.
+
+Android stays the only source: this reads values/volt_colors.xml, values-night/volt_colors.xml and the ic_volt_*
+vectors, and writes the color sets and image sets of the iPhone app. Run it again after a change on Android.
+--check writes nothing and fails when the iPhone app is out of date.
+"""
+
+import json
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+RES = ROOT / "android/app/src/main/res"
+COLORS = ROOT / "iphone/Maps/Resources/Colors.xcassets"
+IMAGES = ROOT / "iphone/Maps/Resources/Images.xcassets"
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+DARK = [{"appearance": "luminosity", "value": "dark"}]
+
+# Color set of the iPhone app: token of Android, and an opacity when iOS needs another one.
+COLOR_SETS = {
+    # Surfaces
+    "whitePrimary": "volt_surface",
+    "alertBackground": "volt_surface",
+    "menuBackground": "volt_surface_map",
+    "tabBarButtonBackground": "volt_surface_map",
+    "pressBackground": "volt_bg",
+    "iconOpaqueGrayBackground": "volt_surface_3",
+    "routePointHighlightedBackground": "volt_surface_3",
+    "searchPromoBackground": "volt_surface_high",
+    "carplayPlaceholderBackground": "volt_bg",
+    # Bars, night blue in both themes
+    "greenPrimary": "volt_toolbar",
+    "greenSecondary": "volt_nav_banner_next",
+    # Text and icons
+    "blackPrimaryText": "volt_on_surface",
+    "blackSecondaryText": "volt_on_surface_secondary",
+    "blackHintText": "volt_on_surface_disabled",
+    "blackDividers": "volt_divider",
+    "iconOpaqueGrayTint": "volt_on_surface_secondary",
+    # Accent
+    "linkBlue": "volt_brand",
+    "linkBlueDark": "volt_brand_pressed",
+    "linkBlueHighlighted": ("volt_brand", 0.3),
+    "buttonDisabledBlueText": ("volt_brand", 0.3),
+    "buttonHighlightedBlueText": "volt_brand_pressed",
+    "chartLine": "volt_brand",
+    "chartShadow": "volt_brand_transparent",
+    # Names of VoltNav: text on the accent, main button, guidance
+    "voltOnBrand": "volt_on_brand",
+    "voltCta": "volt_cta_bg",
+    "voltOnCta": "volt_on_cta",
+    "voltNavBanner": "volt_nav_banner",
+    "voltNavArrow": "volt_nav_arrow",
+}
+
+# Template icons, tinted by the app.
+TEMPLATES = {
+    "Bottom Menu/ic_menu_search": "ic_volt_search",
+    "Bottom Menu/ic_menu": "ic_volt_p2ui_menu",
+    "Bottom Menu/ic_menu_bookmark_list": "ic_volt_star",
+    "Bottom Menu/ic_menu_download": "ic_volt_set_offline",
+    "Bottom Menu/ic_menu_track_recording": "ic_volt_p2ui_record",
+}
+
+# Round buttons over the map: icon and token of its color.
+ROUND_BUTTONS = {
+    "Zoom/btn_zoom_in": ("ic_volt_plus", "volt_icon"),
+    "Zoom/btn_zoom_out": ("ic_volt_p2ui_minus", "volt_icon"),
+    "Location/btn_get_position": ("ic_volt_p2ui_position", "volt_icon"),
+    "Location/btn_follow": ("ic_volt_p2ui_follow", "volt_brand"),
+    "Location/btn_follow_and_rotate": ("ic_volt_p2ui_follow_rotate", "volt_brand"),
+    "Location/btn_pending": ("ic_volt_p2ui_position_pending", "volt_brand"),
+    "Layers/btn_layers": ("ic_volt_p2ui_layers", "volt_icon"),
+}
+
+
+def read_colors(folder):
+    return {c.get("name"): c.text.strip() for c in ET.parse(RES / folder / "volt_colors.xml").getroot()}
+
+
+LIGHT_COLORS = read_colors("values")
+NIGHT_COLORS = LIGHT_COLORS | read_colors("values-night")
+
+
+def argb(colors, token):
+    value = colors[token]
+    while value.startswith("@color/"):
+        value = colors[value.removeprefix("@color/")]
+    value = value.lstrip("#").rjust(8, "F")
+    return tuple(int(value[i : i + 2], 16) for i in (0, 2, 4, 6))
+
+
+def color_set(source):
+    token, opacity = source if isinstance(source, tuple) else (source, None)
+    entries = []
+    for colors in (LIGHT_COLORS, NIGHT_COLORS):
+        a, r, g, b = argb(colors, token)
+        components = {
+            "alpha": f"{a / 255 if opacity is None else opacity:.3f}",
+            "blue": f"{b / 255:.3f}",
+            "green": f"{g / 255:.3f}",
+            "red": f"{r / 255:.3f}",
+        }
+        entry = {"color": {"color-space": "srgb", "components": components}, "idiom": "universal"}
+        if colors is NIGHT_COLORS:
+            entry["appearances"] = DARK
+        entries.append(entry)
+    return {"colors": entries, "info": {"author": "xcode", "version": 1}}
+
+
+KNOWN_ATTRIBUTES = {
+    ANDROID + name
+    for name in ("pathData", "fillColor", "strokeColor", "strokeWidth", "strokeLineCap", "strokeLineJoin")
+}
+
+
+def glyph(drawable, color, opacity=1.0):
+    """The paths of a white 24 dp vector, in another color."""
+    paths = []
+    for path in ET.parse(RES / f"drawable/{drawable}.xml").getroot().iter("path"):
+        assert KNOWN_ATTRIBUTES.issuperset(path.keys()), drawable
+        get = {key.removeprefix(ANDROID): value for key, value in path.items()}.get
+        out = f'<path d="{get("pathData")}"'
+        filled = (get("fillColor") or "#00000000")[1:3] != "00"
+        out += f' fill="{color}" fill-opacity="{opacity:g}"' if filled else ' fill="none"'
+        if get("strokeColor"):
+            out += (
+                f' stroke="{color}" stroke-opacity="{opacity:g}" stroke-width="{get("strokeWidth")}"'
+                f' stroke-linecap="{get("strokeLineCap")}" stroke-linejoin="{get("strokeLineJoin")}"'
+            )
+        paths.append(out + "/>")
+    assert paths, drawable
+    return "\n".join(paths)
+
+
+def svg(size, body):
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">\n'
+        f"{body}\n</svg>\n"
+    )
+
+
+def paint(colors, token):
+    a, r, g, b = argb(colors, token)
+    return f"#{r:02X}{g:02X}{b:02X}", a / 255
+
+
+def round_button(drawable, token, colors, pressed):
+    fade = 0.5 if pressed else 1.0
+    surface, surface_opacity = paint(colors, "volt_surface_map")
+    stroke, stroke_opacity = paint(colors, "volt_stroke")
+    circle = (
+        f'<circle cx="28" cy="28" r="23.5" fill="{surface}" fill-opacity="{surface_opacity * fade:.2f}"'
+        f' stroke="{stroke}" stroke-opacity="{stroke_opacity * fade:.2f}"/>'
+    )
+    return svg(
+        56, f'{circle}\n<g transform="translate(16 16)">\n{glyph(drawable, paint(colors, token)[0], fade)}\n</g>'
+    )
+
+
+def image_set(files, template):
+    """files: name to content; a second file is the dark one."""
+    images = [{"filename": name, "idiom": "universal"} for name in files]
+    if len(images) == 2:
+        images[1]["appearances"] = DARK
+    contents = {"images": images, "info": {"author": "xcode", "version": 1}}
+    if template:
+        contents["properties"] = {"template-rendering-intent": "template"}
+    return files | {"Contents.json": to_json(contents)}
+
+
+def to_json(value):
+    return json.dumps(value, indent=2, separators=(",", " : ")) + "\n"
+
+
+def expected():
+    """Folder to its files."""
+    folders = {}
+    for name, source in COLOR_SETS.items():
+        folders[COLORS / f"{name}.colorset"] = {"Contents.json": to_json(color_set(source))}
+    for name, drawable in TEMPLATES.items():
+        base = name.split("/")[-1]
+        folders[IMAGES / f"{name}.imageset"] = image_set({f"{base}.svg": svg(24, glyph(drawable, "#000000"))}, True)
+    for name, (drawable, token) in ROUND_BUTTONS.items():
+        for suffix in ("", "_highlighted"):
+            folder = IMAGES / f"{name}{suffix}.imageset"
+            if suffix and not folder.exists():
+                continue
+            base = name.split("/")[-1] + suffix
+            files = {
+                f"{base}_{look}.svg": round_button(drawable, token, colors, bool(suffix))
+                for look, colors in (("light", LIGHT_COLORS), ("dark", NIGHT_COLORS))
+            }
+            folders[folder] = image_set(files, False)
+    return folders
+
+
+def main():
+    check = "--check" in sys.argv[1:]
+    stale = []
+    for folder, files in expected().items():
+        found = {f.name: f.read_text(errors="replace") for f in folder.glob("*")} if folder.exists() else {}
+        if found == files:
+            continue
+        stale.append(folder.relative_to(ROOT))
+        if check:
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        for name in found.keys() - files.keys():
+            (folder / name).unlink()
+        for name, content in files.items():
+            (folder / name).write_text(content)
+    if check and stale:
+        print("Not the design of Android, run tools/volt/ios_design.py:", *stale, sep="\n  ")
+        return 1
+    print("iPhone design: up to date" if not stale else f"iPhone design: {len(stale)} sets written")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

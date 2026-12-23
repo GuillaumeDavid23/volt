@@ -276,12 +276,12 @@ extension GlobalStyleSheet: IStyleSheet {
         s.fontStyle = .dynamic(.medium14)
         s.cornerRadius = .buttonDefault
         s.clip = true
-        s.fontColor = .whitePrimaryText
+        s.fontColor = .voltOnBrand
         s.coloring = .whiteText
-        s.tintColor = .whitePrimaryText
+        s.tintColor = .voltOnBrand
         s.backgroundColor = .linkBlue
-        s.fontColorHighlighted = .whitePrimaryTextHighlighted
-        s.fontColorDisabled = .whitePrimaryTextHighlighted
+        s.fontColorHighlighted = .blackSecondaryText
+        s.fontColorDisabled = .blackSecondaryText
         s.backgroundColorHighlighted = .linkBlueHighlighted
       }
     case .flatNormalButtonBig:
@@ -442,7 +442,7 @@ extension GlobalStyleSheet: IStyleSheet {
       }
     case .white:
       return .add { s in
-        s.tintColor = .whitePrimary
+        s.tintColor = .voltNavArrow // VoltNav: only the arrow of the next turn
         s.coloring = MWMButtonColoring.white
       }
     case .grabber:

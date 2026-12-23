@@ -20,7 +20,7 @@ extension TextColorStyleSheet: IStyleSheet {
       case .blackPrimary: .blackPrimaryText
       case .linkBlue: .linkBlue
       case .linkBlueHighlighted: .linkBlueHighlighted
-      case .white: .whitePrimary
+      case .white: .whitePrimaryText
       case .blackHint: .blackHintText
       case .green: .ratingGreen
       case .red: .redPrimary

@@ -176,6 +176,17 @@ Liens : comptes sociaux, dons, actualités, courriel et éditeur OpenStreetMap d
 est remplacé à la lecture des traductions (`L()`). La page des licences garde les mentions d'Organic Maps et
 d'OpenStreetMap.
 
+## 7 bis A. Identité visuelle (23/12/2026)
+
+Guillaume a choisi de garder la base native et de l'habiller aux couleurs de VoltNav, en respectant les usages d'iOS et
+en restant cohérent avec Android.
+
+- Source unique : `volt_colors.xml` (jour et nuit) et les icônes `ic_volt_*` d'Android. `tools/volt/ios_design.py` les
+  écrit dans l'app iPhone ; `--check` échoue dans `volt-ios.yaml` si l'iPhone a pris du retard.
+- Restent propres à iOS : panneaux coulissants, barres de navigation, interrupteurs, polices, tailles et gestes.
+- Contraste calculé des textes et icônes principaux : au moins 4,6 pour 1, en clair et en sombre.
+- Vérifié seulement dans le simulateur, avec les captures de `tools/volt/ios_screens.sh`.
+
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 
 Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit

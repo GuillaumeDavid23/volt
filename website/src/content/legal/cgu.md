@@ -43,7 +43,7 @@ Hexoria peut suspendre ou arrêter une version de test à tout moment. L'accès 
 
 **Suspension.** Hexoria peut suspendre un profil en cas de fraude, d'abus des services en ligne de VoltNav (par exemple des requêtes automatisées en masse), d'attaque informatique ou de violation grave de ces conditions. La décision est prise par une personne, jamais de façon automatique. Le motif et les faits vous sont indiqués dans l'application, à la synchronisation suivante. Vous pouvez contester dans l'application ou en écrivant à contact@hexoria.fr ; la réponse vous est donnée au même endroit.
 
-Pendant une suspension, restent possibles : la navigation, les cartes et leur téléchargement, l'export et la rectification de vos données, et les trois suppressions. S'arrêtent : les versions de test privées, les signalements, les missions et le changement de téléphone. Les mesures que vous avez choisi de partager continuent d'être envoyées tant que vous ne les coupez pas. <mark data-validate>Codé et testé automatiquement, ni déployé ni essayé sur un téléphone.</mark>
+Pendant une suspension, restent possibles : la navigation, les cartes et leur téléchargement, l'export et la rectification de vos données, et les trois suppressions. S'arrêtent : les versions de test privées, les signalements, les missions et le changement de téléphone. Les mesures que vous avez choisi de partager continuent d'être envoyées tant que vous ne les coupez pas.
 
 ## 3. Navigation et sécurité routière
 

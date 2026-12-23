@@ -78,15 +78,15 @@ L'OBD2 est facultatif. Si vous branchez un adaptateur Bluetooth sur la prise de 
 
 ## 6. Ce qui part vers des services tiers
 
-Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l'adresse IP de votre connexion et l'heure de la demande, et les traite selon sa propre politique. VoltNav n'ajoute à ces demandes ni identifiant d'appareil, ni identifiant publicitaire, ni profil. L'en-tête technique des demandes indique seulement « VoltNav » et sa version <mark data-validate>(à vérifier sur la version distribuée)</mark>.
+Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l'adresse IP de votre connexion et l'heure de la demande, et les traite selon sa propre politique. VoltNav n'ajoute à ces demandes ni identifiant d'appareil, ni identifiant publicitaire, ni profil. L'en-tête technique des demandes indique seulement « VoltNav » avec sa version ou le service concerné ; vers MET Norway, il ajoute l'adresse publique du code source de VoltNav, comme ce service le demande. Il ne donne ni le modèle du téléphone ni la version d'Android.
 
 | Service | Quand | Ce qui est transmis | Destinataire |
 |---|---|---|---|
 | Météo en ligne des estimations d'énergie | À chaque calcul ou nouveau calcul d'itinéraire, pour les zones absentes du cache ou dont la prévision date de plus de 2 heures, si le réglage « Météo en ligne » est allumé (il l'est par défaut) | Coordonnées du centre de zones d'environ 10 km le long du trajet (20 au plus), version de l'application ; aucun identifiant | MET Norway (institut météorologique norvégien), api.met.no |
-| Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées ; aucun compte ni invitation n'est nécessaire | Serveur d'Hexoria (volt.hexoria.fr) <mark data-validate>(capture réseau de la version distribuée à faire)</mark> |
+| Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées ; aucun compte ni invitation n'est nécessaire | Serveur d'Hexoria (volt.hexoria.fr) |
 | Base nationale des bornes | Quand vous lancez la mise à jour | Aucune donnée en dehors de l'adresse IP | transport.data.gouv.fr (État français) |
 | État des bornes en temps réel | Quand vous le demandez pour un trajet | Aucune donnée en dehors de l'adresse IP : le fichier national est téléchargé en entier | proxy.transport.data.gouv.fr (données QualiCharge) |
-| Infos trafic | Pendant le guidage, toutes les 5 minutes, si « Afficher les informations trafic » est allumé (il l'est par défaut ; il se coupe dans les réglages) | Aucune position ni destination : fichier national. Pour un testeur inscrit, la demande porte l'identifiant d'accès du téléphone | Serveur d'Hexoria (volt.hexoria.fr), qui relaie les données publiques de Bison Futé <mark data-validate>(repli éventuel sur le flux ouvert de Bison Futé à confirmer)</mark> <mark data-validate>(relais pas encore en service)</mark> |
+| Infos trafic | Pendant le guidage, toutes les 5 minutes, si « Afficher les informations trafic » est allumé (il l'est par défaut ; il se coupe dans les réglages) | Aucune position ni destination : fichier national. Pour un testeur inscrit, la demande porte l'identifiant d'accès du téléphone | Serveur d'Hexoria (volt.hexoria.fr), qui relaie les données publiques de Bison Futé ; le téléphone ne contacte pas Bison Futé directement |
 | Prix des carburants | Au plus une fois par heure, seulement si le véhicule choisi consomme du carburant | Aucune position ni identifiant : fichier national | Serveur d'Hexoria (volt.hexoria.fr) |
 | Voix VoltNav Natural | Seulement si vous la téléchargez (éteinte par défaut) | Aucune donnée en dehors de l'adresse IP | GitHub et Hugging Face |
 | Fond satellite | Seulement si vous saisissez vous-même l'adresse d'un serveur | Coordonnées des tuiles de la zone affichée | Le serveur que vous avez choisi |
@@ -187,7 +187,7 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 |---|---|
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est éteint par défaut ; si vous l'allumez, il est gardé 14 jours (50 Mo au plus). Les relevés OBD2 sont gardés 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
-| Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : environ 30 jours. Services de VoltNav : journal limité en taille (deux fichiers de 2 Mo), les plus anciennes lignes sont effacées en premier. <mark data-validate>Limite pas encore appliquée en production.</mark> |
+| Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : environ 30 jours. Services de VoltNav : journal limité en taille (de 2 à 30 Mo selon le service), les plus anciennes lignes sont effacées en premier. <mark data-validate>Limite pas encore appliquée en production.</mark> |
 | Profil (pseudo, e-mail, accès des téléphones) | Jusqu'à sa suppression. Un profil dont aucun téléphone ne s'est connecté depuis 12 mois perd son accès, puis est effacé 30 jours plus tard. |
 | Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
 | Trajets gardés pour les essais (accord séparé) | 12 mois, ou jusqu'au retrait de l'accord. |
@@ -216,7 +216,7 @@ Hexoria ne transmet vos données à personne. Les destinataires de la section 6 
 
 - **Hébergement principal** : un serveur loué chez IONOS SARL, sous-traitant d'Hexoria, dans un centre de données situé en Espagne. IONOS ne fait ni instantané ni sauvegarde de ce serveur.
 - **Sauvegardes** : une copie de nuit de la base du programme de testeurs est gardée sur ce même serveur, 14 jours au plus, puis retirée automatiquement. Une copie des bases du programme de testeurs et de la télémétrie est aussi envoyée, par SFTP, sur un stockage administré par Hexoria et situé en France. Elle est chiffrée avant de quitter le serveur. Conservation prévue : 14 jours au plus. Le dispositif de purge automatique de cette copie est en cours de configuration : cette durée n'est pas encore appliquée.
-- **Liaison vers la copie externe** : elle passe par le service Tailscale, qui peut relayer ce trafic chiffré sans pouvoir le lire. <mark data-validate>Rôle de Tailscale et lieux de relais à vérifier.</mark>
+- **Liaison vers la copie externe** : elle passe par le réseau privé Tailscale (Tailscale Inc., Canada), chiffré de bout en bout. Quand une liaison directe est impossible, le trafic peut transiter, toujours chiffré, par un serveur relais de Tailscale, qui ne peut pas le lire et qui peut se trouver hors de l'Union européenne. Tailscale connaît les adresses IP des deux machines reliées, pas le contenu des copies, elles-mêmes chiffrées avant l'envoi.
 
 Après une restauration, les suppressions des 60 derniers jours sont rejouées au démarrage (section 13). Limite : si le serveur était perdu, les suppressions faites depuis la dernière copie seraient refaites à la main.
 

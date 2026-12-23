@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First run (VoltFirstRunActivity). -->
+<resources>
+  <string name="volt_first_run_title">Welcome to VoltNav</string>
+  <string name="volt_first_run_text">Navigation that works without a network and knows your car: range, charging stops or fuel along the way.</string>
+  <string name="volt_first_run_privacy">No data sharing is on to begin with.</string>
+  <string name="volt_first_run_start">Start</string>
+  <string name="volt_first_run_no_account">Continue without an account</string>
+  <string name="volt_first_run_invited">I have a tester invitation</string>
+  <string name="volt_first_run_continue">Continue</string>
+  <string name="volt_first_run_back">Back</string>
+  <string name="volt_first_run_progress">Step %1$d of %2$d</string>
+  <string name="volt_first_run_vehicle_text">Electric, hybrid, petrol or diesel: range, stops and trip cost are worked out for it.</string>
+  <string name="volt_first_run_vehicle_chosen">This is the vehicle your trips are worked out for. Its figures can be corrected in My vehicles.</string>
+  <string name="volt_first_run_vehicle_other">Choose another one</string>
+  <string name="volt_first_run_maps_title">Your maps, even without a network</string>
+  <string name="volt_first_run_maps_text">Your location is used to find the maps around you. You see their size before anything is downloaded.</string>
+  <string name="volt_first_run_maps_refused">Without your location, choose your maps from the list of regions.</string>
+  <string name="volt_first_run_maps_find">Find my maps</string>
+  <string name="volt_first_run_maps_list">Open the list of regions</string>
+  <string name="volt_nearby_locating">Finding your location…</string>
+</resources>

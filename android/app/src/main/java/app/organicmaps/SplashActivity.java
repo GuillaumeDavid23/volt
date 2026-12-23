@@ -89,7 +89,9 @@ public class SplashActivity extends AppCompatActivity
     super.onResume();
     if (mCanceled)
       return;
-    if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this))
+    // VoltNav: the first run asks for the location itself, when it looks for the maps around.
+    if (!Config.isLocationRequested() && !LocationUtils.checkLocationPermission(this)
+        && !fr.hexoria.volt.app.onboarding.VoltFirstRun.mayOpen(this, getIntent()))
     {
       Logger.d(TAG, "Requesting location permissions");
       mPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
@@ -159,6 +161,12 @@ public class SplashActivity extends AppCompatActivity
     // Re-use original intent with the known safe subset of flags to retain security permissions.
     // https://github.com/organicmaps/organicmaps/issues/6944
     final Intent intent = Objects.requireNonNull(getIntent());
+
+    if (fr.hexoria.volt.app.onboarding.VoltFirstRun.open(this, intent))
+    {
+      finish();
+      return;
+    }
 
     if (isManageSpaceActivity(intent))
     {

@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.maps
 
 import android.content.Context
 import android.content.Intent
+import android.location.Location
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,8 @@ import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.location.LocationListener
+import app.organicmaps.sdk.location.LocationUtils
 import app.organicmaps.sdk.util.ConnectionState
 import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -58,6 +61,11 @@ class VoltNearbyMapsActivity : VoltToolbarActivity() {
         @JvmStatic
         fun intent(context: Context): Intent = Intent(context, VoltNearbyMapsActivity::class.java)
 
+        internal const val EXTRA_FIRST_RUN = "first_run"
+
+        /** From the first run: once the download is started, back to it rather than to the list of downloads. */
+        fun firstRunIntent(context: Context): Intent = intent(context).putExtra(EXTRA_FIRST_RUN, true)
+
         /**
          * First launch proposal: true until the screen was offered once. The caller (UX 2.1) decides where
          * and when to show the proposal, then calls [markOffered]; the screen itself never downloads alone.
@@ -85,6 +93,13 @@ class VoltNearbyMapsFragment : Fragment() {
     private val selected = LinkedHashSet<String>()
     private var plan: MapBatchPlan? = null
     private var generation = 0
+
+    private val firstFix = object : LocationListener {
+        override fun onLocationUpdated(location: Location) {
+            MwmApplication.from(requireContext()).locationHelper.removeListener(this)
+            search(savedRadius())
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_nearby_maps, container, false)
@@ -116,6 +131,18 @@ class VoltNearbyMapsFragment : Fragment() {
         search(savedRadius())
     }
 
+    override fun onStart() {
+        super.onStart()
+        MwmApplication.from(requireContext()).locationHelper.run {
+            if (savedLocation == null) addListener(firstFix)
+        }
+    }
+
+    override fun onStop() {
+        MwmApplication.from(requireContext()).locationHelper.removeListener(firstFix)
+        super.onStop()
+    }
+
     override fun onDestroy() {
         worker.shutdownNow()
         super.onDestroy()
@@ -124,7 +151,13 @@ class VoltNearbyMapsFragment : Fragment() {
     private fun search(radius: NearbyRadius) {
         val location = MwmApplication.from(requireContext()).locationHelper.savedLocation
         if (location == null) {
-            show(getString(R.string.volt_nearby_no_location), emptyList())
+            // On a new phone the first fix takes a few seconds: said, then the search starts by itself.
+            val locating = LocationUtils.checkLocationPermission(requireContext()) &&
+                LocationUtils.areLocationServicesTurnedOn(requireContext())
+            show(
+                getString(if (locating) R.string.volt_nearby_locating else R.string.volt_nearby_no_location),
+                emptyList(),
+            )
             return
         }
         val center = GeoPoint(location.latitude, location.longitude)
@@ -309,7 +342,8 @@ class VoltNearbyMapsFragment : Fragment() {
             MapManagerHelper.warnOn3g(context, p.totalBytes) {
                 if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, true)
                 outdated.forEach { MapManagerHelper.startUpdate(context, it) }
-                startActivity(Intent(context, DownloaderActivity::class.java))
+                val firstRun = activity?.intent?.getBooleanExtra(VoltNearbyMapsActivity.EXTRA_FIRST_RUN, false) == true
+                if (!firstRun) startActivity(Intent(context, DownloaderActivity::class.java))
                 activity?.finish()
             }
         }

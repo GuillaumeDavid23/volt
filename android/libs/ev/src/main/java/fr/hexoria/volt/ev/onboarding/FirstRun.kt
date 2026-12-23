@@ -1,117 +1,84 @@
 package fr.hexoria.volt.ev.onboarding
 
 /**
- * First-run steps, shared by Android and iOS. Only the last one is required: every other step can be
- * skipped, and navigation works without a profile, a vehicle, telemetry or a location permission.
+ * First-run screens, shared by Android and iOS: a word of presentation with the choice to join the testers, the
+ * vehicle, the maps, then the map itself. Every screen can be passed: navigation needs neither an account, nor a
+ * vehicle, nor a location permission.
  */
-enum class FirstRunStep(val optional: Boolean) {
-    PROFILE(true),
-    VEHICLE(true),
-    MAPS(true),
-    TESTERS(true),
-    READY(false),
-}
+enum class FirstRunStep { WELCOME, VEHICLE, MAPS }
 
-/** What the device already has, so an existing install upgrading to the flow never repeats a step. */
+/** What the phone already has, so an existing install only sees what it lacks. */
 data class FirstRunFacts(
-    val hasProfile: Boolean = false,
     val hasVehicle: Boolean = false,
     val hasMaps: Boolean = false,
-    val testersAnswered: Boolean = false,
+    /** The build has a tester programme and this phone is not in it. */
+    val testersOpen: Boolean = false,
 )
 
 /**
- * Where the person is in the first run. Saved as one line of text after each step, so closing the app
- * resumes at the same screen. A line that cannot be read starts the flow again rather than guessing.
+ * Where the person is in the first run. Saved as one line of text after each screen, so closing the app resumes at
+ * the same place. A line that cannot be read starts again rather than guessing.
  */
 data class FirstRunState(
     val current: FirstRunStep = FirstRunStep.entries.first(),
-    val done: Set<FirstRunStep> = emptySet(),
-    val skipped: Set<FirstRunStep> = emptySet(),
+    /** Passed or done: still reachable with "back", even once the phone has the vehicle or the map. */
+    val answered: Set<FirstRunStep> = emptySet(),
     val finished: Boolean = false,
 ) {
-    /** Steps still shown; one the device already satisfies is left out. */
     fun visible(facts: FirstRunFacts): List<FirstRunStep> = FirstRunStep.entries.filter { step ->
-        when (step) {
-            FirstRunStep.PROFILE -> !facts.hasProfile || step in done
-            FirstRunStep.VEHICLE -> !facts.hasVehicle || step in done
-            FirstRunStep.MAPS -> !facts.hasMaps || step in done
-            FirstRunStep.TESTERS -> !facts.testersAnswered || step in done
-            FirstRunStep.READY -> true
+        step in answered || when (step) {
+            FirstRunStep.WELCOME -> facts.testersOpen || (!facts.hasVehicle && !facts.hasMaps)
+            FirstRunStep.VEHICLE -> !facts.hasVehicle
+            FirstRunStep.MAPS -> !facts.hasMaps
         }
     }
 
-    /** The screen to show: the current one, or the first visible one after it. */
-    fun screen(facts: FirstRunFacts): FirstRunStep? {
-        if (finished) return null
-        val steps = visible(facts)
-        return steps.firstOrNull { it.ordinal >= current.ordinal } ?: steps.last()
-    }
+    /** The screen to show, null when only the map is left. */
+    fun screen(facts: FirstRunFacts): FirstRunStep? =
+        if (finished) null else visible(facts).firstOrNull { it >= current }
 
-    /** 1-based position and count, for the step dots. */
+    /** 1-based position and count, for the progress mark. */
     fun progress(facts: FirstRunFacts): Pair<Int, Int> {
         val steps = visible(facts)
         val at = screen(facts) ?: return steps.size to steps.size
         return steps.indexOf(at) + 1 to steps.size
     }
 
-    fun complete(step: FirstRunStep, facts: FirstRunFacts): FirstRunState =
-        moveOn(step, facts, copy(done = done + step, skipped = skipped - step))
-
-    fun skip(step: FirstRunStep, facts: FirstRunFacts): FirstRunState {
-        require(step.optional) { "$step cannot be skipped" }
-        return moveOn(step, facts, copy(skipped = skipped + step, done = done - step))
+    /** The current screen was answered, whatever the answer. */
+    fun next(facts: FirstRunFacts): FirstRunState {
+        val at = screen(facts) ?: return copy(finished = true)
+        val after = copy(answered = answered + at)
+        val following = after.visible(facts).firstOrNull { it > at } ?: return after.copy(finished = true)
+        return after.copy(current = following)
     }
 
-    fun back(facts: FirstRunFacts): FirstRunState {
-        val steps = visible(facts)
-        val at = screen(facts) ?: return this
-        val previous = steps.getOrNull(steps.indexOf(at) - 1) ?: return this
-        return copy(current = previous)
+    /** The screen before, null on the first one. */
+    fun back(facts: FirstRunFacts): FirstRunState? {
+        val at = screen(facts) ?: return null
+        return visible(facts).lastOrNull { it < at }?.let { copy(current = it) }
     }
-
-    private fun moveOn(step: FirstRunStep, facts: FirstRunFacts, next: FirstRunState): FirstRunState {
-        if (step == FirstRunStep.READY) return next.copy(current = step, finished = true)
-        val steps = visible(facts)
-        val following = steps.firstOrNull { it.ordinal > step.ordinal } ?: FirstRunStep.READY
-        return next.copy(current = following)
-    }
-
-    /** Steps the person skipped and can still do later from Settings. */
-    val laterInSettings: List<FirstRunStep> get() = FirstRunStep.entries.filter { it in skipped }
 
     fun encode(): String = listOf(
         FORMAT,
         "current=${current.name}",
-        "done=${done.sorted().joinToString(",") { it.name }}",
-        "skipped=${skipped.sorted().joinToString(",") { it.name }}",
+        "answered=${answered.sorted().joinToString(",") { it.name }}",
         "finished=$finished",
     ).joinToString(";")
 
     companion object {
-        const val FORMAT = "firstrun-1"
+        const val FORMAT = "firstrun-2"
 
         fun decode(line: String?): FirstRunState {
             val parts = line?.split(';') ?: return FirstRunState()
-            if (parts.firstOrNull() != FORMAT) return FirstRunState()
-            val fields = parts.drop(1).mapNotNull { p ->
-                p.indexOf('=').takeIf { it > 0 }?.let { p.substring(0, it) to p.substring(it + 1) }
-            }.toMap()
+            if (parts.first() != FORMAT) return FirstRunState()
+            val fields = parts.drop(1).associate { it.substringBefore('=') to it.substringAfter('=', "") }
             val current = step(fields["current"]) ?: return FirstRunState()
-            val done = steps(fields["done"]) ?: return FirstRunState()
-            val skipped = steps(fields["skipped"]) ?: return FirstRunState()
+            val names = fields["answered"]?.split(',')?.filter { it.isNotEmpty() } ?: return FirstRunState()
+            val answered = names.mapNotNull(::step).toSet()
             val finished = fields["finished"]?.toBooleanStrictOrNull() ?: return FirstRunState()
-            return FirstRunState(current, done, skipped - done, finished)
+            return if (answered.size == names.size) FirstRunState(current, answered, finished) else FirstRunState()
         }
 
         private fun step(name: String?): FirstRunStep? = FirstRunStep.entries.firstOrNull { it.name == name }
-
-        private fun steps(list: String?): Set<FirstRunStep>? {
-            if (list == null) return null
-            if (list.isEmpty()) return emptySet()
-            val names = list.split(',')
-            val parsed = names.mapNotNull(::step)
-            return if (parsed.size == names.size) parsed.toSet() else null
-        }
     }
 }

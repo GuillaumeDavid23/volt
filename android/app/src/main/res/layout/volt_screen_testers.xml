@@ -117,20 +117,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_notice" />
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_testers_skip"
-        style="@style/Volt.Button.Text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/volt_testers_skip"
-        android:visibility="gone" />
-      <TextView
-        android:id="@+id/volt_testers_skip_note"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/volt_testers_skip_note"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-        android:visibility="gone" />
     </LinearLayout>
     <LinearLayout
       android:id="@+id/volt_testers_share"

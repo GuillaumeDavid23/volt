@@ -1,0 +1,75 @@
+package fr.hexoria.volt.app.onboarding
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
+import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.util.Config
+import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltTripResume
+import fr.hexoria.volt.app.testers.VoltTesters
+import fr.hexoria.volt.ev.onboarding.FirstRunFacts
+import fr.hexoria.volt.ev.onboarding.FirstRunState
+
+/**
+ * The first run on Android ([FirstRunState] has the rules, shared with iOS): it opens between the splash and the map,
+ * only from the launcher icon, so a shared place or an invitation link goes straight to its own screen.
+ */
+object VoltFirstRun {
+    private const val KEY_STATE = "volt_first_run"
+
+    /** The offer Alpha 3 to 6 made over the map: whoever answered "later" then is not asked again. */
+    private const val KEY_VEHICLE_ASKED = "volt_vehicle_welcome_done"
+
+    /** Replaced in tests, which have no native library. */
+    internal var mapsOnPhone: () -> Boolean = {
+        MapManager.nativeGetDownloadedCount() > 0 || MapManager.isDownloading()
+    }
+
+    /** What the core remembers of the first start, so that the map does not ask again. Replaced in tests too. */
+    internal var locationAsked: () -> Unit = { Config.setLocationRequested() }
+    internal var mapOpened: (Context) -> Unit = { Config.setFirstStartDialogSeen(it) }
+
+    /** Before the core is loaded: the first run may still ask for the location itself, at the maps screen. */
+    @JvmStatic
+    fun mayOpen(context: Context, intent: Intent): Boolean =
+        intent.action == Intent.ACTION_MAIN && !state(context).finished && !VoltTripResume.hasTrip()
+
+    /** Once the core is loaded. True when the first run was opened in place of the map, which it opens at its end. */
+    @JvmStatic
+    fun open(splash: Activity, intent: Intent): Boolean {
+        if (!mayOpen(splash, intent)) return false
+        if (state(splash).screen(facts(splash)) == null) {
+            save(splash, state(splash).copy(finished = true))
+            return false
+        }
+        splash.startActivity(Intent(splash, VoltFirstRunActivity::class.java))
+        return true
+    }
+
+    /**
+     * The person passed the maps screen without giving the location: the map opens without the system question, once.
+     * The position button and the route planner ask for it when it is needed.
+     */
+    @JvmStatic
+    fun takeLocationLater(): Boolean = locationLater.also { locationLater = false }
+
+    internal var locationLater = false
+
+    internal fun state(context: Context): FirstRunState =
+        FirstRunState.decode(prefs(context).getString(KEY_STATE, null))
+
+    internal fun save(context: Context, state: FirstRunState) =
+        prefs(context).edit { putString(KEY_STATE, state.encode()) }
+
+    internal fun facts(context: Context) = FirstRunFacts(
+        hasVehicle = VoltGarage.get(context).vehicles.isNotEmpty() ||
+            prefs(context).getBoolean(KEY_VEHICLE_ASKED, false),
+        hasMaps = mapsOnPhone(),
+        testersOpen = VoltTesters.allowed && !VoltTesters.enrolled(context),
+    )
+
+    private fun prefs(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
+}

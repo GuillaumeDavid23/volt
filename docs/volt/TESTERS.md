@@ -238,7 +238,16 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
    Tant que l'étape 6 n'est pas faite, ne pas entrer avec une invitation sur un téléphone qui télécharge avec ce mot de
    passe : l'invitation le remplacerait. Un profil seul n'y touche pas.
 5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement.
-6. **Serveur, étape 2** : `voltnav-private-files.inc` à la place de `basic_auth`. Contrôler `/updates`, `/maps`, `/packs`.
+6. **Serveur, étape 2** : les fichiers privés s'ouvrent aux invités. Sans elle, une invitation donne les cartes (261223, publiques)
+   mais ni recherche détaillée (`/packs`, `/catalog.json`), ni prix et trafic, ni mises à jour. Après `open`, avec l'accord de Guillaume :
+   1. reprendre chaque accès déjà utilisé par un téléphone, au clavier et par lui seul (16 caractères au moins) :
+      `docker exec -it voltnav-testers python3 manage.py import-access <identifiant> <nom>`. Oublié, ce téléphone perd ses accès ;
+   2. copier `voltnav-private-files.inc` dans le dossier des sites de Caddy, et garder une copie des fichiers modifiés ;
+   3. remplacer le bloc `basic_auth` par son import à **chaque** endroit : `/updates/*`, les données (`/catalog.json`, `/packs/*`,
+      `/maps/*` hors 261223) et `/traffic/*`. La règle publique de `/maps/261223/` et `/maps/LICENSE.txt` ne change pas ;
+   4. `caddy validate`, puis `caddy reload`, jamais recréer le conteneur ;
+   5. contrôler : sans accès, 401 partout sauf 261223 ; accès repris, 200 ; accès d'un testeur révoqué, 401. Puis, sur un
+      téléphone invité : catalogue, un pack, prix, trafic.
 7. **Publication** : envoi du bundle dans le test interne, puis `manage.py release` avec le canal `play`.
 8. **Premières invitations** : 2 ou 3 personnes pendant une semaine, puis 10.
 
@@ -255,8 +264,8 @@ télémétrie n'a que des colonnes et tables ajoutées : l'ancienne image la lit
 (`test_backup_restores_a_working_service`), pas encore sur le VPS.
 
 **Sauvegarde vers le NAS** : Guillaume a mis en place un dépôt Restic chiffré sur son NAS en France (Tailscale, SFTP) et
-restauré une fois les deux bases avec succès (23/12). **La purge automatique n'est pas encore en service** : ne pas
-annoncer qu'elle l'est. Règle décidée le 23/12 : 14 jours au plus pour VoltNav, sans toucher aux autres projets.
+restauré une fois les deux bases avec succès (23/12). La purge automatique tourne chaque nuit depuis le 23/12,
+essayée sur une fausse vieille copie ; la première vraie copie à retirer ne le sera que vers le 4 janvier. Règle décidée le 23/12 : 14 jours au plus pour VoltNav, sans toucher aux autres projets.
 - **Un dépôt réservé à VoltNav**, chaque sauvegarde étiquetée `voltnav-testers`. `prune` agit sur tout un dépôt : dans un
   dépôt commun, il détruirait aussi ce que les autres projets ont oublié sans l'avoir encore purgé.
 - **Contenu** : `deploy/nas_backup.py save` prend une copie fraîche et contrôlée des deux bases, sans arrêter les services, et

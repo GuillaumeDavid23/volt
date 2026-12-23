@@ -8,6 +8,7 @@ import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.util.Consumer;
 import app.organicmaps.R;
+import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.ExpandRetryConfirmationListener;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.util.ConnectionState;
@@ -21,7 +22,8 @@ public class MapManagerHelper
   public static void showError(final Context context, final MapManager.StorageCallbackData errorData,
                                @Nullable final Consumer<Boolean> dialogClickListener)
   {
-    if (!MapManager.isAutoRetryFailed())
+    // Volt: asking again does not open a private map, so a refusal is told at once.
+    if (errorData.errorCode != CountryItem.ERROR_ACCESS_DENIED && !MapManager.isAutoRetryFailed())
       return;
 
     showErrorDialog(context, errorData, dialogClickListener);

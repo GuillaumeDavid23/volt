@@ -81,6 +81,7 @@ enum class NodeErrorCode
   UnknownError,     /**< Downloading failed because of unknown error. */
   OutOfMemFailed,   /**< Downloading failed because it's not enough memory */
   NoInetConnection, /**< Downloading failed because internet connection was interrupted */
+  AccessDenied,     /**< VoltNav: the server refused the map, it is private for this phone. */
 };
 std::string DebugPrint(NodeErrorCode status);
 

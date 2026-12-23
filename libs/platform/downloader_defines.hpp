@@ -15,6 +15,7 @@ enum class DownloadStatus
   Failed,
   FileNotFound,
   FailedIntegrityCheck,
+  AccessDenied,  // VoltNav: 401 or 403, the server wants a login this phone does not have.
 };
 
 inline std::string DebugPrint(DownloadStatus status)
@@ -26,6 +27,7 @@ inline std::string DebugPrint(DownloadStatus status)
   case DownloadStatus::Failed: return "Failed";
   case DownloadStatus::FileNotFound: return "File not found";
   case DownloadStatus::FailedIntegrityCheck: return "Failed integrity check";
+  case DownloadStatus::AccessDenied: return "Access denied";
   }
   UNREACHABLE();
 }

@@ -30,6 +30,7 @@ object VoltPlanningCamera {
 
     /** The panel at rest, in window pixels; null while it slides or is hidden. */
     private var panel: () -> Rect? = { null }
+    private var fold: () -> Unit = {}
     private val measure = Runnable { onSettled() }
 
     /** Engine calls, replaced by JVM tests. */
@@ -46,11 +47,15 @@ object VoltPlanningCamera {
         controller.addNavigationStateListener { active -> if (active) camera.end() }
     }
 
-    /** The preparation panel exists: [restingPanel] gives its place, or null while it moves or is hidden. */
+    /**
+     * The preparation panel exists: [restingPanel] gives its place, or null while it moves or is hidden; [foldPanel]
+     * folds it when another trip takes the place of the one it shows.
+     */
     @SuppressLint("ClickableViewAccessibility") // Only watches: the map handles its touches itself.
-    fun attach(host: Activity, restingPanel: () -> Rect?) {
+    fun attach(host: Activity, restingPanel: () -> Rect?, foldPanel: () -> Unit) {
         activity = host
         panel = restingPanel
+        fold = foldPanel
         setFramedByApp(true)
         val config = ViewConfiguration.get(host)
         val gestures =
@@ -73,6 +78,7 @@ object VoltPlanningCamera {
         host.findViewById<View>(R.id.map)?.setOnTouchListener(null)
         activity = null
         panel = { null }
+        fold = {}
         setFramedByApp(false)
     }
 
@@ -82,6 +88,13 @@ object VoltPlanningCamera {
         if (activity == null) return
         main.removeCallbacks(measure)
         main.postDelayed(measure, SETTLE_MS)
+    }
+
+    /** The map's surface came back or has another size: a box shown before was fitted to the former one. */
+    @JvmStatic
+    fun onMapResized() {
+        camera.onNewView()
+        onPanelChanged()
     }
 
     /** Zoom or position button. */
@@ -113,6 +126,7 @@ object VoltPlanningCamera {
         val trip = ends.map { it.mLat to it.mLon }
         val lats = points.map { it.mLat } + line[0] + line[2]
         val lons = points.map { it.mLon } + line[1] + line[3]
+        if (camera.replaces(trip)) fold()
         camera.onRoute(trip, Bounds(lats.min(), lons.min(), lats.max(), lons.max()))?.let(showBox)
         // The panel takes the height of the new summary.
         onPanelChanged()

@@ -1396,6 +1396,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   @Override
+  public void onRenderingRestored()
+  {
+    fr.hexoria.volt.app.VoltPlanningCamera.onMapResized();
+  }
+
+  @Override
   public void onPlanningCancelled()
   {
     // VoltNav: closing the planning ends a kept or resumed trip.

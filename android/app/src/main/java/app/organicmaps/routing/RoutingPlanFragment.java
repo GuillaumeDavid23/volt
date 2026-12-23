@@ -167,7 +167,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mVoltCompact =
         new fr.hexoria.volt.app.ui.VoltCompactPanel(mFrame, (ViewGroup) mChartPanel, mButtonsLayout, mSheetBehavior);
     // VoltNav: the whole trip is framed in the part of the map this panel leaves free.
-    fr.hexoria.volt.app.VoltPlanningCamera.INSTANCE.attach(requireActivity(), this::getRestingPanel);
+    fr.hexoria.volt.app.VoltPlanningCamera.INSTANCE.attach(requireActivity(), this::getRestingPanel, this::foldPanel);
 
     mSheetVisible.addSource(mViewModel.getShowRoutingBottomSheet(), show -> updateSheetVisible());
     mSheetVisible.addSource(mViewModel.getIsPlacePageActive(), active -> updateSheetVisible());
@@ -354,6 +354,15 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     final Rect panel = fr.hexoria.volt.app.VoltMapArea.INSTANCE.box(mFrame);
     panel.bottom = Math.max(panel.bottom, mRoutingRoot.getRootView().getHeight());
     return panel;
+  }
+
+  // VoltNav: another trip starts on its essentials, whatever was opened for the one before.
+  private kotlin.Unit foldPanel()
+  {
+    mViewModel.setBottomSheetState(BottomSheetBehavior.STATE_COLLAPSED);
+    if (Boolean.TRUE.equals(mSheetVisible.getValue()))
+      mSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
+    return kotlin.Unit.INSTANCE;
   }
 
   private void updateSheetHeights()

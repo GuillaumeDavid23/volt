@@ -239,7 +239,8 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
    `docker exec -it voltnav-testers python3 manage.py set-admin <identifiant>`. Le mot de passe commun marche toujours.
    Tant que l'étape 6 n'est pas faite, ne pas entrer avec une invitation sur un téléphone qui télécharge avec ce mot de
    passe : l'invitation le remplacerait. Un profil seul n'y touche pas.
-5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement.
+5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement (compte pilote,
+   plus bas).
 6. **Serveur, étape 2** : les fichiers privés s'ouvrent aux invités. Sans elle, une invitation donne les cartes (261223, publiques)
    mais ni recherche détaillée (`/packs`, `/catalog.json`), ni prix et trafic, ni mises à jour. Après `open`, avec l'accord de Guillaume :
    1. reprendre chaque accès déjà utilisé par un téléphone, au clavier et par lui seul (16 caractères au moins) :
@@ -258,6 +259,29 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
 Docker vide les étapes 4 et 5, la vie complète d'un testeur, les trois effacements, une sauvegarde restaurée et le retour
 arrière, avec les vrais fichiers de déploiement et un vrai Caddy. Passée le 22/12 (47 contrôles) depuis la version en service
 e4ec4fa5. Elle ne remplace ni l'essai sur le VPS ni celui sur un téléphone.
+
+**Compte pilote**, sur le vrai serveur, avant la première invitation. Guillaume tient le téléphone ; le fil des testeurs lit
+`manage.py find <e-mail>` et l'espace de suivi à chaque étape. Tout doit réussir sans aide technique :
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Invitation avec un e-mail à lui, application fermée, puis le même code saisi à la main | Inscrit une seule fois, cinq partages éteints |
+| 2 | Refuser tout partage | Cartes et recherche détaillée se téléchargent quand même |
+| 3 | Allumer « Stabilité », envoyer un signalement avec capture, retirer le signalement | Reçu, puis plus rien côté serveur |
+| 4 | Mode avion, « Supprimer mes données » > « Tout supprimer » | Partage arrêté aussitôt, message « pas encore confirmé » avec contact@hexoria.fr, carte sur l'écran des testeurs |
+| 5 | Forcer l'arrêt, rouvrir, remettre le réseau | La demande repart seule ; `find` ne rend plus rien, télémétrie vide |
+| 6 | S'inscrire de nouveau, puis révocation depuis l'espace de suivi | Plus rien n'est envoyé ; page et contact proposés, écran resté utilisable |
+| 7 | Écrire à contact@hexoria.fr depuis l'adresse de l'inscription | Message reçu ; `find`, puis `erase` ; réponse envoyée |
+| 8 | Restaurer la sauvegarde de la veille dans un dossier provisoire avec le `.erasures` du jour | Le compte pilote n'y revient pas |
+| 9 | Désinstaller, réinstaller, entrer avec une nouvelle invitation | Nouvel accès, rien de l'ancien |
+
+État : à faire. Les étapes 3 à 6 et 8 passent en essais automatiques avec des serveurs locaux, sauf l'arrêt forcé ; aucune n'a été jouée sur le
+serveur en service.
+
+**Demande de suppression par e-mail** : elle vient de l'adresse donnée à l'inscription ou au profil, sinon voir
+[IDENTITY.md](IDENTITY.md) §6. `docker exec voltnav-testers python3 manage.py find <e-mail>` donne l'identifiant,
+`… manage.py erase <identifiant>` efface la personne et sa télémétrie. Deux personnes sous la même adresse, qui n'est pas
+vérifiée à l'inscription : demander une précision avant d'effacer.
 
 **Retour arrière** : remettre le bloc `basic_auth` et recharger Caddy (étape 6) ; retirer l'import et arrêter
 `voltnav-testers` (étape 4). Les cartes et la navigation déjà sur les téléphones continuent sans serveur. La base de
@@ -287,8 +311,16 @@ essayée sur une fausse vieille copie ; la première vraie copie à retirer ne l
   3. `nas_retention.py plan` (essai à blanc, 0 à retirer), puis `trial`, qui n'ajoute et ne retire qu'une sauvegarde vide ;
   4. résultats montrés à Guillaume, puis `/etc/cron.d/voltnav-nas`, à part car `switch.sh` réécrit `voltnav-testers` :
      `50 3 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_backup.py nightly >> /var/log/voltnav-nas.log 2>&1`.
-     La première vraie purge tombe 12 jours plus tard : contrôler le journal ce jour-là. Rien n'alerte encore tout seul en
-     cas d'échec : lire la sortie de `nas_retention.py check` chaque semaine d'ici là.
+     La première vraie purge tombe 12 jours plus tard : contrôler le journal ce jour-là.
+  5. alerte (préparée, pas encore installée : accord de Guillaume) : `deploy/nas_watch.py`, sur sa propre ligne, ne dépend
+     pas de la tâche de nuit. Il demande à restic l'âge de la dernière sauvegarde (moins de 26 h), vérifie que le journal a
+     été écrit dans les 26 h et que sa dernière nuit ne contient ni `FAILED`, ni `REFUSED`, ni `NOT COMPLIANT`. Il prévient
+     par un POST de texte à `VOLTNAV_ALERT_URL` (dans `/root/.voltnav-restic.env`, adresse choisie par Guillaume, par
+     exemple un sujet ntfy privé ou un webhook Home Assistant) : au premier problème, puis une fois par jour, puis au retour
+     à la normale. Le texte ne contient ni chemin, ni mot de passe, ni donnée de testeur. Sans adresse, seul le code de
+     sortie le dit. Ligne à ajouter dans `/etc/cron.d/voltnav-nas`, après la nuit :
+     `0 7 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_watch.py >> /var/log/voltnav-nas-watch.log 2>&1`.
+     Limite : le VPS éteint toute la matinée ne prévient personne ; seul un contrôle hors du VPS le verrait.
 - **Ancienne copie VoltNav du dépôt commun** : jamais le dépôt entier. Montrer à Guillaume `restic snapshots`,
   `restic ls <id>` (rien d'autre que VoltNav dedans), `restic prune --dry-run --max-unused 0` (doit dire 0 : sinon une purge
   toucherait un autre projet) et `restic forget --dry-run --prune <id>`. Retrait seulement après sa réponse.

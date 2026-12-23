@@ -332,10 +332,10 @@
         android:layout_marginTop="@dimen/volt_space_l"
         android:visibility="gone">
         <TextView
+          android:id="@+id/volt_home_ended_text"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:layout_marginTop="@dimen/volt_space_xxs"
-          android:text="@string/volt_testers_ended"
           android:textAppearance="@style/Volt.TextAppearance.Body" />
         <com.google.android.material.button.MaterialButton
           android:id="@+id/volt_home_rejoin"

@@ -43,9 +43,12 @@ class DataPackTransactionTest {
     private val both = listOf(core, layer)
 
     private class Server(val files: Map<String, ByteArray>, val cutKind: String? = null) : DataPackInstaller.Opener {
+        val asked = mutableListOf<String>()
+
         override fun open(url: String, from: Long): DataPackInstaller.Download {
             val kind = url.substringAfter("/FR/").substringBefore('/')
             val data = files.getValue(kind)
+            asked += "$kind from $from"
             val end = if (kind == cutKind) data.size / 2 else data.size
             return DataPackInstaller.Download(ByteArrayInputStream(data, from.toInt(), end - from.toInt()), from)
         }
@@ -67,9 +70,9 @@ class DataPackTransactionTest {
 
     private fun installed(dir: File) = File(dir, core.fileName).readText() to File(dir, layer.fileName).readText()
 
-    private fun onlyPacksLeft(dir: File) = assertEquals(
+    private fun onlyPacksLeft(dir: File, except: String = ".part") = assertEquals(
         setOf(core.fileName, layer.fileName),
-        dir.list()!!.filterNot { it.endsWith(".part") }.toSet(),
+        dir.list()!!.filterNot { it.endsWith(".part") || it.endsWith(except) }.toSet(),
     )
 
     @Test
@@ -85,11 +88,33 @@ class DataPackTransactionTest {
         val dir = folder()
         assertThrows { transaction(dir).install(both, Server(served, cutKind = "places-osm")) }
         assertEquals("core q3g" to "layer q3g", installed(dir))
-        // The interrupted layer download is kept to be resumed, nothing else.
-        assertTrue(File(dir, layer.fileName + ".part").exists())
-        assertFalse(File(dir, core.fileName + ".staged").exists())
+        onlyPacksLeft(dir, except = ".staged")
+        // Restarted (emulator, 23/12: the core was received twice): the layer goes on, the core is not asked again.
+        transaction(dir).recover()
+        val half = served.getValue("places-osm").size / 2
+        assertEquals(served.getValue("places-osm").size - half.toLong(), transaction(dir).remainingDownload(both))
+        val server = Server(served)
+        transaction(dir).install(both, server)
+        assertEquals(listOf("places-osm from $half"), server.asked)
+        assertEquals("core 2026-12-22" to "layer 2026-12-22", installed(dir))
+        onlyPacksLeft(dir)
+    }
+
+    @Test
+    fun aStagedFileIsCheckedBeforeItIsUsedAndForgottenAfterAWeek() {
+        val dir = folder()
+        val staged = File(dir, core.fileName + ".staged")
+        staged.writeBytes(ByteArray(coreNew.size)) // right size, wrong content
         transaction(dir).install(both, Server(served))
         assertEquals("core 2026-12-22" to "layer 2026-12-22", installed(dir))
+        onlyPacksLeft(dir)
+
+        staged.writeText("other")
+        transaction(dir).recover()
+        assertTrue(staged.exists())
+        staged.setLastModified(System.currentTimeMillis() - 8 * 24 * 3600_000L)
+        transaction(dir).recover()
+        assertFalse(staged.exists())
     }
 
     @Test
@@ -154,7 +179,8 @@ class DataPackTransactionTest {
                 "kill at $killAt: $state",
                 state == ("core q3g" to "layer q3g") || state == ("core 2026-12-22" to "layer 2026-12-22"),
             )
-            onlyPacksLeft(dir)
+            // Killed before the switch: what was received serves the next try.
+            onlyPacksLeft(dir, except = ".staged")
         }
     }
 

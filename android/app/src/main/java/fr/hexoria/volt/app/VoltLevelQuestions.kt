@@ -8,12 +8,14 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.ask.DriverAnswer
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.places.ShortcutKind
+import fr.hexoria.volt.ev.trip.ChargeDeparture
 import fr.hexoria.volt.ev.trip.LevelWatch
 import kotlin.math.roundToInt
 
@@ -24,6 +26,7 @@ import kotlin.math.roundToInt
  */
 object VoltLevelQuestions {
     private const val KEY = "volt_level_stop"
+    private const val KEY_LEFT = "volt_charge_left"
     private const val CONFIRM = "confirm-level"
     private const val AFTER_CHARGE = "level-after-charge"
 
@@ -31,6 +34,7 @@ object VoltLevelQuestions {
     private var savedStop: Long? = null
     private var asked: LevelWatch.Ask? = null
     private var askedAtMs = 0L
+    private var departure: ChargeDeparture? = null
 
     /** The driver was asked for the level after a probable charge and has not answered yet. */
     internal val awaitingCharge: Boolean get() = asked is LevelWatch.Ask.AfterCharge
@@ -44,7 +48,6 @@ object VoltLevelQuestions {
         followAsked(measured, now)
         val watch = watch ?: LevelWatch.decode(prefs(context).getString(KEY, null)).also { watch = it }
         val fix = LevelWatch.Fix(now, location.latitude, location.longitude, location.speed.toDouble())
-        val stopped = watch.stoppedSinceMs != null
         val ask = watch.onFix(fix, level) { place(context, location) }
         // Written when a stop begins or ends, not at every fix.
         if (watch.stoppedSinceMs != savedStop || ask != null) {
@@ -52,12 +55,34 @@ object VoltLevelQuestions {
             prefs(context).edit { putString(KEY, watch.encode()) }
         }
         val session = VoltChargeStore.active(context)
-        val left = stopped && watch.stoppedSinceMs == null
-        when {
-            session == null -> if (ask != null && !measured) ask(context, ask, now)
-            left && RoutingController.get().isNavigating -> leaveCharger(context, session, now)
+        if (session == null) {
+            if (ask != null && !measured) ask(context, ask, now)
+            return
         }
+        val departure = departure(context, session)
+        val saved = departure.encode()
+        departure.onFix(fix, VoltSetup.estimate.lastBattery?.socPercent)
+        departure.encode().takeIf { it != saved }?.let { prefs(context).edit { putString(KEY_LEFT, it) } }
+        if (RoutingController.get().isNavigating) closeIfLeft(context, now)
     }
+
+    /**
+     * The guidance runs with a charge still open: the car may have left the charger before it started, while the route
+     * was being prepared. True when the session was closed for that.
+     */
+    internal fun closeIfLeft(context: Context, now: Long = System.currentTimeMillis()): Boolean {
+        val session = VoltChargeStore.active(context) ?: return false
+        if (departure(context, session).leftAtMs == null) return false
+        leaveCharger(context, session, now)
+        return true
+    }
+
+    /** When the car left the charger of the open [session], null while it charges. */
+    internal fun leftAtMs(context: Context, session: ChargeSession): Long? = departure(context, session).leftAtMs
+
+    private fun departure(context: Context, session: ChargeSession): ChargeDeparture =
+        departure?.takeIf { it.startMs == session.startMs }
+            ?: ChargeDeparture.decode(prefs(context).getString(KEY_LEFT, null), session.startMs).also { departure = it }
 
     /**
      * The car drives on with the charge still open: nobody pressed « Repartir ». The trip goes on with the session's
@@ -67,22 +92,42 @@ object VoltLevelQuestions {
         // VoltNav closed during the charge: it may have stopped since, so only the part VoltNav saw is counted.
         val reading = VoltVehicle.freshBattery(now)
         val typedMs = reading?.takeIf { it.origin == DataOrigin.MANUAL }?.timestampMs ?: 0L
-        val seen =
-            VoltTripResume.closedSince(CLOSED_GAP_MS)?.takeIf { it > session.startMs }?.coerceAtLeast(typedMs) ?: now
+        val departure = departure(context, session)
+        val leftMs = departure.leftAtMs
+        val closedMs = VoltTripResume.closedSince(CLOSED_GAP_MS)?.takeIf { it > session.startMs }
+        val seen = listOfNotNull(leftMs, closedMs).minOrNull()?.coerceAtLeast(typedMs) ?: now
         val result = session.left(seen, reading)
         VoltChargeStore.end(context, result.stop)
-        // The car (or its simulator) tells the level itself.
-        if (reading?.origin == DataOrigin.MEASURED || reading?.origin == DataOrigin.SIMULATED) return
-        VoltSetup.resumeEstimate(context, result.level)
-        ask(context, LevelWatch.Ask.Confirm(result.level.socPercent), now)
+        // The car (or its simulator) tells the level itself, or the driver gave it since the car left.
+        val known = reading?.origin == DataOrigin.MEASURED || reading?.origin == DataOrigin.SIMULATED
+        if (known || (leftMs != null && typedMs >= leftMs)) return VoltTripResume.onTripChanged()
+        val used = departure.usedSince(VoltSetup.estimate.lastBattery?.socPercent)
+        val level = result.level.run {
+            copy(
+                socPercent = (socPercent - used).coerceAtLeast(0.0),
+                uncertaintyPoints = uncertaintyPoints?.plus(used * SocEstimator.MODEL_ERROR),
+            )
+        }
+        VoltSetup.resumeEstimate(context, level)
+        ask(context, LevelWatch.Ask.Confirm(level.socPercent), now)
     }
 
     /** Another vehicle is active: its own stop starts now. */
     internal fun reset(context: Context) {
         watch = LevelWatch()
         savedStop = null
-        prefs(context).edit { remove(KEY) }
+        departure = null
+        prefs(context).edit {
+            remove(KEY)
+            remove(KEY_LEFT)
+        }
         withdraw()
+    }
+
+    /** As after an app restart. */
+    internal fun forgetCacheForTests() {
+        watch = null
+        departure = null
     }
 
     private fun ask(context: Context, ask: LevelWatch.Ask, now: Long) {

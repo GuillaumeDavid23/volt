@@ -192,6 +192,9 @@ object VoltTripResume {
                     VoltChargeStore.end(ctx, null)
                     // Saved with that session's remaining time: a resume would announce it for this trip.
                     save(TripSnapshot.Status.DRIVING)
+                } else if (VoltLevelQuestions.closeIfLeft(ctx)) {
+                    // The car left the charger while the route was being prepared.
+                    save(TripSnapshot.Status.DRIVING)
                 }
             }
             main.postDelayed(periodic, SAVE_EVERY_MS)

@@ -70,10 +70,15 @@ class TelemetryPrefs(context: Context) {
     /** Enters the tester programme: what is shared today was chosen without it, and will outlive it. */
     fun joinedProgramme() = prefs.edit { putStringSet(KEY_OWN_LEVELS, levels.orEmpty().map { it.id }.toSet()) }
 
-    /** What goes on after the programme; what was chosen since the entry stops. */
-    fun leftProgramme(nowMs: Long) {
+    /** What was chosen for the tests stops; [leftProgramme] follows once the server knows. */
+    fun stopTestLevels(nowMs: Long) {
         val own = ConsentLevel.parse(prefs.getStringSet(KEY_OWN_LEVELS, null).orEmpty())
         setLevels(levels.orEmpty() intersect own, nowMs, erase = false)
+    }
+
+    /** What goes on after the programme; what was chosen since the entry stops. */
+    fun leftProgramme(nowMs: Long) {
+        stopTestLevels(nowMs)
         prefs.edit { remove(KEY_OWN_LEVELS) }
     }
 

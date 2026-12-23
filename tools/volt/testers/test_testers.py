@@ -1,8 +1,10 @@
 """python3 -m unittest discover -s tools/volt/testers. Real servers on local ports: tester programme and telemetry."""
 
 import base64
+import contextlib
 import http.client
 import importlib
+import io
 import json
 import os
 import shutil
@@ -16,6 +18,7 @@ import unittest
 import urllib.error
 import uuid
 from http.server import ThreadingHTTPServer
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -507,6 +510,31 @@ class Http(HttpBase):
         self.assertEqual([], [c for c in self.tel.clients() if c["role"] == "device"])
         self.assertEqual([], self.store.testers())
         self.assertNotIn("Camille", json.dumps(self.store.all("SELECT * FROM audit")))
+
+    def test_an_erasure_whose_answer_was_lost_is_confirmed(self):
+        e, other = self.enroll(), self.enroll()
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=self.basic(e))[0])
+        for path in ("me", "me/telemetry", "me/programme"):
+            self.assertEqual((200, {"erased": True}), self.call("DELETE", "/api/v1/" + path, headers=self.basic(e))[:2])
+        self.assertEqual(401, self.call("GET", "/api/v1/me", headers=self.basic(e))[0])  # and nothing else is
+        self.store.revoke_device(other["device"])
+        self.assertEqual(401, self.call("DELETE", "/api/v1/me", headers=self.basic(other))[0])  # withdrawn is not erased
+
+    def test_a_request_by_email_erases_everything_from_the_shell(self):
+        _, code = self.store.create_invitation("Camille")
+        e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille",
+                                                 "email": "Camille@example.org", "age_15": True})[1]
+        tok = self.opened(e)
+        found = self.store.find("camille@EXAMPLE.org")
+        self.assertEqual([(e["user_id"], 1)], [(t["id"], t["phones"]) for t in found])
+        self.assertEqual([], self.store.find("someone@example.org"))
+        with mock.patch.dict(os.environ, {"DB_PATH": self.store.path}), mock.patch.object(server, "telemetry_link", lambda: self.link), \
+                contextlib.redirect_stdout(io.StringIO()):
+            manage.main(["manage.py", "erase", e["user_id"]])
+            with self.assertRaises(SystemExit):
+                manage.main(["manage.py", "erase", e["user_id"]])
+        self.assertEqual([], self.store.find("camille@example.org"))
+        self.assertFalse(self.tel.authenticate(tok))
 
     def test_admin_login_is_strict(self):
         admin, otp = self.login()

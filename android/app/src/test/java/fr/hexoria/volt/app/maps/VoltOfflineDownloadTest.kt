@@ -48,6 +48,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.MockedStatic
+import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
@@ -102,6 +103,12 @@ class VoltOfflineDownloadTest {
         var down = false
         var denied = false
 
+        /** Answers 200 and the whole file to a request for its end. */
+        var ignoresRanges = false
+
+        /** Another pack of the same region, which always fails. */
+        var brokenToo = false
+
         /** The connection drops after this many bytes of the pack. */
         var cutAt: Int? = null
         val ranges = mutableListOf<String?>()
@@ -110,14 +117,17 @@ class VoltOfflineDownloadTest {
         private fun sha(b: ByteArray) =
             MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
-        private val manifest = """{"schema": 2, "country": "FR", "issued_at": "2026-12-20T15:00:00Z", "files": [
-            {"id": "addresses/FR-80", "kind": "addresses", "zones": ["FR-80"], "mwm": ["$SOMME"],
+        private fun file(id: String, url: String) = """
+            {"id": "$id/FR-80", "kind": "$id", "zones": ["FR-80"], "mwm": ["$SOMME"],
              "format": "sqlite", "format_schema": 1, "version": "2026-12-18", "source_date": "2026-12-18",
-             "generated": "2026-12-20T15:01:03Z", "url": "$BASE/addresses.gz", "compression": "gzip",
+             "generated": "2026-12-20T15:01:03Z", "url": "$BASE/$url", "compression": "gzip",
              "size": ${gz.size}, "sha256": "${sha(gz)}",
              "installed_size": ${content.size}, "installed_sha256": "${sha(content)}",
-             "license": "etalab-2.0", "attribution": "BAN"}]}""".toByteArray()
-        private val catalog = """{"schema": 2, "issued_at": "2026-12-21T09:00:00Z",
+             "license": "etalab-2.0", "attribution": "BAN"}"""
+        private val manifest get() = """{"schema": 2, "country": "FR", "issued_at": "2026-12-20T15:00:00Z", "files": [
+            ${if (brokenToo) file("places", "broken.gz") + "," else ""}
+            ${file("addresses", "addresses.gz")}]}""".toByteArray()
+        private val catalog get() = """{"schema": 2, "issued_at": "2026-12-21T09:00:00Z",
             "packs": [{"country": "FR", "mwm_roots": ["France"], "url": "$BASE/manifest.json",
                        "sha256": "${sha(manifest)}", "size": ${manifest.size}}]}""".toByteArray()
 
@@ -127,6 +137,7 @@ class VoltOfflineDownloadTest {
             private val body = when (url.substringAfterLast('/')) {
                 "catalog.json" -> catalog
                 "manifest.json" -> manifest
+                "broken.gz" -> ByteArray(0)
                 else -> gz
             }
 
@@ -137,11 +148,12 @@ class VoltOfflineDownloadTest {
             override fun usingProxy() = false
 
             override fun getResponseCode(): Int {
-                if (body === catalog) catalogReads++
+                if (url.endsWith("catalog.json")) catalogReads++
+                if (url.endsWith("broken.gz")) return HTTP_INTERNAL_ERROR
                 if (down) throw IOException("no server")
                 return if (denied) {
                     HTTP_UNAUTHORIZED
-                } else if (from > 0) {
+                } else if (from > 0 && !ignoresRanges) {
                     HTTP_PARTIAL
                 } else {
                     HTTP_OK
@@ -151,7 +163,8 @@ class VoltOfflineDownloadTest {
             override fun getInputStream(): InputStream {
                 val cut = cutAt.takeIf { body === gz }
                 if (body === gz) ranges += getRequestProperty("Range")
-                val rest = ByteArrayInputStream(body, from, (cut ?: body.size) - from)
+                val start = if (ignoresRanges) 0 else from
+                val rest = ByteArrayInputStream(body, start, (cut ?: body.size) - start)
                 return object : FilterInputStream(rest) {
                     override fun read(b: ByteArray, off: Int, len: Int): Int =
                         super.read(b, off, len).also { if (it < 0 && cut != null) throw IOException("cut") }
@@ -340,6 +353,28 @@ class VoltOfflineDownloadTest {
         assertTrue(pack.exists())
         assertEquals("bytes=$half-", server.ranges.last())
         assertEquals(listOf(SOMME), phone.asked)
+    }
+
+    /** 200 instead of 206: the file starts again from its first byte, never the whole after the half. */
+    @Test
+    fun aServerThatCannotResumeSendsTheFileAgain() {
+        server.cutAt = server.gz.size / 2
+        ask(SOMME)
+        server.cutAt = null
+        server.ignoresRanges = true
+        restart()
+        assertEquals("bytes=${server.gz.size / 2}-", server.ranges.last())
+        assertTrue(server.content.contentEquals(pack.readBytes()))
+    }
+
+    @Test
+    fun aPackThatFailsDoesNotHoldTheOthersBack() {
+        server.brokenToo = true
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertTrue(pack.exists())
+        mocks[1].verify({ PlacesPacks.nativeLoadDirectory(anyString()) }, atLeastOnce())
+        assertEquals(OfflineStatus.MAPS_READY to SearchPart.UNREACHABLE, view?.status to view?.search)
     }
 
     @Test

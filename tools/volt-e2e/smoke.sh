@@ -149,14 +149,19 @@ pass_first_run() {
   shot "first-run-$FIRST_RUN_PRESSES"
   log "first run: $button pressed"
   adb shell input tap $at
+  sleep 2 # the next screen, before its buttons are read
 }
 # Before Alpha 6.1, the tester presentation opened once over the map of a new install: Back must lead to the map.
+# A slow emulator names it on top seconds before its window exists, and drops a Back sent meanwhile: up to 3, 10 s apart.
 WELCOMED=0
+WELCOME_BACK_MS=0
 leave_welcome() {
-  [ "$WELCOMED" = 0 ] && top | grep -q "$VOLT_PKG/.*VoltTesterActivity" || return 0
-  WELCOMED=1
+  [ "$WELCOMED" -lt 3 ] && [ $(( $(ms) - WELCOME_BACK_MS )) -ge 10000 ] &&
+    top | grep -q "$VOLT_PKG/.*VoltTesterActivity" || return 0
+  WELCOMED=$((WELCOMED + 1))
+  WELCOME_BACK_MS=$(ms)
   shot tester-welcome
-  log "tester presentation shown, closed with Back"
+  log "tester presentation shown, Back sent ($WELCOMED)"
   adb shell input keyevent KEYCODE_BACK
 }
 map_or_gone() { gone || { pass_first_run; leave_welcome; on_map && map_drawn; }; }

@@ -480,6 +480,9 @@ def make_handler(api, limiter, trust_proxy=False, cookie_secure=True):
                     raise
             d = api.store.authenticate(*self.credentials())
             if not d:
+                # The answer to an erasure was lost on the way: asked again, the phone must hear that it is done.
+                if method == "DELETE" and parts[0] == "me" and api.store.was_erased(self.credentials()[0]):
+                    return self.reply(200, {"erased": True})
                 raise Refused("no_access", 401)
             body = self.body() if method == "POST" else {}
             try:
@@ -557,6 +560,10 @@ def secret_file(name):
         return f.read().strip()
 
 
+def telemetry_link():
+    return TelemetryLink(os.environ.get("TELEMETRY_URL"), secret_file("TELEMETRY_PROVISION_FILE"), secret_file("TELEMETRY_READER_FILE"))
+
+
 def upkeep(api, every_s=3600):
     while True:
         try:
@@ -570,7 +577,7 @@ def upkeep(api, every_s=3600):
 def main():
     env = os.environ.get
     store = Store(env("DB_PATH", "/data/testers.db"))
-    link = TelemetryLink(env("TELEMETRY_URL"), secret_file("TELEMETRY_PROVISION_FILE"), secret_file("TELEMETRY_READER_FILE"))
+    link = telemetry_link()
     api = Api(store, link, env("PUBLIC_URL", "https://volt.hexoria.fr"), env("PLAY_TEST_URL"), env("IOS_TEST_URL"))
     threading.Thread(target=upkeep, args=(api,), daemon=True).start()
     host, port = env("LISTEN_HOST", "127.0.0.1"), int(env("PORT", "8091"))

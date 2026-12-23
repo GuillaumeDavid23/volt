@@ -17,7 +17,7 @@ status: brouillon
 | Geste | Ce qui est effacé | Ce qui reste | Dans l'application |
 |---|---|---|---|
 | **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements | Réglages › Programme de testeurs › « Supprimer seulement ma télémétrie », ou Réglages › Confidentialité › « Supprimer mes données » › « Télémétrie seule » |
-| **Quitter le programme de testeurs** | Votre rôle de testeur, vos réponses aux missions | Votre profil, vos signalements envoyés, les partages que vous avez choisis | Réglages › Programme de testeurs › « Quitter le programme de testeurs » (avec un profil seulement) |
+| **Quitter le programme de testeurs** | Votre rôle de testeur, vos signalements et leurs captures, vos réponses aux missions, votre invitation | Votre profil, les partages que vous avez choisis | Réglages › Programme de testeurs › « Quitter le programme de testeurs » (avec un profil seulement) |
 | **Supprimer le compte** | Profil, pseudo, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) | Réglages › Mon profil › « Supprimer », Réglages › Programme de testeurs › « Supprimer mon profil et toutes mes données », ou Réglages › Confidentialité › « Supprimer mes données » › « Tout supprimer » |
 
 Sans profil, il n'y a qu'un geste : « Quitter le test et tout effacer », qui efface tout ce que le serveur détient pour ce téléphone.
@@ -39,7 +39,7 @@ Indiquez le geste voulu (supprimer la télémétrie, quitter le programme, suppr
 
 **Un pseudo seul ne suffit pas** : sinon n'importe qui pourrait faire effacer le profil d'un autre. Ne joignez aucune pièce d'identité.
 
-**Si vous êtes testeur sans profil**, la seule preuve que l'accès est le vôtre est la clé gardée dans votre téléphone : supprimez vos données depuis l'application. Par e-mail, Hexoria ne peut pas relier une personne à ces mesures, qui ne portent aucun nom. Si vous avez désinstallé l'application, vos mesures sont effacées automatiquement 30 jours après leur réception, et l'accès de votre téléphone 365 jours après sa dernière utilisation.
+**Si vous êtes testeur sans profil**, la seule preuve que l'accès est le vôtre est la clé gardée dans votre téléphone : supprimez vos données depuis l'application. Par e-mail, Hexoria ne peut pas relier une personne à ces mesures, qui ne portent aucun nom. Si vous avez désinstallé l'application, vos mesures sont effacées automatiquement 30 jours après leur réception, et l'accès de votre téléphone est retiré 12 mois après sa dernière utilisation, puis effacé 30 jours plus tard.
 
 Vous recevez une confirmation quand la suppression est faite.
 

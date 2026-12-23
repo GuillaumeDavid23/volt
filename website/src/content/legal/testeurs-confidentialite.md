@@ -24,7 +24,7 @@ HEXORIA, SASU, 6 rue Principale, 80150 Boufflers, éditrice de VoltNav. Contact 
 | Prénom ou pseudonyme | Savoir à qui répondre | Jusqu'à la suppression de votre compte (sans profil : jusqu'à votre départ) |
 | E-mail, si vous le donnez | Vous répondre à propos du test | Jusqu'à la suppression de votre compte (sans profil : jusqu'à votre départ) |
 | Version installée, date de dernière connexion | Vous proposer la bonne mise à jour | Jusqu'à votre départ |
-| Vos signalements | Corriger VoltNav | 12 mois au plus, ou jusqu'à la suppression de votre compte. Quitter le programme ne les efface pas. <mark data-validate>Purge à 12 mois à vérifier sur le serveur.</mark> |
+| Vos signalements | Corriger VoltNav | Jusqu'à votre départ du programme, 12 mois au plus. Captures : 90 jours après la clôture du signalement |
 
 Aucun mot de passe n'est créé. Chaque téléphone reçoit son propre accès, conservé chiffré sur le téléphone, et retirable séparément.
 
@@ -55,7 +55,7 @@ Dans VoltNav, Réglages puis Programme de testeurs :
 - **changer vos choix** : l'envoi s'arrête tout de suite et les données en attente sont supprimées du téléphone ;
 - **obtenir vos données** dans un fichier ;
 - **supprimer seulement votre télémétrie** : les mesures envoyées par tous vos téléphones ;
-- **quitter le programme** : votre rôle de testeur et vos réponses aux missions. Votre profil, vos signalements et les partages que vous avez choisis restent ;
+- **quitter le programme** : votre rôle de testeur, vos signalements et leurs captures, vos réponses aux missions et votre invitation. Votre profil et les partages que vous avez choisis restent ;
 - **supprimer votre compte** : profil, accès, signalements et données partagées, pour tous vos téléphones.
 
 Sans profil, il n'y a qu'un geste, « Quitter le test et tout effacer », qui efface tout.
@@ -64,7 +64,7 @@ Vous pouvez aussi écrire à Hexoria pour exercer vos droits d'accès, de rectif
 
 ## 6. Fondement
 
-Votre consentement, individuel, facultatif et révocable, pour chacun des cinq partages. L'exécution du programme de test auquel vous avez demandé à participer (art. 6.1.b du RGPD), seulement pour ce qui lui est strictement nécessaire : votre nom, votre accès et l'envoi des versions de test. <mark data-validate>Signalements : base légale à confirmer.</mark> Il faut avoir 15 ans ou plus pour participer. Aucune date de naissance n'est demandée.
+Votre consentement, individuel, facultatif et révocable, pour chacun des cinq partages. L'exécution du programme de test auquel vous avez demandé à participer (art. 6.1.b du RGPD), seulement pour ce qui lui est strictement nécessaire : votre nom, votre accès et l'envoi des versions de test. Vos signalements reposent aussi sur votre consentement : ils sont facultatifs. <mark data-validate>Proposition, à valider.</mark> Il faut avoir 15 ans ou plus pour participer. Aucune date de naissance n'est demandée.
 
 ## 7. Suspension d'un accès
 

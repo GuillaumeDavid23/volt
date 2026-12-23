@@ -108,7 +108,7 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 | Adresse IP reçue par les serveurs contactés | Acheminer la demande | Intérêt légitime (art. 6.1.f) ; chaque service est responsable de ses propres journaux |
 | Profil (pseudo, e-mail facultatif, accès des téléphones) | Vous reconnaître d'un téléphone à l'autre, vous permettre de participer et de gérer vos données | Exécution du service que vous demandez en créant le profil (art. 6.1.b) |
 | Télémétrie volontaire | Mesurer la précision des estimations et corriger des défauts | Consentement (art. 6.1.a), donné type par type et retirable à tout moment |
-| Signalements | Corriger les défauts que vous signalez | <mark data-validate>Base légale à confirmer.</mark> |
+| Signalements | Corriger les défauts que vous signalez | Consentement (art. 6.1.a) : un signalement est facultatif, et chaque pièce jointe se choisit à part. <mark data-validate>Proposition, à valider.</mark> |
 
 Aucune décision automatisée produisant des effets juridiques à votre égard n'est prise. Aucune donnée n'est vendue ni utilisée à des fins publicitaires.
 
@@ -128,7 +128,7 @@ Si la sauvegarde Android est activée sur votre téléphone, Mes lieux et une pa
 
 Le site est statique. Il ne dépose aucun cookie, n'utilise aucun traceur ni outil de mesure d'audience, ne contient aucun formulaire et ne charge aucun service tiers (les polices sont hébergées sur le site).
 
-Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées 30 jours au plus par le serveur d'entrée, puis supprimées automatiquement ; le journal propre au site est limité en taille (section 13). Si vous ouvrez un lien de la forme volt.hexoria.fr/l/…, Android peut demander au serveur du site un fichier public (assetlinks.json) pour vérifier que l'application VoltNav est autorisée à ouvrir ces liens. Cette demande ne contient que les informations techniques habituelles d'une connexion ; le lieu partagé est placé après le signe « # » du lien et n'est jamais envoyé au serveur.
+Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées environ 30 jours par le serveur d'entrée, puis supprimées automatiquement ; le journal propre au site est limité en taille (section 13). Si vous ouvrez un lien de la forme volt.hexoria.fr/l/…, Android peut demander au serveur du site un fichier public (assetlinks.json) pour vérifier que l'application VoltNav est autorisée à ouvrir ces liens. Cette demande ne contient que les informations techniques habituelles d'une connexion ; le lieu partagé est placé après le signe « # » du lien et n'est jamais envoyé au serveur.
 
 Le serveur est hébergé par IONOS SARL (Sarreguemines, France), dans un centre de données situé en Espagne (Union européenne).
 
@@ -187,17 +187,19 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 |---|---|
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est éteint par défaut ; si vous l'allumez, il est gardé 14 jours (50 Mo au plus). Les relevés OBD2 sont gardés 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
-| Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : 30 jours. Services de VoltNav : journal limité en taille (deux fichiers de 2 Mo), les plus anciennes lignes sont effacées en premier. <mark data-validate>Limite pas encore appliquée en production.</mark> |
+| Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : environ 30 jours. Services de VoltNav : journal limité en taille (deux fichiers de 2 Mo), les plus anciennes lignes sont effacées en premier. <mark data-validate>Limite pas encore appliquée en production.</mark> |
 | Profil (pseudo, e-mail, accès des téléphones) | Jusqu'à sa suppression. Un profil dont aucun téléphone ne s'est connecté depuis 12 mois perd son accès, puis est effacé 30 jours plus tard. <mark data-validate>À vérifier en production.</mark> |
 | Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
 | Trajets gardés pour les essais (accord séparé) | 12 mois, ou jusqu'au retrait de l'accord. |
 | Déclaration d'âge (15 ans ou plus) | La date de la déclaration seulement, avec le profil ou l'accès. |
-| Signalements écrits | 12 mois. Captures jointes : 90 jours après la clôture du signalement. |
+| Signalements écrits | 12 mois, ou jusqu'à ce que vous quittiez le programme. Captures jointes : 90 jours après la clôture du signalement. |
+| Invitation jamais utilisée (son libellé peut être un prénom) | 90 jours après son expiration. |
+| Copie de la télémétrie faite lors d'un changement de serveur | Une seule copie, effacée au bout de 6 jours. |
 | Copies de secours du serveur des profils | 14 jours. <mark data-validate>Purge des copies corrigée, à vérifier.</mark> <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark> |
 | Journal des ouvertures de fiches de suivi | 1 an. |
 | Liste des suppressions (identifiants tirés au sort et dates, sans nom) | 60 jours. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître des données supprimées. |
-| Rapports que vous envoyez vous-même à Hexoria par e-mail | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. |
-| Correspondance avec Hexoria | 3 ans après le dernier échange. |
+| Rapports que vous envoyez vous-même à Hexoria par e-mail | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. Suppression faite à la main, sans mécanisme automatique. |
+| Correspondance avec Hexoria | 3 ans après le dernier échange. Suppression faite à la main. |
 
 ## 14. Destinataires et transferts hors de l'Union européenne
 
@@ -219,12 +221,12 @@ Pour ce qu'Hexoria détient, trois gestes distincts, depuis l'application ou san
 | Geste | Ce qui est effacé | Ce qui reste |
 |---|---|---|
 | **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements |
-| **Quitter le programme de testeurs** | Votre rôle de testeur et vos réponses aux missions | Votre profil, vos mesures choisies, vos signalements. Sans profil : tout est effacé |
+| **Quitter le programme de testeurs** | Votre rôle de testeur, vos signalements et leurs captures, vos réponses aux missions, votre invitation | Votre profil et les partages que vous avez choisis. Sans profil : tout est effacé |
 | **Supprimer le compte** | Profil, pseudo, e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) |
 
 Dans l'application : Réglages › Programme de testeurs (« Supprimer seulement ma télémétrie », « Quitter le programme de testeurs », « Supprimer mon profil et toutes mes données »), Réglages › Mon profil, ou Réglages › Confidentialité › « Supprimer mes données ». <mark data-validate>Écrans pas encore essayés sur un téléphone.</mark> Sans l'application : la page [Supprimer vos données](/suppression-donnees).
 
-Pour toute demande à Hexoria, y compris l'accès à vos données ou leur suppression : contact@hexoria.fr, ou par courrier à l'adresse de la section 1. Une demande par e-mail doit venir de l'adresse enregistrée dans le profil, ou donner le code de récupération : **un pseudo seul ne suffit pas**, sinon n'importe qui pourrait effacer le profil d'un autre. Sans profil, la preuve est la clé gardée dans votre téléphone : la suppression se fait depuis l'application ; après une désinstallation, les mesures s'effacent à 30 jours et l'accès à 365 jours sans usage. Une réponse vous est donnée dans un délai d'un mois.
+Pour toute demande à Hexoria, y compris l'accès à vos données ou leur suppression : contact@hexoria.fr, ou par courrier à l'adresse de la section 1. Une demande par e-mail doit venir de l'adresse enregistrée dans le profil, ou donner le code de récupération : **un pseudo seul ne suffit pas**, sinon n'importe qui pourrait effacer le profil d'un autre. Sans profil, la preuve est la clé gardée dans votre téléphone : la suppression se fait depuis l'application ; après une désinstallation, les mesures s'effacent à 30 jours et l'accès est retiré après 12 mois sans usage, puis effacé 30 jours plus tard. Une réponse vous est donnée dans un délai d'un mois.
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes).
 

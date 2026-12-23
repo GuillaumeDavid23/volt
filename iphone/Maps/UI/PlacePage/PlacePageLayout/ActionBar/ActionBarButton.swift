@@ -75,7 +75,7 @@ extension UIButton.Configuration {
     configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
     configuration.imagePlacement = .top
     configuration.imagePadding = 4
-    configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)
+    configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 2, bottom: 4, trailing: 2)
     configuration.background.cornerRadius = 12
     configuration.baseBackgroundColor = .pressBackground
     configuration.baseForegroundColor = color

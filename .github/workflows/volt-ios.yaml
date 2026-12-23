@@ -164,6 +164,8 @@ jobs:
             ARCHS=${{ matrix.arch }} COMPILER_INDEX_STORE_ENABLE=NO \
             COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/cas" \
             VOLT_EXCLUDED_SOURCES=${{ matrix.arch == 'x86_64' && 'blake3_neon.c' || '' }} \
+            MARKETING_VERSION="$(tools/unix/version.sh ios_version)" \
+            CURRENT_PROJECT_VERSION="$(tools/unix/version.sh android_code)" \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?
           grep -E '(^|[^-])(error|fatal error):|Undefined symbols|ld: |BUILD (SUCCEEDED|FAILED)' \
@@ -247,7 +249,7 @@ jobs:
 
       - name: Photograph the screens
         if: matrix.name == 'simulator'
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: tools/volt/ios_screens.sh "$DEVICE" "$BUNDLE" France_Ile-de-France_Paris 48.8606,2.3376 "$RUNNER_TEMP/out/screens"
 
       - name: Upload the log and the screenshots

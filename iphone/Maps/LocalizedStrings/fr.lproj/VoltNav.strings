@@ -32,3 +32,15 @@
 "volt_section_network" = "Réseau";
 "volt_cat_about_support" = "À propos et assistance";
 "volt_about_row_title" = "Version et licences";
+"volt_brand_tagline" = "Votre GPS électrique";
+"volt_about_project" = "Projet";
+"volt_about_source" = "Code source";
+"volt_about_licenses" = "Licences open source";
+"volt_about_licenses_summary" = "Composants et leurs licences";
+"volt_about_upstream" = "Organic Maps";
+"volt_about_upstream_summary" = "Le projet sur lequel VoltNav est construit";
+"volt_about_osm_title" = "OpenStreetMap";
+"volt_about_osm_summary" = "La carte collaborative derrière VoltNav";
+"volt_about_fork" = "VoltNav est construit sur Organic Maps, une application de cartes hors ligne open source (licence Apache 2.0). VoltNav est un projet indépendant, sans lien avec l’équipe d’Organic Maps.";
+"volt_about_osm" = "Données cartographiques © contributeurs OpenStreetMap, licence ODbL.";
+"volt_about_places" = "Lieux hors ligne : © Overture Maps Foundation (CDLA-Permissive-2.0, Apache 2.0, CC0 selon la source), répertoire SIRENE de l’INSEE, prix des carburants, IRVE et annuaire service-public.fr (Licence Ouverte 2.0). Couche séparée « places-osm » : © les contributeurs d’OpenStreetMap et horaires de La Poste (ODbL 1.0). Adresses : Base Adresse Nationale (Licence Ouverte 2.0).";

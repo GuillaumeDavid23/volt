@@ -43,11 +43,17 @@ for look in light dark; do
   shot "$look-4-itineraire" "om://route?sll=$here&saddr=D%C3%A9part&dll=$there&daddr=Arriv%C3%A9e&type=vehicle"
   shot "$look-5-menu" 'om://menu'
   shot "$look-6-reglages" 'om://settings'
-  for screen in navigation display privacy about theme; do
-    SIMCTL_CHILD_VOLT_OPEN_SETTINGS=$screen shot "$look-7-reglages-$screen" '' 20
-  done
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "$look-8-guidage" '' 60
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" SIMCTL_CHILD_VOLT_GUIDE_COMMANDS=1 shot "$look-9-guidage-commandes" '' 60
+  for screen in search maps places; do
+    SIMCTL_CHILD_VOLT_OPEN_SCREEN=$screen shot "$look-10-$screen" '' 22
+  done
+  SIMCTL_CHILD_VOLT_OPEN_SETTINGS=about shot "$look-7-reglages-about" '' 20
+done
+# The categories of the settings share the cells of the first screen: one look is enough.
+xcrun simctl ui "$device" appearance light
+for screen in navigation display privacy theme; do
+  SIMCTL_CHILD_VOLT_OPEN_SETTINGS=$screen shot "light-7-reglages-$screen" '' 20
 done
 
 # The other map themes of the settings. The app is stopped first: it owns this file.

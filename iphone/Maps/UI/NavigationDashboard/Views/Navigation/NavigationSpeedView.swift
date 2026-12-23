@@ -27,7 +27,7 @@ final class NavigationSpeedView: UIView {
   func update(_ info: MWMNavigationDashboardEntity) {
     let speed = max(LocationManager.lastLocation()?.speed ?? 0, 0)
     let measure = Measure(asSpeed: speed)
-    speedLabel.text = measure.valueAsString
+    speedLabel.text = String(Int(measure.value.rounded()))
     unitLabel.text = measure.unit
 
     // Negative: unknown, zero: no limit.

@@ -14,7 +14,7 @@ final class ActionBarViewController: UIViewController {
   var shouldAppendNewPoints = false
 
   private enum Constants {
-    static let tileWidth: CGFloat = 72
+    static let tileWidth: CGFloat = 80
     static let maxTiles = 3
   }
 

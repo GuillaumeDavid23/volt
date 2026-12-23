@@ -32,7 +32,6 @@
 		6741A9521BF340DE002C974C /* World.mwm in Resources */ = {isa = PBXBuildFile; fileRef = FAFF42291347F101009BBB14 /* World.mwm */; };
 		6741A95C1BF340DE002C974C /* categories.txt in Resources */ = {isa = PBXBuildFile; fileRef = FAAFD696139D9BE2000AE70C /* categories.txt */; };
 		6741A95D1BF340DE002C974C /* types.txt in Resources */ = {isa = PBXBuildFile; fileRef = FA64D9A813F975AD00350ECF /* types.txt */; };
-		6741A9681BF340DE002C974C /* faq.html in Resources */ = {isa = PBXBuildFile; fileRef = 978D4A30199A11E600D72CA7 /* faq.html */; };
 		6741A9711BF340DE002C974C /* copyright.html in Resources */ = {isa = PBXBuildFile; fileRef = 97A5967E19B9CD47007A963F /* copyright.html */; };
 		6741A9751BF340DE002C974C /* WorldCoasts.mwm in Resources */ = {isa = PBXBuildFile; fileRef = FA459EB314327AF700B5BB3C /* WorldCoasts.mwm */; };
 		6741A9761BF340DE002C974C /* packed_polygons.bin in Resources */ = {isa = PBXBuildFile; fileRef = FA85F632145DDDC20090E1A0 /* packed_polygons.bin */; };
@@ -218,16 +217,7 @@
 		ED82C55A2F90180300FA103D /* MWMEditorViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3762F90180300FA103D /* MWMEditorViewController.mm */; };
 		ED82C55B2F90180300FA103D /* MWMObjectsCategorySelectorController.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3782F90180300FA103D /* MWMObjectsCategorySelectorController.mm */; };
 		ED82C55C2F90180300FA103D /* MWMObjectsCategorySelectorDataSource.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C37A2F90180300FA103D /* MWMObjectsCategorySelectorDataSource.mm */; };
-		ED82C55D2F90180300FA103D /* AboutInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C37C2F90180300FA103D /* AboutInfo.swift */; };
-		ED82C55E2F90180300FA103D /* SocialMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C37D2F90180300FA103D /* SocialMedia.swift */; };
-		ED82C55F2F90180300FA103D /* ButtonsStackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C37F2F90180300FA103D /* ButtonsStackView.swift */; };
-		ED82C5602F90180300FA103D /* DonationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3802F90180300FA103D /* DonationView.swift */; };
-		ED82C5612F90180300FA103D /* InfoTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3812F90180300FA103D /* InfoTableViewCell.swift */; };
-		ED82C5622F90180300FA103D /* InfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3822F90180300FA103D /* InfoView.swift */; };
-		ED82C5632F90180300FA103D /* OSMView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3832F90180300FA103D /* OSMView.swift */; };
-		ED82C5642F90180300FA103D /* SocialMediaCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3842F90180300FA103D /* SocialMediaCollectionViewCell.swift */; };
 		ED82C5652F90180300FA103D /* AboutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3862F90180300FA103D /* AboutController.swift */; };
-		ED82C5662F90180300FA103D /* FaqController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3882F90180300FA103D /* FaqController.swift */; };
 		ED82C5672F90180300FA103D /* MailComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C38A2F90180300FA103D /* MailComposer.swift */; };
 		ED82C5682F90180300FA103D /* MWMSideButtons.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C38D2F90180300FA103D /* MWMSideButtons.mm */; };
 		ED82C5692F90180300FA103D /* MWMSideButtonsView.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C38F2F90180300FA103D /* MWMSideButtonsView.mm */; };
@@ -876,7 +866,6 @@
 		6741AA5D1BF340DE002C974C /* VoltNav (Debug).app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "VoltNav (Debug).app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6B9978341C89A316003B8AA0 /* editor.config */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; name = editor.config; path = ../../data/editor.config; sourceTree = "<group>"; };
 		8D1107310486CEB800E47090 /* OMaps.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = OMaps.plist; plistStructureDefinitionIdentifier = "com.apple.xcode.plist.structure-definition.iphone.info-plist"; sourceTree = "<group>"; };
-		978D4A30199A11E600D72CA7 /* faq.html */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.html; name = faq.html; path = ../../data/faq.html; sourceTree = "<group>"; };
 		97A5967E19B9CD47007A963F /* copyright.html */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.html; name = copyright.html; path = ../../data/copyright.html; sourceTree = "<group>"; };
 		A10000000000000000000006 /* SettingsBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBuilder.swift; sourceTree = "<group>"; };
 		A10000000000000000000007 /* RootSettingsInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootSettingsInteractor.swift; sourceTree = "<group>"; };
@@ -1184,16 +1173,7 @@
 		ED82C3782F90180300FA103D /* MWMObjectsCategorySelectorController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMObjectsCategorySelectorController.mm; sourceTree = "<group>"; };
 		ED82C3792F90180300FA103D /* MWMObjectsCategorySelectorDataSource.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMObjectsCategorySelectorDataSource.h; sourceTree = "<group>"; };
 		ED82C37A2F90180300FA103D /* MWMObjectsCategorySelectorDataSource.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMObjectsCategorySelectorDataSource.mm; sourceTree = "<group>"; };
-		ED82C37C2F90180300FA103D /* AboutInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutInfo.swift; sourceTree = "<group>"; };
-		ED82C37D2F90180300FA103D /* SocialMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialMedia.swift; sourceTree = "<group>"; };
-		ED82C37F2F90180300FA103D /* ButtonsStackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonsStackView.swift; sourceTree = "<group>"; };
-		ED82C3802F90180300FA103D /* DonationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationView.swift; sourceTree = "<group>"; };
-		ED82C3812F90180300FA103D /* InfoTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoTableViewCell.swift; sourceTree = "<group>"; };
-		ED82C3822F90180300FA103D /* InfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoView.swift; sourceTree = "<group>"; };
-		ED82C3832F90180300FA103D /* OSMView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSMView.swift; sourceTree = "<group>"; };
-		ED82C3842F90180300FA103D /* SocialMediaCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialMediaCollectionViewCell.swift; sourceTree = "<group>"; };
 		ED82C3862F90180300FA103D /* AboutController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutController.swift; sourceTree = "<group>"; };
-		ED82C3882F90180300FA103D /* FaqController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaqController.swift; sourceTree = "<group>"; };
 		ED82C38A2F90180300FA103D /* MailComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailComposer.swift; sourceTree = "<group>"; };
 		ED82C38C2F90180300FA103D /* MWMSideButtons.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMSideButtons.h; sourceTree = "<group>"; };
 		ED82C38D2F90180300FA103D /* MWMSideButtons.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMSideButtons.mm; sourceTree = "<group>"; };
@@ -2739,33 +2719,9 @@
 			path = Editor;
 			sourceTree = "<group>";
 		};
-		ED82C37E2F90180300FA103D /* Models */ = {
-			isa = PBXGroup;
-			children = (
-				ED82C37C2F90180300FA103D /* AboutInfo.swift */,
-				ED82C37D2F90180300FA103D /* SocialMedia.swift */,
-			);
-			path = Models;
-			sourceTree = "<group>";
-		};
-		ED82C3852F90180300FA103D /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				ED82C37F2F90180300FA103D /* ButtonsStackView.swift */,
-				ED82C3802F90180300FA103D /* DonationView.swift */,
-				ED82C3812F90180300FA103D /* InfoTableViewCell.swift */,
-				ED82C3822F90180300FA103D /* InfoView.swift */,
-				ED82C3832F90180300FA103D /* OSMView.swift */,
-				ED82C3842F90180300FA103D /* SocialMediaCollectionViewCell.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
 		ED82C3872F90180300FA103D /* AboutController */ = {
 			isa = PBXGroup;
 			children = (
-				ED82C37E2F90180300FA103D /* Models */,
-				ED82C3852F90180300FA103D /* Views */,
 				ED82C3862F90180300FA103D /* AboutController.swift */,
 			);
 			path = AboutController;
@@ -2775,7 +2731,6 @@
 			isa = PBXGroup;
 			children = (
 				ED82C3872F90180300FA103D /* AboutController */,
-				ED82C3882F90180300FA103D /* FaqController.swift */,
 			);
 			path = Help;
 			sourceTree = "<group>";
@@ -4240,7 +4195,6 @@
 				DB05F1BD1BF340DE002C974C /* drules_outdoors.bin */,
 				DB05F1BE1BF340DE002C974C /* drules_vehicle.bin */,
 				6B9978341C89A316003B8AA0 /* editor.config */,
-				978D4A30199A11E600D72CA7 /* faq.html */,
 				BB7626B41E8559980031D71C /* icudt78l.dat */,
 				F623DA6A1C9C2731006A3436 /* opening_hours_how_to_edit.html */,
 				FA85F632145DDDC20090E1A0 /* packed_polygons.bin */,
@@ -4561,7 +4515,6 @@
 				ED82C66F2F90180300FA103D /* LaunchScreen.storyboard in Resources */,
 				ED82C6702F90180300FA103D /* Main.storyboard in Resources */,
 				6B9978361C89A316003B8AA0 /* editor.config in Resources */,
-				6741A9681BF340DE002C974C /* faq.html in Resources */,
 				34F73FA31E08300E00AC1FD6 /* Images.xcassets in Resources */,
 				34F73F9C1E082FF800AC1FD6 /* InfoPlist.strings in Resources */,
 				34F73F9F1E082FF800AC1FD6 /* Localizable.strings in Resources */,
@@ -4712,16 +4665,7 @@
 				ED82C55A2F90180300FA103D /* MWMEditorViewController.mm in Sources */,
 				ED82C55B2F90180300FA103D /* MWMObjectsCategorySelectorController.mm in Sources */,
 				ED82C55C2F90180300FA103D /* MWMObjectsCategorySelectorDataSource.mm in Sources */,
-				ED82C55D2F90180300FA103D /* AboutInfo.swift in Sources */,
-				ED82C55E2F90180300FA103D /* SocialMedia.swift in Sources */,
-				ED82C55F2F90180300FA103D /* ButtonsStackView.swift in Sources */,
-				ED82C5602F90180300FA103D /* DonationView.swift in Sources */,
-				ED82C5612F90180300FA103D /* InfoTableViewCell.swift in Sources */,
-				ED82C5622F90180300FA103D /* InfoView.swift in Sources */,
-				ED82C5632F90180300FA103D /* OSMView.swift in Sources */,
-				ED82C5642F90180300FA103D /* SocialMediaCollectionViewCell.swift in Sources */,
 				ED82C5652F90180300FA103D /* AboutController.swift in Sources */,
-				ED82C5662F90180300FA103D /* FaqController.swift in Sources */,
 				ED82C5672F90180300FA103D /* MailComposer.swift in Sources */,
 				ED82C5682F90180300FA103D /* MWMSideButtons.mm in Sources */,
 				ED82C5692F90180300FA103D /* MWMSideButtonsView.mm in Sources */,

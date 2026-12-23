@@ -119,6 +119,18 @@ TEXTS = {
     "volt_section_network": "volt_ui_strings",
     "volt_cat_about_support": "volt_ui_strings",
     "volt_about_row_title": "volt_ui_strings",
+    "volt_brand_tagline": "volt_a451_tagline",
+    "volt_about_project": "volt_ui_strings",
+    "volt_about_source": "volt_ui_strings",
+    "volt_about_licenses": "volt_ui_strings",
+    "volt_about_licenses_summary": "volt_ui_strings",
+    "volt_about_upstream": "volt_ui_strings",
+    "volt_about_upstream_summary": "volt_ui_strings",
+    "volt_about_osm_title": "volt_ui_strings",
+    "volt_about_osm_summary": "volt_ui_strings",
+    "volt_about_fork": "volt_ui_strings",
+    "volt_about_osm": "volt_ui_strings",
+    "volt_about_places": "volt_places_strings",
 }
 
 

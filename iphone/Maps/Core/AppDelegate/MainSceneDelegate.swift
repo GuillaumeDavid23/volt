@@ -112,6 +112,16 @@ private enum DebugScreens {
           .pushViewController(SettingsBuilder.build(settingsScreen), animated: false)
       }
     }
+    if let screen = environment["VOLT_OPEN_SCREEN"] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+        switch screen {
+        case "search": MapViewController.shared()?.searchManager.startSearching(isRouting: false)
+        case "places": MapViewController.shared()?.bookmarksCoordinator.open()
+        default: MapsAppDelegate.theApp().mainNavigationController
+          .pushViewController(SettingsBuilder.build(.manageMaps), animated: false)
+        }
+      }
+    }
     // "latitude,longitude": guidance from the simulated position.
     let guideTo = environment["VOLT_GUIDE_TO"]?.split(separator: ",").compactMap { Double($0) } ?? []
     if guideTo.count == 2 {

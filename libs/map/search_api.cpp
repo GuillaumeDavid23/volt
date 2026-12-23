@@ -167,7 +167,9 @@ void SearchAPI::OnViewportChanged(m2::RectD const & viewport)
       if (!intent.m_isDelayed || static_cast<Mode>(i) == Mode::Viewport)
         continue;
       intent.m_params.m_viewport = m_viewport;
-      intent.m_params.m_position = m_delegate.GetCurrentPosition();
+      // VoltNav: keeps the app's position given with the request when the map still has none.
+      if (auto const position = m_delegate.GetCurrentPosition())
+        intent.m_params.m_position = position;
       Search(intent);
     }
   }
@@ -184,6 +186,8 @@ bool SearchAPI::SearchEverywhere(EverywhereSearchParams params)
   p.m_inputLocale = std::move(params.m_inputLocale);
   p.m_mode = Mode::Everywhere;
   p.m_position = m_delegate.GetCurrentPosition();
+  if (!p.m_position)
+    p.m_position = params.m_position;
   SetViewportIfPossible(p);  // Search request will be delayed if viewport is not available.
   p.m_maxNumResults = SearchParams::kDefaultNumResultsEverywhere;
   p.m_suggestsEnabled = true;

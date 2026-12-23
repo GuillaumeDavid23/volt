@@ -39,7 +39,7 @@ object VoltGarage {
      * battery the energy engine keeps the profile of an electric car, which must not be taken for this one.
      */
     fun telemetryProfile(context: Context, electricProfile: String): String {
-        val car = selected(context)?.takeIf { !it.powertrain.hasBattery } ?: return electricProfile
+        val car = selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return electricProfile
         return car.catalogId ?: car.powertrain.name
     }
 
@@ -85,7 +85,7 @@ object VoltGarage {
         GarageFile.write(file(context), after)
         cached = after
         val vehicleChanged = before.selectedId != after.selectedId
-        val energyChanged = before.selected?.toEnergyProfile() != after.selected?.toEnergyProfile() ||
+        val energyChanged = before.selected?.batteryProfile() != after.selected?.batteryProfile() ||
             before.selected?.powertrain != after.selected?.powertrain ||
             before.selected?.heater != after.selected?.heater
         when {

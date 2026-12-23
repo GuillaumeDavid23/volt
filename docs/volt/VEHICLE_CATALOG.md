@@ -39,7 +39,7 @@ Optional fields: `year`, `variant`, `fuel` (`FuelType` name), `usableKwh`, `maxA
   - a car without a fast charging socket (`noDc`: most Zoe) gets no DC power and is planned at its AC power.
 - `VehicleChooser` (same package) gives the lists of the first launch: `makes`, `models(make)`, `years(make, model)`, `powertrains(make, model, year)`, `versions(...)`, then `VehicleChooser.vehicle(choice, id, year)`. No step is a dead end. A year no source lists offers the nearest version with `exactYear = false`, which the screen says.
 - No open source gives the **tank capacity**: it stays unknown until the driver types it, never guessed.
-- Plug-in hybrids have no usable battery capacity in ADEME: they get no battery estimate until the driver types it.
+- Plug-in hybrids have no usable battery capacity in ADEME: it is estimated as `electricRangeKm` × `electricWhKm`, shown as an estimate and editable. Without both figures it stays unknown until the driver types it.
 
 ## Known limits (checked on 16/12/2026)
 

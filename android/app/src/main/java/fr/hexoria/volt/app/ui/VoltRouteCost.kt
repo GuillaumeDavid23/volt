@@ -25,6 +25,9 @@ import fr.hexoria.volt.ev.cost.RouteFacts
 import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.cost.VariantComparison
+import fr.hexoria.volt.ev.energy.MissingFigure
+import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.toll.TollEstimate
@@ -120,7 +123,7 @@ object VoltRouteCost {
         val facts = RouteFacts(distM / M_PER_KM, timeS, tollM.takeIf { it.isFinite() && it >= 0 }?.div(M_PER_KM))
         val vehicle = VoltGarage.selected(ctx)
         if (vehicle != null && vehicle.toEnergyProfile() == null) {
-            return RouteCostQuote.fuel(facts, tripConsumption(ctx), vehicle.tariffs)
+            return fuelCost(ctx, vehicle, facts, shownSegments())
                 ?.let { priceTolls(ctx, it, distM to timeS) to facts }
         }
         val tariffs = TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs())
@@ -140,9 +143,29 @@ object VoltRouteCost {
         return priceTolls(ctx, cost, distM to timeS) to facts
     }
 
-    /** What the fuel model gives on the route shown, l/100 km; null while the vehicle's consumption is unknown. */
-    private fun tripConsumption(ctx: Context): Sourced<Double>? =
-        VoltFuel.outlook(ctx, shownSegments())?.fuel?.let { Sourced.estimated(it.averageL100km) }
+    /** Cost of [segments] for a car with an engine; null while its consumption is unknown and needed. */
+    private fun fuelCost(
+        ctx: Context,
+        vehicle: GarageVehicle,
+        facts: RouteFacts,
+        segments: List<RouteSegment>?,
+    ): RouteCost? {
+        val outlook = VoltFuel.outlook(ctx, segments)
+        if (vehicle.powertrain == Powertrain.PLUG_IN_HYBRID && outlook != null) {
+            return if (MissingFigure.CONSUMPTION in
+                outlook.missing
+            ) {
+                null
+            } else {
+                RouteCostQuote.plugIn(facts, outlook.cost)
+            }
+        }
+        return RouteCostQuote.fuel(
+            facts,
+            outlook?.fuel?.let { Sourced.estimated(it.averageL100km) },
+            vehicle.tariffs,
+        )
+    }
 
     private fun shownSegments(): List<RouteSegment>? =
         Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }?.segments
@@ -176,7 +199,7 @@ object VoltRouteCost {
         }
         val vehicle = VoltGarage.selected(ctx)
         val electric = vehicle == null || vehicle.toEnergyProfile() != null
-        val tariffs = if (electric) TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs()) else vehicle!!.tariffs
+        val tariffs = TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs())
         val c = VariantComparison.of(RouteVariant.fromFlat(Framework.nativeGetRouteVariants())) { facts ->
             if (electric) {
                 val kwh = VoltVehicle.estimator.segmentKwh(
@@ -185,9 +208,7 @@ object VoltRouteCost {
                 RouteCostQuote.electric(kwh, null, emptyList(), tariffs, facts).energy
             } else {
                 val mean = listOf(RouteSegment(facts.distanceKm, facts.distanceKm / (facts.totalTimeS / S_PER_H)))
-                val average = VoltFuel.outlook(ctx, mean)?.fuel?.let { Sourced.estimated(it.averageL100km) }
-                RouteCostQuote.fuel(facts, average, tariffs)?.energy
-                    ?: Money.unknown(EnergyTariffs.FUEL_PRICE)
+                fuelCost(ctx, vehicle!!, facts, mean)?.energy ?: Money.unknown(EnergyTariffs.FUEL_PRICE)
             }
         } ?: return null
         return phrase(ctx, c)

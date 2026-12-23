@@ -60,10 +60,9 @@ class VoltCarVehicleSource(private val context: Context) : VoltCarVehicle.Source
             }
             val fuel = outlook?.fuel
             val tank = listOfNotNull(left, fuel?.let { VoltFuelText.advice(context, it) })
-            val trip = fuel?.let {
-                val use = VoltFuelText.trip(context, outlook)?.lineSequence()?.first()
+            val trip = outlook?.let {
                 val cost = (outlook.cost as? Money.Known)?.let { cost -> VoltRouteCost.energyText(context, cost) }
-                listOfNotNull(use, cost)
+                VoltFuelText.use(context, outlook) + listOfNotNull(cost)
             }
             val first = tank.ifEmpty {
                 val missing = outlook?.let { VoltFuelText.missing(context, it) }

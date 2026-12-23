@@ -68,6 +68,11 @@ object GarageEntries {
         return vehicle.toEnergyProfile()
     }
 
+    /** The same for what follows the battery level: a plug-in hybrid has one too ([GarageVehicle.batteryProfile]). */
+    @JvmStatic
+    fun batteryProfile(garage: Garage, legacy: VehicleProfile): VehicleProfile? =
+        garage.selected.let { if (it == null) legacy else it.batteryProfile() }
+
     /** Typical European compact EV consumption at 90 km/h; a guess shown as such. */
     const val DEFAULT_CONSUMPTION_WH_KM = 170.0
 

@@ -61,4 +61,16 @@ class GaugeBehaviourTest {
         assertTrue(often.lagPoints < 0.35)
         assertEquals("absurd trip", often, often.plus(GaugeTrip(9.0, 0.5, 0.1, 10.0)))
     }
+
+    /** A level falling too fast is never supposed: it would hide a real extra consumption. */
+    @Test
+    fun aGaugeAheadOfTheEnergyIsOnlyLearned() {
+        val late = GaugeTrip(1.0, 0.5, 0.1, 10.0)
+        val early = GaugeTrip(-1.0, 0.5, 0.1, 10.0)
+        assertEquals(0.0, GaugeBehaviour().leadPoints, 0.0)
+        assertEquals(0.0, GaugeBehaviour(List(5) { late }).leadPoints, 0.0)
+        val learned = GaugeBehaviour(List(GaugeBehaviour.MAX_TRIPS) { early })
+        assertTrue(learned.leadPoints > 0.9)
+        assertTrue(learned.lagPoints < 0.35)
+    }
 }

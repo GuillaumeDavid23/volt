@@ -34,12 +34,13 @@ Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, régl
 
 Indiquez le geste voulu (supprimer la télémétrie, quitter le programme, supprimer le compte), et **de quoi prouver que le profil est le vôtre** :
 
-- écrire depuis l'adresse e-mail enregistrée dans le profil ;
-- ou donner votre code de récupération.
+- écrire depuis l'adresse e-mail enregistrée dans le profil, ou donnée à l'inscription au programme de testeurs ;
+- ou donner votre code de récupération ;
+- ou répondre au message par lequel vous avez reçu votre invitation.
 
-**Un pseudo seul ne suffit pas** : sinon n'importe qui pourrait faire effacer le profil d'un autre. Ne joignez aucune pièce d'identité.
+**Un prénom ou un pseudo seul ne suffit pas** : sinon n'importe qui pourrait faire effacer les données d'un autre. L'adresse e-mail n'est pas vérifiée à l'inscription : si plusieurs inscriptions portent la même, Hexoria vous demande une précision avant d'effacer. Ne joignez aucune pièce d'identité.
 
-**Si vous êtes testeur sans profil**, la seule preuve que l'accès est le vôtre est la clé gardée dans votre téléphone : supprimez vos données depuis l'application. Par e-mail, Hexoria ne peut pas relier une personne à ces mesures, qui ne portent aucun nom. Si vous avez désinstallé l'application, vos mesures sont effacées automatiquement 30 jours après leur réception, et l'accès de votre téléphone est retiré 12 mois après sa dernière utilisation, puis effacé 30 jours plus tard.
+**Sans profil ni invitation**, rien ne permet à Hexoria de relier une personne à des mesures, qui ne portent aucun nom : supprimez vos données depuis l'application. Si vous avez désinstallé l'application, vos mesures sont effacées automatiquement 30 jours après leur réception, et l'accès de votre téléphone est retiré 12 mois après sa dernière utilisation, puis effacé 30 jours plus tard.
 
 Vous recevez une confirmation quand la suppression est faite.
 

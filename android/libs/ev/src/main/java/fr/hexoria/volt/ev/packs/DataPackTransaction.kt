@@ -36,6 +36,9 @@ class DataPackTransaction(
     fun neededBytes(entries: List<DataPackEntry>): Long =
         entries.sumOf { installer.remainingDownload(it) + it.installedSize }
 
+    /** Bytes of [entries] still to receive. */
+    fun remainingDownload(entries: List<DataPackEntry>): Long = entries.sumOf { installer.remainingDownload(it) }
+
     /** Downloads, checks and switches in [entries] together. Returns the installed files. */
     @Throws(IOException::class)
     fun install(

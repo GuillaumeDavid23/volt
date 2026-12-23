@@ -27,6 +27,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace storage_download_tests
 {
@@ -324,6 +325,79 @@ UNIT_CLASS_TEST(StorageDownloadTest, RestoreUnvalidatedReadyFile)
   TEST(!didDownload, ());
   TEST_EQUAL(storage.CountryStatusEx(kWest), Status::DownloadFailed, ());
   TEST(!Platform::IsFileExistsByFullPath(DownloadPath(storage, kWest)), ());
+}
+
+UNIT_CLASS_TEST(StorageDownloadTest, PauseKeepsWhatIsReceived)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) {});
+  TEST(!PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {}).empty(), ());
+  auto const partial = DownloadPath(storage, kEast) + DOWNLOADING_FILE_EXTENSION;
+  FileWriter(partial).Write("partial", 7);
+
+  storage.DownloadNode(kGroup);
+  TEST_EQUAL(storage.CountryStatusEx(kEast), Status::InQueue, ());
+  storage.PauseDownloadNode(kGroup);
+  TEST(!storage.IsDownloadInProgress(), ());
+  TEST_EQUAL(storage.CountryStatusEx(kEast), Status::NotDownloaded, ());
+  TEST(Platform::IsFileExistsByFullPath(partial), ());
+
+  storage.DownloadNode(kEast);
+  storage.CancelDownloadNode(kEast);
+  TEST(!Platform::IsFileExistsByFullPath(partial), ());
+}
+
+// A list that only changes its version number (261220 to 261223) costs no download.
+UNIT_CLASS_TEST(StorageDownloadTest, UnchangedMapMovesToTheNewVersion)
+{
+  auto const installed = version::FOR_TESTING_MWM1 - 1;
+  auto const path = [](int64_t version, CountryId const & countryId)
+  { return GetFilePath(version, {}, countryId, MapFileType::Map); };
+  TEST(!PrepareDirToDownloadCountry(installed, {}).empty(), ());
+  for (auto const & countryId : {kWest, kEast})
+  {
+    auto content = SyntheticContent(countryId);
+    if (countryId == kEast)
+      content[0] ^= 1;  // Same size, another map.
+    FileWriter(path(installed, countryId)).Write(content.data(), content.size());
+  }
+
+  std::vector<CountryId> registered;
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [&registered](CountryId const & id, LocalFilePtr const) { registered.push_back(id); });
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::OnDiskOutOfDate, ());
+
+  storage.RestoreDownloadQueue();
+  TEST(!storage.IsDownloadInProgress(), ());
+  DrainFileAndGui();
+
+  TEST_EQUAL(registered, std::vector{kWest}, ());
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::OnDisk, ());
+  TEST_EQUAL(storage.GetLatestLocalFile(kWest)->GetVersion(), storage.GetCurrentDataVersion(), ());
+  TestDownloadedMap(storage, kWest);
+  TEST_EQUAL(storage.CountryStatusEx(kEast), Status::OnDiskOutOfDate, ());
+  TEST(Platform::IsFileExistsByFullPath(path(installed, kEast)), ());
+  for (auto const & countryId : {kWest, kEast})
+    TEST(!Platform::IsFileExistsByFullPath(path(installed, countryId) + EXTENSION_TMP), (countryId));
+}
+
+UNIT_CLASS_TEST(StorageDownloadTest, UnchangedMapDeletedMeanwhileStaysDeleted)
+{
+  auto const installed = version::FOR_TESTING_MWM1 - 1;
+  auto const path = GetFilePath(installed, {}, kWest, MapFileType::Map);
+  TEST(!PrepareDirToDownloadCountry(installed, {}).empty(), ());
+  auto const content = SyntheticContent(kWest);
+  FileWriter(path).Write(content.data(), content.size());
+
+  FileThreadBlocker blocker;
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) { TEST(false, ()); });
+  storage.RestoreDownloadQueue();
+  storage.DeleteCountry(kWest, MapFileType::Map);
+  blocker.Release();
+  DrainFileAndGui();
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::NotDownloaded, ());
+  TEST(!Platform::IsFileExistsByFullPath(path + EXTENSION_TMP), ());
 }
 
 UNIT_CLASS_TEST(StorageDownloadTest, ValidationFailureCleansUpBeforeLogging)

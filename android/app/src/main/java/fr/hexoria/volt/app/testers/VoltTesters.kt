@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import app.organicmaps.BuildConfig
+import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
 import fr.hexoria.volt.app.update.VoltUpdates
@@ -103,6 +104,8 @@ object VoltTesters {
     private fun start(context: Context) = main.post {
         VoltTelemetryHost.apply()
         VoltUpdates.applyMapsCredentials(context.applicationContext)
+        // The access opens the search files of the maps already on the phone.
+        VoltDataManager.keepUpToDate(context)
         VoltUpdates.schedule(context.applicationContext)
         schedule(context.applicationContext)
     }

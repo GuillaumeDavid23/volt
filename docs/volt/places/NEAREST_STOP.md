@@ -34,3 +34,10 @@ véhicule à carburant, gardé en cache). Seules les stations qui vendent un car
 n'en sont pas en rupture sont proposées, dans un rayon de 25 km ; le prix affiché est celui du carburant du
 véhicule (sinon d'un autre carburant accepté), avec son âge. Sans fichier en cache, sans position ou sans
 véhicule à carburant : la recherche « Stations-service » de la carte.
+
+## Nom et puissance affichés
+
+Une référence d'opérateur (« Opérateur/<uuid> ») n'est jamais montrée : le nom lisible, sinon l'opérateur et la
+commune, sinon la commune, sinon « Borne de recharge ». La puissance affichée est celle de la borne (« jusqu'à
+150 kW »), seulement si elle est connue et plausible (au plus 400 kW), suivie de ce que prend le véhicule quand c'est
+moins (« 99 kW pour votre véhicule »).

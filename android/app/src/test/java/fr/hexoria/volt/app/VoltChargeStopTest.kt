@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.location.Location
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -9,6 +10,7 @@ import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
@@ -21,14 +23,19 @@ import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -51,6 +58,7 @@ class VoltChargeStopTest {
     fun tearDown() {
         VoltAutoStops.clear()
         VoltLevelQuestions.reset(app)
+        VoltGarage.resetForTests()
         clean()
         VoltVehicle.use(null)
     }
@@ -131,6 +139,92 @@ class VoltChargeStopTest {
         assertEquals(expected, level.socPercent, 0.5)
         val question = DriverQuestions.board.current
         assertTrue("$question", question is DriverQuestion.ConfirmLevel)
+    }
+
+    private val left = Location("test").apply {
+        latitude = 48.0
+        longitude = 2.0
+        speed = 10f
+    }
+
+    private fun charging(startMs: Long): ChargeSession {
+        VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
+        VoltVehicle.use(VoltSetup.manual, VehicleProfile.PEUGEOT_E208_2020)
+        VoltSetup.manual.restore(9.0, startMs - MIN)
+        return ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 120.0, ChargeStart(9.0, 2.0, startMs), 38.0)
+            .also { VoltChargeStore.start(app, it) }
+    }
+
+    private fun restartApp() {
+        VoltChargeStore.forgetCacheForTests()
+        VoltLevelQuestions.forgetCacheForTests()
+    }
+
+    private fun fixes(count: Int, speed: Float) = repeat(count) {
+        VoltLevelQuestions.onFix(app, Location(left).also { it.speed = speed })
+    }
+
+    private fun guiding(active: Boolean, block: () -> Unit) {
+        val routing = mock(RoutingController::class.java)
+        `when`(routing.isNavigating).thenReturn(active)
+        mockStatic(RoutingController::class.java).use {
+            it.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
+            block()
+        }
+    }
+
+    @Test
+    fun leavingBeforeTheGuidanceClosesTheChargeOnceItStarts() {
+        val session = charging(System.currentTimeMillis() - 15 * MIN)
+        restartApp()
+        guiding(false) {
+            fixes(1, 0f)
+            fixes(3, 10f)
+            assertNotNull("without the guidance, the driver may be gone without the car", VoltChargeStore.active(app))
+            assertNotNull(VoltLevelQuestions.leftAtMs(app, session))
+        }
+        restartApp()
+        guiding(true) {
+            assertTrue(VoltLevelQuestions.closeIfLeft(app))
+            assertNull("the charge is over", VoltChargeStore.active(app))
+            assertFalse("closed once", VoltLevelQuestions.closeIfLeft(app))
+            fixes(5, 10f)
+        }
+        assertEquals("recorded once", 1, VoltChargeStore.stops(app).size)
+        val question = DriverQuestions.board.current
+        assertTrue("$question", question is DriverQuestion.ConfirmLevel)
+    }
+
+    @Test
+    fun aRedLightRightAfterTheGuidanceStartsDoesNotHideTheDeparture() {
+        charging(System.currentTimeMillis() - 15 * MIN)
+        guiding(false) { fixes(4, 10f) }
+        guiding(true) { fixes(1, 0f) }
+        assertNull(VoltChargeStore.active(app))
+    }
+
+    @Test
+    fun aCarStandingAtTheChargerKeepsCharging() {
+        charging(System.currentTimeMillis() - 15 * MIN)
+        guiding(false) { fixes(3, 0f) }
+        restartApp()
+        guiding(true) {
+            assertFalse(VoltLevelQuestions.closeIfLeft(app))
+            fixes(20, 0f)
+        }
+        assertNotNull(VoltChargeStore.active(app))
+        assertTrue(VoltChargeStore.stops(app).isEmpty())
+    }
+
+    @Test
+    fun theLevelTypedAfterLeavingIsKept() {
+        charging(System.currentTimeMillis() - 15 * MIN)
+        guiding(false) { fixes(4, 10f) }
+        VoltSetup.manual.restore(31.0, System.currentTimeMillis())
+        guiding(true) { fixes(1, 10f) }
+        assertNull(VoltChargeStore.active(app))
+        assertEquals(31.0, VoltSetup.manual.lastBattery!!.socPercent, 0.0)
+        assertNull("nothing to confirm", DriverQuestions.board.current)
     }
 
     private companion object {

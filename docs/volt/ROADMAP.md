@@ -67,7 +67,7 @@ Reporté :
 | Routage | « Conserver cet itinéraire » strict face au trafic | attend l'influence du trafic | idem |
 | Trafic | Influence du trafic sur l'itinéraire | critères §4 de `ALPHA2_PLAN.md` non remplis | `reviews/GLOBAL_REVIEW_PR11.md` |
 | Trafic | Trafic dans Android Auto, annonces vocales trafic, couche trafic sur la carte | hors périmètre figé | `reviews/pr11-radars.md` |
-| Trafic | Relais mutualisé sur le VPS | conçu, non déployé (aucun déploiement sans accord) | `reviews/pr11-relais-vps.md` |
+| Trafic | Relais mutualisé sur le VPS | en service sur le VPS depuis le 22/12 (accord écrit de Guillaume) | `reviews/pr11-relais-vps.md` |
 | Trafic | Trafic communautaire | étude seulement, pas avant une base d'utilisateurs | `reviews/pr11-infos-routieres.md` |
 | Cartes | Couloir de 10 km autour de l'itinéraire | après l'Alpha 2 ; les cartes manquantes restent signalées par le dialogue d'origine | `reviews/GLOBAL_REVIEW_MAPS.md` |
 | Cartes | Infrastructure cartographique indépendante d'Organic Maps | étude faite (#36), rien déployé ni payé | `reviews/GLOBAL_REVIEW_MAPS_INFRA.md` |
@@ -477,7 +477,7 @@ Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et
 
 | Point | État |
 |---|---|
-| Serveur des testeurs, back-office, niveaux de partage dans la télémétrie | développés, tests automatiques ; **non déployés** |
+| Serveur des testeurs, back-office, niveaux de partage dans la télémétrie | développés, tests automatiques ; **déployés et fermés** sur le VPS depuis le 23/12 (aucune inscription publique) |
 | Inscription, partages, signalements, missions, versions retenues dans l'application | développés, tests JVM et captures Robolectric ; **non essayés sur téléphone, en voiture ni dans Android Auto** |
 | Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
 | Bascule K1 et conservation des données entre versions | à faire sur le téléphone de Guillaume ; ne bloque plus les proches (Google Play) |
@@ -490,6 +490,6 @@ Préparation et actions de Guillaume : [`PLAY_INTERNAL_TEST_PREP.md`](PLAY_INTER
 |---|---|
 | Variante `googlePlaytest` (`fr.hexoria.volt`, non débogable) | développée ; bundle arm64 compilé **non signé** et contrôlé ; **jamais installé** |
 | Première ouverture sans invitation, pseudonyme facultatif, page Android et iPhone | développées, tests automatiques ; **non essayées sur téléphone ni émulateur** |
-| Télémétrie : preuve de la batterie, écran de voiture, santé par version, téléphone et véhicule | développée, tests automatiques ; **non déployée** |
+| Télémétrie : preuve de la batterie, écran de voiture, santé par version, téléphone et véhicule | développée, tests automatiques ; **déployée** sur le VPS le 23/12 (`dab0588d`) |
 | Compte Google Play, clé d'envoi, licence Organic Maps | **attendus de Guillaume** |
 | Android Auto en voiture depuis Google Play | **à valider sur matériel réel** |

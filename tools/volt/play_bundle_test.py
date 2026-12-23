@@ -5,9 +5,12 @@ import io
 import struct
 import unittest
 import zipfile
+from pathlib import Path
 
 import play_bundle
 import release_content
+
+FRANCE = Path(__file__).resolve().parents[2] / "data" / "volt-france"
 
 ENGINE = "base/lib/arm64-v8a/liborganicmaps.so"
 TESTERS = "fr.hexoria.volt.app.testers.VoltTesterActivity"
@@ -41,6 +44,8 @@ def bundle(package="fr.hexoria.volt", code="200", extra=(TESTERS,), align=16384,
         if mapping:
             z.writestr(play_bundle.META + "obfuscation/proguard.map", "")
         z.writestr("base/assets/copyright.html", b" ".join(release_content.CREDITS))
+        for name in release_content.MAPS:  # the real ones of the Play build
+            z.writestr("base/assets/" + name, (FRANCE / name).read_bytes())
         for name, data in files:
             z.writestr(name, data)
     return zipfile.ZipFile(raw)
@@ -79,7 +84,7 @@ class PlayBundle(unittest.TestCase):
         self.refused("no arm64", engine="base/lib/arm64-v8a/libother.so")
 
     def test_the_content_is_checked_like_any_delivery(self):
-        self.refused("World.mwm: not the file recorded", files=[("base/assets/World.mwm", b"theirs")])
+        self.refused("06_code2000.ttf: origin", files=[("base/assets/fonts/06_code2000.ttf", b"x")])
 
 
 if __name__ == "__main__":

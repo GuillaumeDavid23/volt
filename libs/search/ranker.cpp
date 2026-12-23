@@ -630,7 +630,9 @@ private:
       ASSERT_LESS_OR_EQUAL(categoriesInfo.GetMatchedLength(), totalLength, (featureTypes));
       info.m_matchedFraction =
           std::max(info.m_matchedFraction, categoriesInfo.GetMatchedLength() / static_cast<float>(totalLength));
-      if (!info.m_errorsMade.IsValid())
+      // VoltNav: the whole query is category words, matched exactly. A misprint the name allows as well (prefix
+      // "hopital" for "Centre hospitalier") does not count: it ranked every hospital so named below the clinics.
+      if (!info.m_errorsMade.IsValid() || m_params.GetNumTokens() == preInfo.InnermostTokenRange().Size())
         info.m_errorsMade = ErrorsMade(0);
     }
     info.m_falseCats = categoriesInfo.IsFalseCategories();

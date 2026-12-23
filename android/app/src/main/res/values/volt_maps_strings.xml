@@ -32,4 +32,23 @@
   <string name="volt_nearby_over_limit_title">Large download</string>
   <string name="volt_nearby_over_limit_message">You are about to download %1$d maps, %2$s in total. VoltNav normally stops at %3$d maps or %4$s at once. Storage and mobile data checks still apply.</string>
   <string name="volt_nearby_over_limit_confirm">Download anyway</string>
+  <!-- Maps and their search files as one download. -->
+  <string name="volt_offline_running">Downloading · %1$d%%</string>
+  <string name="volt_offline_paused">Paused · %1$d%%</string>
+  <string name="volt_offline_interrupted">Connection lost · %1$d%%. The download goes on by itself.</string>
+  <string name="volt_offline_refused">The server refused these maps</string>
+  <string name="volt_offline_maps_ready">Maps ready, search to complete</string>
+  <string name="volt_offline_ready">Everything is ready offline</string>
+  <string name="volt_offline_detail">%1$s of %2$s · maps %3$d/%4$d</string>
+  <string name="volt_offline_pause">Pause</string>
+  <string name="volt_offline_resume">Resume</string>
+  <string name="volt_offline_search_checking">Detailed search: checking what exists for these regions…</string>
+  <string name="volt_offline_search_downloading">Detailed search comes with the maps.</string>
+  <string name="volt_offline_search_ready">Detailed search (addresses and places) is on this phone.</string>
+  <string name="volt_offline_search_none">No detailed search for these regions yet. The search of the maps works offline.</string>
+  <string name="volt_offline_search_wifi">Detailed search is waiting for Wi-Fi. Resume to get it now.</string>
+  <string name="volt_offline_search_space">Not enough storage for the detailed search. The search of the maps works offline.</string>
+  <string name="volt_offline_search_denied">Detailed search is for invited testers. The search of the maps works offline.</string>
+  <string name="volt_offline_search_unreachable">The search server does not answer. It will be tried again. Maps and navigation work without it.</string>
+  <string name="volt_offline_included">Detailed search included: %1$s.</string>
 </resources>

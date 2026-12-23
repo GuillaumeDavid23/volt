@@ -19,14 +19,23 @@ Pas de nouvelle grande fonction. Chaque lot retire au moins autant qu'il ajoute.
 | 2 | Système de design : couleurs, textes, boutons, feuilles, accueil, garage, réglages | ce fil | lot 0 | maquettes |
 | 3 | Préparation, comparaison et guidage allégés ; paysage | ce fil + Carte | lot 0, car mêmes fichiers que la PR 106 | maquettes |
 | 4 | Recherche et fiches : un seul champ, une seule liste, liste stable | Places + ce fil | lot 0 | maquette |
-| 5 | Testeurs, confidentialité, textes courts | Testeurs + ce fil | service ouvert | à écrire |
+| 5 | Testeurs, confidentialité, textes courts | Testeurs + ce fil | service local pour les textes, les erreurs et la suppression ; service ouvert pour la validation | à écrire |
 | 6 | Android Auto : session DHU, puis corrections | Android Auto | lot 0 | à faire |
-| 7 | Carte premium : tracé, départ, caméra, bâtiments, horizon | Carte | mesure de fluidité de l'Alpha 6 | cahier dans [design](ALPHA61_DESIGN.md) §7 |
+| 7 | Carte premium : départ, tracé, réglage de la caméra ; bâtiments et horizon reportés | Carte | mesure de fluidité de l'Alpha 6 | cahier dans [design](ALPHA61_DESIGN.md) §7 |
 | 8 | Fiabilité : tests C++ en intégration continue, base de lint, code sans usage | Application + ce fil | accord CI | à faire |
 | 9 | Essais, corrections, proposition de version | tous | lots 1 à 8 | [essais](ALPHA61_TEST_PLAN.md) |
 
-Ordre : 1, puis 2 et 7 en parallèle, 3 et 4, 5 et 6, 9. Le lot 8 avance dès qu'un fil est libre. Si le temps manque, on
-retire dans cet ordre : horizon, bâtiments, personnalisation du véhicule. On ne retire jamais le lot 6 ni le lot 9.
+**Ordre, revu après la contre-expertise du 23/12.** D'abord ce qui se voit à chaque trajet :
+
+1. liste de recherche stable (lot 4) ;
+2. trajet entier visible du premier coup et panneau compact (lot 3) ;
+3. une seule transition de départ, puis un tracé lisible de jour et de nuit, contrastes vérifiés avec le trafic (lot 7) ;
+4. couleurs, textes et composants sur ces mêmes écrans (lot 2) ;
+5. Android Auto (lot 6), puis essais (lot 9).
+
+En parallèle, sans attendre l'ouverture du service : textes, erreurs et suppression du lot 5, essayés sur un service local.
+Le lot 8 avance dès qu'un fil est libre. **Reportés** tant que la stabilité sur S26 n'est pas mesurée : horizon (brume),
+relief des bâtiments, personnalisation du véhicule. On ne retire jamais le lot 6 ni le lot 9.
 
 ## 3. Lot 1 en détail
 
@@ -39,6 +48,10 @@ Icône de l'app → écran de lancement → 1. Bienvenue → 2. Véhicule → 3.
 - **Véhicule** : choisir ou plus tard. **Cartes** : la position n'est demandée qu'au bouton « Trouver mes cartes ». Refusée,
   la liste des régions prend le relais.
 - Trois appuis suffisent pour voir la carte. Fermer l'app garde l'étape. Une étape déjà remplie n'apparaît pas.
+- « Assistant terminé » ne veut pas dire « cartes prêtes » : la carte s'ouvre pendant le téléchargement, et un lot incomplet
+  reste à un appui sur l'accueil (« Vos cartes, À terminer »). Une carte d'une autre région ne compte pas quand la position
+  est connue.
+- Même suite après l'inscription, qu'elle vienne d'un lien ou de l'accueil : véhicule, cartes, carte.
 - Jamais pendant un trajet ou une reprise. Un lien d'invitation ou un lieu partagé ouvre directement son écran.
 - Les règles sont dans `libs/ev` (`FirstRun`), donc réutilisables sur iPhone.
 - Remplace les fenêtres `VoltVehicleWelcome` et `VoltTesterWelcome`.
@@ -58,13 +71,13 @@ Icône de l'app → écran de lancement → 1. Bienvenue → 2. Véhicule → 3.
 
 | Sujet | Critère |
 |---|---|
-| Premier démarrage | carte visible en moins de 60 s et 3 appuis, hors téléchargement, par une personne qui ne connaît pas l'app |
+| Premier démarrage | carte visible en moins de 60 s et 3 appuis, hors téléchargement, par une personne qui ne connaît pas l'app ; temps jusqu'à « prêt hors ligne » mesuré à part |
 | Inscription | terminée par Guillaume sur son S26, puis par un proche non technique sans aide |
 | Recherche | sur S26, premier résultat p95 ≤ 700 ms ; liste stable p95 ≤ 1 500 ms ; aucune ligne qui bouge sous le doigt |
 | Pertinence | corpus gelés sans baisse ; un nouveau corpus, jamais vu pendant le réglage |
 | Départ | itinéraire affiché puis guidage en 2 appuis depuis un résultat |
 | Panneaux | repliés, 20 % de la hauteur au plus à 100 % de taille de texte, 30 % à 200 % |
-| Carte | sur S26, p95 ≤ 20 ms par image en suivi au palier normal (60 images/s), temps passé en palier dégradé noté à part, aucun saut visible ; 30 min sans palier dégradé permanent |
+| Carte | sur S26, 30 min de suivi au palier normal : 95 % des images dans le budget de 60 images/s (16,7 ms), 99 % sous 33 ms, aucun saut visible ; part d'images hors budget et temps en palier dégradé notés |
 | Énergie | arrivée à ± 3 points sur au moins 5 trajets de l'e-208, moyenne des écarts ≤ 2 ; toute estimation porte son origine |
 | Reprise | app tuée en route : trajet repris en 1 appui |
 | Android Auto | tous les parcours vus au DHU, puis en voiture ; aucune fenêtre bloquante |

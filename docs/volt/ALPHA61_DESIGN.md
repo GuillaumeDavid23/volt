@@ -71,7 +71,8 @@ Avec « Supprimer les animations » dans Android, toutes deviennent instantanée
 
 ## 7. Carte premium, sans refaire les cartes
 
-Du plus visible au plus coûteux. Tout se fait dans le moteur, sans régénération.
+Du plus visible au plus coûteux. Tout se fait dans le moteur, sans régénération. Pour la 6.1 : 2, 1, puis le réglage de 3.
+Les points 4 et 5 sont reportés tant que la fluidité et la stabilité sur S26 ne sont pas mesurées.
 
 1. **Tracé.** Aujourd'hui un aplat avec un contour (`libs/shaders/GL/route.fsh.glsl`). Proposé : liseré net, cœur un peu plus
    clair, ombre douce, sans toucher aux couleurs du trafic. Même largeur visible, même position. La partie parcourue reste effacée

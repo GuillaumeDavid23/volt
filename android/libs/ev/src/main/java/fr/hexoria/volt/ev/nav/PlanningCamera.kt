@@ -29,6 +29,15 @@ class PlanningCamera {
         return show()
     }
 
+    /** The map engine has a new view, after a rotation: what was shown in the former one no longer holds. */
+    fun onNewView() {
+        shown = null
+        area = null
+    }
+
+    /** True when a route of [trip] would replace the one of another trip still planned. */
+    fun replaces(trip: Any): Boolean = this.trip != null && trip != this.trip
+
     /** The panel is at rest over the map, or the map has another size. */
     fun onArea(area: Area): Bounds? {
         this.area = area

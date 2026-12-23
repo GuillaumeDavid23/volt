@@ -123,6 +123,38 @@ class RouteOverviewTest {
     }
 
     @Test
+    fun aFlatRouteIsBesideTheFoldedLandscapePanelToo() {
+        // The strip above the folded panel is longer, but the route was squeezed at its top left.
+        val panel = Box(90, 560, 1150, 1080)
+        val buttons = listOf(Box(1170, 100, 1320, 250), Box(2170, 100, 2320, 250), Box(2170, 450, 2320, 750))
+        val drawn = pixels(wide, fit(wide, sideways, listOf(panel), buttons)!!, 2400, 1080)
+        assertInside(drawn, Box(1150, 70, 2170, 1020))
+        val middle = (drawn.top + drawn.bottom) / 2
+        assertTrue("$drawn", middle in 400..700)
+    }
+
+    @Test
+    fun aFlatRouteIsInTheMiddleOfThePortraitMap() {
+        val panel = Box(0, 1816, 1080, 2400)
+        val buttons = listOf(Box(30, 120, 180, 270), Box(900, 1000, 1050, 1300), Box(900, 1500, 1050, 1650))
+        val drawn = pixels(wide, fit(wide, upright, listOf(panel), buttons)!!, 1080, 2400)
+        buttons.forEach { assertFalse(drawn.overlaps(it)) }
+        val middle = (drawn.top + drawn.bottom) / 2
+        assertTrue("$drawn", middle in 850..1150)
+    }
+
+    @Test
+    fun theArrivalIsNotUnderTheSpeedOfTheGuidance() {
+        val speed = Box(24, 504, 300, 696)
+        val covers = listOf(Box(30, 90, 1050, 480), speed, Box(0, 1920, 1080, 2400))
+        for (r in listOf(route, wide)) {
+            val drawn = pixels(r, fit(r, upright, covers)!!, 1080, 2400)
+            assertInside(drawn, Box(0, 480, 1080, 1920))
+            assertFalse(drawn.overlaps(speed))
+        }
+    }
+
+    @Test
     fun bannerAndPanelOfTheGuidance() {
         val covers = listOf(Box(30, 90, 1050, 480), Box(0, 1920, 1080, 2400))
         val drawn = pixels(route, fit(route, upright, covers)!!, 1080, 2400)

@@ -55,6 +55,28 @@ class PlanningCameraTest {
     }
 
     @Test
+    fun aNewMapViewIsFramedAgainEvenWithTheSamePanel() {
+        camera.onRoute("a", route)
+        val box = camera.onArea(landscape)!!
+        assertNull(camera.onArea(landscape))
+        camera.onNewView()
+        assertEquals(box, camera.onArea(landscape))
+        camera.onMovedByDriver()
+        camera.onNewView()
+        assertNull("the driver's view stays", camera.onArea(portrait(1700)))
+    }
+
+    @Test
+    fun onlyAnotherTripReplacesThePlannedOne() {
+        assertFalse(camera.replaces("a"))
+        camera.onRoute("a", route)
+        assertFalse(camera.replaces("a"))
+        assertTrue(camera.replaces("b"))
+        camera.end()
+        assertFalse(camera.replaces("b"))
+    }
+
+    @Test
     fun aFullyOpenedPanelKeepsTheCameraAndFoldingItBackToo() {
         camera.onRoute("a", route)
         camera.onArea(portrait(1700))

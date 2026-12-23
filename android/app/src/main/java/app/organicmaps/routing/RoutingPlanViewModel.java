@@ -70,6 +70,9 @@ public class RoutingPlanViewModel extends ViewModel
 
   public void setShowRoutingBottomSheet(boolean show)
   {
+    // VoltNav: the next planning starts folded.
+    if (!show)
+      mBottomSheetState = BottomSheetBehavior.STATE_COLLAPSED;
     mShowRoutingBottomSheet.setValue(show);
   }
 

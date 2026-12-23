@@ -1,7 +1,7 @@
 ---
 title: "Supprimer vos données"
 description: "Supprimer votre compte VoltNav, vos mesures de télémétrie ou quitter le programme de testeurs, depuis l'application ou sans elle."
-updated: 2026-12-22
+updated: 2026-12-23
 status: valide
 ---
 

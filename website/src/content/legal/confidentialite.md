@@ -1,7 +1,7 @@
 ---
 title: "Politique de confidentialité"
 description: "Ce que VoltNav fait de vos données : ce qui reste sur votre téléphone, ce qui part vers des services tiers, vos droits."
-updated: 2026-12-22
+updated: 2026-12-23
 status: valide
 ---
 

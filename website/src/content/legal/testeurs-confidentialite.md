@@ -1,7 +1,7 @@
 ---
 title: "Confidentialité du programme de testeurs"
 description: "Ce que partage un testeur de VoltNav, sur quel choix, pendant combien de temps, et comment tout effacer."
-updated: 2026-12-22
+updated: 2026-12-23
 status: valide
 ---
 

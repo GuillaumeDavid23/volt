@@ -1,7 +1,7 @@
 ---
 title: "Conditions générales d'utilisation"
 description: "Règles d'utilisation de VoltNav : sécurité au volant, limites des estimations et des bornes, OBD2 en lecture seule, licences."
-updated: 2026-12-22
+updated: 2026-12-23
 status: valide
 ---
 

@@ -261,9 +261,12 @@ UNIT_TEST(UsableCameraScreen_RejectsNonFiniteAndBeyondThePole)
   beyond.SetOrg(m2::PointD(2.0, -389.6));
   TEST(!df::IsUsableCameraScreen(beyond), (beyond.ClipRect()));
 
+#ifndef DEBUG
+  // In Debug the rect's own ASSERT stops such a screen before it exists.
   ScreenBase nan = screen;
   nan.SetOrg(m2::PointD(math::Nan(), 58.0));
   TEST(!df::IsUsableCameraScreen(nan), (nan.ClipRect()));
+#endif
 }
 
 UNIT_CLASS_TEST(VisualParamsFixture, AnchorBeyondTheHorizonNeverGivesAnUnusableScreen)

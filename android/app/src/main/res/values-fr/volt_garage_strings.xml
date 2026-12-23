@@ -71,6 +71,7 @@
   <string name="volt_battery_picker_plus">Un pour cent de plus</string>
   <string name="volt_battery_picker_ok">Valider</string>
   <string name="volt_route_departure_missing">Niveau de batterie au départ ? Touchez pour l\'indiquer</string>
+  <string name="volt_route_no_vehicle">Aucun véhicule choisi : les recharges ne sont pas prévues. Touchez pour choisir le vôtre.</string>
   <string name="volt_route_departure">Départ : %1$s · touchez pour corriger</string>
   <string name="volt_charge_title">Arrêt recharge</string>
   <string name="volt_charge_target_description">Niveau auquel vous prévoyez de repartir</string>

@@ -126,6 +126,7 @@ object VoltSetup {
         { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
         { VoltVehicle.profile.usableCapacityKwh },
         rawKwhFor = { km, speedKmh -> VoltVehicle.estimator.rawSegmentKwh(RouteSegment(km, speedKmh)) },
+        limits = { SocEstimator.Limits.of(VoltVehicle.profile) },
     )
 
     private var readings: ObdReadingsStore? = null
@@ -150,6 +151,8 @@ object VoltSetup {
         // Empty garage: the car of the profile picked in the lab, else a placeholder of no make.
         val legacy = selectedProfile(app)?.energyProfile ?: VehicleProfile.GENERIC_EV
         val energy = GarageEntries.energyProfile(VoltGarage.get(app), legacy)
+        // A plug-in hybrid's level is followed too, though nothing is planned or read on the car with it.
+        val followed = GarageEntries.batteryProfile(VoltGarage.get(app), legacy)
         simulator = null
         // Without a battery to read, the adapter only answers for the fuel ([VoltFuelObd]).
         val obd = if (energy != null || profile == StandardObd.PROFILE) createObdProvider(app, profile) else null
@@ -168,9 +171,9 @@ object VoltSetup {
         obd?.recorder = store::append
         obdProvider = obd
         paused = false
-        val provider = if (energy == null) obd else providerOf(obd)
+        val provider = if (followed == null) obd else providerOf(obd)
         provider?.addListener { _, battery -> battery?.let(estimate::anchor) } // re-anchored by every reliable reading
-        VoltVehicle.use(provider, energy ?: VoltVehicle.profile)
+        VoltVehicle.use(provider, followed ?: VoltVehicle.profile)
         startLearning(app)
         installLifecycle(app)
     }
@@ -221,7 +224,8 @@ object VoltSetup {
         installRouteAhead()
         learner.reset(knowledge)
         val id = vehicle?.id
-        estimate.onSegment = if (id == null) null else learner::onSegment
+        // Between two levels of a plug-in hybrid the engine may have driven: nothing to learn on the battery.
+        estimate.onSegment = if (id == null || VoltVehicle.profile.plugInHybrid) null else learner::onSegment
         learningFor = id
     }
 

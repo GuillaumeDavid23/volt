@@ -234,7 +234,7 @@ object VoltEnergyTelemetry {
 
     /** `energy_contrib` of the route still ahead, by the estimator the screens use. */
     private fun contributions(reason: String) {
-        if (app?.let(VoltGarage::selected)?.powertrain?.hasBattery == false) return
+        if (app?.let(VoltGarage::selected)?.powertrain?.burnsFuel == true) return
         val (segments, elevationKnown) = VoltSetup.reportSegments() ?: return
         val prediction = EnergyPrediction.of(VoltVehicle.estimator, segments, elevationKnown) ?: return
         VoltTelemetry.emit(

@@ -29,7 +29,7 @@ class VoltCarFuelTest {
         TripEnergyOutlook(Powertrain.DIESEL, 80.0, null, fuel, cost, missing.toSet())
 
     private fun use(level: Sourced<Double>?, refuel: RefuelNeed, range: Double? = null, within: Double? = null) =
-        FuelUse(FuelType.DIESEL, 4.1, 4.5, 5.2, level, level?.let { it.value - 4.1 }, range, refuel, within)
+        FuelUse(FuelType.DIESEL, 4.1, 4.5, 5.2, 5.7, level, level?.let { it.value - 4.1 }, range, refuel, within)
 
     @Test
     fun theTankThenTheTrip() = assertEquals(

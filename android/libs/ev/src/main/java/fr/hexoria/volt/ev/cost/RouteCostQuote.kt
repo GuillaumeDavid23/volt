@@ -97,6 +97,11 @@ object RouteCostQuote {
         return RouteCost(totalTimeS = route.totalTimeS, energy = trip.energyUsed, toll = toll(route.tolledKm))
     }
 
+    /** A plug-in hybrid: [energy] is what [fr.hexoria.volt.ev.energy.TripEnergyPlanner] gives, both energies in it. */
+    @JvmStatic
+    fun plugIn(route: RouteFacts, energy: Money) =
+        RouteCost(totalTimeS = route.totalTimeS, energy = energy, toll = toll(route.tolledKm))
+
     @JvmStatic
     fun toll(tolledKm: Double?): TollEstimate =
         TollEngine(emptyList()).estimate(tolledKm?.let { it > MIN_TOLLED_KM }, emptyList(), null, 0L)

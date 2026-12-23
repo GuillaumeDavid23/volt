@@ -55,7 +55,7 @@ Dans VoltNav, Réglages puis Programme de testeurs :
 - **changer vos choix** : l'envoi s'arrête tout de suite et les données en attente sont supprimées du téléphone ;
 - **obtenir vos données** dans un fichier ;
 - **supprimer seulement votre télémétrie** : les mesures envoyées par tous vos téléphones ;
-- **quitter le programme** : votre rôle de testeur, vos signalements et leurs captures, vos réponses aux missions et votre invitation sont effacés. Les partages choisis depuis votre entrée dans le programme s'arrêtent ; ce qu'ils ont envoyé est effacé sous 30 jours. Votre profil, vos réglages et les partages activés avec votre profil avant le programme restent. <mark data-validate>Règle du 23/12, pas encore en service.</mark> ;
+- **quitter le programme** : votre rôle de testeur, vos signalements et leurs captures, vos réponses aux missions et votre invitation sont effacés. Les partages choisis depuis votre entrée dans le programme s'arrêtent ; ce qu'ils ont envoyé est effacé sous 30 jours. Votre profil, vos réglages et les partages activés avec votre profil avant le programme restent. ;
 - **supprimer votre compte** : profil, accès, signalements et données partagées, pour tous vos téléphones.
 
 Sans profil, il n'y a qu'un geste, « Quitter le test et tout effacer », qui efface tout.

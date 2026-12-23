@@ -1457,31 +1457,31 @@ type amenity-hookah_lounge
 type amenity-hospital
   z14
     area color=#00F2E1E3/#001E1620/#00F2E1E3/#001E1620/#00F2E1E3/#001E1620 priority=-1960
-    symbol name=hospital-s priority=5100 min_distance=8
+    symbol name=hospital-s priority=5800 min_distance=8
   z15
     area color=#00F2E1E3/#001E1620/#00F2E1E3/#001E1620/#00F2E1E3/#001E1620 priority=-1960
-    symbol name=hospital-m priority=5100 min_distance=6
-    caption primary[height=10 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1 optional] priority=-4900
+    symbol name=hospital-m priority=5800 min_distance=6
+    caption primary[height=10 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1] priority=5800
   z16
     area color=#00F2E1E3/#001E1620/#00F2E1E3/#001E1620/#00F2E1E3/#001E1620 priority=-1960
-    symbol name=hospital-m priority=5100 min_distance=4
-    caption primary[height=10 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1 optional] priority=-4900
+    symbol name=hospital-m priority=5800 min_distance=4
+    caption primary[height=10 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1] priority=5800
   z17
     area color=#00F2E1E3/#001E1620/#00F2E1E3/#001E1620/#00F2E1E3/#001E1620 priority=-1960
-    symbol name=hospital-m priority=5100 min_distance=4
-    caption primary[height=10 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1 optional] priority=-4900
+    symbol name=hospital-m priority=5800 min_distance=4
+    caption primary[height=10 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1] priority=5800
   z18
     area color=#00F2E1E3/#001E1620/#00F2E1E3/#001E1620/#00F2E1E3/#001E1620 priority=-1960
-    symbol name=hospital-m priority=5100 min_distance=4
-    caption primary[height=11 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1 optional] priority=-4900
+    symbol name=hospital-m priority=5800 min_distance=4
+    caption primary[height=11 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1] priority=5800
   z19
     area color=#00F2E1E3/#001E1620/#00F2E1E3/#001E1620/#00F2E1E3/#001E1620 priority=-1960
-    symbol name=hospital-m priority=5100 min_distance=4
-    caption primary[height=11 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1 optional] priority=-4900
+    symbol name=hospital-m priority=5800 min_distance=4
+    caption primary[height=11 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1] priority=5800
   z20
     area color=#00F2E1E3/#001E1620/#00F2E1E3/#001E1620/#00F2E1E3/#001E1620 priority=-1960
-    symbol name=hospital-m priority=5100 min_distance=4
-    caption primary[height=11 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1 optional] priority=-4900
+    symbol name=hospital-m priority=5800 min_distance=4
+    caption primary[height=11 color=#004F545E/#00B4C0D6/#004A5468/#00B3BECF/#00455660/#00BBBDDB dy=1] priority=5800
 type amenity-hunting_stand
   z14
     symbol name=hunting-tower-m priority=2300

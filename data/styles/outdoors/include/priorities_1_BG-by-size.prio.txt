@@ -151,7 +151,7 @@ power-substation                                    # area z15- (also has icon z
 === 50
 
 amenity-college                                     # area z15- (also has icon z16-, caption(optional) z16-)
-amenity-hospital                                    # area z14- (also has icon z14-, caption(optional) z15-)
+amenity-hospital                                    # area z14- (also has icon z14-, caption(mandatory) z15-)
 amenity-kindergarten                                # area z15- (also has icon z17-, caption(optional) z17-)
 amenity-school                                      # area z15- (also has icon z17-, caption(optional) z17-)
 amenity-university                                  # area z14- (also has icon z14-, caption(optional) z14-)

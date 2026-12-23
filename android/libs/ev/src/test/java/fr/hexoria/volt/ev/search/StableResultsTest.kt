@@ -120,9 +120,9 @@ class StableResultsTest {
         s.start(2) { true }
         assertFalse(s.onLocal(2, emptyList(), 1_500, last = false))
         assertEquals(listOf("Abbeville"), names(s))
-        // A partial batch adds its rows without dropping the one shown.
+        // A partial batch without it: the row of the shorter text stays, below what this search found.
         s.onLocal(2, listOf(gare), 1_550, last = false)
-        assertEquals(listOf("Abbeville", "Gare d'Abbeville"), names(s))
+        assertEquals(listOf("Gare d'Abbeville", "Abbeville"), names(s))
         // The last batch decides: a row it no longer has goes then.
         s.onLocal(2, listOf(gare, leclerc), 1_700, last = true)
         assertEquals(listOf("Gare d'Abbeville", "E.Leclerc Abbeville"), names(s))
@@ -152,5 +152,34 @@ class StableResultsTest {
         assertEquals(listOf("Gare d'Abbeville", "Abbeville", "E.Leclerc Abbeville"), names(s))
         s.onLocal(1, listOf(mairie, abbeville, leclerc, gare), 200, last = false)
         assertEquals(listOf("Gare d'Abbeville", "Abbeville", "E.Leclerc Abbeville", "Mairie d'Abbeville"), names(s))
+    }
+
+    @Test
+    fun aSettledHeadKeepsItsPlaceWhenTheEngineGivesTheSamePlaceUnderAnotherRow() {
+        val s = StableResults<String>()
+        s.start(1)
+        val commune = ResultRow("places|Abbeville", "Abbeville", 50.1054, 1.8332, ResultSource.LOCAL, "Commune (80)")
+        s.onLocal(1, listOf(commune, gare), 0, last = false)
+        s.tick(130)
+        // 1.8 s later the maps merge the Places commune into their town, 300 m away, and rank a shop first.
+        val town = ResultRow("map|Abbeville", "Abbeville", 50.1080, 1.8330, ResultSource.LOCAL, "Town")
+        s.onLocal(1, listOf(leclerc, town, gare), 1_800, last = true)
+        assertEquals(listOf("Abbeville", "Gare d'Abbeville", "E.Leclerc Abbeville"), names(s))
+        assertEquals("Town", s.rowAt(0)?.payload)
+    }
+
+    @Test
+    fun aRowOfTheShorterTextLeavesTheHeadAtTheFirstRealBatch() {
+        val s = StableResults<String>()
+        s.start(1)
+        val peche = row("AB Pêche", 50.2, 1.9)
+        s.onLocal(1, listOf(peche, abbeville), 0, last = true)
+        s.start(2) { true }
+        // An empty batch changes nothing; the first one with rows puts what it found first.
+        assertFalse(s.onLocal(2, emptyList(), 400, last = false))
+        s.onLocal(2, listOf(abbeville, gare), 500, last = false)
+        assertEquals(listOf("Abbeville", "Gare d'Abbeville", "AB Pêche"), names(s))
+        s.onLocal(2, listOf(abbeville, gare), 1_700, last = true)
+        assertEquals(listOf("Abbeville", "Gare d'Abbeville"), names(s))
     }
 }

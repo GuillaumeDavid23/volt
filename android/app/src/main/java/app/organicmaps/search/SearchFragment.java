@@ -126,6 +126,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private final VoltSearchList mStableList = new VoltSearchList(rows -> {
     if (this.mSearchAdapter != null)
       this.mSearchAdapter.submit(rows, mCoreResults);
+    // The skeleton stays until there are rows to show: the first batch may be held a moment (StableResults).
+    if (!rows.isEmpty())
+      hideShimmer();
     updateResultsPlaceholder();
     return kotlin.Unit.INSTANCE;
   });
@@ -1023,7 +1026,6 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     VoltOnlineSearch.cancel();
     mCoreResults = results;
     mSearchRunning = true;
-    hideShimmer();
     updateFrames();
     mStableList.local(results, false);
     mToolbarController.showProgress(true);

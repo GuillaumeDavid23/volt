@@ -47,6 +47,13 @@ Model in `libs/ev` (pure Kotlin, shared with iOS): `fr.hexoria.volt.ev.search.St
   and new rows come below; the last batch applies the engine's order once, except for the settled first rows (an
   empty or partial batch blanked the list on the emulator on 23/12, and rows were reordered three times while
   typing);
+- rows of the shorter text that the new search does not give go below what it found at its first batch with rows
+  (« AB Pêche » for « abbe » stayed first until the end, emulator 23/12);
+- a settled first row keeps its place when the engine gives the same place under another row: same key, else
+  `SearchDedup.same`, else the only row of the same name within 1 km (a Places commune and the map's town lie a few
+  hundred metres apart); with two namesakes nearby, none stands for it;
+- the skeleton stays until rows are shown, since the first batch may be held (an empty screen of 133 ms appeared
+  between them);
 - while the finger is on the list, nothing changes; the latest state is applied on release;
 - `rowAt(index)` gives the row shown, so a touch selects what the user saw.
 

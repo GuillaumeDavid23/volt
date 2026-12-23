@@ -108,19 +108,23 @@ class StableResults<T>(
             local.none { it.key == o.key } && known.none { SearchDedup.same(LocalPoint(o.name, o.lat, o.lon), it) }
         }
         val found = distinct(local + extra)
-        if (!finished) return publishAppending(found, nowMs)
-        val candidates = found
-        val byKey = candidates.associateBy { it.key }
-        // Rows settled in the first places keep them, with their newest data; the others follow in order.
+        return if (finished) publishFinal(found, nowMs) else publishAppending(found, nowMs)
+    }
+
+    /**
+     * Rows settled in the first places keep them, with their newest data, or with the row of the same place that
+     * the engine now gives instead (a Places commune merged into the map's town); the others follow in order.
+     */
+    private fun publishFinal(found: List<ResultRow<T>>, nowMs: Long): Boolean {
+        val used = HashSet<String>()
         val kept = ArrayList<ResultRow<T>?>(pinned)
         for (i in 0 until minOf(pinned, shown.size)) {
             val r = shown[i]
             val since = shownSince[r.key]
-            kept += if (since != null && nowMs - since >= settleMs) byKey[r.key] else null
+            kept += if (since != null && nowMs - since >= settleMs) counterpart(r, found, used) else null
         }
-        val keptKeys = kept.filterNotNull().map { it.key }.toSet()
-        val rest = candidates.filter { it.key !in keptKeys }.iterator()
-        val next = ArrayList<ResultRow<T>>(candidates.size)
+        val rest = found.filter { it.key !in used }.iterator()
+        val next = ArrayList<ResultRow<T>>(found.size)
         for (r in kept) {
             if (r != null) {
                 next += r
@@ -129,25 +133,66 @@ class StableResults<T>(
             }
         }
         rest.forEachRemaining { next += it }
+        return show(next, nowMs)
+    }
+
+    /**
+     * Until the engine's last batch, the rows it confirms keep their order (with their newest data) and new rows
+     * come below them. Rows of the shorter text it does not give (yet) go below the new ones; an empty batch changes
+     * nothing, so the list never blanks.
+     */
+    private fun publishAppending(found: List<ResultRow<T>>, nowMs: Long): Boolean {
+        if (found.isEmpty()) return false
+        val used = HashSet<String>()
+        val confirmed = ArrayList<ResultRow<T>>()
+        val unconfirmed = ArrayList<ResultRow<T>>()
+        for (r in shown) {
+            val c = counterpart(r, found, used)
+            if (c != null) confirmed += c else unconfirmed += r
+        }
+        return show(confirmed + found.filter { it.key !in used } + unconfirmed, nowMs)
+    }
+
+    /** The row of [found] that stands for the shown [row]: same key, else the same place under another key. */
+    private fun counterpart(row: ResultRow<T>, found: List<ResultRow<T>>, used: MutableSet<String>): ResultRow<T>? {
+        val shownKeys = shown.map { it.key }.toSet()
+        val point = LocalPoint(row.name, row.lat, row.lon)
+        val c = found.firstOrNull { it.key == row.key && it.key !in used }
+            ?: found.firstOrNull {
+                it.key !in used && it.key !in shownKeys && SearchDedup.same(LocalPoint(it.name, it.lat, it.lon), point)
+            }
+            ?: onlyNamesake(row, found, used, shownKeys)
+            ?: return null
+        used += c.key
+        // The place keeps the time it has been shown, whichever row now stands for it.
+        shownSince[row.key]?.let { since -> shownSince.putIfAbsent(c.key, since) }
+        return c
+    }
+
+    /**
+     * A town's point differs between Places (commune centre) and the map (place node) by a few hundred metres, more
+     * than [SearchDedup.same] allows. The one row of the same name within [NAMESAKE_M] stands for it; with two or more
+     * (two shops of a chain), none does, so two places are never taken for one.
+     */
+    private fun onlyNamesake(
+        row: ResultRow<T>,
+        found: List<ResultRow<T>>,
+        used: Set<String>,
+        shownKeys: Set<String>,
+    ): ResultRow<T>? {
+        val name = SearchDedup.fold(row.name)
+        val near = found.filter {
+            SearchDedup.fold(it.name) == name && SearchDedup.distanceM(it.lat, it.lon, row.lat, row.lon) <= NAMESAKE_M
+        }
+        val only = near.singleOrNull() ?: return null
+        return only.takeIf { it.key !in used && it.key !in shownKeys }
+    }
+
+    private fun show(next: List<ResultRow<T>>, nowMs: Long): Boolean {
         val changed = next != shown
         shown = next
         val present = next.map { it.key }.toSet()
         shownSince.keys.retainAll(present)
-        for (r in next) shownSince.getOrPut(r.key) { nowMs }
-        return changed
-    }
-
-    /**
-     * Until the engine's last batch, nothing shown moves or goes: rows already shown keep their order (with their
-     * newest data) and new rows come below them. An empty or partial intermediate batch thus never blanks the list,
-     * and the engine's reordering between its batches is applied once, by the last batch.
-     */
-    private fun publishAppending(found: List<ResultRow<T>>, nowMs: Long): Boolean {
-        val byKey = found.associateBy { it.key }
-        val shownKeys = shown.map { it.key }.toSet()
-        val next = shown.map { byKey[it.key] ?: it } + found.filter { it.key !in shownKeys }
-        val changed = next != shown
-        shown = next
         for (r in next) shownSince.getOrPut(r.key) { nowMs }
         return changed
     }
@@ -161,5 +206,6 @@ class StableResults<T>(
         const val PINNED = 3
         const val FIRST_HOLD_MS = 120L
         const val SETTLE_MS = 300L
+        const val NAMESAKE_M = 1_000.0
     }
 }

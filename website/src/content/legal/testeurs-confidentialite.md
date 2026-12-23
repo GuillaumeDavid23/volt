@@ -21,10 +21,10 @@ HEXORIA, SASU, 6 rue Principale, 80150 Boufflers, éditrice de VoltNav. Contact 
 
 | Donnée | Pourquoi | Durée |
 | --- | --- | --- |
-| Prénom ou pseudonyme | Savoir à qui répondre | Jusqu'à votre départ |
-| E-mail, si vous le donnez | Vous répondre à propos du test | Jusqu'à votre départ |
+| Prénom ou pseudonyme | Savoir à qui répondre | Jusqu'à la suppression de votre compte (sans profil : jusqu'à votre départ) |
+| E-mail, si vous le donnez | Vous répondre à propos du test | Jusqu'à la suppression de votre compte (sans profil : jusqu'à votre départ) |
 | Version installée, date de dernière connexion | Vous proposer la bonne mise à jour | Jusqu'à votre départ |
-| Vos signalements | Corriger VoltNav | <mark data-validate>Jusqu'à votre départ, 12 mois au plus</mark> |
+| Vos signalements | Corriger VoltNav | 12 mois au plus, ou jusqu'à la suppression de votre compte. Quitter le programme ne les efface pas. <mark data-validate>Purge à 12 mois à vérifier sur le serveur.</mark> |
 
 Aucun mot de passe n'est créé. Chaque téléphone reçoit son propre accès, conservé chiffré sur le téléphone, et retirable séparément.
 
@@ -46,7 +46,7 @@ L'autorisation de localisation d'Android sert à vous guider. Elle ne vaut pas a
 
 ## 4. Où vont ces données, et combien de temps
 
-Elles sont enregistrées sur un serveur loué par Hexoria chez IONOS, <mark data-validate>situé dans l'Union européenne</mark>. Les mesures sont séparées de votre prénom : elles portent un identifiant tiré au sort. Elles sont supprimées automatiquement après 30 jours, sauf les résumés de trajets, gardés 12 mois si vous l'avez accepté. Des copies de secours du programme sont gardées 14 jours : une suppression y devient complète au bout de ce délai.
+Elles sont enregistrées sur un serveur loué par Hexoria chez IONOS, <mark data-validate>situé dans l'Union européenne</mark>. Les mesures sont séparées de votre prénom : elles portent un identifiant tiré au sort. Elles sont supprimées automatiquement après 30 jours, sauf les résumés de trajets, gardés 12 mois si vous l'avez accepté. Des copies de secours du programme sont gardées 14 jours : une suppression y devient complète au bout de ce délai. <mark data-validate>Purge des copies corrigée, à vérifier.</mark>
 
 ## 5. Vos droits
 
@@ -54,13 +54,17 @@ Dans VoltNav, Réglages puis Programme de testeurs :
 
 - **changer vos choix** : l'envoi s'arrête tout de suite et les données en attente sont supprimées du téléphone ;
 - **obtenir vos données** dans un fichier ;
-- **quitter le test et tout effacer** : accès, signalements et données partagées, pour tous vos téléphones.
+- **supprimer seulement votre télémétrie** : les mesures envoyées par tous vos téléphones ;
+- **quitter le programme** : votre rôle de testeur et vos réponses aux missions. Votre profil, vos signalements et les partages que vous avez choisis restent ;
+- **supprimer votre compte** : profil, accès, signalements et données partagées, pour tous vos téléphones.
+
+Sans profil, il n'y a qu'un geste, « Quitter le test et tout effacer », qui efface tout.
 
 Vous pouvez aussi écrire à Hexoria pour exercer vos droits d'accès, de rectification, d'effacement, de limitation et de portabilité, et adresser une réclamation à la [CNIL](https://www.cnil.fr/fr/plaintes).
 
 ## 6. Fondement
 
-<mark data-validate>Votre consentement pour chacun des cinq partages ; l'exécution du programme de test auquel vous avez demandé à participer pour l'accès et les signalements.</mark> Il faut avoir 15 ans ou plus pour participer. Aucune date de naissance n'est demandée.
+Votre consentement, individuel, facultatif et révocable, pour chacun des cinq partages. L'exécution du programme de test auquel vous avez demandé à participer (art. 6.1.b du RGPD), seulement pour ce qui lui est strictement nécessaire : votre nom, votre accès et l'envoi des versions de test. <mark data-validate>Signalements : base légale à confirmer.</mark> Il faut avoir 15 ans ou plus pour participer. Aucune date de naissance n'est demandée.
 
 ## 7. Suspension d'un accès
 

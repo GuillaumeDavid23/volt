@@ -82,3 +82,7 @@ Déjà décidé : les cartes se téléchargent sans compte, sans invitation et s
 
 Revue indépendante (fil testeurs) : aucun écran Android ne crée encore de profil à pseudo. Les textes publiés décrivent donc **l'inscription au programme de testeurs** (nom, e-mail facultatif). Sans profil, il y a **deux** gestes : supprimer la télémétrie, et quitter le programme en effaçant tout. Les textes avec le profil et les trois gestes sont gardés dans `website/docs/legal-next/`. Il faut le signaler à Guillaume, qui a demandé trois gestes distincts : le troisième n'existera qu'avec le profil.
 Autres corrections : journal OBD2 éteint par défaut (cfb50adb) ; traces sans vitesse ni altitude (PR 93), avec une limite si « Énergie » est aussi choisi ; licence Bison Futé B/C dans les CGU.
+
+## 9. Bascule vers les textes avec profil (23/12)
+
+Le fil Application confirme que « Mon profil » est dans la 2e APK : les textes à trois gestes de `website/docs/legal-next/` sont repris dans `src/content/legal/`, avec les corrections faites depuis (journal OBD2, traces, journaux Docker). Le partage de mesures sans inscription n'existe pas dans cette APK (aucun écran n'appelle `volunteer`). Guillaume a validé les textes sous réserve des preuves (23/12) : un passage non prouvé est réécrit ou retiré, jamais publié tel quel.

@@ -335,7 +335,7 @@ public class NavMenu implements DefaultLifecycleObserver
   private void updateBattery(@NonNull RoutingInfo info, @Nullable VoltNavTrip.Panel panel)
   {
     mLastInfo = info;
-    VoltChargeOffer.onRouteProgress(mActivity);
+    VoltChargeOffer.onRouteProgress(mActivity, mBottomFrame);
     fr.hexoria.volt.app.VoltEnRouteCharge.onNavigationUpdate(mActivity, info);
     fr.hexoria.volt.app.VoltEnRouteFuel.onNavigationUpdate(mActivity, info);
     mBatteryRow.removeCallbacks(mBatteryRefresh);

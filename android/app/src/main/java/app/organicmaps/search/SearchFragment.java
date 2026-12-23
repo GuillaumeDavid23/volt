@@ -124,8 +124,13 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // VoltNav: one list for the engine's batches and the online complement, which never moves the rows already read
   // nor the rows under the finger (docs/volt/places/SEARCH_STABLE_LIST.md).
   private final VoltSearchList mStableList = new VoltSearchList(rows -> {
+    // A list read from its top stays at its top: rows inserted above the first visible one would otherwise keep
+    // that row as the anchor and leave the list scrolled down, first results hidden (S26, 23/12).
+    final boolean atTop = mResults == null || !mResults.canScrollVertically(-1);
     if (this.mSearchAdapter != null)
       this.mSearchAdapter.submit(rows, mCoreResults);
+    if (atTop && mResults != null)
+      mResults.scrollToPosition(0);
     // The skeleton stays until there are rows to show: the first batch may be held a moment (StableResults).
     if (!rows.isEmpty())
       hideShimmer();

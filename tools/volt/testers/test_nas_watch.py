@@ -58,7 +58,7 @@ class NasWatchTest(unittest.TestCase):
         self.assertEqual(1, len(self.sent))
         with open(self.state) as f:
             state = json.load(f)
-        state["warned"] = time.time() - 25 * 3600
+        state["warned"] = time.time() - 25 * 3600  # a day later
         with open(self.state, "w") as f:
             json.dump(state, f)
         self.run_watch(OK_NIGHT)
@@ -81,6 +81,27 @@ class NasWatchTest(unittest.TestCase):
         self.hours = 40
         self.assertEqual(1, self.run_watch(OK_NIGHT, url=None))
         self.assertEqual([], self.sent)
+
+    def test_a_warning_not_sent_is_sent_once_the_address_is_set(self):
+        self.hours = 40
+        self.run_watch(OK_NIGHT, url=None)
+        self.run_watch(OK_NIGHT)
+        self.assertEqual(1, len(self.sent))
+        self.assertIn("no backup for 40 hours", self.sent[0])
+
+    def test_a_failed_post_is_tried_again(self):
+        self.hours = 40
+        with open(self.log, "w") as f:
+            f.write(OK_NIGHT)
+        when = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=40)).isoformat()
+        backups = [{"time": when, "short_id": "ab12", "tags": ["voltnav-testers"]}]
+
+        def down(text, url):
+            raise OSError("unreachable")
+        with mock.patch.object(watch.nas, "snapshots", return_value=backups), mock.patch.dict(os.environ, {"VOLTNAV_ALERT_URL": "https://alert.example/x"}):
+            watch.main(self.state, self.log, send=down)
+        self.run_watch(OK_NIGHT)
+        self.assertEqual(1, len(self.sent))
 
 
 if __name__ == "__main__":

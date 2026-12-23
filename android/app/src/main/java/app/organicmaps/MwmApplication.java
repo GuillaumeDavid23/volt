@@ -140,6 +140,7 @@ public class MwmApplication extends Application implements Application.ActivityL
       ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
       fr.hexoria.volt.app.VoltAppStart.onCoreReady(this);
       ProcessLifecycleOwner.get().getLifecycle().addObserver(mProcessLifecycleObserver);
+      fr.hexoria.volt.app.VoltLocationReturn.install(this);
     });
 
     DownloaderNotifier.createNotificationChannel(this);

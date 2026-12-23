@@ -142,7 +142,7 @@ Vous pouvez utiliser VoltNav sans profil. Le profil sert seulement à vous recon
 - **Ce que le profil ne fait pas** : il n'active aucun envoi de mesures. Il ne contient ni votre position, ni vos lieux, ni vos véhicules.
 - **Immatriculation** : si vous l'utilisez pour identifier votre véhicule, elle n'est ni enregistrée, ni journalisée, ni envoyée à la télémétrie. Aucun service d'identification par immatriculation n'est utilisé à ce jour.
 - **Compte** : pour Google Play, le profil comme l'inscription au programme de testeurs sont des comptes VoltNav. L'application reste entièrement utilisable sans.
-- **Où** : sur le serveur d'Hexoria (volt.hexoria.fr), hébergé par IONOS en Union européenne. Les mesures de télémétrie sont gardées dans une base séparée, qui ne contient ni pseudo ni e-mail. <mark data-validate>À vérifier en production.</mark>
+- **Où** : sur le serveur d'Hexoria (volt.hexoria.fr), hébergé par IONOS en Union européenne. Les mesures de télémétrie sont gardées dans une base séparée, qui ne contient ni pseudo ni e-mail.
 - **Vous pouvez** voir et exporter ce que le serveur détient sur vous, modifier votre pseudo et votre e-mail, et supprimer votre profil (section 15).
 
 ## 12. Télémétrie volontaire et programme de testeurs
@@ -188,14 +188,14 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est éteint par défaut ; si vous l'allumez, il est gardé 14 jours (50 Mo au plus). Les relevés OBD2 sont gardés 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
 | Journaux d'erreur des serveurs d'Hexoria | Serveur d'entrée : environ 30 jours. Services de VoltNav : journal limité en taille (deux fichiers de 2 Mo), les plus anciennes lignes sont effacées en premier. <mark data-validate>Limite pas encore appliquée en production.</mark> |
-| Profil (pseudo, e-mail, accès des téléphones) | Jusqu'à sa suppression. Un profil dont aucun téléphone ne s'est connecté depuis 12 mois perd son accès, puis est effacé 30 jours plus tard. <mark data-validate>À vérifier en production.</mark> |
+| Profil (pseudo, e-mail, accès des téléphones) | Jusqu'à sa suppression. Un profil dont aucun téléphone ne s'est connecté depuis 12 mois perd son accès, puis est effacé 30 jours plus tard. |
 | Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
 | Trajets gardés pour les essais (accord séparé) | 12 mois, ou jusqu'au retrait de l'accord. |
 | Déclaration d'âge (15 ans ou plus) | La date de la déclaration seulement, avec le profil ou l'accès. |
 | Signalements écrits | 12 mois, ou jusqu'à ce que vous quittiez le programme. Captures jointes : 90 jours après la clôture du signalement. |
 | Invitation jamais utilisée (son libellé peut être un prénom) | 90 jours après son expiration. |
 | Copie de la télémétrie faite lors d'un changement de serveur | Une seule copie, effacée au bout de 6 jours. |
-| Copies de secours du serveur des profils | 14 jours. <mark data-validate>Purge des copies corrigée, à vérifier.</mark> <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark> |
+| Copies de secours du serveur des profils | 14 jours. <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark> |
 | Journal des ouvertures de fiches de suivi | 1 an. |
 | Liste des suppressions (identifiants tirés au sort et dates, sans nom) | 60 jours. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître des données supprimées. |
 | Rapports que vous envoyez vous-même à Hexoria par e-mail | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. Suppression faite à la main, sans mécanisme automatique. |

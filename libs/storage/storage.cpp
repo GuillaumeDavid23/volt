@@ -2162,7 +2162,7 @@ void Storage::DeleteCountryFiles(CountryId const & countryId, MapFileType type, 
     m_localFiles.erase(countryId);
 }
 
-bool Storage::DeleteCountryFilesFromDownloader(CountryId const & countryId)
+bool Storage::DeleteCountryFilesFromDownloader(CountryId const & countryId, bool keepReceived /* = false */)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
@@ -2171,7 +2171,8 @@ bool Storage::DeleteCountryFilesFromDownloader(CountryId const & countryId)
     m_diffsBeingApplied[countryId]->Cancel();
 
   m_downloader->Remove(countryId);
-  DeleteDownloaderFilesForCountry(m_currentVersion, m_dataDir, GetCountryFile(countryId));
+  if (!keepReceived)
+    DeleteDownloaderFilesForCountry(m_currentVersion, m_dataDir, GetCountryFile(countryId));
   SaveDownloadQueue();
 
   return true;
@@ -3115,6 +3116,22 @@ void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /
   CancelTerrainOwners(owners);
   // The blocks that landed for a cancelled new map are left without an owner.
   DeleteUnwantedTerrain(countryId, {} /* excluded */);
+  FinishCancelledDownloads(wasInProgress);
+}
+
+void Storage::PauseDownloadNode(CountryId const & countryId)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+
+  bool const wasInProgress = IsDownloadInProgress();
+  auto const queued = GetQueuedCountries(m_downloader->GetQueue());
+  ForEachInSubtree(countryId, [&](CountryId const & id, bool /* groupNode */)
+  {
+    if (!queued.contains(id) && !m_downloadingCountries.contains(id))
+      return;
+    DeleteCountryFilesFromDownloader(id, true /* keepReceived */);
+    NotifyStatusChangedForHierarchy(id);
+  });
   FinishCancelledDownloads(wasInProgress);
 }
 

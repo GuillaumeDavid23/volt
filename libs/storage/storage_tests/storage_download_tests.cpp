@@ -327,6 +327,26 @@ UNIT_CLASS_TEST(StorageDownloadTest, RestoreUnvalidatedReadyFile)
   TEST(!Platform::IsFileExistsByFullPath(DownloadPath(storage, kWest)), ());
 }
 
+UNIT_CLASS_TEST(StorageDownloadTest, PauseKeepsWhatIsReceived)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) {});
+  TEST(!PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {}).empty(), ());
+  auto const partial = DownloadPath(storage, kEast) + DOWNLOADING_FILE_EXTENSION;
+  FileWriter(partial).Write("partial", 7);
+
+  storage.DownloadNode(kGroup);
+  TEST_EQUAL(storage.CountryStatusEx(kEast), Status::InQueue, ());
+  storage.PauseDownloadNode(kGroup);
+  TEST(!storage.IsDownloadInProgress(), ());
+  TEST_EQUAL(storage.CountryStatusEx(kEast), Status::NotDownloaded, ());
+  TEST(Platform::IsFileExistsByFullPath(partial), ());
+
+  storage.DownloadNode(kEast);
+  storage.CancelDownloadNode(kEast);
+  TEST(!Platform::IsFileExistsByFullPath(partial), ());
+}
+
 // A list that only changes its version number (261220 to 261223) costs no download.
 UNIT_CLASS_TEST(StorageDownloadTest, UnchangedMapMovesToTheNewVersion)
 {

@@ -346,8 +346,8 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_downloader_MapManager_nativeFindCount
 // Volt: batch of nativeFindCountry for the "maps around you" planner; "" where no region.
 // static @NonNull String[] nativeFindCountries(double[] lats, double[] lons);
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_downloader_MapManager_nativeFindCountries(JNIEnv * env, jclass,
-                                                                                         jdoubleArray jlats,
-                                                                                         jdoubleArray jlons)
+                                                                                          jdoubleArray jlats,
+                                                                                          jdoubleArray jlons)
 {
   jsize const size = env->GetArrayLength(jlats);
   CHECK_EQUAL(size, env->GetArrayLength(jlons), ());
@@ -449,6 +449,14 @@ JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeCancel(JNIEn
 {
   StartBatchingCallbacks();
   GetStorage().CancelDownloadNode(GetRootId(env, root), withTerrain);
+  EndBatchingCallbacks(env);
+}
+
+// static void nativePause(String root);
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativePause(JNIEnv * env, jclass clazz, jstring root)
+{
+  StartBatchingCallbacks();
+  GetStorage().PauseDownloadNode(GetRootId(env, root));
   EndBatchingCallbacks(env);
 }
 
@@ -587,7 +595,7 @@ JNIEXPORT jlong Java_app_organicmaps_sdk_downloader_MapManager_nativeGetDataVers
 
 // static boolean nativeApplyVerifiedCountries(@NonNull String countries);
 JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeApplyVerifiedCountries(JNIEnv * env, jclass,
-                                                                                                jstring countries)
+                                                                                               jstring countries)
 {
   return GetStorage().ApplyVerifiedCountries(jni::ToNativeString(env, countries));
 }

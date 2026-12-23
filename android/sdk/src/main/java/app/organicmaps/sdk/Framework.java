@@ -615,7 +615,7 @@ public class Framework
   /** Volt: true while the application frames built routes itself, false for the engine's own framing (default). */
   public static native void nativeSetRouteFramedByApp(boolean framedByApp);
 
-  /** Volt: [minLat, minLon, maxLat, maxLon] of the active route's line, or null without a route. */
+  /** Volt: [minLat, minLon, maxLat, maxLon, count] of the routes drawn (active and proposed), null without a route. */
   @Nullable
   public static native double[] nativeGetRouteRect();
 

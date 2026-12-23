@@ -45,6 +45,10 @@ object RouteOverview {
     private const val MARGIN_DP = 40
     private const val MARGIN_SHARE = 0.15
 
+    /** The same with a duration bubble on each route: it stands above or below the route's middle. */
+    private const val BUBBLE_MARGIN_DP = 76
+    private const val BUBBLE_MARGIN_SHARE = 0.25
+
     /** How much smaller the route may be drawn to lie in a larger free part. */
     private const val ROOMY_SCALE = 1.4
 
@@ -85,10 +89,11 @@ object RouteOverview {
     /**
      * The box to show so that [route] lies in the part of the map [area] leaves free, large and with room around it.
      * Buttons are ignored when they would leave no room. Null when the panels cover nearly everything: the
-     * camera then stays where it is.
+     * camera then stays where it is. [bubbles]: several routes are drawn, each with its duration.
      */
     @JvmStatic
-    fun fitted(route: Bounds, area: Area): Bounds? {
+    @JvmOverloads
+    fun fitted(route: Bounds, area: Area, bubbles: Boolean = false): Bounds? {
         if (area.width <= 0 || area.height <= 0) return null
         val b = atLeast(route)
         val spanX = b.maxLon - b.minLon
@@ -96,7 +101,7 @@ object RouteOverview {
 
         // Degrees per pixel of the route in a free part: the smaller, the larger the route is drawn.
         fun scale(free: Box): Double {
-            fun inner(size: Int) = size - 2 * min(MARGIN_DP * area.density, size * MARGIN_SHARE)
+            fun inner(size: Int) = size - 2 * margin(size, area.density, bubbles)
             return max(spanX / inner(free.width), spanY / inner(free.height))
         }
 
@@ -132,6 +137,11 @@ object RouteOverview {
             latOf(centerY + area.height / 2.0 * s),
             centerX + area.width / 2.0 * s,
         )
+    }
+
+    private fun margin(size: Int, density: Double, bubbles: Boolean): Double {
+        val dp = if (bubbles) BUBBLE_MARGIN_DP else MARGIN_DP
+        return min(dp * density, size * if (bubbles) BUBBLE_MARGIN_SHARE else MARGIN_SHARE)
     }
 
     private fun atLeast(b: Bounds): Bounds {

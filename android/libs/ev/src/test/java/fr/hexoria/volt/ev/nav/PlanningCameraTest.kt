@@ -132,4 +132,12 @@ class PlanningCameraTest {
         assertTrue("double tap", g.down(505f, 500f, 1_200))
         assertFalse("elsewhere", g.down(900f, 900f, 1_300))
     }
+
+    @Test
+    fun durationBubblesGetMoreRoom() {
+        camera.onArea(portrait(1700))
+        val alone = camera.onRoute("a", route)!!
+        val withBubbles = camera.onRoute("a", route, bubbles = true)!!
+        assertTrue(withBubbles.maxLat - withBubbles.minLat > alone.maxLat - alone.minLat)
+    }
 }

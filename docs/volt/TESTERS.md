@@ -270,3 +270,16 @@ Jamais affichées pendant un trajet, sans classement ni récompense, qui pousser
 mkdir /tmp/demo && cd tools/volt/testers && python3 demo.py /tmp/demo 8191    # données fictives
 python3 -m unittest test_testers && sh test_caddy.sh
 ```
+
+**Depuis l'application, sur émulateur.** `demo.py` affiche aussi un code d'invitation fictif, à usage unique. Compiler
+une APK debug qui vise l'ordinateur au lieu de volt.hexoria.fr, sur le port de `demo.py` (la télémétrie est sur le
+suivant) :
+
+```
+cd android && ./gradlew assembleGoogleDebug -Px86_64 -Pvolt.testServer=8191
+```
+
+Cette APK ne sert que sur l'émulateur : `10.0.2.2` n'existe pas sur un téléphone. L'option n'agit pas sur les variantes
+publiques. À jouer : créer un profil sans code, noter le code de récupération, effacer les données de l'application,
+retrouver le profil avec le code, changer de pseudo, supprimer le profil ; puis entrer avec l'invitation et choisir un
+pseudo ; vérifier que les cinq partages sont éteints, en allumer un, puis tout effacer.

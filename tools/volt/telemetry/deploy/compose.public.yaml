@@ -23,6 +23,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 256m
     pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 2m, max-file: "2" } }
     networks: [caddy]
     restart: unless-stopped
 

@@ -98,6 +98,8 @@ android {
     buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'false'
     // Volt: private tester programme (docs/volt/TESTERS.md): invitation, chosen sharing, reports. Not in `release`.
     buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'false'
+    // Volt: another tester server; empty = TesterClient.BASE. Set in debug builds only, see below.
+    buildConfigField 'String', 'VOLT_TESTERS_URL', '""'
     // Volt: private map and data server (-Pvolt.mapsBaseUrl, as in sdk/build.gradle); empty = Organic Maps servers,
     // allowed for local debug builds only (see the release guard at the end of this file).
     buildConfigField 'String', 'VOLT_MAPS_BASE_URL', "\"${findProperty('volt.mapsBaseUrl') ?: ''}\""
@@ -175,7 +177,12 @@ android {
       // Volt: test telemetry can be offered (still off until the tester turns it on).
       buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'true'
       // Server address only (no token): the tester still pastes the device token and gives consent.
-      buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '"https://volt.hexoria.fr/telemetrie"'
+      // -Pvolt.testServer=8191: the invented servers of tools/volt/testers/demo.py on the computer that runs the emulator
+      // (testers on this port, telemetry on the next one). Such an APK is for that emulator only.
+      def testPort = findProperty('volt.testServer')?.toString()?.toInteger()
+      buildConfigField 'String', 'VOLT_TESTERS_URL', testPort ? "\"http://10.0.2.2:${testPort}/api/v1\"" : '""'
+      buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL',
+          testPort ? "\"http://10.0.2.2:${testPort + 1}\"" : '"https://volt.hexoria.fr/telemetrie"'
       buildConfigField 'boolean', 'VOLT_DEV_TOOLS', 'true'
       buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'true'
       buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'true'

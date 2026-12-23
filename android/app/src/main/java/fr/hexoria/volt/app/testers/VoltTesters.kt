@@ -50,7 +50,9 @@ object VoltTesters {
     private val main by lazy { Handler(Looper.getMainLooper()) }
 
     /** Another server in tests. */
-    internal var client = TesterClient { Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP) }
+    internal var client = TesterClient(BuildConfig.VOLT_TESTERS_URL.ifEmpty { TesterClient.BASE }) {
+        Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP)
+    }
 
     val allowed: Boolean get() = BuildConfig.VOLT_TESTERS_ALLOWED
 

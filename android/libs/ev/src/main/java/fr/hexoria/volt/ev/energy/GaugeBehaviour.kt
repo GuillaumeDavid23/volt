@@ -20,16 +20,21 @@ data class GaugeTrip(
 /**
  * How far the displayed level of ONE vehicle strays from the energy really used after a rest. Every maker filters its
  * gauge its own way: what was seen on one car says nothing about another, so an unknown car starts with a plain doubt
- * of [UNKNOWN_POINTS] in either direction and its own trips replace it. Without a meter nothing is ever learned here.
+ * of [UNKNOWN_POINTS] that its level falls too slowly, and its own trips replace it. That it falls too fast is never
+ * supposed, only learned: it would put a real extra consumption down to the gauge and hide it from the driver. Without
+ * a meter nothing is ever learned here.
  */
 data class GaugeBehaviour(val trips: List<GaugeTrip> = emptyList()) {
-    /** Expected size of the stray (1 sigma, points): the car's own trips, the doubt counting for [PRIOR_TRIPS]. */
-    val lagPoints: Double
-        get() {
-            val own = trips.sumOf { it.hiddenPoints * it.hiddenPoints }
-            val doubt = UNKNOWN_POINTS * UNKNOWN_POINTS * PRIOR_TRIPS
-            return sqrt((own + doubt) / (trips.size + PRIOR_TRIPS)).coerceIn(MIN_POINTS, MAX_POINTS)
-        }
+    /** Energy used the level may not show yet (1 sigma, points): the car's trips, the doubt as [PRIOR_TRIPS] more. */
+    val lagPoints: Double get() = sigma(UNKNOWN_POINTS) { it.coerceAtLeast(0.0) }.coerceIn(MIN_POINTS, MAX_POINTS)
+
+    /** The other way, energy the level shows as used too early: only what this car's own trips said, 0 before them. */
+    val leadPoints: Double get() = sigma(0.0) { it.coerceAtMost(0.0) }.coerceAtMost(MAX_POINTS)
+
+    private fun sigma(doubt: Double, part: (Double) -> Double): Double {
+        val own = trips.sumOf { trip -> part(trip.hiddenPoints).let { it * it } }
+        return sqrt((own + doubt * doubt * PRIOR_TRIPS) / (trips.size + PRIOR_TRIPS))
+    }
 
     /** [trip] added when it is plausible, else unchanged. */
     fun plus(trip: GaugeTrip): GaugeBehaviour =

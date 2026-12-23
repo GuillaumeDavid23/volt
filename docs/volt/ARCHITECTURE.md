@@ -235,5 +235,5 @@ Alpha 6, Android Auto (`ANDROID_AUTO.md`) : code Volt dans `VoltCarVoice`, `Volt
 ## Alpha 6.1 : premier démarrage
 
 - `ev/onboarding/FirstRun.kt` : les règles des trois écrans (bienvenue, véhicule, cartes), sans Android, réutilisables sur iPhone. Une étape déjà remplie ne s’affiche pas ; l’état survit à la fermeture.
-- `fr.hexoria.volt.app.onboarding` : `VoltFirstRun` (quand ouvrir, jamais pendant un trajet ou une reprise) et `VoltFirstRunActivity` (écrans). Remplacent `VoltVehicleWelcome` et `VoltTesterWelcome`.
+- `fr.hexoria.volt.app.onboarding` : `VoltFirstRun` (quand ouvrir, jamais pendant un trajet ou une reprise) et `VoltFirstRunActivity` (écrans). Remplacent `VoltVehicleWelcome` et `VoltTesterWelcome`. L'état « terminé » ne dit rien des cartes : `VoltHomeBar.unfinishedDownload` garde un téléchargement incomplet sur l'accueil.
 - Points d’accroche upstream : `SplashActivity.java` (la position n’est plus demandée au lancement quand le premier démarrage va s’ouvrir ; ouverture à la place de la carte) et `MwmActivity.java` (pas de question immédiate après « Plus tard » ; le bouton de position la pose). Plan et essais : [ALPHA61_PLAN.md](ALPHA61_PLAN.md), [ALPHA61_TEST_PLAN.md](ALPHA61_TEST_PLAN.md).

@@ -59,12 +59,15 @@ class VoltFirstRunTest {
     private val launcher = Intent(Intent.ACTION_MAIN)
     private var maps = false
     private val before = VoltFirstRun.mapsOnPhone
+    private var asked = false
+    private val downloadBefore = VoltFirstRun.downloadAsked
     private val askedBefore = VoltFirstRun.locationAsked
     private val openedBefore = VoltFirstRun.mapOpened
 
     @Before
     fun setUp() {
         VoltFirstRun.mapsOnPhone = { maps }
+        VoltFirstRun.downloadAsked = { asked }
         VoltFirstRun.locationAsked = {}
         VoltFirstRun.mapOpened = {}
         VoltFirstRun.locationLater = false
@@ -75,6 +78,7 @@ class VoltFirstRunTest {
     @After
     fun tearDown() {
         VoltFirstRun.mapsOnPhone = before
+        VoltFirstRun.downloadAsked = downloadBefore
         VoltFirstRun.locationAsked = askedBefore
         VoltFirstRun.mapOpened = openedBefore
         VoltGarage.resetForTests()
@@ -189,10 +193,16 @@ class VoltFirstRunTest {
         a.press(R.id.volt_first_run_second)
         a.press(R.id.volt_first_run_main)
         assertEquals(VoltNearbyMapsActivity::class.java.name, nextStarted())
-        maps = true
+        // Back without a download: the maps are still offered.
+        c.pause().resume()
+        assertEquals(app.getString(R.string.volt_first_run_maps_title), a.title())
+        // Asked for, not there yet: the map opens all the same, the maps are not said to be there.
+        asked = true
         c.pause().resume()
         assertTrue(a.isFinishing)
         assertEquals(DownloadResourcesLegacyActivity::class.java.name, nextStarted())
+        assertTrue(VoltFirstRun.state(app).finished)
+        assertFalse(VoltFirstRun.facts(app).hasMaps)
     }
 
     @Test
@@ -240,12 +250,6 @@ class VoltFirstRunTest {
         TelemetryPrefs(app).setLevels(setOf(ConsentLevel.TECH), 1L, erase = false)
         c.pause().resume()
         assertNull(c.get().note())
-    }
-
-    @Test
-    fun theOfferOfAnInvitationLinkIsNotMadeAgain() {
-        VoltFirstRun.finish(app)
-        assertFalse(VoltFirstRun.open(splash(), launcher))
     }
 
     @Test

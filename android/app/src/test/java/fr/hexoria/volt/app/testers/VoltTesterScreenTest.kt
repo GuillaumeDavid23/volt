@@ -8,6 +8,8 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.MapsReadiness
 import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.onboarding.VoltFirstRun
+import fr.hexoria.volt.app.onboarding.VoltFirstRunActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,6 +19,7 @@ import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Run on both test builds: testGoogleDebugUnitTest (private APK) and testGooglePlaytestUnitTest (Google Play). */
@@ -45,6 +48,25 @@ class VoltTesterScreenTest {
         activity.findViewById<View>(R.id.volt_share_save).performClick()
         assertTrue(activity.isFinishing)
         assertTrue(TesterStore(app).welcomed)
+    }
+
+    @Test
+    fun joiningFromALinkOnANewPhoneGoesOnWithTheFirstRun() {
+        TesterStore(app).device = "d-1"
+        val activity = screen(first = false)
+        activity.findViewById<View>(R.id.volt_share_save).performClick()
+        assertTrue(activity.isFinishing)
+        val next = shadowOf(app).nextStartedActivity?.component?.className
+        assertEquals(VoltFirstRunActivity::class.java.name, next)
+    }
+
+    @Test
+    fun joiningOnAPhoneInUseShowsTheFirstSteps() {
+        TesterStore(app).device = "d-1"
+        VoltFirstRun.finish(app)
+        val activity = screen(first = false)
+        activity.findViewById<View>(R.id.volt_share_save).performClick()
+        assertTrue(activity.findViewById<View>(R.id.volt_start_done).isShown)
     }
 
     @Test

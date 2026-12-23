@@ -18,8 +18,10 @@ import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
+import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.packs.OfflineStatus
 import fr.hexoria.volt.ev.places.ShortcutKind
 import fr.hexoria.volt.ev.ui.HomeLayout
 import kotlin.math.abs
@@ -48,17 +50,26 @@ object VoltHomeBar {
         val vehicleListener = VehicleDataProvider.Listener { _, _ ->
             bar.post { fragment.activity?.let { VoltHomeVehicle.bind(bar, it) { refresh(bar, fragment) } } }
         }
+        var download = VoltOfflineDownload.view?.status
+        val downloadListener = VoltOfflineDownload.Listener {
+            if (it?.status != download) {
+                download = it?.status
+                bar.post { if (fragment.isAdded) refresh(bar, fragment) }
+            }
+        }
         fragment.viewLifecycleOwner.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onResume(owner: LifecycleOwner) {
                     VoltPlaceStore.onChanged = { refresh(bar, fragment) }
                     refresh(bar, fragment)
                     listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
+                    VoltOfflineDownload.addListener(downloadListener)
                 }
 
                 override fun onPause(owner: LifecycleOwner) {
                     listened?.removeListener(vehicleListener)
                     listened = null
+                    VoltOfflineDownload.removeListener(downloadListener)
                 }
 
                 override fun onDestroy(owner: LifecycleOwner) {
@@ -102,7 +113,9 @@ object VoltHomeBar {
         VoltHomeVehicle.bind(bar, activity) { refresh(bar, fragment) }
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
         chips.removeAllViews()
-        nearbyMapsOffer(activity)?.let { chips.addView(chip(chips, it)) }
+        (unfinishedDownload(activity, VoltOfflineDownload.view?.status) ?: nearbyMapsOffer(activity))?.let {
+            chips.addView(chip(chips, it))
+        }
         ShortcutKind.entries.forEach { kind ->
             val place = VoltPlaceStore.get(activity, kind) ?: return@forEach
             val compact = HomeShortcut(
@@ -119,6 +132,21 @@ object VoltHomeBar {
         bar.findViewById<View>(R.id.volt_home_chips_scroll)?.isVisible = (0 until chips.childCount).any {
             chips.getChildAt(it).isVisible
         }
+    }
+
+    /** Maps asked for and not all there yet: one tap leads to their progress, to go on with them or give them up. */
+    internal fun unfinishedDownload(activity: Activity, status: OfflineStatus?): HomeShortcut? {
+        val subtitle = when (status) {
+            null, OfflineStatus.READY, OfflineStatus.MAPS_READY -> return null
+            OfflineStatus.RUNNING -> R.string.volt_home_maps_running
+            OfflineStatus.PAUSED, OfflineStatus.INTERRUPTED, OfflineStatus.REFUSED -> R.string.volt_home_maps_left
+        }
+        return HomeShortcut(
+            R.drawable.ic_volt_set_offline,
+            activity.getString(R.string.volt_home_maps),
+            activity.getString(subtitle),
+            accentSubtitle = true,
+        ) { activity.startActivity(VoltNearbyMapsActivity.intent(activity)) }
     }
 
     /**

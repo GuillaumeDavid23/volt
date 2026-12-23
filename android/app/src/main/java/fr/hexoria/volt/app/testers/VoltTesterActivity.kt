@@ -25,6 +25,7 @@ import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.onboarding.VoltFirstRun
+import fr.hexoria.volt.app.onboarding.VoltFirstRunActivity
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.update.VoltUpdates
@@ -300,6 +301,13 @@ class VoltTesterFragment : Fragment() {
                 activity?.finish()
             }
 
+            // Joined from a link before the first run: the same vehicle and maps screens as from the first run.
+            !store.welcomed && !VoltFirstRun.state(requireContext()).finished -> {
+                store.welcomed = true
+                startActivity(Intent(requireContext(), VoltFirstRunActivity::class.java))
+                activity?.finish()
+            }
+
             else -> show(view, if (store.welcomed) Page.HOME else Page.START)
         }
     }
@@ -339,7 +347,6 @@ class VoltTesterFragment : Fragment() {
         ) { startActivity(VoltVehicleActivity.intent(it, VoltVehicleActivity.Section.OBD)) }
         view.findViewById<View>(R.id.volt_start_done).setOnClickListener {
             store.welcomed = true
-            VoltFirstRun.finish(it.context)
             startActivity(
                 Intent(it.context, MwmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
             )

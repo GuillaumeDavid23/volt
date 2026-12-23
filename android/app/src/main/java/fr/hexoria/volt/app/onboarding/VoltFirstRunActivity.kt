@@ -87,6 +87,7 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
 
     private fun show() {
         val step = state().screen(facts()) ?: return openMap()
+        if (step == FirstRunStep.MAPS && VoltFirstRun.downloadAsked(this)) return answered()
         val (at, count) = state().progress(facts())
         findViewById<LinearProgressIndicator>(R.id.volt_first_run_progress).run {
             isInvisible = count == 1

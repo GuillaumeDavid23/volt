@@ -1,14 +1,21 @@
 package fr.hexoria.volt.app.onboarding
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.location.Location
+import android.location.LocationManager
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import app.organicmaps.MwmApplication
+import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.location.LocationUtils
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltTripResume
+import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.ev.onboarding.FirstRunFacts
@@ -25,8 +32,23 @@ object VoltFirstRun {
     private const val KEY_VEHICLE_ASKED = "volt_vehicle_welcome_done"
 
     /** Replaced in tests, which have no native library. */
-    internal var mapsOnPhone: () -> Boolean = {
-        MapManager.nativeGetDownloadedCount() > 0 || MapManager.isDownloading()
+    internal var mapsOnPhone: (Context) -> Boolean = { context ->
+        val here = lastPosition(context)?.let {
+            MapManager.nativeFindCountries(doubleArrayOf(it.latitude), doubleArrayOf(it.longitude))
+        }.orEmpty()
+        if (here.isEmpty()) {
+            MapManager.nativeGetDownloadedCount() > 0
+        } else {
+            here.any { MapManager.nativeGetStatus(it) in ON_PHONE }
+        }
+    }
+
+    /**
+     * A download was asked for: the maps screen has its answer, though the maps are not there yet. What is left of it
+     * is on the home bar and in "Maps around you" (VoltOfflineCard). Replaced in tests.
+     */
+    internal var downloadAsked: (Context) -> Boolean = {
+        VoltOfflineDownload.view != null || VoltOfflineDownload.regions(it).isNotEmpty()
     }
 
     /** What the core remembers of the first start, so that the map does not ask again. Replaced in tests too. */
@@ -37,7 +59,7 @@ object VoltFirstRun {
     internal fun sharesNothing(context: Context): Boolean =
         VoltTesters.levels(context).isEmpty() && !TelemetryPrefs(context).consent.enabled
 
-    /** The screen opened by an invitation link has its own offer of a vehicle and maps: it is not made twice. */
+    /** Over for good, whatever maps are there: "finished" says nothing of the maps. */
     fun finish(context: Context) = save(context, state(context).copy(finished = true))
 
     /** Before the core is loaded: the first run may still ask for the location itself, at the maps screen. */
@@ -75,9 +97,20 @@ object VoltFirstRun {
     internal fun facts(context: Context) = FirstRunFacts(
         hasVehicle = VoltGarage.get(context).vehicles.isNotEmpty() ||
             prefs(context).getBoolean(KEY_VEHICLE_ASKED, false),
-        hasMaps = mapsOnPhone(),
+        hasMaps = mapsOnPhone(context),
         testersOpen = VoltTesters.allowed && !VoltTesters.enrolled(context),
     )
+
+    /** Without waiting for a fix, and without asking for anything. */
+    @SuppressLint("MissingPermission")
+    private fun lastPosition(context: Context): Location? {
+        if (!LocationUtils.checkLocationPermission(context)) return null
+        MwmApplication.from(context).locationHelper.savedLocation?.let { return it }
+        val manager = context.getSystemService(LocationManager::class.java) ?: return null
+        return manager.getProviders(true).mapNotNull(manager::getLastKnownLocation).maxByOrNull { it.time }
+    }
+
+    private val ON_PHONE = setOf(CountryItem.STATUS_DONE, CountryItem.STATUS_UPDATABLE)
 
     private fun prefs(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
 }

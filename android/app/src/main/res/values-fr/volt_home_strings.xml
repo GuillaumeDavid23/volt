@@ -35,6 +35,9 @@
   <string name="volt_place_save_as">Enregistrer comme</string>
   <string name="volt_places_history">Historique</string>
   <string name="volt_nearby_summary">Télécharger les régions à moins de 25, 50 ou 100 km</string>
+  <string name="volt_home_maps">Vos cartes</string>
+  <string name="volt_home_maps_running">Téléchargement en cours</string>
+  <string name="volt_home_maps_left">À terminer</string>
   <string name="volt_home_nearby_offer">Suggéré</string>
   <string name="volt_place_route">Itinéraire</string>
   <string name="volt_place_avoid">Éviter ce secteur</string>

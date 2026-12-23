@@ -64,18 +64,18 @@
   <string name="volt_energy_cost_unknown">energy cost unknown</string>
   <string name="volt_route_departure_full">100 % (simulated full battery)</string>
   <!-- Resume of an interrupted trip (VoltTripResume). -->
-  <string name="volt_resume_title">Resume your trip to %1$s?</string>
-  <string name="volt_resume_yes">Resume my trip</string>
-  <string name="volt_resume_new">Start a new trip</string>
-  <string name="volt_resume_remaining">%1$d km and %2$s left</string>
-  <string name="volt_resume_remaining_km">%1$d km left</string>
-  <plurals name="volt_resume_charges_left">
-    <item quantity="one">%d charging stop left</item>
-    <item quantity="other">%d charging stops left</item>
-  </plurals>
-  <string name="volt_resume_level_asked">The battery level will be asked</string>
-  <string name="volt_resume_level_estimate">Battery level used: %1$d %% (estimate ± %2$d points)</string>
-  <string name="volt_resume_level_asked_uncertain">The battery level will be asked: the last estimate, %1$d %%, is too uncertain (± %2$d points)</string>
+  <string name="volt_resume_yes">Resume</string>
+  <string name="volt_resume_new">New trip</string>
+  <string name="volt_resume_label">Interrupted trip</string>
+  <string name="volt_resume_unnamed">Place chosen on the map</string>
+  <string name="volt_resume_battery_about">≈ %1$d %%</string>
+  <string name="volt_resume_battery_cd">Battery: %1$d %%</string>
+  <string name="volt_resume_battery_about_cd">Battery: about %1$d %%, estimate</string>
+  <string name="volt_resume_confirm_title">Give up the trip to %1$s?</string>
+  <string name="volt_resume_confirm_text">The route and its charges will be erased.</string>
+  <string name="volt_resume_abandon">Give up this trip</string>
+  <string name="volt_resume_keep">Keep this trip</string>
+  <string name="volt_resume_left">%1$s left</string>
   <string name="volt_resume_charging">A charging session was in progress</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
   <!-- Maps needed by a trip (VoltMapsDownload). -->

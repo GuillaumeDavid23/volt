@@ -168,7 +168,8 @@ object VoltTripPrep {
             return
         }
         val ready = if (applies()) prep.state is PrepState.Ready else controller.isPlanning
-        if (!ready || !controller.isBuilt) return
+        // From the position only: without a fix yet the route still starts at the trip's origin (VoltTripResume).
+        if (!ready || !controller.isBuilt || controller.startPoint?.isMyPosition != true) return
         startWhenReadyUntil = 0L
         Log.i(TAG, "Resumed trip ready: starting guidance")
         main.post { controller.start() }

@@ -24,6 +24,7 @@ import fr.hexoria.volt.app.VoltNavBack
 import fr.hexoria.volt.app.ui.home.VoltMenuGrid
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.trip.ResumeCard
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -98,6 +99,7 @@ class VoltA45Fin2DialogsScreenshots {
         val scenes = listOf(
             "picker" to ::picker,
             "resume" to ::resume,
+            "resume-new" to { a -> resumeSheet(a, confirm = true) },
             "replace" to ::replace,
             "navback" to ::navBack,
             "menu-plus" to ::menuGrid,
@@ -136,15 +138,24 @@ class VoltA45Fin2DialogsScreenshots {
         return sheet(a, ShadowDialog.getLatestDialog())
     }
 
-    /** Same builder calls as VoltTripResume.ask, fixture lines. */
-    internal fun resume(a: AppCompatActivity): Bitmap {
-        val d = MaterialAlertDialogBuilder(a)
-            .setTitle(a.getString(R.string.volt_resume_title, "Lyon Part-Dieu"))
-            .setMessage("Peugeot e-208\n142 km\n82 %")
-            .setPositiveButton(R.string.volt_resume_yes, null)
-            .setNegativeButton(R.string.volt_resume_new, null)
-            .show()
-        return centered(a, d)
+    internal fun resume(a: AppCompatActivity): Bitmap = resumeSheet(a, confirm = false)
+
+    internal fun resumeSheet(a: AppCompatActivity, confirm: Boolean): Bitmap {
+        VoltResumeSheet.show(
+            a,
+            object : VoltResumeSheet.Trip {
+                private val battery = ResumeCard.Battery(72, estimated = false)
+
+                override fun card() = ResumeCard("Lyon Part-Dieu", "Gare", 142, 7_800L, 1, battery, false)
+
+                override fun resume() = Unit
+
+                override fun abandon() = Unit
+            },
+        )
+        val dialog = ShadowDialog.getLatestDialog()
+        if (confirm) dialog.findViewById<View>(R.id.volt_resume_new).performClick()
+        return sheet(a, dialog)
     }
 
     /** Same builder calls as VoltReplaceDialog, fixture chargers. */

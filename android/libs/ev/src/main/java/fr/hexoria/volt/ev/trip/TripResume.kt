@@ -15,6 +15,8 @@ data class SavedStop(
     val title: String,
     val chargeId: String? = null,
     val passed: Boolean = false,
+    /** What the place is, as the search named it (« Bus stop »); null when unknown or in older files. */
+    val detail: String? = null,
 )
 
 /**
@@ -127,6 +129,7 @@ data class TripSnapshot(
                 m["title"] as? String ?: "",
                 m["chargeId"] as? String,
                 m["passed"] == true,
+                m["detail"] as? String,
             )
         }
 
@@ -134,6 +137,7 @@ data class TripSnapshot(
             append("{\"lat\":").append(num(s.lat)).append(",\"lon\":").append(num(s.lon))
             append(",\"title\":").append(quote(s.title))
             s.chargeId?.let { append(",\"chargeId\":").append(quote(it)) }
+            s.detail?.let { append(",\"detail\":").append(quote(it)) }
             append(",\"passed\":").append(s.passed).append('}')
         }
 

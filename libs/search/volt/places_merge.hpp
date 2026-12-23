@@ -20,6 +20,8 @@ namespace volt
 // before the first feature result that scores lower with the same text and distance score, so the
 // order of the native results is kept.
 size_t constexpr kMaxPlacesInResults = 10;
+// "parking <town>" asks for that town's list: its named places may fill more rows, after all the others.
+size_t constexpr kMaxPlacesInNamedTown = 30;
 
 Result MakeResult(ScoredPlace const & place);
 

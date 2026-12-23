@@ -358,6 +358,34 @@ UNIT_TEST(VoltPlaces_CategoryAnswersThePlacesItNames)
   std::remove(path.c_str());
 }
 
+// "parking <town>": past the usual rows, the town's named places come last; one named only « Parking » does not.
+UNIT_TEST(VoltPlaces_NamedTownPlacesFillMoreRows)
+{
+  std::vector<std::string> const names = {"Terreaux",  "Bellecour", "Brotteaux", "Perrache", "Cordeliers",
+                                          "Celestins", "Jacobins",  "Morand",    "Gerland",  "Croix Rousse",
+                                          "Fourviere", "",          "Confluence"};
+  std::vector<ScoredPlace> places;
+  for (size_t i = 0; i < names.size(); ++i)
+  {
+    ScoredPlace sp;
+    sp.m_place.m_name = names[i].empty() ? "Parking" : "Parking " + names[i];
+    sp.m_place.m_label = "Parking";
+    sp.m_place.m_latLon = ms::LatLon(45.76 + 0.01 * i, 4.84);
+    sp.m_textScore = 1.0;
+    sp.m_score = 1.0 - 0.01 * i;
+    sp.m_inNamedTown = i != 12;
+    places.push_back(sp);
+  }
+  Results results;
+  Result native(mercator::FromLatLon(ms::LatLon(45.70, 4.80)), "Gare de Lyon Perrache");
+  native.SetType(Result::Type::LatLon);
+  results.AddResultNoChecks(std::move(native));
+  MergePlaces("parking lyon", places, mercator::FromLatLon(ms::LatLon(45.76, 4.84)), results);
+  // The usual rows, the native one, then only the extra named place of the town.
+  TEST_EQUAL(results.GetCount(), kMaxPlacesInResults + 2, ());
+  TEST_EQUAL(results[results.GetCount() - 1].GetString(), "Parking Fourviere", ());
+}
+
 UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
 {
   PacksFixture f;

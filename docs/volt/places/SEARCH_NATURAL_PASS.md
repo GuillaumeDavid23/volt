@@ -44,6 +44,20 @@ celles des essais réels.
 - App : « Lieu introuvable ? » s'affiche seulement si la recherche finie porte sur le texte affiché.
   Le bandeau de carte manquante exige tous les mots du nom de la commune.
 
+## Compléments du 23/12 au soir
+
+- Un lieu nommé de la commune tapée peut s'ajouter tout en bas de la liste, jusqu'à 30 lieux
+  (`kMaxPlacesInNamedTown`). Une commune de 30 parkings n'en montrait que 10. Le haut de la liste ne change
+  pas, et les lieux nommés seulement « Parking » n'y sont pas ajoutés.
+- Les mots de catégorie français sont reconnus quelle que soit la langue du clavier. Avec un clavier
+  anglais, « hopital » donnait un arrêt de bus nommé ainsi, et « borne » une ville des Pays-Bas.
+- Essai écarté : mettre les parkings nommés de la commune avant ses « Parking » sans nom. Le corpus
+  de développement passait de 285 à 282 en tête.
+- Mesures après ces deux compléments :
+  - bout en bout : identique ;
+  - développement : 285/328 en tête et dans les 5 premiers, 354 trouvées au lieu de 353 ;
+  - holdout gelé : pas remesuré.
+
 ## Mesures (bureau, cartes Somme + Pas-de-Calais, packs q3g)
 
 Les mesures sont faites avec `volt_search_bench`, qui a deux nouvelles options :

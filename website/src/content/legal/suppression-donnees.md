@@ -22,6 +22,8 @@ status: valide
 
 Sans profil, il n'y a qu'un geste : « Quitter le test et tout effacer », qui efface tout ce que le serveur détient pour ce téléphone.
 
+Si le serveur n'a pas pu confirmer une suppression (par exemple sans réseau), l'application vous la rappelle jusqu'à sa confirmation, même après une nouvelle inscription.
+
 Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, réglages, véhicules et cartes restent sur votre téléphone.
 
 **Arrêter de partager n'est pas supprimer.** Décocher un type de mesures arrête l'envoi. Vous choisissez alors : ce qui est déjà parti est effacé sous 30 jours, ou tout de suite.

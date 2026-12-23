@@ -9,6 +9,9 @@
     android:id="@+id/pull_icon_container"
     layout="@layout/bottom_sheet_handle" />
 
+  <!-- VoltNav: the essentials of an electric trip; the transport modes then go in the list (VoltCompactPanel). -->
+  <include layout="@layout/volt_trip_compact" />
+
   <include
     android:id="@+id/routing_types_frame"
     layout="@layout/routing_plan_header"

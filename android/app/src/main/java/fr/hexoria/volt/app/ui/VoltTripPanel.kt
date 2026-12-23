@@ -1,6 +1,8 @@
 package fr.hexoria.volt.app.ui
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Rect
 import android.view.View
 import android.widget.ProgressBar
@@ -12,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
@@ -61,33 +64,42 @@ object VoltTripPanel {
     /** [anchor] is any view of the planning panel; returns true when the panel replaced the plain time line. */
     @JvmStatic
     fun bind(anchor: View, info: RoutingInfo?): Boolean {
-        val root = anchor.rootView
-        val header = root.findViewById<View>(R.id.volt_trip_header) ?: return false
-        val details = root.findViewById<View>(R.id.volt_trip_details)
-        val show = info != null && VoltTripPrep.applies()
-        header.isVisible = show
-        VoltTripSheetView.summaryOf(header).isVisible = show
-        details?.isVisible = show
-        if (!show) return false
+        // The panel is a row of the sheet's list: it may not be attached to the window, unlike the compact part.
+        val panel = generateSequence(anchor) { it.parent as? View }.first { it.id == R.id.altitude_chart_panel }
+        val compact = panel.rootView.findViewById<View>(R.id.volt_trip_compact)
+            ?: anchor.activity()?.findViewById(R.id.volt_trip_compact) ?: return false
+        val electric = VoltTripPrep.applies()
+        val show = info != null && electric
+        panel.findViewById<View>(R.id.volt_trip_summary).isVisible = show
+        panel.findViewById<View>(R.id.volt_trip_details).isVisible = show
+        if (!show) panel.findViewById<View>(R.id.volt_trip_energy).isVisible = false
+        // Kept while a route is built again (a charging stop added): the sheet does not jump.
+        compact.isVisible = electric && RoutingController.get().endPoint != null
+        if (!compact.isVisible) return false
         val state = VoltTripPrep.state()
-        VoltTripSheetView.bind(header, details, input(header.context, info!!, state), Actions(header))
-        // Status, rescue button and level question are in the full-width summary below the headline.
-        val summary = VoltTripSheetView.summaryOf(header)
-        bindStatus(summary, state)
-        bindAsk(summary, state)
-        return true
+        if (info != null) {
+            VoltTripSheetView.bind(compact, panel, input(panel.context, info, state), Actions(panel))
+        } else {
+            bindBuilding(compact)
+        }
+        bindStatus(compact, state)
+        bindAsk(compact, state)
+        return show
     }
 
-    /**
-     * Bottom of the summary in the chart panel: the collapsed sheet ends there, so the routes, the timeline and the
-     * details are one drag away instead of covering the map (and its buttons) at once. The whole panel otherwise.
-     */
-    @JvmStatic
-    fun peekHeight(chartPanel: View): Int {
-        val details = chartPanel.findViewById<View>(R.id.volt_trip_details)
-        if (details == null || !details.isVisible || details.height == 0) return chartPanel.height
-        return details.top + chartPanel.paddingTop
+    /** No route yet, or not any more: where to, without the figures of another route. */
+    private fun bindBuilding(compact: View) {
+        compact.findViewById<TextView>(R.id.volt_trip_destination).apply {
+            val name = VoltNavTrip.destinationName()
+            isVisible = name != null
+            text = name?.let { context.getString(R.string.volt_trip_destination, it) }
+        }
+        compact.findViewById<TextView>(R.id.volt_trip_total).text = "…"
+        compact.findViewById<View>(R.id.volt_trip_arrival).isVisible = false
     }
+
+    private fun View.activity(): Activity? =
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }.firstNotNullOfOrNull { it as? Activity }
 
     private fun input(ctx: Context, info: RoutingInfo, state: PrepState): VoltTripSheetView.Input {
         val ready = state as? PrepState.Ready
@@ -107,6 +119,7 @@ object VoltTripPanel {
             routerDriveS = info.totalTimeInSeconds.toLong(),
             routerKm = VoltNavBattery.remainingKm(info) ?: 0.0,
             destination = VoltNavTrip.destinationName(),
+            destinationDetail = VoltNavTrip.destinationDetail(),
             nowMs = System.currentTimeMillis(),
             assumingFull = VoltTripPrep.isAssumingFull(),
             departureNote = VoltVehicle.freshBattery()?.let { VoltBatteryUi.shortProvenance(ctx) },
@@ -198,7 +211,7 @@ object VoltTripPanel {
      * and « Compare » lead somewhere visible instead of needing a drag.
      */
     private fun reveal(panel: View, id: Int) {
-        val target = panel.rootView.findViewById<View>(id)?.takeIf { it.isVisible } ?: return
+        val target = panel.findViewById<View>(id)?.takeIf { it.isVisible } ?: return
         val parents = generateSequence(target.parent as? View) { it.parent as? View }.toList()
         parents.firstNotNullOfOrNull { (it.layoutParams as? CoordinatorLayout.LayoutParams)?.behavior }
             .let { it as? BottomSheetBehavior<*> }

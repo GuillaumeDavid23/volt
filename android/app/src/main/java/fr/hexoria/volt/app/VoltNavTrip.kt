@@ -253,6 +253,11 @@ object VoltNavTrip {
     fun destinationName(): String? = Framework.nativeGetRoutePoints()
         .firstOrNull { it.mPointType == RouteMarkType.Finish }?.mTitle?.trim()?.takeIf { it.isNotEmpty() }
 
+    /** What the destination is (« Bus stop »), when the search told it and its name does not. */
+    fun destinationDetail(): String? = Framework.nativeGetRoutePoints()
+        .firstOrNull { it.mPointType == RouteMarkType.Finish }
+        ?.let { p -> p.mSubtitle?.trim()?.takeIf { it.isNotEmpty() && it != p.mTitle?.trim() } }
+
     @JvmStatic
     fun duration(context: Context, seconds: Long): String {
         val minutes = (seconds + SECONDS_PER_MIN - 1) / SECONDS_PER_MIN

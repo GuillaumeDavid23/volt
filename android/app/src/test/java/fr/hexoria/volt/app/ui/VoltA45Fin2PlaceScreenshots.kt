@@ -220,9 +220,8 @@ class VoltA45Fin2PlaceScreenshots {
                 setBackgroundResource(R.drawable.bg_volt_sheet)
             }
             col.addView(inflater.inflate(R.layout.bottom_sheet_handle, col, false))
-            col.addView(inflater.inflate(R.layout.routing_plan_header, col, false))
-            val chart = inflater.inflate(R.layout.altitude_chart_panel, col, false)
-            chart.findViewById<View>(R.id.volt_trip_header).visibility = View.VISIBLE
+            val chart = VoltPlanningPanel.inflate(a)
+            chart.findViewById<View>(R.id.volt_trip_compact).visibility = View.VISIBLE
             chart.findViewById<TextView>(R.id.volt_trip_destination).apply {
                 visibility = View.VISIBLE
                 text = a.getString(R.string.volt_trip_destination, "Abbeville")

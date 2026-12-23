@@ -72,7 +72,7 @@ L'autonomie, le niveau de batterie à l'arrivée, les durées de recharge et les
 
 ## 6. Données cartographiques
 
-Les cartes proviennent d'OpenStreetMap, base de données collaborative, via les fichiers de cartes d'Organic Maps. Elles peuvent contenir des erreurs ou des omissions (routes, sens de circulation, limitations, adresses, commerces). Hexoria ne peut pas garantir leur exactitude. Les itinéraires peuvent emprunter des routes inadaptées à votre véhicule : vérifiez la signalisation.
+Les cartes sont générées par Hexoria à partir d'OpenStreetMap, base de données collaborative. Elles peuvent contenir des erreurs ou des omissions (routes, sens de circulation, limitations, adresses, commerces). Hexoria ne peut pas garantir leur exactitude. Les itinéraires peuvent emprunter des routes inadaptées à votre véhicule : vérifiez la signalisation.
 
 ## 7. Compatibilité des véhicules
 
@@ -118,7 +118,8 @@ Le code source de l'application dérive d'Organic Maps et reste disponible sous 
 |---|---|---|
 | Code de l'application (dérivé d'Organic Maps) | Contributeurs d'Organic Maps, Hexoria | Apache 2.0 |
 | Données cartographiques | Contributeurs d'OpenStreetMap | Open Database License (ODbL) 1.0 |
-| Fichiers de cartes | Hexoria, à partir des données OpenStreetMap | <mark data-validate>Licence et mention des fichiers de cartes VoltNav à confirmer avec le fil Cartes</mark> |
+| Fichiers de cartes (régions de France, carte du monde et côtes) | Hexoria, à partir des données OpenStreetMap | Open Database License (ODbL) 1.0 ; contenu individuel sous DbCL 1.0. « Données cartographiques © les contributeurs d'OpenStreetMap » ([openstreetmap.org/copyright](https://www.openstreetmap.org/copyright)). Notice complète : [volt.hexoria.fr/maps/LICENSE.txt](https://volt.hexoria.fr/maps/LICENSE.txt) |
+| Altitudes des cartes de France | IGN, BD ALTI® 25 m, éditions 2019–2023 ; en bord de dalles, Copernicus WorldDEM-30 | Licence Ouverte 2.0 (IGN). « Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. » |
 | Base des bornes (IRVE consolidée) et données QualiCharge | transport.data.gouv.fr, Direction générale de l'énergie et du climat | Licence Ouverte 2.0 (Etalab) |
 | Tarifs de péage APRR et AREA | Jeu de données publié sur data.gouv.fr, extrait des grilles officielles par un particulier | Licence Ouverte 2.0 (données non officielles) |
 | Catalogue des véhicules électriques | OpenEV Data | CDLA-Permissive-2.0 |

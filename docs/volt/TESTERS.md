@@ -250,8 +250,26 @@ e4ec4fa5. Elle ne remplace ni l'essai sur le VPS ni celui sur un téléphone.
 télémétrie n'a que des colonnes et tables ajoutées : l'ancienne image la lit.
 
 **Sauvegarde** : `deploy/backup.sh` chaque nuit, copie vérifiée, 14 jours. La restauration est testée automatiquement
-(`test_backup_restores_a_working_service`), pas encore sur le VPS. Les copies restent sur le VPS : une copie chiffrée
-sur le NAS est conseillée. La télémétrie n'a pas de copie régulière : ses mesures ne vivent que 30 jours.
+(`test_backup_restores_a_working_service`), pas encore sur le VPS.
+
+**Sauvegarde vers le NAS** : Guillaume a mis en place un dépôt Restic chiffré sur son NAS en France (Tailscale, SFTP) et
+restauré une fois les deux bases avec succès (23/12). **La purge automatique n'est pas encore en service** : ne pas
+annoncer qu'elle l'est. Règle décidée le 23/12 : 14 jours au plus pour VoltNav, sans toucher aux autres projets.
+- **Un dépôt réservé à VoltNav**, chaque sauvegarde étiquetée `voltnav-testers`. `prune` agit sur tout un dépôt : dans un
+  dépôt commun, il détruirait aussi ce que les autres projets ont oublié sans l'avoir encore purgé.
+- **Contenu** : une copie fraîche des deux bases (`.backup` de SQLite) et leurs deux fichiers `.erasures`. Jamais
+  `testers-data/backup/` ni `before-testers` : ces copies ont déjà jusqu'à 14 jours et en dureraient 28.
+- **Nettoyage** : `deploy/nas_retention.py apply` chaque nuit après la sauvegarde, avec `RESTIC_REPOSITORY` et
+  `RESTIC_PASSWORD_FILE` dans un fichier lisible par root seul. Il compte l'âge depuis aujourd'hui, retire à 12 jours,
+  purge, puis contrôle ; code de sortie 1 au moindre écart, à surveiller. `restic forget --keep-within` ne convient pas :
+  il compte depuis la dernière sauvegarde, par machine et par dossier, et a gardé une copie de 40 jours lors de l'essai.
+- **Ordre** : `plan` (ne change rien), puis `trial` (retire une sauvegarde vide datée d'il y a 30 jours), puis `apply`.
+- **Hors de portée de Restic** : corbeille ou instantanés du NAS, et copie du NAS ailleurs, gardent les fichiers purgés.
+  À exclure pour ce dossier. NAS éteint : rien n'est retiré tant qu'il ne répond pas ; deux nuits de marge, puis alerte.
+
+**Restaurer depuis le NAS** : base voulue, mais fichier `.erasures` **le plus récent** (celui du VPS s'il existe encore, sinon
+celui de la dernière sauvegarde), sans `-wal` ni `-shm`, avant de démarrer. Essayé avec Restic sur la base des testeurs : sans lui, une personne
+effacée revient ; avec lui, non. VPS perdu : les effacements faits depuis la dernière sauvegarde sont à refaire à la main.
 
 **Suppressions et restauration** : chaque effacement, retrait d'accès ou changement de partage est noté dans
 `<base>.erasures`, à côté de la base (identifiants tirés au sort et dates, 60 jours), et rejoué à chaque démarrage. Une

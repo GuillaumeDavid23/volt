@@ -126,7 +126,7 @@ extension BottomMenuPresenter {
         cell.configure(image: UIImage(resource: .icMenuShare),
                        title: L("share_my_location"))
       case .about:
-        cell.configure(image: UIImage(resource: .icInfo), title: VoltString("volt_cat_about"))
+        cell.configure(image: UIImage(resource: .icMenuAbout), title: VoltString("volt_cat_about"))
       }
       return cell
     }

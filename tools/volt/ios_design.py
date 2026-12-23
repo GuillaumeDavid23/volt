@@ -59,6 +59,7 @@ COLOR_SETS = {
 # Template icons, tinted by the app.
 TEMPLATES = {
     "Bottom Menu/ic_menu_search": "ic_volt_search",
+    "Bottom Menu/ic_menu_about": "ic_volt_set_about",
     "Bottom Menu/ic_menu_grid": "ic_volt_grid",
     "Bottom Menu/ic_menu": "ic_volt_p2ui_menu",
     "Bottom Menu/ic_menu_bookmark_list": "ic_volt_star",

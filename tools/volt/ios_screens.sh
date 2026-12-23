@@ -25,6 +25,8 @@ xcrun simctl location "$device" set "$here"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 || true
 
 shot() {  # name, link opened at start (may be empty), seconds to wait
+  xcrun simctl terminate "$device" "$id" 2>/dev/null || true
+  rm -f "$(dirname "$maps")/route_points.dat"  # The app would open the route of the screen before.
   SIMCTL_CHILD_VOLT_OPEN_URL="$2" xcrun simctl launch --terminate-running-process "$device" "$id" \
     -AppleLanguages '(fr)' -AppleLocale fr_FR >/dev/null
   sleep "${3:-35}"

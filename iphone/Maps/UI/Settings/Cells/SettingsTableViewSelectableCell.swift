@@ -28,6 +28,7 @@ final class SettingsTableViewSelectableCell: MWMTableViewCell {
 
   func config(title: String, isSelected: Bool) {
     config(title: title)
+    tintColor = .linkBlue
     accessoryType = isSelected ? .checkmark : .none
   }
 }

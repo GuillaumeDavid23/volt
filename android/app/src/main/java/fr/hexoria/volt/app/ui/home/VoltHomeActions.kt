@@ -18,6 +18,8 @@ internal object VoltHomeActions {
         activity.getString(R.string.volt_category_charging) + " ",
     )
 
+    fun searchFuel(activity: Activity) = openSearch(activity, activity.getString(R.string.category_fuel) + " ")
+
     fun openMyPlaces(activity: Activity) = BookmarkCategoriesActivity.start(activity)
 
     fun openList(activity: Activity, category: BookmarkCategory) = BookmarkCategoriesActivity.start(activity, category)

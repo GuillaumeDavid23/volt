@@ -7,6 +7,11 @@
 
   <LinearLayout style="@style/Volt.Screen.Content">
 
+    <fr.hexoria.volt.app.maps.VoltOfflineCard
+      android:id="@+id/volt_offline_card"
+      style="@style/Volt.Card"
+      android:layout_marginBottom="@dimen/volt_space_l" />
+
     <LinearLayout style="@style/Volt.Card">
 
       <TextView

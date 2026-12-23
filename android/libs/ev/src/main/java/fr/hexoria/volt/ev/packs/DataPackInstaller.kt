@@ -88,6 +88,8 @@ class DataPackInstaller(
 
     /** Bytes still to download for [entry] (a partial download is resumed). */
     fun remainingDownload(entry: DataPackEntry): Long {
+        // Checked and waiting for the rest of its transaction: nothing left to receive.
+        if (stagedFile(entry).exists()) return 0L
         val have = partFile(entry).let { if (it.exists()) it.length() else 0L }
         return if (have > entry.size) entry.size else entry.size - have
     }

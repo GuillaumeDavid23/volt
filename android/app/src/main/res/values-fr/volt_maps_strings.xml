@@ -33,4 +33,23 @@
   <string name="volt_nearby_over_limit_title">Téléchargement important</string>
   <string name="volt_nearby_over_limit_message">Vous allez télécharger %1$d cartes, %2$s au total. VoltNav s’arrête d’habitude à %3$d cartes ou %4$s à la fois. Les contrôles d’espace et de données mobiles restent appliqués.</string>
   <string name="volt_nearby_over_limit_confirm">Télécharger quand même</string>
+  <!-- Maps and their search files as one download. -->
+  <string name="volt_offline_running">Téléchargement · %1$d %%</string>
+  <string name="volt_offline_paused">En pause · %1$d %%</string>
+  <string name="volt_offline_interrupted">Connexion perdue · %1$d %%. Reprise automatique.</string>
+  <string name="volt_offline_refused">Le serveur a refusé ces cartes</string>
+  <string name="volt_offline_maps_ready">Cartes prêtes, recherche à compléter</string>
+  <string name="volt_offline_ready">Tout est prêt hors connexion</string>
+  <string name="volt_offline_detail">%1$s sur %2$s · cartes %3$d/%4$d</string>
+  <string name="volt_offline_pause">Pause</string>
+  <string name="volt_offline_resume">Reprendre</string>
+  <string name="volt_offline_search_checking">Recherche détaillée : vérification de ce qui existe pour ces régions…</string>
+  <string name="volt_offline_search_downloading">La recherche détaillée arrive avec les cartes.</string>
+  <string name="volt_offline_search_ready">La recherche détaillée (adresses et lieux) est sur ce téléphone.</string>
+  <string name="volt_offline_search_none">Pas encore de recherche détaillée pour ces régions. La recherche des cartes fonctionne hors connexion.</string>
+  <string name="volt_offline_search_wifi">La recherche détaillée attend le Wi-Fi. Appuyez sur Reprendre pour la recevoir maintenant.</string>
+  <string name="volt_offline_search_space">Espace insuffisant pour la recherche détaillée. La recherche des cartes fonctionne hors connexion.</string>
+  <string name="volt_offline_search_denied">La recherche détaillée est réservée aux testeurs invités. La recherche des cartes fonctionne hors connexion.</string>
+  <string name="volt_offline_search_unreachable">Le serveur de recherche ne répond pas. Un nouvel essai aura lieu. Cartes et navigation fonctionnent sans lui.</string>
+  <string name="volt_offline_included">Recherche détaillée comprise : %1$s.</string>
 </resources>

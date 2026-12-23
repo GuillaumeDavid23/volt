@@ -1,0 +1,454 @@
+package fr.hexoria.volt.app.maps
+
+import android.content.Context
+import android.os.Looper
+import android.view.View
+import android.widget.Button
+import android.widget.TextView
+import androidx.appcompat.view.ContextThemeWrapper
+import app.organicmaps.MwmApplication
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.downloader.CountryItem
+import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.search.PlacesPacks
+import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.data.VoltDataManager
+import fr.hexoria.volt.app.places.VoltPlacesStore
+import fr.hexoria.volt.app.testers.VoltTesters
+import fr.hexoria.volt.app.update.VoltUpdates
+import fr.hexoria.volt.ev.packs.OfflineStatus
+import fr.hexoria.volt.ev.packs.SearchPart
+import fr.hexoria.volt.ev.testers.TesterReply
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.time.Duration
+import java.util.zip.GZIPOutputStream
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.MockedStatic
+import org.mockito.Mockito.mockStatic
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+private const val SOMME = "France_Picardy_Somme"
+private const val OISE = "France_Picardy_Oise"
+private const val BASE = "http://10.0.2.2:8788"
+
+/** Maps and search files as one download, with a fake core and a fake server: no native code, no network. */
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    sdk = [34],
+    application = VoltAppStartTest.NoCoreApplication::class,
+    // Robolectric gives a body to the native methods, which Mockito can then replace.
+    instrumentedPackages = ["app.organicmaps.sdk"],
+)
+class VoltOfflineDownloadTest {
+    private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
+    private val mocks = mutableListOf<MockedStatic<*>>()
+    private val phone = Phone()
+    private val server = Server()
+
+    /** The native storage, reduced to what the download asks it. */
+    private class Phone {
+        val status = mutableMapOf(SOMME to CountryItem.STATUS_DOWNLOADABLE, OISE to CountryItem.STATUS_DOWNLOADABLE)
+        val left = mutableMapOf(SOMME to 1000L, OISE to 500L)
+        val observers = mutableListOf<MapManager.StorageCallback>()
+        val asked = mutableListOf<String>()
+
+        fun set(id: String, to: Int, error: Int = CountryItem.ERROR_NONE) {
+            status[id] = to
+            if (to == CountryItem.STATUS_DONE) left[id] = 0
+            observers.toList().forEach {
+                it.onStatusChanged(listOf(MapManager.StorageCallbackData(id, to, error, true)))
+            }
+        }
+    }
+
+    /** Addresses for the Somme only, as today. */
+    private class Server {
+        val content = ByteArray(200_000) { (it * 31 % 251).toByte() }
+        val gz: ByteArray = ByteArrayOutputStream().also { b ->
+            GZIPOutputStream(b).use { it.write(content) }
+        }.toByteArray()
+        var down = false
+        var denied = false
+
+        /** The connection drops after this many bytes of the pack. */
+        var cutAt: Int? = null
+        val ranges = mutableListOf<String?>()
+
+        private fun sha(b: ByteArray) =
+            MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+        private val manifest = """{"schema": 2, "country": "FR", "issued_at": "2026-12-20T15:00:00Z", "files": [
+            {"id": "addresses/FR-80", "kind": "addresses", "zones": ["FR-80"], "mwm": ["$SOMME"],
+             "format": "sqlite", "format_schema": 1, "version": "2026-12-18", "source_date": "2026-12-18",
+             "generated": "2026-12-20T15:01:03Z", "url": "$BASE/addresses.gz", "compression": "gzip",
+             "size": ${gz.size}, "sha256": "${sha(gz)}",
+             "installed_size": ${content.size}, "installed_sha256": "${sha(content)}",
+             "license": "etalab-2.0", "attribution": "BAN"}]}""".toByteArray()
+        private val catalog = """{"schema": 2, "issued_at": "2026-12-21T09:00:00Z",
+            "packs": [{"country": "FR", "mwm_roots": ["France"], "url": "$BASE/manifest.json",
+                       "sha256": "${sha(manifest)}", "size": ${manifest.size}}]}""".toByteArray()
+
+        fun open(url: String): HttpURLConnection = object : HttpURLConnection(URL(url)) {
+            private val from get() = getRequestProperty("Range")?.removePrefix("bytes=")?.removeSuffix("-")?.toInt()
+                ?: 0
+            private val body = when (url.substringAfterLast('/')) {
+                "catalog.json" -> catalog
+                "manifest.json" -> manifest
+                else -> gz
+            }
+
+            override fun connect() = Unit
+
+            override fun disconnect() = Unit
+
+            override fun usingProxy() = false
+
+            override fun getResponseCode(): Int {
+                if (down) throw IOException("no server")
+                return if (denied) {
+                    HTTP_UNAUTHORIZED
+                } else if (from > 0) {
+                    HTTP_PARTIAL
+                } else {
+                    HTTP_OK
+                }
+            }
+
+            override fun getInputStream(): InputStream {
+                val cut = cutAt.takeIf { body === gz }
+                if (body === gz) ranges += getRequestProperty("Range")
+                val rest = ByteArrayInputStream(body, from, (cut ?: body.size) - from)
+                return object : FilterInputStream(rest) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int =
+                        super.read(b, off, len).also { if (it < 0 && cut != null) throw IOException("cut") }
+                }
+            }
+        }
+    }
+
+    private lateinit var maps: File
+
+    @Before
+    fun start() {
+        maps = File(app.filesDir, "maps").apply { mkdirs() }
+        mockStatic(Framework::class.java).also { mocks += it }
+            .`when`<String> { Framework.nativeGetWritableDir() }.thenReturn(maps.path)
+        mockStatic(PlacesPacks::class.java).also { mocks += it }
+            .`when`<String?> { PlacesPacks.nativeInspect(anyString()) }.thenAnswer { call ->
+                listOf("FR-80", "1", "2026-12-18", "BAN", call.getArgument<String>(0), "addresses")
+                    .joinToString(PlacesPacks.FIELD_SEPARATOR)
+            }
+        mockCore()
+        VoltDataManager.worker = java.util.concurrent.Executor { it.run() }
+        VoltDataManager.openConnection = server::open
+        VoltDataManager.readKeys = { emptyList() }
+        VoltDataManager.setCatalogUrl(app, "$BASE/catalog.json")
+        VoltDataManager.setWifiOnly(app, false)
+        launch()
+    }
+
+    private fun mockCore() {
+        val core = mockStatic(MapManager::class.java).also { mocks += it }
+        fun ids(a: Any) = (a as Array<*>).map { it as String }
+        core.`when`<Int> { MapManager.nativeSubscribe(any()) }.thenAnswer {
+            phone.observers += it.getArgument<MapManager.StorageCallback>(0)
+            phone.observers.size
+        }
+        core.`when`<Int> { MapManager.nativeGetStatus(anyString()) }.thenAnswer { phone.status[it.getArgument(0)] }
+        core.`when`<Boolean> { MapManager.nativeHasLatestVersion(anyString()) }
+            .thenAnswer { phone.status[it.getArgument(0)] == CountryItem.STATUS_DONE }
+        core.`when`<Long> { MapManager.nativeGetRemainingDownloadSize(any(), anyBoolean()) }
+            .thenAnswer { call -> ids(call.getArgument(0)).sumOf { phone.left.getValue(it) } }
+        core.`when`<Boolean> { MapManager.isDownloading() }.thenReturn(true)
+        core.`when`<Unit> { MapManager.startDownload(any(), anyBoolean()) }.thenAnswer { call ->
+            ids(call.getArgument(0)).forEach {
+                phone.asked += it
+                phone.set(it, CountryItem.STATUS_ENQUEUED)
+            }
+        }
+        for (stop in listOf({ MapManager.nativePause(anyString()) }, { MapManager.cancel(anyString()) })) {
+            core.`when`<Unit> { stop() }.thenAnswer { phone.set(it.getArgument(0), CountryItem.STATUS_DOWNLOADABLE) }
+        }
+    }
+
+    @After
+    fun stop() {
+        VoltOfflineDownload.resetForTests()
+        VoltDataManager.resetForTests()
+        mocks.forEach { it.close() }
+    }
+
+    private fun idle(ms: Long = 1000) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+    private fun launch() {
+        VoltOfflineDownload.init(app)
+        VoltOfflineDownload.resumeAtStart()
+        idle()
+    }
+
+    /** The process dies; prefs and files stay. */
+    private fun restart() {
+        VoltOfflineDownload.resetForTests()
+        VoltDataManager.resetForTests()
+        phone.observers.clear()
+        for ((id, s) in phone.status) {
+            if (s !=
+                CountryItem.STATUS_DONE
+            ) {
+                phone.status[id] = CountryItem.STATUS_DOWNLOADABLE
+            }
+        }
+        phone.asked.clear()
+        launch()
+    }
+
+    private fun ask(vararg ids: String) {
+        MapManager.startDownload(arrayOf(*ids), true)
+        idle()
+    }
+
+    private fun mapArrives(id: String) {
+        File(maps, "261223").apply { mkdirs() }.resolve("$id.mwm").writeText("map")
+        phone.set(id, CountryItem.STATUS_DONE)
+        idle()
+    }
+
+    private val view get() = VoltOfflineDownload.view
+    private val pack get() = File(VoltPlacesStore.dir(app), "addresses-FR-80.sqlite")
+
+    @Test
+    fun oneActionBringsTheMapAndItsSearch() {
+        ask(SOMME)
+        assertEquals(OfflineStatus.RUNNING, view?.status)
+        assertTrue("the pack does not wait for the map", pack.exists())
+        assertEquals(1000L + server.gz.size, view?.totalBytes)
+        assertEquals(server.gz.size.toLong(), view?.doneBytes)
+        phone.left[SOMME] = 400
+        phone.observers.forEach { it.onProgress(SOMME, MapManager.Progress(600, 1000, 1, 1)) }
+        idle()
+        assertEquals(600L + server.gz.size, view?.doneBytes)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.READY, view?.status)
+        assertEquals(SearchPart.READY, view?.search)
+        assertEquals(100, view?.percent)
+    }
+
+    @Test
+    fun aRegionWithoutPackIsSaidSo() {
+        ask(OISE)
+        mapArrives(OISE)
+        assertEquals(OfflineStatus.READY to SearchPart.NONE, view?.status to view?.search)
+        assertFalse(pack.exists())
+    }
+
+    @Test
+    fun theMapsDoNotNeedTheTesterServerAndTheSearchFollowsWhenItIsBack() {
+        server.down = true
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.MAPS_READY to SearchPart.UNREACHABLE, view?.status to view?.search)
+        server.down = false
+        idle(11 * 60_000)
+        assertTrue(pack.exists())
+        assertEquals(OfflineStatus.READY, view?.status)
+    }
+
+    @Test
+    fun aCutPackGoesOnFromWhatWasReceived() {
+        val half = server.gz.size / 2
+        server.cutAt = half
+        ask(SOMME)
+        assertFalse(pack.exists())
+        server.cutAt = null
+        restart()
+        assertTrue(pack.exists())
+        assertEquals("bytes=$half-", server.ranges.last())
+        assertEquals(listOf(SOMME), phone.asked)
+    }
+
+    @Test
+    fun aCutMapIsAskedAgainWithoutTheUser() {
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        assertEquals(OfflineStatus.INTERRUPTED, view?.status)
+        idle(31_000)
+        assertEquals(listOf(SOMME), phone.asked)
+        assertEquals(OfflineStatus.RUNNING, view?.status)
+    }
+
+    @Test
+    fun aRefusalIsNotAskedAgain() {
+        server.denied = true
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_ACCESS_DENIED)
+        idle(20 * 60_000)
+        assertEquals(OfflineStatus.REFUSED, view?.status)
+        assertEquals(emptyList<String>(), phone.asked)
+    }
+
+    @Test
+    fun withoutInvitationTheMapIsReadyAndTheSearchIsExplained() {
+        server.denied = true
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.READY to SearchPart.DENIED, view?.status to view?.search)
+        // The invitation is accepted later: the search comes for the maps already there.
+        server.denied = false
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertTrue(pack.exists())
+    }
+
+    @Test
+    fun aPauseHoldsUntilTheUserResumesEvenAfterARestart() {
+        ask(SOMME, OISE)
+        VoltOfflineDownload.pause()
+        idle(20 * 60_000)
+        assertEquals(OfflineStatus.PAUSED, view?.status)
+        assertEquals(2, view?.maps)
+        restart()
+        assertEquals(OfflineStatus.PAUSED, view?.status)
+        assertEquals(emptyList<String>(), phone.asked)
+        VoltOfflineDownload.resume()
+        idle()
+        assertEquals(setOf(SOMME, OISE), phone.asked.toSet())
+    }
+
+    @Test
+    fun aKilledDownloadGoesOnAtTheNextStart() {
+        ask(SOMME, OISE)
+        mapArrives(OISE)
+        restart()
+        assertEquals(listOf(SOMME), phone.asked)
+        assertEquals(1, view?.mapsReady)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.READY, view?.status)
+        restart()
+        assertNull("a finished download is not shown again", view)
+    }
+
+    @Test
+    fun aRegionCancelledElsewhereLeavesTheDownload() {
+        ask(SOMME, OISE)
+        phone.set(OISE, CountryItem.STATUS_DOWNLOADABLE)
+        idle()
+        assertEquals(1, view?.maps)
+        phone.set(SOMME, CountryItem.STATUS_DOWNLOADABLE)
+        idle()
+        assertNull(view)
+    }
+
+    /** Everything installed, then no server at all: nothing on the phone changes, at start or later. */
+    @Test
+    fun withTheServerGoneNothingInstalledIsLost() {
+        ask(SOMME)
+        mapArrives(SOMME)
+        server.down = true
+        restart()
+        VoltDataManager.keepUpToDate(app)
+        idle(60 * 60_000)
+        server.down = false
+        server.denied = true
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertTrue(pack.exists())
+        assertEquals(setOf(SOMME), VoltDataManager.mapRegions())
+        assertEquals(listOf("addresses/FR-80"), VoltDataManager.installed(app).map { it.id })
+    }
+
+    @Test
+    fun aDeletedPackComesBackOnlyWhenTheUserAsks() {
+        ask(SOMME)
+        mapArrives(SOMME)
+        VoltPlacesStore.delete(app, VoltPlacesStore.installed(app).single())
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertFalse(pack.exists())
+        VoltDataManager.downloadAll(app)
+        idle()
+        assertTrue(pack.exists())
+    }
+
+    /** The answer of the tester server to an invitation. */
+    private fun acceptInvitation() {
+        val answer = mapOf("device" to "d-1", "key" to "key-1", "name" to "Paul", "channel" to "beta", "tester" to true)
+        assertTrue(VoltTesters.adopt(app, TesterReply.Ok(answer)) is TesterReply.Ok)
+        server.denied = false
+        idle()
+    }
+
+    /** Whatever comes first, the invitation or the maps, nothing else is asked of the tester. */
+    @Test
+    fun aNewInstallationJoinsThenDownloadsInOneAction() {
+        server.denied = true
+        assertFalse(VoltTesters.enrolled(app))
+        acceptInvitation()
+        assertTrue(VoltTesters.enrolled(app))
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
+        assertTrue(pack.exists())
+    }
+
+    /** An old Alpha: maps of another version, the login typed by hand, no tester access yet. */
+    @Test
+    fun anOldAlphaJoinsAndKeepsItsMapsWhileTheSearchComes() {
+        val old = File(maps, "261110").apply { mkdirs() }.resolve("$SOMME.mwm").apply { writeText("old map") }
+        VoltUpdates.prefs(app).run {
+            login = "shared"
+            password = "old"
+        }
+        server.denied = true
+        restart()
+        assertNull("nothing starts by itself on the maps", view)
+        assertFalse(VoltTesters.enrolled(app))
+        acceptInvitation()
+        assertEquals("d-1" to "key-1", VoltUpdates.prefs(app).run { login to password })
+        assertTrue(pack.exists())
+        assertEquals("old map", old.readText())
+        assertEquals(emptyList<String>(), phone.asked)
+    }
+
+    @Test
+    fun theCardSaysWhatHappensAndOffersOneAction() {
+        val themed: Context = ContextThemeWrapper(app, R.style.MwmTheme)
+        val card = VoltOfflineCard(themed)
+        VoltOfflineDownload.addListener { card.show(it) }
+        fun text(id: Int) = card.findViewById<TextView>(id).text.toString()
+        assertEquals(View.GONE, card.visibility)
+        ask(SOMME)
+        assertEquals(View.VISIBLE, card.visibility)
+        assertEquals(app.getString(R.string.volt_offline_pause), text(R.id.volt_offline_main))
+        card.findViewById<Button>(R.id.volt_offline_main).performClick()
+        assertEquals(app.getString(R.string.volt_offline_resume), text(R.id.volt_offline_main))
+        mapArrives(SOMME)
+        assertEquals(app.getString(R.string.volt_offline_ready), text(R.id.volt_offline_title))
+        assertEquals(View.GONE, card.findViewById<View>(R.id.volt_offline_main).visibility)
+        card.findViewById<Button>(R.id.volt_offline_second).performClick()
+        assertEquals(View.GONE, card.visibility)
+    }
+}

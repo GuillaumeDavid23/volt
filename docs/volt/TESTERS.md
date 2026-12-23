@@ -133,7 +133,9 @@ jamais pendant un trajet : mécanisme de [UPDATES.md](UPDATES.md) §6.
 | identifiant de mise à jour et télémétrie en clair (Alpha 5) | toujours valides, désormais chiffrés |
 | 1 signalement et des mesures en attente hors réseau | envoyés une seule fois |
 
-Fait à ce jour : la reprise des secrets en clair est testée en JVM. Le reste ne l'est pas.
+Fait à ce jour, en JVM : la reprise des secrets en clair ; l'inscription sur une installation neuve ; l'inscription sur
+une ancienne Alpha (identifiant commun remplacé par l'accès du téléphone, cartes gardées, recherche détaillée reçue
+sans autre geste). Le reste ne l'est pas, et rien de ce tableau n'a encore été vérifié sur un téléphone.
 
 ## 6. Back-office
 

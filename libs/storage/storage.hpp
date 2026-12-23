@@ -374,6 +374,10 @@ private:
   };
   std::unordered_map<CountryId, DownloadingCountry> m_downloadingCountries;
 
+  /// Version KeepUnchangedMaps already looked at.
+  int64_t m_keptVersion = 0;
+  std::shared_ptr<int> const m_keepLifetime = std::make_shared<int>(0);
+
   void LoadCountriesFile(std::string const & pathToCountriesFile);
 
   downloader::Progress GetActiveMapProgress(CountryId const & countryId, bool includeCompleted = false) const;
@@ -569,6 +573,8 @@ public:
   /// deletes the downloaded part of the map and leaves as is the old map (before the update)
   /// had been downloaded. It works for leaf and for group mwms.
   void CancelDownloadNode(CountryId const & countryId, bool withTerrain = true);
+  /// The same, but what is already received stays on the disk: DownloadNode goes on from there.
+  void PauseDownloadNode(CountryId const & countryId);
 
   /// \brief Downloading process could be interupted because of bad internet connection
   /// and some other reason.
@@ -773,6 +779,10 @@ public:
 
   void RestoreDownloadQueue();
 
+  /// A new version that did not change a map is not downloaded: once checked against the hash of the version in use,
+  /// the installed file moves to it. In the background, for every such map; called by RestoreDownloadQueue.
+  void KeepUnchangedMaps();
+
 protected:
   void OnFinishDownloading();
 
@@ -805,7 +815,7 @@ private:
   void DeleteCountryFiles(CountryId const & countryId, MapFileType type, bool deferredDelete);
 
   // Removes country files from downloader.
-  bool DeleteCountryFilesFromDownloader(CountryId const & countryId);
+  bool DeleteCountryFilesFromDownloader(CountryId const & countryId, bool keepReceived = false);
 
   // Returns a path to a place on disk downloader can use for downloaded files.
   std::string GetFileDownloadPath(CountryId const & countryId, MapFileType file) const;

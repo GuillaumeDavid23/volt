@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Content of VoltOfflineCard: one progress for the maps and their search files. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  tools:parentTag="android.widget.LinearLayout">
+
+  <TextView
+    android:id="@+id/volt_offline_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:accessibilityLiveRegion="none"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    android:textStyle="bold"
+    tools:text="Downloading · 42 %" />
+
+  <com.google.android.material.progressindicator.LinearProgressIndicator
+    android:id="@+id/volt_offline_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    app:trackCornerRadius="4dp" />
+
+  <TextView
+    android:id="@+id/volt_offline_detail"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    tools:text="45 MB of 98 MB · maps 1/2" />
+
+  <TextView
+    android:id="@+id/volt_offline_search"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    tools:text="Detailed search included." />
+
+  <LinearLayout
+    android:id="@+id/volt_offline_buttons"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:gravity="end"
+    android:orientation="horizontal">
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_offline_second"
+      style="@style/Volt.Button.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      tools:text="Cancel" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_offline_main"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s"
+      tools:text="Pause" />
+  </LinearLayout>
+</merge>

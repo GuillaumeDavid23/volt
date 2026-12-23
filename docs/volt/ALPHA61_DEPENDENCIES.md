@@ -24,7 +24,7 @@ Règle : un fichier, un responsable à la fois. Ce fil ne refait pas ce qu'un au
 | `SearchFragment` | Alpha 6, puis lot 4 | idem |
 | `SplashActivity`, `MwmActivity` | lot 1 | trois crochets courts, listés dans `ARCHITECTURE.md` |
 | `VoltTesterActivity`, `volt_screen_testers.xml` | Testeurs (PR 108) et lot 1 | la PR 108 passe d'abord ; le lot 1 la contient |
-| `VoltNearbyMapsActivity` | Testeurs (PR 115) et lot 1 | à la reprise de la PR 115 : fermeture du premier lancement gardée, sa progression sur place sinon, et `VoltOfflineCard` à l'étape des cartes |
+| `VoltNearbyMapsActivity` | Testeurs (PR 115) et lot 1 | reprise : au premier lancement l'écran se ferme et la carte s'ouvre pendant le téléchargement ; ailleurs il reste ouvert sur la progression |
 | `VoltVehicleActivity` | Énergie et lot 1 | présentation seulement, aucun calcul modifié |
 | `route.fsh.glsl` et sa version Metal | lot 7 | les deux dans la même PR |
 

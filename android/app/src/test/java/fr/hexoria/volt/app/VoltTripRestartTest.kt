@@ -281,6 +281,17 @@ class VoltTripRestartTest {
     }
 
     @Test
+    fun onFootOnlyATapStartsTheResumedTrip() {
+        `when`(routing.isVehicleRouterType).thenReturn(false)
+        val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 46.9, 4.8))
+        assertFalse(VoltTripResume.mayStart())
+        `when`(routing.startPoint).thenReturn(fromCar)
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, times(1)).start()
+    }
+
+    @Test
     fun aPlainTripStartsAsBefore() {
         assertFalse(VoltTripResume.waitsForPosition())
         assertTrue(VoltTripResume.mayStart())

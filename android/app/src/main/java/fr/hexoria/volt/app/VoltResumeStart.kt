@@ -45,7 +45,9 @@ internal object VoltResumeStart {
 
     private fun ready(permitted: ResumeStart.Permission): Boolean {
         val c = RoutingController.get()
-        if (!c.isPlanning || !c.isBuilt || !c.isVehicleRouterType) return false
+        // By itself in a vehicle only; a tap on « Start » is kept whatever the means of transport.
+        val means = permitted.byHand || c.isVehicleRouterType
+        if (!c.isPlanning || !c.isBuilt || !means) return false
         val prepared = !VoltTripPrep.applies() || VoltTripPrep.prep.state is PrepState.Ready ||
             (permitted.byHand && VoltTripPrep.canStart())
         // From the car only: until its position is known the route still starts at the trip's origin (VoltTripResume).

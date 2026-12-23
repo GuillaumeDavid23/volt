@@ -7,6 +7,9 @@ import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.UserProfile
 import java.util.UUID
 
+/** What a user can take back (docs/volt/IDENTITY.md §6). [ALL] includes the two others. */
+enum class Withdrawal { TELEMETRY, PROGRAMME, ALL }
+
 /** What this phone knows of the tester programme and of the profile of its user. */
 class TesterStore(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -39,6 +42,11 @@ class TesterStore(context: Context) {
     var accessEnded: Boolean
         get() = sp.getBoolean(KEY_ENDED, false)
         set(v) = sp.edit { putBoolean(KEY_ENDED, v) }
+
+    /** Asked by the user, already done on this phone, not confirmed by the server yet. */
+    var withdrawals: Set<Withdrawal>
+        get() = sp.getStringSet(KEY_WITHDRAWALS, null).orEmpty().map(Withdrawal::valueOf).toSet()
+        set(v) = sp.edit { putStringSet(KEY_WITHDRAWALS, v.map { it.name }.toSet()) }
 
     /** The last suspension, or answer to an appeal, already notified. */
     var suspensionTold: String
@@ -73,6 +81,7 @@ class TesterStore(context: Context) {
         const val KEY_PROFILE = "profile"
         const val KEY_USER = "user"
         const val KEY_ENDED = "access_ended"
+        const val KEY_WITHDRAWALS = "withdrawals_waiting"
         const val KEY_SUSPENSION = "suspension_told"
         const val KEY_WELCOMED = "welcomed"
         const val KEY_SYNC = "last_sync_ms"

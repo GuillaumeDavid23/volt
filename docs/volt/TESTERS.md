@@ -239,7 +239,8 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
    `docker exec -it voltnav-testers python3 manage.py set-admin <identifiant>`. Le mot de passe commun marche toujours.
    Tant que l'étape 6 n'est pas faite, ne pas entrer avec une invitation sur un téléphone qui télécharge avec ce mot de
    passe : l'invitation le remplacerait. Un profil seul n'y touche pas.
-5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement.
+5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement (compte pilote,
+   plus bas).
 6. **Serveur, étape 2** : les fichiers privés s'ouvrent aux invités. Sans elle, une invitation donne les cartes (261223, publiques)
    mais ni recherche détaillée (`/packs`, `/catalog.json`), ni prix et trafic, ni mises à jour. Après `open`, avec l'accord de Guillaume :
    1. reprendre chaque accès déjà utilisé par un téléphone, au clavier et par lui seul (16 caractères au moins) :
@@ -258,6 +259,29 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
 Docker vide les étapes 4 et 5, la vie complète d'un testeur, les trois effacements, une sauvegarde restaurée et le retour
 arrière, avec les vrais fichiers de déploiement et un vrai Caddy. Passée le 22/12 (47 contrôles) depuis la version en service
 e4ec4fa5. Elle ne remplace ni l'essai sur le VPS ni celui sur un téléphone.
+
+**Compte pilote**, sur le vrai serveur, avant la première invitation. Guillaume tient le téléphone ; le fil des testeurs lit
+`manage.py find <e-mail>` et l'espace de suivi à chaque étape. Tout doit réussir sans aide technique :
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Invitation avec un e-mail à lui, application fermée, puis le même code saisi à la main | Inscrit une seule fois, cinq partages éteints |
+| 2 | Refuser tout partage | Cartes et recherche détaillée se téléchargent quand même |
+| 3 | Allumer « Stabilité », envoyer un signalement avec capture, retirer le signalement | Reçu, puis plus rien côté serveur |
+| 4 | Mode avion, « Supprimer mes données » > « Tout supprimer » | Partage arrêté aussitôt, message « pas encore confirmé » avec contact@hexoria.fr, carte sur l'écran des testeurs |
+| 5 | Forcer l'arrêt, rouvrir, remettre le réseau | La demande repart seule ; `find` ne rend plus rien, télémétrie vide |
+| 6 | S'inscrire de nouveau, puis révocation depuis l'espace de suivi | Plus rien n'est envoyé ; page et contact proposés, écran resté utilisable |
+| 7 | Écrire à contact@hexoria.fr depuis l'adresse de l'inscription | Message reçu ; `find`, puis `erase` ; réponse envoyée |
+| 8 | Restaurer la sauvegarde de la veille dans un dossier provisoire avec le `.erasures` du jour | Le compte pilote n'y revient pas |
+| 9 | Désinstaller, réinstaller, entrer avec une nouvelle invitation | Nouvel accès, rien de l'ancien |
+
+État : à faire. Les étapes 3 à 6 et 8 passent en essais automatiques avec des serveurs locaux, sauf l'arrêt forcé ; aucune n'a été jouée sur le
+serveur en service.
+
+**Demande de suppression par e-mail** : elle vient de l'adresse donnée à l'inscription ou au profil, sinon voir
+[IDENTITY.md](IDENTITY.md) §6. `docker exec voltnav-testers python3 manage.py find <e-mail>` donne l'identifiant,
+`… manage.py erase <identifiant>` efface la personne et sa télémétrie. Deux personnes sous la même adresse, qui n'est pas
+vérifiée à l'inscription : demander une précision avant d'effacer.
 
 **Retour arrière** : remettre le bloc `basic_auth` et recharger Caddy (étape 6) ; retirer l'import et arrêter
 `voltnav-testers` (étape 4). Les cartes et la navigation déjà sur les téléphones continuent sans serveur. La base de

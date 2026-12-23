@@ -16,13 +16,18 @@
   <string name="volt_delete_data_title">Delete my data</string>
   <string name="volt_delete_data_summary">What a Hexoria server holds, and what is on this phone</string>
   <string name="volt_delete_data_none">No data linked to this phone is stored on a Hexoria server: it does not take part in the tester programme.\n\nYour places, vehicles and settings are only on this phone. The Android settings can erase everything, maps included.</string>
-  <string name="volt_delete_data_ended">Your access to the tester programme was withdrawn. VoltNav can no longer ask for the deletion of what the server keeps: please ask on the web page.</string>
+  <string name="volt_delete_data_ended">Your access to the tester programme was withdrawn, and this phone sends nothing any more. VoltNav can no longer ask the server to delete what it keeps: ask on the web page, or write to %1$s.</string>
   <string name="volt_delete_data_tester">Your access, your reports and the measurements you shared will be deleted from Hexoria’s servers, for all your phones, and your participation will end.\n\nBackup copies are erased after 14 days. Your places, settings and maps stay on this phone.</string>
-  <string name="volt_delete_data_telemetry">The measurements sent by this phone will be deleted from the test server. Sharing stays as it is set: turn it off too if you no longer want to send anything.</string>
+  <string name="volt_delete_data_telemetry">Sharing stops on this phone, and the measurements it sent will be deleted from the test server.</string>
   <string name="volt_delete_data_accept">Delete everything</string>
   <string name="volt_delete_data_telemetry_only">Telemetry only</string>
-  <string name="volt_delete_data_done">Your data was deleted from the servers.</string>
-  <string name="volt_delete_data_failed">The server did not confirm the deletion. Nothing changed: try again, or ask on the web page.</string>
+  <string name="volt_delete_data_done">Deletion confirmed by the server: your data is no longer there.</string>
+  <string name="volt_delete_data_failed">Sharing has stopped on this phone. The server has not confirmed the deletion: try again later, or write to %1$s.</string>
   <string name="volt_delete_data_page">Web page</string>
   <string name="volt_delete_data_phone">Android settings</string>
+  <string name="volt_delete_data_mail">Write an email</string>
+  <string name="volt_withdraw_waiting">Sharing has stopped on this phone. The server has not confirmed the deletion yet: VoltNav will ask again by itself once it can be reached. You can also write to %1$s.</string>
+  <string name="volt_withdraw_waiting_quit">What you shared for the test has stopped on this phone. The server has not confirmed your departure yet: VoltNav will ask again by itself once it can be reached. You can also write to %1$s.</string>
+  <string name="volt_withdraw_unknown">Sharing has stopped on this phone. The server no longer knows this access, so VoltNav cannot confirm the deletion. To be sure, write to %1$s.</string>
+  <string name="volt_withdraw_status">Deletion asked for, waiting for the server</string>
 </resources>

@@ -92,6 +92,7 @@ class VoltTesterFragment : Fragment() {
         bindStart(view)
         bindHome(view)
         page = when {
+            VoltTesters.leaving(ctx) -> Page.HOME
             onlyShare && VoltTesters.active(ctx) -> Page.SHARE
             store.user?.suspension != null -> Page.HOME
             !store.accessEnded && !VoltTesters.tester(ctx) -> Page.JOIN
@@ -99,7 +100,7 @@ class VoltTesterFragment : Fragment() {
             else -> Page.HOME
         }
         savedInstanceState?.getString(KEY_PAGE)?.let { page = Page.valueOf(it) }
-        if (savedInstanceState == null) readLink(view)
+        if (savedInstanceState == null && !VoltTesters.leaving(ctx)) readLink(view)
         show(view, page)
     }
 
@@ -183,7 +184,7 @@ class VoltTesterFragment : Fragment() {
         }
         for (id in listOf(R.id.volt_testers_notice, R.id.volt_share_notice)) {
             view.findViewById<View>(id).setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+                VoltDataDeletion.openLink(requireActivity(), PRIVACY_URL)
             }
         }
     }
@@ -382,6 +383,7 @@ class VoltTesterFragment : Fragment() {
         ) {
             confirm(R.string.volt_testers_erase_telemetry, R.string.volt_testers_erase_telemetry_text) { app ->
                 VoltTesters.eraseTelemetry(app) { finished(app, it, R.string.volt_testers_telemetry_erased) }
+                view?.let(::fillHome) // the sharing has stopped already
             }
         }
         row(
@@ -392,7 +394,7 @@ class VoltTesterFragment : Fragment() {
         ) {
             confirm(R.string.volt_testers_quit, R.string.volt_testers_quit_text) { app ->
                 VoltTesters.leaveProgramme(app) { left ->
-                    finished(app, left, R.string.volt_testers_left)
+                    finished(app, left, R.string.volt_testers_left, R.string.volt_withdraw_waiting_quit)
                     if (left) activity?.finish()
                 }
             }
@@ -443,26 +445,22 @@ class VoltTesterFragment : Fragment() {
         }
         view.findViewById<TextView>(R.id.volt_home_status).text =
             getString(R.string.volt_testers_status, BuildConfig.VERSION_NAME, channel, getString(status))
-        view.findViewById<View>(R.id.volt_home_ended).isVisible = ended
+        fillEnded(view, ended)
+        val closed = ended || VoltTesters.leaving(ctx)
         store.user?.username?.let {
             view.findViewById<View>(R.id.volt_home_profile).findViewById<TextView>(android.R.id.summary).text =
                 getString(R.string.volt_profile_entry_named, it)
         }
         fillUpdates(view, profile)
-        fillLeaving(view, ended)
+        fillLeaving(view, closed)
         listOf(R.id.volt_home_report, R.id.volt_home_rows, R.id.volt_home_missions).forEach {
-            view.findViewById<View>(it).isVisible = !ended
+            view.findViewById<View>(it).isVisible = !closed
         }
         val suspension = store.user?.suspension?.takeIf { !ended }
         VoltSuspension.fill(view.findViewById(R.id.volt_home_suspended), suspension) {
             this.view?.takeIf { page == Page.HOME }?.let(::fillHome)
         }
-        if (suspension != null) {
-            // Their data stays within reach; what the service gives does not.
-            listOf(R.id.volt_home_report, R.id.volt_home_transfer, R.id.volt_home_updates).forEach {
-                view.findViewById<View>(it).isVisible = false
-            }
-        }
+        if (suspension != null) hideService(view)
         view.findViewById<View>(R.id.volt_home_sharing).run {
             fillRow(
                 this,
@@ -472,13 +470,33 @@ class VoltTesterFragment : Fragment() {
             )
             setOnClickListener { show(view, Page.SHARE) }
         }
-        val waiting = VoltTesters.waitingReports(ctx)
+        val reports = VoltTesters.waitingReports(ctx)
         view.findViewById<TextView>(R.id.volt_home_waiting).run {
-            isVisible = waiting > 0
-            text = getString(R.string.volt_testers_waiting, waiting)
+            isVisible = reports > 0
+            text = getString(R.string.volt_testers_waiting, reports)
         }
-        fillMarkers(view, if (ended || suspension != null) emptyList() else store.markers)
+        fillMarkers(view, if (closed || suspension != null) emptyList() else store.markers)
         fillMissions(view, profile?.missions.orEmpty().filter { it.id !in store.answeredMissions })
+    }
+
+    /** Suspended: their data stays within reach; what the service gives does not. */
+    private fun hideService(view: View) =
+        listOf(R.id.volt_home_report, R.id.volt_home_transfer, R.id.volt_home_updates).forEach {
+            view.findViewById<View>(it).isVisible = false
+        }
+
+    /** What stopped on this phone, and whether the server confirmed what was asked of it. */
+    private fun fillEnded(view: View, ended: Boolean) {
+        val waiting = store.withdrawals
+        view.findViewById<View>(R.id.volt_home_ended).isVisible = ended || waiting.isNotEmpty()
+        view.findViewById<View>(R.id.volt_home_rejoin).isVisible = ended
+        val text = when {
+            ended && waiting.isNotEmpty() -> R.string.volt_withdraw_unknown
+            ended -> R.string.volt_testers_ended
+            waiting == setOf(Withdrawal.PROGRAMME) -> R.string.volt_withdraw_waiting_quit
+            else -> R.string.volt_withdraw_waiting
+        }
+        view.findViewById<TextView>(R.id.volt_home_ended_text).text = getString(text, VoltDataDeletion.CONTACT)
     }
 
     private fun fillMarkers(view: View, markers: List<ReportMarker>) {
@@ -623,8 +641,8 @@ class VoltTesterFragment : Fragment() {
             .show()
     }
 
-    private fun finished(app: Context, ok: Boolean, text: Int) {
-        Toast.makeText(app, if (ok) text else R.string.volt_testers_failed, Toast.LENGTH_LONG).show()
+    private fun finished(app: Context, ok: Boolean, text: Int, waiting: Int = R.string.volt_withdraw_waiting) {
+        VoltDataDeletion.finished(app, activity, ok, text, waiting)
         view?.takeIf { page == Page.HOME }?.let(::fillHome)
     }
 
@@ -632,20 +650,16 @@ class VoltTesterFragment : Fragment() {
         val app = requireContext().applicationContext
         if (store.accessEnded) {
             // Nothing left to call the server with: the phone forgets the access, the web page asks for the rest.
+            val host = requireActivity()
+            VoltDataDeletion.onThePage(host) { host.finish() }
             VoltTesters.leave(app)
-            VoltDataDeletion.openPage(requireActivity())
-            activity?.finish()
             return
         }
         VoltTesters.eraseAll(app) { erased ->
-            Toast.makeText(
-                app,
-                if (erased) R.string.volt_testers_left else R.string.volt_testers_failed,
-                Toast.LENGTH_LONG,
-            )
-                .show()
+            finished(app, erased, R.string.volt_testers_left)
             if (erased) activity?.finish()
         }
+        view?.let(::fillHome)
     }
 
     private fun date(ms: Long) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ms))

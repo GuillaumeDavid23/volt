@@ -525,9 +525,18 @@ class Store:
     def erase_tester(self, tid):
         """Right to erasure: the person, the devices, the reports and answers. The audit keeps ids, never names."""
         with self.tx():
-            done = self._erase("erase", id=tid, invitations=self._invitations_of(tid))
+            done = self._erase("erase", id=tid, invitations=self._invitations_of(tid), devices=[d["id"] for d in self.tester_devices(tid)])
         self._truncate_log()
         return done
+
+    def was_erased(self, device):
+        """The person of this phone was erased here, in the last 60 days. The id is random: it says nothing else."""
+        return bool(device) and any(device in e.get("devices", ()) for e in self.erasures.read())
+
+    def find(self, who):
+        """The people behind an e-mail address or a user name, for a request that comes without a phone."""
+        return self.all("""SELECT id,username,name,email,created_ms,tester_ms,(SELECT count(*) FROM devices WHERE tester=testers.id) AS phones
+                           FROM testers WHERE lower(email)=lower(?) OR username_key=? ORDER BY created_ms""", who, codes.username_key(who))
 
     def export_tester(self, tid):
         t = self.one("SELECT id,username,name,email,grp,channel,created_ms,age_ms,tester_ms FROM testers WHERE id=?", tid)

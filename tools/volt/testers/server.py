@@ -166,6 +166,10 @@ class Api:
         """Out of the programme. Without a user name nothing would be left but figures nobody can reach: all goes."""
         if not d["username"]:
             return self.erase(d["tester"], d["id"])
+        if d["tester_ms"]:
+            for dev in self.store.tester_devices(d["tester"]):
+                if not self.telemetry.end_programme(dev["telemetry_client"], d["tester_ms"]):
+                    raise Refused("telemetry_unreachable", 503)
         self.store.leave(d["tester"])
         self.store.audit(d["id"], "left_programme", d["tester"])
         return self.profile(self.store.device(d["id"]))
@@ -184,6 +188,11 @@ class Api:
     # ---- the app -------------------------------------------------------------------------------------------------
     def device(self, method, parts, d, body):
         st = self.store
+        if method == "DELETE" and len(parts) == 2 and parts[0] == "reports":  # a consent is taken back at any time
+            if not st.erase_report(d["tester"], parts[1]):
+                raise Refused("not_found", 404)
+            st.audit(d["id"], "report_erased", parts[1])
+            return {"erased": True}
         if d["suspended_ms"] and (method, "/".join(parts)) not in WHILE_SUSPENDED:
             raise Refused("suspended", 403)
         if method == "POST" and parts == ["me", "appeal"]:
@@ -200,10 +209,10 @@ class Api:
             if method == "DELETE":
                 return self.erase(d["tester"], d["id"])
         if method == "POST" and parts == ["me", "profile"]:
-            if d["username"] is None:
-                raise Refused("no_profile", 409)
-            st.set_profile(d["tester"], {k: body[k] for k in ("username", "email") if k in body})
-            return self.profile(st.device(d["id"]))
+            recovery = st.set_profile(d["tester"], {k: body[k] for k in ("username", "email") if k in body})
+            if recovery:
+                st.audit(d["id"], "profile_created", d["tester"])
+            return {**self.profile(st.device(d["id"])), **({"recovery_code": recovery} if recovery else {})}
         if method == "POST" and parts == ["me", "recovery"]:
             if d["username"] is None:
                 raise Refused("no_profile", 409)
@@ -222,6 +231,8 @@ class Api:
         if parts == ["reports"] and method == "GET":
             return st.my_reports(d)
         if parts == ["reports"] and method == "POST":
+            if not d["tester_ms"]:  # waiting on another phone of someone who left: it would outlive the departure
+                raise Refused("not_tester", 409)
             shot = body.get("screenshot_b64")
             try:
                 shot = base64.b64decode(shot, validate=True) if shot else None

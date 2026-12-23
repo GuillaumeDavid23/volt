@@ -88,4 +88,20 @@ class VehicleCatalogTest {
         val usable = electric.count { VehicleCatalog.toVehicle(it, "x").toEnergyProfile() != null }
         assertEquals(electric.size, usable)
     }
+
+    /** Nobody publishes its capacity: worked out from two official figures and said to be an estimate. */
+    @Test
+    fun aPlugInHybridGetsAnEstimatedCapacityOnlyFromPublishedFigures() {
+        fun vehicle(range: String) = VehicleCatalog.parse(
+            """{"version":1,"entries":[{"id":"ademe:p","make":"Peugeot","model":"3008","powertrain":"PLUG_IN_HYBRID",
+                "fuel":"SP95_E10","liters100km":1.3,"electricWhKm":175,$range"massKg":1763,"source":"ademe"}]}""",
+        ).entries.single().let { VehicleCatalog.toVehicle(it, "p") }
+        val known = vehicle(""""electricRangeKm":64,""")
+        assertEquals(11.2, known.battery!!.usableKwh!!.value, 1e-9)
+        assertEquals(Provenance.ESTIMATED, known.battery!!.usableKwh!!.provenance)
+        assertTrue(known.batteryProfile()!!.plugInHybrid)
+        assertNull("never planned as an electric car", known.toEnergyProfile())
+        assertNull(vehicle("").battery!!.usableKwh)
+        assertNull(vehicle("").batteryProfile())
+    }
 }

@@ -66,6 +66,19 @@ class ReleaseContent(unittest.TestCase):
             self.refused("another World.mwm", z(5, '{"v":1}'), allowed=ours)
             self.refused("terrain", z(4, '{"v":1,"blocks":[{"id":"N48E002"}]}'), allowed=ours)
 
+    def test_the_world_map_has_the_version_of_the_list(self):
+        # 8 bytes: where the sections are listed; then the version section (format 11, 22/12/2026) and that list.
+        section = b"MWM\0" + b"\x0a" + bytes([1797964501 >> s & 127 | 128 for s in (0, 7, 14, 21)] + [1797964501 >> 28])
+        world = (8 + len(section)).to_bytes(8, "little") + section + b"\x01\x07version\x08" + bytes([len(section)])
+        self.assertEqual(261222, rc.map_version(world))
+        self.assertIsNone(rc.map_version(b"ours"))
+        ours = [("World.mwm", "*", "-")]
+
+        def z(version):
+            return package("apk", [("assets/World.mwm", world), ("assets/countries.json", '{"v":%d,"g":[{"id":"World","s":%d}]}' % (version, len(world)))])
+        self.assertEqual([], rc.problems(z(261222), ours))
+        self.refused("offer an update at once", z(261223), allowed=ours)
+
     def test_every_ios_framework_and_extension_has_an_origin(self):
         root = ROOTS["ipa"] + "Frameworks/"
         known = [(root + "minizip.framework/minizip", MACH_O), (root + "minizip.framework/Info.plist", b"")]

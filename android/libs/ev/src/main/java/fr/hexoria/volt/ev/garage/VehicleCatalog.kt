@@ -39,6 +39,9 @@ data class CatalogEntry(
     val dcCurve: ChargingCurve? = null,
     /** The source says the car has no fast charging socket, which is not the same as an unknown power. */
     val noDc: Boolean = false,
+    /** Plug-in hybrid: official consumption on the battery and distance covered on it. */
+    val electricWhKm: Double? = null,
+    val electricRangeKm: Double? = null,
 ) {
     /** Name shown in lists and given to the garage vehicle: "Peugeot e-208 (2023)", "Renault Clio (2013-2015)". */
     val title: String get() = "$make $model" + (year?.let { " ($it${lastYear(it)})" } ?: "")
@@ -139,10 +142,12 @@ class VehicleCatalog(
                 source = m["source"] as? String ?: "?",
                 yearTo = d("yearTo")?.toInt(),
                 nedc = m["cycle"] == "NEDC",
-                meanWhKm = d("meanWhKm"),
+                meanWhKm = d("meanWhKm") ?: d("electricWhKm"),
                 connectors = (m["connectors"] as? List<*>).orEmpty().map { Connector.valueOf(it as String) }.toSet(),
                 dcCurve = (m["dcCurve"] as? List<*>)?.let(::curve),
                 noDc = m["noDc"] == true,
+                electricWhKm = d("electricWhKm"),
+                electricRangeKm = d("electricRangeKm"),
             )
         }
 
@@ -221,6 +226,18 @@ class VehicleCatalog(
             Sourced.estimated(ChargingCurve(listOf(0.0 to it, 100.0 to it)), "no fast charging socket")
         }
 
+        /**
+         * No capacity is published for a plug-in hybrid. Its official electric range times the consumption measured
+         * with it stands for the energy of a full battery: charging losses, counted in that consumption, and the charge
+         * the car keeps for itself, left out of that range, pull it in opposite directions. The driver can correct it.
+         */
+        private fun plugInCapacity(entry: CatalogEntry, source: String): Sourced<Double>? {
+            val whKm = entry.electricWhKm ?: return null
+            val km = entry.electricRangeKm ?: return null
+            val kwh = (whKm * km / WH_PER_KWH * 10).roundToInt() / 10.0
+            return Sourced.estimated(kwh, "electric range $km km x $whKm Wh/km ($source)")
+        }
+
         private fun batteryOf(entry: CatalogEntry, source: String): BatterySpec {
             fun <T : Any> provider(value: T) = Sourced(value, Provenance.PROVIDER, source)
             val electric = entry.powertrain == Powertrain.ELECTRIC
@@ -240,7 +257,7 @@ class VehicleCatalog(
                 if (electric) setOf(Connector.CCS, Connector.TYPE2) else setOf(Connector.TYPE2)
             }
             return BatterySpec(
-                usableKwh = entry.usableKwh?.let(::provider),
+                usableKwh = entry.usableKwh?.let(::provider) ?: plugInCapacity(entry, source),
                 maxAcKw = entry.maxAcKw?.let(::provider),
                 maxDcKw = dc,
                 dcCurve = entry.dcCurve?.let { Sourced.estimated(it, source) } ?: acOnly(entry),

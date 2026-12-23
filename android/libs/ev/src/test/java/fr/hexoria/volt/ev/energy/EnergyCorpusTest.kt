@@ -48,6 +48,13 @@ class EnergyCorpusTest {
         }
     }
 
+    /** With the level read finely, at half way most of what is still to come shows too, not only what is burnt. */
+    @Test
+    fun aFineLevelAnnouncesMostOfTheExtraStillToCome() {
+        val seen = current().filter { it.second == "fine" }.map { it.third.detection }
+        assertTrue("$seen", seen.average() > 0.85)
+    }
+
     /** The doubt on an unknown car, and what the trips of this one teach, must both keep the trips right. */
     @Test
     fun aCarWithAPerfectGaugeIsNotJudgedLikeThisOne() {

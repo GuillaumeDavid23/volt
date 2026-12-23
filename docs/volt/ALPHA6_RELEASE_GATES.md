@@ -78,7 +78,7 @@ Niveaux : C codé, I intégré dans `gm7j0x`, B compilé dans le bundle, S dépl
 | Variante `googlePlaytest`, contrôle du bundle, cartes du monde | oui | oui | oui | sans objet | non | non |
 | Invitations, partages, signalements, trois suppressions | oui | oui | oui | non | non | non |
 | Profil : pseudo, code de récupération (serveur et client) | oui | oui | oui | non | non | non |
-| Profil : écran de création | non | non | non | non | non | non |
+| Profil : écran Android (créer, code, retrouver, modifier, supprimer), essayé contre le vrai serveur en local | oui | oui | non | non | non | non |
 | Espace de suivi des testeurs | oui | oui | sans objet | non | sans objet | sans objet |
 | 15 ans, suspension contestable, corpus d'essais | oui | oui | oui | non | non | non |
 | Déclaration Google Play (CSV) | oui | oui | sans objet | sans objet | sans objet | sans objet |
@@ -100,7 +100,7 @@ Niveaux : C codé, I intégré dans `gm7j0x`, B compilé dans le bundle, S dépl
 | Permissions du bundle | `CAR_FUEL` et micro absents (b8db8ddf, version 30512466) | manifeste du bundle lu ; `play_bundle.py` refuse désormais les deux | refaire sur le commit figé |
 | Cinq partages éteints | Oui, application et serveur | `VoltTesterScreenshots` (écran réel, Robolectric) ; `rehearsal.py` : rien n'est accepté avant un choix | téléphone |
 | Suppression de bout en bout | Oui, avec les deux services, une sauvegarde restaurée comprise. Défaut corrigé : les données effacées restaient lisibles dans le journal SQLite jusqu'à une heure | `rehearsal.py`, 47 contrôles | VPS, puis téléphone |
-| Mise en service et retour arrière | Répétés depuis la télémétrie en service (e4ec4fa5), Caddy jamais redémarré | `rehearsal.py` | relevé du VPS |
+| Mise en service et retour arrière | Répétés depuis la télémétrie en service (e4ec4fa5), Caddy jamais redémarré. Relevé du VPS fait le 22/12 : trois journaux Docker sans limite. Aucun instantané ni pack de sauvegarde IONOS (Guillaume, 23/12) | `rehearsal.py`, `audit_retention.sh` | limites des journaux, purge du NAS (TESTERS §9) |
 | Textes dans le site compilé | Dans la branche du site ; sa garde `check:release` refuse encore la mise en ligne | fil du site | passages à vérifier |
 
 **Bison Futé, licences Action B (v9) et Action C (vdef 3-3)**, lues clause par clause dans

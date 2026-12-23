@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageFile
@@ -39,7 +40,7 @@ object VoltGarage {
      * battery the energy engine keeps the profile of an electric car, which must not be taken for this one.
      */
     fun telemetryProfile(context: Context, electricProfile: String): String {
-        val car = selected(context)?.takeIf { !it.powertrain.hasBattery } ?: return electricProfile
+        val car = selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return electricProfile
         return car.catalogId ?: car.powertrain.name
     }
 
@@ -85,7 +86,7 @@ object VoltGarage {
         GarageFile.write(file(context), after)
         cached = after
         val vehicleChanged = before.selectedId != after.selectedId
-        val energyChanged = before.selected?.toEnergyProfile() != after.selected?.toEnergyProfile() ||
+        val energyChanged = before.selected?.batteryProfile() != after.selected?.batteryProfile() ||
             before.selected?.powertrain != after.selected?.powertrain ||
             before.selected?.heater != after.selected?.heater
         when {
@@ -93,6 +94,9 @@ object VoltGarage {
             energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)
         }
         if (coreReady) applyEnergyToMap(after.selected)
+        // A route being planned follows the new vehicle, also when it was chosen or added in the garage screen: built
+        // again when the map is back, else its charging stops would never be planned.
+        if (vehicleChanged && RoutingController.get().isPlanning) RoutingController.get().onRoutingOptionsChanged()
         // Vehicle or charging choices: the interrupted trip is saved with them at once.
         VoltTripResume.onTripChanged()
     }

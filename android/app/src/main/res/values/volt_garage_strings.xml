@@ -77,6 +77,7 @@
   <string name="volt_battery_picker_plus">One percent more</string>
   <string name="volt_battery_picker_ok">Confirm</string>
   <string name="volt_route_departure_missing">Battery level at departure? Tap to enter it</string>
+  <string name="volt_route_no_vehicle">No vehicle chosen: charging stops are not planned. Tap to choose yours.</string>
   <string name="volt_route_departure">Departure: %1$s · tap to correct</string>
   <string name="volt_charge_title">Charging stop</string>
   <string name="volt_charge_target_description">Level at which you plan to leave</string>
@@ -105,6 +106,7 @@
   <string name="volt_cost_hint_estimated">Indicative prices · tap to use yours</string>
   <string name="volt_cost_hint_own">Your prices · tap to change them</string>
   <string name="volt_cost_hint_missing">Tap to enter your prices</string>
+  <string name="volt_cost_hint_vehicle">Tap to complete your vehicle</string>
   <string name="volt_tariff_title">Energy prices, %1$s</string>
   <string name="volt_tariff_home">Electricity at home (€/⁠kWh)</string>
   <string name="volt_tariff_off_peak">Off-peak price at home (€/⁠kWh, optional)</string>

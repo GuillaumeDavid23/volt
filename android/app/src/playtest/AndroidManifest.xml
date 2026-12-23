@@ -20,6 +20,12 @@
       </intent-filter>
     </activity>
     <activity
+        android:name="fr.hexoria.volt.app.testers.VoltProfileActivity"
+        android:label="@string/volt_profile_title"
+        android:exported="false"
+        android:windowSoftInputMode="adjustResize"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+    <activity
         android:name="fr.hexoria.volt.app.testers.VoltReportActivity"
         android:label="@string/volt_testers_report_title"
         android:exported="false"

@@ -17,6 +17,7 @@ import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.telemetry.ConsentLevel
+import fr.hexoria.volt.ev.testers.RecoveryCode
 import fr.hexoria.volt.ev.testers.ReportCategory
 import fr.hexoria.volt.ev.testers.ReportMarker
 import fr.hexoria.volt.ev.testers.SentReport
@@ -103,6 +104,14 @@ class VoltTesterScreenshots {
         return VoltScreenshots.capture(a.window.decorView)
     }
 
+    private fun profile(a: AppCompatActivity, page: VoltProfileFragment.Page, code: String? = null): Bitmap {
+        val f = VoltProfileFragment()
+        VoltScreenshots.fragmentScreen(a, R.string.volt_profile_title, f).recycle()
+        f.show(f.requireView(), page)
+        code?.let { f.requireView().findViewById<TextView>(R.id.volt_profile_code).text = RecoveryCode.show(it) }
+        return VoltScreenshots.capture(a.window.decorView)
+    }
+
     private fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
         "1-inscription" to { a ->
             page(a) { _, v ->
@@ -135,6 +144,13 @@ class VoltTesterScreenshots {
         "8-suspendu" to { a ->
             enrol(a, welcomed = true, SUSPENDED)
             page(a)
+        },
+        "profil-1-pseudo" to { a -> profile(a, VoltProfileFragment.Page.EDIT) },
+        "profil-2-code" to { a -> profile(a, VoltProfileFragment.Page.CODE, "7K2MQ8XWP4RD9ZH3TB6V") },
+        "profil-3-retrouver" to { a -> profile(a, VoltProfileFragment.Page.RECOVER) },
+        "profil-4-accueil" to { a ->
+            enrol(a, welcomed = true, UserProfile("u", "Camille", null, tester = true, telemetry = true))
+            profile(a, VoltProfileFragment.Page.HOME)
         },
         "6-signaler" to { a ->
             enrol(a, welcomed = true)
@@ -189,6 +205,7 @@ class VoltTesterScreenshots {
         )
         val REPORTS = listOf(
             SentReport(
+                "r1",
                 1_797_000_000_000,
                 ReportCategory.EXIT,
                 "Sortie annoncée trop tard sur la rocade.",
@@ -197,6 +214,7 @@ class VoltTesterScreenshots {
                 30_513_100,
             ),
             SentReport(
+                "r2",
                 1_796_800_000_000,
                 ReportCategory.RANGE,
                 "Arrivée à 31 % au lieu de 24 %.",

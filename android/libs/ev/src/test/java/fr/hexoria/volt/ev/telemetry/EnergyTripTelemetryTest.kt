@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.telemetry
 
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.energy.ShownArrival
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.Powertrain
@@ -93,6 +94,25 @@ class EnergyTripTelemetryTest {
         trips.recalculated("charge_stops_changed", true, prediction(32.0, 29.0, 14_000.0))
         assertEquals(listOf("initial", "recalc"), of(TelemetryTypes.ENERGY_PREDICTION).map { it["reason"] })
         assertEquals(listOf(false, true), of(TelemetryTypes.ROUTE_RECALC).map { it["from_charge_plan"] })
+    }
+
+    @Test
+    fun whatTheScreenShowedIsWrittenBesideTheEngine() {
+        val shown = ShownArrival(5_000, 41.4, 36.2, 41.0, 36.0, 52.0)
+        val p = prediction(41.5, 36.3, 60_000.0, TripSoc(52.0, DataOrigin.MEASURED))
+        trips.navigationStarted(0L, car)
+        trips.tick(1_000, p.soc, p)
+        trips.tick(20_000, p.soc, p.copy(screen = ScreenArrival(shown, 700, 40.0, null, "NONE")))
+        val (before, after) = of(TelemetryTypes.ENERGY_PREDICTION)
+        assertTrue("nothing drawn yet", before.keys.none { it.startsWith("shown_") })
+        assertEquals(41.5, after["soc_arrival_pct"])
+        assertEquals(
+            listOf(41.0, 36.0, 41.4),
+            listOf("shown_arrival_pct", "shown_prudent_pct", "shown_raw_pct").map {
+                after[it]
+            },
+        )
+        assertEquals("NONE", after["charge_need"])
     }
 
     @Test

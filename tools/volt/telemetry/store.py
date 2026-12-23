@@ -43,7 +43,7 @@ ROLES = ("device", "reader", "admin", "provisioner", "tests")
 LEVELS = ("tech", "nav", "energy", "trace", "corpus")
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "consent_levels.json"), encoding="utf-8") as _f:
     _TABLE = json.load(_f)
-TYPE_LEVELS, FIELD_LEVEL = _TABLE["types"], _TABLE["fields"]
+TYPE_LEVELS, FIELD_LEVEL, SHARED = _TABLE["types"], _TABLE["fields"], set(_TABLE["shared"])
 EARLIEST_MS = 1735689600000  # 2025-01-01: older timestamps are a wrong phone clock
 DAY_MS = 86400000
 ALL_TIMES = 1 << 62
@@ -127,6 +127,7 @@ MIGRATIONS = [
 ]
 DATA_CLASSES = ("real", "emulator", "synthetic")
 WINDOW_SLACK_MS = 60_000
+PROGRAMME_END = 0  # text_version of a line of `consents` written when the owner left the programme, not by a choice
 
 
 def now_ms():
@@ -165,9 +166,11 @@ def clean_fields(f, precise, depth=1):
 
 def keep_consented(etype, f, levels):
     """The fields a device with these levels may send, or None when the whole record is refused."""
-    if not set(TYPE_LEVELS.get(etype, ())) & set(levels):
+    senders = TYPE_LEVELS.get(etype, ())
+    if not set(senders) & set(levels):
         return None
-    return {k: v for k, v in f.items() if FIELD_LEVEL.get(k) is None or FIELD_LEVEL[k] in levels}
+    # A record several levels may send: a field nobody declared is dropped, or one level would send what another covers.
+    return {k: v for k, v in f.items() if (FIELD_LEVEL[k] in levels if k in FIELD_LEVEL else len(senders) == 1 or k in SHARED)}
 
 
 def _num(v):
@@ -315,8 +318,28 @@ class Store:
         if any(isinstance(x, bool) or not isinstance(x, int) for x in (t, version)):
             raise BadRequest("t and text_version must be integers")
         levels = [x for x in LEVELS if x in levels and (x != "corpus" or "energy" in levels)]
+        # Chosen before the end of the programme, on a phone that had no network: it opens nothing again.
+        if any(c["text_version"] == PROGRAMME_END and c["t"] >= t for c in self.consents(device)):
+            levels = [x for x in levels if x in self.levels(device)]
         erased = self._erase("levels", id=device, levels=levels, chosen=t, text_version=version, erase=body.get("erase") is True)
         return {"levels": levels, "erased": erased}
+
+    def end_programme(self, device, since):
+        """The owner left the tester programme, joined at `since`: only what was shared before, and ever since, goes on.
+
+        Records already sent stay until their 30 days, the kept trips go at once, as when a level is taken back.
+        """
+        now = self.levels(device) or []
+        before, after = [], []
+        for c in self.consents(device):
+            if c["received_ms"] <= since:
+                before = c["levels"]
+            else:
+                after.append(c["levels"])
+        kept = [x for x in before if all(x in levels for levels in after)]
+        if kept != now:
+            self._erase("levels", id=device, levels=kept, chosen=now_ms(), text_version=PROGRAMME_END, erase=False)
+        return kept
 
     def _erase_levels(self, db, device, kept, before):
         gone = [x for x in (LEVELS if before is None else before) if x not in kept]

@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.energy.CalibrationState
 import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.SegmentConditions
+import fr.hexoria.volt.ev.energy.ShownArrival
 import fr.hexoria.volt.ev.energy.WeatherSource
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Provenance
@@ -46,6 +47,20 @@ class TripTank(val level: () -> Sourced<Double>?, val predictedLiters: () -> Dou
 data class TripSoc(val percent: Double, val origin: DataOrigin)
 
 /**
+ * What the driver was reading when a prediction was recorded, noted when it was drawn, never worked out again here.
+ *
+ * @param ageMs since it was drawn.
+ * @param chargeNeed what the en-route watch made of it ([fr.hexoria.volt.ev.charge.ChargeNeed] name), null without.
+ */
+data class ScreenArrival(
+    val shown: ShownArrival,
+    val ageMs: Long,
+    val effectiveKwh: Double?,
+    val batteryTempC: Double?,
+    val chargeNeed: String?,
+)
+
+/**
  * One arrival prediction. [centralPercent] is what the screens show, [prudentPercent] what the warnings use. With
  * VoltNav charging stops ahead the screens show no arrival level ([centralPercent] null); the plan's own final arrival
  * is then given as [planCentralPercent] (central, assuming every stop charges as planned) and [prudentPercent].
@@ -67,6 +82,7 @@ data class TripPrediction(
     val kwhPerPoint: Double? = null,
     /** Traffic reported ahead when the prediction was made; it changes no figure. Null: not known. */
     val traffic: TrafficExposure? = null,
+    val screen: ScreenArrival? = null,
 ) {
     val hasArrival: Boolean get() = centralPercent != null || prudentPercent != null || planCentralPercent != null
 }
@@ -353,7 +369,23 @@ class EnergyTripTelemetry(
         "traffic_events" to p.traffic?.events,
         "traffic_km" to p.traffic?.km,
         "traffic_no_length" to p.traffic?.withoutLength,
-    )
+    ) + screenFields(p.screen)
+
+    private fun screenFields(s: ScreenArrival?): Map<String, Any?> = if (s == null) {
+        emptyMap()
+    } else {
+        mapOf(
+            "shown_arrival_pct" to s.shown.centralPercent,
+            "shown_prudent_pct" to s.shown.prudentPercent,
+            "shown_raw_pct" to s.shown.rawCentralPercent,
+            "shown_raw_prudent_pct" to s.shown.rawPrudentPercent,
+            "shown_soc_pct" to s.shown.socPercent,
+            "shown_age_ms" to s.ageMs,
+            "effective_kwh" to s.effectiveKwh,
+            "battery_temp_c" to s.batteryTempC,
+            "charge_need" to s.chargeNeed,
+        )
+    }
 
     /** `charge_plan` of the current trip: per-leg arrivals of a trip with charges ([EnergyTelemetryFields]). */
     @Synchronized

@@ -1,0 +1,51 @@
+package fr.hexoria.volt.app.testers
+
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import androidx.fragment.app.Fragment
+import app.organicmaps.R
+import fr.hexoria.volt.app.telemetry.TelemetryHttp
+import fr.hexoria.volt.app.telemetry.TelemetryPrefs
+import fr.hexoria.volt.ev.testers.TesterReply
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/** Everything the servers hold about this user, in one file handed to the app they choose. */
+object VoltDataExport {
+    fun share(fragment: Fragment) {
+        val app = fragment.requireContext().applicationContext
+        VoltTesters.background({ zip(app) }) { zip ->
+            val a = fragment.activity ?: return@background
+            if (zip == null) {
+                Toast.makeText(a, R.string.volt_testers_failed, Toast.LENGTH_LONG).show()
+                return@background
+            }
+            val uri = FileProvider.getUriForFile(a, a.packageName + ".provider", zip)
+            val send = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            a.startActivity(Intent.createChooser(send, a.getString(R.string.volt_testers_export_done)))
+        }
+    }
+
+    /** Both servers' records, or null: half of someone's data would look like all of it. */
+    @Suppress("SwallowedException")
+    private fun zip(app: Context): File? = try {
+        val account = VoltTesters.call(app) { login, key -> export(login, key) } as? TesterReply.Ok
+        val t = TelemetryPrefs(app)
+        val zip = File(app.cacheDir, "voltnav-mes-donnees.zip")
+        val complete = account != null && ZipOutputStream(zip.outputStream().buffered()).use { out ->
+            out.putNextEntry(ZipEntry("programme.json"))
+            out.write(account.text.toByteArray())
+            out.closeEntry()
+            out.putNextEntry(ZipEntry("telemetrie.ndjson"))
+            t.deviceToken.isEmpty() || TelemetryHttp.export(t.serverUrl, t.deviceToken, out)
+        }
+        zip.takeIf { complete }
+    } catch (e: IOException) {
+        null
+    }
+}

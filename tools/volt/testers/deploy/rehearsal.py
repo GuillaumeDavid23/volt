@@ -108,6 +108,14 @@ def main(old, site):
     tel, tst, conf = (os.path.join(d, x) for x in ("telemetry", "testers", "caddy"))
     env = {"CADDY_NETWORK": NET, "TEL_UID": "997", "TEL_GID": "986"}
     compose = ["docker", "compose", "-f"]
+    here_env = {"TEL_DIR": tel, "TST_DIR": tst, "KEEP_DIR": os.path.join(d, "keep"), "CADDY_CONTAINER": "rehearsal-caddy",
+                "CADDY_FILE": os.path.join(conf, "Caddyfile"), "CADDY_INSIDE": "/etc/caddy", "CRON_FILE": os.path.join(d, "cron")}
+
+    def switch(step):
+        """The very script of the VPS; its lines are shown."""
+        r = subprocess.run([os.path.join(HERE, "switch.sh"), step], capture_output=True, text=True, env={**os.environ, **here_env})
+        print("".join("     %s\n" % x for x in (r.stdout + r.stderr).splitlines()), end="")
+        ok("switch.sh " + step, r.returncode == 0)
     try:
         sh("docker", "network", "create", NET)
         # 1. What runs today: old telemetry, today's phone, site, shared password.
@@ -115,8 +123,9 @@ def main(old, site):
         data = os.path.join(tel, "deploy", "telemetry-data")
         os.makedirs(data)
         os.chown(data, 997, 986)
-        up_tel = compose + ["compose.public.yaml", "-p", "vtel", "up", "-d", "--build"]
-        sh(*up_tel, cwd=os.path.join(tel, "deploy"), env=env)
+        with open(os.path.join(tel, "deploy", ".env"), "w", encoding="utf-8") as f:
+            f.write("".join("%s=%s\n" % kv for kv in env.items()))
+        sh(*compose, "compose.public.yaml", "-p", "vtel", "up", "-d", "--build", cwd=os.path.join(tel, "deploy"), env=env)
         healthy("voltnav-telemetry")
         today = token(manage("voltnav-telemetry", "add-device", "today"))
         os.makedirs(conf)
@@ -126,22 +135,13 @@ def main(old, site):
         block = block.replace("volt.hexoria.fr {", ":8080 {").replace('respond "VoltNav" 200', "reverse_proxy voltnav-site:8080")
         private = "\thandle /updates/* {\n\t\tbasic_auth {\n\t\t\tphone %s\n\t\t}\n\t\trespond \"apk\" 200\n\t}\n" % hashed
         before = block.replace("\thandle {\n", private + "\thandle {\n")
-        after = block.replace("\thandle {\n", "\timport /etc/caddy/voltnav-testers.inc\n" + private + "\thandle {\n")
 
-        def write(text):
-            with open(os.path.join(conf, "Caddyfile"), "w", encoding="utf-8") as f:
-                f.write(text)
-
-        write(before)
-        shutil.copy(os.path.join(HERE, "voltnav-testers.inc"), conf)
+        with open(os.path.join(conf, "Caddyfile"), "w", encoding="utf-8") as f:
+            f.write(before)
         sh("docker", "run", "-d", "--name", "voltnav-site", "--network", NET, "--read-only", "--tmpfs", "/tmp", site)
         sh("docker", "run", "-d", "--name", "rehearsal-caddy", "--network", NET, "-p", "127.0.0.1:%d:8080" % PORT, "-v", conf + ":/etc/caddy", CADDY)
         time.sleep(2)
         born = sh("docker", "inspect", "-f", "{{.State.StartedAt}}", "rehearsal-caddy")
-
-        def reload():
-            sh("docker", "exec", "rehearsal-caddy", "caddy", "validate", "--config", "/etc/caddy/Caddyfile")
-            sh("docker", "exec", "rehearsal-caddy", "caddy", "reload", "--config", "/etc/caddy/Caddyfile")
 
         def unchanged(when):
             seq = int(time.time() * 1000) % 10 ** 9
@@ -153,35 +153,22 @@ def main(old, site):
 
         unchanged("before")
         # 2. Telemetry upgrade on the same data, after a copy of it.
-        sh("docker", "stop", "voltnav-telemetry")
-        shutil.copytree(data, os.path.join(d, "telemetry-before"))
-        for n in os.listdir(tel):
-            if n != "deploy":
-                p = os.path.join(tel, n)
-                shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
-        shutil.copytree(os.path.join(HERE, "../../telemetry"), tel, dirs_exist_ok=True)
-        sh(*up_tel, cwd=os.path.join(tel, "deploy"), env=env)
-        healthy("voltnav-telemetry")
+        switch("telemetry")
         unchanged("telemetry upgraded")
         # 3. Testers service.
-        shutil.copytree(os.path.join(HERE, ".."), tst)
-        dep = os.path.join(tst, "deploy")
-        tdata, secrets = os.path.join(dep, "testers-data"), os.path.join(dep, "secrets")
-        for p in (tdata, secrets):
-            os.makedirs(p)
-            os.chown(p, 997, 986)
-        for name, args in (("provision", ("add-provisioner", "testers")), ("reader", ("add-reader", "back office"))):
-            p = os.path.join(secrets, name)
-            with open(p, "w", encoding="utf-8") as f:
-                f.write(token(manage("voltnav-telemetry", *args)))
-            os.chown(p, 997, 986)
-            os.chmod(p, 0o600)
-        up_tst = compose + ["compose.yaml", "-p", "vtst", "up", "-d", "--build"]
-        sh(*up_tst, cwd=dep, env=env)
-        healthy("voltnav-testers")
+        switch("testers")
+        tdata = os.path.join(tst, "deploy", "testers-data")
+        ok("closed until opened", call("GET", "/testeurs/api/v1/me")[0] != 401)
+        switch("check")
+        # A later version, as on 23/12: same steps again, the first copy untouched.
+        switch("telemetry")
+        with open(os.path.join(old, "tools/volt/telemetry/server.py"), encoding="utf-8") as f, \
+                open(os.path.join(d, "keep", "telemetry", "server.py"), encoding="utf-8") as g:
+            ok("the copy is still the version from before the testers", f.read() == g.read())
+        switch("testers")
+        switch("check")
         secret = re.search(r"\n  ([A-Z2-7]{16,})\n", manage("voltnav-testers", "set-admin", "guillaume", stdin="%s\n%s\n" % (PASSWORD, PASSWORD))).group(1)
-        write(after)
-        reload()
+        switch("open")
         unchanged("testers opened")
         ok("internal door closed from outside", call("GET", "/testeurs/internal/auth")[0] == 404)
         ok("back office asks for a login", call("GET", "/testeurs/admin/api/overview")[0] == 401)
@@ -220,7 +207,7 @@ def main(old, site):
             got = [send(sid, k, 10 * (i + 1) + j, **f) for j, (_, k, f) in enumerate(kinds)]
             ok("level %s opens itself only" % level, got == [int(j == i) for j in range(3)], got)
         ok("telemetry holds the session", traces(data, sid))
-        s, r, _ = call("POST", "/testeurs/api/v1/reports", {"id": str(uuid.uuid4()), "category": "suggestion", "comment": NOTE, "t": int(time.time() * 1000)}, basic(e))
+        s, r, _ = call("POST", "/testeurs/api/v1/reports", {"id": str(uuid.uuid4()), "category": "suggestion", "consent": 1, "comment": NOTE, "t": int(time.time() * 1000)}, basic(e))
         ok("report sent", s == 200, (s, r))
         s, x, _ = call("GET", "/testeurs/api/v1/me/export", headers=basic(e))
         ok("export holds the person's data", s == 200 and MAIL in json.dumps(x) and NOTE in json.dumps(x), x)
@@ -257,18 +244,12 @@ def main(old, site):
         ok("no name, key or token in the logs", not [w for w in (NAME, MAIL, e["key"], t["telemetry_token"], today) if w in logs])
 
         # 6. Way back.
-        write(before)
-        reload()
-        sh("docker", "stop", "voltnav-testers")
+        switch("back")
         ok("testers closed", call("GET", "/testeurs/api/v1/me")[0] != 401)
-        sh("docker", "stop", "voltnav-telemetry")
-        for n in os.listdir(tel):
-            if n != "deploy":
-                p = os.path.join(tel, n)
-                shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
-        shutil.copytree(os.path.join(old, "tools/volt/telemetry"), tel, dirs_exist_ok=True)
-        sh(*up_tel, cwd=os.path.join(tel, "deploy"), env=env)
-        healthy("voltnav-telemetry")
+        with open(os.path.join(conf, "Caddyfile"), encoding="utf-8") as f:
+            ok("Caddy file as before", f.read() == before)
+        with open(os.path.join(old, "tools/volt/telemetry/server.py"), encoding="utf-8") as f:
+            ok("old telemetry code back", f.read() == sh("docker", "exec", "voltnav-telemetry", "cat", "/app/server.py"))
         unchanged("way back, old telemetry on the new database")
         ok("Caddy never restarted", born == sh("docker", "inspect", "-f", "{{.State.StartedAt}}", "rehearsal-caddy"))
     finally:

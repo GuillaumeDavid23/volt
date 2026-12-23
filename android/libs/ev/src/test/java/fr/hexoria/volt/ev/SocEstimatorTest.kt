@@ -235,4 +235,21 @@ class SocEstimatorTest {
         again.resume(back.asEstimate())
         assertEquals(readAt, again.lastBattery!!.sourceTimeMs)
     }
+
+    /** The engine takes over: the level stays at its floor and is still known after a long motorway trip. */
+    @Test
+    fun aPlugInHybridStopsAtItsFloor() {
+        val plugIn = VehicleProfile.GENERIC_EV.copy(usableCapacityKwh = 10.0, plugInHybrid = true)
+        val e = SocEstimator({ km, _ -> 0.2 * km }, { 10.0 }, { now }, limits = { SocEstimator.Limits.of(plugIn) })
+        e.anchor(obd(90.0))
+        fun drive(minutes: Int) = repeat(minutes * 60) {
+            now += 1000
+            e.onFix(100 / 3.6, now)
+        }
+        drive(10)
+        assertEquals(90.0 - 0.2 * 100 / 6 / 10 * 100, e.lastBattery!!.socPercent, 1.0)
+        drive(60)
+        assertEquals(15.0, e.lastBattery!!.socPercent, 1e-9)
+        assertFalse(e.lastBattery!!.isStale(now))
+    }
 }

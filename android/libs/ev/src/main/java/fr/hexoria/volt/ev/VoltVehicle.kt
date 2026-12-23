@@ -12,6 +12,7 @@ import fr.hexoria.volt.ev.energy.InTripEnergy
 import fr.hexoria.volt.ev.energy.InTripEstimate
 import fr.hexoria.volt.ev.energy.OutsideTemperature
 import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
+import fr.hexoria.volt.ev.energy.ShownArrival
 import fr.hexoria.volt.ev.energy.SocSource
 import fr.hexoria.volt.ev.energy.SteadyArrival
 import fr.hexoria.volt.ev.energy.VehicleEnergyParams
@@ -78,7 +79,7 @@ object VoltVehicle {
             tripEnergy.reset()
             tripEnergy.gauge = GaugeBehaviour()
             gaugeWatch.finish()
-            steadyArrival.reset()
+            forgetArrival()
         }
         provider = newProvider
         newProvider?.start()
@@ -125,6 +126,17 @@ object VoltVehicle {
 
     /** The arrival shown while navigating, held against sub-point wander ([SteadyArrival]). */
     private val steadyArrival = SteadyArrival()
+
+    /** The arrival the guidance screens were last given; null before one, on a new route and outside guidance. */
+    @Volatile
+    @JvmStatic
+    var shownArrival: ShownArrival? = null
+        private set
+
+    private fun forgetArrival() {
+        steadyArrival.reset()
+        shownArrival = null
+    }
 
     @Volatile
     private var navigating = false
@@ -181,7 +193,7 @@ object VoltVehicle {
         environment = EnergyEnvironment()
         routeAhead = null
         tripEnergy.reset()
-        steadyArrival.reset()
+        forgetArrival()
         estimator = build(null, 1.0)
         consumptionLearned = false
     }
@@ -199,7 +211,7 @@ object VoltVehicle {
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
         navigating = active
         gaugeWatch.finish()?.let { trip -> onGaugeTrip?.invoke(trip) }
-        steadyArrival.reset()
+        forgetArrival()
         tripEnergy.reset()
         lastInTrip = null
         setEnvironment(environment.copy(cabinCold = !active, departureMs = nowMs))
@@ -257,7 +269,7 @@ object VoltVehicle {
     @JvmStatic
     fun routeChanged() {
         tripEnergy.routeChanged()
-        steadyArrival.reset()
+        forgetArrival()
     }
 
     /** [e] with the car's outside temperature when it is reliable and recent ([OutsideTemperature]). */
@@ -277,7 +289,7 @@ object VoltVehicle {
     @JvmStatic
     @JvmOverloads
     fun arrivalRange(remainingKm: Double, remainingS: Double, nowMs: Long = System.currentTimeMillis()): ArrivalRange? {
-        val battery = freshBattery(nowMs) ?: return null
+        val battery = freshBattery(nowMs)?.takeUnless { profile.plugInHybrid } ?: return null
         val (central, prudent) = Model(profile, estimator, consumptionLearned, nowMs)
             .arrivalPair(battery, remainingKm, remainingS) ?: return null
         return ArrivalRange(central, prudent, battery.socPercent, battery.origin)
@@ -453,9 +465,12 @@ object VoltVehicle {
         val nowMs: Long,
     ) {
         fun arrivalSoc(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? =
-            arrivalPair(battery, remainingKm, remainingS)?.first
+            if (profile.plugInHybrid) null else arrivalPair(battery, remainingKm, remainingS)?.first
 
-        /** Central and prudent arrival SoC. The legacy engine has no prudent figure (both equal). */
+        /**
+         * Central and prudent arrival SoC. The legacy engine has no prudent figure (both equal). Never asked for a
+         * plug-in hybrid, nor is its range: they would count the battery alone, and it still has its engine.
+         */
         fun arrivalPair(battery: BatteryState, remainingKm: Double, remainingS: Double): Pair<Double, Double>? {
             if (!isUsable(remainingKm) || !isUsable(remainingS)) return null
             if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent to battery.socPercent
@@ -503,16 +518,23 @@ object VoltVehicle {
             remainingS: Double,
             chargingStopsAhead: Boolean,
         ): ArrivalEstimate? {
+            if (profile.plugInHybrid) return null
             val simulated = battery.origin == DataOrigin.SIMULATED
             if (chargingStopsAhead) return ArrivalEstimate.ChargingPlanned(simulated)
             val pair = arrivalPair(battery, remainingKm, remainingS) ?: return null
             // Guidance only: a route preview or a comparison is never held to another route's figure.
             val (arrival, prudent) = if (navigating) steadyArrival.steady(pair.first, pair.second) else pair
+            if (navigating) {
+                shownArrival = ShownArrival(nowMs, pair.first, pair.second, arrival, prudent, battery.socPercent)
+            }
             return ArrivalEstimate.of(arrival, battery.socPercent, simulated, prudent)
         }
 
-        fun range(battery: BatteryState): RangeEstimate? =
+        fun range(battery: BatteryState): RangeEstimate? = if (profile.plugInHybrid) {
+            null
+        } else {
             RangeEstimator.estimate(battery, profile.usableCapacityKwh, estimator, learned, nowMs)
+        }
     }
 
     /**

@@ -1,6 +1,8 @@
 """Tests of the telemetry server: python3 -m unittest discover -s tools/volt/telemetry (no dependency)."""
 
+import contextlib
 import gzip
+import io
 import json
 import os
 import sys
@@ -18,6 +20,7 @@ import analysis  # noqa: E402
 import base64  # noqa: E402
 import shutil  # noqa: E402
 import demo_data  # noqa: E402
+import store  # noqa: E402
 import tombstone  # noqa: E402
 from server import Api, Limiter, make_handler  # noqa: E402
 from store import DAY_MS, Store, now_ms  # noqa: E402
@@ -455,6 +458,33 @@ class TripsAndCrashReportsTest(ServerBase):
         self.assertEqual(self.call("POST", "/v1/crash-reports", self.dev_token, body)[1]["rejected"], 1)
 
 
+class ConsentTableTest(ServerBase):
+    def test_whatever_is_chosen_a_field_needs_its_own_level(self):
+        fields = {k: 1 for k in [*store.FIELD_LEVEL, *store.SHARED, "a_new_field"]}
+        names = ("tech", "nav", "energy", "trace")
+        for bits in range(16):
+            chosen = [n for i, n in enumerate(names) if bits >> i & 1]
+            for etype in ("session_start", "trip_start", "gps"):
+                want = {k for k, lv in store.FIELD_LEVEL.items() if lv in chosen} | store.SHARED
+                got = store.keep_consented(etype, fields, chosen)
+                self.assertEqual(want if set(store.TYPE_LEVELS[etype]) & set(chosen) else None, got and set(got), (etype, chosen))
+
+    def test_traces_alone_hold_neither_speed_nor_altitude(self):
+        cid, _ = self.store.add_client("phone", "device", made_by="x")
+        self.store.set_consents(cid, {"levels": ["trace", "energy"], "t": 1, "text_version": 2})
+        fix = {"lat": 49.12345, "lon": 2.12345, "speed_mps": 20.5, "alt_m": 80.0, "accel_mps2": 0.1, "nav": True}
+
+        def send(seq):
+            e = {"id": "s:%d" % seq, "sid": "s", "seq": seq, "t": store.now_ms(), "type": "gps", "f": fix}
+            self.assertEqual(1, self.store.ingest(cid, {"schema": 1, "events": [e]})["accepted"])
+
+        send(1)
+        self.store.set_consents(cid, {"levels": ["trace"], "t": 2, "text_version": 2, "erase": True})
+        send(2)
+        for r in self.store.db().execute("SELECT f FROM events"):
+            self.assertEqual({"lat", "lon", "nav"}, set(json.loads(r["f"])))
+
+
 class TombstoneTest(unittest.TestCase):
     def test_truncated_file_is_read_as_far_as_it_goes(self):
         raw = fake_tombstone()
@@ -550,6 +580,20 @@ class AnalysisTest(unittest.TestCase):
                {"t": 40, "type": "obd_sample", "f": {"signal": "PACK_CURRENT", "value": 0.8}},
                {"t": 40, "type": "energy_sample", "f": {"raw_power_kw": 0.31, "current_sign": "UNKNOWN"}}]
         self.assertEqual(analysis.power_samples(evs), [])
+
+
+class RequestLogTest(ServerBase):
+    def test_no_identifier_in_the_request_log(self):
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            self.call("GET", "/v1/trips/trip-0123456789", self.reader)
+            self.call("DELETE", "/v1/devices/%s/data" % self.dev, self.admin)
+            self.call("GET", "/v1/me", self.dev_token)
+        text = log.getvalue()
+        self.assertIn("GET /v1/trips\n", text)
+        self.assertIn("DELETE /v1/devices\n", text)
+        self.assertNotIn("0123456789", text)
+        self.assertNotIn(self.dev, text)
 
 
 if __name__ == "__main__":

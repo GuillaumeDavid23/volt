@@ -14,7 +14,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.DrawableRes
-import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
@@ -25,7 +24,6 @@ import com.google.android.material.textfield.TextInputLayout
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
-import fr.hexoria.volt.app.telemetry.TelemetryHttp
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehicleWelcome
@@ -38,12 +36,8 @@ import fr.hexoria.volt.ev.testers.TesterCode
 import fr.hexoria.volt.ev.testers.TesterMission
 import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.TesterReply
-import java.io.File
-import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /** The private tester programme: joining with an invitation, choosing what is shared, then the tester's own space. */
 class VoltTesterActivity : VoltToolbarActivity() {
@@ -52,7 +46,12 @@ class VoltTesterActivity : VoltToolbarActivity() {
     override fun getToolbarTitle(): Int = R.string.volt_testers_title
 
     companion object {
+        internal const val EXTRA_SHARE = "share"
+
         fun intent(context: Context): Intent = Intent(context, VoltTesterActivity::class.java)
+
+        /** Only what is shared: also for a profile outside the programme. */
+        fun shareIntent(context: Context): Intent = intent(context).putExtra(EXTRA_SHARE, true)
     }
 }
 
@@ -67,6 +66,8 @@ class VoltTesterFragment : Fragment() {
 
     private lateinit var store: TesterStore
     private lateinit var page: Page
+    private val onlyShare: Boolean
+        get() = activity?.intent?.getBooleanExtra(VoltTesterActivity.EXTRA_SHARE, false) == true
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_testers, container, false)
@@ -81,6 +82,7 @@ class VoltTesterFragment : Fragment() {
         bindStart(view)
         bindHome(view)
         page = when {
+            onlyShare && VoltTesters.active(ctx) -> Page.SHARE
             store.user?.suspension != null -> Page.HOME
             !store.accessEnded && !VoltTesters.tester(ctx) -> Page.JOIN
             !store.welcomed || TelemetryPrefs(ctx).levelsOutdated -> Page.SHARE
@@ -98,7 +100,14 @@ class VoltTesterFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        if (page == Page.HOME) view?.let(::fillHome)
+        when (page) {
+            Page.HOME -> view?.let(::fillHome)
+
+            // A profile may have been made meanwhile.
+            Page.JOIN -> view?.let(::fillJoin)
+
+            else -> Unit
+        }
     }
 
     internal fun show(view: View, p: Page) {
@@ -106,12 +115,7 @@ class VoltTesterFragment : Fragment() {
         Page.entries.forEach { view.findViewById<View>(it.id).isVisible = it == p }
         (view as ScrollView).scrollTo(0, 0)
         when (p) {
-            Page.JOIN -> VoltTesters.active(view.context).let { known ->
-                // The profile already says who it is.
-                view.findViewById<View>(R.id.volt_testers_name_box).isVisible = !known
-                view.findViewById<View>(R.id.volt_testers_email_box).isVisible = !known
-                view.findViewById<View>(R.id.volt_testers_age).isVisible = !known
-            }
+            Page.JOIN -> fillJoin(view)
 
             Page.SHARE -> fillShare(view)
 
@@ -125,6 +129,17 @@ class VoltTesterFragment : Fragment() {
     }
 
     // ---- joining ---------------------------------------------------------------------------------------------------
+
+    private fun fillJoin(view: View) {
+        // The profile already says who it is.
+        val known = VoltTesters.active(view.context)
+        listOf(
+            R.id.volt_testers_name_box,
+            R.id.volt_testers_email_box,
+            R.id.volt_testers_age,
+            R.id.volt_testers_profile,
+        ).forEach { view.findViewById<View>(it).isVisible = !known }
+    }
 
     /** The invitation link opened the app: the code is filled in, joining stays the tester's decision. */
     private fun readLink(view: View) {
@@ -153,6 +168,9 @@ class VoltTesterFragment : Fragment() {
 
     private fun bindJoin(view: View) {
         view.findViewById<View>(R.id.volt_testers_enter).setOnClickListener { join(view) }
+        view.findViewById<View>(R.id.volt_testers_profile).setOnClickListener {
+            startActivity(VoltProfileActivity.intent(it.context))
+        }
         for (id in listOf(R.id.volt_testers_notice, R.id.volt_share_notice)) {
             view.findViewById<View>(id).setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
@@ -269,7 +287,7 @@ class VoltTesterFragment : Fragment() {
     private fun share(view: View, levels: Set<ConsentLevel>, erase: Boolean) {
         TelemetryPrefs(view.context).wifiOnly = view.findViewById<CompoundButton>(R.id.volt_share_wifi).isChecked
         VoltTesters.setLevels(view.context, levels, erase)
-        show(view, if (store.welcomed) Page.HOME else Page.START)
+        if (onlyShare) activity?.finish() else show(view, if (store.welcomed) Page.HOME else Page.START)
     }
 
     // ---- first steps -----------------------------------------------------------------------------------------------
@@ -323,6 +341,12 @@ class VoltTesterFragment : Fragment() {
         }
         view.findViewById<View>(R.id.volt_home_rejoin).setOnClickListener { show(view, Page.JOIN) }
         row(
+            view.findViewById(R.id.volt_home_profile),
+            R.drawable.ic_volt_edit,
+            R.string.volt_profile_title,
+            R.string.volt_profile_name_offer,
+        ) { startActivity(VoltProfileActivity.intent(it)) }
+        row(
             view.findViewById(R.id.volt_home_updates),
             R.drawable.ic_volt_set_code,
             R.string.volt_testers_updates,
@@ -339,7 +363,7 @@ class VoltTesterFragment : Fragment() {
             R.drawable.ic_volt_set_privacy,
             R.string.volt_testers_export,
             R.string.volt_testers_export_text,
-        ) { export(it) }
+        ) { VoltDataExport.share(this) }
         row(
             view.findViewById(R.id.volt_home_erase_telemetry),
             R.drawable.ic_volt_p2ui_close,
@@ -410,6 +434,10 @@ class VoltTesterFragment : Fragment() {
         view.findViewById<TextView>(R.id.volt_home_status).text =
             getString(R.string.volt_testers_status, BuildConfig.VERSION_NAME, channel, getString(status))
         view.findViewById<View>(R.id.volt_home_ended).isVisible = ended
+        store.user?.username?.let {
+            view.findViewById<View>(R.id.volt_home_profile).findViewById<TextView>(android.R.id.summary).text =
+                getString(R.string.volt_profile_entry_named, it)
+        }
         fillUpdates(view, profile)
         fillLeaving(view, ended)
         listOf(R.id.volt_home_report, R.id.volt_home_rows, R.id.volt_home_missions).forEach {
@@ -425,13 +453,12 @@ class VoltTesterFragment : Fragment() {
                 view.findViewById<View>(it).isVisible = false
             }
         }
-        val shared = VoltTesters.levels(ctx).joinToString { getString(TITLES.getValue(it)) }
         view.findViewById<View>(R.id.volt_home_sharing).run {
             fillRow(
                 this,
                 R.drawable.ic_volt_set_privacy,
                 getString(R.string.volt_testers_sharing),
-                shared.ifEmpty { getString(R.string.volt_testers_sharing_none) },
+                shared(ctx),
             )
             setOnClickListener { show(view, Page.SHARE) }
         }
@@ -540,6 +567,14 @@ class VoltTesterFragment : Fragment() {
                 text = listOfNotNull(r.answer?.ifEmpty { null }, fixed).joinToString("\n")
                 isVisible = text.isNotEmpty()
             }
+            card.findViewById<View>(R.id.volt_mine_delete).setOnClickListener {
+                confirm(R.string.volt_testers_mine_delete_title, R.string.volt_testers_mine_delete_text) { app ->
+                    VoltTesters.background({ VoltTesters.eraseReport(app, r.id) }) { erased ->
+                        finished(app, erased, R.string.volt_testers_mine_deleted)
+                        this.view?.takeIf { erased && page == Page.HOME }?.let(::refresh)
+                    }
+                }
+            }
             box.addView(card)
         }
     }
@@ -567,36 +602,6 @@ class VoltTesterFragment : Fragment() {
     }
 
     // ---- the tester's data -----------------------------------------------------------------------------------------
-
-    private fun export(ctx: Context) {
-        val app = ctx.applicationContext
-        VoltTesters.background({ exportZip(app) }) { zip ->
-            val a = activity ?: return@background
-            if (zip == null) return@background toast(R.string.volt_testers_failed)
-            val uri = FileProvider.getUriForFile(a, a.packageName + ".provider", zip)
-            val send = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            startActivity(Intent.createChooser(send, getString(R.string.volt_testers_export_done)))
-        }
-    }
-
-    /** Both servers' records, or null: half of someone's data would look like all of it. */
-    @Suppress("SwallowedException")
-    private fun exportZip(app: Context): File? = try {
-        val account = VoltTesters.call(app) { login, key -> export(login, key) } as? TesterReply.Ok
-        val t = TelemetryPrefs(app)
-        val zip = File(app.cacheDir, "voltnav-mes-donnees.zip")
-        val complete = account != null && ZipOutputStream(zip.outputStream().buffered()).use { out ->
-            out.putNextEntry(ZipEntry("programme.json"))
-            out.write(account.text.toByteArray())
-            out.closeEntry()
-            out.putNextEntry(ZipEntry("telemetrie.ndjson"))
-            t.deviceToken.isEmpty() || TelemetryHttp.export(t.serverUrl, t.deviceToken, out)
-        }
-        zip.takeIf { complete }
-    } catch (e: IOException) {
-        null
-    }
 
     private fun confirm(title: Int, text: Int, action: (Context) -> Unit) {
         val app = requireContext().applicationContext
@@ -639,21 +644,26 @@ class VoltTesterFragment : Fragment() {
         context?.let { Toast.makeText(it, text, Toast.LENGTH_LONG).show() }
     }
 
-    private companion object {
-        const val KEY_PAGE = "page"
-        const val PRIVACY_URL = "https://volt.hexoria.fr/testeurs-confidentialite"
+    companion object {
+        /** What this phone shares, in words. */
+        internal fun shared(context: Context): String = VoltTesters.levels(context)
+            .joinToString { context.getString(TITLES.getValue(it)) }
+            .ifEmpty { context.getString(R.string.volt_testers_sharing_none) }
+
+        private const val KEY_PAGE = "page"
+        private const val PRIVACY_URL = "https://volt.hexoria.fr/testeurs-confidentialite"
 
         /** Set on the telemetry server (`--retention-days`). */
-        const val RETENTION_DAYS = 30
+        private const val RETENTION_DAYS = 30
 
-        val SWITCHES = linkedMapOf(
+        private val SWITCHES = linkedMapOf(
             ConsentLevel.TECH to R.id.volt_share_tech,
             ConsentLevel.NAV to R.id.volt_share_nav,
             ConsentLevel.ENERGY to R.id.volt_share_energy,
             ConsentLevel.TRACE to R.id.volt_share_trace,
             ConsentLevel.CORPUS to R.id.volt_share_corpus,
         )
-        val TITLES = mapOf(
+        private val TITLES = mapOf(
             ConsentLevel.TECH to R.string.volt_testers_share_tech,
             ConsentLevel.NAV to R.string.volt_testers_share_nav,
             ConsentLevel.ENERGY to R.string.volt_testers_share_energy,

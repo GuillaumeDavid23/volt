@@ -54,7 +54,8 @@ data class InTripEstimate(
  *  - local ups and downs ([LOCAL_SIGMA_KWH] per square root of kWh): they are in the battery, they do not repeat;
  *  - the gauge itself ([gauge]): a displayed level may fall too slowly in the first kilometres and catch up later. How
  *    much is a property of each car, learned on it ([GaugeBehaviour]), not of the model nor of VoltNav. What it hides
- *    is still taken off the arrival, instead of being read as a frugal start.
+ *    is still taken off the arrival, instead of being read as a frugal start. A level falling faster than predicted
+ *    is not put down to the gauge unless this car's own trips showed it: the driver would learn of a real loss late.
  *
  * The evidence is chosen by its real noise (4.5.3):
  *  - a measured SoC read to the hundredth (no reading error, and steps under [FINE_STEP_POINTS] seen: the e-208's
@@ -169,7 +170,7 @@ class InTripEnergy(
         val evidence = Evidence.of(
             observed = observed,
             predicted = predicted.coerceAtLeast(0.0),
-            gaugeKwh = if (fromMeter) 0.0 else gauge.lagPoints * kwhPerPoint,
+            gaugeKwh = if (fromMeter) 0.0 else gaugePoints(observed > predicted) * kwhPerPoint,
             readingKwh = if (fromMeter || denseSoc) 0.0 else (COARSE_READING_POINTS + socErrorPoints) * kwhPerPoint,
             decayKwh = GaugeBehaviour.DECAY_POINTS * kwhPerPoint,
         )
@@ -192,6 +193,8 @@ class InTripEnergy(
         val low = prudent < reservePercent
         return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, low, remainingKwh, kwhPerPoint)
     }
+
+    private fun gaugePoints(usedMore: Boolean) = if (usedMore) gauge.leadPoints else gauge.lagPoints
 
     /**
      * A new window on the first reading, a new route or a charge; a switch to the meter once it answers. A new route
@@ -384,8 +387,12 @@ class InTripEnergy(
         /** Part of that error that belongs to the kind of road, not to the car or the day. */
         const val ROAD_SHARE = 0.35
 
-        /** Local error of the prediction (junctions, speed at the reading, a climb cut in 1 km pieces): 1 sigma. */
-        const val LOCAL_SIGMA_KWH = 0.20
+        /**
+         * Local error of the prediction (junctions, speed at the reading, a climb cut in 1 km pieces): 1 sigma.
+         * Measured with voltage × current on the five trips of the corpus, each trip's own bias removed: 0.14 to 0.17
+         * for stretches of 0.3 to 1.2 kWh.
+         */
+        const val LOCAL_SIGMA_KWH = 0.16
 
         /** Whole or half points: noise of a drop read on them, on top of the reading's own error. */
         const val COARSE_READING_POINTS = 0.5

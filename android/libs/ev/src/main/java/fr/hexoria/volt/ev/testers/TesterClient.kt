@@ -24,6 +24,9 @@ class TesterClient(private val base: String = BASE, private val basic: (String) 
 
     fun reports(login: String, key: String) = call("GET", "reports", login to key)
 
+    /** Takes back the agreement given for one report: it is erased with its picture. */
+    fun eraseReport(login: String, key: String, id: String) = call("DELETE", "reports/$id", login to key)
+
     fun transfer(login: String, key: String) = call("POST", "transfer", login to key, "{}")
 
     fun answer(login: String, key: String, mission: String, result: String, comment: String) = call(

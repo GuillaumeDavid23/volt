@@ -5,12 +5,14 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.energy.FuelModel
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.energy.TripEnergyPlanner
 import fr.hexoria.volt.ev.garage.DrivenStretches
 import fr.hexoria.volt.ev.garage.FuelTank
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.range.FuelSample
@@ -46,8 +48,22 @@ object VoltFuel {
     ): TripEnergyOutlook? {
         val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
         val route = segments?.takeIf { it.isNotEmpty() } ?: return null
-        return TripEnergyPlanner(vehicle, VoltVehicle.environment).outlook(route, level(context))
+        val followed = VoltVehicle.profile.plugInHybrid && VoltVehicle.profile.id == vehicle.id
+        val planner = TripEnergyPlanner(
+            vehicle,
+            VoltVehicle.environment,
+            VoltVehicle.estimator.takeIf { followed },
+            VoltVehicle.capacity().effectiveKwh.takeIf { followed },
+            // The electricity of a plug-in hybrid gets the indicative price an electric car has.
+            if (followed) TariffDefaults.filled(vehicle.tariffs) else vehicle.tariffs,
+        )
+        return planner.outlook(route, level(context), if (followed) VoltVehicle.freshBattery()?.socPercent else null)
     }
+
+    /** As [outlook] counts them: a plug-in hybrid drives on its battery while it knows it has some left. */
+    private fun onBattery(vehicle: GarageVehicle): Boolean = vehicle.powertrain == Powertrain.PLUG_IN_HYBRID &&
+        VoltVehicle.profile.id == vehicle.id &&
+        TripEnergyOutlook.onBattery(VoltVehicle.freshBattery()?.socPercent)
 
     /** Fuel left in the active vehicle, with its provenance; null when nobody ever gave it. */
     @JvmStatic
@@ -86,7 +102,8 @@ object VoltFuel {
             .filled(liters, toFull, vehicle.fuel?.tankLiters?.value, odometerKm, System.currentTimeMillis())
         save(context, vehicle.id, tank)
         VoltFuelObd.interrupt(vehicle.id)
-        sample?.let { learn(context, vehicle.id, it) }
+        // The share a plug-in hybrid drove on its battery would pass for a frugal engine.
+        sample?.takeIf { vehicle.powertrain != Powertrain.PLUG_IN_HYBRID }?.let { learn(context, vehicle.id, it) }
     }
 
     private fun learn(context: Context, vehicleId: String, sample: FuelSample) = VoltGarage.update(context) { garage ->
@@ -117,6 +134,7 @@ object VoltFuel {
         val context = appContext ?: return
         val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return
         val engine = modelFor(vehicle) ?: return
+        if (onBattery(vehicle)) return save(context, vehicle.id, tank(context, vehicle.id).drove(km, 0.0, 0.0))
         val environment = VoltVehicle.environment.copy(
             departureMs = System.currentTimeMillis(),
             cabinCold = tripKm < FuelModel.WARM_UP_KM,

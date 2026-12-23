@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.refuel
 
+import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.garage.FuelType
 import kotlin.math.max
 
@@ -19,7 +20,7 @@ data class PumpPrice(val eurPerLiter: Double, val atS: Long, val fresh: Boolean 
  * in [prices]: unknown is never cheap.
  * @param oldPrices declared too long ago to be compared: shown with their date only.
  * @param open at the time the car gets there; null when its hours are unknown.
- * @param brand never a certainty; [brandSure] when sure enough for a preference to follow it.
+ * @param brand never a certainty; [brandTrust] says how sure, null when unknown.
  * @param supermarket null when unknown.
  * @param cardPump24h fuel by card at any hour: [open] then holds whatever the shop's hours, which may be over.
  * @param tollUnknown reaching it means leaving a tolled motorway and coming back: that toll may differ and VoltNav has
@@ -40,10 +41,13 @@ data class FuelStop(
     val lon: Double = 0.0,
     val accessToConfirm: Boolean = false,
     val tollUnknown: Boolean = false,
-    val brandSure: Boolean = true,
+    val brandTrust: BrandConfidence? = BrandConfidence.HIGH,
     val supermarket: Boolean? = null,
     val cardPump24h: Boolean = false,
-)
+) {
+    /** Sure enough for a preference to follow it. */
+    val brandSure: Boolean get() = brandTrust != null && brandTrust >= BrandConfidence.MEDIUM
+}
 
 /** What the driver prefers; all of it gives way when the tank may run dry. */
 data class RefuelPrefs(
@@ -72,6 +76,7 @@ enum class RefuelRank {
 
 /**
  * @param price null when unknown.
+ * @param liters what goes in at this station: what is missing from the tank once there ([RefuelAdvisor.litersAt]).
  * @param netSavingEur money really kept against the shortest detour with a known price: the difference on [liters],
  * less the fuel of the longer detour. Time is not in it, [extraS] says it, nor a toll when [FuelStop.tollUnknown].
  * Negative when this stop costs more; null when either price is unknown.
@@ -103,14 +108,21 @@ object RefuelAdvisor {
     /** What a preferred brand or a supermarket is worth to the driver: in the ranking, never in the saving shown. */
     private const val BRAND_EUR = 1.5
 
+    /** The same when the brand is only probable. */
+    private const val BRAND_PROBABLE_EUR = 0.75
+
     /** Detours this close are the same to a driver. */
     private const val SAME_DETOUR_S = 180.0
 
     /** Put in when neither the tank nor the driver says: about half of a common tank. */
     const val DEFAULT_LITERS = 30.0
 
+    /** Size of the tank and what is in it now, litres. */
+    data class TankNow(val sizeLiters: Double, val levelLiters: Double)
+
     /**
-     * @param liters what the driver would put in ([litersToAdd]).
+     * @param liters what the driver would put in ([litersToAdd]); only a guess without [tank].
+     * @param tank null when its size or its level is unknown.
      * @param l100km consumption of the vehicle, for the detour.
      * @param secondsPerEuro time the driver gives to save a euro
      * ([fr.hexoria.volt.ev.charge.ChargeChoicePrefs]).
@@ -123,14 +135,22 @@ object RefuelAdvisor {
         val l100km: Double,
         val secondsPerEuro: Double,
         val prefs: RefuelPrefs = RefuelPrefs(),
+        val tank: TankNow? = null,
     )
 
-    /** The driver's usual volume, else what is missing from the tank, never more than it takes. */
+    /** The driver's usual volume, else what is missing from the tank, never more than it takes: 0 when it is full. */
     @JvmStatic
     fun litersToAdd(tankLiters: Double?, levelLiters: Double?, usual: Double?): Double {
-        val room = tankLiters?.let { it - (levelLiters ?: 0.0) }?.takeIf { it > 0 }
+        val room = if (tankLiters == null || levelLiters == null) null else max(0.0, tankLiters - levelLiters)
         val wanted = usual ?: room ?: DEFAULT_LITERS
-        return minOf(wanted, room ?: wanted)
+        return minOf(wanted, room ?: tankLiters ?: wanted)
+    }
+
+    /** What goes in at [s]: the way there makes room in the tank. */
+    internal fun litersAt(s: FuelStop, r: Request): Double {
+        val tank = r.tank ?: return r.liters
+        val left = max(0.0, tank.levelLiters - (s.kmAhead + s.detourKm / 2) * r.l100km / PER_100_KM)
+        return litersToAdd(tank.sizeLiters, left, r.prefs.liters)
     }
 
     /** The station to propose, by the ranking of [Request.prefs]; the easiest one when the tank may run dry. */
@@ -144,25 +164,32 @@ object RefuelAdvisor {
         val fuels = accepted(r)
         val usable = usable(stops, r, fuels).sortedWith(compareBy({ it.detourS }, { it.kmAhead }))
         val reference = usable.firstOrNull { priced(it, fuels) != null } ?: usable.firstOrNull() ?: return emptyList()
+        val base = priced(reference, fuels)?.second?.eurPerLiter ?: 0.0
         val all = usable.map { choice(it, reference, fuels, r) }
         return when {
             by == RefuelRank.FASTEST || r.need == FuelNeed.BREAKDOWN -> all
-            by == RefuelRank.CHEAPEST -> all.sortedBy { c -> c.price?.let { money(c.stop, it, r) } ?: Double.MAX_VALUE }
-            else -> recommended(all, r)
+
+            by == RefuelRank.CHEAPEST -> all.sortedBy { c ->
+                c.price?.let { cost(c.stop, it, base, r) }
+                    ?: Double.MAX_VALUE
+            }
+
+            else -> recommended(all, base, r)
         }
     }
 
     /** By price and time together, but the easiest first as long as nothing beats it by enough. */
-    private fun recommended(all: List<RefuelChoice>, r: Request): List<RefuelChoice> {
+    private fun recommended(all: List<RefuelChoice>, base: Double, r: Request): List<RefuelChoice> {
         val priced = all.firstOrNull { it.price != null }
         // Hardly longer and its price is known: better than a blind stop.
         val easiest = priced?.takeIf { it.stop.detourS - all.first().stop.detourS <= SAME_DETOUR_S } ?: all.first()
-        val sorted = all.sortedBy { total(it, r) }
+        val sorted = all.sortedBy { total(it, base, r) }
         val best = sorted.first()
         val sure = best.price?.fresh == true && (!best.stop.tollUnknown || easiest.stop.tollUnknown)
         val floor = if (sure) MIN_SAVING_EUR else MIN_SAVING_UNSURE_EUR
         // The easiest stop has no usable price: nothing shows that another is cheaper.
-        val better = easiest.price != null && best.price != null && total(easiest, r) - total(best, r) >= floor
+        val better = easiest.price != null && best.price != null &&
+            total(easiest, base, r) - total(best, base, r) >= floor
         return if (better) sorted else listOf(easiest) + (sorted - easiest)
     }
 
@@ -176,8 +203,9 @@ object RefuelAdvisor {
     }
 
     /**
-     * Fuels the vehicle takes, its own first. A flexible-fuel or LPG car also runs on petrol, but burns a different
-     * quantity: only offered when the point is not to run dry.
+     * Fuels the vehicle takes, its own first. A flexible-fuel or LPG car is built to run on petrol too, but burns a
+     * different quantity: only offered when the point is not to run dry. A risk never makes a fuel suitable: nothing
+     * says that a car set to SP98 takes less, nor that one takes E10.
      */
     internal fun accepted(r: Request): List<FuelType> = when (r.fuel) {
         FuelType.DIESEL -> listOf(FuelType.DIESEL)
@@ -186,11 +214,14 @@ object RefuelAdvisor {
 
         FuelType.SP95 -> listOf(FuelType.SP95, FuelType.SP98) + e10(r)
 
-        FuelType.SP98 ->
-            listOf(FuelType.SP98) + e10(r) + listOf(FuelType.SP95).filter { r.need == FuelNeed.BREAKDOWN }
+        FuelType.SP98 -> listOf(FuelType.SP98) + e10(r)
 
-        FuelType.E85, FuelType.LPG -> listOf(r.fuel) +
+        // Any mix of ethanol and petrol.
+        FuelType.E85 -> listOf(r.fuel) +
             listOf(FuelType.SP95_E10, FuelType.SP95, FuelType.SP98).filter { r.need == FuelNeed.BREAKDOWN }
+
+        FuelType.LPG -> listOf(r.fuel) +
+            (listOf(FuelType.SP95, FuelType.SP98) + e10(r)).filter { r.need == FuelNeed.BREAKDOWN }
     }
 
     private fun e10(r: Request) = listOf(FuelType.SP95_E10).filter { r.prefs.acceptsE10 }
@@ -201,7 +232,7 @@ object RefuelAdvisor {
         if (r.need == FuelNeed.BREAKDOWN) return selling
         return selling.filter { s ->
             val near = r.prefs.maxDetourMin?.let { s.detourS <= it * S_PER_MIN } ?: true
-            near && !isIn(s.brand, r.prefs.avoidedBrands)
+            near && !(s.brandSure && isIn(s.brand, r.prefs.avoidedBrands))
         }.ifEmpty { selling }
     }
 
@@ -212,23 +243,35 @@ object RefuelAdvisor {
     private fun choice(s: FuelStop, from: FuelStop, fuels: List<FuelType>, r: Request): RefuelChoice {
         val (fuel, price) = priced(s, fuels) ?: (fuels.first { it in s.sold } to null)
         val reference = priced(from, fuels)?.second
-        val saving = if (price == null || reference == null) null else money(from, reference, r) - money(s, price, r)
-        return RefuelChoice(s, fuel, price, r.liters, saving, s.detourS - from.detourS)
+        val saving = if (price == null || reference == null) {
+            null
+        } else {
+            cost(from, reference, reference.eurPerLiter, r) - cost(s, price, reference.eurPerLiter, r)
+        }
+        return RefuelChoice(s, fuel, price, litersAt(s, r), saving, s.detourS - from.detourS)
     }
 
     private fun priced(s: FuelStop, fuels: List<FuelType>): Pair<FuelType, PumpPrice>? =
         fuels.filter { it in s.sold }.mapNotNull { f -> s.prices[f]?.takeIf { it.eurPerLiter > 0 }?.let { f to it } }
             .minByOrNull { it.second.eurPerLiter }
 
-    /** What the stop costs: the fuel put in and the fuel burnt to get there and back. */
-    private fun money(s: FuelStop, price: PumpPrice, r: Request): Double =
-        (r.liters + s.detourKm * r.l100km / PER_100_KM) * price.eurPerLiter
+    /**
+     * What the stop costs over the [base] price: the litres put in there, and the fuel burnt to get there and back.
+     * More litres further on are fuel for the same trip, not a dearer stop.
+     */
+    private fun cost(s: FuelStop, price: PumpPrice, base: Double, r: Request): Double =
+        litersAt(s, r) * (price.eurPerLiter - base) + s.detourKm * r.l100km / PER_100_KM * price.eurPerLiter
 
-    /** [money] with the driver's time and taste; last without a price. */
-    private fun total(c: RefuelChoice, r: Request): Double {
+    /** [cost] with the driver's time and taste; last without a price. */
+    private fun total(c: RefuelChoice, base: Double, r: Request): Double {
         val price = c.price ?: return Double.MAX_VALUE
-        val taste = if (isLiked(c.stop, r.prefs)) BRAND_EUR else 0.0
-        return money(c.stop, price, r) + c.stop.detourS / max(1.0, r.secondsPerEuro) - taste
+        return cost(c.stop, price, base, r) + c.stop.detourS / max(1.0, r.secondsPerEuro) - taste(c.stop, r.prefs)
+    }
+
+    private fun taste(s: FuelStop, p: RefuelPrefs): Double = when {
+        !isLiked(s, p) -> 0.0
+        s.brandTrust == BrandConfidence.HIGH -> BRAND_EUR
+        else -> BRAND_PROBABLE_EUR
     }
 
     private fun isLiked(s: FuelStop, p: RefuelPrefs) =

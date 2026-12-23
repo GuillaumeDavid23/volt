@@ -2,12 +2,21 @@ package fr.hexoria.volt.app
 
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import app.organicmaps.R
+import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.ui.VoltFuelText
+import fr.hexoria.volt.app.ui.VoltRouteSummary
+import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.MissingFigure
+import fr.hexoria.volt.ev.garage.BatterySpec
+import fr.hexoria.volt.ev.garage.FuelSpec
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -17,6 +26,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -48,6 +62,33 @@ class VoltGarageTest {
         PreferenceManager.getDefaultSharedPreferences(app).edit { putFloat("volt_manual_soc", 60f) }
         VoltSetup.start(app)
         assertEquals("peugeot-e208-2020", VoltGarage.get(app).selectedId)
+    }
+
+    /** Alpha 6 campaign: 12 % typed with an empty garage said « a charge is needed » and planned none. */
+    @Test
+    fun aLevelWithoutAVehicleAsksForTheVehicle() {
+        VoltSetup.start(app)
+        VoltSetup.enterManual(app, 12.0)
+        assertNotNull(VoltVehicle.freshBattery())
+        assertEquals(app.getString(R.string.volt_route_no_vehicle), VoltRouteSummary.vehiclePrompt(app)?.text)
+
+        VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
+        assertNull(VoltRouteSummary.vehiclePrompt(app))
+    }
+
+    @Test
+    fun aRouteBeingPlannedIsBuiltAgainForAnotherVehicleOnly() {
+        val controller = mock(RoutingController::class.java)
+        `when`(controller.isPlanning).thenReturn(true)
+        mockStatic(RoutingController::class.java).use { routing ->
+            routing.`when`<RoutingController> { RoutingController.get() }.thenReturn(controller)
+            val e208 = GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)
+            VoltGarage.update(app) { it.put(e208) }
+            verify(controller, times(1)).onRoutingOptionsChanged()
+
+            VoltGarage.update(app) { it.put(e208.copy(name = "Ma voiture")) }
+            verify(controller, times(1)).onRoutingOptionsChanged()
+        }
     }
 
     @Test
@@ -113,5 +154,48 @@ class VoltGarageTest {
         assertEquals(fr.hexoria.volt.ev.energy.EnergyEngine.VERSION, learned.engineVersion)
         assertEquals(1.1, learned.legacyFactor!!, 1e-6)
         assertEquals(1.0, VoltVehicle.estimator.correctionFactor, 1e-6)
+    }
+
+    /** Its level can be typed and is followed, but it never passes for the arrival or the range of an electric car. */
+    @Test
+    fun aPlugInHybridUsesItsBatteryFirst() {
+        val hybrid = GarageVehicle(
+            id = "phev",
+            name = "PHEV",
+            powertrain = Powertrain.PLUG_IN_HYBRID,
+            battery = BatterySpec(Sourced.manual(10.0)),
+            fuel = FuelSpec(FuelType.SP95_E10, consumptionL100km = Sourced.manual(6.5)),
+        )
+        val route = List(100) { RouteSegment(1.0, 80.0) }
+        VoltGarage.update(app) { it.put(hybrid).select(hybrid.id) }
+        val unknown = VoltFuel.outlook(app, route)!!
+        assertTrue(MissingFigure.BATTERY_LEVEL in unknown.missing)
+
+        VoltSetup.enterManual(app, 90.0)
+        val telemetry = VoltVehicle.snapshot(100.0, 4500.0)
+        assertEquals(90.0, telemetry.battery!!.socPercent, 0.0)
+        assertNull(telemetry.arrival)
+        assertNull(telemetry.range)
+        assertNull(hybrid.toEnergyProfile())
+        val known = VoltFuel.outlook(app, route)!!
+        assertTrue(known.fuel!!.liters < unknown.fuel!!.liters)
+        assertTrue(known.battery!!.kwh in 6.0..7.5)
+        val text = VoltFuelText.trip(app, known)!!
+        assertTrue(text, "Battery first" in text)
+        assertTrue(VoltFuelText.trip(app, unknown)!!.contains("enter the battery level"))
+
+        // From the catalogue: no consumption with an empty battery yet. Asked for, with the battery's part still said.
+        VoltGarage.update(app) { it.put(hybrid.copy(fuel = FuelSpec(FuelType.SP95_E10))) }
+        val asked = VoltFuelText.trip(app, VoltFuel.outlook(app, route)!!)!!.lines()
+        assertTrue(asked[0], "Battery first" in asked[0])
+        assertEquals("Enter this vehicle's consumption with an empty battery", asked[1])
+        VoltGarage.update(app) { it.put(hybrid) }
+
+        // Another car: neither its battery nor its level is used.
+        VoltGarage.update(app) {
+            it.put(GarageEntries.manualFuel("d", "Diesel", Powertrain.DIESEL, FuelType.DIESEL, 5.5)).select("d")
+        }
+        assertNull(VoltFuel.outlook(app, route)!!.battery)
+        VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
     }
 }

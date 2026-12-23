@@ -52,7 +52,7 @@ Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<cod
 | `POST recover` | non | `recovery_code`, `install_id`, `version_code`, `platform` | `device`, `key`, nouveau `recovery_code` |
 | `POST enroll` | non | `code` d'invitation ou de changement de téléphone, `age_15` pour une nouvelle personne… | Existant |
 | `GET me` | oui | | `user_id`, `username`, `email`, `tester`, `telemetry`, `suspension`… |
-| `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil |
+| `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil. Premier pseudo d'un testeur invité ou d'un volontaire : avec `recovery_code`, une seule fois |
 | `POST me/recovery` | oui | | Nouveau `recovery_code` ; l'ancien ne vaut plus rien |
 | `POST me/appeal` | oui | `message` (2 000 caractères) | Profil. Seulement si le compte est suspendu ; `appeal_waiting` tant que la précédente n'a pas de réponse |
 | `POST me/join` | oui | `code` | Devient testeur |
@@ -62,7 +62,9 @@ Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<cod
 | `GET me/export` | oui | | Tout ce que le service détient |
 | `DELETE me` | oui | | Efface profil, téléphones, signalements et télémétrie |
 
-L'application appelle `username` après une pause de frappe. `profile` peut encore répondre `taken` : c'est lui qui fait foi. Hors réseau, l'étape se passe et se retrouve dans Réglages.
+L'application appelle `username` après une pause de frappe. `profile` peut encore répondre `taken` : c'est lui qui fait foi. Hors réseau, l'étape se passe et se retrouve dans Réglages. Une réponse perdue ne perd pas le pseudo : le même `install_id` qui redemande le même nom retrouve son profil, avec une clé et un code neufs.
+
+**Écran Android** (`VoltProfileActivity`, variantes debug et `googlePlaytest`) : Réglages > Mon profil, ou « Pas de code ? Créer un profil » sur la page d'invitation, ou la ligne « Mon profil » de l'espace testeur. Le code de récupération s'affiche une fois, survit à une rotation et n'est jamais écrit sur le téléphone ; l'accès est chiffré par le Keystore. Un profil hors programme n'ouvre aucun fichier privé et ne remplace donc pas un accès aux cartes saisi à la main ; une invitation, elle, le remplace. Comme l'inscription, il remet à zéro les partages choisis auparavant sur ce téléphone, télémétrie de développement comprise.
 
 ## 5. Tableau de bord
 
@@ -84,9 +86,13 @@ Trois gestes distincts :
 
 | Geste | Appel | Ce qui part | Ce qui reste |
 |---|---|---|---|
-| **Quitter le programme** | `DELETE me/programme` | Le rôle de testeur, les réponses aux missions | Profil, télémétrie choisie, signalements. Un testeur **sans pseudo** : tout est effacé |
+| **Quitter le programme** | `DELETE me/programme` | Le rôle de testeur, l'invitation, les réponses aux missions, les signalements et leurs captures. Les partages choisis pendant le programme **s'arrêtent**, sur tous ses téléphones | Profil, réglages, et partages choisis avant d'entrer. Un testeur **sans pseudo** : tout est effacé |
 | **Supprimer la télémétrie** | `DELETE me/telemetry` | Toutes les mesures de tous ses téléphones, et leur droit d'en envoyer | Profil, programme, signalements |
 | **Supprimer le compte** | `DELETE me` | Profil, téléphones, e-mail, pseudo, signalements, captures, télémétrie | Rien côté serveur, sauf la liste des suppressions (60 jours) et les copies de secours (14 jours) |
+
+**Quels partages sont liés aux tests** (décision de Guillaume du 23/12) : les cinq peuvent l'être. Ce n'est pas leur nature qui compte, mais le moment du choix. Un partage activé depuis l'entrée dans le programme s'arrête au départ. Un partage que la personne avait activé avant, avec son seul profil, et n'a jamais coupé depuis, continue. Invité directement, sans profil avant : tout s'arrête. Les mesures déjà envoyées s'effacent sous 30 jours, les « trajets gardés pour les essais » aussitôt. Après le départ, un nouveau choix dans « Mon profil » compte normalement ; un choix fait avant et resté sans réseau ne rouvre rien. Le serveur le calcule avec le journal des accords (`end_programme`), l'application de son côté (`leftProgramme`). Si la télémétrie ne répond pas, le départ est refusé (`telemetry_unreachable`) et rien ne change.
+
+**Retirer un signalement** : `DELETE reports/{id}`, même pendant une suspension ; il part avec sa capture, et une restauration ne le ramène pas.
 
 Désactiver un niveau de partage n'est aucun des trois : l'envoi s'arrête, ce qui est parti s'efface sous 30 jours ou tout de suite, au choix.
 

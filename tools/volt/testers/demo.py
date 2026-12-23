@@ -1,5 +1,7 @@
 """Back office with invented testers, to look at the pages: python3 demo.py EMPTY_FOLDER [PORT]. Never for a real server.
 
+For the app on an emulator of the same computer: debug APK built with -Pvolt.testServer=PORT (docs/volt/TESTERS.md).
+
 Starts the telemetry service and this one on 127.0.0.1 and prints a login. Every name and figure is made up.
 """
 
@@ -78,14 +80,15 @@ def main(folder, port):
             st.seen(dev, 30520100 if i < 3 else 30512010)
             for cat in rnd.sample(sorted(words), 2):
                 rid = str(uuid.uuid4())
-                st.add_report(dev, {"id": rid, "t": st.clock() - rnd.randrange(1, 9 * DAY_MS), "category": cat, "comment": words[cat][0],
+                st.add_report(dev, {"id": rid, "t": st.clock() - rnd.randrange(1, 9 * DAY_MS), "category": cat, "consent": 1, "comment": words[cat][0],
                                     "source": rnd.choice(["form", "marker", "trip"]), "context": {"phone": "Téléphone %d" % (i % 3), "vehicle": ["peugeot_e208_2020", "hyundai_kona_48"][i % 2], "route": {"distance_km": 61, "recalculs": 1}, "reseau": "4G"}})
                 st.update_report(dev["id"], rid, {"topic": words[cat][1], "status": rnd.choice(["new", "new", "confirmed", "in_progress"])})
-        st.create_invitation("Dominique", "amis")
+        _, invitation = st.create_invitation("Dominique", "amis")
         st.create_mission({"kind": "search", "title": "Chercher un lieu avant de partir", "body": "À l'arrêt, cherchez un commerce que vous connaissez et dites s'il est au bon endroit."})
         password = base64.b32encode(os.urandom(10)).decode().lower()
         secret = st.set_admin("demo", password)
         print("http://127.0.0.1:%d/admin/ demo %s %s" % (port, password, secret), flush=True)
+        print("invitation for the app: " + codes.show_code(invitation), flush=True)
         print("code now: " + codes.totp(secret, int(time.time()) // 30), flush=True)
         server.Server(("127.0.0.1", port), server.make_handler(api, server.Limiter(6000), False, False)).serve_forever()
     finally:

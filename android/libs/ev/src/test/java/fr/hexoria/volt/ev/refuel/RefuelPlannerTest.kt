@@ -1,8 +1,8 @@
 package fr.hexoria.volt.ev.refuel
 
 import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.refuel.RefuelPlanner.Coverage
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,14 +24,14 @@ class RefuelPlannerTest {
     @Test
     fun `no stop when the tank lasts`() {
         val p = plan(700.0, 600.0)
-        assertTrue(p.stops.isEmpty() && p.complete)
+        assertTrue(p.stops.isEmpty() && p.coverage == Coverage.COMPLETE)
     }
 
     @Test
     fun `the cheap station is taken before the reserve forces a dear one`() {
         val p = plan(400.0, 750.0)
         assertEquals(listOf("180.0"), p.stops.map { it.choice.stop.id })
-        assertTrue(p.complete)
+        assertEquals(Coverage.COMPLETE, p.coverage)
         assertTrue("${p.stops.first().choice.netSavingEur}", p.stops.first().choice.netSavingEur!! > 10)
     }
 
@@ -41,14 +41,14 @@ class RefuelPlannerTest {
         val p = plan(400.0, 700.0, full = 450.0)
         assertEquals(1, p.stops.size)
         assertTrue(p.stops.first().choice.stop.kmAhead >= 300)
-        assertTrue(p.complete)
+        assertEquals(Coverage.COMPLETE, p.coverage)
     }
 
     @Test
     fun `several stops on a very long trip`() {
         val long = (1..60).map { station(it * 40.0, 1.90) }
         val p = plan(300.0, 2000.0, full = 800.0, stops = long)
-        assertTrue(p.complete)
+        assertEquals(Coverage.COMPLETE, p.coverage)
         assertEquals(3, p.stops.size)
         assertEquals(p.stops.map { it.choice.stop.kmAhead }.sorted(), p.stops.map { it.choice.stop.kmAhead })
         val legs = listOf(300.0) + p.stops.map { 800.0 }
@@ -58,10 +58,33 @@ class RefuelPlannerTest {
 
     @Test
     fun `an unknown tank plans the first stop only and a desert is said`() {
-        assertEquals(1, plan(300.0, 2000.0, full = null).stops.size)
+        val unknown = plan(300.0, 2000.0, full = null)
+        assertEquals(1, unknown.stops.size)
+        assertEquals("never said to be enough", Coverage.UNKNOWN, unknown.coverage)
         val none = plan(300.0, 600.0, stops = listOf(station(500.0, 1.8)))
         assertTrue(none.stops.isEmpty())
-        assertFalse(none.complete)
+        assertEquals(Coverage.INCOMPLETE, none.coverage)
+    }
+
+    @Test
+    fun `the way back from the pump is taken off the full tank`() {
+        // 500 km full, 6 km there and back: 497 km left on the route.
+        val aside = listOf(station(100.0, 1.80).copy(detourKm = 6.0))
+        fun coverage(rest: Double) = plan(200.0, 100.0 + rest - 50.0, full = 500.0, stops = aside).coverage
+        assertEquals(Coverage.COMPLETE, coverage(497.0))
+        assertEquals(Coverage.INCOMPLETE, coverage(499.0))
+    }
+
+    @Test
+    fun `a partial fill pays both branches of the detour`() {
+        val aside = listOf(station(100.0, 1.80).copy(detourKm = 6.0))
+        val r = request.copy(rangeKm = 200.0, liters = 11.2, prefs = RefuelPrefs(liters = 11.2))
+
+        // 200 km less 100 less 6, and 11.2 l at 5.6 l/100 km: 294 km left on the route.
+        fun coverage(rest: Double) =
+            RefuelPlanner.plan(aside, r, 100.0 + rest - 50.0, RefuelPlanner.Tank(500.0, 50.0)).coverage
+        assertEquals(Coverage.COMPLETE, coverage(293.0))
+        assertEquals(Coverage.INCOMPLETE, coverage(295.0))
     }
 
     @Test

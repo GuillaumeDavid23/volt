@@ -14,7 +14,6 @@ import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTripPrep
-import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
@@ -26,6 +25,9 @@ import fr.hexoria.volt.ev.cost.RouteFacts
 import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.cost.VariantComparison
+import fr.hexoria.volt.ev.energy.MissingFigure
+import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.toll.TollEstimate
@@ -52,17 +54,27 @@ object VoltRouteCost {
         row.isVisible = quote != null
         if (quote == null) return
         val (cost, facts) = quote
-        val fuel = VoltFuel.outlook(ctx, shownSegments())?.let { VoltFuelText.trip(ctx, it) }
+        val outlook = VoltFuel.outlook(ctx, shownSegments())
+        val fuel = outlook?.let { VoltFuelText.trip(ctx, it) }
+        val noConsumption = outlook != null && MissingFigure.CONSUMPTION in outlook.missing
         row.findViewById<TextView>(R.id.volt_route_cost_text).text =
             listOfNotNull(fuel, describe(ctx, cost, facts)).joinToString("\n")
-        row.findViewById<TextView>(R.id.volt_route_cost_hint).text = ctx.getString(hint(cost.energy))
+        row.findViewById<TextView>(R.id.volt_route_cost_hint).text =
+            ctx.getString(if (noConsumption) R.string.volt_cost_hint_vehicle else hint(cost.energy))
         row.findViewById<TextView>(R.id.volt_route_cost_compare).apply {
             val line = comparison(ctx)
             isVisible = line != null
             text = line
         }
         bindFuelStop(row, anchor)
-        row.setOnClickListener { editPrices(ctx) { bind(anchor, true) } }
+        row.setOnClickListener {
+            // A price is of no use without the consumption: that one is given in the garage.
+            if (noConsumption) {
+                ctx.startActivity(VoltGarageActivity.intent(ctx))
+            } else {
+                editPrices(ctx) { bind(anchor, true) }
+            }
+        }
     }
 
     /** The fuel stops advised on the way; a tap shows the other stations. */
@@ -75,9 +87,7 @@ object VoltRouteCost {
             isVisible = shown != null
             if (shown == null) return
             val stops = shown.plan.stops.map { VoltFuelText.advised(ctx, it.choice) }
-            val none = if (shown.plan.complete) null else R.string.volt_fuel_no_station
-            text = (stops + listOfNotNull(none?.let { VoltUnknownArea.fuel(ctx) ?: ctx.getString(it) }))
-                .joinToString("\n")
+            text = (stops + listOfNotNull(VoltFuelText.coverage(ctx, shown.plan))).joinToString("\n")
             setOnClickListener { if (stops.isNotEmpty()) VoltFuelStopsDialog.show(ctx, shown) { again() } }
         }
     }
@@ -123,7 +133,7 @@ object VoltRouteCost {
         val facts = RouteFacts(distM / M_PER_KM, timeS, tollM.takeIf { it.isFinite() && it >= 0 }?.div(M_PER_KM))
         val vehicle = VoltGarage.selected(ctx)
         if (vehicle != null && vehicle.toEnergyProfile() == null) {
-            return RouteCostQuote.fuel(facts, tripConsumption(ctx), vehicle.tariffs)
+            return fuelCost(ctx, vehicle, facts, shownSegments())
                 ?.let { priceTolls(ctx, it, distM to timeS) to facts }
         }
         val tariffs = TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs())
@@ -143,9 +153,24 @@ object VoltRouteCost {
         return priceTolls(ctx, cost, distM to timeS) to facts
     }
 
-    /** What the fuel model gives on the route shown, l/100 km; null while the vehicle's consumption is unknown. */
-    private fun tripConsumption(ctx: Context): Sourced<Double>? =
-        VoltFuel.outlook(ctx, shownSegments())?.fuel?.let { Sourced.estimated(it.averageL100km) }
+    /** Cost of [segments] for a car with an engine, unknown while its consumption is missing and needed. */
+    private fun fuelCost(
+        ctx: Context,
+        vehicle: GarageVehicle,
+        facts: RouteFacts,
+        segments: List<RouteSegment>?,
+    ): RouteCost? {
+        val outlook = VoltFuel.outlook(ctx, segments)
+        val whole = vehicle.powertrain == Powertrain.PLUG_IN_HYBRID
+        if (outlook != null && (whole || MissingFigure.CONSUMPTION in outlook.missing)) {
+            return RouteCostQuote.plugIn(facts, outlook.cost)
+        }
+        return RouteCostQuote.fuel(
+            facts,
+            outlook?.fuel?.let { Sourced.estimated(it.averageL100km) },
+            vehicle.tariffs,
+        )
+    }
 
     private fun shownSegments(): List<RouteSegment>? =
         Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }?.segments
@@ -179,7 +204,7 @@ object VoltRouteCost {
         }
         val vehicle = VoltGarage.selected(ctx)
         val electric = vehicle == null || vehicle.toEnergyProfile() != null
-        val tariffs = if (electric) TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs()) else vehicle!!.tariffs
+        val tariffs = TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs())
         val c = VariantComparison.of(RouteVariant.fromFlat(Framework.nativeGetRouteVariants())) { facts ->
             if (electric) {
                 val kwh = VoltVehicle.estimator.segmentKwh(
@@ -188,9 +213,7 @@ object VoltRouteCost {
                 RouteCostQuote.electric(kwh, null, emptyList(), tariffs, facts).energy
             } else {
                 val mean = listOf(RouteSegment(facts.distanceKm, facts.distanceKm / (facts.totalTimeS / S_PER_H)))
-                val average = VoltFuel.outlook(ctx, mean)?.fuel?.let { Sourced.estimated(it.averageL100km) }
-                RouteCostQuote.fuel(facts, average, tariffs)?.energy
-                    ?: Money.unknown(EnergyTariffs.FUEL_PRICE)
+                fuelCost(ctx, vehicle!!, facts, mean)?.energy ?: Money.unknown(EnergyTariffs.FUEL_PRICE)
             }
         } ?: return null
         return phrase(ctx, c)

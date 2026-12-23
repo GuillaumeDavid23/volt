@@ -21,7 +21,7 @@
   <string name="volt_testers_error_email">This address is not valid. You can also leave the field empty.</string>
   <string name="volt_testers_already">This phone already takes part in the test.</string>
   <string name="volt_testers_share_title">What do you want to share?</string>
-  <string name="volt_testers_share_intro">Everything is off until you choose it. You can change your mind at any time, and take part without sharing anything.</string>
+  <string name="volt_testers_share_intro">Everything is off until you choose it. You can change your mind at any time, and take part without sharing anything. What you turn on during the test stops if you leave the programme.</string>
   <string name="volt_testers_share_named">What you share is linked to your user name, or to the name given when joining: the VoltNav team can open a sheet with your vehicles, your trips (day, distance, duration, energy), errors and search quality. It shows no map and no position.</string>
   <string name="volt_testers_share_tech">How the app runs</string>
   <string name="volt_testers_share_tech_text">Crashes, freezes, smoothness, failed downloads, version and phone model. A crash report can hold the last lines of the app’s log.</string>
@@ -71,6 +71,10 @@
   <string name="volt_testers_mine">My reports</string>
   <string name="volt_testers_mine_none">No report yet.</string>
   <string name="volt_testers_mine_offline">The list will appear when the server answers.</string>
+  <string name="volt_testers_mine_delete">Delete</string>
+  <string name="volt_testers_mine_delete_title">Delete this report?</string>
+  <string name="volt_testers_mine_delete_text">You take back your agreement for this report. It is deleted from the server with its screenshot.</string>
+  <string name="volt_testers_mine_deleted">Report deleted.</string>
   <string name="volt_testers_fixed_in">Fixed in version %1$d</string>
   <string name="volt_testers_state_new">Received</string>
   <string name="volt_testers_state_confirmed">Confirmed</string>
@@ -100,8 +104,8 @@ This phone will leave the test as soon as the other one has joined.</string>
   <string name="volt_testers_erase_telemetry_text">Sharing stops, and the measurements sent by all your phones are deleted from the server. Your access, your reports and your part in the test stay.</string>
   <string name="volt_testers_telemetry_erased">Your measurements were deleted and sharing is off.</string>
   <string name="volt_testers_quit">Leave the tester programme</string>
-  <string name="volt_testers_quit_summary">Your profile stays</string>
-  <string name="volt_testers_quit_text">You will no longer receive private versions or missions. Your profile and the reports you sent stay.\n\nWhat you share does not stop with this: turn it off under “What I share”, or delete your telemetry.</string>
+  <string name="volt_testers_quit_summary">Reports deleted, sharing for the test stopped, profile kept</string>
+  <string name="volt_testers_quit_text">You will no longer receive private versions or missions. The reports you sent and their screenshots are deleted from the server. Your profile stays.\n\nWhat you chose to share during the test stops on all your phones. What you had turned on before joining goes on: turn it off in “My profile”.\n\nMeasurements already sent are erased within 30 days. To erase them now: Privacy, “Delete my data”.</string>
   <string name="volt_testers_delete_profile">Delete my profile and all my data</string>
   <string name="volt_testers_delete_profile_text">Your profile, your access, your reports and your measurements will be deleted from the server, for all your phones, and your participation will end. Your places, settings and maps stay on this phone.</string>
   <string name="volt_testers_leave">Leave the test and erase everything</string>
@@ -118,6 +122,9 @@ This phone will leave the test as soon as the other one has joined.</string>
   <string name="volt_testers_report_shot_remove">Remove the screenshot</string>
   <string name="volt_testers_report_shot_note">Check that it shows nothing personal.</string>
   <string name="volt_testers_report_preview">What will be sent</string>
+  <string name="volt_testers_report_consent">I agree to send this report to Hexoria, the publisher of VoltNav: my description, what is shown above, and the screenshot if I attached one.</string>
+  <string name="volt_testers_report_consent_text">It is used to fix and improve VoltNav. It is optional. It is kept 12 months at most, and its screenshot 90 days at most after it is closed. You can delete it at any time under “My reports”.</string>
+  <string name="volt_testers_report_consent_missing">Nothing is sent without your agreement: tick the box above the button.</string>
   <string name="volt_testers_report_send">Send</string>
   <string name="volt_testers_report_sent">Thank you. The report leaves as soon as there is a network.</string>
   <string name="volt_testers_report_failed">The report cannot be saved: not enough space?</string>
@@ -158,7 +165,7 @@ This phone will leave the test as soon as the other one has joined.</string>
   <string name="volt_testers_ctx_destination_lon">Destination longitude</string>
   <string name="volt_testers_yes">yes</string>
   <string name="volt_testers_no">no</string>
-  <string name="volt_testers_trip_send">Also send it to the VoltNav team</string>
+  <string name="volt_testers_trip_send">I agree to also send these answers to Hexoria, the publisher of VoltNav: rating, comment, end time, duration, distance and recalculations, without any place. Kept 12 months at most; delete them whenever you want under “My reports”.</string>
   <string name="volt_testers_trip_markers">Describe the marked moments (%1$d)</string>
   <string name="volt_testers_notice">Privacy of the test</string>
   <string name="volt_testers_age">I am 15 or older</string>

@@ -151,6 +151,14 @@ class Api:
                 raise BadRequest("label must be a device id")
             cid, token = self.store.add_client(label, "device", made_by=client["id"])
             return 200, {"id": cid, "token": token}, None
+        if method == "POST" and len(parts) == 3 and parts[0] == "clients" and parts[2] == "programme-end":
+            since = body.get("since") if isinstance(body, dict) else None
+            if isinstance(since, bool) or not isinstance(since, int):
+                raise BadRequest("since must be an integer")
+            if self.store.made_by(parts[1]) != client["id"]:
+                return 404, {"error": "unknown client"}, None
+            self.store.end_programme(parts[1], since)
+            return 200, {"ended": True}, None
         if method == "DELETE" and len(parts) == 2 and parts[0] == "clients":
             if self.store.made_by(parts[1]) != client["id"]:
                 return 404, {"error": "unknown client"}, None
@@ -337,8 +345,10 @@ def make_handler(api, limiter=None, trust_proxy=False):
                     return fwd
             return self.client_address[0]
 
-        def log_message(self, fmt, *args):  # no query strings, no tokens in logs
-            sys.stderr.write("%s %s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), self.command, urlparse(self.path).path))
+        def log_message(self, fmt, *args):
+            """Kind of request only: a session, trip or device id in the path would outlive its deletion."""
+            route = "/".join(urlparse(self.path).path.split("/")[:3])
+            sys.stderr.write("%s %s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), self.command, route))
 
         def send(self, status, payload, ctype=None):
             if isinstance(payload, (dict, list)):

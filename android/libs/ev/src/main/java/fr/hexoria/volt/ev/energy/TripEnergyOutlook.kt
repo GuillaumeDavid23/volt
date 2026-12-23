@@ -26,6 +26,7 @@ enum class RefuelNeed { NOT_NEEDED, NEEDED, UNKNOWN }
  * @param prudentLiters [liters] widened by the uncertainty of the model: what the refuel advice is based on.
  * @param level fuel in the tank now, with its provenance; null when unknown.
  * @param arrivalLiters what is left at the destination, never below 0; null when [level] is unknown.
+ * @param prudentL100km prudent consumption of the kilometres the engine drives, those on the battery left out.
  * @param rangeKm distance the tank covers from here: this route, then mixed driving. Prudent.
  * @param refuelWithinKm when [refuel] is NEEDED: how far the car may go before the reserve
  * ([TripEnergyOutlook.RESERVE_KM]).
@@ -35,6 +36,7 @@ data class FuelUse(
     val liters: Double,
     val prudentLiters: Double,
     val averageL100km: Double,
+    val prudentL100km: Double,
     val level: Sourced<Double>?,
     val arrivalLiters: Double?,
     val rangeKm: Double?,
@@ -56,6 +58,8 @@ data class TripEnergyOutlook(
     val fuel: FuelUse?,
     val cost: Money,
     val missing: Set<MissingFigure>,
+    /** The whole route is driven on the battery. */
+    val fuelFree: Boolean = false,
 ) {
     companion object {
         /** Distance kept in the tank when advising a refuel. */
@@ -63,6 +67,10 @@ data class TripEnergyOutlook(
 
         /** Battery a plug-in hybrid keeps for itself: it never drives down to 0 %. VoltNav's choice. */
         const val PLUG_IN_FLOOR_PERCENT = 15.0
+
+        /** Whether a plug-in hybrid at [batteryPercent] drives on its battery; false with an unknown level. */
+        @JvmStatic
+        fun onBattery(batteryPercent: Double?): Boolean = (batteryPercent ?: 0.0) > PLUG_IN_FLOOR_PERCENT
     }
 }
 
@@ -97,10 +105,12 @@ class TripEnergyPlanner(
         }
         val (electricPart, fuelPart) = split(segments, batteryPercent)
         val battery = battery(electricPart, batteryPercent)
-        val fuel = if (vehicle.powertrain.burnsFuel) fuel(fuelPart, km, fuelLevel, missing) else null
-        val cost = cost(battery, fuel)
+        val burns = vehicle.powertrain.burnsFuel
+        val fuel = if (burns) fuel(fuelPart, km, fuelLevel, missing) else null
+        val fuelFree = !burns || (fuelPart.isEmpty() && segments.isNotEmpty())
+        val cost = cost(battery, fuel, fuelFree)
         if (cost is Money.Unknown && MissingFigure.CONSUMPTION !in missing) missing += MissingFigure.ENERGY_PRICE
-        return TripEnergyOutlook(vehicle.powertrain, km, battery, fuel, cost, missing)
+        return TripEnergyOutlook(vehicle.powertrain, km, battery, fuel, cost, missing, fuelFree)
     }
 
     /**
@@ -139,7 +149,8 @@ class TripEnergyPlanner(
     ): FuelUse? {
         val engine = model
         if (engine == null) {
-            missing += MissingFigure.CONSUMPTION
+            // All of it on the battery: what the engine burns is not needed yet.
+            if (segments.isNotEmpty() || tripKm == 0.0) missing += MissingFigure.CONSUMPTION
             return null
         }
         val known = level?.takeIf { it.provenance.usableInCalculations }
@@ -147,11 +158,13 @@ class TripEnergyPlanner(
         val liters = engine.liters(segments, environment, conditions)
         val sky = segments.firstOrNull()?.let { environment.resolve(it, conditions).second }
         val prudence = 1 + engine.uncertainty(sky ?: WeatherSource.SEASONAL_DEFAULT)
+        val fuelledKm = segments.sumOf { it.lengthKm }
         val use = FuelUse(
             fuel = engine.fuel,
             liters = liters,
             prudentLiters = liters * prudence,
             averageL100km = if (tripKm > 0) liters / tripKm * PERCENT else 0.0,
+            prudentL100km = prudence * if (fuelledKm > 0) liters / fuelledKm * PERCENT else engine.mixedL100km,
             level = known,
             arrivalLiters = null,
             rangeKm = null,
@@ -200,11 +213,11 @@ class TripEnergyPlanner(
         return segments.take(low).sumOf { it.lengthKm }
     }
 
-    private fun cost(battery: BatteryUse?, fuel: FuelUse?): Money {
+    private fun cost(battery: BatteryUse?, fuel: FuelUse?, fuelFree: Boolean): Money {
         val electricity = battery?.takeIf { it.kwh > 0 }?.let { priced(it.kwh, tariffs.homeKwhPrice()) } ?: Money.ZERO
         val liquid = when {
             fuel != null && fuel.liters > 0 -> priced(fuel.liters, tariffs.fuelLiterPrice())
-            vehicle.powertrain.burnsFuel && fuel == null -> Money.unknown(CONSUMPTION)
+            !fuelFree && fuel == null -> Money.unknown(CONSUMPTION)
             else -> Money.ZERO
         }
         return electricity + liquid

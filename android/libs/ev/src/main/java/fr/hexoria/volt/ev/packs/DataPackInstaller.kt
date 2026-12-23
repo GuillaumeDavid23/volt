@@ -60,6 +60,8 @@ class DataPackInstaller(
         val part = partFile(entry)
         val unpacked = File(dir, entry.fileName + ".tmp")
         val staged = stagedFile(entry)
+        // Received before a cut, while the rest of its transaction was still to come.
+        if (isStaged(entry) && sha256(staged) == entry.installedSha256 && check(staged)) return staged
         try {
             download(entry, part, opener, isCancelled)
             val downloadOk = sha256(part) == entry.sha256
@@ -86,10 +88,14 @@ class DataPackInstaller(
         }
     }
 
+    /** A staged file that looks like [entry]; [prepare] checks its content before using it. */
+    internal fun isStaged(entry: DataPackEntry): Boolean =
+        stagedFile(entry).let { it.exists() && it.length() == entry.installedSize }
+
     /** Bytes still to download for [entry] (a partial download is resumed). */
     fun remainingDownload(entry: DataPackEntry): Long {
         // Checked and waiting for the rest of its transaction: nothing left to receive.
-        if (stagedFile(entry).exists()) return 0L
+        if (isStaged(entry)) return 0L
         val have = partFile(entry).let { if (it.exists()) it.length() else 0L }
         return if (have > entry.size) entry.size else entry.size - have
     }

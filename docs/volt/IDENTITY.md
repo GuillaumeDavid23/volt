@@ -86,7 +86,7 @@ Trois gestes distincts :
 
 | Geste | Appel | Ce qui part | Ce qui reste |
 |---|---|---|---|
-| **Quitter le programme** | `DELETE me/programme` | Le rôle de testeur, les réponses aux missions | Profil, télémétrie choisie, signalements. Un testeur **sans pseudo** : tout est effacé |
+| **Quitter le programme** | `DELETE me/programme` | Le rôle de testeur, l'invitation, les réponses aux missions, les signalements et leurs captures | Profil et partages choisis. Un testeur **sans pseudo** : tout est effacé |
 | **Supprimer la télémétrie** | `DELETE me/telemetry` | Toutes les mesures de tous ses téléphones, et leur droit d'en envoyer | Profil, programme, signalements |
 | **Supprimer le compte** | `DELETE me` | Profil, téléphones, e-mail, pseudo, signalements, captures, télémétrie | Rien côté serveur, sauf la liste des suppressions (60 jours) et les copies de secours (14 jours) |
 

@@ -107,8 +107,10 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 | Accès sans connexion depuis 12 mois | Retiré, puis effacé 30 jours après | Même état |
 | Données effacées, dans le fichier de la base | Écrasées aussitôt, et au plus une heure après dans le journal d'écriture | Même état (`secure_delete`, `wal_checkpoint`) |
 | Liste des suppressions, rejouée à chaque démarrage | 60 jours. Identifiants tirés au sort et dates, sans nom | Même état ; testé en restaurant une vraie copie de base (`erasures.py`) |
-| Signalements 12 mois, captures 90 jours après clôture | — | Code seulement, serveur non déployé |
-| Copies de secours des testeurs | 14 jours | Code seulement (`testers/deploy/backup.sh`) |
+| Signalements | 12 mois au plus, ou au départ du programme ; captures : 90 jours après clôture | Corrigé le 23/12 (quitter le programme les gardait) ; durées testées à un jour près (`test_the_durations_announced`) ; **pas déployé** |
+| Invitation jamais utilisée (son libellé peut être un prénom) | 90 jours après son expiration | Même état |
+| Journal d'administration (identifiants tirés au sort, sans nom) | 12 mois | Code |
+| Copies de secours des testeurs | 14 jours au plus. Avant le 23/12, la commande gardait une copie un quinzième jour et plus | Corrigé, testé nuit après nuit avec le script réel (`DeployBackup`) ; **pas déployé** |
 | Copies de secours de la télémétrie | Aucune copie régulière | Choix : ces mesures ne vivent que 30 jours |
 | Ancienne copie de la télémétrie (18/12) | — | Absente du relevé du 22/12, qui ne montre que la base en service |
 | Erreurs du Caddy commun (peuvent contenir une adresse IP) | 30 jours, 40 fichiers au plus | Réglage lu sur le serveur le 22/12. Aucun journal des accès réussis dans la configuration relevée |

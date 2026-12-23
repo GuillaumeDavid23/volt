@@ -197,10 +197,14 @@ class Store:
             return db.execute("UPDATE %s SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL" % table, (t, key)).rowcount > 0
         if act == "forget_email":
             return db.execute("UPDATE testers SET email=NULL WHERE id=?", (key,)).rowcount > 0
-        db.execute("DELETE FROM mission_answers WHERE device IN (SELECT id FROM devices WHERE tester=?)", (key,))
-        if act == "leave":
+        if act == "leave":  # what was sent after a later return stays: this runs again on every start
+            db.execute("DELETE FROM mission_answers WHERE t<=? AND device IN (SELECT id FROM devices WHERE tester=?)", (t, key))
+            db.execute("DELETE FROM reports WHERE tester=? AND received_ms<=?", (key, t))
+            for i in e["invitations"]:  # its label may be a name
+                db.execute("DELETE FROM invitations WHERE id=?", (i,))
             return db.execute("UPDATE testers SET tester_ms=NULL, grp='public', channel=? WHERE id=? AND tester_ms<=?",
                               (PLAY, key, t)).rowcount > 0
+        db.execute("DELETE FROM mission_answers WHERE device IN (SELECT id FROM devices WHERE tester=?)", (key,))
         db.execute("DELETE FROM reports WHERE tester=?", (key,))
         db.execute("DELETE FROM devices WHERE tester=?", (key,))
         db.execute("DELETE FROM invitations WHERE tester=?", (key,))
@@ -399,8 +403,14 @@ class Store:
         return self.device(device["id"])
 
     def leave(self, user):
-        """Out of the tester programme; the profile, its telemetry and its reports stay."""
-        return self._erase("leave", id=user)
+        """Out of the tester programme, reports, answers and invitations erased; the profile and its telemetry stay."""
+        with self.tx():
+            done = self._erase("leave", id=user, invitations=self._invitations_of(user))
+        self._truncate_log()
+        return done
+
+    def _invitations_of(self, user):
+        return [r["id"] for r in self.all("SELECT id FROM invitations WHERE tester=?", user)]
 
     @staticmethod
     def _age(declared):
@@ -510,9 +520,8 @@ class Store:
 
     def erase_tester(self, tid):
         """Right to erasure: the person, the devices, the reports and answers. The audit keeps ids, never names."""
-        with self.tx() as db:
-            own = db.execute("SELECT id FROM invitations WHERE tester=?", (tid,)).fetchall()
-            done = self._erase("erase", id=tid, invitations=[r["id"] for r in own])
+        with self.tx():
+            done = self._erase("erase", id=tid, invitations=self._invitations_of(tid))
         self._truncate_log()
         return done
 

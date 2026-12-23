@@ -75,7 +75,8 @@ Cinq choix, tous éteints au départ, modifiables à tout moment. La table uniqu
 - Retrait d'un niveau : l'envoi s'arrête, ce qui attendait dans la file est effacé, et le testeur peut demander
   d'effacer aussi ce qui était déjà parti.
 - Le serveur refuse lui-même ce qu'un appareil n'a pas choisi, même si une application défectueuse l'envoyait.
-- Conservation : mesures 30 jours ; signalements 12 mois, captures 90 jours après clôture ; compte jusqu'au départ.
+- Conservation : mesures 30 jours ; signalements 12 mois au plus ou jusqu'au départ du
+  programme, captures 90 jours après clôture ; compte jusqu'à sa suppression.
 - **Rien de ce qu'un testeur partage n'est publié**, même sans nom, position ni date : une courbe d'énergie peut confirmer un
   trajet que quelqu'un soupçonne déjà, et ce qui est publié ne s'efface plus. Aucun fichier de testeur dans ce dépôt, ses
   commits, ses PR ou ses journaux de CI.
@@ -211,17 +212,21 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
    [à diffusion limitée](https://support.google.com/android-developer-console/answer/16561738) couvre 50 appareils ;
    au-delà, compte complet (25 $ une fois). Enregistrer `fr.hexoria.volt.debug` avec le certificat K1.
 3. **Textes** : §10, puis publication des trois pages du site.
-4. **Serveur, étape 1** : sauvegarder la base de télémétrie et les fichiers Caddy ; mettre à jour la télémétrie ;
+4. **Serveur, étape 1**, avec `deploy/switch.sh`, joué tel quel par la répétition. En root sur le VPS, depuis une archive du
+   commit retenu (`git archive <commit> tools/volt/telemetry tools/volt/testers`, dépliée dans un dossier neuf) :
    ```
-   # dans le conteneur de télémétrie ; chaque jeton va dans deploy/secrets/ (chmod 600)
-   python3 manage.py add-provisioner testers
-   python3 manage.py add-reader "back office"
-   # dans tools/volt/testers/deploy, .env rempli depuis env.example
-   docker compose up -d --build
-   docker exec -it voltnav-testers python3 manage.py set-admin <identifiant>
-   docker exec -it voltnav-testers python3 manage.py import-access <identifiant actuel> <nom>
+   S=<dossier>/tools/volt/testers/deploy/switch.sh
+   sh $S state       # état, lecture seule
+   sh $S telemetry   # copie de la télémétrie, puis nouvelle version sur les mêmes données
+   sh $S testers     # service, jetons, sauvegarde de nuit ; encore fermé au dehors
+   sh $S check       # un testeur fictif s'inscrit, partage, efface et part ; rien de lui ne doit rester sur le disque
+   sh $S open        # route /testeurs/, Caddy rechargé, jamais recréé
    ```
-   puis importer `voltnav-testers.inc`, `caddy validate`, `caddy reload`. Le mot de passe commun marche toujours.
+   Chaque étape s'arrête d'elle-même au premier défaut (`STOP`). `close` retire la route ; `back` remet tout comme avant.
+   Aucun jeton n'est affiché. Guillaume crée ensuite l'accès à l'espace de suivi, lui seul connaissant le mot de passe :
+   `docker exec -it voltnav-testers python3 manage.py set-admin <identifiant>`. Le mot de passe commun marche toujours.
+   Tant que l'étape 6 n'est pas faite, ne pas entrer avec une invitation sur un téléphone qui télécharge avec ce mot de
+   passe : l'invitation le remplacerait. Un profil seul n'y touche pas.
 5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement.
 6. **Serveur, étape 2** : `voltnav-private-files.inc` à la place de `basic_auth`. Contrôler `/updates`, `/maps`, `/packs`.
 7. **Publication** : envoi du bundle dans le test interne, puis `manage.py release` avec le canal `play`.
@@ -248,8 +253,10 @@ complet du disque le ramène aussi en arrière : remettre alors la version la pl
 ## 10. À faire valider juridiquement
 
 1. Responsable, adresse de contact (contact@hexoria.fr) et exercice des droits.
-2. Base légale de chaque traitement : consentement pour les cinq partages, exécution du programme pour le compte.
-3. Durées : 30 jours, 12 mois, 90 jours, sauvegardes 14 jours, accès inutilisé effacé après 13 mois.
+2. Base légale : consentement individuel, facultatif et révocable pour les cinq partages ; exécution du contrat pour les
+   seuls traitements strictement nécessaires à l'accès au programme (Guillaume, 23/12). Signalements : à vérifier à part.
+3. Durées : 30 jours, 12 mois (validés par Guillaume le 23/12 pour les signalements), 90 jours, sauvegardes 14 jours au plus,
+   accès inutilisé retiré après 12 mois puis effacé 30 jours plus tard.
 4. Hébergeur, lieu des serveurs, contrat de sous-traitance IONOS.
 5. Âge minimum (15 ans, décidé le 22/12) et cas d'un véhicule conduit par plusieurs personnes.
 6. Besoin d'une analyse d'impact pour les traces détaillées.

@@ -144,6 +144,18 @@ class RouteOverviewTest {
     }
 
     @Test
+    fun aBubbleAboveTheRouteStaysOnTheScreen() {
+        // 50 dp above the route's highest point, and half of its own height.
+        val bubble = 66 * 3
+        val panel = Box(0, 1500, 1080, 2400)
+        for (r in listOf(route, wide)) {
+            val box = RouteOverview.fitted(r, upright.copy(panels = listOf(panel)), bubbles = true)!!
+            val drawn = pixels(r, box, 1080, 2400)
+            assertInside(drawn.copy(top = drawn.top - bubble, bottom = drawn.bottom + bubble), Box(0, 90, 1080, 1500))
+        }
+    }
+
+    @Test
     fun theArrivalIsNotUnderTheSpeedOfTheGuidance() {
         val speed = Box(24, 504, 300, 696)
         val covers = listOf(Box(30, 90, 1050, 480), speed, Box(0, 1920, 1080, 2400))

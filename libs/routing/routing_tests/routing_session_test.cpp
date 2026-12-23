@@ -973,6 +973,58 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltRebuildThroughFail
   TEST(failedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No failure reported."));
 }
 
+// Far from the route, a rebuild may find no road (or need a missing map): guidance must ask again further on.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedRebuildIsAskedAgain)
+{
+  vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.004}};
+  TimedSignal builtSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&builtSignal, &kRoute, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(
+        make_unique<ReturnCodesRouter>(
+            initializer_list<RouterResultCode>{RouterResultCode::NoError, RouterResultCode::RouteNotFound}, kRoute),
+        nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) {
+      builtSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kRoute.front(), kRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  location::GpsInfo info;
+  info.m_horizontalAccuracy = 5.0;
+  info.m_verticalAccuracy = 5.0;
+  info.m_longitude = 0.0;
+
+  TimedSignal followSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&followSignal, this]()
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    followSignal.Signal();
+  });
+  TEST(followSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Not followed."));
+  TestLeavingRoute(*m_session, info);
+
+  TimedSignal rebuildSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&rebuildSignal, this]()
+  {
+    m_session->SetChangeSessionStateCallback([&rebuildSignal](SessionState, SessionState to)
+    {
+      if (to == SessionState::OnRoute)
+        rebuildSignal.Signal();
+    });
+    // As RoutingManager::CheckLocationForRouting does.
+    m_session->RebuildRoute({0.0, -0.011}, nullptr /* readyCallback */, nullptr /* needMoreMapsCallback */,
+                            nullptr /* removeRouteCallback */, RouterDelegate::kNoTimeout,
+                            SessionState::RouteRebuilding, true /* adjustToPrevRoute */);
+  });
+  TEST(rebuildSignal.WaitUntil(steady_clock::now() + seconds(5)), ("Stuck in the rebuild."));
+
+  // Still away from the route: another rebuild is asked for.
+  TestLeavingRoute(*m_session, info);
+}
+
 // Picking an alternative route must reach the router: IndexRouter remembers the chosen variant
 // there and keeps its weights on the next rebuild.
 // https://github.com/organicmaps/organicmaps/issues/13205

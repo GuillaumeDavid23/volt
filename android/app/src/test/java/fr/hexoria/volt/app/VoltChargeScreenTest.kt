@@ -1,8 +1,8 @@
 package fr.hexoria.volt.app
 
-import android.content.Intent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
@@ -138,7 +138,28 @@ class VoltChargeScreenTest {
         assertFalse(v.findViewById<View>(R.id.volt_prep_charge_update).isShown)
     }
 
-    private fun screen(battery: BatteryState?, target: Double? = null, session: Boolean = false): View {
+    @Test
+    fun aPlannedStopKeepsItsPowerAndNeverLessThanItsTarget() {
+        val v = screen(typed(9.0), target = 37.0, kw = 120.0)
+        assertTrue(v.findViewById<Spinner>(R.id.volt_charge_power).selectedItem.toString().contains("120"))
+        assertEquals("40 %", text(v, R.id.volt_prep_charge_target))
+    }
+
+    @Test
+    fun withoutAPlanTheUsualPowerAndTargetAreOffered() {
+        val v = screen(typed(9.0))
+        val power = v.findViewById<Spinner>(R.id.volt_charge_power)
+        assertEquals(8, power.count)
+        assertTrue(power.selectedItem.toString().contains("50"))
+        assertEquals("80 %", text(v, R.id.volt_prep_charge_target))
+    }
+
+    private fun screen(
+        battery: BatteryState?,
+        target: Double? = null,
+        session: Boolean = false,
+        kw: Double? = null,
+    ): View {
         VoltVehicle.use(battery?.let(::Fixed), VehicleProfile.PEUGEOT_E208_2020)
         if (session) {
             val start = ChargeStart(38.0, 2.0, System.currentTimeMillis() - 14 * 60_000L)
@@ -147,7 +168,7 @@ class VoltChargeScreenTest {
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
         controller.get().setTheme(R.style.MwmTheme)
         val activity = controller.setup().get()
-        target?.let { activity.intent = Intent().putExtra(VoltChargeActivity.EXTRA_TARGET, it) }
+        activity.intent = VoltChargeActivity.intent(activity, kw, target)
         val container = FrameLayout(activity).apply { id = View.generateViewId() }
         activity.setContentView(container)
         activity.supportFragmentManager.beginTransaction().add(container.id, VoltChargeFragment()).commitNow()

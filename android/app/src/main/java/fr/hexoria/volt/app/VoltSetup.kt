@@ -402,6 +402,14 @@ object VoltSetup {
     internal fun confirmLevel(context: Context, socPercent: Double) =
         estimate.agree { enterManual(context, socPercent) }
 
+    /** The level after a charge nobody confirmed: an estimate, which replaces the level typed before the charge. */
+    internal fun resumeEstimate(context: Context, level: BatteryState) {
+        manual.clear()
+        saveManual(context)
+        estimate.resume(level)
+        VoltTripResume.onTripChanged()
+    }
+
     /** Whether the driver ever typed a battery level (the garage migration keeps their vehicle then). */
     fun hasTypedLevel(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).contains(KEY_MANUAL_SOC)

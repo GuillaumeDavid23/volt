@@ -160,19 +160,18 @@ object VoltTripPrep {
         startWhenReadyUntil = SystemClock.elapsedRealtime() + RESUME_START_WINDOW_MS
     }
 
-    private fun startIfResumed() {
-        if (startWhenReadyUntil == 0L) return
+    /** @return true while a resumed trip still waits to start its guidance. */
+    internal fun startIfResumed(): Boolean {
         val controller = RoutingController.get()
-        if (SystemClock.elapsedRealtime() > startWhenReadyUntil || controller.isNavigating) {
-            startWhenReadyUntil = 0L
-            return
-        }
+        if (SystemClock.elapsedRealtime() > startWhenReadyUntil || controller.isNavigating) startWhenReadyUntil = 0L
+        if (startWhenReadyUntil == 0L) return false
         val ready = if (applies()) prep.state is PrepState.Ready else controller.isPlanning
-        // From the position only: without a fix yet the route still starts at the trip's origin (VoltTripResume).
-        if (!ready || !controller.isBuilt || controller.startPoint?.isMyPosition != true) return
+        // From the car only: until its position is known the route still starts at the trip's origin (VoltTripResume).
+        if (!ready || !controller.isBuilt || !VoltTripResume.routeStartsHere()) return true
         startWhenReadyUntil = 0L
         Log.i(TAG, "Resumed trip ready: starting guidance")
         main.post { controller.start() }
+        return false
     }
 
     private const val RESUME_START_WINDOW_MS = 10 * 60 * 1000L

@@ -105,13 +105,34 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
   checkpoints.SetPointFrom(startPoint);
   // Traffic updates reuse the preview options. Rerouting during navigation uses current settings.
   auto const options = m_isFollowing ? std::nullopt : m_routePlanningOptions;
+  // Volt: the router reports failures apart from |readyCallback|. Left in RouteRebuilding, the session would never ask
+  // for another route: it goes on along the present one, and asks again further on.
+  auto const onFailed = [this]
+  {
+    if (m_state != SessionState::RouteRebuilding || !IsRouteValid())
+      return;
+    m_moveAwayCounter = 0;
+    SetState(SessionState::OnRoute);
+  };
+  auto const onNeedMoreMaps = [onFailed, needMoreMapsCallback](uint64_t routeId, auto const & absentCountries)
+  {
+    onFailed();
+    if (needMoreMapsCallback)
+      needMoreMapsCallback(routeId, absentCountries);
+  };
+  auto const onRemoveRoute = [onFailed, removeRouteCallback](RouterResultCode code)
+  {
+    onFailed();
+    if (removeRouteCallback)
+      removeRouteCallback(code);
+  };
   // RoutingManager::InsertRoute draws alternatives only outside navigation, don't pay for them.
   m_router->CalculateRoute(checkpoints, direction, adjustToPrevRoute, !m_isFollowing /* needAlternatives */,
                            [this, readyCallback](std::shared_ptr<RoutesResult> const & result, RouterResultCode code)
   {
     AssignRoute(result, code);
     readyCallback(result ? *result : RoutesResult{}, code);
-  }, needMoreMapsCallback, removeRouteCallback, m_progressCallback, timeoutSec, options);
+  }, onNeedMoreMaps, onRemoveRoute, m_progressCallback, timeoutSec, options);
 }
 
 void RoutingSession::RebuildThrough(Checkpoints const & checkpoints, ReadyCallback const & readyCallback)

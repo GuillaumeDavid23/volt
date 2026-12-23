@@ -2247,13 +2247,20 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteFramedByApp(JNIE
 
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteRect(JNIEnv * env, jclass)
 {
-  auto const & session = frm()->GetRoutingManager().RoutingSession();
-  if (!session.IsRouteValid())
+  m2::RectD rect;
+  size_t count = 0;
+  frm()->GetRoutingManager().RoutingSession().RouteCall([&](routing::RoutesResult const & result)
+  {
+    count = result.m_routes.size();
+    for (auto const & route : result.m_routes)
+      if (route.IsValid())
+        rect.Add(route.GetLimitRect());
+  });
+  if (!rect.IsValid())
     return nullptr;
-  auto const rect = session.GetRoute()->GetPoly().GetLimitRect();
   auto const min = mercator::ToLatLon(rect.LeftBottom());
   auto const max = mercator::ToLatLon(rect.RightTop());
-  jdouble const values[] = {min.m_lat, min.m_lon, max.m_lat, max.m_lon};
+  jdouble const values[] = {min.m_lat, min.m_lon, max.m_lat, max.m_lon, static_cast<jdouble>(count)};
   jdoubleArray result = env->NewDoubleArray(std::size(values));
   CHECK(result, ());
   env->SetDoubleArrayRegion(result, 0, std::size(values), values);

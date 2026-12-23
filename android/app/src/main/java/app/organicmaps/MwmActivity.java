@@ -1399,6 +1399,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public void onRenderingRestored()
   {
     fr.hexoria.volt.app.VoltPlanningCamera.onMapResized();
+    fr.hexoria.volt.app.VoltNavOverview.onMapResized(this);
   }
 
   @Override

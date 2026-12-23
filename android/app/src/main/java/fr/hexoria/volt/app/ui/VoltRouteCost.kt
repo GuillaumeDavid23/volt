@@ -54,17 +54,27 @@ object VoltRouteCost {
         row.isVisible = quote != null
         if (quote == null) return
         val (cost, facts) = quote
-        val fuel = VoltFuel.outlook(ctx, shownSegments())?.let { VoltFuelText.trip(ctx, it) }
+        val outlook = VoltFuel.outlook(ctx, shownSegments())
+        val fuel = outlook?.let { VoltFuelText.trip(ctx, it) }
+        val noConsumption = outlook != null && MissingFigure.CONSUMPTION in outlook.missing
         row.findViewById<TextView>(R.id.volt_route_cost_text).text =
             listOfNotNull(fuel, describe(ctx, cost, facts)).joinToString("\n")
-        row.findViewById<TextView>(R.id.volt_route_cost_hint).text = ctx.getString(hint(cost.energy))
+        row.findViewById<TextView>(R.id.volt_route_cost_hint).text =
+            ctx.getString(if (noConsumption) R.string.volt_cost_hint_vehicle else hint(cost.energy))
         row.findViewById<TextView>(R.id.volt_route_cost_compare).apply {
             val line = comparison(ctx)
             isVisible = line != null
             text = line
         }
         bindFuelStop(row, anchor)
-        row.setOnClickListener { editPrices(ctx) { bind(anchor, true) } }
+        row.setOnClickListener {
+            // A price is of no use without the consumption: that one is given in the garage.
+            if (noConsumption) {
+                ctx.startActivity(VoltGarageActivity.intent(ctx))
+            } else {
+                editPrices(ctx) { bind(anchor, true) }
+            }
+        }
     }
 
     /** The fuel stops advised on the way; a tap shows the other stations. */
@@ -143,7 +153,7 @@ object VoltRouteCost {
         return priceTolls(ctx, cost, distM to timeS) to facts
     }
 
-    /** Cost of [segments] for a car with an engine; null while its consumption is unknown and needed. */
+    /** Cost of [segments] for a car with an engine, unknown while its consumption is missing and needed. */
     private fun fuelCost(
         ctx: Context,
         vehicle: GarageVehicle,
@@ -151,14 +161,9 @@ object VoltRouteCost {
         segments: List<RouteSegment>?,
     ): RouteCost? {
         val outlook = VoltFuel.outlook(ctx, segments)
-        if (vehicle.powertrain == Powertrain.PLUG_IN_HYBRID && outlook != null) {
-            return if (MissingFigure.CONSUMPTION in
-                outlook.missing
-            ) {
-                null
-            } else {
-                RouteCostQuote.plugIn(facts, outlook.cost)
-            }
+        val whole = vehicle.powertrain == Powertrain.PLUG_IN_HYBRID
+        if (outlook != null && (whole || MissingFigure.CONSUMPTION in outlook.missing)) {
+            return RouteCostQuote.plugIn(facts, outlook.cost)
         }
         return RouteCostQuote.fuel(
             facts,

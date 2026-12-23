@@ -14,6 +14,7 @@ import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltNavBattery
+import fr.hexoria.volt.ev.VoltVehicle
 
 /**
  * Battery line of the route planning panel. It reuses the navigation panel's wording and colors
@@ -94,10 +95,13 @@ object VoltRouteSummary {
         }
     }
 
-    /** An electric vehicle without a usable level: ask for it here rather than hide the battery. */
+    /** A vehicle with a battery to plug in and no usable level: ask for it here rather than hide the battery. */
     private fun departurePrompt(anchor: View, carPlanning: Boolean): VoltNavBattery.Line? {
         val ctx = anchor.context
-        if (!carPlanning || VoltGarage.selected(ctx)?.toEnergyProfile() == null) return null
+        val profile = VoltGarage.selected(ctx)?.batteryProfile()
+        // A plug-in hybrid has no arrival line: its known level is counted in the cost row.
+        val known = profile?.plugInHybrid == true && VoltVehicle.freshBattery() != null
+        if (!carPlanning || profile == null || known) return null
         return VoltNavBattery.Line(ctx.getString(R.string.volt_route_departure_missing), VoltNavBattery.Level.WARNING)
     }
 

@@ -26,19 +26,21 @@ import kotlin.math.roundToLong
 /** Words for the fuel side of a trip, the same on the phone and in the car. */
 object VoltFuelText {
     /**
-     * What the route uses, then the refuel advice when there is one: « ≈ 6,2 l · 5,4 l/100 km ». Null when the figures
-     * are missing.
+     * What the route uses, then the refuel advice when there is one: « ≈ 6,2 l · 5,4 l/100 km ». Without the
+     * consumption of the engine, the driver is asked for it: never an empty panel.
      */
     @JvmStatic
-    fun trip(ctx: Context, outlook: TripEnergyOutlook): String? =
-        (use(ctx, outlook) + outlook.fuel?.let { advice(ctx, it) }).filterNotNull().ifEmpty { null }?.joinToString("\n")
+    fun trip(ctx: Context, outlook: TripEnergyOutlook): String? {
+        val asked = if (MissingFigure.CONSUMPTION in outlook.missing) missing(ctx, outlook) else null
+        val advice = outlook.fuel?.let { advice(ctx, it) }
+        return (use(ctx, outlook) + listOfNotNull(asked, advice)).ifEmpty { null }?.joinToString("\n")
+    }
 
     /** One line, and a second for a plug-in hybrid: its battery's part, or why everything is counted on fuel. */
     fun use(ctx: Context, outlook: TripEnergyOutlook): List<String> {
         val fuel = outlook.fuel?.takeIf { it.liters > 0 }
             ?.let { ctx.getString(R.string.volt_fuel_trip, number(ctx, it.liters), number(ctx, it.averageL100km)) }
-        val plugIn = if (outlook.powertrain == Powertrain.PLUG_IN_HYBRID) plugIn(ctx, outlook) else null
-        return listOfNotNull(fuel, plugIn.takeIf { fuel != null || outlook.fuelFree })
+        return listOfNotNull(fuel, if (outlook.powertrain == Powertrain.PLUG_IN_HYBRID) plugIn(ctx, outlook) else null)
     }
 
     private fun plugIn(ctx: Context, outlook: TripEnergyOutlook): String {
@@ -69,8 +71,16 @@ object VoltFuelText {
     /** What to ask the driver first, null when nothing is missing. */
     @JvmStatic
     fun missing(ctx: Context, outlook: TripEnergyOutlook): String? = when {
-        MissingFigure.CONSUMPTION in outlook.missing -> ctx.getString(R.string.volt_fuel_missing_consumption)
+        MissingFigure.CONSUMPTION in outlook.missing -> ctx.getString(
+            if (outlook.powertrain == Powertrain.PLUG_IN_HYBRID) {
+                R.string.volt_fuel_plug_in_missing_consumption
+            } else {
+                R.string.volt_fuel_missing_consumption
+            },
+        )
+
         MissingFigure.FUEL_LEVEL in outlook.missing -> ctx.getString(R.string.volt_fuel_missing_level)
+
         else -> null
     }
 

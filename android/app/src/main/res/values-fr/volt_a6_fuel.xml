@@ -30,6 +30,7 @@
   <string name="volt_fuel_card_pump">automate 24 h/24</string>
   <string name="volt_fuel_brand_unsure">enseigne à confirmer</string>
   <string name="volt_fuel_brand_probable">enseigne probable</string>
+  <string name="volt_fuel_plug_in_missing_consumption">Indiquez la consommation du véhicule batterie vide</string>
   <string name="volt_fuel_plug_in_no_capacity">Compté tout au carburant : indiquez la capacité de la batterie dans votre garage</string>
   <string name="volt_fuel_plug_in_no_level">Compté tout au carburant : indiquez le niveau de la batterie</string>
   <string name="volt_fuel_plug_in_empty">Batterie au minimum : trajet au carburant</string>

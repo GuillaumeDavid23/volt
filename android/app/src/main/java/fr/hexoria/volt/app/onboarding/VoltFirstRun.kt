@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
-import app.organicmaps.BuildConfig
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VoltGarage
@@ -33,12 +32,6 @@ object VoltFirstRun {
     /** What the core remembers of the first start, so that the map does not ask again. Replaced in tests too. */
     internal var locationAsked: () -> Unit = { Config.setLocationRequested() }
     internal var mapOpened: (Context) -> Unit = { Config.setFirstStartDialogSeen(it) }
-
-    /** The maps of the private version answer to an access only (docs/volt/TESTERS.md). Replaced in tests. */
-    internal var privateMaps: () -> Boolean = { BuildConfig.DEBUG && BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty() }
-
-    /** Without an access, the maps of this version cannot be downloaded: said before trying. */
-    internal fun mapsNeedInvitation(context: Context): Boolean = privateMaps() && !VoltTesters.enrolled(context)
 
     /** After an update, a sharing chosen earlier may still be on. */
     internal fun sharesNothing(context: Context): Boolean =

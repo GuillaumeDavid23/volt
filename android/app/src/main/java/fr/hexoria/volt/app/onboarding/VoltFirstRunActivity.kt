@@ -165,7 +165,6 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
             R.drawable.ic_volt_set_offline,
             getString(R.string.volt_first_run_maps_title),
             getString(if (locationRefused) R.string.volt_first_run_maps_refused else R.string.volt_first_run_maps_text),
-            note = getString(R.string.volt_first_run_maps_private).takeIf { VoltFirstRun.mapsNeedInvitation(this) },
         )
         if (locationRefused) {
             main(R.string.volt_first_run_maps_list) { startActivity(Intent(this, DownloaderActivity::class.java)) }

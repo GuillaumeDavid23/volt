@@ -59,7 +59,6 @@ class VoltFirstRunTest {
     private val launcher = Intent(Intent.ACTION_MAIN)
     private var maps = false
     private val before = VoltFirstRun.mapsOnPhone
-    private val privateBefore = VoltFirstRun.privateMaps
     private val askedBefore = VoltFirstRun.locationAsked
     private val openedBefore = VoltFirstRun.mapOpened
 
@@ -76,7 +75,6 @@ class VoltFirstRunTest {
     @After
     fun tearDown() {
         VoltFirstRun.mapsOnPhone = before
-        VoltFirstRun.privateMaps = privateBefore
         VoltFirstRun.locationAsked = askedBefore
         VoltFirstRun.mapOpened = openedBefore
         VoltGarage.resetForTests()
@@ -242,20 +240,6 @@ class VoltFirstRunTest {
         TelemetryPrefs(app).setLevels(setOf(ConsentLevel.TECH), 1L, erase = false)
         c.pause().resume()
         assertNull(c.get().note())
-    }
-
-    @Test
-    fun privateMapsSayThatTheyNeedAnInvitation() {
-        VoltFirstRun.privateMaps = { true }
-        val a = run()
-        a.press(R.id.volt_first_run_main)
-        a.press(R.id.volt_first_run_second)
-        assertEquals(app.getString(R.string.volt_first_run_maps_private), a.note())
-        TesterStore(app).device = "d-1"
-        assertFalse(VoltFirstRun.mapsNeedInvitation(app))
-        VoltFirstRun.privateMaps = { false }
-        TesterStore(app).device = ""
-        assertFalse(VoltFirstRun.mapsNeedInvitation(app))
     }
 
     @Test

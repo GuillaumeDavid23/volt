@@ -40,6 +40,7 @@ Règle : un fichier, un responsable à la fois. Ce fil ne refait pas ce qu'un au
 | Dépendance | Sans elle |
 |---|---|
 | Essai S26 de Guillaume | niveau 7 impossible, la 6.1 n'est pas proposée |
+| PR 112 (l'APK privée lit les cartes publiques) | sans invitation, « Trouver mes cartes » échoue (réponse 401) sur l'APK privée ; à intégrer avant cette branche |
 | Essai voiture et Android Auto | niveau 8 impossible |
 | Ouverture du service testeurs | l'inscription reste au niveau 6 |
 | PC de Guillaume (émulateur, DHU) | l'Alpha 6 passe d'abord ; la 6.1 attend son tour |

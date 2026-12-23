@@ -125,7 +125,32 @@ map_drawn() {
   [ -n "$p" ] && adb logcat -d -b main --pid="$p" 2>/dev/null | grep -q "support_manager.cpp.*Init(): Renderer"
 }
 gone() { [ -z "$(pid)" ]; }
-# The tester presentation opens once over the map of a new install (VoltTesterWelcome): Back must lead to the map.
+# Centre of the view with this id on the screen shown now, "x y"; nothing when it is not there.
+view_centre() {
+  adb exec-out uiautomator dump /dev/tty 2>/dev/null | python3 -c '
+import re, sys
+for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    if f"resource-id=\"{sys.argv[1]}\"" in node:
+        x1, y1, x2, y2 = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "$VOLT_PKG:id/$1"
+}
+# The first run comes before the map of a new install (VoltFirstRunActivity). Nothing is needed to navigate: the main
+# button leaves the first screen, which has no back button, and the second one passes the vehicle and the maps.
+FIRST_RUN_PRESSES=0
+pass_first_run() {
+  top | grep -q "$VOLT_PKG/.*VoltFirstRunActivity" || return 0
+  local button=volt_first_run_main at
+  [ -n "$(view_centre volt_first_run_back)" ] && button=volt_first_run_second
+  at=$(view_centre "$button")
+  [ -n "$at" ] || return 0
+  FIRST_RUN_PRESSES=$((FIRST_RUN_PRESSES + 1))
+  shot "first-run-$FIRST_RUN_PRESSES"
+  log "first run: $button pressed"
+  adb shell input tap $at
+}
+# Before Alpha 6.1, the tester presentation opened once over the map of a new install: Back must lead to the map.
 WELCOMED=0
 leave_welcome() {
   [ "$WELCOMED" = 0 ] && top | grep -q "$VOLT_PKG/.*VoltTesterActivity" || return 0
@@ -134,7 +159,7 @@ leave_welcome() {
   log "tester presentation shown, closed with Back"
   adb shell input keyevent KEYCODE_BACK
 }
-map_or_gone() { gone || { leave_welcome; on_map && map_drawn; }; }
+map_or_gone() { gone || { pass_first_run; leave_welcome; on_map && map_drawn; }; }
 not_on_top() { ! top | grep -q "$VOLT_PKG/"; }
 
 # Launches the app, waits for the map (or the death of the process), then checks it stays alive.

@@ -171,6 +171,33 @@ double JaroWinkler(std::string_view a, std::string_view b)
   return sim + p * 0.1 * (1.0 - sim);
 }
 
+namespace
+{
+// "centre hospitalier de vienne": the name ends with "de <town>" (not "borne de recharge", where Borne is a town).
+bool EndsWithOfTown(std::string const & foldedName, std::string const & town)
+{
+  for (std::string_view const of : {" de ", " d ", " du "})
+    if (foldedName.ends_with(std::string(of) + town))
+      return true;
+  return false;
+}
+}  // namespace
+
+bool NameSupportsCategory(std::string const & category, std::vector<std::string> const & nameTokens)
+{
+  // Folded words that name the category itself in French and in the sources' English.
+  static std::unordered_map<std::string, std::set<std::string>> const kEvidence = {
+      {"services.hospital",
+       {"hopital", "hopitaux", "hospitalier", "hospitaliere", "hospital", "hospitalisation", "clinique", "polyclinique",
+        "clinic", "polyclinic", "chu", "chr", "ch", "maternite"}},
+      {"services.pharmacy", {"pharmacie", "pharmacies", "parapharmacie", "pharmacy", "pharma"}},
+  };
+  auto const it = kEvidence.find(category);
+  if (it == kEvidence.end())
+    return true;
+  return std::any_of(nameTokens.begin(), nameTokens.end(), [&](std::string const & t) { return it->second.count(t); });
+}
+
 double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & textTokens)
 {
   if (queryTokens.empty() || textTokens.empty())
@@ -458,7 +485,7 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     in += (in.empty() ? "" : ",") + std::to_string(id);
   Statement st(m_db,
                "SELECT p.id, p.sid, p.name, p.grp, p.label, p.address, p.city, p.sources, p.lat, p.lon, p.conf, "
-               "p.flags, p.updated, (SELECT group_concat(n.name, '\x1f') FROM name n WHERE n.place = p.id) "
+               "p.flags, p.updated, (SELECT group_concat(n.name, '\x1f') FROM name n WHERE n.place = p.id), p.cat "
                "FROM place p WHERE p.id IN (" +
                    in + ")");
   std::vector<ScoredPlace> res;
@@ -487,6 +514,20 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     std::string names = FoldForSearch(p.m_name);
     for (auto const & n : p.m_otherNames)
       names += " " + FoldForSearch(n);
+    auto const ownTokens = SplitTokens(names);
+    sp.m_weakCategory = !NameSupportsCategory(ColumnText(s, 14), ownTokens);
+    // "Centre Hospitalier de X" put by an unconfirmed source in another commune, km away from X (geocoded to a town
+    // hall): a person sent there would not find it.
+    if ((p.m_flags & kFlagConfirmedBySirene) == 0)
+    {
+      if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(FoldForSearch(p.m_name)));
+          town && town->m_town != FoldForSearch(p.m_city) && !town->m_centers.empty() &&
+          EndsWithOfTown(FoldForSearch(p.m_name), town->m_town))
+      {
+        sp.m_doubtfulPosition = std::none_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
+        { return ms::DistanceOnEarth(c, p.m_latLon) <= kDoubtfulPositionKm * 1000; });
+      }
+    }
     // The category is part of the name: "boulangerie" names a bakery as the map's type does.
     auto const nameTokens = SplitTokens(names + " " + FoldForSearch(p.m_label));
     auto const townTokens = SplitTokens(FoldForSearch(p.m_city));
@@ -807,6 +848,53 @@ std::vector<ScoredPlace> PlacesIndex::Search(std::string const & query, std::opt
   return res;
 }
 
+namespace
+{
+// A word typed for the place's own name ("cmp vienne"): neither its category word nor the start of its town.
+bool NameAsked(std::string const & folded, Place const & p)
+{
+  std::string names = FoldForSearch(p.m_name);
+  for (auto const & n : p.m_otherNames)
+    names += " " + FoldForSearch(n);
+  auto const own = SplitTokens(names);
+  auto const label = SplitTokens(FoldForSearch(p.m_label));
+  auto const town = SplitTokens(FoldForSearch(p.m_city));
+  auto const begins = [](std::vector<std::string> const & words, std::string const & q)
+  { return std::any_of(words.begin(), words.end(), [&](std::string const & w) { return w.starts_with(q); }); };
+  for (auto const & q : QueryTokens(folded))
+    if (q.size() >= 2 && begins(own, q) && !begins(label, q) && !begins(town, q))
+      return true;
+  return false;
+}
+
+// "hopital" finding "Mairie de L'Hôpital-Camfrout": every word typed matched only the town named in the place's name.
+bool OnlyTownMatched(std::string const & folded, Place const & p)
+{
+  auto const town = SplitTokens(FoldForSearch(p.m_city));
+  auto const label = SplitTokens(FoldForSearch(p.m_label));
+  std::string names = FoldForSearch(p.m_name);
+  for (auto const & n : p.m_otherNames)
+    names += " " + FoldForSearch(n);
+  std::vector<std::string> own;
+  std::vector<std::string> ownTown;
+  for (auto const & t : SplitTokens(names))
+    (std::find(town.begin(), town.end(), t) == town.end() ? own : ownTown).push_back(t);
+  auto const begins = [](std::vector<std::string> const & words, std::string const & q)
+  { return std::any_of(words.begin(), words.end(), [&](std::string const & w) { return w.starts_with(q); }); };
+  bool matched = false;
+  for (auto const & q : QueryTokens(folded))
+  {
+    if (q.size() < 2)
+      continue;
+    // A word found elsewhere, or nowhere (a typo the trigrams matched), keeps the place as it is.
+    if (begins(label, q) || begins(own, q) || !begins(ownTown, q))
+      return false;
+    matched = true;
+  }
+  return matched;
+}
+}  // namespace
+
 std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, std::optional<ms::LatLon> const & pivot,
                                                      size_t maxResults) const
 {
@@ -914,6 +1002,16 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
           sp.m_score *= kOutOfNamedTownFactor;
       }
     }
+  }
+  for (auto & sp : all)
+  {
+    // A category answer the name does not support is kept for its name ("cmp vienne") but not as the category.
+    if (sp.m_weakCategory && !NameAsked(folded, sp.m_place))
+      sp.m_score *= kWeakCategoryFactor;
+    if (sp.m_doubtfulPosition)
+      sp.m_score *= kDoubtfulPositionFactor;
+    if (OnlyTownMatched(folded, sp.m_place))
+      sp.m_score *= kWeakCategoryFactor;
   }
   std::sort(all.begin(), all.end(), [](auto const & a, auto const & b) { return a.m_score > b.m_score; });
 

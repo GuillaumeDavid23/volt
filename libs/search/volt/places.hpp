@@ -95,7 +95,20 @@ struct ScoredPlace
   std::string m_region;
   std::string m_unverifiedLabel;  // Pack text ("to be checked") for a place SIRENE does not confirm, else empty.
   std::string m_openingHours;     // OSM opening_hours of the place (places-osm layer), empty when unknown.
+  // Found by a category its name does not support ("Maison de retraite" filed as a hospital by a source).
+  bool m_weakCategory = false;
+  // Unconfirmed place whose name names another commune, far from where the source puts it: likely misplaced.
+  bool m_doubtfulPosition = false;
 };
+
+// Score factors of a weak category answer and of a doubtful position: still found, below the sound ones.
+double constexpr kWeakCategoryFactor = 0.35;
+double constexpr kDoubtfulPositionFactor = 0.2;
+double constexpr kDoubtfulPositionKm = 5.0;
+
+// Whether the folded words of a place's own names support its pack category. Only categories that sources fill
+// too broadly are checked (a hospital category holding care homes, surgeries and insurers); others always are.
+bool NameSupportsCategory(std::string const & category, std::vector<std::string> const & nameTokens);
 
 // A commune of a pack (schema 2), to read "parking Houdain" as a category around a town.
 struct Commune

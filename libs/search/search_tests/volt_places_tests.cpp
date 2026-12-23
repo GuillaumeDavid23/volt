@@ -273,17 +273,89 @@ UNIT_TEST(VoltPlaces_Schema2AndTheOsmLayerAreRead)
 UNIT_TEST(VoltPlaces_ResultAddressNamesItsTownOnce)
 {
   ScoredPlace sp;
-  sp.m_place.m_address = "80 Route de Doullens, 80100 Abbeville";
-  sp.m_place.m_city = "Abbeville";
-  TEST_EQUAL(MakeResult(sp).GetAddress(), "80 Route de Doullens, 80100 Abbeville", ());
-  sp.m_place.m_address = "Woincourt, Yzengremer";
-  sp.m_place.m_city = "Yzengremer";
-  TEST_EQUAL(MakeResult(sp).GetAddress(), "Woincourt, Yzengremer", ());
+  sp.m_place.m_address = "80 Route de Lyon, 38200 Vienne";
+  sp.m_place.m_city = "Vienne";
+  TEST_EQUAL(MakeResult(sp).GetAddress(), "80 Route de Lyon, 38200 Vienne", ());
+  sp.m_place.m_address = "Le Bourg, Chasse-sur-Rhône";
+  sp.m_place.m_city = "Chasse-sur-Rhône";
+  TEST_EQUAL(MakeResult(sp).GetAddress(), "Le Bourg, Chasse-sur-Rhône", ());
   sp.m_place.m_address = "12 Place de l'Eglise";
-  sp.m_place.m_city = "Saint-Riquier";
-  TEST_EQUAL(MakeResult(sp).GetAddress(), "12 Place de l'Eglise, Saint-Riquier", ());
+  sp.m_place.m_city = "Givors";
+  TEST_EQUAL(MakeResult(sp).GetAddress(), "12 Place de l'Eglise, Givors", ());
   sp.m_place.m_address.clear();
-  TEST_EQUAL(MakeResult(sp).GetAddress(), "Saint-Riquier", ());
+  TEST_EQUAL(MakeResult(sp).GetAddress(), "Givors", ());
+}
+
+UNIT_TEST(VoltPlaces_NameSupportsCategory)
+{
+  TEST(NameSupportsCategory("services.hospital", {"centre", "hospitalier", "de", "vienne"}), ());
+  TEST(NameSupportsCategory("services.hospital", {"clinique", "du", "parc"}), ());
+  TEST(!NameSupportsCategory("services.hospital", {"cabinet", "medical", "dupont"}), ());
+  TEST(!NameSupportsCategory("services.hospital", {"ehpad", "les", "tilleuls"}), ());
+  TEST(!NameSupportsCategory("services.pharmacy", {"centre", "d", "audition"}), ());
+  // Categories without a list of words keep every place.
+  TEST(NameSupportsCategory("mobility.parking", {"effia", "gare"}), ());
+}
+
+// Around Lyon: a category word finds the places that are what it names first.
+UNIT_TEST(VoltPlaces_CategoryAnswersThePlacesItNames)
+{
+  std::string const path = base::JoinPath(GetPlatform().TmpDir(), "volt_places_category_test.sqlite");
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  Exec(db, R"(
+    CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE place(id INTEGER PRIMARY KEY, sid TEXT, name TEXT, grp TEXT, cat TEXT, label TEXT, lat REAL,
+                       lon REAL, cell INTEGER, address TEXT, city TEXT, sources TEXT, conf REAL, flags INTEGER,
+                       updated INTEGER);
+    CREATE TABLE synonym(variant TEXT PRIMARY KEY, canonical TEXT);
+    CREATE TABLE commune(code TEXT, name TEXT, folded TEXT, lat REAL, lon REAL, population INTEGER, kind TEXT);
+    CREATE TABLE catword(word TEXT, cat TEXT);
+    INSERT INTO catword VALUES ('hopital', 'services.hospital'), ('parking', 'mobility.parking');
+    CREATE TABLE name(place INTEGER, kind TEXT, name TEXT);
+    CREATE VIRTUAL TABLE fts USING fts5(names, city, cat, content='', contentless_delete=1,
+                                        tokenize='unicode61 remove_diacritics 2', prefix='2 3');
+    CREATE VIRTUAL TABLE tri USING fts5(names, content='', contentless_delete=1, tokenize='trigram');
+    INSERT INTO meta VALUES ('generated', '"2026-12-16T10:00:00Z"'), ('region', '"FR-69"'), ('schema', '2');
+    INSERT INTO place VALUES
+      (1, 'ov:1', 'Cabinet Medical Dupont', 'sante', 'services.hospital', 'Hôpital', 45.7601, 4.8401, 0,
+       '1 Rue A', 'Lyon', 'Overture', 0.9, 0, 0),
+      (2, 'ov:2', 'Clinique du Parc', 'sante', 'services.hospital', 'Hôpital', 45.7800, 4.8600, 0,
+       '2 Rue B', 'Lyon', 'Overture', 0.9, 0, 0),
+      (3, 'ov:3', 'Parking', 'mobility', 'mobility.parking', 'Parking', 45.7602, 4.8402, 0,
+       '', 'Lyon', 'Overture', 0.9, 0, 0),
+      (4, 'ov:4', 'Parking des Terreaux', 'mobility', 'mobility.parking', 'Parking', 45.7700, 4.8500, 0,
+       '3 Rue C', 'Lyon', 'Overture', 0.9, 0, 0);
+    INSERT INTO name VALUES (1, 'primary', 'Cabinet Medical Dupont'), (2, 'primary', 'Clinique du Parc'),
+                            (3, 'primary', 'Parking'), (4, 'primary', 'Parking des Terreaux');
+    INSERT INTO fts(rowid, names, city, cat) VALUES (1, 'cabinet medical dupont', 'lyon', 'hopital'),
+      (2, 'clinique du parc', 'lyon', 'hopital'), (3, 'parking', 'lyon', 'parking'),
+      (4, 'parking des terreaux', 'lyon', 'parking');
+    INSERT INTO tri(rowid, names) VALUES (1, 'cabinet medical dupont'), (2, 'clinique du parc'), (3, 'parking'),
+      (4, 'parking des terreaux');
+  )");
+  sqlite3_close(db);
+  PlacesIndex::Instance().Clear();
+  TEST(PlacesIndex::Instance().AddPack(path), ());
+  ms::LatLon const lyon(45.7600, 4.8400);
+
+  auto res = PlacesIndex::Instance().Search("hopital", lyon, 5);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  // The clinic, 3 km away, before the medical office filed as a hospital next door.
+  TEST_EQUAL(res[0].m_place.m_name, "Clinique du Parc", ());
+  // Asked by its own name, the office is still found first.
+  res = PlacesIndex::Instance().Search("cabinet dupont", lyon, 5);
+  TEST(!res.empty(), ());
+  TEST_EQUAL(res[0].m_place.m_name, "Cabinet Medical Dupont", ());
+
+  // Places named only « Parking » keep their place: the nearest one comes first.
+  res = PlacesIndex::Instance().Search("parking", lyon, 5);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_place.m_name, "Parking", ());
+
+  PlacesIndex::Instance().Clear();
+  std::remove(path.c_str());
 }
 
 UNIT_TEST(VoltPlaces_MergeIntoNativeResults)

@@ -25,8 +25,10 @@ Le trajet réel ne s'écrit jamais ici : ni lieu, ni jour, ni heure. Les traces 
 | S1c | App tuée à chaque écran, retour système, rotation | reprise au même écran |
 | S1d | Une seule carte belge déjà installée, téléphone en France, position autorisée | l'étape des cartes s'affiche |
 | S1e | Premier téléchargement coupé (réseau, puis app tuée), assistant terminé | la carte s'ouvre ; « Vos cartes, À terminer » sur l'accueil ; reprise sans tout reprendre |
+| S1f | Une carte déjà installée, position refusée ou inconnue | l'étape des cartes s'affiche, dit que ces cartes ne couvrent peut-être pas l'endroit, et « Continuer » suffit |
+| S1g | Cartes reçues, recherche détaillée bloquée (réseau, Wi-Fi, espace) | « Vos cartes, Recherche à compléter » sur l'accueil ; disparaît une fois reçue |
 | S2 | **Inscription.** Lien, QR code, puis code saisi | pseudonyme facultatif ; partages éteints ; retour au premier démarrage ; retrait et suppression vérifiés côté serveur |
-| S2b | Code faux, service fermé, sans réseau | message compréhensible, app utilisable |
+| S2b | Code faux, service fermé, sans réseau | message compréhensible, code gardé, app utilisable ; aucun appel au service avant l'appui |
 | S3 | **Recherche.** Ville, adresse, commerce, borne, faute de frappe, trois lettres | bon résultat dans les 5 premiers ; liste en haut ; aucune ligne qui bouge sous le doigt |
 | S4 | **Itinéraire.** Court, long avec recharges, sans solution | trajet entier visible panneau ouvert ; comparaison comprise en une lecture |
 | S5 | **Navigation.** Rond-point, sortie, écart volontaire | carte stable ; prochaine action lisible ; recalcul sans bruit inutile |

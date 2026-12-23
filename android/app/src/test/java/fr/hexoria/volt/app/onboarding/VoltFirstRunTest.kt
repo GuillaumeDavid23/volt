@@ -59,6 +59,8 @@ class VoltFirstRunTest {
     private val launcher = Intent(Intent.ACTION_MAIN)
     private var maps = false
     private val before = VoltFirstRun.mapsOnPhone
+    private val anyBefore = VoltFirstRun.anyMap
+    private var others = false
     private var asked = false
     private val downloadBefore = VoltFirstRun.downloadAsked
     private val askedBefore = VoltFirstRun.locationAsked
@@ -67,6 +69,7 @@ class VoltFirstRunTest {
     @Before
     fun setUp() {
         VoltFirstRun.mapsOnPhone = { maps }
+        VoltFirstRun.anyMap = { others }
         VoltFirstRun.downloadAsked = { asked }
         VoltFirstRun.locationAsked = {}
         VoltFirstRun.mapOpened = {}
@@ -78,6 +81,7 @@ class VoltFirstRunTest {
     @After
     fun tearDown() {
         VoltFirstRun.mapsOnPhone = before
+        VoltFirstRun.anyMap = anyBefore
         VoltFirstRun.downloadAsked = downloadBefore
         VoltFirstRun.locationAsked = askedBefore
         VoltFirstRun.mapOpened = openedBefore
@@ -220,6 +224,21 @@ class VoltFirstRunTest {
         )
         a.press(R.id.volt_first_run_main)
         assertEquals(DownloaderActivity::class.java.name, nextStarted())
+    }
+
+    @Test
+    fun mapsWhosePlaceIsUnknownAreSaidAndDoNotHoldAnyoneBack() {
+        others = true
+        addVehicle()
+        val a = run()
+        a.press(R.id.volt_first_run_main)
+        assertEquals(app.getString(R.string.volt_first_run_maps_title), a.title())
+        assertEquals(app.getString(R.string.volt_first_run_maps_other), a.note())
+        val next = a.findViewById<TextView>(R.id.volt_first_run_second)
+        assertEquals(app.getString(R.string.volt_first_run_continue), next.text.toString())
+        next.performClick()
+        assertTrue(a.isFinishing)
+        assertTrue(VoltFirstRun.state(app).finished)
     }
 
     @Test

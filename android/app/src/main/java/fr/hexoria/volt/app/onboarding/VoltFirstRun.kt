@@ -31,17 +31,19 @@ object VoltFirstRun {
     /** The offer Alpha 3 to 6 made over the map: whoever answered "later" then is not asked again. */
     private const val KEY_VEHICLE_ASKED = "volt_vehicle_welcome_done"
 
-    /** Replaced in tests, which have no native library. */
+    /**
+     * The map of where the phone is. Position unknown: false, whatever maps are there, since nothing tells that they
+     * are the right ones; the maps screen says so and can be passed. Replaced in tests, which have no native library.
+     */
     internal var mapsOnPhone: (Context) -> Boolean = { context ->
-        val here = lastPosition(context)?.let {
-            MapManager.nativeFindCountries(doubleArrayOf(it.latitude), doubleArrayOf(it.longitude))
-        }.orEmpty()
-        if (here.isEmpty()) {
-            MapManager.nativeGetDownloadedCount() > 0
-        } else {
-            here.any { MapManager.nativeGetStatus(it) in ON_PHONE }
-        }
+        lastPosition(context)?.let { p ->
+            val here = MapManager.nativeFindCountries(doubleArrayOf(p.latitude), doubleArrayOf(p.longitude)).orEmpty()
+            if (here.isEmpty()) anyMap() else here.any { MapManager.nativeGetStatus(it) in ON_PHONE }
+        } ?: false
     }
+
+    /** At least one map, wherever it is. Replaced in tests too. */
+    internal var anyMap: () -> Boolean = { MapManager.nativeGetDownloadedCount() > 0 }
 
     /**
      * A download was asked for: the maps screen has its answer, though the maps are not there yet. What is left of it

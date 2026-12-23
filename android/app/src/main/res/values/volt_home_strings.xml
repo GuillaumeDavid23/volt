@@ -39,6 +39,7 @@
   <string name="volt_home_maps">Your maps</string>
   <string name="volt_home_maps_running">Downloading</string>
   <string name="volt_home_maps_left">To finish</string>
+  <string name="volt_home_maps_search">Search to complete</string>
   <string name="volt_home_nearby_offer">Suggested</string>
   <string name="volt_place_route">Route</string>
   <string name="volt_place_avoid">Avoid this area</string>

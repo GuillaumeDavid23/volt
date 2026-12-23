@@ -5,6 +5,8 @@ import android.app.Application
 import app.organicmaps.R
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.ev.packs.OfflineStatus
+import fr.hexoria.volt.ev.packs.OfflineView
+import fr.hexoria.volt.ev.packs.SearchPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -19,7 +21,8 @@ import org.robolectric.annotation.Config
 class VoltHomeMapsChipTest {
     private val activity = Robolectric.buildActivity(Activity::class.java).get()
 
-    private fun chip(status: OfflineStatus?) = VoltHomeBar.unfinishedDownload(activity, status)
+    private fun chip(status: OfflineStatus?, search: SearchPart = SearchPart.CHECKING) =
+        VoltHomeBar.unfinishedDownload(activity, status?.let { OfflineView(it, 0, 0, 1, 1, search) })
 
     @Test
     fun aDownloadCutShortStaysOneTapAway() {
@@ -33,7 +36,17 @@ class VoltHomeMapsChipTest {
     }
 
     @Test
+    fun theDetailedSearchHeldUpStaysOneTapAwayOnceTheMapsAreThere() {
+        for (search in listOf(SearchPart.UNREACHABLE, SearchPart.WAITING_WIFI, SearchPart.NO_SPACE)) {
+            val chip = chip(OfflineStatus.MAPS_READY, search)
+            assertEquals(activity.getString(R.string.volt_home_maps_search), chip?.subtitle)
+        }
+    }
+
+    @Test
     fun usableMapsAskForNothing() {
         for (status in listOf(null, OfflineStatus.READY, OfflineStatus.MAPS_READY)) assertNull(chip(status))
+        // Not invited, or no search file for the region: nothing to finish.
+        for (search in listOf(SearchPart.DENIED, SearchPart.NONE)) assertNull(chip(OfflineStatus.READY, search))
     }
 }

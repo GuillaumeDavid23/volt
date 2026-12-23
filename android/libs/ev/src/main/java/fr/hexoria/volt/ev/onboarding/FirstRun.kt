@@ -10,7 +10,7 @@ enum class FirstRunStep { WELCOME, VEHICLE, MAPS }
 /** What the phone already has, so an existing install only sees what it lacks. */
 data class FirstRunFacts(
     val hasVehicle: Boolean = false,
-    /** The map of where the phone is; any map when its position is unknown. One still on its way is not there. */
+    /** The map of where the phone is; false when its position is unknown. One still on its way is not there. */
     val hasMaps: Boolean = false,
     /** The build has a tester programme and this phone is not in it. */
     val testersOpen: Boolean = false,

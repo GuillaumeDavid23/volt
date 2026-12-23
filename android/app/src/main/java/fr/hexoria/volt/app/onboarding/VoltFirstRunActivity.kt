@@ -162,10 +162,12 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
     )
 
     private fun maps() {
+        val others = VoltFirstRun.anyMap()
         page(
             R.drawable.ic_volt_set_offline,
             getString(R.string.volt_first_run_maps_title),
             getString(if (locationRefused) R.string.volt_first_run_maps_refused else R.string.volt_first_run_maps_text),
+            if (others) getString(R.string.volt_first_run_maps_other) else null,
         )
         if (locationRefused) {
             main(R.string.volt_first_run_maps_list) { startActivity(Intent(this, DownloaderActivity::class.java)) }
@@ -178,7 +180,7 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
                 }
             }
         }
-        second(R.string.volt_welcome_vehicle_later) {
+        second(if (others) R.string.volt_first_run_continue else R.string.volt_welcome_vehicle_later) {
             VoltFirstRun.locationLater = !LocationUtils.checkLocationPermission(this)
             answered()
         }

@@ -15,6 +15,7 @@
   <string name="volt_first_run_maps_title">Vos cartes, même sans réseau</string>
   <string name="volt_first_run_maps_text">Votre position sert à trouver les cartes autour de vous. Leur taille s’affiche avant tout téléchargement.</string>
   <string name="volt_first_run_maps_refused">Sans votre position, choisissez vos cartes dans la liste des régions.</string>
+  <string name="volt_first_run_maps_other">Des cartes sont déjà sur ce téléphone, mais peut-être pas celles de l’endroit où vous êtes.</string>
   <string name="volt_first_run_maps_find">Trouver mes cartes</string>
   <string name="volt_first_run_maps_list">Ouvrir la liste des régions</string>
   <string name="volt_nearby_locating">Recherche de votre position…</string>

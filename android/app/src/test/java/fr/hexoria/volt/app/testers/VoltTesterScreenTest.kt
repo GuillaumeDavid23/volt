@@ -1,16 +1,25 @@
 package fr.hexoria.volt.app.testers
 
 import android.content.Intent
+import android.os.Looper
 import android.view.View
+import android.widget.CompoundButton
 import android.widget.TextView
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.MapsReadiness
+import com.sun.net.httpserver.HttpServer
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.onboarding.VoltFirstRun
 import fr.hexoria.volt.app.onboarding.VoltFirstRunActivity
+import fr.hexoria.volt.ev.testers.TesterClient
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +78,48 @@ class VoltTesterScreenTest {
         assertTrue(activity.findViewById<View>(R.id.volt_start_done).isShown)
     }
 
+    /** The entry shows whether the service is open or not: nothing is asked of the server before a tap. */
+    @Test
+    fun aClosedServiceSaysSoAndKeepsTheCode() {
+        val real = VoltTesters.client
+        idle() // what another test left on the network thread
+        // The answer of the proxy while the route is closed: a page, not one of our refusals.
+        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val calls = mutableListOf<String>()
+        http.createContext("/") {
+            calls += it.requestURI.path
+            it.requestBody.readBytes()
+            it.sendResponseHeaders(HttpURLConnection.HTTP_NOT_FOUND, -1)
+            it.close()
+        }
+        http.start()
+        VoltTesters.client = TesterClient("http://127.0.0.1:${http.address.port}") { it }
+        try {
+            val activity = screen(first = true)
+            idle()
+            assertEquals(emptyList<String>(), calls)
+            val code = activity.findViewById<TextView>(R.id.volt_testers_code)
+            code.text = CODE
+            activity.findViewById<CompoundButton>(R.id.volt_testers_age).isChecked = true
+            val enter = activity.findViewById<View>(R.id.volt_testers_enter)
+            enter.performClick()
+            val limit = System.currentTimeMillis() + WAIT_MS
+            while (!enter.isEnabled && System.currentTimeMillis() < limit) {
+                Thread.sleep(POLL_MS)
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            assertEquals(listOf("/enroll"), calls)
+            val error = activity.findViewById<TextView>(R.id.volt_testers_error)
+            assertTrue(error.isShown)
+            assertEquals(app.getString(R.string.volt_testers_error_network), error.text.toString())
+            assertEquals(CODE, code.text.toString())
+            assertFalse(VoltTesters.enrolled(app))
+        } finally {
+            VoltTesters.client = real
+            http.stop(0)
+        }
+    }
+
     @Test
     fun theUpdateRowNamesWhoInstalls() {
         TesterStore(app).device = "d-1"
@@ -76,5 +127,16 @@ class VoltTesterScreenTest {
         val row = screen(first = false).findViewById<View>(R.id.volt_home_updates)
         val expected = if (play) R.string.volt_testers_updates_play else R.string.volt_testers_updates_text
         assertEquals(app.getString(expected), row.findViewById<TextView>(android.R.id.summary).text)
+    }
+
+    private fun idle() = CountDownLatch(1).run {
+        VoltTesters.background({ countDown() }) {}
+        assertTrue(await(WAIT_MS, TimeUnit.MILLISECONDS))
+    }
+
+    private companion object {
+        const val CODE = "ABCDEFGHJKMN"
+        const val WAIT_MS = 10_000L
+        const val POLL_MS = 20L
     }
 }

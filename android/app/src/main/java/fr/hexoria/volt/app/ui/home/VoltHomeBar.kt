@@ -22,6 +22,8 @@ import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.packs.OfflineStatus
+import fr.hexoria.volt.ev.packs.OfflineView
+import fr.hexoria.volt.ev.packs.SearchPart
 import fr.hexoria.volt.ev.places.ShortcutKind
 import fr.hexoria.volt.ev.ui.HomeLayout
 import kotlin.math.abs
@@ -50,10 +52,11 @@ object VoltHomeBar {
         val vehicleListener = VehicleDataProvider.Listener { _, _ ->
             bar.post { fragment.activity?.let { VoltHomeVehicle.bind(bar, it) { refresh(bar, fragment) } } }
         }
-        var download = VoltOfflineDownload.view?.status
+        var download = VoltOfflineDownload.view?.run { status to search }
         val downloadListener = VoltOfflineDownload.Listener {
-            if (it?.status != download) {
-                download = it?.status
+            val now = it?.run { status to search }
+            if (now != download) {
+                download = now
                 bar.post { if (fragment.isAdded) refresh(bar, fragment) }
             }
         }
@@ -113,7 +116,7 @@ object VoltHomeBar {
         VoltHomeVehicle.bind(bar, activity) { refresh(bar, fragment) }
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
         chips.removeAllViews()
-        (unfinishedDownload(activity, VoltOfflineDownload.view?.status) ?: nearbyMapsOffer(activity))?.let {
+        (unfinishedDownload(activity, VoltOfflineDownload.view) ?: nearbyMapsOffer(activity))?.let {
             chips.addView(chip(chips, it))
         }
         ShortcutKind.entries.forEach { kind ->
@@ -134,11 +137,21 @@ object VoltHomeBar {
         }
     }
 
-    /** Maps asked for and not all there yet: one tap leads to their progress, to go on with them or give them up. */
-    internal fun unfinishedDownload(activity: Activity, status: OfflineStatus?): HomeShortcut? {
-        val subtitle = when (status) {
-            null, OfflineStatus.READY, OfflineStatus.MAPS_READY -> return null
+    /**
+     * Maps asked for and not all there yet, or their detailed search still held up by the network, the Wi-Fi or the
+     * space: one tap leads to their progress, to go on with them or give them up.
+     */
+    internal fun unfinishedDownload(activity: Activity, view: OfflineView?): HomeShortcut? {
+        val subtitle = when (view?.status) {
+            null, OfflineStatus.READY -> return null
+
+            OfflineStatus.MAPS_READY -> {
+                if (view.search !in SEARCH_HELD_UP) return null
+                R.string.volt_home_maps_search
+            }
+
             OfflineStatus.RUNNING -> R.string.volt_home_maps_running
+
             OfflineStatus.PAUSED, OfflineStatus.INTERRUPTED, OfflineStatus.REFUSED -> R.string.volt_home_maps_left
         }
         return HomeShortcut(
@@ -233,4 +246,7 @@ object VoltHomeBar {
             false
         }
     }
+
+    /** What the person can act on; without access, or without a file for the region, there is nothing to finish. */
+    private val SEARCH_HELD_UP = setOf(SearchPart.UNREACHABLE, SearchPart.WAITING_WIFI, SearchPart.NO_SPACE)
 }

@@ -50,7 +50,8 @@ Icône de l'app → écran de lancement → 1. Bienvenue → 2. Véhicule → 3.
 - Trois appuis suffisent pour voir la carte. Fermer l'app garde l'étape. Une étape déjà remplie n'apparaît pas.
 - « Assistant terminé » ne veut pas dire « cartes prêtes » : la carte s'ouvre pendant le téléchargement, et un lot incomplet
   reste à un appui sur l'accueil (« Vos cartes, À terminer »). Une carte d'une autre région ne compte pas quand la position
-  est connue.
+  est connue, ni quand elle est inconnue : l’écran le dit et « Continuer » suffit. Des cartes prêtes dont la recherche détaillée
+  est bloquée gardent le raccourci (« Recherche à compléter »).
 - Même suite après l'inscription, qu'elle vienne d'un lien ou de l'accueil : véhicule, cartes, carte.
 - Jamais pendant un trajet ou une reprise. Un lien d'invitation ou un lieu partagé ouvre directement son écran.
 - Les règles sont dans `libs/ev` (`FirstRun`), donc réutilisables sur iPhone.

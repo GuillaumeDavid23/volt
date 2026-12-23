@@ -37,8 +37,9 @@ class VoltFirstRunMapsTest {
             m.`when`<Int> { MapManager.nativeGetStatus(HERE) }.thenAnswer {
                 if (HERE in installed) CountryItem.STATUS_UPDATABLE else CountryItem.STATUS_PROGRESS
             }
-            // Position unknown: a map there is taken as the right one.
-            assertTrue(VoltFirstRun.mapsOnPhone(app))
+            // Position unknown: nothing tells that the map there is the right one.
+            assertTrue(VoltFirstRun.anyMap())
+            assertFalse(VoltFirstRun.mapsOnPhone(app))
             shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
             val gps = LocationManager.GPS_PROVIDER
             shadowOf(app.getSystemService(LocationManager::class.java)).run {

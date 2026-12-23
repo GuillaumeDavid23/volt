@@ -1,18 +1,29 @@
-"""The clean-up of the NAS backups, with a real restic and a local repository."""
+"""The NAS backups and their clean-up, with a real restic and a local repository."""
 import contextlib
 import datetime
 import importlib.util
 import io
 import os
 import shutil
+import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("nas_retention", os.path.join(HERE, "deploy", "nas_retention.py"))
-nas = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(nas)
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, "deploy", name + ".py"))
+    sys.modules[name] = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sys.modules[name])
+    return sys.modules[name]
+
+
+nas = load("nas_retention")
+backup = load("nas_backup")
 
 
 @unittest.skipUnless(shutil.which("restic"), "restic is not installed")
@@ -93,6 +104,74 @@ class NasRetentionTest(unittest.TestCase):
     def test_wrong_password_is_refused(self):
         with mock.patch.dict(os.environ, {"RESTIC_PASSWORD": "no"}):
             self.assertEqual(1, self.run_it("apply")[0])
+
+
+@unittest.skipUnless(shutil.which("restic"), "restic is not installed")
+class NasBackupTest(unittest.TestCase):
+    setUpRepository = NasRetentionTest.setUp
+
+    def setUp(self):
+        self.setUpRepository()
+        self.sources = {}
+        for name in ("testers", "telemetry"):
+            folder = os.path.join(self.dir, name)
+            os.makedirs(folder)
+            db = sqlite3.connect(os.path.join(folder, name + ".db"))
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("CREATE TABLE things(x)")
+            db.execute("INSERT INTO things VALUES (1)")
+            db.commit()
+            self.addCleanup(db.close)  # open, as in service: the last lines are only in the -wal file
+            self.sources["voltnav-" + name] = (os.path.join("/data", name + ".db"), folder)
+        with open(os.path.join(self.dir, "testers", "testers.db.erasures"), "w") as f:
+            f.write("{}\n")
+
+        def here(container, code, *args):
+            folder = self.sources[container][1]
+            subprocess.run([sys.executable, "-c", code, *[a.replace("/data", folder) for a in args]], check=True)
+
+        for name, value in (("SOURCES", self.sources), ("STAGE", self.dir + "/stage"), ("in_container", here)):
+            patch = mock.patch.object(backup, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_it(self, action):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = backup.main(["x", action])
+        return code, out.getvalue()
+
+    def test_a_night_saves_restores_and_cleans(self):
+        nas.restic("backup", "--tag", nas.TAG, "--time", "2026-01-01 03:00:00", self.dir + "/testers")
+        code, out = self.run_it("nightly")
+        self.assertEqual(0, code, out)
+        self.assertIn("testers.db: sound, things 1", out)
+        self.assertIn("telemetry.db: sound, things 1", out)
+        self.assertIn("compliant, nothing older", out)
+        self.assertEqual(1, len(nas.snapshots()))
+        self.assertIn("testers.db.erasures", nas.restic("ls", "latest"))
+        self.assertFalse(os.path.exists(self.dir + "/stage"))
+        self.assertFalse([f for _, d in self.sources.values() for f in os.listdir(d) if "part" in f])
+
+    def test_a_failed_backup_is_reported_and_the_old_ones_still_go(self):
+        nas.restic("backup", "--tag", nas.TAG, "--time", "2026-01-01 03:00:00", self.dir + "/testers")
+        with mock.patch.object(backup, "in_container", side_effect=subprocess.CalledProcessError(1, "docker")):
+            code, out = self.run_it("nightly")
+        self.assertEqual(1, code)
+        self.assertIn("FAILED save", out)
+        self.assertEqual([], nas.snapshots())
+
+    def test_altered_files_are_not_a_restoration(self):
+        self.assertEqual(0, self.run_it("save")[0])
+        with mock.patch.object(backup, "sums", return_value={}):
+            code, out = self.run_it("verify")
+        self.assertEqual(1, code)
+        self.assertIn("differ", out)
+
+    def test_a_shared_repository_receives_nothing(self):
+        nas.restic("backup", "--tag", "another-project", self.dir + "/testers")
+        self.assertEqual(1, self.run_it("save")[0])
+        self.assertEqual(1, nas.restic("snapshots", "--json").count('"short_id"'))
 
 
 if __name__ == "__main__":

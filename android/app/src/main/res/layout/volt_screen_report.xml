@@ -124,6 +124,20 @@
           android:textAppearance="@style/Volt.TextAppearance.Body"
           android:textIsSelectable="true" />
       </LinearLayout>
+      <CheckBox
+        android:id="@+id/volt_report_consent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:minHeight="48dp"
+        android:text="@string/volt_testers_report_consent"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:text="@string/volt_testers_report_consent_text"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_report_send"
         android:layout_width="match_parent"

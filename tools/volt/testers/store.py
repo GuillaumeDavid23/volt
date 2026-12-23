@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS tickets(hash TEXT PRIMARY KEY, version_code INTEGER N
 CREATE TABLE IF NOT EXISTS reports(
   id TEXT NOT NULL, device TEXT NOT NULL, tester TEXT NOT NULL, t INTEGER NOT NULL, received_ms INTEGER NOT NULL,
   category TEXT NOT NULL, source TEXT NOT NULL, comment TEXT NOT NULL, context TEXT NOT NULL, version_code INTEGER,
-  screenshot BLOB, status TEXT NOT NULL DEFAULT 'new', topic TEXT, fixed_in INTEGER, answer TEXT, closed_ms INTEGER,
+  screenshot BLOB, status TEXT NOT NULL DEFAULT 'new', topic TEXT, fixed_in INTEGER, answer TEXT, closed_ms INTEGER, consent INTEGER,
   PRIMARY KEY(device, id));
 CREATE INDEX IF NOT EXISTS reports_received ON reports(received_ms);
 CREATE TABLE IF NOT EXISTS releases(
@@ -146,6 +146,8 @@ class Store:
             db.executescript(SCHEMA)
             if not {"username", "suspended_ms"} <= {r["name"] for r in db.execute("PRAGMA table_info(testers)")}:
                 raise RuntimeError("database made before the profiles (IDENTITY.md): never deployed, start from an empty one")
+            if "consent" not in {r["name"] for r in db.execute("PRAGMA table_info(reports)")}:
+                db.execute("ALTER TABLE reports ADD COLUMN consent INTEGER")  # installed on 23/12 without it, still empty
         self.erasures = Erasures(path)
         with self.tx() as db:
             for e in self.erasures.read():
@@ -197,6 +199,8 @@ class Store:
             return db.execute("UPDATE %s SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL" % table, (t, key)).rowcount > 0
         if act == "forget_email":
             return db.execute("UPDATE testers SET email=NULL WHERE id=?", (key,)).rowcount > 0
+        if act == "report":
+            return db.execute("DELETE FROM reports WHERE tester=? AND id=?", (key, e["report"])).rowcount > 0
         if act == "leave":  # what was sent after a later return stays: this runs again on every start
             db.execute("DELETE FROM mission_answers WHERE t<=? AND device IN (SELECT id FROM devices WHERE tester=?)", (t, key))
             db.execute("DELETE FROM reports WHERE tester=? AND received_ms<=?", (key, t))
@@ -403,7 +407,7 @@ class Store:
         return self.device(device["id"])
 
     def leave(self, user):
-        """Out of the tester programme, reports, answers and invitations erased; the profile and its telemetry stay."""
+        """Out of the tester programme, reports, answers and invitations erased; the profile stays."""
         with self.tx():
             done = self._erase("leave", id=user, invitations=self._invitations_of(user))
         self._truncate_log()
@@ -532,7 +536,7 @@ class Store:
             "suspension": self.suspension(tid),
             "devices": self.all("SELECT id,platform,version_code,created_ms,last_seen_ms,revoked_ms FROM devices WHERE tester=?", tid),
             "reports": [self._report(r) for r in self.all("""SELECT id,t,category,source,comment,context,version_code,status,
-                         answer,fixed_in,screenshot IS NOT NULL AS has_screenshot FROM reports WHERE tester=?""", tid)],
+                         answer,fixed_in,consent,screenshot IS NOT NULL AS has_screenshot FROM reports WHERE tester=?""", tid)],
             "missions": self.all("""SELECT a.mission,a.result,a.comment,a.t FROM mission_answers a JOIN devices d
                          ON d.id=a.device WHERE d.tester=?""", tid),
         }
@@ -637,6 +641,9 @@ class Store:
         context = {} if body.get("context") is None else body["context"]
         if not isinstance(context, dict):
             raise Refused("bad_request")
+        consent = body.get("consent")  # version of the text agreed to for this very report, its picture included
+        if isinstance(consent, bool) or not isinstance(consent, int) or consent < 1:
+            raise Refused("consent_required")
         packed = json.dumps(context, ensure_ascii=False, separators=(",", ":"))
         if len(packed) > MAX_CONTEXT:
             raise Refused("too_large", 413)
@@ -644,7 +651,7 @@ class Store:
             raise Refused("bad_screenshot")
         row = (rid, device["id"], device["tester"], t, now, one_of(body.get("category"), CATEGORIES),
                one_of(body.get("source"), SOURCES, "form"), text(body.get("comment"), MAX_COMMENT), packed,
-               body.get("version_code") if isinstance(body.get("version_code"), int) else device["version_code"], screenshot)
+               body.get("version_code") if isinstance(body.get("version_code"), int) else device["version_code"], screenshot, consent)
         with self.tx() as db:
             if self.one("SELECT id FROM reports WHERE device=? AND id=?", device["id"], rid):
                 return False
@@ -652,7 +659,7 @@ class Store:
             if n >= MAX_REPORTS_PER_DAY:
                 raise Refused("too_many", 429)
             db.execute("""INSERT INTO reports(id,device,tester,t,received_ms,category,source,comment,context,version_code,
-                          screenshot) VALUES(?,?,?,?,?,?,?,?,?,?,?)""", row)
+                          screenshot,consent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""", row)
         return True
 
     @staticmethod
@@ -660,6 +667,14 @@ class Store:
         r = dict(r)
         r["context"] = json.loads(r["context"])
         return r
+
+    def erase_report(self, user, rid):
+        if not self.one("SELECT id FROM reports WHERE tester=? AND id=?", user, rid):
+            return False
+        with self.tx():
+            done = self._erase("report", id=user, report=rid)
+        self._truncate_log()
+        return done
 
     def my_reports(self, device):
         """What the tester sees of their own reports: their words and what became of them."""

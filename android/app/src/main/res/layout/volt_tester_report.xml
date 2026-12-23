@@ -23,4 +23,11 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/volt_space_s"
     android:textAppearance="@style/Volt.TextAppearance.Body" />
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/volt_mine_delete"
+    style="@style/Volt.Button.Text"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="end"
+    android:text="@string/volt_testers_mine_delete" />
 </LinearLayout>

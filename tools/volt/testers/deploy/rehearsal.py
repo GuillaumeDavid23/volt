@@ -160,6 +160,13 @@ def main(old, site):
         tdata = os.path.join(tst, "deploy", "testers-data")
         ok("closed until opened", call("GET", "/testeurs/api/v1/me")[0] != 401)
         switch("check")
+        # A later version, as on 23/12: same steps again, the first copy untouched.
+        switch("telemetry")
+        with open(os.path.join(old, "tools/volt/telemetry/server.py"), encoding="utf-8") as f, \
+                open(os.path.join(d, "keep", "telemetry", "server.py"), encoding="utf-8") as g:
+            ok("the copy is still the version from before the testers", f.read() == g.read())
+        switch("testers")
+        switch("check")
         secret = re.search(r"\n  ([A-Z2-7]{16,})\n", manage("voltnav-testers", "set-admin", "guillaume", stdin="%s\n%s\n" % (PASSWORD, PASSWORD))).group(1)
         switch("open")
         unchanged("testers opened")
@@ -200,7 +207,7 @@ def main(old, site):
             got = [send(sid, k, 10 * (i + 1) + j, **f) for j, (_, k, f) in enumerate(kinds)]
             ok("level %s opens itself only" % level, got == [int(j == i) for j in range(3)], got)
         ok("telemetry holds the session", traces(data, sid))
-        s, r, _ = call("POST", "/testeurs/api/v1/reports", {"id": str(uuid.uuid4()), "category": "suggestion", "comment": NOTE, "t": int(time.time() * 1000)}, basic(e))
+        s, r, _ = call("POST", "/testeurs/api/v1/reports", {"id": str(uuid.uuid4()), "category": "suggestion", "consent": 1, "comment": NOTE, "t": int(time.time() * 1000)}, basic(e))
         ok("report sent", s == 200, (s, r))
         s, x, _ = call("GET", "/testeurs/api/v1/me/export", headers=basic(e))
         ok("export holds the person's data", s == 200 and MAIL in json.dumps(x) and NOTE in json.dumps(x), x)

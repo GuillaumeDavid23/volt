@@ -127,6 +127,7 @@ MIGRATIONS = [
 ]
 DATA_CLASSES = ("real", "emulator", "synthetic")
 WINDOW_SLACK_MS = 60_000
+PROGRAMME_END = 0  # text_version of a line of `consents` written when the owner left the programme, not by a choice
 
 
 def now_ms():
@@ -317,8 +318,28 @@ class Store:
         if any(isinstance(x, bool) or not isinstance(x, int) for x in (t, version)):
             raise BadRequest("t and text_version must be integers")
         levels = [x for x in LEVELS if x in levels and (x != "corpus" or "energy" in levels)]
+        # Chosen before the end of the programme, on a phone that had no network: it opens nothing again.
+        if any(c["text_version"] == PROGRAMME_END and c["t"] >= t for c in self.consents(device)):
+            levels = [x for x in levels if x in self.levels(device)]
         erased = self._erase("levels", id=device, levels=levels, chosen=t, text_version=version, erase=body.get("erase") is True)
         return {"levels": levels, "erased": erased}
+
+    def end_programme(self, device, since):
+        """The owner left the tester programme, joined at `since`: only what was shared before, and ever since, goes on.
+
+        Records already sent stay until their 30 days, the kept trips go at once, as when a level is taken back.
+        """
+        now = self.levels(device) or []
+        before, after = [], []
+        for c in self.consents(device):
+            if c["received_ms"] <= since:
+                before = c["levels"]
+            else:
+                after.append(c["levels"])
+        kept = [x for x in before if all(x in levels for levels in after)]
+        if kept != now:
+            self._erase("levels", id=device, levels=kept, chosen=now_ms(), text_version=PROGRAMME_END, erase=False)
+        return kept
 
     def _erase_levels(self, db, device, kept, before):
         gone = [x for x in (LEVELS if before is None else before) if x not in kept]

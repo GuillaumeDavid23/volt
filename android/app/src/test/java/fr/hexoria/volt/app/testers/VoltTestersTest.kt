@@ -3,7 +3,13 @@ package fr.hexoria.volt.app.testers
 import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
+import android.view.View
+import android.widget.CompoundButton
+import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.MwmApplication
+import app.organicmaps.R
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.update.VoltUpdates
@@ -16,6 +22,7 @@ import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.TesterReply
 import fr.hexoria.volt.ev.testers.UserProfile
 import fr.hexoria.volt.ev.update.UpdateChannel
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,6 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
@@ -87,16 +95,70 @@ class VoltTestersTest {
     }
 
     @Test
-    fun leavingTheProgrammeKeepsTheProfileAndTheSharing() {
+    fun leavingTheProgrammeKeepsTheProfileAndStopsWhatWasSharedForIt() {
         val user = UserProfile("u-1", "Zoé", null, tester = true, telemetry = true)
         enrol(user = user)
         prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        prefs.choiceSent(10L)
         assertTrue(VoltTesters.tester(app))
-        VoltTesters.left(app, mapOf("user_id" to "u-1", "username" to "Zoé", "tester" to false, "telemetry" to true))
+        VoltTesters.left(app, answer(tester = false))
         assertFalse(VoltTesters.tester(app))
         assertTrue(VoltTesters.active(app))
         assertEquals(user.copy(tester = false), TesterStore(app).user)
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+        assertTrue(prefs.choiceMs > 0) // the server is told
+    }
+
+    @Test
+    fun whatWasSharedBeforeJoiningOutlivesTheProgramme() {
+        enrol(user = UserProfile("u-1", "Zoé", null, tester = false, telemetry = true))
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.NAV), 10L, erase = false)
+        VoltTesters.keep(app, answer(tester = true))
+        assertEquals(setOf(ConsentLevel.TECH, ConsentLevel.NAV), prefs.levels)
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.ENERGY), 20L, erase = false)
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.NAV, ConsentLevel.ENERGY), 30L, erase = false)
+        prefs.wifiOnly = true
+        VoltTesters.keep(app, answer(tester = true)) // a synchronisation in between changes nothing
+        VoltTesters.keep(app, answer(tester = false)) // left on another phone
         assertEquals(setOf(ConsentLevel.TECH), prefs.levels)
+        assertTrue(prefs.wifiOnly)
+        // Chosen after leaving: nothing to do with the tests any more.
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.NAV), 40L, erase = false)
+        VoltTesters.keep(app, answer(tester = false))
+        assertEquals(setOf(ConsentLevel.TECH, ConsentLevel.NAV), prefs.levels)
+    }
+
+    private fun answer(tester: Boolean) =
+        mapOf("user_id" to "u-1", "username" to "Zoé", "tester" to tester, "telemetry" to true)
+
+    @Test
+    fun aReportNeedsItsOwnAgreementAndAsksAgainWhenItChanges() {
+        enrol()
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        val f = VoltReportFragment()
+        a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, f).commitNow()
+        val v = f.requireView()
+        val agree = v.findViewById<CompoundButton>(R.id.volt_report_consent)
+        assertFalse(agree.isChecked)
+        val chips = v.findViewById<ChipGroup>(R.id.volt_report_categories)
+        (chips.getChildAt(0) as Chip).isChecked = true
+        val outbox = File(app.filesDir, "testers/outbox")
+        fun waiting() = outbox.listFiles().orEmpty().filter { it.name.endsWith(".json") }
+        v.findViewById<View>(R.id.volt_report_send).performClick()
+        assertTrue(v.findViewById<View>(R.id.volt_report_send).isEnabled) // nothing was started
+        assertEquals(app.getString(R.string.volt_testers_report_consent_missing), ShadowToast.getTextOfLatestToast())
+        assertEquals(0, waiting().size)
+
+        agree.isChecked = true
+        v.findViewById<CompoundButton>(R.id.volt_report_context).isChecked = false
+        assertFalse(agree.isChecked)
+        agree.isChecked = true
+        v.findViewById<View>(R.id.volt_report_send).performClick()
+        val end = System.currentTimeMillis() + 5_000
+        while (waiting().isEmpty() && System.currentTimeMillis() < end) Thread.sleep(20)
+        assertTrue("\"consent\":1" in waiting().single().readText())
+        a.pause().stop().destroy()
     }
 
     @Test

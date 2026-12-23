@@ -86,9 +86,13 @@ Trois gestes distincts :
 
 | Geste | Appel | Ce qui part | Ce qui reste |
 |---|---|---|---|
-| **Quitter le programme** | `DELETE me/programme` | Le rôle de testeur, l'invitation, les réponses aux missions, les signalements et leurs captures | Profil et partages choisis. Un testeur **sans pseudo** : tout est effacé |
+| **Quitter le programme** | `DELETE me/programme` | Le rôle de testeur, l'invitation, les réponses aux missions, les signalements et leurs captures. Les partages choisis pendant le programme **s'arrêtent**, sur tous ses téléphones | Profil, réglages, et partages choisis avant d'entrer. Un testeur **sans pseudo** : tout est effacé |
 | **Supprimer la télémétrie** | `DELETE me/telemetry` | Toutes les mesures de tous ses téléphones, et leur droit d'en envoyer | Profil, programme, signalements |
 | **Supprimer le compte** | `DELETE me` | Profil, téléphones, e-mail, pseudo, signalements, captures, télémétrie | Rien côté serveur, sauf la liste des suppressions (60 jours) et les copies de secours (14 jours) |
+
+**Quels partages sont liés aux tests** (décision de Guillaume du 23/12) : les cinq peuvent l'être. Ce n'est pas leur nature qui compte, mais le moment du choix. Un partage activé depuis l'entrée dans le programme s'arrête au départ. Un partage que la personne avait activé avant, avec son seul profil, et n'a jamais coupé depuis, continue. Invité directement, sans profil avant : tout s'arrête. Les mesures déjà envoyées s'effacent sous 30 jours, les « trajets gardés pour les essais » aussitôt. Après le départ, un nouveau choix dans « Mon profil » compte normalement ; un choix fait avant et resté sans réseau ne rouvre rien. Le serveur le calcule avec le journal des accords (`end_programme`), l'application de son côté (`leftProgramme`). Si la télémétrie ne répond pas, le départ est refusé (`telemetry_unreachable`) et rien ne change.
+
+**Retirer un signalement** : `DELETE reports/{id}`, même pendant une suspension ; il part avec sa capture, et une restauration ne le ramène pas.
 
 Désactiver un niveau de partage n'est aucun des trois : l'envoi s'arrête, ce qui est parti s'efface sous 30 jours ou tout de suite, au choix.
 

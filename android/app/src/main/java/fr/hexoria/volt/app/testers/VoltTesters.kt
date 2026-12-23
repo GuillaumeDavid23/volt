@@ -142,12 +142,22 @@ object VoltTesters {
         UpdateChannel.of(profile.channel)?.takeIf { profile.channel != store.profile?.channel }
             ?.let { VoltUpdates.prefs(context).channel = it }
         store.profile = profile
+        val before = store.user?.tester
         store.user = user
+        if (user?.tester == true && before == false) TelemetryPrefs(context).joinedProgramme()
+        if (user?.tester == false && before == true) stopTestSharing(context) // here, or on another phone
         store.lastSyncMs = System.currentTimeMillis()
         VoltSuspension.tell(context, user?.suspension)
     }
 
     // ---- consent ---------------------------------------------------------------------------------------------------
+
+    /** Out of the programme: the sharing chosen for it stops, the one chosen before it goes on (IDENTITY.md §6). */
+    private fun stopTestSharing(context: Context) {
+        TelemetryPrefs(context).leftProgramme(System.currentTimeMillis())
+        main.post { VoltTelemetryHost.apply() }
+        send(context)
+    }
 
     fun levels(context: Context): Set<ConsentLevel> = TelemetryPrefs(context).levels.orEmpty()
 
@@ -169,6 +179,10 @@ object VoltTesters {
         send(context)
         return true
     }
+
+    /** Takes back one report and its screenshot, erased from the server. Blocking. */
+    fun eraseReport(context: Context, id: String): Boolean =
+        call(context) { login, key -> eraseReport(login, key, id) } is TesterReply.Ok
 
     fun waitingReports(context: Context): Int = outbox(context).pending().size
 

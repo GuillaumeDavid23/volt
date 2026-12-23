@@ -4,7 +4,7 @@
 # the common Caddy: it is only reloaded, after `caddy validate`.
 #
 #   switch.sh state        what runs now (reads only)
-#   switch.sh telemetry    copy of the telemetry, then its new version on the same data
+#   switch.sh telemetry    copy of the telemetry (the first time only), then its new version on the same data
 #   switch.sh testers      tester service, daily backup; still closed from outside
 #   switch.sh check        an invented tester lives and leaves, on the private network; nothing of it may stay on disk
 #   switch.sh open         the /testeurs/ route
@@ -75,11 +75,16 @@ case "${1:-}" in
     ;;
   telemetry)
     [ -f "$TEL/deploy/.env" ] && [ -d "$TEL/deploy/telemetry-data" ] || die "no telemetry in $TEL"
-    [ ! -e "$KEEP/telemetry" ] || die "a copy is already in $KEEP/telemetry: the switch was already made"
-    mkdir -p "$KEEP"
-    docker stop voltnav-telemetry >/dev/null
-    cp -a "$TEL" "$KEEP/telemetry" || { docker start voltnav-telemetry >/dev/null; die "copy failed, nothing changed"; }
-    docker start voltnav-telemetry >/dev/null # it runs while the new image is built
+    if [ -e "$KEEP/telemetry" ]; then # a later update: the way back stays the version from before the testers
+      echo "copy already there, kept as it is"
+    else
+      mkdir -p "$KEEP"
+      rm -rf "$KEEP/telemetry.part"
+      docker stop voltnav-telemetry >/dev/null
+      cp -a "$TEL" "$KEEP/telemetry.part" && mv "$KEEP/telemetry.part" "$KEEP/telemetry" \
+        || { rm -rf "$KEEP/telemetry.part"; docker start voltnav-telemetry >/dev/null; die "copy failed, nothing changed"; }
+      docker start voltnav-telemetry >/dev/null # it runs while the new image is built
+    fi
     code "$SRC/telemetry" "$TEL"
     up "$TEL" compose.public.yaml voltnav-telemetry 8090
     echo "telemetry upgraded"

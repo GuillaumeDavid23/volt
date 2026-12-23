@@ -567,6 +567,14 @@ class VoltTesterFragment : Fragment() {
                 text = listOfNotNull(r.answer?.ifEmpty { null }, fixed).joinToString("\n")
                 isVisible = text.isNotEmpty()
             }
+            card.findViewById<View>(R.id.volt_mine_delete).setOnClickListener {
+                confirm(R.string.volt_testers_mine_delete_title, R.string.volt_testers_mine_delete_text) { app ->
+                    VoltTesters.background({ VoltTesters.eraseReport(app, r.id) }) { erased ->
+                        finished(app, erased, R.string.volt_testers_mine_deleted)
+                        this.view?.takeIf { erased && page == Page.HOME }?.let(::refresh)
+                    }
+                }
+            }
             box.addView(card)
         }
     }

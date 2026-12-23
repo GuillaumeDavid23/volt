@@ -1,6 +1,6 @@
 # État du projet VoltNav
 
-Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « Convergence Alpha 6 » fait foi.
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 23/12/2026 soir, correctif Alpha 6 en cours (tête `71add8a4`) ; avant : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « Convergence Alpha 6 » fait foi.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
@@ -16,18 +16,28 @@ Niveaux, colonne par colonne : **Codé** · **Intégré** (dans gm7j0x) · **Com
 (tests automatiques ou banc) · **Émul.** (émulateur, DHU pour Android Auto) · **Tél.** (S26) · **Voiture**. Une fonction
 n'est jamais « validée » sur ses seuls tests automatiques.
 
+### Point au 23/12 soir (remplace les colonnes plus bas là où elles diffèrent)
+- Campagne émulateur faite sur `636e5db0` (8/10 parcours, 0 plantage, mise à niveau depuis l'Alpha 5 sans perte), puis seconde
+  APK `33efeabb` vérifiée sur émulateur (signalements avec consentement, sortie du programme, profil, garage vide).
+- `7f3d5f15` installée et démarrée sur le S26 : **recherche en échec** (liste défilée vers le bas, classement). Correctifs
+  intégrés : liste gardée en haut (`2c7ed375`), passe recherche Places 0013-0024 (`2d644b1a`), cadrage du trajet, reprise
+  compacte et panneau de préparation compact (PR 106, `71add8a4`). Tests automatiques verts ; émulateur et S26 en cours.
+- Android Auto : toujours ni DHU ni voiture sur l'Alpha 6.
+- VPS : relais Bison Futé, cartes 261223, télémétrie et testeurs `dab0588d` en service ; rien d'ouvert au public côté
+  testeurs. Journaux Docker de `voltnav-site` et `voltnav-updates` encore sans limite (recréation : accord de Guillaume).
+
 | Chantier | Codé | Intégré | Compilé | Ordi | Émul. | Tél. | Voiture | Blocage / reste avant livraison |
 |---|---|---|---|---|---|---|---|---|
 | Énergie : jauge par voiture, autonomie, arrivée, recharge en route, destination et retour, itinéraire économique, catalogue 3 819 voitures | oui | oui (PR 83, 87, 90) | APK debug à refaire | oui ; rejeu e-208 sur 5 trajets | non | non | non | campagne ; trajets e-208 batterie froide et tiède ; OBD2 de bout en bout |
 | Thermiques et hybrides : litres, réservoir, arrêts carburant, coût du détour, supermarchés, enseignes | oui | oui | APK debug à refaire | oui (OBD2 essence/diesel : simulateur seulement) | non | non | non | aucun vrai véhicule thermique essayé ; prix et enseignes servis par le VPS (non déployé) |
 | Prix des carburants (collecte, format, cache, âge, enseignes OSM) | oui | oui (Places 0003-0007, 6287a902) | non | oui | non | non | — | collecte serveur horaire + enseignes hebdomadaires : accord de Guillaume |
-| Trafic Bison Futé B + C + DIR : relais, fichier national, bandeau, carte, AA, sens | oui | oui | APK debug à refaire | oui (relais : flux ouvert réel 284 événements ; 10 tests) | non | non | non | **relais non en service : accord écrit de Guillaume** ; droit de rediffusion en version publique à confirmer dans la licence signée ; calcul parallèle sur graphe (Cartes) engagé |
+| Trafic Bison Futé B + C + DIR : relais, fichier national, bandeau, carte, AA, sens | oui | oui | APK debug à refaire | oui (relais : flux ouvert réel 284 événements ; 10 tests) | non | non | non | relais **en service** sur le VPS depuis le 22/12 (accord écrit), contrôlé le 23/12 : sain, 3 sources ok ; droit de rediffusion en version publique à confirmer dans la licence signée ; calcul parallèle sur graphe (Cartes) engagé |
 | Carte : fluidité 60 i/s, palettes, 3D, contexte, événements routiers, zoom sans saut | oui | oui (PR 80, 86) | JNI jamais compilé NDK avant la campagne | tests C++ et rendus sur PC | non | non | non | dernier lot (thèmes, caméra, densité) à venir ; 14 points `reviews/CARTE_ALPHA6.md` §9 ; chaleur et batterie au téléphone seulement |
 | Android Auto : dictée micro AA, véhicule et batterie, carburant, questions, événements routiers, itinéraire gardé | oui | oui (PR 79, 81, 82) | non | JVM seulement | non (DHU à faire) | non | non | dictée validée seulement en voiture ; CAR_FUEL à retirer de la version Play |
-| Testeurs, profil, télémétrie volontaire, corpus privé, 15 ans, suspension | oui | oui (PR 77, 85, 89) | AAB de contrôle seulement | oui (97 tests serveur) | non | non | — | service testeurs non déployé (`/testeurs/api` 404) ; images à reconstruire : accord |
+| Testeurs, profil, télémétrie volontaire, corpus privé, 15 ans, suspension | oui | oui (PR 77, 85, 89) | AAB de contrôle seulement | oui (97 tests serveur) | non | non | — | service testeurs et télémétrie `dab0588d` **déployés et fermés** le 23/12 (accord écrit, 24/24 contrôles, route publique fermée) ; sauvegarde Restic dédiée vérifiée (restauration, rétention 12 j) ; ouverture sur invitation : accord de Guillaume |
 | Premier démarrage (5 écrans) | étapes communes seulement | `ev/onboarding` | — | oui | — | — | — | écrans Android à écrire après retour de Guillaume sur les maquettes ; ne bloque pas le premier test interne |
 | Indépendance d'Organic Maps : serveurs, World/WorldCoasts/frontières à nous, relief retiré, licences | oui | oui (c9ec27da, PR 85, 2e51acff) | APK googlePlaytest x86_64 (PC) : contenu vérifié | `independence_check` OK | non | non | — | capture réseau de l'APK et de l'AAB réels ; liens `omaps.app`, OAuth OSM et Kayak dans `private.h` avant public |
-| Cartes France seule 261223 (89 régions 261220 + nos World) | oui | `data/volt-france/` | — | validate 0 problème, banc 13/13, `check_release` OK | rendu non vu | non | — | **publication VPS + accès sans mot de passe à `/maps/261223/` et `/maps/LICENSE.txt` : accord écrit** |
+| Cartes France seule 261223 (89 régions 261220 + nos World) | oui | `data/volt-france/` | — | validate 0 problème, banc 13/13, `check_release` OK | rendu non vu | non | — | **publiée** sur le VPS le 23/12, accès sans mot de passe limité à `/maps/261223/` et `/maps/LICENSE.txt` ; `current` reste 261220 ; nouveau `LICENSE.txt` (ewlifn) pas encore en place |
 | Infrastructure cartes (pays sans nouvelle version, paire `countries.json` + frontières) | C++ (1ad268d1, corrigé NDK 8b5b3a82) | partiel | — | tests natifs | — | — | — | JNI, VoltDataManager, `/play/catalog.json` : après le premier test interne |
 | Belgique, Luxembourg | non commencé | — | — | — | — | — | — | engagé par Cartes, hors première distribution |
 | Recherche Places (packs, transaction, règle cœur/couche) | oui | oui (0001-0002) | Alpha 5 seulement | bancs | Alpha 5 seulement | — | — | banc de bout en bout R1-R6 + AVD à mesurer dans la campagne |
@@ -41,8 +51,8 @@ rien dans l'APK, après la campagne. PR 50 (licences B/C), 59, 68, 71 : historiq
 vérifier avant toute fermeture (aucune fermeture sans récupération).
 
 ### Accords écrits de Guillaume en attente
-- Dépôt 261223 sur le VPS (réinstaller `voltmaps_vps.py` et `voltmaps-ssh-gate` ad1b5709), accès sans mot de passe limité à `/maps/261223/` et `/maps/LICENSE.txt`.
-- Relais Bison Futé avec identifiants (conteneur dédié).
+- Faits le 23/12 : dépôt 261223, relais Bison Futé, service testeurs et télémétrie (fermés).
+- Restent : remplacement de `LICENSE.txt` des cartes ; recréation de `voltnav-site` et `voltnav-updates` avec limite de journaux ; ouverture du service testeurs et du site.
 - Clé jetable sur le PC pour signer l'APK googlePlaytest d'essai (émulateur seulement, puis supprimée).
 - Service testeurs + site à jour (même bascule), collecte des carburants, puis clé K2, signature et console Play.
 

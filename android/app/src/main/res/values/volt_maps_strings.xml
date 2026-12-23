@@ -54,6 +54,6 @@
   <string name="volt_offline_search_denied">Detailed search is for invited testers. The search of the maps works offline.</string>
   <string name="volt_offline_search_unreachable">The detailed search could not be downloaded. It will be tried again. Maps and navigation work without it.</string>
   <string name="volt_offline_included">Detailed search included: %1$s.</string>
-  <string name="volt_offline_missing">No detailed search yet for: %1$s.</string>
   <string name="volt_nearby_locating">Finding your location…</string>
+  <string name="volt_offline_missing">No detailed search yet for: %1$s.</string>
 </resources>

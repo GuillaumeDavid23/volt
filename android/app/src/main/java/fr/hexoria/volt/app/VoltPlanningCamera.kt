@@ -69,6 +69,7 @@ object VoltPlanningCamera {
         // A route may have been built while no screen was there to frame it.
         unread = true
         watchMap(host)
+        VoltTripResume.onPlanScreen(host)
     }
 
     /** Tells the planned trip's framing and the guidance's overview when the driver moves the map. */
@@ -132,6 +133,7 @@ object VoltPlanningCamera {
             // Still being built: framed once it is there.
             if (!RoutingController.get().isBuilt) return
             readRoute()
+            if (unread) return
         }
         VoltMapArea.of(host, listOf(covered))?.let { camera.onArea(it) }?.let(showBox)
     }
@@ -143,12 +145,17 @@ object VoltPlanningCamera {
         onPanelChanged()
     }
 
+    /** Stays [unread] until the engine gives the route's shape: the former route is never framed in its place. */
     private fun readRoute() {
-        unread = false
+        unread = true
         val controller = RoutingController.get()
         // They keep the engine's behaviour.
-        if (controller.isFollowingTrack || controller.isRulerRouterType) return
+        if (controller.isFollowingTrack || controller.isRulerRouterType) {
+            unread = false
+            return
+        }
         val line = routeRect() ?: return
+        unread = false
         val points = routePoints().filter { !it.mIsPassed }
         val start = points.firstOrNull { it.mPointType == RouteMarkType.Start }
         val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish }

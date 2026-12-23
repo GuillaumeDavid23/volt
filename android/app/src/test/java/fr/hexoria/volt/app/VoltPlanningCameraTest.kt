@@ -128,6 +128,23 @@ class VoltPlanningCameraTest {
     }
 
     @Test
+    fun aRouteWithoutItsShapeYetIsReadAgain() {
+        route(47.3, 5.1)
+        val first = screen()
+        attach(first)
+        VoltPlanningCamera.detach(first)
+        route(45.7, 4.8)
+        val shape = VoltPlanningCamera.routeRect
+        VoltPlanningCamera.routeRect = { null }
+        attach(screen())
+        assertEquals("the former route is not framed", 1, shown.size)
+        VoltPlanningCamera.routeRect = shape
+        VoltPlanningCamera.onPanelChanged()
+        settle()
+        assertTrue(shown.last().holds(45.7, 4.8))
+    }
+
+    @Test
     fun aMapMovedByTheDriverStaysSoForTheSameTrip() {
         route(47.3, 5.1)
         val first = screen()

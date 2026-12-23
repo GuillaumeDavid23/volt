@@ -181,6 +181,8 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
     /**
      * At start, before anything else touches the route. Performs everything but the card. A kept trip whose Organic
      * Maps points are gone comes back from the snapshot ([rebuild], in planning): the snapshot is the source of truth.
+     * Points to another destination are left as they are, unlike in [resume]: nothing was announced to the driver, and
+     * they are what was being planned last (the kept trip ends once that other route is built, [routeBuilt]).
      */
     fun startup(
         nowMs: Long,

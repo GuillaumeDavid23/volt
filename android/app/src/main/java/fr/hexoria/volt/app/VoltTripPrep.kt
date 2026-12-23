@@ -160,6 +160,7 @@ object VoltTripPrep {
     @JvmStatic
     fun chooseAlternative(option: TripOption) {
         if (option.id.generation != options.generation) return
+        VoltTripResume.onDriverChange()
         // The driver's choice: no automatic one any more for this trip and level.
         choiceKey()?.let { driverChoseFor = it }
         // Its outcome is told: the route planned and ready, or why it could not be (never a silent return).
@@ -793,6 +794,7 @@ object VoltTripPrep {
         val ctx = appContext ?: return false
         val gen = prep.state.generation
         if (!prep.replaced(gen, choice.plan)) return false
+        VoltTripResume.onDriverChange()
         choices.replaced(replacedId, choice.station.station.id)
         VoltDriverChoices.changed(ctx)
         VoltStopReplace.replacing(gen, replacedId, choice.station.station.id)

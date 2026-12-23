@@ -1447,6 +1447,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onRemovedStop()
   {
+    // VoltNav: a resumed trip changed by the driver no longer starts by itself.
+    fr.hexoria.volt.app.VoltTripResume.onDriverChange();
     forceCloseSearchFragment();
     closePlacePage();
   }

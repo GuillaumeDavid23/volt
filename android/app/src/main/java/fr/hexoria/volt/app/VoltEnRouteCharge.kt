@@ -132,7 +132,7 @@ object VoltEnRouteCharge {
 
     /** The trip as it stands, or null when there is nothing to judge: not an electric trip, no level, charging. */
     private fun job(context: Context, info: RoutingInfo, prefs: PlannerPreferences, now: Long): Job? {
-        if (!isElectricTrip(context) || VoltChargeStore.active(context) != null) return null
+        if (!isElectricTrip(context) || charging(context)) return null
         val remainingKm = VoltNavBattery.remainingKm(info) ?: return null
         val route = corridor ?: Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
             ?.also { corridor = it } ?: return null
@@ -162,6 +162,13 @@ object VoltEnRouteCharge {
         )
         return Job(route, driven, leg, legPlanner, toStop, need, excluded)
     }
+
+    /**
+     * At a planned charger, or just gone with the new level still asked: the level known is the one before the charge,
+     * and says nothing about the rest of the trip.
+     */
+    private fun charging(context: Context): Boolean = VoltChargeStore.active(context) != null ||
+        VoltLevelQuestions.awaitingCharge || VoltChargeOffer.reachedStop(context) != null
 
     private fun isElectricTrip(context: Context): Boolean {
         val controller = RoutingController.get()

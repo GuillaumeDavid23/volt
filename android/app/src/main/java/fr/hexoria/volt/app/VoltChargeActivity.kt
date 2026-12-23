@@ -32,6 +32,7 @@ import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.ChargeScreen
 import java.text.NumberFormat
 import java.util.Date
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Charging stop screen (A3-4), opened from a planned stop, the vehicle screen or the navigation battery line. */
@@ -68,7 +69,7 @@ class VoltChargeActivity : VoltToolbarActivity() {
 class VoltChargeFragment : Fragment() {
     private data class Power(val kind: ChargerKind, val kw: Double)
 
-    private val powers = listOf(
+    private val usualPowers = listOf(
         Power(ChargerKind.AC, 3.7),
         Power(ChargerKind.AC, 7.4),
         Power(ChargerKind.AC, 11.0),
@@ -78,6 +79,9 @@ class VoltChargeFragment : Fragment() {
         Power(ChargerKind.DC, 150.0),
         Power(ChargerKind.DC, 300.0),
     )
+
+    /** [usualPowers], with the planned station's own (120 kW) when it is another. */
+    private var powers = usualPowers
 
     private lateinit var root: View
     private val main = Handler(Looper.getMainLooper())
@@ -102,10 +106,11 @@ class VoltChargeFragment : Fragment() {
         root = view
         val ctx = requireContext()
         val spinner = view.findViewById<Spinner>(R.id.volt_charge_power)
-        spinner.adapter = ArrayAdapter(ctx, R.layout.volt_a451_charge_power_item, powers.map(::label))
         val session = VoltChargeStore.active(ctx)
         val askedKw = activity?.intent?.getDoubleExtra(VoltChargeActivity.EXTRA_KW, Double.NaN) ?: Double.NaN
-        val initialKw = session?.stationKw ?: askedKw.takeIf { it.isFinite() } ?: DEFAULT_KW
+        val initialKw = session?.stationKw ?: askedKw.takeIf { it.isFinite() && it > 0 } ?: DEFAULT_KW
+        powers = powersWith(session?.kind, initialKw)
+        spinner.adapter = ArrayAdapter(ctx, R.layout.volt_a451_charge_power_item, powers.map(::label))
         spinner.setSelection(closest(session?.kind, initialKw))
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, v: View?, position: Int, id: Long) {
@@ -160,7 +165,7 @@ class VoltChargeFragment : Fragment() {
         val measured = VoltVehicle.freshBattery(now)?.takeIf { it.origin == DataOrigin.MEASURED }
         // VoltNav was closed for a while during the charge: it may have stopped (unplugged, target reached, fault).
         // The estimate then starts from the level when VoltNav was last alive, and says the range.
-        val lastAlive = VoltTripResume.closedSince(CLOSED_GAP_MS)?.takeIf { it > session.startMs }
+        val lastAlive = VoltTripResume.closedSince(VoltLevelQuestions.CLOSED_GAP_MS)?.takeIf { it > session.startMs }
         val low = lastAlive?.let { session.progressAt(it).socPercent.roundToInt() }
         val preset = measured?.socPercent?.roundToInt() ?: low ?: p.socPercent.roundToInt()
         val source = when {
@@ -521,8 +526,14 @@ class VoltChargeFragment : Fragment() {
         .filter { kind == null || powers[it].kind == kind }
         .minByOrNull { kotlin.math.abs(powers[it].kw - kw) } ?: 0
 
+    private fun powersWith(kind: ChargerKind?, kw: Double): List<Power> {
+        val station = Power(kind ?: if (kw > MAX_AC_KW) ChargerKind.DC else ChargerKind.AC, kw)
+        return (usualPowers + station).distinct().sortedWith(compareBy({ it.kind != ChargerKind.AC }, { it.kw }))
+    }
+
+    /** The slider's step at or above [soc]: never less than the plan needs to go on. */
     private fun snap(soc: Double): Float =
-        ((soc / TARGET_STEP).roundToInt() * TARGET_STEP).coerceIn(MIN_TARGET, 100.0).toFloat()
+        (ceil(soc / TARGET_STEP - STEP_TOLERANCE) * TARGET_STEP).coerceIn(MIN_TARGET, 100.0).toFloat()
 
     private fun minutes(m: Double): Int = m.roundToInt().coerceAtLeast(1)
 
@@ -532,11 +543,11 @@ class VoltChargeFragment : Fragment() {
     private companion object {
         const val REFRESH_MS = 10_000L
 
-        /** VoltNav silent this long during a charge: it was closed, the charge may have stopped meanwhile. */
-        const val CLOSED_GAP_MS = 5 * 60_000L
         const val DEFAULT_KW = 50.0
         const val DEFAULT_TARGET = 80.0
         const val TARGET_STEP = 5.0
+        const val STEP_TOLERANCE = 0.01
+        const val MAX_AC_KW = 22.0
         const val MIN_TARGET = 20.0
         const val MAX_SOC = 100
         const val RAISE_STEP = 10

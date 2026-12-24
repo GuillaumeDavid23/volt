@@ -1,9 +1,11 @@
 # VoltNav: signs a Play bundle on the owner's Windows PC (docs/volt/PLAY_INTERNAL_TEST_PREP.md).
-# Creates the upload key the first time. keytool and jarsigner ask for the password themselves: this script never
-# sees it, stores it or prints it. Plain ASCII on purpose: Windows PowerShell 5.1 misreads UTF-8 without a BOM.
+# The upload key exists since 24 December 2026: a new one is never made here. jarsigner asks for the password itself:
+# this script never sees it, stores it or prints it. Plain ASCII on purpose: Windows PowerShell 5.1 misreads UTF-8 without a BOM.
 param(
   [string]$Bundle,
-  [string]$KeyDir = (Join-Path $HOME 'VoltNav-cles')
+  [string]$KeyDir = (Join-Path $HOME 'VoltNav-cles'),
+  # Public certificate of the upload key (RELEASES.json, play_upload_certificate): Play refuses any other key.
+  [string]$Certificate = 'B2:43:51:54:3E:EF:10:EE:93:A2:CE:08:15:4A:52:1C:BD:CE:14:08:B4:59:23:D8:68:4D:C8:C8:30:31:C6:C8'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -50,10 +52,7 @@ $keytool, $jarsigner = Find-Jdk
 $key = Join-Path $KeyDir 'voltnav-play-upload.p12'
 $name = 'voltnav-upload'
 if (-not (Test-Path $key)) {
-  New-Item -ItemType Directory -Force $KeyDir | Out-Null
-  Write-Host "`nCreation de la cle d'envoi Google Play. Choisis un mot de passe et note-le dans ton gestionnaire." -ForegroundColor Cyan
-  Invoke-Tool $keytool @('-genkeypair', '-storetype', 'PKCS12', '-keystore', $key, '-alias', $name, '-keyalg', 'RSA',
-    '-keysize', '4096', '-validity', '10950', '-dname', 'CN=VoltNav Upload, O=Hexoria, C=FR')
+  throw "Cle d'envoi introuvable : $key. Elle existe deja : remets la copie a cet endroit, n'en cree pas une autre."
 }
 
 $signed = $Bundle -replace '-non-signe\.aab$', '-SIGNE.aab'
@@ -64,12 +63,13 @@ try {
     '-signedjar', $signed, $Bundle, $name)
   $check = & $jarsigner '-J-Duser.language=en' '-verify' $signed | Out-String
   if ($LASTEXITCODE -ne 0 -or $check -notmatch 'jar verified') { throw 'La signature ne se verifie pas.' }
+  $cert = & $keytool '-J-Duser.language=en' '-printcert' '-jarfile' $signed | Select-String 'SHA256:' | Select-Object -First 1
+  $cert = "$cert".Trim() -replace '^SHA256:\s*', ''
+  if ($cert -ne $Certificate) { throw "Ce n'est pas la cle d'envoi de VoltNav : certificat $cert" }
 } catch {
   Remove-Item $signed -ErrorAction SilentlyContinue
   throw
 }
 Write-Host "`nPret pour Google Play : $signed" -ForegroundColor Green
 Write-Host "SHA-256 : $((Get-FileHash $signed -Algorithm SHA256).Hash)"
-$cert = & $keytool '-J-Duser.language=en' '-printcert' '-jarfile' $signed | Select-String 'SHA256:' | Select-Object -First 1
-Write-Host "Certificat d'envoi (public, a me transmettre) :$("$cert".Trim() -replace '^SHA256:', '')"
 Write-Host "Cle d'envoi : $key  (copie-la aussi sur ton NAS)"

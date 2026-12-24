@@ -10,6 +10,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
+import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
@@ -42,6 +43,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -187,6 +189,8 @@ class VoltOfflineDownloadTest {
 
     @Before
     fun start() {
+        // The local server is neither https nor signed: a build for Google Play refuses it, as it must.
+        assumeTrue(BuildConfig.DEBUG)
         maps = File(app.filesDir, "maps").apply { mkdirs() }
         mockStatic(Framework::class.java).also { mocks += it }
             .`when`<String> { Framework.nativeGetWritableDir() }.thenReturn(maps.path)
@@ -236,6 +240,7 @@ class VoltOfflineDownloadTest {
 
     @After
     fun stop() {
+        if (mocks.isEmpty()) return // not run
         VoltOfflineDownload.resetForTests()
         VoltDataManager.resetForTests()
         mocks.forEach { it.close() }

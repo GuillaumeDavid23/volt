@@ -1213,6 +1213,25 @@
       "description": "role not allowed"
      }
     }
+   },
+   "get": {
+    "summary": "The accesses of testers' phones with their number of records, no record (inside the server's network only)",
+    "x-role": "provisioner",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
    }
   },
   "/v1/clients/{id}": {
@@ -1353,6 +1372,73 @@
     "summary": "Energy extracts of the trips whose drivers agreed to it, for the private test bench (corpus.py)",
     "x-role": "tests",
     "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/phones/{id}": {
+   "delete": {
+    "summary": "End every access this phone ever had, with their data when erase=1 (inside the server's network only)",
+    "x-role": "provisioner",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "erase",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/phones/{id}/programme-end": {
+   "post": {
+    "summary": "Turn off what every access of this phone shared for the tests (inside the server's network only)",
+    "x-role": "provisioner",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "OK",

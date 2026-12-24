@@ -9,6 +9,8 @@
   backup FILE                  copy of the live database (then checked)
   check FILE                   opens a backup and counts what it holds
   purge                        applies the retention now
+  orphans                      telemetry whose phone is unknown here; what an erased person had left is erased at once
+  orphans erase PHONE          erases that telemetry, once you know why it is there
 """
 
 import getpass
@@ -87,7 +89,23 @@ def main(argv):
         st.backup(args[0])
         print(json.dumps(check(args[0])))
     elif cmd == "purge":
-        print("%d reports deleted" % st.purge())
+        print("%d reports deleted" % server.Api(st, server.telemetry_link()).purge())
+    elif cmd == "orphans" and (not args or args[0] == "erase" and len(args) == 2):
+        api = server.Api(st, server.telemetry_link())
+        api.settle()
+        left = api.orphans()
+        if left is None:
+            sys.exit("the telemetry service does not answer")
+        if args:
+            if args[1] not in {c["label"] for c in left}:
+                sys.exit("not an orphan: " + args[1])
+            if not api.telemetry.close({"id": args[1], "telemetry_client": None}, erase=True):
+                sys.exit("not confirmed, try again")
+            st.audit("shell", "orphan_erased", args[1])
+            left = [c for c in left if c["label"] != args[1]]
+        for c in left:
+            print(json.dumps(c))
+        print("%d left" % len(left))
     else:
         sys.exit(__doc__)
 

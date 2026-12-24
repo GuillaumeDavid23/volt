@@ -206,6 +206,14 @@ double JaroWinkler(std::string_view a, std::string_view b)
 namespace
 {
 // "centre hospitalier de vienne": the name ends with "de <town>" (not "borne de recharge", where Borne is a town).
+bool MayEndWithOfTown(std::string const & foldedName)
+{
+  for (std::string_view const of : {" de ", " d ", " du "})
+    if (foldedName.find(of) != std::string::npos)
+      return true;
+  return false;
+}
+
 bool EndsWithOfTown(std::string const & foldedName, std::string const & town)
 {
   for (std::string_view const of : {" de ", " d ", " du "})
@@ -611,7 +619,8 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     sp.m_categoryFactor = CategoryNameFactor(category, SplitTokens(FoldForSearch(p.m_name)), ownTokens);
     // "Centre Hospitalier de X" put by an unconfirmed source in another commune, km away from X (geocoded to a town
     // hall): a person sent there would not find it.
-    if ((p.m_flags & kFlagConfirmedBySirene) == 0)
+    // Only a name with « de », « d' » or « du » can end so: reading its town is most of the cost of a search.
+    if ((p.m_flags & kFlagConfirmedBySirene) == 0 && MayEndWithOfTown(FoldForSearch(p.m_name)))
     {
       if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(FoldForSearch(p.m_name)));
           town && town->m_town != FoldForSearch(p.m_city) && !town->m_centers.empty() &&

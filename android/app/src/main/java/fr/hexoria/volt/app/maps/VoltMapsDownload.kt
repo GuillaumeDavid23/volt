@@ -17,6 +17,7 @@ import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.util.StringUtils
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -54,6 +55,9 @@ class VoltMapsDownload private constructor(
 
     private fun show() {
         dialog.setContentView(view)
+        // Fully open: at half height the actions are off the screen in landscape.
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
         val size = MapManager.nativeGetRemainingDownloadSize(ids, true)
         val names = ids.map { CountryItem.fill(it).name }
         view.findViewById<TextView>(R.id.volt_maps_dl_what).text = activity.resources.getQuantityString(

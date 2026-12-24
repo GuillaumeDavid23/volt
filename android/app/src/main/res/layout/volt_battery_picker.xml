@@ -7,81 +7,94 @@
   android:orientation="vertical"
   android:padding="@dimen/volt_space_xl">
 
-  <TextView
+  <!-- Only the text scrolls: the actions stay on screen in landscape and with large text. -->
+  <androidx.core.widget.NestedScrollView
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:text="@string/volt_manual_title"
-    android:textAppearance="@style/Volt.TextAppearance.Title"
-    android:textSize="20sp" />
+    android:layout_weight="1">
 
-  <TextView
-    android:id="@+id/volt_battery_picker_hint"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_xs"
-    android:text="@string/volt_fin2dialogs_picker_hint"
-    android:textAppearance="@style/Volt.TextAppearance.Label" />
-
-  <LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_l"
-    android:gravity="center"
-    android:orientation="horizontal">
-
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_battery_picker_minus"
-      style="@style/Volt.Fin2.StepButton"
-      android:layout_width="@dimen/volt_fin2dialogs_step_button"
-      android:layout_height="@dimen/volt_fin2dialogs_step_button"
-      android:contentDescription="@string/volt_battery_picker_minus"
-      app:icon="@drawable/ic_minus" />
-
-    <TextView
-      android:id="@+id/volt_battery_picker_value"
-      android:layout_width="wrap_content"
+    <LinearLayout
+      android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginStart="@dimen/volt_space_l"
-      android:layout_marginEnd="@dimen/volt_space_l"
-      android:minWidth="132dp"
-      android:gravity="center"
-      android:textAppearance="@style/Volt.TextAppearance.Display"
-      android:textColor="@color/volt_on_surface"
-      android:textSize="44sp" />
+      android:orientation="vertical">
 
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_battery_picker_plus"
-      style="@style/Volt.Fin2.StepButton"
-      android:layout_width="@dimen/volt_fin2dialogs_step_button"
-      android:layout_height="@dimen/volt_fin2dialogs_step_button"
-      android:contentDescription="@string/volt_battery_picker_plus"
-      app:icon="@drawable/ic_plus" />
-  </LinearLayout>
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_manual_title"
+        android:textAppearance="@style/Volt.TextAppearance.Title"
+        android:textSize="20sp" />
 
-  <com.google.android.material.slider.Slider
-    android:id="@+id/volt_battery_picker_slider"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_s"
-    android:contentDescription="@string/volt_manual_title"
-    android:stepSize="1"
-    android:valueFrom="0"
-    android:valueTo="100"
-    app:haloRadius="24dp"
-    app:labelBehavior="gone"
-    app:thumbColor="@color/volt_brand"
-    app:thumbRadius="12dp"
-    app:tickVisible="false"
-    app:trackColorActive="@color/volt_brand"
-    app:trackColorInactive="@color/volt_surface_3"
-    app:trackHeight="8dp" />
+      <TextView
+        android:id="@+id/volt_battery_picker_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:text="@string/volt_fin2dialogs_picker_hint"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
 
-  <TextView
-    android:id="@+id/volt_battery_picker_source"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:gravity="center_horizontal"
-    android:textAppearance="@style/Volt.TextAppearance.Label" />
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_battery_picker_minus"
+          style="@style/Volt.Fin2.StepButton"
+          android:layout_width="@dimen/volt_fin2dialogs_step_button"
+          android:layout_height="@dimen/volt_fin2dialogs_step_button"
+          android:contentDescription="@string/volt_battery_picker_minus"
+          app:icon="@drawable/ic_minus" />
+
+        <TextView
+          android:id="@+id/volt_battery_picker_value"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_l"
+          android:layout_marginEnd="@dimen/volt_space_l"
+          android:minWidth="132dp"
+          android:gravity="center"
+          android:textAppearance="@style/Volt.TextAppearance.Display"
+          android:textColor="@color/volt_on_surface"
+          android:textSize="44sp" />
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_battery_picker_plus"
+          style="@style/Volt.Fin2.StepButton"
+          android:layout_width="@dimen/volt_fin2dialogs_step_button"
+          android:layout_height="@dimen/volt_fin2dialogs_step_button"
+          android:contentDescription="@string/volt_battery_picker_plus"
+          app:icon="@drawable/ic_plus" />
+      </LinearLayout>
+
+      <com.google.android.material.slider.Slider
+        android:id="@+id/volt_battery_picker_slider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:contentDescription="@string/volt_manual_title"
+        android:stepSize="1"
+        android:valueFrom="0"
+        android:valueTo="100"
+        app:haloRadius="24dp"
+        app:labelBehavior="gone"
+        app:thumbColor="@color/volt_brand"
+        app:thumbRadius="12dp"
+        app:tickVisible="false"
+        app:trackColorActive="@color/volt_brand"
+        app:trackColorInactive="@color/volt_surface_3"
+        app:trackHeight="8dp" />
+
+      <TextView
+        android:id="@+id/volt_battery_picker_source"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
 
   <com.google.android.material.button.MaterialButton
     style="@style/Volt.Button"

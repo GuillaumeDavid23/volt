@@ -183,6 +183,8 @@ private:
   CountriesSet m_failedCountries;
   /// VoltNav: those of m_failedCountries that the server refused (401, 403).
   CountriesSet m_deniedCountries;
+  /// VoltNav: those of m_failedCountries whose file could not be written on the phone.
+  CountriesSet m_unwritableCountries;
 
   /// Usually the list value has only 1 entry.
   /// 2 entries are possible in a moment of updating a map (old and new are present).

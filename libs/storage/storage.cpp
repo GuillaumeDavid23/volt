@@ -1104,6 +1104,7 @@ void Storage::Clear()
   m_justDownloaded.clear();
   m_failedCountries.clear();
   m_deniedCountries.clear();
+  m_unwritableCountries.clear();
   m_localFiles.clear();
   m_localFilesForFakeCountries.clear();
   m_localTerrainFiles.clear();
@@ -2008,6 +2009,10 @@ void Storage::OnMapDownloadFinished(CountryId const & countryId, DownloadStatus 
     m_deniedCountries.insert(countryId);
   else
     m_deniedCountries.erase(countryId);
+  if (status == DownloadStatus::FileWriteFailed)
+    m_unwritableCountries.insert(countryId);
+  else
+    m_unwritableCountries.erase(countryId);
 
   if (status != DownloadStatus::Completed)
   {
@@ -2813,6 +2818,9 @@ StatusAndError Storage::GetNodeStatusInfo(CountryTree::Node const & node,
     StatusAndError statusAndError = ParseStatus(status);
     if (status == Status::DownloadFailed && m_deniedCountries.contains(countryId))
       statusAndError.error = NodeErrorCode::AccessDenied;
+    // Not a connection problem: the user must free the phone's storage or reinstall, retrying will not help.
+    if (status == Status::DownloadFailed && m_unwritableCountries.contains(countryId))
+      statusAndError.error = NodeErrorCode::UnknownError;
     if (isDisputedTerritoriesCounted && IsDisputed(node))
       disputedTerritories.push_back(std::make_pair(countryId, statusAndError.status));
     return statusAndError;

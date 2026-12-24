@@ -109,8 +109,9 @@ double constexpr kWeakCategoryFactor = 0.35;
 double constexpr kSecondaryCategoryFactor = 0.6;
 double constexpr kDoubtfulPositionFactor = 0.2;
 double constexpr kDoubtfulPositionKm = 5.0;
-// Named places of one kind a typed town must have for them to go before its places named only by the kind.
-size_t constexpr kNamedTownListMin = 5;
+// In a typed town, a place named only by its kind (« Parking ») is ordered as if this much farther: a named one
+// within about 1 km goes before such a place 100 m away (scores at kTownReadingHalfScoreKm).
+double constexpr kNamedOnlyByCategoryInTownFactor = 0.8;
 
 // Whether the folded words of a place's own names support its pack category. Only categories that sources fill
 // too broadly are checked (a hospital category holding care homes, surgeries and insurers); others always are.

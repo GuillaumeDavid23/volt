@@ -174,7 +174,10 @@ UNIT_CLASS_TEST(VisualParamsFixture, RoutingAnchorStaysInTheVisibleViewport)
 {
   m2::RectD const viewport(0.0, 0.0, 1920.0, 720.0);
   auto const anchor = GetRoutingAnchor(viewport, 838);
-  TEST_EQUAL(anchor, m2::PointD(viewport.Center().x, viewport.minY()), ());
+  TEST_EQUAL(anchor.x, viewport.Center().x, ());
+  TEST_ALMOST_EQUAL_ABS(anchor.y, 0.2 * viewport.SizeY(), 1e-9, ());
+  // Large text in landscape: the arrow is not left at the very top either.
+  TEST_ALMOST_EQUAL_ABS(GetRoutingAnchor(viewport, 700).y, 0.2 * viewport.SizeY(), 1e-9, ());
 
   // The 3D navigation view keeps this anchor in the world through an auto zoom sweep.
   df::AnimationSystem animations;

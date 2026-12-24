@@ -106,7 +106,7 @@ object VoltHomeBar {
     }
 
     /**
-     * Idle bar (Alpha 5): « Où allez-vous ? », the menu and the vehicle line, plus compact Home and Work chips only
+     * Idle bar (Alpha 5): « Où va-t-on ? », the menu and the vehicle line, plus compact Home and Work chips only
      * once they are set (no distance: the sheet has room for it). Chargers, recents and setting a place are one swipe
      * up, in [VoltHomeSheet]. The fixed "My places" chip keeps its id for MapButtonsController but is hidden: My
      * places is in the menu.

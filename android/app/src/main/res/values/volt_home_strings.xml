@@ -36,6 +36,8 @@
   <string name="volt_place_save_as">Save as</string>
   <string name="volt_places_history">History</string>
   <string name="volt_nearby_summary">Download the map regions within 25, 50 or 100 km</string>
+  <string name="volt_home_level_enter">Enter</string>
+  <string name="volt_home_range_and_state">≈ %1$d km · %2$s</string>
   <string name="volt_home_maps">Your maps</string>
   <string name="volt_home_maps_running">Downloading</string>
   <string name="volt_home_maps_left">To finish</string>

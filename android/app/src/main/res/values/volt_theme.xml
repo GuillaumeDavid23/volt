@@ -13,7 +13,7 @@
   <style name="Volt.TextAppearance.Toolbar" parent="TextAppearance.Widget.AppCompat.Toolbar.Title">
     <item name="android:fontFamily">sans-serif-medium</item>
     <item name="android:textSize">20sp</item>
-    <item name="android:textColor">@color/volt_on_toolbar</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
   </style>
 
   <style name="Volt.TextAppearance.Button" parent="TextAppearance.MaterialComponents.Button">
@@ -40,13 +40,11 @@
     <item name="android:textColor">@color/volt_on_surface_secondary</item>
   </style>
 
-  <!-- Small caps-like section header above a group of rows. -->
+  <!-- Quiet section header above a group of rows: sentence case, never the brand color (that is for actions). -->
   <style name="Volt.TextAppearance.Section">
     <item name="android:fontFamily">sans-serif-medium</item>
-    <item name="android:textSize">13sp</item>
-    <item name="android:letterSpacing">0.06</item>
-    <item name="android:textAllCaps">true</item>
-    <item name="android:textColor">@color/volt_brand</item>
+    <item name="android:textSize">14sp</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
   </style>
 
   <!-- Buttons (Alpha 4.5): one primary shape, 56dp high, 16dp radius, sentence case.

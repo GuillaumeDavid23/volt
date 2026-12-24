@@ -42,20 +42,31 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     private var held = false
     private var pending = false
     private var finished = false
+    private var narrow: ((ResultRow<T>) -> Boolean)? = null
 
     /** Rows as shown now. */
     var shown: List<ResultRow<T>> = emptyList()
         private set
 
-    /** A new search; rows of an older one are ignored from now on. [keep] rows may stay (text narrowed). */
+    /**
+     * A new search; rows of an older one are ignored from now on. [keep] rows may stay (text narrowed). With the
+     * finger on the list, the others go only on release, so a row is never taken from under it.
+     */
     fun start(generation: Long, keep: (ResultRow<T>) -> Boolean = { false }) {
         this.generation = generation
         local = emptyList()
         online = emptyList()
         firstBatchAtMs = -1
-        pending = false
         finished = false
-        shown = shown.filter(keep)
+        if (held) {
+            val before = narrow
+            narrow = if (before == null) keep else { r -> before(r) && keep(r) }
+            pending = true
+        } else {
+            pending = false
+            narrow = null
+            shown = shown.filter(keep)
+        }
     }
 
     /** A local batch (the whole current list of the engine). Returns true when [shown] changed. */
@@ -96,12 +107,17 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
             return false
         }
         pending = false
+        val narrowed = narrow?.let { keep ->
+            narrow = null
+            show(shown.filter(keep))
+        } ?: false
         val known = local.map { LocalPoint(it.name, it.lat, it.lon) }
         val extra = online.filter { o ->
             local.none { it.key == o.key } && known.none { SearchDedup.same(LocalPoint(o.name, o.lat, o.lon), it) }
         }
         val found = distinct(local + extra)
-        return if (finished) publishFinal(found) else publishAppending(found)
+        val published = if (finished) publishFinal(found) else publishAppending(found)
+        return published || narrowed
     }
 
     /** The engine's order: what it ranks first is shown first, online rows below. */

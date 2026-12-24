@@ -311,6 +311,51 @@ class VoltTestersTest {
         }
     }
 
+    /** 6.1, audit: whatever an old request ends up answering, the account made since is not concerned. */
+    @Test
+    fun aLateAnswerNeverTouchesTheNextAccount() {
+        val next = TesterAccess("d-2", "key-2", TesterProfile("Zoé", "beta", emptySet(), emptyList()), null)
+        val late = listOf(
+            200 to "{\"erased\": true}",
+            200 to "{\"device\": \"d-1\", \"name\": \"Paul\", \"telemetry\": false}",
+            401 to "{\"error\": \"no_access\"}",
+        )
+        for (answer in late) {
+            for (erasing in listOf(false, true)) {
+                sharing()
+                if (erasing) TesterStore(app).withdrawals = setOf(Withdrawal.ALL)
+                serving({
+                    // The new account is made while the server still thinks.
+                    VoltTesters.save(app, next)
+                    prefs.setLevels(setOf(ConsentLevel.NAV), 20L, erase = false)
+                    prefs.deviceToken = "tok-2"
+                    answer
+                }) {
+                    assertFalse(VoltTesters.sync(app))
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                assertEquals(VoltTesters.Access("d-2", "key-2"), VoltTesters.access(app))
+                assertTrue(VoltTesters.active(app))
+                assertEquals("Zoé", TesterStore(app).profile?.name)
+                assertEquals(setOf(ConsentLevel.NAV) to "tok-2", prefs.levels to prefs.deviceToken)
+                assertEquals("d-2", VoltUpdates.prefs(app).login)
+            }
+        }
+    }
+
+    /** The confirmation waits for the main thread, where a new account can come first. */
+    @Test
+    fun aConfirmationReadAfterANewAccountForgetsNothingOfIt() {
+        sharing()
+        TesterStore(app).withdrawals = setOf(Withdrawal.ALL)
+        serving({ 200 to "{\"erased\": true}" }) { assertTrue(VoltTesters.settle(app)) }
+        val next = TesterAccess("d-2", "key-2", TesterProfile("Zoé", "beta", emptySet(), emptyList()), null)
+        VoltTesters.save(app, next)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(VoltTesters.active(app))
+        assertEquals("d-2", TesterStore(app).device)
+    }
+
     @Test
     fun aConfirmedDeletionLeavesNothing() {
         sharing()

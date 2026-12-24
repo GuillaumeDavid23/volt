@@ -14,7 +14,7 @@
   <string name="volt_testers_joining">Joining…</string>
   <string name="volt_testers_error_code">This code is not known. Check it or ask for a new link.</string>
   <string name="volt_testers_error_expired">This invitation has expired. Ask for a new one.</string>
-  <string name="volt_testers_error_used">This invitation was already used. Ask for a new one.</string>
+  <string name="volt_testers_error_used">This invitation was already used on a phone. If it was your old one, open “Change phone” there. Otherwise, ask for a new invitation.</string>
   <string name="volt_testers_error_devices">You already have the maximum number of phones. Ask to remove the old one.</string>
   <string name="volt_testers_error_many">Too many tries. Try again in a few minutes.</string>
   <string name="volt_testers_error_network">The tester service does not answer. Check your connection. If it is not open yet, try again later: navigation works without it.</string>

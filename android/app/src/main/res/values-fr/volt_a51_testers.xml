@@ -14,7 +14,7 @@
   <string name="volt_testers_joining">Inscription…</string>
   <string name="volt_testers_error_code">Ce code n’est pas reconnu. Vérifiez-le ou demandez un nouveau lien.</string>
   <string name="volt_testers_error_expired">Cette invitation a expiré. Demandez-en une nouvelle.</string>
-  <string name="volt_testers_error_used">Cette invitation a déjà été utilisée. Demandez-en une nouvelle.</string>
+  <string name="volt_testers_error_used">Cette invitation a déjà servi sur un téléphone. Si c’était l’ancien, ouvrez-y « Changer de téléphone ». Sinon, demandez une nouvelle invitation.</string>
   <string name="volt_testers_error_devices">Vous avez déjà le nombre maximum de téléphones. Demandez à retirer l’ancien.</string>
   <string name="volt_testers_error_many">Trop d’essais. Réessayez dans quelques minutes.</string>
   <string name="volt_testers_error_network">Le service des testeurs ne répond pas. Vérifiez votre connexion. S’il n’est pas encore ouvert, réessayez plus tard : la navigation marche sans lui.</string>

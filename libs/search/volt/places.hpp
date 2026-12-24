@@ -115,6 +115,7 @@ struct ScoredPlace
   bool m_doubtfulPosition = false;
   // Found in the town the query names ("parking <town>"), the thing asked being there.
   bool m_inNamedTown = false;
+  bool m_categoryAsked = false;  // Of the category asked for in a town, and nothing else ("parking lyon").
 };
 
 // Score factors of a weak category answer and of a doubtful position: still found, below the sound ones.
@@ -202,8 +203,8 @@ private:
   std::string m_sourceDate;
   bool m_hasAttributes = false;
   std::string m_language = "fr";  // meta.lang; packs up to q3g are French.
-  std::map<std::string, std::string>
-      m_displayLabels;  // Category id -> label in the app's language, when not m_language.
+  // Category id -> language -> label (schema 2).
+  std::map<std::string, std::map<std::string, std::string>> m_categoryLabels;
   std::string m_generated;
   std::string m_attribution;
   std::string m_unverifiedLabel;

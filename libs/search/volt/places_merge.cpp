@@ -426,11 +426,38 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     });
     size_t const known = static_cast<size_t>(std::distance(results.begin(), duplicate));
 
-    // Insert before the first native feature result that scores clearly lower; keep the native order.
+    // Insert before the first native feature result that scores clearly lower. For a category asked for in a town and
+    // nothing else, a place of that category also goes before one that scores as well but is farther from the user,
+    // unless one as good and nearer comes after it: "parking lyon" finds the map's car parks and the pack's as good,
+    // the nearest first. A name typed keeps the native order ("mairie de vienne").
+    double const placeDistance = pivot ? ms::DistanceOnEarth(mercator::ToLatLon(*pivot), sp.m_place.m_latLon) : 0.0;
+    // The distance of a native feature result scoring at least minScore.
+    auto const distanceAt = [&](size_t i, double minScore) -> std::optional<double>
+    {
+      if (!pivot || !results[i].HasPoint() || results[i].GetResultType() != Result::Type::Feature ||
+          nativeScores[i] < minScore)
+        return std::nullopt;
+      return ms::DistanceOnEarth(mercator::ToLatLon(*pivot), mercator::ToLatLon(results[i].GetFeatureCenter()));
+    };
+    auto const fartherAsGood = [&](size_t i)
+    {
+      if (!sp.m_categoryAsked || sp.m_score < nativeScores[i] - kInsertMargin)
+        return false;
+      if (auto const d = distanceAt(i, 0.0); !d || *d <= placeDistance)
+        return false;
+      // Not above a nearer one that is not clearly lower ("fast food" : the McDonald's 300 m away the engine put
+      // second).
+      // An unnamed one counts for nothing: the engine puts it after the named ones ("parking": « Parking » 10 m away).
+      for (size_t j = i + 1; j < nativeScores.size(); ++j)
+        if (auto const later = distanceAt(j, sp.m_score - kInsertMargin);
+            later && *later < placeDistance && !results[j].GetString().empty())
+          return false;
+      return true;
+    };
     size_t pos = nativeScores.size();
     for (size_t i = 0; i < nativeScores.size(); ++i)
     {
-      if (sp.m_score > nativeScores[i] + kInsertMargin)
+      if (sp.m_score > nativeScores[i] + kInsertMargin || fartherAsGood(i))
       {
         pos = i;
         break;

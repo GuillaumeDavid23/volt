@@ -4,6 +4,7 @@
 
 #include "indexer/search_string_utils.hpp"
 
+#include "platform/localization.hpp"
 #include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
 
@@ -96,7 +97,12 @@ private:
 
 std::string AppLanguage()
 {
-  auto lang = languages::GetCurrentNorm();
+  // The language of the app's texts, which Android lets the user choose apart from the system's: its strings name it.
+  // A client without that string (desktop, bench) has the system's.
+  static std::string const kKey = "volt_places_language";
+  auto lang = platform::GetLocalizedString(kKey);
+  if (lang.empty() || lang == kKey)
+    lang = languages::GetCurrentNorm();
   if (auto const dash = lang.find_first_of("-_"); dash != std::string::npos)
     lang.resize(dash);
   return lang;
@@ -469,20 +475,15 @@ bool Pack::Load(std::string const & path)
     Statement st(m_db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'attr'");
     m_hasAttributes = st.Step();
   }
-  if (auto const lang = AppLanguage(); lang != m_language)
   {
-    // labels: {"fr": "Boulangerie", "en": "Bakery", ...} (schema 2).
+    // labels: {"fr": "Boulangerie", "en": "Bakery", ...} (schema 2). All kept: the app's language can change.
     Statement exists(m_db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'category'");
     if (exists.Step())
     {
-      Statement st(m_db, "SELECT id, json_extract(labels, '$.\"' || ?1 || '\"') FROM category");
-      if (st.Get())
-      {
-        sqlite3_bind_text(st.Get(), 1, lang.c_str(), -1, SQLITE_TRANSIENT);
-        while (st.Step())
-          if (auto label = ColumnText(st.Get(), 1); !label.empty())
-            m_displayLabels[ColumnText(st.Get(), 0)] = std::move(label);
-      }
+      Statement st(m_db, "SELECT c.id, j.key, j.value FROM category c, json_each(c.labels) j");
+      while (st.Step())
+        if (auto label = ColumnText(st.Get(), 2); !label.empty())
+          m_categoryLabels[ColumnText(st.Get(), 0)][ColumnText(st.Get(), 1)] = std::move(label);
     }
   }
   {
@@ -571,6 +572,7 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
                "p.flags, p.updated, (SELECT group_concat(n.name, '\x1f') FROM name n WHERE n.place = p.id), p.cat "
                "FROM place p WHERE p.id IN (" +
                    in + ")");
+  auto const lang = AppLanguage();
   std::vector<ScoredPlace> res;
   while (st.Step())
   {
@@ -599,8 +601,13 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
       names += " " + FoldForSearch(n);
     auto const ownTokens = SplitTokens(names);
     auto const category = ColumnText(s, 14);
-    auto const shown = m_displayLabels.find(category);
-    p.m_displayLabel = shown == m_displayLabels.end() ? p.m_label : shown->second;
+    p.m_displayLabel = p.m_label;
+    if (lang != m_language)
+    {
+      if (auto const labels = m_categoryLabels.find(category); labels != m_categoryLabels.end())
+        if (auto const shown = labels->second.find(lang); shown != labels->second.end())
+          p.m_displayLabel = shown->second;
+    }
     sp.m_categoryFactor = CategoryNameFactor(category, SplitTokens(FoldForSearch(p.m_name)), ownTokens);
     // "Centre Hospitalier de X" put by an unconfirmed source in another commune, km away from X (geocoded to a town
     // hall): a person sent there would not find it.
@@ -1047,8 +1054,14 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
     auto r = p->Search(variants, pivot, maxResults);
     std::move(r.begin(), r.end(), std::back_inserter(all));
   }
+  // The places of the category asked for, by their category: « Parking de la mairie » is not a town hall.
+  std::set<std::pair<std::string, std::string>> ofCategoryAsked;
   for (auto & sp : SearchGeneric(packs, folded, pivot, maxResults))
+  {
+    ofCategoryAsked.emplace(sp.m_region, sp.m_place.m_stableId);
     all.push_back(std::move(sp));
+  }
+  bool townNamed = false;
 
   // A query naming a commune ("carrefour roye") is also read as its rest around that commune, scored with a short
   // distance from it: the better of the two readings counts for each place. The reading from the user is never
@@ -1059,6 +1072,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
   if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(folded), pivot, regions);
       town && !town->m_rest.empty())
   {
+    townNamed = true;
     std::string const rest = strings::JoinStrings(town->m_rest, " ");
     std::vector<std::string> restVariants = {rest};
     for (auto const & [variant, canonical] : synonyms)
@@ -1181,6 +1195,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
   // Opening hours come from the OpenStreetMap layer of the place's region, for its own places and the core's.
   for (auto & sp : res)
   {
+    sp.m_categoryAsked = townNamed && ofCategoryAsked.count({sp.m_region, sp.m_place.m_stableId}) > 0;
     for (auto const & p : packs)
     {
       if (p->GetRegion() != sp.m_region)

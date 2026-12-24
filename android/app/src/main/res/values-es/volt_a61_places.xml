@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Language of this translation, read by the search to show the place packs' categories in the app's language. -->
+  <string name="volt_places_language">es</string>
+</resources>

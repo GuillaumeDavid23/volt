@@ -11,10 +11,10 @@ on:
   # fixes for a published alpha (e.g. release/alpha-1): same rules as main.
   push:
     branches: [main, 'integration/**', 'release/**']
-  # The Alpha 6 integration branch: every thread's pull request into it is checked, with the native build
-  # whenever libs/, data/ or the build change (plan below). Its frozen head is built by one manual run.
+  # The Alpha 6 integration branch and the 6.1 Google Play candidate: every thread's pull request into them is checked,
+  # with the native build whenever libs/, data/ or the build change (plan below). A frozen head is built by one manual run.
   pull_request:
-    branches: [main, 'integration/**', 'release/**', 'claude/project-thread-gm7j0x']
+    branches: [main, 'integration/**', 'release/**', 'claude/project-thread-gm7j0x', 'claude/voltnav-61-candidate']
     types: [opened, synchronize, reopened, ready_for_review]
 
 env:

@@ -12,6 +12,7 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.Map
+import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.location.LocationState
 import app.organicmaps.sdk.location.LocationState.NOT_FOLLOW_NO_POSITION
@@ -19,6 +20,7 @@ import app.organicmaps.sdk.location.LocationState.PENDING_POSITION
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.app.ui.VoltResumeSheet
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.VoltVehicle
@@ -167,9 +169,14 @@ object VoltTripResume {
      */
     @JvmStatic
     fun onPlanningClosed() {
-        if (!keeper.planningClosed()) return
+        val live = keeper.tripRoute
+        // « Votre trajet reste enregistré » was told: closing the plan without a route does not erase it.
+        val ended = keeper.planningClosed(keep = VoltRouteFailure.toldSaved)
+        if (!live) return
+        VoltRouteFailure.forget()
         stopWaiting()
         levelHold = null
+        if (!ended) return
         appContext?.let { VoltDriverChoices.clear(it) }
     }
 
@@ -195,14 +202,23 @@ object VoltTripResume {
     }
 
     /** A built planning is written at once; a route planned to another destination replaces the interrupted trip. */
-    private fun onRouteBuilt() = keeper.routeBuilt(routeState(), routeFinish(), savedStops())
+    private fun onRouteBuilt() {
+        VoltRouteFailure.onRouteBuilt()
+        keeper.routeBuilt(routeState(), routeFinish(), savedStops())
+    }
 
     /** « Réessayer »: from the present position when it is known, else from the same start. */
     internal fun retry(context: Context) {
         if (resumedTripId() == null) return
         startFromHere(context)
         val c = RoutingController.get()
-        if (c.isPlanning && !c.isBuilding && !routeBuilding()) c.checkAndBuildRoute()
+        if (!c.isPlanning || c.isBuilding || routeBuilding()) return
+        val here = MwmApplication.from(context).locationHelper.savedLocation
+        if (here != null && origin(here) == ResumeOrigin.Step.REBUILD) {
+            val title = context.getString(app.organicmaps.sdk.R.string.core_my_position)
+            replaceStart(title, here.latitude, here.longitude)
+        }
+        c.checkAndBuildRoute()
     }
 
     /** The trip whose route is planned after « Reprendre » (or restored at start); null once it is guided or over. */
@@ -523,6 +539,9 @@ object VoltTripResume {
         val helper = MwmApplication.from(context).locationHelper
         val title = context.getString(app.organicmaps.sdk.R.string.core_my_position)
         val wait = object : LocationListener, Runnable {
+            /** No route was found from the car: a start that is a place is then the driver's own choice. */
+            private var failedFromCar = false
+
             override fun onLocationUpdated(location: Location) = run()
 
             override fun run() {
@@ -538,7 +557,10 @@ object VoltTripResume {
                     if (!c.isPlanning) planFrom(here, title, trip)
                     return
                 }
-                when (origin(here)) {
+                val start = c.startPoint
+                if (failedFromCar && start != null && !start.isMyPosition) return stopWaiting()
+                failedFromCar = failedFromCar || (c.isErrorEncountered && start?.isMyPosition == true)
+                when (nextStep(here, start)) {
                     // The map gets the position a moment after this listener: no need to wait for the next one.
                     ResumeOrigin.Step.WAIT -> if (!mapHasPosition()) main.postDelayed(this, MAP_POSITION_MS)
 
@@ -547,7 +569,8 @@ object VoltTripResume {
                         c.checkAndBuildRoute()
                     }
 
-                    ResumeOrigin.Step.READY -> stopWaiting()
+                    // Without a route yet, the wait goes on: it may still fail.
+                    ResumeOrigin.Step.READY -> if (c.isBuilt) stopWaiting()
                 }
             }
         }
@@ -573,6 +596,13 @@ object VoltTripResume {
     internal fun routeStartsHere(): Boolean {
         val here = appContext?.let { MwmApplication.from(it).locationHelper.savedLocation } ?: return false
         return origin(here) == ResumeOrigin.Step.READY
+    }
+
+    private fun nextStep(here: Location, start: MapObject?): ResumeOrigin.Step {
+        val step = origin(here)
+        if (step == ResumeOrigin.Step.WAIT || !RoutingController.get().isErrorEncountered) return step
+        val startHasMap = start == null || VoltNoMap.covers(start.lat, start.lon)
+        return ResumeOrigin.afterFailure(step, startHasMap, VoltNoMap.covers(here.latitude, here.longitude))
     }
 
     private fun origin(here: Location): ResumeOrigin.Step {

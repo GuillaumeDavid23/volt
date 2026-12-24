@@ -1535,6 +1535,10 @@ UNIT_TEST(StorageTest_UpgradeToTheFranceList)
   std::vector<LocalFilePtr> maps;
   storage.GetLocalMaps(maps);
   TEST(base::IsExistIf(maps, [&](auto const & f) { return f->GetCountryName() == kAbroad; }), ());
+  // The app names it: kept, shown, but outside the list (no route ends there, no update).
+  auto const outside = storage.GetLocalMapsOutsideTheList();
+  TEST_EQUAL(outside.size(), 1, (outside));
+  TEST_EQUAL(outside[0].GetName(), kAbroad, ());
 
   // Both regions of the list are offered as one update; the one abroad is not, our server does not have it.
   // World is left out: the tests have the one of data/, the APK has the one of the list (release_content.py).

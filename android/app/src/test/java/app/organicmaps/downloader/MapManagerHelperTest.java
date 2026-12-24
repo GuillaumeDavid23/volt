@@ -1,6 +1,7 @@
 package app.organicmaps.downloader;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.mockStatic;
@@ -46,6 +47,24 @@ public class MapManagerHelperTest
       assertNotNull(dialog);
       assertEquals(activity.getString(ErrorCodeHelper.getErrorCodeStrRes(CountryItem.ERROR_ACCESS_DENIED)),
                    ((TextView) dialog.findViewById(android.R.id.message)).getText().toString());
+      dialog.dismiss();
+    }
+  }
+
+  @Test
+  public void unwritableMapIsToldAtOnceAndNotAsAConnectionError()
+  {
+    Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+    activity.setTheme(R.style.MwmTheme);
+    try (var maps = mockStatic(MapManager.class))
+    {
+      maps.when(MapManager::isAutoRetryFailed).thenReturn(false);
+      MapManagerHelper.showError(activity, failure(CountryItem.ERROR_UNKNOWN), null);
+      Dialog dialog = ShadowDialog.getLatestDialog();
+      assertNotNull(dialog);
+      String text = ((TextView) dialog.findViewById(android.R.id.message)).getText().toString();
+      assertEquals(activity.getString(app.organicmaps.downloader.R.string.volt_maps_write_failed), text);
+      assertNotEquals(activity.getString(app.organicmaps.downloader.R.string.common_check_internet_connection_dialog), text);
       dialog.dismiss();
     }
   }

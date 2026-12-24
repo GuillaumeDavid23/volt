@@ -136,6 +136,8 @@ class SettingsTreeTest {
         mapOf(
             "volt_cat_garage" to listOf("volt_garage", "volt_vehicle", "volt_obd", "volt_trip_feedback"),
             "volt_cat_navigation" to listOf("volt_nav_voice", "volt_nav_alerts", "volt_avoid_areas"),
+            "volt_cat_advanced" to
+                listOf("volt_route_engine2", "volt_route_profile", "volt_vehicle_size", "volt_energy_coloring"),
             "volt_cat_charging" to listOf("volt_energy_prices", "volt_charging"),
             "volt_cat_display" to
                 listOf("volt_nearby_maps", "volt_places", "volt_manage_maps", "volt_nav_appearance", "volt_map_theme"),

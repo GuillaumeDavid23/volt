@@ -2226,7 +2226,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
                                             this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));
       items.add(new MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_route,
                                         () -> startActivity(fr.hexoria.volt.app.VoltAvoidAreasActivity.intent(this))));
-      items.add(new MenuBottomSheetItem(R.string.volt_menu_record, R.drawable.ic_track_recording_off, -1,
+      items.add(new MenuBottomSheetItem(R.string.volt_menu_record, R.drawable.ic_volt_p2ui_record, -1,
                                         this::onTrackRecordingOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.volt_menu_share, R.drawable.ic_share,
                                         this::onShareLocationOptionSelected));

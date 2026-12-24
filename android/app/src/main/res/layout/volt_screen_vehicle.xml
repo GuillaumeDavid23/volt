@@ -193,7 +193,7 @@
 
         <ImageView
           style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_code" />
+          android:src="@drawable/ic_volt_set_connectivity" />
 
         <LinearLayout style="@style/Volt.Row.Texts">
 
@@ -220,7 +220,7 @@
 
         <ImageView
           style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_code" />
+          android:src="@drawable/ic_volt_set_connectivity" />
 
         <LinearLayout style="@style/Volt.Row.Texts">
 

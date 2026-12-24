@@ -142,7 +142,7 @@
 
     <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_garage_use"
-      style="@style/Volt.Button.Outlined"
+      style="@style/Volt.Button.Tonal"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginStart="@dimen/volt_space_s"

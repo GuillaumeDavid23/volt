@@ -78,7 +78,7 @@
   <string name="volt_manual_title">Battery level</string>
   <string name="volt_manual_message">Level shown on the dashboard, in %. Used for 30 minutes, then VoltNav asks again.</string>
   <string name="volt_battery_nav_manual">Typed battery level (less than 30 min old): used by navigation as an estimate.</string>
-  <string name="volt_battery_obd_not_approved">The adapter answers but its battery level is not approved yet: see the OBD2 lab.</string>
+  <string name="volt_battery_obd_not_approved">The adapter answers, but its battery level is not validated for this car yet: enter the level shown on the dashboard.</string>
   <string name="volt_age_seconds">%1$d s</string>
   <string name="volt_age_minutes">%1$d min</string>
   <string name="volt_obd_lab_profile_choose">Choose your vehicle…</string>

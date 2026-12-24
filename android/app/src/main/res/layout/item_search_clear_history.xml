@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: an action under the recent searches, not one more result: end aligned, no icon. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
-          xmlns:app="http://schemas.android.com/apk/res-auto"
           style="@style/MwmWidget.TextView.Search"
+          android:gravity="end|center_vertical"
           android:text="@string/clear_search"
+          android:textSize="14sp"
           android:singleLine="false"
           android:paddingTop="@dimen/volt_space_s"
           android:paddingBottom="@dimen/volt_space_s"
-          android:textColor="@color/volt_brand"
-          app:drawableStartCompat="@drawable/ic_cancel"
-          app:drawableTint="@color/volt_brand"/>
+          android:textColor="@color/volt_a451_brand_text"/>

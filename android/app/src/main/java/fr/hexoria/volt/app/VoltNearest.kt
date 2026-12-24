@@ -6,6 +6,10 @@ import android.location.Location
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.LayoutInflater
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.view.isVisible
 import app.organicmaps.MwmActivity
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
@@ -21,6 +25,7 @@ import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.nearest.ChargerChoice
 import fr.hexoria.volt.ev.nearest.Heading
 import fr.hexoria.volt.ev.nearest.NearStop
+import fr.hexoria.volt.ev.nearest.NearestFix
 import fr.hexoria.volt.ev.nearest.NearestLabels
 import fr.hexoria.volt.ev.nearest.NearestStops
 import fr.hexoria.volt.ev.places.ShortcutDistance
@@ -45,37 +50,71 @@ internal object VoltNearest {
         }
     }
 
-    private class Row(val title: String, val detail: String, val lat: Double, val lon: Double)
+    /** One line: [warning] is shown apart, in the warning colour, when the estimate has something to say. */
+    private class Row(val title: String, val detail: String, val warning: String?, val lat: Double, val lon: Double)
+
+    /** What a request is computed from, taken once on the main thread: a later fix or vehicle cannot mix in. */
+    private class Snapshot(
+        val kind: Kind,
+        val fix: NearestFix,
+        val car: ChargerChoice.Car?,
+        val fuel: FuelType?,
+        val prices: FuelPrices?,
+        val request: Int,
+    )
 
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "volt-nearest").apply { isDaemon = true } }
     private val main = Handler(Looper.getMainLooper())
 
+    /** Only the last request answers: an earlier one still computing is dropped. Main thread. */
+    private var request = 0
+
     /** Reading the charger catalogue around the car takes tens of milliseconds: off the main thread. */
     @JvmStatic
     fun show(activity: Activity, kind: Kind) {
-        // A position kept from another place would offer that place's stops: then the usual search.
-        val here = MwmApplication.from(activity).locationHelper.savedLocation?.takeIf { ageMs(it) <= MAX_AGE_MS }
-        // Fuel prices are read on the main thread by their own cache ([VoltFuelPrices.current]).
-        val prices = if (kind == Kind.FUEL) VoltFuelPrices.current(activity) else null
+        val fix = MwmApplication.from(activity).locationHelper.savedLocation?.let(::fixOf)
+        // No position, or one too old or too vague: the stops of another place would be offered. The usual search.
+        if (fix == null || !fix.usable) {
+            search(activity, kind)
+            return
+        }
+        val vehicle = VoltGarage.selected(activity)
+        val snapshot = Snapshot(
+            kind,
+            fix,
+            if (kind == Kind.CHARGER) VoltNearestChargers.car(activity) else null,
+            vehicle?.takeIf { it.powertrain.burnsFuel }?.fuel?.fuel,
+            if (kind == Kind.FUEL) VoltFuelPrices.current(activity) else null,
+            ++request,
+        )
         worker.execute {
-            val rows = here?.let { rows(activity, kind, it, prices) }
+            val rows = rows(activity, snapshot)
             main.post {
-                if (activity.isFinishing || activity.isDestroyed) return@post
+                if (snapshot.request != request || activity.isFinishing || activity.isDestroyed) return@post
                 // Without prices around (none downloaded, none near): the stations of the offline map, with no price.
-                if (kind == Kind.FUEL && rows.isNullOrEmpty() && here != null) {
-                    MapFuel(activity, here, heading(here)).start()
+                if (kind == Kind.FUEL && rows.isNullOrEmpty()) {
+                    MapFuel(activity, snapshot).start()
                 } else {
-                    present(activity, kind, rows)
+                    present(activity, snapshot, rows)
                 }
             }
         }
     }
 
+    private fun fixOf(l: Location) = NearestFix(
+        l.latitude,
+        l.longitude,
+        if (l.hasAccuracy()) l.accuracy.toDouble() else null,
+        (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / NANOS_PER_MS,
+        if (l.hasBearing()) l.bearing.toDouble() else null,
+        if (l.hasSpeed()) l.speed * MPS_TO_KMH else null,
+    )
+
     /**
      * The nearest fuel stations of the downloaded maps, by the category search of the core. Nothing of it stays for
      * the search screen: its cached query and results are cleared once the rows are read. Main thread.
      */
-    private class MapFuel(val activity: Activity, val here: Location, val heading: Heading?) : SearchListener {
+    private class MapFuel(val activity: Activity, val snapshot: Snapshot) : SearchListener {
         private val stamp = System.nanoTime()
         private var latest: Array<SearchResult> = emptyArray()
         private var done = false
@@ -85,7 +124,7 @@ internal object VoltNearest {
             val engine = SearchEngine.INSTANCE
             engine.addListener(this)
             val query = activity.getString(R.string.category_fuel) + " "
-            if (!engine.search(activity, query, true, stamp, true, here.latitude, here.longitude)) {
+            if (!engine.search(activity, query, true, stamp, true, snapshot.fix.lat, snapshot.fix.lon)) {
                 finish()
                 return
             }
@@ -106,86 +145,118 @@ internal object VoltNearest {
             main.removeCallbacks(timeout)
             SearchEngine.INSTANCE.removeListener(this)
             SearchEngine.INSTANCE.cancelInteractiveSearch()
-            if (activity.isFinishing || activity.isDestroyed) return
+            if (snapshot.request != request || activity.isFinishing || activity.isDestroyed) return
             val places = latest.filter { it.type == SearchResult.TYPE_RESULT && (it.lat != 0.0 || it.lon != 0.0) }
-            val rows = NearestStops.pick(places, here.latitude, here.longitude, heading, places.size) {
-                it.lat to it.lon
-            }.filter { it.distanceKm <= NearestStops.FUEL_RADIUS_KM }.take(NearestStops.COUNT).map { n ->
-                val r = n.stop
-                val parts = mutableListOf(distance(activity, n))
-                r.description?.region?.takeIf { it.isNotBlank() }?.let { parts += it }
-                parts += activity.getString(R.string.volt_nearest_no_price)
-                val name = r.name.ifBlank { activity.getString(R.string.volt_fuel_station) }
-                Row(name, parts.joinToString(" · "), r.lat, r.lon)
-            }
-            present(activity, Kind.FUEL, rows)
+            val rows = nearest(places, snapshot.fix) { it.lat to it.lon }
+                .filter { it.distanceKm <= NearestStops.FUEL_RADIUS_KM }.map { n ->
+                    val r = n.stop
+                    val parts = mutableListOf(distance(activity, n))
+                    r.description?.region?.takeIf { it.isNotBlank() }?.let { parts += it }
+                    parts += activity.getString(R.string.volt_nearest_no_price)
+                    val name = r.name.ifBlank { activity.getString(R.string.volt_fuel_station) }
+                    Row(name, parts.joinToString(" · "), null, r.lat, r.lon)
+                }
+            present(activity, snapshot, rows)
         }
     }
 
-    private fun present(activity: Activity, kind: Kind, rows: List<Row>?) {
+    /**
+     * Strictly by distance: a bearing does not prove the road gets there, so it only says « derrière vous ». The
+     * straight line is shown as such, never as a road distance.
+     */
+    private fun <T> nearest(stops: List<T>, fix: NearestFix, at: (T) -> Pair<Double, Double>): List<NearStop<T>> =
+        NearestStops.pick(stops, fix.lat, fix.lon, fix.heading, stops.size, at)
+            .sortedBy { it.distanceKm }
+            .take(NearestStops.COUNT)
+
+    private fun present(activity: Activity, snapshot: Snapshot, rows: List<Row>?) {
         if (rows.isNullOrEmpty()) {
-            search(activity, kind)
+            search(activity, snapshot.kind)
             return
         }
-        val items = rows.map { "${it.title}\n${it.detail}" }.toTypedArray<CharSequence>()
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(if (kind == Kind.CHARGER) R.string.volt_nearest_chargers else R.string.volt_nearest_fuel)
-            .setItems(items) { _, which -> routeTo(activity, rows[which]) }
-            .setNeutralButton(R.string.volt_nearest_more) { _, _ -> search(activity, kind) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun heading(here: Location): Heading? =
-        if (here.hasBearing() && here.hasSpeed() && ageMs(here) <= HEADING_AGE_MS) {
-            Heading(here.bearing.toDouble(), here.speed * MPS_TO_KMH)
+        val count = rows.size
+        val title = if (snapshot.kind == Kind.CHARGER) {
+            activity.resources.getQuantityString(R.plurals.volt_nearest_chargers_n, count, count)
         } else {
-            null
+            activity.resources.getQuantityString(R.plurals.volt_nearest_fuel_n, count, count)
         }
-
-    private fun rows(activity: Activity, kind: Kind, here: Location, prices: FuelPrices?): List<Row>? {
-        val heading = heading(here)
-        return when (kind) {
-            Kind.CHARGER -> chargers(activity, here, heading)
-            Kind.FUEL -> prices?.let { fuel(activity, here, heading, it) }
+        val list = LayoutInflater.from(activity).inflate(R.layout.volt_nearest_list, null) as LinearLayout
+        snapshot.fix.staleMinutes?.let { minutes ->
+            list.findViewById<TextView>(R.id.volt_nearest_freshness).apply {
+                text = activity.resources.getQuantityString(R.plurals.volt_nearest_stale, minutes, minutes)
+                isVisible = true
+            }
         }
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setTitle(title)
+            .setView(list)
+            .setNeutralButton(R.string.volt_nearest_more) { _, _ -> search(activity, snapshot.kind) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        rows.forEach { row ->
+            val v = LayoutInflater.from(activity).inflate(R.layout.volt_nearest_row, list, false)
+            v.findViewById<TextView>(R.id.volt_nearest_row_title).text = row.title
+            v.findViewById<TextView>(R.id.volt_nearest_row_detail).text = row.detail
+            v.findViewById<TextView>(R.id.volt_nearest_row_warning).apply {
+                text = row.warning
+                isVisible = row.warning != null
+            }
+            v.setOnClickListener {
+                dialog.dismiss()
+                routeTo(activity, row)
+            }
+            list.addView(v)
+        }
+        dialog.show()
     }
 
-    private fun chargers(context: Context, here: Location, heading: Heading?): List<Row>? {
-        val found = VoltNearestChargers.around(context, here.latitude, here.longitude) ?: return null
-        val car = VoltNearestChargers.car(context)
-        return NearestStops.chargers(found.stations, here.latitude, here.longitude, heading).map { n ->
+    private fun rows(context: Context, s: Snapshot): List<Row>? = when (s.kind) {
+        Kind.CHARGER -> chargers(context, s)
+        Kind.FUEL -> s.prices?.let { prices -> s.fuel?.let { fuel(context, s, prices, it) } }
+    }
+
+    private fun chargers(context: Context, snap: Snapshot): List<Row>? {
+        val fix = snap.fix
+        val car = snap.car
+        val found = VoltNearestChargers.around(fix.lat, fix.lon, car) ?: return null
+        return nearest(found.stations, fix) { it.lat to it.lon }.map { n ->
             val s = n.stop
             val parts = mutableListOf(distance(context, n))
-            parts += context.getString(R.string.volt_nearest_access_unconfirmed)
             NearestLabels.chargerPower(s, car?.profile)?.let { p ->
-                parts += context.getString(R.string.volt_nearest_kw, p.stationKw)
+                val kw = if (NearestLabels.mixedSite(s)) R.string.volt_nearest_kw_site else R.string.volt_nearest_kw
+                parts += context.getString(kw, p.stationKw)
                 p.carKw?.let { parts += context.getString(R.string.volt_nearest_kw_car, it) }
             }
             // No vehicle described: every plug is offered, the driver checks the car's.
             if (car == null) parts += context.getString(R.string.volt_nearest_plug_unchecked)
-            if (NearestLabels.levelWarning(s, here.latitude, here.longitude, car, found.withinReach)) {
-                parts += context.getString(R.string.volt_nearest_out_of_reach)
-            } else {
-                ChargerChoice.arrivalPercent(s, here.latitude, here.longitude, car)?.takeIf { it >= 0 }?.let {
+            val reach = NearestLabels.reach(s, fix.lat, fix.lon, car)
+            if (reach == NearestLabels.Reach.NONE) {
+                ChargerChoice.arrivalPercent(s, fix.lat, fix.lon, car)?.takeIf { it >= 0 }?.let {
                     parts += context.getString(R.string.volt_nearest_arrival, it.roundToInt())
                 }
             }
+            parts += context.getString(R.string.volt_nearest_access_unconfirmed)
+            val warning = when (reach) {
+                NearestLabels.Reach.NONE -> null
+                NearestLabels.Reach.UNDER_RESERVE -> context.getString(R.string.volt_nearest_under_reserve)
+                NearestLabels.Reach.CANNOT_REACH -> context.getString(R.string.volt_nearest_out_of_reach)
+            }
             val name = NearestLabels.chargerName(s) ?: context.getString(R.string.volt_category_charging)
-            Row(name, parts.joinToString(" · "), s.lat, s.lon)
+            Row(name, parts.joinToString(" · "), warning, s.lat, s.lon)
         }
     }
 
-    private fun fuel(context: Context, here: Location, heading: Heading?, prices: FuelPrices): List<Row>? {
-        val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
-        val type = vehicle.fuel?.fuel ?: return null
-        return NearestStops.fuel(prices, type, here.latitude, here.longitude, heading).map { n ->
+    private fun fuel(context: Context, snap: Snapshot, prices: FuelPrices, type: FuelType): List<Row> {
+        val fix = snap.fix
+        val choices = NearestStops.fuel(prices, type, fix.lat, fix.lon, fix.heading, count = Int.MAX_VALUE)
+        return choices.sortedBy { it.distanceKm }.take(NearestStops.COUNT).map { n ->
             val c = n.stop
             val name = listOfNotNull(c.station.brand, c.station.city.ifBlank { null }).joinToString(" · ")
                 .ifBlank { context.getString(R.string.volt_fuel_station) }
             val parts = mutableListOf(distance(context, n))
-            c.price?.let { p -> parts += price(context, p.perLitre, c.code, p.updatedEpochS) }
-            Row(name, parts.joinToString(" · "), c.station.lat, c.station.lon)
+            parts += c.price?.let { p -> price(context, p.perLitre, c.code, p.updatedEpochS) }
+                ?: context.getString(R.string.volt_nearest_no_price)
+            Row(name, parts.joinToString(" · "), null, c.station.lat, c.station.lon)
         }
     }
 
@@ -230,11 +301,7 @@ internal object VoltNearest {
         Kind.FUEL -> VoltHomeActions.searchFuel(activity)
     }
 
-    private fun ageMs(l: Location) = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / NANOS_PER_MS
-
     private const val MAP_SEARCH_MS = 3_000L
-    private const val MAX_AGE_MS = 2 * 60_000L
-    private const val HEADING_AGE_MS = 10_000L
     private const val NANOS_PER_MS = 1_000_000L
     private const val MPS_TO_KMH = 3.6
     private const val MS_PER_S = 1000L

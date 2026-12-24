@@ -26,20 +26,34 @@ object ChargerChoice {
      */
     data class Candidates(val stations: List<ChargingStation>, val withinReach: Boolean?)
 
-    /** @param car null when no vehicle was chosen: any charger is then a candidate, and none is said compatible. */
-    fun around(provider: ChargingStationProvider, lat: Double, lon: Double, car: Car?): Candidates {
+    /**
+     * @param car null when no vehicle was chosen: any charger is then a candidate, and none is said compatible.
+     * @param fastFirst true for the planner's « recommended » set (fast chargers, a slow one only when much nearer);
+     * false for the nearest chargers by distance, a slow one at 300 m included.
+     */
+    fun around(
+        provider: ChargingStationProvider,
+        lat: Double,
+        lon: Double,
+        car: Car?,
+        fastFirst: Boolean = true,
+    ): Candidates {
         var usable = emptyList<ChargingStation>()
         var reached = emptyList<ChargingStation>()
         for (radiusKm in RADII_KM) {
-            usable = provider.stationsNear(lat, lon, radiusKm)
-                .filter { it.availability != Availability.OUT_OF_SERVICE && powerKw(it, car?.profile) >= MIN_KW }
+            usable = provider.stationsNear(lat, lon, radiusKm).filter {
+                it.availability != Availability.OUT_OF_SERVICE && it.maxPowerKw <= MAX_PLAUSIBLE_KW &&
+                    powerKw(it, car?.profile) >= MIN_KW
+            }
             reached =
                 usable.filter { st -> arrivalPercent(st, lat, lon, car)?.let { it >= MIN_ARRIVAL_PERCENT } ?: true }
-            if (reached.count { powerKw(it, car?.profile) >= FAST_KW } >= ENOUGH) break
+            val enough = if (fastFirst) reached.count { powerKw(it, car?.profile) >= FAST_KW } else reached.size
+            if (enough >= ENOUGH) break
         }
         val levelKnown = levelOf(car) != null
         if (reached.isEmpty() && usable.isNotEmpty()) return Candidates(onePerSite(usable, car), withinReach = false)
-        return Candidates(preferFast(onePerSite(reached, car), lat, lon, car), if (levelKnown) true else null)
+        val sites = onePerSite(reached, car)
+        return Candidates(if (fastFirst) preferFast(sites, lat, lon, car) else sites, if (levelKnown) true else null)
     }
 
     /** Most the car can take at [station], 0 without a common connector. Without a car, what the station gives. */
@@ -98,8 +112,11 @@ object ChargerChoice {
 
     /** Under it, a household socket. */
     private const val MIN_KW = 3.0
+
+    /** Above it the open data wrote watts as kW: such a row is left out, not only unlabelled. */
+    const val MAX_PLAUSIBLE_KW = 400.0
     private const val ROAD_FACTOR = 1.35
-    private const val MIN_ARRIVAL_PERCENT = 5.0
+    const val MIN_ARRIVAL_PERCENT = 5.0
 
     /** Leaves the caller a choice ahead of a car on the move. */
     private const val ENOUGH = 9

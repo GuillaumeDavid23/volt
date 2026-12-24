@@ -16,6 +16,7 @@ import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.ev.trip.ResumeCard
 
@@ -117,6 +118,7 @@ object VoltResumeSheet {
         view.line(R.id.volt_resume_destination, name)
         view.line(R.id.volt_resume_detail, card.detail)
         view.line(R.id.volt_resume_left, left(ctx, card))
+        view.findViewById<TextView>(R.id.volt_resume_vehicle).text = VoltGarage.selected(ctx)?.name
         val battery = card.battery
         view.line(
             R.id.volt_resume_battery,

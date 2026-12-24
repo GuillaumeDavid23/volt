@@ -441,9 +441,9 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     // Check the follow profile: the user's own Transit or Ruler pick may still be checked, and its radio is hidden now.
     if (followsTrack)
       mRouterTypes.check(routerToButtonId(controller.getLastRouterType()));
+    mRoutingBottomMenuController.updateSaveButton();
     if (mVoltCompact != null)
       mVoltCompact.showModes(showsTravelModes(controller.getLastRouterType()));
-    mRoutingBottomMenuController.updateSaveButton();
   }
 
   private void setRouterClick(@IdRes int buttonId, @NonNull Router router)
@@ -499,6 +499,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private void updateProgressLabels()
   {
     mRoutingBottomMenuController.updateSaveButton();
+    if (mVoltCompact != null)
+      mVoltCompact.update();
     final RoutingController controller = RoutingController.get();
     rememberShownTrackPreview(controller);
     if (controller.getBuildState() != RoutingController.BuildState.BUILT)

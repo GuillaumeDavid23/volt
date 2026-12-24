@@ -16,8 +16,8 @@ import fr.hexoria.volt.ev.nav.NavDisplay
 
 /**
  * Puts a [VoltNavTrip.Panel] in the navigation panel (layout_nav_bottom). Hidden parts stay hidden, never guessed.
- * Alpha 4.5 (A3 hybride): a direct trip shows one battery line; a trip with charging ahead shows the strip of what
- * is left to drive and the trio now / next charging stop / arrival.
+ * Alpha 4.5 (A3 hybride): a direct trip shows one battery line; a trip with charging ahead shows the trio
+ * now / next charging stop / arrival, and the strip of what is left to drive once opened.
  */
 object VoltNavPanelView {
     /**
@@ -96,6 +96,7 @@ object VoltNavPanelView {
         }
         root.findViewById<View>(R.id.line_frame)?.setTag(R.id.volt_a451_nav_panel, panel)
         applyLevel(root, panel, level(root))
+        bindStrip(root, panel)
         val next = panel?.nextName
         root.findViewById<View>(R.id.volt_nav_next_stop).visibility = if (next != null) View.VISIBLE else View.GONE
         if (next != null) {
@@ -202,16 +203,20 @@ object VoltNavPanelView {
         destColors(root, panel, R.id.volt_nav_battery_dest, R.id.volt_nav_battery_icon)
     }
 
-    private fun bindTrio(root: View, panel: VoltNavTrip.Panel?) {
-        root.findViewById<View>(R.id.volt_nav_energy_trio).visibility = if (panel != null) View.VISIBLE else View.GONE
-        if (panel == null) return
-        // The strip repeats the stops of the trio as a drawing; at large font sizes the room goes to the figures.
-        val roomy = root.resources.configuration.fontScale < STRIP_MAX_FONT_SCALE
-        val strip = panel.strip?.takeIf { roomy && root.resources.getBoolean(R.bool.volt_nav_show_strip) }
+    /** The drawing of what is left to drive, in the opened panel: the folded one keeps the map and the figures. */
+    private fun bindStrip(root: View, panel: VoltNavTrip.Panel?) {
+        val shown = panel?.energy == NavDisplay.EnergyLayout.TRIO &&
+            root.resources.getBoolean(R.bool.volt_nav_show_strip)
+        val strip = panel?.strip?.takeIf { shown }
         root.findViewById<VoltEnergyStripView>(R.id.volt_nav_strip).apply {
             this.strip = strip
             visibility = if (strip != null) View.VISIBLE else View.GONE
         }
+    }
+
+    private fun bindTrio(root: View, panel: VoltNavTrip.Panel?) {
+        root.findViewById<View>(R.id.volt_nav_energy_trio).visibility = if (panel != null) View.VISIBLE else View.GONE
+        if (panel == null) return
         cell(root, nowCell, panel.socNow, panel.trioNowLabel)
         cell(root, nextCell, panel.nextCellValue, panel.nextCellLabel)
         root.text(R.id.volt_nav_cell_next_detail, panel.nextCellDetail)
@@ -262,7 +267,6 @@ object VoltNavPanelView {
     private const val HALF_TURN = 180f
     private const val NO_LIMIT = -1
     private const val SMALL_ETA = 0.6f
-    private const val STRIP_MAX_FONT_SCALE = 1.5f
     private const val LEVEL_FULL = 0
     private const val LEVEL_SHORT = 1
     private const val LEVEL_LINE = 2

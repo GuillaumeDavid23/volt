@@ -1232,6 +1232,15 @@ void Storage::RegisterAllLocalMaps(bool enableDiffs /* = false */)
   //   LoadDiffScheme();
 }
 
+std::vector<platform::CountryFile> Storage::GetLocalMapsOutsideTheList() const
+{
+  std::vector<platform::CountryFile> files;
+  for (auto const & [file, local] : m_localFilesForFakeCountries)
+    if (!IsWorldCountryID(file.GetName()))
+      files.push_back(file);
+  return files;
+}
+
 void Storage::RegisterAllLocalTerrain()
 {
   m_localTerrainFiles.clear();

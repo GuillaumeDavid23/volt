@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+  android:shape="rectangle">
+  <gradient
+    android:angle="270"
+    android:centerColor="@color/volt_status_scrim"
+    android:centerY="0.75"
+    android:endColor="@color/volt_status_scrim_end"
+    android:startColor="@color/volt_status_scrim" />
+</shape>

@@ -1,11 +1,15 @@
 package fr.hexoria.volt.app.ui
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.util.AttributeSet
 import android.util.TypedValue
 import androidx.appcompat.widget.AppCompatTextView
+import app.organicmaps.MwmActivity
 import app.organicmaps.R
+import fr.hexoria.volt.app.VoltMapArea
 
 /**
  * Map data attribution kept on the map (ODbL): "© OpenStreetMap · Organic Maps".
@@ -49,6 +53,15 @@ constructor(context: Context, attrs: AttributeSet? = null) :
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
+
+    /** The engine's scale stays above this text wherever the panels move it ([VoltMapArea.rulerOffset]). */
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        if (changed) post { (activity() as? MwmActivity)?.updateBottomWidgetsOffset() }
+    }
+
+    private fun activity(): Context? =
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }.firstOrNull { it is Activity }
 
     /** Narrowest width the attribution can take on one line: the short label at the smallest size. */
     fun minFitWidth(): Int {

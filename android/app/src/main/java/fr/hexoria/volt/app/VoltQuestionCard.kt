@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.MwmApplication
@@ -43,6 +44,8 @@ object VoltQuestionCard {
         val card = root.findViewById<View>(R.id.volt_nav_question) ?: return
         val question = DriverQuestions.board.current
         card.visibility = if (question == null) View.GONE else View.VISIBLE
+        // The same question once: the usual form of the planned trip comes back when this one is gone.
+        root.findViewById<View>(R.id.volt_trip_ask_slot)?.isVisible = question !is DriverQuestion.ConfirmLevel
         if (question == null) return
         val title = root.findViewById<TextView>(R.id.volt_nav_question_title)
         val text = VoltQuestionText.title(activity, question)

@@ -615,7 +615,7 @@
             android:background="?selectableItemBackgroundBorderless"
             android:contentDescription="@string/volt_nav_cmd_settings"
             android:scaleType="center"
-            app:srcCompat="@drawable/ic_menu_settings"
+            app:srcCompat="@drawable/ic_settings"
             app:tint="?iconTint" />
 
           <TextView

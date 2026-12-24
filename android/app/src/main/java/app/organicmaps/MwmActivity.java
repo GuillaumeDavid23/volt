@@ -160,6 +160,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private TextView mPointChooserTitle;
   private TextView mPointChooserHint;
 
+  private static final String VOLT_NAV_PANEL_OPEN = "volt_nav_panel_open";
   private NavigationController mNavigationController;
   @Nullable
   private OnmapDownloader mOnmapDownloader;
@@ -611,6 +612,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       if (mCurrentWindowInsets == null)
         updateCompassOffset(trackRecorderOffset + systemBars.top, systemBars.right);
       refreshLightStatusBar();
+      fr.hexoria.volt.app.VoltMapArea.statusScrim(this, systemBars.top);
       updateBottomWidgetsOffset(systemBars.left);
       mCurrentWindowInsets = windowInsets;
       return windowInsets;
@@ -937,6 +939,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
     outState.putBoolean(POWER_SAVE_DISCLAIMER_SHOWN, mPowerSaveDisclaimerShown);
     outState.putBoolean(TRACK_RECORDING_PP_OPENED, isTrackRecordingPPOpened());
     outState.putBoolean(EXTRA_CONSUMED, mIntentConsumed);
+    // VoltNav: day and night, or a rotation, keep the guidance panel open.
+    outState.putBoolean(VOLT_NAV_PANEL_OPEN, isChangingConfigurations() && RoutingController.get().isNavigating()
+                                                 && mNavigationController != null
+                                                 && mNavigationController.isNavMenuExpanded());
     super.onSaveInstanceState(outState);
   }
 
@@ -947,6 +953,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // The routing plan fragment is restored by the FragmentManager and re-applies its own saved sheet state,
     // so there is nothing routing-related to restore here.
     mPowerSaveDisclaimerShown = savedInstanceState.getBoolean(POWER_SAVE_DISCLAIMER_SHOWN, false);
+    if (savedInstanceState.getBoolean(VOLT_NAV_PANEL_OPEN, false))
+      mNavigationController.restoreExpanded();
     // Unlike a POI selection, the core doesn't replay the recording PP. On rotation the ViewModel still has it.
     if (savedInstanceState.getBoolean(TRACK_RECORDING_PP_OPENED, false) && TrackRecorder.nativeIsTrackRecordingEnabled()
         && !isTrackRecordingPPOpened())
@@ -1255,7 +1263,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
       offsetY = Math.max(offsetY, navBottomSheetLineFrame.getHeight() + navBottomSheetNavBar.getHeight());
     if (mDisplayManager.isDeviceDisplayUsed())
     {
-      mMapController.updateBottomWidgetsOffset(offsetX, offsetY);
+      // VoltNav: the scale sits above the attribution, not on it.
+      mMapController.updateBottomWidgetsOffset(offsetX, fr.hexoria.volt.app.VoltMapArea.rulerOffset(this, offsetY));
       mMapController.updateMyPositionRoutingOffset(offsetY);
     }
   }

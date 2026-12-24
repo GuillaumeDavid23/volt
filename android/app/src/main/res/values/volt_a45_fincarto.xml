@@ -44,6 +44,7 @@
     <item name="android:paddingTop">0dp</item>
     <item name="android:paddingBottom">0dp</item>
     <item name="android:maxLines">2</item>
+    <item name="voltFitOneLine">true</item>
     <item name="android:shadowColor">@color/volt_fincarto_attribution_bg</item>
     <item name="android:shadowRadius">4</item>
     <item name="android:shadowDx">0</item>
@@ -57,4 +58,7 @@
 
   <string name="volt_fincarto_map_attribution" translatable="false">© OpenStreetMap · Organic Maps</string>
   <string name="volt_fincarto_map_attribution_description">Map data © OpenStreetMap contributors, © Organic Maps. Opens the attributions.</string>
+  <!-- Behind the system status bar, over the map. -->
+  <color name="volt_status_scrim">#E0F4F6FA</color>
+  <color name="volt_status_scrim_end">#00F4F6FA</color>
 </resources>

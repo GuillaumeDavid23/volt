@@ -101,13 +101,19 @@ class Api:
         self.store, self.telemetry, self.public_url = store, telemetry, public_url.rstrip("/")
         # Official opt-in links, empty until the tests exist: Play Internal Testing, then TestFlight.
         self.play_url, self.ios_url = https(play_url), https(ios_url)
+        self.locks = [threading.RLock() for _ in range(64)]
+
+    def alone(self, user):
+        """One at a time for this person: a token opened while their data is being erased would outlive the erasure."""
+        return self.locks[hash(user) % len(self.locks)]
 
     # ---- invitation page and first launch (no access yet) --------------------------------------------------------
     def check(self, body):
         inv = self.store.invitation(body.get("code"))
         apk = self.store.apk_for(inv)
         return {
-            "label": inv["label"], "channel": inv["channel"], "expires_ms": inv["expires_ms"],
+            # The label is what the inviter typed, often a name: whoever holds the link must not read it.
+            "label": inv["label"] if inv["kind"] == "group" else None, "channel": inv["channel"], "expires_ms": inv["expires_ms"],
             "uses_left": max(0, inv["max_uses"] - inv["uses"]),
             "play": self.play_url if inv["channel"] == PLAY else None, "ios": self.ios_url,
             "apk": apk and {
@@ -119,8 +125,7 @@ class Api:
     def enroll(self, body):
         d, key, new = self.store.enroll(body.get("code"), body.get("install_id"), body.get("name"), body.get("email"),
                                         body.get("version_code"), body.get("platform"), body.get("age_15"))
-        if d["telemetry_client"]:
-            self.telemetry.revoke(d["telemetry_client"])  # asked again: the lost token must not stay valid
+        if d["telemetry_client"] and self.telemetry.close(d):  # asked again: the lost token must not stay valid
             self.store.set_telemetry_client(d["id"], None)
         self.store.audit(d["id"], "enrolled" if new else "enrolled_again", d["tester"])
         self.clean_revoked()
@@ -145,40 +150,68 @@ class Api:
 
     def open_telemetry(self, d):
         """A fresh token for this phone, asked for once its owner has chosen a level."""
-        if d["telemetry_client"] and not self.telemetry.revoke(d["telemetry_client"]):
-            raise Refused("telemetry_unreachable", 503)
-        made = self.telemetry.create(d["id"])
-        if not made:
-            raise Refused("telemetry_unreachable", 503)
-        self.store.set_telemetry_client(d["id"], made[0])
-        return {"telemetry_token": made[1]}
+        with self.alone(d["tester"]):
+            now = self.store.device(d["id"])
+            if not now or now["revoked_ms"]:
+                raise Refused("no_access", 401)
+            if not self.telemetry.close(now):
+                raise Refused("telemetry_unreachable", 503)
+            made = self.telemetry.create(d["id"])
+            if not made:
+                raise Refused("telemetry_unreachable", 503)
+            self.store.set_telemetry_client(d["id"], made[0])
+            return {"telemetry_token": made[1]}
 
     def erase_telemetry(self, user):
-        """Everything measured on all the phones of a user, and their right to send more. The profile stays."""
-        for dev in self.store.tester_devices(user):
-            if not self.telemetry.revoke(dev["telemetry_client"], erase=True):
-                raise Refused("telemetry_unreachable", 503)
-            self.store.set_telemetry_client(dev["id"], None)
+        """Everything measured on all the phones of a user, past ones included, and their right to send more. The profile stays."""
+        with self.alone(user):
+            self._erase_records(user)
         self.store.audit(user, "telemetry_erased", user)
         return {"erased": True}
+
+    def _erase_records(self, user):
+        for dev in self.store.tester_devices(user):
+            if not self.telemetry.close(dev, erase=True):
+                raise Refused("telemetry_unreachable", 503)
+            self.store.set_telemetry_client(dev["id"], None)
 
     def leave(self, d):
         """Out of the programme. Without a user name nothing would be left but figures nobody can reach: all goes."""
         if not d["username"]:
             return self.erase(d["tester"], d["id"])
-        if d["tester_ms"]:
-            for dev in self.store.tester_devices(d["tester"]):
-                if not self.telemetry.end_programme(dev["telemetry_client"], d["tester_ms"]):
-                    raise Refused("telemetry_unreachable", 503)
-        self.store.leave(d["tester"])
+        with self.alone(d["tester"]):
+            if d["tester_ms"]:
+                for dev in self.store.tester_devices(d["tester"]):
+                    if not self.telemetry.end_programme(dev, d["tester_ms"]):
+                        raise Refused("telemetry_unreachable", 503)
+            self.store.leave(d["tester"])
         self.store.audit(d["id"], "left_programme", d["tester"])
         return self.profile(self.store.device(d["id"]))
 
     def clean_revoked(self):
         """Telemetry accesses of revoked devices that could not be cut at once (service away)."""
         for d in self.store.all("SELECT id,telemetry_client FROM devices WHERE revoked_ms IS NOT NULL AND telemetry_client IS NOT NULL"):
-            if self.telemetry.revoke(d["telemetry_client"]):
+            if self.telemetry.close(d):
                 self.store.set_telemetry_client(d["id"], None)
+
+    def purge(self):
+        """The retention, a phone being forgotten only once the telemetry has confirmed it holds nothing of it any more."""
+        return self.store.purge(lambda d: self.telemetry.close(d, erase=True))
+
+    def orphans(self):
+        """Telemetry clients of phones unknown here, None when the telemetry is away. `erased` proves whose they were:
+        a person who asked for the erasure of everything."""
+        held = self.telemetry.clients()
+        if held is None:
+            return None
+        known, gone = {d["id"] for d in self.store.all("SELECT id FROM devices")}, self.store.erased_devices()
+        return [{**c, "erased": c["label"] in gone} for c in held if c["label"] not in known]
+
+    def settle(self):
+        """Finishes the erasures that left something behind: a service stopped halfway, a backup put back, an older version."""
+        for phone in {c["label"] for c in self.orphans() or () if c["erased"]}:
+            if self.telemetry.close({"id": phone, "telemetry_client": None}, erase=True):
+                self.store.audit("upkeep", "erasure_finished", phone)
 
     def profile(self, d):
         return {"user_id": d["tester"], "username": d["username"], "email": d["email"], "tester": bool(d["tester_ms"]),
@@ -251,10 +284,9 @@ class Api:
 
     def erase(self, tid, actor):
         """Everything about a tester, telemetry included. Refused as a whole if the telemetry cannot confirm."""
-        for dev in self.store.tester_devices(tid):
-            if not self.telemetry.revoke(dev["telemetry_client"], erase=True):
-                raise Refused("telemetry_unreachable", 503)
-        self.store.erase_tester(tid)
+        with self.alone(tid):
+            self._erase_records(tid)
+            self.store.erase_tester(tid)
         self.store.audit(actor, "tester_erased", tid)
         return {"erased": True}
 
@@ -292,7 +324,7 @@ class Api:
             if parts == ["invitations"]:
                 inv, code = st.create_invitation(
                     body.get("label"), body.get("group", "proches"), body.get("channel", PLAY),
-                    body.get("max_uses", 2), body.get("days", 30), body.get("tester"), body.get("kind", "invitation"))
+                    body.get("max_uses", 1), body.get("days", 30), body.get("tester"), body.get("kind", "invitation"))
                 act("invitation_created", inv["id"], "%s, %s, %d" % (inv["grp"], inv["channel"], inv["max_uses"]))
                 return {"invitation": inv["id"], "code": code, "link": "%s/invitation#%s" % (self.public_url, code)}
             if len(parts) == 3 and parts[0] == "invitations" and parts[2] == "revoke":
@@ -567,8 +599,9 @@ def telemetry_link():
 def upkeep(api, every_s=3600):
     while True:
         try:
-            api.store.purge()
             api.clean_revoked()
+            api.purge()
+            api.settle()
         except Exception:  # noqa: BLE001
             traceback.print_exc()
         time.sleep(every_s)

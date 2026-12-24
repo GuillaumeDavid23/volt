@@ -30,6 +30,8 @@ data class TripKey(
     val prefs: PlannerPreferences,
     val stationsVersion: String?,
 ) {
+    val request get() = TripRequest(start, finish, userStops, vehicleId, routing)
+
     companion object {
         @JvmStatic
         fun place(lat: Double, lon: Double): String = String.format(Locale.ROOT, "%.4f,%.4f", lat, lon)
@@ -38,6 +40,15 @@ data class TripKey(
         fun startPlace(lat: Double, lon: Double): String = String.format(Locale.ROOT, "%.2f,%.3f", lat, lon)
     }
 }
+
+/** What the driver asks for: from where, through which stops of theirs, to where, in what, on which roads. */
+data class TripRequest(
+    val start: String,
+    val finish: String,
+    val userStops: List<String>,
+    val vehicleId: String?,
+    val routing: String,
+)
 
 /** Where the departure level comes from, or what to ask the driver. */
 sealed interface BatteryInput {
@@ -140,14 +151,21 @@ class TripPreparation {
     /** A final answer: ready, or unreachable (the driver may still drive, warned). */
     val canStart: Boolean get() = state is PrepState.Ready || state is PrepState.Idle || state is PrepState.Unreachable
 
+    /** Something is still being worked out by itself: neither a plan to start on nor a failure to tell. */
+    val working: Boolean
+        get() = state is PrepState.Routing || state is PrepState.Planning || state is PrepState.Finalizing
+
     /** A new trip or a change of any input: everything before is obsolete. */
     fun request(newKey: TripKey): Int {
+        // The same request asked again (a route without its chargers, a newer charger list) keeps its count of chargers
+        // left out: it always ends.
+        val again = key?.let { it.request == newKey.request && it.socPercent == newKey.socPercent } == true
+        if (!again) unreachablePasses = 0
         generation++
         key = newKey
         prefs = newKey.prefs
         retries = 0
         detourPasses = 0
-        unreachablePasses = 0
         prunedIn = null
         clearingIn = null
         otherRouteIn = null
@@ -163,6 +181,13 @@ class TripPreparation {
     }
 
     fun isCurrent(gen: Int) = gen == generation && state !is PrepState.Idle
+
+    /**
+     * An answer worked out for [gen] is still the answer to [asked], what the route points say now. The generation only
+     * changes once the router built the new trip: until then an answer for the old one must not touch the new points,
+     * nor the driver's choices.
+     */
+    fun answers(gen: Int, asked: TripRequest?): Boolean = isCurrent(gen) && asked != null && key?.request == asked
 
     /**
      * The route without charging stops is built. [reachesAlone] tells whether the battery covers it with its

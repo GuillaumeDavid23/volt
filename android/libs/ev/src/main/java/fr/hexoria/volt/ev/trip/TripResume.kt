@@ -47,7 +47,7 @@ data class TripSnapshot(
     val excludedIds: List<String> = emptyList(),
     /**
      * True when the guidance was running at the last save (periodic saves while guiding). False once the driver
-     * stopped it, even as a pause near a charger: a resume then never restarts the guidance by itself.
+     * stopped it, even as a pause near a charger, and once the trip is planned again. Never a permission to start.
      */
     val guiding: Boolean = status == Status.DRIVING && !charging,
     /**
@@ -344,14 +344,14 @@ object KeptRoute {
 }
 
 /**
- * What « Reprendre » does with an offered trip. The guidance restarts by itself only when it was running when the
- * app was killed; after a pause (charging, guidance stopped near a charger) the route is rebuilt and the driver
- * starts. The trip's vehicle comes back when it is still in the garage.
+ * What « Reprendre » does with an offered trip: its route comes back in planning, and only a tap on « Démarrer » on
+ * the plan then shown starts the guidance. The trip's vehicle comes back when it is still in the garage.
  */
 data class ResumePlan(
-    val startGuidance: Boolean,
     /** Vehicle to select before planning, or null to keep the current one. */
     val selectVehicleId: String?,
+    /** The trip's vehicle is no longer in the garage: planned with the current one, which must be said. */
+    val vehicleGone: Boolean,
     /** VoltNav's charging stops still ahead (lat, lon, charger id), in route order. */
     val chargeStops: List<Triple<Double, Double, String>>,
     val pinnedIds: List<String>,
@@ -360,8 +360,8 @@ data class ResumePlan(
     companion object {
         @JvmStatic
         fun of(s: TripSnapshot, garageIds: Collection<String>, selectedId: String?): ResumePlan = ResumePlan(
-            startGuidance = s.guiding && s.status == TripSnapshot.Status.DRIVING && !s.charging,
             selectVehicleId = s.vehicleId?.takeIf { it != selectedId && it in garageIds },
+            vehicleGone = s.vehicleId != null && s.vehicleId !in garageIds,
             chargeStops = s.stopsLeft.mapNotNull { st -> st.chargeId?.let { Triple(st.lat, st.lon, it) } },
             pinnedIds = s.pinnedIds,
             excludedIds = s.excludedIds,
@@ -374,5 +374,24 @@ data class ResumePlan(
  */
 fun TripSnapshot.supersededBy(finishLat: Double, finishLon: Double): Boolean {
     if (status == TripSnapshot.Status.FINISHED) return false
-    return Geo.distanceKm(finishLat, finishLon, destination.lat, destination.lon) > ResumePolicy.ARRIVED_KM
+    return !samePlace(finishLat to finishLon, destination.lat to destination.lon)
 }
+
+/**
+ * The [restored] route points are this trip as it was saved: same destination and same stops still ahead, in order.
+ * Points and trip are two files, and a death may come between their writes. While guiding, the points are the newer
+ * ones: stops passed since the last save are missing at the front.
+ */
+fun TripSnapshot.holds(restored: RestoredRoute): Boolean {
+    val (lat, lon) = restored.finish
+    if (!samePlace(lat to lon, destination.lat to destination.lon)) return false
+    val passed = stopsLeft.size - restored.stops.size
+    if (passed < 0 || (passed > 0 && !guiding)) return false
+    return stopsLeft.drop(passed).zip(restored.stops).all { (saved, now) -> samePlace(saved.lat to saved.lon, now) }
+}
+
+/** One place for the route: two destinations further apart are two trips, however close. */
+private const val SAME_PLACE_KM = 0.03
+
+private fun samePlace(a: Pair<Double, Double>, b: Pair<Double, Double>) =
+    Geo.distanceKm(a.first, a.second, b.first, b.second) <= SAME_PLACE_KM

@@ -12,7 +12,6 @@ import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.garage.GarageVehicle
-import fr.hexoria.volt.ev.trip.ResumePlan
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.time.Duration
@@ -111,8 +110,6 @@ class VoltChargeResumeTest {
 
     private fun saved() = TripSnapshot.parse(prefs.getString(KEY, null)!!)!!
 
-    private fun startsByItself() = ResumePlan.of(saved(), emptyList(), null).startGuidance
-
     private fun charge() {
         val start = ChargeStart(20.0, 2.0, System.currentTimeMillis() - 10 * MIN)
         VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 50.0, start, 80.0))
@@ -145,7 +142,6 @@ class VoltChargeResumeTest {
 
         restartApp()
         assertNotNull("still charging", VoltChargeStore.active(app))
-        assertFalse("nothing starts by itself", startsByItself())
     }
 
     @Test
@@ -159,18 +155,15 @@ class VoltChargeResumeTest {
         assertEquals(1, VoltChargeStore.stops(app).size)
         assertEquals("trip-test", saved().tripId)
         assertEquals(TripSnapshot.Status.DRIVING, saved().status)
-        assertTrue("killed on the road, it goes on", startsByItself())
     }
 
     @Test
     fun aCarLeavingWithTheGuidanceIsDrivingFromThen() {
         charge()
         guidance(true)
-        assertFalse(startsByItself())
         fixes(4, 10f)
         assertNull(VoltChargeStore.active(app))
         assertEquals(TripSnapshot.Status.DRIVING, saved().status)
-        assertTrue(startsByItself())
     }
 
     private companion object {

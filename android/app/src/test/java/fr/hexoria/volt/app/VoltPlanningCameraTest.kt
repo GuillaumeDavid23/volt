@@ -126,6 +126,25 @@ class VoltPlanningCameraTest {
     }
 
     @Test
+    fun aGestureWhileTheFirstRouteIsBuiltIsRespected() {
+        route(47.3, 5.1)
+        val built = VoltPlanningCamera.routeRect
+        VoltPlanningCamera.routeRect = { null }
+        `when`(routing.isBuilt).thenReturn(false)
+        attach(screen())
+        VoltPlanningCamera.onRouteAsked()
+        VoltPlanningCamera.onMapButton()
+        `when`(routing.isBuilt).thenReturn(true)
+        VoltPlanningCamera.routeRect = built
+        VoltPlanningCamera.onPanelChanged()
+        settle()
+        assertTrue(shown.isEmpty())
+        VoltPlanningCamera.showWholeTrip()
+        settle()
+        assertEquals(1, shown.size)
+    }
+
+    @Test
     fun aRouteStillBeingBuiltIsNotReplacedByTheFormerOne() {
         route(47.3, 5.1)
         val first = screen()

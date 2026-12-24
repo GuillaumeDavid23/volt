@@ -11,8 +11,8 @@ import kotlin.math.max
 
 /**
  * The planning sheet of an electric trip, folded by default on its essentials (volt_trip_compact) and « Start ». The
- * search, bookmarks and save actions are named rows of the opened sheet, where the transport modes also show, at the top of the
- * list, when the trip is not by car (see [VoltTravelModes]). Any other route keeps Organic Maps' sheet.
+ * search, bookmarks and save actions are named rows of the opened sheet, where the transport modes also show, at the
+ * top of the list, when the trip is not by car (see [VoltTravelModes]). Any other route keeps Organic Maps' sheet.
  *
  * @param frame the sheet; [panel] the first row of its list (altitude_chart_panel); [bar] the buttons under it.
  */

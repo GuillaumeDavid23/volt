@@ -118,7 +118,7 @@ object VoltResumeSheet {
         view.line(R.id.volt_resume_destination, name)
         view.line(R.id.volt_resume_detail, card.detail)
         view.line(R.id.volt_resume_left, left(ctx, card))
-        view.findViewById<TextView>(R.id.volt_resume_vehicle).text = VoltGarage.selected(ctx)?.name
+        view.line(R.id.volt_resume_vehicle, VoltGarage.selected(ctx)?.name)
         val battery = card.battery
         view.line(
             R.id.volt_resume_battery,

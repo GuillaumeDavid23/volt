@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.app.Activity
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import app.organicmaps.sdk.routing.RoutingController
@@ -14,6 +15,7 @@ import java.lang.ref.WeakReference
  * The route it then finds, or its own answer (« no plan reaches the destination »), takes the message's place.
  *
  * A resumed trip is kept and may be asked for again. A failure not answered yet is told by the next screen (rotation).
+ * Once closed, the same failure of a route asked again by itself (the car moved) is only shown on the plan.
  */
 object VoltRouteFailure {
     /** What the router answered; [options]: with roads to avoid, the likely cause. */
@@ -31,6 +33,38 @@ object VoltRouteFailure {
     private val settling = Runnable { settle() }
     private var failure: Failure? = null
     private var screen: WeakReference<Activity>? = null
+
+    /** The failure the driver closed: the resumed trip is asked again by itself from the next places. */
+    private var closed: Int? = null
+
+    /** The driver was told that the resumed trip is saved, and no route was found since. */
+    internal var toldSaved = false
+        private set
+
+    /** The plan has no route and nothing looks for one any more. */
+    fun isShownOnPlan(): Boolean = RoutingController.get().let { it.isPlanning && it.isErrorEncountered } && !working()
+
+    /** « Réessayer » on the plan. */
+    fun retry(context: Context) {
+        closed = null
+        if (VoltTripResume.resumedTripId() != null) {
+            VoltTripResume.retry(context)
+        } else {
+            RoutingController.get().checkAndBuildRoute()
+        }
+    }
+
+    internal fun onRouteBuilt() {
+        if (toldSaved) VoltResumeSheet.closeRetry()
+        forget()
+    }
+
+    internal fun forget() {
+        main.removeCallbacks(settling)
+        failure = null
+        closed = null
+        toldSaved = false
+    }
 
     /** True when VoltNav tells this failure itself, later or never; false when it is to be shown as usual. */
     @JvmStatic
@@ -64,15 +98,22 @@ object VoltRouteFailure {
             return
         }
         if (working()) return later()
+        // The plan was drawn before the preparation gave up.
+        VoltTripPrep.notifyChanged()
         val activity = screen?.get()?.takeUnless { it.isFinishing || it.isDestroyed } ?: return
         if (VoltTripResume.resumedTripId() == null) {
             failure = null
             (activity as? Screen)?.showRouteFailure(told)
             return
         }
+        if (told.code == closed) {
+            failure = null
+            return
+        }
+        toldSaved = true
         VoltResumeSheet.askRetry(activity, VoltNoMap.message(activity, told.code)) { again ->
             failure = null
-            if (again) VoltTripResume.retry(activity)
+            if (again) retry(activity) else closed = told.code
         }
     }
 
@@ -80,8 +121,7 @@ object VoltRouteFailure {
     internal var working: () -> Boolean = VoltTripPrep::isWorking
 
     internal fun forgetForTests() {
-        main.removeCallbacks(settling)
-        failure = null
+        forget()
         screen = null
     }
 }

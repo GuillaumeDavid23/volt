@@ -130,6 +130,8 @@ class VoltTripRestartTest {
         VoltTripResume.routePoints = nativePoints
         VoltRouteFailure.working = nativeWorking
         VoltRouteFailure.forgetForTests()
+        VoltNoMap.routePoints = nativeNoMapPoints
+        VoltNoMap.regions = nativeRegions
         `when`(app.locationHelper.savedLocation).thenReturn(null)
         VoltTripResume.useContextForTests(null)
         prefs.edit(commit = true) { clear() }
@@ -395,6 +397,97 @@ class VoltTripRestartTest {
             VoltNoMap.routePoints = points
             VoltNoMap.regions = regions
         }
+    }
+
+    /** The first position is on a place without any map; the driver closes the message. Returns the wait. */
+    private fun closedWithoutMap(covered: () -> Boolean): LocationListener {
+        VoltNoMap.routePoints = {
+            arrayOf(RouteMarkData("", "", RouteMarkType.Start, 0, true, true, false, 47.1, 5.0))
+        }
+        VoltNoMap.regions = { _, lons -> lons.map { if (covered() && it != 5.0) "Region" else "" }.toTypedArray() }
+        `when`(routing.isErrorEncountered).thenReturn(true)
+        failedOn(screen(), ResultCodes.INTERNAL_ERROR)
+        idle()
+        retryDialog()!!.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+        idle()
+        val listener = ArgumentCaptor.forClass(LocationListener::class.java)
+        verify(app.locationHelper, atLeastOnce()).addListener(listener.capture() ?: NO_LISTENER)
+        return listener.value
+    }
+
+    private val nativeNoMapPoints = VoltNoMap.routePoints
+    private val nativeRegions = VoltNoMap.regions
+
+    @Test
+    fun onceClosedTheRouteIsBuiltAsSoonAsAMapCoversTheCar() {
+        var covered = false
+        val listener = closedWithoutMap { covered }
+        assertTrue(VoltRouteFailure.isShownOnPlan())
+        repeat(3) { listener.onLocationUpdated(fix(47.1, 5.0)) }
+        listener.onLocationUpdated(fix(47.1, 5.3))
+        assertTrue(starts.isEmpty())
+        verify(routing, never()).checkAndBuildRoute()
+        // Back on the map, even a few hundred metres from where it failed.
+        covered = true
+        listener.onLocationUpdated(fix(47.1, 5.004))
+        assertEquals(listOf(47.1 to 5.004), starts)
+        verify(routing, times(1)).checkAndBuildRoute()
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun onceClosedTheSameFailureIsNotToldAgain() {
+        closedWithoutMap { false }
+        assertTrue(VoltRouteFailure.holds(screen(), ResultCodes.INTERNAL_ERROR, emptyArray(), false))
+        idle()
+        assertNull(retryDialog())
+        // Asked again by the driver: told.
+        VoltRouteFailure.retry(app)
+        assertTrue(VoltRouteFailure.holds(screen(), ResultCodes.INTERNAL_ERROR, emptyArray(), false))
+        idle()
+        assertNotNull(retryDialog())
+    }
+
+    @Test
+    fun anotherStartChosenByTheDriverIsLeftAlone() {
+        val listener = closedWithoutMap { true }
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        `when`(routing.startPoint).thenReturn(origin)
+        listener.onLocationUpdated(fix(47.1, 5.3))
+        assertTrue(starts.isEmpty())
+        verify(app.locationHelper, atLeastOnce()).removeListener(listener)
+    }
+
+    @Test
+    fun closingThePlanWithoutARouteKeepsTheTripAsTold() {
+        closedWithoutMap { false }
+        VoltTripResume.onPlanningClosed()
+        assertEquals("trip-test", saved()?.tripId)
+        assertNull(VoltTripResume.resumedTripId())
+        // The next start offers it again.
+        VoltTripResume.useContextForTests(app)
+        `when`(routing.isPlanning).thenReturn(false)
+        `when`(routing.hasSavedRoute()).thenReturn(false)
+        start(screen())
+        assertNotNull(ShadowDialog.getLatestDialog().findViewById<View>(R.id.volt_resume_yes))
+    }
+
+    @Test
+    fun closingThePlanOnceARouteWasFoundEndsTheTrip() {
+        closedWithoutMap { false }
+        VoltRouteFailure.onRouteBuilt()
+        VoltTripResume.onPlanningClosed()
+        assertNull(saved())
+    }
+
+    @Test
+    fun aRouteFoundMeanwhileClosesTheQuestion() {
+        failedOn(screen())
+        idle()
+        assertNotNull(retryDialog())
+        VoltRouteFailure.onRouteBuilt()
+        idle()
+        assertNull(retryDialog())
     }
 
     private fun failedOn(a: AppCompatActivity, code: Int = ResultCodes.ROUTE_NOT_FOUND) {

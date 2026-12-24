@@ -13,6 +13,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
@@ -28,10 +29,12 @@ import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
+import fr.hexoria.volt.app.VoltRouteFailure
 import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
+import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
@@ -82,7 +85,7 @@ object VoltTripPanel {
         } else {
             bindBuilding(compact)
         }
-        bindStatus(compact, state)
+        if (info == null && VoltRouteFailure.isShownOnPlan()) bindFailed(compact) else bindStatus(compact, state)
         bindAsk(compact, state)
         return show
     }
@@ -96,6 +99,28 @@ object VoltTripPanel {
         }
         compact.findViewById<TextView>(R.id.volt_trip_total).text = "…"
         compact.findViewById<View>(R.id.volt_trip_arrival).isVisible = false
+    }
+
+    /** No route was found: said, with the way out, never « … » without an end. */
+    internal fun bindFailed(compact: View) {
+        val ctx = compact.context
+        compact.findViewById<TextView>(R.id.volt_trip_total).text = ctx.getString(R.string.volt_resume_failed_title)
+        val reason = VoltNoMap.message(ctx, ResultCodes.INTERNAL_ERROR)?.second
+        compact.findViewById<TextView>(R.id.volt_trip_status_text).text = reason
+        compact.findViewById<View>(R.id.volt_trip_progress).isVisible = false
+        showNotice(compact.findViewById(R.id.volt_trip_status), shown = reason != null, warn = true)
+        compact.findViewById<MaterialButton>(R.id.volt_trip_first_charger).apply {
+            isVisible = true
+            text = ctx.getString(R.string.volt_setup_retry)
+            setOnClickListener { VoltRouteFailure.retry(ctx) }
+        }
+    }
+
+    private fun showNotice(box: View, shown: Boolean, warn: Boolean) {
+        box.isVisible = shown
+        if (warn) box.setBackgroundResource(R.drawable.bg_volt_notice_warning) else box.background = null
+        val pad = if (warn) box.resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
+        box.setPaddingRelative(pad, box.paddingTop, pad, box.paddingBottom)
     }
 
     private fun View.activity(): Activity? =
@@ -262,14 +287,10 @@ object VoltTripPanel {
         // The route the driver chose and the preparation could not validate: told until another choice or trip.
         val notice = VoltRouteChoice.notKept?.let { notKept(ctx, it) }
         val shown = listOfNotNull(notice, message).joinToString("\n").ifEmpty { null }
-        box.isVisible = shown != null
         text.text = shown
         progress.isVisible = busy
         // Work in progress is a plain line with a spinner; only a real problem gets the warning container.
-        val warn = alert || notice != null
-        if (warn) box.setBackgroundResource(R.drawable.bg_volt_notice_warning) else box.background = null
-        val pad = if (warn) ctx.resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
-        box.setPaddingRelative(pad, box.paddingTop, pad, box.paddingBottom)
+        showNotice(box, shown != null, warn = alert || notice != null)
         bindAction(header, state)
     }
 

@@ -6,6 +6,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
+import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
@@ -91,6 +92,24 @@ class VoltRouteCardsTest {
     private fun View.text(id: Int) = findViewById<TextView>(id).text.toString().replace(Regex("[\u00A0\u202F]"), " ")
 
     private fun View.card(i: Int) = findViewById<LinearLayout>(R.id.volt_trip_alternatives).getChildAt(i)
+
+    @Test
+    fun aPlanWithoutARouteSaysSoAndOffersToTryAgain() {
+        val points = VoltNoMap.routePoints
+        VoltNoMap.routePoints = { emptyArray() }
+        try {
+            val p = panel(input(shown), object : VoltTripSheetView.Actions {})
+            VoltTripPanel.bindFailed(p)
+            assertEquals("Itinéraire introuvable", p.text(R.id.volt_trip_total))
+            assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_status).visibility)
+            val again = p.findViewById<View>(R.id.volt_trip_first_charger)
+            assertEquals(View.VISIBLE, again.visibility)
+            assertEquals("Réessayer", p.text(R.id.volt_trip_first_charger))
+            assertTrue(again.hasOnClickListeners())
+        } finally {
+            VoltNoMap.routePoints = points
+        }
+    }
 
     @Test
     fun aRouteUnderTheReserveSaysSoAndTheTapReachesTheChoice() {

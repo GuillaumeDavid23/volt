@@ -15,6 +15,8 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
 
     override fun waitsForPosition(): Boolean = VoltTripResume.waitsForPosition()
 
+    override fun onPlanningClosed() = VoltTripResume.onPlanningClosed()
+
     override fun addListener(listener: Runnable) {
         val l: () -> Unit = { listener.run() }
         listeners.put(listener, l)?.let(VoltTripPrep::removeListener)

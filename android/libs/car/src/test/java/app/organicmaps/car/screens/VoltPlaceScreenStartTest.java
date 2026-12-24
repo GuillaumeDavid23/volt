@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.location.Location;
+import androidx.car.app.AppManager;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.ScreenManager;
@@ -22,6 +23,7 @@ import androidx.car.app.model.Row;
 import androidx.car.app.navigation.model.MapController;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.car.app.testing.ScreenController;
+import androidx.car.app.testing.TestAppManager;
 import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
@@ -66,6 +68,7 @@ public class VoltPlaceScreenStartTest
   {
     VoltCarPreparation.State mState = BUSY;
     boolean mWaits;
+    int mClosed;
     final List<Runnable> mListeners = new ArrayList<>();
 
     @Override
@@ -78,6 +81,12 @@ public class VoltPlaceScreenStartTest
     public boolean waitsForPosition()
     {
       return mWaits;
+    }
+
+    @Override
+    public void onPlanningClosed()
+    {
+      ++mClosed;
     }
 
     @Override
@@ -132,10 +141,15 @@ public class VoltPlaceScreenStartTest
     when(mRouting.getLastRouterType()).thenReturn(PlaceScreen.ROUTER);
     when(mRouting.isPlanning()).thenReturn(true);
     when(mRouting.isBuilt()).thenReturn(true);
+    VoltCarPreparation.set(mPreparation);
+    open(mPlace);
+  }
+
+  private void open(MapObject place)
+  {
     final OrganicMaps sdk = mock(OrganicMaps.class);
     when(sdk.getLocationHelper()).thenReturn(mLocation);
-    VoltCarPreparation.set(mPreparation);
-    mScreen = new PlaceScreen.Builder(mContext, sdk, mock(Renderer.class)).setMapObject(mPlace).build();
+    mScreen = new PlaceScreen.Builder(mContext, sdk, mock(Renderer.class)).setMapObject(place).build();
     mController = new ScreenController(mScreen);
     mController.moveToState(Lifecycle.State.RESUMED);
     mContext.getCarService(ScreenManager.class).push(mScreen);
@@ -239,6 +253,52 @@ public class VoltPlaceScreenStartTest
     when(mLocation.getMyPosition()).thenReturn(here);
     listener.getValue().onLocationUpdated(new Location("gps"));
     verify(mRouting, times(1)).setStartPoint(here);
+  }
+
+  @Test
+  public void aRestoredTripMayWaitForItsFirstPositionWithoutAPlace()
+  {
+    Core.sInfo = null;
+    when(mRouting.isPlanning()).thenReturn(false);
+    when(mRouting.isBuilt()).thenReturn(false);
+    when(mRouting.getEndPoint()).thenReturn(null);
+    open(null);
+    assertEquals(mContext.getString(R.string.volt_car_position_waiting), lastRow(pane()).getTitle().toString());
+    verify(mRouting, never()).restoreRoute();
+
+    when(mLocation.getMyPosition()).thenReturn(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 5, 6));
+    assertEquals(true, pane().isLoading());
+
+    // The route built from there brings the place.
+    Core.sInfo = mock(RoutingInfo.class);
+    when(mRouting.isPlanning()).thenReturn(true);
+    when(mRouting.isBuilt()).thenReturn(true);
+    when(mRouting.getEndPoint()).thenReturn(mPlace);
+    mScreen.onBuiltRoute();
+    assertEquals("Finish", pane().getRows().get(0).getTitle().toString());
+  }
+
+  @Test
+  public void aStartRefusedForLackOfAPositionIsTold()
+  {
+    mPreparation.mState = READY;
+    mPreparation.mWaits = true;
+    press(R.string.p2p_start);
+    verify(mRouting).start();
+    assertEquals(List.of(mContext.getString(R.string.volt_car_start_waiting)),
+                 ((TestAppManager) mContext.getCarService(AppManager.class))
+                     .getToastsShown()
+                     .stream()
+                     .map(Object::toString)
+                     .toList());
+  }
+
+  @Test
+  public void leavingTheTripEndsItForGood()
+  {
+    mScreen.onBackPressed();
+    verify(mRouting).cancel();
+    assertEquals(1, mPreparation.mClosed);
   }
 
   @Test

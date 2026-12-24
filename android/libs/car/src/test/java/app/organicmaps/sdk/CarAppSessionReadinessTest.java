@@ -182,7 +182,7 @@ public class CarAppSessionReadinessTest
   @Test
   public void stoppedSessionRestoresTheRouteOnlyAfterRestart()
   {
-    when(mRouting.hasSavedRoute()).thenReturn(true);
+    mSession.mSavedTrip = true;
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     mLifecycle.moveToState(Lifecycle.State.CREATED);
     // A display handoff can call onStart without starting the AndroidX Session.
@@ -263,9 +263,30 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
-  public void routeIsNotRestoredAfterThePhoneTookTheDisplay()
+  public void anInterruptedTripIsRestoredOnlyByTheApp()
   {
     when(mRouting.hasSavedRoute()).thenReturn(true);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    assertEquals(1, mSession.mRestored);
+    verify(mManager, never()).push(any());
+    verify(mRouting, never()).restoreRoute();
+  }
+
+  @Test
+  public void aTripAlreadyThereIsNotRestoredAgain()
+  {
+    when(mRouting.isPlanning()).thenReturn(true);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    assertEquals(0, mSession.mRestored);
+    verify(mManager).push(any(PlaceScreen.class));
+  }
+
+  @Test
+  public void routeIsNotRestoredAfterThePhoneTookTheDisplay()
+  {
+    mSession.mSavedTrip = true;
     mLifecycle.moveToState(Lifecycle.State.STARTED);
     // The phone owns the display, but its posted handoff callback has not stopped the session yet.
     when(mDisplay.isCarDisplayUsed()).thenReturn(false);
@@ -291,6 +312,16 @@ public class CarAppSessionReadinessTest
 
   private static final class Session extends CarAppSessionBase
   {
+    boolean mSavedTrip;
+    int mRestored;
+
+    @Override
+    protected boolean restoreSavedTrip()
+    {
+      ++mRestored;
+      return mSavedTrip;
+    }
+
     Session(OrganicMaps sdk, DisplayManager display)
     {
       super(sdk, display, mock(SessionInfo.class), true);

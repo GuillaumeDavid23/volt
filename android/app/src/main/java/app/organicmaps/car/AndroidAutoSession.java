@@ -66,6 +66,13 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     app.organicmaps.sdk.util.log.DiagnosticSink.state("aa.session", "stopped");
   }
 
+  @Override
+  protected boolean restoreSavedTrip()
+  {
+    return fr.hexoria.volt.app.VoltTripResume.restoreInCar(getCarContext().getApplicationContext())
+ != fr.hexoria.volt.app.VoltTripResume.CarRestore.NOTHING;
+  }
+
   @NonNull
   protected Screen prepareScreens()
   {

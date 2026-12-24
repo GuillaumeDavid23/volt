@@ -74,7 +74,7 @@
   <!-- Android Auto: trip preparation and lost position. -->
   <string name="volt_car_position_waiting">Waiting for your position</string>
   <string name="volt_car_position_check">Check that location is on, on the phone. The route is computed as soon as the position comes.</string>
-  <string name="volt_car_start_waiting">Waiting for your position. The guidance will start when it comes.</string>
+  <string name="volt_car_start_waiting">Waiting for your position. Tap Start again once the route leaves from here.</string>
   <string name="volt_car_trip_changed">The trip has just changed. Check it, then start.</string>
   <string name="volt_car_start_anyway">Leave anyway</string>
   <string name="volt_car_level_enter">Enter the battery</string>

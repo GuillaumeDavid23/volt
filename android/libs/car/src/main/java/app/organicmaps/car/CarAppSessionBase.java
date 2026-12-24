@@ -320,6 +320,11 @@ public abstract class CarAppSessionBase
     mScreenManager.popToRoot();
   }
 
+  /// Volt: brings an interrupted trip back in planning, never in guidance. The app does it with the phone's own rules
+  /// (validity, vehicle, charging stops); the saved route points alone know nothing of them.
+  /// @return whether there is a trip to show, maybe before its first route.
+  protected abstract boolean restoreSavedTrip();
+
   private void onRestoreRoute()
   {
     final RoutingController routingController = RoutingController.get();
@@ -345,7 +350,7 @@ public abstract class CarAppSessionBase
       return;
     }
 
-    if (routingController.isPlanning() || isNavigating || routingController.hasSavedRoute())
+    if (routingController.isPlanning() || isNavigating || restoreSavedTrip())
     {
       final PlaceScreen placeScreen = new PlaceScreen.Builder(getCarContext(), mOrganicMapsContext, mSurfaceRenderer)
                                           .setMapObject(routingController.getEndPoint())

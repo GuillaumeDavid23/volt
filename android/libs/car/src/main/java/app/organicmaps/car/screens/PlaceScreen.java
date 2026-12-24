@@ -66,6 +66,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   private VoltCarPreparation.State mPreparation = VoltCarPreparation.State.NOTHING_TO_CHECK;
   @Nullable
   private VoltCarPreparation.Source mPreparationSource;
+  private boolean mShowsPositionWait;
   @NonNull
   private final Runnable mPreparationListener = this::onPreparationChanged;
   @NonNull
@@ -110,9 +111,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     mPreparationSource = VoltCarPreparation.get();
     if (mPreparationSource != null)
       mPreparationSource.addListener(mPreparationListener);
-    if (mMapObject == null)
-      mRoutingController.restoreRoute();
-    else
+    // Volt: without a place, the session restored a trip, which may still wait for its first position.
+    if (mMapObject != null)
     {
       final boolean isPlanningMode = mRoutingController.isPlanning();
       final boolean hasIncorrectEndPoint =
@@ -143,19 +143,21 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   /// Volt: a destination chosen before the first position has no route until its start is known.
   private void onPosition(@NonNull Location location)
   {
-    if (!waitsForStartPoint())
-      return;
     final MapObject position = getLocationHelper().getMyPosition();
     if (position == null)
       return;
-    mRoutingController.setStartPoint(position);
-    invalidate();
+    if (mRoutingController.isPlanning() && waitsForStartPoint())
+      mRoutingController.setStartPoint(position);
+    if (mShowsPositionWait)
+      invalidate();
   }
 
   private boolean waitsForStartPoint()
   {
-    if (!mRoutingController.isPlanning() || mRoutingController.isFollowingTrack())
+    if (mRoutingController.isFollowingTrack())
       return false;
+    if (!mRoutingController.isPlanning())
+      return mMapObject == null && getLocationHelper().getMyPosition() == null;
     return mRoutingController.getStartPoint() == null;
   }
 
@@ -209,9 +211,11 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     final RoutingInfo routingInfo = Framework.nativeGetRouteFollowingInfo();
     mPreparation = VoltCarPreparation.state();
 
-    if (mMapObject != null && routingInfo == null && waitsForStartPoint())
+    mShowsPositionWait = routingInfo == null && waitsForStartPoint();
+    if (mShowsPositionWait)
     {
-      builder.addRow(getPlaceDescription());
+      if (mMapObject != null)
+        builder.addRow(getPlaceDescription());
       builder.addRow(new Row.Builder()
                          .setTitle(getCarContext().getString(R.string.volt_car_position_waiting))
                          .addText(getCarContext().getString(R.string.volt_car_position_check))
@@ -390,6 +394,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
       return;
     }
     mRoutingController.cancel();
+    if (mPreparationSource != null)
+      mPreparationSource.onPlanningClosed();
   }
 
   @Override

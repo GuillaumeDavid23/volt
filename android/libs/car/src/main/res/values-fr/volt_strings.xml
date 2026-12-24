@@ -71,7 +71,7 @@
   <!-- Android Auto: trip preparation and lost position. -->
   <string name="volt_car_position_waiting">En attente de votre position</string>
   <string name="volt_car_position_check">Vérifiez que la localisation est activée sur le téléphone. L’itinéraire se calcule dès que la position arrive.</string>
-  <string name="volt_car_start_waiting">En attente de votre position. Le guidage démarrera dès qu’elle arrivera.</string>
+  <string name="volt_car_start_waiting">En attente de votre position. Touchez à nouveau Démarrer quand l’itinéraire partira d’ici.</string>
   <string name="volt_car_trip_changed">Le trajet vient de changer. Vérifiez-le, puis démarrez.</string>
   <string name="volt_car_start_anyway">Partir quand même</string>
   <string name="volt_car_level_enter">Indiquer la batterie</string>

@@ -142,7 +142,7 @@ VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
 15. Localisation du téléphone coupée, choisir une destination : « En attente de votre position ». La rallumer : l'itinéraire se calcule sans autre geste.
 16. En guidage, couper la localisation : « Position perdue » (message et texte près de l'arrivée), panneau de vitesse masqué. Même chose après 30 secondes sans position. La rallumer : tout revient.
 17. Mode avion, départ vers une région absente ou calcul en échec : « Réessayer » relance le calcul.
-18. Reprise depuis la voiture seule (application arrêtée, téléphone non ouvert) : **à jouer après le lot « reprise » de la 6.1**. Attendu : même trajet, mêmes arrêts, en préparation, jamais de guidage lancé seul après une charge, une modification ou un échec.
+18. Reprise depuis la voiture seule (application arrêtée, téléphone non ouvert) : avec position, puis localisation coupée. Attendu : même trajet, même véhicule, mêmes arrêts, en préparation ; « Démarrer » seul lance le guidage, et seulement depuis la position actuelle. Refaire avec l'application tuée deux fois, une recharge ouverte, un trajet de plusieurs heures avec deux arrêts, puis un trajet fermé dans la voiture (il ne revient pas).
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 

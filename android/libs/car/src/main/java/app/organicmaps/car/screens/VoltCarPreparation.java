@@ -24,6 +24,9 @@ public final class VoltCarPreparation
     /// Whether a start the driver asked for is kept until the car's position is known.
     boolean waitsForPosition();
 
+    /// The driver left the trip in the car: an interrupted one ends there, else it would come back each time.
+    void onPlanningClosed();
+
     /// The listener runs on the main thread, after each change of the state.
     void addListener(@NonNull Runnable listener);
 

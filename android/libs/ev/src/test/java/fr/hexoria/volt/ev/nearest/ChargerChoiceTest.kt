@@ -113,6 +113,20 @@ class ChargerChoiceTest {
     }
 
     @Test
+    fun `by distance a slow charger at 300 m stays with three fast ones further`() {
+        val fast = arrayOf(station("f1", 1.5), station("f2", 2.0), station("f3", 2.5))
+        val slow = ac("slow", 0.3)
+        assertEquals(setOf("f1", "f2", "f3"), around(full, slow, *fast).ids())
+        val nearest = ChargerChoice.around(GridStationIndex(listOf(slow, *fast)), LAT, LON, full, fastFirst = false)
+        assertEquals(setOf("slow", "f1", "f2", "f3"), nearest.ids())
+    }
+
+    @Test
+    fun `an implausible power is left out before any order`() {
+        assertEquals(setOf("ok"), around(full, station("watts", 1.0, kw = 22000.0), station("ok", 2.0)).ids())
+    }
+
+    @Test
     fun `nothing around gives an empty list`() {
         assertTrue(around(full).stations.isEmpty())
         assertTrue(around(full, station("too far", 90.0)).stations.isEmpty())

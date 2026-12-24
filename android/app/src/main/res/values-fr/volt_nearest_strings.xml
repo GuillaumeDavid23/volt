@@ -8,10 +8,27 @@
   <string name="volt_nearest_more">Voir tout</string>
   <string name="volt_nearest_behind">derrière vous, %1$s</string>
   <string name="volt_nearest_kw">jusqu’à %1$d kW</string>
-  <string name="volt_nearest_out_of_reach">niveau peut-être insuffisant</string>
+  <string name="volt_nearest_out_of_reach">niveau estimé insuffisant pour l’atteindre</string>
   <string name="volt_nearest_access_unconfirmed">Accès à confirmer</string>
   <string name="volt_nearest_arrival">environ %1$d %% à l’arrivée (estimation)</string>
   <string name="volt_nearest_plug_unchecked">prise à vérifier</string>
   <string name="volt_nearest_kw_car">%1$d kW pour votre véhicule</string>
   <string name="volt_nearest_no_price">prix non disponible</string>
+  <string name="volt_nearest_under_reserve">arrivée estimée sous la réserve de 5 %%</string>
+  <string name="volt_nearest_kw_site">jusqu’à %1$d kW sur le site</string>
+  <plurals name="volt_nearest_chargers_n">
+    <item quantity="one">%1$d borne proche</item>
+    <item quantity="many">%1$d bornes proches</item>
+    <item quantity="other">%1$d bornes proches</item>
+  </plurals>
+  <plurals name="volt_nearest_fuel_n">
+    <item quantity="one">%1$d station proche</item>
+    <item quantity="many">%1$d stations proches</item>
+    <item quantity="other">%1$d stations proches</item>
+  </plurals>
+  <plurals name="volt_nearest_stale">
+    <item quantity="one">Position d’il y a %1$d min</item>
+    <item quantity="many">Position d’il y a %1$d min</item>
+    <item quantity="other">Position d’il y a %1$d min</item>
+  </plurals>
 </resources>

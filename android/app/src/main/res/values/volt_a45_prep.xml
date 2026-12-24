@@ -11,6 +11,8 @@
   <string name="volt_prep_soc_range">%1$d → %2$d %%</string>
   <string name="volt_prep_direct">%1$d %% → %2$d %% on arrival</string>
   <string name="volt_prep_open">Details</string>
+  <string name="volt_prep_add_stop">Add a stop</string>
+  <string name="volt_prep_save">Save this trip</string>
   <string name="volt_prep_direct_none">No charging needed</string>
   <string name="volt_prep_timeline_link">See the full timeline</string>
   <!-- Comparison -->

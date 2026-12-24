@@ -10,6 +10,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -154,6 +155,10 @@ class VoltA45Fin2DialogsScreenshots {
             },
         )
         val dialog = ShadowDialog.getLatestDialog()
+        dialog.findViewById<TextView>(R.id.volt_resume_vehicle).run {
+            text = "Peugeot e-208 (2020)"
+            isVisible = true
+        }
         if (confirm) dialog.findViewById<View>(R.id.volt_resume_new).performClick()
         return sheet(a, dialog)
     }

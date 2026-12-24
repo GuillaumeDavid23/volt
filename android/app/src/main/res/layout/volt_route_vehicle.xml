@@ -30,7 +30,7 @@
     android:layout_marginStart="@dimen/volt_space_m"
     android:layout_weight="1"
     android:ellipsize="end"
-    android:maxLines="2"
+    android:maxLines="3"
     android:textAppearance="@style/Volt.TextAppearance.Body"
     tools:text="Peugeot e-208 (2020)" />
 

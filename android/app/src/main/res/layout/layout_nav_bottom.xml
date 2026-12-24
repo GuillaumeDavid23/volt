@@ -271,8 +271,8 @@
       </fr.hexoria.volt.app.ui.VoltFlowRow>
     </LinearLayout>
 
-    <!-- Volt (Alpha 4.5): charging stops ahead. The strip of what is left to drive (car, stops, destination) and the
-         trio now / next charging stop (framed) / arrival. Cells grow with their text, up to three label lines. -->
+    <!-- Volt (Alpha 4.5): charging stops ahead. The trio now / next charging stop /
+         arrival, one card (6.1). Cells grow with their text, up to three label lines. -->
     <LinearLayout
       android:id="@+id/volt_nav_energy_trio"
       android:layout_width="match_parent"
@@ -284,17 +284,11 @@
       android:visibility="gone"
       tools:visibility="visible">
 
-      <fr.hexoria.volt.app.ui.VoltEnergyStripView
-        android:id="@+id/volt_nav_strip"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/volt_energy_strip_height"
-        android:layout_marginBottom="@dimen/volt_space_s"
-        android:importantForAccessibility="no" />
-
       <!-- Alpha 4.5.1: side by side when the texts fit, one line per cell otherwise (VoltNavTrioRow). The source of
            the level now is said in its cell; that the next levels are planned, once under the trio. -->
       <fr.hexoria.volt.app.ui.VoltNavTrioRow
         android:id="@+id/volt_nav_trio_row"
+        android:background="@drawable/volt_nav_bg_cell"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="false"
@@ -343,8 +337,7 @@
 
         <LinearLayout
           android:id="@+id/volt_nav_cell_next"
-          style="@style/Volt.NavCell"
-          android:background="@drawable/volt_nav_bg_cell_next">
+          style="@style/Volt.NavCell">
 
           <LinearLayout
             android:layout_width="wrap_content"
@@ -464,6 +457,19 @@
       android:paddingEnd="@dimen/nav_bottom_gap"
       android:paddingBottom="@dimen/volt_space_s"
       tools:background="#300000FF">
+
+      <!-- Volt (6.1): what is left to drive as a drawing; the folded panel keeps the figures only. -->
+      <fr.hexoria.volt.app.ui.VoltEnergyStripView
+        android:id="@+id/volt_nav_strip"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/volt_energy_strip_height"
+        android:layout_marginStart="@dimen/volt_space_s"
+        android:layout_marginEnd="@dimen/volt_space_s"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:layout_marginBottom="@dimen/volt_space_s"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
 
       <!-- Volt (Alpha 4): next charging stop with every known figure. Hidden without a stop ahead. -->
       <LinearLayout

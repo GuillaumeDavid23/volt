@@ -38,9 +38,9 @@
       android:minHeight="@dimen/volt_touch_min"
       android:paddingStart="@dimen/volt_space_l"
       android:paddingEnd="@dimen/volt_space_l"
-      android:textColor="@color/volt_cyan"
+      android:textColor="@color/volt_brand"
       android:visibility="gone"
-      app:strokeColor="@color/volt_cyan"
+      app:strokeColor="@color/volt_brand"
       tools:text="Comparer · 3"
       tools:visibility="visible" />
   </fr.hexoria.volt.app.ui.VoltAdaptiveRow>

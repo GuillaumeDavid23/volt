@@ -7,15 +7,18 @@ import fr.hexoria.volt.ev.nearest.ChargerChoice
 
 /** The chargers of the offline catalogue worth proposing around a position, for the selected vehicle and its level. */
 object VoltNearestChargers {
-    /** Null while the catalogue is not loaded or could not be: not to be shown as « no charger ». */
-    fun around(context: Context, lat: Double, lon: Double): ChargerChoice.Candidates? =
+    /**
+     * By distance, a slow charger near included ([ChargerChoice.around] fastFirst false). Any thread. Null while the
+     * catalogue is not loaded or could not be: not to be shown as « no charger ».
+     */
+    fun around(lat: Double, lon: Double, car: ChargerChoice.Car?): ChargerChoice.Candidates? =
         if (VoltRouteCharging.stationCount == 0) {
             null
         } else {
-            ChargerChoice.around(VoltRouteCharging::stationsNear, lat, lon, car(context))
+            ChargerChoice.around(VoltRouteCharging::stationsNear, lat, lon, car, fastFirst = false)
         }
 
-    /** The selected vehicle, null without one or when its battery is not described well enough. */
+    /** Main thread (the garage is read there). The selected vehicle, null without one or a described battery. */
     fun car(context: Context): ChargerChoice.Car? {
         VoltGarage.selected(context)?.batteryProfile() ?: return null
         return ChargerChoice.Car(

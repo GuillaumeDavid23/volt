@@ -23,11 +23,14 @@ class VoltKeptRouteTest {
             singleton.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
             var saved = 0
             val native = VoltTripResume.saveRoutePointsNow
+            val nativePoints = VoltTripResume.routePoints
             VoltTripResume.saveRoutePointsNow = { saved++ }
+            VoltTripResume.routePoints = { emptyArray() }
             try {
                 keep(routing) { saved }
             } finally {
                 VoltTripResume.saveRoutePointsNow = native
+                VoltTripResume.routePoints = nativePoints
             }
         }
     }

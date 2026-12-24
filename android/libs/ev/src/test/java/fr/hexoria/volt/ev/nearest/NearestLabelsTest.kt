@@ -50,16 +50,27 @@ class NearestLabelsTest {
     }
 
     @Test
-    fun `a charger a few hundred metres away is not said out of reach`() {
-        val low = ChargerChoice.Car(e208, 3.0, KWH_KM)
+    fun `under the reserve and out of reach are two messages`() {
         val near = station("near").copy(lat = LAT + 0.1 / KM_PER_DEGREE)
         val far = station("far").copy(lat = LAT + 20.0 / KM_PER_DEGREE)
-        assertFalse(NearestLabels.levelWarning(near, LAT, LON, low, withinReach = false))
-        assertTrue(NearestLabels.levelWarning(far, LAT, LON, low, withinReach = false))
+        val low = ChargerChoice.Car(e208, 3.0, KWH_KM)
+        assertEquals(NearestLabels.Reach.NONE, NearestLabels.reach(near, LAT, LON, low))
+        assertEquals(NearestLabels.Reach.CANNOT_REACH, NearestLabels.reach(far, LAT, LON, low))
+        val six = ChargerChoice.Car(e208, 12.0, KWH_KM)
+        assertEquals(NearestLabels.Reach.UNDER_RESERVE, NearestLabels.reach(far, LAT, LON, six))
+        val full = ChargerChoice.Car(e208, 80.0, KWH_KM)
         val empty = ChargerChoice.Car(e208, 0.0, KWH_KM)
-        assertTrue(NearestLabels.levelWarning(near, LAT, LON, empty, withinReach = false))
-        assertFalse(NearestLabels.levelWarning(far, LAT, LON, low, withinReach = null))
-        assertTrue(NearestLabels.levelWarning(far, LAT, LON, null, withinReach = false))
+        val unknown = ChargerChoice.Car(e208, null, KWH_KM)
+        assertEquals(NearestLabels.Reach.NONE, NearestLabels.reach(far, LAT, LON, full))
+        assertEquals(NearestLabels.Reach.CANNOT_REACH, NearestLabels.reach(near, LAT, LON, empty))
+        assertEquals(NearestLabels.Reach.NONE, NearestLabels.reach(far, LAT, LON, null))
+        assertEquals(NearestLabels.Reach.NONE, NearestLabels.reach(far, LAT, LON, unknown))
+    }
+
+    @Test
+    fun `a site with several plug types is mixed`() {
+        assertTrue(NearestLabels.mixedSite(station("m")))
+        assertFalse(NearestLabels.mixedSite(station("c", connectors = setOf(Connector.CCS))))
     }
 
     @Test

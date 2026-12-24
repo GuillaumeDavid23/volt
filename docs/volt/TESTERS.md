@@ -314,8 +314,13 @@ essayée sur une fausse vieille copie ; la première vraie copie à retirer ne l
      été écrit dans les 26 h et que sa dernière nuit ne contient ni `FAILED`, ni `REFUSED`, ni `NOT COMPLIANT`. Il prévient
      par un POST de texte à `VOLTNAV_ALERT_URL` (dans `/root/.voltnav-restic.env`, adresse choisie par Guillaume, par
      exemple un sujet ntfy privé ou un webhook Home Assistant) : au premier problème, puis une fois par jour, puis au retour
-     à la normale. Le texte ne contient ni chemin, ni mot de passe, ni donnée de testeur. Sans adresse, seul le code de
-     sortie le dit. Ligne à ajouter dans `/etc/cron.d/voltnav-nas`, après la nuit :
+     à la normale. Il peut aussi prévenir par e-mail via Brevo, choisi par Guillaume le 24/12 : le VPS n'a pas de serveur de
+     courrier et son port 25 sortant est fermé. Pour cela, `VOLTNAV_ALERT_EMAIL` (destinataire), `VOLTNAV_ALERT_FROM`
+     (expéditeur vérifié dans Brevo) et `VOLTNAV_BREVO_KEY_FILE` (fichier root en 600 qui contient la clé, jamais la clé
+     elle-même dans l'environnement). Une clé API `xkeysib-` passe par l'API HTTPS de Brevo, une clé SMTP `xsmtpsib-` passe
+     par `smtp-relay.brevo.com:587` avec `VOLTNAV_BREVO_SMTP_LOGIN`. Un envoi réussi par l'une des voies suffit. Un échec
+     n'affiche que le type d'erreur, jamais la clé. Le texte ne contient ni chemin, ni mot de passe, ni donnée de testeur.
+     Sans aucune voie configurée, seul le code de sortie le dit. Ligne à ajouter dans `/etc/cron.d/voltnav-nas`, après la nuit :
      `0 7 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_watch.py >> /var/log/voltnav-nas-watch.log 2>&1`.
      Limite : le VPS éteint toute la matinée ne prévient personne ; seul un contrôle hors du VPS le verrait.
 - **Ancienne copie VoltNav du dépôt commun** : jamais le dépôt entier. Montrer à Guillaume `restic snapshots`,

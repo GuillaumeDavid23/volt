@@ -9,15 +9,21 @@ Independent of the nightly job: the age of the latest backup is asked to restic 
   2. the log of the nightly job was written in the last 26 hours;
   3. its last run holds no FAILED, REFUSED or NOT COMPLIANT.
 
-Warning: VOLTNAV_ALERT_URL, when set (in /root/.voltnav-restic.env), receives one POST of plain text with the problems,
-when the state turns bad, then once a day while it lasts, and once when it is fixed. Only a POST that succeeded counts:
-a warning not sent (no address yet, network down) is tried again at the next run. The text holds no path, password,
+Warning, by each way set in /root/.voltnav-restic.env, when the state turns bad, then once a day while it lasts, and
+once when it is fixed:
+  - VOLTNAV_ALERT_URL: one POST of plain text with the problems;
+  - VOLTNAV_ALERT_EMAIL (recipient), VOLTNAV_ALERT_FROM (a sender verified in Brevo) and VOLTNAV_BREVO_KEY_FILE (a file
+    of root only, mode 600, holding the key): one e-mail through Brevo. An API key (xkeysib-) goes to its HTTPS API, an
+    SMTP key (xsmtpsib-) to smtp-relay.brevo.com:587 with STARTTLS and the login VOLTNAV_BREVO_SMTP_LOGIN. The VPS has no
+    mail server and its port 25 is closed, so nothing is sent from the VPS itself.
+A warning counts once one way took it: a warning not sent (no address yet, network down) is tried again at the next run. The text holds no path, password,
 address or tester data. Without it, only the exit code and the state file tell. State: /var/lib/voltnav-nas-watch/state.json.
 """
 import datetime
 import json
 import os
 import re
+import smtplib
 import sys
 import time
 import urllib.request
@@ -59,8 +65,48 @@ def problems(log=LOG, now=None):
     return found
 
 
-def warn(text, url):
-    req = urllib.request.Request(url, data=text.encode(), headers={"Content-Type": "text/plain; charset=utf-8", "Title": "VoltNav backup"})
+BREVO_API = "https://api.brevo.com/v3/smtp/email"
+BREVO_SMTP = ("smtp-relay.brevo.com", 587)
+SUBJECT = "VoltNav backup"
+
+
+def targets(env=None):
+    """The ways to warn that are set: a URL, and an e-mail (recipient, sender, key file, SMTP login or None)."""
+    env = os.environ if env is None else env
+    found = []
+    if env.get("VOLTNAV_ALERT_URL"):
+        found.append(env["VOLTNAV_ALERT_URL"])
+    mail = [env.get(k) for k in ("VOLTNAV_ALERT_EMAIL", "VOLTNAV_ALERT_FROM", "VOLTNAV_BREVO_KEY_FILE")]
+    if all(mail):
+        found.append(tuple(mail) + (env.get("VOLTNAV_BREVO_SMTP_LOGIN"),))
+    elif any(mail):
+        print("e-mail warning incomplete: VOLTNAV_ALERT_EMAIL, VOLTNAV_ALERT_FROM and VOLTNAV_BREVO_KEY_FILE are all needed")
+    return found
+
+
+def email(text, to, sender, key_file, login):
+    with open(key_file, encoding="utf-8") as f:
+        key = f.read().strip()
+    if key.startswith("xsmtpsib-"):
+        if not login:
+            raise OSError("an SMTP key needs VOLTNAV_BREVO_SMTP_LOGIN")
+        body = "From: %s\r\nTo: %s\r\nSubject: %s\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s" % (sender, to, SUBJECT, text)
+        with smtplib.SMTP(*BREVO_SMTP, timeout=20) as smtp:
+            smtp.starttls()
+            smtp.login(login, key)
+            smtp.sendmail(sender, [to], body.encode())
+        return
+    data = json.dumps({"sender": {"email": sender}, "to": [{"email": to}], "subject": SUBJECT, "textContent": text}).encode()
+    req = urllib.request.Request(BREVO_API, data=data, headers={"api-key": key, "Content-Type": "application/json", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=20):
+        pass
+
+
+def warn(text, target):
+    if isinstance(target, tuple):
+        email(text, *target)
+        return
+    req = urllib.request.Request(target, data=text.encode(), headers={"Content-Type": "text/plain; charset=utf-8", "Title": SUBJECT})
     with urllib.request.urlopen(req, timeout=20):
         pass
 
@@ -74,7 +120,7 @@ def main(state_path=STATE, log=LOG, now=None, send=warn):
     except (OSError, ValueError):
         state = {}
     told, warned = state.get("told", "ok"), state.get("warned", 0)  # what was really sent, and when
-    url = os.environ.get("VOLTNAV_ALERT_URL")
+    ways = targets()
     message = None
     if found and (told != "bad" or now - warned > REMIND_HOURS * 3600):
         message = "VoltNav: NAS backup in trouble\n- " + "\n- ".join(found)
@@ -83,14 +129,16 @@ def main(state_path=STATE, log=LOG, now=None, send=warn):
     stamp = datetime.datetime.fromtimestamp(now, datetime.timezone.utc).isoformat(timespec="seconds")
     print("%s %s" % (stamp, "PROBLEM " + "; ".join(found) if found else "ok"))
     # Only a warning that left counts: otherwise the next run tries again.
-    if message and not url:
-        print("no VOLTNAV_ALERT_URL: nobody was warned")
+    if message and not ways:
+        print("no VOLTNAV_ALERT_URL nor e-mail: nobody was warned")
     elif message:
-        try:
-            send(message, url)
-            state = {"told": "bad" if found else "ok", "warned": now}
-        except OSError as e:
-            print("the warning could not be sent: %s" % type(e).__name__)
+        for way in ways:
+            try:
+                send(message, way)
+                state = {"told": "bad" if found else "ok", "warned": now}
+            except (OSError, smtplib.SMTPException) as e:
+                # The name only: the text of an HTTP or SMTP error can repeat the key.
+                print("the warning by %s could not be sent: %s" % ("e-mail" if isinstance(way, tuple) else "URL", type(e).__name__))
     os.makedirs(os.path.dirname(state_path), mode=0o700, exist_ok=True)
     with open(state_path, "w", encoding="utf-8") as f:
         json.dump(state, f)

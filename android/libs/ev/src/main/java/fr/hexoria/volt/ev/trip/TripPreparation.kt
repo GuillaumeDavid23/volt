@@ -142,6 +142,10 @@ class TripPreparation {
     /** Chargers of the current request left out because the route through them could not be built. */
     private var unreachablePasses = 0
 
+    /** Routes through chargers the router refused, for the trip asked whatever the level: never proposed again. */
+    var refused = RefusedRoutes()
+        private set
+
     /** Generation in which useless stops were taken off: its next check settles rather than re-adding them. */
     private var prunedIn: Int? = null
 
@@ -161,6 +165,7 @@ class TripPreparation {
         // left out: it always ends.
         val again = key?.let { it.request == newKey.request && it.socPercent == newKey.socPercent } == true
         if (!again) unreachablePasses = 0
+        if (key?.request != newKey.request) refused = RefusedRoutes()
         generation++
         key = newKey
         prefs = newKey.prefs
@@ -401,11 +406,10 @@ class TripPreparation {
      * for that route, or has used its passes: then [buildFailed] gives the final answer.
      */
     fun leaveOutUnreachable(gen: Int): Boolean {
-        if (!isCurrent(gen) || state !is PrepState.Finalizing ||
-            unreachablePasses >= MAX_UNREACHABLE_PASSES
-        ) {
-            return false
-        }
+        val finalizing = state as? PrepState.Finalizing
+        if (!isCurrent(gen) || finalizing == null) return false
+        refused = refused.plus(finalizing.plan)
+        if (unreachablePasses >= MAX_UNREACHABLE_PASSES) return false
         unreachablePasses++
         state = PrepState.Planning(gen, chargingNeeded = true)
         return true

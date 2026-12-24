@@ -57,13 +57,16 @@ internal object VoltStopChecks {
      * reached only by roads the trip avoids, « sans autoroute »). The most suspect VoltNav charger is left out and the
      * trip planned again, a few times per request ([TripPreparation.leaveOutUnreachable]), before the trip is reported
      * unreachable. The driver's own stops stay; a charger left out comes back when no feasible plan can do without it
-     * ([fr.hexoria.volt.ev.trip.ExclusionRescue]). True when [gen] is being planned again.
+     * ([fr.hexoria.volt.ev.trip.ExclusionRescue]), never on a route already refused
+     * ([fr.hexoria.volt.ev.trip.RefusedRoutes]). True when [gen] is being planned again.
      */
     fun leaveOut(gen: Int, plan: ChargePlan): Boolean {
         val i = UnreachableStop.suspect(plan.stops, VoltDriverChoices.keptStops()) ?: return false
         if (trip.planCorridor == null || !hasLevel()) return false
         if (!trip.prep.leaveOutUnreachable(gen)) return false
-        val id = plan.stops[i].stationOnRoute.station.id
+        val ids = plan.stops.map { it.stationOnRoute.station.id }
+        // One of them was already left out while the stops were put on the route (two points at one place).
+        val id = ids.firstOrNull { it in choices.excluded } ?: ids[i]
         Log.w(TAG, "Route through the chargers not built: leaving out $id and planning again")
         choices.exclude(id)
         trip.appContext?.let { VoltDriverChoices.changed(it) }

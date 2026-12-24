@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.ev.ChargeStop
@@ -94,6 +95,14 @@ object VoltAutoStops {
     @JvmStatic
     fun userStops(): List<RouteMarkData> =
         Framework.nativeGetRoutePoints().filter { it.mPointType == RouteMarkType.Intermediate && !isAuto(it) }
+
+    /**
+     * Puts [stops] on the route, in this order; returns how many the core took. « Could add a point » is not asked
+     * first: it is no as long as the route has failed, and the repair then went on without the charger.
+     */
+    fun addToRoute(stops: List<MapObject>): Int = stops.count {
+        Framework.nativeAddRoutePoint(it.title, it.subtitle, RouteMarkType.Intermediate, false, it.lat, it.lon, true)
+    }
 
     fun put(lat: Double, lon: Double, entry: Entry) {
         entries[place(lat, lon)] = entry

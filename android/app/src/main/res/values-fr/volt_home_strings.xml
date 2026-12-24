@@ -56,7 +56,7 @@
   <string name="volt_data_check">Vérifier</string>
   <string name="volt_data_download">Télécharger (%1$s)</string>
   <string name="volt_data_stop">Arrêter</string>
-  <string name="volt_data_denied">Les données de recherche sont réservées aux testeurs invités. Si vous avez une invitation, saisissez votre code dans Réglages, Connectivité et OBD2, Programme de testeurs. Les données installées sont gardées.</string>
+  <string name="volt_data_denied">Les données de recherche sont réservées aux testeurs invités. Si vous avez une invitation, saisissez votre code dans Réglages, Données et confidentialité, Programme de testeurs. Les données installées sont gardées.</string>
   <string name="volt_data_none">Aucun catalogue configuré.</string>
   <string name="volt_data_running">Vérification…</string>
   <string name="volt_data_downloading">Téléchargement de %1$s…</string>

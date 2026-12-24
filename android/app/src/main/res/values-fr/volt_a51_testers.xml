@@ -5,6 +5,8 @@
   <string name="volt_testers_entry">Votre participation, ce que vous partagez, signaler un problème</string>
   <string name="volt_testers_join_title">Bienvenue dans le test de VoltNav</string>
   <string name="volt_testers_join_intro">VoltNav vous guide en voiture : trajet, batterie ou carburant à l’arrivée et recharges, même sans réseau. Votre invitation suffit : pas de mot de passe à créer ni à retenir.</string>
+  <string name="volt_testers_join_what">Installer l’application ne suffit pas : c’est votre code personnel, prévu pour un seul téléphone, qui ouvre la recherche détaillée, les prix des carburants et le trafic. Pas de code ? Demandez-le à la personne qui vous a parlé de VoltNav. Les cartes et la navigation fonctionnent sans lui.</string>
+  <string name="volt_testers_entry_join">Saisir mon code d’invitation</string>
   <string name="volt_testers_code">Code d’invitation</string>
   <string name="volt_testers_code_help">12 caractères, dans votre lien ou sous le QR code</string>
   <string name="volt_testers_name">Prénom ou pseudonyme (facultatif)</string>

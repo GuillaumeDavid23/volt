@@ -211,7 +211,7 @@
   <string name="volt_cat_data_privacy_summary">Online weather, history, mobile data, diagnostics</string>
   <string name="volt_cat_about_support">About and support</string>
   <string name="volt_cat_about_support_summary">Version, diagnostic to send, licenses</string>
-  <string name="volt_section_test_tools">Test tools</string>
+  <string name="volt_section_test_tools">Your profile and the test</string>
   <string name="volt_about_row_title">Version and licenses</string>
   <string name="volt_data_dates_title">Data dates</string>
   <string name="volt_data_dates">Maps: version of %1$s\nAddresses (BAN): batch of %2$s\nPlaces: pack of %3$s\nChargers (IRVE): file of %4$s</string>

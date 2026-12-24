@@ -57,7 +57,7 @@
   <string name="volt_data_check">Check</string>
   <string name="volt_data_download">Download (%1$s)</string>
   <string name="volt_data_stop">Stop</string>
-  <string name="volt_data_denied">Search data is reserved for invited testers. If you have an invitation, enter your code in Settings, Tester programme. Installed data is kept.</string>
+  <string name="volt_data_denied">Search data is reserved for invited testers. If you have an invitation, enter your code in Settings, Data and privacy, Tester programme. Installed data is kept.</string>
   <string name="volt_data_none">No catalog set.</string>
   <string name="volt_data_running">Checking…</string>
   <string name="volt_data_downloading">Downloading %1$s…</string>

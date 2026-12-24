@@ -8,6 +8,7 @@ import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltDevTools
+import fr.hexoria.volt.app.testers.TesterStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -77,6 +78,20 @@ class VoltA45SettingsTest {
     fun testToolsSectionFollowsTheBuild() {
         val section = open("volt_cat_privacy").findPreference<Preference>(VoltSettings.KEY_TEST_TOOLS)
         assertEquals(BuildConfig.VOLT_TESTERS_ALLOWED, section != null)
+    }
+
+    /** The programme stays within reach after "Later": its row says so, and the texts name the way that exists. */
+    @Test
+    fun theInvitationIsFoundWhereTheTextsSay() {
+        if (!BuildConfig.VOLT_TESTERS_ALLOWED) return
+        val row = open("volt_cat_privacy").findPreference<Preference>("volt_testers")!!
+        val ctx = row.context
+        assertEquals(ctx.getString(R.string.volt_testers_entry_join), row.summary)
+        val way = listOf(R.string.volt_cat_data_privacy, R.string.volt_testers_title).joinToString { ctx.getString(it) }
+        assertTrue(way in ctx.getString(R.string.volt_data_denied))
+        TesterStore(ctx).device = "d-1"
+        val joined = open("volt_cat_privacy").findPreference<Preference>("volt_testers")!!
+        assertEquals(ctx.getString(R.string.volt_testers_entry), joined.summary)
     }
 
     @Test

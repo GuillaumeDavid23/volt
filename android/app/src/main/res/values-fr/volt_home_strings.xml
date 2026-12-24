@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_home_where_to">Où allez-vous ?</string>
+  <string name="volt_home_where_to">Où va-t-on ?</string>
   <string name="volt_home_more">Plus</string>
   <string name="volt_home_expand">Afficher les raccourcis, les recherches récentes et mes lieux</string>
   <string name="volt_my_places">Mes lieux</string>
@@ -35,6 +35,8 @@
   <string name="volt_place_save_as">Enregistrer comme</string>
   <string name="volt_places_history">Historique</string>
   <string name="volt_nearby_summary">Télécharger les régions à moins de 25, 50 ou 100 km</string>
+  <string name="volt_home_level_enter">Saisir</string>
+  <string name="volt_home_range_and_state">≈ %1$d km · %2$s</string>
   <string name="volt_home_maps">Vos cartes</string>
   <string name="volt_home_maps_running">Téléchargement en cours</string>
   <string name="volt_home_maps_left">À terminer</string>

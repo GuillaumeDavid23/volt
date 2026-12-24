@@ -35,8 +35,8 @@ named-colors:
   RoadShieldRedBackground #00E63534
   RoadShieldUKYellowText #00FFD400
   RoadShieldWhiteText #00FFFFFF
-  Route #000A72E8
-  RouteAlternative #007C8796
+  Route #000B63E5
+  RouteAlternative #008A95A5
   RouteAlternativeOutline #003C4656
   RouteArrowsMaskBicycle #CC9C27B0
   RouteArrowsMaskCar #CC033B80
@@ -57,7 +57,7 @@ named-colors:
   RouteMaskBicycle #80000000
   RouteMaskCar #B3000000
   RouteMaskPedestrian #80000000
-  RouteOutline #000A3F8F
+  RouteOutline #00062B66
   RoutePedestrian #331D339E
   RoutePreview #B3000000
   RouteRuler #1A66347F
@@ -1331,23 +1331,23 @@ type amenity-food_court
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-5950
 type amenity-fountain
   z16
-    area color=#008CCBEF priority=-1810
+    area color=#008FCDF0 priority=-1810
     symbol name=fountain-s priority=2450 min_distance=20
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
   z17
-    area color=#008CCBEF priority=-1810
+    area color=#008FCDF0 priority=-1810
     symbol name=fountain-s priority=2450 min_distance=20
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
   z18
-    area color=#008CCBEF priority=-1810
+    area color=#008FCDF0 priority=-1810
     symbol name=fountain-s priority=2450 min_distance=20
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
   z19
-    area color=#008CCBEF priority=-1810
+    area color=#008FCDF0 priority=-1810
     symbol name=fountain-m priority=2450 min_distance=20
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
   z20
-    area color=#008CCBEF priority=-1810
+    area color=#008FCDF0 priority=-1810
     symbol name=fountain-m priority=2450 min_distance=20
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
 type amenity-fuel
@@ -3466,23 +3466,23 @@ type barrier-chain
     caption primary[height=11 color=#004F545E dy=1 optional] priority=-7700
 type barrier-city_wall
   z14
-    line width=2 color=#4DD5D4D4 join=round cap=butt priority=320
+    line width=2 color=#4DDAD9D7 join=round cap=butt priority=320
   z15
-    line width=2.8 color=#4DD5D4D4 join=round cap=butt priority=320
+    line width=2.8 color=#4DDAD9D7 join=round cap=butt priority=320
   z16
-    line width=4.5 color=#4DDDDCDB join=round cap=round dash=[3,3,1.5,3] priority=320
+    line width=4.5 color=#4DE2E1DF join=round cap=round dash=[3,3,1.5,3] priority=320
     path_text primary[height=9 color=#004C515B stroke=#33FBFBFA] priority=2957
   z17
-    line width=5.9 color=#4DDDDCDB join=round cap=round dash=[4,4,1.9,4] priority=320
+    line width=5.9 color=#4DE2E1DF join=round cap=round dash=[4,4,1.9,4] priority=320
     path_text primary[height=9 color=#004C515B stroke=#33FBFBFA] priority=2957
   z18
-    line width=8.5 color=#4DDDDCDB join=round cap=round dash=[6,6,2.5,6] priority=320
+    line width=8.5 color=#4DE2E1DF join=round cap=round dash=[6,6,2.5,6] priority=320
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=2957
   z19
-    line width=11 color=#4DDDDCDB join=round cap=round dash=[8,8,3,8] priority=320
+    line width=11 color=#4DE2E1DF join=round cap=round dash=[8,8,3,8] priority=320
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=2957
   z20
-    line width=11 color=#4DDDDCDB join=round cap=round dash=[8,8,3,8] priority=320
+    line width=11 color=#4DE2E1DF join=round cap=round dash=[8,8,3,8] priority=320
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=2957
 type barrier-cycle_barrier
   z16
@@ -4219,23 +4219,23 @@ type boundary-protected_area-6
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] priority=-3300
 type building
   z14
-    area color=#80DDDCDB priority=130
+    area color=#80E2E1DF priority=130
   z15
-    area color=#66DDDCDB priority=130
+    area color=#66E2E1DF priority=130
   z16
-    area color=#33DDDCDB border[width=1 color=#00C2C1C2 join=round cap=round] priority=130
+    area color=#33E2E1DF border[width=1 color=#00CDCBC9 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=230
   z17
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=230
   z18
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
   z19
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
   z20
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
 type building-address
   z16
@@ -4270,99 +4270,99 @@ type building-construction
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
 type building-garage
   z14
-    area color=#80DDDCDB priority=130
+    area color=#80E2E1DF priority=130
   z15
-    area color=#66DDDCDB priority=130
+    area color=#66E2E1DF priority=130
   z16
-    area color=#33DDDCDB border[width=1 color=#00C2C1C2 join=round cap=round] priority=130
+    area color=#33E2E1DF border[width=1 color=#00CDCBC9 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=230
   z17
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=230
   z18
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
   z19
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
   z20
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
 type building-guardhouse
   z14
-    area color=#80DDDCDB priority=130
+    area color=#80E2E1DF priority=130
   z15
-    area color=#66DDDCDB priority=130
+    area color=#66E2E1DF priority=130
   z16
-    area color=#33DDDCDB border[width=1 color=#00C2C1C2 join=round cap=round] priority=130
+    area color=#33E2E1DF border[width=1 color=#00CDCBC9 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=230
   z17
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     symbol name=security-m priority=230
     caption primary[height=10 color=#004F545E dy=1 optional] secondary[height=8 color=#004F545E dy=1 optional] priority=-9770
   z18
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     symbol name=security-m priority=230
     caption primary[height=11 color=#004F545E dy=1 optional] secondary[height=10 color=#004F545E dy=1 optional] priority=-9770
   z19
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     symbol name=security-m priority=230
     caption primary[height=11 color=#004F545E dy=1 optional] secondary[height=10 color=#004F545E dy=1 optional] priority=-9770
   z20
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     symbol name=security-m priority=230
     caption primary[height=11 color=#004F545E dy=1 optional] secondary[height=10 color=#004F545E dy=1 optional] priority=-9770
 type building-has_parts
   z14
-    area color=#80DDDCDB priority=130
+    area color=#80E2E1DF priority=130
   z15
-    area color=#66DDDCDB priority=130
+    area color=#66E2E1DF priority=130
   z16
-    area color=#33DDDCDB border[width=1 color=#00C2C1C2 join=round cap=round] priority=130
+    area color=#33E2E1DF border[width=1 color=#00CDCBC9 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=230
   z17
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=230
   z18
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
   z19
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
   z20
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=230
 type building-train_station
   z14
-    area color=#80DDDCDB priority=130
+    area color=#80E2E1DF priority=130
   z15
-    area color=#66DDDCDB priority=130
+    area color=#66E2E1DF priority=130
   z16
-    area color=#33DDDCDB border[width=1 color=#00C2C1C2 join=round cap=round] priority=130
+    area color=#33E2E1DF border[width=1 color=#00CDCBC9 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=1700
   z17
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=9 color=#004F545E] secondary[height=8 color=#004F545E dy=1] priority=1700
   z18
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=1700
   z19
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=1700
   z20
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=130
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=130
     caption primary[height=11 color=#004F545E] secondary[height=10 color=#004F545E dy=1] priority=1700
 type building:part
   z16
-    area color=#33DDDCDB border[width=1 color=#00C2C1C2 join=round cap=round] priority=110
+    area color=#33E2E1DF border[width=1 color=#00CDCBC9 join=round cap=round] priority=110
   z17
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=110
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=110
   z18
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=110
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=110
   z19
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=110
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=110
   z20
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=110
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=110
 type cemetery-grave
   z17
     symbol name=cemetery-m priority=450
@@ -5559,141 +5559,141 @@ type highway-living_street-tunnel
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=2450
 type highway-motorway
   z6
-    line width=0.8 color=#B3F2A65E join=bevel cap=butt priority=310
+    line width=0.8 color=#B3F29B4B join=bevel cap=butt priority=310
   z7
-    line width=0.9 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=0.9 color=#4DF29B4B join=bevel cap=butt priority=310
   z8
-    line width=1.1 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.1 color=#4DF29B4B join=bevel cap=butt priority=310
   z9
-    line width=1.2 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.2 color=#4DF29B4B join=bevel cap=butt priority=310
   z10
-    line width=1.5 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.5 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=85
   z11
-    line width=1.7 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.7 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z12
-    line width=1.9 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.9 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=12 color=#00343840 stroke=#00FBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z13
-    line width=2.8 color=#27F4B072 join=round cap=butt priority=310
+    line width=2.8 color=#27F5AE68 join=round cap=butt priority=310
     path_text primary[height=12 color=#00343840 stroke=#00FBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=120
   z14
-    line width=3.8 color=#27F4B072 join=round cap=butt priority=310
+    line width=3.8 color=#27F5AE68 join=round cap=butt priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=175
   z15
-    line width=4.4 color=#00F4B072 join=round cap=butt priority=310
+    line width=4.4 color=#00F5AE68 join=round cap=butt priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=250
   z16
-    line width=6 color=#00F4B072 join=round cap=round priority=310
+    line width=6 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z17
-    line width=8.2 color=#00F4B072 join=round cap=round priority=310
+    line width=8.2 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z18
-    line width=11 color=#00F4B072 join=round cap=round priority=310
+    line width=11 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z19
-    line width=13.5 color=#00F4B072 join=round cap=round priority=310
+    line width=13.5 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
   z20
-    line width=13.5 color=#00F4B072 join=round cap=round priority=310
+    line width=13.5 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
 type highway-motorway-bridge
   z6
-    line width=0.8 color=#B3F2A65E join=bevel cap=butt priority=310
+    line width=0.8 color=#B3F29B4B join=bevel cap=butt priority=310
   z7
-    line width=0.9 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=0.9 color=#4DF29B4B join=bevel cap=butt priority=310
   z8
-    line width=1.1 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.1 color=#4DF29B4B join=bevel cap=butt priority=310
   z9
-    line width=1.2 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.2 color=#4DF29B4B join=bevel cap=butt priority=310
   z10
-    line width=1.5 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.5 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=85
   z11
-    line width=1.7 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.7 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z12
-    line width=1.9 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.9 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=12 color=#00343840 stroke=#00FBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z13
     line width=6.4 color=#4D97989F join=round cap=butt priority=140
     line width=6 color=#33ECECEC join=round cap=butt priority=150
-    line width=2.8 color=#27F4B072 join=round cap=butt priority=310
+    line width=2.8 color=#27F5AE68 join=round cap=butt priority=310
     path_text primary[height=12 color=#00343840 stroke=#00FBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=120
   z14
     line width=8.4 color=#4D97989F join=round cap=butt priority=140
     line width=7.6 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.8 color=#27F4B072 join=round cap=butt priority=310
+    line width=3.8 color=#27F5AE68 join=round cap=butt priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=175
   z15
     line width=9.6 color=#4D97989F join=round cap=butt priority=140
     line width=8.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=4.4 color=#00F4B072 join=round cap=butt priority=310
+    line width=4.4 color=#00F5AE68 join=round cap=butt priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=250
   z16
     line width=12.8 color=#4D97989F join=round cap=butt priority=140
     line width=12 color=#33ECECEC join=round cap=butt priority=150
-    line width=6 color=#00F4B072 join=round cap=round priority=310
+    line width=6 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z17
     line width=19.6 color=#4D97989F join=round cap=butt priority=140
     line width=18 color=#33ECECEC join=round cap=butt priority=150
-    line width=8.2 color=#00F4B072 join=round cap=round priority=310
+    line width=8.2 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z18
     line width=26 color=#4D97989F join=round cap=butt priority=140
     line width=24 color=#33ECECEC join=round cap=butt priority=150
-    line width=11 color=#00F4B072 join=round cap=round priority=310
+    line width=11 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z19
     line width=31 color=#4D97989F join=round cap=butt priority=140
     line width=29 color=#33ECECEC join=round cap=butt priority=150
-    line width=13.5 color=#00F4B072 join=round cap=round priority=310
+    line width=13.5 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
   z20
     line width=31 color=#4D97989F join=round cap=butt priority=140
     line width=29 color=#33ECECEC join=round cap=butt priority=150
-    line width=13.5 color=#00F4B072 join=round cap=round priority=310
+    line width=13.5 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
 type highway-motorway-tunnel
   z6
-    line width=0.8 color=#B3F2A65E join=bevel cap=butt priority=310
+    line width=0.8 color=#B3F29B4B join=bevel cap=butt priority=310
   z7
-    line width=0.9 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=0.9 color=#4DF29B4B join=bevel cap=butt priority=310
   z8
-    line width=1.1 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.1 color=#4DF29B4B join=bevel cap=butt priority=310
   z9
-    line width=1.2 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.2 color=#4DF29B4B join=bevel cap=butt priority=310
   z10
-    line width=1.5 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.5 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=85
   z11
-    line width=1.7 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.7 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z12
@@ -5756,119 +5756,119 @@ type highway-motorway_junction
     caption primary[height=10 color=#00333333] priority=3300
 type highway-motorway_link
   z10
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=85
   z11
-    line width=1 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z12
-    line width=1.3 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1.3 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z13
-    line width=1.8 color=#4DF8CF8B join=round cap=butt priority=228
+    line width=1.8 color=#4DF7C36F join=round cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=120
   z14
-    line width=2.6 color=#27F8CF8B join=round cap=butt priority=228
+    line width=2.6 color=#27F7C36F join=round cap=butt priority=228
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=175
   z15
-    line width=3.6 color=#27F8CF8B join=round cap=butt priority=228
+    line width=3.6 color=#27F7C36F join=round cap=butt priority=228
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=250
   z16
-    line width=5 color=#00F8CF8B join=round cap=round priority=228
+    line width=5 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z17
-    line width=6.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=6.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z18
-    line width=9.4 color=#00F8CF8B join=round cap=round priority=228
+    line width=9.4 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z19
-    line width=11.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=11.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
   z20
-    line width=11.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=11.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
 type highway-motorway_link-bridge
   z10
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=85
   z11
-    line width=1 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z12
-    line width=1.3 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1.3 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z13
-    line width=1.8 color=#4DF8CF8B join=round cap=butt priority=228
+    line width=1.8 color=#4DF7C36F join=round cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=120
   z14
     line width=6 color=#4D97989F join=round cap=butt priority=140
     line width=5.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=2.6 color=#27F8CF8B join=round cap=butt priority=228
+    line width=2.6 color=#27F7C36F join=round cap=butt priority=228
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=175
   z15
     line width=8 color=#4D97989F join=round cap=butt priority=140
     line width=7.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.6 color=#27F8CF8B join=round cap=butt priority=228
+    line width=3.6 color=#27F7C36F join=round cap=butt priority=228
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=250
   z16
     line width=10.8 color=#4D97989F join=round cap=butt priority=140
     line width=10 color=#33ECECEC join=round cap=butt priority=150
-    line width=5 color=#00F8CF8B join=round cap=round priority=228
+    line width=5 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z17
     line width=16.4 color=#4D97989F join=round cap=butt priority=140
     line width=14.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=6.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=6.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z18
     line width=22.8 color=#4D97989F join=round cap=butt priority=140
     line width=20.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=9.4 color=#00F8CF8B join=round cap=round priority=228
+    line width=9.4 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z19
     line width=27.2 color=#4D97989F join=round cap=butt priority=140
     line width=25.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=11.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=11.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
   z20
     line width=27.2 color=#4D97989F join=round cap=butt priority=140
     line width=25.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=11.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=11.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
 type highway-motorway_link-tunnel
   z10
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=85
   z11
-    line width=1 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z12
-    line width=1.3 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1.3 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z13
@@ -6250,135 +6250,135 @@ type highway-platform
     line width=5 color=#00FCFCFC join=round cap=round dash=[16.2,8.1] priority=200
 type highway-primary
   z8
-    line width=0.7 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=0.7 color=#4DF7C36F join=bevel cap=butt priority=290
   z9
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=290
   z10
-    line width=1.2 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=1.2 color=#4DF7C36F join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=85
   z11
-    line width=1.5 color=#4DF9D597 join=bevel cap=butt priority=290
+    line width=1.5 color=#4DF9CD84 join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=90
   z12
-    line width=1.7 color=#4DF9D597 join=bevel cap=butt priority=290
+    line width=1.7 color=#4DF9CD84 join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=90
   z13
-    line width=2.3 color=#27F9D597 join=round cap=butt priority=290
+    line width=2.3 color=#27F9CD84 join=round cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=120
   z14
-    line width=3.2 color=#27F9D597 join=round cap=butt priority=290
+    line width=3.2 color=#27F9CD84 join=round cap=butt priority=290
     path_text primary[height=13 color=#0022252B stroke=#1AFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=175
   z15
-    line width=3.8 color=#00FADBA5 join=round cap=butt priority=290
+    line width=3.8 color=#00FAD798 join=round cap=butt priority=290
     path_text primary[height=13 color=#0022252B stroke=#1AFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=250
   z16
-    line width=5 color=#00FADBA5 join=round cap=round priority=290
+    line width=5 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=300
   z17
-    line width=6.6 color=#00FADBA5 join=round cap=round priority=290
+    line width=6.6 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=300
   z18
-    line width=9.4 color=#00FADBA5 join=round cap=round priority=290
+    line width=9.4 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=300
   z19
-    line width=11.6 color=#00FADBA5 join=round cap=round priority=290
+    line width=11.6 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=350
   z20
-    line width=11.6 color=#00FADBA5 join=round cap=round priority=290
+    line width=11.6 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=350
 type highway-primary-bridge
   z8
-    line width=0.7 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=0.7 color=#4DF7C36F join=bevel cap=butt priority=290
   z9
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=290
   z10
-    line width=1.2 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=1.2 color=#4DF7C36F join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=85
   z11
-    line width=1.5 color=#4DF9D597 join=bevel cap=butt priority=290
+    line width=1.5 color=#4DF9CD84 join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=90
   z12
-    line width=1.7 color=#4DF9D597 join=bevel cap=butt priority=290
+    line width=1.7 color=#4DF9CD84 join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=90
   z13
-    line width=2.3 color=#27F9D597 join=round cap=butt priority=290
+    line width=2.3 color=#27F9CD84 join=round cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=120
   z14
     line width=7.2 color=#4D97989F join=round cap=butt priority=140
     line width=6.4 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.2 color=#27F9D597 join=round cap=butt priority=290
+    line width=3.2 color=#27F9CD84 join=round cap=butt priority=290
     path_text primary[height=13 color=#0022252B stroke=#1AFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=175
   z15
     line width=8.4 color=#4D97989F join=round cap=butt priority=140
     line width=7.6 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.8 color=#00FADBA5 join=round cap=butt priority=290
+    line width=3.8 color=#00FAD798 join=round cap=butt priority=290
     path_text primary[height=13 color=#0022252B stroke=#1AFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=250
   z16
     line width=10.8 color=#4D97989F join=round cap=butt priority=140
     line width=10 color=#33ECECEC join=round cap=butt priority=150
-    line width=5 color=#00FADBA5 join=round cap=round priority=290
+    line width=5 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=300
   z17
     line width=16.4 color=#4D97989F join=round cap=butt priority=140
     line width=14.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=6.6 color=#00FADBA5 join=round cap=round priority=290
+    line width=6.6 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=300
   z18
     line width=22.8 color=#4D97989F join=round cap=butt priority=140
     line width=20.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=9.4 color=#00FADBA5 join=round cap=round priority=290
+    line width=9.4 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=300
   z19
     line width=27.2 color=#4D97989F join=round cap=butt priority=140
     line width=25.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=11.6 color=#00FADBA5 join=round cap=round priority=290
+    line width=11.6 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=350
   z20
     line width=27.2 color=#4D97989F join=round cap=butt priority=140
     line width=25.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=11.6 color=#00FADBA5 join=round cap=round priority=290
+    line width=11.6 color=#00FAD798 join=round cap=round priority=290
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6200
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=350
 type highway-primary-tunnel
   z8
-    line width=0.7 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=0.7 color=#4DF7C36F join=bevel cap=butt priority=290
   z9
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=290
   z10
-    line width=1.2 color=#4DF8CF8B join=bevel cap=butt priority=290
+    line width=1.2 color=#4DF7C36F join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=85
   z11
-    line width=1.5 color=#4DF9D597 join=bevel cap=butt priority=290
+    line width=1.5 color=#4DF9CD84 join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=90
   z12
-    line width=1.7 color=#4DF9D597 join=bevel cap=butt priority=290
+    line width=1.7 color=#4DF9CD84 join=bevel cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=90
   z13
-    line width=2.3 color=#27F9D597 join=round cap=butt priority=290
+    line width=2.3 color=#27F9CD84 join=round cap=butt priority=290
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6200
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=120
   z14
@@ -6418,111 +6418,111 @@ type highway-primary-tunnel
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2975 min_distance=350
 type highway-primary_link
   z11
-    line width=0.8 color=#4DF9D597 join=bevel cap=butt priority=226
+    line width=0.8 color=#4DF9CD84 join=bevel cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=90
   z12
-    line width=1 color=#4DF9D597 join=bevel cap=butt priority=226
+    line width=1 color=#4DF9CD84 join=bevel cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=90
   z13
-    line width=1.3 color=#27F9D597 join=round cap=butt priority=226
+    line width=1.3 color=#27F9CD84 join=round cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=120
   z14
-    line width=1.8 color=#27F9D597 join=round cap=butt priority=226
+    line width=1.8 color=#27F9CD84 join=round cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#1AFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=175
   z15
-    line width=2.5 color=#00FADBA5 join=round cap=butt priority=226
+    line width=2.5 color=#00FAD798 join=round cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#1AFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=250
   z16
-    line width=3.2 color=#00FADBA5 join=round cap=round priority=226
+    line width=3.2 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=300
   z17
-    line width=4.7 color=#00FADBA5 join=round cap=round priority=226
+    line width=4.7 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=300
   z18
-    line width=6.4 color=#00FADBA5 join=round cap=round priority=226
+    line width=6.4 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=300
   z19
-    line width=8.2 color=#00FADBA5 join=round cap=round priority=226
+    line width=8.2 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=350
   z20
-    line width=8.2 color=#00FADBA5 join=round cap=round priority=226
+    line width=8.2 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=350
 type highway-primary_link-bridge
   z11
-    line width=0.8 color=#4DF9D597 join=bevel cap=butt priority=226
+    line width=0.8 color=#4DF9CD84 join=bevel cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=90
   z12
-    line width=1 color=#4DF9D597 join=bevel cap=butt priority=226
+    line width=1 color=#4DF9CD84 join=bevel cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=90
   z13
-    line width=1.3 color=#27F9D597 join=round cap=butt priority=226
+    line width=1.3 color=#27F9CD84 join=round cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=120
   z14
     line width=4.4 color=#4D97989F join=round cap=butt priority=140
     line width=3.6 color=#33ECECEC join=round cap=butt priority=150
-    line width=1.8 color=#27F9D597 join=round cap=butt priority=226
+    line width=1.8 color=#27F9CD84 join=round cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#1AFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=175
   z15
     line width=5.8 color=#4D97989F join=round cap=butt priority=140
     line width=5 color=#33ECECEC join=round cap=butt priority=150
-    line width=2.5 color=#00FADBA5 join=round cap=butt priority=226
+    line width=2.5 color=#00FAD798 join=round cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#1AFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=250
   z16
     line width=7.2 color=#4D97989F join=round cap=butt priority=140
     line width=6.4 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.2 color=#00FADBA5 join=round cap=round priority=226
+    line width=3.2 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=300
   z17
     line width=12.6 color=#4D97989F join=round cap=butt priority=140
     line width=11 color=#33ECECEC join=round cap=butt priority=150
-    line width=4.7 color=#00FADBA5 join=round cap=round priority=226
+    line width=4.7 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=300
   z18
     line width=16.8 color=#4D97989F join=round cap=butt priority=140
     line width=14.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=6.4 color=#00FADBA5 join=round cap=round priority=226
+    line width=6.4 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=300
   z19
     line width=20.4 color=#4D97989F join=round cap=butt priority=140
     line width=18.4 color=#33ECECEC join=round cap=butt priority=150
-    line width=8.2 color=#00FADBA5 join=round cap=round priority=226
+    line width=8.2 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=350
   z20
     line width=20.4 color=#4D97989F join=round cap=butt priority=140
     line width=18.4 color=#33ECECEC join=round cap=butt priority=150
-    line width=8.2 color=#00FADBA5 join=round cap=round priority=226
+    line width=8.2 color=#00FAD798 join=round cap=round priority=226
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6100
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=350
 type highway-primary_link-tunnel
   z11
-    line width=0.8 color=#4DF9D597 join=bevel cap=butt priority=226
+    line width=0.8 color=#4DF9CD84 join=bevel cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=90
   z12
-    line width=1 color=#4DF9D597 join=bevel cap=butt priority=226
+    line width=1 color=#4DF9CD84 join=bevel cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=90
   z13
-    line width=1.3 color=#27F9D597 join=round cap=butt priority=226
+    line width=1.3 color=#27F9CD84 join=round cap=butt priority=226
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6100
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2970 min_distance=120
   z14
@@ -6850,125 +6850,125 @@ type highway-road-tunnel
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
 type highway-secondary
   z10
-    line width=1.2 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.2 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
   z11
-    line width=1.5 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.5 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
   z12
-    line width=1.7 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.7 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=90
   z13
-    line width=2.3 color=#1AFDEFD0 join=round cap=butt priority=270
+    line width=2.3 color=#1AFCE7B8 join=round cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=120
   z14
-    line width=3.2 color=#1AFDEFD0 join=round cap=butt priority=270
+    line width=3.2 color=#1AFCE7B8 join=round cap=butt priority=270
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=175
   z15
-    line width=3.8 color=#00FDEFD0 join=round cap=butt priority=270
+    line width=3.8 color=#00FCE7B8 join=round cap=butt priority=270
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=250
   z16
-    line width=5 color=#00FDEFD0 join=round cap=round priority=270
+    line width=5 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=300
   z17
-    line width=6.6 color=#00FDEFD0 join=round cap=round priority=270
+    line width=6.6 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=300
   z18
-    line width=9.4 color=#00FDEFD0 join=round cap=round priority=270
+    line width=9.4 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=300
   z19
-    line width=11.6 color=#00FDEFD0 join=round cap=round priority=270
+    line width=11.6 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=350
   z20
-    line width=11.6 color=#00FDEFD0 join=round cap=round priority=270
+    line width=11.6 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=350
 type highway-secondary-bridge
   z10
-    line width=1.2 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.2 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
   z11
-    line width=1.5 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.5 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
   z12
-    line width=1.7 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.7 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=90
   z13
-    line width=2.3 color=#1AFDEFD0 join=round cap=butt priority=270
+    line width=2.3 color=#1AFCE7B8 join=round cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=120
   z14
     line width=7.2 color=#4D97989F join=round cap=butt priority=140
     line width=6.4 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.2 color=#1AFDEFD0 join=round cap=butt priority=270
+    line width=3.2 color=#1AFCE7B8 join=round cap=butt priority=270
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=175
   z15
     line width=8.4 color=#4D97989F join=round cap=butt priority=140
     line width=7.6 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.8 color=#00FDEFD0 join=round cap=butt priority=270
+    line width=3.8 color=#00FCE7B8 join=round cap=butt priority=270
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=250
   z16
     line width=10.8 color=#4D97989F join=round cap=butt priority=140
     line width=10 color=#33ECECEC join=round cap=butt priority=150
-    line width=5 color=#00FDEFD0 join=round cap=round priority=270
+    line width=5 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=300
   z17
     line width=16.4 color=#4D97989F join=round cap=butt priority=140
     line width=14.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=6.6 color=#00FDEFD0 join=round cap=round priority=270
+    line width=6.6 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=300
   z18
     line width=22.8 color=#4D97989F join=round cap=butt priority=140
     line width=20.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=9.4 color=#00FDEFD0 join=round cap=round priority=270
+    line width=9.4 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=300
   z19
     line width=27.2 color=#4D97989F join=round cap=butt priority=140
     line width=25.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=11.6 color=#00FDEFD0 join=round cap=round priority=270
+    line width=11.6 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=350
   z20
     line width=27.2 color=#4D97989F join=round cap=butt priority=140
     line width=25.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=11.6 color=#00FDEFD0 join=round cap=round priority=270
+    line width=11.6 color=#00FCE7B8 join=round cap=round priority=270
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=5600
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=350
 type highway-secondary-tunnel
   z10
-    line width=1.2 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.2 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
   z11
-    line width=1.5 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.5 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
   z12
-    line width=1.7 color=#33FCEBC6 join=bevel cap=butt priority=270
+    line width=1.7 color=#33FBE0A3 join=bevel cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=90
   z13
-    line width=2.3 color=#1AFDEFD0 join=round cap=butt priority=270
+    line width=2.3 color=#1AFCE7B8 join=round cap=butt priority=270
     path_text primary[height=10 color=#004C515B stroke=#4DFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=120
   z14
-    line width=3.2 color=#1AFDEFD0 join=round cap=butt priority=270
+    line width=3.2 color=#1AFCE7B8 join=round cap=butt priority=270
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=175
   z15
-    line width=3.8 color=#00FDEFD0 join=round cap=butt priority=270
+    line width=3.8 color=#00FCE7B8 join=round cap=butt priority=270
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=5600
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=250
   z16
@@ -6998,69 +6998,69 @@ type highway-secondary-tunnel
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=2965 min_distance=350
 type highway-secondary_link
   z13
-    line width=1.3 color=#1AFDEFD0 join=round cap=butt priority=224
+    line width=1.3 color=#1AFCE7B8 join=round cap=butt priority=224
   z14
-    line width=1.8 color=#1AFDEFD0 join=round cap=butt priority=224
+    line width=1.8 color=#1AFCE7B8 join=round cap=butt priority=224
   z15
-    line width=2.5 color=#00FDEFD0 join=round cap=butt priority=224
+    line width=2.5 color=#00FCE7B8 join=round cap=butt priority=224
   z16
-    line width=3.2 color=#00FDEFD0 join=round cap=round priority=224
+    line width=3.2 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
   z17
-    line width=4.7 color=#00FDEFD0 join=round cap=round priority=224
+    line width=4.7 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
   z18
-    line width=6.4 color=#00FDEFD0 join=round cap=round priority=224
+    line width=6.4 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
   z19
-    line width=8.2 color=#00FDEFD0 join=round cap=round priority=224
+    line width=8.2 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
   z20
-    line width=8.2 color=#00FDEFD0 join=round cap=round priority=224
+    line width=8.2 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
 type highway-secondary_link-bridge
   z13
-    line width=1.3 color=#1AFDEFD0 join=round cap=butt priority=224
+    line width=1.3 color=#1AFCE7B8 join=round cap=butt priority=224
   z14
     line width=4.4 color=#4D97989F join=round cap=butt priority=140
     line width=3.6 color=#33ECECEC join=round cap=butt priority=150
-    line width=1.8 color=#1AFDEFD0 join=round cap=butt priority=224
+    line width=1.8 color=#1AFCE7B8 join=round cap=butt priority=224
   z15
     line width=5.8 color=#4D97989F join=round cap=butt priority=140
     line width=5 color=#33ECECEC join=round cap=butt priority=150
-    line width=2.5 color=#00FDEFD0 join=round cap=butt priority=224
+    line width=2.5 color=#00FCE7B8 join=round cap=butt priority=224
   z16
     line width=7.2 color=#4D97989F join=round cap=butt priority=140
     line width=6.4 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.2 color=#00FDEFD0 join=round cap=round priority=224
+    line width=3.2 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
   z17
     line width=12.6 color=#4D97989F join=round cap=butt priority=140
     line width=11 color=#33ECECEC join=round cap=butt priority=150
-    line width=4.7 color=#00FDEFD0 join=round cap=round priority=224
+    line width=4.7 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
   z18
     line width=16.8 color=#4D97989F join=round cap=butt priority=140
     line width=14.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=6.4 color=#00FDEFD0 join=round cap=round priority=224
+    line width=6.4 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
   z19
     line width=20.4 color=#4D97989F join=round cap=butt priority=140
     line width=18.4 color=#33ECECEC join=round cap=butt priority=150
-    line width=8.2 color=#00FDEFD0 join=round cap=round priority=224
+    line width=8.2 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
   z20
     line width=20.4 color=#4D97989F join=round cap=butt priority=140
     line width=18.4 color=#33ECECEC join=round cap=butt priority=150
-    line width=8.2 color=#00FDEFD0 join=round cap=round priority=224
+    line width=8.2 color=#00FCE7B8 join=round cap=round priority=224
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3000
 type highway-secondary_link-tunnel
   z13
-    line width=1.3 color=#1AFDEFD0 join=round cap=butt priority=224
+    line width=1.3 color=#1AFCE7B8 join=round cap=butt priority=224
   z14
-    line width=1.8 color=#1AFDEFD0 join=round cap=butt priority=224
+    line width=1.8 color=#1AFCE7B8 join=round cap=butt priority=224
   z15
-    line width=2.5 color=#00FDEFD0 join=round cap=butt priority=224
+    line width=2.5 color=#00FCE7B8 join=round cap=butt priority=224
   z16
     line width=5.2 color=#4D9AA0A8 join=round cap=butt dash=[5,5] priority=223
     line width=3.2 color=#4DFBF3E3 join=round cap=round priority=224
@@ -7722,141 +7722,141 @@ type highway-traffic_signals
     symbol name=traffic_signals-m priority=215
 type highway-trunk
   z6
-    line width=0.8 color=#B3F2A65E join=bevel cap=butt priority=310
+    line width=0.8 color=#B3F29B4B join=bevel cap=butt priority=310
   z7
-    line width=0.9 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=0.9 color=#4DF29B4B join=bevel cap=butt priority=310
   z8
-    line width=1.1 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.1 color=#4DF29B4B join=bevel cap=butt priority=310
   z9
-    line width=1.2 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.2 color=#4DF29B4B join=bevel cap=butt priority=310
   z10
-    line width=1.5 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.5 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=85
   z11
-    line width=1.7 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.7 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z12
-    line width=1.9 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.9 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=12 color=#00343840 stroke=#00FBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z13
-    line width=2.8 color=#27F4B072 join=round cap=butt priority=310
+    line width=2.8 color=#27F5AE68 join=round cap=butt priority=310
     path_text primary[height=12 color=#00343840 stroke=#00FBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=120
   z14
-    line width=3.8 color=#27F4B072 join=round cap=butt priority=310
+    line width=3.8 color=#27F5AE68 join=round cap=butt priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=175
   z15
-    line width=4.4 color=#00F4B072 join=round cap=butt priority=310
+    line width=4.4 color=#00F5AE68 join=round cap=butt priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=250
   z16
-    line width=6 color=#00F4B072 join=round cap=round priority=310
+    line width=6 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z17
-    line width=8.2 color=#00F4B072 join=round cap=round priority=310
+    line width=8.2 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z18
-    line width=11 color=#00F4B072 join=round cap=round priority=310
+    line width=11 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z19
-    line width=13.5 color=#00F4B072 join=round cap=round priority=310
+    line width=13.5 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
   z20
-    line width=13.5 color=#00F4B072 join=round cap=round priority=310
+    line width=13.5 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
 type highway-trunk-bridge
   z6
-    line width=0.8 color=#B3F2A65E join=bevel cap=butt priority=310
+    line width=0.8 color=#B3F29B4B join=bevel cap=butt priority=310
   z7
-    line width=0.9 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=0.9 color=#4DF29B4B join=bevel cap=butt priority=310
   z8
-    line width=1.1 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.1 color=#4DF29B4B join=bevel cap=butt priority=310
   z9
-    line width=1.2 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.2 color=#4DF29B4B join=bevel cap=butt priority=310
   z10
-    line width=1.5 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.5 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=85
   z11
-    line width=1.7 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.7 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z12
-    line width=1.9 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.9 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=12 color=#00343840 stroke=#00FBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z13
     line width=6.4 color=#4D97989F join=round cap=butt priority=140
     line width=6 color=#33ECECEC join=round cap=butt priority=150
-    line width=2.8 color=#27F4B072 join=round cap=butt priority=310
+    line width=2.8 color=#27F5AE68 join=round cap=butt priority=310
     path_text primary[height=12 color=#00343840 stroke=#00FBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=120
   z14
     line width=8.4 color=#4D97989F join=round cap=butt priority=140
     line width=7.6 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.8 color=#27F4B072 join=round cap=butt priority=310
+    line width=3.8 color=#27F5AE68 join=round cap=butt priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=175
   z15
     line width=9.6 color=#4D97989F join=round cap=butt priority=140
     line width=8.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=4.4 color=#00F4B072 join=round cap=butt priority=310
+    line width=4.4 color=#00F5AE68 join=round cap=butt priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=250
   z16
     line width=12.8 color=#4D97989F join=round cap=butt priority=140
     line width=12 color=#33ECECEC join=round cap=butt priority=150
-    line width=6 color=#00F4B072 join=round cap=round priority=310
+    line width=6 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z17
     line width=19.6 color=#4D97989F join=round cap=butt priority=140
     line width=18 color=#33ECECEC join=round cap=butt priority=150
-    line width=8.2 color=#00F4B072 join=round cap=round priority=310
+    line width=8.2 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z18
     line width=26 color=#4D97989F join=round cap=butt priority=140
     line width=24 color=#33ECECEC join=round cap=butt priority=150
-    line width=11 color=#00F4B072 join=round cap=round priority=310
+    line width=11 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=300
   z19
     line width=31 color=#4D97989F join=round cap=butt priority=140
     line width=29 color=#33ECECEC join=round cap=butt priority=150
-    line width=13.5 color=#00F4B072 join=round cap=round priority=310
+    line width=13.5 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
   z20
     line width=31 color=#4D97989F join=round cap=butt priority=140
     line width=29 color=#33ECECEC join=round cap=butt priority=150
-    line width=13.5 color=#00F4B072 join=round cap=round priority=310
+    line width=13.5 color=#00F5AE68 join=round cap=round priority=310
     path_text primary[height=14 color=#0022252B stroke=#00FFFFFF] priority=6750
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
 type highway-trunk-tunnel
   z6
-    line width=0.8 color=#B3F2A65E join=bevel cap=butt priority=310
+    line width=0.8 color=#B3F29B4B join=bevel cap=butt priority=310
   z7
-    line width=0.9 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=0.9 color=#4DF29B4B join=bevel cap=butt priority=310
   z8
-    line width=1.1 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.1 color=#4DF29B4B join=bevel cap=butt priority=310
   z9
-    line width=1.2 color=#4DF2A65E join=bevel cap=butt priority=310
+    line width=1.2 color=#4DF29B4B join=bevel cap=butt priority=310
   z10
-    line width=1.5 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.5 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=85
   z11
-    line width=1.7 color=#4DF4B072 join=bevel cap=butt priority=310
+    line width=1.7 color=#4DF5AE68 join=bevel cap=butt priority=310
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6750
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=90
   z12
@@ -7906,119 +7906,119 @@ type highway-trunk-tunnel
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6740 min_distance=350
 type highway-trunk_link
   z10
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=85
   z11
-    line width=1 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z12
-    line width=1.3 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1.3 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z13
-    line width=1.8 color=#4DF8CF8B join=round cap=butt priority=228
+    line width=1.8 color=#4DF7C36F join=round cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=120
   z14
-    line width=2.6 color=#27F8CF8B join=round cap=butt priority=228
+    line width=2.6 color=#27F7C36F join=round cap=butt priority=228
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=175
   z15
-    line width=3.6 color=#27F8CF8B join=round cap=butt priority=228
+    line width=3.6 color=#27F7C36F join=round cap=butt priority=228
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=250
   z16
-    line width=5 color=#00F8CF8B join=round cap=round priority=228
+    line width=5 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z17
-    line width=6.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=6.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z18
-    line width=9.4 color=#00F8CF8B join=round cap=round priority=228
+    line width=9.4 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z19
-    line width=11.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=11.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
   z20
-    line width=11.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=11.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
 type highway-trunk_link-bridge
   z10
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=85
   z11
-    line width=1 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z12
-    line width=1.3 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1.3 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z13
-    line width=1.8 color=#4DF8CF8B join=round cap=butt priority=228
+    line width=1.8 color=#4DF7C36F join=round cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=120
   z14
     line width=6 color=#4D97989F join=round cap=butt priority=140
     line width=5.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=2.6 color=#27F8CF8B join=round cap=butt priority=228
+    line width=2.6 color=#27F7C36F join=round cap=butt priority=228
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=175
   z15
     line width=8 color=#4D97989F join=round cap=butt priority=140
     line width=7.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=3.6 color=#27F8CF8B join=round cap=butt priority=228
+    line width=3.6 color=#27F7C36F join=round cap=butt priority=228
     path_text primary[height=11 color=#00343840 stroke=#1AFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=250
   z16
     line width=10.8 color=#4D97989F join=round cap=butt priority=140
     line width=10 color=#33ECECEC join=round cap=butt priority=150
-    line width=5 color=#00F8CF8B join=round cap=round priority=228
+    line width=5 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z17
     line width=16.4 color=#4D97989F join=round cap=butt priority=140
     line width=14.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=6.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=6.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z18
     line width=22.8 color=#4D97989F join=round cap=butt priority=140
     line width=20.8 color=#33ECECEC join=round cap=butt priority=150
-    line width=9.4 color=#00F8CF8B join=round cap=round priority=228
+    line width=9.4 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=10 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=300
   z19
     line width=27.2 color=#4D97989F join=round cap=butt priority=140
     line width=25.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=11.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=11.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
   z20
     line width=27.2 color=#4D97989F join=round cap=butt priority=140
     line width=25.2 color=#33ECECEC join=round cap=butt priority=150
-    line width=11.6 color=#00F8CF8B join=round cap=round priority=228
+    line width=11.6 color=#00F7C36F join=round cap=round priority=228
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=6150
     shield height=11 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=350
 type highway-trunk_link-tunnel
   z10
-    line width=0.8 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=0.8 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=85
   z11
-    line width=1 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z12
-    line width=1.3 color=#4DF8CF8B join=bevel cap=butt priority=228
+    line width=1.3 color=#4DF7C36F join=bevel cap=butt priority=228
     path_text primary[height=10 color=#00343840 stroke=#4DFBFBFA] priority=6150
     shield height=9 color=#00FFFFFF stroke=#00000000 text_color=#00000000 priority=6140 min_distance=90
   z13
@@ -8198,26 +8198,26 @@ type highway-unclassified-tunnel
     path_text primary[height=12 color=#00343840 stroke=#00FFFFFF] priority=3100
 type highway-world_level
   z4
-    line width=0.5 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.5 color=#00F5AE68 join=bevel cap=butt priority=310
   z5
-    line width=0.7 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.7 color=#00F5AE68 join=bevel cap=butt priority=310
   z6
-    line width=0.7 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.7 color=#00F5AE68 join=bevel cap=butt priority=310
   z7
-    line width=0.7 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.7 color=#00F5AE68 join=bevel cap=butt priority=310
   z8
-    line width=0.9 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.9 color=#00F5AE68 join=bevel cap=butt priority=310
   z9
-    line width=0.8 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.8 color=#00F5AE68 join=bevel cap=butt priority=310
 type highway-world_towns_level
   z6
-    line width=0.9 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.9 color=#00F5AE68 join=bevel cap=butt priority=310
   z7
-    line width=0.7 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.7 color=#00F5AE68 join=bevel cap=butt priority=310
   z8
-    line width=0.9 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.9 color=#00F5AE68 join=bevel cap=butt priority=310
   z9
-    line width=0.8 color=#00F4B072 join=bevel cap=butt priority=310
+    line width=0.8 color=#00F5AE68 join=bevel cap=butt priority=310
 type historic-aircraft
   z15
     symbol name=aircraft-m priority=3050
@@ -8676,23 +8676,23 @@ type historic-city_gate
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-4800
 type historic-citywalls
   z14
-    line width=2 color=#4DD5D4D4 join=round cap=butt priority=360
+    line width=2 color=#4DDAD9D7 join=round cap=butt priority=360
   z15
-    line width=2.8 color=#4DD5D4D4 join=round cap=butt priority=360
+    line width=2.8 color=#4DDAD9D7 join=round cap=butt priority=360
   z16
-    line width=4.5 color=#4DDDDCDB join=round cap=round dash=[3,3,1.5,3] priority=360
+    line width=4.5 color=#4DE2E1DF join=round cap=round dash=[3,3,1.5,3] priority=360
     path_text primary[height=9 color=#004C515B stroke=#33FBFBFA] priority=2957
   z17
-    line width=5.9 color=#4DDDDCDB join=round cap=round dash=[4,4,1.9,4] priority=360
+    line width=5.9 color=#4DE2E1DF join=round cap=round dash=[4,4,1.9,4] priority=360
     path_text primary[height=9 color=#004C515B stroke=#33FBFBFA] priority=2957
   z18
-    line width=8.5 color=#4DDDDCDB join=round cap=round dash=[6,6,2.5,6] priority=360
+    line width=8.5 color=#4DE2E1DF join=round cap=round dash=[6,6,2.5,6] priority=360
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=2957
   z19
-    line width=11 color=#4DDDDCDB join=round cap=round dash=[8,8,3,8] priority=360
+    line width=11 color=#4DE2E1DF join=round cap=round dash=[8,8,3,8] priority=360
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=2957
   z20
-    line width=11 color=#4DDDDCDB join=round cap=round dash=[8,8,3,8] priority=360
+    line width=11 color=#4DE2E1DF join=round cap=round dash=[8,8,3,8] priority=360
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=2957
 type historic-fort
   z12
@@ -9300,23 +9300,23 @@ type landuse-allotments
     caption primary[height=10 color=#004F545E] priority=3050
 type landuse-basin
   z12
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
 type landuse-basin-intermittent
   z12
     area color=#00C3E1F2 priority=-980
@@ -9437,32 +9437,32 @@ type landuse-education
     area color=#00EFE8DC priority=-1970
 type landuse-farmland
   z10
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
   z11
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
   z12
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
   z13
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
   z14
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
   z15
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
     caption primary[height=10 color=#004F545E] priority=850
   z16
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
     caption primary[height=10 color=#004F545E] priority=850
   z17
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
     caption primary[height=10 color=#004F545E] priority=850
   z18
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
     caption primary[height=10 color=#004F545E] priority=850
   z19
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
     caption primary[height=10 color=#004F545E] priority=850
   z20
-    area color=#00E7EEE0 priority=-1920
+    area color=#00E9F0DF priority=-1920
     caption primary[height=10 color=#004F545E] priority=850
 type landuse-farmyard
   z10
@@ -9525,231 +9525,231 @@ type landuse-flowerbed
     area color=#00BADCAF priority=-1870
 type landuse-forest
   z10
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z11
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z12
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z13 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-s priority=4800
   z13 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z14 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-s priority=4800 min_distance=8
     caption primary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z14 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z15 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] priority=-5200
   z15 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z16 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z16 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z17 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z17 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z18 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z18 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
   z19 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z19 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
   z20 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z20 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
 type landuse-forest-coniferous
   z10
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z11
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z12
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z13 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-s priority=4800
   z13 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z14 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-s priority=4800 min_distance=8
     caption primary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z14 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z15 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] priority=-5200
   z15 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z16 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z16 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z17 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z17 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z18 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z18 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
   z19 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z19 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
   z20 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z20 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
 type landuse-forest-deciduous
   z10
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z11
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z12
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z13 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-s priority=4800
   z13 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z14 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-s priority=4800 min_distance=8
     caption primary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z14 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z15 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] priority=-5200
   z15 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z16 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z16 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z17 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z17 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z18 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z18 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
   z19 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z19 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
   z20 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z20 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
 type landuse-forest-mixed
   z10
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z11
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z12
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z13 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-s priority=4800
   z13 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z14 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-s priority=4800 min_distance=8
     caption primary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z14 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z15 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] priority=-5200
   z15 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z16 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z16 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z17 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z17 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
   z18 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z18 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
   z19 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z19 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
   z20 if "name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-outline-m priority=4800 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#1AFFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-5200
   z20 if "!name"
-    area color=#0099C894 priority=-1940
+    area color=#00A8D19C priority=-1940
     symbol name=nparkf-m priority=4800
 type landuse-garages
   z13
@@ -10088,17 +10088,17 @@ type landuse-recreation_ground
     caption primary[height=10 color=#004F545E] priority=1250
 type landuse-religious
   z15
-    area color=#00ECEDEE priority=-1950
+    area color=#00EEF0EE priority=-1950
   z16
-    area color=#00ECEDEE priority=-1950
+    area color=#00EEF0EE priority=-1950
   z17
-    area color=#00ECEDEE priority=-1950
+    area color=#00EEF0EE priority=-1950
   z18
-    area color=#00ECEDEE priority=-1950
+    area color=#00EEF0EE priority=-1950
   z19
-    area color=#00ECEDEE priority=-1950
+    area color=#00EEF0EE priority=-1950
   z20
-    area color=#00ECEDEE priority=-1950
+    area color=#00EEF0EE priority=-1950
 type landuse-residential
   z17
     caption primary[height=12 color=#007F7F7F] secondary[height=10 color=#007F7F7F dy=1] priority=120
@@ -10123,45 +10123,45 @@ type landuse-retail
     area color=#00E2EFDB priority=-1830
 type landuse-salt_pond
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
 type landuse-village_green
   z12
     area color=#00E3F0DC priority=-1920
@@ -10398,39 +10398,39 @@ type leisure-garden
   z14
     area color=#00B0D6A6 priority=-1930
   z15
-    area color=#0099C894 priority=-1930
+    area color=#00A8D19C priority=-1930
   z16 if "name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
     symbol name=garden-outline-m priority=2450 min_distance=8
     caption primary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-7550
   z16 if "!name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
   z17 if "name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
     symbol name=garden-outline-m priority=2450 min_distance=8
     caption primary[height=12 color=#002F7434 stroke=#33FFFFFF dy=1 optional] secondary[height=10 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-7550
   z17 if "!name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
   z18 if "name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
     symbol name=garden-outline-m priority=2450 min_distance=8
     caption primary[height=13 color=#002F7434 stroke=#33FFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-7550
   z18 if "!name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
     symbol name=garden-m priority=2450
   z19 if "name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
     symbol name=garden-outline-m priority=2450 min_distance=8
     caption primary[height=13 color=#002F7434 stroke=#33FFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-7550
   z19 if "!name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
     symbol name=garden-m priority=2450
   z20 if "name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
     symbol name=garden-outline-m priority=2450 min_distance=8
     caption primary[height=13 color=#002F7434 stroke=#33FFFFFF dy=1 optional] secondary[height=11 color=#002F7434 stroke=#33FFFFFF dy=1 optional] priority=-7550
   z20 if "!name"
-    area color=#00ABD3A0 priority=-1930
+    area color=#00A8D19C priority=-1930
     symbol name=garden-m priority=2450
 type leisure-garden-residential
   z12
@@ -11020,52 +11020,52 @@ type leisure-stadium
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-4900
 type leisure-swimming_pool
   z13
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
   z14
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
   z15
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
   z16
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
   z17
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
     symbol name=swimming-m priority=2450 min_distance=10
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
   z18
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
     symbol name=swimming-m priority=2450 min_distance=10
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
   z19
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
     symbol name=swimming-m priority=2450 min_distance=10
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
   z20
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
     symbol name=swimming-m priority=2450 min_distance=10
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-7550
 type leisure-swimming_pool-private
   z13
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
   z14
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
   z15
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
   z16
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
   z17
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
     symbol name=zero-icon priority=100 min_distance=10
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-9900
   z18
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
     symbol name=zero-icon priority=100 min_distance=10
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-9900
   z19
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
     symbol name=zero-icon priority=100 min_distance=10
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-9900
   z20
-    area color=#008CCBEF priority=-1770
+    area color=#008FCDF0 priority=-1770
     symbol name=zero-icon priority=100 min_distance=10
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-9900
 type leisure-track
@@ -11127,33 +11127,33 @@ type leisure-water_park
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-4800
 type man_made-breakwater
   z12
-    area color=#00ECEDEE priority=30
+    area color=#00EEF0EE priority=30
   z13
-    area color=#00ECEDEE priority=30
+    area color=#00EEF0EE priority=30
   z14
-    line width=1.5 color=#4DECEDEE join=round cap=butt priority=30
-    area color=#00ECEDEE priority=30
+    line width=1.5 color=#4DEEF0EE join=round cap=butt priority=30
+    area color=#00EEF0EE priority=30
   z15
-    line width=2 color=#4DECEDEE join=round cap=butt priority=30
-    area color=#00ECEDEE priority=30
+    line width=2 color=#4DEEF0EE join=round cap=butt priority=30
+    area color=#00EEF0EE priority=30
   z16
-    line width=3 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=3 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
   z17
-    line width=4.5 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=4.5 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
     caption primary[height=10 color=#004F545E] priority=700
   z18
-    line width=6 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=6 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
     caption primary[height=10 color=#004F545E] priority=700
   z19
-    line width=8 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=8 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
     caption primary[height=10 color=#004F545E] priority=700
   z20
-    line width=8 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=8 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
     caption primary[height=10 color=#004F545E] priority=700
 type man_made-bridge
   z14
@@ -11302,17 +11302,17 @@ type man_made-cutline
     line width=6 color=#99E3F0DC join=round cap=round priority=80
 type man_made-embankment
   z16
-    line width=3.5 color=#4DD5D4D4 join=round cap=round dash=[4,2,2,1.5] priority=100
+    line width=3.5 color=#4DDAD9D7 join=round cap=round dash=[4,2,2,1.5] priority=100
   z17
-    line width=5 color=#4DD5D4D4 join=round cap=round dash=[6,3,3,2] priority=100
+    line width=5 color=#4DDAD9D7 join=round cap=round dash=[6,3,3,2] priority=100
   z18
-    line width=7 color=#4DD5D4D4 join=round cap=round dash=[8,4,4,3] priority=100
+    line width=7 color=#4DDAD9D7 join=round cap=round dash=[8,4,4,3] priority=100
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=470
   z19
-    line width=7 color=#4DD5D4D4 join=round cap=round dash=[8,4,4,3] priority=100
+    line width=7 color=#4DDAD9D7 join=round cap=round dash=[8,4,4,3] priority=100
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=470
   z20
-    line width=7 color=#4DD5D4D4 join=round cap=round dash=[8,4,4,3] priority=100
+    line width=7 color=#4DDAD9D7 join=round cap=round dash=[8,4,4,3] priority=100
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=470
 type man_made-flagpole
   z12
@@ -11469,33 +11469,33 @@ type man_made-petroleum_well
     caption primary[height=10 color=#004F545E dy=1 optional] priority=-9880
 type man_made-pier
   z12
-    area color=#00ECEDEE priority=30
+    area color=#00EEF0EE priority=30
   z13
-    area color=#00ECEDEE priority=30
+    area color=#00EEF0EE priority=30
   z14
-    line width=1.5 color=#4DECEDEE join=round cap=butt priority=30
-    area color=#00ECEDEE priority=30
+    line width=1.5 color=#4DEEF0EE join=round cap=butt priority=30
+    area color=#00EEF0EE priority=30
   z15
-    line width=2 color=#4DECEDEE join=round cap=butt priority=30
-    area color=#00ECEDEE priority=30
+    line width=2 color=#4DEEF0EE join=round cap=butt priority=30
+    area color=#00EEF0EE priority=30
   z16
-    line width=3 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=3 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
   z17
-    line width=4.5 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=4.5 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
     caption primary[height=10 color=#004F545E] priority=700
   z18
-    line width=6 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=6 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
     caption primary[height=10 color=#004F545E] priority=700
   z19
-    line width=8 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=8 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
     caption primary[height=10 color=#004F545E] priority=700
   z20
-    line width=8 color=#4DECEDEE join=round cap=round priority=30
-    area color=#00ECEDEE priority=30
+    line width=8 color=#4DEEF0EE join=round cap=round priority=30
+    area color=#00EEF0EE priority=30
     caption primary[height=10 color=#004F545E] priority=700
 type man_made-reservoir_covered
   z16
@@ -12026,45 +12026,45 @@ type natural-cliff
     path_text primary[height=10 color=#004C515B stroke=#33FBFBFA] priority=1500
 type natural-coastline
   z1
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z2
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z3
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z4
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z5
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z6
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z7
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z8
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z9
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z10
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z11
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z12
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z13
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z14
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z15
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z16
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z17
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z18
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z19
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
   z20
-    area color=#008CCBEF priority=-1990
+    area color=#008FCDF0 priority=-1990
 type natural-desert
   z1
     area color=#00ECE6D2 priority=-1970
@@ -12297,45 +12297,45 @@ type natural-hot_spring
     caption primary[height=11 color=#004F545E dy=1 optional] priority=-5350
 type natural-land
   z1
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z2
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z3
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z4
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z5
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z6
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z7
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z8
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z9
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z10
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z11
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z12
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z13
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z14
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z15
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z16
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z17
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z18
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z19
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z20
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
 type natural-peak
   z10 if "name"
     symbol name=peak-xs priority=5400
@@ -12568,13 +12568,13 @@ type natural-strait
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
 type natural-tree_row
   z17
-    line width=6 color=#00ABD3A0 join=round cap=round priority=-995
+    line width=6 color=#00A8D19C join=round cap=round priority=-995
   z18
-    line width=8 color=#00ABD3A0 join=round cap=round priority=-995
+    line width=8 color=#00A8D19C join=round cap=round priority=-995
   z19
-    line width=10 color=#00ABD3A0 join=round cap=round priority=-995
+    line width=10 color=#00A8D19C join=round cap=round priority=-995
   z20
-    line width=10 color=#00ABD3A0 join=round cap=round priority=-995
+    line width=10 color=#00A8D19C join=round cap=round priority=-995
 type natural-volcano
   z10
     symbol name=volcano-s priority=5400
@@ -12639,123 +12639,123 @@ type natural-volcano-active
     caption primary[height=11 color=#004F545E dy=1 optional] priority=-4600
 type natural-water
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z10 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z11 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z12 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z13 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
 type natural-water-basin
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z10 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z11 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z12 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z13 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
 type natural-water-ditch
   z13 if "bbox_area>=4000000"
@@ -12865,358 +12865,358 @@ type natural-water-intermittent
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2890
 type natural-water-lake
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z10 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z10 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z11 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z12 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z13 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
 type natural-water-lock
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z10 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z11 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z12 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z13 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
 type natural-water-moat
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
 type natural-water-pond
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z10 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z11 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z12 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z13 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
 type natural-water-reservoir
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z10 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z11 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z12 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z13 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=6650
 type natural-water-river
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z10 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z11 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z12 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13 if "bbox_area>=4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=9 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z13 if "bbox_area<4000000"
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=10 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
     caption primary[height=11 color=#001F7DB0 stroke=#CCFFFFFF] priority=3150
 type natural-water-wastewater
   z12 if "bbox_area>=4000000"
@@ -14450,33 +14450,33 @@ type place-island
     caption primary[height=12 color=#007F7F7F] priority=7150
 type place-islet
   z10
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z11
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z12
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z13
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
   z14
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
     caption primary[height=10 color=#007F7F7F] priority=4500
   z15
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
     caption primary[height=10 color=#007F7F7F] priority=4500
   z16
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
     caption primary[height=12 color=#007F7F7F] priority=4500
   z17
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
     caption primary[height=12 color=#007F7F7F] priority=4500
   z18
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
     caption primary[height=12 color=#007F7F7F] priority=4500
   z19
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
     caption primary[height=12 color=#007F7F7F] priority=4500
   z20
-    area color=#00ECEDEE priority=-1980
+    area color=#00EEF0EE priority=-1980
     caption primary[height=12 color=#007F7F7F] priority=4500
 type place-isolated_dwelling
   z14
@@ -24524,31 +24524,31 @@ type waterway-canal-intermittent
     path_text primary[height=12 color=#001F7DB0 stroke=#CCFFFFFF] priority=2900
 type waterway-dam
   z14
-    line width=1.5 color=#80D5D4D4 join=round cap=butt priority=30
-    area color=#80DDDCDB priority=30
+    line width=1.5 color=#80DAD9D7 join=round cap=butt priority=30
+    area color=#80E2E1DF priority=30
   z15
-    line width=2 color=#80D5D4D4 join=round cap=butt priority=30
-    area color=#00DDDCDB priority=30
+    line width=2 color=#80DAD9D7 join=round cap=butt priority=30
+    area color=#00E2E1DF priority=30
     path_text primary[height=10 color=#004F545E] priority=3150
   z16
-    line width=3 color=#80D5D4D4 join=round cap=round priority=30
-    area color=#00DDDCDB border[width=1 color=#00C2C1C2 join=round cap=round] priority=30
+    line width=3 color=#80DAD9D7 join=round cap=round priority=30
+    area color=#00E2E1DF border[width=1 color=#00CDCBC9 join=round cap=round] priority=30
     path_text primary[height=10 color=#004F545E] priority=3150
   z17
-    line width=4.5 color=#80D5D4D4 join=round cap=round priority=30
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=30
+    line width=4.5 color=#80DAD9D7 join=round cap=round priority=30
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=30
     path_text primary[height=10 color=#004F545E] priority=3150
   z18
-    line width=6 color=#80D5D4D4 join=round cap=round priority=30
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=30
+    line width=6 color=#80DAD9D7 join=round cap=round priority=30
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=30
     path_text primary[height=10 color=#004F545E] priority=3150
   z19
-    line width=8 color=#80D5D4D4 join=round cap=round priority=30
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=30
+    line width=8 color=#80DAD9D7 join=round cap=round priority=30
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=30
     path_text primary[height=10 color=#004F545E] priority=3150
   z20
-    line width=8 color=#80D5D4D4 join=round cap=round priority=30
-    area color=#00D5D4D4 border[width=1 color=#00BAB9BB join=round cap=round] priority=30
+    line width=8 color=#80DAD9D7 join=round cap=round priority=30
+    area color=#00DAD9D7 border[width=1 color=#00C5C3C1 join=round cap=round] priority=30
     path_text primary[height=10 color=#004F545E] priority=3150
 type waterway-ditch
   z13
@@ -24586,45 +24586,45 @@ type waterway-ditch-intermittent
     line width=3 color=#4DA8CAD8 join=round cap=round dash=[2.7,5.4] priority=-990
 type waterway-dock
   z1
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z2
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z3
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z4
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z5
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z6
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z7
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z8
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z9
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z10
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z11
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z12
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z13
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z14
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z15
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z16
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z17
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z18
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z19
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
   z20
-    area color=#008CCBEF priority=-960
+    area color=#008FCDF0 priority=-960
 type waterway-drain
   z13
     line width=1.5 color=#4DA8CAD8 join=round cap=butt dash=[2.7,2.7] priority=-990
@@ -24871,24 +24871,24 @@ type waterway-waterfall
     caption primary[height=11 color=#004F545E dy=1 optional] priority=-4200
 type waterway-weir
   z14
-    line width=1.5 color=#80D5D4D4 join=round cap=butt priority=330
+    line width=1.5 color=#80DAD9D7 join=round cap=butt priority=330
   z15
-    line width=2 color=#80D5D4D4 join=round cap=butt priority=330
+    line width=2 color=#80DAD9D7 join=round cap=butt priority=330
     path_text primary[height=10 color=#004F545E] priority=2900
   z16
-    line width=3 color=#80D5D4D4 join=round cap=round priority=330
+    line width=3 color=#80DAD9D7 join=round cap=round priority=330
     path_text primary[height=10 color=#004F545E] priority=2900
   z17
-    line width=4.5 color=#80D5D4D4 join=round cap=round priority=330
+    line width=4.5 color=#80DAD9D7 join=round cap=round priority=330
     path_text primary[height=10 color=#004F545E] priority=2900
   z18
-    line width=6 color=#80D5D4D4 join=round cap=round priority=330
+    line width=6 color=#80DAD9D7 join=round cap=round priority=330
     path_text primary[height=10 color=#004F545E] priority=2900
   z19
-    line width=8 color=#80D5D4D4 join=round cap=round priority=330
+    line width=8 color=#80DAD9D7 join=round cap=round priority=330
     path_text primary[height=10 color=#004F545E] priority=2900
   z20
-    line width=8 color=#80D5D4D4 join=round cap=round priority=330
+    line width=8 color=#80DAD9D7 join=round cap=round priority=330
     path_text primary[height=10 color=#004F545E] priority=2900
 type xmas:feature-market
   z15

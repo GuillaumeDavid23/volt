@@ -216,6 +216,7 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 - 🟡 Caméra : zoom selon la vitesse et la prochaine manœuvre, inclinaison conservée sur autoroute (tests C++ ; jamais essayé sur téléphone)
 - 🟡 Pictogrammes VoltNav par famille de lieux, couleurs du trafic séparées de celles des routes
 - 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
+- 🟡 Carte 6.1 : flèche de manœuvre dans le tracé, bordure plus contrastée, grands axes plus lisibles, nuit de Nature sans violet, `showWholeTrip()` pour « Voir tout le trajet » ([rapport](reviews/CARTE_61.md) ; tests JVM, images et mesures sur PC ; ni émulateur ni téléphone)
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
 

@@ -1,8 +1,8 @@
 {
   "_comment": "Colours with a meaning, the same in all the map themes, on the phone, on Android Auto, on iOS and on CarPlay. [day, night]. See docs/volt/MAP_THEMES.md.",
-  "route": ["#0A72E8", "#22C7F5"],
-  "route_outline": ["#0A3F8F", "#06324A"],
-  "route_alternative": ["#7C8796", "#858C97"],
+  "route": ["#0B63E5", "#2BC4FF"],
+  "route_outline": ["#062B66", "#041A29"],
+  "route_alternative": ["#8A95A5", "#7E8CA3"],
   "maneuver": ["#FFFFFF", "#FFFFFF"],
   "event_confirmed": ["#D81F3A", "#F04A5F"],
   "event_unconfirmed": ["#D81F3A", "#F04A5F"],

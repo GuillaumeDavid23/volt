@@ -112,6 +112,20 @@ class VoltPlanningCameraTest {
     }
 
     @Test
+    fun theWholeTripComesBackAfterAGesture() {
+        route(47.3, 5.1)
+        attach(screen())
+        VoltPlanningCamera.onMapButton()
+        VoltPlanningCamera.onPanelChanged()
+        settle()
+        assertEquals("the gesture is respected", 1, shown.size)
+        VoltPlanningCamera.showWholeTrip()
+        settle()
+        assertEquals(2, shown.size)
+        assertEquals(shown[0], shown[1])
+    }
+
+    @Test
     fun aRouteStillBeingBuiltIsNotReplacedByTheFormerOne() {
         route(47.3, 5.1)
         val first = screen()

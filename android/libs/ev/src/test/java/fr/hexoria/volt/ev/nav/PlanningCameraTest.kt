@@ -67,6 +67,23 @@ class PlanningCameraTest {
     }
 
     @Test
+    fun theWholeTripIsShownOnDemandAfterAGesture() {
+        assertNull("no trip yet", camera.onWholeTripAsked())
+        camera.onRoute("a", route)
+        val box = camera.onArea(portrait(1700))!!
+        camera.onMovedByDriver()
+        assertNull(camera.onRoute("a", viaCharger))
+        val asked = camera.onWholeTripAsked()!!
+        assertNotEquals("the charger added meanwhile is in it", box, asked)
+        assertEquals("asked again, shown again", asked, camera.onWholeTripAsked())
+        assertNotNull("the framing follows the panel again", camera.onArea(portrait(1200)))
+        camera.onMovedByDriver()
+        assertNull("another gesture is respected", camera.onArea(portrait(1700)))
+        camera.end()
+        assertNull(camera.onWholeTripAsked())
+    }
+
+    @Test
     fun onlyAnotherTripReplacesThePlannedOne() {
         assertFalse(camera.replaces("a"))
         camera.onRoute("a", route)

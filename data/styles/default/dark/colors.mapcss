@@ -26,7 +26,7 @@
 
 /* 1.BASEMAP */
 
-@background: #152136;
+@background: #131E33;
 
 /* 2.BOUNDARY */
 
@@ -50,14 +50,14 @@
 
 /*3.2 Vegetation*/
 
-@forest: #1B443E;
+@forest: #1D4A42;
 @green0: #17303A;
 @green1: #17333A;
 @green1b: #17343A;
 @green2: #18373B;
 @green3: #183A3C;
 @green4: #193D3D;
-@green5: #194240;
+@green5: #1D4A42;
 @green6: #3A7363;
 @flowers: #183A3C;
 
@@ -77,7 +77,7 @@
 @parking: #1E2B45;
 @military: #B71C1C;
 @prison: #4A5260;
-@farmland: #17263A;
+@farmland: #152539;
 @farmyard: #1C2940; 
 
 /*4.2 Aerodrome*/
@@ -96,19 +96,19 @@
 
 /* 4.4 Buildings */
 
-@building0: #283855;
-@building1: #2E3F5E;
-@building_border0: #3C4F72;
-@building_border1: #43577B;
+@building0: #22304B;
+@building1: #28385A;
+@building_border0: #344766;
+@building_border1: #3B4F70;
 
 /* 5.ROADS */
 /* 5.1 All roads */
 
-@trunk0: #C79559;
-@trunk1: #BC8D57;
-@primary0: #A08A6A;
-@primary1: #988468;
-@primary2: #907E66;
+@trunk0: #C08F55;
+@trunk1: #B38650;
+@primary0: #93805F;
+@primary1: #8D7B5D;
+@primary2: #87765B;
 @secondary0: #7787A6;
 @secondary1: #72829F;
 @tertiary: #647492;
@@ -124,7 +124,7 @@
 
 /* 5.2 Bridges */
 
-@bridge_background: #152136;
+@bridge_background: #131E33;
 @bridge_casing: #6C7FA3;
 
 /* 5.3 Tunnels */

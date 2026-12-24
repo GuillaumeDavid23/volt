@@ -13,6 +13,7 @@ export const en: Partial<Record<UiKey, string>> = {
   'nav.close': 'Close',
   'nav.skip': 'Skip to content',
   'footer.privacy': 'Privacy',
+  'footer.deletion': 'Delete your data',
   'footer.terms': 'Terms of use',
   'footer.notice': 'Legal notice',
   'footer.status': 'Android app in private testing. Not yet on Google Play.',

@@ -1,0 +1,130 @@
+---
+// Hero stage: the engine's Amiens → Royan computation drawn on an OpenStreetMap basemap (the trace draws itself,
+// each charging hexagon appears with its battery levels), with a real VoltNav map render in an Android phone.
+// Nothing here is computed in the browser: map, stops and battery line come from demo.json.
+import { Image } from 'astro:assets';
+import { basemap, demo } from '../../lib/content';
+import { batteryPoints, defaultSelection, findResult, fmtDuration, fmtEur, fmtKm, fmtPct, isOk } from '../../lib/demo-core';
+import { mapSvg } from '../../lib/map-svg';
+import phoneShot from '../../assets/landing/v4/carte-nuit-amiens.png';
+
+const data = demo();
+const sel = data ? defaultSelection(data, { scenario: 'royan', route: 'motorway', soc: 80, season: 'summer' }) : undefined;
+const r = data && sel ? findResult(data, sel) : undefined;
+const sc = data && sel ? data.scenarios.find((s) => s.id === sel.scenario) : undefined;
+const route = sc && sel ? sc.routes[sel.route] : undefined;
+const veh = data && sel ? data.vehicles.find((v) => v.id === sel.vehicle) : undefined;
+const season = data && sel ? data.seasons.find((s) => s.id === sel.season) : undefined;
+const from = data && sc ? data.places[sc.from] : undefined;
+const to = data && sc ? data.places[sc.to] : undefined;
+const ok = isOk(r) && !!route?.available && !!sel;
+const stops = ok ? (r.stops ?? []) : [];
+
+const MW = 560, MH = 640;
+const svg = ok
+  ? mapSvg({
+    basemap: basemap(sc?.basemap), route: route.geometry, from, to, width: MW, height: MH, pad: 0.09, animate: true, labels: true,
+    stops: stops.map((s) => ({ ...s, label: `${fmtPct(s.arrivePct)} → ${fmtPct(s.departPct)}` })),
+  })
+  : '';
+
+// Battery along the trip, from the engine points only (start, each charger in and out, arrival).
+const RW = 520, RH = 64;
+const pts = ok ? batteryPoints(r, sel.soc) : [];
+const maxKm = ok ? (r.distanceKm ?? 1) : 1;
+const line = pts.map(([km, p]) => `${((km / maxKm) * RW).toFixed(1)},${(RH - (p / 100) * RH).toFixed(1)}`).join(' ');
+const reserveY = (RH - 0.15 * RH).toFixed(1);
+---
+{ok && (
+  <figure class="stage" aria-labelledby="stage-cap">
+    <div class="plate" data-draw style="--draw-ms: 3200ms">
+      <svg class="map" data-theme="night" viewBox={`0 0 ${MW} ${MH}`} preserveAspectRatio="xMidYMid slice" role="img"
+        aria-label={`Carte du trajet ${from?.name} → ${to?.name} calculé par le moteur VoltNav : ${fmtKm((r.distanceKm ?? 0) * 1000)}, ${stops.length} recharges, ${fmtPct(r.arrivalPct)} à l’arrivée.`}
+        set:html={svg} />
+      <div class="ribbon" aria-hidden="true">
+        <div class="rb-head">
+          <span>Batterie le long du trajet</span>
+          <span class="num">{fmtPct(sel.soc)} → {fmtPct(r.arrivalPct)}</span>
+        </div>
+        <svg viewBox={`0 0 ${RW} ${RH}`} preserveAspectRatio="none">
+          <line x1="0" x2={RW} y1={reserveY} y2={reserveY} class="rb-res" />
+          <polyline class="rb-line" pathLength="1" points={line} />
+        </svg>
+      </div>
+      <dl class="facts">
+        <div><dt>Arrivée</dt><dd class="num">{fmtPct(r.arrivalPct)}</dd></div>
+        <div><dt>Recharges</dt><dd class="num">{stops.length}</dd></div>
+        <div><dt>Au total</dt><dd class="num">{fmtDuration((r.driveS ?? 0) + (r.chargeS ?? 0))}</dd></div>
+        <div><dt>Aux bornes</dt><dd class="num">{fmtEur(r.costEur?.charging)}</dd></div>
+      </dl>
+    </div>
+    <div class="device">
+      <div class="phone">
+        <div class="ph-screen">
+          <Image src={phoneShot} alt="Carte de nuit de VoltNav : itinéraire en cyan qui arrive à Amiens par l’A16, itinéraire alternatif en gris, 22 min." widths={[260, 520]} sizes="(min-width: 64rem) 15rem, 36vw" loading="eager" />
+          <span class="ph-cam" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+    <figcaption id="stage-cap">
+      <span><span class="sim-tag">Simulation</span> {from?.name} → {to?.name}, {veh?.name}, départ à {fmtPct(sel.soc)}, {season?.label.toLowerCase()} ({season?.outsideC} °C), calculé par le moteur VoltNav.</span>
+      <span>Téléphone : rendu réel de la carte VoltNav, thème nuit.</span>
+    </figcaption>
+  </figure>
+)}
+
+<style>
+  .stage { --pad: clamp(3.5rem, 13vw, 9rem); --dev: clamp(7.5rem, 30%, 14rem); position: relative; margin: 0; display: grid; gap: var(--space-3); padding-right: var(--pad); }
+  .plate {
+    position: relative; border-radius: 28px; overflow: hidden; isolation: isolate;
+    background: #142033; box-shadow: 0 0 0 1px rgb(169 183 202 / 0.14), 0 40px 90px -40px rgb(0 0 0 / 0.9);
+  }
+  .plate .map { aspect-ratio: 560 / 640; height: auto; }
+  .plate::after { /* darken the lower part so the ribbon reads */
+    content: ''; position: absolute; inset: 55% 0 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgb(20 32 51 / 0), rgb(11 18 32 / 0.92) 62%);
+  }
+  .ribbon, .facts { position: absolute; left: 1.25rem; right: 1.25rem; z-index: 2; }
+  .ribbon { right: 36%; }
+  .ribbon { bottom: 5.4rem; }
+  .rb-head { display: flex; justify-content: space-between; font-size: 0.8125rem; color: var(--mist); margin-bottom: 0.35rem; }
+  .rb-head .num { color: var(--snow); font-size: 0.95rem; }
+  .ribbon svg { width: 100%; height: 3.4rem; overflow: visible; }
+  .rb-line { fill: none; stroke: var(--cyan); stroke-width: 2.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .rb-res { stroke: var(--energy); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+  html.js .plate[data-draw]:not(.is-in) .rb-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .plate[data-draw].is-in .rb-line { stroke-dasharray: 1; animation: rb 3200ms var(--ease-out) both; }
+  @keyframes rb { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .facts { bottom: 1rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+  .facts div { display: grid; gap: 0.1rem; }
+  .facts dt { font-size: 0.8125rem; color: var(--mist); order: 2; }
+  .facts dd { margin: 0; font-size: clamp(1.15rem, 0.9rem + 1vw, 1.6rem); color: #fff; line-height: 1; }
+
+  .device { position: absolute; right: 0; top: 6%; width: var(--dev); z-index: 3; }
+  .phone {
+    position: relative; aspect-ratio: 9 / 19.5; padding: 2.6%; border-radius: 13% / 6%;
+    background: linear-gradient(140deg, #9aa1ab, #3a3f47 40%, #1d2127);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), 0 50px 80px -30px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(0 0 0 / 0.4);
+    rotate: 0deg;
+  }
+  .phone::before { content: ''; position: absolute; right: -1.4%; top: 21%; width: 1.6%; height: 12%; border-radius: 0 2px 2px 0; background: #4a4f57; }
+  .ph-screen { position: relative; height: 100%; overflow: hidden; border-radius: 11% / 5.1%; background: #000; }
+  .ph-screen :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 100% 30%; }
+  .ph-cam { position: absolute; top: 1.6%; left: 50%; width: 3.6%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #05070a; }
+  html.js .device { animation: rise 900ms var(--ease-out) 150ms both; }
+  @keyframes rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+
+  figcaption { display: grid; gap: 0.2rem; font-size: 0.8125rem; color: var(--mist); max-width: 46ch; }
+  figcaption .sim-tag { font-size: 0.75rem; margin-right: 0.3em; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.js .device { animation: none; }
+    html.js .plate[data-draw]:not(.is-in) .rb-line { stroke-dashoffset: 0; }
+    .plate[data-draw].is-in .rb-line { animation: none; }
+  }
+  @media (max-width: 30rem) {
+    .ribbon { bottom: 4.8rem; left: 0.9rem; right: 0.9rem; }
+    .facts { left: 0.9rem; right: 0.9rem; bottom: 0.8rem; }
+    .facts dt { font-size: 0.75rem; }
+  }
+</style>

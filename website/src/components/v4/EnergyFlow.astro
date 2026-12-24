@@ -1,0 +1,161 @@
+---
+// Where the energy of a trip goes: the engine's own breakdown (contributionsWh of demo.json) drawn as a flow.
+// Both seasons are rendered at the same scale; the season switch (event 'volt:season') shows one of them.
+import { demo } from '../../lib/content';
+import { compareSeasons, defaultSelection, fmtKwh, fmtPct } from '../../lib/demo-core';
+
+const LABEL: Record<string, string> = {
+  speed: 'Vitesse', elevation: 'Relief', urban: 'Arrêts et relances', aux: 'Habitacle',
+  temp: 'Température', wind: 'Vent', weather: 'Pluie ou neige', calibration: 'Correction apprise',
+};
+const HINT: Record<string, string> = {
+  speed: 'air et roulement', elevation: 'montées', urban: 'villes et villages', aux: 'chauffage, clim, équipements',
+  temp: 'batterie, pneus, air', wind: 'vent de face', weather: 'route mouillée', calibration: 'votre conduite',
+};
+const COLOR: Record<string, string> = {
+  speed: '#22d3ff', elevation: '#7fa6d9', urban: '#4b6491', aux: '#eef3f9', temp: '#f2b84b', wind: '#6dd3c8', weather: '#8aa0bd', calibration: '#c3cfdd',
+};
+const ORDER = ['speed', 'elevation', 'urban', 'temp', 'aux', 'wind', 'weather', 'calibration'];
+
+const data = demo();
+const sel = data ? defaultSelection(data, { scenario: 'royan', route: 'motorway', soc: 80 }) : undefined;
+const cmp = data && sel ? compareSeasons(data, sel) : undefined;
+const sc = data && sel ? data.scenarios.find((s) => s.id === sel.scenario) : undefined;
+const veh = data && sel ? data.vehicles.find((v) => v.id === sel.vehicle) : undefined;
+const from = data && sc ? data.places[sc.from] : undefined;
+const to = data && sc ? data.places[sc.to] : undefined;
+
+const W = 760, X0 = 190, X1 = 520, NODE = 12, GAP = 10, ROW = 40, TOP = 18;
+const sides = (cmp ?? []).filter((c) => c.ok && c.result?.contributionsWh);
+const gross = (c: Record<string, number>) => Object.entries(c).filter(([k, v]) => k !== 'regen' && v > 0).reduce((a, [, v]) => a + v, 0);
+const maxGross = Math.max(1, ...sides.map((s) => gross(s.result!.contributionsWh!)));
+const K = 300 / maxGross; // px per Wh, shared by both seasons
+
+const flows = sides.map((s) => {
+  const c = s.result!.contributionsWh!;
+  const pos = ORDER.filter((k) => (c[k] ?? 0) > 0).map((k) => ({ k, wh: c[k]! }));
+  const back = Object.entries(c).filter(([, v]) => v < 0).reduce((a, [, v]) => a - v, 0);
+  const g = gross(c);
+  let ly = TOP, ry = TOP;
+  const nodes = pos.map((p) => {
+    const h = Math.max(2, p.wh * K);
+    const n = { ...p, h, ly, ry, share: p.wh / g };
+    ly += h;
+    ry += Math.max(h, ROW - GAP) + GAP;
+    return n;
+  });
+  const leftH = ly - TOP;
+  const backH = Math.max(2, back * K);
+  const backY = Math.max(ry, TOP + leftH + 40);
+  const H = backY + backH + 40;
+  const mid = (X0 + NODE + X1) / 2;
+  const ribbon = (lx: number, a0: number, a1: number, rx: number, b0: number, b1: number) =>
+    `M${lx} ${a0.toFixed(1)}C${mid} ${a0.toFixed(1)} ${mid} ${b0.toFixed(1)} ${rx} ${b0.toFixed(1)}L${rx} ${b1.toFixed(1)}C${mid} ${b1.toFixed(1)} ${mid} ${a1.toFixed(1)} ${lx} ${a1.toFixed(1)}Z`;
+  return {
+    id: s.season.id, label: s.season.label, temp: s.season.outsideC, gross: g, back, net: s.result!.energyKwh ?? (g - back) / 1000,
+    arrival: s.result!.arrivalPct, nodes, leftH, backY, backH, H, ribbon,
+    tempNeg: (c['temp'] ?? 0) < 0 ? -(c['temp'] ?? 0) : 0,
+  };
+});
+const H = Math.max(0, ...flows.map((f) => f.H));
+---
+{flows.length === 2 && (
+  <div class="flow" data-energy-flow>
+    <div class="fl-head">
+      <div class="seg" role="group" aria-label="Saison">
+        {flows.map((f, i) => <button type="button" data-s={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>{f.label} · {f.temp} °C</button>)}
+      </div>
+      <p class="fl-sub"><span class="sim-tag">Simulation</span> {from?.name} → {to?.name}, {veh?.name}, même itinéraire, deux saisons.</p>
+    </div>
+    {flows.map((f, i) => (
+      <figure class="fl-fig" data-season={f.id} hidden={i !== 0}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`fl-t-${f.id}`}>
+          <title id={`fl-t-${f.id}`}>{`En ${f.label.toLowerCase()} (${f.temp} °C), la route demande ${fmtKwh(f.gross / 1000)} : ${f.nodes.map((n) => `${LABEL[n.k]} ${fmtKwh(n.wh / 1000)}`).join(', ')}. ${fmtKwh(f.back / 1000)} reviennent à la batterie. Consommation nette ${fmtKwh(f.net)}.`}</title>
+          {f.nodes.map((n) => <path class="rib" d={f.ribbon(X0 + NODE, n.ly, n.ly + n.h, X1, n.ry, n.ry + n.h)} style={`--c:${COLOR[n.k]}`} />)}
+          {f.back > 0 && <path class="rib back" d={f.ribbon(X0 + NODE, TOP + f.leftH - f.backH, TOP + f.leftH, X1, f.backY, f.backY + f.backH)} />}
+          <rect class="node" x={X0} y={TOP} width={NODE} height={f.leftH} rx="3" />
+          <text class="big" x={X0 - 16} y={TOP + 26} text-anchor="end">{fmtKwh(f.gross / 1000)}</text>
+          <text class="cap" x={X0 - 16} y={TOP + 46} text-anchor="end">demandés par la route</text>
+          <text class="big net" x={X0 - 16} y={TOP + f.leftH - 18} text-anchor="end">{fmtKwh(f.net)}</text>
+          <text class="cap" x={X0 - 16} y={TOP + f.leftH + 2} text-anchor="end">pris à la batterie</text>
+          {f.nodes.map((n) => (
+            <g>
+              <rect class="node" x={X1} y={n.ry} width={NODE} height={n.h} rx="2" style={`fill:${COLOR[n.k]}`} />
+              <text class="lbl" x={X1 + NODE + 12} y={n.ry + 13}>{LABEL[n.k]} <tspan class="val">{fmtKwh(n.wh / 1000)}</tspan></text>
+              <text class="cap" x={X1 + NODE + 12} y={n.ry + 30}>{HINT[n.k]} · {fmtPct(n.share * 100)}</text>
+            </g>
+          ))}
+          {f.back > 0 && (
+            <g>
+              <rect class="node back-node" x={X1} y={f.backY} width={NODE} height={f.backH} rx="2" />
+              <text class="lbl" x={X1 + NODE + 12} y={f.backY + 13}>Rendu à la batterie <tspan class="val">−{fmtKwh(f.back / 1000)}</tspan></text>
+              <text class="cap" x={X1 + NODE + 12} y={f.backY + 30}>{f.tempNeg > 0 ? 'freinage, descentes et air chaud' : 'freinage et descentes'}</text>
+            </g>
+          )}
+        </svg>
+        <ul class="fl-list" role="list">
+          {f.nodes.map((n) => <li style={`--c:${COLOR[n.k]};--w:${(n.wh / maxGross * 100).toFixed(1)}%`}><span>{LABEL[n.k]}</span><b class="num">{fmtKwh(n.wh / 1000)}</b><i></i></li>)}
+          {f.back > 0 && <li class="neg" style={`--w:${(f.back / maxGross * 100).toFixed(1)}%`}><span>Rendu à la batterie</span><b class="num">−{fmtKwh(f.back / 1000)}</b><i></i></li>}
+          <li class="tot"><span>Pris à la batterie</span><b class="num">{fmtKwh(f.net)}</b></li>
+        </ul>
+      </figure>
+    ))}
+    <p class="fl-note">Décomposition calculée par le moteur pour cet itinéraire, avec des hypothèses fixes : {flows.map((f) => `${f.temp} °C en ${f.label.toLowerCase()}`).join(', ')}, vent nul, sans pluie. Ce n’est pas une mesure.</p>
+  </div>
+)}
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-energy-flow]')) {
+    const show = (id: string) => {
+      const b = root.querySelector<HTMLButtonElement>(`button[data-s="${id}"]`);
+      if (!b) return;
+      root.querySelectorAll<HTMLButtonElement>('button[data-s]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      root.querySelectorAll<HTMLElement>('[data-season]').forEach((x) => { x.hidden = x.dataset['season'] !== id; });
+    };
+    root.addEventListener('click', (e) => {
+      const id = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-s]')?.dataset['s'];
+      if (!id) return;
+      show(id);
+      document.documentElement.dataset['voltSeason'] = id;
+      document.dispatchEvent(new CustomEvent('volt:season', { detail: { season: id, from: 'flow' } }));
+    });
+    document.addEventListener('volt:season', (e) => {
+      const d = (e as CustomEvent<{ season: string; from: string }>).detail;
+      if (d.from !== 'flow') show(d.season);
+    });
+  }
+</script>
+
+<style>
+  .flow { display: grid; gap: var(--space-4); }
+  .fl-head { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: center; }
+  .seg { display: inline-grid; grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 12px; background: rgb(255 255 255 / 0.06); }
+  .seg button { min-height: 40px; padding: 0 1rem; border: 0; border-radius: 9px; background: transparent; color: var(--snow); font-weight: 600; font-size: 0.9rem; }
+  .seg button[aria-pressed='true'] { background: var(--cyan); color: var(--cyan-ink); }
+  .fl-sub { font-size: var(--step--1); color: var(--mist); }
+  .fl-fig { margin: 0; }
+  .fl-fig svg { width: 100%; height: auto; overflow: visible; }
+  .fl-list { display: none; gap: var(--space-3); }
+  .fl-list li { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem var(--space-3); }
+  .fl-list span { color: var(--snow); font-weight: 600; }
+  .fl-list b { color: #fff; }
+  .fl-list i { grid-column: 1 / -1; height: 8px; width: var(--w); min-width: 4px; border-radius: 4px; background: var(--c); }
+  .fl-list .neg i { background: var(--energy); }
+  .fl-list .tot { padding-top: var(--space-3); border-top: 1px solid rgb(169 183 202 / 0.2); }
+  .fl-list .tot b { color: var(--cyan); font-size: 1.3rem; }
+  @media (max-width: 40rem) { .fl-fig svg { display: none; } .fl-list { display: grid; } }
+  .rib { fill: var(--c); opacity: 0.34; transition: opacity .2s; }
+  .rib:hover { opacity: 0.6; }
+  .rib.back { fill: var(--energy); opacity: 0.3; }
+  .node { fill: var(--snow); }
+  .back-node { fill: var(--energy); }
+  .big { fill: #fff; font-size: 26px; font-weight: 750; font-stretch: 78%; }
+  .big.net { fill: var(--cyan); }
+  .lbl { fill: #fff; font-size: 15px; font-weight: 650; }
+  .val { fill: var(--snow); font-weight: 750; font-stretch: 80%; }
+  .cap { fill: var(--mist); font-size: 13px; }
+  .fl-note { font-size: var(--step--1); color: var(--mist); max-width: 70ch; }
+  html.js .fl-fig:not([hidden]) .rib { animation: fl-in .8s var(--ease-out) both; }
+  @keyframes fl-in { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { html.js .fl-fig:not([hidden]) .rib { animation: none; } .rib { transition: none; } }
+</style>

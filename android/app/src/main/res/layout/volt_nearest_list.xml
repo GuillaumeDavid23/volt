@@ -10,9 +10,8 @@
     android:id="@+id/volt_nearest_freshness"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="@dimen/margin_double"
+    android:paddingHorizontal="@dimen/volt_space_xl"
     android:paddingBottom="@dimen/margin_half"
-    android:textAppearance="?attr/textAppearanceBodySmall"
-    android:textColor="?android:attr/textColorSecondary"
+    android:textAppearance="@style/Volt.TextAppearance.RowSummary"
     android:visibility="gone" />
 </LinearLayout>

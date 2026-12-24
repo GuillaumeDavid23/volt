@@ -66,7 +66,7 @@ Une mesure d'ordinateur ou de simulateur porte toujours ce nom. Elle ne remplace
 À passer après la campagne de l'Alpha 6, sur une APK debug x86_64 :
 
 1. `adb shell pm clear fr.hexoria.volt.debug`, ouvrir l'app : écran Bienvenue, aucune fenêtre système.
-2. Continuer sans compte, Plus tard, Plus tard : la carte s'ouvre, sans question sur la position.
+2. Continuer sans code, Plus tard, Plus tard : la carte s'ouvre, sans question sur la position.
 3. Toucher le bouton de position : Android pose la question.
 4. Effacer les données, recommencer, Trouver mes cartes, accepter : les cartes proches s'affichent avec leur taille.
 5. Recommencer et refuser : la liste des régions s'ouvre.

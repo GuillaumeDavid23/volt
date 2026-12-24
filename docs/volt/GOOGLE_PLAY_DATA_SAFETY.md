@@ -149,7 +149,7 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
    | Séance | Hôtes attendus | Ne doit pas apparaître |
    |---|---|---|
    | Appareil sans VoltNav, 2 min | (référence) | |
-   | Premier lancement, « Continuer sans compte », 5 min | `volt.hexoria.fr`, pour le catalogue des cartes et des fichiers | tout autre hôte |
+   | Premier lancement, « Continuer sans code », 5 min | `volt.hexoria.fr`, pour le catalogue des cartes et des fichiers | tout autre hôte |
    | Trajet, météo coupée, aucun accord | `volt.hexoria.fr` (prix, trafic, bornes) | `api.met.no` ; octets envoyés au-delà des demandes |
    | Même trajet, météo active | les mêmes, plus `api.met.no` | tout autre hôte |
    | Inscription, puis aucun accord | `volt.hexoria.fr` | `/telemetrie/` dans le journal du serveur |

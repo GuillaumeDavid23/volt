@@ -1,32 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- VoltNav: one nearest charger or fuel station: name, details, optional level warning. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:layout_width="match_parent"
-  android:layout_height="wrap_content"
-  android:background="?attr/selectableItemBackground"
-  android:minHeight="64dp"
+  style="@style/Volt.Row"
+  android:gravity="start"
   android:orientation="vertical"
-  android:paddingHorizontal="@dimen/margin_double"
-  android:paddingVertical="@dimen/margin_half">
+  android:paddingStart="@dimen/volt_space_xl"
+  android:paddingEnd="@dimen/volt_space_xl">
 
   <TextView
     android:id="@+id/volt_nearest_row_title"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:textAppearance="?attr/textAppearanceTitleMedium" />
+    style="@style/Volt.Row.Title" />
 
   <TextView
     android:id="@+id/volt_nearest_row_detail"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:textAppearance="?attr/textAppearanceBodyMedium"
-    android:textColor="?android:attr/textColorSecondary" />
+    style="@style/Volt.Row.Summary" />
 
   <TextView
     android:id="@+id/volt_nearest_row_warning"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:textAppearance="?attr/textAppearanceBodyMedium"
+    style="@style/Volt.Row.Summary"
     android:textColor="@color/volt_warning"
     android:visibility="gone" />
 </LinearLayout>

@@ -44,7 +44,7 @@ Icône de l'app → écran de lancement → 1. Bienvenue → 2. Véhicule → 3.
                                         └ invitation → inscription → retour au 2
 ```
 
-- **Bienvenue** : une phrase, « Continuer sans compte », « J'ai une invitation de testeur ». Rien n'est envoyé.
+- **Bienvenue** : une phrase, « Continuer sans code », « J'ai une invitation ». Rien n'est envoyé.
 - **Véhicule** : choisir ou plus tard. **Cartes** : la position n'est demandée qu'au bouton « Trouver mes cartes ». Refusée,
   la liste des régions prend le relais.
 - Trois appuis suffisent pour voir la carte. Fermer l'app garde l'étape. Une étape déjà remplie n'apparaît pas.

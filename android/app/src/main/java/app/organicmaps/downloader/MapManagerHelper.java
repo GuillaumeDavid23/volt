@@ -22,8 +22,9 @@ public class MapManagerHelper
   public static void showError(final Context context, final MapManager.StorageCallbackData errorData,
                                @Nullable final Consumer<Boolean> dialogClickListener)
   {
-    // Volt: asking again does not open a private map, so a refusal is told at once.
-    if (errorData.errorCode != CountryItem.ERROR_ACCESS_DENIED && !MapManager.isAutoRetryFailed())
+    // Volt: asking again neither opens a private map nor makes a map file writable, so both are told at once.
+    if (errorData.errorCode != CountryItem.ERROR_ACCESS_DENIED && errorData.errorCode != CountryItem.ERROR_UNKNOWN
+        && !MapManager.isAutoRetryFailed())
       return;
 
     showErrorDialog(context, errorData, dialogClickListener);

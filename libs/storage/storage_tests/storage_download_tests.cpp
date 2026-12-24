@@ -347,6 +347,37 @@ UNIT_CLASS_TEST(StorageDownloadTest, PauseKeepsWhatIsReceived)
   TEST(!Platform::IsFileExistsByFullPath(partial), ());
 }
 
+// A leftover folder where the map is written: the download fails at once and says so, it does not stay "downloading".
+UNIT_CLASS_TEST(StorageDownloadTest, UnwritableMapFails)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  size_t failures = 0;
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) { TEST(false, ("Nothing was downloaded")); },
+              [&](CountryId const & countryId)
+  {
+    if (countryId == kWest && storage.CountryStatusEx(countryId) == Status::DownloadFailed)
+      ++failures;
+  });
+  TEST(!PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {}).empty(), ());
+  auto const blocked = DownloadPath(storage, kWest) + DOWNLOADING_FILE_EXTENSION;
+  TEST_EQUAL(Platform::MkDir(blocked), Platform::ERR_OK, ());
+  SCOPE_GUARD(removeBlocked, [&]() { Platform::RmDir(blocked); });
+
+  storage.DownloadNode(kWest);
+  TEST(!storage.IsDownloadInProgress(), ());
+  TEST_EQUAL(failures, 1, ());
+  NodeStatuses statuses;
+  storage.GetNodeStatuses(kWest, statuses);
+  TEST_EQUAL(StatusAndError(statuses.m_status, statuses.m_error),
+             StatusAndError(NodeStatus::Error, NodeErrorCode::UnknownError), ());
+
+  // Once the folder is gone, a new attempt is a normal download again.
+  Platform::RmDir(blocked);
+  storage.DownloadNode(kWest);
+  TEST(storage.IsDownloadInProgress(), ());
+  storage.CancelDownloadNode(kWest);
+}
+
 // A list that only changes its version number (261220 to 261223) costs no download.
 UNIT_CLASS_TEST(StorageDownloadTest, UnchangedMapMovesToTheNewVersion)
 {

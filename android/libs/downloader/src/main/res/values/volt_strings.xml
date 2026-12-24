@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="volt_maps_access_denied">The server refused this map: it is reserved for invited testers. Your connection is fine. If you have an invitation, enter your code in Settings, Tester programme, then try again.</string>
+  <string name="volt_maps_write_failed">The map could not be written on this phone. Free some space or reinstall the app, then try again.</string>
 </resources>

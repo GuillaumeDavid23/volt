@@ -37,8 +37,9 @@ object VoltProfiles {
 
     /** Null leaves a field as it is; an empty [email] erases it. */
     fun change(context: Context, username: String?, email: String?): TesterReply =
-        VoltTesters.call(context) { login, key -> updateProfile(login, key, username, email) }
-            .also { r -> ((r as? TesterReply.Ok)?.value as? Map<*, *>)?.let { VoltTesters.keep(context, it) } }
+        VoltTesters.call(context, request = { login, key -> updateProfile(login, key, username, email) }) {
+            VoltTesters.keep(context, it)
+        }
 
     fun recover(context: Context, code: String): Answer =
         Answer(VoltTesters.adopt(context, VoltTesters.client.recover(code, VoltTesters.installation(context))))

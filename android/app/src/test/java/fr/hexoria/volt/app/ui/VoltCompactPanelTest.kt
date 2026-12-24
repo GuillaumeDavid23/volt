@@ -94,12 +94,37 @@ class VoltCompactPanelTest {
         s.settle()
         assertEquals(BottomSheetBehavior.STATE_EXPANDED, s.behavior.state)
         s.settle()
-        assertTrue(s.tools())
+        // « Start » alone in the bar: what else the panel does is named in its list.
+        assertFalse(s.tools())
         assertFalse(s.open().isVisible)
         s.behavior.state = BottomSheetBehavior.STATE_COLLAPSED
         s.settle()
         s.settle()
-        assertFalse(s.tools())
+        assertTrue(s.open().isVisible)
+    }
+
+    @Test
+    fun theNamedActionsDoWhatTheUsualButtonsDo() {
+        val s = screen()
+        val clicked = mutableListOf<Int>()
+        val rows = listOf(
+            R.id.volt_prep_add_stop to R.id.routing_btn_search,
+            R.id.volt_prep_places to R.id.routing_btn_bookmarks,
+            R.id.volt_prep_save to R.id.btn__save,
+        )
+        rows.forEach { (_, button) ->
+            s.bar.findViewById<View>(button).setOnClickListener { clicked += it.id }
+        }
+        rows.forEach { (row, _) -> s.panel.findViewById<View>(row).performClick() }
+        assertEquals(rows.map { it.second }, clicked)
+        // The route is still being computed: nothing to save yet.
+        s.bar.findViewById<View>(R.id.btn__save).isEnabled = false
+        s.panel.findViewById<View>(R.id.volt_prep_save).performClick()
+        assertEquals(3, clicked.size)
+        // Following a track: no stop to add.
+        s.bar.findViewById<View>(R.id.routing_btn_search).isVisible = false
+        s.settle()
+        assertFalse(s.panel.findViewById<View>(R.id.volt_prep_add_stop).isVisible)
     }
 
     @Test
@@ -114,6 +139,38 @@ class VoltCompactPanelTest {
         s.compact.isVisible = true
         s.settle()
         assertSame(s.panel, s.modes.parent)
+    }
+
+    @Test
+    fun aCarTripKeepsTheOtherModesInOptions() {
+        val s = screen()
+        val track = s.modes.findViewById<View>(R.id.volt_mode_track)
+        assertFalse(s.modes.isVisible)
+        s.controls.showModes(true)
+        assertTrue(s.modes.isVisible && track.isVisible)
+        s.controls.showModes(false)
+        // Without the compact part, the row keeps the close button.
+        s.compact.isVisible = false
+        s.settle()
+        assertTrue(s.modes.isVisible && s.modes.findViewById<View>(R.id.back).isVisible)
+        assertFalse(track.isVisible)
+    }
+
+    @Test
+    fun optionsOpenTheSettingsOrPressTheButtonOfTheMode() {
+        val s = screen()
+        val modes = listOf(R.id.pedestrian, R.id.bicycle, R.id.transit, R.id.ruler)
+        val pressed = mutableListOf<Int>()
+        modes.forEach { id -> s.modes.findViewById<View>(id).setOnClickListener { pressed += id } }
+        var settings = 0
+        for (i in 0..modes.size) {
+            val dialog = VoltTravelModes.open(s.root.context as AppCompatActivity, s.modes) { settings++ }
+            assertEquals(modes.size + 1, dialog.listView.adapter.count)
+            shadowOf(dialog.listView).performItemClick(i)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(1, settings)
+        assertEquals(modes, pressed)
     }
 
     @Test

@@ -114,8 +114,8 @@
   </style>
 
   <style name="MwmTextAppearance.Toolbar.Search">
-    <!-- VoltNav: readable hint on the dark toolbar's search field. -->
-    <item name="android:textColorHint">@color/volt_on_toolbar_hint</item>
+    <item name="android:textColor">?textSearchField</item>
+    <item name="android:textColorHint">?textSearchFieldHint</item>
   </style>
 
   <style name="MwmTextAppearance.Toolbar.SearchSheet">
@@ -126,8 +126,8 @@
 
   <style name="MwmTextAppearance.Toolbar.Title" parent="@style/TextAppearance.Widget.AppCompat.Toolbar.Title">
     <item name="android:textSize">@dimen/text_size_toolbar</item>
-    <item name="android:textColor">@color/text_light</item>
-    <item name="android:textColorHint">@color/text_light_hint</item>
+    <item name="android:textColor">?android:textColorPrimary</item>
+    <item name="android:textColorHint">?android:textColorSecondary</item>
   </style>
 
   <style name="MwmTextAppearance.Toolbar.Title.Light">

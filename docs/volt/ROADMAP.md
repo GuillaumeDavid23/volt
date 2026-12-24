@@ -381,6 +381,7 @@ Pistes :
 - 🟡 Android Auto : batterie dans les barres d'actions
 - 🟡 Android Auto : texte à côté de l'heure d'arrivée, « Arrivée ≈ 18 % » ou « ⚡ Recharge dans 85 km » (compilé, testé en JVM pour la distance ; affichage par l'hôte non vérifié)
 - 🟡 Android Auto : catégorie « Borne de recharge » en tête des catégories, à la place du carburant (compilé ; résultats OpenStreetMap, pas encore le pack IRVE)
+- 🟡 Android Auto 6.1 : « Démarrer » attend la vérification de l'autonomie et des recharges, position absente ou perdue signalée (tests JVM ; ni DHU, ni voiture)
 - ⬜ Android Auto : arrêts de recharge comme destinations du trajet (tableau de bord), bornes IRVE dans la recherche
 - 🟡 Direction visuelle Volt : jetons de couleur jour/nuit, typographie, composants, cartes de jour et de nuit harmonisées (palette ardoise et marine), carte nocturne contrastée (interface vue au démarrage sur le S26 Ultra ; finitions compilées, non essayées)
 - 🟡 Marqueur mini voiture 3D, couleur et halo réglables dans Paramètres > Apparence de navigation (compilé ; le premier APK plantait au lancement sous Vulkan, corrigé dans 3771137d, démarrage confirmé sur le S26 Ultra ; modèle crossover et halo réduit à essayer)

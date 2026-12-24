@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Short screens and landscape: the words and the buttons come before the picture. -->
+  <bool name="volt_first_run_picture">false</bool>
+  <dimen name="volt_first_run_side">24dp</dimen>
+</resources>

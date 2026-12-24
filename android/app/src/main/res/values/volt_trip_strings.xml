@@ -94,6 +94,12 @@
   <string name="volt_no_map_several_text">No VoltNav map covers several points of this trip. Choose other places.</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
   <string name="volt_charge_left_line">The car seems to have left at %1$s: the charge is counted until then. Check the level on the dashboard.</string>
+  <string name="volt_charge_done_late">Level %1$d %% recorded. The charge was already over: the car had left.</string>
+  <string name="volt_charge_maybe_left">VoltNav cannot tell whether the car is still at the charger: the position is not precise enough. If you have left, press the button below to end the charge.</string>
+  <string name="volt_charge_switch_title">Charging under way</string>
+  <string name="volt_charge_switch_text">%1$s is charging. Changing vehicle ends this charge: its level will be an estimate.</string>
+  <string name="volt_charge_switch_confirm">End and change</string>
+  <string name="volt_battery_picker_outdated">Level not recorded: the vehicle or the charge changed meanwhile.</string>
   <!-- Maps needed by a trip (VoltMapsDownload). -->
   <string name="volt_maps_dl_title">Maps needed for this trip</string>
   <plurals name="volt_maps_dl_regions">
@@ -179,4 +185,17 @@
   <string name="volt_replace_detour">detour %1$d km</string>
   <string name="volt_replace_replans">the stops after it are planned again</string>
   <string name="volt_replace_failed">The trip changed meanwhile: try again.</string>
+  <!-- Android Auto: the preparation in a few words. -->
+  <string name="volt_car_prep_busy">Checking the range and the charges…</string>
+  <string name="volt_car_prep_level">Battery level unknown: enter it before leaving</string>
+  <string name="volt_car_prep_unreachable">⚠ Destination out of range, no charge planned</string>
+  <string name="volt_car_prep_unchecked">⚠ Range not checked: no charger list</string>
+  <string name="volt_car_prep_route_failed">⚠ No route through the chargers was found</string>
+  <string name="volt_car_prep_no_charge">No charge needed</string>
+  <string name="volt_car_prep_tight">⚠ tight margins</string>
+  <string name="volt_car_prep_assumed_full">battery assumed full</string>
+  <plurals name="volt_car_prep_charges">
+    <item quantity="one">⚡ %1$d charge planned</item>
+    <item quantity="other">⚡ %1$d charges planned</item>
+  </plurals>
 </resources>

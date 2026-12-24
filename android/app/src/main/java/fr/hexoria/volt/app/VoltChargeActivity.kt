@@ -180,9 +180,16 @@ class VoltChargeFragment : Fragment() {
 
             else -> getString(R.string.volt_charge_estimate_line, preset, p.uncertaintyPoints.roundToInt())
         }
-        VoltBatteryPicker.show(ctx, preset, source) { level ->
-            VoltChargeStore.endOnce(ctx, session, session.finish(chargedUntil(ctx, session), level.toDouble()).stop)
-            Toast.makeText(ctx, getString(R.string.volt_charge_done, level), Toast.LENGTH_LONG).show()
+        VoltBatteryPicker.show(ctx, preset, source, { VoltChargeStore.isLast(ctx, session) }) { level ->
+            val stop = session.finish(chargedUntil(ctx, session), level.toDouble()).stop
+            if (!VoltChargeStore.endOnce(ctx, session, stop)) {
+                // The car left while the level was being typed: the charge is already recorded, only the level is new.
+                Toast.makeText(ctx, ctx.getString(R.string.volt_charge_done_late, level), Toast.LENGTH_LONG).show()
+                VoltTripPrep.onInputsChanged()
+                activity?.finish()
+                return@show
+            }
+            Toast.makeText(ctx, ctx.getString(R.string.volt_charge_done, level), Toast.LENGTH_LONG).show()
             val activity = activity ?: return@show
             // The rest of the trip with this level: next stops kept, dropped or replaced (A3-4).
             VoltChargeReplan.check(
@@ -208,11 +215,15 @@ class VoltChargeFragment : Fragment() {
         }
         val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(), chargedUntil(ctx, session))
         val source = basisText(shown)
-        VoltBatteryPicker.show(ctx, shown.socPercent, source) { if (isAdded) render() }
+        VoltBatteryPicker.show(ctx, shown.socPercent, source, { VoltChargeStore.isLast(ctx, session) }) {
+            if (isAdded) render()
+        }
     }
 
     private fun startSession() {
         val ctx = requireContext()
+        // Started from another screen while the level was being typed: never replaced without being closed.
+        if (VoltChargeStore.active(ctx) != null) return render()
         val battery = VoltVehicle.freshBattery()
         if (battery == null) {
             // The level when plugging in is needed: asked once, then the session starts.
@@ -384,6 +395,9 @@ class VoltChargeFragment : Fragment() {
             showReached(v, null, getString(R.string.volt_charge_left_line, clock(leftMs)), null)
         } else {
             showTimeLeft(v, shown)
+            if (VoltLevelQuestions.mayHaveLeft(v.context, session)) {
+                showReached(v, null, getString(R.string.volt_charge_maybe_left), null)
+            }
         }
         v.findViewById<Button>(R.id.volt_charge_main).setText(R.string.volt_charge_leave)
     }

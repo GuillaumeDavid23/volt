@@ -8,11 +8,17 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.trip.ResumeCard
 import java.time.Duration
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -41,6 +47,10 @@ class VoltResumeSheetTest {
 
     private val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
         .apply { get().setTheme(R.style.MwmTheme) }.setup()
+
+    @Before
+    @After
+    fun forgetTheCar() = VoltGarage.resetForTests()
 
     private fun show(trip: FakeTrip): Sheet {
         VoltResumeSheet.show(controller.get(), trip)
@@ -76,6 +86,14 @@ class VoltResumeSheetTest {
             ),
             d.texts(),
         )
+    }
+
+    @Test
+    @Config(application = VoltAppStartTest.NoCoreApplication::class)
+    fun itNamesTheCarOfTheTrip() {
+        VoltGarage.update(controller.get()) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
+        val d = show(FakeTrip(null))
+        assertEquals(VoltGarage.selected(controller.get())!!.name, d.text(R.id.volt_resume_vehicle))
     }
 
     @Test

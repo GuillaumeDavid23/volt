@@ -522,6 +522,12 @@
         android:exported="false"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
+    <!-- First run, between the splash and the map (VoltFirstRun). -->
+    <activity
+        android:name="fr.hexoria.volt.app.onboarding.VoltFirstRunActivity"
+        android:exported="false"
+        android:screenOrientation="fullUser" />
+
     <activity
         android:name="fr.hexoria.volt.app.maps.VoltNearbyMapsActivity"
         android:label="@string/volt_nearby_title"

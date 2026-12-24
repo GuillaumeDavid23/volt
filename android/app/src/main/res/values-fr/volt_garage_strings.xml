@@ -53,11 +53,9 @@
   <string name="volt_picker_dc">recharge rapide %1$s kW</string>
   <string name="volt_picker_liters">%1$s l/100 km</string>
   <string name="volt_picker_detailed">profil détaillé avec courbe de recharge</string>
-  <string name="volt_welcome_vehicle_title">Quel véhicule conduisez-vous ?</string>
-  <string name="volt_welcome_vehicle_text">Ajoutez-le pour voir l\'autonomie, les recharges et le coût de vos trajets. Électrique ou non, cela prend dix secondes. Vous pourrez aussi le faire plus tard dans Réglages, Mes véhicules.</string>
+  <string name="volt_welcome_vehicle_title">Quel est votre véhicule ?</string>
   <string name="volt_welcome_vehicle_choose">Choisir mon véhicule</string>
   <string name="volt_welcome_vehicle_later">Plus tard</string>
-  <string name="volt_welcome_vehicle_done">%1$s est votre véhicule actif. Ses valeurs se corrigent dans Mes véhicules.</string>
   <string name="volt_garage_edit">Modifier</string>
   <string name="volt_garage_edit_name">Nom</string>
   <string name="volt_garage_edit_battery">Capacité utile de la batterie (kWh)</string>

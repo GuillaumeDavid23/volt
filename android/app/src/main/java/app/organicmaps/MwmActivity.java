@@ -590,10 +590,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void refreshLightStatusBar()
   {
-    // Volt: planning shows the map under the status bar (bottom sheet, side panel in landscape), not a dark
-    // toolbar, so white icons were lost in the light map's labels (V3).
-    final boolean darkBehind = ThemeUtils.isDarkTheme(this) || ChoosePositionMode.get() != ChoosePositionMode.None;
-    UiUtils.setLightStatusBar(this, !darkBehind);
+    // Volt: planning shows the map under the status bar (bottom sheet, side panel in landscape), and
+    // the app bar of the point chooser follows the theme: white icons were lost by day (V3).
+    UiUtils.setLightStatusBar(this, !ThemeUtils.isDarkTheme(this));
   }
 
   private void updateViewsInsets()
@@ -1638,6 +1637,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
       Logger.w(LOCATION_TAG, "Permissions ACCESS_COARSE_LOCATION and ACCESS_FINE_LOCATION are not granted");
       // Calls onMyPositionModeChanged(NOT_FOLLOW_NO_POSITION).
       LocationState.nativeOnLocationError(LocationState.ERROR_DENIED);
+
+      // VoltNav: just answered "later" in the first run; the position button asks again.
+      if (fr.hexoria.volt.app.onboarding.VoltFirstRun.takeLocationLater())
+        return;
 
       Logger.i(LOCATION_TAG, "Requesting ACCESS_FINE_LOCATION + ACCESS_FINE_LOCATION permissions");
       dismissLocationErrorDialog();

@@ -70,4 +70,6 @@ try {
 }
 Write-Host "`nPret pour Google Play : $signed" -ForegroundColor Green
 Write-Host "SHA-256 : $((Get-FileHash $signed -Algorithm SHA256).Hash)"
+$cert = & $keytool '-J-Duser.language=en' '-printcert' '-jarfile' $signed | Select-String 'SHA256:' | Select-Object -First 1
+Write-Host "Certificat d'envoi (public, a me transmettre) :$("$cert".Trim() -replace '^SHA256:', '')"
 Write-Host "Cle d'envoi : $key  (copie-la aussi sur ton NAS)"

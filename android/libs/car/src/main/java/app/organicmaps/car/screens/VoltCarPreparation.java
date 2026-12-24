@@ -1,0 +1,58 @@
+package app.organicmaps.car.screens;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/// Volt: where the phone's preparation of an electric trip stands, for the car's Start button. The router has a route
+/// long before its charging stops are known: without this the car could leave on it. The app sets the source.
+public final class VoltCarPreparation
+{
+  /// @param generation identifies the result Start would launch, 0 while there is none.
+  /// @param asksLevel nothing can be planned until the driver gives the battery level.
+  /// @param warning Start is allowed, but the destination is not known to be within reach.
+  /// @param text the state in a few words, null when there is nothing to say.
+  public record State(int generation, boolean canStart, boolean asksLevel, boolean warning, @Nullable String text)
+  {
+    static final State NOTHING_TO_CHECK = new State(0, true, false, false, null);
+  }
+
+  public interface Source
+  {
+    @NonNull
+    State state();
+
+    /// Whether a start the driver asked for is kept until the car's position is known.
+    boolean waitsForPosition();
+
+    /// The driver left the trip in the car: an interrupted one ends there, else it would come back each time.
+    void onPlanningClosed();
+
+    /// The listener runs on the main thread, after each change of the state.
+    void addListener(@NonNull Runnable listener);
+
+    void removeListener(@NonNull Runnable listener);
+  }
+
+  @Nullable
+  private static volatile Source sSource;
+
+  private VoltCarPreparation() {}
+
+  public static void set(@Nullable Source source)
+  {
+    sSource = source;
+  }
+
+  @Nullable
+  static Source get()
+  {
+    return sSource;
+  }
+
+  @NonNull
+  static State state()
+  {
+    final Source source = sSource;
+    return source == null ? State.NOTHING_TO_CHECK : source.state();
+  }
+}

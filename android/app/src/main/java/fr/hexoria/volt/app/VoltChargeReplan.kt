@@ -31,7 +31,16 @@ object VoltChargeReplan {
     private val main = Handler(Looper.getMainLooper())
 
     /** Planned charging stops still ahead, as found on the route. */
-    private class Context(val travelledKm: Double, val planned: List<StationOnRoute>)
+    private class Context(val trip: Trip, val planned: List<StationOnRoute>)
+
+    /** What an answer is about: the vehicle and the points of the route, in their order. */
+    private data class Trip(val vehicleId: String?, val points: List<Triple<RouteMarkType, Double, Double>>)
+
+    private fun tripNow(activity: Activity) = Trip(
+        VoltGarage.selected(activity)?.id,
+        VoltTripResume.routePoints().filter { it.mPointType != RouteMarkType.Start }
+            .map { Triple(it.mPointType, it.mLat, it.mLon) },
+    )
 
     /**
      * Checks the rest of the trip with [socPercent]. [onDone] runs when there is nothing to check or once the driver
@@ -53,6 +62,7 @@ object VoltChargeReplan {
         val profile = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.estimator
         val prefs = VoltChargeTariffs.plannerPrefs(activity)
+        val asked = tripNow(activity)
         worker.execute {
             val stations = VoltRouteCharging.stationsAlong(corridor)
             val planned = ChargeReplanner.matching(stations, stops)
@@ -60,7 +70,9 @@ object VoltChargeReplan {
                 .replan(corridor.segments, travelledKm, socPercent, stations, planned, prefs)
             main.post {
                 if (activity.isFinishing) return@post
-                show(activity, socPercent.roundToInt(), result, Context(travelledKm, planned), onDone, onChargeMore)
+                // Another trip, other stops or another vehicle meanwhile: the answer is not about this one.
+                if (tripNow(activity) != asked) return@post onDone()
+                show(activity, socPercent.roundToInt(), result, Context(asked, planned), onDone, onChargeMore)
             }
         }
     }
@@ -97,7 +109,7 @@ object VoltChargeReplan {
                         ),
                     )
                     .setPositiveButton(R.string.volt_replan_remove) { _, _ ->
-                        change(activity, result.skipped, emptyList())
+                        change(activity, context.trip, result.skipped, emptyList())
                         onDone()
                     }
                     .setNegativeButton(R.string.volt_replan_keep) { _, _ -> onDone() }
@@ -113,7 +125,7 @@ object VoltChargeReplan {
                         arrival,
                     ),
                 ).setPositiveButton(R.string.volt_replan_update) { _, _ ->
-                    change(activity, result.replaced, added)
+                    change(activity, context.trip, result.replaced, added)
                     onDone()
                 }.setNegativeButton(R.string.volt_replan_keep) { _, _ -> onDone() }
             }
@@ -143,7 +155,8 @@ object VoltChargeReplan {
     private fun name(s: StationOnRoute) = ChargerNames.readable(s.station) ?: s.station.name
 
     /** Takes [remove] off the route and adds [add], with one rebuild at the end. */
-    private fun change(activity: Activity, remove: List<StationOnRoute>, add: List<ChargeStop>) {
+    private fun change(activity: Activity, trip: Trip, remove: List<StationOnRoute>, add: List<ChargeStop>) {
+        if (tripNow(activity) != trip) return
         val controller = RoutingController.get()
         val indexes = Framework.nativeGetRoutePoints()
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }

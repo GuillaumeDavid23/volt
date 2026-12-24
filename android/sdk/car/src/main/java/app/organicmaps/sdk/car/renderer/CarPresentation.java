@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.SurfaceHolder;
+import android.view.View;
 import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -109,6 +110,9 @@ final class CarPresentation extends Presentation
 
   void setCurrentSpeed(int speed, @NonNull String units)
   {
+    findViewById(R.id.speed_limit_view).setVisibility(speed == Renderer.UNKNOWN_SPEED ? View.INVISIBLE : View.VISIBLE);
+    if (speed == Renderer.UNKNOWN_SPEED)
+      return;
     mSpeedLimitController.setUnits(units);
     mSpeedLimitController.setSpeed(speed);
   }

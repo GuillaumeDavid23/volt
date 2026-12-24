@@ -452,17 +452,12 @@ object VoltSetup {
     /** Saves the typed level with its time and validity, so a restart never lengthens it. */
     private fun saveManual(context: Context) {
         val b = manual.lastBattery
-        PreferenceManager.getDefaultSharedPreferences(context).edit {
-            if (b == null) {
-                remove(KEY_MANUAL_SOC)
-                remove(KEY_MANUAL_TIME)
-                remove(KEY_MANUAL_UNTIL)
-            } else {
-                putFloat(KEY_MANUAL_SOC, b.socPercent.toFloat())
-                putLong(KEY_MANUAL_TIME, b.timestampMs)
-                b.validUntilMs?.let { putLong(KEY_MANUAL_UNTIL, it) } ?: remove(KEY_MANUAL_UNTIL)
-            }
-        }
+        VoltSavedState.put(
+            context,
+            KEY_MANUAL_SOC to b?.socPercent?.toFloat(),
+            KEY_MANUAL_TIME to b?.timestampMs,
+            KEY_MANUAL_UNTIL to b?.validUntilMs,
+        )
     }
 
     /** The saved approval for [profile], whatever it covers, or null. */

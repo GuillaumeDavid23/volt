@@ -87,8 +87,6 @@
   <string name="volt_testers_updates_text">Version installée, nouveautés, Wi-Fi</string>
   <string name="volt_testers_updates_play">Google Play installe les nouvelles versions</string>
   <string name="volt_testers_updates_defective">Cette version a un défaut connu : installez la mise à jour depuis Google Play</string>
-  <string name="volt_testers_skip">Continuer sans invitation</string>
-  <string name="volt_testers_skip_note">Sans invitation, les cartes et la navigation fonctionnent. Les données de recherche détaillées et les informations en direct (prix des carburants, trafic) restent réservées aux testeurs invités. Vous pourrez saisir votre code plus tard, dans Réglages, Connectivité et OBD2, Programme de testeurs.</string>
   <string name="volt_testers_transfer">Changer de téléphone</string>
   <string name="volt_testers_transfer_text">Obtenir un code pour le nouveau téléphone</string>
   <string name="volt_testers_transfer_code">Sur le nouveau téléphone, installez VoltNav et saisissez ce code dans les 15 minutes :

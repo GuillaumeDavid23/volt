@@ -1639,6 +1639,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
       // Calls onMyPositionModeChanged(NOT_FOLLOW_NO_POSITION).
       LocationState.nativeOnLocationError(LocationState.ERROR_DENIED);
 
+      // VoltNav: just answered "later" in the first run; the position button asks again.
+      if (fr.hexoria.volt.app.onboarding.VoltFirstRun.takeLocationLater())
+        return;
+
       Logger.i(LOCATION_TAG, "Requesting ACCESS_FINE_LOCATION + ACCESS_FINE_LOCATION permissions");
       dismissLocationErrorDialog();
       mLocationPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});

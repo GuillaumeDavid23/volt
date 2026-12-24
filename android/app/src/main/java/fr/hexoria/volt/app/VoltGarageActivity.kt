@@ -23,6 +23,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
+import fr.hexoria.volt.app.ui.VoltVehicleSwitch
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.garage.FuelType
@@ -181,8 +182,10 @@ class VoltGarageFragment : Fragment() {
     private fun use(vehicle: GarageVehicle) {
         val ctx = requireContext()
         if (!RoutingController.get().isNavigating) {
-            VoltGarage.update(ctx) { it.select(vehicle.id) }
-            render()
+            VoltVehicleSwitch.ask(ctx) {
+                VoltGarage.update(ctx) { it.select(vehicle.id) }
+                if (isAdded) render()
+            }
             return
         }
         // Never silently during guidance: the driver confirms, vehicle stopped.
@@ -190,8 +193,10 @@ class VoltGarageFragment : Fragment() {
             .setTitle(R.string.volt_garage_switch_title)
             .setMessage(R.string.volt_garage_switch_text)
             .setPositiveButton(R.string.volt_garage_switch_confirm) { _, _ ->
-                VoltGarage.update(ctx) { it.select(vehicle.id, navigating = true, confirmedWhileNavigating = true) }
-                render()
+                VoltVehicleSwitch.ask(ctx) {
+                    VoltGarage.update(ctx) { it.select(vehicle.id, navigating = true, confirmedWhileNavigating = true) }
+                    if (isAdded) render()
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -396,8 +401,11 @@ class VoltGarageFragment : Fragment() {
         MaterialAlertDialogBuilder(ctx)
             .setMessage(getString(R.string.volt_garage_delete_confirm, vehicle.name))
             .setPositiveButton(R.string.volt_garage_delete) { _, _ ->
-                VoltGarage.update(ctx) { it.remove(vehicle.id) }
-                render()
+                val remove = {
+                    VoltGarage.update(ctx) { it.remove(vehicle.id) }
+                    if (isAdded) render()
+                }
+                if (vehicle.id == VoltGarage.get(ctx).selectedId) VoltVehicleSwitch.ask(ctx, remove) else remove()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

@@ -24,9 +24,10 @@ import com.google.android.material.textfield.TextInputLayout
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
+import fr.hexoria.volt.app.onboarding.VoltFirstRun
+import fr.hexoria.volt.app.onboarding.VoltFirstRunActivity
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
-import fr.hexoria.volt.app.ui.VoltVehicleWelcome
 import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.app.update.VoltUpdatesActivity
 import fr.hexoria.volt.ev.telemetry.ConsentLevel
@@ -58,6 +59,9 @@ class VoltTesterActivity : VoltToolbarActivity() {
         @JvmStatic
         fun waitsBehindSplash(intent: Intent): Boolean = intent.getBooleanExtra(EXTRA_AFTER_SPLASH, false)
 
+        /** Opened by the first run, which offers the vehicle and the maps itself: joining goes back to it. */
+        internal const val EXTRA_FIRST_RUN = "first_run"
+
         fun intent(context: Context): Intent = Intent(context, VoltTesterActivity::class.java)
 
         /** Only what is shared: also for a profile outside the programme. */
@@ -78,6 +82,8 @@ class VoltTesterFragment : Fragment() {
     private lateinit var page: Page
     private val onlyShare: Boolean
         get() = activity?.intent?.getBooleanExtra(VoltTesterActivity.EXTRA_SHARE, false) == true
+    private val firstRun: Boolean
+        get() = activity?.intent?.getBooleanExtra(VoltTesterActivity.EXTRA_FIRST_RUN, false) == true
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_testers, container, false)
@@ -87,7 +93,6 @@ class VoltTesterFragment : Fragment() {
         val ctx = requireContext()
         store = TesterStore(ctx)
         bindJoin(view)
-        bindSkip(view)
         bindShare(view)
         bindStart(view)
         bindHome(view)
@@ -207,15 +212,6 @@ class VoltTesterFragment : Fragment() {
         }
     }
 
-    /** No code yet: the vehicle and the first steps are offered all the same, the invitation can come later. */
-    private fun bindSkip(view: View) = view.findViewById<View>(R.id.volt_testers_skip).run {
-        val first = activity?.intent?.getBooleanExtra(VoltTesterWelcome.EXTRA_FIRST_START, false) == true
-        isVisible = first
-        view.findViewById<View>(R.id.volt_testers_skip_note).isVisible =
-            first && BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty()
-        setOnClickListener { show(view, Page.START) }
-    }
-
     private fun value(view: View, id: Int) = view.findViewById<TextView>(id).text.toString().trim()
 
     private fun join(view: View) {
@@ -316,7 +312,23 @@ class VoltTesterFragment : Fragment() {
     private fun share(view: View, levels: Set<ConsentLevel>, erase: Boolean) {
         TelemetryPrefs(view.context).wifiOnly = view.findViewById<CompoundButton>(R.id.volt_share_wifi).isChecked
         VoltTesters.setLevels(view.context, levels, erase)
-        if (onlyShare) activity?.finish() else show(view, if (store.welcomed) Page.HOME else Page.START)
+        when {
+            onlyShare -> activity?.finish()
+
+            firstRun -> {
+                store.welcomed = true
+                activity?.finish()
+            }
+
+            // Joined from a link before the first run: the same vehicle and maps screens as from the first run.
+            !store.welcomed && !VoltFirstRun.state(requireContext()).finished -> {
+                store.welcomed = true
+                startActivity(Intent(requireContext(), VoltFirstRunActivity::class.java))
+                activity?.finish()
+            }
+
+            else -> show(view, if (store.welcomed) Page.HOME else Page.START)
+        }
     }
 
     // ---- first steps -----------------------------------------------------------------------------------------------
@@ -354,7 +366,6 @@ class VoltTesterFragment : Fragment() {
         ) { startActivity(VoltVehicleActivity.intent(it, VoltVehicleActivity.Section.OBD)) }
         view.findViewById<View>(R.id.volt_start_done).setOnClickListener {
             store.welcomed = true
-            VoltVehicleWelcome.markDone(it.context) // offered just above: the map does not ask again
             startActivity(
                 Intent(it.context, MwmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
             )

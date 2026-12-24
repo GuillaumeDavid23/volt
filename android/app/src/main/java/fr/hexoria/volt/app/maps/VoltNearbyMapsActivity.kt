@@ -64,6 +64,11 @@ class VoltNearbyMapsActivity : VoltToolbarActivity() {
         @JvmStatic
         fun intent(context: Context): Intent = Intent(context, VoltNearbyMapsActivity::class.java)
 
+        internal const val EXTRA_FIRST_RUN = "first_run"
+
+        /** From the first run: once the download is started, back to it rather than staying on the progress. */
+        fun firstRunIntent(context: Context): Intent = intent(context).putExtra(EXTRA_FIRST_RUN, true)
+
         /**
          * First launch proposal: true until the screen was offered once. The caller (UX 2.1) decides where
          * and when to show the proposal, then calls [markOffered]; the screen itself never downloads alone.
@@ -436,7 +441,11 @@ class VoltNearbyMapsFragment : Fragment() {
             MapManagerHelper.warnOn3g(context, p.totalBytes + searchBytes) {
                 if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, true)
                 outdated.forEach { MapManagerHelper.startUpdate(context, it) }
-                (view as? ScrollView)?.smoothScrollTo(0, 0) // to the progress
+                if (activity?.intent?.getBooleanExtra(VoltNearbyMapsActivity.EXTRA_FIRST_RUN, false) == true) {
+                    activity?.finish()
+                } else {
+                    (view as? ScrollView)?.smoothScrollTo(0, 0) // to the progress
+                }
             }
         }
     }

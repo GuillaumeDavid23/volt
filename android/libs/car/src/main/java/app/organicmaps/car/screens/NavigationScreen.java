@@ -58,7 +58,29 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   @NonNull
   private final NavigationManager mNavigationManager;
   @NonNull
-  private final LocationListener mLocationListener = this::updateTrip;
+  private final LocationListener mLocationListener = new LocationListener() {
+    @Override
+    public void onLocationUpdated(@NonNull Location location)
+    {
+      mPositionLost = false;
+      updateTrip(location);
+    }
+
+    // Also when no provider is left.
+    @Override
+    public void onLocationUpdateTimeout()
+    {
+      onPositionLost();
+    }
+
+    @Override
+    public void onLocationDisabled()
+    {
+      onPositionLost();
+    }
+  };
+  // Volt: no position any more, so the figures on screen are those of the last one.
+  private boolean mPositionLost;
   @NonNull
   private final Runnable mTtsStateListener = this::invalidate;
 
@@ -413,6 +435,27 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     }
   };
 
+  @VisibleForTesting
+  void onPositionLost()
+  {
+    if (mPositionLost || mRoutingController.isFollowingTrack())
+      return;
+    mPositionLost = true;
+    CarToast.makeText(getCarContext(), R.string.volt_car_position_lost_toast, CarToast.LENGTH_LONG).show();
+    updateTrip(/* location */ null);
+  }
+
+  /// @return the text next to the arrival time: a lost position, then a danger zone being crossed, then the battery
+  /// (still in the action strip).
+  @Nullable
+  private CarText tripText(@Nullable RoutingInfo info)
+  {
+    if (mPositionLost)
+      return CarText.create(getCarContext().getString(R.string.volt_car_position_lost));
+    final CarText zoneText = VoltCarSpeedAssist.tripText(getCarContext());
+    return zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info);
+  }
+
   private void updateTrip(@Nullable Location location)
   {
     // A location update queued before removeListener() can arrive after phone takeover.
@@ -420,19 +463,16 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       return;
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
     mLastRoutingInfo = info;
-    // Volt: a danger zone being crossed takes the place of the battery text (still in the action strip).
-    final CarText zoneText = VoltCarSpeedAssist.tripText(getCarContext());
     // Volt: arrival and remaining time count the planned charging, like the phone panel and notification.
     mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
-                                    zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info),
-                                    info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
+                                    tripText(info), info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
     mVoltSpeedAssist.maybeAlert(getCarContext());
     // Volt: an alert replaces the one on screen, and a question matters more.
     if (!mVoltQuestion.isVisible())
       VoltCarRoadEvents.maybeAlert(getCarContext());
     if (mHostNavigationActive)
       mNavigationManager.updateTrip(mTrip);
-    updateSpeedLimit(info);
+    updateSpeedLimit(mPositionLost ? null : info);
     invalidate();
   }
 

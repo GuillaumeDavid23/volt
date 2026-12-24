@@ -18,6 +18,7 @@ import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.ui.VoltFuelLevel
+import fr.hexoria.volt.app.ui.VoltVehicleSwitch
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.ui.HomeLayout
 import fr.hexoria.volt.ev.ui.HomeVehicleSummary
@@ -189,8 +190,10 @@ internal object VoltHomeVehicle {
                 val id = garage.vehicles[which].id
                 if (id != garage.selectedId) {
                     // The garage drops the level typed for the previous vehicle and restarts the data sources.
-                    VoltGarage.update(activity) { it.select(id) }
-                    onChanged()
+                    VoltVehicleSwitch.ask(activity) {
+                        VoltGarage.update(activity) { it.select(id) }
+                        onChanged()
+                    }
                 }
             }
             .setNegativeButton(R.string.cancel, null)

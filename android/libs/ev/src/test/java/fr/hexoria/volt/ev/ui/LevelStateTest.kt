@@ -5,8 +5,6 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.TelemetryStatus
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LevelStateTest {
@@ -41,15 +39,8 @@ class LevelStateTest {
     }
 
     @Test
-    fun onlyFreshMeasuresAreDrawnWithoutWarning() {
-        assertFalse(LevelState.MEASURED_OBD2.warn)
-        assertFalse(LevelState.MEASURED_CAR.warn)
-        listOf(
-            LevelState.MANUAL,
-            LevelState.ESTIMATED,
-            LevelState.SIMULATED,
-            LevelState.OLD_TO_CONFIRM,
-            LevelState.UNKNOWN,
-        ).forEach { assertTrue(it.name, it.warn) }
+    fun onlyALevelToConfirmOrASimulationIsAWarning() {
+        val warnings = setOf(LevelState.OLD_TO_CONFIRM, LevelState.UNKNOWN, LevelState.SIMULATED)
+        LevelState.entries.forEach { assertEquals(it.name, it in warnings, it.warn) }
     }
 }

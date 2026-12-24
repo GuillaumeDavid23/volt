@@ -536,6 +536,12 @@ class Http(HttpBase):
         self.assertEqual([], self.store.find("camille@example.org"))
         self.assertFalse(self.tel.authenticate(tok))
 
+    def test_asking_the_shell_for_help_creates_no_invitation(self):
+        with mock.patch.dict(os.environ, {"DB_PATH": self.store.path}):
+            with self.assertRaises(SystemExit):
+                manage.main(["manage.py", "invite", "--help"])
+        self.assertEqual([], self.store.invitations())
+
     def test_admin_login_is_strict(self):
         admin, otp = self.login()
         again = {"login": "guillaume", "password": PASSWORD, "otp": otp}

@@ -69,7 +69,7 @@ def main(argv):
         for path in args:
             with open(path, encoding="utf-8") as f:
                 print(path, register(st, json.load(f)))
-    elif cmd == "invite" and args:
+    elif cmd == "invite" and args and not args[0].startswith("-"):  # "invite --help" asks for help, not for an invitation
         inv, code = st.create_invitation(args[0], *(args[1:2]))
         print("%s: %s/invitation#%s" % (codes.show_code(code), os.environ.get("PUBLIC_URL", "https://volt.hexoria.fr"), code))
     elif cmd == "find" and args:

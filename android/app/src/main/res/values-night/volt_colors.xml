@@ -56,6 +56,6 @@
   <color name="volt_nav_banner_next">#FF13203A</color>
   <color name="volt_eta">#FF53D8A1</color>
   <!-- Behind the system status bar, over the map. -->
-  <color name="volt_status_scrim">#E00B1220</color>
+  <color name="volt_status_scrim">#FA0B1220</color>
   <color name="volt_status_scrim_end">#000B1220</color>
 </resources>

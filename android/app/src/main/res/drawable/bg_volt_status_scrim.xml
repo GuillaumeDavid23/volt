@@ -4,7 +4,7 @@
   <gradient
     android:angle="270"
     android:centerColor="@color/volt_status_scrim"
-    android:centerY="0.75"
+    android:centerY="0.85"
     android:endColor="@color/volt_status_scrim_end"
     android:startColor="@color/volt_status_scrim" />
 </shape>

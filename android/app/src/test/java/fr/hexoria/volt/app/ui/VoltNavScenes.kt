@@ -86,6 +86,8 @@ object VoltNavScenes {
             // than the screen, the header stays on it.
             val header = panel.findViewById<View>(R.id.line_frame).height
             sheet.translationY = if (expanded) 0f else (sheet.height - header).toFloat()
+            VoltNavPanelView.onExpanded(panel, expanded)
+            VoltNavPanelView.onSettled(panel, expanded)
             VoltNavButtons.follow(a.window.decorView)
             // As NavMenu with VoltNavPanelView.capSheet: the opened sheet stops under the banner.
             if (expanded) {

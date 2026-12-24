@@ -78,7 +78,7 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.ViewHolder>
       badge.setVisibility(View.GONE);
     }
 
-    if (item.iconRes == R.drawable.ic_track_recording_off && TrackRecorder.nativeIsTrackRecordingEnabled())
+    if (item.iconRes == R.drawable.ic_volt_p2ui_record && TrackRecorder.nativeIsTrackRecordingEnabled())
     {
       iv.setImageResource(R.drawable.ic_track_recording_on);
       iv.setImageTintMode(null);

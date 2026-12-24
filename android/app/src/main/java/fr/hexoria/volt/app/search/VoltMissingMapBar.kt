@@ -11,6 +11,7 @@ import app.organicmaps.R
 import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.search.DisplayedCategories
 import app.organicmaps.sdk.search.PlacesPacks
 import com.google.android.material.button.MaterialButton
 import fr.hexoria.volt.ev.search.SearchDedup
@@ -55,7 +56,7 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
     /** Looks the query up off the main thread; a newer query cancels the answer of an older one. */
     fun update(query: String?) {
         this.query = query
-        if (query.isNullOrBlank()) {
+        if (query.isNullOrBlank() || isCategory(query)) {
             hide()
             return
         }
@@ -65,6 +66,19 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
             post { if (this.query == query) show(town?.let(::missing)) }
         }
     }
+
+    /** « Gas » followed by a space is the fuel category the app itself types, not the town of Eure-et-Loir. */
+    private fun isCategory(query: String): Boolean {
+        if (!query.last().isWhitespace()) return false
+        val names = categoryNames ?: DisplayedCategories.nativeGetKeys().mapNotNull { key ->
+            @Suppress("DiscouragedApi")
+            val id = resources.getIdentifier(key, "string", context.packageName)
+            if (id == 0) null else context.getString(id).lowercase()
+        }.plus(context.getString(R.string.volt_category_charging).lowercase()).toSet().also { categoryNames = it }
+        return query.trim().lowercase() in names
+    }
+
+    private var categoryNames: Set<String>? = null
 
     private fun show(missing: Missing?) {
         if (missing == null) {

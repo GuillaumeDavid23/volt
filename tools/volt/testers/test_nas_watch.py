@@ -1,5 +1,7 @@
 """The warning when the nightly NAS backup fails or does not run, without restic."""
+import contextlib
 import datetime
+import io
 import importlib.util
 import json
 import os
@@ -102,6 +104,76 @@ class NasWatchTest(unittest.TestCase):
             watch.main(self.state, self.log, send=down)
         self.run_watch(OK_NIGHT)
         self.assertEqual(1, len(self.sent))
+
+    def mail_env(self, key="xkeysib-abc123"):
+        key_file = os.path.join(self.dir.name, "brevo.key")
+        with open(key_file, "w") as f:
+            f.write(key + "\n")
+        return {"VOLTNAV_ALERT_EMAIL": "alert@example.org", "VOLTNAV_ALERT_FROM": "backup@example.org", "VOLTNAV_BREVO_KEY_FILE": key_file}
+
+    def test_an_email_alone_warns(self):
+        self.hours = 40
+        env = self.mail_env()
+        with open(self.log, "w") as f:
+            f.write(OK_NIGHT)
+        when = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=40)).isoformat()
+        backups = [{"time": when, "short_id": "ab12", "tags": ["voltnav-testers"]}]
+        ways = []
+        with mock.patch.object(watch.nas, "snapshots", return_value=backups), mock.patch.dict(os.environ, env):
+            os.environ.pop("VOLTNAV_ALERT_URL", None)
+            watch.main(self.state, self.log, send=lambda text, way: ways.append(way))
+        self.assertEqual([("alert@example.org", "backup@example.org", env["VOLTNAV_BREVO_KEY_FILE"], None)], ways)
+
+    def test_an_incomplete_email_is_not_a_way(self):
+        env = self.mail_env()
+        del env["VOLTNAV_ALERT_FROM"]
+        self.assertEqual([], watch.targets(env))
+
+    def test_an_api_key_goes_to_the_brevo_api_and_is_never_printed(self):
+        env = self.mail_env()
+        seen = []
+
+        class Answer:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def urlopen(req, timeout):
+            seen.append(req)
+            return Answer()
+        with mock.patch.object(watch.urllib.request, "urlopen", urlopen):
+            watch.warn("VoltNav: NAS backup in trouble", watch.targets(env)[0])
+        self.assertEqual(watch.BREVO_API, seen[0].full_url)
+        self.assertEqual("xkeysib-abc123", seen[0].get_header("Api-key"))
+        body = json.loads(seen[0].data)
+        self.assertEqual([{"email": "alert@example.org"}], body["to"])
+        self.assertEqual({"email": "backup@example.org"}, body["sender"])
+
+    def test_an_smtp_key_needs_its_login(self):
+        env = self.mail_env("xsmtpsib-abc123")
+        with self.assertRaises(OSError):
+            watch.warn("x", watch.targets(env)[0])
+
+    def test_a_failed_email_prints_no_key(self):
+        self.hours = 40
+        env = self.mail_env()
+        with open(self.log, "w") as f:
+            f.write(OK_NIGHT)
+        when = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=40)).isoformat()
+        backups = [{"time": when, "short_id": "ab12", "tags": ["voltnav-testers"]}]
+
+        def refused(text, way):
+            raise OSError("401 key xkeysib-abc123 not valid")
+        out = io.StringIO()
+        with mock.patch.object(watch.nas, "snapshots", return_value=backups), mock.patch.dict(os.environ, env), contextlib.redirect_stdout(out):
+            os.environ.pop("VOLTNAV_ALERT_URL", None)
+            watch.main(self.state, self.log, send=refused)
+        self.assertNotIn("xkeysib", out.getvalue())
+        self.assertIn("by e-mail could not be sent", out.getvalue())
+        with open(self.state) as f:
+            self.assertEqual({}, json.load(f))
 
 
 if __name__ == "__main__":

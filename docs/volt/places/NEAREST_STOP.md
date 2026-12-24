@@ -41,3 +41,13 @@ Une référence d'opérateur (« Opérateur/<uuid> ») n'est jamais montrée : l
 commune, sinon la commune, sinon « Borne de recharge ». La puissance affichée est celle de la borne (« jusqu'à
 150 kW »), seulement si elle est connue et plausible (au plus 400 kW), suivie de ce que prend le véhicule quand c'est
 moins (« 99 kW pour votre véhicule »).
+
+## Stations sans prix, niveau bas
+
+Sans prix téléchargés (ou sans prix à moins de 25 km), les trois stations viennent de la recherche par catégorie des
+cartes installées : vrais lieux de la carte, avec « prix non disponible ». La recherche n'en garde rien pour l'écran de
+recherche. Le bandeau « carte manquante » ne s'affiche pas pour un nom de catégorie suivi d'une espace (« Gas »
+était pris pour la commune d'Eure-et-Loir).
+
+« Niveau peut-être insuffisant » n'est écrit que pour une borne où l'estimation laisse moins de 5 %, sauf à moins de
+1 km quand il reste de la charge. Une référence « Opérateur/CODE » devient « Opérateur — commune ».

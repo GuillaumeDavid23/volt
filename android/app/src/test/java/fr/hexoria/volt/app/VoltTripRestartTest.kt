@@ -5,6 +5,7 @@ import android.location.Location
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
@@ -14,7 +15,10 @@ import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.ResultCodes
+import app.organicmaps.sdk.routing.RouteMarkData
+import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -326,13 +330,35 @@ class VoltTripRestartTest {
         assertTrue(VoltResumeStart.tryStart())
     }
 
-    private fun failedOn(a: AppCompatActivity) {
+    @Test
+    fun theRetrySaysWhichPointHasNoMap() {
+        val points = VoltNoMap.routePoints
+        val regions = VoltNoMap.regions
+        VoltNoMap.routePoints = {
+            arrayOf(RouteMarkData("", "", RouteMarkType.Start, 0, true, true, false, 47.0, -5.0))
+        }
+        VoltNoMap.regions = { _, _ -> arrayOf("") }
+        try {
+            val a = screen()
+            failedOn(a, ResultCodes.INTERNAL_ERROR)
+            VoltTripResume.tellsFailure(a)
+            idle()
+            val text = retryDialog()!!.findViewById<TextView>(android.R.id.message)!!.text.toString()
+            assertTrue(text, text.startsWith(app.getString(R.string.volt_no_map_position_text)))
+            assertTrue(text, text.endsWith(app.getString(R.string.volt_resume_failed_text)))
+        } finally {
+            VoltNoMap.routePoints = points
+            VoltNoMap.regions = regions
+        }
+    }
+
+    private fun failedOn(a: AppCompatActivity, code: Int = ResultCodes.ROUTE_NOT_FOUND) {
         start(a)
         tap(R.id.volt_resume_yes)
         `when`(routing.isPlanning).thenReturn(true)
         `when`(routing.startPoint).thenReturn(fromCar)
         fix(47.1, 5.0)
-        VoltTripResume.onRouteFailed(ResultCodes.ROUTE_NOT_FOUND)
+        VoltTripResume.onRouteFailed(code)
     }
 
     private fun retryDialog() = (ShadowDialog.getLatestDialog() as? AlertDialog)?.takeIf { it.isShowing }

@@ -106,9 +106,15 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
   // Traffic updates reuse the preview options. Rerouting during navigation uses current settings.
   auto const options = m_isFollowing ? std::nullopt : m_routePlanningOptions;
   // Volt: the router reports failures apart from |readyCallback|. Left in RouteRebuilding, the session would never ask
-  // for another route: it goes on along the present one, and asks again further on.
+  // for another route: it goes on along the present one, and asks again further on. A first route that failed is no
+  // longer being built.
   auto const onFailed = [this]
   {
+    if (m_state == SessionState::RouteBuilding)
+    {
+      SetState(SessionState::NoValidRoute);
+      return;
+    }
     if (m_state != SessionState::RouteRebuilding || !IsRouteValid())
       return;
     m_moveAwayCounter = 0;

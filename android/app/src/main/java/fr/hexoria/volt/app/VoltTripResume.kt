@@ -20,6 +20,7 @@ import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.app.ui.VoltResumeSheet
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.VoltVehicle
@@ -211,6 +212,7 @@ object VoltTripResume {
      * the preparation had its turn: it may build again without the charging stops. Missing maps have their own sheet.
      */
     internal fun onRouteFailed(resultCode: Int) {
+        failedWith = resultCode
         if (resultCode != ResultCodes.NEED_MORE_MAPS) main.postDelayed(::settleFailure, FAILED_MS)
     }
 
@@ -225,7 +227,7 @@ object VoltTripResume {
         stopWaiting()
         if (!failure) return
         val screen = planScreen?.get()?.takeUnless { it.isFinishing || it.isDestroyed } ?: return
-        VoltResumeSheet.askRetry(screen) { again ->
+        VoltResumeSheet.askRetry(screen, VoltNoMap.message(screen, failedWith)) { again ->
             failure = false
             if (again) retry(screen)
         }
@@ -233,6 +235,7 @@ object VoltTripResume {
 
     /** A failure left to VoltNav ([tellsFailure]) and not answered yet: told again by the next screen (rotation). */
     private var failure = false
+    private var failedWith = ResultCodes.NO_ERROR
     private var planScreen: WeakReference<Activity>? = null
 
     /** The preparation is shown on [activity], maybe instead of a screen closed before the failure was told. */

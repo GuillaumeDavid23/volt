@@ -13,4 +13,5 @@
   <string name="volt_nearest_arrival">about %1$d%% on arrival (estimate)</string>
   <string name="volt_nearest_plug_unchecked">plug to check</string>
   <string name="volt_nearest_kw_car">%1$d kW for your vehicle</string>
+  <string name="volt_nearest_no_price">price not available</string>
 </resources>

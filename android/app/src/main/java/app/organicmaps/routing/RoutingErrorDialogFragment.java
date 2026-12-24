@@ -39,6 +39,10 @@ public class RoutingErrorDialogFragment extends BaseRoutingErrorDialogFragment
     ResultCodesHelper.ResourcesHolder resHolder = ResultCodesHelper.getDialogTitleSubtitle(
         context, MwmApplication.from(context).getLocationHelper(), mResultCode, mMissingMaps.size());
     Pair<String, String> titleMessage = resHolder.getTitleMessage();
+    // VoltNav: a point without any map is not a system error.
+    final Pair<String, String> noMap = fr.hexoria.volt.app.maps.VoltNoMap.message(context, mResultCode);
+    if (noMap != null)
+      titleMessage = noMap;
 
     TextView titleView = new TextView(context);
     titleView.setText(titleMessage.first);

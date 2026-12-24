@@ -293,6 +293,9 @@ public class RoutingController
 
   private boolean isDrivingOptionsBuildError()
   {
+    // VoltNav: the roads to avoid have nothing to do with an internal error (a point without any map).
+    if (mLastResultCode == ResultCodes.INTERNAL_ERROR)
+      return false;
     return mLastResultCode != ResultCodes.NEED_MORE_MAPS && RoutingOptions.hasAnyOptions(mLastRouterType);
   }
 

@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
+import com.google.android.material.slider.Slider
 import fr.hexoria.volt.ev.BaseVehicleDataProvider
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
@@ -19,10 +20,12 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -32,6 +35,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 
 /**
  * Alpha 4.5.1 charging stop: the level at, above or below the target before charging, and while charging the measured
@@ -52,11 +57,15 @@ class VoltChargeScreenTest {
     fun clean() {
         PreferenceManager.getDefaultSharedPreferences(app).edit { clear() }
         VoltChargeStore.forgetCacheForTests()
+        VoltGarage.resetForTests()
     }
 
     @After
     fun tearDown() {
         VoltChargeStore.end(app, null)
+        VoltGarage.resetForTests()
+        VoltSetup.manual.clear()
+        VoltSetup.estimate.clear()
         VoltVehicle.use(null)
     }
 
@@ -134,6 +143,60 @@ class VoltChargeScreenTest {
         assertEquals("≈ $level %", text(v, R.id.volt_prep_charge_level))
         assertFalse(v.findViewById<View>(R.id.volt_prep_charge_time).isShown)
         assertFalse(v.findViewById<View>(R.id.volt_prep_charge_departure_cell).isShown)
+    }
+
+    /** « Repartir » on an open charge, then [meanwhile] while the driver reads the dashboard, then « Valider ». */
+    private fun leaveThen(meanwhile: (ChargeSession) -> Unit) {
+        VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
+        val v = screen(null, session = true)
+        val session = VoltChargeStore.active(app)!!
+        v.findViewById<View>(R.id.volt_charge_main).performClick()
+        val picker = ShadowDialog.getLatestDialog()
+        meanwhile(session)
+        picker.findViewById<Slider>(R.id.volt_battery_picker_slider).value = 61f
+        VoltSetup.manual.clear()
+        picker.findViewById<View>(R.id.volt_battery_picker_ok).performClick()
+    }
+
+    @Test
+    fun theLevelTypedAfterTheCarLeftIsKeptWithoutASecondCost() {
+        leaveThen { VoltChargeStore.end(app, it.finish(System.currentTimeMillis(), null).stop) }
+        assertEquals(61.0, VoltSetup.manual.lastBattery!!.socPercent, 0.0)
+        assertEquals(1, VoltChargeStore.stops(app).size)
+        assertTrue(ShadowToast.getTextOfLatestToast(), "déjà terminée" in ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun anOldLevelScreenNeverTouchesTheNextCharge() {
+        leaveThen {
+            VoltChargeStore.end(app, null)
+            val start = ChargeStart(30.0, 2.0, it.startMs + 60_000L)
+            VoltChargeStore.start(app, ChargeSession(it.car, ChargerKind.AC, 7.4, start, 80.0))
+        }
+        assertNull("not recorded", VoltSetup.manual.lastBattery)
+        assertEquals("still open", 7.4, VoltChargeStore.active(app)!!.stationKw, 0.0)
+        assertTrue(VoltChargeStore.stops(app).isEmpty())
+    }
+
+    @Test
+    fun aLevelReadOnOneCarIsNeverGivenToAnother() {
+        leaveThen {
+            val other = VehicleProfile.PEUGEOT_E208_2020.copy(id = "other")
+            VoltGarage.update(app) { g -> g.put(GarageVehicle.fromProfile(other)).select("other") }
+        }
+        assertNull(VoltSetup.manual.lastBattery)
+        assertEquals("the first car's charge, once", 1, VoltChargeStore.stops(app).size)
+    }
+
+    @Test
+    fun aDoubtfulDepartureIsLeftToTheDriver() {
+        val start = System.currentTimeMillis() - 14 * 60_000L
+        PreferenceManager.getDefaultSharedPreferences(app).edit {
+            putString("volt_charge_left", "$start;48.0;2.0;;;$start;;;${start + 60_000L}")
+        }
+        val v = screen(null, session = true, startMs = start)
+        assertTrue(text(v, R.id.volt_charge_eta), "ne sait pas" in text(v, R.id.volt_charge_eta))
+        assertTrue("the charge goes on", v.findViewById<View>(R.id.volt_prep_charge_time).isShown)
     }
 
     @Test

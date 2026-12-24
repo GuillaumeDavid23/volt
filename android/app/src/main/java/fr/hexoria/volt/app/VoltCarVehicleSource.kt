@@ -27,6 +27,8 @@ class VoltCarVehicleSource(private val context: Context) : VoltCarVehicle.Source
         val garage = VoltGarage.get(context)
         if (garage.selectedId == id) return true
         if (garage.vehicle(id) == null || RoutingController.get().isNavigating) return false
+        // Ending a charge is a decision made on the phone ([fr.hexoria.volt.app.ui.VoltVehicleSwitch]).
+        if (VoltChargeStore.active(context) != null) return false
         VoltGarage.update(context) { it.select(id) }
         return true
     }

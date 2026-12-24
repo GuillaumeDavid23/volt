@@ -78,15 +78,14 @@ object VoltTripResume {
     }
 
     private val store = object : SnapshotStore {
-        override fun read(): String? = prefs()?.getString(KEY, null)
+        override fun read(): String? = appContext?.let { VoltSavedState.string(it, KEY) }
 
-        // commit(): the next line of code may be a crash, the save must be on disk.
         override fun write(json: String) {
-            prefs()?.edit()?.putString(KEY, json)?.commit()
+            appContext?.let { VoltSavedState.put(it, KEY to json) }
         }
 
         override fun clear() {
-            prefs()?.edit()?.remove(KEY)?.commit()
+            appContext?.let { VoltSavedState.put(it, KEY to null) }
         }
     }
 
@@ -236,17 +235,26 @@ object VoltTripResume {
     }
 
     /**
-     * The guidance starts with a session open. Another trip's (or none's) is over: the car is driving (N3). This
-     * trip's too when the car left the charger while the route was being prepared; else it still charges.
+     * The guidance of [tripId] starts with a session open. The car left the charger while the route was prepared: the
+     * charge is over. It is still there: it charges, for this trip from now on. Another trip's (or none's) with
+     * nothing known of the car is over, the car is driving (N3).
      */
-    private fun settleCharge(ctx: Context) {
-        val finish = routePoints().lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return
-        val tripId = TripIds.idFor(keeper.snapshot(), finish.mLat, finish.mLon, now())
-        if (ChargeSessions.closeAtGuidanceStart(VoltChargeStore.openSession(ctx), tripId)) {
-            VoltChargeStore.end(ctx, null)
-        } else {
-            VoltLevelQuestions.closeIfLeft(ctx)
+    private fun settleCharge(ctx: Context, tripId: String) {
+        val session = VoltChargeStore.openSession(ctx) ?: return
+        val otherTrip = ChargeSessions.closeAtGuidanceStart(session, tripId)
+        when {
+            VoltLevelQuestions.closeIfLeft(ctx, sameTrip = !otherTrip) -> Unit
+            !otherTrip -> Unit
+            VoltLevelQuestions.stillAtCharger(ctx) -> VoltChargeStore.adopt(ctx, tripId)
+            else -> VoltChargeStore.end(ctx, null)
         }
+    }
+
+    /** At start: a trip saved as driving while its charge is open (written apart by older versions) charges. */
+    internal fun reconcileCharge(ctx: Context) {
+        val trip = keeper.snapshot() ?: return
+        val session = VoltChargeStore.openSession(ctx) ?: return
+        if (session.tripId == trip.tripId && !trip.charging) keeper.charging(true, session, now())
     }
 
     /** While guiding: a charge of this trip stays one as long as it is open, so a resume never starts by itself. */
@@ -261,9 +269,11 @@ object VoltTripResume {
         main.removeCallbacks(periodic)
         val ctx = appContext ?: return
         if (active) {
-            // Settled before the trip is written: a death in between never leaves it driving with a charge open.
-            settleCharge(ctx)
-            save(guidedStatus(ctx), started = true)
+            // Written together: a death in between never leaves the trip driving with a charge open.
+            VoltSavedState.together(ctx) {
+                save(guidedStatus(ctx), started = true)?.tripId?.let { settleCharge(ctx, it) }
+                guidedStatus(ctx).takeIf { it != keeper.snapshot()?.status }?.let { save(it) }
+            }
             main.postDelayed(periodic, SAVE_EVERY_MS)
             return
         }
@@ -401,6 +411,7 @@ object VoltTripResume {
     private fun startup(context: Context, offer: (TripSnapshot) -> Unit) {
         // The screen turned while a trip already taken up waits for its first position.
         if (fromPosition != null) return
+        reconcileCharge(context)
         val controller = RoutingController.get()
         if (!controller.hasSavedRoute() && keeper.snapshot() == null) {
             // Organic Maps' own fallback, unchanged when there is nothing saved.

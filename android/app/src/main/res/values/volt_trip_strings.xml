@@ -94,6 +94,12 @@
   <string name="volt_no_map_several_text">No VoltNav map covers several points of this trip. Choose other places.</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
   <string name="volt_charge_left_line">The car seems to have left at %1$s: the charge is counted until then. Check the level on the dashboard.</string>
+  <string name="volt_charge_done_late">Level %1$d %% recorded. The charge was already over: the car had left.</string>
+  <string name="volt_charge_maybe_left">VoltNav cannot tell whether the car is still at the charger: the position is not precise enough. If you have left, press the button below to end the charge.</string>
+  <string name="volt_charge_switch_title">Charging under way</string>
+  <string name="volt_charge_switch_text">%1$s is charging. Changing vehicle ends this charge: its level will be an estimate.</string>
+  <string name="volt_charge_switch_confirm">End and change</string>
+  <string name="volt_battery_picker_outdated">Level not recorded: the vehicle or the charge changed meanwhile.</string>
   <!-- Maps needed by a trip (VoltMapsDownload). -->
   <string name="volt_maps_dl_title">Maps needed for this trip</string>
   <plurals name="volt_maps_dl_regions">

@@ -75,7 +75,9 @@
   <string name="volt_resume_keep">Garder ce trajet</string>
   <string name="volt_resume_left">Reste %1$s</string>
   <string name="volt_resume_charging">Une recharge était en cours</string>
-  <string name="volt_resume_waiting">En attente de votre position. Le guidage démarrera dès qu\'elle arrivera.</string>
+  <string name="volt_resume_waiting">En attente de votre position. Touchez à nouveau Démarrer quand l\'itinéraire partira d\'ici.</string>
+  <string name="volt_resume_vehicle_gone">La voiture de ce trajet n\'est plus dans votre garage. Le trajet est calculé avec la voiture sélectionnée.</string>
+  <string name="volt_start_preparing">Votre trajet est encore en préparation.</string>
   <string name="volt_resume_failed_title">Itinéraire introuvable</string>
   <string name="volt_resume_failed_text">Votre trajet reste enregistré. Vous pouvez réessayer.</string>
   <string name="volt_no_map_position">Pas de carte à votre position</string>

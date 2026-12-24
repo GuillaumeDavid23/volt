@@ -69,7 +69,7 @@ object VoltPlanningCamera {
         // A route may have been built while no screen was there to frame it.
         unread = true
         watchMap(host)
-        VoltTripResume.onPlanScreen(host)
+        VoltRouteFailure.onPlanScreen(host)
     }
 
     /** Tells the planned trip's framing and the guidance's overview when the driver moves the map. */

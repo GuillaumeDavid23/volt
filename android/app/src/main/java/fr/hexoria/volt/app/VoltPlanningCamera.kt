@@ -121,6 +121,14 @@ object VoltPlanningCamera {
         VoltNavOverview.end()
     }
 
+    /** « Voir tout le trajet »: start, route, stops and finish in the free part of the map, even after a gesture. */
+    @JvmStatic
+    fun showWholeTrip() {
+        camera.onWholeTripAsked()?.let(showBox)
+        // A panel that moved, or a route built, since the last framing.
+        onPanelChanged()
+    }
+
     /** The planning is closed without a guidance. */
     @JvmStatic
     fun onPlanningClosed() = camera.end()

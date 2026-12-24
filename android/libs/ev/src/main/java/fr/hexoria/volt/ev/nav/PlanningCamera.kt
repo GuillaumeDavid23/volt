@@ -54,6 +54,13 @@ class PlanningCamera {
         if (route != null) movedByDriver = true
     }
 
+    /** The driver asks for the whole trip again: the map follows it as if it had never been moved by hand. */
+    fun onWholeTripAsked(): Bounds? {
+        movedByDriver = false
+        shown = null
+        return show()
+    }
+
     /** The guidance starts or the planning is closed: the camera is no longer the overview's. */
     fun end() {
         trip = null

@@ -134,7 +134,17 @@ for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
         x1, y1, x2, y2 = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups())
         print((x1 + x2) // 2, (y1 + y2) // 2)
         break
-' "$VOLT_PKG:id/$1"
+' "${2:-$VOLT_PKG}:id/$1"
+}
+# Under ARM translation the app often stops responding while it starts, and the system's dialog then takes every tap and
+# Back: "Wait" is pressed, as a person would. new_anr still finds the ANR in the log. The setting hide_error_dialogs is
+# no way out: without a dialog to show, Android kills the app.
+wait_on_anr_dialog() {
+  adb shell dumpsys window windows 2>/dev/null | grep -q "Application Not Responding: $VOLT_PKG" || return 0
+  local at; at=$(view_centre aerr_wait android)
+  [ -n "$at" ] || return 0
+  log "not responding dialog: Wait pressed"
+  adb shell input tap $at
 }
 # The first run comes before the map of a new install (VoltFirstRunActivity). Nothing is needed to navigate: the main
 # button leaves the first screen, which has no back button, and the second one passes the vehicle and the maps.
@@ -164,7 +174,7 @@ leave_welcome() {
   log "tester presentation shown, Back sent ($WELCOMED)"
   adb shell input keyevent KEYCODE_BACK
 }
-map_or_gone() { gone || { pass_first_run; leave_welcome; on_map && map_drawn; }; }
+map_or_gone() { gone || { wait_on_anr_dialog; pass_first_run; leave_welcome; on_map && map_drawn; }; }
 not_on_top() { ! top | grep -q "$VOLT_PKG/"; }
 
 # Launches the app, waits for the map (or the death of the process), then checks it stays alive.
@@ -256,7 +266,6 @@ finish() {
   # Renderer actually used (OpenGL ES or Vulkan, and which driver), as logged by the drape engine.
   grep -E 'support_manager.cpp.*Init\(\): Renderer' "$VOLT_OUT/logcat.txt" | sed 's/.*Renderer = /Renderer = /' | sort -u > "$VOLT_OUT/renderer.txt"
   adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
-  adb shell settings delete global hide_error_dialogs >/dev/null 2>&1 || true
   [ "$FAILED" = 0 ] && log "RESULT PASS" || log "RESULT FAIL"
   column -t "$VOLT_OUT/timings.tsv" 2>/dev/null || cat "$VOLT_OUT/timings.tsv"
   echo "Artifacts: $VOLT_OUT"
@@ -268,9 +277,6 @@ log "VoltNav smoke $(date -u +%FT%TZ) apk=$(basename "$APK") abi=$APK_ABIS from=
 adb uninstall "$VOLT_PKG" >/dev/null 2>&1 || true
 # Old ANR traces would be copied with this run's (emulator only: needs root).
 adb root >/dev/null 2>&1 && adb wait-for-device && adb shell 'rm -f /data/anr/*' 2>/dev/null
-# Under ARM translation the older version often stops responding: its system dialog would stay over the new one and take
-# every Back. crashed and new_anr read the logs, not the dialogs.
-adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 clear_logs
 
 if [ -n "$FROM" ]; then

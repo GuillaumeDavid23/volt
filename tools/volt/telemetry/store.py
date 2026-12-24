@@ -179,6 +179,11 @@ def _num(v):
     return v if math.isfinite(v) else None
 
 
+def erased_meanwhile(db, device, authenticated):
+    """A request let in just before its device was erased: storing it would leave records nobody can reach."""
+    return authenticated and not db.execute("SELECT 1 FROM clients WHERE id=?", (device,)).fetchone()
+
+
 class BadRequest(Exception):
     pass
 
@@ -301,6 +306,14 @@ class Store:
         r = self.db().execute("SELECT made_by FROM clients WHERE id=? AND role='device'", (cid,)).fetchone()
         return r["made_by"] if r else None
 
+    def provisioned(self, label=None):
+        """The device clients made for the tester programme, whichever its token was then. One phone (their label) may have had
+        several of them, one after another."""
+        rows = self.db().execute("""SELECT id,label,created_ms,revoked_ms,(SELECT count(*) FROM events WHERE device=clients.id)
+            + (SELECT count(*) FROM crash_reports WHERE device=clients.id) + (SELECT count(*) FROM corpus WHERE device=clients.id) AS records
+            FROM clients WHERE role='device' AND made_by IS NOT NULL AND (? IS NULL OR label=?) ORDER BY created_ms""", (label, label))
+        return [dict(r) for r in rows]
+
     def levels(self, device):
         r = self.db().execute("SELECT levels FROM clients WHERE id=?", (device,)).fetchone()
         return json.loads(r["levels"]) if r and r["levels"] is not None else None
@@ -379,7 +392,7 @@ class Store:
                              ensure_ascii=False)
 
     # ---- ingestion -----------------------------------------------------------------------------------------------
-    def ingest(self, device, body):
+    def ingest(self, device, body, authenticated=False):
         if not isinstance(body, dict) or body.get("schema") != SCHEMA_VERSION:
             raise BadRequest("schema must be %d" % SCHEMA_VERSION)
         events = body.get("events")
@@ -391,6 +404,8 @@ class Store:
         accepted = duplicates = rejected = 0
         with self._write:
             db = self.db()
+            if erased_meanwhile(db, device, authenticated):
+                return {"accepted": 0, "duplicates": 0, "rejected": len(events)}
             levels = self.levels(device)
             try:
                 for e in events:
@@ -680,20 +695,20 @@ class Store:
         return with_errors(dict(r)) if r else None
 
     # ---- native crash reports ------------------------------------------------------------------------------------
-    def add_crash_reports(self, device, body):
+    def add_crash_reports(self, device, body, authenticated=False):
         import crash_report
         if not isinstance(body, dict) or body.get("schema") != SCHEMA_VERSION:
             raise BadRequest("schema must be %d" % SCHEMA_VERSION)
         reports = body.get("reports")
         if not isinstance(reports, list) or len(reports) > 20:
             raise BadRequest("reports must be a list of at most 20")
-        levels = self.levels(device)
-        if levels is not None and "tech" not in levels:
-            return {"accepted": 0, "duplicates": 0, "rejected": len(reports)}
         received = now_ms()
         accepted = duplicates = rejected = 0
         with self._write:
             db = self.db()
+            levels = self.levels(device)  # under the lock: an erasure or a withdrawal may have come in between
+            if erased_meanwhile(db, device, authenticated) or (levels is not None and "tech" not in levels):
+                return {"accepted": 0, "duplicates": 0, "rejected": len(reports)}
             for r in reports:
                 clean = crash_report.clean(r)
                 if clean is None:

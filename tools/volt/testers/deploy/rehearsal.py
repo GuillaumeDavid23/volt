@@ -235,7 +235,19 @@ def main(old, site):
         s, t, _ = call("POST", "/testeurs/api/v1/me/telemetry", {}, basic(e))
         tok = bearer(t["telemetry_token"])
         ok("after erasure every level is off again", not call("GET", "/telemetrie/v1/me/consents", headers=tok)[1]["levels"])
+        # What the former phone sent, and what a renewed token left behind, must go with the rest (review of 24/12).
+        former = [e["device"], sid + "-old", sid + "-renewed"]
+        for name in former[1:]:
+            tok = bearer(call("POST", "/testeurs/api/v1/me/telemetry", {}, basic(e))[1]["telemetry_token"])
+            call("POST", "/telemetrie/v1/me/consents", {"levels": ["tech"], "t": int(time.time() * 1000), "text_version": 2}, tok)
+            ok("shared again as " + name[-7:], send(name, "error", 1, message=NOTE) == 1)
+        code = call("POST", "/testeurs/api/v1/transfer", {}, basic(e))[1]["code"]
+        s, new, _ = call("POST", "/testeurs/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": ""})
+        ok("moved to another phone, the first one is out", s == 200 and call("GET", "/testeurs/api/v1/me", headers=basic(e))[0] == 401, (s, new))
+        e = new
+        ok("the former phone's records are still there", traces(data, *former[1:]))
         ok("everything erased", call("DELETE", "/testeurs/api/v1/me", headers=basic(e))[1] == {"erased": True})
+        ok("nothing of either phone left in the telemetry", not traces(data, *former, e["device"]), traces(data, *former, e["device"]))
         ok("private files refused afterwards", call("GET", "/packs/x", headers=basic(e))[0] == 401)
         ok("access refused afterwards", call("GET", "/testeurs/api/v1/me", headers=basic(e))[0] == 401)
         left = [x for x in traces(tdata, NAME, MAIL, NOTE) if not x.endswith("copy.db")]

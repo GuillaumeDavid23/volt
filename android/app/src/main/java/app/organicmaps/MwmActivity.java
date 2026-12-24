@@ -128,7 +128,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     implements PlacePageActivationListener, MapRenderingListener, RoutingController.Container, LocationListener,
                SensorListener, LocationState.ModeChangeListener, BookmarkManager.BookmarksLoadingListener,
                MenuBottomSheetFragment.MenuBottomSheetInterfaceWithHeader, PlacePageController.PlacePageListener,
-               MapButtonsController.MapButtonClickListener, DisplayChangedListener, RoutingPlanController
+               MapButtonsController.MapButtonClickListener, DisplayChangedListener, RoutingPlanController,
+               fr.hexoria.volt.app.VoltRouteFailure.Screen
 {
   private static final String TAG = MwmActivity.class.getSimpleName();
 
@@ -1447,8 +1448,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onRemovedStop()
   {
-    // VoltNav: a resumed trip changed by the driver no longer starts by itself.
-    fr.hexoria.volt.app.VoltTripResume.onDriverChange();
     forceCloseSearchFragment();
     closePlacePage();
   }
@@ -1476,19 +1475,38 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // VoltNav: missing maps are downloaded from one sheet with real progress, not two dialogs in a row.
     if (fr.hexoria.volt.app.maps.VoltMapsDownload.showIfMapsMissing(this, lastResultCode, lastMissingMaps))
       return;
-    // VoltNav: a resumed trip is kept, and may be asked for again.
-    if (fr.hexoria.volt.app.VoltTripResume.tellsFailure(this))
-      return;
+    // VoltNav: told once, when the preparation no longer builds another route.
+    if (!fr.hexoria.volt.app.VoltRouteFailure.holds(this, lastResultCode, lastMissingMaps, false))
+      showBuildError(lastResultCode, lastMissingMaps);
+  }
+
+  private void showBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
+  {
     RoutingErrorDialogFragment fragment = RoutingErrorDialogFragment.create(
         getSupportFragmentManager().getFragmentFactory(), getApplicationContext(), lastResultCode, lastMissingMaps);
-    fragment.show(getSupportFragmentManager(), RoutingErrorDialogFragment.class.getSimpleName());
+    // VoltNav: told a moment after the failure, the screen may have been left meanwhile.
+    getSupportFragmentManager()
+        .beginTransaction()
+        .add(fragment, RoutingErrorDialogFragment.class.getSimpleName())
+        .commitAllowingStateLoss();
   }
 
   @Override
   public void onDrivingOptionsBuildError()
   {
-    mRoutingPlanViewModel.triggerDrivingOptionsError();
+    if (!fr.hexoria.volt.app.VoltRouteFailure.holds(this, app.organicmaps.sdk.routing.ResultCodes.ROUTE_NOT_FOUND, new String[0], true))
+      mRoutingPlanViewModel.triggerDrivingOptionsError();
   }
+
+  @Override
+  public void showRouteFailure(@NonNull fr.hexoria.volt.app.VoltRouteFailure.Failure failure)
+  {
+    if (failure.getOptions())
+      mRoutingPlanViewModel.triggerDrivingOptionsError();
+    else
+      showBuildError(failure.getCode(), failure.getMaps());
+  }
+
   @Override
   public void onDrivingOptionsWarning()
   {
@@ -1531,7 +1549,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public boolean showStartPointNotice()
   {
     final RoutingController controller = RoutingController.get();
-    // VoltNav: a resumed trip starts by itself from the car, once its position is known (RoutingController.start).
+    // VoltNav: a resumed trip gets its start from the car, once its position is known (RoutingController.start).
     if (fr.hexoria.volt.app.VoltTripResume.waitsForPosition())
       return true;
 

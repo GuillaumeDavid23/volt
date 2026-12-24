@@ -145,7 +145,6 @@ object VoltTripPrep {
     private fun notifyListeners() {
         if (applies()) VoltRouteChoice.judge(prep.state, planCorridor?.lengthKm, finishKey(), options)
         listeners.toList().forEach { it() }
-        VoltResumeStart.tryStart()
     }
 
     fun notifyChanged() = notifyListeners()
@@ -159,8 +158,7 @@ object VoltTripPrep {
      */
     @JvmStatic
     fun chooseAlternative(option: TripOption) {
-        if (option.id.generation != options.generation) return
-        VoltTripResume.onDriverChange()
+        if (option.id.generation != options.generation || !stillAsked(prep.state.generation)) return
         // The driver's choice: no automatic one any more for this trip and level.
         choiceKey()?.let { driverChoseFor = it }
         // Its outcome is told: the route planned and ready, or why it could not be (never a silent return).
@@ -193,6 +191,10 @@ object VoltTripPrep {
     @JvmStatic
     fun canStart(): Boolean = !applies() || prep.canStart
 
+    /** The plan is still being worked out: neither a start nor a failure to tell yet. */
+    @JvmStatic
+    fun isWorking(): Boolean = applies() && prep.working
+
     @JvmStatic
     fun state(): PrepState = if (applies()) prep.state else PrepState.Idle
 
@@ -210,7 +212,8 @@ object VoltTripPrep {
             return
         }
         val autoNow = VoltAutoStops.ahead().map { TripKey.place(it.mLat, it.mLon) }
-        val waiting = expected
+        // Built for another trip than the one being prepared: nothing expected before applies to it.
+        val waiting = expected.takeIf { stillAsked(prep.state.generation) }
         if (waiting != null && prep.state is PrepState.Finalizing && autoNow == waiting) {
             expected = null
             check(prep.state.generation, corridor)
@@ -249,12 +252,17 @@ object VoltTripPrep {
     private fun onRouteFailed(resultCode: Int) {
         if (!applies() || Framework.nativeIsRouteBuilding() || resultCode == ResultCodes.NEED_MORE_MAPS) return
         val ctx = appContext ?: return
-        val finalizing = prep.state as? PrepState.Finalizing
+        // Another trip failed before anything was prepared for it: the older one's chargers are not for its route.
+        val stale = prep.key != null && !stillAsked(prep.state.generation)
+        val finalizing = (prep.state as? PrepState.Finalizing).takeUnless { stale }
         if (finalizing == null) {
             // A routing option changed under a ready plan (« éviter les péages », campaign 6 C6): its chargers may be
             // out of reach on the new roads. Once, the route is built again without VoltNav's stops and planned anew.
             val gen = prep.state.generation
-            if (VoltAutoStops.ahead().isEmpty() || strippedFor == gen) return trace.timeline.failed()
+            if (VoltAutoStops.ahead().isEmpty() || strippedFor == gen) {
+                if (stale) forgetStale()
+                return trace.timeline.failed()
+            }
             strippedFor = gen
             Log.w(TAG, "Route through the chargers failed after an option change (result $resultCode): planning again")
             expected = null
@@ -274,6 +282,12 @@ object VoltTripPrep {
         trace.timeline.failed()
         notifyListeners()
         apply(ctx, emptyList())
+    }
+
+    private fun forgetStale() {
+        expected = null
+        prep.reset()
+        notifyListeners()
     }
 
     /** The driver gave a level, chose to simulate a full battery, or changed a planning input without a rebuild. */
@@ -314,7 +328,8 @@ object VoltTripPrep {
 
     private fun start(corridor: RouteCorridor, hasAutoStops: Boolean) {
         val ctx = appContext ?: return
-        val finish = finishKey()
+        val asked = VoltTripInputs.asked(ctx) ?: return
+        val finish = asked.finish
         val from = Framework.nativeGetRoutePoints().firstOrNull()?.let { it.mLat to it.mLon }
         if (VoltDriverChoices.forDestination(ctx, finish, from)) {
             VoltStopReplace.forget()
@@ -323,7 +338,7 @@ object VoltTripPrep {
             VoltRouteChoice.clear()
         }
         val battery = batteryInput(finish)
-        val key = VoltTripInputs.keyFor(ctx, battery, corridor)
+        val key = VoltTripInputs.keyFor(ctx, asked, battery, corridor)
         val current = prep.state
         val settled = settledOn(current, corridor, hasAutoStops)
         if (key == prep.key && settled) {
@@ -381,7 +396,7 @@ object VoltTripPrep {
         worker.execute {
             val plan = ResumedStops.plan(snapshot, VoltRouteCharging.stationsAlong(corridor), driveS)
             main.post {
-                if (!prep.isCurrent(gen)) return@post
+                if (!stillAsked(gen)) return@post
                 if (plan == null) {
                     Log.i(TAG, "Resumed stops not all on the route: planning again")
                     plan(gen, corridor, soc, prep.prefs)
@@ -452,11 +467,11 @@ object VoltTripPrep {
             val why = ChargeChoiceExplainer.explain(planner, corridor.segments, soc, stations, priced, plan)
             val rescue = if (plan.feasible) null else VoltTripInputs.firstCharger(corridor, soc, ends)
             main.post {
+                // A late answer: the trip changed, or was closed, while this one was worked out.
+                if (!stillAsked(gen)) return@post
                 if (released.isNotEmpty()) VoltDriverChoices.release(ctx, released)
-                if (prep.isCurrent(gen)) {
-                    reasons = why
-                    firstCharger = rescue
-                }
+                reasons = why
+                firstCharger = rescue
                 onPlanned(gen, plan)
             }
         }
@@ -484,8 +499,10 @@ object VoltTripPrep {
     var reasons: List<ChoiceReason> = emptyList()
         private set
 
+    /** [gen] was worked out for what the route points say now ([TripPreparation.answers]). */
+    private fun stillAsked(gen: Int): Boolean = prep.answers(gen, appContext?.let(VoltTripInputs::asked))
+
     private fun onPlanned(gen: Int, plan: ChargePlan) {
-        if (!prep.isCurrent(gen)) return
         if (plan.pinnedDropped) {
             Log.i(
                 TAG,
@@ -679,7 +696,9 @@ object VoltTripPrep {
             autoChoiceFor = key
             Log.i(TAG, "Route ${better.variant} beats the shown one with charging counted: showing it")
         }
-        main.post { if (better.id.generation == options.generation) select(better) }
+        main.post {
+            if (better.id.generation == options.generation && stillAsked(prep.state.generation)) select(better)
+        }
     }
 
     private var autoRevertFor: String? = null
@@ -793,8 +812,7 @@ object VoltTripPrep {
     fun replaceStop(replacedId: String, choice: StopReplacement.Choice): Boolean {
         val ctx = appContext ?: return false
         val gen = prep.state.generation
-        if (!prep.replaced(gen, choice.plan)) return false
-        VoltTripResume.onDriverChange()
+        if (!stillAsked(gen) || !prep.replaced(gen, choice.plan)) return false
         choices.replaced(replacedId, choice.station.station.id)
         VoltDriverChoices.changed(ctx)
         VoltStopReplace.replacing(gen, replacedId, choice.station.station.id)

@@ -27,13 +27,16 @@ interface SavedRoutePoints {
     fun saveAsOrganicMaps()
 
     /**
-     * Loads the saved points (the file is consumed) and builds the route in planning. Returns where the restored route
-     * ends, null when nothing was restored (empty or unreadable file, or route points already there).
+     * Loads the saved points (the file is consumed) and builds the route in planning. Returns the restored route, null
+     * when nothing was restored (empty or unreadable file, or route points already there).
      */
-    fun restore(): Pair<Double, Double>?
+    fun restore(): RestoredRoute?
 
     fun delete()
 }
+
+/** Where Organic Maps' restored route goes (lat to lon): its stops still ahead, in order, and its end. */
+data class RestoredRoute(val finish: Pair<Double, Double>, val stops: List<Pair<Double, Double>> = emptyList())
 
 /** The routing state when the activity saves its state or a route is built. */
 data class RouteState(val navigating: Boolean, val planning: Boolean, val built: Boolean)
@@ -166,7 +169,7 @@ data class ResumeLevelHold(val level: ResumeLevel, val decidedAtMs: Long) {
  * Organic Maps' route points ([SavedRoutePoints]) are written again right after each restore and kept while a live
  * trip's route is rebuilt in planning. Pure, so a JVM test replays N consecutive deaths.
  *
- * The guidance is never started here: [ResumePlan] says when « Reprendre » restarts it.
+ * The guidance is never started here, nor by a resume: only the driver starts it, on the plan they see.
  */
 class TripKeeper(private val store: SnapshotStore, private val points: SavedRoutePoints) {
     /** The planned route is a live trip's (kept, resumed or restored): its saved points are never deleted. */
@@ -182,7 +185,8 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
      * At start, before anything else touches the route. Performs everything but the card. A kept trip whose Organic
      * Maps points are gone comes back from the snapshot ([rebuild], in planning): the snapshot is the source of truth.
      * Points to another destination are left as they are, unlike in [resume]: nothing was announced to the driver, and
-     * they are what was being planned last (the kept trip ends once that other route is built, [routeBuilt]).
+     * they are what was being planned last (the kept trip ends once that other route is built, [routeBuilt]). Points to
+     * the same destination through other stops are not the kept trip: the snapshot wins.
      */
     fun startup(
         nowMs: Long,
@@ -198,8 +202,8 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
 
             is StartupAction.RestorePlanning -> {
                 val kept = action.kept
-                val finish = if (points.hasSaved()) points.restore() else null
-                if (finish == null && kept != null) rebuild(kept)
+                val route = if (points.hasSaved()) points.restore() else null
+                if (kept?.isLostIn(route) == true) rebuild(kept)
                 // Loading consumed the file: written again at once, so a second death finds it.
                 points.saveNow()
                 // The restored route is protected through its rebuild, a bare planning as much as a kept trip.
@@ -214,17 +218,21 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
         return action
     }
 
+    private fun TripSnapshot.isLostIn(route: RestoredRoute?): Boolean =
+        route == null || (!supersededBy(route.finish.first, route.finish.second) && !holds(route))
+
     /**
      * « Reprendre »: the route comes back from Organic Maps' points, or from the snapshot when they are gone
-     * ([rebuild]), could not be loaded or are another trip's; the points are written again and the snapshot stays
-     * (never deleted by a resume).
+     * ([rebuild]), could not be loaded or are not this very trip's ([holds]); the points
+     * are written again and the snapshot stays (never deleted by a resume).
      */
     fun resume(s: TripSnapshot, nowMs: Long, rebuild: (TripSnapshot) -> Unit): TripSnapshot {
-        val finish = if (points.hasSaved()) points.restore() else null
-        if (finish == null || s.supersededBy(finish.first, finish.second)) rebuild(s)
+        val route = if (points.hasSaved()) points.restore() else null
+        if (route == null || !s.holds(route)) rebuild(s)
         points.saveNow()
         tripRoute = true
-        val kept = s.copy(lastActivityMs = nowMs, tripId = s.tripId ?: TripIds.idFor(null, 0.0, 0.0, nowMs))
+        val id = s.tripId ?: TripIds.idFor(null, 0.0, 0.0, nowMs)
+        val kept = s.copy(lastActivityMs = nowMs, tripId = id, guiding = false)
         store.write(kept.toJson())
         return kept
     }
@@ -251,9 +259,10 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
         return true
     }
 
-    /** « Stop and keep the route », still guiding: the points as they are now, kept through the rebuild. */
-    fun keepRoute() {
+    /** « Stop and keep the route », still guiding: the points as they are now ([stops]), kept through the rebuild. */
+    fun keepRoute(stops: List<SavedStop>) {
         points.saveNow()
+        snapshot()?.let { store.write(it.copy(stops = stops).toJson()) }
         tripRoute = true
         keeping = true
     }
@@ -273,15 +282,19 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
 
     /**
      * A route was built. In planning its points are written at once (a death before the next pause keeps it); a route
-     * to another destination ends the previous trip.
+     * to another destination ends the previous trip; one to the same destination is the trip as it is now: its
+     * [stops] are written too, so that points and trip agree at the next start.
      */
-    fun routeBuilt(state: RouteState, finish: Pair<Double, Double>?) {
+    fun routeBuilt(state: RouteState, finish: Pair<Double, Double>?, stops: List<SavedStop>) {
         if (!state.planning || state.navigating) return
         points.saveNow()
         val f = finish ?: return
-        if (snapshot()?.supersededBy(f.first, f.second) == true) {
+        val last = snapshot() ?: return
+        if (last.supersededBy(f.first, f.second)) {
             tripRoute = false
             store.clear()
+        } else if (last.status != TripSnapshot.Status.FINISHED) {
+            store.write(last.copy(stops = stops, guiding = false).toJson())
         }
     }
 

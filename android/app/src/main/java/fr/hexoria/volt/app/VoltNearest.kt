@@ -8,6 +8,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.LayoutInflater
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.isVisible
 import app.organicmaps.MwmActivity
@@ -189,7 +190,8 @@ internal object VoltNearest {
         }
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(title)
-            .setView(list)
+            // Three choices in large text are taller than a small screen.
+            .setView(ScrollView(activity).apply { addView(list) })
             .setNeutralButton(R.string.volt_nearest_more) { _, _ -> search(activity, snapshot.kind) }
             .setNegativeButton(android.R.string.cancel, null)
             .create()

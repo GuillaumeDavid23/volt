@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -103,6 +105,7 @@ class VoltA45Fin2DialogsScreenshots {
             "resume-new" to { a -> resumeSheet(a, confirm = true) },
             "replace" to ::replace,
             "navback" to ::navBack,
+            "nearest" to ::nearest,
             "menu-plus" to ::menuGrid,
             "menu-rows" to ::menuRows,
             "snackbar" to ::snackbar,
@@ -170,6 +173,34 @@ class VoltA45Fin2DialogsScreenshots {
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.volt_replace_auto, null)
             .setItems(arrayOf("Tesla Mâcon · 150 kW · +4 min", "Electra Tournus · 150 kW · +9 min"), null)
+            .show()
+        return centered(a, d)
+    }
+
+    /** Same builder calls as VoltNearest.present, fixture chargers. */
+    internal fun nearest(a: AppCompatActivity): Bitmap {
+        val list = a.layoutInflater.inflate(R.layout.volt_nearest_list, null) as LinearLayout
+        val access = a.getString(R.string.volt_nearest_access_unconfirmed)
+        val rows = listOf(
+            Triple("Ionity Mâcon", "2,1 km à vol d’oiseau · jusqu’à 350 kW · $access", null),
+            Triple("Electra Tournus", "4,8 km à vol d’oiseau · jusqu’à 150 kW · $access", null),
+            Triple("Freshmile", "9 km à vol d’oiseau · jusqu’à 22 kW · $access", R.string.volt_nearest_out_of_reach),
+        )
+        rows.forEach { (name, detail, warning) ->
+            val row = a.layoutInflater.inflate(R.layout.volt_nearest_row, list, false)
+            row.findViewById<TextView>(R.id.volt_nearest_row_title).text = name
+            row.findViewById<TextView>(R.id.volt_nearest_row_detail).text = detail
+            row.findViewById<TextView>(R.id.volt_nearest_row_warning).run {
+                isVisible = warning != null
+                warning?.let(::setText)
+            }
+            list.addView(row)
+        }
+        val d = MaterialAlertDialogBuilder(a)
+            .setTitle(a.resources.getQuantityString(R.plurals.volt_nearest_chargers_n, rows.size, rows.size))
+            .setView(ScrollView(a).apply { addView(list) })
+            .setNeutralButton(R.string.volt_nearest_more, null)
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
         return centered(a, d)
     }

@@ -5,8 +5,8 @@
   <string name="volt_first_run_text">Navigation that works without a network and knows your car: range, charging stops or fuel along the way.</string>
   <string name="volt_first_run_privacy">No data sharing is on to begin with.</string>
   <string name="volt_first_run_start">Start</string>
-  <string name="volt_first_run_no_account">Continue without an account</string>
-  <string name="volt_first_run_invited">I have a tester invitation</string>
+  <string name="volt_first_run_no_account">Continue without a code</string>
+  <string name="volt_first_run_invited">I have an invitation</string>
   <string name="volt_first_run_continue">Continue</string>
   <string name="volt_first_run_back">Back</string>
   <string name="volt_first_run_progress">Step %1$d of %2$d</string>

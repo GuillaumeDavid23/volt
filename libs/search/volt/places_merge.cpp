@@ -420,6 +420,11 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     {
       if (!r.HasPoint() || r.IsSuggest())
         return false;
+      // A town is not one of its places: the point of « Lyon » 200 m from « Parking Lyon Halles » took it out of the
+      // list.
+      if (r.GetResultType() == Result::Type::Feature &&
+          ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None)
+        return false;
       if (ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), sp.m_place.m_latLon) > kDuplicateDistanceM)
         return false;
       return NamesMatch(FoldForSearch(r.GetString()), name);

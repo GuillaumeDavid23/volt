@@ -22,7 +22,7 @@ status: valide
 
 Sans profil, il n'y a qu'un geste : « Quitter le test et tout effacer », qui efface tout ce que le serveur détient pour ce téléphone.
 
-Si le serveur n'a pas pu confirmer une suppression (par exemple sans réseau), l'application vous la rappelle jusqu'à sa confirmation, même après une nouvelle inscription.
+Une suppression n'est confirmée que lorsque le serveur du programme et celui des mesures ont tous deux répondu. Sinon, elle reste « en attente » et repart d'elle-même. Si le serveur n'a pas pu confirmer une suppression (par exemple sans réseau), l'application vous la rappelle jusqu'à sa confirmation, même après une nouvelle inscription.
 
 Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, réglages, véhicules et cartes restent sur votre téléphone.
 

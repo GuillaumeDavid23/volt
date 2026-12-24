@@ -7,6 +7,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.slider.Slider
 import fr.hexoria.volt.app.VoltBatteryUi
@@ -44,6 +45,9 @@ object VoltBatteryPicker {
         val dialog = BottomSheetDialog(context)
         val view = LayoutInflater.from(context).inflate(R.layout.volt_battery_picker, null)
         dialog.setContentView(view)
+        // Fully open: at half height the actions are off the screen in landscape.
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
         val value = view.findViewById<TextView>(R.id.volt_battery_picker_value)
         val slider = view.findViewById<Slider>(R.id.volt_battery_picker_slider)
         val source = view.findViewById<TextView>(R.id.volt_battery_picker_source)

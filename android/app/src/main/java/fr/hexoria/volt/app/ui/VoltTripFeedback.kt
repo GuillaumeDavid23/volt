@@ -20,6 +20,7 @@ import app.organicmaps.MwmActivity
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.chip.Chip
@@ -163,6 +164,9 @@ object VoltTripFeedback {
         val dialog = BottomSheetDialog(activity)
         val view = LayoutInflater.from(activity).inflate(R.layout.volt_trip_feedback, null)
         dialog.setContentView(view)
+        // Fully open: at half height the actions are off the screen in landscape.
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
         val minutes = ((trip.endMs - trip.startMs) / MS_PER_MIN).toInt()
         view.findViewById<TextView>(R.id.volt_feedback_trip).text = trip.distanceKm
             ?.let { activity.getString(R.string.volt_feedback_trip_km, minutes, it.roundToInt()) }

@@ -1184,7 +1184,9 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
     if (OnlyTownMatched(folded, sp.m_place))
       sp.m_score *= kWeakCategoryFactor;
   }
-  std::sort(all.begin(), all.end(), [](auto const & a, auto const & b) { return a.m_score > b.m_score; });
+  // Equal scores (the town's places of one kind share their scores out): the nearest first.
+  std::sort(all.begin(), all.end(), [](auto const & a, auto const & b)
+  { return a.m_score > b.m_score || (a.m_score == b.m_score && a.m_distanceM < b.m_distanceM); });
 
   // Packs of neighbouring regions may hold the same place near their border.
   std::vector<ScoredPlace> res;

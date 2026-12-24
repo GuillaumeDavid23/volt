@@ -447,11 +447,16 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
         return false;
       // Not above a nearer one that is not clearly lower ("fast food" : the McDonald's 300 m away the engine put
       // second).
-      // An unnamed one counts for nothing: the engine puts it after the named ones ("parking": « Parking » 10 m away).
+      // Only among the rows as good that follow without a break: past a clearly lower one, the engine's leftovers
+      // (« bucyclette », or an unnamed « Parking » 10 m away put after the named ones) count for nothing.
       for (size_t j = i + 1; j < nativeScores.size(); ++j)
+      {
+        if (results[j].GetResultType() == Result::Type::Feature && nativeScores[j] < sp.m_score - kInsertMargin)
+          break;
         if (auto const later = distanceAt(j, sp.m_score - kInsertMargin);
             later && *later < placeDistance && !results[j].GetString().empty())
           return false;
+      }
       return true;
     };
     size_t pos = nativeScores.size();

@@ -70,7 +70,7 @@ Une position arrondie à 0,01° reste « précise » pour Google : la surface es
 |---|---|
 | Historique de recherche | Reste sur le téléphone. Le complément de recherche en ligne (`VoltOnlineSearch.kt`) est éteint et **n'a aucune adresse** hors version de développement : rien ne peut partir. S'il est ouvert un jour, déclarer « Historique de recherche dans l'application » et la position |
 | Voix, audio | La dictée est faite par l'application vocale du téléphone, qui rend un texte. Aucune permission de micro dans les versions Google Play (`RECORD_AUDIO` est réservée à `debug` et refusée ailleurs, PR 79) |
-| Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris et des réglages dans le compte Google de la personne, sans passer par Hexoria |
+| Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris dans le compte Google de la personne, sans passer par Hexoria. Elle ne copie plus `settings.ini` depuis la 6.1 : le moteur y écrit les dernières recherches, adresses comprises, et la dernière zone affichée |
 | Adaptateur OBD2 | Bluetooth local. Rien ne part sans le niveau « Énergie » ; ni VIN ni adresse Bluetooth |
 | Partage d'un lieu, d'un rapport, d'une trace | Geste de l'utilisateur vers l'application de son choix : cas exclu par Google |
 | Adresse IP | Reçue par tout serveur contacté. Ni exploitée ni reliée à une personne par VoltNav |

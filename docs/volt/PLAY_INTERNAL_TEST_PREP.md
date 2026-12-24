@@ -64,8 +64,8 @@ commun à toutes les livraisons Android et iOS : origine et licence de chaque fi
 (`tools/volt/release_content.tsv`), aucun serveur de cartes d'Organic Maps, mentions obligatoires présentes.
 
 Gradle produit un bundle **non signé** ; ajouter `--unsigned` au contrôle à cette étape. Guillaume le signe sur son PC
-avec `Signer-Google-Play.ps1`, qui crée la clé d'envoi au premier usage et affiche l'empreinte publique de son certificat. L'inscrire
-dans `RELEASES.json` (`play_upload_certificate`), puis relancer le contrôle sur le fichier signé :
+avec `Signer-Google-Play.ps1`, qui refuse toute autre clé que celle dont le certificat est dans `RELEASES.json`
+(`play_upload_certificate`). Relancer ensuite le contrôle sur le fichier signé :
 `play_bundle.py <fichier signé> --commit <SHA de la candidate> --previous <plus haut numéro de la Console> --report <archive>.json`.
 Il refuse un autre commit, un numéro déjà remis (registre et Console), une signature invalide ou partielle, un autre certificat.
 Sans `-Pvolt.mapsBaseUrl`, Gradle refuse la variante.
@@ -169,8 +169,8 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 2. **Cartes** : rien à faire ni à envoyer à Organic Maps. Attendre que le contrôle accepte le bundle (§2).
 3. **Créer l'application** dans la Console : nom « VoltNav », français, application, gratuite. Accepter la signature
    d'application par Google (choix par défaut).
-4. **Clé d'envoi K2 et signature** : lancer `Signer-Google-Play.ps1` sur son PC avec le bundle contrôlé. Le script crée
-   la clé la première fois, signe et vérifie. La clé et le mot de passe restent sur le PC ; en faire une copie hors ligne.
+4. **Clé d'envoi K2 et signature** : lancer `Signer-Google-Play.ps1` sur son PC avec le bundle contrôlé. La clé
+   existe depuis le 24/12 ; le script signe et vérifie. La clé et le mot de passe restent sur le PC ; en faire une copie hors ligne.
 5. **Importer le premier bundle** dans Test > Test interne, et enregistrer sans aller plus loin que le test interne.
 6. **Liste des testeurs** : d'abord lui seul ; ensuite l'adresse Google de chaque proche.
 7. **Transmettre deux éléments non secrets** : le lien de participation (Testeurs > Copier le lien) et l'empreinte
@@ -183,7 +183,7 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 
 - [ ] Plus aucun point bloquant au §2.
 - [ ] Bundle accepté par `play_bundle.py`, installé depuis Play sur le S26.
-- [ ] Première ouverture : présentation, « Continuer sans invitation », puis inscription avec un code.
+- [ ] Première ouverture : « Continuer sans compte », véhicule, cartes ; puis inscription avec un code.
 - [ ] Téléchargement des cartes proches, dont une région voisine et, si besoin, l'autre côté de la frontière.
 - [ ] Aucun laboratoire, aucune simulation, aucune mention de mise à jour privée.
 - [ ] Android Auto **dans la voiture** : l'icône apparaît, la carte s'affiche, le guidage parle.
@@ -197,8 +197,9 @@ Compiler `:app:assembleGooglePlaytest` pour l'architecture de l'émulateur, avec
 jetable créée pour l'essai, puis la supprimer. **Cette APK ne sort pas du PC.**
 
 1. Installer à côté de l'APK `.debug` : deux icônes, les favoris et le véhicule de `.debug` intacts.
-2. Première ouverture : après l'autorisation de position, l'écran des testeurs s'ouvre une seule fois.
-3. « Continuer sans invitation » : véhicule, cartes, boîtier sont proposés ; la carte revient ; rien n'est redemandé au
+2. Première ouverture : trois écrans, présentation, véhicule, cartes. « J'ai une invitation de testeur » mène au code et
+   revient à la suite.
+3. « Continuer sans compte » : véhicule et cartes sont proposés ; la carte s'ouvre ; rien n'est redemandé au
    redémarrage.
 4. Ajouter une voiture diesel : aucun pourcentage de batterie, aucune recharge. Puis une électrique : l'autonomie revient.
 5. Réglages : ni laboratoire, ni simulation, ni installateur privé. « Mises à jour » nomme Google Play.

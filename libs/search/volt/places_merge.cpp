@@ -50,6 +50,15 @@ std::vector<std::string> Tokens(std::string const & s)
 {
   return SplitTokens(FoldForSearch(s));
 }
+
+// Words of 3 letters or more two names have in common.
+size_t SharedWords(std::string const & a, std::string const & b)
+{
+  auto const ta = Tokens(FoldForSearch(a));
+  auto const tb = Tokens(FoldForSearch(b));
+  return static_cast<size_t>(std::count_if(ta.begin(), ta.end(), [&](std::string const & t)
+  { return t.size() >= 3 && std::find(tb.begin(), tb.end(), t) != tb.end(); }));
+}
 }  // namespace
 
 Result MakeResult(ScoredPlace const & sp)
@@ -397,7 +406,7 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     if (extra && (added >= kMaxPlacesInNamedTown || !sp.m_inNamedTown || NamedOnlyByItsCategory(sp.m_place)))
       continue;
     auto const name = FoldForSearch(sp.m_place.m_name);
-    bool const duplicate = std::any_of(results.begin(), results.end(), [&](Result const & r)
+    auto const duplicate = std::find_if(results.begin(), results.end(), [&](Result const & r)
     {
       if (!r.HasPoint() || r.IsSuggest())
         return false;
@@ -405,8 +414,7 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
         return false;
       return NamesMatch(FoldForSearch(r.GetString()), name);
     });
-    if (duplicate)
-      continue;
+    size_t const known = static_cast<size_t>(std::distance(results.begin(), duplicate));
 
     // Insert before the first native feature result that scores clearly lower; keep the native order.
     size_t pos = nativeScores.size();
@@ -422,6 +430,25 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     for (size_t i = pos; i < nativeScores.size(); ++i)
       if (namedTown[i])
         pos = i + 1;
+    if (known < results.GetCount())
+    {
+      // The map already has it: its row takes the rank the pack gives the place ("parking amiens": « Parking Hôtel
+      // de Ville » 100 m away was 24th, below the pack's other car parks), never a lower one. Only a row named as the
+      // place, two words in common: the bus stop « Hôpital » is not the hospital next to it.
+      if (pos < known && SharedWords(results[known].GetString(), sp.m_place.m_name) >= 2)
+      {
+        std::vector<size_t> order(results.GetCount());
+        std::iota(order.begin(), order.end(), 0);
+        order.erase(order.begin() + known);
+        order.insert(order.begin() + pos, known);
+        results.Reorder(order);
+        nativeScores.erase(nativeScores.begin() + known);
+        nativeScores.insert(nativeScores.begin() + pos, sp.m_score);
+        namedTown.erase(namedTown.begin() + known);
+        namedTown.insert(namedTown.begin() + pos, false);
+      }
+      continue;
+    }
     // A place scoring lower than everything goes after the native results, still sorted by its own score.
     results.InsertResultAt(pos, MakeResult(sp));
     nativeScores.insert(nativeScores.begin() + pos, sp.m_score);

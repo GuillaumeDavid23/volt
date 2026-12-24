@@ -661,6 +661,10 @@ public:
 
   // Returns list of all local maps, including fake countries (World*.mwm).
   void GetLocalMaps(std::vector<LocalFilePtr> & maps) const;
+  /// VoltNav: maps on the phone that the current list no longer offers (a Belgian map of the Alpha 5 under the
+  /// France-only list). They stay on disk and on the map, but have no region border, so no route ends there and
+  /// they are never updated: the app explains it and lets the user delete them. Sorted by name.
+  std::vector<platform::CountryFile> GetLocalMapsOutsideTheList() const;
 
   // Returns number of downloaded maps (files), excluding fake countries (World*.mwm).
   size_t GetDownloadedFilesCount() const;

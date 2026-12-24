@@ -620,6 +620,147 @@ UNIT_TEST(VoltPlaces_LowTextScoreIsNotMerged)
   MergePlaces("pizzeria house napoli", places, mercator::FromLatLon(kCrecy), results);
   TEST_EQUAL(results.GetCount(), 0, ());
 }
+namespace
+{
+struct LyonPlace
+{
+  std::string m_name;
+  double m_lat;
+  double m_lon;
+  std::string m_city = "Lyon";
+  std::string m_cat = "mobility.parking";
+  std::string m_label = "Parking";
+};
+
+// A pack of Lyon (schema 2) holding |places|, loaded alone in PlacesIndex.
+std::string MakeLyonPack(std::string const & name, std::vector<LyonPlace> const & places)
+{
+  std::string const path = base::JoinPath(GetPlatform().TmpDir(), name);
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  Exec(db, R"(
+    CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE place(id INTEGER PRIMARY KEY, sid TEXT, name TEXT, grp TEXT, cat TEXT, label TEXT, lat REAL,
+                       lon REAL, cell INTEGER, address TEXT, city TEXT, sources TEXT, conf REAL, flags INTEGER,
+                       updated INTEGER);
+    CREATE TABLE synonym(variant TEXT PRIMARY KEY, canonical TEXT);
+    CREATE TABLE commune(code TEXT, name TEXT, folded TEXT, lat REAL, lon REAL, population INTEGER, kind TEXT);
+    INSERT INTO commune VALUES ('69123', 'Lyon', 'lyon', 45.7600, 4.8400, 520000, 'commune');
+    CREATE TABLE catword(word TEXT, cat TEXT);
+    INSERT INTO catword VALUES ('parking', 'mobility.parking');
+    CREATE TABLE name(place INTEGER, kind TEXT, name TEXT);
+    CREATE VIRTUAL TABLE fts USING fts5(names, city, cat, content='', contentless_delete=1,
+                                        tokenize='unicode61 remove_diacritics 2', prefix='2 3');
+    CREATE VIRTUAL TABLE tri USING fts5(names, content='', contentless_delete=1, tokenize='trigram');
+    INSERT INTO meta VALUES ('generated', '"2026-12-16T10:00:00Z"'), ('region', '"FR-69"'), ('schema', '2');
+  )");
+  for (size_t i = 0; i < places.size(); ++i)
+  {
+    auto const & p = places[i];
+    auto const id = std::to_string(i + 1);
+    auto const folded = FoldForSearch(p.m_name);
+    auto const quoted = [](std::string const & v) { return "'" + v + "'"; };
+    Exec(db, "INSERT INTO place VALUES (" + id + ", 'ov:" + id + "', " + quoted(p.m_name) + ", 'g', " +
+                 quoted(p.m_cat) + ", " + quoted(p.m_label) + ", " + std::to_string(p.m_lat) + ", " +
+                 std::to_string(p.m_lon) + ", 0, '', " + quoted(p.m_city) + ", 'Overture', 0.9, 0, 0);");
+    Exec(db, "INSERT INTO name VALUES (" + id + ", 'primary', " + quoted(p.m_name) + ");");
+    Exec(db, "INSERT INTO fts(rowid, names, city, cat) VALUES (" + id + ", " + quoted(folded) + ", " +
+                 quoted(FoldForSearch(p.m_city)) + ", " + quoted(FoldForSearch(p.m_label)) + ");");
+    Exec(db, "INSERT INTO tri(rowid, names) VALUES (" + id + ", " + quoted(folded) + ");");
+  }
+  sqlite3_close(db);
+  PlacesIndex::Instance().Clear();
+  TEST(PlacesIndex::Instance().AddPack(path), ());
+  return path;
+}
+
+std::string LyonIndex()
+{
+  return MakeNationalIndex("volt_lyon_index.sqlite",
+                           "INSERT INTO area VALUES ('69123','commune','Lyon','69',45.7600,4.8400,520000),"
+                           "('60999','commune','Ville','60',49.55,2.93,700);"
+                           "INSERT INTO area_name VALUES ('69123','lyon'),('60999','ville');");
+}
+
+// About 78 m of longitude at Lyon.
+double constexpr kLon78m = 0.001;
+}  // namespace
+
+// "parking <town>" replayed with 1 to 6 named car parks (audit 6.1): no jump at a count of names. A named one a few
+// hundred metres away goes before a « Parking » next to the user, one 2.5 km away does not, whatever their number.
+UNIT_TEST(VoltPlaces_NamedCarParksHaveNoThreshold)
+{
+  auto const index = LyonIndex();
+  ms::LatLon const user(45.7600, 4.8400);
+  std::vector<std::string> const kNames = {"Terreaux", "Bellecour", "Brotteaux", "Perrache", "Cordeliers", "Gerland"};
+  for (double const namedKm : {0.4, 2.5})
+  {
+    for (size_t n = 1; n <= 6; ++n)
+    {
+      std::vector<LyonPlace> places = {{"Parking", 45.7600, 4.8400 + kLon78m * 100.0 / 78}};
+      for (size_t i = 0; i < n; ++i)
+        places.push_back({"Parking " + kNames[i], 45.7600,
+                          4.8400 + kLon78m * (namedKm * 1000 + 150.0 * static_cast<double>(i)) / 78});
+      auto const pack = MakeLyonPack("volt_parking_threshold.sqlite", places);
+      auto const res = PlacesIndex::Instance().Search("parking lyon", user, 10);
+      TEST_GREATER_OR_EQUAL(res.size(), n + 1, (n, namedKm));
+      std::string const expected = namedKm < 1 ? "Parking Terreaux" : "Parking";
+      TEST_EQUAL(res[0].m_place.m_name, expected, (n, namedKm));
+      // The named ones among themselves: nearest first.
+      double last = 0;
+      for (auto const & sp : res)
+      {
+        if (sp.m_place.m_name == "Parking")
+          continue;
+        TEST_GREATER_OR_EQUAL(sp.m_distanceM, last, (n, namedKm, sp.m_place.m_name));
+        last = sp.m_distanceM;
+      }
+      PlacesIndex::Instance().Clear();
+      std::remove(pack.c_str());
+    }
+  }
+  NationalIndex::Instance().Clear();
+  std::remove(index.c_str());
+}
+
+// In the town typed, from the user: "parking lyon" 3 km east of the centre gives the car park next to the user.
+UNIT_TEST(VoltPlaces_TownTypedIsOrderedFromTheUserInIt)
+{
+  auto const index = LyonIndex();
+  ms::LatLon const user(45.7600, 4.8800);
+  auto const pack = MakeLyonPack("volt_parking_user.sqlite",
+                                 {{"Parking Terreaux", 45.7600, 4.8405}, {"Parking Villette", 45.7600, 4.8795}});
+  auto res = PlacesIndex::Instance().Search("parking lyon", user, 10);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_place.m_name, "Parking Villette", ());
+  // Away from Lyon, its centre orders them.
+  res = PlacesIndex::Instance().Search("parking lyon", ms::LatLon(45.20, 5.70), 10);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_place.m_name, "Parking Terreaux", ());
+  PlacesIndex::Instance().Clear();
+  std::remove(pack.c_str());
+  NationalIndex::Instance().Clear();
+  std::remove(index.c_str());
+}
+
+// « Parking Lyon Hôtel de ville » names its own town: « de ville » is not the commune Ville (Oise), 400 km away.
+UNIT_TEST(VoltPlaces_ANameWithItsOwnTownIsNotDoubtful)
+{
+  auto const index = LyonIndex();
+  ms::LatLon const user(45.7600, 4.8400);
+  auto const pack = MakeLyonPack("volt_parking_hdv.sqlite", {{"Parking Lyon Hôtel de ville", 45.7600, 4.8410},
+                                                             {"Parking Celestins", 45.7600, 4.8450}});
+  auto const res = PlacesIndex::Instance().Search("parking lyon", user, 10);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_place.m_name, "Parking Lyon Hôtel de ville", ());
+  TEST(!res[0].m_doubtfulPosition, ());
+  PlacesIndex::Instance().Clear();
+  std::remove(pack.c_str());
+  NationalIndex::Instance().Clear();
+  std::remove(index.c_str());
+}
+
 // Benchmark of tools/volt/places/scenarios_places.tsv on real packs, same rule as search_pack.py --bench.
 // Run with VOLT_PLACES_DIR=<dir of places-*.sqlite> VOLT_PLACES_SCENARIOS=<tsv>; skipped otherwise.
 UNIT_TEST(VoltPlaces_RealPacksBench)

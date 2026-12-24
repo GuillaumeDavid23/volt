@@ -92,6 +92,12 @@
   <string name="volt_no_map_several_text">Aucune carte de VoltNav ne couvre plusieurs points de ce trajet. Choisissez d\'autres lieux.</string>
   <string name="volt_charge_resumed_line">Entre %1$d %% et %2$d %% : VoltNav était fermé et la recharge a pu s\'arrêter. Vérifiez sur le tableau de bord.</string>
   <string name="volt_charge_left_line">La voiture semble être partie à %1$s : la recharge est comptée jusque-là. Vérifiez le niveau sur le tableau de bord.</string>
+  <string name="volt_charge_done_late">Niveau %1$d %% enregistré. La recharge était déjà terminée : la voiture était repartie.</string>
+  <string name="volt_charge_maybe_left">VoltNav ne sait pas si la voiture est encore à la borne : la position n’est pas assez précise. Si vous êtes parti, terminez la recharge avec le bouton du bas.</string>
+  <string name="volt_charge_switch_title">Recharge en cours</string>
+  <string name="volt_charge_switch_text">%1$s est en recharge. Changer de véhicule termine cette recharge : son niveau sera une estimation.</string>
+  <string name="volt_charge_switch_confirm">Terminer et changer</string>
+  <string name="volt_battery_picker_outdated">Niveau non enregistré : le véhicule ou la recharge a changé entre-temps.</string>
   <string name="volt_maps_dl_title">Cartes nécessaires pour ce trajet</string>
   <plurals name="volt_maps_dl_regions">
     <item quantity="one">%1$d région · %2$s</item>

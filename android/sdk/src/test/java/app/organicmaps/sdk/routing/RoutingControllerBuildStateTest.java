@@ -1,6 +1,7 @@
 package app.organicmaps.sdk.routing;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -67,6 +68,28 @@ public class RoutingControllerBuildStateTest
       verify(container).onDrivingOptionsBuildError();
     else
       verify(container).onCommonBuildError(ResultCodes.ROUTE_NOT_FOUND, new String[0]);
+  }
+
+  @Test
+  public void anInternalErrorIsNeverBlamedOnTheRoadsToAvoid()
+  {
+    final RoutingController controller = new RoutingController() {
+      @Override
+      public boolean isFollowingTrack()
+      {
+        return false;
+      }
+    };
+    final RoutingController.Container container = mock(RoutingController.Container.class);
+    controller.attach(container);
+    try (MockedStatic<Logger> ignored = mockStatic(Logger.class);
+         MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class))
+    {
+      options.when(() -> RoutingOptions.hasAnyOptions(any())).thenReturn(true);
+      controller.getRoutingListenerForTesting().onRoutingEvent(ResultCodes.INTERNAL_ERROR, new String[0]);
+    }
+    verify(container).onCommonBuildError(ResultCodes.INTERNAL_ERROR, new String[0]);
+    verify(container, never()).onDrivingOptionsBuildError();
   }
 
   @Test

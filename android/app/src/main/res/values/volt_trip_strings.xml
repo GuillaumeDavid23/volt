@@ -80,6 +80,16 @@
   <string name="volt_resume_waiting">Waiting for your position. The guidance will start when it comes.</string>
   <string name="volt_resume_failed_title">Route not found</string>
   <string name="volt_resume_failed_text">Your trip is still saved. You can try again.</string>
+  <string name="volt_no_map_position">No map at your position</string>
+  <string name="volt_no_map_position_text">No VoltNav map covers the place where you are. Choose another starting point.</string>
+  <string name="volt_no_map_start">No map for this starting point</string>
+  <string name="volt_no_map_start_text">No VoltNav map covers this starting point. Choose another one.</string>
+  <string name="volt_no_map_stop">No map for this stop</string>
+  <string name="volt_no_map_stop_text">No VoltNav map covers this stop. Take it off or choose another one.</string>
+  <string name="volt_no_map_finish">No map for this destination</string>
+  <string name="volt_no_map_finish_text">No VoltNav map covers this destination. Choose another one.</string>
+  <string name="volt_no_map_several">No map for this trip</string>
+  <string name="volt_no_map_several_text">No VoltNav map covers several points of this trip. Choose other places.</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
   <string name="volt_charge_left_line">The car seems to have left at %1$s: the charge is counted until then. Check the level on the dashboard.</string>
   <!-- Maps needed by a trip (VoltMapsDownload). -->

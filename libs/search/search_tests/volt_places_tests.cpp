@@ -724,6 +724,51 @@ UNIT_TEST(VoltPlaces_NamedCarParksHaveNoThreshold)
   std::remove(index.c_str());
 }
 
+// The map's own row of a pack place does not hold it below a farther one: « Parking Perret » 1 km away, put first by
+// the engine, came before « Parking Terreaux » 300 m away, which the map also has, and every pack place after it.
+UNIT_TEST(VoltPlaces_ItsOwnMapRowDoesNotHoldAPlaceBack)
+{
+  classificator::Load();
+  MwmSet::MwmId const mwm(std::make_shared<RegisteredMwmInfo>());
+  auto const parking = classif().GetTypeByPath({"amenity", "parking"});
+  ms::LatLon const user(45.7600, 4.8400);
+  auto const east = [&](double m) { return ms::LatLon(user.m_lat, user.m_lon + kLon78m * m / 78); };
+  Results results;
+  auto add = [&](std::string const & name, double m)
+  {
+    Result r(mercator::FromLatLon(east(m)), name);
+    r.FromFeature(FeatureID(mwm, static_cast<uint32_t>(results.GetCount())), parking, parking, {});
+    r.SetAddress("Lyon, Rhône, France");
+    results.AddResultNoChecks(std::move(r));
+  };
+  add("Parking Perret", 1060);
+  add("Parking Terreaux", 308);
+  add("Parking Bellecour", 405);
+  std::vector<ScoredPlace> places;
+  for (auto const & [name, m] :
+       std::vector<std::pair<std::string, double>>{{"Parking Terreaux", 309}, {"Parking Cordeliers", 357}})
+  {
+    ScoredPlace sp;
+    sp.m_place.m_name = name;
+    sp.m_place.m_label = "Parking";
+    sp.m_place.m_latLon = east(m);
+    sp.m_textScore = 1.0;
+    sp.m_score = 0.99;
+    sp.m_distanceM = m;
+    sp.m_inNamedTown = true;
+    sp.m_categoryAsked = true;
+    places.push_back(sp);
+  }
+  MergePlaces("parking lyon", places, mercator::FromLatLon(user), results);
+  std::vector<std::string> order;
+  for (auto const & r : results)
+    order.push_back(r.GetString());
+  // The map's other rows keep the engine's order.
+  TEST_EQUAL(
+      order,
+      (std::vector<std::string>{"Parking Terreaux", "Parking Cordeliers", "Parking Perret", "Parking Bellecour"}), ());
+}
+
 // In the town typed, from the user: "parking lyon" 3 km east of the centre gives the car park next to the user.
 UNIT_TEST(VoltPlaces_TownTypedIsOrderedFromTheUserInIt)
 {

@@ -458,6 +458,9 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
       {
         if (results[j].GetResultType() == Result::Type::Feature && nativeScores[j] < sp.m_score - kInsertMargin)
           break;
+        // Its own row in the map is not a nearer one.
+        if (j == known)
+          continue;
         if (auto const later = distanceAt(j, sp.m_score - kInsertMargin);
             later && *later < placeDistance && !results[j].GetString().empty())
           return false;

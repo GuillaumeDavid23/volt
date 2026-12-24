@@ -77,4 +77,9 @@
   <string name="volt_offline_region_update">Map installed, update VoltNav for the detailed search</string>
   <string name="volt_offline_region_left">Map installed, detailed search still to download</string>
   <string name="volt_nearby_paused">paused, %1$s</string>
+  <string name="volt_nearby_outside_title">Not in the current list</string>
+  <plurals name="volt_nearby_outside">
+    <item quantity="one">This map is no longer offered. You can still look at it, but VoltNav does not guide there and it will not be updated.</item>
+    <item quantity="other">These maps are no longer offered. You can still look at them, but VoltNav does not guide there and they will not be updated.</item>
+  </plurals>
 </resources>

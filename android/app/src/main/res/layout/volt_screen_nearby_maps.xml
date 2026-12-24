@@ -85,6 +85,38 @@
         tools:text="Download 1 map (83 MB)" />
     </LinearLayout>
 
+    <!-- Maps kept from an older list (a Belgian one under the France-only list). Hidden without any. -->
+    <LinearLayout
+      android:id="@+id/volt_nearby_outside"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_nearby_outside_title"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+      <TextView
+        android:id="@+id/volt_nearby_outside_names"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+        android:textColor="@color/volt_on_surface"
+        tools:text="Hainaut" />
+
+      <TextView
+        android:id="@+id/volt_nearby_outside_detail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xxs"
+        android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+        tools:text="This map is no longer offered." />
+    </LinearLayout>
+
     <TextView
       android:id="@+id/volt_nearby_hint"
       android:layout_width="match_parent"

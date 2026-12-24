@@ -52,6 +52,8 @@ object VoltPrepScenes {
         root.addView(buttons)
         // The home bar is hidden while a route is planned.
         buttons.findViewById<View>(R.id.map_buttons_bottom)?.isVisible = false
+        // Only there while a track is recorded.
+        buttons.findViewById<View>(R.id.track_recording_status)?.isVisible = false
         val planning = inflater.inflate(R.layout.routing_bottom_sheet, root, false)
         root.addView(planning)
         val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }

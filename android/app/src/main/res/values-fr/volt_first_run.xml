@@ -4,8 +4,8 @@
   <string name="volt_first_run_text">Un GPS qui marche sans réseau et connaît votre voiture : autonomie, recharges ou carburant sur le trajet.</string>
   <string name="volt_first_run_privacy">Aucun partage de données n’est activé au départ.</string>
   <string name="volt_first_run_start">Commencer</string>
-  <string name="volt_first_run_no_account">Continuer sans compte</string>
-  <string name="volt_first_run_invited">J’ai une invitation de testeur</string>
+  <string name="volt_first_run_no_account">Continuer sans code</string>
+  <string name="volt_first_run_invited">J’ai une invitation</string>
   <string name="volt_first_run_continue">Continuer</string>
   <string name="volt_first_run_back">Retour</string>
   <string name="volt_first_run_progress">Étape %1$d sur %2$d</string>

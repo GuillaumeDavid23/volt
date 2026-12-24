@@ -72,15 +72,14 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
   protected void prepareIntentForCoreRestart(@NonNull Intent intent, @Nullable Bundle savedInstanceState) {}
 
   /**
-   * Status-bar style passed to {@link EdgeToEdge#enable}. The default uses light (white)
-   * icons, which contrast with the dark {@code ?colorPrimary} toolbar that most activities show
-   * behind the transparent status bar. Override in activities whose status bar overlays a
-   * different background (e.g. the map surface).
+   * Status-bar style passed to {@link EdgeToEdge#enable}. Volt: the default follows the
+   * theme (dark icons by day), as the app bar takes the color of the screen. Override in activities
+   * whose status bar overlays a different background.
    */
   @NonNull
   protected SystemBarStyle getStatusBarStyle()
   {
-    return SystemBarStyle.dark(Color.TRANSPARENT);
+    return SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT);
   }
 
   /**

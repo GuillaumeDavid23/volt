@@ -6,7 +6,7 @@
   <string name="volt_finhome_state_estimated">Estimé</string>
   <string name="volt_finhome_state_simulated">Simulé</string>
   <string name="volt_finhome_state_old">À confirmer</string>
-  <string name="volt_finhome_state_unknown">Inconnu</string>
+  <string name="volt_finhome_state_unknown">Niveau inconnu</string>
 
   <string name="volt_finhome_when_now">à l’instant</string>
   <string name="volt_finhome_when_min">il y a %1$d min</string>
@@ -19,7 +19,6 @@
   <string name="volt_finhome_picker_last">Dernier niveau : %1$s</string>
 
   <string name="volt_finhome_vehicle_add">Ajouter un véhicule</string>
-  <string name="volt_finhome_range">≈ %1$d km</string>
   <string name="volt_finhome_vehicle_choose_desc">%1$s. Changer de véhicule</string>
   <string name="volt_finhome_vehicle_garage_desc">%1$s. Ouvrir le garage</string>
   <string name="volt_finhome_battery_edit_desc">Batterie %1$s. Modifier le niveau</string>

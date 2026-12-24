@@ -590,10 +590,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void refreshLightStatusBar()
   {
-    // Volt: planning shows the map under the status bar (bottom sheet, side panel in landscape), not a dark
-    // toolbar, so white icons were lost in the light map's labels (V3).
-    final boolean darkBehind = ThemeUtils.isDarkTheme(this) || ChoosePositionMode.get() != ChoosePositionMode.None;
-    UiUtils.setLightStatusBar(this, !darkBehind);
+    // Volt: planning shows the map under the status bar (bottom sheet, side panel in landscape), and
+    // the app bar of the point chooser follows the theme: white icons were lost by day (V3).
+    UiUtils.setLightStatusBar(this, !ThemeUtils.isDarkTheme(this));
   }
 
   private void updateViewsInsets()

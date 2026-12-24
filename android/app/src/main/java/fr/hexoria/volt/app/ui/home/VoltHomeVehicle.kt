@@ -24,8 +24,7 @@ import fr.hexoria.volt.ev.ui.LevelState
 /**
  * Active vehicle of the home sheet: one line with two tap zones. The vehicle, with its range and the state and time of
  * the level (the same words as every other screen), changes the vehicle (two or more) or opens the garage; the level
- * opens its entry. Reuses the garage, the battery
- * picker and the vehicle dashboard; nothing here computes energy.
+ * opens its entry. Reuses the garage, the battery picker and the vehicle dashboard; nothing here computes energy.
  */
 internal object VoltHomeVehicle {
     /** Binds the card inside [root] (no-op without one). [onChanged] runs after a change made from the card. */
@@ -104,7 +103,8 @@ internal object VoltHomeVehicle {
     /** The level, or the word that asks for it. */
     private fun showLevel(card: View, value: String?) = card.findViewById<TextView>(R.id.volt_home_vehicle_level).run {
         text = value ?: context.getString(R.string.volt_home_level_enter)
-        setTextColor(ContextCompat.getColor(context, if (value == null) R.color.volt_brand else R.color.volt_on_surface))
+        val color = if (value == null) R.color.volt_brand else R.color.volt_on_surface
+        setTextColor(ContextCompat.getColor(context, color))
     }
 
     private fun withRange(activity: Activity, km: Int?, state: String): String {

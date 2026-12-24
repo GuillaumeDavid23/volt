@@ -66,7 +66,26 @@ public abstract class CarAppSessionBase
   protected CarSensorsManager mSensorsManager;
 
   @NonNull
-  private final LocationListener mSpeedLocationListener = this::updateSpeed;
+  private final LocationListener mSpeedLocationListener = new LocationListener() {
+    @Override
+    public void onLocationUpdated(@NonNull Location location)
+    {
+      updateSpeed(location);
+    }
+
+    // Volt: the last speed is not the current one any more. Also when no provider is left.
+    @Override
+    public void onLocationUpdateTimeout()
+    {
+      updateSpeed(null);
+    }
+
+    @Override
+    public void onLocationDisabled()
+    {
+      updateSpeed(null);
+    }
+  };
   private boolean mSpeedLimitSignTypeInitialized;
   @NonNull
   private final MapsReadiness mMapsReadiness;
@@ -234,9 +253,9 @@ public abstract class CarAppSessionBase
           Framework.nativeGetSpeedLimitSignType(location.getLatitude(), location.getLongitude()));
       mSpeedLimitSignTypeInitialized = true;
     }
-    mSurfaceRenderer.setCurrentSpeed(
-        StringUtils.nativeFormatSpeed(location != null && location.hasSpeed() ? location.getSpeed() : 0),
-        StringUtils.nativeGetLocalizedSpeedUnits());
+    final int speed = location == null ? Renderer.UNKNOWN_SPEED
+                                       : StringUtils.nativeFormatSpeed(location.hasSpeed() ? location.getSpeed() : 0);
+    mSurfaceRenderer.setCurrentSpeed(speed, StringUtils.nativeGetLocalizedSpeedUnits());
   }
 
   @Override

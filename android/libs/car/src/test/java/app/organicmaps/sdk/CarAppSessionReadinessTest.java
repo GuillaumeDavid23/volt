@@ -4,14 +4,18 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Intent;
+import android.location.Location;
 import android.net.Uri;
 import androidx.car.app.CarContext;
 import androidx.car.app.HandshakeInfo;
@@ -37,6 +41,7 @@ import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.LocationState;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.StringUtils;
@@ -47,6 +52,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.robolectric.RobolectricTestRunner;
@@ -65,6 +71,8 @@ public class CarAppSessionReadinessTest
   private final List<String> mDelivered = new ArrayList<>();
   private final RoutingController mRouting = mock(RoutingController.class);
   private final DisplayManager mDisplay = mock(DisplayManager.class);
+  private final LocationHelper mLocation = mock(LocationHelper.class);
+  private final Renderer mRenderer = mock(Renderer.class);
   private MockedStatic<RoutingController> mController;
   private MockedStatic<RendererFactory> mRenderers;
   private MockedStatic<IntentUtils> mIntents;
@@ -93,12 +101,11 @@ public class CarAppSessionReadinessTest
     final TestCarContext context = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
     context.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
     final OrganicMaps sdk = mock(OrganicMaps.class);
-    when(sdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
+    when(sdk.getLocationHelper()).thenReturn(mLocation);
     when(sdk.getMapsReadiness()).thenReturn(mReadiness);
     when(mDisplay.isCarDisplayUsed()).thenReturn(true);
-    final Renderer renderer = mock(Renderer.class);
     mRenderers = mockStatic(RendererFactory.class);
-    mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(renderer);
+    mRenderers.when(() -> RendererFactory.create(any(), any(), any(), any())).thenReturn(mRenderer);
     mSensors = mockConstruction(CarSensorsManager.class);
     mScreens = mockConstruction(ScreenManager.class);
     mSession = new Session(sdk, mDisplay);
@@ -120,6 +127,20 @@ public class CarAppSessionReadinessTest
     mTheme.close();
     mLogger.close();
     mController.close();
+  }
+
+  @Test
+  public void speedIsUnknownOnceThePositionIsLost()
+  {
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    final ArgumentCaptor<LocationListener> listener = ArgumentCaptor.forClass(LocationListener.class);
+    verify(mLocation).addListener(listener.capture());
+    clearInvocations(mRenderer);
+    listener.getValue().onLocationUpdated(new Location("gps"));
+    verify(mRenderer, never()).setCurrentSpeed(eq(Renderer.UNKNOWN_SPEED), any());
+    listener.getValue().onLocationUpdateTimeout();
+    listener.getValue().onLocationDisabled();
+    verify(mRenderer, times(2)).setCurrentSpeed(eq(Renderer.UNKNOWN_SPEED), any());
   }
 
   @Test

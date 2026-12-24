@@ -174,4 +174,17 @@
   <string name="volt_replace_detour">détour %1$d km</string>
   <string name="volt_replace_replans">les arrêts suivants sont replanifiés</string>
   <string name="volt_replace_failed">Le trajet a changé entre-temps : réessayez.</string>
+  <!-- Android Auto: the preparation in a few words. -->
+  <string name="volt_car_prep_busy">Vérification de l\'autonomie et des recharges…</string>
+  <string name="volt_car_prep_level">Niveau de batterie inconnu : indiquez-le avant de partir</string>
+  <string name="volt_car_prep_unreachable">⚠ Destination hors d\'autonomie, aucune recharge prévue</string>
+  <string name="volt_car_prep_unchecked">⚠ Autonomie non vérifiée : liste des bornes absente</string>
+  <string name="volt_car_prep_route_failed">⚠ Aucun itinéraire trouvé par les bornes</string>
+  <string name="volt_car_prep_no_charge">Aucune recharge nécessaire</string>
+  <string name="volt_car_prep_tight">⚠ marges serrées</string>
+  <string name="volt_car_prep_assumed_full">batterie supposée pleine</string>
+  <plurals name="volt_car_prep_charges">
+    <item quantity="one">⚡ %1$d recharge prévue</item>
+    <item quantity="other">⚡ %1$d recharges prévues</item>
+  </plurals>
 </resources>

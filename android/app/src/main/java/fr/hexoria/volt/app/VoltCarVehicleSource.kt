@@ -46,7 +46,11 @@ class VoltCarVehicleSource(private val context: Context) : VoltCarVehicle.Source
 
     override fun fuelLines(): List<String> = fuelLines(context, VoltFuel.level(context), VoltFuel.outlook(context))
 
-    override fun enterLevel(percent: Int) = VoltSetup.enterManual(context, percent.toDouble())
+    /** The level is an input of the trip being prepared: as on the phone, its charges are planned again. */
+    override fun enterLevel(percent: Int) {
+        VoltSetup.enterManual(context, percent.toDouble())
+        VoltTripPrep.onInputsChanged()
+    }
 
     companion object {
         /** What is left and how far it goes, then what the route burns and costs. A missing figure is asked for. */

@@ -9,6 +9,7 @@ import app.organicmaps.R;
 import app.organicmaps.car.screens.ErrorScreen;
 import app.organicmaps.car.screens.MapPlaceholderScreen;
 import app.organicmaps.car.screens.MapScreen;
+import app.organicmaps.car.screens.VoltCarPreparation;
 import app.organicmaps.car.screens.VoltCarQuestion;
 import app.organicmaps.car.screens.VoltCarRoadEvents;
 import app.organicmaps.car.screens.VoltCarTripSource;
@@ -50,6 +51,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     // Volt: Android Auto shows the phone's arrival, charging included (application context: process-wide).
     final Context appContext = getCarContext().getApplicationContext();
     VoltCarVehicle.set(new fr.hexoria.volt.app.VoltCarVehicleSource(appContext));
+    VoltCarPreparation.set(new fr.hexoria.volt.app.VoltCarPreparationSource(appContext));
     VoltCarQuestion.setWords(new fr.hexoria.volt.app.VoltCarWords(appContext));
     VoltCarRoadEvents.setWords(new fr.hexoria.volt.app.traffic.VoltRoadEventText(appContext));
     VoltCarTripSource.set(info -> VoltNavTrip.summary(appContext, info, System.currentTimeMillis()));

@@ -64,6 +64,8 @@
   <string name="volt_offline_region_map_active">Map downloading</string>
   <string name="volt_offline_region_map_missing">Waiting for the network</string>
   <string name="volt_offline_region_map_space">Not enough storage for the map</string>
+  <string name="volt_offline_region_map_write">The map could not be written</string>
+  <string name="volt_offline_retry">Try again</string>
   <string name="volt_offline_region_map_denied">Access needed for the map</string>
   <string name="volt_offline_region_checking">Map installed, detailed search being checked</string>
   <string name="volt_offline_region_downloading">Map installed, detailed search downloading</string>

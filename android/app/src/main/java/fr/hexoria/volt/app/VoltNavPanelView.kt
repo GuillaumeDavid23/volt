@@ -123,8 +123,8 @@ object VoltNavPanelView {
      * be covered (none of the captured screens), the battery line goes too: the turn comes first.
      * The level now keeps its source and the later levels stay marked as planned at every step.
      *
-     * Alpha 6.1: once the panel is open, the header aims at half of that room, never giving the battery up for it:
-     * in landscape the commands had a single line.
+     * Alpha 6.1: once the panel is open, the header aims at half of that room, down to the arrival time alone: in
+     * landscape at 200 % « Arrêter » could not be reached. The battery is back once the panel is folded.
      */
     @JvmStatic
     fun fit(root: View, maxHeight: Int) {
@@ -144,8 +144,10 @@ object VoltNavPanelView {
             header.measuredHeight <= limit
         }
         val folded = first(LEVEL_FULL until LEVEL_TIME, maxHeight) ?: LEVEL_TIME
-        val chosen = if (open && folded < LEVEL_ENERGY) {
-            first(folded..LEVEL_ENERGY, maxHeight / 2) ?: LEVEL_ENERGY
+        val chosen = if (open) {
+            first(folded..LEVEL_ENERGY, maxHeight / 2)
+                ?: first(LEVEL_ENERGY..LEVEL_ENERGY, maxHeight * 2 / 3) // the battery is worth a line of commands
+                ?: LEVEL_ARRIVAL
         } else {
             folded
         }
@@ -188,7 +190,7 @@ object VoltNavPanelView {
      * the commands part), then « à l'arrivée · prévu » becomes « prévu »; the level keeps its source.
      */
     private fun energyFirst(root: View, panel: VoltNavTrip.Panel?, level: Int) {
-        val energyFirst = level == LEVEL_ENERGY || level == LEVEL_ENERGY_SHORT
+        val energyFirst = level == LEVEL_ENERGY || level == LEVEL_ENERGY_SHORT || level == LEVEL_ARRIVAL
         root.findViewById<View>(R.id.volt_nav_figures)?.visibility = if (energyFirst) View.GONE else View.VISIBLE
         if (level == LEVEL_ENERGY_SHORT && panel?.socDest != null) {
             root.text(R.id.volt_nav_battery_dest_label, root.context.getString(R.string.volt_nav_planned))
@@ -289,4 +291,7 @@ object VoltNavPanelView {
     private const val LEVEL_ENERGY = 4
     private const val LEVEL_ENERGY_SHORT = 5
     private const val LEVEL_TIME = 6
+
+    /** Open panel only: the arrival time, the rest of the room is for the commands. */
+    private const val LEVEL_ARRIVAL = 7
 }

@@ -6,6 +6,7 @@ import fr.hexoria.volt.ev.VehicleProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NearestLabelsTest {
@@ -20,8 +21,8 @@ class NearestLabelsTest {
     ) = ChargingStation(
         id = "id",
         name = name,
-        lat = 45.7,
-        lon = 4.8,
+        lat = LAT,
+        lon = LON,
         maxPowerKw = kw,
         connectors = connectors,
         network = network,
@@ -39,6 +40,26 @@ class NearestLabelsTest {
         assertEquals("Lyon", bare)
         assertNull(NearestLabels.chargerName(station("FRA12E345678")))
         assertFalse(NearestLabels.chargerName(station(ref, town = "Lyon"))!!.contains("f8b9"))
+    }
+
+    @Test
+    fun `an operator reference without digits never shows as the name`() {
+        val s = station("Freshmile France/DXDFXN", network = "Freshmile France", town = "Givors")
+        assertEquals("Freshmile — Givors", NearestLabels.chargerName(s))
+        assertEquals("Freshmile", NearestLabels.chargerName(station("Freshmile France/DXDFXN")))
+    }
+
+    @Test
+    fun `a charger a few hundred metres away is not said out of reach`() {
+        val low = ChargerChoice.Car(e208, 3.0, KWH_KM)
+        val near = station("near").copy(lat = LAT + 0.1 / KM_PER_DEGREE)
+        val far = station("far").copy(lat = LAT + 20.0 / KM_PER_DEGREE)
+        assertFalse(NearestLabels.levelWarning(near, LAT, LON, low, withinReach = false))
+        assertTrue(NearestLabels.levelWarning(far, LAT, LON, low, withinReach = false))
+        val empty = ChargerChoice.Car(e208, 0.0, KWH_KM)
+        assertTrue(NearestLabels.levelWarning(near, LAT, LON, empty, withinReach = false))
+        assertFalse(NearestLabels.levelWarning(far, LAT, LON, low, withinReach = null))
+        assertTrue(NearestLabels.levelWarning(far, LAT, LON, null, withinReach = false))
     }
 
     @Test
@@ -60,5 +81,12 @@ class NearestLabelsTest {
         assertNull(NearestLabels.chargerPower(station("a", kw = 0.0), e208))
         assertNull(NearestLabels.chargerPower(station("b", kw = 22000.0), e208))
         assertNull(NearestLabels.chargerPower(station("c", kw = Double.NaN), null))
+    }
+
+    private companion object {
+        const val LAT = 45.7
+        const val LON = 4.8
+        const val KM_PER_DEGREE = 111.2
+        const val KWH_KM = 0.16
     }
 }

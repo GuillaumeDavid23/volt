@@ -10,6 +10,9 @@ import app.organicmaps.MwmActivity
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.search.SearchEngine
+import app.organicmaps.sdk.search.SearchListener
+import app.organicmaps.sdk.search.SearchResult
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.home.VoltHomeActions
 import fr.hexoria.volt.ev.fuel.FuelCode
@@ -56,7 +59,66 @@ internal object VoltNearest {
         val prices = if (kind == Kind.FUEL) VoltFuelPrices.current(activity) else null
         worker.execute {
             val rows = here?.let { rows(activity, kind, it, prices) }
-            main.post { if (!activity.isFinishing && !activity.isDestroyed) present(activity, kind, rows) }
+            main.post {
+                if (activity.isFinishing || activity.isDestroyed) return@post
+                // Without prices around (none downloaded, none near): the stations of the offline map, with no price.
+                if (kind == Kind.FUEL && rows.isNullOrEmpty() && here != null) {
+                    MapFuel(activity, here, heading(here)).start()
+                } else {
+                    present(activity, kind, rows)
+                }
+            }
+        }
+    }
+
+    /**
+     * The nearest fuel stations of the downloaded maps, by the category search of the core. Nothing of it stays for
+     * the search screen: its cached query and results are cleared once the rows are read. Main thread.
+     */
+    private class MapFuel(val activity: Activity, val here: Location, val heading: Heading?) : SearchListener {
+        private val stamp = System.nanoTime()
+        private var latest: Array<SearchResult> = emptyArray()
+        private var done = false
+        private val timeout = Runnable { finish() }
+
+        fun start() {
+            val engine = SearchEngine.INSTANCE
+            engine.addListener(this)
+            val query = activity.getString(R.string.category_fuel) + " "
+            if (!engine.search(activity, query, true, stamp, true, here.latitude, here.longitude)) {
+                finish()
+                return
+            }
+            main.postDelayed(timeout, MAP_SEARCH_MS)
+        }
+
+        override fun onResultsUpdate(results: Array<SearchResult>, timestamp: Long) {
+            if (timestamp == stamp) latest = results
+        }
+
+        override fun onResultsEnd(timestamp: Long) {
+            if (timestamp == stamp) finish()
+        }
+
+        private fun finish() {
+            if (done) return
+            done = true
+            main.removeCallbacks(timeout)
+            SearchEngine.INSTANCE.removeListener(this)
+            SearchEngine.INSTANCE.cancelInteractiveSearch()
+            if (activity.isFinishing || activity.isDestroyed) return
+            val places = latest.filter { it.type == SearchResult.TYPE_RESULT && (it.lat != 0.0 || it.lon != 0.0) }
+            val rows = NearestStops.pick(places, here.latitude, here.longitude, heading, places.size) {
+                it.lat to it.lon
+            }.filter { it.distanceKm <= NearestStops.FUEL_RADIUS_KM }.take(NearestStops.COUNT).map { n ->
+                val r = n.stop
+                val parts = mutableListOf(distance(activity, n))
+                r.description?.region?.takeIf { it.isNotBlank() }?.let { parts += it }
+                parts += activity.getString(R.string.volt_nearest_no_price)
+                val name = r.name.ifBlank { activity.getString(R.string.volt_fuel_station) }
+                Row(name, parts.joinToString(" · "), r.lat, r.lon)
+            }
+            present(activity, Kind.FUEL, rows)
         }
     }
 
@@ -74,12 +136,15 @@ internal object VoltNearest {
             .show()
     }
 
-    private fun rows(activity: Activity, kind: Kind, here: Location, prices: FuelPrices?): List<Row>? {
-        val heading = if (here.hasBearing() && here.hasSpeed() && ageMs(here) <= HEADING_AGE_MS) {
+    private fun heading(here: Location): Heading? =
+        if (here.hasBearing() && here.hasSpeed() && ageMs(here) <= HEADING_AGE_MS) {
             Heading(here.bearing.toDouble(), here.speed * MPS_TO_KMH)
         } else {
             null
         }
+
+    private fun rows(activity: Activity, kind: Kind, here: Location, prices: FuelPrices?): List<Row>? {
+        val heading = heading(here)
         return when (kind) {
             Kind.CHARGER -> chargers(activity, here, heading)
             Kind.FUEL -> prices?.let { fuel(activity, here, heading, it) }
@@ -89,7 +154,6 @@ internal object VoltNearest {
     private fun chargers(context: Context, here: Location, heading: Heading?): List<Row>? {
         val found = VoltNearestChargers.around(context, here.latitude, here.longitude) ?: return null
         val car = VoltNearestChargers.car(context)
-        val warn = found.withinReach == false
         return NearestStops.chargers(found.stations, here.latitude, here.longitude, heading).map { n ->
             val s = n.stop
             val parts = mutableListOf(distance(context, n))
@@ -100,7 +164,7 @@ internal object VoltNearest {
             }
             // No vehicle described: every plug is offered, the driver checks the car's.
             if (car == null) parts += context.getString(R.string.volt_nearest_plug_unchecked)
-            if (warn) {
+            if (NearestLabels.levelWarning(s, here.latitude, here.longitude, car, found.withinReach)) {
                 parts += context.getString(R.string.volt_nearest_out_of_reach)
             } else {
                 ChargerChoice.arrivalPercent(s, here.latitude, here.longitude, car)?.takeIf { it >= 0 }?.let {
@@ -168,6 +232,7 @@ internal object VoltNearest {
 
     private fun ageMs(l: Location) = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / NANOS_PER_MS
 
+    private const val MAP_SEARCH_MS = 3_000L
     private const val MAX_AGE_MS = 2 * 60_000L
     private const val HEADING_AGE_MS = 10_000L
     private const val NANOS_PER_MS = 1_000_000L

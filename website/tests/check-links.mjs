@@ -2,7 +2,7 @@
 // every internal link and anchor resolves, and no page references a third-party host for a resource.
 import { serve } from './serve-dist.mjs';
 
-const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/cgu', '/mentions-legales'];
+const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/suppression-donnees', '/cgu', '/mentions-legales'];
 const ALLOWED_LINK_HOSTS = /^(volt\.hexoria\.fr|hexoria\.fr|www\.openstreetmap\.org|openstreetmap\.org|.*\.?cnil\.fr|.*\.gouv\.fr|.*\.europa\.eu|github\.com|organicmaps\.app|www\.ionos\.fr|.*)$/;
 // BASE_URL=http://127.0.0.1:8080 checks a running server (e.g. the Docker image) instead of dist/.
 const srv = process.env.BASE_URL ? null : await serve(new URL('../dist', import.meta.url).pathname);

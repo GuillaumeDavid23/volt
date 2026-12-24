@@ -59,7 +59,7 @@
   <string name="volt_car_vehicle">Vehicle</string>
   <string name="volt_car_vehicle_none">none, add one on the phone</string>
   <string name="volt_car_vehicle_selected">Used for the trip</string>
-  <string name="volt_car_vehicle_locked">Stop guidance before changing vehicle</string>
+  <string name="volt_car_vehicle_locked">End guidance or charging before changing vehicle</string>
   <string name="volt_car_fuel">Fuel</string>
   <string name="volt_car_battery">Battery</string>
   <string name="volt_car_battery_unknown">Battery ?</string>

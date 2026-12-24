@@ -185,4 +185,17 @@
   <string name="volt_replace_detour">detour %1$d km</string>
   <string name="volt_replace_replans">the stops after it are planned again</string>
   <string name="volt_replace_failed">The trip changed meanwhile: try again.</string>
+  <!-- Android Auto: the preparation in a few words. -->
+  <string name="volt_car_prep_busy">Checking the range and the charges…</string>
+  <string name="volt_car_prep_level">Battery level unknown: enter it before leaving</string>
+  <string name="volt_car_prep_unreachable">⚠ Destination out of range, no charge planned</string>
+  <string name="volt_car_prep_unchecked">⚠ Range not checked: no charger list</string>
+  <string name="volt_car_prep_route_failed">⚠ No route through the chargers was found</string>
+  <string name="volt_car_prep_no_charge">No charge needed</string>
+  <string name="volt_car_prep_tight">⚠ tight margins</string>
+  <string name="volt_car_prep_assumed_full">battery assumed full</string>
+  <plurals name="volt_car_prep_charges">
+    <item quantity="one">⚡ %1$d charge planned</item>
+    <item quantity="other">⚡ %1$d charges planned</item>
+  </plurals>
 </resources>

@@ -62,7 +62,12 @@ public class RoutingControllerCarLifecycleTest
       }
     };
     final RoutingController.Container previous = mock(RoutingController.Container.class);
-    final PlaceScreen screen = mock(PlaceScreen.class);
+    final LocationHelper location = mock(LocationHelper.class);
+    final PlaceScreen screen = mock(PlaceScreen.class, withSettings().defaultAnswer(invocation -> {
+      return "getLocationHelper".equals(invocation.getMethod().getName())
+        ? location
+        : Answers.RETURNS_DEFAULTS.answer(invocation);
+    }));
     setField(screen, PlaceScreen.class, "mRoutingController", controller);
     setField(screen, PlaceScreen.class, "mMapObject", destination);
     doCallRealMethod().when(screen).onCreate(any());

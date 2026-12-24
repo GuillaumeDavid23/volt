@@ -14,6 +14,9 @@ public interface Renderer
   void onZoomIn();
   void onZoomOut();
 
+  /** Volt: speed to pass while there is no position; it hides the speed sign, rather than showing an old speed. */
+  int UNKNOWN_SPEED = -1;
+
   /** Retains the current speed and localized units, including while no presentation exists. */
   void setCurrentSpeed(int speed, @NonNull String units);
 

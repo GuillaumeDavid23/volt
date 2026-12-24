@@ -320,11 +320,13 @@ object VoltOfflineDownload {
         return OfflineView.of(j, regions, remaining, bytes)
     }
 
+    /** As ErrorCodeHelper: the core says unknown for a file it cannot write, never for the network. */
     private fun map(id: String): MapPart = when {
         MapManager.nativeHasLatestVersion(id) -> MapPart.INSTALLED
         MapManager.nativeGetStatus(id) in QUEUED -> MapPart.ACTIVE
         errors[id] == CountryItem.ERROR_ACCESS_DENIED -> MapPart.REFUSED
         errors[id] == CountryItem.ERROR_OOM -> MapPart.NO_SPACE
+        errors[id] == CountryItem.ERROR_UNKNOWN -> MapPart.NOT_WRITTEN
         else -> MapPart.MISSING
     }
 

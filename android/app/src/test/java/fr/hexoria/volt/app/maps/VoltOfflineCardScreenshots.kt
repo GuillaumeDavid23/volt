@@ -40,6 +40,12 @@ class VoltOfflineCardScreenshots {
         view(OfflineStatus.RUNNING, SearchPart.DOWNLOADING),
         view(OfflineStatus.PAUSED, SearchPart.DOWNLOADING),
         view(OfflineStatus.INTERRUPTED, SearchPart.UNREACHABLE),
+        view(OfflineStatus.INTERRUPTED, SearchPart.DENIED).copy(
+            regions = listOf(
+                OfflineRegion("Somme", MapPart.NOT_WRITTEN, SearchPart.DENIED),
+                OfflineRegion("Oise", MapPart.INSTALLED, SearchPart.DENIED),
+            ),
+        ),
         view(OfflineStatus.MAPS_READY, SearchPart.WAITING_WIFI, 2),
         view(OfflineStatus.READY, SearchPart.READY, 2),
         view(OfflineStatus.READY, SearchPart.DENIED, 2),

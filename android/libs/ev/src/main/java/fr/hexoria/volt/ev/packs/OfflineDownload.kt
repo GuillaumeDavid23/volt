@@ -161,6 +161,9 @@ enum class MapPart {
     /** Neither here nor coming: cut, or paused. */
     MISSING,
     NO_SPACE,
+
+    /** The phone cannot write its file: only the user can do something, no network brings it. */
+    NOT_WRITTEN,
     REFUSED,
 }
 
@@ -197,6 +200,10 @@ data class OfflineView(
             it.map == MapPart.MISSING || it.map == MapPart.NO_SPACE ||
                 it.search == SearchPart.UNREACHABLE || it.search == SearchPart.AVAILABLE
         }
+
+    /** A map of the download cannot be written on the phone, and nothing else is moving. */
+    val notWritten: Boolean
+        get() = status == OfflineStatus.INTERRUPTED && going.any { it.map == MapPart.NOT_WRITTEN }
 
     val needsWifi: Boolean get() = going.any { it.search == SearchPart.WAITING_WIFI }
 

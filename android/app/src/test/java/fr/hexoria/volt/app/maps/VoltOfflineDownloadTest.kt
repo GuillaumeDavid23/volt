@@ -23,6 +23,7 @@ import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdates
+import fr.hexoria.volt.ev.packs.MapPart
 import fr.hexoria.volt.ev.packs.OfflineStatus
 import fr.hexoria.volt.ev.packs.SearchPart
 import fr.hexoria.volt.ev.testers.TesterReply
@@ -404,6 +405,20 @@ class VoltOfflineDownloadTest {
         idle(31_000)
         assertEquals(listOf(SOMME), phone.asked)
         assertEquals(OfflineStatus.RUNNING, view?.status)
+    }
+
+    /** No network brings a map the phone cannot write: said at once, tried again only by the user. */
+    @Test
+    fun aMapThatCannotBeWrittenIsNotALostConnection() {
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        assertEquals(MapPart.NOT_WRITTEN, view?.regions?.single()?.map)
+        assertEquals(true, view?.notWritten)
+        idle(20 * 60_000)
+        assertEquals(emptyList<String>(), phone.asked)
+        VoltOfflineDownload.resume()
+        assertEquals(listOf(SOMME), phone.asked)
     }
 
     @Test

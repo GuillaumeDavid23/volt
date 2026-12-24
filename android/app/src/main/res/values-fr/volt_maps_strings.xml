@@ -65,6 +65,8 @@
   <string name="volt_offline_region_map_active">Carte en téléchargement</string>
   <string name="volt_offline_region_map_missing">En attente du réseau</string>
   <string name="volt_offline_region_map_space">Espace insuffisant pour la carte</string>
+  <string name="volt_offline_region_map_write">Carte impossible à écrire</string>
+  <string name="volt_offline_retry">Réessayer</string>
   <string name="volt_offline_region_map_denied">Accès nécessaire pour la carte</string>
   <string name="volt_offline_region_checking">Carte installée, recherche détaillée en cours de vérification</string>
   <string name="volt_offline_region_downloading">Carte installée, recherche détaillée en téléchargement</string>

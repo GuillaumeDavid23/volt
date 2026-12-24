@@ -1787,6 +1787,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
       return;
     }
 
+    // VoltNav: a refusal is not asked again at each guidance.
+    if (!fr.hexoria.volt.app.VoltNotificationAsk.allowed(this))
+      return;
+
     Logger.i(TAG, "Requesting POST_NOTIFICATIONS permission");
     mPostNotificationPermissionRequest.launch(POST_NOTIFICATIONS);
   }
@@ -1886,6 +1890,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @UiThread
   private void onPostNotificationPermissionResult(boolean granted)
   {
+    fr.hexoria.volt.app.VoltNotificationAsk.onAnswer(this, granted);
     if (granted)
       Logger.i(TAG, "Permission POST_NOTIFICATIONS has been granted");
     else

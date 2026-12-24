@@ -39,16 +39,17 @@ class VoltNavPanelLandscapeTest {
         assertEquals(180f, a.findViewById<View>(R.id.volt_nav_more).rotation, 0f)
     }
 
-    /** At 200 % too the commands start on the screen, under the arrival time and the battery. */
+    /** At 200 % too there is room to scroll down to « Arrêter »; the battery is back in the folded panel. */
     @Test
-    fun openInLargeTextTheCommandsStillShow() {
+    fun openInLargeTextTheCommandsCanBeScrolled() {
         RuntimeEnvironment.setFontScale(2f)
         val a = panel(expanded = true)
         val header = a.findViewById<View>(R.id.line_frame)
         val sheet = a.findViewById<View>(R.id.nav_bottom_frame).parent as View
-        val line = a.resources.getDimensionPixelSize(R.dimen.volt_nav_line_height)
-        assertTrue("${header.height} of ${sheet.height}", sheet.height - header.height >= line)
-        assertTrue(a.shown(R.id.volt_nav_battery))
+        val button = (48 * a.resources.displayMetrics.density).toInt()
+        assertTrue("${header.height} of ${sheet.height}", sheet.height - header.height >= 2 * button)
+        assertTrue(a.shown(R.id.time_estimate))
+        assertTrue(panel(expanded = false).shown(R.id.volt_nav_battery))
     }
 
     @Test

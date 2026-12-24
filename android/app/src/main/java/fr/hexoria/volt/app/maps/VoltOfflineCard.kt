@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.downloader.MapManagerHelper
+import app.organicmaps.downloader.R as DownloaderR
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -71,7 +72,11 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         // Without a detailed search everywhere, « everything » would say too much.
         val title = if (done && v.search != SearchPart.READY) R.string.volt_offline_ready_maps else titleOf(v.status)
         val full = v.status == OfflineStatus.INTERRUPTED && v.regions.any { it.map == MapPart.NO_SPACE }
-        this.title.text = context.getString(if (full) R.string.volt_offline_no_space else title, v.percent)
+        this.title.text = when {
+            v.notWritten -> context.getString(DownloaderR.string.volt_maps_write_failed)
+            full -> context.getString(R.string.volt_offline_no_space, v.percent)
+            else -> context.getString(title, v.percent)
+        }
         bar.isVisible = !done
         bar.setProgressCompat(v.percent, isLaidOut)
         detail.isVisible = !done
@@ -109,6 +114,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
             when {
                 invite -> R.string.volt_offline_invitation
                 running -> R.string.volt_offline_pause
+                v.notWritten -> R.string.volt_offline_retry
                 else -> R.string.volt_offline_resume
             },
         )
@@ -176,6 +182,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
             r.map == MapPart.ACTIVE -> R.string.volt_offline_region_map_active
             r.map == MapPart.MISSING -> R.string.volt_offline_region_map_missing
             r.map == MapPart.NO_SPACE -> R.string.volt_offline_region_map_space
+            r.map == MapPart.NOT_WRITTEN -> R.string.volt_offline_region_map_write
             r.map == MapPart.REFUSED -> R.string.volt_offline_region_map_denied
             else -> installedOf(r.search)
         }

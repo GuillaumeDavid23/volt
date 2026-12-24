@@ -18,4 +18,6 @@
   <string name="volt_first_run_maps_other">Des cartes sont déjà sur ce téléphone, mais peut-être pas celles de l’endroit où vous êtes.</string>
   <string name="volt_first_run_maps_find">Trouver mes cartes</string>
   <string name="volt_first_run_maps_list">Ouvrir la liste des régions</string>
+  <string name="volt_first_run_preview">Aperçu de la carte VoltNav avec un itinéraire</string>
+  <string name="volt_prep_whole_trip">Voir tout le trajet</string>
 </resources>

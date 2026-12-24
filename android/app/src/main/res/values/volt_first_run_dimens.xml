@@ -3,4 +3,8 @@
   <!-- Short screens and landscape: the words and the buttons come before the picture. -->
   <bool name="volt_first_run_picture">false</bool>
   <dimen name="volt_first_run_side">24dp</dimen>
+  <style name="Volt.FirstRun.Preview" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSize">24dp</item>
+  </style>
 </resources>

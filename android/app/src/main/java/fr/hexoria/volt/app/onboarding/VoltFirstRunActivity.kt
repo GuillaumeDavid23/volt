@@ -194,6 +194,7 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
     private fun page(icon: Int, title: String, text: String, note: String? = null) {
         val brand = icon == R.drawable.volt_splash_mark
         val picture = resources.getBoolean(R.bool.volt_first_run_picture)
+        findViewById<View>(R.id.volt_first_run_preview).isVisible = picture && brand
         findViewById<View>(R.id.volt_first_run_mark).isVisible = picture && brand
         findViewById<ImageView>(R.id.volt_first_run_icon).run {
             isVisible = picture && !brand

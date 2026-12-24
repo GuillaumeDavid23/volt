@@ -427,11 +427,16 @@ public class MapButtonsController extends Fragment
     }
   }
 
-  // VoltNav: the recording button sits at the top of the same side, so the zoom buttons hide before reaching it.
+  // VoltNav: the zoom buttons hide before leaving the screen, or before reaching the recording button at the top of
+  // the same side.
   @VisibleForTesting
   static int zoomTopLimit(@Nullable View recording, View parent)
   {
-    return recording != null && UiUtils.isVisible(recording) ? recording.getBottom() - parent.getTop() : -140;
+    if (recording != null && UiUtils.isVisible(recording))
+      return recording.getBottom() - parent.getTop();
+    final int margin =
+        parent.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp ? lp.topMargin : 0;
+    return margin > 0 ? Math.max(-140, -margin) : -140;
   }
 
   private float getBottomButtonsHeight()

@@ -11,7 +11,7 @@ import fr.hexoria.volt.ev.nav.RouteOverview.Box
 
 /** Measures what the views leave of the map, for the camera computed in `libs/ev` (RouteOverview). */
 object VoltMapArea {
-    private val BUTTONS = listOf(R.id.layers_button, R.id.zoom_buttons_container, R.id.my_position)
+    private val BUTTONS = listOf(R.id.layers_button, R.id.zoom_buttons_container, R.id.volt_whole_trip, R.id.my_position)
 
     /** [panels] in window pixels. Null before the map is laid out. */
     fun of(activity: Activity, panels: List<Rect>): RouteOverview.Area? {

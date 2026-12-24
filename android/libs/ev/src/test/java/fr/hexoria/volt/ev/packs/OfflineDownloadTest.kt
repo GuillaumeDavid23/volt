@@ -96,6 +96,24 @@ class OfflineDownloadTest {
         assertTrue(DataPackPlan.hasSearch(listOf(manifest(index, places)), setOf(somme)))
     }
 
+    @Test
+    fun theSearchIsReadyOnlyWhenEachRegionHasIt() {
+        val here = DataPackAction.UpToDate(entry(DataPackKind.PLACES, somme))
+        val both = setOf(somme, oise)
+        assertEquals(SearchPart.READY, SearchPart.of(listOf(here), setOf(somme)))
+        assertEquals(SearchPart.PARTIAL, SearchPart.of(listOf(here), both))
+        assertEquals(setOf(oise), SearchPart.without(listOf(here), both, emptySet()))
+        val index = DataPackAction.UpToDate(entry(DataPackKind.PLACES_INDEX, oise))
+        assertEquals(SearchPart.PARTIAL, SearchPart.of(listOf(here, index), both))
+        val coming = DataPackAction.Download(entry(DataPackKind.ADDRESSES, oise), null)
+        assertEquals(SearchPart.DOWNLOADING, SearchPart.of(listOf(here, coming), both))
+        // Made for a newer app: only a pack already installed serves.
+        val newer = DataPackAction.NeedsAppUpdate(entry(DataPackKind.PLACES, oise, id = "oise"))
+        assertEquals(SearchPart.PARTIAL, SearchPart.of(listOf(here, newer), both))
+        assertEquals(SearchPart.READY, SearchPart.of(listOf(here, newer), both, setOf("oise")))
+        assertEquals(OfflineStatus.READY, view(0, 2, SearchPart.PARTIAL).status)
+    }
+
     /** The phone knows a places pack by the time it was generated: the pack just installed is not « older ». */
     @Test
     fun thePackJustInstalledIsUpToDateAndARebuildIsAnUpdate() {

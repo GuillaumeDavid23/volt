@@ -242,23 +242,20 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
 5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement (compte pilote,
    plus bas).
 6. **Serveur, étape 2** : les fichiers privés s'ouvrent aux invités. Sans elle, une invitation donne les cartes (261223, publiques)
-   mais ni recherche détaillée (`/packs`, `/catalog.json`), ni prix et trafic, ni mises à jour. Après `open`, avec l'accord de Guillaume :
-   1. reprendre chaque accès déjà utilisé par un téléphone, au clavier et par lui seul (16 caractères au moins) :
-      `docker exec -it voltnav-testers python3 manage.py import-access <identifiant> <nom>`. Oublié, ce téléphone perd ses accès ;
-   2. copier `voltnav-private-files.inc` dans le dossier des sites de Caddy, et garder une copie des fichiers modifiés ;
-   3. remplacer le bloc `basic_auth` par son import aux **deux** endroits relevés le 23/12 : `/updates/*` dans
-      `voltnav-telemetry.caddy`, et `@voltdata` dans `voltnav-data.inc` (catalogue, `/packs/*`, `/traffic/*`, `/maps/*`). La règle
-      publique `@voltpublic` (`/maps/261223/`, `/maps/LICENSE.txt`) ne change pas ;
-   4. `caddy validate`, puis `caddy reload`, jamais recréer le conteneur ;
-   5. contrôler : sans accès, 401 partout sauf 261223 ; accès repris, 200 ; accès d'un testeur révoqué, 401. Puis, sur un
-      téléphone invité : catalogue, un pack, prix, trafic.
+   mais ni recherche détaillée (`/packs`, `/catalog.json`), ni prix et trafic, ni mises à jour. Après `open` :
+   `sh $S private`. Dans les deux fichiers (`/updates/*` et `voltnav-data.inc`), l'accès propre à chaque téléphone invité s'ajoute
+   au mot de passe commun, qui continue de marcher : aucun téléphone en service ne perd ses accès. La règle publique
+   (`/maps/261223/`) ne change pas. Le script refuse et ne touche à rien s'il ne trouve pas un seul `basic_auth {` par fichier.
+   `sh $S shared` revient au mot de passe seul. Contrôler : sans accès, 401 partout sauf 261223 ; mot de passe commun, 200 ;
+   accès d'un testeur, 200 ; le même après révocation, 401.
+   Plus tard, pour retirer le mot de passe commun : `manage.py import-access` pour chaque téléphone qui l'utilise encore.
 7. **Publication** : envoi du bundle dans le test interne, puis `manage.py release` avec le canal `play`.
 8. **Premières invitations** : 2 ou 3 personnes pendant une semaine, puis 10.
 
 **Répétition générale** : `python3 tools/volt/testers/deploy/rehearsal.py <version en service> <image du site>` rejoue sur un
 Docker vide les étapes 4 et 5, la vie complète d'un testeur, les trois effacements, une sauvegarde restaurée et le retour
 arrière, avec les vrais fichiers de déploiement et un vrai Caddy. Passée le 22/12 (47 contrôles) depuis la version en service
-e4ec4fa5. Elle ne remplace ni l'essai sur le VPS ni celui sur un téléphone.
+e4ec4fa5, puis le 23/12 avec les fichiers privés. Elle ne remplace ni l'essai sur le VPS ni celui sur un téléphone.
 
 **Compte pilote**, sur le vrai serveur, avant la première invitation. Guillaume tient le téléphone ; le fil des testeurs lit
 `manage.py find <e-mail>` et l'espace de suivi à chaque étape. Tout doit réussir sans aide technique :
@@ -283,7 +280,7 @@ serveur en service.
 `… manage.py erase <identifiant>` efface la personne et sa télémétrie. Deux personnes sous la même adresse, qui n'est pas
 vérifiée à l'inscription : demander une précision avant d'effacer.
 
-**Retour arrière** : remettre le bloc `basic_auth` et recharger Caddy (étape 6) ; retirer l'import et arrêter
+**Retour arrière** : `switch.sh shared` (étape 6) ; retirer l'import et arrêter
 `voltnav-testers` (étape 4). Les cartes et la navigation déjà sur les téléphones continuent sans serveur. La base de
 télémétrie n'a que des colonnes et tables ajoutées : l'ancienne image la lit.
 
@@ -317,8 +314,13 @@ essayée sur une fausse vieille copie ; la première vraie copie à retirer ne l
      été écrit dans les 26 h et que sa dernière nuit ne contient ni `FAILED`, ni `REFUSED`, ni `NOT COMPLIANT`. Il prévient
      par un POST de texte à `VOLTNAV_ALERT_URL` (dans `/root/.voltnav-restic.env`, adresse choisie par Guillaume, par
      exemple un sujet ntfy privé ou un webhook Home Assistant) : au premier problème, puis une fois par jour, puis au retour
-     à la normale. Le texte ne contient ni chemin, ni mot de passe, ni donnée de testeur. Sans adresse, seul le code de
-     sortie le dit. Ligne à ajouter dans `/etc/cron.d/voltnav-nas`, après la nuit :
+     à la normale. Il peut aussi prévenir par e-mail via Brevo, choisi par Guillaume le 24/12 : le VPS n'a pas de serveur de
+     courrier et son port 25 sortant est fermé. Pour cela, `VOLTNAV_ALERT_EMAIL` (destinataire), `VOLTNAV_ALERT_FROM`
+     (expéditeur vérifié dans Brevo) et `VOLTNAV_BREVO_KEY_FILE` (fichier root en 600 qui contient la clé, jamais la clé
+     elle-même dans l'environnement). Une clé API `xkeysib-` passe par l'API HTTPS de Brevo, une clé SMTP `xsmtpsib-` passe
+     par `smtp-relay.brevo.com:587` avec `VOLTNAV_BREVO_SMTP_LOGIN`. Un envoi réussi par l'une des voies suffit. Un échec
+     n'affiche que le type d'erreur, jamais la clé. Le texte ne contient ni chemin, ni mot de passe, ni donnée de testeur.
+     Sans aucune voie configurée, seul le code de sortie le dit. Ligne à ajouter dans `/etc/cron.d/voltnav-nas`, après la nuit :
      `0 7 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_watch.py >> /var/log/voltnav-nas-watch.log 2>&1`.
      Limite : le VPS éteint toute la matinée ne prévient personne ; seul un contrôle hors du VPS le verrait.
 - **Ancienne copie VoltNav du dépôt commun** : jamais le dépôt entier. Montrer à Guillaume `restic snapshots`,

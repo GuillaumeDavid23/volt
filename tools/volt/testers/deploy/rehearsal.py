@@ -134,7 +134,12 @@ def main(old, site):
             block = f.read()
         block = block.replace("volt.hexoria.fr {", ":8080 {").replace('respond "VoltNav" 200', "reverse_proxy voltnav-site:8080")
         private = "\thandle /updates/* {\n\t\tbasic_auth {\n\t\t\tphone %s\n\t\t}\n\t\trespond \"apk\" 200\n\t}\n" % hashed
+        private += "\timport /etc/caddy/voltnav-data.inc\n"
         before = block.replace("\thandle {\n", private + "\thandle {\n")
+        packs = ("@voltdata path /catalog.json /packs/* /traffic/*\nhandle @voltdata {\n\tbasic_auth {\n\t\tphone %s\n\t}\n"
+                 "\trespond \"pack\" 200\n}\n") % hashed
+        with open(os.path.join(conf, "voltnav-data.inc"), "w", encoding="utf-8") as f:
+            f.write(packs)
 
         with open(os.path.join(conf, "Caddyfile"), "w", encoding="utf-8") as f:
             f.write(before)
@@ -175,6 +180,8 @@ def main(old, site):
         for page in ("/testeurs", "/invitation", "/testeurs-confidentialite", "/suppression-donnees", "/confidentialite", "/cgu"):
             ok("site page " + page, call("GET", page)[0] == 200, call("GET", page)[0])
 
+        switch("private")
+        unchanged("private files opened to the invited")
         # 4. A tester's life.
         s, r, h = call("POST", "/testeurs/admin/api/login", {"login": "guillaume", "password": PASSWORD, "otp": codes.totp(secret, int(time.time()) // 30)})
         ok("back office login", s == 200, (s, r))
@@ -190,6 +197,13 @@ def main(old, site):
             return e
 
         e = joined()
+        doors = ("/updates/x", "/catalog.json", "/packs/x", "/traffic/x")
+        shared = {"Authorization": "Basic " + base64.b64encode(b"phone:shared").decode()}
+        wrong = basic({**e, "key": "not-it"})
+        for who, h, want in (("an invited phone", basic(e), 200), ("the shared password", shared, 200), ("nobody", {}, 401), ("a wrong key", wrong, 401)):
+            got = [call("GET", p, headers=h)[0] for p in doors]
+            ok("private files, %s: %d" % (who, want), got == [want] * 4, got)
+        ok("a made-up ticket opens nothing", call("GET", "/packs/x?t=tk_x")[0] == 403)
         ok("erasable database holds the name (the check below means something)", traces(tdata, NAME))
         s, t, _ = call("POST", "/testeurs/api/v1/me/telemetry", {}, basic(e))
         tok = bearer(t["telemetry_token"])
@@ -222,6 +236,7 @@ def main(old, site):
         tok = bearer(t["telemetry_token"])
         ok("after erasure every level is off again", not call("GET", "/telemetrie/v1/me/consents", headers=tok)[1]["levels"])
         ok("everything erased", call("DELETE", "/testeurs/api/v1/me", headers=basic(e))[1] == {"erased": True})
+        ok("private files refused afterwards", call("GET", "/packs/x", headers=basic(e))[0] == 401)
         ok("access refused afterwards", call("GET", "/testeurs/api/v1/me", headers=basic(e))[0] == 401)
         left = [x for x in traces(tdata, NAME, MAIL, NOTE) if not x.endswith("copy.db")]
         ok("not a word of the person left on disk at once", not left, left)
@@ -248,6 +263,8 @@ def main(old, site):
         ok("testers closed", call("GET", "/testeurs/api/v1/me")[0] != 401)
         with open(os.path.join(conf, "Caddyfile"), encoding="utf-8") as f:
             ok("Caddy file as before", f.read() == before)
+        with open(os.path.join(conf, "voltnav-data.inc"), encoding="utf-8") as f:
+            ok("data file as before", f.read() == packs)
         with open(os.path.join(old, "tools/volt/telemetry/server.py"), encoding="utf-8") as f:
             ok("old telemetry code back", f.read() == sh("docker", "exec", "voltnav-telemetry", "cat", "/app/server.py"))
         unchanged("way back, old telemetry on the new database")

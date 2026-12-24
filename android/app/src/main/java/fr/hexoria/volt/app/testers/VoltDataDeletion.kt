@@ -44,7 +44,7 @@ object VoltDataDeletion {
             Case.TESTER -> R.string.volt_delete_data_tester
             Case.TELEMETRY -> R.string.volt_delete_data_telemetry
         }
-        if (case == Case.ENDED) return onThePage(activity)
+        if (case == Case.ENDED || (case == Case.NONE && TesterStore(activity).oldRequest)) return onThePage(activity)
         MaterialAlertDialogBuilder(
             activity,
         ).setTitle(R.string.volt_delete_data_title).setMessage(activity.getString(message, CONTACT)).apply {
@@ -65,7 +65,7 @@ object VoltDataDeletion {
 
     /** The app cannot ask any more: the page, or a message. [closed]: once the user chose. */
     fun onThePage(activity: Activity, closed: () -> Unit = {}) {
-        val asked = TesterStore(activity).withdrawals.isNotEmpty()
+        val asked = TesterStore(activity).run { oldRequest || withdrawals.isNotEmpty() }
         val text = if (asked) R.string.volt_withdraw_unknown else R.string.volt_delete_data_ended
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.volt_delete_data_title)
@@ -123,7 +123,7 @@ object VoltDataDeletion {
     fun openLink(activity: Activity, url: String) =
         open(activity, Intent(Intent.ACTION_VIEW, Uri.parse(url)), "$url\n$CONTACT")
 
-    private fun write(activity: Activity) = open(
+    fun write(activity: Activity) = open(
         activity,
         Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$CONTACT"))
             .putExtra(Intent.EXTRA_SUBJECT, activity.getString(R.string.volt_delete_data_title)),

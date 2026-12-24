@@ -43,10 +43,11 @@ cartes). Les règles sont dans `ev/packs/OfflineDownload.kt`, sans Android, pour
 - Les cartes n'attendent jamais les packs. Serveur des packs absent, accès refusé, pas de pack pour la région : la
   carte est utilisable et l'écran le dit. Les deux suivent des accès différents (cartes 261223 publiques, packs sur
   invitation).
+- Couverture : l'écran nomme les régions sans recherche détaillée ; « Tout est prêt » veut dire chaque région (`SearchPart.PARTIAL`).
 - Reprise : les octets reçus restent (cartes, `.part` des packs, et `.staged` pour un pack complet qui attend l'autre
   moitié de sa transaction, revérifié avant usage et effacé après 7 jours sans suite). Le téléchargement repart au retour du réseau, après
   30 s puis de plus en plus tard (10 min au plus) tant que l'app vit, et au lancement suivant. Une pause tient jusqu'à
-  « Reprendre », même après un redémarrage. Un refus du serveur n'est pas redemandé en boucle.
+  « Reprendre », même après un redémarrage : la vérification automatique du lancement ne touche pas ces régions. Un refus du serveur n'est pas redemandé en boucle.
 - Données mobiles : l'accord donné pour les cartes vaut pour leurs packs. Sans téléchargement en cours, les packs
   suivent le réglage « Wi-Fi seulement ».
 - À jour sans action : `VoltDataManager.keepUpToDate` au lancement et juste après une invitation. Un pack supprimé par
@@ -87,5 +88,5 @@ Pour un build sans clé, avec des packs non publiés :
 absentes : le stockage d'Organic Maps garde son propre serveur) et les sert sur `http://10.0.2.2:8788/catalog.json`,
 l'hôte vu depuis l'émulateur Android. Dans un build de test, Réglages › Recherche hors ligne › « Mises à jour des
 données » : saisir cette adresse, Vérifier, puis Télécharger. Seuls les builds de test acceptent `http://10.0.2.2:`
-(manifeste, catalogue et `network_security_config` de debug) ; un build de production n'a aucune adresse de catalogue.
+(manifeste, catalogue et `network_security_config` de debug) ; un build pour Google Play ne lit que le `catalog.json` signé de son serveur, et garde la liste de cartes embarquée.
 `catalog.json` est écrit par `make_catalog.py` (lit le `manifest.json` signé des cartes publié par `voltmaps publish`).

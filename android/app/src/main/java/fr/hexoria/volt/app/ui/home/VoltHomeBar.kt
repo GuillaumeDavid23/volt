@@ -17,6 +17,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import fr.hexoria.volt.app.VoltNearest
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.ev.VehicleDataProvider
@@ -119,6 +120,7 @@ object VoltHomeBar {
         (unfinishedDownload(activity, VoltOfflineDownload.view) ?: nearbyMapsOffer(activity))?.let {
             chips.addView(chip(chips, it))
         }
+        VoltNearest.kinds(activity).forEach { kind -> chips.addView(chip(chips, nearest(activity, kind))) }
         ShortcutKind.entries.forEach { kind ->
             val place = VoltPlaceStore.get(activity, kind) ?: return@forEach
             val compact = HomeShortcut(
@@ -178,6 +180,17 @@ object VoltHomeBar {
             VoltNearbyMapsActivity.markOffered(activity)
             activity.startActivity(VoltNearbyMapsActivity.intent(activity))
         }
+    }
+
+    /** « Nearest charger » or « nearest station »: three choices, ahead first when driving ([VoltNearest]). */
+    private fun nearest(activity: Activity, kind: VoltNearest.Kind): HomeShortcut {
+        val charger = kind == VoltNearest.Kind.CHARGER
+        return HomeShortcut(
+            if (charger) R.drawable.ic_volt_charging else R.drawable.ic_category_fuel,
+            activity.getString(if (charger) R.string.volt_nearest_charger_chip else R.string.volt_nearest_fuel_chip),
+            activity.getString(R.string.volt_nearest_chip_hint),
+            energy = charger,
+        ) { VoltNearest.show(activity, kind) }
     }
 
     internal fun chip(parent: ViewGroup, shortcut: HomeShortcut): View {

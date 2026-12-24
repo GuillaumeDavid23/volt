@@ -1,6 +1,6 @@
 # État du projet VoltNav
 
-Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 23/12/2026 soir, correctif Alpha 6 en cours (tête `71add8a4`) ; avant : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « Convergence Alpha 6 » fait foi.
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 24/12/2026 matin, version livrée `e4f7c0c1` : état détaillé, suite de la deuxième contre-expertise, campagne émulateur et défauts connus dans [`reviews/ALPHA6_ETAT_24DEC.md`](reviews/ALPHA6_ETAT_24DEC.md) (à lire en premier). Avant : 23/12/2026 soir, correctif Alpha 6 en cours (tête `71add8a4`) ; avant : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « Convergence Alpha 6 » fait foi.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
@@ -16,7 +16,18 @@ Niveaux, colonne par colonne : **Codé** · **Intégré** (dans gm7j0x) · **Com
 (tests automatiques ou banc) · **Émul.** (émulateur, DHU pour Android Auto) · **Tél.** (S26) · **Voiture**. Une fonction
 n'est jamais « validée » sur ses seuls tests automatiques.
 
-### Point au 23/12 soir (remplace les colonnes plus bas là où elles diffèrent)
+### Point au 24/12 matin (remplace le point du 23/12 et les colonnes plus bas là où elles diffèrent)
+- Version livrée : `e4f7c0c1` (CI verte). Bundle Google Play 30514048 non signé, contrôlé par `play_bundle.py`, et APK privée
+  arm64 « VoltNav ». Empreintes, contenu et verdict d'usage : [`reviews/ALPHA6_ETAT_24DEC.md`](reviews/ALPHA6_ETAT_24DEC.md).
+- Points de la deuxième contre-expertise : P0-A, P0-B et P0-C, pause, couverture par région, frontières obligatoires et alerte
+  NAS sont corrigés dans le code (PR 126, 127 et 128, `53129159`, `338e434f`). La recharge après reprise n'a pas encore été
+  vue sur émulateur.
+- Émulateur : inscription, cartes et packs en une action, recherche et itinéraire en mode avion, borne la plus proche, et
+  suppression, tous vus. Reprise : 6 cas sur 7 conformes ; le départ hors carte est corrigé par la PR 129 (`00ff816c`), à revoir.
+- Serveur testeurs et site en ligne sur invitation, avec l'accord de Guillaume. Ni S26, ni voiture, ni Android Auto sur cette
+  version.
+
+### Point au 23/12 soir
 - Campagne émulateur faite sur `636e5db0` (8/10 parcours, 0 plantage, mise à niveau depuis l'Alpha 5 sans perte), puis seconde
   APK `33efeabb` vérifiée sur émulateur (signalements avec consentement, sortie du programme, profil, garage vide).
 - `7f3d5f15` installée et démarrée sur le S26 : **recherche en échec** (liste défilée vers le bas, classement). Correctifs

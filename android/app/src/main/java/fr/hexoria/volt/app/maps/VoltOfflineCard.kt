@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.downloader.MapManagerHelper
+import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import fr.hexoria.volt.ev.packs.OfflineStatus
@@ -61,7 +62,9 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         isVisible = v != null
         if (v == null) return
         val done = v.status == OfflineStatus.READY
-        title.text = context.getString(titleOf(v.status), v.percent)
+        // Without a detailed search everywhere, « everything » would say too much.
+        val title = if (done && v.search != SearchPart.READY) R.string.volt_offline_ready_maps else titleOf(v.status)
+        this.title.text = context.getString(title, v.percent)
         bar.isVisible = !done
         bar.setProgressCompat(v.percent, isLaidOut)
         detail.isVisible = !done
@@ -72,7 +75,11 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
             v.mapsReady,
             v.maps,
         )
-        search.setText(searchOf(v.search))
+        search.text = if (v.search == SearchPart.PARTIAL) {
+            context.getString(R.string.volt_offline_search_partial, names(v.without))
+        } else {
+            context.getString(searchOf(v.search))
+        }
         // The title already says that the connection is lost.
         search.isVisible = v.status != OfflineStatus.INTERRUPTED || v.search != SearchPart.UNREACHABLE
         val running = v.status == OfflineStatus.RUNNING
@@ -103,12 +110,15 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
     companion object {
         private const val LARGE_FONT = 1.5f
 
+        fun names(regions: Set<String>): String = regions.map { MapManager.nativeGetName(it) }.sorted().joinToString()
+
         /** What the user is told about the detailed search of the regions. */
         @StringRes
         fun searchOf(part: SearchPart): Int = when (part) {
             SearchPart.CHECKING -> R.string.volt_offline_search_checking
             SearchPart.DOWNLOADING -> R.string.volt_offline_search_downloading
             SearchPart.READY -> R.string.volt_offline_search_ready
+            SearchPart.PARTIAL -> R.string.volt_offline_search_partial
             SearchPart.NONE -> R.string.volt_offline_search_none
             SearchPart.WAITING_WIFI -> R.string.volt_offline_search_wifi
             SearchPart.NO_SPACE -> R.string.volt_offline_search_space

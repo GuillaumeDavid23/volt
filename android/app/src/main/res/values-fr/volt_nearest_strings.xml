@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_nearest_charger_chip">Borne la plus proche</string>
+  <string name="volt_nearest_fuel_chip">Station la plus proche</string>
+  <string name="volt_nearest_chip_hint">3 choix</string>
+  <string name="volt_nearest_chargers">Bornes les plus proches</string>
+  <string name="volt_nearest_fuel">Stations-service les plus proches</string>
+  <string name="volt_nearest_more">Voir tout</string>
+  <string name="volt_nearest_behind">derrière vous, %1$s</string>
+  <string name="volt_nearest_kw">jusqu’à %1$d kW</string>
+  <string name="volt_nearest_out_of_reach">niveau peut-être insuffisant</string>
+  <string name="volt_nearest_access_unconfirmed">Accès à confirmer</string>
+  <string name="volt_nearest_arrival">environ %1$d %% à l’arrivée (estimation)</string>
+  <string name="volt_nearest_plug_unchecked">prise à vérifier</string>
+  <string name="volt_nearest_kw_car">%1$d kW pour votre véhicule</string>
+  <string name="volt_nearest_no_price">prix non disponible</string>
+</resources>

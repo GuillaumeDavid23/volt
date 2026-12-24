@@ -1025,6 +1025,38 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedRebuildIsAsk
   TestLeavingRoute(*m_session, info);
 }
 
+// A first route that cannot be built leaves the session ready for another try, not « building » for ever.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedBuildIsOver)
+{
+  vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.004}};
+  TimedSignal failedSignal;
+  TimedSignal builtSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(
+        make_unique<ReturnCodesRouter>(
+            initializer_list<RouterResultCode>{RouterResultCode::InternalError, RouterResultCode::NoError}, kRoute),
+        nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) { builtSignal.Signal(); },
+                                   nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
+                                   [&failedSignal, this](RouterResultCode c)
+    {
+      TEST_EQUAL(c, RouterResultCode::InternalError, ());
+      TEST(!m_session->IsBuilding(), ());
+      TEST(!m_session->IsRouteValid(), ());
+      failedSignal.Signal();
+    });
+    m_session->BuildRoute(Checkpoints(kRoute.front(), kRoute.back()), RouterDelegate::kNoTimeout);
+    TEST(m_session->IsBuilding(), ());
+  });
+  TEST(failedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No failure reported."));
+
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  { m_session->BuildRoute(Checkpoints(kRoute.front(), kRoute.back()), RouterDelegate::kNoTimeout); });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+}
+
 // The distance driven is counted once, however many rebuilds fail before one succeeds.
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedRebuildsKeepTheProgress)
 {

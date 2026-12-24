@@ -434,8 +434,7 @@ public class MapButtonsController extends Fragment
   {
     if (recording != null && UiUtils.isVisible(recording))
       return recording.getBottom() - parent.getTop();
-    final int margin =
-        parent.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp ? lp.topMargin : 0;
+    final int margin = parent.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp ? lp.topMargin : 0;
     return margin > 0 ? Math.max(-140, -margin) : -140;
   }
 

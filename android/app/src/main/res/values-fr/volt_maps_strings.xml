@@ -57,4 +57,23 @@
   <string name="volt_offline_included">Recherche détaillée comprise : %1$s.</string>
   <string name="volt_nearby_locating">Recherche de votre position…</string>
   <string name="volt_offline_missing">Pas encore de recherche détaillée pour : %1$s.</string>
+  <string name="volt_offline_no_space">Espace insuffisant · %1$d %%</string>
+  <string name="volt_offline_invitation">J’ai une invitation</string>
+  <string name="volt_offline_search_update">Mettez VoltNav à jour pour recevoir la recherche détaillée. La recherche des cartes fonctionne hors connexion.</string>
+  <!-- One state for each region of a download. -->
+  <string name="volt_offline_region_paused">En pause</string>
+  <string name="volt_offline_region_map_active">Carte en téléchargement</string>
+  <string name="volt_offline_region_map_missing">En attente du réseau</string>
+  <string name="volt_offline_region_map_space">Espace insuffisant pour la carte</string>
+  <string name="volt_offline_region_map_denied">Accès nécessaire pour la carte</string>
+  <string name="volt_offline_region_checking">Carte installée, recherche détaillée en cours de vérification</string>
+  <string name="volt_offline_region_downloading">Carte installée, recherche détaillée en téléchargement</string>
+  <string name="volt_offline_region_ready">Carte installée, recherche détaillée disponible</string>
+  <string name="volt_offline_region_none">Carte installée, recherche détaillée non disponible dans cette région</string>
+  <string name="volt_offline_region_wifi">Carte installée, recherche détaillée en attente de Wi-Fi</string>
+  <string name="volt_offline_region_space">Carte installée, espace insuffisant pour la recherche détaillée</string>
+  <string name="volt_offline_region_denied">Carte installée, accès nécessaire pour la recherche détaillée</string>
+  <string name="volt_offline_region_update">Carte installée, mettez VoltNav à jour pour la recherche détaillée</string>
+  <string name="volt_offline_region_left">Carte installée, recherche détaillée à terminer</string>
+  <string name="volt_nearby_paused">en pause, %1$s</string>
 </resources>

@@ -50,6 +50,13 @@
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_join_intro"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <TextView
+        android:id="@+id/volt_testers_join_what"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_testers_join_what"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <LinearLayout
         style="@style/Volt.Card"
         android:layout_marginTop="@dimen/volt_space_l">

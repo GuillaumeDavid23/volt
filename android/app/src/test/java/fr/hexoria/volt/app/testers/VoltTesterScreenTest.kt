@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app.testers
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.widget.CompoundButton
@@ -76,6 +77,16 @@ class VoltTesterScreenTest {
         val activity = screen(first = false)
         activity.findViewById<View>(R.id.volt_share_save).performClick()
         assertTrue(activity.findViewById<View>(R.id.volt_start_done).isShown)
+    }
+
+    @Test
+    fun theInvitationIsExplainedToWhoeverHasNoCode() {
+        assertTrue(screen(first = true).findViewById<View>(R.id.volt_testers_join_what).isShown)
+        val link = Intent(app, VoltTesterActivity::class.java)
+            .setData(Uri.parse("https://volt.hexoria.fr/invitation#0123456789AB"))
+        val invited = Robolectric.buildActivity(VoltTesterActivity::class.java, link).setup().get()
+        assertEquals("0123-4567-89AB", invited.findViewById<TextView>(R.id.volt_testers_code).text.toString())
+        assertFalse(invited.findViewById<View>(R.id.volt_testers_join_what).isShown)
     }
 
     /** The entry shows whether the service is open or not: nothing is asked of the server before a tap. */

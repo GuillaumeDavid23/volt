@@ -173,6 +173,8 @@ class VoltTesterFragment : Fragment() {
             R.id.volt_testers_age,
             R.id.volt_testers_profile,
         ).forEach { view.findViewById<View>(it).isVisible = !known }
+        // Whoever came by the link has the code: nothing to explain.
+        view.findViewById<View>(R.id.volt_testers_join_what).isVisible = value(view, R.id.volt_testers_code).isEmpty()
     }
 
     /** The invitation link opened the app: the code is filled in, joining stays the tester's decision. */

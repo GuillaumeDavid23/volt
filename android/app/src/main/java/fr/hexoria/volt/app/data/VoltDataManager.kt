@@ -43,8 +43,8 @@ import java.util.concurrent.TimeUnit
  * manifests of the countries of the maps on the phone, plans the packs of those map regions (each file once) and
  * installs them. Maps stay with the Organic Maps storage, which already downloads, checks and updates them.
  *
- * No catalog is published yet and catalogs are not signed yet: the catalog address can only be set in a debug
- * build (Réglages > Recherche hors ligne). A release build has no address and does nothing.
+ * The catalog is the one of the server of the build, signed (docs/volt/DATA_KEYS.md); only a debug build can read
+ * another address (Réglages > Recherche hors ligne). A build without a server has no catalog and does nothing.
  */
 object VoltDataManager {
     private const val TAG = "VoltData"
@@ -99,6 +99,9 @@ object VoltDataManager {
 
         /** By the app itself: neither a pack the user deleted, nor mobile data unless the user allowed it for data. */
         KEEP_UP_TO_DATE,
+
+        /** The regions of the user's download: a pack deleted before comes back with its region, not the others. */
+        REGIONS,
         DOWNLOAD,
     }
 
@@ -200,10 +203,12 @@ object VoltDataManager {
 
     /**
      * Main thread. Brings the packs of the maps on the phone, on Wi-Fi (or as the user set it): after an invitation,
-     * an update of the app or a new release of the packs, the search follows the maps without another action. Regions
-     * of a download the user paused wait for it to resume, their maps already here or not.
+     * an update of the app or a new release of the packs, the search follows the maps without another action.
      */
     fun keepUpToDate(context: Context) = start(context, Ask.KEEP_UP_TO_DATE)
+
+    /** Main thread. The packs of the download of the user ([VoltOfflineDownload]), its paused regions aside. */
+    fun downloadRegions(context: Context) = start(context, Ask.REGIONS)
 
     /** Main thread. Reads the catalog again and installs every planned pack. */
     fun downloadAll(context: Context) {
@@ -249,12 +254,12 @@ object VoltDataManager {
         post(state)
         val job = VoltOfflineDownload.job(app)
         // A download accepted on mobile data brings its packs with it.
-        val metered = job?.paused == false && MapManager.nativeIsDownloadOn3gEnabled()
+        val metered = !job?.active.isNullOrEmpty() && MapManager.nativeIsDownloadOn3gEnabled()
         val request = Request(
             url,
             ask,
             coming = job?.maps?.keys.orEmpty(),
-            held = job?.takeIf { it.paused && ask == Ask.KEEP_UP_TO_DATE }?.maps?.keys.orEmpty(),
+            held = job?.paused.orEmpty(),
             around,
             wifiOnly = isWifiOnly(app) && !metered,
         )
@@ -267,12 +272,16 @@ object VoltDataManager {
         val ask: Ask,
         /** Maps being downloaded: their packs come with them, without waiting for the end. */
         val coming: Set<String>,
-        /** Regions of a paused download: the app brings them nothing by itself. */
+        /** Regions the user paused: nothing comes for them before the user resumes them, whatever else is asked. */
         val held: Set<String>,
         val around: Set<String>,
         val wifiOnly: Boolean,
     ) {
         val download get() = ask != Ask.CHECK
+
+        /** A pack the user deleted, asked for again. */
+        fun bringsBack(e: DataPackEntry) =
+            ask == Ask.DOWNLOAD || (ask == Ask.REGIONS && e.mwm.any { it in coming && it !in held })
     }
 
     private fun finish(context: Context, result: State) = main.post {
@@ -336,7 +345,7 @@ object VoltDataManager {
             checkedAtMs = System.currentTimeMillis(),
             mapsVersion = catalog.maps?.version,
             actions = DataPackPlan.plan(manifests, regions, installed, device)
-                .filterNot { request.ask != Ask.DOWNLOAD && it.entry.id in removed(context) },
+                .filterNot { it.entry.id in removed(context) && !request.bringsBack(it.entry) },
             regions = regions,
             known = known,
             manifests = manifests,
@@ -419,7 +428,11 @@ object VoltDataManager {
                 error = e
             }
         }
-        if (installed.isNotEmpty()) VoltPlacesStore.reload(context)
+        if (installed.isNotEmpty()) {
+            VoltPlacesStore.reload(context)
+            // Back on the phone: its updates come again too.
+            prefs(context).edit { putStringSet(KEY_REMOVED, removed(context) - installed) }
+        }
         return planned.copy(
             actions = planned.actions.map { a -> if (a.entry.id in installed) DataPackAction.UpToDate(a.entry) else a },
             installed = installed(context),

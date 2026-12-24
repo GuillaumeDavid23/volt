@@ -142,6 +142,20 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 
 4. Publier la page de suppression, puis passer les réponses à « Oui » (§5).
 5. Capture réseau sur un téléphone, version réellement distribuée : démarrage, trajet avec et sans météo, téléchargement, inscription, signalement.
+
+   Sur l'émulateur, une capture par ligne, app fraîchement installée, puis `tools/volt-e2e/netflow.py capture.pcap --base sans-app.pcap`
+   (`adb emu network capture start|stop`). **Pas encore faite.** Attendu d'après le code :
+
+   | Séance | Hôtes attendus | Ne doit pas apparaître |
+   |---|---|---|
+   | Appareil sans VoltNav, 2 min | (référence) | |
+   | Premier lancement, « Continuer sans compte », 5 min | `volt.hexoria.fr`, pour le catalogue des cartes et des fichiers | tout autre hôte |
+   | Trajet, météo coupée, aucun accord | `volt.hexoria.fr` (prix, trafic, bornes) | `api.met.no` ; octets envoyés au-delà des demandes |
+   | Même trajet, météo active | les mêmes, plus `api.met.no` | tout autre hôte |
+   | Inscription, puis aucun accord | `volt.hexoria.fr` | `/telemetrie/` dans le journal du serveur |
+   | Chaque accord seul, même trajet | `volt.hexoria.fr` | un champ d'un autre accord dans la télémétrie reçue |
+
+   L'outil ne déchiffre rien : il donne l'hôte et les octets. Ce qui part vers `/telemetrie/` se lit donc du côté du serveur.
 6. Relevé des journaux et des sauvegardes du serveur (§6).
 
 ## 9. Mettre à jour la déclaration

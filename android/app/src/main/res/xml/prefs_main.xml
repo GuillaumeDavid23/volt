@@ -313,6 +313,30 @@
       android:summary="@string/volt_delete_data_summary"
       android:persistent="false" />
     <androidx.preference.PreferenceCategory
+      android:key="volt_test_tools"
+      android:title="@string/volt_section_test_tools">
+      <Preference
+        android:key="volt_profile"
+        android:title="@string/volt_profile_title"
+        android:summary="@string/volt_profile_entry"
+        android:persistent="false" />
+      <Preference
+        android:key="volt_testers"
+        android:title="@string/volt_testers_title"
+        android:summary="@string/volt_testers_entry"
+        android:persistent="false" />
+      <Preference
+        android:key="volt_test_telemetry"
+        android:title="@string/volt_telemetry_title"
+        android:summary="@string/volt_telemetry_entry_summary"
+        android:persistent="false" />
+      <Preference
+        android:key="volt_updates"
+        android:title="@string/volt_update_title"
+        android:summary="@string/volt_update_entry_summary"
+        android:persistent="false" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory
       android:key="@string/pref_privacy"
       android:title="@string/volt_section_data">
       <SwitchPreferenceCompat
@@ -353,30 +377,6 @@
         android:summary="@string/mobile_data_description"
         android:entries="@array/mobile_data_options"
         android:entryValues="@array/mobile_data_options_values" />
-    </androidx.preference.PreferenceCategory>
-    <androidx.preference.PreferenceCategory
-      android:key="volt_test_tools"
-      android:title="@string/volt_section_test_tools">
-      <Preference
-        android:key="volt_profile"
-        android:title="@string/volt_profile_title"
-        android:summary="@string/volt_profile_entry"
-        android:persistent="false" />
-      <Preference
-        android:key="volt_testers"
-        android:title="@string/volt_testers_title"
-        android:summary="@string/volt_testers_entry"
-        android:persistent="false" />
-      <Preference
-        android:key="volt_test_telemetry"
-        android:title="@string/volt_telemetry_title"
-        android:summary="@string/volt_telemetry_entry_summary"
-        android:persistent="false" />
-      <Preference
-        android:key="volt_updates"
-        android:title="@string/volt_update_title"
-        android:summary="@string/volt_update_entry_summary"
-        android:persistent="false" />
     </androidx.preference.PreferenceCategory>
   </androidx.preference.PreferenceScreen>
 

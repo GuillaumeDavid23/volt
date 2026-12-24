@@ -1,6 +1,7 @@
 #include "drape_frontend/rule_drawer.hpp"
 
 #include "drape_frontend/apply_feature_functors.hpp"
+#include "drape_frontend/building_height.hpp"
 #include "drape_frontend/clip_splines_builder.hpp"
 #include "drape_frontend/engine_context.hpp"
 #include "drape_frontend/line_shape.hpp"
@@ -15,6 +16,7 @@
 #include "terrain/isolines_tracer.hpp"
 #include "terrain/terrain_utils.hpp"
 
+#include "indexer/classificator.hpp"
 #include "indexer/drawing_rules.hpp"
 #include "indexer/feature.hpp"
 #include "indexer/feature_algo.hpp"
@@ -26,9 +28,11 @@
 
 #include "geometry/clipping.hpp"
 #include "geometry/mercator.hpp"
+#include "geometry/triangle2d.hpp"
 
 #include "base/assert.hpp"
 #include "base/macros.hpp"
+#include "base/math.hpp"
 #include "base/string_utils.hpp"
 
 #if defined(DRAW_TILE_NET) || defined(TERRAIN_DEBUG_MESH)
@@ -37,8 +41,10 @@
 #include <set>
 #endif
 
+#include <algorithm>
 #include <array>
 #include <functional>
+#include <optional>
 #include <vector>
 
 namespace df
@@ -55,29 +61,26 @@ std::array<size_t, 10> const kAverageSegmentsCount = {
 // clang-format on
 
 double constexpr kMetersPerLevel = 3.0;
+// Low buildings would look flat in the perspective view at their true height.
+double constexpr kHeightExaggeration = 1.5;
 
-double GetBuildingHeightInMeters(FeatureType & f)
+std::optional<double> GetBuildingHeightInMeters(FeatureType & f)
 {
-  double constexpr kDefaultHeightInMeters = 3.0;
+  double value;
+  if (strings::to_double(f.GetMetadata(feature::Metadata::FMD_HEIGHT), value) && value > 0.0)
+    return value;
+  if (strings::to_double(f.GetMetadata(feature::Metadata::FMD_BUILDING_LEVELS), value) && value > 0.0)
+    return value * kMetersPerLevel;
+  return {};
+}
 
-  double heightInMeters = kDefaultHeightInMeters;
-
-  auto value = f.GetMetadata(feature::Metadata::FMD_HEIGHT);
-  if (!value.empty())
-  {
-    if (!strings::to_double(value, heightInMeters))
-      heightInMeters = kDefaultHeightInMeters;
-  }
-  else
-  {
-    value = f.GetMetadata(feature::Metadata::FMD_BUILDING_LEVELS);
-    if (!value.empty())
-    {
-      if (strings::to_double(value, heightInMeters))
-        heightInMeters *= kMetersPerLevel;
-    }
-  }
-  return heightInMeters;
+BuildingKind GetBuildingKind(feature::TypesHolder const & types)
+{
+  static uint32_t const garage = classif().GetTypeByPath({"building", "garage"});
+  static uint32_t const worship = classif().GetTypeByPath({"amenity", "place_of_worship"});
+  if (types.Has(garage))
+    return BuildingKind::Garage;
+  return types.HasWithSubclass(worship) ? BuildingKind::PlaceOfWorship : BuildingKind::Regular;
 }
 
 double GetBuildingMinHeightInMeters(FeatureType & f)
@@ -273,18 +276,29 @@ void RuleDrawer::ProcessAreaAndPointStyle(FeatureType & f, Stylist const & s)
   float areaMinHeight = 0.0f;
   if (is3dBuilding)
   {
-    double const heightInMeters = GetBuildingHeightInMeters(f);
     double const minHeightInMeters = GetBuildingMinHeightInMeters(f);
     // Loads geometry of the feature.
     featureCenter = feature::GetCenter(f, m_zoomLevel);
     double const lon = mercator::XToLon(featureCenter.x);
     double const lat = mercator::YToLat(featureCenter.y);
 
-    m2::RectD rectMercator = mercator::MetersToXY(lon, lat, heightInMeters);
-    areaHeight = static_cast<float>((rectMercator.SizeX() + rectMercator.SizeY()) * 0.5);
+    // The rect spans one meter on each side of the center.
+    m2::RectD const meterRect = mercator::MetersToXY(lon, lat, 1.0);
+    double const mercatorPerMeter = (meterRect.SizeX() + meterRect.SizeY()) * 0.25;
 
-    rectMercator = mercator::MetersToXY(lon, lat, minHeightInMeters);
-    areaMinHeight = static_cast<float>((rectMercator.SizeX() + rectMercator.SizeY()) * 0.5);
+    auto heightInMeters = GetBuildingHeightInMeters(f);
+    if (!heightInMeters)
+    {
+      double footprint = 0.0;
+      f.ForEachTriangle([&footprint](m2::PointD const & p1, m2::PointD const & p2, m2::PointD const & p3)
+      { footprint += m2::GetTriangleArea(p1, p2, p3); }, m_zoomLevel);
+      heightInMeters = EstimateBuildingHeightInMeters(GetBuildingKind(types), footprint / math::Pow2(mercatorPerMeter));
+      // A part that starts above the ground still needs some height.
+      heightInMeters = std::max(*heightInMeters, minHeightInMeters + kMetersPerLevel);
+    }
+
+    areaHeight = static_cast<float>(*heightInMeters * kHeightExaggeration * mercatorPerMeter);
+    areaMinHeight = static_cast<float>(minHeightInMeters * kHeightExaggeration * mercatorPerMeter);
   }
 
   bool applyPointStyle = s.m_symbolRule || s.m_captionRule || s.m_houseNumberRule;
@@ -307,8 +321,12 @@ void RuleDrawer::ProcessAreaAndPointStyle(FeatureType & f, Stylist const & s)
   float const areaOpacity =
       m_context->GetBackgroundMode() == dp::BackgroundMode::Satellite ? m_context->GetAreaOpacity() : 1.0f;
 
+  // A dark map has no sun, and a motorway shows too many buildings for too short a time.
+  bool const hasShadow = is3dBuilding && !MapStyleIsDark(m_mapStyle) && areaOpacity == 1.0f &&
+                         m_context->GetMapContext().m_road != RoadContext::Fast;
+
   ApplyAreaFeature apply(m_applyParams, f, s.m_captionDescriptor, isBuilding, m_isMwmBorder(types),
-                         areaMinHeight /* minPosZ */, areaHeight /* posZ */, areaOpacity);
+                         areaMinHeight /* minPosZ */, areaHeight /* posZ */, hasShadow, areaOpacity);
 
   if (areaOpacity > 0.0f && !skipTriangles && (s.m_areaRule || s.m_hatchingRule))
   {
@@ -442,7 +460,7 @@ void RuleDrawer::operator()(FeatureType & f)
       style = MapStyleIsDark(m_mapStyle) ? MapStyleOutdoorsDark : MapStyleOutdoorsLight;
   }
 
-  Stylist const s(f, m_zoomLevel, m_deviceLang, style);
+  Stylist const s(f, m_zoomLevel, m_deviceLang, style, m_context->GetMapContext());
 
   // No drawing rules.
   if (!s.m_symbolRule && !s.m_captionRule && !s.m_houseNumberRule && s.m_lineRules.empty() && !s.m_areaRule &&

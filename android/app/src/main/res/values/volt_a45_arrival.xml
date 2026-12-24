@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Energy lab: departure forecast against the level found at the destination. French in values-fr. -->
+<resources>
+  <string name="volt_arrival_check_title">Departure forecast vs arrival</string>
+  <string name="volt_arrival_check_note">Trips guided to their destination. Error = level found minus level predicted at departure, only when the arrival level is a fresh OBD2 reading or was typed at the destination. Band = predicted ± its uncertainty. Kept on this phone only.</string>
+  <string name="volt_arrival_check_empty">No trip recorded yet. A trip is recorded when the guidance reaches its destination.</string>
+  <string name="volt_arrival_check_summary">%1$d of %2$d trips compared (%3$d OBD2, %4$d typed)\nMean error %5$s pts · mean absolute error %6$s pts\nWithin band: %7$s</string>
+  <string name="volt_arrival_check_summary_none">%1$d trips recorded, none with a measured arrival level: no error computed.</string>
+  <string name="volt_arrival_check_row_head">%1$s · %2$s · %3$s km</string>
+  <string name="volt_arrival_check_row_departure">Departure %1$s (%2$s) · predicted %3$s, band %4$s</string>
+  <string name="volt_arrival_check_row_arrival">Arrival %1$s (%2$s) · error %3$s pts, %4$s</string>
+  <string name="volt_arrival_check_row_arrival_none">Arrival %1$s (%2$s) · no measured error</string>
+  <string name="volt_arrival_check_in_band">within band</string>
+  <string name="volt_arrival_check_out_band">outside band</string>
+  <string name="volt_arrival_check_no_band">no band</string>
+  <string name="volt_arrival_check_with_stops">%1$d charges planned (plan arrival)</string>
+  <string name="volt_arrival_check_origin_measured">OBD2</string>
+  <string name="volt_arrival_check_origin_manual">typed</string>
+  <string name="volt_arrival_check_origin_estimated">estimated</string>
+  <string name="volt_arrival_check_origin_simulated">simulated</string>
+  <string name="volt_arrival_check_measure_obd">OBD2 measured</string>
+  <string name="volt_arrival_check_measure_typed">typed at the destination</string>
+  <string name="volt_arrival_check_measure_typed_earlier">typed earlier, not the arrival level</string>
+  <string name="volt_arrival_check_measure_estimated">estimated, not a measure</string>
+  <string name="volt_arrival_check_measure_stale">OBD2 too old</string>
+  <string name="volt_arrival_check_measure_unverified">unchecked source</string>
+  <string name="volt_arrival_check_measure_simulated">simulated</string>
+  <string name="volt_arrival_check_measure_none">none</string>
+  <string name="volt_arrival_check_caveat_stops">Not counted: whether each stop charged as planned is not checked.</string>
+  <string name="volt_arrival_check_caveat_plan">Not counted: the charging stops changed on the way.</string>
+  <string name="volt_arrival_check_caveat_simulated">Not counted: simulated departure level.</string>
+  <string name="volt_arrival_check_type">Type the arrival level</string>
+  <string name="volt_arrival_check_type_message">Level shown on the dashboard now, at %1$s (arrived at %2$s).</string>
+  <string name="volt_arrival_check_type_refused">Too late or level already known: not recorded.</string>
+  <string name="volt_arrival_check_delete">Delete these records</string>
+  <string name="volt_arrival_check_delete_confirm">Delete every departure/arrival comparison kept on this phone?</string>
+</resources>

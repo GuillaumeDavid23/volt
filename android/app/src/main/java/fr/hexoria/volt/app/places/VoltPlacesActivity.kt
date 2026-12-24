@@ -10,15 +10,23 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.data.VoltDataManager
+import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.ev.packs.DataPackAction
+import fr.hexoria.volt.ev.packs.PackImport
+import fr.hexoria.volt.ev.packs.PackLayers
 import java.util.concurrent.Executors
 
 /**
@@ -41,11 +49,17 @@ class VoltPlacesFragment : Fragment() {
     private lateinit var status: TextView
     private lateinit var list: LinearLayout
 
+    private companion object {
+        /** YYYY-MM-DD of an ISO date. */
+        const val DATE_LENGTH = 10
+    }
+
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
-    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        uri?.let(::import)
+    // Several files at once: the addresses, the places and their OpenStreetMap layer of each region are separate packs.
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) import(uris)
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
@@ -67,10 +81,114 @@ class VoltPlacesFragment : Fragment() {
         view.findViewById<Button>(R.id.volt_places_import).setOnClickListener {
             picker.launch(arrayOf("*/*"))
         }
+        bindOnlineSearch(view)
+        if (BuildConfig.DEBUG) bindDataManager(view)
         refresh()
     }
 
+    private val dataListener = VoltDataManager.Listener { showData(it) }
+    private var dataStatus: TextView? = null
+    private var dataAction: Button? = null
+
+    private fun bindDataManager(view: View) {
+        val ctx = requireContext()
+        view.findViewById<View>(R.id.volt_data_card).visibility = View.VISIBLE
+        val catalog = view.findViewById<EditText>(R.id.volt_data_catalog)
+        catalog.setText(VoltDataManager.catalogUrl(ctx).orEmpty())
+        catalog.doAfterTextChanged { VoltDataManager.setCatalogUrl(ctx, it?.toString().orEmpty()) }
+        val wifi = view.findViewById<SwitchCompat>(R.id.volt_data_wifi_only)
+        wifi.isChecked = VoltDataManager.isWifiOnly(ctx)
+        wifi.setOnCheckedChangeListener { _, checked -> VoltDataManager.setWifiOnly(ctx, checked) }
+        dataStatus = view.findViewById(R.id.volt_data_status)
+        dataAction = view.findViewById<Button>(R.id.volt_data_action).apply {
+            setOnClickListener {
+                val s = VoltDataManager.state
+                when {
+                    s.running -> VoltDataManager.cancel()
+                    s.pending.isNotEmpty() -> VoltDataManager.downloadAll(ctx)
+                    else -> VoltDataManager.check(ctx)
+                }
+            }
+        }
+        VoltDataManager.addListener(dataListener)
+    }
+
+    private fun showData(s: VoltDataManager.State) {
+        val status = dataStatus ?: return
+        val action = dataAction ?: return
+        status.text = dataText(s)
+        action.text = when {
+            s.running -> getString(R.string.volt_data_stop)
+
+            s.pending.isNotEmpty() -> getString(
+                R.string.volt_data_download,
+                android.text.format.Formatter.formatShortFileSize(requireContext(), s.pending.sumOf { it.entry.size }),
+            )
+
+            else -> getString(R.string.volt_data_check)
+        }
+        if (!s.running && s.checkedAtMs != null) refresh()
+    }
+
+    private fun dataText(s: VoltDataManager.State): String {
+        val upToDate = s.actions.count { it is DataPackAction.UpToDate }
+        return when {
+            s.running && s.current != null -> getString(R.string.volt_data_downloading, s.current)
+
+            s.running -> getString(R.string.volt_data_running)
+
+            s.lastCancelled -> getString(R.string.volt_data_cancelled)
+
+            s.lastError == VoltDataManager.NO_CATALOG -> getString(R.string.volt_data_none)
+
+            s.lastError == VoltDataManager.ACCESS_DENIED -> getString(R.string.volt_data_denied)
+
+            s.lastError != null -> getString(R.string.volt_data_failed, s.lastError)
+
+            s.checkedAtMs == null -> ""
+
+            else -> getString(
+                R.string.volt_data_result,
+                s.mapsVersion?.toString() ?: "—",
+                upToDate,
+                s.pending.size,
+                s.actions.size - s.pending.size - upToDate,
+            )
+        }
+    }
+
+    private fun bindOnlineSearch(view: View) {
+        val ctx = requireContext()
+        val toggle = view.findViewById<SwitchCompat>(R.id.volt_online_search_enabled)
+        val onlineStatus = view.findViewById<TextView>(R.id.volt_online_search_status)
+        val endpoint = view.findViewById<EditText>(R.id.volt_online_search_endpoint)
+        fun showStatus() {
+            onlineStatus.setText(
+                when {
+                    !VoltOnlineSearch.isEnabled(ctx) -> R.string.volt_online_search_off
+                    VoltOnlineSearch.isActive(ctx) -> R.string.volt_online_search_on
+                    else -> R.string.volt_online_search_unavailable
+                },
+            )
+        }
+        toggle.isChecked = VoltOnlineSearch.isEnabled(ctx)
+        toggle.setOnCheckedChangeListener { _, checked ->
+            VoltOnlineSearch.setEnabled(ctx, checked)
+            showStatus()
+        }
+        if (BuildConfig.DEBUG) {
+            endpoint.visibility = View.VISIBLE
+            endpoint.setText(VoltOnlineSearch.endpoint(ctx))
+            endpoint.doAfterTextChanged {
+                VoltOnlineSearch.setEndpoint(ctx, it?.toString().orEmpty())
+                showStatus()
+            }
+        }
+        showStatus()
+    }
+
     override fun onDestroy() {
+        VoltDataManager.removeListener(dataListener)
         worker.shutdownNow()
         super.onDestroy()
     }
@@ -78,7 +196,7 @@ class VoltPlacesFragment : Fragment() {
     private fun refresh() {
         val app = requireContext().applicationContext
         worker.execute {
-            val packs = VoltPlacesStore.installed(app)
+            val packs = VoltPlacesStore.installed(app).filterNot { it.isNationalIndex }
             main.post { if (isAdded) show(packs) }
         }
     }
@@ -93,10 +211,20 @@ class VoltPlacesFragment : Fragment() {
         val inflater = LayoutInflater.from(requireContext())
         for (pack in packs) {
             val row = inflater.inflate(R.layout.volt_places_row, list, false)
-            row.findViewById<TextView>(R.id.volt_places_row_title).text =
-                getString(R.string.volt_places_row_title, regionName(pack.region), pack.places)
-            row.findViewById<TextView>(R.id.volt_places_row_summary).text =
-                getString(R.string.volt_places_row_summary, pack.generated.take(10), pack.attribution)
+            row.findViewById<TextView>(R.id.volt_places_row_title).text = getString(
+                when {
+                    pack.isAddresses -> R.string.volt_addresses_row_title
+                    pack.kind == "places-osm" -> R.string.volt_places_osm_row_title
+                    else -> R.string.volt_places_row_title
+                },
+                regionName(pack.region),
+                pack.places,
+            )
+            row.findViewById<TextView>(R.id.volt_places_row_summary).text = getString(
+                if (pack.isAddresses) R.string.volt_addresses_row_summary else R.string.volt_places_row_summary,
+                pack.generated.take(10),
+                pack.attribution,
+            )
             row.setOnClickListener { confirmDelete(pack) }
             list.addView(row)
         }
@@ -105,6 +233,7 @@ class VoltPlacesFragment : Fragment() {
     private fun regionName(region: String): String = when (region) {
         "FR-80" -> "Somme"
         "FR-62" -> "Pas-de-Calais"
+        "FR-80-62", "FR-80+FR-62" -> "Somme et Pas-de-Calais"
         else -> region
     }
 
@@ -122,19 +251,53 @@ class VoltPlacesFragment : Fragment() {
             .show()
     }
 
-    private fun import(uri: Uri) {
+    private fun import(uris: List<Uri>) {
         val app = requireContext().applicationContext
         status.setText(R.string.volt_places_importing)
         worker.execute {
-            val message = try {
-                val info = VoltPlacesStore.import(app, uri)
-                app.getString(R.string.volt_places_imported, regionName(info.region), info.places)
-            } catch (e: java.io.IOException) {
-                app.getString(R.string.volt_places_import_failed, e.message ?: "")
+            val messages = uris.map { uri ->
+                try {
+                    val (info, outcome) = VoltPlacesStore.import(app, uri)
+                    if (outcome == PackImport.Outcome.SAME) {
+                        app.getString(R.string.volt_places_import_same, regionName(info.region))
+                    } else {
+                        app.getString(
+                            if (info.isAddresses) R.string.volt_addresses_imported else R.string.volt_places_imported,
+                            regionName(info.region),
+                            info.places,
+                        )
+                    }
+                } catch (e: VoltPlacesStore.OlderThanInstalled) {
+                    app.getString(R.string.volt_places_import_older, e.installed.take(DATE_LENGTH))
+                } catch (e: VoltPlacesStore.SameDateAsInstalled) {
+                    app.getString(R.string.volt_places_import_same_date, e.installed.take(DATE_LENGTH))
+                } catch (_: VoltPlacesStore.Damaged) {
+                    app.getString(R.string.volt_places_import_damaged)
+                } catch (e: VoltPlacesStore.LayerWithoutCore) {
+                    app.getString(
+                        if (e.problem == PackLayers.Problem.NO_CORE) {
+                            R.string.volt_places_import_layer_no_core
+                        } else {
+                            R.string.volt_places_import_layer_other_build
+                        },
+                    )
+                } catch (_: VoltPlacesStore.NeedsAppUpdate) {
+                    app.getString(R.string.volt_places_import_app_update)
+                } catch (e: java.io.IOException) {
+                    app.getString(R.string.volt_places_import_failed, e.message ?: "")
+                }
             }
             main.post {
-                Toast.makeText(app, message, Toast.LENGTH_LONG).show()
-                if (isAdded) refresh()
+                // A dialog, not a toast: a toast cut the longer messages of the campaign of 22/12.
+                if (isAdded) {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(messages.joinToString("\n\n"))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                    refresh()
+                } else {
+                    Toast.makeText(app, messages.joinToString("\n"), Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

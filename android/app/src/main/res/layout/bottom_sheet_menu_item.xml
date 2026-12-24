@@ -34,7 +34,7 @@
     android:ellipsize="end"
     android:paddingStart="@dimen/volt_space_l"
     android:paddingEnd="@dimen/volt_space_m"
-    android:singleLine="true"
+    android:maxLines="2"
     android:textAppearance="@style/Volt.TextAppearance.RowTitle"
     android:textColor="@color/volt_on_surface"
     tools:text="Menu Item" />

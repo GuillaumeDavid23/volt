@@ -1,11 +1,13 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.range.EnergySegment
 
 /**
  * Keeps a battery level between two reliable readings, with or without navigation: the last level that was usable
- * (OBD2 measure validated, simulator or typed value), minus the energy of the distance driven since, from GPS fixes
+ * (OBD2 measure validated or typed value), minus the energy of the distance driven since, from GPS fixes
  * and the consumption model. Tagged [DataOrigin.ESTIMATED] / [DataTrust.ESTIMATED], never shown as a measure.
+ * Simulator readings never anchor it: once the simulator stops, its level would come back as a real estimate.
  *
  * Confidence falls as data ages: the uncertainty starts from the anchor's, grows with the energy used
  * ([MODEL_ERROR]), with time without GPS ([UNKNOWN_POINTS_PER_MIN]: the car may be moving unseen) and slowly while
@@ -17,16 +19,21 @@ import fr.hexoria.volt.ev.range.EnergySegment
  * [BatteryCapacity] of the anchor reading (checked energy or validated SoH when it has them), the same one the range
  * and the arrival use; the estimate carries it ([BatteryState.capacity]) so its points keep their kWh value.
  * @param rawKwhFor the same energy without learned correction, reported to the learning ([EnergySegment]).
+ * @param limits how low the car lets its battery go and how unsure a level may be, for the current vehicle.
  */
 class SocEstimator(
     private val kwhFor: (km: Double, speedKmh: Double) -> Double,
     private val capacityKwh: () -> Double,
     private val clock: () -> Long = System::currentTimeMillis,
     private val rawKwhFor: ((km: Double, speedKmh: Double) -> Double)? = null,
+    private val limits: () -> Limits = { Limits() },
 ) : BaseVehicleDataProvider() {
     private var anchorSoc = Double.NaN
     private var anchorUncertainty = 0.0
     private var anchorMs = 0L
+
+    /** Time of the reliable reading the estimate comes from, carried through restarts and vehicle switches. */
+    private var anchorSourceMs = 0L
     private var usedKwh = 0.0
     private var rawKwh = 0.0
     private var driveS = 0.0
@@ -58,7 +65,7 @@ class SocEstimator(
     // Listeners (the priority hub) run outside this object's lock: each public call computes under the lock, then
     // publishes, so a hub calling back into [anchor] cannot deadlock with a GPS fix arriving at the same time.
 
-    /** Restarts from a reliable [reading]. Estimates, stale or display-only readings are ignored. */
+    /** Restarts from a reliable [reading]. Estimates, simulated, stale or display-only readings are ignored. */
     fun anchor(reading: BatteryState) {
         var segment: EnergySegment? = null
         val published = synchronized(this) {
@@ -87,6 +94,26 @@ class SocEstimator(
     private var lastKm = 0.0
     private var lastUnknownMs = 0L
 
+    /**
+     * The driver agreed with an estimate (« toujours à 58 % ? Oui »): [publish] anchors on it, as sure as a typed
+     * level, but it started as VoltNav's own figure, so nothing is learned from the stretches before and after it.
+     */
+    fun agree(publish: () -> Unit) {
+        synchronized(this) { anchorReading = null }
+        publish()
+        synchronized(this) { anchorReading = null }
+    }
+
+    /** The level may have changed unseen (a probable charge nobody confirmed): shown, no longer used. */
+    fun doubt() = emit(
+        synchronized(this) {
+            if (!anchorSoc.isFinite()) return@synchronized null
+            anchorReading = null
+            anchorUncertainty = MAX_REPORTED_POINTS
+            update(clock())
+        },
+    )
+
     /** One GPS fix. Gaps longer than [MAX_FIX_GAP_MS] add uncertainty instead of distance. */
     fun onFix(speedMps: Double, timeMs: Long) = emit(synchronized(this) { fixLocked(speedMps, timeMs) })
 
@@ -109,7 +136,8 @@ class SocEstimator(
 
     private fun anchorLocked(reading: BatteryState): BatteryState? {
         val now = clock()
-        if (reading.origin == DataOrigin.ESTIMATED || !reading.usableAt(now)) return null
+        val carried = reading.origin == DataOrigin.ESTIMATED || reading.origin == DataOrigin.SIMULATED
+        if (carried || !reading.usableAt(now)) return null
         if (anchorSoc.isFinite() && reading.timestampMs <= anchorMs) return null
         lastUsedKwh = usedKwh
         lastRawKwh = rawKwh
@@ -121,11 +149,12 @@ class SocEstimator(
         anchorCapacity = BatteryCapacity.of(capacityKwh(), reading)
         anchorSoc = reading.socPercent
         anchorUncertainty = when (reading.trust) {
-            DataTrust.VALIDATED_ON_VEHICLE, DataTrust.SIMULATED -> MEASURED_POINTS
+            DataTrust.VALIDATED_ON_VEHICLE -> MEASURED_POINTS
             DataTrust.APPROVED_BY_DRIVER -> APPROVED_POINTS
             else -> TYPED_POINTS
         }
         anchorMs = reading.timestampMs
+        anchorSourceMs = reading.sourceTimeMs
         usedKwh = 0.0
         rawKwh = 0.0
         driveS = 0.0
@@ -154,6 +183,7 @@ class SocEstimator(
             anchorSoc = estimate.socPercent
             anchorUncertainty = error
             anchorMs = estimate.timestampMs
+            anchorSourceMs = estimate.sourceTimeMs
             usedKwh = 0.0
             rawKwh = 0.0
             driveS = 0.0
@@ -198,7 +228,10 @@ class SocEstimator(
         if (!(nominal > 0)) return null
         val carried = anchorCapacity?.takeIf { it.nominalUsableKwh == nominal } ?: BatteryCapacity.catalogue(nominal)
         val capacity = carried.effectiveKwh
-        val usedPoints = usedKwh / capacity * 100
+        val limit = limits()
+        val usedPoints = (usedKwh / capacity * 100).let {
+            if (limit.floorPercent > 0) it.coerceAtMost(maxOf(0.0, anchorSoc - limit.floorPercent)) else it
+        }
         val since = lastFixAtMs?.let { maxOf(0L, now - it) } ?: maxOf(0L, now - anchorMs)
         val unseen = (unknownMs + if (since > MAX_FIX_GAP_MS) since else 0L) / MS_PER_MIN
         val parkedHours = maxOf(0L, now - anchorMs) / MS_PER_HOUR
@@ -214,10 +247,11 @@ class SocEstimator(
             origin = DataOrigin.ESTIMATED,
             source = TelemetrySource.ESTIMATE,
             // Too uncertain: kept for display with its age, out of calculations.
-            validUntilMs = if (uncertainty > MAX_UNCERTAINTY_POINTS) anchorMs else null,
+            validUntilMs = if (uncertainty > limit.maxUncertaintyPoints) anchorMs else null,
             trust = DataTrust.ESTIMATED,
             uncertaintyPoints = uncertainty,
             capacity = carried,
+            sourceAtMs = anchorSourceMs,
         )
         val previous = lastPublished
         if (previous != null && sameAs(previous, reading)) return null
@@ -231,6 +265,20 @@ class SocEstimator(
         val sameError =
             kotlin.math.abs((a.uncertaintyPoints ?: 0.0) - (b.uncertaintyPoints ?: 0.0)) < PUBLISH_STEP_POINTS
         return sameValidity && sameSoc && sameError
+    }
+
+    /** @param floorPercent level under which the engine takes over: the battery stays there. */
+    data class Limits(val floorPercent: Double = 0.0, val maxUncertaintyPoints: Double = MAX_UNCERTAINTY_POINTS) {
+        companion object {
+            /** Its battery is five times smaller than an electric car's: a point is that much less energy to miss. */
+            private const val PLUG_IN_UNCERTAINTY_POINTS = 25.0
+
+            fun of(vehicle: VehicleProfile): Limits = if (vehicle.plugInHybrid) {
+                Limits(TripEnergyOutlook.PLUG_IN_FLOOR_PERCENT, PLUG_IN_UNCERTAINTY_POINTS)
+            } else {
+                Limits()
+            }
+        }
     }
 
     companion object {

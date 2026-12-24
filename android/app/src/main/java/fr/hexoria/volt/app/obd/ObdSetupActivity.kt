@@ -41,6 +41,8 @@ import fr.hexoria.volt.ev.obd.ObdFit
 import fr.hexoria.volt.ev.obd.ObdMatch
 import fr.hexoria.volt.ev.obd.ObdSetup
 import fr.hexoria.volt.ev.obd.ObdVehicleProfile
+import fr.hexoria.volt.ev.obd.Signal
+import fr.hexoria.volt.ev.obd.StandardObd
 import kotlin.math.roundToInt
 
 /**
@@ -374,7 +376,8 @@ class ObdSetupFragment : Fragment() {
         val resolved = when (match) {
             is ObdMatch.Associated -> match.profile
             is ObdMatch.Candidates -> match.profiles.filter { it.second == ObdFit.MODEL }.singleOrNull()?.first
-            else -> null
+            ObdMatch.Standard -> StandardObd.PROFILE
+            ObdMatch.Unsupported -> null
         }
         if (resolved != null && match !is ObdMatch.Associated) VoltSetup.saveProfile(ctx, resolved)
         return resolved
@@ -390,7 +393,7 @@ class ObdSetupFragment : Fragment() {
         if (VoltSetup.isSimulation(ctx)) VoltSetup.saveSimulation(ctx, false, VoltSetup.simulationScenario(ctx))
         VoltSetup.saveAdapter(ctx, c.address, c.name, VoltSetup.Transport.valueOf(c.transport.name))
         VoltSetup.obdLog.event("setup: adapter ${c.transport} likely=${c.likelyObd} bonded=${c.bonded}")
-        VoltSetup.obdProvider?.wake("first connection assistant")
+        VoltSetup.obdProvider?.wake("first connection assistant", byDriver = true)
         main.removeCallbacks(tick)
         main.post(tick)
     }
@@ -400,13 +403,15 @@ class ObdSetupFragment : Fragment() {
         val p = profile
         val obd = VoltSetup.obdProvider?.takeIf { p != null && it.profile.id == p.id }
         val since = checkStartMs
-        val soc = obd?.readings?.get(p?.navigationSoc)?.takeIf { it.timestampMs >= since }
+        val signal = if (p == StandardObd.PROFILE) Signal.FUEL_LEVEL else p?.navigationSoc
+        val soc = obd?.readings?.get(signal)?.takeIf { it.timestampMs >= since }
         val verdict = ObdSetup.verdict(
             ObdSetup.Observation(
                 state = obd?.connectionState,
                 stats = obd?.stats,
                 batteryRead = soc != null,
-                anyVehicleAnswer = obd?.readings?.values?.any { it.timestampMs >= since } == true,
+                anyVehicleAnswer = obd?.standardPidsKnown == true ||
+                    obd?.readings?.values?.any { it.timestampMs >= since } == true,
                 hasProfile = p != null,
                 elapsedMs = System.currentTimeMillis() - since,
             ),
@@ -430,21 +435,23 @@ class ObdSetupFragment : Fragment() {
 
     private fun success(ctx: Context, p: ObdVehicleProfile, socPercent: Double) {
         val level = socPercent.roundToInt()
+        val fuel = p == StandardObd.PROFILE
+        val connected = getString(if (fuel) R.string.volt_a6_obd_success else R.string.volt_setup_success, level)
         checkIcon.text = "✓"
         checkProgress.visibility = View.GONE
-        checkStatus.text = getString(R.string.volt_setup_success, level)
+        checkStatus.text = connected
         // Validated in the code, or already compared by the driver: nothing more to ask.
         val trusted = p.navigationSocConfidence?.validatedOnVehicle == true || VoltSetup.isApproved(ctx, p)
         if (trusted) {
-            finish(icon = "✓", status = getString(R.string.volt_setup_success, level), help = R.string.volt_setup_ready)
+            finish(icon = "✓", status = connected, help = R.string.volt_setup_ready)
             return
         }
         finished = true // the question stays on screen while the driver looks at the dashboard
         checkHelp.visibility = View.VISIBLE
-        checkHelp.text = getString(R.string.volt_setup_confirm_level, level)
+        checkHelp.text = getString(if (fuel) R.string.volt_a6_obd_confirm else R.string.volt_setup_confirm_level, level)
         buttons(R.string.volt_setup_confirm_yes, R.string.volt_setup_confirm_no, {
             VoltSetup.setApproved(ctx, p, level, "first connection assistant")
-            finish(icon = "✓", status = getString(R.string.volt_setup_success, level), help = R.string.volt_setup_ready)
+            finish(icon = "✓", status = connected, help = R.string.volt_setup_ready)
         }, {
             finish(icon = "!", status = getString(R.string.volt_setup_confirm_no_done))
         })
@@ -462,6 +469,9 @@ class ObdSetupFragment : Fragment() {
         }, { requireActivity().finish() })
     }
 
+    private fun noLevel() =
+        if (profile == StandardObd.PROFILE) R.string.volt_a6_obd_no_level else R.string.volt_setup_no_battery
+
     private fun failure(verdict: ObdSetup.Verdict) {
         finished = true
         checkIcon.text = "!"
@@ -469,7 +479,7 @@ class ObdSetupFragment : Fragment() {
         checkStatus.setText(
             when (verdict) {
                 ObdSetup.Verdict.CAR_ASLEEP -> R.string.volt_setup_asleep
-                ObdSetup.Verdict.NO_BATTERY_DATA -> R.string.volt_setup_no_battery
+                ObdSetup.Verdict.NO_BATTERY_DATA -> noLevel()
                 ObdSetup.Verdict.ADAPTER_SILENT -> R.string.volt_setup_adapter_silent
                 else -> R.string.volt_setup_unreachable
             },

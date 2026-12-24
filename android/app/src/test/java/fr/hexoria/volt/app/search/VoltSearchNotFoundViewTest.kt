@@ -32,14 +32,12 @@ class VoltSearchNotFoundViewTest {
             }
 
             override fun onDownloadMaps() = Unit
-
-            override fun onAddPlace() = Unit
         }
     }
 
     @Test
     fun offersAShorterQueryForANameAbsentFromTheMap() {
-        view.bind("My Kebab House", Date(0), canAddPlace = true)
+        view.bind("My Kebab House", Date(0))
 
         val retry = view.findViewById<MaterialButton>(R.id.volt_not_found_retry)
         assertEquals(View.VISIBLE, retry.visibility)
@@ -50,14 +48,14 @@ class VoltSearchNotFoundViewTest {
 
     @Test
     fun hidesTheRetryWhenNothingCanBeDropped() {
-        view.bind("Amiens", Date(0), canAddPlace = true)
+        view.bind("Amiens", Date(0))
 
         assertEquals(View.GONE, view.findViewById<View>(R.id.volt_not_found_retry).visibility)
     }
 
     @Test
     fun saysWhichMapsDateIsSearched() {
-        view.bind("Amiens", Date(0), canAddPlace = true)
+        view.bind("Amiens", Date(0))
 
         val body = view.findViewById<TextView>(R.id.volt_not_found_body).text.toString()
         assertTrue(body, body.contains("OpenStreetMap maps of") && body.contains("1970"))
@@ -65,16 +63,9 @@ class VoltSearchNotFoundViewTest {
 
     @Test
     fun worksWithoutAMapsDate() {
-        view.bind("Amiens", null, canAddPlace = true)
+        view.bind("Amiens", null)
 
         val body = view.findViewById<TextView>(R.id.volt_not_found_body).text.toString()
         assertEquals(view.context.getString(R.string.volt_search_not_found_body_no_date), body)
-    }
-
-    @Test
-    fun hidesTheMapEditorDuringNavigation() {
-        view.bind("Amiens", null, canAddPlace = false)
-
-        assertEquals(View.GONE, view.findViewById<View>(R.id.volt_not_found_add_place).visibility)
     }
 }

@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MeasuredEnergyTest {
@@ -38,6 +39,29 @@ class MeasuredEnergyTest {
         assertEquals(1800.0, meter.coveredS, 1e-9)
         assertEquals(0.0, meter.gapS, 1e-9)
         assertEquals(91, m.samples)
+    }
+
+    @Test
+    fun theSamplingUncertaintyShrinksWithTheCadenceAndIsReset() {
+        // Same 10 min of town driving (power swinging between 30 kW and -10 kW every 6 s), sampled every 20 s or 2 s.
+        fun amps(tMs: Long) = if ((tMs / 6_000) % 2 == 0L) 75.0 else -25.0
+        fun sigma(periodMs: Long): Double {
+            val m = MeasuredEnergyIntegrator(CurrentSign.DISCHARGE_POSITIVE)
+            val n = (600_000 / periodMs).toInt() + 1
+            feed(m, 0, n, periodMs, 400.0) { k -> amps(k * periodMs) }
+            return m.meter()!!.sigmaKwh
+        }
+        val coarse = sigma(20_000)
+        val fine = sigma(2_000)
+        assertTrue("20 s $coarse vs 2 s $fine", fine < coarse / 2)
+        val constant = MeasuredEnergyIntegrator(CurrentSign.DISCHARGE_POSITIVE)
+        feed(constant, 0, 31, 20_000, 400.0, { 25.0 })
+        assertEquals(0.0, constant.meter()!!.sigmaKwh, 1e-12)
+        val m = MeasuredEnergyIntegrator(CurrentSign.DISCHARGE_POSITIVE)
+        feed(m, 0, 31, 20_000, 400.0) { k -> amps(k * 20_000L) }
+        m.reset()
+        feed(m, 0, 2, 20_000, 400.0, { 25.0 })
+        assertEquals(0.0, m.meter()!!.sigmaKwh, 1e-12)
     }
 
     @Test

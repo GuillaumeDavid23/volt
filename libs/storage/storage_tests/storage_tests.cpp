@@ -21,6 +21,7 @@
 
 #include "platform/country_file.hpp"
 #include "platform/downloader_defines.hpp"
+#include "platform/downloader_utils.hpp"
 #include "platform/local_country_file.hpp"
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
@@ -1464,5 +1465,144 @@ UNIT_CLASS_TEST(StorageTest, MultipleMaps)
 
   // Unfortunately, whole country was not downloaded.
   TEST_EQUAL(storage.CountryStatusEx(nodeId), Status::NotDownloaded, ());
+}
+// VoltNav: a phone already on a newer release only takes a strictly newer countries.json, so a rollback is
+// published as a new version whose leaves list the previous release's files (catalog_countries.py).
+UNIT_TEST(StorageTest_RollbackIsANewerVersion)
+{
+  WritableDirChanger const dir("rollback-is-a-newer-version", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  auto const countries = [](int64_t v, uint64_t size)
+  {
+    return R"({"id":"Countries","v":)" + strings::to_string(v) + R"(,"g":[{"id":"Wonderland","s":)" +
+           strings::to_string(size) + "}]}";
+  };
+  Storage storage(countries(261220, 2048), make_unique<TestMapFilesDownloader>());
+  storage.Init(&OnCountryDownloaded, [](CountryId const &, LocalFilePtr const) { return false; });
+  CreateDummyMapFile(storage.GetCountryFile("Wonderland"), 261220, 2048);
+  storage.RegisterAllLocalMaps();
+  TEST_EQUAL(storage.CountryStatusEx("Wonderland"), Status::OnDisk, ());
+
+  // The server going back to 261110 changes nothing on the phone.
+  TEST(!storage.ApplyVerifiedCountries(countries(261110, 1024)), ());
+  TEST(!storage.ApplyVerifiedCountries("not json"), ());
+  TEST_EQUAL(storage.GetCurrentDataVersion(), 261220, ());
+  TEST_EQUAL(storage.CountryStatusEx("Wonderland"), Status::OnDisk, ());
+
+  // 261223 with the 261110 sizes: the 261220 file is out of date and is downloaded again under 261223.
+  TEST(storage.ApplyVerifiedCountries(countries(261223, 1024)), ());
+  TEST_EQUAL(storage.GetCurrentDataVersion(), 261223, ());
+  TEST_EQUAL(storage.CountryStatusEx("Wonderland"), Status::OnDiskOutOfDate, ());
+  TEST_EQUAL(storage.GetRemoteSize(storage.GetCountryFile("Wonderland")), 1024, ());
+  TEST_EQUAL(downloader::GetFileDownloadUrl("Wonderland.mwm", storage.GetCurrentDataVersion()),
+             "maps/261223/Wonderland.mwm", ());
+  storage.DeleteCountry("Wonderland", MapFileType::Map);
+}
+// The private test build moves from the list of the Alpha 5 (261110 of Organic Maps, 261220 of our server) to the
+// France list 261223 it now ships: nothing is lost on the phone, old maps stay usable and are offered as updates.
+UNIT_TEST(StorageTest_UpgradeToTheFranceList)
+{
+  WritableDirChanger const dir("upgrade-to-the-france-list", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  std::string const list = "volt-france/countries.json";
+  std::string france;
+  GetPlatform().GetReader(list)->ReadAsString(france);
+
+  {
+    // The list 261220 taken from the catalog by an older app does not hide the newer one of the APK.
+    ScopedDir const sub("volt-france");
+    ScopedFile const older(list, R"({"id":"Countries","v":261220,"g":[{"id":"Belgium_Hainaut","s":1024}]})");
+    CountryTree tree;
+    CountriesInfo info;
+    TEST_EQUAL(LoadCountriesFromFile(list, tree, info), 261223, ());
+  }
+
+  Storage storage(france, make_unique<TestMapFilesDownloader>());
+  storage.Init(&OnCountryDownloaded, [](CountryId const &, LocalFilePtr const) { return false; });
+  auto const size = [&](std::string const & id) { return storage.GetCountryFile(id).GetRemoteSize(); };
+  std::string const kOld = "France_Picardy_Somme";                      // 261110, another size
+  std::string const kSame = "France_Nord-Pas-de-Calais_Pas-de-Calais";  // 261220, the very file of 261223
+  std::string const kAbroad = "Belgium_Hainaut";                        // 261110, not in the France list
+  std::string const kNew = "France_Picardy_Oise";                       // not on the phone
+  auto const old = CreateDummyMapFile(CountryFile(kOld), 261110, 2048);
+  auto const same = CreateDummyMapFile(CountryFile(kSame), 261220, size(kSame));
+  auto const abroad = CreateDummyMapFile(CountryFile(kAbroad), 261110, 1024);
+  storage.RegisterAllLocalMaps();
+
+  for (auto const & file : {old, same, abroad})
+    TEST(Platform::IsFileExistsByFullPath(file->GetPath(MapFileType::Map)), (*file));
+  TEST_EQUAL(storage.CountryStatusEx(kOld), Status::OnDiskOutOfDate, ());
+  TEST_EQUAL(storage.CountryStatusEx(kSame), Status::OnDiskOutOfDate, ());
+  TEST_EQUAL(storage.CountryStatusEx(kNew), Status::NotDownloaded, ());
+  std::vector<LocalFilePtr> maps;
+  storage.GetLocalMaps(maps);
+  TEST(base::IsExistIf(maps, [&](auto const & f) { return f->GetCountryName() == kAbroad; }), ());
+
+  // Both regions of the list are offered as one update; the one abroad is not, our server does not have it.
+  // World is left out: the tests have the one of data/, the APK has the one of the list (release_content.py).
+  Storage::UpdateInfo update;
+  TEST(storage.GetUpdateInfo("France", update), ());
+  TEST_EQUAL(update.m_numberOfMwmFilesToUpdate, 2, ());
+
+  for (auto const & file : {old, same, abroad})
+    file->DeleteFromDisk(MapFileType::Map);
+}
+
+// A map the server refuses (401, 403) is not told as a missing connection.
+UNIT_CLASS_TEST(StorageTest, RefusedMapIsNotAConnectionProblem)
+{
+  WritableDirChanger const dir("refused-map", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  auto const countries = R"({"id":"Countries","v":261223,"g":[{"id":"Wonderland","s":1024}]})";
+  TaskRunner runner;
+  Storage storage(countries, make_unique<TestMapFilesDownloader>());
+  storage.Init(&OnCountryDownloaded, [](CountryId const &, LocalFilePtr const) { return false; });
+  storage.SetDownloaderForTesting(make_unique<FakeMapFilesDownloader>(
+      runner, std::vector{downloader::DownloadStatus::AccessDenied, downloader::DownloadStatus::Failed,
+                          downloader::DownloadStatus::Completed}));
+  storage.SetEnabledIntegrityValidationForTesting(false);
+  auto const attempt = [&]
+  {
+    storage.DownloadNode("Wonderland");
+    runner.Run();
+    NodeStatuses statuses;
+    storage.GetNodeStatuses("Wonderland", statuses);
+    return StatusAndError(statuses.m_status, statuses.m_error);
+  };
+
+  TEST_EQUAL(attempt(), StatusAndError(NodeStatus::Error, NodeErrorCode::AccessDenied), ());
+  TEST_EQUAL(attempt(), StatusAndError(NodeStatus::Error, NodeErrorCode::NoInetConnection), ());
+  TEST_EQUAL(attempt(), StatusAndError(NodeStatus::OnDisk, NodeErrorCode::NoError), ());
+  storage.DeleteCountry("Wonderland", MapFileType::Map);
+}
+
+// A map version that adds a country ships its own borders: stored together for the next start, never applied
+// to the lists in use.
+UNIT_TEST(StorageTest_StoreCountriesWithTheirBorders)
+{
+  WritableDirChanger const dir("store-countries-with-borders", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  auto const countries = [](int64_t v)
+  { return R"({"id":"Countries","v":)" + strings::to_string(v) + R"(,"g":[{"id":"Wonderland","s":1024}]})"; };
+  Storage storage(countries(261220), make_unique<TestMapFilesDownloader>());
+  auto const & pl = GetPlatform();
+  auto const stored = [&pl](std::string const & name)
+  { return Platform::IsFileExistsByFullPath(base::JoinPath(pl.WritableDir(), name)); };
+
+  TEST(!storage.StoreVerifiedCountriesWithBorders(countries(261110), "borders"), ());
+  TEST(!storage.StoreVerifiedCountriesWithBorders(countries(9999990), ""), ());
+  TEST(!storage.StoreVerifiedCountriesWithBorders("not json", "borders"), ());
+  TEST_EQUAL(PackedPolygonsFileToRead(), PACKED_POLYGONS_FILE, ());
+
+  TEST(storage.StoreVerifiedCountriesWithBorders(countries(9999990), "borders 1"), ());
+  TEST_EQUAL(storage.GetCurrentDataVersion(), 261220, ());
+  TEST(stored(COUNTRIES_FILE), ());
+  TEST_EQUAL(PackedPolygonsFileToRead(), "packed_polygons-9999990.bin", ());
+
+  // The next version replaces the pair and drops the borders it no longer needs.
+  TEST(storage.StoreVerifiedCountriesWithBorders(countries(9999991), "borders 2"), ());
+  TEST_EQUAL(PackedPolygonsFileToRead(), "packed_polygons-9999991.bin", ());
+  TEST(!stored("packed_polygons-9999990.bin"), ());
+
+  // A list without its borders (Alpha 5 catalogue) keeps the shipped borders.
+  base::DeleteFileX(base::JoinPath(pl.WritableDir(), "packed_polygons-9999991.bin"));
+  TEST_EQUAL(PackedPolygonsFileToRead(), PACKED_POLYGONS_FILE, ());
+  base::DeleteFileX(base::JoinPath(pl.WritableDir(), COUNTRIES_FILE));
 }
 }  // namespace storage_tests

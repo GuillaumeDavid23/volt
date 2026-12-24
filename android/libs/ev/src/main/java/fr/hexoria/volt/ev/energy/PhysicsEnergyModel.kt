@@ -18,39 +18,19 @@ import kotlin.math.min
  * Nothing in it is fitted on a trip: every constant is an order of magnitude from published data, listed in the doc.
  */
 class PhysicsEnergyModel(val params: VehicleEnergyParams) {
+    private val road = RoadLoad(params.totalMassKg, params.cdA, params.crr)
+
     /** Energy of [segment] under [c]; [EnergyContributions.totalWh] can be negative on a long descent. */
     fun segment(segment: RouteSegment, c: SegmentConditions): EnergyContributions {
-        val lengthM = segment.lengthKm * M_PER_KM
         val v = max(segment.speedKmh, MIN_SPEED_KMH) / KMH_PER_MPS
         val hours = segment.lengthKm / max(segment.speedKmh, MIN_SPEED_KMH)
-        val m = params.totalMassKg
         val batteryTemp = c.batteryTempC ?: (c.outsideTempC + PARKED_BATTERY_OFFSET_C)
 
-        // Wheel work in J, split by cause.
-        val rollRef = m * G * params.crr * lengthM
-        val rollCold = rollRef * coldTyreFactor(c.outsideTempC) - rollRef
-        val aeroRef = aero(REFERENCE_AIR_DENSITY, v) * lengthM
-        val density = airDensity(c.outsideTempC)
-        val work = WheelWork(
-            reference = rollRef + aeroRef,
-            cold = rollCold + aero(density, v) * lengthM - aeroRef,
-            wind = (aero(density, v + headwindMps(segment.headingDeg, c)) - aero(density, v)) * lengthM,
-            weather = (rollRef + rollCold) * (weatherFactor(c) - 1),
-            grade = m * G * segment.elevationDeltaM,
-        )
+        val work = road.wheelWork(segment, v, c)
         val traction = if (work.total >= 0) pulling(work, batteryTemp) else braking(work, batteryTemp, hours)
-        return traction + slowdowns(segment, v, batteryTemp) + auxiliaries(c, hours, segment.startS == 0.0)
-    }
-
-    /** Work at the wheels over a segment, J, by cause. */
-    private class WheelWork(
-        val reference: Double,
-        val cold: Double,
-        val wind: Double,
-        val weather: Double,
-        val grade: Double,
-    ) {
-        val total: Double get() = reference + cold + wind + weather + grade
+        // Drivetrain losses that do not scale with the wheel work: counted with the speed (driving) part.
+        val idle = EnergyContributions(speedWh = params.driveLossKw * hours * WH_PER_KWH)
+        return traction + idle + slowdowns(segment, v, batteryTemp) + auxiliaries(c, hours, segment.startS == 0.0)
     }
 
     private fun pulling(w: WheelWork, batteryTemp: Double): EnergyContributions {
@@ -84,12 +64,8 @@ class PhysicsEnergyModel(val params: VehicleEnergyParams) {
 
     /** Kinetic energy spent again after each slowdown, partly recovered by regeneration while braking. */
     private fun slowdowns(segment: RouteSegment, v: Double, batteryTemp: Double): EnergyContributions {
-        val pattern = Slowdowns.of(segment.speedKmh)
-        val events = segment.lengthKm * pattern.perKm
-        if (events <= 0) return EnergyContributions()
-        val peak = min(v * pattern.peakOverAverage, MAX_PEAK_MPS)
-        val low = v * pattern.lowOverAverage
-        val kinetic = HALF * params.totalMassKg * ROTATING_MASS_FACTOR * (peak * peak - low * low) * events
+        val kinetic = road.kineticJ(segment, v)
+        if (kinetic <= 0) return EnergyContributions()
         val back = kinetic * params.regenEfficiency * regenDerating(batteryTemp) * REGEN_BRAKING_SHARE
         return EnergyContributions(urbanWh = wh(kinetic / params.drivetrainEfficiency), regenWh = -wh(back))
     }
@@ -115,24 +91,17 @@ class PhysicsEnergyModel(val params: VehicleEnergyParams) {
         else -> 0.0
     }
 
-    /** Heat per electric kWh: about 2.5 at 7 °C for a heat pump, falling towards 1.3 in hard frost. */
-    private fun heaterCop(outsideC: Double): Double = when (params.heater) {
-        HeaterKind.RESISTIVE -> 1.0
-        HeaterKind.HEAT_PUMP -> (HEAT_PUMP_COP_AT_0 + HEAT_PUMP_COP_PER_C * outsideC).coerceIn(MIN_COP, MAX_COP)
-    }
-
-    private fun aero(density: Double, airSpeed: Double) = HALF * density * params.cdA * airSpeed * abs(airSpeed)
-
-    private fun headwindMps(headingDeg: Double, c: SegmentConditions): Double {
-        if (!headingDeg.isFinite() || !c.windFromDeg.isFinite() || c.windSpeedMps <= 0) return 0.0
-        // Wind blowing from where the car heads is a headwind. Forecasts give it at 10 m; the car sits lower.
-        return c.windSpeedMps * WIND_AT_CAR_HEIGHT * cos(Math.toRadians(c.windFromDeg - headingDeg))
-    }
-
-    private fun weatherFactor(c: SegmentConditions): Double = when {
-        c.snow -> SNOW_ROLLING_FACTOR
-        c.precipitationMmH >= WET_ROAD_MM_H -> WET_ROLLING_FACTOR
-        else -> 1.0
+    /**
+     * Heat per electric kWh: about 2.5 at 7 °C for a heat pump, falling towards 1.3 in hard frost. Unknown heater:
+     * the mean electric power of the two, so the COP that gives it (2 / (1 + 1 / COP)).
+     */
+    private fun heaterCop(outsideC: Double): Double {
+        val pump = (HEAT_PUMP_COP_AT_0 + HEAT_PUMP_COP_PER_C * outsideC).coerceIn(MIN_COP, MAX_COP)
+        return when (params.heater) {
+            HeaterKind.RESISTIVE -> 1.0
+            HeaterKind.HEAT_PUMP -> pump
+            HeaterKind.UNKNOWN -> 2 / (1 + 1 / pump)
+        }
     }
 
     companion object {

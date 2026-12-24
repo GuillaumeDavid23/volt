@@ -2,8 +2,7 @@
  <title>metal_construction_night-m</title>
  <g id="Page-2:-Night" fill="none" fill-rule="evenodd" opacity="1">
   <g id="metal_construction_night-m" fill-rule="nonzero">
-   <circle id="Oval" cx="12" cy="12" r="12" fill="#000" opacity=".6"/>
-   <circle id="Oval" cx="12" cy="12" r="11" fill="#8C5F93"/>
+   <rect x="0.84" y="0.84" width="22.32" height="22.32" rx="6.92" fill="#000" opacity=".6"/><rect x="1.77" y="1.77" width="20.46" height="20.46" rx="6.34" fill="#6F88E6"/>
 <path
          id="path1575"
          style="fill:#000000;stroke-width:1.08707"

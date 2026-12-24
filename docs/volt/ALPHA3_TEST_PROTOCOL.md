@@ -12,7 +12,7 @@ la voiture fait foi. VoltNav n'écrit jamais dans la voiture (lecture OBD2 seule
 
 | Validé sur émulateur (x86_64, trajets simulés) | À valider en voiture |
 |---|---|
-| Boufflers → Royan à 20, 50, 96 et 100 % : plan faisable, « Démarrer » seulement au résultat final | Consommation réelle contre l'estimation (écart par portion) |
+| départ rural → Royan à 20, 50, 96 et 100 % : plan faisable, « Démarrer » seulement au résultat final | Consommation réelle contre l'estimation (écart par portion) |
 | 20 % au départ : « Recharger d'abord à … » vers une borne proche, plan faisable ensuite | Accessibilité réelle des bornes choisies (sens, aire, sortie) |
 | Changement de niveau, de destination, retrait d'une recharge : nouveau plan et vérification | Temps de recharge réel contre la courbe du profil |
 | Reprise après arrêt forcé : « Reprendre » relance le guidage ; trajet terminé : aucune proposition | Lecture OBD2 de la e-208 (niveaux, endormissement) |

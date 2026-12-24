@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.trip.PlanCheckResult
 import java.util.PriorityQueue
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -33,7 +34,7 @@ data class PlannerPreferences(
     val stopOverheadS: Double = 5 * 60.0,
     /**
      * Perceived cost of one more stop, used to choose between plans but never added to the trip duration: a driver
-     * prefers four stops to five even when five are about ten minutes faster (Boufflers to Royan, e-208: +11 min).
+     * prefers four stops to five even when five are about ten minutes faster (Rural start to Royan, e-208: +11 min).
      */
     val extraStopPenaltyS: Double = 20 * 60.0,
     val detourSpeedKmh: Double = 50.0,
@@ -50,6 +51,16 @@ data class PlannerPreferences(
      * together with the two minimums above, so a raise always bites, whichever of them applies.
      */
     val marginRaisePercent: Double = 0.0,
+    /**
+     * [arrivalMinSocPercent] is a strict reserve ([ChargeChoicePrefs.strictReserve]): a last top-up is never
+     * dropped.
+     */
+    val strictArrivalReserve: Boolean = false,
+    /**
+     * The driver chose, for this trip, to keep the short top-up just before arriving that VoltNav proposes to skip
+     * ([ChargePlan.topUp]).
+     */
+    val keepLastTopUp: Boolean = false,
 ) {
     /**
      * Level to keep on arriving at a charger or at the destination, for a leg whose energy may be off by
@@ -75,9 +86,52 @@ data class PlannerPreferences(
         )
     }
 
+    /**
+     * Margins raised after a route check ([check]) fell short, D3 of the planner audit: only the margin that fell
+     * short, to what that leg needed plus the shortfall and a point, never above [MAX_RAISED_MARGIN_PERCENT]. A short
+     * last leg no longer raises every charger margin (+19 then +40 points on Annecy), nor a short charger leg the
+     * destination reserve. Without the detail (older results), as [raisedBy].
+     */
+    fun raisedFor(check: PlanCheckResult): PlannerPreferences {
+        val f = check.shortfalls
+        if (!f.known) return raisedBy(check.shortfallPercent)
+        fun up(base: Double, need: Double, short: Double): Double = if (short <= 0) {
+            base
+        } else {
+            max(base, minOf(MAX_RAISED_MARGIN_PERCENT, max(base, need) + short.coerceAtLeast(1.0) + 1.0))
+        }
+        val firstLeg = firstLegMinSocPercent
+        return copy(
+            stationMinSocPercent = up(stationMinSocPercent, f.stopNeedPercent, f.stopPercent),
+            firstLegMinSocPercent = if (f.firstLeg && firstLeg != null) {
+                up(firstLeg, f.stopNeedPercent, f.stopPercent)
+            } else {
+                firstLeg
+            },
+            arrivalMinSocPercent = up(arrivalMinSocPercent, f.arrivalNeedPercent, f.arrivalPercent),
+        )
+    }
+
     companion object {
+        /** A raised margin never goes past this: beyond it the plan is shown as tight, or the trip unreachable. */
+        const val MAX_RAISED_MARGIN_PERCENT = 30.0
+
         /** Level left in the prudent case (central minus spread): the route check's hard floor. */
         const val UNCERTAINTY_FLOOR_PERCENT = 5.0
+
+        /**
+         * Preferences of a vehicle's [choice]: its reserve at the destination (VoltNav's 15 % when not set) and whether
+         * it is strict. The margin at a charger never exceeds the destination one.
+         */
+        @JvmStatic
+        fun of(choice: ChargeChoicePrefs): PlannerPreferences {
+            val base = PlannerPreferences(choice = choice, strictArrivalReserve = choice.strictReserve)
+            val reserve = choice.arrivalReservePercent ?: return base
+            return base.copy(
+                arrivalMinSocPercent = reserve,
+                stationMinSocPercent = minOf(base.stationMinSocPercent, reserve),
+            )
+        }
     }
 }
 
@@ -94,6 +148,20 @@ data class ChargeStop(
      * network, price and detour preferences, and money as time. Never part of a duration or an arrival time.
      */
     val penaltyS: Double = 0.0,
+)
+
+/**
+ * The two outcomes of a short last top-up [stop] [kmBeforeArrival] km before the destination: going on directly
+ * arrives at [arrivalWithoutPercent] (under the destination reserve), keeping it costs [extraS] seconds (charge,
+ * plugging in and detour) and arrives at [arrivalWithPercent]. [kept]: the plan shown is the one with the stop.
+ */
+data class TopUpChoice(
+    val stop: ChargeStop,
+    val kmBeforeArrival: Double,
+    val extraS: Double,
+    val arrivalWithPercent: Double,
+    val arrivalWithoutPercent: Double,
+    val kept: Boolean,
 )
 
 /** What one planning run did, for the logs and the performance report. Times in milliseconds. */
@@ -120,6 +188,17 @@ data class ChargePlan(
     val lowFirstLeg: Boolean = false,
     /** No plan reached the destination through the driver's pinned chargers: this one is made without them. */
     val pinnedDropped: Boolean = false,
+    /**
+     * The last short top-up was dropped ([EVRoutePlanner] « withoutLastTopUp »): the arrival is planned with this
+     * margin (the charger one) instead of the destination one. The route check must judge it the same way, or it
+     * raises the margins until a longer stop comes back two kilometres before arriving (Hesdin, 18/12).
+     */
+    val relaxedArrivalPercent: Double? = null,
+    /**
+     * A short top-up just before arriving that the destination reserve alone asks for: skipped ([TopUpChoice.kept]
+     * false, the arrival is then under the reserve) or kept by the driver. The two outcomes, for the driver to choose.
+     */
+    val topUp: TopUpChoice? = null,
 ) {
     /**
      * Real estimated trip time: driving, detours, charging from the curve and plugging in. The only duration to show,
@@ -216,9 +295,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     }
 
     /**
-     * A last stop that only adds a few points to keep the full arrival margin (Boufflers to Abbeville from 20 %:
+     * A last stop that only adds a few points to keep the full arrival margin (Rural start to Abbeville from 20 %:
      * 15 to 16 % two kilometres before arriving) is not worth stopping: it is dropped when the car still arrives
-     * with the margin required at a charger.
+     * with the margin required at a charger. Within [TOP_UP_NEAR_ARRIVAL_KM] of the destination, the plan says both
+     * outcomes ([ChargePlan.topUp]) and the driver may keep it; a strict reserve always keeps it.
      */
     private fun withoutLastTopUp(
         plan: ChargePlan,
@@ -237,11 +317,32 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val arrival = (previous?.departureSocPercent ?: startSoc) - kwh / profile.usableCapacityKwh * 100
         val spread = route.marginBetween(fromKm, route.lengthKm) / profile.usableCapacityKwh * 100
         if (arrival < prefs.reservePercent(prefs.stationMinSocPercent, spread)) return plan
+        val near = route.lengthKm - last.stationOnRoute.routeKm <= TOP_UP_NEAR_ARRIVAL_KM
+        // D5: further back, the destination reserve rules for the planner as for the route check. Dropping the stop
+        // there made the check raise every margin and bring back a longer one (Paris in winter: 7 min for 19 %).
+        if (!near) return plan
+        val detourS = last.stationOnRoute.detourS(prefs.detourSpeedKmh)
+        val choice = TopUpChoice(
+            stop = last,
+            kmBeforeArrival = route.lengthKm - last.stationOnRoute.routeKm,
+            extraS = last.chargeTimeS + detourS,
+            arrivalWithPercent = plan.arrivalSocPercent,
+            arrivalWithoutPercent = floor(arrival),
+            kept = true,
+        )
+        if (prefs.strictArrivalReserve || prefs.keepLastTopUp) {
+            // The strict reserve keeps it silently; the driver's choice keeps it and still shows the other outcome.
+            return if (prefs.strictArrivalReserve) plan else plan.copy(topUp = choice)
+        }
         return plan.copy(
             stops = plan.stops.dropLast(1),
             arrivalSocPercent = floor(arrival),
-            driveTimeS = plan.driveTimeS - last.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_HOUR,
+            driveTimeS = plan.driveTimeS - detourS,
             chargeTimeS = plan.chargeTimeS - last.chargeTimeS,
+            // Only a top-up just before arriving is not worth stopping. Further back, the plan keeps the charge the
+            // destination margin needs (campaign 4, A5 Amiens 30 %).
+            relaxedArrivalPercent = minOf(prefs.stationMinSocPercent, prefs.arrivalMinSocPercent),
+            topUp = choice.copy(kept = false),
         )
     }
 
@@ -265,6 +366,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             .flatMap { window ->
                 val kept = window.sortedWith(
                     compareBy<StationOnRoute> { rank(it) }
+                        .thenBy { it.farSide }
                         .thenByDescending { usefulKw(it) }
                         .thenBy { it.detourKm },
                 ).take(PRUNE_KEEP)
@@ -443,8 +545,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         private fun choicePenalty(st: StationOnRoute, price: ChargePricing.Price?): Double = prefs.choice.penaltyS(
             st.station.network,
             price?.takeIf { it.known }?.eurPerKwh,
-            st.detourKm / prefs.detourSpeedKmh * MIN_PER_HOUR,
-        )
+            st.detourS(prefs.detourSpeedKmh) / S_PER_MIN,
+        ) + if (st.farSide) FAR_SIDE_PENALTY_S else 0.0
 
         private fun build(end: Long): ChargePlan {
             val stops = ArrayList<ChargeStop>()
@@ -490,7 +592,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             return estimator.planningMarginKwh(RouteSegment(stations[i - 1].detourKm, prefs.detourSpeedKmh), conditions)
         }
 
-        private fun detourS(i: Int) = if (isStation(i)) stations[i - 1].detourKm / prefs.detourSpeedKmh * 3600 else 0.0
+        private fun detourS(i: Int) = if (isStation(i)) stations[i - 1].detourS(prefs.detourSpeedKmh) else 0.0
     }
 
     private class Charge(
@@ -511,7 +613,6 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
     private companion object {
         const val NS_PER_MS = 1_000_000L
-        const val MIN_PER_HOUR = 60.0
         const val S_PER_MIN = 60.0
         const val MIN_PER_DAY = 24 * 60
 
@@ -520,7 +621,17 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** A last charge adding fewer points than this is a top-up for the margin only. */
         const val TOP_UP_MAX_POINTS = 5.0
+
+        /** A dropped top-up this close to the destination lets the car arrive with the charger margin (Hesdin). */
+        const val TOP_UP_NEAR_ARRIVAL_KM = 5.0
         const val S_PER_HOUR = 3600.0
+
+        /**
+         * Perceived cost of a charger suspected on the other carriageway ([StationOnRoute.farSide]): one on the right
+         * side wins unless it costs a quarter of an hour more, and the road check (D2) still measures the real detour.
+         * A choice penalty only, never driving time.
+         */
+        const val FAR_SIDE_PENALTY_S = 900.0
 
         /** Typical French fast-charging price per delivered kWh, standing in for an unknown price. */
         const val REFERENCE_EUR_PER_KWH = 0.55

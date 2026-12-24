@@ -11,8 +11,17 @@ import kotlin.math.abs
  * @param regenKwh energy that went back into it (regeneration, charging) over [coveredS].
  * @param coveredS time covered by consecutive power samples at most [MeasuredEnergyIntegrator.maxGapMs] apart.
  * @param gapS time between samples further apart than that, or across a link loss: nothing is counted there.
+ * @param sigmaKwh sampling uncertainty of the integral: each trapezoid may be off by up to half the power change times
+ *   its duration (the power between two samples is not known), added in quadrature. About 0.4 kWh over a 26 min trip
+ *   read every 20 s, a few hundredths every 2 s.
  */
-data class EnergyMeter(val usedKwh: Double, val regenKwh: Double, val coveredS: Double, val gapS: Double) {
+data class EnergyMeter(
+    val usedKwh: Double,
+    val regenKwh: Double,
+    val coveredS: Double,
+    val gapS: Double,
+    val sigmaKwh: Double = 0.0,
+) {
     /** Net energy taken from the battery over [coveredS]. */
     val netKwh: Double get() = usedKwh - regenKwh
 
@@ -54,11 +63,13 @@ data class PolarityEnergy(
     val gapS: Double,
     /** Charge through the pack over [coveredS], raw sign, in Ah (for [CurrentSignDetector]). */
     val chargeAh: Double,
+    /** See [EnergyMeter.sigmaKwh]. */
+    val sigmaKwh: Double = 0.0,
 ) {
     /** The meter under [sign], or null while it is [CurrentSign.UNKNOWN]: never guessed. */
     fun toMeter(sign: CurrentSign): EnergyMeter? = when (sign) {
-        CurrentSign.DISCHARGE_POSITIVE -> EnergyMeter(positiveKwh, negativeKwh, coveredS, gapS)
-        CurrentSign.DISCHARGE_NEGATIVE -> EnergyMeter(negativeKwh, positiveKwh, coveredS, gapS)
+        CurrentSign.DISCHARGE_POSITIVE -> EnergyMeter(positiveKwh, negativeKwh, coveredS, gapS, sigmaKwh)
+        CurrentSign.DISCHARGE_NEGATIVE -> EnergyMeter(negativeKwh, positiveKwh, coveredS, gapS, sigmaKwh)
         CurrentSign.UNKNOWN -> null
     }
 }
@@ -67,7 +78,7 @@ data class PolarityEnergy(
  * Pairs voltage and current readings into [PowerSample]s and integrates them over time.
  *
  * - A power sample needs a voltage and a current read at most [maxSkewMs] apart (e-CMP reads D815 then D816 a few
- *   tens of ms apart every 20 s). Each reading makes at most one sample with the other signal's latest value.
+ *   tens of ms apart every 2 s). Each reading makes at most one sample with the other signal's latest value.
  * - Two consecutive samples at most [maxGapMs] apart are joined by a trapezoid (split at the zero crossing when the
  *   polarity changes). Further apart, or across [interrupt] (link loss, stop, car asleep), the time is counted in
  *   [EnergyMeter.gapS] and no energy is extrapolated.
@@ -91,6 +102,7 @@ class MeasuredEnergyIntegrator @JvmOverloads constructor(
     private var negativeWh = 0.0
     private var coveredMs = 0L
     private var gapMs = 0L
+    private var varianceWh2 = 0.0
     private var chargeAs = 0.0
 
     /** Compares the integrated charge with the battery level to establish the sign; see [CurrentSignDetector]. */
@@ -159,6 +171,7 @@ class MeasuredEnergyIntegrator @JvmOverloads constructor(
         negativeWh = 0.0
         coveredMs = 0L
         gapMs = 0L
+        varianceWh2 = 0.0
         chargeAs = 0.0
         samples = 0
         detector.reset()
@@ -181,6 +194,7 @@ class MeasuredEnergyIntegrator @JvmOverloads constructor(
         coveredS = coveredMs / MS_PER_S,
         gapS = gapMs / MS_PER_S,
         chargeAh = chargeAs / S_PER_H,
+        sigmaKwh = kotlin.math.sqrt(varianceWh2) / WH_PER_KWH,
     )
 
     private fun pair(fresh: Signal): PowerSample? {
@@ -215,6 +229,8 @@ class MeasuredEnergyIntegrator @JvmOverloads constructor(
         chargeAs += (a.currentA + b.currentA) / 2 * dtS
         val p1 = a.powerW
         val p2 = b.powerW
+        val bound = abs(p2 - p1) / 2 * dtS / S_PER_H
+        varianceWh2 += bound * bound
         if (p1 >= 0 == p2 >= 0) {
             add((p1 + p2) / 2 * dtS / S_PER_H)
         } else {
@@ -234,10 +250,11 @@ class MeasuredEnergyIntegrator @JvmOverloads constructor(
         const val MAX_SKEW_MS = 2_000L
 
         /**
-         * Longest interval bridged by a trapezoid: a bit more than two e-CMP voltage/current periods (20 s each), so
-         * one missed read is bridged and a longer hole is not.
+         * Longest interval bridged by a trapezoid: the e-CMP voltage and current are read every 2 s since 4.5.3
+         * ([ObdProfiles.POLL_ENERGY_MS]), the Kona's every 10 s; one missed Kona read is bridged, a longer hole is not.
+         * The bridged intervals widen [EnergyMeter.sigmaKwh].
          */
-        const val MAX_GAP_MS = 45_000L
+        const val MAX_GAP_MS = 25_000L
 
         private const val WH_PER_KWH = 1000.0
         private const val MS_PER_S = 1000.0

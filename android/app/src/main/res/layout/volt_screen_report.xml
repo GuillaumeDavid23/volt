@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reporting a problem: only when stopped, with a preview of everything that leaves (VoltReportActivity). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:id="@+id/volt_report_scroll"
+  style="@style/Volt.Screen">
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+      android:id="@+id/volt_report_driving"
+      style="@style/Volt.Screen.Content"
+      android:visibility="gone">
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_testers_report_driving"
+        android:textAppearance="@style/Volt.TextAppearance.Headline" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_testers_report_driving_text"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_report_mark"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xl"
+        android:text="@string/volt_testers_mark_button"
+        android:minHeight="72dp" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/volt_report_form"
+      style="@style/Volt.Screen.Content"
+      android:visibility="gone">
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_testers_report_what"
+        android:textAppearance="@style/Volt.TextAppearance.Title" />
+      <com.google.android.material.chip.ChipGroup
+        android:id="@+id/volt_report_categories"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        app:singleSelection="true" />
+      <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:hint="@string/volt_testers_report_comment">
+        <com.google.android.material.textfield.TextInputEditText
+          android:id="@+id/volt_report_comment"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="top"
+          android:inputType="textMultiLine|textCapSentences"
+          android:maxLength="2000"
+          android:minLines="3"
+          android:textAppearance="@style/Volt.TextAppearance.Body" />
+      </com.google.android.material.textfield.TextInputLayout>
+      <LinearLayout
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l">
+        <com.google.android.material.switchmaterial.SwitchMaterial
+          android:id="@+id/volt_report_context"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:minHeight="48dp"
+          android:text="@string/volt_testers_report_context"
+          android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
+        <com.google.android.material.switchmaterial.SwitchMaterial
+          android:id="@+id/volt_report_place"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:minHeight="48dp"
+          android:text="@string/volt_testers_report_place"
+          android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_xs"
+          android:text="@string/volt_testers_report_place_text"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      </LinearLayout>
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_report_shot"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:text="@string/volt_testers_report_shot" />
+      <ImageView
+        android:id="@+id/volt_report_shot_view"
+        android:layout_width="match_parent"
+        android:layout_height="220dp"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:contentDescription="@string/volt_testers_report_shot"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+      <TextView
+        android:id="@+id/volt_report_shot_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:text="@string/volt_testers_report_shot_note"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        android:visibility="gone" />
+      <TextView
+        style="@style/Volt.SectionHeader"
+        android:text="@string/volt_testers_report_preview" />
+      <LinearLayout
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_xs">
+        <TextView
+          android:id="@+id/volt_report_preview"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_xxs"
+          android:textAppearance="@style/Volt.TextAppearance.Body"
+          android:textIsSelectable="true" />
+      </LinearLayout>
+      <CheckBox
+        android:id="@+id/volt_report_consent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:minHeight="48dp"
+        android:text="@string/volt_testers_report_consent"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:text="@string/volt_testers_report_consent_text"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_report_send"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_testers_report_send" />
+    </LinearLayout>
+  </FrameLayout>
+</ScrollView>

@@ -8,12 +8,16 @@
 #include "indexer/feature_visibility.hpp"
 #include "indexer/map_object.hpp"
 #include "indexer/map_style_reader.hpp"
+#include "indexer/scales.hpp"
 
 #include "drape/hatching_decl.hpp"
 
 #include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace
 {
@@ -80,6 +84,103 @@ void TestSameRules(df::Stylist const & actual, df::Stylist const & expected)
   TEST(std::equal(actual.m_lineRules.begin(), actual.m_lineRules.end(), expected.m_lineRules.begin(),
                   expected.m_lineRules.end()),
        ());
+}
+
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_NoHouseNumbers)
+{
+  auto const & cl = classif();
+  for (auto const style : kStyles)
+  {
+    GetStyleReader().SetCurrentStyle(style);
+    for (auto const & path : std::vector<std::vector<std::string>>{{"building", "address"}, {"building"}, {"shop"}})
+    {
+      SampleFeature object(cl.GetTypeByPath(path), feature::GeomType::Point);
+      auto feature = FeatureType::CreateFromMapObject(object);
+      TEST_EQUAL(feature->GetHouseNumber(), "12", ());
+      for (uint8_t zoom = 16; zoom <= scales::GetUpperStyleScale(); ++zoom)
+      {
+        df::Stylist const stylist(*feature, zoom, StringUtf8Multilang::kEnglishCode, style);
+        TEST(stylist.m_houseNumberRule == nullptr, (style, zoom));
+        TEST(!stylist.m_captionDescriptor.IsHouseNumberExists(), (style, zoom));
+      }
+    }
+  }
+}
+
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_HouseNumbersOfDestinationStreet)
+{
+  auto constexpr kStyle = MapStyleVehicleLight;
+  GetStyleReader().SetCurrentStyle(kStyle);
+  SampleFeature object(classif().GetTypeByPath({"building", "address"}), feature::GeomType::Point);
+  auto feature = FeatureType::CreateFromMapObject(object);
+
+  df::MapContext context{.m_isNavigating = true, .m_isNearDestination = true};
+  context.m_houseNumbers = std::make_shared<std::vector<FeatureID> const>(1, feature->GetID());
+  int constexpr kZoom = 18;
+  TEST(df::Stylist(*feature, kZoom, StringUtf8Multilang::kEnglishCode, kStyle, context).m_houseNumberRule, ());
+  context.m_houseNumbers = std::make_shared<std::vector<FeatureID> const>();
+  TEST(!df::Stylist(*feature, kZoom, StringUtf8Multilang::kEnglishCode, kStyle, context).m_houseNumberRule, ());
+}
+
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_MapContext)
+{
+  auto const & cl = classif();
+  auto constexpr kStyle = MapStyleVehicleLight;
+  GetStyleReader().SetCurrentStyle(kStyle);
+  auto const isVisible = [&](std::vector<std::string> const & path, df::MapContext const & context,
+                             feature::GeomType geomType = feature::GeomType::Point)
+  {
+    SampleFeature object(cl.GetTypeByPath(path), geomType);
+    auto feature = FeatureType::CreateFromMapObject(object);
+    df::Stylist const s(*feature, 18, StringUtf8Multilang::kEnglishCode, kStyle, context);
+    return s.m_symbolRule || s.m_captionRule || !s.m_lineRules.empty();
+  };
+
+  std::vector<std::string> const shop{"shop", "supermarket"}, museum{"tourism", "museum"}, fuel{"amenity", "fuel"},
+      charger{"amenity", "charging_station", "motorcar"}, hospital{"amenity", "hospital"},
+      footway{"highway", "footway"}, track{"highway", "track"}, street{"highway", "residential"};
+
+  df::MapContext const exploration{.m_energy = df::VehicleEnergy::Electric};
+  TEST(isVisible({"power", "substation"}, exploration), ());
+  for (auto const & path : {shop, museum, fuel, charger, hospital})
+    TEST(isVisible(path, exploration), (path));
+
+  df::MapContext context{.m_isNavigating = true, .m_energy = df::VehicleEnergy::Electric};
+  TEST(!isVisible(shop, context), ());
+  TEST(!isVisible(fuel, context), ());
+  TEST(!isVisible({"power", "substation"}, context), ());
+  for (auto const & path : {museum, charger, hospital})
+    TEST(isVisible(path, context), (path));
+  TEST(!isVisible(footway, context, feature::GeomType::Line), ());
+  TEST(!isVisible(track, context, feature::GeomType::Line), ());
+  TEST(isVisible(footway, exploration, feature::GeomType::Line), ());
+
+  context.m_road = df::RoadContext::Country;
+  TEST(isVisible(museum, context), ());
+  TEST(isVisible(track, context, feature::GeomType::Line), ());
+
+  context.m_road = df::RoadContext::Fast;
+  TEST(!isVisible(track, context, feature::GeomType::Line), ());
+  TEST(!isVisible(museum, context), ());
+  TEST(!isVisible(footway, context, feature::GeomType::Line), ());
+  TEST(isVisible(charger, context), ());
+  TEST(isVisible(hospital, context), ());
+  TEST(isVisible(street, context, feature::GeomType::Line), ());
+
+  context.m_isNearDestination = true;
+  TEST(isVisible(shop, context), ());
+  TEST(!isVisible(fuel, context), ());
+  TEST(!isVisible({"power", "substation"}, context), ());
+
+  context.m_energy = df::VehicleEnergy::Thermal;
+  TEST(isVisible(fuel, context), ());
+  TEST(!isVisible(charger, context), ());
+  for (auto const energy : {df::VehicleEnergy::Hybrid, df::VehicleEnergy::Unknown})
+  {
+    context.m_energy = energy;
+    TEST(isVisible(fuel, context), ());
+    TEST(isVisible(charger, context), ());
+  }
 }
 
 UNIT_TEST(Stylist_IsHatching)

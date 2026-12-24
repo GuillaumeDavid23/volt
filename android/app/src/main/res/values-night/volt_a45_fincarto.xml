@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- A raised surface: volt_surface_map is darker than the night map background. -->
+  <color name="volt_fincarto_map_control">#FF1F2C43</color>
+  <color name="volt_fincarto_map_control_ripple">#29FFFFFF</color>
+  <color name="volt_fincarto_attribution_bg">#E60E1726</color>
+  <color name="volt_fincarto_attribution_text">#FFB9C5D4</color>
+</resources>

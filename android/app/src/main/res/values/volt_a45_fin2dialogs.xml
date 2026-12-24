@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 finishing: one look for every dialog, bottom sheet, popup menu and snackbar of the app.
+     MwmTheme (themes-base.xml) and MwmTheme.AlertDialog (themes.xml) point here, so Volt and upstream
+     dialogs inherit it without per-call styling. Colors come from volt_colors.xml (day and night). -->
+<resources>
+  <dimen name="volt_fin2dialogs_radius">24dp</dimen>
+  <dimen name="volt_fin2dialogs_popup_radius">16dp</dimen>
+  <dimen name="volt_fin2dialogs_step_button">56dp</dimen>
+  <!-- Cyan action on the navy snackbar, the same in both themes (the snackbar stays navy at night). -->
+  <color name="volt_fin2dialogs_snack_action">#FF22D3FF</color>
+
+  <!-- Material's snackbar text line limit (2): the charge offer must stay readable at large text sizes. -->
+  <integer name="design_snackbar_text_max_lines">4</integer>
+
+  <string name="volt_fin2dialogs_picker_hint">Level shown by the car</string>
+
+  <!-- Rounded surface shared by dialogs and bottom sheets. -->
+  <style name="Volt.Fin2.Shape.Dialog" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSize">@dimen/volt_fin2dialogs_radius</item>
+  </style>
+
+  <style name="Volt.Fin2.Shape.Sheet" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSizeTopLeft">@dimen/volt_fin2dialogs_radius</item>
+    <item name="cornerSizeTopRight">@dimen/volt_fin2dialogs_radius</item>
+    <item name="cornerSizeBottomLeft">0dp</item>
+    <item name="cornerSizeBottomRight">0dp</item>
+  </style>
+
+  <!-- Material dialogs (MaterialAlertDialogBuilder without an explicit theme): materialAlertDialogTheme. -->
+  <style name="Volt.Fin2.MaterialAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <item name="colorSurface">@color/volt_surface</item>
+    <item name="colorPrimary">@color/volt_brand</item>
+    <item name="colorAccent">@color/volt_brand</item>
+    <item name="alertDialogStyle">@style/Volt.Fin2.AlertDialog</item>
+    <item name="materialAlertDialogTitleTextStyle">@style/Volt.Fin2.Dialog.Title</item>
+    <item name="materialAlertDialogBodyTextStyle">@style/Volt.Fin2.Dialog.Body</item>
+    <item name="buttonBarPositiveButtonStyle">@style/Volt.Fin2.Dialog.Positive</item>
+    <item name="buttonBarNegativeButtonStyle">@style/Volt.Fin2.Dialog.Text</item>
+    <item name="buttonBarNeutralButtonStyle">@style/Volt.Fin2.Dialog.Text</item>
+    <item name="android:textColorPrimary">@color/volt_on_surface</item>
+    <item name="android:textColorSecondary">@color/volt_on_surface_secondary</item>
+    <item name="textAppearanceSubtitle1">@style/Volt.Fin2.Dialog.ListItem</item>
+    <item name="android:textAppearanceListItemSmall">@style/Volt.Fin2.Dialog.ListItem</item>
+  </style>
+
+  <style name="Volt.Fin2.AlertDialog" parent="MaterialAlertDialog.MaterialComponents">
+    <item name="shapeAppearance">@style/Volt.Fin2.Shape.Dialog</item>
+    <item name="shapeAppearanceOverlay">@null</item>
+    <item name="backgroundTint">@color/volt_surface</item>
+  </style>
+
+  <!-- Upstream dialogs built with R.style.MwmTheme_AlertDialog (AppCompat layout). -->
+  <style name="Volt.Fin2.AlertDialog.Compat" parent="MwmWidget.AlertDialog">
+    <item name="shapeAppearance">@style/Volt.Fin2.Shape.Dialog</item>
+    <item name="backgroundTint">@color/volt_surface</item>
+  </style>
+
+  <style name="Volt.Fin2.Dialog.Title" parent="Volt.Dialog.Title">
+    <item name="android:maxLines">4</item>
+    <item name="android:singleLine">false</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+  </style>
+
+  <style name="Volt.Fin2.Dialog.Body" parent="Volt.Dialog.Body">
+    <item name="android:textSize">15sp</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <style name="Volt.Fin2.Dialog.ListItem" parent="TextAppearance.MaterialComponents.Subtitle1">
+    <item name="android:textSize">16sp</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+  </style>
+
+  <!-- Secondary dialog actions: brand text, sentence case, 48dp touch target. -->
+  <style name="Volt.Fin2.Dialog.Text" parent="Volt.Button.Dialog" />
+
+  <!-- Main dialog action: the app's CTA (navy / cyan), compact to fit next to the text actions. -->
+  <style name="Volt.Fin2.Dialog.Positive" parent="Volt.Button">
+    <item name="android:minHeight">48dp</item>
+    <item name="android:minWidth">88dp</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:paddingStart">@dimen/volt_space_l</item>
+    <item name="android:paddingEnd">@dimen/volt_space_l</item>
+    <item name="android:layout_marginStart">@dimen/volt_space_s</item>
+    <item name="cornerRadius">@dimen/volt_radius_pill</item>
+    <item name="android:background">@drawable/volt_fin2dialogs_positive_bg</item>
+    <item name="backgroundTint">@null</item>
+    <item name="android:textColor">@color/volt_on_cta</item>
+  </style>
+
+  <!-- Bottom sheet dialogs (battery level, vehicle picker, menus "Plus" / "More"). -->
+  <style name="Volt.Fin2.BottomSheetDialog" parent="MwmTheme.BottomSheetDialog">
+    <item name="bottomSheetStyle">@style/Volt.Fin2.BottomSheet</item>
+    <item name="colorSurface">@color/volt_surface</item>
+    <item name="materialButtonStyle">@style/Volt.Button</item>
+  </style>
+
+  <style name="Volt.Fin2.BottomSheet" parent="MwmWidget.BottomSheetDialog">
+    <item name="backgroundTint">@color/volt_surface</item>
+    <item name="shapeAppearance">@style/Volt.Fin2.Shape.Sheet</item>
+    <item name="shapeAppearanceOverlay">@null</item>
+  </style>
+
+  <!-- Popup and overflow menus: rounded surface, 16sp rows. -->
+  <style name="Volt.Fin2.PopupMenu" parent="Widget.AppCompat.PopupMenu">
+    <item name="android:popupBackground">@drawable/volt_fin2dialogs_popup_bg</item>
+    <item name="android:popupElevation">8dp</item>
+    <item name="android:dropDownVerticalOffset">@dimen/volt_space_xs</item>
+  </style>
+
+  <style name="Volt.Fin2.ListPopup" parent="Widget.AppCompat.ListPopupWindow">
+    <item name="android:popupBackground">@drawable/volt_fin2dialogs_popup_bg</item>
+    <item name="android:popupElevation">8dp</item>
+  </style>
+
+  <style name="Volt.Fin2.PopupMenu.Text" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
+    <item name="android:textSize">16sp</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+  </style>
+
+  <!-- Snackbars: navy pill, white text, cyan action (day and night). -->
+  <style name="Volt.Fin2.Snackbar" parent="Widget.MaterialComponents.Snackbar">
+    <item name="backgroundTint">@color/volt_nav_banner</item>
+    <item name="shapeAppearance">@style/Volt.Fin2.Shape.Snackbar</item>
+    <item name="actionTextColorAlpha">1</item>
+  </style>
+
+  <style name="Volt.Fin2.Shape.Snackbar" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSize">@dimen/volt_radius_cta</item>
+  </style>
+
+  <style name="Volt.Fin2.Snackbar.Text" parent="Widget.MaterialComponents.Snackbar.TextView">
+    <item name="android:textColor">@color/volt_on_nav_banner</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:maxLines">4</item>
+    <item name="android:alpha">1</item>
+  </style>
+
+  <style name="Volt.Fin2.Snackbar.Action" parent="Widget.MaterialComponents.Button.TextButton.Snackbar">
+    <item name="android:textColor">@color/volt_fin2dialogs_snack_action</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Button</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:minHeight">48dp</item>
+  </style>
+
+  <!-- Battery level entry: round − / + steps. -->
+  <style name="Volt.Fin2.StepButton" parent="Volt.Button.Tonal">
+    <item name="android:layout_width">@dimen/volt_fin2dialogs_step_button</item>
+    <item name="android:layout_height">@dimen/volt_fin2dialogs_step_button</item>
+    <item name="android:minWidth">0dp</item>
+    <item name="android:minHeight">0dp</item>
+    <item name="android:padding">0dp</item>
+    <item name="android:paddingStart">0dp</item>
+    <item name="android:paddingEnd">0dp</item>
+    <item name="iconPadding">0dp</item>
+    <item name="iconGravity">textStart</item>
+    <item name="iconSize">28dp</item>
+    <item name="cornerRadius">28dp</item>
+  </style>
+</resources>

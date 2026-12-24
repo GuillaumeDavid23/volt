@@ -125,6 +125,12 @@ class TripPreparation {
     private var generation = 0
     private var retries = 0
 
+    /** Road detour checks of the current request that left chargers out ([detourReplanned]). */
+    private var detourPasses = 0
+
+    /** Chargers of the current request left out because the route through them could not be built. */
+    private var unreachablePasses = 0
+
     /** Generation in which useless stops were taken off: its next check settles rather than re-adding them. */
     private var prunedIn: Int? = null
 
@@ -140,6 +146,8 @@ class TripPreparation {
         key = newKey
         prefs = newKey.prefs
         retries = 0
+        detourPasses = 0
+        unreachablePasses = 0
         prunedIn = null
         clearingIn = null
         otherRouteIn = null
@@ -211,6 +219,10 @@ class TripPreparation {
                 ),
             )
         }
+        // Same for an arrival kept at the charger margin once a last short top-up was dropped (Hesdin).
+        plan.relaxedArrivalPercent?.let {
+            prefs = prefs.copy(arrivalMinSocPercent = minOf(prefs.arrivalMinSocPercent, it))
+        }
         state = when {
             !plan.feasible -> PrepState.Unreachable(gen, PrepState.Reason.NO_FEASIBLE_PLAN)
             plan.stops.isEmpty() -> PrepState.Ready(gen, plan, null)
@@ -249,6 +261,19 @@ class TripPreparation {
         return true
     }
 
+    /**
+     * The road detours of the route through the chargers may be checked (true). Every new plan of a request is checked,
+     * not only the first: a charger chosen in place of a bad one can be on the other carriageway too (Amiens to Annecy,
+     * summer: Relais de Creux Moreau on the A6, 0.4 km estimated, 77 km driven), and a check that never sees it makes
+     * the route check raise every margin instead. At most [MAX_DETOUR_PASSES] replans per request, so it always ends.
+     */
+    fun detourCheckAllowed(gen: Int): Boolean = isCurrent(gen) && detourPasses < MAX_DETOUR_PASSES
+
+    /** Chargers with a long road detour were left out of [gen]: one more detour pass used. */
+    fun detourReplanned(gen: Int) {
+        if (isCurrent(gen)) detourPasses++
+    }
+
     /** The route through the chargers showed a bad charger (long road detour): back to planning, same request. */
     fun replanning(gen: Int) {
         if (isCurrent(gen) && state is PrepState.Finalizing) state = PrepState.Planning(gen, chargingNeeded = true)
@@ -270,15 +295,23 @@ class TripPreparation {
     fun canPrune(gen: Int): Boolean = isCurrent(gen) && prunedIn != gen
 
     /**
-     * The route through the chargers is built and checked. Returns true when a new plan must be made with the
-     * raised margins now in [prefs].
+     * The route through the chargers is built and checked. Returns true when a new plan must be made: with the raised
+     * margins now in [prefs], or first, when [otherRoute] says the route built is not the road the plan was made on
+     * ([onOtherRoad]), with the same margins on the route built.
      */
-    fun checked(gen: Int, check: PlanCheckResult): Boolean {
+    fun checked(gen: Int, check: PlanCheckResult, otherRoute: Boolean = false): Boolean {
         val finalizing = state as? PrepState.Finalizing
         if (!isCurrent(gen) || finalizing == null) return false
-        if (check.feasible && check.comfortable) {
+        if (holds(check)) {
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
+        }
+        if (otherRoute && otherRouteIn != gen) {
+            // D7: the route through the chargers is not the road the plan was made on (Royan without motorways:
+            // 10 km shorter but hungrier). Planned again on the road really built, once, before raising any margin.
+            otherRouteIn = gen
+            state = PrepState.Planning(gen, chargingNeeded = true)
+            return true
         }
         if (prunedIn == gen && check.feasible) {
             // Short of the margins but above the floor once useless stops were removed: shown as tight (the screens
@@ -296,7 +329,7 @@ class TripPreparation {
     private fun retryOrFinish(gen: Int, plan: ChargePlan, check: PlanCheckResult): Boolean {
         if (retries < MAX_RETRIES) {
             retries++
-            prefs = prefs.raisedBy(check.shortfallPercent)
+            prefs = prefs.raisedFor(check)
             state = PrepState.Planning(gen, chargingNeeded = true)
             return true
         }
@@ -329,11 +362,28 @@ class TripPreparation {
             state = PrepState.Planning(gen, chargingNeeded = false)
             return true
         }
-        if (check.feasible && check.comfortable) {
+        if (holds(check)) {
             state = PrepState.Ready(gen, plan, check)
             return false
         }
         return retryOrFinish(gen, plan, check)
+    }
+
+    /**
+     * The router could not build the route through the chargers of [gen], even from a clean slate. True when one
+     * charger may be left out and the trip planned again ([UnreachableStop]), at most [MAX_UNREACHABLE_PASSES] times
+     * per request: the state goes back to planning. False when the request is not the current one, is not waiting
+     * for that route, or has used its passes: then [buildFailed] gives the final answer.
+     */
+    fun leaveOutUnreachable(gen: Int): Boolean {
+        if (!isCurrent(gen) || state !is PrepState.Finalizing ||
+            unreachablePasses >= MAX_UNREACHABLE_PASSES
+        ) {
+            return false
+        }
+        unreachablePasses++
+        state = PrepState.Planning(gen, chargingNeeded = true)
+        return true
     }
 
     /** The router could not build the route through the chargers: a final answer, never a stalled screen. */
@@ -350,16 +400,52 @@ class TripPreparation {
     companion object {
         const val MAX_RETRIES = 2
 
+        /** Replans of one request after leaving out chargers with a long road detour ([detourCheckAllowed]). */
+        const val MAX_DETOUR_PASSES = 5
+
+        /** Replans of one request after leaving out a charger the router could not reach ([leaveOutUnreachable]). */
+        const val MAX_UNREACHABLE_PASSES = 3
+
+        /**
+         * A route check short of the margins by at most this many points (rounding between the planner's whole
+         * percents and the check's exact levels) keeps the plan, instead of raising every margin by at least 2
+         * points. Only while the plan stays feasible: a prudent arrival under the hard floor is never tolerated
+         * (Amiens to Annecy, winter, 100 %: 0.06 point short with a prudent arrival at the 5 % floor is planned again).
+         */
+        const val SHORTFALL_TOLERANCE_PERCENT = 0.5
+
+        /** The check keeps the plan: comfortable, or short by a rounding only while above the hard floor. */
+        @JvmStatic
+        fun holds(check: PlanCheckResult): Boolean =
+            check.feasible && (check.comfortable || check.shortfallPercent <= SHORTFALL_TOLERANCE_PERCENT)
+
         private val STATION_REASONS = setOf(PrepState.Reason.STATIONS_UNAVAILABLE, PrepState.Reason.STATIONS_ERROR)
 
         /** Two routes of the same request differing by less than this are the same road (a rebuild, rounding). */
         private const val SAME_ROUTE_KM = 0.5
         private const val SAME_ROUTE_SHARE = 0.01
 
+        /** A route through the stops that differs from the planned road plus its detours by more than this. */
+        private const val OTHER_ROAD_KM = 2.0
+        private const val OTHER_ROAD_SHARE = 0.02
+
+        /**
+         * The route through the stops of [plan], [builtKm] long, follows the road of [plannedKm] (null: unknown) the
+         * plan was made on, its stops' estimated detours aside. True when the router took another road to reach them
+         * (D7).
+         */
+        @JvmStatic
+        fun onOtherRoad(plannedKm: Double?, plan: ChargePlan, builtKm: Double): Boolean {
+            if (plannedKm == null) return false
+            val detoursKm = plan.stops.sumOf { it.stationOnRoute.detourKm }
+            return abs(builtKm - plannedKm - detoursKm) > max(OTHER_ROAD_KM, plannedKm * OTHER_ROAD_SHARE)
+        }
+
         /**
          * A plan made on a route of [plannedKm] applies to the route built, [builtKm] long. Alternatives of one trip
          * differ by kilometres (Amiens: 52 and 59 km); a rebuild of the same road by metres.
          */
+
         @JvmStatic
         fun sameRoute(plannedKm: Double, builtKm: Double): Boolean =
             abs(plannedKm - builtKm) <= max(SAME_ROUTE_KM, plannedKm * SAME_ROUTE_SHARE)

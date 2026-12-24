@@ -431,4 +431,18 @@ UNIT_TEST(ParseClearCoordinates_Boundaries)
   TEST_ALMOST_EQUAL_ABS(info.m_lon, 180.0, kEps, ());
 }
 
+
+UNIT_TEST(GenerateVoltNavUrl_RoundTrip)
+{
+  std::string const url = GenerateVoltNavUrl(49.894067, 2.295753, 15, "Gare d\u2019Amiens, parvis");
+  TEST_EQUAL(url, "https://volt.hexoria.fr/l/#49.894067,2.295753,15,Gare%20d%E2%80%99Amiens%2C%20parvis", ());
+  TEST_EQUAL(GenerateVoltNavUrl(-1.5, 3.25, 0, ""), "https://volt.hexoria.fr/l/#-1.500000,3.250000,1", ());
+
+  geo::GeoURLInfo info;
+  TEST(geo::UnifiedParser().Parse(url, info), ());
+  TEST_ALMOST_EQUAL_ABS(info.m_lat, 49.894067, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(info.m_lon, 2.295753, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(info.m_zoom, 15.0, 1e-9, ());
+  TEST_EQUAL(info.m_label, "Gare d\u2019Amiens, parvis", ());
+}
 }  // namespace url_generator_tests

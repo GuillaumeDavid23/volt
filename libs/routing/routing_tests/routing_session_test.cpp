@@ -889,6 +889,250 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestAlternativesSkippedWhi
   TEST_EQUAL(flags, vector<bool>({true, false}), ("A rebuild while navigating skips alternatives."));
 }
 
+// Volt (Alpha 6): a stop added while driving.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltRebuildThroughKeepsGuidance)
+{
+  size_t counter = 0;
+  TimedSignal builtSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&builtSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DummyRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) {
+      builtSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal rebuiltSignal;
+  RouterResultCode code = RouterResultCode::InternalError;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&rebuiltSignal, &code, this]()
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    m_session->RebuildThrough(Checkpoints({kTestRoute.front(), BeforeEnd(5000.0), kTestRoute.back()}),
+                              [&rebuiltSignal, &code](RoutesResult const &, RouterResultCode c)
+    {
+      code = c;
+      rebuiltSignal.Signal();
+    });
+    // The present route still guides while the new one is calculated.
+    TEST(m_session->IsRouteValid(), ());
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(300.0), 10.0, 1000.0)), SessionState::OnRoute,
+               ());
+    TEST(m_session->IsNavigable(), ());
+  });
+  TEST(rebuiltSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not rebuilt."));
+
+  TimedSignal checkSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkSignal, &code, this]()
+  {
+    TEST_EQUAL(code, RouterResultCode::NoError, ());
+    TEST(m_session->IsFollowing(), ());
+    // The new points are in force: near the destination, the added stop is still to be visited.
+    for (double t = 1001.0; t < 1300.0; t += 1.0)
+      TEST_NOT_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(51.0), 0.0, t)),
+                     SessionState::RouteFinished, (t));
+    checkSignal.Signal();
+  });
+  TEST(checkSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltRebuildThroughFailureKeepsRoute)
+{
+  vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.004}};
+  TimedSignal builtSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&builtSignal, &kRoute, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(
+        make_unique<ReturnCodesRouter>(
+            initializer_list<RouterResultCode>{RouterResultCode::NoError, RouterResultCode::RouteNotFound}, kRoute),
+        nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) {
+      builtSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kRoute.front(), kRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal failedSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&failedSignal, &kRoute, this]()
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    m_session->RebuildThrough(Checkpoints({kRoute.front(), {0.001, 0.002}, kRoute.back()}),
+                              [&failedSignal, this](RoutesResult const &, RouterResultCode c)
+    {
+      TEST_EQUAL(c, RouterResultCode::RouteNotFound, ());
+      TEST(m_session->IsOnRoute(), ());
+      TEST(m_session->IsFollowing(), ());
+      TEST(m_session->IsRouteValid(), ());
+      failedSignal.Signal();
+    });
+  });
+  TEST(failedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No failure reported."));
+}
+
+// Far from the route, a rebuild may find no road (or need a missing map): guidance must ask again further on.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedRebuildIsAskedAgain)
+{
+  vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.004}};
+  TimedSignal builtSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&builtSignal, &kRoute, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(
+        make_unique<ReturnCodesRouter>(
+            initializer_list<RouterResultCode>{RouterResultCode::NoError, RouterResultCode::RouteNotFound}, kRoute),
+        nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) {
+      builtSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kRoute.front(), kRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  location::GpsInfo info;
+  info.m_horizontalAccuracy = 5.0;
+  info.m_verticalAccuracy = 5.0;
+  info.m_longitude = 0.0;
+
+  TimedSignal followSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&followSignal, this]()
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    followSignal.Signal();
+  });
+  TEST(followSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Not followed."));
+  TestLeavingRoute(*m_session, info);
+
+  TimedSignal rebuildSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&rebuildSignal, this]()
+  {
+    m_session->SetChangeSessionStateCallback([&rebuildSignal](SessionState, SessionState to)
+    {
+      if (to == SessionState::OnRoute)
+        rebuildSignal.Signal();
+    });
+    // As RoutingManager::CheckLocationForRouting does.
+    m_session->RebuildRoute({0.0, -0.011}, nullptr /* readyCallback */, nullptr /* needMoreMapsCallback */,
+                            nullptr /* removeRouteCallback */, RouterDelegate::kNoTimeout,
+                            SessionState::RouteRebuilding, true /* adjustToPrevRoute */);
+  });
+  TEST(rebuildSignal.WaitUntil(steady_clock::now() + seconds(5)), ("Stuck in the rebuild."));
+
+  // Still away from the route: another rebuild is asked for.
+  TestLeavingRoute(*m_session, info);
+}
+
+// A first route that cannot be built leaves the session ready for another try, not « building » for ever.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedBuildIsOver)
+{
+  vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.004}};
+  TimedSignal failedSignal;
+  TimedSignal builtSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(
+        make_unique<ReturnCodesRouter>(
+            initializer_list<RouterResultCode>{RouterResultCode::InternalError, RouterResultCode::NoError}, kRoute),
+        nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) { builtSignal.Signal(); },
+                                   nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
+                                   [&failedSignal, this](RouterResultCode c)
+    {
+      TEST_EQUAL(c, RouterResultCode::InternalError, ());
+      TEST(!m_session->IsBuilding(), ());
+      TEST(!m_session->IsRouteValid(), ());
+      failedSignal.Signal();
+    });
+    m_session->BuildRoute(Checkpoints(kRoute.front(), kRoute.back()), RouterDelegate::kNoTimeout);
+    TEST(m_session->IsBuilding(), ());
+  });
+  TEST(failedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No failure reported."));
+
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  { m_session->BuildRoute(Checkpoints(kRoute.front(), kRoute.back()), RouterDelegate::kNoTimeout); });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+}
+
+// The distance driven is counted once, however many rebuilds fail before one succeeds.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedRebuildsKeepTheProgress)
+{
+  vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.004}};
+  TimedSignal builtSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&builtSignal, &kRoute, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(
+        make_unique<ReturnCodesRouter>(
+            initializer_list<RouterResultCode>{RouterResultCode::NoError, RouterResultCode::RouteNotFound,
+                                               RouterResultCode::RouteNotFound, RouterResultCode::NoError},
+            kRoute),
+        nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) {
+      builtSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kRoute.front(), kRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  location::GpsInfo info;
+  info.m_horizontalAccuracy = 5.0;
+  info.m_verticalAccuracy = 5.0;
+  info.m_longitude = 0.0;
+
+  double progress = 0.0;
+  TimedSignal followSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    info.m_latitude = mercator::YToLat(0.002);
+    m_session->OnLocationPositionChanged(info);
+    progress = m_session->GetCompletionPercent();
+    TEST_ALMOST_EQUAL_ABS(progress, 33.3, 0.5, ());
+    followSignal.Signal();
+  });
+  TEST(followSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Not followed."));
+
+  auto const rebuild = [&, this](SessionState expected)
+  {
+    TestLeavingRoute(*m_session, info);
+    TimedSignal signal;
+    GetPlatform().RunTask(Platform::Thread::Gui, [&signal, expected, this]()
+    {
+      m_session->SetChangeSessionStateCallback([&signal, expected](SessionState, SessionState to)
+      {
+        if (to == expected)
+          signal.Signal();
+      });
+      m_session->RebuildRoute({0.0, 0.002}, [](RoutesResult const &, RouterResultCode) {},
+                              nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
+                              RouterDelegate::kNoTimeout, SessionState::RouteRebuilding, true /* adjustToPrevRoute */);
+    });
+    TEST(signal.WaitUntil(steady_clock::now() + seconds(5)), ("The rebuild did not end."));
+  };
+  auto const check = [&, this](double percent)
+  {
+    TimedSignal signal;
+    GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+    {
+      TEST_ALMOST_EQUAL_ABS(m_session->GetCompletionPercent(), percent, 0.5, ());
+      signal.Signal();
+    });
+    TEST(signal.WaitUntil(steady_clock::now() + seconds(5)), ("Not checked."));
+  };
+
+  rebuild(SessionState::OnRoute);
+  check(progress);
+  rebuild(SessionState::OnRoute);
+  check(progress);
+  // A new route of the same length: a third of a route is behind, a whole one ahead.
+  rebuild(SessionState::RouteNotStarted);
+  check(25.0);
+}
+
 // Picking an alternative route must reach the router: IndexRouter remembers the chosen variant
 // there and keeps its weights on the next rebuild.
 // https://github.com/organicmaps/organicmaps/issues/13205

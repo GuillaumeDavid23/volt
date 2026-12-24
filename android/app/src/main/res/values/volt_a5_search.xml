@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_a5_search_add_stop">Add as a stop</string>
+  <string name="volt_a5_search_same_brand">Other “%1$s”</string>
+  <string name="volt_a5_search_missing_map">%1$s is on the %2$s map, not downloaded yet. Download it to find its shops and addresses.</string>
+  <string name="volt_a5_search_missing_map_download">Download</string>
+</resources>

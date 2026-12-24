@@ -1,17 +1,26 @@
 #include "geometry/screenbase.hpp"
+
 #include "geometry/angles.hpp"
 #include "geometry/transformations.hpp"
 
 #include "base/assert.hpp"
 #include "base/math.hpp"
 
-double constexpr kPerspectiveAngleFOV = math::pi / 3.0;
-double constexpr kMaxPerspectiveAngle1 = math::pi4;
-double constexpr kMaxPerspectiveAngle2 = math::pi * 55.0 / 180.0;
+#include <algorithm>
+#include <array>
 
-double constexpr kStartPerspectiveScale1 = 1.7e-5;
-double constexpr kEndPerspectiveScale1 = 0.3e-5;
-double constexpr kEndPerspectiveScale2 = 0.13e-5;
+double constexpr kPerspectiveAngleFOV = math::pi / 3.0;
+
+// Volt: tilt of the navigation camera by scale, degrees. The road ahead gets the strongest tilt at town and country
+// speeds. It is lower on a motorway, which is seen from farther, and close to a maneuver, whose shape is read from
+// above.
+struct TiltKey
+{
+  double m_scale;
+  double m_degrees;
+};
+std::array<TiltKey, 5> constexpr kTilts = {
+    {{0.10e-5, 40.0}, {0.30e-5, 50.0}, {0.70e-5, 45.0}, {1.60e-5, 30.0}, {3.00e-5, 0.0}}};
 
 ScreenBase::ScreenBase()
   : m_Org(320, 240)
@@ -90,28 +99,26 @@ void ScreenBase::UpdateDependentParameters()
 // static
 double ScreenBase::CalculateAutoPerspectiveAngle(double scale)
 {
-  if (scale > kStartPerspectiveScale1)
-    return 0.0;
+  if (scale <= kTilts.front().m_scale)
+    return math::DegToRad(kTilts.front().m_degrees);
 
-  if (scale > kEndPerspectiveScale1)
+  for (size_t i = 1; i < kTilts.size(); ++i)
   {
-    double const k = (kStartPerspectiveScale1 - scale) / (kStartPerspectiveScale1 - kEndPerspectiveScale1);
-    return kMaxPerspectiveAngle1 * k;
+    auto const & to = kTilts[i];
+    if (scale > to.m_scale)
+      continue;
+    auto const & from = kTilts[i - 1];
+    double const k = (scale - from.m_scale) / (to.m_scale - from.m_scale);
+    return math::DegToRad(from.m_degrees + k * (to.m_degrees - from.m_degrees));
   }
 
-  if (scale > kEndPerspectiveScale2)
-  {
-    double const k = (kEndPerspectiveScale1 - scale) / (kEndPerspectiveScale1 - kEndPerspectiveScale2);
-    return kMaxPerspectiveAngle1 + (kMaxPerspectiveAngle2 - kMaxPerspectiveAngle1) * k;
-  }
-
-  return kMaxPerspectiveAngle2 * 0.99;
+  return 0.0;
 }
 
 // static
 double ScreenBase::GetStartPerspectiveScale()
 {
-  return kStartPerspectiveScale1;
+  return kTilts.back().m_scale;
 }
 
 double ScreenBase::CalculatePerspectiveAngle(double scale) const

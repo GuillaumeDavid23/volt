@@ -121,10 +121,16 @@
 		40EAD7E02329310B0025013B /* postcode_points.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 40EAD7DE2329310B0025013B /* postcode_points.cpp */; };
 		44A871BA2A1F917400A80D62 /* utm_mgrs_coords_match.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44A871B82A1F917400A80D62 /* utm_mgrs_coords_match.cpp */; };
 		44A871BB2A1F917400A80D62 /* utm_mgrs_coords_match.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44A871B92A1F917400A80D62 /* utm_mgrs_coords_match.hpp */; };
+		F0E1A5D0C0DE0A11A0000001 /* addresses.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E1A5D0C0DE0A11A0000003 /* addresses.cpp */; };
 		F0E196DAB4329EFC9B2038B3 /* places.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E1723ED592AF20231A94B8 /* places.cpp */; };
+		F0E1A5D0C0DE0A11A0000002 /* addresses.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */; };
 		F0E1B7EB797EB53A61C3F171 /* places.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E11E06BA4C6D5D247175C3 /* places.hpp */; };
+		F0E1A11CE0000000000000A3 /* national_index.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E1A11CE0000000000000A1 /* national_index.cpp */; };
+		F0E1A11CE0000000000000A4 /* national_index.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E1A11CE0000000000000A2 /* national_index.hpp */; };
 		F0E16FE16550B8783841970D /* places_merge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E164328211BB90F603B658 /* places_merge.cpp */; };
 		F0E1466394DFD7C0E6467A77 /* places_merge.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E1C8C9060A30D74163D81A /* places_merge.hpp */; };
+		F0E15C1173000000000000A1 /* sqlite3.c in Sources */ = {isa = PBXBuildFile; fileRef = F0E15C1173000000000000A3 /* sqlite3.c */; settings = {COMPILER_FLAGS = "-w -fno-fast-math -DSQLITE_ENABLE_FTS5 -DSQLITE_THREADSAFE=2 -DSQLITE_DQS=0 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_DEPRECATED -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_OMIT_PROGRESS_CALLBACK -DSQLITE_LIKE_DOESNT_MATCH_BLOBS -DSQLITE_MAX_EXPR_DEPTH=0 -DSQLITE_USE_ALLOCA"; }; };
+		F0E15C1173000000000000A2 /* sqlite3.h in Headers */ = {isa = PBXBuildFile; fileRef = F0E15C1173000000000000A4 /* sqlite3.h */; };
 		44CAB5F82A1F928200819330 /* utm_mgrs_coords_match_test.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44CAB5F72A1F928200819330 /* utm_mgrs_coords_match_test.cpp */; };
 		453C623B2004BABE00467120 /* region_info_getter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 453C62392004BABE00467120 /* region_info_getter.hpp */; };
 		453C623C2004BABE00467120 /* region_info_getter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 453C623A2004BABE00467120 /* region_info_getter.cpp */; };
@@ -395,10 +401,16 @@
 		40EAD7E1232931410025013B /* postcode_points_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = postcode_points_tests.cpp; sourceTree = "<group>"; };
 		44A871B82A1F917400A80D62 /* utm_mgrs_coords_match.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = utm_mgrs_coords_match.cpp; sourceTree = "<group>"; };
 		44A871B92A1F917400A80D62 /* utm_mgrs_coords_match.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = utm_mgrs_coords_match.hpp; sourceTree = "<group>"; };
+		F0E1A5D0C0DE0A11A0000003 /* addresses.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/addresses.cpp; sourceTree = "<group>"; };
 		F0E1723ED592AF20231A94B8 /* places.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/places.cpp; sourceTree = "<group>"; };
+		F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/addresses.hpp; sourceTree = "<group>"; };
 		F0E11E06BA4C6D5D247175C3 /* places.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/places.hpp; sourceTree = "<group>"; };
+		F0E1A11CE0000000000000A1 /* national_index.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/national_index.cpp; sourceTree = "<group>"; };
+		F0E1A11CE0000000000000A2 /* national_index.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/national_index.hpp; sourceTree = "<group>"; };
 		F0E164328211BB90F603B658 /* places_merge.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/places_merge.cpp; sourceTree = "<group>"; };
 		F0E1C8C9060A30D74163D81A /* places_merge.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/places_merge.hpp; sourceTree = "<group>"; };
+		F0E15C1173000000000000A3 /* sqlite3.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = sqlite3.c; path = ../../3party/sqlite/sqlite3.c; sourceTree = SOURCE_ROOT; };
+		F0E15C1173000000000000A4 /* sqlite3.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = sqlite3.h; path = ../../3party/sqlite/sqlite3.h; sourceTree = SOURCE_ROOT; };
 		44CAB5F72A1F928200819330 /* utm_mgrs_coords_match_test.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = utm_mgrs_coords_match_test.cpp; sourceTree = "<group>"; };
 		453C62392004BABE00467120 /* region_info_getter.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = region_info_getter.hpp; sourceTree = "<group>"; };
 		453C623A2004BABE00467120 /* region_info_getter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = region_info_getter.cpp; sourceTree = "<group>"; };
@@ -856,10 +868,16 @@
 				3461C9A11D79949600E6E6F5 /* utils.hpp */,
 				44A871B82A1F917400A80D62 /* utm_mgrs_coords_match.cpp */,
 				44A871B92A1F917400A80D62 /* utm_mgrs_coords_match.hpp */,
+				F0E1A5D0C0DE0A11A0000003 /* addresses.cpp */,
 				F0E1723ED592AF20231A94B8 /* places.cpp */,
+				F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */,
 				F0E11E06BA4C6D5D247175C3 /* places.hpp */,
+				F0E1A11CE0000000000000A1 /* national_index.cpp */,
+				F0E1A11CE0000000000000A2 /* national_index.hpp */,
 				F0E164328211BB90F603B658 /* places_merge.cpp */,
 				F0E1C8C9060A30D74163D81A /* places_merge.hpp */,
+				F0E15C1173000000000000A3 /* sqlite3.c */,
+				F0E15C1173000000000000A4 /* sqlite3.h */,
 				A6AC51F4530431FF25DDC591 /* os_grid_coords_match.cpp */,
 				711FB38CE9E9942389030F6D /* os_grid_coords_match.hpp */,
 				892AAE2E324176BA3ADB28E3 /* irish_grid_coords_match.cpp */,
@@ -933,8 +951,11 @@
 				0810EC371D6D9D2E00ABFEE7 /* displayed_categories.hpp in Headers */,
 				347F332A1C4540A8009758CC /* search_index_values.hpp in Headers */,
 				44A871BB2A1F917400A80D62 /* utm_mgrs_coords_match.hpp in Headers */,
+				F0E1A5D0C0DE0A11A0000002 /* addresses.hpp in Headers */,
 				F0E1B7EB797EB53A61C3F171 /* places.hpp in Headers */,
+				F0E1A11CE0000000000000A4 /* national_index.hpp in Headers */,
 				F0E1466394DFD7C0E6467A77 /* places_merge.hpp in Headers */,
+				F0E15C1173000000000000A2 /* sqlite3.h in Headers */,
 				39BBC13C1F9FD65C009D1687 /* highlighting.hpp in Headers */,
 				347F33161C4540A8009758CC /* cancel_exception.hpp in Headers */,
 				0831F25A200E56110034C365 /* data.hpp in Headers */,
@@ -1220,8 +1241,11 @@
 				39AEF84C1FB45D7800943FC9 /* feature_loader.cpp in Sources */,
 				3441CE521CFC1D7000CF30D4 /* query_params.cpp in Sources */,
 				44A871BA2A1F917400A80D62 /* utm_mgrs_coords_match.cpp in Sources */,
+				F0E1A5D0C0DE0A11A0000001 /* addresses.cpp in Sources */,
 				F0E196DAB4329EFC9B2038B3 /* places.cpp in Sources */,
+				F0E1A11CE0000000000000A3 /* national_index.cpp in Sources */,
 				F0E16FE16550B8783841970D /* places_merge.cpp in Sources */,
+				F0E15C1173000000000000A1 /* sqlite3.c in Sources */,
 				670F88741CE4C032003F68BA /* types_skipper.cpp in Sources */,
 				45A008521FE9088400D77690 /* doc_vec.cpp in Sources */,
 				675346EB1A40560D00A0A8C3 /* latlon_match.cpp in Sources */,

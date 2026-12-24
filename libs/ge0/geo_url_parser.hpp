@@ -4,6 +4,7 @@
 
 #include <regex>
 #include <string>
+#include <string_view>
 
 namespace geo
 {
@@ -88,6 +89,11 @@ private:
   std::regex m_latlonRe;
   std::regex m_zoomRe;
 };
+
+// VoltNav app link: https://volt.hexoria.fr/l/#<lat>,<lon>[,<zoom>[,<url-encoded name>]].
+// The destination stays in the fragment, which browsers never send to the server.
+inline constexpr std::string_view kVoltNavLinkPrefix = "https://volt.hexoria.fr/l/";
+bool ParseVoltNavLink(std::string_view raw, GeoURLInfo & info);
 
 class UnifiedParser
 {

@@ -70,7 +70,7 @@ std::string GetStyleResourcesSuffix(MapStyle mapStyle)
 }
 }  // namespace
 
-StyleReader::StyleReader() : m_mapStyle(kDefaultMapStyle) {}
+StyleReader::StyleReader() : m_mapStyle(kDefaultMapStyle), m_mapTheme(kDefaultMapTheme) {}
 
 void StyleReader::SetCurrentStyle(MapStyle mapStyle)
 {
@@ -110,16 +110,18 @@ bool StyleReader::ReadDrawingRulesOverride(MapStyle mapStyle, std::string & buff
   }
 }
 
-size_t StyleReader::GetDrawingRulesVariant(MapStyle mapStyle) const
+size_t StyleReader::GetDrawingRulesVariant(MapStyle mapStyle, MapTheme theme) const
 {
 #ifdef BUILD_DESIGNER
   // The designer ships a single-variant file (drules_design.bin), so every style maps to index 0.
   (void)mapStyle;
+  (void)theme;
   return 0;
 #else
-  // Family files store the light variant at index 0 and dark at index 1 (see merge_variants.py);
-  // the single-variant merged file only has index 0.
-  return (mapStyle != MapStyleMerged && MapStyleIsDark(mapStyle)) ? 1 : 0;
+  // The single-variant merged file only has index 0.
+  if (mapStyle == MapStyleMerged)
+    return 0;
+  return static_cast<size_t>(theme) * 2 + (MapStyleIsDark(mapStyle) ? 1 : 0);
 #endif
 }
 

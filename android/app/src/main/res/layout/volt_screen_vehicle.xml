@@ -2,6 +2,7 @@
 <!-- Settings > Electric vehicle: compact dashboard of the selected vehicle (Alpha 4). Only figures VoltNav can stand
      behind are shown; the lab and the simulator live under Advanced settings. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   style="@style/Volt.Screen">
 
@@ -9,11 +10,12 @@
 
     <LinearLayout style="@style/Volt.Card">
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        app:voltStackOnEllipsis="true">
 
         <TextView
           android:id="@+id/volt_dash_vehicle"
@@ -21,7 +23,7 @@
           android:layout_height="wrap_content"
           android:layout_weight="1"
           android:ellipsize="end"
-          android:maxLines="1"
+          android:maxLines="2"
           android:textAppearance="@style/Volt.TextAppearance.Title"
           tools:text="Peugeot e-208 (2020)" />
 
@@ -38,7 +40,7 @@
           android:textAppearance="@style/Volt.TextAppearance.Label"
           android:textColor="@color/volt_brand"
           tools:text="Connected" />
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
       <TextView
         android:id="@+id/volt_soc"
@@ -67,12 +69,13 @@
         android:textAppearance="@style/Volt.TextAppearance.Label"
         tools:text="Measured 3 s ago" />
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_m"
         android:orientation="horizontal">
 
+        <!-- A45.1: the two figures stack when one would split a word (narrow screen, large font). -->
         <include
           android:id="@+id/volt_tile_range"
           layout="@layout/volt_dash_tile" />
@@ -80,9 +83,9 @@
         <include
           android:id="@+id/volt_tile_energy"
           layout="@layout/volt_dash_tile" />
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:id="@+id/volt_tiles_battery"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -95,7 +98,7 @@
         <include
           android:id="@+id/volt_tile_temp"
           layout="@layout/volt_dash_tile" />
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
       <TextView
         android:id="@+id/volt_dash_note"
@@ -152,6 +155,46 @@
 
         <include layout="@layout/volt_preference_chevron" />
       </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/volt_obd_reconnect"
+        style="@style/Volt.Row">
+
+        <ImageView
+          style="@style/Volt.Row.Icon"
+          android:src="@drawable/ic_volt_set_link" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_obd_reconnect" />
+
+          <TextView
+            android:id="@+id/volt_obd_reconnect_summary"
+            style="@style/Volt.Row.Summary" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/volt_obd_manage"
+        style="@style/Volt.Row">
+
+        <ImageView
+          style="@style/Volt.Row.Icon"
+          android:src="@drawable/ic_volt_set_code" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_obd_manage" />
+
+          <TextView
+            android:id="@+id/volt_obd_manage_summary"
+            style="@style/Volt.Row.Summary" />
+        </LinearLayout>
+      </LinearLayout>
     </LinearLayout>
 
     <TextView
@@ -182,81 +225,89 @@
         <include layout="@layout/volt_preference_chevron" />
       </LinearLayout>
 
-      <View style="@style/Volt.Row.Divider" />
-
+      <!-- Development tools: debug builds only (VoltDevTools). -->
       <LinearLayout
-        android:id="@+id/volt_open_lab"
-        style="@style/Volt.Row">
+        android:id="@+id/volt_dev_tools"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
-        <ImageView
-          style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_code" />
+        <View style="@style/Volt.Row.Divider" />
 
-        <LinearLayout style="@style/Volt.Row.Texts">
+        <LinearLayout
+          android:id="@+id/volt_open_lab"
+          style="@style/Volt.Row">
 
-          <TextView
-            style="@style/Volt.Row.Title"
-            android:text="@string/volt_obd_lab_title" />
+          <ImageView
+            style="@style/Volt.Row.Icon"
+            android:src="@drawable/ic_volt_set_code" />
 
-          <TextView
-            style="@style/Volt.Row.Summary"
-            android:text="@string/volt_dash_lab_summary" />
+          <LinearLayout style="@style/Volt.Row.Texts">
+
+            <TextView
+              style="@style/Volt.Row.Title"
+              android:text="@string/volt_obd_lab_title" />
+
+            <TextView
+              style="@style/Volt.Row.Summary"
+              android:text="@string/volt_dash_lab_summary" />
+          </LinearLayout>
+
+          <include layout="@layout/volt_preference_chevron" />
         </LinearLayout>
 
-        <include layout="@layout/volt_preference_chevron" />
-      </LinearLayout>
+        <View style="@style/Volt.Row.Divider" />
 
-      <View style="@style/Volt.Row.Divider" />
+        <LinearLayout
+          android:id="@+id/volt_open_energy_lab"
+          style="@style/Volt.Row">
 
-      <LinearLayout
-        android:id="@+id/volt_open_energy_lab"
-        style="@style/Volt.Row">
+          <ImageView
+            style="@style/Volt.Row.Icon"
+            android:src="@drawable/ic_volt_set_code" />
 
-        <ImageView
-          style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_code" />
+          <LinearLayout style="@style/Volt.Row.Texts">
 
-        <LinearLayout style="@style/Volt.Row.Texts">
+            <TextView
+              style="@style/Volt.Row.Title"
+              android:text="@string/volt_energy_lab_title" />
 
-          <TextView
-            style="@style/Volt.Row.Title"
-            android:text="@string/volt_energy_lab_title" />
+            <TextView
+              style="@style/Volt.Row.Summary"
+              android:text="@string/volt_energy_lab_summary" />
+          </LinearLayout>
 
-          <TextView
-            style="@style/Volt.Row.Summary"
-            android:text="@string/volt_energy_lab_summary" />
+          <include layout="@layout/volt_preference_chevron" />
         </LinearLayout>
 
-        <include layout="@layout/volt_preference_chevron" />
-      </LinearLayout>
+        <View style="@style/Volt.Row.Divider" />
 
-      <View style="@style/Volt.Row.Divider" />
+        <LinearLayout
+          android:id="@+id/volt_simulation_row"
+          style="@style/Volt.Row">
 
-      <LinearLayout
-        android:id="@+id/volt_simulation_row"
-        style="@style/Volt.Row">
+          <ImageView
+            style="@style/Volt.Row.Icon"
+            android:src="@drawable/ic_volt_set_simulation" />
 
-        <ImageView
-          style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_simulation" />
+          <LinearLayout style="@style/Volt.Row.Texts">
 
-        <LinearLayout style="@style/Volt.Row.Texts">
+            <TextView
+              style="@style/Volt.Row.Title"
+              android:text="@string/volt_vehicle_source_simulation" />
 
-          <TextView
-            style="@style/Volt.Row.Title"
-            android:text="@string/volt_vehicle_source_simulation" />
+            <TextView
+              style="@style/Volt.Row.Summary"
+              android:text="@string/volt_vehicle_simulation_summary" />
+          </LinearLayout>
 
-          <TextView
-            style="@style/Volt.Row.Summary"
-            android:text="@string/volt_vehicle_simulation_summary" />
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/volt_simulation"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/volt_space_m"
+            android:contentDescription="@string/volt_simulation_mode" />
         </LinearLayout>
-
-        <androidx.appcompat.widget.SwitchCompat
-          android:id="@+id/volt_simulation"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="@dimen/volt_space_m"
-          android:contentDescription="@string/volt_simulation_mode" />
       </LinearLayout>
     </LinearLayout>
   </LinearLayout>

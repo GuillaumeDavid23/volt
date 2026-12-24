@@ -100,4 +100,50 @@ class ConsumptionLearnerTest {
         assertEquals(80.0, s.start.socPercent, 0.0)
         assertEquals(75.0, s.end.socPercent, 0.0)
     }
+
+    /**
+     * 4.5.3 robustness: one bad window (a wrong typed level within the plausible range, +45 %) among consistent trips
+     * moves the factor by little, and leaves no lasting trace once more trips agree.
+     */
+    @Test
+    fun oneBadWindowNeverDurablyDegradesTheEstimates() {
+        repeat(6) { drive(90.0, 30, realWhKm = 150.0, modelWhKm = 150.0, t0 = it * 10_000_000L) }
+        val before = learner.learned.factor
+        learner.onSegment(EnergySegment(typed(80.0, 70_000_000), typed(68.0, 71_800_000), 4.0, 25.0, 0))
+        val right = learner.learned.factor
+        assertTrue("before $before after $right", kotlin.math.abs(right - before) < 0.03)
+        repeat(4) { drive(90.0, 30, realWhKm = 150.0, modelWhKm = 150.0, t0 = 80_000_000L + it * 10_000_000L) }
+        assertEquals(1.0, learner.learned.factor, 0.02)
+    }
+
+    @Test
+    fun aBadFirstWindowIsForgottenAsTrueTripsArrive() {
+        learner.onSegment(EnergySegment(typed(80.0, 0), typed(68.0, 1_800_000), 4.0, 25.0, 0))
+        repeat(6) { drive(90.0, 30, realWhKm = 150.0, modelWhKm = 150.0, t0 = 10_000_000L + it * 10_000_000L) }
+        assertEquals(1.0, learner.learned.factor, 0.03)
+    }
+
+    @Test
+    fun confidenceGrowsWithAgreeingDrivingAndTheResetForgetsEverything() {
+        assertEquals(LearningConfidence.NONE, learner.learned.confidence)
+        drive(90.0, 60, realWhKm = 165.0, modelWhKm = 150.0)
+        assertEquals(LearningConfidence.LOW, learner.learned.confidence)
+        repeat(14) { drive(90.0, 30, realWhKm = 165.0, modelWhKm = 150.0, t0 = (it + 1) * 10_000_000L) }
+        assertEquals(LearningConfidence.HIGH, learner.learned.confidence)
+        val cleared = learner.learned.cleared()
+        assertEquals(LearningConfidence.NONE, cleared.confidence)
+        assertEquals(1.0, cleared.effectiveFactor, 0.0)
+        assertTrue(cleared.samples.isEmpty())
+        assertEquals(learner.learned.engineVersion, cleared.engineVersion)
+    }
+
+    @Test
+    fun scatteredWindowsNeverReachAHighConfidence() {
+        repeat(16) {
+            val real = if (it % 2 == 0) 130.0 else 180.0
+            drive(90.0, 45, realWhKm = real, modelWhKm = 150.0, t0 = it * 10_000_000L)
+        }
+        assertTrue("${learner.learned.km}", learner.learned.km > 300)
+        assertEquals(LearningConfidence.MEDIUM, learner.learned.confidence)
+    }
 }

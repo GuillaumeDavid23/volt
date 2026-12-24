@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,14 +12,17 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.content.edit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
+import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.obd.ArrivalCheckRecorder
 import fr.hexoria.volt.app.obd.EnergyLabRecorder
 import fr.hexoria.volt.app.obd.ObdDiagnosticJournal
 import fr.hexoria.volt.app.obd.ObdReadingsStore
@@ -26,6 +30,7 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.DrivingDetector
+import fr.hexoria.volt.ev.GivenHealth
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.RouteAheadSource
@@ -40,6 +45,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyEngine
 import fr.hexoria.volt.ev.energy.EnergyLabViews
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
 import fr.hexoria.volt.ev.energy.MeasuredEnergySource
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -57,8 +63,10 @@ import fr.hexoria.volt.ev.obd.ObdTransport
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
 import fr.hexoria.volt.ev.obd.ObdVehicleProfile
 import fr.hexoria.volt.ev.obd.SimulatedElm327
+import fr.hexoria.volt.ev.obd.StandardObd
 import fr.hexoria.volt.ev.range.ConsumptionLearner
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.range.PackMeter
 
 /**
  * Chooses the vehicle data source from saved settings. Called at app start and after a settings change.
@@ -73,6 +81,7 @@ object VoltSetup {
     private const val KEY_OBD_TRANSPORT = "volt_obd_transport"
     private const val KEY_OBD_ENABLED = "volt_obd_enabled"
     private const val KEY_OBD_DIAGNOSTIC = "volt_obd_diagnostic"
+    private const val KEY_OBD_AUTO = "volt_obd_auto"
     private const val KEY_PROFILE = "volt_obd_profile"
     private const val KEY_SIMULATION = "volt_simulation"
     private const val KEY_SIM_SCENARIO = "volt_sim_scenario"
@@ -117,6 +126,7 @@ object VoltSetup {
         { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
         { VoltVehicle.profile.usableCapacityKwh },
         rawKwhFor = { km, speedKmh -> VoltVehicle.estimator.rawSegmentKwh(RouteSegment(km, speedKmh)) },
+        limits = { SocEstimator.Limits.of(VoltVehicle.profile) },
     )
 
     private var readings: ObdReadingsStore? = null
@@ -132,6 +142,8 @@ object VoltSetup {
         val app = context.applicationContext
         followVehicleAdapter(app)
         val profile = profile(app)
+        val battery = VoltGarage.selected(app)?.battery
+        manual.healthPercent = battery?.applicableHealthPercent
         restoreManual(app)
         val store = readings ?: ObdReadingsStore(app).also { readings = it }
         obdLog.sink = if (isDiagnosticJournal(app)) diagnosticJournal(app)::append else null
@@ -139,24 +151,29 @@ object VoltSetup {
         // Empty garage: the car of the profile picked in the lab, else a placeholder of no make.
         val legacy = selectedProfile(app)?.energyProfile ?: VehicleProfile.GENERIC_EV
         val energy = GarageEntries.energyProfile(VoltGarage.get(app), legacy)
+        // A plug-in hybrid's level is followed too, though nothing is planned or read on the car with it.
+        val followed = GarageEntries.batteryProfile(VoltGarage.get(app), legacy)
         simulator = null
-        val obd = energy?.let { createObdProvider(app, profile) }
+        // Without a battery to read, the adapter only answers for the fuel ([VoltFuelObd]).
+        val obd = if (energy != null || profile == StandardObd.PROFILE) createObdProvider(app, profile) else null
         obd?.let {
+            it.automatic = isObdAutomatic(app)
             it.navigationApproved = isApproved(app, it.profile)
             it.active = navigating || motion.driving
-            installEnergyCheck(app, it, energy.usableCapacityKwh)
+            it.givenHealth = GivenHealth(battery?.applicableHealthPercent, battery?.capacityIsCurrent == true)
+            energy?.let { e -> installEnergyCheck(app, it, e.usableCapacityKwh) }
             // One meter per trip whatever the provider: the energy lab resets it when navigation starts.
             it.energyIntegrator = EnergyLabRecorder.integrator
-            it.measurementListener = VoltEnergyTelemetry.obdListener(adapterKind(app))
+            it.measurementListener = VoltFuelObd.around(app, VoltEnergyTelemetry.obdListener(adapterKind(app)), it)
         }
         // The in-trip correction counts the derived U × I energy once its current sign is known, the SoC drop before.
         VoltVehicle.tripEnergy.meter = obd?.let { MeasuredEnergySource(EnergyLabRecorder.integrator) }
         obd?.recorder = store::append
         obdProvider = obd
         paused = false
-        val provider = if (energy == null) null else providerOf(obd)
+        val provider = if (followed == null) obd else providerOf(obd)
         provider?.addListener { _, battery -> battery?.let(estimate::anchor) } // re-anchored by every reliable reading
-        VoltVehicle.use(provider, energy ?: VoltVehicle.profile)
+        VoltVehicle.use(provider, followed ?: VoltVehicle.profile)
         startLearning(app)
         installLifecycle(app)
     }
@@ -194,29 +211,54 @@ object VoltSetup {
     private fun startLearning(app: Context) {
         appContext = app
         val vehicle = VoltGarage.selected(app)
-        // Physics engine (energy-2.0): a factor learned against the Alpha 1-3 model is kept for reference only
+        // Physics engine (energy-2.x): a factor learned against the Alpha 1-3 model is kept for reference only
         // (LearnedConsumption.forEngine), the empty garage's Alpha 2 factor is not applied either.
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
-        val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId)
-        VoltVehicle.useEnergyModel(params, knowledge)
+        val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId, vehicle?.heater)
+        VoltVehicle.useEnergyModel(params, knowledge, vehicle?.battery?.dashboardWhKm)
+        VoltVehicle.tripEnergy.gauge = vehicle?.gauge ?: GaugeBehaviour()
+        VoltVehicle.onGaugeTrip = vehicle?.id?.let { id -> { trip -> recordGauge(app, id) { it.plus(trip) } } }
         // Saved once in the new format, the old factor kept in legacyFactor (start runs on the main thread).
         if (vehicle != null && knowledge != vehicle.learned) VoltGarage.recordLearning(app, vehicle.id, knowledge)
         VoltWeather.init(app)
         installRouteAhead()
         learner.reset(knowledge)
         val id = vehicle?.id
-        estimate.onSegment = if (id == null) null else learner::onSegment
+        // Between two levels of a plug-in hybrid the engine may have driven: nothing to learn on the battery.
+        estimate.onSegment = if (id == null || VoltVehicle.profile.plugInHybrid) null else learner::onSegment
         learningFor = id
     }
 
     private var learningFor: String? = null
+
+    /** The driver's reset of what was learned on [vehicleId]: saved, applied, and the open window dropped. */
+    @JvmStatic
+    fun clearLearning(app: Context, vehicleId: String) {
+        val vehicle = VoltGarage.get(app).vehicle(vehicleId) ?: return
+        val cleared = vehicle.learned.cleared()
+        VoltGarage.recordLearning(app, vehicleId, cleared)
+        if (learningFor == vehicleId) learner.reset(cleared)
+        recordGauge(app, vehicleId) { GaugeBehaviour() }
+    }
+
+    /** Main thread, as navigation events are. */
+    private fun recordGauge(app: Context, vehicleId: String, change: (GaugeBehaviour) -> GaugeBehaviour) {
+        val vehicle = VoltGarage.get(app).vehicle(vehicleId) ?: return
+        val gauge = change(vehicle.gauge)
+        if (gauge == vehicle.gauge) return
+        VoltGarage.record(app, vehicle.copy(gauge = gauge))
+        if (learningFor == vehicleId) VoltVehicle.tripEnergy.gauge = gauge
+    }
+
     private var appContext: Context? = null
     private val learnedOnMain = Handler(Looper.getMainLooper())
 
     /** Fed by [estimate] with each stretch between two reliable levels. */
-    private val learner = ConsumptionLearner({
-        VoltVehicle.profile.usableCapacityKwh
-    }, VoltWeather::windowWeather) { learned ->
+    private val learner = ConsumptionLearner(
+        { VoltVehicle.profile.usableCapacityKwh },
+        VoltWeather::windowWeather,
+        { EnergyLabRecorder.integrator.let { PackMeter(it.snapshot(), it.sign) } },
+    ) { learned ->
         val id = learningFor ?: return@ConsumptionLearner
         learnedOnMain.post {
             appContext?.let { VoltGarage.recordLearning(it, id, learned) }
@@ -247,6 +289,8 @@ object VoltSetup {
                 if (onMain) Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } else null
             }?.segmentsAhead(remainingKm)
         }
+        // The router's display distance is rounded to the km: the estimates take the precise one from this length.
+        VoltVehicle.routeLengthKm = { routeCache.lengthKm(routeGeneration) }
         // The energy lab shows the engine's report of the same route as the arrival estimate.
         EnergyLabRecorder.reportSource = EnergyReportSource {
             val (segments, elevationKnown) = reportSegments() ?: return@EnergyReportSource null
@@ -322,7 +366,7 @@ object VoltSetup {
 
     private fun createObdProvider(app: Context, profile: ObdVehicleProfile): ObdVehicleDataProvider? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
-        val chosen = selectedProfile(app)
+        val chosen = profile.takeIf { it == StandardObd.PROFILE } ?: selectedProfile(app)
         val address = prefs.getString(KEY_OBD_ADDRESS, null)
         simulator = null
         return when {
@@ -354,6 +398,18 @@ object VoltSetup {
         VoltTripResume.onTripChanged()
     }
 
+    /** « Toujours à 58 % ? Oui »: the driver saw the same level on the dashboard; nothing is learned from it. */
+    internal fun confirmLevel(context: Context, socPercent: Double) =
+        estimate.agree { enterManual(context, socPercent) }
+
+    /** The level after a charge nobody confirmed: an estimate, which replaces the level typed before the charge. */
+    internal fun resumeEstimate(context: Context, level: BatteryState) {
+        manual.clear()
+        saveManual(context)
+        estimate.resume(level)
+        VoltTripResume.onTripChanged()
+    }
+
     /** Whether the driver ever typed a battery level (the garage migration keeps their vehicle then). */
     fun hasTypedLevel(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).contains(KEY_MANUAL_SOC)
@@ -375,20 +431,10 @@ object VoltSetup {
             prefs.edit { putString(KEY_MANUAL_LEVELS, levels.encode(now)) }
             manual.clear()
             estimate.clear()
+            VoltLevelQuestions.reset(context)
             when {
                 back == null -> Unit
-
-                back.estimated -> estimate.resume(
-                    BatteryState(
-                        back.socPercent,
-                        back.timestampMs,
-                        DataOrigin.ESTIMATED,
-                        source = TelemetrySource.ESTIMATE,
-                        trust = DataTrust.ESTIMATED,
-                        uncertaintyPoints = back.uncertaintyPoints,
-                    ),
-                )
-
+                back.estimated -> estimate.resume(back.asEstimate())
                 else -> manual.restore(back.socPercent, back.timestampMs, back.validUntilMs)
             }
             saveManual(context)
@@ -421,8 +467,14 @@ object VoltSetup {
 
     /** The saved approval for [profile], whatever it covers, or null. */
     fun approval(context: Context, profile: ObdVehicleProfile): ObdApproval? = ObdApproval.decode(
-        PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_APPROVED_PREFIX + profile.id, null),
+        PreferenceManager.getDefaultSharedPreferences(context).getString(approvalKey(context, profile), null),
     )
+
+    /** A battery profile is one family of cars; the standard one is any car, so each vehicle has its own approval. */
+    private fun approvalKey(context: Context, profile: ObdVehicleProfile): String {
+        val vehicle = VoltGarage.selected(context)?.id.takeIf { profile == StandardObd.PROFILE }
+        return KEY_APPROVED_PREFIX + profile.id + vehicle?.let { "@$it" }.orEmpty()
+    }
 
     /**
      * Whether the driver's approval covers [profile] as it is now (same commands, formulas and decoder version) and
@@ -447,9 +499,9 @@ object VoltSetup {
             if (next !=
                 null
             ) {
-                putString(KEY_APPROVED_PREFIX + profile.id, next.encode())
+                putString(approvalKey(context, profile), next.encode())
             } else {
-                remove(KEY_APPROVED_PREFIX + profile.id)
+                remove(approvalKey(context, profile))
             }
         }
         val verb = if (next != null) "GRANTED" else "REVOKED"
@@ -476,7 +528,7 @@ object VoltSetup {
     fun energyCheckResult(): EnergyCheck.Result? {
         val obd = obdProvider ?: return null
         val capacity = obd.usableCapacityKwh ?: return null
-        return obd.energyCheck?.evaluate(capacity)
+        return obd.energyCheck?.evaluate(capacity, obd.throughputFullKwh)
     }
 
     fun readingsStore(context: Context): ObdReadingsStore =
@@ -488,7 +540,7 @@ object VoltSetup {
         // Before BLE support every saved adapter was a paired Bluetooth Classic one.
         return when (transportType(context)) {
             Transport.BLE -> BleObdTransport(context, address, name, obdLog) { obdProvider?.pollNow() }
-            Transport.SPP -> BluetoothSppTransport(address, name)
+            Transport.SPP -> BluetoothSppTransport(address, name, obdLog)
         }
     }
 
@@ -498,7 +550,11 @@ object VoltSetup {
         estimate.addListener { _, battery -> keepEstimate(app, battery) }
         EnergyLabRecorder.install(app)
         VoltEnergyTelemetry.install(app)
-        // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 60 s).
+        ArrivalCheckRecorder.install(app)
+        // Private updates: a periodic check only, nothing is installed without the tester (test builds only).
+        fr.hexoria.volt.app.update.VoltUpdates.schedule(app)
+        installBluetoothEvents(app)
+        // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 30 s).
         ContextCompat.registerReceiver(
             app,
             object : BroadcastReceiver() {
@@ -538,11 +594,15 @@ object VoltSetup {
                 // Monotonic time: a clock change cannot create or erase distance.
                 val t = location.elapsedRealtimeNanos / NANOS_PER_MS
                 estimate.onFix(location.speed.toDouble(), t)
+                VoltFuel.onFix(app, location.speed.toDouble(), t)
                 if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
             }
+            // Some positions come without a speed: a charger left with those only is still noticed.
+            VoltLevelQuestions.onFix(app, location)
         }
         RoutingController.get().addNavigationStateListener { active ->
             navigating = active
+            VoltFuel.onTripChanged()
             VoltVehicle.setNavigating(active)
             updateDriving(app)
             applyPresence()
@@ -568,9 +628,15 @@ object VoltSetup {
     private val motion = DrivingDetector()
     private var navigating = false
 
+    private var wasMoving = false
+
     private fun updateDriving(context: Context) {
         val driving = navigating || motion.driving
         obdProvider?.active = driving // driving or navigation starting wakes a stopped OBD2 poller
+        // The car moves again while a navigation kept [active] on (charging stop, car switched off and on): a poller
+        // stopped for a silent car must restart, which the unchanged [active] alone would not do.
+        if (motion.driving && !wasMoving) obdProvider?.wake("driving detected")
+        wasMoving = motion.driving
         manual.setDriving(if (driving) drivingBudgetMs() else null)
         saveManual(context)
     }
@@ -581,6 +647,72 @@ object VoltSetup {
         return ManualVehicleDataProvider.drivingBudgetMs(
             VoltVehicle.capacity().effectiveKwh,
             kwhPerKm * BUDGET_SPEED_KMH,
+        )
+    }
+
+    /**
+     * The driver's "Reconnect the adapter": closes the link and opens it again now, without unpairing anything.
+     * Without a source (OBD2 off, no adapter), restarts the setup so a newly chosen adapter is used.
+     */
+    @JvmStatic
+    fun reconnect(context: Context) {
+        val obd = obdProvider
+        if (obd == null) {
+            obdLog.event("reconnect requested without an OBD2 source: restarting the setup")
+            start(context)
+            return
+        }
+        if (paused) resume()
+        obd.reconnect("driver")
+    }
+
+    /**
+     * System Bluetooth events about the saved adapter, for the journal and a faster reaction: its link dropped (stop
+     * reading a dead socket), it connected (the car was switched on), its pairing changed (logged only: VoltNav never
+     * pairs or unpairs by itself).
+     */
+    private fun installBluetoothEvents(app: Context) {
+        val filter = IntentFilter().apply {
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(
+            app,
+            object : BroadcastReceiver() {
+                override fun onReceive(c: Context, intent: Intent) {
+                    val device = IntentCompat.getParcelableExtra(
+                        intent,
+                        BluetoothDevice.EXTRA_DEVICE,
+                        BluetoothDevice::class.java,
+                    )
+                    val address = device?.address ?: return
+                    if (!address.equals(obdAddress(c), ignoreCase = true)) return
+                    val obd = obdProvider
+                    when (intent.action) {
+                        BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                            obdLog.event("system: adapter Bluetooth link up")
+                            if (obd?.dormancy == ObdVehicleDataProvider.Dormancy.LINK_UNAVAILABLE) {
+                                obd.wake("adapter link up")
+                            }
+                        }
+
+                        BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                            obdLog.event("system: adapter Bluetooth link down")
+                            obd?.adapterDisconnected("ACL disconnected")
+                        }
+
+                        BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
+                            val before = intent.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1)
+                            val now = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)
+                            obdLog.event("system: adapter pairing $before -> $now")
+                            if (now == BluetoothDevice.BOND_BONDED) obd?.wake("adapter paired")
+                        }
+                    }
+                }
+            },
+            filter,
+            ContextCompat.RECEIVER_EXPORTED, // system broadcasts
         )
     }
 
@@ -603,10 +735,13 @@ object VoltSetup {
      * Profile for the simulator and the lab: the active vehicle's, else the one picked in the lab, else the first of
      * the list as a demonstration (simulated data only). A real car is only queried with [selectedProfile].
      */
-    fun profile(context: Context): ObdVehicleProfile =
-        VoltGarage.selected(context)?.obdProfileId?.let(ObdProfiles::byId)
+    fun profile(context: Context): ObdVehicleProfile {
+        val vehicle = VoltGarage.selected(context)
+        return vehicle?.obdProfileId?.let(ObdProfiles::byId)
+            ?: StandardObd.PROFILE.takeIf { vehicle?.powertrain?.hasBattery == false }
             ?: selectedProfile(context)
             ?: ObdProfiles.ALL.first()
+    }
 
     /** Profile explicitly picked by the driver in the lab, or null. */
     fun selectedProfile(context: Context): ObdVehicleProfile? =
@@ -626,15 +761,50 @@ object VoltSetup {
     fun isObdEnabled(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_ENABLED, true)
 
+    /** Automatic connection to the saved adapter (default on); off, only "Reconnect" connects. */
+    fun isObdAutomatic(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_AUTO, true)
+
+    fun setObdAutomatic(context: Context, on: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_AUTO, on) }
+        obdLog.event("automatic connection ${if (on) "on" else "off"} by the driver")
+        obdProvider?.automatic = on
+        if (on) obdProvider?.wake("automatic connection on", byDriver = true)
+    }
+
+    /**
+     * VoltNav stops using the saved adapter: its address leaves the settings and the active vehicle. The Android
+     * pairing is left alone (the driver removes it in the Bluetooth settings if they wish).
+     */
+    fun forgetAdapter(context: Context) {
+        val address = obdAddress(context)
+        obdLog.event("adapter forgotten by the driver")
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            remove(KEY_OBD_ADDRESS)
+            remove(KEY_OBD_NAME)
+            remove(KEY_OBD_TRANSPORT)
+        }
+        if (address != null) {
+            VoltGarage.update(context) { garage ->
+                garage.vehicles.filter { it.obdAdapter.equals(address, ignoreCase = true) }
+                    .fold(garage) { g, v -> g.put(v.copy(obdAdapter = null)) }
+            }
+        }
+        start(context)
+    }
+
     fun setObdEnabled(context: Context, enabled: Boolean) {
         PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_ENABLED, enabled) }
         obdLog.event("OBD2 ${if (enabled) "enabled" else "disabled"} by the driver")
         start(context)
     }
 
-    /** Whether every OBD2 exchange is also written to disk for the road tests, on by default in this alpha. */
+    /**
+     * Whether every OBD2 exchange is also written to disk: a diagnostic the driver chooses in the OBD2 lab, on by
+     * default only in debug builds (road tests), off in the Play and release builds.
+     */
     fun isDiagnosticJournal(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_DIAGNOSTIC, true)
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_DIAGNOSTIC, BuildConfig.DEBUG)
 
     fun setDiagnosticJournal(context: Context, on: Boolean) {
         PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_DIAGNOSTIC, on) }
@@ -682,6 +852,12 @@ object VoltSetup {
     }
 
     fun saveProfile(context: Context, profile: ObdVehicleProfile) {
+        if (profile == StandardObd.PROFILE) {
+            // Kept with the vehicle only: the profile picked for an electric car of the garage stays.
+            VoltGarage.update(context) { ObdCompatibility.associate(it, profile, navigating) { VoltGarage.newId() } }
+            start(context)
+            return
+        }
         val previous = selectedProfile(context)
         PreferenceManager.getDefaultSharedPreferences(context).edit {
             putString(KEY_PROFILE, profile.id)
@@ -693,7 +869,7 @@ object VoltSetup {
         }
         // The profile picked in the lab is the active car's OBD2 profile (ObdCompatibility.associate).
         VoltGarage.update(context) { garage ->
-            ObdCompatibility.associate(garage, profile, navigating) { VoltGarage.newId(garage, it) }
+            ObdCompatibility.associate(garage, profile, navigating) { VoltGarage.newId() }
         }
         if (previous != null && previous.energyProfile != profile.energyProfile) {
             manual.clear()

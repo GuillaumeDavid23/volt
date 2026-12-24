@@ -9,11 +9,13 @@
 #include "storage/storage.hpp"
 #include "storage/storage_helpers.hpp"
 
+#include "base/macros.hpp"
 #include "base/stl_helpers.hpp"
 #include "base/thread_checker.hpp"
 
 #include "platform/downloader_defines.hpp"
 #include "platform/downloader_utils.hpp"
+#include "platform/http_client.hpp"
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
 
@@ -344,8 +346,8 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_downloader_MapManager_nativeFindCount
 // Volt: batch of nativeFindCountry for the "maps around you" planner; "" where no region.
 // static @NonNull String[] nativeFindCountries(double[] lats, double[] lons);
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_downloader_MapManager_nativeFindCountries(JNIEnv * env, jclass,
-                                                                                         jdoubleArray jlats,
-                                                                                         jdoubleArray jlons)
+                                                                                          jdoubleArray jlats,
+                                                                                          jdoubleArray jlons)
 {
   jsize const size = env->GetArrayLength(jlats);
   CHECK_EQUAL(size, env->GetArrayLength(jlons), ());
@@ -447,6 +449,14 @@ JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeCancel(JNIEn
 {
   StartBatchingCallbacks();
   GetStorage().CancelDownloadNode(GetRootId(env, root), withTerrain);
+  EndBatchingCallbacks(env);
+}
+
+// static void nativePause(String root);
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativePause(JNIEnv * env, jclass clazz, jstring root)
+{
+  StartBatchingCallbacks();
+  GetStorage().PauseDownloadNode(GetRootId(env, root));
   EndBatchingCallbacks(env);
 }
 
@@ -575,6 +585,33 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsDownlo
 JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeEnableDownloadOn3g(JNIEnv * env, jclass clazz)
 {
   g_framework->EnableDownloadOn3g();
+}
+
+// static long nativeGetDataVersion();
+JNIEXPORT jlong Java_app_organicmaps_sdk_downloader_MapManager_nativeGetDataVersion(JNIEnv *, jclass)
+{
+  return static_cast<jlong>(GetStorage().GetCurrentDataVersion());
+}
+
+// static boolean nativeApplyVerifiedCountries(@NonNull String countries);
+JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeApplyVerifiedCountries(JNIEnv * env, jclass,
+                                                                                               jstring countries)
+{
+  return GetStorage().ApplyVerifiedCountries(jni::ToNativeString(env, countries));
+}
+
+// static void nativeSetServerCredentials(@NonNull String user, @NonNull String password);
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeSetServerCredentials(JNIEnv * env, jclass,
+                                                                                         jstring user, jstring password)
+{
+#ifdef VOLT_MAPS_BASE_URL
+  platform::HttpClient::SetServerAuthorization(VOLT_MAPS_BASE_URL, jni::ToNativeString(env, user),
+                                               jni::ToNativeString(env, password));
+#else
+  UNUSED_VALUE(env);
+  UNUSED_VALUE(user);
+  UNUSED_VALUE(password);
+#endif
 }
 
 // static @Nullable String nativeGetSelectedCountry();

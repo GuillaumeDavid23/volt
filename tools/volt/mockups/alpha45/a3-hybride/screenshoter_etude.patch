@@ -1,0 +1,164 @@
+diff --git a/qt/screenshoter.cpp b/qt/screenshoter.cpp
+index 258f3b99..65c8d843 100644
+--- a/qt/screenshoter.cpp
++++ b/qt/screenshoter.cpp
+@@ -11,6 +11,11 @@
+ #include "platform/preferred_languages.hpp"
+ 
+ #include "indexer/scales.hpp"
++#include "indexer/map_style.hpp"
++#include "map/routing_manager.hpp"
++#include "platform/location.hpp"
++#include <cstdlib>
++#include <ctime>
+ 
+ #include "base/file_name_utils.hpp"
+ #include "base/logging.hpp"
+@@ -113,6 +118,44 @@ bool ParseRectsStr(std::string const & rectsStr, std::list<m2::RectD> & rects)
+ }
+ }  // namespace
+ 
++
++namespace volt_shot
++{
++std::vector<std::vector<double>> Parse(char const * env)
++{
++  std::vector<std::vector<double>> res;
++  if (!env || !*env) return res;
++  std::vector<double> cur;
++  char const * p = env;
++  while (*p)
++  {
++    char * e = nullptr;
++    double v = std::strtod(p, &e);
++    if (e == p) { ++p; continue; }
++    cur.push_back(v);
++    p = e;
++    if (*p == ';') { res.push_back(cur); cur.clear(); ++p; }
++    else if (*p == ',') ++p;
++  }
++  if (!cur.empty()) res.push_back(cur);
++  return res;
++}
++void Locate(Framework & fw, std::vector<double> const & f)
++{
++  location::GpsInfo info;
++  info.m_source = location::EUser;
++  info.m_timestamp = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
++  info.m_latitude = f[0];
++  info.m_longitude = f[1];
++  info.m_horizontalAccuracy = 5;
++  info.m_bearing = f.size() > 2 ? f[2] : -1;
++  info.m_speed = f.size() > 3 ? f[3] : 13;
++  fw.OnLocationUpdate(info);
++  if (fw.GetRoutingManager().IsRoutingActive())
++    fw.GetRoutingManager().RoutingSession().OnLocationPositionChanged(info);
++}
++}  // namespace volt_shot
++
+ Screenshoter::Screenshoter(ScreenshotParams const & screenshotParams, Framework & framework, QOpenGLWidget * widget)
+   : m_screenshotParams(screenshotParams)
+   , m_framework(framework)
+@@ -147,7 +190,66 @@ void Screenshoter::Start()
+     return;
+ 
+   ChangeState(State::Ready);
+-  ProcessNextItem();
++  if (char const * st = std::getenv("VOLT_STYLE"))
++    m_framework.SetMapStyle(static_cast<MapStyle>(std::atoi(st)));
++  auto const route = volt_shot::Parse(std::getenv("VOLT_ROUTE"));
++  auto const follow = volt_shot::Parse(std::getenv("VOLT_FOLLOW"));
++  LOG(LINFO, ("VOLT parsed", route.size(), follow.size()));
++  if (route.size() < 2)
++  {
++    GetPlatform().RunDelayedTask(Platform::Thread::File, std::chrono::seconds(4), [this]()
++    { GetPlatform().RunTask(Platform::Thread::Gui, [this] { ProcessNextItem(); }); });
++    return;
++  }
++  GetPlatform().RunDelayedTask(Platform::Thread::File, std::chrono::seconds(4), [this, route, follow]()
++  { GetPlatform().RunTask(Platform::Thread::Gui, [this, route, follow] { VoltRoute(route, follow); }); });
++}
++
++void Screenshoter::VoltRoute(std::vector<std::vector<double>> const & route, std::vector<std::vector<double>> const & follow)
++{
++  LOG(LINFO, ("VOLT route setup", route.size()));
++  auto & rm = m_framework.GetRoutingManager();
++  rm.SetRouter(routing::RouterType::Vehicle);
++  LOG(LINFO, ("VOLT router set"));
++  if (!follow.empty())
++  {
++    m_framework.SwitchMyPositionNextMode();
++    volt_shot::Locate(m_framework, follow[0]);
++  }
++  for (size_t i = 0; i < route.size(); ++i)
++  {
++    RouteMarkData pt;
++    pt.m_pointType = i == 0 ? RouteMarkType::Start
++                            : (i + 1 == route.size() ? RouteMarkType::Finish : RouteMarkType::Intermediate);
++    pt.m_intermediateIndex = i == 0 || i + 1 == route.size() ? 0 : i - 1;
++    pt.m_isMyPosition = false;
++    pt.m_position = mercator::FromLatLon(route[i][0], route[i][1]);
++    rm.AddRoutePoint(std::move(pt), false);
++  }
++  LOG(LINFO, ("VOLT points added"));
++  rm.BuildRoute();
++  LOG(LINFO, ("VOLT build requested"));
++  GetPlatform().RunDelayedTask(Platform::Thread::File, std::chrono::seconds(20), [this, follow]()
++  {
++    GetPlatform().RunTask(Platform::Thread::Gui, [this, follow]()
++    {
++      if (!follow.empty())
++      {
++        m_framework.Allow3dMode(true, false);
++        m_framework.GetRoutingManager().FollowRoute();
++        for (int k = 0; k < 14; ++k)
++          GetPlatform().RunDelayedTask(Platform::Thread::File, std::chrono::milliseconds(700 * k), [this, follow]()
++          {
++            GetPlatform().RunTask(Platform::Thread::Gui, [this, follow]()
++            {
++              volt_shot::Locate(m_framework, follow[0]);
++            });
++          });
++      }
++      GetPlatform().RunDelayedTask(Platform::Thread::File, std::chrono::seconds(8), [this]()
++      { GetPlatform().RunTask(Platform::Thread::Gui, [this] { ProcessNextItem(); }); });
++    });
++  });
+ }
+ 
+ void Screenshoter::ProcessNextItem()
+@@ -251,6 +353,13 @@ void Screenshoter::ProcessNextPoint()
+   auto const pointZoom = m_pointsToProcess.front();
+   m_pointsToProcess.pop_front();
+ 
++  if (std::getenv("VOLT_FOLLOW") && *std::getenv("VOLT_FOLLOW"))
++  {
++    int const wait = std::getenv("VOLT_WAIT") ? std::atoi(std::getenv("VOLT_WAIT")) : 30;
++    GetPlatform().RunDelayedTask(Platform::Thread::File, std::chrono::seconds(wait), [this]()
++    { GetPlatform().RunTask(Platform::Thread::Gui, [this] { ChangeState(State::Ready); SaveScreenshot(); }); });
++    return;
++  }
+   ChangeState(State::WaitPosition);
+   m_framework.SetViewportCenter(pointZoom.first, pointZoom.second, false /* animation */);
+   WaitPosition();
+@@ -346,7 +455,7 @@ void Screenshoter::SaveScreenshot()
+   QImage framebuffer = m_widget->grabFramebuffer();
+   ASSERT_EQUAL(framebuffer.width() % screenshotSize.width(), 0, ());
+   ASSERT_EQUAL(framebuffer.height() % screenshotSize.height(), 0, ());
+-  QImage screenshot = framebuffer.scaled(screenshotSize);
++  QImage screenshot = std::getenv("VOLT_FULLRES") ? framebuffer : framebuffer.scaled(screenshotSize);
+   if (!screenshot.save(
+           QString::fromStdString(base::JoinPath(m_screenshotParams.m_dstPath, m_nextScreenshotName + ".png")), "PNG",
+           100))
+diff --git a/qt/screenshoter.hpp b/qt/screenshoter.hpp
+index ca9ed719..ea870795 100644
+--- a/qt/screenshoter.hpp
++++ b/qt/screenshoter.hpp
+@@ -67,6 +67,7 @@ private:
+   };
+ 
+   void ProcessNextItem();
++  void VoltRoute(std::vector<std::vector<double>> const & route, std::vector<std::vector<double>> const & follow);
+   void PrepareToProcessKml();
+   void ProcessNextKml();
+   void ProcessNextRect();

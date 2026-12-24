@@ -1,3 +1,71 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:gwpAsanMode="always" />
+  <!-- Private updates of the test builds (docs/volt/UPDATES.md §6): never in public APKs. -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <!-- Microphone test of the car's Help screen (docs/volt/ANDROID_AUTO.md): never in public APKs. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- Battery level and range reported by the car (Help screen diagnostic): never in public APKs. -->
+  <uses-permission android:name="com.google.android.gms.permission.CAR_FUEL" />
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
+  <queries>
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+  </queries>
+  <application android:gwpAsanMode="always">
+    <!-- Private test telemetry exists only in Alpha (debug) builds: privacy audit P5.
+      Release, beta and profileable APKs must not declare it (checkPublicApkManifest). -->
+    <activity
+        android:name="fr.hexoria.volt.app.telemetry.VoltTelemetryActivity"
+        android:label="@string/volt_telemetry_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+    <!-- Exported for the tester's enrolment link or QR code only (UpdateInvite): the access is in the URL fragment,
+      never sent to the server, and is stored only after the tester confirms. -->
+    <activity
+        android:name="fr.hexoria.volt.app.update.VoltUpdatesActivity"
+        android:label="@string/volt_update_title"
+        android:exported="true"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" />
+        <data android:host="volt.hexoria.fr" />
+        <data android:path="/inscription-mises-a-jour" />
+      </intent-filter>
+    </activity>
+    <!-- Exported for the invitation link or QR code only: the code is in the URL fragment, never sent to the server by
+      the browser, and joining stays the tester's decision (docs/volt/TESTERS.md). -->
+    <activity
+        android:name="fr.hexoria.volt.app.testers.VoltTesterActivity"
+        android:label="@string/volt_testers_title"
+        android:exported="true"
+        android:windowSoftInputMode="adjustResize"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" />
+        <data android:host="volt.hexoria.fr" />
+        <data android:path="/invitation" />
+      </intent-filter>
+    </activity>
+    <activity
+        android:name="fr.hexoria.volt.app.testers.VoltProfileActivity"
+        android:label="@string/volt_profile_title"
+        android:exported="false"
+        android:windowSoftInputMode="adjustResize"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+    <activity
+        android:name="fr.hexoria.volt.app.testers.VoltReportActivity"
+        android:label="@string/volt_testers_report_title"
+        android:exported="false"
+        android:windowSoftInputMode="adjustResize"
+        android:parentActivityName="fr.hexoria.volt.app.testers.VoltTesterActivity" />
+    <receiver
+        android:name="fr.hexoria.volt.app.update.UpdateInstaller$StatusReceiver"
+        android:exported="false" />
+  </application>
 </manifest>

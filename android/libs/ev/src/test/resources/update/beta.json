@@ -1,0 +1,45 @@
+{
+ "schema": 1,
+ "channel": "beta",
+ "sequence": 1,
+ "issued_at": "2026-12-19T14:37:55Z",
+ "expires_at": "2027-01-18T14:37:55Z",
+ "key_id": "M1",
+ "app_id": "fr.hexoria.volt.debug",
+ "signing_cert_sha256": [
+  "55f880eae819de2a7d9d8d70e15cba31f59ea7f9c3483d34f0f309d20e6e47d9"
+ ],
+ "releases": [
+  {
+   "version_code": 30507718,
+   "version_name": "4.5.2",
+   "commit": "36b94db2",
+   "size": 198704433,
+   "sha256": "57eb89d9656d685e64b14abe6ce4a2417fbf65f72853ae3ed118706b078f3812",
+   "url": "https://volt.hexoria.fr/updates/v1/apk/VoltNav-30507718-36b94db2-arm64.apk",
+   "min_sdk": 23,
+   "abis": [
+    "arm64-v8a"
+   ],
+   "min_installed_version_code": 0,
+   "published_at": "2026-12-19T14:37:55Z",
+   "notes": {
+    "fr": {
+     "title": "Routage naturel",
+     "highlights": [
+      "Demi-tours",
+      "OBD2"
+     ]
+    },
+    "en": {
+     "title": "Natural routing",
+     "highlights": [
+      "U-turns"
+     ]
+    }
+   },
+   "critical": false
+  }
+ ],
+ "revoked": []
+}

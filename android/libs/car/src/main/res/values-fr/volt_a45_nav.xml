@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_car_step_line">⚡ Prochaine recharge\u00A0: %1$s</string>
+  <string name="volt_car_step_km">%1$d\u00A0km</string>
+  <string name="volt_car_step_soc">%1$d %% prévus</string>
+  <string name="volt_car_step_unnamed">borne prévue</string>
+</resources>

@@ -25,12 +25,20 @@ Serveur privé et collecte dans l'app pour analyser automatiquement les trajets 
 - **Jamais collecté** : nom, lieux enregistrés (Domicile, Travail, favoris), recherches, adresses, identifiants Bluetooth (MAC, nom d'appareil), VIN, plaque, IMEI, jetons, mots de passe. Double filtre par mots de clé (`TelemetryPolicy.DENIED_WORDS` dans l'app, même liste dans `store.py`) : `token`, `name`, `address`, `home`, `work`, `search`, `mac`, `vin`… Le jeton de l'appareil ne sert qu'à l'en-tête HTTP.
 - **Pseudonymes** : `Pseudonym.of(sel, valeur)` = SHA-256 tronqué avec un sel aléatoire propre à l'installation. « Nouvel identifiant pseudonyme » change le sel : les données suivantes ne sont plus reliables aux précédentes.
 - **Conservation** : purge horaire de tout ce qui a été reçu il y a plus de `RETENTION_DAYS` jours (30 par défaut, 1 à 365). **Suppression** : « Supprimer mes données sur le serveur » dans l'app (`DELETE /v1/me/data`), ou administrateur (`DELETE /v1/sessions/{sid}`, `DELETE /v1/devices/{id}/data`, `manage.py delete-*`). Désactiver la télémétrie efface aussi la file locale non envoyée.
+- **Corpus d'essais** (niveau `corpus`, accord séparé, pas déployé) : `corpus.py` garde 365 jours un extrait d'énergie par trajet terminé, sans lieu ni date. `GET /v1/corpus` (jeton `tests` ou admin) répond `{"schema":1,"trips":[…]}` : un champ absent est inconnu, jamais 0 ; `group` distingue les téléphones dans une seule réponse. Un essai ne doit afficher que des chiffres d'ensemble.
 - **Accès** : HTTPS public `https://volt.hexoria.fr/telemetrie/` derrière Caddy (certificat Let's Encrypt, HSTS), limitation de débit, bannissement après 10 jetons faux ; aucune donnée lisible sans jeton. Jetons individuels stockés hachés (SHA-256), révocables immédiatement, rôles séparés (appareil = écriture seule, lecteur = lecture seule, admin = lecture + suppression).
 - **Adresse préconfigurée** dans les APK de test (`VOLT_TELEMETRY_DEFAULT_URL`, debug seulement) : l'adresse seule, **jamais de jeton** ; le jeton de l'appareil est collé par l'utilisateur dans l'écran et reste dans les préférences privées de l'app.
 - **Rapports de plantage** (consentement à part, case décochée par défaut, interrupteur « Envoyer les rapports de plantage » révocable) : texte de la sortie anormale ou du crash Java, tombstone natif `.pb` (compressé, 2 Mo au plus avant compression, côté serveur 4 Mo décompressé), et les 10 dernières minutes du journal d'événements VoltNav avant la sortie. Le tombstone contient des journaux système (logcat de l'app) : il est stocké tel quel sur le serveur, lisible seulement avec un jeton lecteur, purgé à 30 jours. Le texte rendu par le serveur ne garde ni registres, ni dump mémoire, ni table des bibliothèques chargées.
 - **Plantages antérieurs au consentement** : jamais envoyés automatiquement. Bouton « Envoyer les plantages déjà enregistrés » (avec confirmation) : envoie une fois ceux encore présents dans `files/diagnostics/`. Ensuite, seuls les plantages postérieurs à l'accord partent tout seuls.
 - **Révocation** : désactiver arrête l'envoi avant le segment ou le rapport suivant (une requête déjà partie peut aboutir), efface la file locale et le journal ; retirer l'accord « plantages » arrête leur envoi au rapport suivant.
 - Publique un jour : la télémétrie distante reste absente (drapeau `false`), sauf nouvelle décision explicite de Guillaume.
+
+### Dépôt public
+
+Le dépôt est public et un fichier publié ne peut plus être repris. On n'y écrit donc jamais le lieu, le jour, l'heure ni l'identifiant d'un vrai trajet, ni dans un document, ni dans un essai, ni dans un message de commit ou de PR. On dit « un trajet réel », « départ rural ». Aucune donnée d'un testeur n'y entre, même transformée.
+
+- `tools/volt/trip_privacy_check.py` le vérifie à chaque PR. `VOLT_PRIVATE_WORDS` lui donne un fichier local de mots à refuser en plus, qui reste hors du dépôt. Une ligne sans rapport avec un trajet porte la marque `trip-privacy: ok`.
+- Les trajets réels sont rejoués par [`tools/volt/energy_bench`](../../tools/volt/energy_bench/README.md), sur une machine privée. Seuls des chiffres de groupe en sortent.
 
 ## 3. Interface pour les producteurs (fil Alpha 4 et autres)
 
@@ -51,8 +59,8 @@ Règles : clés en `snake_case`, unité en suffixe (`_pct`, `_kwh`, `_wh`, `_wh_
 | Type | Producteur | Champs principaux |
 |---|---|---|
 | `session_start` / `session_end` | hôte | version, commit, build, profil véhicule, capacité utile, pseudonymes, modèle de téléphone, SDK, précision des positions ; compteurs de pertes |
-| `trip_start` / `trip_end` | moteur énergétique (Alpha 4) | `trip`, `engine_version`, `soc_start_pct`, `soh_pct`, `usable_kwh`, `soc_pred_end_pct` ; `soc_end_pct`, `distance_m`, `duration_ms`, `reason` |
-| `energy_prediction` | Alpha 4 | `soc_arrival_pct`, `soc_arrival_prudent_pct`, `remaining_m`, `confidence`, `reason` (`initial` sert de référence pour l'erreur du trajet) |
+| `trip_start` / `trip_end` | moteur énergétique (Alpha 4) | `trip`, `engine_version`, `soc_start_pct`, `soh_pct`, `usable_kwh`, `soc_pred_end_pct` ; `soc_end_pct`, `distance_m`, `duration_ms`, `reason`. Voiture à carburant : `powertrain`, `fuel`, `fuel_start_l`, `fuel_pred_l`, `fuel_end_l`, `fuel_source`, et `fuel_used_l` seulement entre deux niveaux lus ou saisis, sans plein entre les deux ; aucune valeur de batterie, et un inconnu reste vide, jamais 0 |
+| `energy_prediction` | Alpha 4 | `soc_arrival_pct`, `soc_arrival_prudent_pct`, `remaining_m`, `confidence`, `reason` (`initial` sert de référence pour l'erreur du trajet), `remaining_kwh` et `kwh_per_point` (rejeu du trajet), `shown_arrival_pct` et `shown_prudent_pct` (valeurs réellement affichées, après stabilisation, relevées au moment de l'affichage), `shown_raw_pct` et `shown_raw_prudent_pct` (le moteur au même instant), `shown_soc_pct`, `shown_age_ms`, `effective_kwh`, `battery_temp_c`, `charge_need`, `traffic_events`, `traffic_km`, `traffic_no_length` (trafic signalé sur la route, sans effet sur le calcul ; absent = inconnu) |
 | `energy_sample` | Alpha 4 (énergie, OBD2) | `soc_pct`, `soc_source`, `soc_trust`, `power_kw`, `voltage_v`, `current_a`, `kwh_used`, `kwh_regen`, `available_kwh`, `battery_temp_c`, `consumption_wh_km`, `est_consumption_wh_km`, `road_class` |
 | `energy_contrib` | Alpha 4 | `contrib` : `speed_wh`, `elevation_wh`, `regen_wh`, `weather_wh`, `wind_wh`, `aux_wh`, `temp_wh`, `urban_wh` |
 | `calibration`, `weather` | Alpha 4 | état de calibration en lecture ; `temp_c`, `wind_mps`, `wind_dir_deg`, `rain_mm_h`, `source`, `age_ms`, `fallback` |
@@ -84,7 +92,7 @@ Producteur : `VoltEnergyTelemetry` (règles dans `EnergyTelemetryFields.chargePl
 - `charge_plan` (une fois par trajet guidé dès que le plan contrôlé existe, `reason=initial` ; puis `reason=recalc` quand les arrêts VoltNav changent) : `trip`, `reason`, `stops`, `legs`, `arrival_pct` (arrivée finale centrale), `arrival_prudent_pct`, `margin_pct` (centrale − prudente), et pour chaque portion N = 1… (8 au plus, `legs_truncated` sinon) : `legN_end_m` (distance depuis le départ sur la route finale), `legN_kwh`, `legN_start_pct`, `legN_arrival_pct`, `legN_arrival_prudent_pct`, `legN_depart_pct` (niveau visé à la borne, vide pour la destination), `legN_to_stop`.
 - `energy_prediction` avec des arrêts devant : `soc_arrival_pct` reste vide (l'écran n'affiche rien), `plan_arrival_pct` = arrivée finale centrale du plan, `soc_arrival_prudent_pct` = arrivée finale prudente du plan.
 - `trip_start` : `effective_kwh`, `capacity_source` (`measured`, `validated_soh`, `catalogue`), `applied_soh_pct` (vide sauf `validated_soh`).
-- `trip_end` : `prediction_comparable` (vrai seulement pour un trajet arrivé sans changement d'arrêts VoltNav), `driven_observed_kwh`, `driven_predicted_kwh` (portion roulée, correction en trajet).
+- `trip_end` : `ended_by` (`navigation`, ou `parked` quand la voiture est restée 5 min à moins de 1 km de l'arrivée, guidage ouvert, 4.5.3), `prediction_comparable` (vrai seulement pour un trajet arrivé sans changement d'arrêts VoltNav), `driven_observed_kwh`, `driven_predicted_kwh` (portion roulée, correction en trajet).
 
 Chaque portion part du niveau `legN_depart_pct` de la borne précédente : comparer `legN_arrival_pct` au niveau réel à l'arrivée à la borne N, pas l'arrivée finale à un trajet où le conducteur a chargé autrement.
 
@@ -92,7 +100,7 @@ Le serveur intègre sans franchir un trou de plus de 45 s (même seuil que l'app
 
 ## 4. Points d'accroche dans le code existant
 
-`VoltAppStart` (`VoltTelemetryHost.init` avant `VoltDiagnostics.install`, `onCoreReady` pour l'écouteur de position), `VoltSettings` (intent `volt_test_telemetry`), `prefs_main.xml` (entrée après « Partager les rapports de plantage »), `AndroidManifest.xml` (`VoltTelemetryActivity`), `VoltDiagnostics.writeJavaCrash` (un appel `VoltTelemetry.crash`), `AndroidAutoSession.java` (`onCarSession` dans `onCreate`/`onDestroy`), `app/build.gradle` (`VOLT_TELEMETRY_ALLOWED`, `VOLT_TELEMETRY_DEFAULT_URL` = `https://volt.hexoria.fr/telemetrie` en debug, vide ailleurs).
+`VoltAppStart` (`VoltTelemetryHost.init` avant `VoltDiagnostics.install`, `onCoreReady` pour l'écouteur de position), `VoltSettings` (intent `volt_test_telemetry`), `prefs_main.xml` (entrée après « Partager les rapports de plantage »), `app/src/debug/AndroidManifest.xml` (`VoltTelemetryActivity`, déclarée seulement dans les APK debug depuis l'audit Play P5 ; contrôle `checkXxxPublicApkManifest`), `VoltDiagnostics.writeJavaCrash` (un appel `VoltTelemetry.crash`), `AndroidAutoSession.java` (`onCarSession` dans `onCreate`/`onDestroy`), `app/build.gradle` (`VOLT_TELEMETRY_ALLOWED`, `VOLT_TELEMETRY_DEFAULT_URL` = `https://volt.hexoria.fr/telemetrie` en debug, vide ailleurs).
 
 Rapports de plantage : lus dans les fichiers de `VoltDiagnostics` (`exit-*.txt`, `exit-*.tombstone.pb`, `exit-*.native.log` = dernières lignes natives WARNING+ avant l'abandon, `exit-*.breadcrumbs.log` = API graphique, surfaces téléphone/AA, cycle de vie, trims mémoire, `java-crash-*.txt` ; les deux journaux envoyés en `native_log` / `app_breadcrumbs`, 64 Ko de fin chacun). Le relevé est écrit au démarrage suivant (`recorded by:`), peut-être par un APK plus récent : la version qui a planté se lit dans les BuildId des bibliothèques de l'app (`app_build_ids`, à comparer au `BUILD_ID.txt` de l'artefact CI `VoltNav-native-symbols-arm64-…`) par `CrashReportFiles` (libs/ev), envoyés par `VoltTelemetryHost.sendCrashReports` vers `POST /v1/crash-reports` après chaque envoi de lots. Journal circulaire persistant : `files/telemetry/breadcrumbs.txt` (100 derniers événements, réécrit au plus une fois par lot, supprimé à l'arrêt propre) ; relu au démarrage suivant et joint aux sorties anormales.
 
@@ -143,7 +151,7 @@ Ne jamais copier de positions précises ni de jeton dans un rapport, une PR ou l
 
 ### 7.1 Serveur officiel : VPS, HTTPS public (choix de Guillaume, 17/12/2026)
 
-Adresse : `https://volt.hexoria.fr/telemetrie/` (le reste du domaine est gardé pour les cartes et les packs). Le conteneur ne publie aucun port : le Caddy déjà en place sur le VPS le joint par son réseau Docker et gère le certificat Let's Encrypt. Protections : jeton obligatoire sur toute l'API, 120 requêtes par minute et par adresse, adresse refusée 15 min après 10 jetons faux, suppressions d'administration refusées en HTTP (Caddy et serveur ; seulement `manage.py` sur le VPS), corps limité à 4 Mo, conteneur en lecture seule sans privilèges (256 Mo, 64 processus). Le dashboard n'affiche rien sans jeton.
+Adresse : `https://volt.hexoria.fr/telemetrie/`. `volt.hexoria.fr` est le domaine unique de VoltNav (décision du 18/12) : la racine sert le site officiel, `/l/` et `/.well-known/assetlinks.json` les liens d'application, `/cartes/` et `/packs/` restent réservés ; le bloc Caddy `/telemetrie` passe avant celui du site et ne change pas. Le conteneur ne publie aucun port : le Caddy déjà en place sur le VPS le joint par son réseau Docker et gère le certificat Let's Encrypt. Protections : jeton obligatoire sur toute l'API, 120 requêtes par minute et par adresse, adresse refusée 15 min après 10 jetons faux, suppressions d'administration refusées en HTTP (Caddy et serveur ; seulement `manage.py` sur le VPS), corps limité à 4 Mo, conteneur en lecture seule sans privilèges (256 Mo, 64 processus). Le dashboard n'affiche rien sans jeton.
 
 1. Fichiers dans `/opt/voltnav/telemetry` (`git archive FETCH_HEAD tools/volt/telemetry | ssh vps 'tar -x -C /opt/voltnav/telemetry --strip-components=3'`), utilisateur système `voltnav` propriétaire de `deploy/telemetry-data`.
 2. `deploy/.env` (chmod 600, modèle `env.example`) : `TEL_UID`/`TEL_GID` de `voltnav`, `RETENTION_DAYS=30`, `CADDY_NETWORK` = réseau Docker du conteneur Caddy (`docker inspect <conteneur caddy> --format '{{json .NetworkSettings.Networks}}'`).
@@ -185,3 +193,23 @@ Sauvegarde : `telemetry-data/telemetry.db` (SQLite, mode WAL ; copier à chaud a
 - Coût batterie / processeur / réseau : mesuré par l'enregistrement `queue` et affiché dans le dashboard (Performances), **aucune mesure réelle encore** ; la batterie n'est pas isolée (Android ne donne pas la part d'un fil).
 - Implémenté et testé automatiquement : tout ce qui précède. Validé sur émulateur, téléphone, voiture : **rien** à ce jour pour les ajouts du 17/12 soir.
 - Performances Android Auto : non mesurées (seuls connexion et déconnexion).
+
+## 10. Niveaux de partage des testeurs (Alpha 5.1, non déployé)
+Un appareil créé par le programme de testeurs ([TESTERS.md](TESTERS.md)) commence sans aucun niveau : le serveur refuse
+tout tant que le testeur n'a pas choisi, puis ne garde que ce que permet `consent_levels.json` (`tech`, `nav`, `energy`,
+`trace`). Chaque choix est conservé avec sa date et la version du texte (`GET /v1/me/consents`). Les appareils ajoutés
+avec `add-device` ne changent pas. `manage.py add-provisioner` crée le jeton du service des testeurs : il ouvre et ferme
+des accès, ne lit rien, et est refusé si la demande est passée par le proxy public.
+
+`phone_model` n'arrivait jamais au serveur : « phone » fait partie des mots refusés par le filtre des champs.
+L'application envoie désormais `device_model` et `device_battery_pct`.
+
+### Alpha 6 (22/12, développé et testé automatiquement, non déployé)
+- `trip_start` porte la version des cartes (`map_version`), l'affichage sur l'écran de la voiture (`car_screen`) et la
+  présence d'un boîtier OBD2 (`obd_paired`, niveau énergie).
+- Chaque trajet a une nature de preuve : `measured` (OBD2), `confirmed` (batterie saisie par le conducteur), `estimated`,
+  `simulated` ou `unknown`. Seuls les trajets mesurés entrent dans la précision de la batterie ; une batterie saisie n'est
+  plus comptée comme mesurée, ni prise pour une recharge.
+- `/v1/analysis/health?group=version_code|phone_model|vehicle_profile` : plantages, blocages, fluidité, anomalies
+  graphiques, pertes OBD2, par version, téléphone ou véhicule. `prediction-errors` se regroupe aussi par `evidence`.
+- La télémétrie existe dans la version de test Google Play, éteinte tant que le testeur n'a rien choisi.

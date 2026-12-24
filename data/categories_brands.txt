@@ -55,6 +55,7 @@ zh:藍瓶咖啡
 
 brand.burger_king
 en:Burger King|BurgerKing
+fr:Burger King|BurgerKing|BK
 ru:Бургер Кинг|БургерКинг
 ar:برجر كنج|برغر كينغ
 ja:バーガーキング
@@ -358,6 +359,7 @@ ja:まつや|松屋
 
 brand.mcdonalds
 en:McDonald's|Mc Donald's|McDonalds|Mc Donalds
+fr:McDonald's|McDo|MacDo|Mac Do
 ru:МакДональд'с|МакДоналд'с|Мак Дональд'с|Мак Доналд'с|МакДональдс|МакДоналдс|Мак Дональдс|Мак Доналдс
 ar:ماك دونالدز|ماكدونالدز
 bg:Макдоналдс

@@ -1,7 +1,6 @@
 package fr.hexoria.volt.app.ui
 
 import android.app.Application
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -84,13 +83,8 @@ class VoltRouteCardsTest {
     private fun panel(input: VoltTripSheetView.Input, actions: VoltTripSheetView.Actions): View {
         val a = Robolectric.buildActivity(AppCompatActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
             .setup().get()
-        val p = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, null)
-        VoltTripSheetView.bind(
-            p.findViewById(R.id.volt_trip_header),
-            p.findViewById(R.id.volt_trip_details),
-            input,
-            actions,
-        )
+        val p = VoltPlanningPanel.inflate(a)
+        VoltTripSheetView.bind(p, p, input, actions)
         return p
     }
 
@@ -109,13 +103,12 @@ class VoltRouteCardsTest {
         val under = option(1, 62 * 60.0, 52.0, 0, EnergyStatus.BelowReserve(13.2, 15.0, false), checked = false)
         val p = panel(input(under), actions)
         val card = p.card(1)
-        assertEquals(
-            "52 km\narrivée 13 %, sous votre réserve de 15 %\n≈ 2,00 € · sans péage",
-            card.text(R.id.volt_trip_alt_text),
-        )
+        // An estimate says so where its charges are; energy, distance and toll follow on the same line.
+        assertEquals("sans recharge (estimation) · ≈ 2,00 € · 52 km · sans péage", card.text(R.id.volt_trip_alt_text))
+        assertEquals("arrivée 13 %, sous votre réserve de 15 %", card.text(R.id.volt_prep_alt_verdict))
         // Neither « Le plus rapide » nor a saving against the shown route.
         assertFalse(card.findViewById<View>(R.id.volt_trip_alt_tag).visibility == View.VISIBLE)
-        assertFalse(card.findViewById<View>(R.id.volt_trip_alt_delta).visibility == View.VISIBLE)
+        assertFalse(card.findViewById<View>(R.id.volt_trip_alt_compare).visibility == View.VISIBLE)
         card.performClick()
         assertEquals(1, chosen?.variant)
         // The panel then explains before anything changes, with the configured reserve.

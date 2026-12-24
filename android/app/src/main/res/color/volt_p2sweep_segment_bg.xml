@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Segmented choice: the chosen one on the Volt selection tile, the others clear; disabled stays neutral. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:color="@color/volt_surface_3" android:state_enabled="false" />
+  <item android:color="@color/volt_icon_tile" android:state_checked="true" />
+  <item android:color="@android:color/transparent" />
+</selector>

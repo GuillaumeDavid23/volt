@@ -8,6 +8,8 @@
 
 #include "base/string_utils.hpp"
 
+#include <algorithm>
+#include <string>
 #include <string_view>
 
 namespace share
@@ -32,6 +34,16 @@ std::string EscapeHtml(std::string_view s)
     }
   }
   return out;
+}
+
+// https://www.openstreetmap.org/?mlat=<lat>&mlon=<lon>#map=<zoom>/<lat>/<lon>: a marker on the osm.org map.
+std::string OsmUrl(ms::LatLon const & ll, int zoom)
+{
+  std::string const lat = strings::to_string_dac(ll.m_lat, 6);
+  std::string const lon = strings::to_string_dac(ll.m_lon, 6);
+  int const z = zoom > 0 ? std::min(zoom, 19) : 16;
+  return "https://www.openstreetmap.org/?mlat=" + lat + "&mlon=" + lon + "#map=" + std::to_string(z) + "/" + lat +
+         "/" + lon;
 }
 
 // OSM values occasionally carry an upper-case scheme ("HTTP://example.com"); schemes are
@@ -133,18 +145,9 @@ Result Build(Place const & place, Strings const & strings)
   result.m_isMyPosition = place.m_isMyPosition;
   result.m_subjectBasis = !place.m_name.empty() ? place.m_name : place.m_address;
 
-  // Staged rollout of the human-readable link, see https://github.com/organicmaps/organicmaps/pull/13100.
-  //
-  // Every app released before Ge0Parser::ParseClearCoordinates shipped claims omaps.app links
-  // (Android app links, iOS universal links) and decodes them as ge0 base64 only, so a
-  // "https://omaps.app/<lat>,<lon>" link silently opens such an app on the wrong place. Until that
-  // parser is out in the wild we keep sharing the ge0 short link, which every version understands.
-  //
-  // TODO: when enough users run a version with ParseClearCoordinates (~a year after its release):
-  //   1. call ge0::GenerateClearShowMapUrl(lat, lon, place.m_zoom, place.m_name) here;
-  //   2. drop the coordinates line from the plain body below - the link then carries them itself;
-  //   3. update the share_tests expectations.
-  result.m_url = ge0::GenerateHttpShowMapUrl(place.m_ll.m_lat, place.m_ll.m_lon, place.m_zoom, place.m_name);
+  // VoltNav (privacy audit P6): share a neutral OpenStreetMap link, never an Organic Maps domain. It opens
+  // in any browser, and VoltNav still offers to open openstreetmap.org links (AndroidManifest.xml).
+  result.m_url = OsmUrl(place.m_ll, place.m_zoom);
 
   std::string const geoUri = ge0::GenerateGeoUri(place.m_ll.m_lat, place.m_ll.m_lon, place.m_zoom, place.m_name);
   std::string const coords = measurement_utils::FormatLatLon(place.m_ll.m_lat, place.m_ll.m_lon, true /* withComma */);
@@ -195,8 +198,6 @@ Result Build(Place const & place, Strings const & strings)
   AppendAnchor(html, geoUri, strings.m_openInMapsApp);
   html += "<br>\n";
   AppendText(html, coords);
-  html += "<br>\n";
-  AppendAnchor(html, "https://omaps.app/get", strings.m_getApp);
 
   return result;
 }

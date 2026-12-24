@@ -64,22 +64,34 @@
   <string name="volt_energy_cost_unknown">energy cost unknown</string>
   <string name="volt_route_departure_full">100 % (simulated full battery)</string>
   <!-- Resume of an interrupted trip (VoltTripResume). -->
-  <string name="volt_resume_title">Resume your trip to %1$s?</string>
-  <string name="volt_resume_yes">Resume my trip</string>
-  <string name="volt_resume_new">Start a new trip</string>
-  <string name="volt_resume_remaining">%1$d km and %2$s left</string>
-  <string name="volt_resume_remaining_km">%1$d km left</string>
-  <plurals name="volt_resume_charges_left">
-    <item quantity="one">%d charging stop left</item>
-    <item quantity="other">%d charging stops left</item>
-  </plurals>
-  <string name="volt_resume_level_used">Battery level used: %1$d %% (%2$s, %3$s)</string>
-  <string name="volt_resume_level_asked">The battery level will be asked</string>
-  <string name="volt_resume_level_asked_old">The battery level will be asked: the last one, %1$d %%, is too old (%2$s)</string>
-  <string name="volt_resume_level_estimate">Battery level used: %1$d %% (estimate ± %2$d points)</string>
-  <string name="volt_resume_level_asked_uncertain">The battery level will be asked: the last estimate, %1$d %%, is too uncertain (± %2$d points)</string>
+  <string name="volt_resume_yes">Resume</string>
+  <string name="volt_resume_new">New trip</string>
+  <string name="volt_resume_label">Interrupted trip</string>
+  <string name="volt_resume_unnamed">Place chosen on the map</string>
+  <string name="volt_resume_battery_about">≈ %1$d %%</string>
+  <string name="volt_resume_battery_cd">Battery: %1$d %%</string>
+  <string name="volt_resume_battery_about_cd">Battery: about %1$d %%, estimate</string>
+  <string name="volt_resume_confirm_title">Give up the trip to %1$s?</string>
+  <string name="volt_resume_confirm_text">The route and its charges will be erased.</string>
+  <string name="volt_resume_abandon">Give up this trip</string>
+  <string name="volt_resume_keep">Keep this trip</string>
+  <string name="volt_resume_left">%1$s left</string>
   <string name="volt_resume_charging">A charging session was in progress</string>
+  <string name="volt_resume_waiting">Waiting for your position. The guidance will start when it comes.</string>
+  <string name="volt_resume_failed_title">Route not found</string>
+  <string name="volt_resume_failed_text">Your trip is still saved. You can try again.</string>
+  <string name="volt_no_map_position">No map at your position</string>
+  <string name="volt_no_map_position_text">No VoltNav map covers the place where you are. Choose another starting point.</string>
+  <string name="volt_no_map_start">No map for this starting point</string>
+  <string name="volt_no_map_start_text">No VoltNav map covers this starting point. Choose another one.</string>
+  <string name="volt_no_map_stop">No map for this stop</string>
+  <string name="volt_no_map_stop_text">No VoltNav map covers this stop. Take it off or choose another one.</string>
+  <string name="volt_no_map_finish">No map for this destination</string>
+  <string name="volt_no_map_finish_text">No VoltNav map covers this destination. Choose another one.</string>
+  <string name="volt_no_map_several">No map for this trip</string>
+  <string name="volt_no_map_several_text">No VoltNav map covers several points of this trip. Choose other places.</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
+  <string name="volt_charge_left_line">The car seems to have left at %1$s: the charge is counted until then. Check the level on the dashboard.</string>
   <!-- Maps needed by a trip (VoltMapsDownload). -->
   <string name="volt_maps_dl_title">Maps needed for this trip</string>
   <plurals name="volt_maps_dl_regions">
@@ -99,12 +111,11 @@
   <string name="volt_maps_dl_close">Close</string>
   <string name="volt_maps_dl_pending">The trip needs %1$s (%2$s) before it can start.</string>
   <string name="volt_maps_dl_pending_action">Download</string>
-  <string name="volt_trip_availability_free">reported free %1$d min ago</string>
-  <string name="volt_trip_availability_busy">reported busy %1$d min ago</string>
-  <string name="volt_trip_availability_out">reported out of service %1$d min ago</string>
-  <string name="volt_trip_availability_too_old">status too old to use (last report %1$s ago)</string>
+  <string name="volt_trip_availability_free">reported free %1$s</string>
+  <string name="volt_trip_availability_busy">reported busy %1$s</string>
+  <string name="volt_trip_availability_out">reported out of service %1$s</string>
+  <string name="volt_trip_availability_too_old">status too old to use (last report %1$s)</string>
   <string name="volt_trip_availability_too_far">status not used: arrival more than 30 min away</string>
-  <string name="volt_age_min">%1$d min</string>
   <string name="volt_age_h">%1$d h</string>
   <string name="volt_age_days">%1$d days</string>
   <string name="volt_trip_check_availability">Check charger status now (about 7 MB)</string>
@@ -148,12 +159,12 @@
   <string name="volt_trip_card_cost">≈ %1$s</string>
   <string name="volt_trip_card_cost_unknown">cost unknown</string>
   <plurals name="volt_trip_delta_stops_more">
-    <item quantity="one">+%d charge</item>
-    <item quantity="other">+%d charges</item>
+    <item quantity="one">%d more charge</item>
+    <item quantity="other">%d more charges</item>
   </plurals>
   <plurals name="volt_trip_delta_stops_less">
-    <item quantity="one">−%d charge</item>
-    <item quantity="other">−%d charges</item>
+    <item quantity="one">%d fewer charge</item>
+    <item quantity="other">%d fewer charges</item>
   </plurals>
   <string name="volt_replace_title">Replace %1$s</string>
   <string name="volt_replace_searching">Looking for chargers nearby…</string>

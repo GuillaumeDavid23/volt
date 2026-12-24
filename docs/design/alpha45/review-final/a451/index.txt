@@ -1,0 +1,8 @@
+guidage	Guidage	42 paires	7 planches
+recharge	Recharge en cours	108 paires	18 planches
+recherche-comparaison	Recherche, préparation et comparaison	32 paires	6 planches
+coherence	Cohérence : confidentialité, menu, réserve, choix Hesdin, OBD2, réglages	96 paires	16 planches
+apres/VoltA451NavScreenshots	79
+apres/VoltA451ChargeScreenshots	216
+apres/VoltA451CoherenceScreenshots	108
+apres/VoltA45P2SweepScreenshots	240

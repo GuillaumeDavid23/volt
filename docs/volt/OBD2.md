@@ -4,7 +4,7 @@ Recherche du 15/12/2026, complétée le 16/12/2026 pour le Vgate iCar Pro BLE 4.
 
 ## Règles
 
-- VoltNav n'envoie que des lectures : service UDS `0x22` (et `0x01`, `0x09` autorisés par le garde-fou mais inutilisés) et des commandes `AT` locales à l'adaptateur. `Elm327.isAllowed` refuse tout le reste avant l'envoi, y compris `0x04` (effacement des défauts), `0x10`, `0x11`, `0x14`, `0x27`, `0x2E`, `0x2F`, `0x31`, `0x3E`, et les commandes `AT` non listées (`ATMA`, `ATBD`, `ATPP`, `ATCS`…). Un test vérifie que chaque commande de chaque profil passe ce garde-fou, et un autre rejoue des cycles complets avec le simulateur en enregistrant tout ce qui part vers l'adaptateur.
+- VoltNav n'envoie que des lectures : service UDS `0x22`, service standard `0x01` pour les voitures à carburant (`0x09` est autorisé par le garde-fou mais inutilisé) et des commandes `AT` locales à l'adaptateur. `Elm327.isAllowed` refuse tout le reste avant l'envoi, y compris `0x04` (effacement des défauts), `0x10`, `0x11`, `0x14`, `0x27`, `0x2E`, `0x2F`, `0x31`, `0x3E`, et les commandes `AT` non listées (`ATMA`, `ATBD`, `ATPP`, `ATCS`…). Un test vérifie que chaque commande de chaque profil passe ce garde-fou, et un autre rejoue des cycles complets avec le simulateur en enregistrant tout ce qui part vers l'adaptateur.
 - Pas de balayage d'ECU, pas de lecture ni d'effacement de défauts, pas de VIN. Sur des Stellantis récents (Combo Life 2024, e-Doblò, e-2008 récent), des balayages ont déclenché des alertes ADAS/ESP au tableau de bord.
 - Fréquences : SoC toutes les 10 s, tension et courant toutes les 20 s, température et énergie toutes les 60 s, SoH toutes les 10 min (e-CMP). Kona : deux requêtes multi-trames toutes les 10 s. Voiture en veille : une seule sonde toutes les 30 s pendant 60 s, puis plus aucune requête jusqu'à une navigation, la conduite ou « Lire maintenant ».
 - Aucun PID ni formule sans source écrite ci-dessous. Chaque valeur porte un niveau de confiance (`PidConfidence`) :
@@ -107,6 +107,24 @@ Initialisation : `ATWS ATE0 ATL0 ATS0 ATH1 ATCAF1 ATSP6 ATAT1 ATST96`, puis `ATS
 Ces sources ont été écrites pour la 1re génération (et la plateforme E-GMP pour WiCAN). OBDb applique ces lectures à toutes les années depuis 2021 sans distinguer les générations, et le profil WiCAN « Hyundai: Kona » ne précise pas la génération : rien ne prouve que la Kona SX2 48 kWh réponde pareil. D'où `ASSUMED` pour ce profil.
 
 Pas encore lus : indicateurs de charge (`0101` octet 7, bits 5 à 7 selon JejuSoul), énergie cumulée. Prévus après validation des bases.
+
+### Voitures essence, diesel et hybrides : paramètres standard (service `01`), moteur 7E0 → 7E8
+
+Profil `standard-fuel` (`StandardObd`), Alpha 6. Les formules sont les mêmes pour toutes les marques (SAE J1979, ISO 15031-5), mais chaque voiture choisit ce qu'elle fournit.
+
+| Donnée | Requête | Formule | Fréquence |
+|---|---|---|---|
+| Paramètres disponibles | `01 00`, `01 20`, `01 40` | 4 octets, un bit par paramètre, bit de poids fort en premier | 30 s (`00`), 10 min |
+| Niveau du réservoir | `01 2F` | 100/255 × A, en % | 30 s |
+| Débit de carburant | `01 5E` | (256 A + B)/20, en L/h | 2 s |
+| Type de carburant | `01 51` | code : 1 essence, 4 diesel | 10 min |
+
+- Source : tableau SAE J1979 publié par Wikipédia, https://en.wikipedia.org/wiki/OBD-II_PIDs (`SINGLE_SOURCE`). **Aucune voiture à carburant n'a encore été lue : simulateur seulement.**
+- La voiture est interrogée d'abord sur ce qu'elle fournit. Un paramètre qu'elle ne déclare pas n'est jamais demandé, et rien ne le remplace : pas de débit déduit de l'air admis (`01 10`), faux pour un diesel et approximatif pour une essence.
+- Seul le CAN 11 bits à 500 kbit/s est lu (`ATSP6`). Les voitures plus anciennes ou en CAN 29 bits restent sans lecture ; la saisie manuelle fonctionne.
+- Le niveau ne sert qu'après une question unique au conducteur (« La jauge de carburant indique-t-elle aussi environ N % ? »), par véhicule et par adaptateur, et avec un adaptateur associé à ce véhicule. Si le code carburant contredit le véhicule, les lectures sont ignorées : l'adaptateur est dans une autre voiture.
+- Litres = pourcentage × capacité du réservoir, sur la médiane des 7 dernières lectures (`FuelMeter`). Sans capacité connue, aucun litre n'est affiché. Le niveau est marqué « mesuré » à l'arrêt et redevient « estimé » dès que la voiture roule sans nouvelle lecture.
+- Apprentissage de la consommation, propre au véhicule : par le débit tous les 25 km suivis de bout en bout, sinon par une baisse d'au moins un quart de réservoir sans interruption. Jamais pour un hybride rechargeable, dont la part électrique passerait pour un moteur sobre.
 
 ## Données demandées et état
 

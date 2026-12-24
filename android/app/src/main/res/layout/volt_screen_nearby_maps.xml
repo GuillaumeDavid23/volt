@@ -7,6 +7,11 @@
 
   <LinearLayout style="@style/Volt.Screen.Content">
 
+    <fr.hexoria.volt.app.maps.VoltOfflineCard
+      android:id="@+id/volt_offline_card"
+      style="@style/Volt.Card"
+      android:layout_marginBottom="@dimen/volt_space_l" />
+
     <LinearLayout style="@style/Volt.Card">
 
       <TextView
@@ -25,7 +30,7 @@
 
         <com.google.android.material.button.MaterialButton
           android:id="@+id/volt_nearby_25"
-          style="@style/Volt.Button.Outlined"
+          style="@style/Volt.P2Sweep.Segment"
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
@@ -33,7 +38,7 @@
 
         <com.google.android.material.button.MaterialButton
           android:id="@+id/volt_nearby_50"
-          style="@style/Volt.Button.Outlined"
+          style="@style/Volt.P2Sweep.Segment"
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
@@ -41,7 +46,7 @@
 
         <com.google.android.material.button.MaterialButton
           android:id="@+id/volt_nearby_100"
-          style="@style/Volt.Button.Outlined"
+          style="@style/Volt.P2Sweep.Segment"
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
@@ -81,6 +86,7 @@
     </LinearLayout>
 
     <TextView
+      android:id="@+id/volt_nearby_hint"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/volt_space_l"

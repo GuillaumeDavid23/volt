@@ -1,5 +1,7 @@
 #include "storage/country_info_reader_light.hpp"
 
+#include "storage/country_tree.hpp"
+
 #include "platform/platform.hpp"
 
 #include "coding/file_reader.hpp"
@@ -21,7 +23,7 @@ CountryInfoReader::CountryInfoReader()
 {
   try
   {
-    m_reader = std::make_unique<FilesContainerR>(GetPlatform().GetReader(PACKED_POLYGONS_FILE));
+    m_reader = std::make_unique<FilesContainerR>(GetPlatform().GetReader(storage::PackedPolygonsFileToRead()));
     ReaderSource src(m_reader->GetReader(PACKED_POLYGONS_INFO_TAG));
     rw::Read(src, m_countries);
   }

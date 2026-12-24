@@ -208,6 +208,7 @@ public:
       auto const updateScore = [&](std::string_view name)
       {
         TokensVector vec(name);
+        vec.SetCache(&m_dfaCache);
         // Name consists of stop words only.
         if (vec.Size() == 0)
           return;
@@ -225,6 +226,7 @@ public:
           // Searching for "Santa Fe" should rank "Avenida Santa Fe" like FULL_MATCH or FULL_PREFIX, but not SUBSTRING.
           {
             TokensVector cleaned(RemoveStreetSynonyms(vec.GetTokens()));
+            cleaned.SetCache(&m_dfaCache);
             UpdateNameScores(cleaned, lang, slice, bestScores);
             UpdateNameScores(cleaned, lang, sliceNoCategories, bestScores);
           }
@@ -232,6 +234,7 @@ public:
           for (auto & variant : ModifyDACHStreet(vec.GetTokens()))
           {
             TokensVector modified(std::move(variant));
+            modified.SetCache(&m_dfaCache);
             UpdateNameScores(modified, lang, slice, bestScores);
             UpdateNameScores(modified, lang, sliceNoCategories, bestScores);
           }
@@ -627,7 +630,9 @@ private:
       ASSERT_LESS_OR_EQUAL(categoriesInfo.GetMatchedLength(), totalLength, (featureTypes));
       info.m_matchedFraction =
           std::max(info.m_matchedFraction, categoriesInfo.GetMatchedLength() / static_cast<float>(totalLength));
-      if (!info.m_errorsMade.IsValid())
+      // VoltNav: the whole query is category words, matched exactly. A misprint the name allows as well (prefix
+      // "hopital" for "Centre hospitalier") does not count: it ranked every hospital so named below the clinics.
+      if (!info.m_errorsMade.IsValid() || m_params.GetNumTokens() == preInfo.InnermostTokenRange().Size())
         info.m_errorsMade = ErrorsMade(0);
     }
     info.m_falseCats = categoriesInfo.IsFalseCategories();
@@ -676,6 +681,8 @@ private:
   ReverseGeocoder const & m_reverseGeocoder;
   Geocoder::Params const & m_params;
   bool m_isViewportMode;
+  // VoltNav: GetNameScores() is const but builds DFAs of the names' words; they are shared by the whole batch.
+  mutable TokenDFACache m_dfaCache;
 
   std::unique_ptr<FeaturesLoaderGuard> m_loader;
 };
@@ -1020,7 +1027,11 @@ void Ranker::ProcessSuggestions(std::vector<RankerResult> const & vec)
 
     /// @todo Add suburb to suggestions?
     auto const types = r.GetTypes();
-    if (IsCountryOrCity(m_reverseGeocoder.m_isLocality.GetType(types)) || m_reverseGeocoder.m_isStreetOrSquare(types))
+    // Volt: after other words ("clinique ver"), a street completing the last one drops them ("clinique Rue de
+    // Verdun"): only a town is a useful completion there.
+    bool const streetOk = m_params.m_query.m_tokens.empty();
+    if (IsCountryOrCity(m_reverseGeocoder.m_isLocality.GetType(types)) ||
+        (streetOk && m_reverseGeocoder.m_isStreetOrSquare(types)))
     {
       std::string suggestion = GetSuggestion(r.GetName(), m_params.m_query);
       if (!suggestion.empty())

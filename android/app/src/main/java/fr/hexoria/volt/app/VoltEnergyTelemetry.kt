@@ -3,11 +3,16 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.obd.EnergyLabRecorder
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
+import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
+import fr.hexoria.volt.app.traffic.TrafficCenter
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.TripConditions
 import fr.hexoria.volt.ev.VoltVehicle
@@ -22,9 +27,11 @@ import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.telemetry.EnergyTelemetryFields
 import fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry
 import fr.hexoria.volt.ev.telemetry.Pseudonym
+import fr.hexoria.volt.ev.telemetry.ScreenArrival
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.TripPrediction
 import fr.hexoria.volt.ev.telemetry.TripSoc
+import fr.hexoria.volt.ev.telemetry.TripTank
 import fr.hexoria.volt.ev.telemetry.TripVehicle
 import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import java.util.UUID
@@ -34,18 +41,26 @@ import java.util.UUID
  * trip records, predictions, contributions, weather, calibration, OBD2 samples and link events. Field rules live in
  * `fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry` (pure, tested); this only reads the app state and forwards.
  *
- * Nothing runs while telemetry is off ([VoltTelemetry.active], off by default and only offered in debug builds), and
+ * Nothing runs while telemetry is off ([VoltTelemetry.active], off by default and only offered in test builds), and
  * nothing here changes an estimate: navigation never depends on it. Main thread, except [obdListener] (OBD thread).
  */
 object VoltEnergyTelemetry {
     private const val TICK_MS = 15_000L
     private const val WEATHER_MS = 300_000L
+    private const val FRESH_TEMP_MS = 5 * 60_000L
     private const val M_PER_KM = 1000.0
     private const val SPEED_KMH = 50.0
 
     private var app: Context? = null
     private val main = Handler(Looper.getMainLooper())
-    private val trips = EnergyTripTelemetry(VoltTelemetry::emit) { UUID.randomUUID().toString() }
+    private const val KEY_OPEN_TRIP = "volt_telemetry_open_trip"
+    private val trips = EnergyTripTelemetry(VoltTelemetry::emit, { UUID.randomUUID().toString() }, ::keepOpenTrip)
+
+    /** The open trip id survives a process death, so the next trip can name the one a crash left open. */
+    private fun keepOpenTrip(id: String?) {
+        val ctx = app ?: return
+        PreferenceManager.getDefaultSharedPreferences(ctx).edit { putString(KEY_OPEN_TRIP, id) }
+    }
     private var stopsAhead = 0
     private var lastWeatherMs = 0L
     private var planSent = false
@@ -80,15 +95,31 @@ object VoltEnergyTelemetry {
     private fun start() {
         if (!VoltTelemetry.active) return
         val battery = VoltVehicle.snapshot().battery
+        val ctx = app ?: return
+        val garage = VoltGarage.selected(ctx)
+        val battered = garage?.powertrain?.hasBattery ?: true
+        val leftOpen = PreferenceManager.getDefaultSharedPreferences(ctx).getString(KEY_OPEN_TRIP, null)
         trips.navigationStarted(
             System.currentTimeMillis(),
             TripVehicle(
                 pseudonym = vehiclePseudonym() ?: "",
-                profileId = VoltVehicle.profile.id,
-                usableKwh = VoltVehicle.profile.usableCapacityKwh,
+                profileId = VoltGarage.telemetryProfile(ctx, VoltVehicle.profile.id),
+                usableKwh = VoltVehicle.profile.usableCapacityKwh.takeIf { battered },
                 sohPercent = battery?.sohPercent,
                 engineVersion = VoltVehicle.estimator.engineVersion,
-                capacity = VoltVehicle.capacity(),
+                capacity = VoltVehicle.capacity().takeIf { battered },
+                heater = VoltVehicle.energyParams?.heater?.name.takeIf { battered },
+                garage = garage,
+                tank = tank(ctx).takeIf { garage?.powertrain?.burnsFuel == true },
+            ),
+            leftOpen,
+            // Navigating: the core exists, so its map version can be read (never from session_start, before the core).
+            mapOf(
+                "map_version" to MapManager.nativeGetDataVersion(),
+                "car_screen" to VoltTelemetryHost.carConnected,
+                "obd_paired" to (VoltSetup.isObdEnabled(ctx) && VoltSetup.obdAddress(ctx) != null),
+                "powertrain" to garage?.powertrain?.name,
+                "fuel" to garage?.fuel?.fuel?.name,
             ),
         )
         stopsAhead = VoltNavBattery.chargingStopsAheadCount()
@@ -97,6 +128,10 @@ object VoltEnergyTelemetry {
         main.removeCallbacks(ticker)
         main.post(ticker)
     }
+
+    /** Main thread, like every navigation event and [ticker]. */
+    private fun tank(context: Context) =
+        TripTank({ VoltFuel.level(context) }, { VoltFuel.outlook(context)?.fuel?.liters })
 
     private fun stop() {
         main.removeCallbacks(ticker)
@@ -161,9 +196,12 @@ object VoltEnergyTelemetry {
                 soc = soc(),
                 chargeStops = stops,
                 planCentralPercent = arrivals?.finalCentralPercent,
+                traffic = TrafficCenter.exposure(),
             )
         }
-        val range = VoltVehicle.arrivalRange(remainingKm, info.totalTimeInSeconds.toDouble()) ?: return null
+        val range = VoltVehicle.arrivalRange(remainingKm, info.totalTimeInSeconds.toDouble())
+            // The distance alone still tells when the trip starts, moves and ends.
+            ?: return TripPrediction(null, null, remainingKm * M_PER_KM)
         val inTrip = VoltVehicle.inTripEstimate()?.takeIf { it.predictedKwh > 0 }
         return TripPrediction(
             centralPercent = range.centralSocPercent,
@@ -174,11 +212,29 @@ object VoltEnergyTelemetry {
             fromMeter = inTrip?.fromMeter,
             observedKwh = inTrip?.observedKwh,
             predictedKwh = inTrip?.predictedKwh,
+            remainingKwh = inTrip?.remainingKwh,
+            kwhPerPoint = inTrip?.kwhPerPoint,
+            traffic = TrafficCenter.exposure(),
+            screen = onScreen(),
         )
+    }
+
+    private fun onScreen(): ScreenArrival? {
+        val now = System.currentTimeMillis()
+        return VoltVehicle.shownArrival?.let {
+            ScreenArrival(
+                shown = it,
+                ageMs = now - it.atMs,
+                effectiveKwh = VoltVehicle.capacity(now).effectiveKwh,
+                batteryTempC = lastBatteryTemp?.takeIf { t -> now - t.timestampMs < FRESH_TEMP_MS }?.value,
+                chargeNeed = VoltEnRouteCharge.need?.name,
+            )
+        }
     }
 
     /** `energy_contrib` of the route still ahead, by the estimator the screens use. */
     private fun contributions(reason: String) {
+        if (app?.let(VoltGarage::selected)?.powertrain?.burnsFuel == true) return
         val (segments, elevationKnown) = VoltSetup.reportSegments() ?: return
         val prediction = EnergyPrediction.of(VoltVehicle.estimator, segments, elevationKnown) ?: return
         VoltTelemetry.emit(
@@ -213,8 +269,12 @@ object VoltEnergyTelemetry {
     }
 
     /** Same pseudonym as the session's `vehicle` field (VoltTelemetryHost). */
-    private fun vehiclePseudonym(): String? =
-        app?.let { Pseudonym.of(TelemetryPrefs(it).salt, "vehicle:" + VoltVehicle.profile.id) }
+    private fun vehiclePseudonym(): String? = app?.let {
+        Pseudonym.of(
+            TelemetryPrefs(it).salt,
+            "vehicle:" + VoltGarage.telemetryProfile(it, VoltVehicle.profile.id),
+        )
+    }
 
     /** Listener of one OBD2 provider ([adapterKind]: BLE, SPP or SIM). Runs on the OBD thread. */
     @JvmStatic

@@ -56,6 +56,13 @@ namespace search
 {
 namespace
 {
+size_t constexpr kVoltWholeWordMaxChars = 2;
+// The first results that may already complete a short last word (no second pass then).
+size_t constexpr kVoltCompletedTop = 5;
+}  // namespace
+
+namespace
+{
 enum LanguageTier
 {
   LANGUAGE_TIER_CURRENT = 0,
@@ -296,6 +303,23 @@ void Processor::SetQuery(std::string const & query, bool categorialRequest /* = 
     }
   }
 
+  // VoltNav: a last word of one or two letters is searched in the maps as a whole word, not as a prefix. As a prefix
+  // it begins a large share of every map's names ("E.", "aux pecheurs d": 2 to 9 s with 12 départements, the slowest
+  // keystrokes by far); as a word it still finds "Eu", "BK", "A1", "WC". Completing it is left to the offline packs
+  // and the national index, merged before the maps are read (Emitter::EmitMergedOnly), and to the next letter. When
+  // nobody types on, a second pass searches it as a prefix (Processor::Search): a keystroke cancels it.
+  // A category word ("wc") keeps its usual search.
+  m_voltNamesCategory = !m_preferredTypes.empty() || m_isCategorialRequest;
+  m_voltShortPrefixAsWord = false;
+  if (!m_voltKeepShortPrefix && !m_query.m_prefix.empty() && m_query.m_prefix.size() <= kVoltWholeWordMaxChars &&
+      !m_voltNamesCategory)
+  {
+    m_voltShortPrefixAsWord = true;
+    m_voltShortWord = volt::FoldForSearch(strings::ToUtf8(m_query.m_prefix));
+    m_query.m_tokens.push_back(std::move(m_query.m_prefix));
+    m_query.m_prefix.clear();
+  }
+
   // Remove stopwords *after* FillCategories call (it makes exact tokens match).
   RemoveStopWordsIfNeeded(m_query.m_tokens, m_query.m_prefix);
 
@@ -313,7 +337,9 @@ void Processor::SetQuery(std::string const & query, bool categorialRequest /* = 
 m2::PointD Processor::GetPivotPoint(bool viewportSearch) const
 {
   auto const & viewport = GetViewport();
-  if (viewportSearch || !m_position || !viewport.IsPointInside(*m_position))
+  // VoltNav: a search from the bar starts from the user, wherever the map was left; a town typed still wins (the
+  // geocoder's localities and the packs' town reading).
+  if (viewportSearch || !m_position)
     return viewport.Center();
 
   CHECK(m_position, ());
@@ -324,7 +350,7 @@ m2::RectD Processor::GetPivotRect(bool viewportSearch) const
 {
   auto const & viewport = GetViewport();
 
-  if (viewportSearch || !m_position || !viewport.IsPointInside(*m_position))
+  if (viewportSearch || !m_position)
     return viewport;
 
   CHECK(m_position, ());
@@ -535,6 +561,9 @@ Locales Processor::GetCategoryLocales() const
   result.Insert(static_cast<uint64_t>(CategoriesHolder::kEnglishCode));
   result.Insert(static_cast<uint64_t>(m_currentLocaleCode));
   result.Insert(static_cast<uint64_t>(m_inputLocaleCode));
+  // VoltNav covers France: « hôpital » or « borne » typed on an English or bilingual keyboard is still the category.
+  static int8_t const kFrenchCode = CategoriesHolder::MapLocaleToInteger("fr");
+  result.Insert(static_cast<uint64_t>(kFrenchCode));
 
   return result;
 }
@@ -583,17 +612,42 @@ void Processor::Search(SearchParams params)
   SetQuery(params.m_query, params.m_categorialRequest);
   SetViewport(viewport);
 
-  // VoltNav: results of the offline Places packs, merged into the native results (search/volt/places_merge.hpp).
-  if (params.m_mode == Mode::Everywhere && !volt::PlacesIndex::Instance().IsEmpty())
+  // VoltNav: results of the offline Places and address packs, merged into the native results
+  // (search/volt/places_merge.hpp). Each pack search runs once per query, at the first emit.
+  bool const hasPlaces = !volt::PlacesIndex::Instance().IsEmpty();
+  bool const hasAddresses = !volt::AddressIndex::Instance().IsEmpty();
+  if (params.m_mode == Mode::Everywhere)
   {
     auto const pivot = GetPivotPoint(false /* viewportSearch */);
     auto places = std::make_shared<std::optional<std::vector<volt::ScoredPlace>>>();
-    m_emitter.SetMerger([query = params.m_query, pivot, places](Results & results)
+    auto addresses = std::make_shared<std::optional<std::vector<volt::AddressMatch>>>();
+    // A category asked for ("mairie") is not the start of a commune's name (« Mairieux »). Only a whole category name:
+    // "eu" also begins category words, and is the town of Eu.
+    bool const category = m_voltNamesCategory;
+    // A category word anywhere ("wc lillers"): the map results match it by their type.
+    bool const categoryWord = !m_preferredTypes.empty();
+    m_emitter.SetMerger([query = params.m_query, pivot, places, addresses, hasPlaces, hasAddresses, category,
+                         categoryWord](Results & results)
     {
-      if (!*places)
-        *places = volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 3 * volt::kMaxPlacesInResults);
-      volt::MergePlaces(query, **places, pivot, results);
+      volt::PromoteTownsNamedAsTyped(query, results);
+      if (!category)
+        volt::AddTypedCommunes(query, pivot, results);
+      if (hasPlaces)
+      {
+        if (!*places)
+          *places =
+              volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 2 * volt::kMaxPlacesInNamedTown);
+        volt::MergePlaces(query, **places, pivot, results, categoryWord);
+      }
+      if (hasAddresses)
+      {
+        if (!*addresses)
+          *addresses =
+              volt::AddressIndex::Instance().Search(query, mercator::ToLatLon(pivot), 2 * volt::kMaxAddressesInResults);
+        volt::MergeAddresses(**addresses, results);
+      }
     });
+    m_emitter.EmitMergedOnly();
   }
 
   // Used to store the earliest available cancellation status:
@@ -608,44 +662,73 @@ void Processor::Search(SearchParams params)
   case Mode::Viewport:    // fallthrough
   case Mode::Downloader:
   {
-    Geocoder::Params geocoderParams;
-    InitGeocoder(geocoderParams, params);
-    InitPreRanker(geocoderParams, params);
-    InitRanker(geocoderParams, params);
-
-    try
+    auto const run = [&]
     {
-      // SearchCoordinates() always emits a pin for any coordinate it recognises, but only returns true
-      // for an unambiguous coordinate request; an ambiguous one (Irish Grid / ITM) returns false here
-      // so the normal search still runs, with the coordinate shown on top.
-      if (!SearchCoordinates() && !SearchDebug())
+      Geocoder::Params geocoderParams;
+      InitGeocoder(geocoderParams, params);
+      InitPreRanker(geocoderParams, params);
+      InitRanker(geocoderParams, params);
+
+      try
       {
-        SearchPlusCode();
-        SearchPostcode();
-        if (viewportSearch)
+        // SearchCoordinates() always emits a pin for any coordinate it recognises, but only returns true
+        // for an unambiguous coordinate request; an ambiguous one (Irish Grid / ITM) returns false here
+        // so the normal search still runs, with the coordinate shown on top.
+        if (!SearchCoordinates() && !SearchDebug())
         {
-          m_geocoder.GoInViewport();
-        }
-        else
-        {
-          if (m_query.m_tokens.empty())
-            m_ranker.SuggestStrings();
-          m_geocoder.GoEverywhere();
+          SearchPlusCode();
+          SearchPostcode();
+          if (viewportSearch)
+          {
+            m_geocoder.GoInViewport();
+          }
+          else
+          {
+            if (m_query.m_tokens.empty())
+              m_ranker.SuggestStrings();
+            m_geocoder.GoEverywhere();
+          }
         }
       }
-    }
-    catch (CancelException const &)
-    {
-      LOG(LDEBUG, ("Search has been cancelled. Reason:", CancellationStatus()));
-    }
+      catch (CancelException const &)
+      {
+        LOG(LDEBUG, ("Search has been cancelled. Reason:", CancellationStatus()));
+      }
 
-    cancellationStatus = CancellationStatus();
-    if (cancellationStatus != base::Cancellable::Status::CancelCalled)
+      cancellationStatus = CancellationStatus();
+      if (cancellationStatus != base::Cancellable::Status::CancelCalled)
+      {
+        m_lastUpdate = true;
+        // Cancellable is effectively disabled now, so
+        // this call must not result in a CancelException.
+        m_preRanker.UpdateResults(true /* lastUpdate */);
+      }
+    };
+    run();
+
+    // VoltNav: the short last word searched as a word first (SetQuery), now as a prefix: "pharmacie saint r" finds
+    // « Saint-Riquier » once the user stops typing. The first pass is shown meanwhile; its results are replaced.
+    // Not when the first results already complete the word (the packs search it as a prefix): "carrefour c" shows
+    // « Carrefour City ».
+    auto const completed = [&]
     {
-      m_lastUpdate = true;
-      // Cancellable is effectively disabled now, so
-      // this call must not result in a CancelException.
-      m_preRanker.UpdateResults(true /* lastUpdate */);
+      auto const merged = m_emitter.Merged();
+      for (size_t i = 0; i < merged.GetCount() && i < kVoltCompletedTop; ++i)
+        for (auto const & t : volt::SplitTokens(volt::FoldForSearch(merged[i].GetString())))
+          if (t.size() > m_voltShortWord.size() && t.starts_with(m_voltShortWord))
+            return true;
+      return false;
+    };
+    if (!viewportSearch && m_voltShortPrefixAsWord && cancellationStatus == base::Cancellable::Status::Active &&
+        !completed())
+    {
+      m_emitter.Emit(true /* force */);
+      m_emitter.ClearResults();
+      m_lastUpdate = false;
+      m_voltKeepShortPrefix = true;
+      SetQuery(params.m_query, params.m_categorialRequest);
+      m_voltKeepShortPrefix = false;
+      run();
     }
 
     // Emit finish marker to client.

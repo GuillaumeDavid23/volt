@@ -1,0 +1,146 @@
+name: Site web (website/)
+
+# Independent of the app: runs only for changes under website/ (or to the site's workflows), never builds the app.
+# Deploys nothing: deployment is website-deploy.yaml, manual and protected.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'integration/**', 'release/**']
+    paths: &site-paths
+      - website/**
+      - .github/workflows/website.yaml
+      - .github/workflows/website-deploy.yaml
+  pull_request:
+    paths: *site-paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: website
+
+env:
+  ASTRO_TELEMETRY_DISABLED: 1
+  # Chromium installed by Playwright below, not the sandbox path that tests/run-e2e.mjs uses by default.
+  CHROMIUM_PATH: ''
+
+jobs:
+  site:
+    name: Build and tests (Node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type check and build (astro check + astro build)
+        run: npm run build
+
+      - name: Unit tests (demonstrator logic)
+        run: npm run test:unit
+
+      - name: Routes, redirects, internal links, no third-party resource
+        run: npm run test:links
+
+      # Playwright's own advice is not to cache browsers: restoring them takes about as long as downloading them.
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests (Chromium, 9 pages x 8 screen sizes)
+        run: node tests/run-e2e.mjs
+        env:
+          BROWSER: chromium
+
+  docker:
+    name: Docker image and container
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CADDY_NETWORK: voltnav-ci-caddy
+      VOLTNAV_SITE_TAG: ci-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      # Same files as on the VPS: compose.yaml builds the image and starts it with the production settings
+      # (read-only root, no capability, tmpfs /tmp, limits, health check). Nothing is pushed anywhere.
+      - name: Build the image and start the container (compose)
+        working-directory: website/deploy
+        run: |
+          docker network create "$CADDY_NETWORK"
+          docker compose -f compose.yaml config --quiet
+          docker compose -p voltnav-site -f compose.yaml up -d --build --wait --wait-timeout 120
+          docker image ls voltnav-site
+          ip=$(docker inspect voltnav-site --format "{{(index .NetworkSettings.Networks \"$CADDY_NETWORK\").IPAddress}}")
+          echo "SITE_URL=http://$ip:8080" >> "$GITHUB_ENV"
+
+      - name: Container hardening
+        run: |
+          set -eu
+          test "$(docker inspect voltnav-site --format '{{.HostConfig.ReadonlyRootfs}}')" = true
+          test "$(docker inspect voltnav-site --format '{{.Config.User}}')" = 101
+          test "$(docker inspect voltnav-site --format '{{json .HostConfig.CapDrop}}')" = '["ALL"]'
+          test "$(docker exec voltnav-site id -u)" = 101
+          if docker exec voltnav-site touch /usr/share/nginx/voltnav/x 2>/dev/null; then
+            echo "::error::système de fichiers du conteneur modifiable"; exit 1
+          fi
+
+      - name: Endpoints (site only, no Caddy nor telemetry here)
+        run: SITE_ONLY=1 sh deploy/check-endpoints.sh "$SITE_URL"
+
+      - name: Security and cache headers
+        run: |
+          set -eu
+          h=$(curl -sI "$SITE_URL/")
+          echo "$h"
+          for want in "Content-Security-Policy: default-src 'self'" 'X-Frame-Options: DENY' 'X-Content-Type-Options: nosniff' \
+                      'Referrer-Policy: ' 'Permissions-Policy: ' 'Cache-Control: no-cache'; do
+            grep -qiF "$want" <<< "$h" || { echo "::error::en-tête manquant sur / : $want"; exit 1; }
+          done
+          grep -qiE '^server: nginx/' <<< "$h" && { echo "::error::version de nginx exposée"; exit 1; }
+          asset=$(curl -s "$SITE_URL/" | grep -oE '/_assets/[^"]+\.css' | head -1)
+          curl -sI "$SITE_URL$asset" | grep -qiF 'Cache-Control: public, max-age=31536000, immutable'
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Links against the container
+        run: node tests/check-links.mjs
+        env:
+          BASE_URL: ${{ env.SITE_URL }}
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests against the container (Chromium)
+        run: node tests/run-e2e.mjs
+        env:
+          BASE_URL: ${{ env.SITE_URL }}
+          BROWSER: chromium
+
+      - name: Container logs
+        if: always()
+        run: docker logs voltnav-site 2>&1 | tail -50 || true
+
+      - name: Stop
+        if: always()
+        working-directory: website/deploy
+        run: docker compose -p voltnav-site -f compose.yaml down || true

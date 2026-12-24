@@ -151,6 +151,13 @@ protected:
 
   bool m_lastUpdate = false;
 
+  // VoltNav: SetQuery turned a short last word into a whole word (first pass); the second pass keeps it a prefix.
+  bool m_voltShortPrefixAsWord = false;
+  bool m_voltKeepShortPrefix = false;
+  std::string m_voltShortWord;  // Folded.
+  // The query names a category as a whole ("mairie", "wc"), not only the start of one.
+  bool m_voltNamesCategory = false;
+
   // Suggestions language code, not the same as we use in mwm data
   int8_t m_inputLocaleCode = StringUtf8Multilang::kUnsupportedLanguageCode;
   int8_t m_currentLocaleCode = StringUtf8Multilang::kUnsupportedLanguageCode;

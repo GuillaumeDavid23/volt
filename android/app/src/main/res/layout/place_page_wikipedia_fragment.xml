@@ -15,7 +15,7 @@
       android:id="@+id/iv__place_wiki"
       style="@style/PlacePageMetadataIcon"
       app:srcCompat="@drawable/ic_wiki"
-      app:tint="?colorAccent" />
+      app:tint="@color/volt_on_surface_tertiary" />
     <TextView
       android:id="@+id/tv__place_wiki"
       android:layout_width="match_parent"

@@ -114,7 +114,10 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
       builder.setOnClickListener(() -> {
         SearchRecents.add(title, getCarContext());
         SearchEngine.INSTANCE.cancel();
-        SearchEngine.INSTANCE.showResult(resultIndex);
+        // Volt: the list keeps the first answer while the engine's list goes on: the index alone could open another
+        // place.
+        SearchEngine.INSTANCE.setQuery("");
+        SearchEngine.INSTANCE.selectShownResult(resultIndex, result);
       });
     }
     else

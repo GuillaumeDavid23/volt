@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import com.google.android.material.switchmaterial.SwitchMaterial
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.app.ui.home.VoltMenuGrid
 import fr.hexoria.volt.ev.ui.MarkerStyle
 import fr.hexoria.volt.ev.ui.VehicleAppearance
 import fr.hexoria.volt.ev.ui.VehicleColor
@@ -46,6 +47,8 @@ class VehicleAppearanceFragment : Fragment() {
         styleArrow.setOnClickListener { update(appearance.copy(style = MarkerStyle.ARROW)) }
 
         val grid = view.findViewById<GridLayout>(R.id.volt_colors)
+        // Two columns once large text would split « électrique » in three narrow tiles.
+        grid.columnCount = VoltMenuGrid.columns(resources.configuration).coerceAtLeast(2)
         val inflater = LayoutInflater.from(requireContext())
         for (color in VehicleColor.entries) {
             val tile = inflater.inflate(R.layout.volt_item_vehicle_color, grid, false)
@@ -88,15 +91,24 @@ class VehicleAppearanceFragment : Fragment() {
         if (halo.isChecked != appearance.halo) halo.isChecked = appearance.halo
     }
 
-    private fun colorName(color: VehicleColor): Int = when (color) {
-        VehicleColor.ELECTRIC_BLUE -> R.string.volt_color_electric_blue
-        VehicleColor.WHITE -> R.string.volt_color_white
-        VehicleColor.BLACK -> R.string.volt_color_black
-        VehicleColor.GRAY -> R.string.volt_color_gray
-        VehicleColor.RED -> R.string.volt_color_red
-        VehicleColor.GREEN -> R.string.volt_color_green
-        VehicleColor.YELLOW -> R.string.volt_color_yellow
-        VehicleColor.ORANGE -> R.string.volt_color_orange
-        VehicleColor.VIOLET -> R.string.volt_color_violet
+    companion object {
+        @JvmStatic
+        fun styleName(style: MarkerStyle): Int = when (style) {
+            MarkerStyle.CAR -> R.string.volt_marker_car
+            MarkerStyle.ARROW -> R.string.volt_marker_arrow
+        }
+
+        @JvmStatic
+        fun colorName(color: VehicleColor): Int = when (color) {
+            VehicleColor.ELECTRIC_BLUE -> R.string.volt_color_electric_blue
+            VehicleColor.WHITE -> R.string.volt_color_white
+            VehicleColor.BLACK -> R.string.volt_color_black
+            VehicleColor.GRAY -> R.string.volt_color_gray
+            VehicleColor.RED -> R.string.volt_color_red
+            VehicleColor.GREEN -> R.string.volt_color_green
+            VehicleColor.YELLOW -> R.string.volt_color_yellow
+            VehicleColor.ORANGE -> R.string.volt_color_orange
+            VehicleColor.VIOLET -> R.string.volt_color_violet
+        }
     }
 }

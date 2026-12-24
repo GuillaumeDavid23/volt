@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_update_title">Updates</string>
+  <string name="volt_update_entry_summary">New test versions of VoltNav, from the private server. Your data and maps are kept.</string>
+  <string name="volt_update_channel">VoltNav updates</string>
+  <string name="volt_update_notif_available">VoltNav %1$s is available</string>
+  <string name="volt_update_notif_ready">VoltNav %1$s is ready to install</string>
+  <string name="volt_update_installed">Installed version: %1$s</string>
+  <string name="volt_update_last_check">Last check: %1$s</string>
+  <string name="volt_update_never_checked">Not checked yet</string>
+  <string name="volt_update_checking">Checking…</string>
+  <string name="volt_update_check_now">Check now</string>
+  <string name="volt_update_new">What’s new in %1$s</string>
+  <string name="volt_update_revoked">Your version was withdrawn: install %1$s</string>
+  <string name="volt_update_size">Download: %1$d MB</string>
+  <string name="volt_update_download">Download</string>
+  <string name="volt_update_downloading">Downloading in the background. With “Wi-Fi only”, it waits for Wi-Fi.</string>
+  <string name="volt_update_install">Install</string>
+  <string name="volt_update_install_summary">Checked: signature, size and checksum. VoltNav restarts after the install.</string>
+  <string name="volt_update_wait_trip">A trip is in progress: install it once you have arrived.</string>
+  <string name="volt_update_settings">Settings</string>
+  <string name="volt_update_channel_title">Channel</string>
+  <string name="volt_update_channel_dev">Development (newest builds, little tested)</string>
+  <string name="volt_update_channel_alpha">Alpha (latest tests, may be unstable)</string>
+  <string name="volt_update_channel_beta">Beta</string>
+  <string name="volt_update_channel_stable">Stable</string>
+  <string name="volt_update_wifi_only">Wi-Fi only</string>
+  <string name="volt_update_wifi_only_summary">Downloads about 200 MB only on Wi-Fi.</string>
+  <string name="volt_update_auto">Check automatically</string>
+  <string name="volt_update_auto_summary">About twice a day. Nothing is installed without you.</string>
+  <string name="volt_update_login">Tester ID</string>
+  <string name="volt_update_password">Access password</string>
+  <string name="volt_update_password_set">Saved on this phone</string>
+  <string name="volt_update_password_empty">Not set</string>
+  <string name="volt_update_error_access">Access refused: check your tester ID and password.</string>
+  <string name="volt_update_error_server">Update server unavailable. VoltNav will try again later.</string>
+  <string name="volt_update_error_network">No network. VoltNav will try again later.</string>
+  <string name="volt_update_error_space">Not enough free space for the download.</string>
+  <string name="volt_update_error_manifest">The list of versions failed its signature or date check: nothing was offered.</string>
+  <string name="volt_update_error_apk">The downloaded file failed its checks (signature, size or checksum): it was deleted.</string>
+  <string name="volt_update_error_install">Android did not install the update. Your current version is unchanged.</string>
+  <string name="volt_update_invite_title">Get test updates</string>
+  <string name="volt_update_invite_message">This invitation link connects this phone to the private VoltNav updates (tester: %1$s, channel: %2$s). You will not need to type anything: new versions are offered here and in a notification, and nothing installs without you.</string>
+  <string name="volt_update_invite_accept">Turn on</string>
+  <string name="volt_update_invite_invalid">This invitation link is not valid. Ask for a new one.</string>
+</resources>

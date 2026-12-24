@@ -24,4 +24,16 @@ JNIEXPORT void Java_app_organicmaps_sdk_MapStyle_nativeMark(JNIEnv *, jclass, ji
   if (val != g_framework->GetMapStyle())
     g_framework->MarkMapStyle(val);
 }
+
+JNIEXPORT void Java_app_organicmaps_sdk_MapTheme_nativeSet(JNIEnv *, jclass, jint theme, jboolean isRenderingActive)
+{
+  auto const val = static_cast<MapTheme>(theme);
+  if (val != g_framework->GetMapTheme())
+    g_framework->SetMapTheme(val, isRenderingActive);
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_MapTheme_nativeGet(JNIEnv *, jclass)
+{
+  return static_cast<jint>(g_framework->GetMapTheme());
+}
 }

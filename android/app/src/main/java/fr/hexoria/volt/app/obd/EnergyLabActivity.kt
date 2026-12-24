@@ -1,14 +1,12 @@
 package fr.hexoria.volt.app.obd
 
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -18,10 +16,13 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltDevTools
 import fr.hexoria.volt.app.VoltSetup
+import fr.hexoria.volt.app.traffic.TrafficCenter
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.ArrivalJournal
 import fr.hexoria.volt.ev.obd.CurrentSign
 import fr.hexoria.volt.ev.obd.EnergyCheck
 import fr.hexoria.volt.ev.obd.EnergyLabExport
@@ -42,6 +43,15 @@ import kotlin.math.roundToInt
 class EnergyLabActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = EnergyLabFragment::class.java
 
+    override fun onSafeCreate(savedInstanceState: Bundle?) {
+        // Development tool: never opened in a build that may reach testers (VoltDevTools).
+        if (!VoltDevTools.enabled) {
+            finish()
+            return
+        }
+        super.onSafeCreate(savedInstanceState)
+    }
+
     override fun getToolbarTitle(): Int = R.string.volt_energy_lab_title
 }
 
@@ -55,6 +65,7 @@ class EnergyLabFragment : Fragment() {
     private lateinit var sources: TextView
     private lateinit var link: TextView
     private lateinit var positions: CheckBox
+    private lateinit var arrivals: ArrivalCheckSection
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -78,15 +89,13 @@ class EnergyLabFragment : Fragment() {
         calibration = section(content, R.string.volt_energy_lab_calibration)
         sources = section(content, R.string.volt_energy_lab_sources)
         link = section(content, R.string.volt_energy_lab_link)
+        arrivals = ArrivalCheckSection(requireContext(), content, ::header)
         content.addView(header(R.string.volt_energy_lab_export))
         positions = CheckBox(requireContext()).apply { setText(R.string.volt_energy_lab_export_positions) }
         content.addView(positions)
         content.addView(text(R.string.volt_energy_lab_export_note, small = true))
         content.addView(
-            Button(requireContext()).apply {
-                setText(R.string.volt_energy_lab_export)
-                setOnClickListener { export() }
-            },
+            LabViews.button(requireContext(), R.string.volt_energy_lab_export) { export() },
         )
         return ScrollView(requireContext()).apply { addView(content) }
     }
@@ -111,6 +120,7 @@ class EnergyLabFragment : Fragment() {
         calibration.text = calibrationLines(provider).joinToString("\n")
         sources.text = sourceLines(report).joinToString("\n")
         link.text = provider?.linkQuality?.summary()?.lines()?.joinToString("\n") ?: na()
+        arrivals.render()
     }
 
     private fun tripLines(t: EnergyLabTrip?): List<String> {
@@ -211,7 +221,7 @@ class EnergyLabFragment : Fragment() {
         if (check == null || capacity == null) return lines + getString(R.string.volt_energy_lab_check_none)
         lines += getString(
             R.string.volt_energy_lab_check,
-            (check.evaluate(capacity)).name,
+            (check.evaluate(capacity, p.throughputFullKwh)).name,
             check.levels.joinToString(" · ") { "$it %" }.ifEmpty { "—" },
         )
         val fit = check.fit() ?: return lines
@@ -253,7 +263,12 @@ class EnergyLabFragment : Fragment() {
             ),
         )
         snap.range?.let {
-            lines += getString(R.string.volt_energy_lab_range_basis, it.energyBasis.name, it.consumptionBasis.name)
+            // The simulator feeds the OBD2 path: say so rather than show MEASURED_ENERGY bare.
+            val energy = if (VoltSetup.simulator != null) "${it.energyBasis.name} (SIMULATED)" else it.energyBasis.name
+            lines += getString(R.string.volt_energy_lab_range_basis, energy, it.consumptionBasis.name)
+        }
+        TrafficCenter.exposure()?.let {
+            lines += getString(R.string.volt_a6_lab_traffic, it.events, num(it.km, "%.1f"), it.withoutLength)
         }
         report?.sources?.forEach { lines += "· $it" }
         report?.fallbacks?.forEach { lines += getString(R.string.volt_energy_lab_fallback, it) }
@@ -265,7 +280,8 @@ class EnergyLabFragment : Fragment() {
     private fun export() {
         val ctx = requireContext()
         val t = EnergyLabRecorder.trip
-        if (t == null) {
+        val checks = ArrivalCheckRecorder.checks()
+        if (t == null && checks.isEmpty()) {
             MaterialAlertDialogBuilder(ctx).setMessage(R.string.volt_energy_lab_no_trip)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
@@ -276,16 +292,22 @@ class EnergyLabFragment : Fragment() {
             "current_sign ${EnergyLabRecorder.integrator.sign} (${EnergyLabRecorder.integrator.detector.evidence})",
             provider?.energyCheck?.fit()?.let { "energy_fit $it" },
         ) + calibrationLines(provider) + provider?.linkQuality?.summary()?.lines().orEmpty()
-        val text = EnergyLabExport.csv(
-            t,
-            EnergyLabRecorder.vehiclePseudonym(ctx),
-            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            meta,
-            runCatching { EnergyLabRecorder.reportSource?.report() }.getOrNull(),
-            positions.isChecked,
-        )
+        val tripCsv = t?.let {
+            EnergyLabExport.csv(
+                it,
+                EnergyLabRecorder.vehiclePseudonym(ctx),
+                "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                meta,
+                runCatching { EnergyLabRecorder.reportSource?.report() }.getOrNull(),
+                positions.isChecked,
+            )
+        }
+        // Departure/arrival comparisons appended as a second table, anonymised (no destination, no position).
+        val text = listOfNotNull(tripCsv, checks.takeIf { it.isNotEmpty() }?.let(ArrivalJournal::csv))
+            .joinToString("\n")
         val dir = File(ctx.cacheDir, "obd").apply { mkdirs() }
-        val file = File(dir, "voltnav-energy-lab-${t.startedAtMs / MS_PER_S}.csv")
+        val stamp = (t?.startedAtMs ?: System.currentTimeMillis()) / MS_PER_S
+        val file = File(dir, "voltnav-energy-lab-$stamp.csv")
         file.writeText(text)
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", file)
         val send = Intent(Intent.ACTION_SEND)
@@ -318,19 +340,10 @@ class EnergyLabFragment : Fragment() {
         return text(null, mono = true).also(content::addView)
     }
 
-    private fun header(res: Int) = TextView(requireContext()).apply {
-        setText(res)
-        setTextAppearance(android.R.style.TextAppearance_Medium)
-        setTypeface(typeface, Typeface.BOLD)
-        setPadding(0, dp(20), 0, dp(4))
-    }
+    private fun header(res: Int) = LabViews.header(requireContext(), res)
 
-    private fun text(res: Int?, mono: Boolean = false, small: Boolean = false) = TextView(requireContext()).apply {
-        res?.let { setText(it) }
-        setTextAppearance(if (small) android.R.style.TextAppearance_Small else android.R.style.TextAppearance)
-        if (mono) typeface = Typeface.MONOSPACE
-        setTextIsSelectable(mono)
-    }
+    private fun text(res: Int?, mono: Boolean = false, small: Boolean = false) =
+        LabViews.text(requireContext(), res, mono, small)
 
     private companion object {
         const val REFRESH_MS = 2_000L

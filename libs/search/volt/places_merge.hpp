@@ -1,6 +1,8 @@
 #pragma once
 
 #include "search/result.hpp"
+#include "search/volt/addresses.hpp"
+#include "search/volt/national_index.hpp"
 #include "search/volt/places.hpp"
 
 #include "geometry/point2d.hpp"
@@ -18,15 +20,40 @@ namespace volt
 // before the first feature result that scores lower with the same text and distance score, so the
 // order of the native results is kept.
 size_t constexpr kMaxPlacesInResults = 10;
-double constexpr kMinPlaceTextScore = 0.75;
+// "parking <town>" asks for that town's list: its named places may fill more rows.
+size_t constexpr kMaxPlacesInNamedTown = 30;
 
 Result MakeResult(ScoredPlace const & place);
 
 // Score of a native result with the Places scoring (text match of name and address, distance penalty).
 double ScoreNativeResult(Result const & result, std::vector<std::string> const & queryTokens,
-                         std::optional<m2::PointD> const & pivot);
+                         std::optional<m2::PointD> const & pivot, std::optional<TownReading> const & town = {});
 
+// Towns whose whole name is the query go first, in the engine's order, when the query is a commune of the national
+// index: "Eu" is the town, not « European Netherlands », and "Ham" the Somme town before Hamburg. A name only
+// starting with the query keeps its place.
+void PromoteTownsNamedAsTyped(std::string const & query, Results & results);
+
+// Communes of the national index that the whole query names or begins ("ami" → Amiens), as results of their own
+// until the engine finds them in a map: the list has a town from the first keystrokes, before any map is read, and
+// one even when its map is not downloaded. A whole name goes first; a beginning (3 letters at least) after the first
+// three results. At most kMaxTypedCommunes; one the engine already returned (same name within 20 km) is skipped.
+size_t constexpr kMaxTypedCommunes = 2;
+void AddTypedCommunes(std::string const & query, std::optional<m2::PointD> const & pivot, Results & results);
+
+// category: the query names a category ("wc lillers"), whose map results match by their type, not their name.
 void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,
-                 std::optional<m2::PointD> const & pivot, Results & results);
+                 std::optional<m2::PointD> const & pivot, Results & results, bool category = false);
+// Address pack results (docs/volt/ADDRESS_PACK_FORMAT.md): only a found house number whose street and commune
+// explain the query is merged, first, unless a native result already sits on that address. A street match without
+// its number is left to the native search, which knows the streets.
+size_t constexpr kMaxAddressesInResults = 2;
+double constexpr kMinAddressCoverage = 0.8;
+double constexpr kSameAddressDistanceM = 25.0;
+// An address scoring this much below the best match is another street: never shown.
+double constexpr kMaxAddressScoreGap = 0.5;
+
+Result MakeResult(AddressMatch const & address);
+void MergeAddresses(std::vector<AddressMatch> const & addresses, Results & results);
 }  // namespace volt
 }  // namespace search

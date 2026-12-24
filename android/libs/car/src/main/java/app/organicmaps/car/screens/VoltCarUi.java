@@ -8,6 +8,8 @@ import androidx.car.app.CarToast;
 import androidx.car.app.model.Action;
 import app.organicmaps.car.R;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.car.renderer.Renderer;
+import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingInfo;
@@ -21,22 +23,46 @@ final class VoltCarUi
 {
   private VoltCarUi() {}
 
-  /// @return an action titled "62 %" (or "62 % → 18 %", "→ ⚠ −12 %", "→ ⚡" on a route), null without battery data.
+  /// @return an action titled "62 %" (or "62 % → 18 %", "→ ⚠ −12 %", "→ ⚡" on a route) that opens the vehicle
+  /// screen. Without battery data: null on a route, else a title that invites to enter the level.
+  /// A vehicle without a battery to charge only gets its name's screen, away from guidance.
   @Nullable
-  static Action createBatteryAction(@NonNull CarContext context, @Nullable RoutingInfo info)
+  static Action createBatteryAction(@NonNull BaseMapScreen screen, @NonNull Renderer renderer,
+                                    @Nullable RoutingInfo info)
   {
+    final CarContext context = screen.getCarContext();
+    final VoltCarVehicle.Source source = VoltCarVehicle.get();
+    if (!VoltCarVehicle.hasBattery())
+      return info == null ? openVehicle(screen, renderer, source, context.getString(R.string.volt_car_vehicle)) : null;
     final boolean onRoute = info != null && info.distToTarget != null && info.distToTarget.isValid();
     // One read of the vehicle state for the level, its tag and the arrival estimate.
     final VehicleTelemetry telemetry =
-        onRoute ? VoltVehicle.snapshot(toKm(info.distToTarget), (double) info.totalTimeInSeconds, chargingStopsAhead(),
-                                       System.currentTimeMillis())
-                : VoltVehicle.snapshot();
-    final String label = VoltVehicle.shortLabel(telemetry);
+        onRoute
+            ? VoltVehicle.snapshot(VoltVehicle.remainingKm(toKm(info.distToTarget), info.completionPercent),
+                                   (double) info.totalTimeInSeconds, chargingStopsAhead(), System.currentTimeMillis())
+            : VoltVehicle.snapshot();
+    String label = VoltVehicle.shortLabel(telemetry);
+    if (label == null && info == null && source != null)
+      label = context.getString(R.string.volt_car_battery_unknown);
     if (label == null)
       return null;
+    return openVehicle(screen, renderer, source, label);
+  }
+
+  @NonNull
+  private static Action openVehicle(@NonNull BaseMapScreen screen, @NonNull Renderer renderer,
+                                    @Nullable VoltCarVehicle.Source source, @NonNull String title)
+  {
+    final CarContext context = screen.getCarContext();
     return new Action.Builder()
-        .setTitle(label)
-        .setOnClickListener(() -> CarToast.makeText(context, rangeText(context), CarToast.LENGTH_LONG).show())
+        .setTitle(title)
+        .setOnClickListener(() -> {
+          if (source == null)
+            CarToast.makeText(context, rangeText(context), CarToast.LENGTH_LONG).show();
+          else if (screen.getScreenManager().getTop() == screen) // Details in UiHelpers.createSettingsAction()
+            screen.getScreenManager().push(
+                new VoltCarVehicleScreen(context, screen.getOrganicMapsContext(), renderer, source));
+        })
         .build();
   }
 
@@ -53,7 +79,7 @@ final class VoltCarUi
   }
 
   @NonNull
-  private static String rangeText(@NonNull CarContext context)
+  static String rangeText(@NonNull CarContext context)
   {
     final Double range = VoltVehicle.snapshot().getRangeKm();
     if (range == null)

@@ -3,11 +3,13 @@
 #include "map/bookmark_manager.hpp"
 #include "map/elevation_info.hpp"
 #include "map/extrapolation/extrapolator.hpp"
+#include "map/map_context_tracker.hpp"
 #include "map/routing_mark.hpp"
 #include "map/track_follow_data.hpp"
 #include "map/track_statistics.hpp"
 #include "map/transit/transit_display.hpp"
 #include "map/transit/transit_reader.hpp"
+#include "map/volt_energy_route_style.hpp"
 
 #include "routing/following_info.hpp"
 #include "routing/route.hpp"
@@ -16,6 +18,7 @@
 #include "routing/routing_session.hpp"
 #include "routing/speed_camera_manager.hpp"
 #include "routing/track_router.hpp"
+#include "routing/volt_access.hpp"
 
 #include "storage/storage_defines.hpp"
 
@@ -24,10 +27,12 @@
 #include "drape/pointers.hpp"
 
 #include "base/thread_checker.hpp"
+#include "base/thread_pool_delayed.hpp"
 
 #include <chrono>
 #include <cstdint>
 #include <functional>
+#include <future>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -181,6 +186,8 @@ public:
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
   void ResetRoutingSession();
+  /// Volt: while set, a built route (not a followed track) leaves the camera to the platform, which knows its panels.
+  void SetRouteFramedByPlatform(bool framed) { m_routeFramedByPlatform = framed; }
   // FollowRoute has a bug where the router follows the route even if the method hads't been called.
   // This method was added because we do not want to break the behaviour that is familiar to our
   // users.
@@ -348,6 +355,8 @@ public:
     m_routingSession.SetTurnNotificationsUnits(units);
   }
   void SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAllowed);
+  // Volt: while navigating, the map shows only the chargers or the fuel stations that the vehicle can use.
+  void SetVehicleEnergy(df::VehicleEnergy energy);
 
   // Preview charts show the full source profile with elevation totals for the followed section.
   // Navigation charts use the active route.
@@ -380,10 +389,45 @@ public:
   void UpdatePreviewMode();
   void CancelPreviewMode();
 
+  /// Volt (experimental, off by default): energy bands of the active car route, drawn while the route carries no
+  /// traffic. Bound to the route shown now; empty bands restore the normal line. GUI thread.
+  void SetVoltEnergyBands(std::vector<volt::EnergyBand> && bands);
+
+  /// Volt (planner D1): a charging station and its distance along the active route.
+  struct VoltAccessPoint
+  {
+    ms::LatLon m_point;
+    double m_routeM = -1;
+  };
+  using VoltAccessResults = std::vector<routing::volt::AccessResult>;
+  /// Volt (planner D1): real road access from the active car route to charging stations, computed on a router and a
+  /// thread of their own so that building routes is never delayed; the batch stops after |budgetS|. GUI thread.
+  /// \returns a request id for TakeVoltAccess(), 0 when there is no valid car route.
+  uint64_t RequestVoltAccess(std::vector<VoltAccessPoint> const & points, double budgetS);
+  /// Results of a RequestVoltAccess() in query order, waiting at most |waitS|; nullopt when not ready or unknown.
+  /// The request is forgotten either way. Any thread.
+  std::optional<VoltAccessResults> TakeVoltAccess(uint64_t id, double waitS);
+
+  enum class VoltStopStatus
+  {
+    None,
+    Building,
+    Added,
+    Failed,
+  };
+  /// Volt (Alpha 6): adds an intermediate stop while driving, without leaving the guidance: the present route is
+  /// followed until the one through |stop| is ready, and kept with its points when there is none.
+  /// \param position place of the stop among the intermediate points still ahead.
+  /// \returns false when nothing is followed, the position is unknown or there are too many points. GUI thread.
+  bool AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position);
+  VoltStopStatus GetVoltStopStatus() const { return m_voltStopStatus; }
+
 private:
   struct FollowSession;
 
   void SetRouterImpl(routing::RouterType type);
+  bool BuildThroughVoltStop();
+  void OnVoltStopRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
 
   FollowTrackResult CheckFollowedTrackEditable(bool allowFollowing = false) const;
   bool IsPreviewingTrack() const { return m_followSession && !IsRoutingFollowing(); }
@@ -455,7 +499,10 @@ private:
   std::vector<RouteMarkData> ReadAndDeleteSavedRoutePoints() const;
   std::vector<RouteMarkData> GetRoutePointsToSave() const;
 
-  void OnExtrapolatedLocationUpdate(location::GpsInfo const & info);
+  void OnExtrapolatedLocationUpdate(location::GpsInfo const & info, bool isNewFix);
+  void UpdateMapContext(double speedMps, location::RouteMatchingInfo const & routeMatchingInfo);
+  void LoadDestinationHouseNumbers();
+  void ApplyMapContext();
 
   RouteBuildingCallback m_routingBuildingCallback;
   RouteSpeedCamShowCallback m_routeSpeedCamShowCallback;
@@ -469,7 +516,10 @@ private:
   Delegate & m_delegate;
 
   BookmarkManager * m_bmManager = nullptr;
+  extrapolation::DisplaySmoother m_displaySmoother;
   extrapolation::Extrapolator m_extrapolator;
+  MapContextTracker m_mapContextTracker;
+  df::MapContext m_appliedMapContext;
 
   struct FollowSession
   {
@@ -494,6 +544,12 @@ private:
   std::vector<dp::DrapeID> m_drapeSubroutes;
   mutable std::mutex m_drapeSubroutesMutex;
 
+  // Volt: energy bands and the route (result id, active index) they were made for.
+  std::vector<volt::EnergyBand> m_voltEnergyBands;
+  bool m_routeFramedByPlatform = false;
+  uint64_t m_voltEnergyRoutesId = 0;
+  size_t m_voltEnergyActiveIdx = 0;
+
   std::unique_ptr<location::GpsInfo> m_gpsInfoCache;
 
   TransitRouteInfo m_transitRouteInfo;
@@ -512,4 +568,14 @@ private:
   TransitReadManager * m_transitReadManager = nullptr;
 
   DECLARE_THREAD_CHECKER(m_threadChecker);
+
+  // Volt (Alpha 6): stop being added while following, its RouteMarkData::m_intermediateIndex among the points ahead.
+  std::optional<RouteMarkData> m_voltStop;
+  VoltStopStatus m_voltStopStatus = VoltStopStatus::None;
+
+  // Volt (planner D1): access requests by id. The thread is the last member: joined first, before what it uses.
+  std::mutex m_voltAccessMutex;
+  uint64_t m_voltAccessCounter = 0;
+  std::map<uint64_t, std::shared_future<VoltAccessResults>> m_voltAccess;
+  std::unique_ptr<base::DelayedThreadPool> m_voltAccessThread;
 };

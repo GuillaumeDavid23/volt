@@ -47,8 +47,10 @@
   <dimen name="search_item_height">56dp</dimen>
   <dimen name="search_input_height">48dp</dimen>
   <dimen name="place_page_width">320dp</dimen>
-  <dimen name="place_page_buttons_height">56dp</dimen>
-  <dimen name="place_page_top_button">40dp</dimen>
+  <!-- VoltNav: A3 CTA (56dp) plus 8dp above and below. -->
+  <dimen name="place_page_buttons_height">72dp</dimen>
+  <!-- VoltNav: 48dp touch targets for Share and Close. -->
+  <dimen name="place_page_top_button">48dp</dimen>
 
   <dimen name="notes_html_compact_height">70dp</dimen>
   <dimen name="notes_fade_height">28dp</dimen>

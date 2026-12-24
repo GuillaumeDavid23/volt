@@ -9,6 +9,16 @@
   android:layout_height="match_parent">
   <include layout="@layout/toolbar_with_search"/>
 
+  <!-- VoltNav: maps and their search files in one progress. -->
+  <fr.hexoria.volt.app.maps.VoltOfflineCard
+    android:id="@+id/volt_offline_card"
+    style="@style/Volt.Card"
+    android:layout_below="@id/toolbar"
+    android:layout_marginStart="@dimen/volt_space_l"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:layout_marginEnd="@dimen/volt_space_l"
+    android:layout_marginBottom="@dimen/volt_space_s"/>
+
   <!-- VoltNav: pill button; the insets keep the visible 52 dp clear of the list edge and the
        gesture bar (DownloaderInsetsListener only sets the bottom margin and side padding). -->
   <com.google.android.material.button.MaterialButton
@@ -27,7 +37,7 @@
     layout="@layout/recycler_default"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_below="@id/toolbar"
+    android:layout_below="@id/volt_offline_card"
     android:layout_above="@id/action"/>
 
   <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -46,7 +56,7 @@
     android:id="@+id/placeholder"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_below="@id/toolbar"
+    android:layout_below="@id/volt_offline_card"
     android:layout_above="@id/action"
     android:paddingStart="@dimen/margin_double_and_half"
     android:paddingEnd="@dimen/margin_double_and_half"

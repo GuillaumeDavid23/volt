@@ -10,7 +10,7 @@ class InTripEnergyTest {
     private val perPoint = EnergyFixtures.E208_KWH_PER_POINT_SOH
 
     /**
-     * Boufflers → Hesdin-like: 2.5 kWh predicted for the trip, the car really uses 2.9 kWh (7 points from 37 %).
+     * Rural start → next town: 2.5 kWh predicted for the trip, the car really uses 2.9 kWh (7 points from 37 %).
      * Readings every 10 % of the way, SoC in whole percent as the car gives it.
      */
     @Test
@@ -103,5 +103,92 @@ class InTripEnergyTest {
         // 1 kWh less on the new route: within what driving could explain, only the announcement tells.
         val after = trip.observe(76.0, 7.3, perPoint, 0.0)!!
         assertEquals(before.predictedKwh, after.predictedKwh, 1e-9)
+    }
+
+    /**
+     * 4.5.3: an OBD2 level read to the hundredth is the evidence, not a meter sampled every 20 s. With the level, the
+     * arrival in points hardly depends on the capacity used to convert: only the unexplained share keeps it, so two
+     * capacities 15 % apart land within a fifth of a point.
+     */
+    @Test
+    fun aFineMeasuredLevelIsPreferredAndTheCapacityCancelsOut() {
+        fun drive(kwhPerPoint: Double): InTripEstimate {
+            val trip = InTripEnergy(reservePercent = 15.0, meter = { ObservedEnergy(2.0, 1.0, 0.05) })
+            var e: InTripEstimate? = null
+            for (i in 0..60) {
+                // 4 kWh predicted for the stretch; the car uses 30 % more, read in steps under a fifth of a point.
+                val soc = 70.0 - 1.3 * 4.0 * i / 60.0 / 0.463
+                e = trip.observe(soc, 4.0 * (1 - i / 60.0) + 2.0, kwhPerPoint, 0.0)
+            }
+            return e!!
+        }
+        val a = drive(0.463)
+        val b = drive(0.463 * 0.85)
+        assertFalse(a.fromMeter)
+        assertEquals(a.centralArrivalSocPercent, b.centralArrivalSocPercent, 0.2)
+        assertTrue("ratio ${a.ratio}", a.ratio > 1.2)
+    }
+
+    @Test
+    fun aCoarselySampledMeterIsNotUsed() {
+        // Whole-point levels; a meter whose own uncertainty is 15 % of what it counted (20 s sampling) is left out.
+        var net = 0.0
+        val coarse = InTripEnergy(reservePercent = 15.0, meter = { ObservedEnergy(net, 1.0, net * 0.15) })
+        coarse.observe(50.0, 4.0, perPoint, 0.0)
+        net = 1.2
+        assertFalse(coarse.observe(49.0, 3.0, perPoint, 0.0)!!.fromMeter)
+        val fine = InTripEnergy(reservePercent = 15.0, meter = { ObservedEnergy(net, 1.0, 0.02) })
+        net = 0.0
+        fine.observe(50.0, 4.0, perPoint, 0.0)
+        net = 1.2
+        assertTrue(fine.observe(49.0, 3.0, perPoint, 0.0)!!.fromMeter)
+    }
+
+    /** A frugal village start says little about the motorway ahead, and more about more villages. */
+    @Test
+    fun aBiasSeenOnOneKindOfRoadIsOnlyPartlyExtendedToAnother() {
+        fun ratio(ahead: DoubleArray, rest: DoubleArray): Double {
+            val trip = InTripEnergy(reservePercent = 15.0)
+            var e: InTripEstimate? = null
+            for (i in 0..60) {
+                val left = 3.0 * (1 - i / 60.0)
+                val bands = DoubleArray(4) { ahead[it] * left + rest[it] * 5.0 }
+                e = trip.observe(70.0 - 0.7 * 3.0 * i / 60.0 / 0.463, left + 5.0, 0.463, 0.0, bands)
+            }
+            return e!!.ratio
+        }
+        val town = doubleArrayOf(1.0, 0.0, 0.0, 0.0)
+        val same = ratio(town, town)
+        val other = ratio(town, doubleArrayOf(0.0, 0.0, 0.0, 1.0))
+        assertTrue("same $same other $other", same < other && other < 1.0)
+    }
+
+    /**
+     * What the gauge hides early is taken off the arrival instead of lifting it. A level that stands still for good
+     * (0.2 point for 0.6 kWh) still says something: at the ratio seen it would promise 13 points more.
+     */
+    @Test
+    fun aGaugeThatStandsStillAtTheStartDoesNotPromiseMore() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        val first = trip.observe(60.0, 8.0, 0.463, 0.0)!!.centralArrivalSocPercent
+        var last = first
+        for (i in 1..20) last = trip.observe(60.0 - 0.01 * i, 8.0 - 0.03 * i, 0.463, 0.0)!!.centralArrivalSocPercent
+        assertTrue("$first -> $last", last - first < 2.0)
+    }
+
+    /** The first kilometres cost a third more: the arrival falls by more than what is already burnt, never less. */
+    @Test
+    fun anUnknownGaugeNeverHidesARealLoss() {
+        fun arrival(gauge: GaugeBehaviour): Double {
+            val trip = InTripEnergy(reservePercent = 15.0).also { it.gauge = gauge }
+            var e: InTripEstimate? = null
+            for (i in 0..30) e = trip.observe(60.0 - 1.3 * 0.05 * i / 0.463, 6.0 - 0.05 * i, 0.463, 0.0)
+            return e!!.centralArrivalSocPercent
+        }
+        val burnt = 60.0 - (6.0 + 0.3 * 1.5) / 0.463
+        assertTrue(arrival(GaugeBehaviour()) < burnt - 0.5)
+        // The same drop on a car whose level is known to fall too fast at first says less.
+        val early = GaugeBehaviour(List(GaugeBehaviour.MAX_TRIPS) { GaugeTrip(-2.0, 0.463, 0.1, 10.0) })
+        assertTrue(arrival(early) > arrival(GaugeBehaviour()) + 0.5)
     }
 }

@@ -112,6 +112,17 @@
         tools:background="#60000000"
         tools:text="Lenina str, 10" />
 
+      <!-- VoltNav A4.5: straight-line distance under the address, on one line, never squeezed beside the buttons. -->
+      <TextView
+        android:id="@+id/tv__straight_distance"
+        android:textAlignment="viewStart"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_quarter"
+        android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+        android:textColor="@color/volt_brand"
+        tools:text="1,2 km à vol d’oiseau" />
+
       <TextView
         android:id="@+id/tv__downloader_details"
         android:textAlignment="viewStart"
@@ -197,21 +208,6 @@
           app:srcCompat="@drawable/ic_direction_pagepreview"
           app:tint="?colorAccent" />
 
-        <LinearLayout
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:gravity="center"
-          android:orientation="vertical">
-
-          <TextView
-            android:id="@+id/tv__straight_distance"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:textAppearance="@style/MwmTextAppearance.PlacePage.Accent"
-            android:textSize="@dimen/text_size_body_3"
-            tools:text="2000 km" />
-        </LinearLayout>
       </LinearLayout>
     </LinearLayout>
   </LinearLayout>

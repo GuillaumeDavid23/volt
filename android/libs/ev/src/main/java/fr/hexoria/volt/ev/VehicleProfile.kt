@@ -8,6 +8,8 @@ enum class Connector { CCS, TYPE2, CHADEMO }
  * Static description of a vehicle model. Add a new car by adding a new instance, nothing else.
  *
  * @param referenceConsumptionWhKm consumption at [referenceSpeedKmh] on flat road, mild weather.
+ * @param plugInHybrid an engine takes over when the battery is low: the battery alone then says neither how far the
+ * car goes nor what it arrives with ([fr.hexoria.volt.ev.energy.TripEnergyPlanner] does).
  */
 data class VehicleProfile(
     val id: String,
@@ -19,6 +21,7 @@ data class VehicleProfile(
     val massKg: Double,
     val referenceConsumptionWhKm: Double,
     val referenceSpeedKmh: Double,
+    val plugInHybrid: Boolean = false,
 ) {
     companion object {
         /**

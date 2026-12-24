@@ -171,8 +171,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_m"
-        android:text="@string/volt_about_osm"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+        android:id="@+id/volt_about_attribution"
+        android:text="@string/volt_garage_a45_about_attribution"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        android:textColorLink="@color/volt_brand" />
 
       <TextView
         android:layout_width="match_parent"

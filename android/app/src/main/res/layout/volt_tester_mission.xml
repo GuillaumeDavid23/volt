@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A mission proposed to the tester, answered in one tap. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  style="@style/Volt.Card"
+  android:layout_marginTop="@dimen/volt_space_m">
+  <TextView
+    android:id="@+id/volt_mission_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xxs"
+    android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+    android:textColor="@color/volt_on_surface" />
+  <TextView
+    android:id="@+id/volt_mission_body"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/volt_mission_done"
+    style="@style/Volt.Button.Tonal"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:text="@string/volt_testers_mission_done" />
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/volt_mission_problem"
+    style="@style/Volt.Button.Text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:text="@string/volt_testers_mission_problem" />
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/volt_mission_skip"
+    style="@style/Volt.Button.Text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:text="@string/volt_testers_mission_skip" />
+</LinearLayout>

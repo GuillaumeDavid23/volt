@@ -815,7 +815,7 @@ UNIT_CLASS_TEST(CameraAnimationFixture, AutoZoomContinuesAfterTheArrowArrives)
       AddEvent<df::FollowAndRotateEvent>(position, anchor, 0.4, endScale, df::ArrowPose{position, 0.4});
 
   // The camera keeps the arrow at the anchor while the position comes to it.
-  double const arrival = std::max(df::kShortMoveTimeSec, df::kHalfTurnTimeSec * 0.4 / math::pi);
+  double const arrival = std::max(df::kFollowMoveTimeSec, df::kHalfTurnTimeSec * 0.4 / math::pi);
   auto const & moving = Process(At(requestedAt, arrival / 2.0));
   auto const movingArrow = m_animations.GetArrowPose();
   TEST(movingArrow.has_value(), ());
@@ -879,7 +879,7 @@ UNIT_CLASS_TEST(CameraAnimationFixture, QueuedArrowTargetStartsAtThePreviousEndp
   TEST(start.has_value(), ());
   TEST_EQUAL(start->m_position, previousTarget.m_position, ());
   TEST_EQUAL(start->m_azimuth, previousTarget.m_azimuth, ());
-  Process(At(time, df::kShortMoveTimeSec + 0.001));
+  Process(At(time, df::kFollowMoveTimeSec + 0.001));
   auto const settled = m_animations.GetArrowPose();
   TEST(settled.has_value(), ());
   TEST_EQUAL(settled->m_position, nextTarget.m_position, ());

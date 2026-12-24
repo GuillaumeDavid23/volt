@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app.ui
 
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -10,9 +11,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
+import app.organicmaps.sdk.location.LocationState
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import fr.hexoria.volt.app.VoltNavBack
 import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavButtons
@@ -39,14 +43,24 @@ object VoltNavScenes {
         "62-nav-back" to ::back,
     )
 
-    private fun nav(a: AppCompatActivity, fill: (View) -> Unit): Bitmap {
+    internal fun nav(a: AppCompatActivity, expanded: Boolean = false, fill: (View) -> Unit): Bitmap {
         val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
         val land = a.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val root = FrameLayout(a).apply { setBackgroundColor(if (night) MAP_DARK else MAP_LIGHT) }
         val inflater = LayoutInflater.from(a)
         root.addView(inflater.inflate(R.layout.layout_nav_top, root, false))
-        root.addView(inflater.inflate(R.layout.map_buttons_layout_navigation, root, false))
+        val buttons = inflater.inflate(R.layout.map_buttons_layout_navigation, root, false)
+        root.addView(buttons)
+        // As MapButtonsController and MyPositionButton do during guidance: no bookmarks button, the position button
+        // in follow-and-rotate mode.
+        buttons.findViewById<View>(R.id.btn_bookmarks).visibility = View.GONE
+        buttons.findViewById<FloatingActionButton>(R.id.my_position).apply {
+            setImageResource(VoltMapControlIcons.myPosition(LocationState.FOLLOW_AND_ROTATE))
+            setMaxImageSize(a.resources.getDimensionPixelSize(VoltMapControlIcons.SIZE))
+            imageTintList =
+                ColorStateList.valueOf(VoltMapControlIcons.myPositionTint(a, LocationState.FOLLOW_AND_ROTATE))
+        }
         val sheet = FrameLayout(a).apply { setBackgroundResource(R.drawable.bg_volt_sheet) }
         val panel = inflater.inflate(R.layout.layout_nav_bottom, sheet, false)
         sheet.addView(panel)
@@ -59,12 +73,26 @@ object VoltNavScenes {
             ).apply { gravity = Gravity.BOTTOM or Gravity.START },
         )
         root.findViewById<TextView>(R.id.street).text = "A10 · L'Aquitaine"
+        // As NavMenu.refreshTts with the voice on (the icon is white until tinted).
+        val accent = android.util.TypedValue()
+        a.theme.resolveAttribute(androidx.appcompat.R.attr.colorAccent, accent, true)
+        panel.findViewById<ImageView>(R.id.tts_volume).imageTintList = ColorStateList.valueOf(accent.data)
         fill(panel)
         a.setContentView(root)
-        VoltScreenshots.capture(a.window.decorView)
-        // Collapsed: only the header is on screen, the buttons below it are off screen.
-        sheet.translationY = panel.findViewById<View>(R.id.content_frame).height.toFloat()
-        VoltNavButtons.follow(a.window.decorView)
+        // As the app's layout listener: the panel fits its room, the buttons follow it; a few passes settle it.
+        repeat(LAYOUT_PASSES) {
+            VoltScreenshots.capture(a.window.decorView)
+            // As the bottom sheet whose peek height is the header (NavMenu.setPeekHeight): the sheet may be taller
+            // than the screen, the header stays on it.
+            val header = panel.findViewById<View>(R.id.line_frame).height
+            sheet.translationY = if (expanded) 0f else (sheet.height - header).toFloat()
+            VoltNavButtons.follow(a.window.decorView)
+            // As NavMenu with VoltNavPanelView.capSheet: the opened sheet stops under the banner.
+            if (expanded) {
+                val max = VoltNavPanelView.sheetMaxHeight(root, root.findViewById(R.id.volt_nav_banner_card))
+                if (max > 0 && sheet.height > max) sheet.layoutParams = sheet.layoutParams.apply { height = max }
+            }
+        }
         return VoltScreenshots.capture(a.window.decorView)
     }
 
@@ -85,7 +113,7 @@ object VoltNavScenes {
     )
 
     /** Royan: 7 h 25 of driving and 3 stops (2 h 17 of charging) left; the plan arrives with 15 %. */
-    private fun fillRoyan(p: View) {
+    internal fun fillRoyan(p: View) {
         val summary = NavTripSummary.compute(
             at1643(),
             7 * H + 25 * M,
@@ -101,12 +129,13 @@ object VoltNavScenes {
             summary,
             obd(62.0),
             VoltNavTrip.Destination(15.0, planned = true, level = VoltNavBattery.Level.NORMAL),
+            "Royan",
         )
         show(p, panel, "612")
     }
 
     /** Short trip, no charge: the destination level is an estimate from a typed level. */
-    private fun fillShort(p: View) {
+    internal fun fillShort(p: View) {
         val summary = NavTripSummary.compute(at1643(), 1 * H + 5 * M, 82.0, emptyList())
         val manual = BatteryState(38.0, System.currentTimeMillis(), DataOrigin.MANUAL, source = TelemetrySource.MANUAL)
         val panel = VoltNavTrip.panel(
@@ -154,6 +183,7 @@ object VoltNavScenes {
     }
 
     private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+    private const val LAYOUT_PASSES = 3
     private const val H = 3600L
     private const val M = 60L
     private const val DIALOG_WIDTH = 0.86f

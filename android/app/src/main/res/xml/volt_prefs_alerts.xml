@@ -84,8 +84,8 @@
     <Preference
         android:selectable="false"
         android:summary="@string/volt_traffic_intro" />
+    <!-- Default set at start by TrafficCenter.applyDefault: on in builds with a VoltNav server. -->
     <SwitchPreferenceCompat
-        android:defaultValue="false"
         android:key="volt_traffic_enabled"
         android:title="@string/volt_traffic_enabled"
         android:summary="@string/volt_traffic_enabled_summary" />

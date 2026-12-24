@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_stay_title">À destination</string>
+  <string name="volt_stay_yes">Sur place : vous pouvez recharger</string>
+  <string name="volt_stay_no">Sur place : pas de recharge</string>
+  <string name="volt_stay_unknown">Sur place : recharge incertaine</string>
+  <string name="volt_stay_unsaid">Sur place : pouvez-vous recharger ? Touchez pour le dire</string>
+  <string name="volt_stay_leaving">≈ %1$d %% en repartant</string>
+  <string name="volt_stay_back_covered">assez d’énergie pour le retour</string>
+  <string name="volt_stay_back_charge">recharge à prévoir au retour</string>
+  <string name="volt_stay_back_check">retour à vérifier</string>
+  <string name="volt_stay_return">Je rentre ensuite</string>
+  <string name="volt_stay_hours">Durée sur place (heures, facultatif)</string>
+  <string name="volt_stay_kw">Puissance de recharge (kW, facultatif)</string>
+  <string name="volt_place_charge">Recharge à cet endroit</string>
+  <string name="volt_place_charge_title">%1$s : rechargez-vous la voiture ici ?</string>
+  <string name="volt_place_charge_none">Non</string>
+  <string name="volt_place_charge_kw">Oui, %1$s kW</string>
+</resources>

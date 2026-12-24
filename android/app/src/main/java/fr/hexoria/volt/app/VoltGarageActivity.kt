@@ -2,23 +2,29 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageEntries
@@ -26,7 +32,10 @@ import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.range.LearningConfidence
+import fr.hexoria.volt.ev.ui.LevelState
 import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 class VoltGarageActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltGarageFragment::class.java
@@ -43,7 +52,11 @@ class VoltGarageActivity : VoltToolbarActivity() {
 class VoltGarageFragment : Fragment() {
     private lateinit var list: LinearLayout
     private lateinit var empty: View
+    private lateinit var count: TextView
+    private lateinit var askCard: View
     private lateinit var ask: SwitchCompat
+    private lateinit var marker: VehicleMarkerView
+    private lateinit var appearance: TextView
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_garage, container, false)
@@ -52,8 +65,15 @@ class VoltGarageFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         list = view.findViewById(R.id.volt_garage_list)
         empty = view.findViewById(R.id.volt_garage_empty)
+        count = view.findViewById(R.id.volt_garage_count)
         view.findViewById<Button>(R.id.volt_garage_add).setOnClickListener { askAdd() }
+        askCard = view.findViewById(R.id.volt_garage_ask_card)
         ask = view.findViewById(R.id.volt_garage_ask)
+        marker = view.findViewById(R.id.volt_garage_marker)
+        appearance = view.findViewById(R.id.volt_garage_appearance_summary)
+        view.findViewById<View>(R.id.volt_garage_appearance).setOnClickListener {
+            startActivity(Intent(requireContext(), VehicleAppearanceActivity::class.java))
+        }
         ask.setOnCheckedChangeListener { _, checked ->
             VoltGarage.update(requireContext()) { it.copy(askBeforeEachTrip = checked) }
         }
@@ -67,26 +87,76 @@ class VoltGarageFragment : Fragment() {
     private fun render() {
         val ctx = requireContext()
         val garage = VoltGarage.get(ctx)
-        empty.visibility = if (garage.vehicles.isEmpty()) View.VISIBLE else View.GONE
+        val vehicles = garage.vehicles
+        empty.visibility = if (vehicles.isEmpty()) View.VISIBLE else View.GONE
+        count.visibility = if (vehicles.isEmpty()) View.GONE else View.VISIBLE
+        count.text = resources.getQuantityString(R.plurals.volt_garage_a45_count, vehicles.size, vehicles.size)
         // Only meaningful with a choice to make.
-        ask.visibility = if (garage.vehicles.size > 1) View.VISIBLE else View.GONE
+        askCard.visibility = if (vehicles.size > 1) View.VISIBLE else View.GONE
         ask.isChecked = garage.askBeforeEachTrip
         list.removeAllViews()
         val inflater = LayoutInflater.from(ctx)
-        for (vehicle in garage.vehicles) {
+        // The active vehicle first, as on the home screen; the others keep their order.
+        for (vehicle in vehicles.sortedByDescending { it.id == garage.selectedId }) {
             val item = inflater.inflate(R.layout.volt_garage_item, list, false)
             val active = vehicle.id == garage.selectedId
+            if (active) {
+                item.setBackgroundResource(R.drawable.bg_volt_garage_active)
+                item.findViewById<View>(R.id.volt_garage_tile).setBackgroundResource(R.drawable.bg_volt_garage_tile)
+                item.findViewById<ImageView>(R.id.volt_garage_icon).imageTintList =
+                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.volt_cta_icon))
+                renderLevel(item, vehicle)
+            }
             item.findViewById<TextView>(R.id.volt_garage_name).text = vehicle.name
             item.findViewById<View>(R.id.volt_garage_active).visibility = if (active) View.VISIBLE else View.GONE
             item.findViewById<TextView>(R.id.volt_garage_detail).text = describe(vehicle)
             item.findViewById<Button>(R.id.volt_garage_use).apply {
                 visibility = if (active) View.GONE else View.VISIBLE
+                contentDescription = getString(R.string.volt_garage_use) + ", " + vehicle.name
                 setOnClickListener { use(vehicle) }
             }
             item.findViewById<Button>(R.id.volt_garage_edit).setOnClickListener { askEdit(vehicle) }
             item.findViewById<Button>(R.id.volt_garage_delete).setOnClickListener { askDelete(vehicle) }
             list.addView(item)
         }
+        renderAppearance()
+    }
+
+    /**
+     * Level of the active electric vehicle and its state, as the home card and the vehicle dashboard show it: an old
+     * level says « Old, to confirm » in its state line, never « ? ».
+     */
+    private fun renderLevel(item: View, vehicle: GarageVehicle) {
+        if (vehicle.battery == null) return
+        val ctx = requireContext()
+        val telemetry = VoltVehicle.snapshot()
+        val battery = telemetry.battery
+        val source = item.findViewById<TextView>(R.id.volt_garage_source)
+        source.visibility = View.VISIBLE
+        source.text = VoltBatteryUi.shortProvenance(ctx)
+        if (battery == null) return
+        val percent = battery.socPercent.roundToInt()
+        item.findViewById<View>(R.id.volt_garage_level_row).visibility = View.VISIBLE
+        item.findViewById<ProgressBar>(R.id.volt_garage_level_bar).progress = percent
+        item.findViewById<TextView>(R.id.volt_garage_level).text = getString(R.string.volt_percent, percent)
+        if (LevelState.of(
+                battery,
+                telemetry.status,
+            ).warn
+        ) {
+            source.setTextColor(ContextCompat.getColor(ctx, R.color.volt_warning))
+        }
+    }
+
+    /** The position marker as navigation draws it (same painter), with its style and colour. */
+    private fun renderAppearance() {
+        val value = VehicleAppearanceStore.load(requireContext())
+        marker.setAppearance(value, animate = false)
+        appearance.text = getString(
+            R.string.volt_garage_a45_appearance,
+            getString(VehicleAppearanceFragment.styleName(value.style)),
+            getString(VehicleAppearanceFragment.colorName(value.color)),
+        )
     }
 
     /** « Électrique · batterie 46,3 kWh (source de données) · 16 kWh/100 km (estimation) ». */
@@ -162,7 +232,7 @@ class VoltGarageFragment : Fragment() {
                         }
                         add { g ->
                             GarageEntries.manualElectric(
-                                VoltGarage.newId(g, MANUAL_ID),
+                                VoltGarage.newId(),
                                 label,
                                 kwh,
                                 perHundred?.let { it * WH_KM_PER_KWH_100KM },
@@ -173,7 +243,7 @@ class VoltGarageFragment : Fragment() {
 
                     else -> add { g ->
                         val fuel = if (kind == Powertrain.DIESEL) FuelType.DIESEL else FuelType.SP95_E10
-                        GarageEntries.manualFuel(VoltGarage.newId(g, MANUAL_ID), label, kind, fuel, perHundred)
+                        GarageEntries.manualFuel(VoltGarage.newId(), label, kind, fuel, perHundred)
                     }
                 }
             }
@@ -191,18 +261,9 @@ class VoltGarageFragment : Fragment() {
         }
         val name = field(form, getString(R.string.volt_garage_edit_name), vehicle.name, text = true)
         val b = vehicle.battery
-        val capacity = b?.let {
-            field(form, label(R.string.volt_garage_edit_battery, it.usableKwh), it.usableKwh?.value)
-        }
-        val consumption = b?.let {
-            field(
-                form,
-                label(R.string.volt_garage_edit_ev_consumption, it.consumptionWhKm),
-                it.consumptionWhKm?.value?.div(WH_KM_PER_KWH_100KM),
-            )
-        }
-        val dc = b?.let { field(form, label(R.string.volt_garage_edit_dc, it.maxDcKw), it.maxDcKw?.value) }
-        val ac = b?.let { field(form, label(R.string.volt_garage_edit_ac, it.maxAcKw), it.maxAcKw?.value) }
+        val battery = b?.let { VoltBatteryForm(form, it, vehicle.id, ::label, ::field) }
+        val heater = b?.let { heater(form, vehicle) }
+        if (b != null) learning(form, vehicle)
         val liters = vehicle.fuel?.let {
             field(
                 form,
@@ -210,19 +271,17 @@ class VoltGarageFragment : Fragment() {
                 it.consumptionL100km?.value,
             )
         }
+        val fuel = vehicle.fuel?.let { VoltFuelForm(form, vehicle, ::field) }
         MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_edit)
             .setView(android.widget.ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->
                 val label = name.text.toString().trim().ifEmpty { vehicle.name }
-                val fixed = vehicle.copy(name = label).corrected(
-                    usableKwh = capacity?.let(::decimal),
-                    consumptionWhKm = consumption?.let(::decimal)?.times(WH_KM_PER_KWH_100KM),
-                    maxDcKw = dc?.let(::decimal),
-                    maxAcKw = ac?.let(::decimal),
-                    liters100km = liters?.let(::decimal),
-                )
-                VoltGarage.update(ctx) { it.put(fixed) }
+                val heating = if (heater == null) vehicle.heater else HEATER_CHOICES[heater.selectedItemPosition]
+                val fixed = vehicle.copy(name = label, heater = heating)
+                    .corrected(liters100km = liters?.let(::decimal))
+                val charged = battery?.applyTo(fixed) ?: fixed
+                VoltGarage.update(ctx) { it.put(charged.let { v -> fuel?.applyTo(v) ?: v }) }
                 render()
             }
             .setNegativeButton(R.string.cancel, null)
@@ -231,6 +290,74 @@ class VoltGarageFragment : Fragment() {
                     ?.let { fr.hexoria.volt.app.ui.VoltTariffsDialog.show(ctx, it) { render() } }
             }
             .show()
+    }
+
+    /** Heat pump or not: the driver's answer replaces the catalogue (UNKNOWN for the e-208, sold with or without). */
+    private fun heater(form: LinearLayout, vehicle: GarageVehicle): Spinner {
+        val ctx = form.context
+        form.addView(
+            TextView(ctx).apply {
+                text = getString(R.string.volt_garage_heater_title)
+                setTextAppearance(R.style.Volt_TextAppearance_Label)
+                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_l), 0, 0)
+            },
+        )
+        val spinner = Spinner(ctx).apply {
+            adapter = android.widget.ArrayAdapter.createFromResource(
+                ctx,
+                R.array.volt_garage_heater_entries,
+                android.R.layout.simple_spinner_dropdown_item,
+            )
+            setSelection(HEATER_CHOICES.indexOf(vehicle.heater).coerceAtLeast(0))
+        }
+        form.addView(spinner)
+        return spinner
+    }
+
+    /**
+     * What VoltNav learned on this vehicle's trips, with its confidence, and the reset (never automatic: a wrong level
+     * is already kept out by the learner; the driver resets after a change of tyres, of battery or of driving).
+     */
+    private fun learning(form: LinearLayout, vehicle: GarageVehicle) {
+        val ctx = form.context
+        val l = vehicle.learned
+        form.addView(
+            TextView(ctx).apply {
+                text = getString(R.string.volt_garage_learning_title)
+                setTextAppearance(R.style.Volt_TextAppearance_Label)
+                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_l), 0, 0)
+            },
+        )
+        val state = if (l.confidence == LearningConfidence.NONE) {
+            getString(R.string.volt_garage_learning_none)
+        } else {
+            val gap = ((l.factor - 1) * PERCENT).roundToInt()
+            getString(
+                R.string.volt_garage_learning_state,
+                l.trips,
+                l.km.roundToInt(),
+                (if (gap > 0) "+" else "") + gap,
+                getString(confidenceLabel(l.confidence)),
+            )
+        }
+        form.addView(TextView(ctx).apply { text = state })
+        if (l.trips == 0) return
+        form.addView(
+            Button(ctx, null, android.R.attr.borderlessButtonStyle).apply {
+                text = getString(R.string.volt_garage_learning_reset)
+                setOnClickListener {
+                    MaterialAlertDialogBuilder(ctx)
+                        .setMessage(getString(R.string.volt_garage_learning_reset_confirm, vehicle.name))
+                        .setPositiveButton(R.string.volt_garage_learning_reset) { _, _ ->
+                            VoltSetup.clearLearning(ctx.applicationContext, vehicle.id)
+                            isEnabled = false
+                            render()
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+            },
+        )
     }
 
     /** « Capacité utile (kWh), source de données ». */
@@ -283,13 +410,23 @@ class VoltGarageFragment : Fragment() {
         NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(value)
 
     companion object {
-        private const val MANUAL_ID = "vehicle"
-
         /** kWh per 100 km × 10 = Wh per km. */
-        private const val WH_KM_PER_KWH_100KM = 10.0
+        internal const val WH_KM_PER_KWH_100KM = 10.0
 
         /** Order of volt_garage_energy_entries. */
         private val ENERGIES = listOf(Powertrain.ELECTRIC, Powertrain.PETROL, Powertrain.DIESEL, Powertrain.HYBRID)
+
+        private const val PERCENT = 100
+
+        /** Rows of volt_garage_heater_entries: not given, heat pump, resistive. */
+        private val HEATER_CHOICES = listOf(null, HeaterKind.HEAT_PUMP, HeaterKind.RESISTIVE)
+
+        @JvmStatic
+        fun confidenceLabel(c: LearningConfidence): Int = when (c) {
+            LearningConfidence.HIGH -> R.string.volt_garage_learning_high
+            LearningConfidence.MEDIUM -> R.string.volt_garage_learning_medium
+            LearningConfidence.LOW, LearningConfidence.NONE -> R.string.volt_garage_learning_low
+        }
 
         @JvmStatic
         fun kindLabel(p: Powertrain): Int = when (p) {

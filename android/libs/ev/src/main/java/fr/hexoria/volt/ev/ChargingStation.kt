@@ -25,13 +25,58 @@ data class ChargingStation(
     val town: String? = null,
 )
 
+/**
+ * What the router said of a station's real road access ([StationAccess]). Only [VERIFIED] is a checked access; any
+ * other state keeps the straight-line estimate, and the driver sees « Accès à confirmer » for a station by a fast road.
+ */
+enum class AccessCheck {
+    /** Not by a fast road: not asked, the straight-line estimate holds. */
+    NOT_ASKED,
+
+    /** Driven by the router from the route to the station and back. */
+    VERIFIED,
+
+    /** Asked, but its turn did not come within the time given to the batch. */
+    TIMEOUT,
+
+    /** The router found no way between the route and the station. */
+    UNREACHABLE,
+
+    /** Further from the route than the router checks. */
+    TOO_FAR,
+
+    /** Asked, and no answer came back at all. */
+    NOT_CALCULATED,
+}
+
 /** A station projected on a route: where along it, and how far off it. */
 data class StationOnRoute(
     val station: ChargingStation,
     val routeKm: Double,
     /** Extra distance to reach the station and come back to the route (round trip). */
     val detourKm: Double,
-)
+    /**
+     * Close to a fast road on the side of the oncoming traffic: probably a service area of the other carriageway,
+     * whose real detour [detourKm] does not show ([RouteCorridor.stationsAlong]). The planner avoids it when it can.
+     */
+    val farSide: Boolean = false,
+    /** Within [RouteCorridor.ACCESS_CHECK_M] of a fast road, either side: worth asking the router its real access. */
+    val nearFastRoad: Boolean = false,
+    /** Extra driving time measured by the router from the route and back ([StationAccess]); null = estimated. */
+    val measuredDetourS: Double? = null,
+    /** The router's answer on its access ([StationAccess]). */
+    val access: AccessCheck = AccessCheck.NOT_ASKED,
+) {
+    /** By a fast road and its access not checked by the router: the driver is told it is to confirm. */
+    val accessToConfirm: Boolean get() = nearFastRoad && access != AccessCheck.VERIFIED
+
+    /** Extra driving time of the stop: measured when known, else [detourKm] at [speedKmh]. */
+    fun detourS(speedKmh: Double): Double = measuredDetourS ?: (detourKm / speedKmh * S_PER_HOUR)
+
+    private companion object {
+        const val S_PER_HOUR = 3600.0
+    }
+}
 
 /** Any source of stations. Implementations: IRVE file, OSM map data, test fixtures. */
 fun interface ChargingStationProvider {

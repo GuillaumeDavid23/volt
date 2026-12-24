@@ -1,0 +1,33 @@
+{
+  "comment": "Answers of the Google Play Data safety form, one entry per distributed version. Why and where in the code: docs/volt/GOOGLE_PLAY_DATA_SAFETY.md. Change both together, only for what a sent version really does.",
+  "googlePlaytest": {
+    "encrypted": true,
+    "account": {"methods": ["PSL_ACM_OTHER"], "describe": "Optional: a tester invited by the developer types a one-time invitation code, with an optional first name and e-mail. No password.", "deletion_url": ""},
+    "deletion": {"answer": "DATA_DELETION_NO", "url": ""},
+    "outside_accounts": false,
+    "types": {
+      "PSL_NAME": {"collected": ["PSL_ACCOUNT_MANAGEMENT"], "optional": true},
+      "PSL_EMAIL": {"collected": ["PSL_DEVELOPER_COMMUNICATIONS", "PSL_ACCOUNT_MANAGEMENT"], "optional": true},
+      "PSL_USER_ACCOUNT": {"collected": ["PSL_APP_FUNCTIONALITY", "PSL_ACCOUNT_MANAGEMENT"], "optional": true},
+      "PSL_APPROX_LOCATION": {"collected": ["PSL_APP_FUNCTIONALITY"], "shared": ["PSL_APP_FUNCTIONALITY"], "optional": true},
+      "PSL_PRECISE_LOCATION": {"collected": ["PSL_ANALYTICS"], "optional": true},
+      "PSL_PHOTOS": {"collected": ["PSL_ANALYTICS"], "optional": true},
+      "PSL_CRASH_LOGS": {"collected": ["PSL_ANALYTICS"], "optional": true},
+      "PSL_PERFORMANCE_DIAGNOSTICS": {"collected": ["PSL_ANALYTICS"], "optional": true},
+      "PSL_OTHER_PERFORMANCE": {"collected": ["PSL_ANALYTICS"], "optional": true},
+      "PSL_USER_INTERACTION": {"collected": ["PSL_ANALYTICS"], "optional": true},
+      "PSL_USER_GENERATED_CONTENT": {"collected": ["PSL_ANALYTICS", "PSL_DEVELOPER_COMMUNICATIONS"], "optional": true},
+      "PSL_OTHER_APP_ACTIVITY": {"collected": ["PSL_ANALYTICS"], "optional": true},
+      "PSL_DEVICE_ID": {"collected": ["PSL_APP_FUNCTIONALITY", "PSL_ANALYTICS", "PSL_ACCOUNT_MANAGEMENT"], "optional": true}
+    }
+  },
+  "googleRelease": {
+    "encrypted": true,
+    "account": {"methods": ["PSL_ACM_NONE"], "describe": "", "deletion_url": ""},
+    "deletion": {"answer": "DATA_DELETION_NO", "url": ""},
+    "outside_accounts": false,
+    "types": {
+      "PSL_APPROX_LOCATION": {"collected": ["PSL_APP_FUNCTIONALITY"], "shared": ["PSL_APP_FUNCTIONALITY"], "optional": true}
+    }
+  }
+}

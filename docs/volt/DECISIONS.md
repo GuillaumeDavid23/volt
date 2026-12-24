@@ -53,10 +53,11 @@
 | 16/12/2026 | Alpha 3 : provenance commune (`Provenance` : mesurée, constructeur, fournisseur, manuelle, estimée, simulée, inconnue) portée par chaque valeur du garage, des tarifs et des coûts ; `DataOrigin` et `DataTrust` restent pour la télémétrie et se convertissent | Principe 7 de `VISION_PRODUCT.md` : une estimation n'est jamais affichée comme une mesure ; pas de réécriture du contrat de télémétrie existant |
 | 16/12/2026 | Coût électrique selon la convention « premier entré, premier sorti » : l'énergie de départ est consommée d'abord, puis celle de chaque arrêt ; on distingue énergie utilisée, payé en route et énergie achetée conservée à l'arrivée | Comparer des itinéraires sans double comptage (identité testée dans `TripCostEngineTest`) |
 | 16/12/2026 | Un prix inconnu (péage, borne, électricité, carburant) rend le total inconnu, jamais nul ; un tarif de péage n'est jamais déduit du sens inverse | Principe 8 : pas de fausse certitude sur le coût |
+| 22/12/2026 | iPhone : architecture hybride. C++ commun (carte, routage, recherche), Kotlin de `libs/ev` compilé en place pour iOS, interfaces natives (`IOS.md`) | Un seul moteur énergétique ; 885 tests d'Android passent en natif sous Linux et les résultats y sont identiques, sans modifier le build Android |
 
 ## Limites connues
 
-- **Rien n'a été testé sur la voiture ni sur un adaptateur réel.** Le transport Bluetooth, les PID et l'affichage Android Auto sont vérifiés par des tests unitaires et la compilation seulement.
+- Mise à jour du 23/12 : l'Alpha 5 a roulé avec le S26, l'adaptateur OBD2 et Android Auto. L'Alpha 6 n'a encore roulé ni en voiture ni dans Android Auto. (Texte d'origine, 16/12 : rien n'avait été testé sur la voiture ni sur un adaptateur réel.)
 - OBD2 : transport BLE, laboratoire et profils Kona écrits et testés en JVM seulement ; premier essai réel prévu le 17/12 avec un Vgate iCar Pro BLE (voir `OBD2_FIRST_TEST.md`).
 - Batterie lisible uniquement voiture allumée (READY). Pendant une recharge voiture éteinte, Volt n'a pas de données.
 - L'insertion automatique des arrêts n'a été vérifiée que par les tests et la compilation, jamais sur un vrai trajet ni dans Android Auto.

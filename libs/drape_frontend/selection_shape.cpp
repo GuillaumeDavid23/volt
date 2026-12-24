@@ -33,6 +33,7 @@ SelectionShape::SelectionShape(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp:
 {
   m_renderNode = SelectionShapeGenerator::GenerateSelectionMarker(context, mng);
   m_trackRenderNode = SelectionShapeGenerator::GenerateTrackSelectionMarker(context, mng);
+  m_pinRenderNode = SelectionShapeGenerator::GenerateSelectionPin(context, mng);
   m_radius = 15.0f * VisualParams::Instance().GetVisualScale();
 }
 
@@ -92,7 +93,9 @@ void SelectionShape::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::P
     m2::PointD const pos = MapShape::ConvertToLocal(adjustedPos, key.GetGlobalRect().Center(), kShapeCoordScalar);
     params.m_position = glsl::vec3(pos.x, pos.y, -m_positionZ);
 
-    float accuracy = m_selectedObject == OBJECT_TRACK ? 1.0f : static_cast<float>(m_radius);
+    // Symbol quads (track marker, place pin) have pixel normals; the halo circle has unit normals.
+    bool const isPin = m_selectedObject == OBJECT_POI;
+    float accuracy = (m_selectedObject == OBJECT_TRACK || isPin) ? 1.0f : static_cast<float>(m_radius);
     if (m_scaleAnimation)
     {
       accuracy *= static_cast<float>(GetPopUpScale(m_scaleAnimation->GetOpacity()));
@@ -109,6 +112,8 @@ void SelectionShape::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::P
     params.m_accuracy = accuracy;
     if (m_selectedObject == OBJECT_TRACK)
       m_trackRenderNode->Render(context, mng, params);
+    else if (isPin)
+      m_pinRenderNode->Render(context, mng, params);
     else
       m_renderNode->Render(context, mng, params);
   }

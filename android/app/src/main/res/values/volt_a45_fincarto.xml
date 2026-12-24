@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 finition cartographie: one look for every floating map control (A3 hybride rounded
+     squares: same surface, radius, shadow, size and icon weight). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <color name="volt_fincarto_map_control">@color/volt_surface_map</color>
+  <color name="volt_fincarto_map_control_ripple">#1F0B1220</color>
+  <dimen name="volt_fincarto_map_control_radius">16dp</dimen>
+  <dimen name="volt_fincarto_map_control_elevation">3dp</dimen>
+  <dimen name="volt_fincarto_map_control_icon">24dp</dimen>
+
+  <style name="Volt.FinCarto.MapControl.Shape" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSize">@dimen/volt_fincarto_map_control_radius</item>
+  </style>
+
+  <!-- Floating action buttons on the map (layers, my position, search, bookmarks, track recording). -->
+  <style name="Volt.FinCarto.MapControl" parent="MwmWidget.MapButton">
+    <item name="fabCustomSize">@dimen/volt_map_button</item>
+    <item name="maxImageSize">@dimen/volt_fincarto_map_control_icon</item>
+    <item name="android:backgroundTint">@color/volt_fincarto_map_control</item>
+    <item name="android:tint">@color/volt_icon</item>
+    <item name="elevation">@dimen/volt_fincarto_map_control_elevation</item>
+    <item name="pressedTranslationZ">1dp</item>
+    <item name="rippleColor">@color/volt_fincarto_map_control_ripple</item>
+    <item name="shapeAppearanceOverlay">@style/Volt.FinCarto.MapControl.Shape</item>
+  </style>
+
+  <!-- Container of grouped controls (zoom, quick searches), same surface and shadow. -->
+  <style name="Volt.FinCarto.MapControlGroup" parent="">
+    <item name="android:background">@drawable/bg_volt_fincarto_map_group</item>
+    <item name="android:elevation">@dimen/volt_fincarto_map_control_elevation</item>
+  </style>
+
+  <!-- Attribution on the map: small, quiet, always readable over the tiles. -->
+  <color name="volt_fincarto_attribution_bg">#E6FFFFFF</color>
+  <color name="volt_fincarto_attribution_text">#FF3A475E</color>
+  <style name="Volt.FinCarto.Attribution" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:paddingStart">8dp</item>
+    <item name="android:paddingEnd">8dp</item>
+    <item name="android:paddingTop">0dp</item>
+    <item name="android:paddingBottom">0dp</item>
+    <item name="android:maxLines">2</item>
+    <item name="android:shadowColor">@color/volt_fincarto_attribution_bg</item>
+    <item name="android:shadowRadius">4</item>
+    <item name="android:shadowDx">0</item>
+    <item name="android:shadowDy">0</item>
+    <item name="android:textSize">13sp</item>
+    <item name="android:textColor">@color/volt_fincarto_attribution_text</item>
+    <item name="android:background">@drawable/bg_volt_fincarto_attribution</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
+  </style>
+
+  <string name="volt_fincarto_map_attribution" translatable="false">© OpenStreetMap · Organic Maps</string>
+  <string name="volt_fincarto_map_attribution_description">Map data © OpenStreetMap contributors, © Organic Maps. Opens the attributions.</string>
+</resources>

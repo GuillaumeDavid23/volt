@@ -11,9 +11,9 @@
   <string name="volt_choice_preferred">Réseaux préférés</string>
   <string name="volt_choice_avoided">Réseaux à éviter</string>
   <string name="volt_choice_none">aucun</string>
-  <string name="volt_choice_network_prices">Vos prix par réseau (abonnement ou tarif négocié, €/kWh)</string>
+  <string name="volt_choice_network_prices">Vos prix par réseau (abonnement ou tarif négocié, €/⁠kWh)</string>
   <string name="volt_choice_network_prices_hint">Ionity : 0,35</string>
-  <string name="volt_choice_max_price">Prix maximal souhaité (€/kWh, facultatif)</string>
+  <string name="volt_choice_max_price">Prix maximal souhaité (€/⁠kWh, facultatif)</string>
   <string name="volt_choice_max_detour">Détour maximal par arrêt (min, facultatif)</string>
   <string name="volt_choice_seconds_per_euro">Avancé : secondes supplémentaires acceptées par euro économisé</string>
   <string name="volt_choice_seconds_per_euro_hint">%1$d s pour ce choix</string>

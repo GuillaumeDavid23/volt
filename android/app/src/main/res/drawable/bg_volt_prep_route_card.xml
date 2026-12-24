@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 comparison: route card, cyan outline on the shown route. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Disabled: neutral fill, no outline; the content uses volt_on_surface_disabled (38 %). -->
+  <item android:state_enabled="false">
+    <shape android:shape="rectangle">
+      <solid android:color="@color/volt_surface_3" />
+      <corners android:radius="@dimen/volt_radius_cta" />
+    </shape>
+  </item>
+  <item android:state_selected="true">
+    <shape android:shape="rectangle">
+      <solid android:color="@color/volt_surface_3" />
+      <corners android:radius="@dimen/volt_radius_cta" />
+      <stroke android:width="2dp" android:color="@color/volt_cyan" />
+    </shape>
+  </item>
+  <item>
+    <shape android:shape="rectangle">
+      <solid android:color="@color/volt_surface" />
+      <corners android:radius="@dimen/volt_radius_cta" />
+      <stroke android:width="@dimen/volt_stroke" android:color="@color/volt_stroke" />
+    </shape>
+  </item>
+</selector>

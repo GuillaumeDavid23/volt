@@ -3,6 +3,9 @@
           xmlns:app="http://schemas.android.com/apk/res-auto"
           style="@style/MwmWidget.TextView.Search"
           android:text="@string/clear_search"
+          android:singleLine="false"
+          android:paddingTop="@dimen/volt_space_s"
+          android:paddingBottom="@dimen/volt_space_s"
           android:textColor="@color/volt_brand"
           app:drawableStartCompat="@drawable/ic_cancel"
           app:drawableTint="@color/volt_brand"/>

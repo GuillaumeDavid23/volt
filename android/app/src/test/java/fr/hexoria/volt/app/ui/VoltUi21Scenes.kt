@@ -76,7 +76,7 @@ object VoltUi21Scenes {
                 HomeShortcut(
                     R.drawable.ic_volt_work,
                     a.getString(R.string.volt_place_work),
-                    a.getString(R.string.volt_place_set),
+                    a.getString(R.string.volt_home_place_set_address),
                     accentSubtitle = true,
                 ) {},
             ),
@@ -108,7 +108,7 @@ object VoltUi21Scenes {
         val tiles = sheet.findViewById<ViewGroup>(R.id.volt_sheet_tiles)
         listOf(
             Triple(R.drawable.ic_volt_home, R.string.volt_place_home, null),
-            Triple(R.drawable.ic_volt_work, R.string.volt_place_work, R.string.volt_place_set),
+            Triple(R.drawable.ic_volt_work, R.string.volt_place_work, R.string.volt_home_place_set_address),
             Triple(R.drawable.ic_volt_charging, R.string.volt_home_chargers, R.string.volt_home_chargers_nearby),
             Triple(R.drawable.ic_volt_star, R.string.volt_my_places, null),
         ).forEachIndexed { i, (icon, title, subtitle) ->
@@ -134,7 +134,6 @@ object VoltUi21Scenes {
             row.findViewById<TextView>(R.id.volt_row_title).text = it
             recent.addView(row)
         }
-        sheet.findViewById<View>(R.id.volt_sheet_recent_empty).visibility = View.GONE
         val places = sheet.findViewById<ViewGroup>(R.id.volt_sheet_places)
         listOf("Favoris" to 14, "Arrêts recharge" to 8, "Restaurants" to 5).forEach { (name, count) ->
             val card = inflater.inflate(R.layout.volt_home_list_card, places, false)
@@ -189,7 +188,11 @@ object VoltUi21Scenes {
         val header = screen.findViewById<ViewGroup>(R.id.volt_places_header)
         listOf(
             Triple(R.drawable.ic_volt_home, R.string.volt_place_home, "8,4 km"),
-            Triple(R.drawable.ic_volt_work, R.string.volt_place_work, a.getString(R.string.volt_place_set)),
+            Triple(
+                R.drawable.ic_volt_work,
+                R.string.volt_place_work,
+                a.getString(R.string.volt_home_place_set_address),
+            ),
             Triple(R.drawable.ic_volt_clock, R.string.volt_places_history, null),
         ).forEachIndexed { i, (icon, title, subtitle) ->
             val tile = inflater.inflate(R.layout.volt_home_tile, header, false)

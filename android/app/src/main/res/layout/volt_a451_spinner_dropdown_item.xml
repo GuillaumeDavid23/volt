@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5.1: one choice in the open list of a Volt selector, same look as the dialog list items. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/text1"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@color/volt_surface"
+  android:gravity="center_vertical"
+  android:hyphenationFrequency="normal"
+  android:minHeight="@dimen/volt_row_height"
+  android:paddingStart="@dimen/volt_space_l"
+  android:paddingTop="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_l"
+  android:paddingBottom="@dimen/volt_space_m"
+  android:textAppearance="@style/Volt.TextAppearance.Body"
+  android:textColor="@color/volt_on_surface" />

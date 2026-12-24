@@ -4,7 +4,7 @@
 
 VoltNav is an open-source navigation app for electric vehicles, built on Organic Maps. The identity should feel **modern, premium and automotive**: calm night-blue surfaces, one electric accent, clear information. It takes its cues from in-car navigation systems, not from consumer apps.
 
-**Signature:** *Built for electric journeys.*
+**Signature:** *Built for electric journeys.* (GitHub assets). In the app (splash, About) : « Votre GPS électrique », translated (`volt_a451_tagline.xml`), decided by Guillaume on 19/12/2026.
 
 ## Name
 

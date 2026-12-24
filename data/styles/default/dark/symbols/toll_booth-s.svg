@@ -2,8 +2,7 @@
  <title>toll_booth-s</title>
  <g id="Page-2:-Night" fill="none" fill-rule="evenodd" opacity="1">
   <g id="toll_booth-s" fill-rule="nonzero">
-   <circle id="Oval" cx="8" cy="8" r="8" fill="#000" opacity=".6"/>
-   <circle id="Oval" cx="8" cy="8" r="7" fill="#717065"/>
+   <rect x="0.56" y="0.56" width="14.88" height="14.88" rx="4.61" fill="#000" opacity=".6"/><rect x="1.49" y="1.49" width="13.02" height="13.02" rx="4.04" fill="#7C90AE"/>
    <polygon id="Path" points="6.501 4 5.001 5.036 5.001 11 4 11 4 12 9 12 9 11.036 8 11 8 10.096 13 7 13 6 8 9 8.089 5.036" fill="#000"/>
   </g>
  </g>

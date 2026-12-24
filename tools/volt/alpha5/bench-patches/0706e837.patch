@@ -1,0 +1,240 @@
+diff --git a/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp b/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
+index 0706e837..16328a69 100644
+--- a/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
++++ b/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
+@@ -10,6 +10,8 @@
+ #include "routing/router_delegate.hpp"
+ #include "routing/routing_options.hpp"
+ #include "routing/turns.hpp"
++#include "routing/volt_route_profile.hpp"
++#include "routing/volt_stops.hpp"
+ #ifndef VOLT_BASELINE
+ #include "routing/volt_access.hpp"
+ #include "routing/volt_avoid.hpp"
+@@ -65,6 +67,14 @@ DEFINE_string(only, "", "Run only the scenario with this id.");
+ DEFINE_string(access, "",
+               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
+ DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
++DEFINE_string(export_tsv, "",
++              "Route export mode (website demo): TSV id, lat1, lon1, lat2, lon2, avoid (none|motorway|toll), "
++              "via (\"lat lon;lat lon\" or empty). Writes <export_dir>/<id>.json with the app's energy profile.");
++DEFINE_string(export_dir, "", "Output dir of --export_tsv.");
++DEFINE_string(basemap_rect, "", "Basemap export mode: min_lat,min_lon,max_lat,max_lon of the features to dump.");
++DEFINE_int32(basemap_scale, 10, "Basemap export: map scale (zoom) the features and their geometry are read at.");
++DEFINE_string(basemap_types, "", "Basemap export: comma-separated classificator prefixes (e.g. highway-motorway).");
++DEFINE_string(basemap_out, "", "Basemap export: output GeoJSON file.");
+ 
+ namespace
+ {
+@@ -222,6 +232,14 @@ public:
+     return cls;
+   }
+ 
++  FrozenDataSource const & GetDataSource() const { return m_dataSource; }
++
++  std::string GetRegion(m2::PointD const & pt) const { return m_cig->GetRegionCountryId(pt); }
++  bool IsRegistered(std::string const & country) const
++  {
++    return m_dataSource.GetMwmIdByCountryFile(platform::CountryFile(country)).IsAlive();
++  }
++
+ private:
+   std::shared_ptr<storage::CountryParentGetter> m_cpg = std::make_shared<storage::CountryParentGetter>();
+   std::shared_ptr<storage::CountryInfoGetter> m_cig =
+@@ -576,12 +594,178 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
+   return o.str();
+ }
+ #endif
++
++
++// Website demo basemap: features of the loaded maps in a rectangle, read at one scale, as raw GeoJSON (the website
++// pipeline simplifies and rounds them). Points get their name and population, lines their name.
++void ExportBasemap(Bench & bench)
++{
++  double minLat, minLon, maxLat, maxLon;
++  CHECK_EQUAL(std::sscanf(FLAGS_basemap_rect.c_str(), "%lf,%lf,%lf,%lf", &minLat, &minLon, &maxLat, &maxLon), 4,
++              (FLAGS_basemap_rect));
++  std::vector<std::string> prefixes;
++  {
++    std::stringstream ss(FLAGS_basemap_types);
++    std::string t;
++    while (std::getline(ss, t, ','))
++      prefixes.push_back(t);
++  }
++  m2::RectD const rect(mercator::FromLatLon(minLat, minLon), mercator::FromLatLon(maxLat, maxLon));
++  std::ofstream out(FLAGS_basemap_out);
++  CHECK(out, (FLAGS_basemap_out));
++  out.precision(8);
++  out << "{\"type\":\"FeatureCollection\",\"features\":[";
++  bool first = true;
++  bench.GetDataSource().ForEachInRect([&](FeatureType & ft)
++  {
++    std::string kind;
++    ft.ForEachType([&](uint32_t type)
++    {
++      auto const name = classif().GetReadableObjectName(type);
++      for (auto const & p : prefixes)
++        if (kind.empty() && (name == p || name.rfind(p + "-", 0) == 0))
++          kind = p;
++    });
++    if (kind.empty())
++      return;
++    auto const geom = ft.GetGeomType();
++    if (geom == feature::GeomType::Area)
++      return;
++    std::string const name(ft.GetDefaultName());
++    out << (first ? "" : ",") << "{\"type\":\"Feature\",\"properties\":{\"kind\":\"" << kind << "\",\"name\":\""
++        << Escape(name) << "\"";
++    first = false;
++    if (geom == feature::GeomType::Point)
++    {
++      auto const ll = mercator::ToLatLon(ft.GetCenter());
++      out << ",\"population\":" << ft.GetPopulation() << "},\"geometry\":{\"type\":\"Point\",\"coordinates\":["
++          << ll.m_lon << "," << ll.m_lat << "]}}";
++      return;
++    }
++    out << "},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[";
++    bool firstPt = true;
++    ft.ForEachPoint([&](m2::PointD const & pt)
++    {
++      auto const ll = mercator::ToLatLon(pt);
++      out << (firstPt ? "" : ",") << "[" << ll.m_lon << "," << ll.m_lat << "]";
++      firstPt = false;
++    }, FLAGS_basemap_scale);
++    out << "]}}";
++  }, rect, FLAGS_basemap_scale);
++  out << "]}\n";
++}
++
++// Website demo export: the active route as the app reads it through JNI (nativeGetRouteEnergyProfile and
++// nativeGetRouteSummary), plus each segment's road class and toll flag, and the regions the route crosses.
++void ExportRoutes(Bench & bench)
++{
++  std::ifstream in(FLAGS_export_tsv);
++  CHECK(in, ("Cannot open", FLAGS_export_tsv));
++  auto & router = bench.GetRouter(VehicleType::Car);
++  std::string line;
++  while (std::getline(in, line))
++  {
++    if (line.empty() || line[0] == '#')
++      continue;
++    std::vector<std::string> cols;
++    std::stringstream ss(line);
++    std::string col;
++    while (std::getline(ss, col, '\t'))
++      cols.push_back(col);
++    CHECK_GREATER_OR_EQUAL(cols.size(), 6, (line));
++    std::string const & id = cols[0];
++    if (!FLAGS_only.empty() && id != FLAGS_only)
++      continue;
++    CheckpointsGeometry pts;
++    pts.push_back(mercator::FromLatLon(std::stod(cols[1]), std::stod(cols[2])));
++    if (cols.size() > 6 && !cols[6].empty())
++    {
++      std::stringstream vias(cols[6]);
++      std::string v;
++      while (std::getline(vias, v, ';'))
++      {
++        double lat, lon;
++        CHECK_EQUAL(std::sscanf(v.c_str(), "%lf %lf", &lat, &lon), 2, (v));
++        pts.push_back(mercator::FromLatLon(lat, lon));
++      }
++    }
++    pts.push_back(mercator::FromLatLon(std::stod(cols[3]), std::stod(cols[4])));
++    RoutingOptions options;
++    if (cols[5] == "motorway")
++      options.Add(RoutingOptions::Road::Motorway);
++    else if (cols[5] == "toll")
++      options.Add(RoutingOptions::Road::Toll);
++    else
++      CHECK_EQUAL(cols[5], "none", (line));
++    RouterDelegate delegate(options);
++    delegate.SetTimeout(10 * 60);
++#ifndef VOLT_BASELINE
++    router.SetVoltAvoidAreas({});
++#endif
++    Checkpoints const checkpoints(std::move(pts));
++    RoutesResult routes("", 0);
++    base::Timer timer;
++    // Like AsyncRouter: alternatives always asked for (they never change the active route).
++    auto const code = router.CalculateRoute(checkpoints, m2::PointD::Zero(), false /* adjust */,
++                                            true /* needAlternatives */, delegate, routes);
++    double const buildS = timer.ElapsedSeconds();
++    std::ofstream out(FLAGS_export_dir + "/" + id + ".json");
++    CHECK(out, (FLAGS_export_dir, id));
++    out.precision(10);
++    out << "{\"id\":\"" << Escape(id) << "\",\"code\":\"" << DebugPrint(code) << "\",\"build_s\":" << buildS;
++    if (routes.IsValid() && (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings))
++    {
++      Route const route(routes.GetActive());
++      auto const summary = volt::GetRouteSummary(route);
++      out << ",\"alternatives\":" << routes.m_routes.size() << ",\"summary\":{\"distance_m\":" << summary.m_distanceM
++          << ",\"time_s\":" << summary.m_timeS << ",\"toll_m\":" << summary.m_tollM << "}";
++      // [lat, lon, distM, timeS, altM|null]: exactly nativeGetRouteEnergyProfile (NaN there, null here).
++      auto const profile = volt::GetRouteEnergyProfile(route);
++      out << ",\"profile\":[";
++      for (size_t i = 0; i < profile.size(); ++i)
++      {
++        auto const & p = profile[i];
++        out << (i ? "," : "") << "[" << p.m_latLon.m_lat << "," << p.m_latLon.m_lon << "," << p.m_distM << ","
++            << p.m_timeS << ",";
++        if (p.m_altM)
++          out << *p.m_altM;
++        else
++          out << "null";
++        out << "]";
++      }
++      // One entry per route segment (profile point i + 1): road class and toll flag.
++      out << "],\"segments\":[";
++      std::set<std::string> regions;
++      auto const & segs = route.GetRouteSegments();
++      for (size_t i = 0; i < segs.size(); ++i)
++      {
++        auto const & s = segs[i];
++        out << (i ? "," : "") << "[\"" << bench.GetClass(s.GetSegment()) << "\","
++            << (s.GetRoadTypes().Has(RoutingOptions::Road::Toll) ? 1 : 0) << "]";
++        if (i % 20 == 0)
++          regions.insert(bench.GetRegion(s.GetJunction().GetPoint()));
++      }
++      out << "],\"regions\":[";
++      bool first = true;
++      for (auto const & r : regions)
++      {
++        out << (first ? "" : ",") << "{\"name\":\"" << Escape(r) << "\",\"loaded\":"
++            << (bench.IsRegistered(r) ? "true" : "false") << "}";
++        first = false;
++      }
++      out << "]";
++    }
++    out << "}\n";
++    LOG(LINFO, ("Exported", id, code, buildS));
++  }
++}
+ }  // namespace
+ 
+ int main(int argc, char ** argv)
+ {
+   gflags::ParseCommandLineFlags(&argc, &argv, true);
+-  CHECK(!FLAGS_scenarios.empty(), ("--scenarios is required"));
++  CHECK(!FLAGS_scenarios.empty() || !FLAGS_export_tsv.empty() || !FLAGS_basemap_rect.empty(),
++        ("--scenarios, --export_tsv or --basemap_rect is required"));
+   if (!FLAGS_data_path.empty())
+     GetPlatform().SetWritableDirForTests(FLAGS_data_path);
+   if (!FLAGS_resources_path.empty())
+@@ -597,6 +781,16 @@ int main(int argc, char ** argv)
+ #endif
+ 
+   Bench bench;
++  if (!FLAGS_basemap_rect.empty())
++  {
++    ExportBasemap(bench);
++    return 0;
++  }
++  if (!FLAGS_export_tsv.empty())
++  {
++    ExportRoutes(bench);
++    return 0;
++  }
+   for (auto const & sc : LoadScenarios(FLAGS_scenarios))
+   {
+     if (!FLAGS_only.empty() && sc.m_id != FLAGS_only)

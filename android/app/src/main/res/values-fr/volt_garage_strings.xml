@@ -16,7 +16,7 @@
   <string name="volt_garage_default_name">Mon véhicule</string>
   <string name="volt_garage_energy">Énergie</string>
   <string name="volt_garage_battery_hint">Capacité utile de la batterie (kWh), obligatoire en électrique</string>
-  <string name="volt_garage_consumption_ev_hint">Consommation (kWh ou l aux 100 km), facultatif</string>
+  <string name="volt_garage_consumption_ev_hint">Consommation (kWh ou l aux 100 km), facultatif</string>
   <string name="volt_garage_dc_hint">Puissance maximale de recharge rapide (kW), facultatif</string>
   <string name="volt_garage_manual_note">Les valeurs laissées vides sont remplacées par des estimations prudentes, indiquées comme telles.</string>
   <string name="volt_garage_battery_required">Indiquez la capacité utile de la batterie d\'un véhicule électrique.</string>
@@ -28,9 +28,9 @@
   <string name="volt_garage_kind_diesel">Diesel</string>
   <string name="volt_garage_kind_hybrid">Hybride</string>
   <string name="volt_garage_kind_plugin">Hybride rechargeable</string>
-  <string name="volt_garage_battery_line">batterie %1$s kWh (%2$s)</string>
-  <string name="volt_garage_ev_consumption_line">%1$s kWh/100 km (%2$s)</string>
-  <string name="volt_garage_fuel_consumption_line">%1$s l/100 km (%2$s)</string>
+  <string name="volt_garage_battery_line">batterie %1$s kWh (%2$s)</string>
+  <string name="volt_garage_ev_consumption_line">%1$s kWh/⁠100 km (%2$s)</string>
+  <string name="volt_garage_fuel_consumption_line">%1$s l/100 km (%2$s)</string>
   <string name="volt_garage_no_figures">caractéristiques à compléter</string>
   <string name="volt_route_vehicle_change">Changer</string>
   <string name="volt_route_vehicle_manage">Gérer mes véhicules</string>
@@ -49,9 +49,9 @@
   <string name="volt_picker_none">Aucun véhicule trouvé. Vérifiez l\'orthographe ou saisissez-le à la main.</string>
   <string name="volt_picker_manual">Mon véhicule n\'est pas dans la liste : le saisir à la main</string>
   <string name="volt_picker_sources">Données : %1$s. Elles peuvent être inexactes : chaque valeur se corrige.</string>
-  <string name="volt_picker_kwh">%1$s kWh utiles</string>
+  <string name="volt_picker_kwh">%1$s kWh utiles</string>
   <string name="volt_picker_dc">recharge rapide %1$s kW</string>
-  <string name="volt_picker_liters">%1$s l/100 km</string>
+  <string name="volt_picker_liters">%1$s l/100 km</string>
   <string name="volt_picker_detailed">profil détaillé avec courbe de recharge</string>
   <string name="volt_welcome_vehicle_title">Quel véhicule conduisez-vous ?</string>
   <string name="volt_welcome_vehicle_text">Ajoutez-le pour voir l\'autonomie, les recharges et le coût de vos trajets. Électrique ou non, cela prend dix secondes. Vous pourrez aussi le faire plus tard dans Réglages, Mes véhicules.</string>
@@ -61,35 +61,27 @@
   <string name="volt_garage_edit">Modifier</string>
   <string name="volt_garage_edit_name">Nom</string>
   <string name="volt_garage_edit_battery">Capacité utile de la batterie (kWh)</string>
-  <string name="volt_garage_edit_ev_consumption">Consommation à 90 km/h (kWh/100 km)</string>
+  <string name="volt_garage_edit_ev_consumption">Consommation moyenne affichée par la voiture (kWh/⁠100 km)</string>
   <string name="volt_garage_edit_dc">Puissance maximale en recharge rapide (kW)</string>
   <string name="volt_garage_edit_ac">Puissance maximale en recharge lente (kW)</string>
-  <string name="volt_garage_edit_fuel_consumption">Consommation mixte (l/100 km)</string>
+  <string name="volt_garage_edit_fuel_consumption">Consommation mixte (l/100 km)</string>
   <string name="volt_battery_picker_hint">Niveau affiché au tableau de bord. Faites glisser, ou ajustez avec − et +.</string>
   <string name="volt_battery_picker_value">%1$d %%</string>
   <string name="volt_battery_picker_minus">Un pour cent de moins</string>
   <string name="volt_battery_picker_plus">Un pour cent de plus</string>
   <string name="volt_battery_picker_ok">Valider</string>
-  <string name="volt_battery_picker_current">VoltNav avait : %1$s</string>
   <string name="volt_route_departure_missing">Niveau de batterie au départ ? Touchez pour l\'indiquer</string>
+  <string name="volt_route_no_vehicle">Aucun véhicule choisi : les recharges ne sont pas prévues. Touchez pour choisir le vôtre.</string>
   <string name="volt_route_departure">Départ : %1$s · touchez pour corriger</string>
   <string name="volt_charge_title">Arrêt recharge</string>
-  <string name="volt_charge_note">VoltNav ne lit pas la borne : ce niveau est estimé à partir de la puissance de la borne et de la courbe de recharge de votre voiture. Avant de repartir, confirmez le niveau affiché au tableau de bord.</string>
-  <string name="volt_charge_station_power">Puissance de la borne (indiquée sur la borne)</string>
   <string name="volt_charge_target_description">Niveau auquel vous prévoyez de repartir</string>
-  <string name="volt_charge_target">Repartir à %1$d %%</string>
   <string name="volt_charge_cancel">Arrêter sans enregistrer</string>
   <string name="volt_charge_start">Démarrer la recharge</string>
   <string name="volt_charge_leave">Je repars : confirmer le niveau</string>
-  <string name="volt_charge_ready">Pas de recharge en cours. Branchez, puis démarrez.</string>
   <string name="volt_charge_level_needed">Indiquez le niveau au branchement pour voir la durée de recharge.</string>
-  <string name="volt_charge_eta_preview">Environ %1$d min jusqu\'à %2$d %%</string>
   <string name="volt_charge_running">Recharge en cours · estimation ± %1$d points</string>
   <string name="volt_charge_soc">≈ %1$d %%</string>
   <string name="volt_charge_eta">Environ %1$d min jusqu\'à %2$d %%</string>
-  <string name="volt_charge_target_reached">%1$d %% devrait être atteint : vérifiez le tableau de bord</string>
-  <string name="volt_charge_already_above">Déjà à %1$d %% ou plus : aucune recharge nécessaire pour cet objectif</string>
-  <string name="volt_charge_detail">%1$s kW maintenant · %2$s kWh tirés · %3$d min</string>
   <string name="volt_charge_power_ac">%1$s kW, lente (AC)</string>
   <string name="volt_charge_power_dc">%1$s kW, rapide (DC)</string>
   <string name="volt_charge_estimate_line">%1$d %% estimé (± %2$d)</string>
@@ -108,12 +100,13 @@
   <string name="volt_cost_hint_estimated">Prix indicatifs · touchez pour mettre les vôtres</string>
   <string name="volt_cost_hint_own">Vos prix · touchez pour les modifier</string>
   <string name="volt_cost_hint_missing">Touchez pour indiquer vos prix</string>
+  <string name="volt_cost_hint_vehicle">Touchez pour compléter votre véhicule</string>
   <string name="volt_tariff_title">Prix de l\'énergie, %1$s</string>
-  <string name="volt_tariff_home">Électricité à la maison (€/kWh)</string>
-  <string name="volt_tariff_off_peak">Heures creuses à la maison (€/kWh, facultatif)</string>
+  <string name="volt_tariff_home">Électricité à la maison (€/⁠kWh)</string>
+  <string name="volt_tariff_off_peak">Heures creuses à la maison (€/⁠kWh, facultatif)</string>
   <string name="volt_tariff_off_peak_share">Part rechargée en heures creuses (%)</string>
-  <string name="volt_tariff_public_ac">Borne publique lente AC (€/kWh)</string>
-  <string name="volt_tariff_public_dc">Borne publique rapide DC (€/kWh)</string>
+  <string name="volt_tariff_public_ac">Borne publique lente AC (€/⁠kWh)</string>
+  <string name="volt_tariff_public_dc">Borne publique rapide DC (€/⁠kWh)</string>
   <string name="volt_tariff_fuel">Carburant (€/litre)</string>
   <string name="volt_tariff_yours">votre prix</string>
   <string name="volt_tariff_indicative">indicatif : %1$s</string>
@@ -186,4 +179,16 @@
     <item>Classe 2 : de 2 à 3 m de haut, 3,5 t au plus</item>
     <item>Classe 5 : moto</item>
   </string-array>
+  <string name="volt_garage_learning_title">Consommation apprise sur vos trajets</string>
+  <string name="volt_garage_learning_none">Pas encore assez de trajets mesurés : VoltNav utilise son modèle.</string>
+  <string name="volt_garage_learning_state">%1$d tronçons, %2$d km · %3$s %% par rapport au modèle · confiance %4$s</string>
+  <string name="volt_garage_learning_low">faible</string>
+  <string name="volt_garage_learning_medium">moyenne</string>
+  <string name="volt_garage_learning_high">élevée</string>
+  <string name="volt_garage_learning_reset">Réinitialiser l\'apprentissage</string>
+  <string name="volt_garage_learning_reset_confirm">Oublier ce que VoltNav a appris sur la consommation de %1$s ? Les estimations reviennent au modèle.</string>
+  <string name="volt_garage_heater_title">Chauffage de l\'habitacle</string>
+  <string name="volt_garage_heater_unknown">Je ne sais pas</string>
+  <string name="volt_garage_heater_pump">Pompe à chaleur</string>
+  <string name="volt_garage_heater_resistive">Sans pompe à chaleur</string>
 </resources>

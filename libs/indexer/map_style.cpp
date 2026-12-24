@@ -3,6 +3,27 @@
 #include "base/assert.hpp"
 
 MapStyle const kDefaultMapStyle = MapStyleDefaultLight;
+MapTheme const kDefaultMapTheme = MapTheme::Clarte;
+
+MapTheme MapThemeFromSettings(std::string const & str)
+{
+  for (size_t i = 0; i < kMapThemeCount; ++i)
+    if (auto const theme = static_cast<MapTheme>(i); str == DebugPrint(theme))
+      return theme;
+  return kDefaultMapTheme;
+}
+
+std::string DebugPrint(MapTheme theme)
+{
+  switch (theme)
+  {
+  case MapTheme::Clarte: return "clarte";
+  case MapTheme::Graphite: return "graphite";
+  case MapTheme::Nature: return "nature";
+  case MapTheme::Count: break;
+  }
+  UNREACHABLE();
+}
 
 MapStyle MapStyleFromSettings(std::string const & str)
 {

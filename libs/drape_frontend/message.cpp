@@ -109,6 +109,7 @@ std::string_view DebugPrint(Message::Type msgType)
   case Message::Type::NotifyGraphicsReady: return "NotifyGraphicsReady";
   case Message::Type::ScenarioViewport: return "ScenarioViewport";
   case Message::Type::EnableIsolines: return "EnableIsolines";
+  case Message::Type::SetMapContext: return "SetMapContext";
   case Message::Type::OnEnterBackground: return "OnEnterBackground";
   case Message::Type::Arrow3dRecache: return "Arrow3dRecache";
   case Message::Type::UpdateArrow3dColors: return "UpdateArrow3dColors";

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Privacy audit for Google Play (docs/volt/AUDIT_CONFIDENTIALITE_PLAY.md). -->
+  <string name="volt_bg_tiles_https_only">Only https:// addresses are accepted: VoltNav never sends data unencrypted.</string>
+  <string name="volt_weather_online_title">Online weather</string>
+  <string name="volt_weather_online_summary">Makes energy estimates more accurate: cold, wind and rain change consumption a lot. Asks MET Norway for the forecast of a few areas of about 10 km along the route, without any identifier. Off: the car\'s outside temperature (OBD2) is used when it is reliable, otherwise a seasonal average.</string>
+  <string name="volt_weather_source_forecast">Weather: MET Norway forecast along the route</string>
+  <string name="volt_weather_source_cached">Weather: MET Norway forecast kept on the phone, several hours old</string>
+  <string name="volt_weather_source_car">Weather: outside temperature read on the car (OBD2)</string>
+  <string name="volt_weather_source_car_extrapolated">Weather: outside temperature read on the car (OBD2), assumed to hold along the route</string>
+  <string name="volt_weather_source_seasonal">Weather: seasonal average, no forecast or measurement (less accurate estimate)</string>
+  <string name="volt_weather_source_offline">%1$s · online weather off</string>
+  <string name="volt_privacy_policy_title">Privacy policy</string>
+  <string name="volt_privacy_policy_summary">What VoltNav sends, to whom, and what stays on your phone</string>
+  <string name="volt_privacy_policy_url" translatable="false">https://volt.hexoria.fr/confidentialite</string>
+  <string name="volt_delete_data_title">Delete my data</string>
+  <string name="volt_delete_data_summary">What a Hexoria server holds, and what is on this phone</string>
+  <string name="volt_delete_data_none">No data linked to this phone is stored on a Hexoria server: it does not take part in the tester programme.\n\nYour places, vehicles and settings are only on this phone. The Android settings can erase everything, maps included.</string>
+  <string name="volt_delete_data_ended">Your access to the tester programme was withdrawn, and this phone sends nothing any more. VoltNav can no longer ask the server to delete what it keeps: ask on the web page, or write to %1$s.</string>
+  <string name="volt_delete_data_tester">Your access, your reports and the measurements you shared will be deleted from Hexoria’s servers, for all your phones, and your participation will end.\n\nBackup copies are erased after 14 days. Your places, settings and maps stay on this phone.</string>
+  <string name="volt_delete_data_telemetry">Sharing stops on this phone, and the measurements it sent will be deleted from the test server.</string>
+  <string name="volt_delete_data_accept">Delete everything</string>
+  <string name="volt_delete_data_telemetry_only">Telemetry only</string>
+  <string name="volt_delete_data_done">Deletion confirmed by the server: your data is no longer there.</string>
+  <string name="volt_delete_data_failed">Sharing has stopped on this phone. The server has not confirmed the deletion: try again later, or write to %1$s.</string>
+  <string name="volt_delete_data_page">Web page</string>
+  <string name="volt_delete_data_phone">Android settings</string>
+  <string name="volt_delete_data_mail">Write an email</string>
+  <string name="volt_withdraw_waiting">Sharing has stopped on this phone. The server has not confirmed the deletion yet: VoltNav will ask again by itself once it can be reached. You can also write to %1$s.</string>
+  <string name="volt_withdraw_waiting_quit">What you shared for the test has stopped on this phone. The server has not confirmed your departure yet: VoltNav will ask again by itself once it can be reached. You can also write to %1$s.</string>
+  <string name="volt_withdraw_unknown">Sharing has stopped on this phone. The server no longer knows this access, so VoltNav cannot confirm the deletion. To be sure, write to %1$s.</string>
+  <string name="volt_withdraw_status">Deletion asked for, waiting for the server</string>
+  <string name="volt_old_request">You once asked for a deletion that the server never confirmed. Joining again does not cancel it: write to %1$s to have it dealt with.</string>
+  <string name="volt_old_request_done">It is settled</string>
+  <string name="volt_old_request_confirm">Remove this reminder only once you have received our answer.</string>
+</resources>

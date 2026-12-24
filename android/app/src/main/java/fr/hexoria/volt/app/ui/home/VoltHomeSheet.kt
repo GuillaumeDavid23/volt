@@ -6,6 +6,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -18,6 +20,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.places.ShortcutKind
+import fr.hexoria.volt.ev.ui.HomeLayout
 
 /**
  * Half and full levels of the home sheet (UI 2.1). It opens at half height over the map; drag up for the full
@@ -59,16 +62,22 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
             dismiss()
             VoltHomeActions.openMyPlaces(activity)
         }
+        bindVehicle(view)
         bindTiles(view.findViewById(R.id.volt_sheet_tiles))
         bindRecents(view)
         bindPlaces(view)
     }
 
+    private fun bindVehicle(view: View) {
+        VoltHomeVehicle.bind(view, requireActivity()) { if (isAdded) bindVehicle(view) }
+    }
+
     private fun bindTiles(tiles: ViewGroup) {
         val activity = requireActivity()
         tiles.removeAllViews()
+        val shortcuts = mutableListOf<HomeShortcut>()
         ShortcutKind.entries.forEach { kind ->
-            addTile(tiles, VoltPlaceShortcuts.shortcut(activity, kind) { if (isAdded) bindTiles(tiles) })
+            shortcuts += VoltPlaceShortcuts.shortcut(activity, kind) { if (isAdded) bindTiles(tiles) }
         }
         val chargers = HomeShortcut(
             R.drawable.ic_volt_charging,
@@ -76,11 +85,11 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
             getString(R.string.volt_home_chargers_nearby),
             energy = true,
         ) { VoltHomeActions.searchChargers(activity) }
-        addTile(tiles, chargers)
-        val places = HomeShortcut(R.drawable.ic_volt_star, getString(R.string.volt_my_places), null) {
+        shortcuts += chargers
+        shortcuts += HomeShortcut(R.drawable.ic_volt_star, getString(R.string.volt_my_places), null) {
             VoltHomeActions.openMyPlaces(activity)
         }
-        addTile(tiles, places)
+        layoutTiles(tiles, shortcuts) { row, shortcut -> addTile(row, shortcut) }
     }
 
     private fun addTile(tiles: ViewGroup, shortcut: HomeShortcut) {
@@ -132,8 +141,9 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
             }
             list.addView(row)
         }
+        // No section at all without recent searches: no placeholder text (A3 hybrid).
         list.isVisible = recents.isNotEmpty()
-        view.findViewById<View>(R.id.volt_sheet_recent_empty).isVisible = recents.isEmpty()
+        view.findViewById<View>(R.id.volt_sheet_recent_header).isVisible = recents.isNotEmpty()
         view.findViewById<View>(R.id.volt_sheet_recent_clear).apply {
             isVisible = recents.isNotEmpty()
             setOnClickListener {
@@ -177,6 +187,40 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "VoltHomeSheet"
+
+        /**
+         * Shortcut tiles in rows of four, or two when four would break words (narrow screen, large font): the same
+         * tiles, never cut ([HomeLayout.tileColumns]).
+         */
+        internal fun layoutTiles(
+            tiles: ViewGroup,
+            shortcuts: List<HomeShortcut>,
+            addTile: (ViewGroup, HomeShortcut) -> Unit,
+        ) {
+            val res = tiles.resources
+            val config = res.configuration
+            val padding = 2 * res.getDimension(R.dimen.volt_space_l) / res.displayMetrics.density
+            val columns = HomeLayout.tileColumns(config.fontScale, (config.screenWidthDp - padding).toInt())
+            shortcuts.chunked(columns).forEachIndexed { i, chunk ->
+                val row = LinearLayout(tiles.context).apply { orientation = LinearLayout.HORIZONTAL }
+                chunk.forEach { addTile(row, it) }
+                // A short last row keeps the tile width of the others.
+                repeat(columns - chunk.size) {
+                    row.addView(
+                        Space(tiles.context),
+                        LinearLayout.LayoutParams(0, 0, 1f).apply {
+                            marginStart = res.getDimensionPixelSize(R.dimen.volt_space_s)
+                        },
+                    )
+                }
+                val params = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                if (i > 0) params.topMargin = res.getDimensionPixelSize(R.dimen.volt_space_s)
+                tiles.addView(row, params)
+            }
+        }
         private const val HALF_RATIO = 0.55f
         private const val MAX_RECENTS = 6
 

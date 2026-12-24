@@ -105,7 +105,7 @@
     <!-- Search category for cafes, bars, restaurants; any changes should be duplicated in categories.txt @category_eat! -->
     <string name="category_eat">Un endroit pour manger</string>
     <!-- Search category for grocery stores; any changes should be duplicated in categories.txt @category_food! -->
-    <string name="category_food">Epiceries</string>
+    <string name="category_food">Épiceries</string>
     <!-- Search category for public transport; any changes should be duplicated in categories.txt @category_transport! -->
     <string name="category_transport">Transport</string>
     <!-- Search category for fuel stations; any changes should be duplicated in categories.txt @category_fuel! -->
@@ -390,8 +390,8 @@
     <string name="day_off">Fermé</string>
     <string name="midnight">Minuit</string>
     <string name="noon">Midi</string>
-    <string name="opens_in">Ouvert dans %s</string>
-    <string name="closes_in">Fermé dans %s</string>
+    <string name="opens_in">Ouvre dans %s</string>
+    <string name="closes_in">Ferme dans %s</string>
     <string name="closed">Fermé</string>
     <string name="edit_opening_hours">Modifier les heures d\'ouverture</string>
     <string name="no_osm_account">Vous n\'avez pas de compte sur OpenStreetMap ?</string>
@@ -547,7 +547,7 @@
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Connectez-vous à OpenStreetMap pour télécharger automatiquement toutes vos modifications de cartes. En savoir plus <a href="https://github.com/organicmaps/organicmaps/issues/6144">ici</a>.</string>
     <string name="dialog_error_storage_title">Problème d\'accès au stockage</string>
-    <string name="dialog_error_storage_message">Le stockage externe n\'est pas disponible. La carte SD a probablement été enlevée, endommagée ou le système est en lecture seule. Veuillez vérifier votre carte SD ou nous contacter via support\@organicmaps.app</string>
+    <string name="dialog_error_storage_message">Le stockage externe n\'est pas disponible. La carte SD a probablement été enlevée, endommagée ou le système est en lecture seule. Veuillez vérifier votre carte SD ou nous contacter via contact\@hexoria.fr</string>
     <string name="setting_emulate_bad_storage">Émuler le mauvais stockage</string>
     <string name="error_enter_correct_name">Veuillez entrer un nom correct</string>
     <string name="bookmark_lists">Listes</string>

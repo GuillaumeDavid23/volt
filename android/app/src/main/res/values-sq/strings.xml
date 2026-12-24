@@ -547,7 +547,7 @@
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Ju lutemi hyni në OpenStreetMap për të ngarkuar automatikisht të gjitha ndryshimet tuaja të hartës. Mësoni më shumë <a href="https://github.com/organicmaps/organicmaps/issues/6144">këtu</a>.</string>
     <string name="dialog_error_storage_title">Problem me qasjen në ruajtje</string>
-    <string name="dialog_error_storage_message">Ruajtja e jashtme nuk është e qasshme. Karta SD mund të jetë hequr, dëmtuar ose sistemi i skedarëve është vetëm për lexim. Ju lutemi verifikoni kartën tuaj SD ose na kontaktoni në support\@organicmaps.app</string>
+    <string name="dialog_error_storage_message">Ruajtja e jashtme nuk është e qasshme. Karta SD mund të jetë hequr, dëmtuar ose sistemi i skedarëve është vetëm për lexim. Ju lutemi verifikoni kartën tuaj SD ose na kontaktoni në contact\@hexoria.fr</string>
     <string name="setting_emulate_bad_storage">Simulo ruajtje të keqe</string>
     <string name="error_enter_correct_name">Ju lutemi vendosni një emër të saktë</string>
     <string name="bookmark_lists">Listat</string>

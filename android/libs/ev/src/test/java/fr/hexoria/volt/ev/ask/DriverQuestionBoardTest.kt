@@ -1,0 +1,53 @@
+package fr.hexoria.volt.ev.ask
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DriverQuestionBoardTest {
+    private val board = DriverQuestionBoard()
+
+    @Test
+    fun oneQuestionAtATimeTheMostUsefulFirst() {
+        val answers = mutableListOf<DriverAnswer>()
+        board.ask(DriverQuestion.ChargeThere("Lille")) { answers += it }
+        board.ask(DriverQuestion.ConfirmLevel(58)) { answers += it }
+        assertEquals(DriverQuestion.ConfirmLevel(58), board.current)
+        assertTrue(board.answer("confirm-level", DriverAnswer.Level(55.0)))
+        assertEquals(DriverQuestion.ChargeThere("Lille"), board.current)
+        assertTrue(board.answer("charge-there", DriverAnswer.Unknown))
+        assertNull(board.current)
+        assertEquals(listOf(DriverAnswer.Level(55.0), DriverAnswer.Unknown), answers)
+    }
+
+    @Test
+    fun answeredOnOneScreenItLeavesTheOther() {
+        var answers = 0
+        var changes = 0
+        board.addListener { changes++ }
+        board.ask(DriverQuestion.ConfirmLevel(58)) { answers++ }
+        board.ask(DriverQuestion.ConfirmLevel(58)) { answers++ }
+        assertEquals("the same question again redraws nothing", 1, changes)
+        assertTrue(board.answer("confirm-level", DriverAnswer.Yes))
+        assertFalse(board.answer("confirm-level", DriverAnswer.No))
+        assertEquals(1, answers)
+        assertEquals(2, changes)
+    }
+
+    @Test
+    fun aWithdrawnQuestionTakesNoAnswer() {
+        board.ask(DriverQuestion.LevelAfterCharge(20)) { error("withdrawn") }
+        board.withdraw("level-after-charge")
+        assertNull(board.current)
+        assertFalse(board.answer("level-after-charge", DriverAnswer.Level(80.0)))
+    }
+
+    @Test
+    fun anAnswerMayAskTheNextQuestion() {
+        board.ask(DriverQuestion.LevelAfterCharge(20)) { board.ask(DriverQuestion.ConfirmLevel(20)) {} }
+        board.answer("level-after-charge", DriverAnswer.No)
+        assertEquals(DriverQuestion.ConfirmLevel(20), board.current)
+    }
+}

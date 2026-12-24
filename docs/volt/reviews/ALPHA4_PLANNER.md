@@ -1,7 +1,7 @@
 # Alpha 4 : planification énergétique (chantier « planner »)
 
 Branche `alpha4/planner`, base `c9221e1c` (Alpha 3 finale + OBD2 Alpha 4). Retours de l'essai S26 / e-208
-(Boufflers → Amiens, Boufflers → Royan).
+(départ rural → Amiens, départ rural → Royan).
 
 **Statut honnête** : vérifié par tests JVM (`libs/ev`, 630 tests, 0 échec), ktlint, detekt et compilation Kotlin de
 l'app. Rien n'est vérifié sur émulateur, téléphone, voiture ni Android Auto. Le scénario Amiens n'a pas été rejoué
@@ -74,7 +74,7 @@ L'ETA en navigation relève du chantier navigation.
 
 ## 5. Reste à valider sur téléphone / voiture
 
-- Rejouer Boufflers → Amiens au niveau de l'essai : vérifier qu'il n'y a plus d'arrêt nul, et noter si le résultat
+- Rejouer départ rural → Amiens au niveau de l'essai : vérifier qu'il n'y a plus d'arrêt nul, et noter si le résultat
   final est « sans arrêt, 63 km » ou « juste » sur 75 km (dépend du routeur).
 - Vérifier que résumé, liste des itinéraires et phrase de comparaison donnent les mêmes durées et distances.
 - Royan : comparer l'heure d'arrivée affichée en préparation et en navigation (chantier navigation).

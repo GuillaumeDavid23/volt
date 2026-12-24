@@ -7,6 +7,8 @@
 
 #include "geometry/mercator.hpp"
 
+#include "base/math.hpp"
+
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -75,6 +77,21 @@ bool CheckBorders(ScreenBase const & screen)
   return r.minY() >= worldR.minY() && r.maxY() <= worldR.maxY();
 }
 
+bool IsUsableCameraScreen(ScreenBase const & screen)
+{
+  // math::is_finite: std::isfinite is folded to true under -ffast-math.
+  m2::RectD const & r = screen.ClipRect();
+  m2::RectD const & worldR = df::GetWorldRect();
+  if (!math::is_finite(screen.GetScale()) || !math::is_finite(screen.GetAngle()) ||
+      !math::is_finite(screen.GetOrg().x) || !math::is_finite(screen.GetOrg().y) || !math::is_finite(r.minX()) ||
+      !math::is_finite(r.maxX()) || !math::is_finite(r.minY()) || !math::is_finite(r.maxY()))
+    return false;
+  // ScaleInto shrinks the clip rect around its centre: a centre beyond a pole gives it a negative factor.
+  double const y = r.Center().y;
+  return screen.GetScale() > 0.0 && r.minX() <= r.maxX() && r.minY() <= r.maxY() && y > worldR.minY() &&
+         y < worldR.maxY();
+}
+
 bool CanShrinkInto(ScreenBase const & screen, m2::RectD const & boundRect)
 {
   m2::RectD const & clipRect = screen.ClipRect();
@@ -106,6 +123,17 @@ void ScaleInto(ScreenBase & screen, m2::RectD const & boundRect)
   double scale = 1;
   m2::RectD clipRect = screen.ClipRect();
   bool changed = false;
+
+  // VoltNav: a centre beyond a pole (a zoomed-out map scrolled or rotated on Android Auto, a camera jump) gave the
+  // factors below a negative sign and a LOG(LERROR) that aborts Debug builds. Bring the centre back first.
+  double const halfY = std::min(clipRect.SizeY(), boundRect.SizeY()) / 2;
+  double const centerY = clipRect.Center().y;
+  double const insideY = std::clamp(centerY, boundRect.minY() + halfY, boundRect.maxY() - halfY);
+  if (insideY != centerY)
+  {
+    clipRect.Offset(0, insideY - centerY);
+    changed = true;
+  }
 
   auto const DoScale = [&](double k)
   {

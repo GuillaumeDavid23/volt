@@ -1,12 +1,16 @@
 #include "testing/testing.hpp"
 
 #include "routing/route.hpp"
-#include "routing/volt_route_profile.hpp"
-#include "routing/volt_stops.hpp"
 #include "routing/routing_helpers.hpp"
 #include "routing/turns.hpp"
+#include "routing/volt_route_profile.hpp"
+#include "routing/volt_stops.hpp"
 
 #include "routing/routing_tests/tools.hpp"
+
+#include "indexer/classificator.hpp"
+#include "indexer/classificator_loader.hpp"
+#include "indexer/feature_data.hpp"
 
 #include "platform/location.hpp"
 
@@ -146,9 +150,9 @@ UNIT_TEST(Volt_RemainingDistancesToCheckpoints)
 
   auto const at = [](m2::PointD const & p) { return geometry::PointWithAltitude(p, geometry::kDefaultAltitudeMeters); };
   // An intermediate point after the second segment, then the finish.
-  route.SetSubroutes(vector<Route::SubrouteAttrs>{{at(kTestGeometry[0]), at(kTestGeometry[2]), 0, 2},
-                                                   {at(kTestGeometry[2]), at(kTestGeometry.back()), 2,
-                                                    kTestSegments.size()}});
+  route.SetSubroutes(
+      vector<Route::SubrouteAttrs>{{at(kTestGeometry[0]), at(kTestGeometry[2]), 0, 2},
+                                   {at(kTestGeometry[2]), at(kTestGeometry.back()), 2, kTestSegments.size()}});
 
   auto distances = route.GetRemainingDistancesToCheckpointsM();
   TEST_EQUAL(distances.size(), 2, ());
@@ -185,6 +189,54 @@ UNIT_TEST(Volt_RouteEnergyProfile)
   }
 }
 
+UNIT_TEST(Volt_RouteRoadProfile)
+{
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom(kTestSegments, kTestGeometry, kTestTurns, {}, routeSegments);
+  FillSegmentInfo(kTestTimes, routeSegments);
+  route.SetRouteSegments(std::move(routeSegments));
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+
+  size_t calls = 0;
+  auto const profile = volt::GetRouteEnergyProfile(route, [&calls](FeatureID const &)
+  {
+    ++calls;
+    return volt::RoadInfo{volt::RoadKind::Primary, true};
+  });
+  TEST_EQUAL(calls, route.GetRouteSegments().size(), ());
+  TEST_EQUAL(profile.front().m_road.m_kind, volt::RoadKind::Unknown, ());
+  for (size_t i = 1; i < profile.size(); ++i)
+  {
+    TEST_EQUAL(profile[i].m_road.m_kind, volt::RoadKind::Primary, ());
+    TEST(profile[i].m_road.m_inCity, ());
+  }
+  // Without a reader, the energy profile is unchanged and every road is unknown.
+  for (auto const & p : volt::GetRouteEnergyProfile(route))
+    TEST_EQUAL(p.m_road.m_kind, volt::RoadKind::Unknown, ());
+}
+
+UNIT_TEST(Volt_RoadKind)
+{
+  classificator::Load();
+  auto const & c = classif();
+  auto const kind = [&c](std::vector<std::string_view> const & path)
+  {
+    feature::TypesHolder types;
+    types.Add(c.GetTypeByPath(path));
+    return volt::GetRoadKind(types);
+  };
+  TEST_EQUAL(kind({"highway", "motorway"}), volt::RoadKind::Motorway, ());
+  TEST_EQUAL(kind({"highway", "motorway_link"}), volt::RoadKind::Motorway, ());
+  TEST_EQUAL(kind({"highway", "trunk"}), volt::RoadKind::Trunk, ());
+  TEST_EQUAL(kind({"highway", "secondary_link"}), volt::RoadKind::Secondary, ());
+  TEST_EQUAL(kind({"highway", "residential"}), volt::RoadKind::Minor, ());
+  TEST_EQUAL(kind({"highway", "service", "parking_aisle"}), volt::RoadKind::Service, ());
+  TEST_EQUAL(kind({"highway", "track"}), volt::RoadKind::Service, ());
+  TEST_EQUAL(kind({"route", "ferry"}), volt::RoadKind::Other, ());
+}
+
 UNIT_TEST(Volt_StopsAlongRoute)
 {
   Route route;
@@ -199,9 +251,9 @@ UNIT_TEST(Volt_StopsAlongRoute)
   route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
   auto const at = [](m2::PointD const & p) { return geometry::PointWithAltitude(p, geometry::kDefaultAltitudeMeters); };
   // One intermediate stop at (1, 1), the end of the second segment.
-  route.SetSubroutes(vector<Route::SubrouteAttrs>{{at(kTestGeometry[0]), at(kTestGeometry[2]), 0, 2},
-                                                   {at(kTestGeometry[2]), at(kTestGeometry.back()), 2,
-                                                    kTestSegments.size()}});
+  route.SetSubroutes(
+      vector<Route::SubrouteAttrs>{{at(kTestGeometry[0]), at(kTestGeometry[2]), 0, 2},
+                                   {at(kTestGeometry[2]), at(kTestGeometry.back()), 2, kTestSegments.size()}});
 
   auto const stops = volt::GetStopsAlongRouteM(route);
   TEST_EQUAL(stops.size(), 1, ());

@@ -31,7 +31,6 @@
   <string name="volt_section_layers">Map layers</string>
   <string name="volt_section_downloads">Downloads</string>
   <string name="volt_section_data">Data</string>
-  <string name="volt_section_account">Account</string>
   <string name="volt_section_diagnostics">Diagnostics</string>
   <string name="volt_diagnostics_export">Share crash reports</string>
   <string name="volt_diagnostics_export_summary">Why VoltNav stopped (crash, freeze, memory), kept on this phone only. Nothing is sent without you.</string>
@@ -62,7 +61,7 @@
   <string name="volt_obd_none_paired">No paired Bluetooth Classic device. Bluetooth LE adapters such as the Vgate iCar Pro need no pairing: find them with the search in the OBD2 lab.</string>
   <string name="volt_obd_bluetooth_settings">Open Bluetooth settings</string>
   <string name="volt_obd_permission">VoltNav needs the Bluetooth permission to list your paired adapters.</string>
-  <string name="volt_obd_read_only">VoltNav only sends read requests to the car (OBD2 services 01, 09 and 22).</string>
+  <string name="volt_obd_read_only">VoltNav only reads data: it never changes anything in the car and never clears a fault.</string>
   <string name="volt_obd_disconnect">Do not use an adapter</string>
   <string name="volt_charging_database">Station database</string>
   <string name="volt_charging_availability">Real-time availability is not known: check on site or with the operator.</string>
@@ -187,15 +186,34 @@
   <string name="volt_size_weight">Maximum weight (kg)</string>
   <string name="volt_size_trailer">Towing a trailer</string>
   <string name="volt_size_no_data">The current maps contain no height, width, length, weight or trailer restriction. Until restriction data is added, every route is shown as "no data".</string>
-  <string name="volt_size_route_title">Vehicle size: no data</string>
-  <string name="volt_size_route_no_data">The maps contain no size or weight restriction for this route. VoltNav cannot tell whether your vehicle fits: check the road signs.</string>
-  <string name="volt_size_route_no_conflict">No known restriction is below your vehicle on this route. Restrictions missing from the map may still exist: check the road signs.</string>
   <string name="volt_size_route_conflicts">Known restrictions below your vehicle on this route: %1$s. Check the road signs.</string>
   <string name="volt_size_route_title_conflict">Vehicle size: restriction on the route</string>
-  <string name="volt_size_route_title_ok">Vehicle size: no known restriction</string>
   <string name="volt_size_limit_height">height</string>
   <string name="volt_size_limit_width">width</string>
   <string name="volt_size_limit_length">length</string>
   <string name="volt_size_limit_weight">weight</string>
   <string name="volt_size_limit_trailer">no trailers</string>
+  <plurals name="volt_energy_strip_description">
+    <item quantity="one">Trip with %d charging stop</item>
+    <item quantity="other">Trip with %d charging stops</item>
+  </plurals>
+  <string name="volt_cat_garage">My garage</string>
+  <string name="volt_cat_garage_summary">Vehicles, battery, OBD2, trip feedback</string>
+  <string name="volt_cat_navigation_voice">Navigation and voice</string>
+  <string name="volt_cat_navigation_voice_summary">Routes, guidance, voice, alerts</string>
+  <string name="volt_cat_charging_costs">Charging and costs</string>
+  <string name="volt_cat_charging_costs_summary">Energy prices, charging station database</string>
+  <string name="volt_energy_prices_title">Energy prices</string>
+  <string name="volt_energy_prices_summary">Home electricity, public chargers: set per vehicle in My garage</string>
+  <string name="volt_cat_maps_display">Maps and display</string>
+  <string name="volt_cat_maps_display_summary">Offline maps, offline search, theme, units</string>
+  <string name="volt_cat_data_privacy">Data and privacy</string>
+  <string name="volt_cat_data_privacy_summary">Online weather, history, mobile data, diagnostics</string>
+  <string name="volt_cat_about_support">About and support</string>
+  <string name="volt_cat_about_support_summary">Version, diagnostic to send, licenses</string>
+  <string name="volt_section_test_tools">Test tools</string>
+  <string name="volt_about_row_title">Version and licenses</string>
+  <string name="volt_data_dates_title">Data dates</string>
+  <string name="volt_data_dates">Maps: version of %1$s\nAddresses (BAN): batch of %2$s\nPlaces: pack of %3$s\nChargers (IRVE): file of %4$s</string>
+  <string name="volt_data_date_none">none</string>
 </resources>

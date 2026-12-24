@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Secondary action of the place card: icon over a short label, 48dp+ touch target. -->
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="0dp"
+  android:layout_height="match_parent"
+  android:layout_weight="1"
+  android:minWidth="@dimen/volt_place_secondary_min_width"
+  android:minHeight="48dp"
+  android:background="?selectableItemBackgroundBorderless"
+  android:gravity="center"
+  android:orientation="vertical">
+  <ImageView
+    android:id="@+id/icon"
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:importantForAccessibility="no"
+    android:scaleType="fitCenter" />
+  <TextView
+    android:id="@+id/title"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xxs"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="2"
+    android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+    android:textColor="@color/volt_on_surface"
+    android:textSize="13sp" />
+</LinearLayout>

@@ -1,8 +1,7 @@
 package app.organicmaps.widget.menu;
 
-import android.content.Intent;
-import android.location.Location;
 import android.graphics.drawable.Drawable;
+import android.location.Location;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -84,6 +83,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mHeaderFrame.setOnClickListener(v -> toggleNavMenu());
     mHeaderFrame.addOnLayoutChangeListener((view, i, i1, i2, i3, i4, i5, i6, i7) -> setPeekHeight());
     mNavBottomSheetBehavior = BottomSheetBehavior.from(mActivity.findViewById(R.id.nav_bottom_sheet));
+    // Volt (stabilisation 4.5.1): the opened sheet stops under the manoeuvre banner.
+    VoltNavPanelView.capSheet(mActivity, mNavBottomSheetBehavior);
     mBottomSheetBackground = mActivity.findViewById(R.id.nav_bottom_sheet_background);
     mBottomSheetBackground.setOnClickListener(v -> collapseNavBottomSheet());
     mBottomSheetBackground.setVisibility(View.GONE);
@@ -92,6 +93,7 @@ public class NavMenu implements DefaultLifecycleObserver
       @Override
       public void onStateChanged(@NonNull View bottomSheet, int newState)
       {
+        VoltNavPanelView.onExpanded(bottomFrame, newState == BottomSheetBehavior.STATE_EXPANDED);
         if (newState == BottomSheetBehavior.STATE_COLLAPSED || newState == BottomSheetBehavior.STATE_HIDDEN)
         {
           mBottomSheetBackground.setVisibility(View.GONE);
@@ -127,8 +129,12 @@ public class NavMenu implements DefaultLifecycleObserver
     mArrivalRow = bottomFrame.findViewById(R.id.volt_nav_arrival_prompt);
     bottomFrame.findViewById(R.id.volt_nav_arrival_end).setOnClickListener(v -> onEndAtDestinationClicked());
     mTrafficText = bottomFrame.findViewById(R.id.volt_nav_traffic_text);
-    mBatteryRow.setOnClickListener(
-        v -> mActivity.startActivity(new Intent(mActivity, fr.hexoria.volt.app.VoltVehicleActivity.class)));
+    // Volt (Alpha 4.5): battery to the vehicle screen, « more » button, voice settings and along-route search.
+    VoltNavPanelView.install(mActivity, bottomFrame, this::toggleNavMenu,
+                             () -> mNavMenuListener.onTtsVoiceSettingsClicked());
+
+    // Volt (Alpha 6): the question waiting for the driver (charge to add, level to confirm).
+    fr.hexoria.volt.app.VoltQuestionCard.install(mActivity, bottomFrame);
 
     // Bottom frame buttons
     ImageView mSettings = bottomFrame.findViewById(R.id.settings);
@@ -153,7 +159,8 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void onStopClicked()
   {
-    mNavMenuListener.onStopClicked();
+    // Volt (Alpha 5): Stop asks « Continuer / Arrêter et garder la destination / Terminer », as Back does.
+    fr.hexoria.volt.app.VoltNavBack.onStopClicked(mActivity);
   }
 
   /** Volt (FB-029): the user confirms a probable arrival; the destination stays on the map as after an arrival. */
@@ -328,7 +335,9 @@ public class NavMenu implements DefaultLifecycleObserver
   private void updateBattery(@NonNull RoutingInfo info, @Nullable VoltNavTrip.Panel panel)
   {
     mLastInfo = info;
-    VoltChargeOffer.onRouteProgress(mActivity);
+    VoltChargeOffer.onRouteProgress(mActivity, mBottomFrame);
+    fr.hexoria.volt.app.VoltEnRouteCharge.onNavigationUpdate(mActivity, info);
+    fr.hexoria.volt.app.VoltEnRouteFuel.onNavigationUpdate(mActivity, info);
     mBatteryRow.removeCallbacks(mBatteryRefresh);
     mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
     VoltNavPanelView.bind(mBottomFrame, panel);

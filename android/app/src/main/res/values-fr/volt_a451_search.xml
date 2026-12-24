@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_a451_vs">Par rapport à %1$s</string>
+  <string name="volt_a451_km_more">+%1$d km</string>
+  <string name="volt_a451_km_less">−%1$d km</string>
+  <plurals name="volt_a451_soc_more">
+    <item quantity="one">+%d point à l\'arrivée</item>
+    <item quantity="other">+%d points à l\'arrivée</item>
+  </plurals>
+  <plurals name="volt_a451_soc_less">
+    <item quantity="one">−%d point à l\'arrivée</item>
+    <item quantity="other">−%d points à l\'arrivée</item>
+  </plurals>
+  <string name="volt_a451_arrival">arr. %1$s</string>
+</resources>

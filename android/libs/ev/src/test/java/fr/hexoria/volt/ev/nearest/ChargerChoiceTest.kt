@@ -1,0 +1,127 @@
+package fr.hexoria.volt.ev.nearest
+
+import fr.hexoria.volt.ev.Availability
+import fr.hexoria.volt.ev.ChargingStation
+import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.GridStationIndex
+import fr.hexoria.volt.ev.VehicleProfile
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChargerChoiceTest {
+    private val e208 = VehicleProfile.PEUGEOT_E208_2020
+    private val full = ChargerChoice.Car(e208, 80.0, KWH_KM)
+
+    /** [km] north of the car, as the crow flies. */
+    private fun station(
+        id: String,
+        km: Double,
+        kw: Double = 100.0,
+        connectors: Set<Connector> = setOf(Connector.CCS),
+        availability: Availability = Availability.UNKNOWN,
+    ) = ChargingStation(
+        id = id,
+        name = id,
+        lat = LAT + km / KM_PER_DEGREE,
+        lon = LON,
+        maxPowerKw = kw,
+        connectors = connectors,
+        source = "test",
+        availability = availability,
+    )
+
+    private fun ac(id: String, km: Double) = station(id, km, kw = 22.0, connectors = setOf(Connector.TYPE2))
+
+    private fun around(car: ChargerChoice.Car?, vararg stations: ChargingStation) =
+        ChargerChoice.around(GridStationIndex(stations.toList()), LAT, LON, car)
+
+    private fun ChargerChoice.Candidates.ids() = stations.map { it.id }.toSet()
+
+    @Test
+    fun `a charger the car cannot plug into or that is out of service is left out`() {
+        val found = around(
+            full,
+            station("chademo", 1.0, connectors = setOf(Connector.CHADEMO)),
+            station("broken", 2.0, availability = Availability.OUT_OF_SERVICE),
+            station("unknown plug", 2.5, connectors = emptySet()),
+            station("good", 3.0),
+        )
+        assertEquals(setOf("good"), found.ids())
+        assertEquals(true, found.withinReach)
+    }
+
+    @Test
+    fun `the power is what the car takes`() {
+        assertEquals(7.4, ChargerChoice.powerKw(ac("a", 1.0), e208), 1e-9)
+        val mixed = station("m", 1.0, kw = 60.0, connectors = setOf(Connector.CHADEMO, Connector.TYPE2))
+        assertEquals(7.4, ChargerChoice.powerKw(mixed, e208), 1e-9)
+        assertEquals(e208.dcCurve.peakKw, ChargerChoice.powerKw(station("s", 1.0, kw = 300.0), e208), 1e-9)
+    }
+
+    @Test
+    fun `with a low level only what can be reached is proposed`() {
+        val low = full.copy(percent = 12.0)
+        val found = around(low, station("near", 5.0), station("far", 40.0))
+        assertEquals(setOf("near"), found.ids())
+        assertEquals(true, found.withinReach)
+    }
+
+    @Test
+    fun `when nothing is within reach the nearest are given and said so`() {
+        val found = around(full.copy(percent = 4.0), ac("slow", 3.0), station("fast", 9.0))
+        assertEquals(setOf("slow", "fast"), found.ids())
+        assertEquals(false, found.withinReach)
+    }
+
+    @Test
+    fun `without a level nothing is said of the reach`() {
+        val car = full.copy(percent = null)
+        val found = around(car, station("near", 5.0), station("far", 40.0))
+        assertEquals(setOf("near", "far"), found.ids())
+        assertNull(found.withinReach)
+        assertNull(ChargerChoice.arrivalPercent(station("near", 5.0), LAT, LON, car))
+    }
+
+    @Test
+    fun `the battery of a plug-in hybrid never limits the choice`() {
+        val hybrid = full.copy(profile = e208.copy(plugInHybrid = true), percent = 1.0)
+        val found = around(hybrid, station("near", 5.0))
+        assertEquals(setOf("near"), found.ids())
+        assertNull(found.withinReach)
+    }
+
+    @Test
+    fun `without a vehicle any charger is a candidate`() {
+        val found = around(null, station("chademo", 1.0, connectors = setOf(Connector.CHADEMO)), ac("ac", 2.0))
+        assertEquals(setOf("chademo", "ac"), found.ids())
+        assertNull(found.withinReach)
+    }
+
+    @Test
+    fun `one charger per car park and the most powerful`() {
+        assertEquals(setOf("fast"), around(full, ac("ac", 2.0), station("fast", 2.05)).ids())
+    }
+
+    @Test
+    fun `slow points do not hide the fast ones`() {
+        val fast = arrayOf(station("f1", 4.0), station("f2", 5.0), station("f3", 6.0))
+        assertEquals(setOf("s1", "f1", "f2", "f3"), around(full, ac("s1", 1.0), ac("s2", 2.0), *fast).ids())
+        assertEquals(setOf("f1", "f2", "f3"), around(full, ac("s", 3.5), *fast).ids())
+        assertEquals(setOf("s1", "s2", "f1"), around(full, ac("s1", 1.0), ac("s2", 2.0), fast[0]).ids())
+    }
+
+    @Test
+    fun `nothing around gives an empty list`() {
+        assertTrue(around(full).stations.isEmpty())
+        assertTrue(around(full, station("too far", 90.0)).stations.isEmpty())
+    }
+
+    private companion object {
+        const val LAT = 50.0
+        const val LON = 2.0
+        const val KM_PER_DEGREE = 111.2
+        const val KWH_KM = 0.17
+    }
+}

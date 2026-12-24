@@ -33,7 +33,7 @@
 
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_feedback_good"
-        style="@style/Volt.Button.Outlined"
+        style="@style/Volt.P2Sweep.Segment"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
@@ -42,7 +42,7 @@
 
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_feedback_mixed"
-        style="@style/Volt.Button.Outlined"
+        style="@style/Volt.P2Sweep.Segment"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
@@ -51,7 +51,7 @@
 
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_feedback_bad"
-        style="@style/Volt.Button.Outlined"
+        style="@style/Volt.P2Sweep.Segment"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
@@ -89,6 +89,24 @@
       android:layout_marginTop="@dimen/volt_space_s"
       android:text="@string/volt_feedback_private"
       android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+    <!-- Testers of the private programme only. -->
+    <com.google.android.material.switchmaterial.SwitchMaterial
+      android:id="@+id/volt_feedback_send"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:minHeight="48dp"
+      android:text="@string/volt_testers_trip_send"
+      android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_feedback_markers"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:visibility="gone" />
 
     <com.google.android.material.button.MaterialButton
       style="@style/Volt.Button"

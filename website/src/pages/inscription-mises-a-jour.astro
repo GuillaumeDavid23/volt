@@ -1,0 +1,32 @@
+---
+// Web fallback of the tester enrolment link (https://volt.hexoria.fr/inscription-mises-a-jour#v1&u=…&p=…&c=…).
+// The access is in the fragment, which browsers never send: the server only sees the path. This page adds no script
+// of its own and the layout's never reads it; only the VoltNav app does, after the tester confirms.
+import Base from '../layouts/Base.astro';
+---
+<Base title="Inscription aux mises à jour de test" description="Lien d'inscription des testeurs de VoltNav." noindex>
+  <meta slot="head" name="referrer" content="no-referrer" />
+  <section aria-labelledby="inscription-titre">
+    <div class="wrap stack" style="--flow: var(--space-5)">
+      <p class="rubric">Testeurs de VoltNav</p>
+      <h1 id="inscription-titre">Ce lien s'ouvre dans l'application</h1>
+      <p class="lede">
+        Ce lien inscrit votre téléphone aux mises à jour de la version de test de VoltNav. Il doit être ouvert par
+        l'application VoltNav, pas par le navigateur.
+      </p>
+      <ol class="stack" style="--flow: var(--space-3)">
+        <li>Installez d'abord la version de test de VoltNav que vous avez reçue.</li>
+        <li>
+          Rouvrez ensuite ce lien depuis le téléphone (en scannant le code QR avec l'appareil photo, ou en touchant
+          le lien) ; si Android le propose, choisissez VoltNav.
+        </li>
+        <li>VoltNav vous demande de confirmer l'inscription une seule fois.</li>
+      </ol>
+      <p class="muted small privacy">
+        Ce lien contient un accès personnel, écrit après le « # » de l'adresse : les navigateurs ne l'envoient
+        jamais au serveur, et cette page ne le lit pas. Ne le partagez pas.
+      </p>
+      <div class="links"><a class="btn btn-ghost" href="/">Découvrir VoltNav</a></div>
+    </div>
+  </section>
+</Base>

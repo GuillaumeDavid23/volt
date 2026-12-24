@@ -110,14 +110,18 @@ class CalibrationTest {
             km = 60.0,
             measured = false,
             engineVersion = EnergyEngine.VERSION,
-            samples = listOf(s(1.1), s(1.05, speed = Double.NaN, temp = null, wet = true)),
+            samples = listOf(
+                s(1.1).copy(energyRatio = 1.02, packTempC = 9.0),
+                s(1.05, speed = Double.NaN, temp = null, wet = true),
+            ),
             legacyFactor = 1.4,
         )
         val vehicle = GarageVehicle.fromProfile(EnergyFixtures.E208).copy(learned = learned)
         val back = GarageFile.parse(GarageFile.toJson(Garage(listOf(vehicle), vehicle.id))).vehicle(vehicle.id)!!
         assertEquals(learned.copy(samples = emptyList()), back.learned.copy(samples = emptyList()))
         assertEquals(2, back.learned.samples.size)
-        assertEquals(1.1, back.learned.samples[0].ratio, 0.0)
+        assertEquals(learned.samples[0], back.learned.samples[0])
+        assertNull(back.learned.samples[1].energyRatio)
         assertTrue(back.learned.samples[1].speedKmh.isNaN() && back.learned.samples[1].wet)
         // A file written before energy-2.0: no engine, the factor belongs to the old model.
         val old = GarageFile.toJson(
@@ -125,5 +129,22 @@ class CalibrationTest {
         )
             .replace(",\"engine\":\"energy-1\"", "")
         assertEquals(EnergyEngine.LEGACY_VERSION, GarageFile.parse(old).vehicle(vehicle.id)!!.learned.engineVersion)
+    }
+
+    /**
+     * Cold trips that were also town trips: the extra consumption is one effect seen by two bands. Fitted one after
+     * the other, cold town driving is not charged both band adjustments in full.
+     */
+    @Test
+    fun correlatedBandsAreNotCountedTwice() {
+        val coldTown = List(8) { s(1.30, km = 40.0, speed = 30.0, temp = 0.0) }
+        val mildMotorway = List(8) { s(1.00, km = 40.0, speed = 120.0, temp = 15.0) }
+        val all = coldTown + mildMotorway
+        val global = EnergyCalibration.globalFactor(all)
+        val f = EnergyCalibration.factor(all, global, 30.0, 0.0, false)
+        assertTrue("cold town $f", f <= 1.30)
+        // A town trip in mild weather keeps the town part: the speed band explained the history first.
+        val mildTown = EnergyCalibration.factor(all, global, 30.0, 15.0, false)
+        assertTrue("mild town $mildTown vs $global", mildTown > global)
     }
 }

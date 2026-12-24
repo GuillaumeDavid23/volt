@@ -27,6 +27,7 @@ if (googleFirebaseServicesEnabled) {
 apply from: "${rootProject.rootDir}/groovy/common-config.gradle"
 apply from: "${rootProject.rootDir}/groovy/application-signing.gradle"
 apply from: "${rootProject.rootDir}/groovy/permission-checker.gradle"
+apply from: "${rootProject.rootDir}/groovy/volt-public-apk-check.gradle"
 
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.ResValue
@@ -54,6 +55,8 @@ android {
   }
 
   testOptions.unitTests.includeAndroidResources = true
+  // Robolectric screenshot suites (Alpha 4.5) keep many resource tables: the default 512 MB test heap runs out.
+  testOptions.unitTests.all { maxHeapSize = '2g' }
 
   // Users are complaining that the app should be re-downloaded from the Play Store after changing the language.
   bundle {
@@ -70,7 +73,8 @@ android {
     applicationId rootProject.ext.appId
     // VoltNav: no support address yet. Bug reports open the share sheet without a recipient, so they never
     // reach the Organic Maps team's mailboxes.
-    buildConfigField 'String', 'SUPPORT_MAIL', '""'
+    // Volt: single VoltNav domain (decided 18/12); the mailbox is created by Guillaume.
+    buildConfigField 'String', 'SUPPORT_MAIL', '"contact@hexoria.fr"'
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     // Should be customized in flavors.
     buildConfigField 'String', 'REVIEW_URL', '""'
@@ -87,6 +91,18 @@ android {
     // Volt: test telemetry may only be offered in debug builds (docs/volt/TEST_TELEMETRY.md); off by default there too.
     buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'false'
     buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '""'
+    // Volt: development tools (OBD2 and energy labs, OBD2 simulator) only in debug builds (PLAY_INTERNAL_TEST_PREP.md).
+    buildConfigField 'boolean', 'VOLT_DEV_TOOLS', 'false'
+    // Volt: private updates from volt.hexoria.fr/updates (docs/volt/UPDATES.md §6), test builds only: a Play build must
+    // never update itself (REQUEST_INSTALL_PACKAGES and the update screen are refused in public APKs).
+    buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'false'
+    // Volt: private tester programme (docs/volt/TESTERS.md): invitation, chosen sharing, reports. Not in `release`.
+    buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'false'
+    // Volt: another tester server; empty = TesterClient.BASE. Set in debug builds only, see below.
+    buildConfigField 'String', 'VOLT_TESTERS_URL', '""'
+    // Volt: private map and data server (-Pvolt.mapsBaseUrl, as in sdk/build.gradle); empty = Organic Maps servers,
+    // allowed for local debug builds only (see the release guard at the end of this file).
+    buildConfigField 'String', 'VOLT_MAPS_BASE_URL', "\"${findProperty('volt.mapsBaseUrl') ?: ''}\""
 
     ndk.debugSymbolLevel = 'full'
     // Volt: ONNX Runtime (VoltNav Natural) ships 4 ABIs. Keep only those liborganicmaps.so is built for,
@@ -161,7 +177,15 @@ android {
       // Volt: test telemetry can be offered (still off until the tester turns it on).
       buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'true'
       // Server address only (no token): the tester still pastes the device token and gives consent.
-      buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '"https://volt.hexoria.fr/telemetrie"'
+      // -Pvolt.testServer=8191: the invented servers of tools/volt/testers/demo.py on the computer that runs the emulator
+      // (testers on this port, telemetry on the next one). Such an APK is for that emulator only.
+      def testPort = findProperty('volt.testServer')?.toString()?.toInteger()
+      buildConfigField 'String', 'VOLT_TESTERS_URL', testPort ? "\"http://10.0.2.2:${testPort}/api/v1\"" : '""'
+      buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL',
+          testPort ? "\"http://10.0.2.2:${testPort + 1}\"" : '"https://volt.hexoria.fr/telemetrie"'
+      buildConfigField 'boolean', 'VOLT_DEV_TOOLS', 'true'
+      buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'true'
+      buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'true'
     }
 
     release {
@@ -199,6 +223,20 @@ android {
       }
     }
 
+    // Volt: what Google Play receives (docs/volt/PLAY_INTERNAL_TEST_PREP.md). The release app, same application ID and
+    // upload key, plus the tester programme with its opt-in telemetry: everything is off until an invitation is accepted
+    // and a sharing level chosen, whatever the track. Updated by Play only: no private updater, no development tool.
+    playtest {
+      initWith release
+      versionNameSuffix '-test'
+      // Without the upload key (cloud, CI) the bundle stays unsigned: it can be checked, Play would refuse it.
+      signingConfig = file('secure.properties').exists() ? signingConfigs.release : null
+      matchingFallbacks = ['release']
+      buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'true'
+      buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '"https://volt.hexoria.fr/telemetrie"'
+      buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'true'
+    }
+
     // Release-like build for performance/battery profiling.
     // Debug-signed so it works without secure.properties, installed as
     // app.organicmaps.profileable to coexist with other variants.
@@ -209,6 +247,15 @@ android {
       signingConfig = signingConfigs.debug
       matchingFallbacks = ['release']
     }
+  }
+
+  // Volt: what goes to Google Play carries VoltNav's own map files instead of the Organic Maps ones of data/
+  // (an app asset replaces the library asset of the same name). PLAY_INTERNAL_TEST_PREP.md §2, release_content.py.
+  // The private test build that has our map server takes them too: 261223 is the only map version served without a login.
+  sourceSets {
+    playtest.assets.srcDir '../../data/volt-france'
+    if (findProperty('volt.mapsBaseUrl'))
+      debug.assets.srcDir '../../data/volt-france'
   }
 
   // Keep uncompressed only what truly benefits. .mwm, packed_polygons.bin (memory-mapped and seeked)
@@ -329,8 +376,6 @@ def allowedPermissions = [
     // Android Auto
     "name='androidx.car.app.NAVIGATION_TEMPLATES'",
     "name='androidx.car.app.ACCESS_SURFACE'",
-    // Volt: battery level and range reported by the car (Android Auto Help screen diagnostic)
-    "name='com.google.android.gms.permission.CAR_FUEL'",
     // storage
     "name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='22'",
     // internal permissions
@@ -344,7 +389,15 @@ def allowedPermissions = [
     // fr.hexoria.volt.web.(debug|beta|profileable)
     ~/name='fr\.hexoria\.volt(\.web)?(\.debug|\.beta|\.profileable)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
 ]
-registerCheckApkPermissionsTasks(project, allowedPermissions)
+// Volt: private updates install the next test version themselves, and the car's Help screen can test the microphone
+// and show what the car reports (debug builds only, refused in public APKs).
+def debugOnlyPermissions = [
+    "name='android.permission.REQUEST_INSTALL_PACKAGES'",
+    "name='android.permission.RECORD_AUDIO'",
+    "name='com.google.android.gms.permission.CAR_FUEL'",
+]
+registerCheckApkPermissionsTasks(project, allowedPermissions, debugOnlyPermissions)
+registerVoltPublicApkChecks(project)
 
 
 androidComponents {
@@ -474,6 +527,30 @@ huaweiPublish {
         releaseDescriptions.add(new ReleaseNote(locale, path))
       }
       releaseNotes = new ReleaseNotesExtension(releaseDescriptions, true)
+    }
+  }
+}
+
+// Volt: a build meant for testers or users never downloads from Organic Maps servers (cartographic independence,
+// Alpha 6): release and playtest builds need their own map server.
+gradle.taskGraph.whenReady { graph ->
+  def distributed = graph.allTasks.any { t ->
+    t.project == project && (t.name ==~ /(assemble|bundle|package)\w*(Release|Playtest)/)
+  }
+  if (distributed && !findProperty('volt.mapsBaseUrl'))
+    throw new GradleException('Release and playtest builds need -Pvolt.mapsBaseUrl=<VoltNav map server>: ' +
+                              'without it the app would download maps from Organic Maps servers.')
+}
+
+// Volt: Android vitals names the commit of a crash from this file. The Android plugin looks for .git beside gradlew and
+// finds none, since the repository root is one level up.
+tasks.matching { it.name ==~ /extract\w+VersionControlInfo/ }.configureEach { task ->
+  def revision = providers.exec { commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.map { it.trim() }
+  task.inputs.property('voltRevision', revision)
+  task.doLast {
+    task.outputs.files.each { out ->
+      def file = out.isDirectory() ? new File(out, 'version-control-info.textproto') : out
+      file.text = "repositories {\n  system: GIT\n  local_root_path: \"\$PROJECT_DIR\"\n  revision: \"${revision.get()}\"\n}\n"
     }
   }
 }

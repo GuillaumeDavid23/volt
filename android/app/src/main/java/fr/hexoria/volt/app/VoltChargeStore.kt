@@ -102,6 +102,7 @@ object VoltChargeStore {
         val tripId = prefs.getString(KEY_TRIP, null)
         cached = null
         VoltTripResume.onCharging(started = false, tripId)
+        if (stop != null) VoltChargeOffer.onChargeRecorded()
         prefs.edit {
             remove(KEY)
             remove(KEY_TRIP)
@@ -110,6 +111,16 @@ object VoltChargeStore {
                 putString(KEY_STOPS, listOfNotNull(prefs.getString(KEY_STOPS, null), line).joinToString("\n"))
             }
         }
+    }
+
+    /**
+     * Ends [session] with [stop], unless it was closed meanwhile (the car left while the driver was still typing the
+     * level): a charge is recorded once.
+     */
+    fun endOnce(context: Context, session: ChargeSession, stop: ChargeStopEnergy): Boolean {
+        if (active(context)?.startMs != session.startMs) return false
+        end(context, stop)
+        return true
     }
 
     /** Stops recorded since [clearStops] (the trip cost reads them). */

@@ -1,11 +1,14 @@
 """Tests of the telemetry server: python3 -m unittest discover -s tools/volt/telemetry (no dependency)."""
 
+import contextlib
 import gzip
+import io
 import json
 import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -15,7 +18,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import analysis  # noqa: E402
 import base64  # noqa: E402
+import shutil  # noqa: E402
 import demo_data  # noqa: E402
+import store  # noqa: E402
 import tombstone  # noqa: E402
 from server import Api, Limiter, make_handler  # noqa: E402
 from store import DAY_MS, Store, now_ms  # noqa: E402
@@ -165,13 +170,173 @@ class ServerTest(ServerBase):
         self.assertGreater(self.store.purge(now_ms() + 31 * DAY_MS), 0)
         self.assertEqual(self.call("GET", "/v1/stats", self.reader)[1]["sessions"], 0)
 
+    def test_an_access_withdrawn_long_ago_is_forgotten(self):
+        cid, _ = self.store.add_client("Paul", "device")
+        self.store.revoke_client(cid)
+        known = lambda: cid in [c["id"] for c in self.store.clients()]  # noqa: E731
+        self.store.purge(now_ms() + 29 * DAY_MS)
+        self.assertTrue(known())
+        self.store.purge(now_ms() + 31 * DAY_MS)
+        self.assertFalse(known())
+        self.assertEqual(self.call("GET", "/v1/stats", self.reader)[0], 200)  # the live accesses stay
+        self.assertEqual(self.store.db().execute("PRAGMA secure_delete").fetchone()[0], 1)
+
+    def test_an_access_unused_for_a_year_is_forgotten(self):
+        known = lambda: self.dev in [c["id"] for c in self.store.clients()]  # noqa: E731
+        self.store.purge(now_ms() + 364 * DAY_MS)
+        self.store.purge(now_ms() + 364 * DAY_MS + 31 * DAY_MS)  # withdrawn here, still known
+        self.assertTrue(known())
+        self.assertEqual(self.ingest([])[0], 401)
+        self.store.purge(now_ms() + 800 * DAY_MS)
+        self.assertFalse(known())
+        self.assertEqual(self.call("GET", "/v1/stats", self.reader)[0], 200)  # readers do not expire
+
+    def test_a_restored_backup_does_not_bring_back_what_was_erased(self):
+        rec = lambda i, kind="gps", **f: {"id": "s%s:%s" % (i, kind), "sid": "s%s" % i, "t": now_ms(), "type": kind, "f": f}  # noqa: E731
+        phones = {}
+        for who in ("gone", "emptied", "narrowed", "cut", "kept"):
+            cid, token = self.store.add_client(who, "device")
+            self.store.set_consents(cid, {"levels": ["nav", "energy"], "t": 1, "text_version": 1})
+            self.store.ingest(cid, {"schema": 1, "events": [rec(who, "route_built"), rec(who, "energy_sample", soc_pct=50)]})
+            phones[who] = cid, token
+        backup = os.path.join(self.tmp.name, "backup.db")
+        self.store.db().execute("VACUUM INTO ?", (backup,))
+        self.store.forget_device(phones["gone"][0])
+        self.store.delete_device_data(phones["emptied"][0])
+        self.store.set_consents(phones["narrowed"][0], {"levels": ["energy"], "t": 2, "text_version": 1, "erase": True})
+        self.store.revoke_client(phones["cut"][0])
+        # The documented restore: the copy over the database, its -wal and -shm away; the list of erasures stays.
+        self.store.db().close()
+        self.store._local.conn = None
+        for end in ("-wal", "-shm"):
+            if os.path.exists(self.store.path + end):
+                os.remove(self.store.path + end)
+        shutil.copy(backup, self.store.path)
+
+        def check(st):
+            held = lambda who: {r["type"] for r in st.db().execute("SELECT type FROM events WHERE device=?", (phones[who][0],))}  # noqa: E731
+            self.assertEqual(held("gone"), set())
+            self.assertNotIn(phones["gone"][0], [c["id"] for c in st.clients()])
+            self.assertEqual(st.consents(phones["gone"][0]), [])
+            self.assertEqual(held("narrowed"), {"energy_sample"})
+            self.assertEqual(st.levels(phones["narrowed"][0]), ["energy"])
+            self.assertIsNone(st.authenticate(phones["cut"][1]))
+            self.assertEqual(held("kept"), {"route_built", "energy_sample"})
+            return held("emptied")
+
+        self.assertEqual(check(Store(self.store.path)), set())
+        st = Store(self.store.path)
+        time.sleep(0.01)
+        st.ingest(phones["emptied"][0], {"schema": 1, "events": [rec("later", "route_built")]})  # what comes after an erasure stays
+        self.assertEqual(check(Store(self.store.path)), {"route_built"})
+        st.purge(now_ms() + 61 * DAY_MS)
+        self.assertEqual(st.erasures.read(), [])
+
+    def test_both_services_keep_erasures_the_same_way(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "erasures.py")) as a, open(os.path.join(here, "..", "testers", "erasures.py")) as b:
+            self.assertEqual(a.read(), b.read())
+
     def test_body_limit(self):
         recs = [{"id": "z:%d" % i, "sid": "z", "t": now_ms(), "type": "gps", "f": {}} for i in range(5001)]
         self.assertEqual(self.ingest(recs)[0], 400)
 
+    def test_battery_evidence_is_the_weaker_end(self):
+        import store
+        ev = lambda a, b, end=40.0: store.evidence({  # noqa: E731
+            "soc_start_pct": 60.0, "soc_start_source": a, "soc_end_pct": end, "soc_end_source": b})
+        self.assertEqual("measured", ev("MEASURED", "MEASURED"))
+        self.assertEqual("confirmed", ev("MEASURED", "MANUAL"))
+        self.assertEqual("estimated", ev("MEASURED", "ESTIMATED", None))
+        self.assertEqual("simulated", ev("SIMULATED", "MEASURED"))
+        self.assertEqual("unknown", ev(None, None))
+
+    def test_a_car_with_an_engine_is_not_judged_by_the_battery_forecast(self):
+        import store
+        trip = {"soc_start_pct": 60.0, "soc_start_source": "MEASURED", "soc_end_pct": 40.0, "soc_end_source": "MEASURED",
+                "soc_pred_end_pct": 45.0, "pred_wh": 7000, "usable_kwh": 46.3, "end_ms": 1, "end_reason": "arrived"}
+        self.assertEqual(5.0, store.with_errors({**trip, "powertrain": "ELECTRIC"})["error_pts"])
+        for kind in ("DIESEL", "PETROL", "HYBRID", "PLUG_IN_HYBRID"):
+            t = store.with_errors({**trip, "powertrain": kind})
+            self.assertEqual(("engine", None, None), (t["evidence"], t["error_pts"], t["error_energy_pts"]))
+
     def test_openapi_and_schema_are_served(self):
         self.assertEqual(self.call("GET", "/v1/openapi.json", self.reader)[1]["openapi"], "3.1.0")
         self.assertIn("energy_prediction", self.call("GET", "/v1/schema", self.reader)[1]["types"])
+
+
+class PersistentConnectionTest(ServerBase):
+    """Early answers must not leave an unread body on a kept-alive connection (401 then 501 seen on the VPS)."""
+
+    def exchange(self, *requests, idle=0.5):
+        import socket
+
+        port = self.httpd.server_address[1]
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+            sock.sendall(b"".join(requests))
+            sock.settimeout(idle)
+            data = b""
+            try:
+                while True:
+                    chunk = sock.recv(65536)
+                    if not chunk:
+                        return data.decode("latin-1"), True  # the server closed the connection
+                    data += chunk
+            except TimeoutError:
+                return data.decode("latin-1"), False
+
+    @staticmethod
+    def post(path, body, token=None, extra=b""):
+        head = "POST %s HTTP/1.1\r\nHost: t\r\nContent-Type: application/json\r\n" % path
+        if token:
+            head += "Authorization: Bearer %s\r\n" % token
+        return head.encode() + extra + b"Content-Length: %d\r\n\r\n" % len(body) + body
+
+    GET_HEALTH = b"GET /healthz HTTP/1.1\r\nHost: t\r\n\r\n"
+
+    def statuses(self, text):
+        import re
+
+        return [int(m) for m in re.findall(r"HTTP/1\.1 (\d{3}) ", text)]
+
+    def test_refused_token_closes_the_connection_before_the_unread_body(self):
+        body = json.dumps({"schema": 1, "events": []}).encode()
+        text, closed = self.exchange(self.post("/v1/ingest", body), self.GET_HEALTH)
+        self.assertEqual(self.statuses(text), [401])
+        self.assertIn("Connection: close", text)
+        self.assertTrue(closed)
+
+    def test_too_large_body_closes_the_connection(self):
+        head = b"POST /v1/ingest HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer " + self.dev_token.encode()
+        head += b"\r\nContent-Length: %d\r\n\r\n" % (64 * 1024 * 1024)
+        text, closed = self.exchange(head + b"x" * 1024)
+        self.assertEqual(self.statuses(text), [413])
+        self.assertTrue(closed)
+
+    def test_bad_content_length_is_a_400_and_closes(self):
+        head = b"POST /v1/ingest HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer " + self.dev_token.encode()
+        text, closed = self.exchange(head + b"\r\nContent-Length: abc\r\n\r\n{}", self.GET_HEALTH)
+        self.assertEqual(self.statuses(text), [400])
+        self.assertTrue(closed)
+
+    def test_chunked_body_is_refused_and_closes(self):
+        head = b"POST /v1/ingest HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer " + self.dev_token.encode()
+        text, closed = self.exchange(head + b"\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n")
+        self.assertEqual(self.statuses(text), [400])
+        self.assertTrue(closed)
+
+    def test_bad_json_once_read_keeps_the_connection_alive(self):
+        text, closed = self.exchange(self.post("/v1/ingest", b"{not json", self.dev_token), self.GET_HEALTH)
+        self.assertEqual(self.statuses(text), [400, 200])
+        self.assertFalse(closed)
+
+    def test_valid_requests_share_one_connection(self):
+        body = json.dumps({"schema": 1, "batch": "seg-1.jsonl", "events": []}).encode()
+        text, closed = self.exchange(self.post("/v1/ingest", body, self.dev_token), self.GET_HEALTH,
+                                     self.post("/v1/ingest", body), self.GET_HEALTH)
+        self.assertEqual(self.statuses(text), [200, 200, 401])  # the 401 closes before the last request
+        self.assertTrue(closed)
+        self.assertNotIn("501", text)
 
 
 def _pb_varint(n):
@@ -293,6 +458,33 @@ class TripsAndCrashReportsTest(ServerBase):
         self.assertEqual(self.call("POST", "/v1/crash-reports", self.dev_token, body)[1]["rejected"], 1)
 
 
+class ConsentTableTest(ServerBase):
+    def test_whatever_is_chosen_a_field_needs_its_own_level(self):
+        fields = {k: 1 for k in [*store.FIELD_LEVEL, *store.SHARED, "a_new_field"]}
+        names = ("tech", "nav", "energy", "trace")
+        for bits in range(16):
+            chosen = [n for i, n in enumerate(names) if bits >> i & 1]
+            for etype in ("session_start", "trip_start", "gps"):
+                want = {k for k, lv in store.FIELD_LEVEL.items() if lv in chosen} | store.SHARED
+                got = store.keep_consented(etype, fields, chosen)
+                self.assertEqual(want if set(store.TYPE_LEVELS[etype]) & set(chosen) else None, got and set(got), (etype, chosen))
+
+    def test_traces_alone_hold_neither_speed_nor_altitude(self):
+        cid, _ = self.store.add_client("phone", "device", made_by="x")
+        self.store.set_consents(cid, {"levels": ["trace", "energy"], "t": 1, "text_version": 2})
+        fix = {"lat": 49.12345, "lon": 2.12345, "speed_mps": 20.5, "alt_m": 80.0, "accel_mps2": 0.1, "nav": True}
+
+        def send(seq):
+            e = {"id": "s:%d" % seq, "sid": "s", "seq": seq, "t": store.now_ms(), "type": "gps", "f": fix}
+            self.assertEqual(1, self.store.ingest(cid, {"schema": 1, "events": [e]})["accepted"])
+
+        send(1)
+        self.store.set_consents(cid, {"levels": ["trace"], "t": 2, "text_version": 2, "erase": True})
+        send(2)
+        for r in self.store.db().execute("SELECT f FROM events"):
+            self.assertEqual({"lat", "lon", "nav"}, set(json.loads(r["f"])))
+
+
 class TombstoneTest(unittest.TestCase):
     def test_truncated_file_is_read_as_far_as_it_goes(self):
         raw = fake_tombstone()
@@ -388,6 +580,20 @@ class AnalysisTest(unittest.TestCase):
                {"t": 40, "type": "obd_sample", "f": {"signal": "PACK_CURRENT", "value": 0.8}},
                {"t": 40, "type": "energy_sample", "f": {"raw_power_kw": 0.31, "current_sign": "UNKNOWN"}}]
         self.assertEqual(analysis.power_samples(evs), [])
+
+
+class RequestLogTest(ServerBase):
+    def test_no_identifier_in_the_request_log(self):
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            self.call("GET", "/v1/trips/trip-0123456789", self.reader)
+            self.call("DELETE", "/v1/devices/%s/data" % self.dev, self.admin)
+            self.call("GET", "/v1/me", self.dev_token)
+        text = log.getvalue()
+        self.assertIn("GET /v1/trips\n", text)
+        self.assertIn("DELETE /v1/devices\n", text)
+        self.assertNotIn("0123456789", text)
+        self.assertNotIn(self.dev, text)
 
 
 if __name__ == "__main__":

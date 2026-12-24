@@ -127,9 +127,8 @@ struct Subroute
 {
   void AddStyle(SubrouteStyle const & style);
 
-  // Alternative-route subroutes are rendered with a sub-1 alpha multiplier; the active route
-  // keeps the default 1.0. Used to skip alts when navigation is active.
-  bool IsAlternative() const { return m_alphaMul < 1.0f; }
+  // Used to skip alternative-route subroutes when navigation is active.
+  bool IsAlternative() const { return m_isAlternative; }
 
   df::RouteType m_routeType;
   m2::PolylineD m_polyline;
@@ -147,8 +146,10 @@ struct Subroute
   double m_headFakeDistance = 0.0;
   double m_tailFakeDistance = 0.0;
 
+  bool m_isAlternative = false;
+
   // Per-subroute alpha multiplier, applied to all style colors at render time. 1.0 is fully opaque.
-  // Used by alternative-route rendering to visually dim non-active alternatives.
+  // Dims non-active alternatives of the profiles without a dedicated alternative color.
   float m_alphaMul = 1.0f;
 };
 

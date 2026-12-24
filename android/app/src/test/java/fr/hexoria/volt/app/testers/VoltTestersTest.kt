@@ -1,0 +1,414 @@
+package fr.hexoria.volt.app.testers
+
+import android.app.Activity
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Looper
+import android.view.View
+import android.widget.CompoundButton
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import app.organicmaps.MwmApplication
+import app.organicmaps.R
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.sun.net.httpserver.HttpServer
+import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.telemetry.TelemetryPrefs
+import fr.hexoria.volt.app.update.VoltUpdates
+import fr.hexoria.volt.ev.telemetry.ConsentLevel
+import fr.hexoria.volt.ev.telemetry.LocationPrecision
+import fr.hexoria.volt.ev.testers.Suspension
+import fr.hexoria.volt.ev.testers.TesterAccess
+import fr.hexoria.volt.ev.testers.TesterClient
+import fr.hexoria.volt.ev.testers.TesterProfile
+import fr.hexoria.volt.ev.testers.TesterReply
+import fr.hexoria.volt.ev.testers.UserProfile
+import fr.hexoria.volt.ev.update.UpdateChannel
+import java.io.File
+import java.net.InetSocketAddress
+import java.util.Collections
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
+
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    sdk = [34],
+    application = VoltAppStartTest.NoCoreApplication::class,
+    instrumentedPackages = ["app.organicmaps.sdk"], // gives a body to the native methods
+)
+class VoltTestersTest {
+    private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
+    private val prefs get() = TelemetryPrefs(app)
+
+    private fun enrol(channel: String = "beta", user: UserProfile? = null) = VoltTesters.save(
+        app,
+        TesterAccess("d-1", "key-1", TesterProfile("Paul", channel, setOf(7L), emptyList()), user),
+    )
+
+    @Test
+    fun joiningSharesNothingByItself() {
+        // A phone that was set up by hand before: its old consent is not a consent for the programme.
+        prefs.consent = prefs.consent.copy(enabled = true, version = 1, location = LocationPrecision.PRECISE)
+        prefs.crashReports = true
+        enrol()
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+        assertFalse(prefs.consent.enabled)
+        assertFalse(prefs.crashReports)
+        assertEquals("d-1", VoltUpdates.prefs(app).login)
+        assertEquals("key-1", VoltUpdates.prefs(app).password)
+        assertEquals(UpdateChannel.BETA, VoltUpdates.prefs(app).channel)
+        assertTrue(VoltTesters.enrolled(app))
+    }
+
+    @Test
+    fun deletionSaysWhatTheServersReallyHold() {
+        val activity = Robolectric.buildActivity(Activity::class.java).get()
+        assertEquals(VoltDataDeletion.Case.NONE, VoltDataDeletion.case(activity))
+        prefs.deviceToken = "typed by hand"
+        assertEquals(VoltDataDeletion.Case.TELEMETRY, VoltDataDeletion.case(activity))
+        enrol()
+        assertEquals(VoltDataDeletion.Case.TESTER, VoltDataDeletion.case(activity))
+        TesterStore(app).accessEnded = true
+        assertEquals(VoltDataDeletion.Case.ENDED, VoltDataDeletion.case(activity))
+    }
+
+    /** Leaving, erasing the telemetry and deleting the profile are three acts: this one keeps profile and sharing. */
+    @Test
+    fun aSuspensionIsToldOnceAndTakesNothingFromTheNavigation() {
+        val nm = shadowOf(app.getSystemService(NotificationManager::class.java))
+        val s = Suspension(1L, "terms", "Raison", null, null)
+        val user = UserProfile("u", "Zoé", null, tester = true, telemetry = true, suspension = s)
+        enrol(user = user)
+        assertEquals(1, nm.size())
+        nm.allNotifications.clear()
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        VoltSuspension.tell(app, s)
+        assertEquals(0, nm.size())
+        VoltSuspension.tell(app, s.copy(appeal = "Non", answer = "Si"))
+        assertEquals(1, nm.size())
+        VoltSuspension.tell(app, null)
+        assertEquals(0, nm.size())
+        assertTrue(VoltTesters.active(app))
+        assertEquals("d-1", VoltUpdates.prefs(app).login) // still opens the maps
+    }
+
+    @Test
+    fun leavingTheProgrammeKeepsTheProfileAndStopsWhatWasSharedForIt() {
+        val user = UserProfile("u-1", "Zoé", null, tester = true, telemetry = true)
+        enrol(user = user)
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        prefs.choiceSent(10L)
+        assertTrue(VoltTesters.tester(app))
+        VoltTesters.left(app, answer(tester = false))
+        assertFalse(VoltTesters.tester(app))
+        assertTrue(VoltTesters.active(app))
+        assertEquals(user.copy(tester = false), TesterStore(app).user)
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+        assertTrue(prefs.choiceMs > 0) // the server is told
+    }
+
+    @Test
+    fun whatWasSharedBeforeJoiningOutlivesTheProgramme() {
+        enrol(user = UserProfile("u-1", "Zoé", null, tester = false, telemetry = true))
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.NAV), 10L, erase = false)
+        VoltTesters.keep(app, answer(tester = true))
+        assertEquals(setOf(ConsentLevel.TECH, ConsentLevel.NAV), prefs.levels)
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.ENERGY), 20L, erase = false)
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.NAV, ConsentLevel.ENERGY), 30L, erase = false)
+        prefs.wifiOnly = true
+        VoltTesters.keep(app, answer(tester = true)) // a synchronisation in between changes nothing
+        VoltTesters.keep(app, answer(tester = false)) // left on another phone
+        assertEquals(setOf(ConsentLevel.TECH), prefs.levels)
+        assertTrue(prefs.wifiOnly)
+        // Chosen after leaving: nothing to do with the tests any more.
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.NAV), 40L, erase = false)
+        VoltTesters.keep(app, answer(tester = false))
+        assertEquals(setOf(ConsentLevel.TECH, ConsentLevel.NAV), prefs.levels)
+    }
+
+    private fun answer(tester: Boolean) =
+        mapOf("user_id" to "u-1", "username" to "Zoé", "tester" to tester, "telemetry" to true)
+
+    @Test
+    fun aReportNeedsItsOwnAgreementAndAsksAgainWhenItChanges() {
+        enrol()
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        val f = VoltReportFragment()
+        a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, f).commitNow()
+        val v = f.requireView()
+        val agree = v.findViewById<CompoundButton>(R.id.volt_report_consent)
+        assertFalse(agree.isChecked)
+        val chips = v.findViewById<ChipGroup>(R.id.volt_report_categories)
+        (chips.getChildAt(0) as Chip).isChecked = true
+        val outbox = File(app.filesDir, "testers/outbox")
+        fun waiting() = outbox.listFiles().orEmpty().filter { it.name.endsWith(".json") }
+        v.findViewById<View>(R.id.volt_report_send).performClick()
+        assertTrue(v.findViewById<View>(R.id.volt_report_send).isEnabled) // nothing was started
+        assertEquals(app.getString(R.string.volt_testers_report_consent_missing), ShadowToast.getTextOfLatestToast())
+        assertEquals(0, waiting().size)
+
+        agree.isChecked = true
+        v.findViewById<CompoundButton>(R.id.volt_report_context).isChecked = false
+        assertFalse(agree.isChecked)
+        agree.isChecked = true
+        v.findViewById<View>(R.id.volt_report_send).performClick()
+        val end = System.currentTimeMillis() + 5_000
+        while (waiting().isEmpty() && System.currentTimeMillis() < end) Thread.sleep(20)
+        assertTrue("\"consent\":1" in waiting().single().readText())
+        a.pause().stop().destroy()
+    }
+
+    @Test
+    fun joiningAsksForNoTelemetryToken() {
+        prefs.deviceToken = "typed by hand"
+        enrol()
+        assertEquals("", prefs.deviceToken)
+    }
+
+    @Test
+    fun eachLevelStandsAlone() {
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.ENERGY), 10L, erase = false)
+        assertTrue(prefs.consent.enabled)
+        assertEquals(LocationPrecision.NONE, prefs.consent.location)
+        assertFalse(prefs.crashReports)
+        prefs.setLevels(setOf(ConsentLevel.TECH), 20L, erase = false)
+        assertTrue(prefs.crashReports)
+        assertEquals(20L, prefs.crashReportsSinceMs)
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.TRACE), 30L, erase = false)
+        assertEquals(20L, prefs.crashReportsSinceMs)
+        assertEquals(LocationPrecision.PRECISE, prefs.consent.location)
+    }
+
+    @Test
+    fun anErasureNotYetSentSurvivesALaterChoice() {
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.NAV), 10L, erase = false)
+        prefs.choiceSent(10L)
+        assertEquals(0L, prefs.choiceMs)
+        prefs.setLevels(emptySet(), 20L, erase = true)
+        prefs.setLevels(setOf(ConsentLevel.TECH), 30L, erase = false)
+        assertTrue(prefs.choice().contains("\"erase\":true"))
+        // The answer to an older choice does not hide the newer one.
+        prefs.choiceSent(20L)
+        assertEquals(30L, prefs.choiceMs)
+    }
+
+    @Test
+    fun aChoiceMadeForAnOlderTextIsAskedAgain() {
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        app.getSharedPreferences("volt_test_telemetry", Context.MODE_PRIVATE).edit()
+            .putInt("levels_text_version", 0).commit()
+        assertTrue(prefs.levelsOutdated)
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+        assertFalse(prefs.consent.enabled)
+    }
+
+    @Test
+    fun aRevokedPhoneStopsSharingAndKeepsItsLogin() {
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        VoltTesters.call(app) { _, _ -> TesterReply.Unreachable }
+        assertTrue(VoltTesters.active(app))
+        VoltTesters.call(app) { _, _ -> TesterReply.Refused(401, "no_access") }
+        assertTrue(VoltTesters.enrolled(app))
+        assertFalse(VoltTesters.active(app))
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+    }
+
+    @Test
+    fun aHandMadeSetupKeepsItsOwnRules() {
+        assertNull(prefs.levels)
+        assertFalse(VoltTesters.enrolled(app))
+        prefs.crashReports = true
+        assertTrue(prefs.crashReports)
+    }
+
+    @Test
+    fun theProfileRemembersWhatIsHeld() {
+        enrol()
+        assertEquals(setOf(7L), TesterStore(app).profile?.held)
+        assertTrue(TesterClient.BASE.startsWith("https://"))
+    }
+
+    /** A tester server on this machine: [answer] gives the status and the body, null cuts the connection. */
+    private fun serving(answer: (String) -> Pair<Int, String>?, block: (List<String>) -> Unit) {
+        val asked = Collections.synchronizedList(mutableListOf<String>())
+        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        http.createContext("/") { x ->
+            val line = x.requestMethod + " " + x.requestURI.path
+            asked += line
+            answer(line)?.let { (code, body) ->
+                x.sendResponseHeaders(code, body.length.toLong())
+                x.responseBody.write(body.toByteArray())
+            }
+            x.close()
+        }
+        http.start()
+        val real = VoltTesters.client
+        VoltTesters.client = TesterClient("http://127.0.0.1:${http.address.port}") { it }
+        try {
+            block(asked)
+        } finally {
+            VoltTesters.client = real
+            http.stop(0)
+        }
+    }
+
+    private fun waitFor(done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!done() && System.currentTimeMillis() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        assertTrue(done())
+    }
+
+    private fun sharing(user: UserProfile? = null) {
+        enrol(user = user)
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.TRACE), 10L, erase = false)
+        prefs.deviceToken = "tok"
+    }
+
+    @Test
+    fun aDeletionStopsThePhoneAtOnceAndIsAskedAgainUntilTheServerConfirms() {
+        sharing()
+        var up = false
+        serving({ if (up) 200 to "{\"erased\": true}" else null }) { asked ->
+            var confirmed: Boolean? = null
+            VoltTesters.eraseAll(app) { confirmed = it }
+            // Before any answer.
+            assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+            assertFalse(prefs.consent.enabled)
+            assertEquals("", prefs.deviceToken)
+            waitFor { confirmed != null }
+            assertEquals(false, confirmed)
+            assertTrue("kept to ask again", VoltTesters.active(app))
+            assertTrue(VoltTesters.leaving(app))
+            VoltTesters.setLevels(app, setOf(ConsentLevel.TECH), erase = false)
+            assertEquals("nothing starts again meanwhile", emptySet<ConsentLevel>(), prefs.levels)
+            up = true
+            assertTrue(VoltTesters.sync(app)) // the daily exchange, or the retry
+            waitFor { !VoltTesters.enrolled(app) }
+            assertFalse(VoltTesters.leaving(app))
+            assertFalse("confirmed: nothing to remind", TesterStore(app).oldRequest)
+            assertEquals(setOf("DELETE /me"), asked.toSet())
+        }
+    }
+
+    @Test
+    fun aConfirmedDeletionLeavesNothing() {
+        sharing()
+        serving({ 200 to "{\"erased\": true}" }) {
+            var confirmed: Boolean? = null
+            VoltTesters.eraseAll(app) { confirmed = it }
+            waitFor { confirmed != null }
+            assertEquals(true, confirmed)
+            assertFalse(VoltTesters.enrolled(app))
+        }
+    }
+
+    @Test
+    fun anAccessTheServerNoLongerKnowsIsNotSaidToBeErased() {
+        sharing()
+        serving({ 401 to "{\"error\": \"no_access\"}" }) { asked ->
+            var confirmed: Boolean? = null
+            VoltTesters.eraseAll(app) { confirmed = it }
+            waitFor { confirmed != null }
+            assertEquals(false, confirmed)
+            assertFalse(VoltTesters.active(app))
+            assertTrue(VoltTesters.sync(app)) // and it is not asked for ever
+            assertEquals(1, asked.size)
+            assertFalse("the screen says it already", TesterStore(app).oldRequest)
+            enrol() // a new invitation starts afresh, without hiding that the old request was never confirmed
+            assertFalse(VoltTesters.leaving(app))
+            assertTrue(VoltTesters.active(app))
+            assertTrue(TesterStore(app).oldRequest)
+            VoltTesters.leave(app)
+            assertTrue("nor when this phone forgets the access", TesterStore(app).oldRequest)
+        }
+    }
+
+    @Test
+    fun aLevelChosenWhileTheTelemetryIsBeingErasedWaitsForTheServer() {
+        sharing()
+        var up = false
+        val profile = "{\"user_id\": \"u-1\", \"telemetry\": false}"
+        serving({ line ->
+            when {
+                !up -> null
+                line == "POST /me/telemetry" -> 503 to "{}"
+                else -> 200 to profile
+            }
+        }) { asked ->
+            var confirmed: Boolean? = null
+            VoltTesters.eraseTelemetry(app) { confirmed = it }
+            waitFor { confirmed != null }
+            assertEquals(false, confirmed)
+            VoltTesters.setLevels(app, setOf(ConsentLevel.TECH), erase = false)
+            up = true
+            VoltTesters.sync(app)
+            assertEquals(
+                listOf("DELETE /me/telemetry", "POST /me", "POST /me/telemetry"),
+                asked.dropWhile { it == "DELETE /me/telemetry" }.let { listOf("DELETE /me/telemetry") + it },
+            )
+            assertEquals("the new choice is kept", setOf(ConsentLevel.TECH), prefs.levels)
+            assertEquals(emptySet<Withdrawal>(), TesterStore(app).withdrawals)
+        }
+    }
+
+    @Test
+    fun leavingWithoutAnAnswerStopsOnlyWhatWasSharedForTheTest() {
+        enrol(user = UserProfile("u-1", "Zoé", null, tester = false, telemetry = true))
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        VoltTesters.keep(app, answer(tester = true))
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.TRACE), 20L, erase = false)
+        var up = false
+        val left = "{\"user_id\": \"u-1\", \"username\": \"Zoe\", \"tester\": false, \"telemetry\": true}"
+        serving({ if (up) 200 to left else null }) {
+            var confirmed: Boolean? = null
+            VoltTesters.leaveProgramme(app) { confirmed = it }
+            assertEquals(setOf(ConsentLevel.TECH), prefs.levels)
+            waitFor { confirmed != null }
+            assertTrue(VoltTesters.tester(app))
+            up = true
+            assertTrue(VoltTesters.settle(app))
+            assertFalse(VoltTesters.tester(app))
+            assertEquals("stopped once, not twice", setOf(ConsentLevel.TECH), prefs.levels)
+        }
+    }
+
+    @Test
+    fun theContactIsReadableWhenNothingCanOpenThePage() {
+        sharing()
+        TesterStore(app).accessEnded = true
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        a.setup()
+        shadowOf(app).checkActivities(true) // no browser on this phone
+        VoltDataDeletion.ask(a.get())
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val text = dialog.findViewById<TextView>(android.R.id.message)?.text.toString()
+        assertTrue(text, VoltDataDeletion.CONTACT in text)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(VoltDataDeletion.CONTACT in ShadowToast.getTextOfLatestToast())
+        assertTrue(VoltDataDeletion.PAGE_URL in ShadowToast.getTextOfLatestToast())
+        a.pause().stop().destroy()
+    }
+}

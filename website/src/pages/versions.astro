@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Pending from '../components/Pending.astro';
+import Glyph from '../components/Glyph.astro';
+import { frDate, versions } from '../lib/content';
+const v = versions();
+---
+<Base title="Journal des versions" description="Les versions de test de VoltNav, ce qu'elles apportent et leurs limites connues.">
+  <PageHead rubric="Versions" title="Journal des versions." lede="Les versions de test distribuées à ce jour, de la plus récente à la plus ancienne, avec leurs limites connues." />
+  <div class="deep body">
+    <div class="wrap">
+      {v ? (
+        <ol class="rel" role="list">
+          {v.map((it, i) => (
+            <li class="reveal">
+              <span class="mk" aria-hidden="true"><Glyph name={i === 0 ? 'hex' : 'ring'} size={i === 0 ? 24 : 16} /></span>
+              <div class="meta">
+                <h2>{it.version}</h2>
+                <p>{it.date && <time datetime={it.date}>{frDate(it.date)}</time>}{it.status && <> · {it.status}</>}</p>
+              </div>
+              <div class="content">
+                                {it.highlights && it.highlights.length > 0 && <ul class="hl">{it.highlights.map((h) => <li>{h}</li>)}</ul>}
+                {it.limits && it.limits.length > 0 && (
+                  <div class="known"><p class="k-t">Limites connues</p><ul>{it.limits.map((k) => <li>{k}</li>)}</ul></div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : <Pending />}
+    </div>
+  </div>
+</Base>
+<style>
+  .body { padding-block: var(--space-8) var(--space-9); --glyph-ink: var(--night-900); }
+  .rel { position: relative; display: grid; }
+  .rel::before { content: ''; position: absolute; left: 14px; top: 12px; bottom: 12px; width: 3px; background: var(--cyan); border-radius: 3px; }
+  .rel > li { position: relative; display: grid; grid-template-columns: 30px minmax(0, 15rem) minmax(0, 1fr); gap: var(--space-5); padding-bottom: var(--space-8); }
+  .mk { width: 30px; height: 30px; display: grid; place-items: center; color: var(--cyan); background: var(--night-900); border-radius: 50%; z-index: 1; }
+  .meta h2 { font-size: var(--step-2); }
+  .meta p { color: var(--mist); font-size: var(--step--1); margin-top: var(--space-2); }
+  .content { display: grid; gap: var(--space-4); max-width: var(--measure); }
+  .sum { font-size: var(--step-1); line-height: 1.45; }
+  .hl { padding-left: 1.1rem; display: grid; gap: var(--space-2); color: var(--snow); }
+  .known { border-left: 2px solid var(--amber); padding-left: var(--space-4); color: var(--mist); font-size: var(--step--1); }
+  .k-t { color: var(--amber); font-weight: 650; margin-bottom: var(--space-2); }
+  .known ul { padding-left: 1.1rem; display: grid; gap: var(--space-1); }
+  @media (max-width: 52rem) { .rel > li { grid-template-columns: 30px 1fr; } .content { grid-column: 2; } }
+</style>

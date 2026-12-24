@@ -1,0 +1,29 @@
+{
+  "name": "voltnav-website",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "build:fixture": "DEMO_FIXTURE=1 astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 4321",
+    "check": "astro check",
+    "test": "npm run test:unit && npm run test:links && npm run test:e2e",
+    "test:unit": "node --test tests/demo-core.test.ts tests/place-link.test.ts tests/invitation.test.ts",
+    "test:links": "node tests/check-links.mjs",
+    "test:e2e": "BROWSER=chromium node tests/run-e2e.mjs && BROWSER=firefox node tests/run-e2e.mjs && BROWSER=webkit node tests/run-e2e.mjs",
+    "fixture": "node tests/fixtures/make-fixture.mjs"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/roboto-flex": "^5.3.2",
+    "astro": "^7.5.2",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "lighthouse": "^13.9.0"
+  }
+}

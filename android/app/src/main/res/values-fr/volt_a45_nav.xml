@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_nav_then">Puis</string>
+  <string name="volt_nav_step_line">Prochaine recharge\u00A0: %1$s</string>
+  <string name="volt_nav_step_soc">%1$d %% prévus</string>
+  <string name="volt_nav_planned">prévu</string>
+  <string name="volt_nav_trio_dest">à %1$s · arrivée</string>
+  <string name="volt_nav_trio_dest_unnamed">à l\'arrivée</string>
+  <string name="volt_nav_cmd_search">Borne, pause ou étape</string>
+  <string name="volt_nav_cmd_voice_settings">Réglages vocaux</string>
+  <string name="volt_nav_cmd_settings">Paramètres</string>
+  <string name="volt_nav_cmd_voice">Voix</string>
+  <string name="volt_nav_cmd_more">Plus de commandes</string>
+</resources>

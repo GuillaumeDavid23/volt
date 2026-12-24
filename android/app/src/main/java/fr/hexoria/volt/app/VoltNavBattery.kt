@@ -56,7 +56,8 @@ object VoltNavBattery {
     fun estimate(info: RoutingInfo): ArrivalEstimate? {
         val distance = info.distToTarget ?: return null
         if (!distance.isValid) return null
-        return VoltVehicle.snapshot(toKm(distance), info.totalTimeInSeconds.toDouble(), chargingStopsAhead()).arrival
+        val km = VoltVehicle.remainingKm(toKm(distance), info.completionPercent)
+        return VoltVehicle.snapshot(km, info.totalTimeInSeconds.toDouble(), chargingStopsAhead()).arrival
     }
 
     /** True while a charging stop added by Volt is still ahead on the route. */
@@ -81,7 +82,8 @@ object VoltNavBattery {
 
     /** Distance left on the route in km, or null when the router has none. */
     @JvmStatic
-    fun remainingKm(info: RoutingInfo): Double? = info.distToTarget?.takeIf { it.isValid }?.let { toKm(it) }
+    fun remainingKm(info: RoutingInfo): Double? = info.distToTarget?.takeIf { it.isValid }
+        ?.let { VoltVehicle.remainingKm(toKm(it), info.completionPercent) }
         ?.takeIf { it.isFinite() }
 
     @Suppress("MagicNumber")

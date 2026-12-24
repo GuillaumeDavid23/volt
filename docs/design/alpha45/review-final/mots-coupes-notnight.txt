@@ -1,0 +1,41 @@
+s06-prep-recharges-320-f10: Recharges
+s06-prep-recharges-320-f10: Recharges
+s06-prep-recharges-320-f20: Première recharge · 18:53
+s06-prep-recharges-320-f20: Ionity Aire de Poitiers Sud
+s07-prep-recharges-ouvert-320-f10: Recharges
+s07-prep-recharges-ouvert-320-f10: Recharges
+s07-prep-recharges-ouvert-320-f20: Première recharge · 18:53
+s07-prep-recharges-ouvert-320-f20: Ionity Aire de Poitiers Sud
+s07-prep-recharges-ouvert-320-f20: Détails
+s08-comparaison-320-f10: Recharges
+s08-comparaison-320-f10: Recharges
+s08-comparaison-320-f10: Recharges
+s08-comparaison-320-f20: Première recharge · 18:53
+s08-comparaison-320-f20: Ionity Aire de Poitiers Sud
+s10-guidage-320-f20: min
+s10-guidage-320-f20: 612
+s10-guidage-320-f20: km
+s10-guidage-412-f20: km
+s11-guidage-deplie-320-f20: min
+s11-guidage-deplie-320-f20: 612
+s11-guidage-deplie-320-f20: km
+s11-guidage-deplie-412-f20: km
+s13-vehicule-320-f20: estimation centrale à 80 km/h, 2 °C
+≈ 135 km sur autoroute (130 km/h)
+199 à 298 km · modèle, apprentissage en cours
+s13-vehicule-320-f20: Laboratoire OBD2 (expérimental)
+s13-vehicule-320-f20: Simulation
+s13-vehicule-320-f20: Données fictives pour les tests. Affichées « SIMULATION » partout dans l’application.
+s14-tableau-320-f20: estimation centrale à 80 km/h, 2 °C
+≈ 135 km sur autoroute (130 km/h)
+199 à 298 km · modèle, apprentissage en cours
+s14-tableau-320-f20: Laboratoire OBD2 (expérimental)
+s14-tableau-320-f20: Simulation
+s14-tableau-320-f20: Données fictives pour les tests. Affichées « SIMULATION » partout dans l’application.
+s16-reglages-320-f20: Confidentialité
+s21-apropos-320-f20: github.com/GuillaumeDavid23/volt
+s21-apropos-320-f20: OpenStreetMap
+s21-apropos-320-f20: Bornes de recharge : fichier consolidé IRVE, transport.data.gouv.fr, Licence Ouverte 2.0.
+s21-apropos-320-f20: Commerces hors ligne : © Overture Maps Foundation (CDLA-Permissive-2.0, Apache 2.0, CC0 selon la source) et répertoire SIRENE de l’INSEE (Licence Ouverte 2.0). Packs sous ODbL, sans données OpenStreetMap.
+s22-menu-plus-320-f10: Ajouter un lieu sur OpenStreetMap
+s22-menu-plus-412-f20: Ajouter un lieu sur OpenStreetMap

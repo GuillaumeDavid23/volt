@@ -55,7 +55,10 @@ import app.organicmaps.widget.SearchShimmerView;
 import app.organicmaps.widget.SearchToolbarController;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
+import fr.hexoria.volt.app.search.VoltOnlineSearch;
+import fr.hexoria.volt.app.search.VoltSearchList;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
+import fr.hexoria.volt.app.telemetry.VoltSearchQuality;
 import fr.hexoria.volt.ev.search.SearchThrottle;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -69,6 +72,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private final LastPosition mLastPosition = new LastPosition();
   private SearchFragmentListener mSearchFragmentListener;
   private View mResultsFrame;
+  @Nullable
+  private fr.hexoria.volt.app.search.VoltMissingMapBar mMissingMap;
   @Nullable
   private RecyclerView mResults;
   private int mNavH = 0;
@@ -93,8 +98,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   // Debouncer for runSearch() — collapses bursts of keystrokes into a single engine invocation.
   // searchInteractive() fans out to both SearchInViewport + EverywhereSearch internally, so the
-  // saving doubles for the per-prefix cost. ~200 ms matches the Material Design autocomplete guidance.
-  private static final long SEARCH_DEBOUNCE_MS = 200;
+  // saving doubles for the per-prefix cost. ~200 ms matches the Material Design autocomplete guidance;
+  // VoltNav: longer after a one-letter word (SearchRefine.debounceMs).
   private final Handler mSearchDebounceHandler = new Handler(Looper.getMainLooper());
   private final Runnable mDebouncedRunSearch = this::runSearch;
   // Volt (FB-024): lets a running search show results before the next keystroke replaces it.
@@ -104,10 +109,34 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private long mRunningTimestamp;
   // A search started before this view existed (search reopened while it runs): its timestamp is adopted.
   private static final long ADOPT_RUNNING_SEARCH = Long.MIN_VALUE;
+  // VoltNav: where the list was when a result opened its place page, restored on the way back for the same query.
+  @Nullable
+  private static android.os.Parcelable sListState;
+  @Nullable
+  private static String sListStateQuery;
   @Nullable
   private String mRunningQuery;
   @Nullable
   private String mShownQuery;
+  // VoltNav: the results of the core, which online results (VoltOnlineSearch) may follow in the list.
+  @Nullable
+  private SearchResult[] mCoreResults;
+  // VoltNav: one list for the engine's batches and the online complement, which never moves the rows already read
+  // nor the rows under the finger (docs/volt/places/SEARCH_STABLE_LIST.md).
+  private final VoltSearchList mStableList = new VoltSearchList(rows -> {
+    // A list read from its top stays at its top: rows inserted above the first visible one would otherwise keep
+    // that row as the anchor and leave the list scrolled down, first results hidden (S26, 23/12).
+    final boolean atTop = mResults == null || !mResults.canScrollVertically(-1);
+    if (this.mSearchAdapter != null)
+      this.mSearchAdapter.submit(rows, mCoreResults);
+    if (atTop && mResults != null)
+      mResults.scrollToPosition(0);
+    // The skeleton stays until there are rows to show: the first batch may be held a moment (StableResults).
+    if (!rows.isEmpty())
+      hideShimmer();
+    updateResultsPlaceholder();
+    return kotlin.Unit.INSTANCE;
+  });
 
   // Last (hasQuery, activeTab) snapshot applied by syncNestedScrollingState(); both null until the
   // first call. Used to skip the repeat work / requestLayout() when neither input changed.
@@ -217,6 +246,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // observer instance, so a fresh lambda would stack up another observer on each foreground.
   private final Observer<Integer> mMyPositionModeObserver = mode -> updatePickerRowsIfPicking();
   private boolean mSearchRunning;
+  /** VoltNav: the text of the last search that ended, null after a stop. */
+  @Nullable
+  private String mEndedQuery;
 
   private static boolean doShowDownloadSuggest()
   {
@@ -399,10 +431,13 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void updateResultsPlaceholder()
   {
-    final boolean show = !mSearchRunning && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
+    // VoltNav: "not found" only for the text whose search ended empty, not for a shorter one while typing goes on.
+    final boolean typedOn = mEndedQuery != null && !mEndedQuery.equals(getQuery());
+    final boolean show =
+        !mSearchRunning && !typedOn && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
 
     if (show)
-      mResultsPlaceholder.bind(getQuery(), mapsDate(), !RoutingController.get().isNavigating());
+      mResultsPlaceholder.bind(getQuery(), mapsDate());
     UiUtils.showIf(show, mResultsPlaceholder);
   }
 
@@ -430,13 +465,6 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     public void onDownloadMaps()
     {
       startActivity(new Intent(requireContext(), DownloaderActivity.class));
-    }
-
-    @Override
-    public void onAddPlace()
-    {
-      if (requireActivity() instanceof MwmActivity activity)
-        activity.showPositionChooserForEditor(true /* isBusiness */, false /* applyPosition */);
     }
   };
 
@@ -495,6 +523,36 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     root.findViewById(R.id.choose_on_map).setOnClickListener(v -> mSearchFragmentListener.onChooseOnMapClicked());
     mResultsFrame = root.findViewById(R.id.results_frame);
     mResults = mResultsFrame.findViewById(R.id.recycler);
+    // VoltNav: no item animation. The default animator fades the removed rows out before the new ones fade in,
+    // so a list whose rows were replaced looked empty for about 120 ms (emulator, 23/12); rows now change at once.
+    mResults.setItemAnimator(null);
+    mResults.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+      @Override
+      public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull android.view.MotionEvent e)
+      {
+        final int action = e.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN)
+          mStableList.touch(true);
+        else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL)
+          mStableList.touch(false);
+        return false;
+      }
+    });
+    mResults.addOnScrollListener(new RecyclerView.OnScrollListener() {
+      @Override
+      public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState)
+      {
+        mStableList.scroll(newState != RecyclerView.SCROLL_STATE_IDLE);
+      }
+    });
+    mMissingMap = mResultsFrame.findViewById(R.id.volt_missing_map);
+    mMissingMap.setOnShown(height -> {
+      mResults.setPadding(mResults.getPaddingLeft(), height, mResults.getPaddingRight(), mResults.getPaddingBottom());
+      // The list keeps its first row where it was, under the bar (Caen, 22/12): bring it below when at the top.
+      if (!mResults.canScrollVertically(-1))
+        mResults.scrollToPosition(0);
+      return kotlin.Unit.INSTANCE;
+    });
     setRecyclerScrollListener(mResults);
     ViewCompat.setOnApplyWindowInsetsListener(mResults, (v, insets) -> {
       mNavH = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
@@ -540,6 +598,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     {
       mSearchAdapter.refreshData(cachedResults);
       mShownQuery = cachedQuery;
+      if (sListState != null && TextUtils.equals(sListStateQuery, cachedQuery) && mResults.getLayoutManager() != null)
+        mResults.getLayoutManager().onRestoreInstanceState(sListState);
+      sListState = null;
       mSearchRunning = false;
       mToolbarController.showProgress(false);
       updateFrames();
@@ -554,6 +615,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mSearchRunning = true;
       mRunningTimestamp = ADOPT_RUNNING_SEARCH;
       mRunningQuery = cachedQuery;
+      mStableList.start(mSearchAdapter.shownKeys());
       updateFrames();
       updateResultsPlaceholder();
       mSearchViewModel.clearPendingRequest();
@@ -675,6 +737,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   public void onDestroyView()
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    VoltSearchQuality.METER.left();
     SearchEngine.INSTANCE.removeListener(this);
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
@@ -698,6 +761,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private boolean tryRecognizeHiddenCommand(@NonNull String query)
   {
+    // VoltNav: hidden test commands exist only in debug builds (privacy audit P2).
+    if (!fr.hexoria.volt.app.VoltDevTools.getEnabled())
+      return false;
     for (HiddenCommand command : getHiddenCommands())
     {
       if (command.execute(query))
@@ -722,6 +788,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   void showSingleResultOnMap(@NonNull SearchResult result, int resultIndex)
   {
+    VoltSearchQuality.METER.chosen(resultIndex + 1);
     final String query = getQuery();
     if (Config.isSearchHistoryEnabled())
     {
@@ -729,6 +796,11 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mSearchViewModel.notifyHistoryChanged();
     }
     SearchEngine.INSTANCE.setQuery(query);
+    if (mResults.getLayoutManager() != null)
+    {
+      sListState = mResults.getLayoutManager().onSaveInstanceState();
+      sListStateQuery = query;
+    }
     mToolbarController.deactivate();
 
     // Commit the pending route pick directly instead of opening a place page that asks the user to
@@ -747,7 +819,33 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     }
 
-    SearchEngine.INSTANCE.selectResult(resultIndex);
+    // VoltNav: an online result is not in the core's results.
+    if (mCoreResults != null && resultIndex >= mCoreResults.length)
+    {
+      VoltOnlineSearch.show(result);
+      return;
+    }
+    // VoltNav: never another place than the row touched. The list can be older than the engine's last results
+    // (typing corrections, narrowed rows): select by identity, else show the row's own place.
+    if (!SearchEngine.INSTANCE.selectShownResult(resultIndex, result) && (result.lat != 0 || result.lon != 0))
+      VoltOnlineSearch.show(result);
+  }
+
+  // VoltNav (A5): the result goes into the route as a stop; the controller then closes the search.
+  void addResultAsStop(@NonNull SearchResult result)
+  {
+    if (!fr.hexoria.volt.app.search.VoltSearchResultActions.INSTANCE.canAddStop())
+      return;
+    final String query = getQuery();
+    if (Config.isSearchHistoryEnabled())
+    {
+      SearchRecents.add(query, requireContext());
+      mSearchViewModel.notifyHistoryChanged();
+    }
+    SearchEngine.INSTANCE.setQuery(query);
+    final String subtitle = result.description == null ? "" : result.description.localizedFeatureType;
+    RoutingController.get().addStop(
+        MapObject.createMapObject(MapObject.SEARCH, result.name, subtitle, result.lat, result.lon));
   }
 
   private void onSearchEnd()
@@ -770,14 +868,17 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     mRunningQuery = null;
+    mEndedQuery = null;
     SearchEngine.INSTANCE.cancel();
     updateSearchView();
   }
 
   private void runSearchDebounced()
   {
+    updateResultsPlaceholder();
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
-    mSearchDebounceHandler.postDelayed(mDebouncedRunSearch, SEARCH_DEBOUNCE_MS);
+    mSearchDebounceHandler.postDelayed(mDebouncedRunSearch,
+                                       fr.hexoria.volt.ev.search.SearchRefine.debounceMs(getQuery()));
   }
 
   private void runSearch()
@@ -828,9 +929,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     }
 
+    VoltSearchQuality.METER.started(query.length());
     mSearchRunning = true;
     mRunningTimestamp = timestamp;
     mRunningQuery = query;
+    // VoltNav: rows still shown after narrowing keep their place when the new results confirm them.
+    mStableList.start(mSearchAdapter.shownKeys());
     mSearchThrottle.onSearchStarted(SystemClock.uptimeMillis());
     mToolbarController.showProgress(true);
     updateResultsPlaceholder();
@@ -856,6 +960,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
 
     mShownQuery = mRunningQuery;
+    VoltSearchQuality.METER.results(results.length);
     refreshSearchResults(results);
   }
 
@@ -866,7 +971,35 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mRunningTimestamp = timestamp;
     if (timestamp != mRunningTimestamp)
       return;
+    VoltSearchQuality.METER.ended();
+    mEndedQuery = mRunningQuery;
     onSearchEnd();
+    // VoltNav: the last batch is shown now, even within the first hold.
+    final boolean shown = mRunningQuery != null && mRunningQuery.equals(mShownQuery) && mCoreResults != null;
+    mStableList.local(shown ? mCoreResults : new SearchResult[0], true);
+    completeOnline();
+  }
+
+  /** VoltNav: online results after the local ones, only if the user switched the complement on. */
+  private void completeOnline()
+  {
+    final String query = mRunningQuery;
+    if (!isAdded() || query == null || !query.equals(getQuery()))
+      return;
+    // No update at all means the core found nothing for this text.
+    final SearchResult[] core = query.equals(mShownQuery) && mCoreResults != null ? mCoreResults : new SearchResult[0];
+    final long generation = mStableList.getGeneration();
+    VoltOnlineSearch.onLocalResults(requireContext(), query, core, online -> {
+      if (!isAdded() || !query.equals(getQuery()) || (core.length > 0 && core != mCoreResults))
+        return kotlin.Unit.INSTANCE;
+      mCoreResults = core;
+      mShownQuery = query;
+      hideShimmer();
+      updateFrames();
+      // Appended below the local rows, without duplicates; ignored if another search started meanwhile.
+      mStableList.online(generation, online);
+      return kotlin.Unit.INSTANCE;
+    });
   }
 
   /** Volt (FB-024): hides results that no longer fit the text (deletion, other query) until the new ones come. */
@@ -904,10 +1037,11 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void refreshSearchResults(@NonNull SearchResult[] results)
   {
+    VoltOnlineSearch.cancel();
+    mCoreResults = results;
     mSearchRunning = true;
-    hideShimmer();
     updateFrames();
-    mSearchAdapter.refreshData(results);
+    mStableList.local(results, false);
     mToolbarController.showProgress(true);
   }
 
@@ -1160,6 +1294,13 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     {
       if (!isAdded())
         return;
+      VoltOnlineSearch.cancel();
+      // VoltNav (A5): a town whose map is missing is still found by the national index; offer its map.
+      if (mMissingMap != null)
+        mMissingMap.update(fr.hexoria.volt.ev.search.SearchRefine.significantChars(query)
+                                   < fr.hexoria.volt.ev.search.SearchRefine.MIN_ENGINE_CHARS
+                               ? null
+                               : query);
 
       mSearchViewModel.setCurrentToolbarCategorical(isCategory());
 
@@ -1171,7 +1312,24 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
         return;
       }
 
+      // VoltNav (A5): one letter is not searched (seconds over the whole map for little); the history and the
+      // favourites tabs stay up instead. Two letters already find BK, WC, A1, CHU.
+      if (fr.hexoria.volt.ev.search.SearchRefine.significantChars(query)
+              < fr.hexoria.volt.ev.search.SearchRefine.MIN_ENGINE_CHARS
+          && !query.startsWith("?"))
+      {
+        mSearchAdapter.clear();
+        mShownQuery = null;
+        stopSearch();
+        UiUtils.hide(mResultsFrame);
+        UiUtils.show(mTabFrame, mPager);
+        return;
+      }
+
       dropResultsNotFitting(query);
+      // VoltNav (A5): the rows of the shorter text that no longer fit go at once, before the engine answers.
+      if (mShownQuery != null)
+        mSearchAdapter.narrowTo(query);
 
       if (tryRecognizeHiddenCommand(query))
       {

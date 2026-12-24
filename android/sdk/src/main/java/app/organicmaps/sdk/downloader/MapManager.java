@@ -285,6 +285,9 @@ public final class MapManager
 
   private static native void nativeCancel(String root, boolean withTerrain);
 
+  /** VoltNav: like {@link #cancel(String)}, but the received part stays: the next download goes on from it. */
+  public static native void nativePause(@NonNull String root);
+
   /**
    * Deletes given installed {@code root} node with its children.
    */
@@ -362,6 +365,23 @@ public final class MapManager
    * Sets flag which allows to download maps on 3G.
    */
   public static native void nativeEnableDownloadOn3g();
+
+  /**
+   * VoltNav: HTTP Basic credentials sent with every request to the map server of the build
+   * (-Pvolt.mapsBaseUrl), never to another host. Empty user = none. Call it before the framework is
+   * initialized so that the data_version.json check at startup is authorized; a later call applies
+   * to the following requests. Does nothing in a build without a VoltNav map server.
+   */
+  /** Version (YYMMDD) of the map catalogue in use. Main thread. */
+  public static native long nativeGetDataVersion();
+
+  /**
+   * VoltNav: installs a countries.json whose SHA-256 the caller checked against the signed data catalog. Main thread.
+   * False if it does not parse, is not newer than the one in use, or a download is running.
+   */
+  public static native boolean nativeApplyVerifiedCountries(@NonNull String countries);
+
+  public static native void nativeSetServerCredentials(@NonNull String user, @NonNull String password);
 
   /**
    * Returns country ID which the current PP object points to, or {@code null}.

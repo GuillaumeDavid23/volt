@@ -3,6 +3,7 @@
 #include "drape_frontend/animation/arrow_animation.hpp"
 #include "drape_frontend/animation_system.hpp"
 #include "drape_frontend/drape_notifier.hpp"
+#include "drape_frontend/drive_camera.hpp"
 #include "drape_frontend/screen_animations.hpp"
 #include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/user_event_stream.hpp"
@@ -10,12 +11,9 @@
 
 #include "geometry/mercator.hpp"
 
-#include "platform/measurement_utils.hpp"
-
 #include "base/math.hpp"
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 
@@ -58,56 +56,6 @@ int GetZoomLevel(ScreenBase const & screen, m2::PointD const & position, double 
 inline double GetVisualScale()
 {
   return df::VisualParams::Instance().GetVisualScale();
-}
-
-// Calculate zoom value in meters per pixel
-double CalculateZoomBySpeed(double speedMpS, bool isPerspectiveAllowed)
-{
-  using TSpeedScale = std::pair<double, double>;
-  static std::array<TSpeedScale, 6> const scales3d = {{
-      {20.0, 0.25},
-      {40.0, 0.75},
-      {60.0, 1.50},
-      {75.0, 2.50},
-      {85.0, 3.75},
-      {95.0, 6.00},
-  }};
-
-  static std::array<TSpeedScale, 6> const scales2d = {{
-      {20.0, 0.70},
-      {40.0, 1.25},
-      {60.0, 2.25},
-      {75.0, 3.00},
-      {85.0, 3.75},
-      {95.0, 6.00},
-  }};
-
-  std::array<TSpeedScale, 6> const & scales = isPerspectiveAllowed ? scales3d : scales2d;
-
-  double constexpr kDefaultSpeedKmpH = 80.0;
-  double const speedKmpH = speedMpS >= 0 ? measurement_utils::MpsToKmph(speedMpS) : kDefaultSpeedKmpH;
-
-  size_t i = 0;
-  for (size_t sz = scales.size(); i < sz; ++i)
-    if (scales[i].first >= speedKmpH)
-      break;
-
-  double const vs = GetVisualScale();
-
-  if (i == 0)
-    return scales.front().second / vs;
-  if (i == scales.size())
-    return scales.back().second / vs;
-
-  double const minSpeed = scales[i - 1].first;
-  double const maxSpeed = scales[i].first;
-  double const k = (speedKmpH - minSpeed) / (maxSpeed - minSpeed);
-
-  double const minScale = scales[i - 1].second;
-  double const maxScale = scales[i].second;
-  double const zoom = minScale + k * (maxScale - minScale);
-
-  return zoom / vs;
 }
 
 void ResetNotification(uint64_t & notifyId)
@@ -415,7 +363,11 @@ double SmoothAutoScale(double current, double target, double elapsedSec)
   double constexpr kDefaultElapsedSec = 1.0;
   double constexpr kMaxElapsedSec = 5.0;
 
-  if (current <= 0.0 || target <= 0.0)
+  // A fix without accuracy (GPS provider, accuracy 0) gives 0/0: keep the zoom instead of a NaN that would stick.
+  // math::is_finite: std::isfinite is folded to true under -ffast-math.
+  if (!math::is_finite(target))
+    return current;
+  if (!math::is_finite(current) || current <= 0.0 || target <= 0.0)
     return target;
 
   double const logDelta = std::log(target / current);
@@ -440,20 +392,30 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
   m_errorRadius = rect.SizeX() * 0.5;
   m_horizontalAccuracy = info.m_horizontalAccuracy;
 
-  if (info.m_speed > 0.0)
+  // VoltNav: the GPS provider may give fixes without accuracy (accepted by LocationUtils.isAccuracySatisfied); their
+  // error radius is 0 and cannot give the speed zoom.
+  if (info.m_speed > 0.0 && info.m_horizontalAccuracy > 0.0 && math::is_finite(info.m_horizontalAccuracy))
   {
-    double const mercatorPerMeter = m_errorRadius / info.m_horizontalAccuracy;
-    double const target2d = mercatorPerMeter * CalculateZoomBySpeed(info.m_speed, false /* isPerspectiveAllowed */);
-    double const target3d = mercatorPerMeter * CalculateZoomBySpeed(info.m_speed, true /* isPerspectiveAllowed */);
+    double const vs = GetVisualScale();
+    double const mercatorPerPixel = m_errorRadius / info.m_horizontalAccuracy / vs;
+    DriveCameraParams camera{
+        .m_speedMps = info.m_speed,
+        .m_distanceToManeuverM = m_distanceToManeuverM,
+        .m_visibleAheadPx = (GetRoutingRotationPixelCenter().y - m_visiblePixelRect.minY()) / vs,
+    };
+    double const target2d = mercatorPerPixel * GetDriveCameraScale(camera);
+    camera.m_isPerspective = true;
+    double const target3d = mercatorPerPixel * GetDriveCameraScale(camera);
     // VoltNav (FB-025): GPS fixes come about once per second; following each one made the zoom jerky.
     double const elapsedSec = info.m_timestamp - m_lastAutoScaleTimestamp;
     m_lastAutoScaleTimestamp = info.m_timestamp;
     m_autoScale2d = SmoothAutoScale(m_autoScale2d, target2d, elapsedSec);
     m_autoScale3d = SmoothAutoScale(m_autoScale3d, target3d, elapsedSec);
   }
-  else
+  else if (info.m_speed <= 0.0)
   {
-    m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+    ResetAutoScale();
+    m_lastAutoScaleTimestamp = info.m_timestamp;
   }
 
   // Sets direction based on GPS if:
@@ -589,9 +551,16 @@ void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, S
   }
 }
 
+void MyPositionController::ResetAutoScale()
+{
+  // VoltNav: a stop at a light or a lost signal keeps the zoom, else the map jumps to a closer one on departure.
+  if (!m_isInRouting)
+    m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+}
+
 bool MyPositionController::UpdateViewportWithAutoZoom()
 {
-  double const autoScale = m_enablePerspectiveInRouting ? m_autoScale3d : m_autoScale2d;
+  double const autoScale = GetAutoScale();
   if (autoScale > 0.0 && m_mode == location::FollowAndRotate && m_isInRouting && m_enableAutoZoomInRouting &&
       !m_needBlockAutoZoom)
   {
@@ -650,8 +619,7 @@ bool MyPositionController::IsRouteFollowingActive() const
 
 bool MyPositionController::AlmostCurrentPosition(m2::PointD const & pos) const
 {
-  double constexpr kPositionEqualityDelta = 1e-5;
-  return pos.EqualDxDy(m_position, kPositionEqualityDelta);
+  return pos.EqualDxDy(m_position, kArrowPositionEps);
 }
 
 bool MyPositionController::AlmostCurrentAzimut(double azimut) const
@@ -831,7 +799,9 @@ void MyPositionController::AnimateArrow(ArrowPose const & oldPose, ScreenBase co
 {
   ArrowPose const target{AdjustPointForViewport(m_position, screen), m_drawDirection};
   m2::PointD const start(mercator::NearestWrapX(oldPose.m_position.x, target.m_position.x), oldPose.m_position.y);
-  double const moveDuration = GetMoveDuration(start, target.m_position, screen);
+  double moveDuration = GetMoveDuration(start, target.m_position, screen);
+  if (moveDuration > 0.0)
+    moveDuration = std::max(moveDuration, kFollowMoveTimeSec);
   double const rotateDuration = GetRotateDuration(oldPose.m_azimuth, target.m_azimuth);
   double const duration = std::max(moveDuration, rotateDuration);
   if (duration == 0.0 || duration > kMaxAnimationTimeSec)
@@ -941,7 +911,7 @@ void MyPositionController::CheckUpdateLocation()
     if (m_updateLocationTimer.ElapsedSeconds() >= kMaxUpdateLocationInvervalSec)
     {
       m_positionIsObsolete = true;
-      m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+      ResetAutoScale();
     }
   }
 }

@@ -9,3 +9,13 @@
 Compilation de bureau, une seule fois : voir `docs/volt/BUILD.md` ou la mémoire du projet (`cmake --preset debug -B build-claude -DCMAKE_BUILD_TYPE=Release -DSKIP_QT_GUI=ON`, puis `cmake --build build-claude --target volt_search_bench`). Rien de ce banc n'entre dans l'APK.
 
 Pour mesurer une modification du moteur : relancer `run.sh`, comparer la ligne `TOTAL` et les lignes dont le rang change avec `results-261110-baseline.txt`.
+
+## Frappe en temps réel (`--typing --keystroke_ms=N`)
+
+Simule une personne qui tape un caractère toutes les N ms, avec le lancement de l'application : attente de 200 ms
+(400 après un mot d'une lettre, `SearchRefine.debounceMs`), pas de recherche sous 2 caractères significatifs,
+recherche en cours gardée au moins 800 ms (`SearchThrottle`), puis annulée par la suivante. Les temps sont comptés
+**depuis la dernière frappe** : `first` (première liste), `relevant_top5` (le lieu attendu dans les 5 premiers),
+`stable` (les 5 premiers dans leur ordre final), `end`. `--paste` : la requête arrive d'un coup (collage, voix,
+historique). `--backspace=K` : puis K effacements, un par frappe. `--warm` reste valable. La recherche pendant le
+guidage (routeur actif) ne se simule pas ici : à mesurer sur l'appareil.

@@ -1,0 +1,50 @@
+@font-face { font-family: 'RF'; src: url(fonts/roboto-flex-latin-full-normal.woff2) format('woff2'); font-weight: 100 1000; font-stretch: 25% 151%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191-2193, U+2212, U+2215; }
+@font-face { font-family: 'RF'; src: url(fonts/roboto-flex-latin-ext-full-normal.woff2) format('woff2'); font-weight: 100 1000; font-stretch: 25% 151%; unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { overflow: hidden; }
+body { font-family: 'RF', sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+#phone { position: relative; overflow: hidden; background: var(--bgapp); }
+#map, #bgimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#ui { position: absolute; inset: 0; color: var(--on); font-size: calc(15px * var(--fs)); }
+.maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+
+/* ===== Jetons A3 hybride (un seul système) =====
+   espacements 4/8/12/16/24 · rayons : volet 24, carte 16, contrôle 14, pastille 999
+   texte : 13 min (secondaire), 15 corps, 17 titre, 22-44 chiffres */
+.day   { --bgapp:#EEF1F6; --surf:#FFFFFF; --surf2:#EEF2F7; --surf3:#E2E8F0; --on:#0B1220; --on2:#46546A; --on3:#66748A; --line:rgba(11,18,32,.11);
+         --acc:#0A72E8; --cy:#0086B8; --cyfill:#00B4E6; --cta:#0B1220; --oncta:#FFFFFF; --ctaic:#22D3FF;
+         --en:#0E8A60; --warn:#B45309; --warnBg:#FDF0DC; --chip:#E8EEF5; --navy:#0B1220; --navy2:#16233A; --sb:#0B1220; }
+.night { --bgapp:#0B1220; --surf:#111B2C; --surf2:#17243A; --surf3:#1E2D47; --on:#EEF3F9; --on2:#A9B7CA; --on3:#8796AC; --line:rgba(255,255,255,.10);
+         --acc:#22D3FF; --cy:#22D3FF; --cyfill:#22D3FF; --cta:#22D3FF; --oncta:#04101F; --ctaic:#04101F;
+         --en:#53D8A1; --warn:#FBBF24; --warnBg:#2A2312; --chip:#1A2840; --navy:#070D18; --navy2:#13203A; --sb:#EEF3F9; }
+
+.status { position: absolute; top: 0; left: 0; right: 0; height: 32px; display: flex; align-items: center; padding: 0 20px; font-size: 13px; font-weight: 600; color: var(--sb); z-index: 5; }
+.status.ondark { color: #EEF3F9; }
+.status .sp { flex: 1; }
+.navbar { position: absolute; bottom: 0; left: 0; right: 0; height: 20px; display: flex; justify-content: center; align-items: center; z-index: 6; }
+.navbar i { width: 108px; height: 4px; border-radius: 2px; background: var(--on); opacity: .5; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surf); border-radius: 24px 24px 0 0; padding: 0 20px 28px; box-shadow: 0 -1px 0 var(--line), 0 -10px 28px rgba(4,10,20,.14); }
+.night .sheet { box-shadow: 0 -1px 0 var(--line), 0 -10px 28px rgba(0,0,0,.5); }
+.grab { width: 36px; height: 4px; border-radius: 2px; background: var(--on2); opacity: .35; margin: 10px auto 12px; }
+.row { display: flex; align-items: center; }
+.sp { flex: 1; }
+.sec { color: var(--on2); }
+.hair { height: 1px; background: var(--line); }
+.ib { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: var(--on2); flex: none; }
+.fab { position: absolute; width: 52px; height: 52px; border-radius: 16px; background: var(--surf); color: var(--on); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgba(4,10,20,.18); }
+.night .fab { box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgba(0,0,0,.55); }
+.cta { height: 56px; border-radius: 16px; background: var(--cta); color: var(--oncta); font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; letter-spacing: .2px; flex: 1; }
+.cta svg { color: var(--ctaic); }
+.ctl { height: 56px; border-radius: 16px; background: var(--surf2); color: var(--on); font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; padding: 0 14px; flex: none; }
+.btn2 { height: 44px; border-radius: 14px; border: 1.5px solid var(--line); color: var(--on); font-size: 15px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; }
+.btn2.acc { border-color: var(--cy); color: var(--cy); }
+.chip { height: 36px; border-radius: 999px; background: var(--chip); color: var(--on); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; white-space: nowrap; }
+.label { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--on3); }
+.note { position: absolute; left: 0; right: 0; bottom: 20px; height: 14px; font: 9px/14px sans-serif; text-align: center; color: rgba(128,128,128,.85); z-index: 9; pointer-events: none; }
+.attr { position: absolute; left: 14px; font-size: 10px; color: var(--on2); opacity: .9; text-shadow: 0 0 3px var(--bgapp); }
+.mk { display: flex; align-items: center; justify-content: center; }
+.pill { font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 12px; white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+.big { font-weight: 750; letter-spacing: -.5px; font-stretch: 96%; }
+.ellip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card { background: var(--surf2); border-radius: 16px; padding: 14px; }
+.hex { flex: none; }

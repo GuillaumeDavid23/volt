@@ -316,9 +316,57 @@ public class Framework
    */
   public static native void nativeSetVehicleMarker(boolean car, @NonNull String carTexture, int color, int haloColor);
 
+  /** Volt: energy of the vehicle for {@link #nativeSetVehicleEnergy}, in the order of df::VehicleEnergy. */
+  public static final int VEHICLE_ENERGY_UNKNOWN = 0;
+  public static final int VEHICLE_ENERGY_ELECTRIC = 1;
+  public static final int VEHICLE_ENERGY_THERMAL = 2;
+  public static final int VEHICLE_ENERGY_HYBRID = 3;
+
+  /**
+   * Volt: while navigating, the map shows only the chargers or the fuel stations that the vehicle can use.
+   * Both are shown with {@link #VEHICLE_ENERGY_UNKNOWN}, {@link #VEHICLE_ENERGY_HYBRID} and out of navigation.
+   */
+  public static native void nativeSetVehicleEnergy(int energy);
+
+  /**
+   * Volt: replaces the road events shown on the map. An empty array removes them.
+   */
+  public static native void nativeSetTrafficEvents(@NonNull TrafficEventMark[] events);
+
   /** Volt: flat [lat, lon, distM, timeS, altM] per route point (altM NaN when unknown), or null without a route. */
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();
+
+  /**
+   * Volt (Alpha 6): adds a stop while driving. Guidance follows the present route until the one through the stop is
+   * ready (a normal route-built event), and keeps it when there is none. Main thread.
+   * @param position place of the stop among the intermediate points still ahead
+   * @return false when it cannot even be tried
+   */
+  public static native boolean nativeVoltAddStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
+                                                               double lat, double lon, int position);
+
+  /** Outcome of the last {@link #nativeVoltAddStopWhileFollowing}: 0 none, 1 building, 2 added, 3 failed. */
+  public static native int nativeVoltStopStatus();
+
+  /**
+   * Volt (planner D1): asks the real road access from the active car route to charging stations given as flat
+   * [lat, lon, routeM, ...]; the batch stops after budgetS. Main thread. Returns a request id, 0 without a car route.
+   */
+  public static native long nativeVoltRequestStationAccess(@NonNull double[] latLonRouteM, double budgetS);
+
+  /**
+   * Volt (planner D1): flat [status, detourS, detourM] per station of the request, status 0 = found, 1 = too far,
+   * 2 = no road access, 3 = out of time; null when not ready after waitS (the request is dropped). Any thread.
+   */
+  @Nullable
+  public static native double[] nativeVoltTakeStationAccess(long requestId, double waitS);
+
+  /**
+   * Volt (experimental): energy bands of the active route, flat [startM, endM, class] as
+   * fr.hexoria.volt.ev.trip.EnergyColoring.toFlatMeters gives them; null for the normal line.
+   */
+  public static native void nativeSetRouteEnergyBands(@Nullable double[] flat);
 
   // Volt: [distM, timeS, tollM] of the whole current route, null without a route.
   @Nullable
@@ -331,6 +379,16 @@ public class Framework
   // Volt: energy profile of the ordinal-th variant listed by nativeGetRouteVariants, null when out of range.
   @Nullable
   public static native double[] nativeGetRouteVariantEnergyProfile(int ordinal);
+
+  /**
+   * VoltNav: [kind, inCity] per point of {@link #nativeGetRouteEnergyProfile} (same order and length). kind is
+   * routing::volt::RoadKind (0 unknown, 1 motorway, 2 trunk, 3 primary, 4 secondary, 5 tertiary, 6 minor, 7 service,
+   * 8 other); inCity is 1 for a road the map marks as in a city or town. Main thread.
+   */
+  public static native int[] nativeGetRouteRoadProfile();
+
+  /** VoltNav: as {@link #nativeGetRouteRoadProfile}, for the variant of {@link #nativeGetRouteVariantEnergyProfile}. */
+  public static native int[] nativeGetRouteVariantRoadProfile(int ordinal);
 
   // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
   public static native boolean nativeSelectRouteVariant(int ordinal);
@@ -547,6 +605,19 @@ public class Framework
 
   public static native void nativeSetViewportCenter(double lat, double lon, int zoom);
   public static native void nativeStopLocationFollow();
+
+  /**
+   * Volt: shows the WGS84 box north up, fitted to the whole map view (route overview during guidance). Does not stop
+   * the location follow mode: call {@link #nativeStopLocationFollow()} first.
+   */
+  public static native void nativeShowLatLonRect(double minLat, double minLon, double maxLat, double maxLon);
+
+  /** Volt: true while the application frames built routes itself, false for the engine's own framing (default). */
+  public static native void nativeSetRouteFramedByApp(boolean framedByApp);
+
+  /** Volt: [minLat, minLon, maxLat, maxLon, count] of the routes drawn (active and proposed), null without a route. */
+  @Nullable
+  public static native double[] nativeGetRouteRect();
 
   public static native void nativeSetSearchViewport(double lat, double lon, int zoom);
 

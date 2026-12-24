@@ -33,6 +33,8 @@ import fr.hexoria.volt.ev.announce.AnnouncementUrgency
 import fr.hexoria.volt.ev.announce.DriverAnnouncement
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 import fr.hexoria.volt.ev.announce.PendingAnnouncement
+import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import java.util.Locale
 
 /**
@@ -145,7 +147,9 @@ object DrivingAlertCenter {
             onDisabled(context)
             return
         }
-        val update = engine.update(snapshot(now, lastInfo), prefs)
+        // The charge proposal (Alpha 6) already says it, with a station: never twice.
+        val asked = DriverQuestions.board.current is DriverQuestion.AddCharge
+        val update = engine.update(snapshot(now, lastInfo), prefs.copy(charge = prefs.charge && !asked))
         if (update.resolved.isNotEmpty()) {
             DrivingAlertNotifier.withdraw(context, update.resolved)
             DrivingAlertBoard.resolve(update.resolved)
@@ -181,14 +185,16 @@ object DrivingAlertCenter {
 
     /**
      * The only read of the vehicle source for alerts (PR #9 snapshot): one reading per decision, every estimate is
-     * computed by the engine from it; display-only sources (Android Auto host data) are excluded.
+     * computed by the engine from it; display-only sources (Android Auto host data) are excluded. A plug-in hybrid
+     * with a low battery goes on with its engine: no alert on it.
      */
     private fun readTelemetry(wallMs: Long): TelemetryInput = VoltVehicle.snapshot(nowMs = wallMs).let {
+        val plugIn = it.vehicle.plugInHybrid
         TelemetryInput(
             wallMs,
-            it.battery,
-            it.usable,
-            sourceConfigured = it.status != TelemetryStatus.NO_SOURCE,
+            it.battery.takeUnless { plugIn },
+            it.usable && !plugIn,
+            sourceConfigured = it.status != TelemetryStatus.NO_SOURCE && !plugIn,
             readingMarginPercent = if (it.battery?.origin == DataOrigin.MANUAL) {
                 ChargeOutlook.MANUAL_READING_MARGIN_PERCENT
             } else {
@@ -199,6 +205,7 @@ object DrivingAlertCenter {
 
     private fun tripInput(info: RoutingInfo): TripInput {
         val remainingKm = info.distToTarget.meters().takeIf { it.isFinite() }?.div(METERS_PER_KM)
+            ?.let { fr.hexoria.volt.ev.VoltVehicle.remainingKm(it, info.completionPercent) }
         val remainingS = info.totalTimeInSeconds.toDouble().takeIf { it >= 0 }
         val stops = Framework.nativeGetRoutePoints().filter {
             !it.mIsPassed && fr.hexoria.volt.app.VoltAutoStops.isChargingStop(it)

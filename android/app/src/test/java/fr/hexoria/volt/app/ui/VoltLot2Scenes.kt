@@ -11,7 +11,9 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import app.organicmaps.R
+import app.organicmaps.sdk.R as SdkR
 import app.organicmaps.utils.Graphics
+import fr.hexoria.volt.app.search.VoltSearchResultRow
 
 /**
  * Lot 2 scenes: search, place page charging card, route planning, navigation panel, offline maps and
@@ -22,6 +24,7 @@ import app.organicmaps.utils.Graphics
 object VoltLot2Scenes {
     fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
         "20-search" to ::search,
+        "20b-search-history" to ::searchHistory,
         "21-place-charger" to ::placeCharger,
         "22-route-plan" to ::routePlan,
         "23-nav-panel" to ::navPanel,
@@ -124,29 +127,72 @@ object VoltLot2Scenes {
         return VoltScreenshots.screen(a, scroll.also { it.isFillViewport = true }, keepBackground = true)
     }
 
+    /**
+     * The search sheet as SearchFragment lays it out: handle, the sheet's search field (here with « Nemours » typed),
+     * then the results. Category and opening state are the app's own French strings (core type names,
+     * editor_time_open); the icon is bound by VoltSearchResultRow as SearchAdapter does. Names, addresses and
+     * distances are samples.
+     */
     private fun search(a: AppCompatActivity): Bitmap {
-        val col = column(a, R.color.bg_cards)
-        inflate(a, "toolbar_with_search", col)?.let {
-            col.addView(it)
-            (it.findViewById<TextView>(R.id.query)).hint = a.getString(R.string.search)
+        val col = searchSheet(a, "Nemours")
+        listOf(
+            Triple("Ionity Aire de Nemours", a.getString(SdkR.string.type_amenity_charging_station_motorcar), "Ionity"),
+            Triple("Carrefour Nemours", a.getString(SdkR.string.type_shop_supermarket), null),
+            Triple("Hôtel de l’Écu", a.getString(SdkR.string.type_tourism_hotel), "★★★"),
+        ).zip(
+            listOf(
+                "A6, Nemours, France" to "12 km",
+                "Avenue Carnot, Nemours" to "13 km",
+                "Place Jean Jaurès, Nemours" to "14 km",
+            ),
+        ).forEach { (what, where) ->
+            val (title, kind, detail) = what
+            inflate(a, "item_search_result", col)?.let { v ->
+                // Same description as the core's: localized type, then « • » and the details (brand, stars).
+                val description = listOfNotNull(kind, detail).joinToString(" • ")
+                v.text("title", title).text("description", description).text("region", where.first)
+                    .text("distance", where.second).text("open", a.getString(R.string.editor_time_open))
+                v.findViewById<TextView?>(id(a, "open"))?.setTextColor(ContextCompat.getColor(a, R.color.volt_success))
+                v.findViewById<ImageView?>(id(a, "volt_result_icon"))?.let { icon ->
+                    VoltSearchResultRow.bindIcon(icon, kind)
+                }
+                col.addView(v)
+            }
         }
+        return page(a, col)
+    }
+
+    /** History tab of the search sheet: recent queries and « Clear search history », query still empty. */
+    fun searchHistory(a: AppCompatActivity): Bitmap {
+        val col = searchSheet(a, null)
+        // The sheet's own tabs (fragment_search), titled as TabAdapter titles them.
+        val tabs = LayoutInflater.from(a).inflate(R.layout.fragment_search, null)
+            .findViewById<ViewGroup>(R.id.tab_frame)
+        (tabs.parent as ViewGroup).removeView(tabs)
+        tabs.findViewById<com.google.android.material.tabs.TabLayout>(R.id.tabs).apply {
+            addTab(newTab().setText(R.string.history))
+            addTab(newTab().setText(R.string.categories))
+        }
+        col.addView(tabs)
         listOf("Superchargeur Tesla Nemours", "Ionity Aire de Nemours").forEach {
             inflate(a, "item_search_recent", col)?.let { v -> col.addView((v as TextView).apply { text = it }) }
         }
         inflate(a, "item_search_clear_history", col)?.let(col::addView)
-        listOf(
-            Triple("Ionity Aire de Nemours", "Charging station • Ionity", "A6, Nemours, France" to "12 km"),
-            Triple("Carrefour Nemours", "Supermarket", "Avenue Carnot, Nemours" to "13 km"),
-            Triple("Hôtel de l’Écu", "Hotel • ★★★", "Place Jean Jaurès, Nemours" to "14 km"),
-        ).forEach { (title, kind, where) ->
-            inflate(a, "item_search_result", col)?.let { v ->
-                col.addView(
-                    v.text("title", title).text("description", kind).text("region", where.first)
-                        .text("distance", where.second).text("open", "Open"),
-                )
-            }
-        }
         return page(a, col)
+    }
+
+    /** Sheet background, handle and the search field of SearchFragment (toolbar_with_search_no_elevation). */
+    private fun searchSheet(a: AppCompatActivity, query: String?): LinearLayout {
+        val col = column(a, R.color.bg_cards)
+        inflate(a, "bottom_sheet_handle", col)?.let(col::addView)
+        inflate(a, "toolbar_with_search_no_elevation", col)?.let {
+            col.addView(it)
+            // As SearchFragment's toolbar: no back arrow in the sheet, the search glyph instead.
+            it.findViewById<View?>(R.id.back)?.visibility = View.GONE
+            it.findViewById<View?>(R.id.progress)?.visibility = View.GONE
+            query?.let { q -> it.findViewById<TextView>(R.id.query).text = q }
+        }
+        return col
     }
 
     private fun placeCharger(a: AppCompatActivity): Bitmap {

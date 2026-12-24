@@ -11,8 +11,10 @@ on:
   # fixes for a published alpha (e.g. release/alpha-1): same rules as main.
   push:
     branches: [main, 'integration/**', 'release/**']
+  # The Alpha 6 integration branch: every thread's pull request into it is checked, with the native build
+  # whenever libs/, data/ or the build change (plan below). Its frozen head is built by one manual run.
   pull_request:
-    branches: [main, 'integration/**', 'release/**']
+    branches: [main, 'integration/**', 'release/**', 'claude/project-thread-gm7j0x']
     types: [opened, synchronize, reopened, ready_for_review]
 
 env:
@@ -126,6 +128,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+
+      - name: No real trip in the public repository
+        run: |
+          python3 tools/volt/trip_privacy_check_test.py
+          python3 tools/volt/trip_privacy_check.py
 
       - name: Set up Gradle
         uses: ./.github/actions/setup-gradle

@@ -41,6 +41,10 @@ std::string GenerateHttpShowMapUrl(double lat, double lon, double zoomLevel, std
 // (see the switch note in share::Build). Used by tests and by the future generator switch.
 std::string GenerateClearShowMapUrl(double lat, double lon, int zoom, std::string const & name);
 
+// VoltNav app link, see geo::ParseVoltNavLink: https://volt.hexoria.fr/l/#<lat>,<lon>,<zoom>[,<name>].
+// Not shared yet: share::Build switches to it once the site serves /l/ and assetlinks.json.
+std::string GenerateVoltNavUrl(double lat, double lon, int zoom, std::string const & name);
+
 // Generates a geo: uri.
 //
 // - https://datatracker.ietf.org/doc/html/rfc5870

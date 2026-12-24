@@ -4,7 +4,12 @@ import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
+import fr.hexoria.volt.ev.energy.GaugeTrip
+import fr.hexoria.volt.ev.energy.HeaterKind
+import fr.hexoria.volt.ev.range.FuelSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.range.LearnedFuel
 import fr.hexoria.volt.ev.routing.VehicleSize
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
@@ -16,6 +21,7 @@ class GarageFileTest {
         name = "Kona \"famille\"",
         year = 2024,
         obdAdapter = "11:22:33:44:55:66",
+        heater = HeaterKind.RESISTIVE,
         learned = LearnedConsumption(factor = 1.08, trips = 3, km = 212.5, measured = true),
         tollClass = Sourced.manual(TollClass.CLASS_1),
         tariffs = EnergyTariffs(
@@ -56,6 +62,23 @@ class GarageFileTest {
     }
 
     @Test
+    fun hybridKindAndLearnedFuelRoundTrip() {
+        val hybrid = van.copy(
+            fuel = van.fuel!!.copy(hybrid = HybridKind.FULL),
+            learnedFuel = LearnedFuel(listOf(FuelSample(300.0, 21.5, 20.0), FuelSample(120.0, 8.0, 8.5))),
+            gauge = GaugeBehaviour(listOf(GaugeTrip(-0.4, 0.46, 1.0, 95.0))),
+        )
+        assertEquals(hybrid, GarageFile.parse(GarageFile.toJson(Garage().put(hybrid))).vehicle("van"))
+    }
+
+    @Test
+    fun aHeaterNotGivenStaysUnset() {
+        val back = GarageFile.parse(GarageFile.toJson(Garage().put(van)))
+        assertEquals(null, back.vehicle("van")!!.heater)
+        assertTrue(!GarageFile.toJson(Garage().put(van)).contains("heater"))
+    }
+
+    @Test
     fun chargeChoiceRoundTrips() {
         val choice = ChargeChoicePrefs(
             strategy = ChargeStrategy.ECONOMY,
@@ -65,6 +88,8 @@ class GarageFileTest {
             subscriptions = mapOf("Ionity" to 0.35),
             maxEurPerKwh = 0.6,
             maxDetourMin = 8.0,
+            arrivalReservePercent = 20.0,
+            strictReserve = true,
         )
         val back = GarageFile.parse(GarageFile.toJson(Garage().put(kona.copy(chargeChoice = choice))))
         assertEquals(choice, back.vehicle(kona.id)!!.chargeChoice)

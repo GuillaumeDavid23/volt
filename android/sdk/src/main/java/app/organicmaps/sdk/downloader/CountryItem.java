@@ -39,6 +39,7 @@ public final class CountryItem implements Comparable<CountryItem>
   public static final int ERROR_UNKNOWN = 1;
   public static final int ERROR_OOM = 2;
   public static final int ERROR_NO_INTERNET = 3;
+  public static final int ERROR_ACCESS_DENIED = 4; // VoltNav: 401 or 403.
 
   public final String id;
   public String directParentId;

@@ -90,6 +90,13 @@ class FileHttpRequest : public HttpRequest
       // of a partial response.
       client.SetReceivedFileSegment({m_downloadingPath, begRange, endRange - begRange + 1, m_progress.m_bytesTotal});
       client.LoadHeaders(true);
+#ifndef VOLT_MAPS_BASE_URL
+      // A map server may send the regions it does not host to another mirror (302). The HTTP Basic
+      // login of SetServerAuthorization is never sent to another host on such a redirect.
+      client.SetFollowRedirects(true);
+#endif
+      // VoltNav builds download only from their own server: a redirect elsewhere fails, it never falls back
+      // silently to another provider's files.
 
       auto alive = m_alive;
       auto handle = client.RunHttpRequestAsync([this, alive, begRange, endRange](platform::HttpClient::Result result)
@@ -143,7 +150,7 @@ class FileHttpRequest : public HttpRequest
 
     ChunksDownloadStrategy::ResultT const nextResult = StartChunks();
     if (nextResult == ChunksDownloadStrategy::EDownloadFailed)
-      m_status = result.m_errorCode == 404 ? DownloadStatus::FileNotFound : DownloadStatus::Failed;
+      m_status = StatusOfError(result.m_errorCode);
     else if (nextResult == ChunksDownloadStrategy::EDownloadSucceeded)
       m_status = DownloadStatus::Completed;
 
@@ -160,10 +167,21 @@ class FileHttpRequest : public HttpRequest
     FinishDownloading();
   }
 
+  static DownloadStatus StatusOfError(int httpCode)
+  {
+    switch (httpCode)
+    {
+    case 404: return DownloadStatus::FileNotFound;
+    case 401:
+    case 403: return DownloadStatus::AccessDenied;
+    default: return DownloadStatus::Failed;
+    }
+  }
+
   void FinishDownloading()
   {
     // 1. Save downloaded chunks if some error occurred.
-    if (m_status == DownloadStatus::Failed || m_status == DownloadStatus::FileNotFound)
+    if (m_status != DownloadStatus::Completed)
       SaveResumeChunks();
 
     // 2. Clean up resume file with chunks range on success.

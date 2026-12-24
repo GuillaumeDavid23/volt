@@ -35,6 +35,13 @@ data class ChargeChoicePrefs(
     val subscriptions: Map<String, Double> = emptyMap(),
     val maxEurPerKwh: Double? = null,
     val maxDetourMin: Double? = null,
+    /** Battery wanted at the destination; null keeps VoltNav's default ([PlannerPreferences.arrivalMinSocPercent]). */
+    val arrivalReservePercent: Double? = null,
+    /**
+     * Strict reserve: never arrive under [arrivalReservePercent], even by a point, so a short top-up just before
+     * arriving is always kept. Otherwise the reserve is a wish: such a top-up is offered, not imposed (Hesdin).
+     */
+    val strictReserve: Boolean = false,
 ) {
     val secondsPerEuroSaved: Double get() = secondsPerEuro ?: strategy.secondsPerEuro
 

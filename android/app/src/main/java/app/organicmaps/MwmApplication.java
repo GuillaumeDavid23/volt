@@ -19,7 +19,6 @@ import androidx.lifecycle.LifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.preference.PreferenceManager;
-import app.organicmaps.background.OsmUploadWork;
 import app.organicmaps.downloader.DownloaderNotifier;
 import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.routing.NavigationService;
@@ -41,6 +40,7 @@ import app.organicmaps.sdk.wear.WearBridge;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
 import app.organicmaps.widget.TrackRecordingWidget;
+import fr.hexoria.volt.app.update.VoltUpdates;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 
@@ -140,6 +140,7 @@ public class MwmApplication extends Application implements Application.ActivityL
       ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
       fr.hexoria.volt.app.VoltAppStart.onCoreReady(this);
       ProcessLifecycleOwner.get().getLifecycle().addObserver(mProcessLifecycleObserver);
+      fr.hexoria.volt.app.VoltLocationReturn.install(this);
     });
 
     DownloaderNotifier.createNotificationChannel(this);
@@ -176,7 +177,12 @@ public class MwmApplication extends Application implements Application.ActivityL
   public void initOrganicMaps() throws IOException
   {
     ThemeSwitcher.INSTANCE.initialize(this);
+    // VoltNav: before the framework, whose first request checks data_version.json on the map server.
+    VoltUpdates.INSTANCE.applyMapsCredentials(this);
     mOrganicMaps.init();
+    // VoltNav: new maps only through the signed data catalog on builds with a private map server.
+    fr.hexoria.volt.app.data.VoltTerrain.applyAtStart();
+    fr.hexoria.volt.app.maps.VoltOfflineDownload.init(this);
   }
 
   private final LifecycleObserver mProcessLifecycleObserver = new DefaultLifecycleObserver() {
@@ -244,7 +250,6 @@ public class MwmApplication extends Application implements Application.ActivityL
   {
     Logger.d(TAG);
 
-    OsmUploadWork.startActionUploadOsmChanges(this);
     stopLocationInBackgroundIfUnused();
   }
 

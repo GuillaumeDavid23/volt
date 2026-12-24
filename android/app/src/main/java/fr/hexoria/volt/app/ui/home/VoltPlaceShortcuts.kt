@@ -15,6 +15,9 @@ import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAvoidAreas
+import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltUsualCharge
+import fr.hexoria.volt.app.ui.VoltStayDialog
 import fr.hexoria.volt.ev.places.PlaceShortcut
 import fr.hexoria.volt.ev.places.ShortcutDistance
 import fr.hexoria.volt.ev.places.ShortcutKind
@@ -34,12 +37,16 @@ object VoltPlaceShortcuts {
         ShortcutKind.WORK -> R.drawable.ic_volt_work
     }
 
-    /** Straight-line distance from the last known position, or the place name when the position is unknown. */
+    /**
+     * Straight-line distance from the last known position, said as such, or the place name when the position is
+     * unknown. Never a driving time or distance: the home sheet has not computed any route.
+     */
     fun subtitle(context: Context, place: PlaceShortcut?): String {
-        if (place == null) return context.getString(R.string.volt_place_set)
+        if (place == null) return context.getString(R.string.volt_home_place_set_address)
         val here = MwmApplication.from(context).locationHelper.savedLocation
         val km = here?.let { place.straightLineKmFrom(it.latitude, it.longitude) }
-        return ShortcutDistance.label(km) ?: place.name
+        val label = ShortcutDistance.label(km) ?: return place.name
+        return context.getString(R.string.volt_home_place_straight, label)
     }
 
     internal fun shortcut(activity: Activity, kind: ShortcutKind, onChanged: () -> Unit): HomeShortcut {
@@ -111,16 +118,22 @@ object VoltPlaceShortcuts {
         MaterialAlertDialogBuilder(activity)
             .setTitle(title(activity, kind))
             .setItems(
-                arrayOf(activity.getString(R.string.volt_place_change), activity.getString(R.string.volt_place_clear)),
-            ) {
-                    _,
-                    which,
-                ->
-                if (which == 0) {
-                    choose(activity, kind, onChanged)
-                } else {
-                    VoltPlaceStore.clear(activity, kind)
-                    onChanged()
+                arrayOf(
+                    activity.getString(R.string.volt_place_change),
+                    activity.getString(R.string.volt_place_charge),
+                    activity.getString(R.string.volt_place_clear),
+                ),
+            ) { _, which ->
+                when (which) {
+                    0 -> choose(activity, kind, onChanged)
+
+                    1 -> askCharge(activity, kind)
+
+                    else -> {
+                        VoltPlaceStore.clear(activity, kind)
+                        VoltUsualCharge.set(activity, kind, null)
+                        onChanged()
+                    }
                 }
             }
             .show()
@@ -131,6 +144,22 @@ object VoltPlaceShortcuts {
         VoltPlaceStore.set(context, PlaceShortcut(kind, name.ifBlank { title(context, kind) }, lat, lon))
         Toast.makeText(context, context.getString(R.string.volt_place_saved, title(context, kind)), Toast.LENGTH_SHORT)
             .show()
+        if (VoltGarage.selected(context)?.toEnergyProfile() != null) askCharge(context, kind)
+    }
+
+    /** « Rechargez-vous la voiture ici ? »: how fast, or not at all. */
+    private fun askCharge(context: Context, kind: ShortcutKind) {
+        val now = VoltUsualCharge.kw(context, kind)
+        val names = listOf(context.getString(R.string.volt_place_charge_none)) +
+            CHARGE_KW.map { context.getString(R.string.volt_place_charge_kw, VoltStayDialog.kw(context, it)) }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(context.getString(R.string.volt_place_charge_title, title(context, kind)))
+            .setSingleChoiceItems(names.toTypedArray(), CHARGE_KW.indexOfFirst { it == now?.toFloat() } + 1) { d, i ->
+                VoltUsualCharge.set(context, kind, CHARGE_KW.getOrNull(i - 1)?.toDouble())
+                d.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun positionName(context: Context, lat: Double, lon: Double): String {
@@ -138,6 +167,44 @@ object VoltPlaceShortcuts {
         if (!address.isNullOrBlank()) return address
         return context.getString(R.string.volt_place_position_of, DateFormat.getDateFormat(context).format(Date()))
     }
+
+    /** From 130 % fonts, Home and Work get a full row each so their labels are never cut. */
+    internal fun stackForLargeFont(row: View) {
+        val buttons = row.findViewById<android.widget.LinearLayout>(R.id.volt_place_save_row)
+        val large = row.resources.configuration.fontScale >= LARGE_FONT
+        buttons.orientation =
+            if (large) android.widget.LinearLayout.VERTICAL else android.widget.LinearLayout.HORIZONTAL
+        val gap = row.resources.getDimensionPixelSize(R.dimen.volt_space_s)
+        listOf(R.id.volt_place_set_home, R.id.volt_place_set_work, R.id.volt_place_avoid).forEachIndexed { i, id ->
+            val button = buttons.findViewById<com.google.android.material.button.MaterialButton>(id)
+            // Large fonts: full-width rows, icon before the label; otherwise tiles, icon above.
+            button.iconGravity = if (large) {
+                com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START
+            } else {
+                com.google.android.material.button.MaterialButton.ICON_GRAVITY_TOP
+            }
+            button.minHeight = row.resources.getDimensionPixelSize(
+                if (large) R.dimen.volt_fin2place_row_min else R.dimen.volt_fin2place_tile_min,
+            )
+            button.layoutParams = android.widget.LinearLayout.LayoutParams(
+                if (large) android.view.ViewGroup.LayoutParams.MATCH_PARENT else 0,
+                // Side by side, tiles share the height of the tallest one (two-line label).
+                if (large) {
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                } else {
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                },
+                if (large) 0f else 1f,
+            ).apply {
+                if (i > 0) if (large) topMargin = gap else marginStart = gap
+            }
+        }
+    }
+
+    /** Household socket, reinforced socket, then the common wall boxes. */
+    private val CHARGE_KW = listOf(2.3f, 3.7f, 7.4f, 11f, 22f)
+
+    private const val LARGE_FONT = 1.3f
 
     /** "Set as Home / Work" row of the place page; hidden for tracks and the track being recorded. */
     @JvmStatic
@@ -152,8 +219,9 @@ object VoltPlaceShortcuts {
         row.findViewById<View>(R.id.volt_place_set_work).setOnClickListener {
             save(it.context, ShortcutKind.WORK, name, mapObject.lat, mapObject.lon)
         }
+        stackForLargeFont(row)
         // Not while driving: a new area only rebuilds a planned route, never the one being followed.
-        row.findViewById<View>(R.id.volt_place_avoid_row).isVisible = !RoutingController.get().isNavigating
+        row.findViewById<View>(R.id.volt_place_avoid).isVisible = !RoutingController.get().isNavigating
         row.findViewById<View>(R.id.volt_place_avoid).setOnClickListener {
             avoid(it.context, name, mapObject.lat, mapObject.lon)
         }

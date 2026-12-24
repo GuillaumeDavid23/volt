@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Route comparison pill: a difference in favour of this route (green). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/volt_success_container" />
+  <stroke android:width="@dimen/volt_stroke" android:color="@color/volt_success_stroke" />
+  <corners android:radius="@dimen/volt_radius_pill" />
+</shape>

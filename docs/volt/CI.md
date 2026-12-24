@@ -2,6 +2,8 @@
 
 Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main`, des branches d'intégration `integration/**` (par exemple `integration/alpha-2`) et des branches de correctifs d'une alpha publiée `release/**` (par exemple `release/alpha-1`), avec les mêmes règles ; les PR vers ces branches sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
 
+Alpha 6 : les PR des fils vers la branche d'intégration `claude/project-thread-gm7j0x` passent par le même job « Plan » : compilation native complète (NDK) dès que `libs/`, `data/` ou la construction changent, contrôles rapides sinon. La tête figée de cette branche est compilée par un seul lancement manuel avant chaque campagne ; le commit, la version et l'empreinte de l'APK essayée vont dans le rapport de campagne.
+
 ## Ce qui tourne, et quand
 
 | Événement | Contrôles rapides | APK complet arm64 |

@@ -63,8 +63,16 @@ public:
 
   void SetAddress(std::string && address) { m_address = std::move(address); }
   void SetType(Result::Type type) { m_resultType = type; }
-  // VoltNav: localized category and provenance of a Type::VoltPlace result.
+  // VoltNav: localized category of a Type::VoltPlace result (its type, for the icon) and the line shown under its
+  // name (category and « à vérifier » when no official register confirms it).
+  void SetVoltPlaceCategory(std::string && category) { m_voltCategory = std::move(category); }
   void SetVoltPlaceDescription(std::string && desc) { m_details.m_description = std::move(desc); }
+  void SetOpeningState(osm::YesNoUnknown open, uint16_t minutesUntilOpen, uint16_t minutesUntilClosed)
+  {
+    m_details.m_isOpenNow = open;
+    m_details.m_minutesUntilOpen = minutesUntilOpen;
+    m_details.m_minutesUntilClosed = minutesUntilClosed;
+  }
 
   // For Type::PureSuggest.
   Result(std::string str, std::string && suggest);
@@ -176,6 +184,7 @@ private:
 
 public:
   // Careful when moving: the order of destructors is important.
+  std::string m_voltCategory;
   Details m_details;
 };
 
@@ -211,6 +220,8 @@ public:
 
   // VoltNav: inserts a Places pack result at |pos| (clamped to the end), see search/volt/places_merge.hpp.
   void InsertResultAt(size_t pos, Result && result);
+  // VoltNav: moves the result at |pos| to the front, when an address pack confirms it is the address asked for.
+  void MoveResultToFront(size_t pos);
 
   void Clear();
 
@@ -227,6 +238,19 @@ public:
   }
 
   bookmarks::Results const & GetBookmarksResults() const;
+
+  // VoltNav: results in a new order, |order| being a permutation of the current positions.
+  void Reorder(std::vector<size_t> const & order)
+  {
+    ASSERT_EQUAL(order.size(), m_results.size(), ());
+    std::vector<Result> reordered;
+    reordered.reserve(order.size());
+    for (size_t i : order)
+      reordered.push_back(std::move(m_results[i]));
+    m_results = std::move(reordered);
+    for (size_t i = 0; i < m_results.size(); ++i)
+      m_results[i].SetPositionInResults(base::asserted_cast<uint32_t>(i));
+  }
 
   /// @deprecated Fucntion is obsolete (used in tests) and doesn't take into account bookmarks.
   template <typename Fn>

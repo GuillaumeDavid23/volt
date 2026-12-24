@@ -1,9 +1,12 @@
 #pragma once
 
-#define OSM_CONSUMER_KEY "zz16eUusTr4TcVhoKQrgOJaRzZAeI2ktbVx6e3yn"
-#define OSM_CONSUMER_SECRET "7g4XrlhFkiOG1I3Zpqh8ajo94P9cNNXaU2YCMgL7"
-#define OSM_OAUTH2_CLIENT_ID "3iB16A21eY8HvxJpPbdih94Us1Po5NfqoWHaZaaCd50"
-#define OSM_OAUTH2_CLIENT_SECRET "AKyf1iUliVQ6CWJWQV7NQcx2T1Icr013k5sb7JSK4eU"
+// VoltNav has no OpenStreetMap editor (privacy audit P1): it must not sign in to OSM with the
+// OAuth client registered by Organic Maps, so the OSM credentials stay empty.
+
+#define OSM_CONSUMER_KEY ""
+#define OSM_CONSUMER_SECRET ""
+#define OSM_OAUTH2_CLIENT_ID ""
+#define OSM_OAUTH2_CLIENT_SECRET ""
 #define OSM_OAUTH2_REDIRECT_URI "om://oauth2/osm/callback"
 #define OSM_OAUTH2_SCOPE "read_prefs write_api write_notes"
 #define MWM_GEOLOCATION_SERVER ""

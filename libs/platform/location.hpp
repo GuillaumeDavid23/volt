@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <functional>
+#include <optional>
 #include <string>
 
 namespace location
@@ -114,6 +115,7 @@ class RouteMatchingInfo
   bool m_isPositionMatched;
   bool m_hasDistanceFromBegin;
   double m_distanceFromBegin;
+  std::optional<double> m_distanceToManeuver;
 
 public:
   RouteMatchingInfo()
@@ -140,6 +142,10 @@ public:
   m2::PointD GetPosition() const { return m_matchedPosition; }
   bool HasDistanceFromBegin() const { return m_hasDistanceFromBegin; }
   double GetDistanceFromBegin() const { return m_distanceFromBegin; }
+
+  // Volt: meters along the route to the next turn, exit or roundabout; empty when there is only the road to follow.
+  void SetDistanceToManeuver(double distance) { m_distanceToManeuver = distance; }
+  std::optional<double> GetDistanceToManeuver() const { return m_distanceToManeuver; }
 };
 
 enum EMyPositionMode

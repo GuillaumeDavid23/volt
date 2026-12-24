@@ -67,6 +67,7 @@ private:
 
   drape_ptr<RenderNode> m_renderNode;
   drape_ptr<RenderNode> m_trackRenderNode;
+  drape_ptr<RenderNode> m_pinRenderNode;
 
   std::vector<drape_ptr<RenderNode>> m_selectionGeometry;
   int m_recacheId = -1;

@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.energy
 
+import kotlin.math.exp
 import kotlin.math.sqrt
 
 /**
@@ -15,8 +16,11 @@ fun interface ObservedEnergySource {
     fun observed(): ObservedEnergy?
 }
 
-/** A reading of an [ObservedEnergySource]: [netKwh] since the source started, [coverage] of the time measured. */
-data class ObservedEnergy(val netKwh: Double, val coverage: Double)
+/**
+ * A reading of an [ObservedEnergySource]: [netKwh] since the source started, [coverage] of the time measured, and
+ * [sigmaKwh] the sampling uncertainty of the integral (null: unknown).
+ */
+data class ObservedEnergy(val netKwh: Double, val coverage: Double, val sigmaKwh: Double? = null)
 
 /**
  * In-trip correction of the arrival estimate.
@@ -33,6 +37,9 @@ data class InTripEstimate(
     val predictedKwh: Double,
     val fromMeter: Boolean,
     val belowReserve: Boolean,
+    /** What the model alone still expects, and the energy of one point: with them a trip can be replayed. */
+    val remainingKwh: Double? = null,
+    val kwhPerPoint: Double? = null,
 )
 
 /**
@@ -41,10 +48,24 @@ data class InTripEstimate(
  * reading, so it works with any route source; a jump up of that figure (new route) or of the SoC (charge) starts a
  * new window, and closed windows are kept for the ratio.
  *
- * The ratio moves only as evidence accumulates: `1 + (observed / predicted − 1) × w`, with
- * `w = predicted / (predicted + prior)`; the prior is [SOC_PRIOR_KWH] with whole-percent SoC readings (±1 point on a
- * short stretch is noise) and [METER_PRIOR_KWH] with the energy meter. Driver stops are never touched here: when the
- * prudent arrival falls below the reserve, the app's existing alerts and replanning take over.
+ * What the level says is split between three causes by their expected size (Alpha 6, ENERGY_MODEL.md §5):
+ *  - a lasting bias of the prediction ([BIAS_SIGMA] of it): the only part extrapolated to the rest of the route, less
+ *    so when the road ahead is not the kind already driven ([transfer]: town, road, expressway, motorway);
+ *  - local ups and downs ([LOCAL_SIGMA_KWH] per square root of kWh): they are in the battery, they do not repeat;
+ *  - the gauge itself ([gauge]): a displayed level may fall too slowly in the first kilometres and catch up later. How
+ *    much is a property of each car, learned on it ([GaugeBehaviour]), not of the model nor of VoltNav. What it hides
+ *    is still taken off the arrival, instead of being read as a frugal start. A level falling faster than predicted
+ *    is not put down to the gauge unless this car's own trips showed it: the driver would learn of a real loss late.
+ *
+ * The evidence is chosen by its real noise (4.5.3):
+ *  - a measured SoC read to the hundredth (no reading error, and steps under [FINE_STEP_POINTS] seen: the e-208's
+ *    OBD2 level, not a Kona's half points nor a typed level): its drop. The arrival is in points, so the capacity
+ *    mostly cancels out: a wrong capacity hardly biases it, which the energy meter cannot say;
+ *  - otherwise the energy meter when its sampling uncertainty is small ([MAX_METER_SIGMA_SHARE] of what it counted),
+ *    which has no gauge lag;
+ *  - otherwise whole-percent or typed SoC readings, with [COARSE_READING_POINTS] more noise.
+ * Driver stops are never touched here: when the prudent arrival falls below the reserve, the app's existing alerts and
+ * replanning take over.
  *
  * @param baseShare model uncertainty before any evidence (from [EnergyUncertainty]).
  */
@@ -53,6 +74,10 @@ class InTripEnergy(
     private val baseShare: Double = EnergyUncertainty.PUBLISHED_PARAMS,
     @Volatile var meter: ObservedEnergySource? = null,
 ) {
+    /** How far this vehicle's displayed level strays from the energy used after a rest. */
+    @Volatile
+    var gauge: GaugeBehaviour = GaugeBehaviour()
+
     private var startSoc = Double.NaN
     private var startRemainingKwh = Double.NaN
     private var startMeterKwh: Double? = null
@@ -61,6 +86,31 @@ class InTripEnergy(
     private var closedPredicted = 0.0
     private var lastSoc = Double.NaN
     private var routeChangePending = false
+    private var denseSoc = false
+    private var fineSteps = false
+
+    /**
+     * Turns the meter's energy into the energy the level counts, which the predictions are in
+     * ([fr.hexoria.volt.ev.EnergyConsumptionEstimator.levelFactor]).
+     */
+    @Volatile
+    var levelFactor: Double = 1.0
+
+    // Predicted energy by kind of road, still ahead: at the window start, at the last reading, and driven so far.
+    private var startBands: DoubleArray? = null
+    private var lastBands: DoubleArray? = null
+    private var drivenBands = DoubleArray(0)
+
+    // Coarse levels read often (whole or half points polled every few seconds, Kona): the first and the latest level
+    // change of the window, with the energy still to drive then. A change is when the true level crossed a step, so
+    // two changes give an exact drop; the window start does not (it falls anywhere inside a step), and comparing with
+    // it made the arrival jump by points at each step (Kona at the simulator, 20/12). Readings sparser than the steps
+    // (a typed level, each reading a new value) keep the drop from the window start.
+    private var sampledWithinSteps = false
+    private var edgeSoc0 = Double.NaN
+    private var edgeRemaining0 = Double.NaN
+    private var edgeSoc = Double.NaN
+    private var edgeRemaining = Double.NaN
 
     /**
      * The route changed (another destination, a stop added or removed, a reroute): the next reading closes the window
@@ -81,11 +131,26 @@ class InTripEnergy(
         lastRemainingKwh = Double.NaN
         closedObserved = 0.0
         closedPredicted = 0.0
+        denseSoc = false
+        fineSteps = false
+        startBands = null
+        lastBands = null
+        drivenBands = DoubleArray(0)
+        clearEdges()
+    }
+
+    private fun clearEdges() {
+        sampledWithinSteps = false
+        edgeSoc0 = Double.NaN
+        edgeRemaining0 = Double.NaN
+        edgeSoc = Double.NaN
+        edgeRemaining = Double.NaN
     }
 
     /**
      * One battery reading [socPercent] while [remainingKwh] (model, central, without in-trip correction) is still to
-     * drive. [socErrorPoints] is the reading's own uncertainty (0 for OBD2, a few points typed).
+     * drive. [socErrorPoints] is the reading's own uncertainty (0 for OBD2, a few points typed). [aheadByBand] splits
+     * [remainingKwh] by kind of road (always the same order); null when the route is not known in detail.
      */
     @Synchronized
     fun observe(
@@ -93,31 +158,110 @@ class InTripEnergy(
         remainingKwh: Double,
         kwhPerPoint: Double,
         socErrorPoints: Double,
+        aheadByBand: DoubleArray? = null,
     ): InTripEstimate? {
         if (!socPercent.isFinite() || !remainingKwh.isFinite() || !(kwhPerPoint > 0)) return null
-        updateWindow(socPercent, remainingKwh, kwhPerPoint)
-        lastRemainingKwh = remainingKwh
-        lastSoc = socPercent
+        noteReading(socPercent, remainingKwh, kwhPerPoint, socErrorPoints, aheadByBand)
         val meterUsed = meterUsedKwh()
         val fromMeter = meterUsed != null
-        val observed = closedObserved + (meterUsed ?: ((startSoc - socPercent) * kwhPerPoint))
-        val predicted = closedPredicted + (startRemainingKwh - remainingKwh)
-        val prior = if (fromMeter) METER_PRIOR_KWH else SOC_PRIOR_KWH
-        val ratio = ratio(observed, predicted, prior)
-        val ahead = remainingKwh.coerceAtLeast(0.0) * ratio
-        val central = socPercent - ahead / kwhPerPoint
+        val (windowObserved, windowPredicted) = windowEvidence(meterUsed, socPercent, remainingKwh, kwhPerPoint)
+        val observed = closedObserved + windowObserved
+        val predicted = closedPredicted + windowPredicted
+        val evidence = Evidence.of(
+            observed = observed,
+            predicted = predicted.coerceAtLeast(0.0),
+            gaugeKwh = if (fromMeter) 0.0 else gaugePoints(observed > predicted) * kwhPerPoint,
+            readingKwh = if (fromMeter || denseSoc) 0.0 else (COARSE_READING_POINTS + socErrorPoints) * kwhPerPoint,
+            decayKwh = GaugeBehaviour.DECAY_POINTS * kwhPerPoint,
+        )
+        val transfer = transfer(aheadByBand)
+        val ratio = (1 + evidence.bias * transfer).coerceIn(MIN_RATIO, MAX_RATIO)
+        // The level is true when it was read changing, not later: between two changes (or for a typed level held for
+        // kilometres) the car keeps using energy the level does not show yet. The arrival is counted from the last
+        // change, with the energy that was still to drive then, so it neither drifts up nor wanders between readings.
+        // The energy meter changes nothing to that: it says how much is used, not where the battery stands.
+        val (anchorSoc, anchorRemaining) =
+            if (edgeSoc.isFinite()) edgeSoc to edgeRemaining else startSoc to startRemainingKwh
+        val left = anchorRemaining.coerceAtLeast(0.0)
+        // The gauge catches up on the way: what it still hides (negative) is paid before the arrival.
+        val catchUp = evidence.gaugeKwh * (1 - exp(-left / (GaugeBehaviour.DECAY_POINTS * kwhPerPoint)))
+        val ahead = left * ratio
+        val central = anchorSoc - (ahead - catchUp) / kwhPerPoint
         // Evidence narrows the model part of the uncertainty, never below the floor.
-        val share = (baseShare * sqrt(prior / (prior + predicted.coerceAtLeast(0.0)))).coerceAtLeast(MIN_SHARE)
+        val share = (baseShare * sqrt(1 - evidence.weight * transfer)).coerceAtLeast(MIN_SHARE)
         val prudent = central - (ahead * share) / kwhPerPoint - socErrorPoints
-        return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, prudent < reservePercent)
+        val low = prudent < reservePercent
+        return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, low, remainingKwh, kwhPerPoint)
     }
+
+    private fun gaugePoints(usedMore: Boolean) = if (usedMore) gauge.leadPoints else gauge.lagPoints
 
     /**
      * A new window on the first reading, a new route or a charge; a switch to the meter once it answers. A new route
      * is announced ([routeChanged]) or seen: the energy left grew, or fell by far more than the battery lost since the
      * last reading (a closer destination). The old window is closed at the last reading on the old route.
      */
-    private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double) {
+    private fun noteReading(
+        socPercent: Double,
+        remainingKwh: Double,
+        kwhPerPoint: Double,
+        socErrorPoints: Double,
+        bands: DoubleArray?,
+    ) {
+        if (lastSoc.isFinite()) {
+            val step = kotlin.math.abs(socPercent - lastSoc)
+            if (step > 0.0 && step < FINE_STEP_POINTS) fineSteps = true
+        }
+        denseSoc = socErrorPoints <= 0.0 && fineSteps
+        val opened = updateWindow(socPercent, remainingKwh, kwhPerPoint)
+        if (opened) {
+            drivenBands = drivenByBand()
+            startBands = bands?.copyOf()
+        }
+        lastBands = bands?.copyOf()
+        if (!opened && lastSoc.isFinite()) {
+            if (socPercent != lastSoc) onLevelChange(socPercent, remainingKwh) else sampledWithinSteps = true
+        }
+        lastRemainingKwh = remainingKwh
+        lastSoc = socPercent
+    }
+
+    /** Energy used and predicted in the open window, from the best evidence (see the class doc). */
+    private fun windowEvidence(meterUsed: Double?, soc: Double, remaining: Double, kwhPerPoint: Double) = when {
+        meterUsed != null -> meterUsed to (startRemainingKwh - remaining)
+
+        // A fine level is exact at the window start, but it is read every 10 s while the route advances at every
+        // reading: compared with the prediction at its own last change, not the current one (a 10 s sawtooth else).
+        denseSoc -> if (edgeSoc.isFinite()) {
+            (startSoc - edgeSoc) * kwhPerPoint to (startRemainingKwh - edgeRemaining)
+        } else {
+            0.0 to 0.0
+        }
+
+        !sampledWithinSteps -> (startSoc - soc) * kwhPerPoint to (startRemainingKwh - remaining)
+
+        else -> edgeEvidence(kwhPerPoint)
+    }
+
+    private fun onLevelChange(socPercent: Double, remainingKwh: Double) {
+        if (!edgeSoc0.isFinite()) {
+            edgeSoc0 = socPercent
+            edgeRemaining0 = remainingKwh
+        }
+        edgeSoc = socPercent
+        edgeRemaining = remainingKwh
+    }
+
+    /** Drop and prediction between the first and the latest level change of the window; nothing before two. */
+    private fun edgeEvidence(kwhPerPoint: Double): Pair<Double, Double> =
+        if (edgeSoc0.isFinite() && edgeSoc != edgeSoc0) {
+            (edgeSoc0 - edgeSoc) * kwhPerPoint to (edgeRemaining0 - edgeRemaining)
+        } else {
+            0.0 to 0.0
+        }
+
+    /** @return true when a new window was opened by this reading. */
+    private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double): Boolean {
         val newRoute = routeChangePending || otherRoute(socPercent, remainingKwh, kwhPerPoint)
         routeChangePending = false
         val charged = startSoc.isFinite() && socPercent > startSoc + CHARGE_POINTS
@@ -125,13 +269,16 @@ class InTripEnergy(
             val closeAt = if (lastSoc.isFinite()) lastSoc else socPercent
             if (startSoc.isFinite() && !charged) closeWindow(closeAt, kwhPerPoint)
             openWindow(socPercent, remainingKwh)
+            return true
         } else if (startMeterKwh == null && usableMeter() != null) {
             // The meter became usable mid-window (current sign established, enough coverage): the stretch so far is
             // closed on the SoC drop, the meter counts from here.
             lastRemainingKwh = remainingKwh
             closeWindow(socPercent, kwhPerPoint)
             openWindow(socPercent, remainingKwh)
+            return true
         }
+        return false
     }
 
     /** The energy left grew, or fell by far more than the battery lost since the last reading. */
@@ -144,37 +291,121 @@ class InTripEnergy(
     }
 
     private fun openWindow(socPercent: Double, remainingKwh: Double) {
+        clearEdges()
         startSoc = socPercent
         startRemainingKwh = remainingKwh
         startMeterKwh = usableMeter()?.netKwh
     }
 
-    private fun usableMeter(): ObservedEnergy? = meter?.observed()?.takeIf { it.coverage >= MIN_COVERAGE }
+    /** The meter, unless a dense measured SoC is the better evidence or its own sampling is too coarse. */
+    private fun usableMeter(): ObservedEnergy? {
+        if (denseSoc) return null
+        return meter?.observed()?.takeIf { m ->
+            m.coverage >= MIN_COVERAGE &&
+                (
+                    m.sigmaKwh == null ||
+                        m.sigmaKwh <= MAX_METER_SIGMA_SHARE * kotlin.math.abs(m.netKwh) + METER_SIGMA_FLOOR_KWH
+                    )
+        }
+    }
 
     /** Energy the meter counted since the window started, when it covers enough of the time. */
     private fun meterUsedKwh(): Double? {
         val start = startMeterKwh ?: return null
         val now = usableMeter() ?: return null
-        return now.netKwh - start
+        return (now.netKwh - start) * levelFactor
     }
 
-    private fun ratio(observed: Double, predicted: Double, prior: Double): Double {
-        if (predicted <= MIN_PREDICTED_KWH) return 1.0
-        val w = predicted / (predicted + prior)
-        return (1 + (observed / predicted - 1) * w).coerceIn(MIN_RATIO, MAX_RATIO)
+    /** Predicted energy driven so far by kind of road: closed windows, and the open one up to the last reading. */
+    private fun drivenByBand(): DoubleArray {
+        val start = startBands ?: return drivenBands
+        val last = lastBands ?: return drivenBands
+        return DoubleArray(start.size) {
+            (drivenBands.getOrNull(it) ?: 0.0) + (start[it] - (last.getOrNull(it) ?: 0.0)).coerceAtLeast(0.0)
+        }
+    }
+
+    /**
+     * How much of the bias seen so far holds for the road ahead, 0..1: part of it is common to every road (heating,
+     * battery, wind, load), part belongs to one kind of road. 1 on the same mix of roads or when unknown.
+     */
+    private fun transfer(ahead: DoubleArray?): Double {
+        val left = ahead?.let(::shares) ?: return 1.0
+        val done = shares(drivenByBand()) ?: return 1.0
+        val shared = left.indices.sumOf { left[it] * (done.getOrNull(it) ?: 0.0) }
+        val own = done.sumOf { it * it }
+        return ((1 - ROAD_SHARE + ROAD_SHARE * shared) / (1 - ROAD_SHARE + ROAD_SHARE * own)).coerceAtMost(1.0)
+    }
+
+    private fun shares(kwh: DoubleArray): DoubleArray? {
+        val positive = DoubleArray(kwh.size) { kwh[it].coerceAtLeast(0.0) }
+        val total = positive.sum()
+        return if (total > 0) DoubleArray(kwh.size) { positive[it] / total } else null
+    }
+
+    /**
+     * Observed minus predicted, shared between its causes in proportion to their variances (linear Gaussian model).
+     *
+     * @param bias lasting relative error of the prediction; [gaugeKwh] what the gauge misreads now (negative: it has
+     * not shown all the energy used); [weight] how much of the bias is known, 0..1.
+     */
+    private class Evidence(val bias: Double, val gaugeKwh: Double, val weight: Double) {
+        companion object {
+            fun of(
+                observed: Double,
+                predicted: Double,
+                gaugeKwh: Double,
+                readingKwh: Double,
+                decayKwh: Double,
+            ): Evidence {
+                val biasVar = BIAS_SIGMA * BIAS_SIGMA * predicted * predicted
+                val lag = gaugeKwh * exp(-predicted / decayKwh)
+                val gaugeVar = lag * lag
+                val total =
+                    biasVar + LOCAL_SIGMA_KWH * LOCAL_SIGMA_KWH * predicted + gaugeVar + readingKwh * readingKwh
+                if (total <= 0) return Evidence(0.0, 0.0, 0.0)
+                val gap = observed - predicted
+                val weight = biasVar / total
+                val bias = if (predicted > 0) weight * gap / predicted else 0.0
+                return Evidence(bias, gaugeVar / total * gap, weight)
+            }
+        }
     }
 
     private fun closeWindow(socNow: Double, kwhPerPoint: Double) {
-        val predicted = startRemainingKwh - lastRemainingKwh
+        val (observed, predicted) = windowEvidence(meterUsedKwh(), socNow, lastRemainingKwh, kwhPerPoint)
         if (predicted > MIN_PREDICTED_KWH) {
             closedPredicted += predicted
-            closedObserved += meterUsedKwh() ?: ((startSoc - socNow) * kwhPerPoint)
+            closedObserved += observed
         }
     }
 
     companion object {
-        const val SOC_PRIOR_KWH = 2.0
-        const val METER_PRIOR_KWH = 0.5
+        /** Expected lasting error of the energy prediction on one trip (1 sigma, share of it). */
+        const val BIAS_SIGMA = 0.20
+
+        /** Part of that error that belongs to the kind of road, not to the car or the day. */
+        const val ROAD_SHARE = 0.35
+
+        /**
+         * Local error of the prediction (junctions, speed at the reading, a climb cut in 1 km pieces): 1 sigma.
+         * Measured with voltage × current on the five trips of the corpus, each trip's own bias removed: 0.14 to 0.17
+         * for stretches of 0.3 to 1.2 kWh.
+         */
+        const val LOCAL_SIGMA_KWH = 0.16
+
+        /** Whole or half points: noise of a drop read on them, on top of the reading's own error. */
+        const val COARSE_READING_POINTS = 0.5
+
+        /** A level that moved by less than this between two readings is read finer than half points. */
+        const val FINE_STEP_POINTS = 0.25
+
+        /**
+         * The meter is used only when its sampling uncertainty is under 10 % of what it counted (plus a small floor
+         * at the start): at the 20 s period of the Alpha 4 e-208 profile it was about 15 %.
+         */
+        const val MAX_METER_SIGMA_SHARE = 0.10
+        const val METER_SIGMA_FLOOR_KWH = 0.05
         const val MIN_PREDICTED_KWH = 0.2
         const val MIN_RATIO = 0.7
         const val MAX_RATIO = 1.8

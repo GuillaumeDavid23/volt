@@ -38,8 +38,6 @@ object StopReplacement {
     /** Choices shown at most. */
     const val MAX_CHOICES = 8
 
-    private const val S_PER_H = 3600.0
-
     /**
      * One charger that can take the place of the replaced stop.
      *
@@ -131,7 +129,7 @@ object StopReplacement {
         val penalty = prefs.choice.penaltyS(
             candidate.station.network,
             price?.takeIf { it.known }?.eurPerKwh,
-            candidate.detourKm / prefs.detourSpeedKmh * MIN_PER_H,
+            candidate.detourS(prefs.detourSpeedKmh) / S_PER_MIN,
         )
         return Choice(
             station = candidate,
@@ -194,7 +192,7 @@ object StopReplacement {
             estimator,
             prefs,
         )
-        val detourS = stops.sumOf { it.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_H }
+        val detourS = stops.sumOf { it.stationOnRoute.detourS(prefs.detourSpeedKmh) }
         val charged = check.legs.mapNotNull { leg ->
             leg.stop?.copy(
                 arrivalSocPercent = leg.socArrival,
@@ -212,5 +210,5 @@ object StopReplacement {
         return Evaluated(plan, check, plan.totalTimeS)
     }
 
-    private const val MIN_PER_H = 60.0
+    private const val S_PER_MIN = 60.0
 }

@@ -37,7 +37,7 @@ class Campagne3A5Test {
     )
 
     private fun key(variant: Int) = TripKey(
-        TripKey.startPlace(50.258, 2.019),
+        TripKey.startPlace(50.250, 2.040),
         "49.8940,2.2957",
         emptyList(),
         "e208",

@@ -2,11 +2,9 @@ package fr.hexoria.volt.app
 
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
-import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
-import fr.hexoria.volt.ev.trip.ResumeLevel
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import org.junit.After
@@ -22,8 +20,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Campaign 4, N3 and B5, through the app's stores: a charging session is bound to the trip it was started on, and the
- * resume card says the level that will be used, or that it will be asked.
+ * Campaign 4, N3, through the app's stores: a charging session is bound to the trip it was started on.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
@@ -95,36 +92,6 @@ class VoltTripResumeGlueTest {
         assertEquals(kept, saved())
         VoltChargeStore.end(app, null)
         assertEquals(kept, saved())
-    }
-
-    @Test
-    fun theCardSaysTheLevelUsedOrThatItWillBeAsked() {
-        assertEquals(
-            "Battery level used: 60 % (typed by you, 12 min)",
-            VoltTripResume.levelText(app, ResumeLevel.Used(60.0, DataOrigin.MANUAL, 12 * 60_000L)),
-        )
-        assertEquals(
-            "Battery level used: 55 % (estimate, 40 s)",
-            VoltTripResume.levelText(app, ResumeLevel.Used(55.0, DataOrigin.ESTIMATED, 40_000L)),
-        )
-        assertEquals(
-            "The battery level will be asked: the last one, 80 %, is too old (32 min)",
-            VoltTripResume.levelText(app, ResumeLevel.Asked(80.0, 32 * 60_000L)),
-        )
-        assertEquals("The battery level will be asked", VoltTripResume.levelText(app, ResumeLevel.Asked(null, null)))
-    }
-
-    @Test
-    fun anEstimateIsToldByItsUncertaintyNeverByItsUpdateAge() {
-        // Campaign 5, N2: « 80 % (estimate, 2 s) » and « too old (3 s) » on the card.
-        assertEquals(
-            "Battery level used: 80 % (estimate ± 7 points)",
-            VoltTripResume.levelText(app, ResumeLevel.Used(80.0, DataOrigin.ESTIMATED, 2_000L, 6.5)),
-        )
-        assertEquals(
-            "The battery level will be asked: the last estimate, 80 %, is too uncertain (± 9 points)",
-            VoltTripResume.levelText(app, ResumeLevel.Asked(80.0, 3_000L, 9.0)),
-        )
     }
 
     @Test

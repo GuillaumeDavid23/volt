@@ -62,7 +62,7 @@ VariantsT FamilyVariants(MapStyle style)
 // Loads all variants into their own trees and holders without changing the current style.
 // The target family must have no active readers; SetCurrentStyle publishes a newly loaded family
 // only after loading completes.
-void LoadFamily(MapStyle style)
+void LoadFamily(MapStyle style, MapTheme theme)
 {
   Platform & p = GetPlatform();
   VariantsT const variants = FamilyVariants(style);
@@ -71,9 +71,9 @@ void LoadFamily(MapStyle style)
 
   for (MapStyle const variant : variants)
   {
-    Classificator & c = classif(variant);
+    Classificator & c = classif(variant, theme);
     ReadCommon(c, p.GetReader("classificator.txt"), p.GetReader("types.txt"));
-    drule::GetRules(variant).LoadFromFormat(fmt, GetStyleReader().GetDrawingRulesVariant(variant), c);
+    drule::GetRules(variant, theme).LoadFromFormat(fmt, GetStyleReader().GetDrawingRulesVariant(variant, theme), c);
     c.SetLoaded(true);
   }
 }
@@ -88,8 +88,13 @@ bool IsStyleLoaded(MapStyle mapStyle)
 
 void EnsureStyleLoaded(MapStyle mapStyle)
 {
-  if (!classif(mapStyle).IsLoaded())
-    LoadFamily(mapStyle);
+  EnsureStyleLoaded(mapStyle, GetStyleReader().GetCurrentTheme());
+}
+
+void EnsureStyleLoaded(MapStyle mapStyle, MapTheme theme)
+{
+  if (!classif(mapStyle, theme).IsLoaded())
+    LoadFamily(mapStyle, theme);
 }
 
 void Load()
@@ -99,10 +104,11 @@ void Load()
   // Drop every loaded flag so the designer's rebuilt drules are re-read on reload, then load the
   // current and outdoors families now (others, e.g. vehicle, load lazily on first use). Outdoors is
   // always made resident because hiking/cycling relations can explicitly select its rules.
-  for (size_t i = 0; i < MapStyleCount; ++i)
-    classif(static_cast<MapStyle>(i)).SetLoaded(false);
+  for (size_t theme = 0; theme < kMapThemeCount; ++theme)
+    for (size_t i = 0; i < MapStyleCount; ++i)
+      classif(static_cast<MapStyle>(i), static_cast<MapTheme>(theme)).SetLoaded(false);
 
-  LoadFamily(GetStyleReader().GetCurrentStyle());
+  LoadFamily(GetStyleReader().GetCurrentStyle(), GetStyleReader().GetCurrentTheme());
   EnsureStyleLoaded(MapStyleOutdoorsLight);
 
   LOG(LDEBUG, ("Reading of classificator finished"));

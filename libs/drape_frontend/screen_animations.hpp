@@ -5,6 +5,7 @@
 #include "geometry/screenbase.hpp"
 
 #include <optional>
+#include <string>
 
 namespace df
 {
@@ -60,6 +61,8 @@ public:
   MapAnimation(Type type, Stage const & stage, AnimationClock::time_point requestedAt, bool syncArrow = false);
 
   Type GetType() const { return m_type; }
+  // VoltNav: what an unusable camera screen came from (start and end poses, anchor pixel, timing), for the native log.
+  std::string DescribeForLog() const;
   void Apply(ScreenBase & screen) const;
   void ApplyTarget(ScreenBase & screen) const;
   void SyncArrow(double & moveDuration, double & rotateDuration) const;

@@ -11,8 +11,8 @@ class EnergyLabTripTest {
     private fun s(t: Long, km: Double, soc: Double?, pred: Double?, origin: DataOrigin = DataOrigin.MEASURED) =
         EnergyLabSample(t, km, null, soc, origin, pred, null, lat = 50.123456, lon = 2.123456)
 
-    /** Boufflers → Hesdin, 17/12/2026: 37 % at the start, 34 % announced, about 30 % at arrival. */
-    private fun boufflersHesdin(): EnergyLabTrip {
+    /** Rural start → next town: 37 % at the start, 34 % announced, about 30 % at arrival. */
+    private fun winterTownTrip(): EnergyLabTrip {
         val trip = EnergyLabTrip(0, routeKm = 20.0)
         trip.add(s(0, 0.0, 37.0, 34.0))
         trip.add(s(600_000, 10.0, 33.0, 31.0))
@@ -23,7 +23,7 @@ class EnergyLabTripTest {
 
     @Test
     fun theRealTripErrorIsMeasured() {
-        val trip = boufflersHesdin()
+        val trip = winterTownTrip()
         assertEquals(34.0, trip.initialPrediction!!, 0.0)
         assertEquals(30.0, trip.latestPrediction!!, 0.0)
         assertEquals(7.0, trip.realDropPoints!!, 1e-9)
@@ -56,7 +56,7 @@ class EnergyLabTripTest {
 
     @Test
     fun exportHasNoPositionUnlessAskedAndAPseudonym() {
-        val trip = boufflersHesdin()
+        val trip = winterTownTrip()
         val id = EnergyLabExport.pseudonym("garage-vehicle-1", "salt")
         assertEquals(12, id.length)
         assertEquals(id, EnergyLabExport.pseudonym("garage-vehicle-1", "salt"))

@@ -67,7 +67,7 @@ Reporté :
 | Routage | « Conserver cet itinéraire » strict face au trafic | attend l'influence du trafic | idem |
 | Trafic | Influence du trafic sur l'itinéraire | critères §4 de `ALPHA2_PLAN.md` non remplis | `reviews/GLOBAL_REVIEW_PR11.md` |
 | Trafic | Trafic dans Android Auto, annonces vocales trafic, couche trafic sur la carte | hors périmètre figé | `reviews/pr11-radars.md` |
-| Trafic | Relais mutualisé sur le VPS | conçu, non déployé (aucun déploiement sans accord) | `reviews/pr11-relais-vps.md` |
+| Trafic | Relais mutualisé sur le VPS | en service sur le VPS depuis le 22/12 (accord écrit de Guillaume) | `reviews/pr11-relais-vps.md` |
 | Trafic | Trafic communautaire | étude seulement, pas avant une base d'utilisateurs | `reviews/pr11-infos-routieres.md` |
 | Cartes | Couloir de 10 km autour de l'itinéraire | après l'Alpha 2 ; les cartes manquantes restent signalées par le dialogue d'origine | `reviews/GLOBAL_REVIEW_MAPS.md` |
 | Cartes | Infrastructure cartographique indépendante d'Organic Maps | étude faite (#36), rien déployé ni payé | `reviews/GLOBAL_REVIEW_MAPS_INFRA.md` |
@@ -171,6 +171,7 @@ Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km
 |---|---|
 | Autonomie fondée sur l'énergie lue (si contrôlée), sinon SoC × capacité × SoH ; SoH jamais appliqué deux fois ; pas de facteur hivernal fixe ; fourchette affichée ; prudence pour la planification | développé, tests unitaires |
 | Contrôle automatique de l'énergie OBD2 sur 3 niveaux de SoC (`EnergyCheck`) | développé, tests unitaires + simulateur ; **à valider sur la voiture** |
+| Connexion Bluetooth OBD2 fiabilisée (audit du 19/12 : socket RFCOMM orpheline, connexions concurrentes, veille non relevée ; reconnexion automatique 2/5/10/20/30 s, « Reconnecter le boîtier », états détaillés ; `reviews/OBD2_BLUETOOTH_AUDIT.md`) | développée, 13 tests JVM ; **non essayée sur le S26 ni dans la voiture** (`OBD2_RECONNECT_TEST_S26.md`) |
 | Apprentissage de la consommation sur la même base d'énergie (facteur max 1,6) | développé, tests unitaires ; à valider sur trajets réels |
 | Moteur énergétique physique `energy-2.0` (tronçons, météo MET Norway, incertitude, recalcul en trajet, apprentissage par bandes) : [`ENERGY_MODEL.md`](ENERGY_MODEL.md) | développé, tests JVM sur scénarios **synthétiques** ; **rien n'est validé sur route** ; objectif 1-2 points d'écart après calibration, non atteint à ce jour |
 | Assistant de connexion en 3 étapes (recherche, appairage, vérification) | développé, capture Robolectric ; **non essayé sur téléphone** |
@@ -182,6 +183,49 @@ Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km
 | Intégration Alpha 4 : énergie OBD2 dérivée dans l'estimation en trajet, rapport du moteur dans le laboratoire énergétique, producteurs de télémétrie énergie/OBD2 (trajet, prévision initiale, arrivée) | développée, tests JVM ; **non essayée sur téléphone ni en voiture** ; signe du courant D816 toujours inconnu, donc l'énergie dérivée ne sert qu'après détection en trajet |
 | Corrections de la campagne 1 de l'Alpha 4 (A1 à A8, points mineurs, V1 à V3 : [`reviews/ALPHA4_CAMPAGNE1_FIXES.md`](reviews/ALPHA4_CAMPAGNE1_FIXES.md)) | développées, tests JVM, Robolectric et C++ (`search_tests`) ; **à rejouer sur l'émulateur puis sur téléphone** ; A7 câblé le 17/12 (`VoltSetup.onVehicleChanged`) ; barre d'état en paysage et marges système des écrans Volt corrigées dans le code le 17/12 (`reviews/ALPHA4_GLOBAL_REVIEW.md` §8), **à vérifier sur émulateur** |
 | Temps réel et pénalités du planificateur séparés (décision de Guillaume du 18/12 : 5 arrêts conservés sur Royan, la pénalité perçue de 20 min par arrêt et l'argent converti en temps ne servent qu'au choix, jamais à l'heure d'arrivée affichée) : `ChargePlan.totalTimeS` réel, `penaltyS` et `objectiveS` à part ([`reviews/ALPHA4_GLOBAL_REVIEW.md`](reviews/ALPHA4_GLOBAL_REVIEW.md) §11.C) | développé, tests JVM ; non revérifié sur téléphone ni Android Auto |
+
+## Alpha 4.5 : interface A3 hybride (intégrée sur branche, non essayée)
+
+Direction validée : [`docs/design/alpha45/a3-hybride/A3_HYBRIDE.md`](../design/alpha45/a3-hybride/A3_HYBRIDE.md). Intégration
+sur la branche `claude/project-thread-gm7j0x` (chantiers carto, nav, prep, puis navx). **Rien n'a été essayé sur
+téléphone, ni en voiture, ni sur Android Auto** : seuls les tests JVM, Robolectric, ktlint et detekt passent. Aucun
+algorithme d'énergie, de recharge, de réserve, de trafic ou d'OBD2 modifié.
+
+| Point | État |
+|---|---|
+| Fondation : jetons de couleur jour/nuit, boutons CTA, bande énergie (`EnergyStrip`) | développée, tests JVM |
+| Préparation du trajet, comparaison des itinéraires, écran de recharge restylés A3 | développés, tests JVM et Robolectric ; **non essayés sur téléphone** |
+| Guidage : bandeau marine avec ligne « Puis », trio énergie ou ligne batterie, volet replié avec commandes libellées, notification et ligne Android Auto alignées | développé, tests JVM et Robolectric ; **non essayé sur téléphone ni sur Android Auto** |
+| Carte : palette A3 du style véhicule, alternatives voiture dans leurs propres couleurs, symbole de péage, borne hexagonale | développée, styles régénérés ; **rendu non vérifié sur téléphone (Vulkan et GL)** |
+| Guidage : « Vue d'ensemble » (trajet restant, nord en haut, dans la partie libre de la carte ; retour au suivi par le bouton de position ou seul après 20 s, comportement d'Organic Maps) | développée, cadre testé en JVM ; **non essayée sur téléphone** (à vérifier aussi en 3D et en paysage) |
+| Guidage : « Itinéraires » (retour à la préparation depuis la position, trajet, étapes et arrêts conservés comme « Arrêter et garder l'itinéraire ») | développé ; **non essayé sur téléphone**. Limite : le routeur ne propose pas d'alternatives sur un trajet avec étapes ; pour un trajet avec arrêts de recharge VoltNav, les alternatives lues au départ sont oubliées plutôt qu'affichées périmées, seul le trajet en cours est proposé |
+| Android Auto : vue d'ensemble et itinéraires pendant le guidage | non fait |
+| Carte : coloration énergétique du tracé (expérimental, **éteinte par défaut**, trafic prioritaire, [revue](reviews/ALPHA45_ENERGY_COLORING.md)) | développée, tests JVM et C++, captures bureau avec bandes forcées ; **non essayée sur téléphone, en voiture ni sur Android Auto** |
+
+## Alpha 6 : carte fluide et moderne (en cours, branche `claude/project-thread-yymn07`)
+
+Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
+
+- 🟡 Mouvement continu de la voiture, avec ou sans itinéraire (simulation C++ ; ni téléphone ni voiture)
+- 🟡 Suivi à 60 images par seconde ; en cas de retard, la carte retire d'abord les ombres, puis passe à 30, puis retire les bâtiments (tests C++ ; cadence réelle et chaleur à mesurer)
+- 🟡 Numéros de maison retirés de la carte, sauf dans la rue de destination à l'approche d'une adresse précise (images de rendu PC)
+- 🟡 Contenu de la carte selon la vitesse, le type de route, la proximité de la destination et la motorisation (tests C++, images de rendu PC)
+- 🟡 Événements routiers sur la carte : confirmés, non confirmés, prévus, périmés (tests C++, images de rendu PC ; JNI jamais compilé ni essayé sur téléphone)
+- 🟡 Trois thèmes de carte sélectionnables, jour et nuit : Clarté (par défaut, choisie par Guillaume le 22/12), Graphite et Nature ([MAP_THEMES.md](MAP_THEMES.md)) ; réglage sur le téléphone (tests JVM et C++, images de rendu PC), à ajouter dans Android Auto et iOS par leurs chantiers
+- 🟡 Itinéraire toujours dessiné au-dessus des bâtiments, qui sont plus bas et plus pâles autour d'un itinéraire (images de rendu PC)
+- 🟡 Caméra : zoom selon la vitesse et la prochaine manœuvre, inclinaison conservée sur autoroute (tests C++ ; jamais essayé sur téléphone)
+- 🟡 Pictogrammes VoltNav par famille de lieux, couleurs du trafic séparées de celles des routes
+- 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
+- ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
+- ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
+
+### Correctif Alpha 6 : retour de test sur téléphone (cadrage, reprise, préparation)
+
+| Point | État |
+|---|---|
+| Cadrage du trajet préparé : départ, arrivée et tracé dans la partie de la carte laissée libre par le panneau, les boutons et les barres système ; refait quand le panneau ou l'écran change ; un déplacement manuel gagne pour le même trajet | vu sur émulateur en portrait, en paysage et après rotation ; trajet à pied, retour en voiture et vue d'ensemble du guidage après rotation revus sur émulateur ; drapeau d'arrivée sous la carte de manœuvre en paysage corrigé ensuite, et itinéraire calculé pendant une rotation désormais cadré par le nouvel écran, testés en JVM, **à revoir sur émulateur ; non essayé sur téléphone** |
+| Reprise d'un trajet interrompu : feuille compacte (destination, reste à parcourir, batterie si elle est fiable, « Reprendre », « Nouveau trajet » avec confirmation) ; l'itinéraire repart de la position même quand le GPS arrive tard après un redémarrage | relance, rotation, abandon, arrêt pendant le recalcul et recharge en cours vus sur émulateur ; guidage figé après un recalcul raté corrigé et revu sur émulateur ; attente d'une position récente avant de relancer le guidage vue sur émulateur ; reprise de la position quand la localisation du téléphone est rallumée, reprise qui ne peut plus lancer un autre trajet, position ancienne qui n'efface plus le trajet et « Démarrer » qui attend la position : vus sur émulateur ; « Réessayer » n'y apparaissait pas après un calcul raté (le moteur restait « en calcul »), corrigé et testé en C++, progression comptée une seule fois testée en C++ : **à revoir sur émulateur ; non essayé sur téléphone** |
+| Préparation compacte par défaut (destination, durée, distance, batterie à l'arrivée, « Démarrer »), le reste derrière « Détails » | développé, disposition testée en JVM, rendus contrôlés, panneau replié vu sur émulateur ; repli au trajet suivant et au changement de mode de transport vus sur émulateur ; **non essayé sur téléphone** |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 
@@ -222,6 +266,26 @@ Lecture seule ; liste blanche des requêtes (`Elm327.isAllowed`) ; arrêt des in
 
 A4-0 (registre de capacités, provenance calculée, profil service 01 standard en simulation) → A4-7 et A4-2 (servent directement recharge, coût et autonomie) → A4-4, A4-6, A4-11 → A4-9, A4-10, A4-14 → A4-12, A4-13 après décision sur la liste blanche et la base d'explications.
 
+## Alpha 6 : énergie et recharges
+
+| Élément | État |
+|---|---|
+| Arrivée stable au départ (retard de la jauge) et part prolongée selon le type de route ([rapport](reviews/PRECISION_ENERGIE_ALPHA6.md)) | développé, tests JVM et rejeu de 5 trajets réels ; **non essayé en voiture** |
+| Consommation et effet de la batterie froide appris séparément | développé, tests JVM ; **non essayé en voiture** |
+| Comportement de la jauge appris par véhicule, corpus permanent de cinq trajets jugé sur quatre mesures ([étude](reviews/BATTERIE_PAR_VEHICULE.md)) | développé, tests JVM et rejeu ; une seule voiture réelle ; **non essayé en voiture** |
+| Thermiques et hybrides : consommation en litres, réservoir, autonomie, arrêts carburant, apprentissage par véhicule | développé, tests JVM ; écrans vérifiés par captures sur ordinateur ; **aucun véhicule réel** |
+| Rentabilité d'un détour carburant : litres manquants à chaque pompe, carburant et temps du détour (aller et retour retranchés de l'autonomie), sortie d'une autoroute à péage signalée jusque dans le résumé (prix du péage **inconnu, non compté**), réservoir de taille inconnue dit « suite non vérifiée » | développé, tests JVM et Robolectric ; **jamais essayé sur téléphone ni en voiture** |
+| Stations de supermarché et enseignes préférées, suivies seulement si l’enseigne est assez sûre, jamais au prix d’un long détour ; une enseigne seulement probable pèse moitié moins et est dite telle ; automate 24 h/24 signalé | développé, tests JVM et Robolectric ; **jamais essayé sur téléphone ni en voiture** ; attend le nouveau fichier des enseignes |
+| Hybride rechargeable : batterie d'abord, puis carburant ; niveau saisi suivi en roulant, coût des deux énergies ; compté tout au carburant (et dit) si la capacité ou le niveau manque | développé, tests JVM ; non essayé sur émulateur ni téléphone ; **aucun véhicule réel** |
+| Surconsommation réelle vue en route : 88 % à mi-parcours (Alpha 5 : 86 %, Alpha 6 figée : 72 %) | rejeu sur ordinateur de cinq trajets d'une e-208 ; correction non essayée en voiture |
+| Retour depuis la destination : « retour à vérifier » quand puissance, durée ou route manquent ; averti une fois en route si l'arrivée passe sous ce que le retour demandait | développé, tests JVM ; **jamais essayé sur téléphone ni en voiture** ; retour vers un domicile ailleurs estimé à vol d'oiseau majoré, pas par la route |
+| Rejeu privé des trajets réels (`tools/volt/energy_bench`) | essayé sur cinq trajets électriques ; service de prêt des testeurs **non déployé** ; aucun trajet essence, diesel ou hybride |
+| Itinéraire économique selon le véhicule | développé, tests JVM ; sur [six trajets types](reviews/ITINERAIRE_ECONOMIQUE_6CAS.md) il garde toujours l'itinéraire recommandé ; **non essayé en route** |
+| OBD2 standard (niveau, débit, type de carburant) pour les voitures sans batterie | développé, simulateur ; **aucune voiture réelle** |
+| Trafic signalé devant, noté à côté de chaque prévision sans changer les chiffres | développé, tests JVM ; **non essayé en route** |
+| Trajet hors de France : dit que les bornes ou stations y sont inconnues, au lieu de « aucune » | développé, tests JVM ; données de recharge et de carburant hors de France **à faire** |
+| Recharge proposée en route si la batterie baisse plus vite que prévu : une question (« Ajouter l'arrêt » / « Continuer »), refus respecté tant que la situation ne change pas, guidage conservé pendant le calcul | développé, tests JVM et `routing_tests` ; écran, voix et JNI compilés seulement ; **non essayé sur téléphone, en voiture ni dans Android Auto** |
+
 ## Alpha 5 (à l'étude, non développé)
 
 Demandé par Guillaume le 18/12/2026. **Pas développé dans l'Alpha 4** : études seulement. L'Alpha 4 garde le planificateur actuel (20 min perçues par arrêt, 5 arrêts sur Royan) ; ces pénalités restent dans l'objectif du choix et ne sont jamais ajoutées au temps affiché (§11.C de [`reviews/ALPHA4_GLOBAL_REVIEW.md`](reviews/ALPHA4_GLOBAL_REVIEW.md)).
@@ -251,6 +315,22 @@ Pistes :
 
 - ⬜ Étude des trois stratégies (valeurs, simulations, libellés)
 - ⬜ Étude de l'optimisation des quantités rechargées (prototype JVM, gain mesuré sur les scénarios)
+
+## Alpha 6 : Android Auto (section 9 du cahier du 22/12)
+
+| Sujet | État |
+|---|---|
+| Recherche vocale : défauts de l'écran de recherche corrigés, diagnostic sans texte recherché | développé, tests JVM et Robolectric ; cause en voiture **non prouvée**, non essayé sur DHU ni en voiture |
+| Essai du micro dans l'Aide (diagnostic temporaire, versions debug, Android 13+) | développé ; non essayé, ni sur téléphone ni en voiture |
+| Écran véhicule et batterie en deux lignes (origine du niveau, correction à l'arrêt, choix du véhicule) | développé, tests Robolectric ; non essayé |
+| Écran adapté à la motorisation (ni batterie ni recharge en essence, diesel ou hybride simple) | développé, tests Robolectric ; non essayé  |
+| Ligne carburant (reste, autonomie ou plein à prévoir, litres et coût du trajet) | développé, tests Robolectric ; non essayé |
+| Station-service proposée en route, « Avez-vous fait le plein ? » | décision du fil énergie ; affichage commun avec les recharges, tests Robolectric ; non essayé |
+| Recharge proposée en route, répondue depuis la voiture (tableau de questions commun) | développé, tests Robolectric ; non essayé |
+| Une alerte par question, signe critique, résultat de l'ajout d'arrêt | développé, tests JVM et Robolectric ; non essayé |
+| Événements routiers le long de l'itinéraire (liste et alerte sans voix) | affichage développé, tests JVM et Robolectric ; branché sur le fichier national ; demande le relais en service et le réglage trafic allumé ; non essayé |
+| Guidage conservé à la déconnexion de la voiture | test automatique ; non essayé avec une vraie liaison |
+| Confirmation après pause, niveau après recharge, charge à destination | affichage prêt ; le fil énergie ne pose pas encore ces questions |
 
 ## Phase 1 : fondations
 
@@ -390,3 +470,26 @@ Extensions possibles à terme : pauses café, toilettes, repos, animaux, bébé,
 - ⬜ Pause repas facultative (tous véhicules)
 - ⬜ Pause repas combinée à la recharge (électrique)
 - ⬜ Autres types de pauses
+
+## Alpha 5.1 : programme de testeurs privés (prototype sur branche)
+
+Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et mise en service : [`TESTERS.md`](TESTERS.md).
+
+| Point | État |
+|---|---|
+| Serveur des testeurs, back-office, niveaux de partage dans la télémétrie | développés, tests automatiques ; **déployés et fermés** sur le VPS depuis le 23/12 (aucune inscription publique) |
+| Inscription, partages, signalements, missions, versions retenues dans l'application | développés, tests JVM et captures Robolectric ; **non essayés sur téléphone, en voiture ni dans Android Auto** |
+| Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
+| Bascule K1 et conservation des données entre versions | à faire sur le téléphone de Guillaume ; ne bloque plus les proches (Google Play) |
+
+## Alpha 6 : testeurs Android par Google Play, télémétrie
+
+Préparation et actions de Guillaume : [`PLAY_INTERNAL_TEST_PREP.md`](PLAY_INTERNAL_TEST_PREP.md).
+
+| Point | État |
+|---|---|
+| Variante `googlePlaytest` (`fr.hexoria.volt`, non débogable) | développée ; bundle arm64 compilé **non signé** et contrôlé ; **jamais installé** |
+| Première ouverture sans invitation, pseudonyme facultatif, page Android et iPhone | développées, tests automatiques ; **non essayées sur téléphone ni émulateur** |
+| Télémétrie : preuve de la batterie, écran de voiture, santé par version, téléphone et véhicule | développée, tests automatiques ; **déployée** sur le VPS le 23/12 (`dab0588d`) |
+| Compte Google Play, clé d'envoi, licence Organic Maps | **attendus de Guillaume** |
+| Android Auto en voiture depuis Google Play | **à valider sur matériel réel** |

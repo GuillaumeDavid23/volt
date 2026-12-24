@@ -5,7 +5,10 @@ import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
+import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.range.LearnedFuel
 import fr.hexoria.volt.ev.routing.VehicleSize
 
 enum class VehicleKind { CAR, VAN, CAMPER }
@@ -19,6 +22,9 @@ enum class Powertrain(val hasBattery: Boolean, val burnsFuel: Boolean) {
     HYBRID(false, true),
     PLUG_IN_HYBRID(true, true),
 }
+
+/** [MILD] only assists its engine, [FULL] can drive with it stopped: they burn very differently in town. */
+enum class HybridKind { MILD, FULL, UNKNOWN }
 
 /** Fuels as named by the French price feed (data.gouv.fr « Prix des carburants », Licence Ouverte 2.0). */
 enum class FuelType(val feedName: String) {
@@ -48,7 +54,18 @@ data class BatterySpec(
     /** Consumption in Wh/km at [referenceSpeedKmh]: catalogue, driver or learned value. */
     val consumptionWhKm: Sourced<Double>? = null,
     val referenceSpeedKmh: Double = DEFAULT_REFERENCE_SPEED_KMH,
+    /** Battery health the driver knows (dealer's certificate), %. */
+    val healthPercent: Sourced<Double>? = null,
 ) {
+    /** The driver gave today's real capacity: it already holds the ageing, no state of health applies on top. */
+    val capacityIsCurrent: Boolean get() = usableKwh?.provenance == Provenance.MANUAL
+
+    /** The health to apply to [usableKwh], never on top of a capacity that already includes it. */
+    val applicableHealthPercent: Double? get() = healthPercent?.value?.takeUnless { capacityIsCurrent }
+
+    /** The mean consumption read on the dashboard, only when the driver gave it. */
+    val dashboardWhKm: Double? get() = consumptionWhKm?.takeIf { it.provenance == Provenance.MANUAL }?.value
+
     /**
      * The curve the planner may use: the known one, or a cautious taper under [maxDcKw] marked as an estimate.
      * Null when even the peak power is unknown.
@@ -83,6 +100,8 @@ data class FuelSpec(
     val tankLiters: Sourced<Double>? = null,
     /** Litres per 100 km in mixed driving: catalogue, driver or learned value. */
     val consumptionL100km: Sourced<Double>? = null,
+    /** [Powertrain.HYBRID] only: which kind, as the driver said; null: guessed from the name ([GarageVehicle]). */
+    val hybrid: HybridKind? = null,
 )
 
 /**
@@ -121,6 +140,15 @@ data class GarageVehicle(
     val learned: LearnedConsumption = LearnedConsumption(),
     /** How the charge planner picks chargers for this vehicle; the default needs no configuration. */
     val chargeChoice: ChargeChoicePrefs = ChargeChoicePrefs(),
+    /**
+     * Cabin heating as the driver gave it in the Garage (heat pump or not); null: not asked, the catalogue's value
+     * ([fr.hexoria.volt.ev.energy.EnergyParamsCatalog]) stays, UNKNOWN for a model sold with and without one.
+     */
+    val heater: HeaterKind? = null,
+    /** Fuel consumption learned on this vehicle, on top of [FuelSpec.consumptionL100km]. */
+    val learnedFuel: LearnedFuel = LearnedFuel(),
+    /** How this vehicle's displayed battery level behaves, seen on its own trips only. */
+    val gauge: GaugeBehaviour = GaugeBehaviour(),
 ) {
     init {
         require(id.isNotBlank()) { "Vehicle id is blank" }
@@ -133,12 +161,15 @@ data class GarageVehicle(
      * [Provenance.MANUAL]; null or unchanged values keep their value and provenance. Values that do not apply to the
      * powertrain are ignored. A corrected peak power drops a cautious curve but keeps a published one.
      */
+    @Suppress("LongParameterList") // One optional correction per field, all named at the call site.
     fun corrected(
         usableKwh: Double? = null,
         consumptionWhKm: Double? = null,
         maxDcKw: Double? = null,
         maxAcKw: Double? = null,
         liters100km: Double? = null,
+        tankLiters: Double? = null,
+        healthPercent: Double? = null,
     ): GarageVehicle {
         fun fix(current: Sourced<Double>?, typed: Double?): Sourced<Double>? =
             if (typed == null || typed <= 0 || typed == current?.value) current else Sourced.manual(typed)
@@ -151,11 +182,24 @@ data class GarageVehicle(
                 maxDcKw = dc,
                 maxAcKw = fix(spec.maxAcKw, maxAcKw),
                 dcCurve = spec.dcCurve?.takeIf { keepCurve },
+                healthPercent = fix(spec.healthPercent, healthPercent?.takeIf { it in PLAUSIBLE_HEALTH }),
             )
         }
-        val f = fuel?.let { it.copy(consumptionL100km = fix(it.consumptionL100km, liters100km)) }
+        val f = fuel?.let {
+            it.copy(
+                consumptionL100km = fix(it.consumptionL100km, liters100km),
+                tankLiters = fix(it.tankLiters, tankLiters),
+            )
+        }
         return copy(battery = b, fuel = f)
     }
+
+    /**
+     * The driver's answer, else what the commercial name says: the official catalogue calls a mild hybrid « hybrid »
+     * too. [HybridKind.UNKNOWN] when the name says nothing.
+     */
+    fun hybridKind(): HybridKind = fuel?.hybrid
+        ?: if (MILD_NAMES.containsMatchIn("$name ${variant.orEmpty()}")) HybridKind.MILD else HybridKind.UNKNOWN
 
     /**
      * Toll class to use: the one set by the driver or a catalogue, else derived from the size when the rules leave
@@ -182,13 +226,30 @@ data class GarageVehicle(
     /**
      * Energy profile for the existing electric engines (consumption estimator, charge planner), or null when a
      * figure they cannot do without is unknown: usable capacity, consumption, a charging curve. The mass falls back
-     * to [DEFAULT_MASS_KG], used only for the elevation term.
+     * to [DEFAULT_MASS_KG], used only for the elevation term. Null too for a plug-in hybrid: these engines plan fast
+     * charging stops along the road, which it neither needs nor accepts ([batteryProfile] has its battery).
      */
-    fun toEnergyProfile(): VehicleProfile? {
+    fun toEnergyProfile(): VehicleProfile? = if (powertrain.burnsFuel) null else batteryProfile()
+
+    /**
+     * What follows the battery level: [toEnergyProfile] of an electric car, and the battery side of a plug-in hybrid as
+     * soon as its capacity is known. A hybrid's level never plans a charge, so its missing peak power and consumption
+     * take the cautious defaults of the garage.
+     */
+    fun batteryProfile(): VehicleProfile? {
         val spec = battery ?: return null
+        val plugIn = powertrain.burnsFuel
         val capacity = spec.usableKwh?.takeIf { it.provenance.usableInCalculations } ?: return null
-        val consumption = spec.consumptionWhKm?.takeIf { it.provenance.usableInCalculations } ?: return null
-        val curve = spec.planningCurve() ?: return null
+        val consumption = spec.consumptionWhKm?.takeIf { it.provenance.usableInCalculations }
+            ?: Sourced.estimated(GarageEntries.DEFAULT_CONSUMPTION_WH_KM, GarageEntries.DEFAULT_SOURCE).takeIf {
+                plugIn
+            }
+            ?: return null
+        val curve = spec.planningCurve()
+            ?: Sourced.estimated(BatterySpec.cautiousCurve(DEFAULT_AC_KW), GarageEntries.DEFAULT_SOURCE).takeIf {
+                plugIn
+            }
+            ?: return null
         return VehicleProfile(
             id = id,
             displayName = name,
@@ -199,10 +260,16 @@ data class GarageVehicle(
             massKg = massKg?.value ?: DEFAULT_MASS_KG,
             referenceConsumptionWhKm = consumption.value,
             referenceSpeedKmh = spec.referenceSpeedKmh,
+            plugInHybrid = plugIn,
         )
     }
 
     companion object {
+        private val MILD_NAMES = Regex("mild|mhev|48 ?v|etsi", RegexOption.IGNORE_CASE)
+
+        /** Outside of it the driver typed something else. */
+        val PLAUSIBLE_HEALTH = 50.0..100.0
+
         const val CLASS_1_MAX_HEIGHT_CM = 200
         const val CLASS_2_MAX_HEIGHT_CM = 300
         const val LIGHT_MAX_WEIGHT_KG = 3500

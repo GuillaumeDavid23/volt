@@ -26,8 +26,11 @@ interface SavedRoutePoints {
     /** Organic Maps' save on pause (`RoutingController.saveRoute`): may delete the file in planning. */
     fun saveAsOrganicMaps()
 
-    /** Loads the saved points (the file is consumed) and builds the route in planning. */
-    fun restore()
+    /**
+     * Loads the saved points (the file is consumed) and builds the route in planning. Returns where the restored route
+     * ends, null when nothing was restored (empty or unreadable file, or route points already there).
+     */
+    fun restore(): Pair<Double, Double>?
 
     fun delete()
 }
@@ -178,6 +181,8 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
     /**
      * At start, before anything else touches the route. Performs everything but the card. A kept trip whose Organic
      * Maps points are gone comes back from the snapshot ([rebuild], in planning): the snapshot is the source of truth.
+     * Points to another destination are left as they are, unlike in [resume]: nothing was announced to the driver, and
+     * they are what was being planned last (the kept trip ends once that other route is built, [routeBuilt]).
      */
     fun startup(
         nowMs: Long,
@@ -193,7 +198,8 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
 
             is StartupAction.RestorePlanning -> {
                 val kept = action.kept
-                if (points.hasSaved() || kept == null) points.restore() else rebuild(kept)
+                val finish = if (points.hasSaved()) points.restore() else null
+                if (finish == null && kept != null) rebuild(kept)
                 // Loading consumed the file: written again at once, so a second death finds it.
                 points.saveNow()
                 // The restored route is protected through its rebuild, a bare planning as much as a kept trip.
@@ -210,10 +216,12 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
 
     /**
      * « Reprendre »: the route comes back from Organic Maps' points, or from the snapshot when they are gone
-     * ([rebuild]); the points are written again and the snapshot stays (never deleted by a resume).
+     * ([rebuild]), could not be loaded or are another trip's; the points are written again and the snapshot stays
+     * (never deleted by a resume).
      */
     fun resume(s: TripSnapshot, nowMs: Long, rebuild: (TripSnapshot) -> Unit): TripSnapshot {
-        if (points.hasSaved()) points.restore() else rebuild(s)
+        val finish = if (points.hasSaved()) points.restore() else null
+        if (finish == null || s.supersededBy(finish.first, finish.second)) rebuild(s)
         points.saveNow()
         tripRoute = true
         val kept = s.copy(lastActivityMs = nowMs, tripId = s.tripId ?: TripIds.idFor(null, 0.0, 0.0, nowMs))

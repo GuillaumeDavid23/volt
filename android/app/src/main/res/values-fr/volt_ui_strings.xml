@@ -31,7 +31,6 @@
   <string name="volt_section_layers">Couches de la carte</string>
   <string name="volt_section_downloads">Téléchargements</string>
   <string name="volt_section_data">Données</string>
-  <string name="volt_section_account">Compte</string>
   <string name="volt_section_diagnostics">Diagnostic</string>
   <string name="volt_diagnostics_export">Partager les rapports de plantage</string>
   <string name="volt_diagnostics_export_summary">Pourquoi VoltNav s’est arrêté (plantage, blocage, mémoire), gardé sur ce téléphone. Rien n’est envoyé sans vous.</string>
@@ -62,7 +61,7 @@
   <string name="volt_obd_none_paired">Aucun appareil Bluetooth classique appairé. Les adaptateurs Bluetooth LE comme le Vgate iCar Pro ne s’appairent pas : trouvez-les avec la recherche du laboratoire OBD2.</string>
   <string name="volt_obd_bluetooth_settings">Ouvrir les réglages Bluetooth</string>
   <string name="volt_obd_permission">VoltNav a besoin de l’autorisation Bluetooth pour lister vos adaptateurs appairés.</string>
-  <string name="volt_obd_read_only">VoltNav n’envoie que des requêtes de lecture à la voiture (services OBD2 01, 09 et 22).</string>
+  <string name="volt_obd_read_only">VoltNav lit seulement des données : il ne modifie jamais rien dans la voiture et n’efface aucun défaut.</string>
   <string name="volt_obd_disconnect">Ne pas utiliser d’adaptateur</string>
   <string name="volt_charging_database">Base des bornes</string>
   <string name="volt_charging_availability">La disponibilité en temps réel n’est pas connue : vérifiez sur place ou auprès de l’opérateur.</string>
@@ -185,15 +184,34 @@
   <string name="volt_size_weight">Poids total (kg)</string>
   <string name="volt_size_trailer">Avec remorque</string>
   <string name="volt_size_no_data">Les cartes actuelles ne contiennent aucune restriction de hauteur, largeur, longueur, poids ou remorque. Tant que ces données ne sont pas ajoutées, chaque trajet est indiqué « pas de données ».</string>
-  <string name="volt_size_route_title">Gabarit : pas de données</string>
-  <string name="volt_size_route_no_data">Les cartes ne contiennent aucune restriction de gabarit ou de poids pour ce trajet. VoltNav ne peut pas dire si votre véhicule passe : suivez la signalisation.</string>
-  <string name="volt_size_route_no_conflict">Aucune restriction connue n\'est inférieure à votre véhicule sur ce trajet. Des restrictions absentes de la carte peuvent exister : suivez la signalisation.</string>
   <string name="volt_size_route_conflicts">Restrictions connues inférieures à votre véhicule sur ce trajet : %1$s. Suivez la signalisation.</string>
   <string name="volt_size_route_title_conflict">Gabarit : restriction sur le trajet</string>
-  <string name="volt_size_route_title_ok">Gabarit : aucune restriction connue</string>
   <string name="volt_size_limit_height">hauteur</string>
   <string name="volt_size_limit_width">largeur</string>
   <string name="volt_size_limit_length">longueur</string>
   <string name="volt_size_limit_weight">poids</string>
   <string name="volt_size_limit_trailer">remorque interdite</string>
+  <plurals name="volt_energy_strip_description">
+    <item quantity="one">Trajet avec %d recharge</item>
+    <item quantity="other">Trajet avec %d recharges</item>
+  </plurals>
+  <string name="volt_cat_garage">Mon garage</string>
+  <string name="volt_cat_garage_summary">Véhicules, batterie, OBD2, retours de trajet</string>
+  <string name="volt_cat_navigation_voice">Navigation et voix</string>
+  <string name="volt_cat_navigation_voice_summary">Itinéraires, guidage, voix, alertes</string>
+  <string name="volt_cat_charging_costs">Recharge et coûts</string>
+  <string name="volt_cat_charging_costs_summary">Prix de l’énergie, base des bornes</string>
+  <string name="volt_energy_prices_title">Prix de l’énergie</string>
+  <string name="volt_energy_prices_summary">Électricité à la maison, bornes publiques : réglés par véhicule dans Mon garage</string>
+  <string name="volt_cat_maps_display">Cartes et affichage</string>
+  <string name="volt_cat_maps_display_summary">Cartes hors ligne, recherche hors ligne, thème, unités</string>
+  <string name="volt_cat_data_privacy">Données et confidentialité</string>
+  <string name="volt_cat_data_privacy_summary">Météo en ligne, historique, données mobiles, diagnostic</string>
+  <string name="volt_cat_about_support">À propos et assistance</string>
+  <string name="volt_cat_about_support_summary">Version, diagnostic à envoyer, licences</string>
+  <string name="volt_section_test_tools">Outils de test</string>
+  <string name="volt_about_row_title">Version et licences</string>
+  <string name="volt_data_dates_title">Dates des données</string>
+  <string name="volt_data_dates">Cartes : version du %1$s\nAdresses (BAN) : lot du %2$s\nLieux : pack du %3$s\nBornes (IRVE) : fichier du %4$s</string>
+  <string name="volt_data_date_none">absent</string>
 </resources>

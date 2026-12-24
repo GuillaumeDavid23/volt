@@ -20,6 +20,7 @@ import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.ev.telemetry.CrashSendOutcome
 import fr.hexoria.volt.ev.telemetry.LocationPrecision
 import fr.hexoria.volt.ev.telemetry.TelemetryConsent
 import java.text.DateFormat
@@ -55,11 +56,12 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
             Preference(ctx).apply {
                 isSelectable = false
                 isIconSpaceReserved = false
-                val explain = R.string.volt_telemetry_explain
+                val explain = R.string.volt_telemetry_explain_short
                 setSummary(if (VoltTelemetryHost.allowed) explain else R.string.volt_telemetry_unavailable)
             },
         )
         if (!VoltTelemetryHost.allowed) return
+        addDetails(screen)
 
         screen.addPreference(
             Preference(ctx).apply {
@@ -126,11 +128,40 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
         screen.addPreference(action(R.string.volt_telemetry_crash_send_old, KEY_CRASH_OLD) { confirmSendOld() })
     }
 
+    /** What is sent, kept behind one tap: the screen opens on the short text and the switches. */
+    private fun addDetails(screen: PreferenceScreen) {
+        val ctx = screen.context
+        val full = Preference(ctx).apply {
+            key = KEY_DETAILS_TEXT
+            isSelectable = false
+            isIconSpaceReserved = false
+            isVisible = false
+            setSummary(R.string.volt_telemetry_explain)
+        }
+        screen.addPreference(
+            Preference(ctx).apply {
+                key = KEY_DETAILS
+                setTitle(SHOW_DETAILS)
+                isIconSpaceReserved = false
+                isPersistent = false
+                setOnPreferenceClickListener {
+                    full.isVisible = !full.isVisible
+                    setTitle(if (full.isVisible) R.string.volt_telemetry_details_hide else SHOW_DETAILS)
+                    true
+                }
+            },
+        )
+        screen.addPreference(full)
+    }
+
     private fun addServer(screen: PreferenceScreen) {
         val ctx = screen.context
+        // Under « Avancé »: the test builds already hold the address and the testers rarely change it.
         val server = PreferenceCategory(ctx).apply {
-            setTitle(R.string.volt_telemetry_server)
+            key = KEY_ADVANCED
+            setTitle(R.string.volt_telemetry_advanced)
             isIconSpaceReserved = false
+            initialExpandedChildrenCount = 0
         }
         screen.addPreference(server)
         server.addPreference(
@@ -165,6 +196,13 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
                 setOnBindEditTextListener {
                     it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                     it.setText("")
+                }
+                // Kept encrypted (SecretBox), so never written by the preference itself.
+                isPersistent = false
+                text = prefs.deviceToken
+                setOnPreferenceChangeListener { _, value ->
+                    prefs.deviceToken = value as String
+                    true
                 }
                 isIconSpaceReserved = false
             },
@@ -324,13 +362,9 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
             .setTitle(R.string.volt_telemetry_crash_send_old)
             .setMessage(R.string.volt_telemetry_crash_send_old_confirm)
             .setPositiveButton(R.string.volt_telemetry_crash_send_accept) { _, _ ->
-                VoltTelemetryHost.sendExistingCrashReports { n ->
+                VoltTelemetryHost.sendExistingCrashReports { outcome ->
                     if (!isAdded) return@sendExistingCrashReports
-                    Toast.makeText(
-                        requireContext(),
-                        if (n >= 0) getString(R.string.volt_telemetry_crash_sent, n) else errorText(prefs.lastError),
-                        Toast.LENGTH_LONG,
-                    ).show()
+                    Toast.makeText(requireContext(), crashText(outcome), Toast.LENGTH_LONG).show()
                     refreshStatus()
                 }
             }
@@ -418,7 +452,9 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
         background({ VoltTelemetryHost.status(ctx) }) { s ->
             findPreference<Preference>(KEY_STATUS)?.summary = statusText(s)
             findPreference<Preference>(KEY_CRASH_OLD)?.summary =
-                getString(R.string.volt_telemetry_crash_send_old_summary, s.olderReports + s.pendingReports)
+                (s.olderReports + s.pendingReports).let {
+                    resources.getQuantityString(R.plurals.volt_telemetry_crash_send_old_summary, it, it)
+                }
         }
     }
 
@@ -427,9 +463,31 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
         lines += getString(if (s.running) R.string.volt_telemetry_state_on else R.string.volt_telemetry_state_off)
         val last = if (s.lastOkMs > 0) format(s.lastOkMs) else getString(R.string.volt_telemetry_never)
         lines += getString(R.string.volt_telemetry_state_last_ok, last)
-        lines += getString(R.string.volt_telemetry_state_pending, s.pendingBytes / KB, s.pendingReports)
+        lines += resources.getQuantityString(
+            R.plurals.volt_telemetry_state_pending,
+            s.pendingReports,
+            s.pendingBytes / KB,
+            s.pendingReports,
+        )
         if (s.lastError.isNotEmpty()) lines += errorText(s.lastError)
+        s.lastCrash?.let { lines += getString(R.string.volt_telemetry_crash_last, crashText(it)) }
         return lines.joinToString("\n")
+    }
+
+    /** « No new report », « 2 reports received », « Report received, trace missing », « Sending to retry ». */
+    private fun crashText(outcome: CrashSendOutcome): String = when (outcome.state) {
+        CrashSendOutcome.State.NO_NEW_REPORT -> getString(R.string.volt_telemetry_crash_none_new)
+
+        CrashSendOutcome.State.RECEIVED ->
+            resources.getQuantityString(R.plurals.volt_telemetry_crash_received, outcome.received, outcome.received)
+
+        CrashSendOutcome.State.RECEIVED_TRACE_MISSING -> resources.getQuantityString(
+            R.plurals.volt_telemetry_crash_trace_missing,
+            outcome.receivedWithoutTrace,
+            outcome.receivedWithoutTrace,
+        )
+
+        CrashSendOutcome.State.RETRY_LATER -> getString(R.string.volt_telemetry_crash_retry)
     }
 
     private fun errorText(code: String): String = getString(
@@ -446,7 +504,7 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
 
     private fun toast(text: Int) = Toast.makeText(requireContext(), text, Toast.LENGTH_LONG).show()
 
-    private companion object {
+    internal companion object {
         const val PREFS_NAME = "volt_test_telemetry"
         const val KEY_ENABLED = "enabled"
         const val KEY_LOCATION = "location"
@@ -455,6 +513,10 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
         const val KEY_STATUS = "status"
         const val KEY_CRASH = "crash_reports_switch"
         const val KEY_CRASH_OLD = "crash_reports_old"
+        const val KEY_DETAILS = "details"
+        val SHOW_DETAILS = R.string.volt_telemetry_details_show
+        const val KEY_DETAILS_TEXT = "details_text"
+        const val KEY_ADVANCED = "advanced"
         const val HTTP_OK = 200
         const val HTTP_UNAUTHORIZED = 401
         const val HTTP_FORBIDDEN = 403

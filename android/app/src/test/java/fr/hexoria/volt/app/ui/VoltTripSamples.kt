@@ -16,7 +16,7 @@ import fr.hexoria.volt.ev.trip.TripStop
 import java.util.Calendar
 
 /**
- * Sample trips of the Alpha 4 UI review, shaped like the field test (Boufflers → Amiens with no charge, Boufflers →
+ * Sample trips of the Alpha 4 UI review, shaped like the field test (Rural start → Amiens with no charge, Rural start →
  * Royan with three). Planned figures, not a capture of a drive; IRVE-like names in capitals on purpose.
  */
 object VoltTripSamples {
@@ -109,6 +109,20 @@ object VoltTripSamples {
         "Royan",
         listOf(TripSheet.RoutePoint("x", "ion"), TripSheet.RoutePoint("x", "fas"), TripSheet.RoutePoint("x", "tot")),
     )
+
+    /** Rural start → next town from 20 % in winter: a 7 min charge 2 km before arriving would keep the 15 % reserve. */
+    private val hesdin = option(0, true, 19 * M, 16.9, emptyList(), 14.0, 0.9, TollInfo.None)
+    private val hesdinTopUp = fr.hexoria.volt.ev.TopUpChoice(
+        stop = stop("act", "ACTION SAINTE-AUSTREBERTHE", "Izivia", 50.0, 14.8, 14.0 to 16.0, 6 * M, 17 * M).charge,
+        kmBeforeArrival = 2.1,
+        extraS = 7 * M,
+        arrivalWithPercent = 15.0,
+        arrivalWithoutPercent = 14.0,
+        kept = false,
+    )
+
+    fun hesdinInput(kept: Boolean = false) = input(options(hesdin), 20.0, "Hesdin", emptyList())
+        .copy(topUp = hesdinTopUp.copy(kept = kept))
 
     fun searchingInput() = VoltTripSheetView.Input(
         state = PrepState.Planning(GEN, chargingNeeded = true),

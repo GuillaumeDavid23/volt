@@ -292,6 +292,17 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   }
 
   /**
+   * VoltNav: selects the result the user touched, checked against the latest native snapshot by name and point.
+   * @param index the row's index in the snapshot it was built from
+   * @return false when that result is no longer in the snapshot: nothing was selected
+   */
+  @MainThread
+  public boolean selectShownResult(int index, @NonNull SearchResult shown)
+  {
+    return nativeSelectShownResult(index, shown.name, shown.lat, shown.lon);
+  }
+
+  /**
    * Fits the viewport to the last search results according to the native search viewport policy.
    */
   @MainThread
@@ -353,6 +364,8 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
   private static native void nativeShowResult(int index);
 
   private static native void nativeSelectResult(int index);
+
+  private static native boolean nativeSelectShownResult(int index, @NonNull String name, double lat, double lon);
 
   private static native void nativeUpdateViewportWithLastResults();
 

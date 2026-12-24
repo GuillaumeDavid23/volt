@@ -41,8 +41,8 @@
 #include "indexer/validate_and_format_contacts.hpp"
 
 #include "routing/following_info.hpp"
-#include "routing/routing_options.hpp"
 #include "routing/route_speed_cameras.hpp"
+#include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
@@ -445,6 +445,20 @@ void Framework::MarkMapStyle(MapStyle mapStyle)
 MapStyle Framework::GetMapStyle() const
 {
   return m_work.GetMapStyle();
+}
+
+void Framework::SetMapTheme(MapTheme theme, bool isRenderingActive)
+{
+  // Vulkan keeps its geometry and textures, see MarkMapStyle().
+  if (isRenderingActive || m_vulkanContextFactory)
+    m_work.SetMapTheme(theme);
+  else
+    m_work.MarkMapTheme(theme);
+}
+
+MapTheme Framework::GetMapTheme() const
+{
+  return m_work.GetMapTheme();
 }
 
 void Framework::Save3dMode(bool allow3d, bool allow3dBuildings)
@@ -1453,6 +1467,41 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv 
   frm()->SetCustomArrow3d(std::move(decl));
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleEnergy(JNIEnv *, jclass, jint energy)
+{
+  frm()->GetRoutingManager().SetVehicleEnergy(static_cast<df::VehicleEnergy>(energy));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrafficEvents(JNIEnv * env, jclass, jobjectArray events)
+{
+  std::vector<TrafficEvent> result;
+  jsize const count = env->GetArrayLength(events);
+  result.reserve(count);
+  for (jsize i = 0; i < count; ++i)
+  {
+    jni::TScopedLocalRef const event(env, env->GetObjectArrayElement(events, i));
+    static jmethodID const lat = jni::GetMethodID(env, event.get(), "lat", "()D");
+    static jmethodID const lon = jni::GetMethodID(env, event.get(), "lon", "()D");
+    static jmethodID const kind = jni::GetMethodID(env, event.get(), "kind", "()I");
+    static jmethodID const state = jni::GetMethodID(env, event.get(), "state", "()I");
+    static jmethodID const isOnRoute = jni::GetMethodID(env, event.get(), "isOnRoute", "()Z");
+    static jmethodID const title = jni::GetMethodID(env, event.get(), "title", "()Ljava/lang/String;");
+    static jmethodID const subtitle = jni::GetMethodID(env, event.get(), "subtitle", "()Ljava/lang/String;");
+
+    auto const getString = [env, &event](jmethodID method)
+    {
+      jni::TScopedLocalRef const value(env, env->CallObjectMethod(event.get(), method));
+      return jni::ToNativeString(env, static_cast<jstring>(value.get()));
+    };
+    result.push_back(
+        {mercator::FromLatLon(env->CallDoubleMethod(event.get(), lat), env->CallDoubleMethod(event.get(), lon)),
+         static_cast<TrafficEvent::Kind>(env->CallIntMethod(event.get(), kind)),
+         static_cast<TrafficEvent::State>(env->CallIntMethod(event.get(), state)),
+         env->CallBooleanMethod(event.get(), isOnRoute) == JNI_TRUE, getString(title), getString(subtitle)});
+  }
+  frm()->SetTrafficEvents(std::move(result));
+}
+
 // Volt: flat [lat, lon, distM, timeS, altM] per route point, for the EV energy model. altM is NaN when unknown.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyProfile(JNIEnv * env, jclass)
 {
@@ -1472,6 +1521,19 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyPr
   CHECK(result, ());
   env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
   return result;
+}
+
+// Volt (experimental energy coloring): flat [startM, endM, class] bands of the active route from
+// fr.hexoria.volt.ev.trip.EnergyColoring, null or empty for the normal line. Conversion only.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteEnergyBands(JNIEnv * env, jclass, jdoubleArray flat)
+{
+  std::vector<double> values;
+  if (flat != nullptr)
+  {
+    values.resize(static_cast<size_t>(env->GetArrayLength(flat)));
+    env->GetDoubleArrayRegion(flat, 0, static_cast<jsize>(values.size()), values.data());
+  }
+  frm()->GetRoutingManager().SetVoltEnergyBands(volt::EnergyBandsFromFlat(values));
 }
 
 // Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the current route,
@@ -1538,8 +1600,8 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants
     if (!route.IsValid())
       continue;
     auto const summary = routing::volt::GetRouteSummary(route);
-    values.insert(values.end(), {i == result->m_activeIdx ? 1.0 : 0.0, summary.m_distanceM, summary.m_timeS,
-                                 summary.m_tollM});
+    values.insert(values.end(),
+                  {i == result->m_activeIdx ? 1.0 : 0.0, summary.m_distanceM, summary.m_timeS, summary.m_tollM});
   }
   jdoubleArray array = env->NewDoubleArray(static_cast<jsize>(values.size()));
   CHECK(array, ());
@@ -1581,6 +1643,48 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantE
   return nullptr;
 }
 
+// Volt: flat [kind, inCity] per point of the energy profile (same order and length), for the energy models.
+// kind is routing::volt::RoadKind; inCity is 1 for a road of the mwm city_roads section. Main thread.
+static jintArray ToRoadProfile(JNIEnv * env, routing::Route const & route)
+{
+  auto const profile =
+      routing::volt::GetRouteEnergyProfile(route, routing::volt::MakeRoadInfoFn(frm()->GetDataSource()));
+  std::vector<jint> values;
+  values.reserve(profile.size() * 2);
+  for (auto const & p : profile)
+    values.insert(values.end(), {static_cast<jint>(p.m_road.m_kind), p.m_road.m_inCity ? 1 : 0});
+  jintArray array = env->NewIntArray(static_cast<jsize>(values.size()));
+  CHECK(array, ());
+  env->SetIntArrayRegion(array, 0, static_cast<jsize>(values.size()), values.data());
+  return array;
+}
+
+JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteRoadProfile(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  return ToRoadProfile(env, *session.GetRoute());
+}
+
+JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoadProfile(JNIEnv * env, jclass,
+                                                                                        jint ordinal)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  auto const result = session.GetLastResult();
+  if (!session.IsRouteValid() || !result || !result->IsValid())
+    return nullptr;
+  jint valid = 0;
+  for (auto const & base : result->m_routes)
+  {
+    if (!base.IsValid())
+      continue;
+    if (valid++ == ordinal)
+      return ToRoadProfile(env, routing::Route(base));
+  }
+  return nullptr;
+}
+
 // Volt: makes the |ordinal|-th valid variant of the latest result the active route, as a tap on its line does.
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(JNIEnv *, jclass, jint ordinal)
 {
@@ -1601,7 +1705,7 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(J
 // Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,
 // so it may run off the main thread (the route itself is read on the main thread by nativeGetRouteEnergyProfile).
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlong(JNIEnv * env, jclass,
-                                                                                    jdoubleArray latLon)
+                                                                                   jdoubleArray latLon)
 {
   jsize const size = env->GetArrayLength(latLon);
   std::vector<jdouble> values(static_cast<size_t>(size));
@@ -1611,6 +1715,37 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlo
   for (size_t i = 0; i + 1 < values.size(); i += 2)
     polyline.push_back(mercator::FromLatLon(values[i], values[i + 1]));
   return jni::ToJavaStringArray(env, volt::GetTollBoothsAlong(frm()->GetDataSource(), polyline));
+}
+
+// Volt (planner D1): flat [lat, lon, routeM] per station -> access request id (0: no car route).
+JNIEXPORT jlong Java_app_organicmaps_sdk_Framework_nativeVoltRequestStationAccess(JNIEnv * env, jclass,
+                                                                                  jdoubleArray values, jdouble budgetS)
+{
+  jsize const size = env->GetArrayLength(values);
+  std::vector<jdouble> flat(static_cast<size_t>(size));
+  env->GetDoubleArrayRegion(values, 0, size, flat.data());
+  std::vector<RoutingManager::VoltAccessPoint> points;
+  points.reserve(flat.size() / 3);
+  for (size_t i = 0; i + 2 < flat.size(); i += 3)
+    points.push_back({ms::LatLon(flat[i], flat[i + 1]), flat[i + 2]});
+  return static_cast<jlong>(frm()->GetRoutingManager().RequestVoltAccess(points, budgetS));
+}
+
+// Volt (planner D1): flat [status, detourS, detourM] per station, or null when not ready.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeVoltTakeStationAccess(JNIEnv * env, jclass,
+                                                                                      jlong requestId, jdouble waitS)
+{
+  auto const results = frm()->GetRoutingManager().TakeVoltAccess(static_cast<uint64_t>(requestId), waitS);
+  if (!results)
+    return nullptr;
+  std::vector<jdouble> values;
+  values.reserve(results->size() * 3);
+  for (auto const & r : *results)
+    values.insert(values.end(), {static_cast<jdouble>(r.m_status), r.m_detourS, r.m_toM + r.m_backM - r.m_directM});
+  jdoubleArray result = env->NewDoubleArray(static_cast<jsize>(values.size()));
+  CHECK(result, ());
+  env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
+  return result;
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)
@@ -1717,6 +1852,22 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeAddRoutePoint(JNIEnv
 
   bool const optimize = allowOptimization && routing::RoutingOptions::LoadRouteOptimizationFromSettings();
   return frm()->GetRoutingManager().AddRoutePoint(std::move(data), optimize);
+}
+
+// Volt (Alpha 6): a stop added while driving, the guidance going on meanwhile.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltAddStopWhileFollowing(JNIEnv * env, jclass,
+                                                                                      jstring title, jstring subtitle,
+                                                                                      jdouble lat, jdouble lon,
+                                                                                      jint position)
+{
+  return frm()->GetRoutingManager().AddVoltStopWhileFollowing(
+      MakeRouteMarkData(env, title, subtitle, RouteMarkType::Intermediate, false /* isMyPosition */, lat, lon),
+      static_cast<size_t>(position));
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeVoltStopStatus(JNIEnv *, jclass)
+{
+  return static_cast<jint>(frm()->GetRoutingManager().GetVoltStopStatus());
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeContinueRouteToPoint(JNIEnv * env, jclass, jstring title,
@@ -2086,6 +2237,42 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetViewportCenter(JNIEnv
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeStopLocationFollow(JNIEnv *, jclass)
 {
   frm()->StopLocationFollow();
+}
+
+// Volt: the preparation panel frames the route in the part of the map it leaves free (libs/ev, PlanningCamera).
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteFramedByApp(JNIEnv *, jclass, jboolean framedByApp)
+{
+  frm()->GetRoutingManager().SetRouteFramedByPlatform(framedByApp == JNI_TRUE);
+}
+
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteRect(JNIEnv * env, jclass)
+{
+  m2::RectD rect;
+  size_t count = 0;
+  frm()->GetRoutingManager().RoutingSession().RouteCall([&](routing::RoutesResult const & result)
+  {
+    count = result.m_routes.size();
+    for (auto const & route : result.m_routes)
+      if (route.IsValid())
+        rect.Add(route.GetLimitRect());
+  });
+  if (!rect.IsValid())
+    return nullptr;
+  auto const min = mercator::ToLatLon(rect.LeftBottom());
+  auto const max = mercator::ToLatLon(rect.RightTop());
+  jdouble const values[] = {min.m_lat, min.m_lon, max.m_lat, max.m_lon, static_cast<jdouble>(count)};
+  jdoubleArray result = env->NewDoubleArray(std::size(values));
+  CHECK(result, ());
+  env->SetDoubleArrayRegion(result, 0, std::size(values), values);
+  return result;
+}
+
+// Volt: route overview. Converts only; the box and its margins are computed in libs/ev (RouteOverview).
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeShowLatLonRect(JNIEnv *, jclass, jdouble minLat, jdouble minLon,
+                                                                       jdouble maxLat, jdouble maxLon)
+{
+  m2::RectD const rect(mercator::FromLatLon(minLat, minLon), mercator::FromLatLon(maxLat, maxLon));
+  frm()->ShowRect(m2::AnyRectD(rect), true /* animation */, false /* useVisibleViewport */);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetSearchViewport(JNIEnv *, jclass, jdouble lat, jdouble lon,

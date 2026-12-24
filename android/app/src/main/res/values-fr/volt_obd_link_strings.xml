@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_obd_link_paused">En pause (application en arrière-plan)</string>
+  <string name="volt_obd_link_connecting">Connexion au boîtier…</string>
+  <string name="volt_obd_link_connected">Connecté : valeurs en direct</string>
+  <string name="volt_obd_link_vehicle_silent">Boîtier connecté, la voiture ne répond pas</string>
+  <string name="volt_obd_link_vehicle_asleep">Voiture éteinte : lecture en pause</string>
+  <string name="volt_obd_link_retrying">Boîtier injoignable, nouvel essai</string>
+  <string name="volt_obd_link_adapter_asleep">Boîtier endormi ou hors de portée</string>
+  <string name="volt_obd_link_bluetooth_off">Bluetooth désactivé</string>
+  <string name="volt_obd_link_permission">Autorisation « Appareils à proximité » manquante</string>
+  <string name="volt_obd_link_not_paired">Boîtier plus associé au téléphone</string>
+  <string name="volt_obd_link_timeout">Délai de connexion dépassé</string>
+  <string name="volt_obd_link_refused">Connexion refusée par le boîtier</string>
+  <string name="volt_obd_link_adapter_silent">Le boîtier ne répond pas</string>
+
+  <string name="volt_obd_link_help_vehicle_silent">Mettez le contact (prêt à rouler). La lecture s’arrête après une minute de silence pour ménager la batterie 12 V.</string>
+  <string name="volt_obd_link_help_vehicle_asleep">La lecture reprend seule quand vous roulez, lancez une navigation ou ouvrez VoltNav.</string>
+  <string name="volt_obd_link_help_retrying">Nouvel essai dans %1$d s. Le boîtier se réveille au démarrage de la voiture.</string>
+  <string name="volt_obd_link_help_adapter_asleep">VoltNav réessaiera quand vous roulerez, lancerez une navigation ou ouvrirez l’application. Vous pouvez aussi toucher Reconnecter.</string>
+  <string name="volt_obd_link_help_bluetooth_off">Activez le Bluetooth : VoltNav se reconnecte seul.</string>
+  <string name="volt_obd_link_help_permission">Autorisez « Appareils à proximité » pour VoltNav dans les réglages Android.</string>
+  <string name="volt_obd_link_help_not_paired">Associez de nouveau le boîtier dans les réglages Bluetooth d’Android, ou choisissez-en un autre.</string>
+  <string name="volt_obd_link_help_timeout">Le boîtier n’a pas répondu à temps. Vérifiez qu’il est branché, puis touchez Reconnecter.</string>
+  <string name="volt_obd_link_help_refused">Une autre application ou un autre appareil utilise peut-être le boîtier. Fermez les autres applications OBD2, puis touchez Reconnecter.</string>
+  <string name="volt_obd_link_help_adapter_silent">La liaison Bluetooth s’ouvre mais le boîtier ne répond pas. Débranchez-le quelques secondes, puis touchez Reconnecter.</string>
+
+  <string name="volt_obd_reconnect">Reconnecter le boîtier</string>
+  <string name="volt_obd_reconnect_summary">Ferme la connexion et la rouvre. L’association Android est conservée.</string>
+  <string name="volt_obd_reconnect_done">Reconnexion…</string>
+  <string name="volt_obd_manage">Options du boîtier</string>
+  <string name="volt_obd_manage_summary">Changer de boîtier, connexion automatique, oublier</string>
+  <string name="volt_obd_manage_change">Changer de boîtier</string>
+  <string name="volt_obd_manage_auto_off">Désactiver la connexion automatique</string>
+  <string name="volt_obd_manage_auto_on">Activer la connexion automatique</string>
+  <string name="volt_obd_manage_forget">Oublier ce boîtier</string>
+  <string name="volt_obd_forget_confirm">VoltNav n’utilisera plus %1$s. Il reste associé à votre téléphone ; retirez-le dans les réglages Bluetooth d’Android si vous le souhaitez.</string>
+  <string name="volt_obd_auto_off_summary">Connexion automatique désactivée : touchez Reconnecter pour lire la voiture.</string>
+  <string name="volt_obd_link_indicator">Boîtier : %1$s</string>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- OBD2 adapter link: short state, explanation, actions. Never asks the driver to unpair. -->
+  <string name="volt_obd_link_paused">Paused (app in the background)</string>
+  <string name="volt_obd_link_connecting">Connecting to the adapter…</string>
+  <string name="volt_obd_link_connected">Connected: live values</string>
+  <string name="volt_obd_link_vehicle_silent">Adapter connected, car not answering</string>
+  <string name="volt_obd_link_vehicle_asleep">Car off: reading paused</string>
+  <string name="volt_obd_link_retrying">Adapter not reached, retrying</string>
+  <string name="volt_obd_link_adapter_asleep">Adapter asleep or out of range</string>
+  <string name="volt_obd_link_bluetooth_off">Bluetooth is off</string>
+  <string name="volt_obd_link_permission">Nearby devices permission missing</string>
+  <string name="volt_obd_link_not_paired">Adapter no longer paired</string>
+  <string name="volt_obd_link_timeout">Connection timed out</string>
+  <string name="volt_obd_link_refused">Connection refused by the adapter</string>
+  <string name="volt_obd_link_adapter_silent">Adapter not responding</string>
+
+  <string name="volt_obd_link_help_vehicle_silent">Switch the car on (ready to drive). Reading stops after one minute of silence to spare the 12 V battery.</string>
+  <string name="volt_obd_link_help_vehicle_asleep">Reading resumes by itself when you drive, start a navigation or open VoltNav.</string>
+  <string name="volt_obd_link_help_retrying">Next attempt in %1$d s. The adapter wakes when the car is switched on.</string>
+  <string name="volt_obd_link_help_adapter_asleep">VoltNav will try again when you drive, start a navigation or open the app. You can also tap Reconnect.</string>
+  <string name="volt_obd_link_help_bluetooth_off">Switch Bluetooth on: VoltNav reconnects by itself.</string>
+  <string name="volt_obd_link_help_permission">Allow Nearby devices for VoltNav in the Android settings.</string>
+  <string name="volt_obd_link_help_not_paired">Pair the adapter again in the Android Bluetooth settings, or choose another adapter.</string>
+  <string name="volt_obd_link_help_timeout">The adapter did not answer in time. Check that it is plugged in, then tap Reconnect.</string>
+  <string name="volt_obd_link_help_refused">Another app or device may be using the adapter. Close the other OBD2 apps, then tap Reconnect.</string>
+  <string name="volt_obd_link_help_adapter_silent">The Bluetooth link opened but the adapter does not answer. Unplug it for a few seconds, then tap Reconnect.</string>
+
+  <string name="volt_obd_reconnect">Reconnect the adapter</string>
+  <string name="volt_obd_reconnect_summary">Closes the connection and opens it again. The Android pairing is kept.</string>
+  <string name="volt_obd_reconnect_done">Reconnecting…</string>
+  <string name="volt_obd_manage">Adapter options</string>
+  <string name="volt_obd_manage_summary">Change adapter, automatic connection, forget</string>
+  <string name="volt_obd_manage_change">Change adapter</string>
+  <string name="volt_obd_manage_auto_off">Turn off automatic connection</string>
+  <string name="volt_obd_manage_auto_on">Turn on automatic connection</string>
+  <string name="volt_obd_manage_forget">Forget this adapter</string>
+  <string name="volt_obd_forget_confirm">VoltNav will stop using %1$s. It stays paired with your phone; remove it in the Android Bluetooth settings if you wish.</string>
+  <string name="volt_obd_auto_off_summary">Automatic connection off: tap Reconnect to read the car.</string>
+  <string name="volt_obd_link_indicator">Adapter: %1$s</string>
+</resources>

@@ -1,0 +1,181 @@
+---
+// The hero phone: VoltNav's trip preparation screen rebuilt in HTML/SVG with the A3 hybrid tokens,
+// filled with one result of the engine (demo.json). Without data it shows the screen with no figures.
+import { basemap, demo } from '../lib/content';
+import { defaultSelection, findResult, fmtDuration, fmtEur, fmtKm, fmtPct, isOk, plural } from '../lib/demo-core';
+import { mapSvg } from '../lib/map-svg';
+import Glyph from './Glyph.astro';
+
+const data = demo();
+const sel = data ? defaultSelection(data, { scenario: 'royan', route: 'motorway', soc: 80, season: 'summer' }) : undefined;
+const r = data && sel ? findResult(data, sel) : undefined;
+const sc = data && sel ? data.scenarios.find((s) => s.id === sel.scenario) : undefined;
+const route = sc && sel ? sc.routes[sel.route] : undefined;
+const veh = data && sel ? data.vehicles.find((v) => v.id === sel.vehicle) : undefined;
+const from = data && sc ? data.places[sc.from] : undefined;
+const to = data && sc ? data.places[sc.to] : undefined;
+const ok = isOk(r) && !!route?.available;
+const stops = ok ? (r.stops ?? []) : [];
+// Distance of the route through the chargers (same figure as the times), else the route without stops.
+const distM = ok ? (r.distanceKm != null ? r.distanceKm * 1000 : route.distanceM) : undefined;
+const totalS = ok ? (r.driveS ?? 0) + (r.chargeS ?? 0) : undefined;
+const svg = ok
+  ? mapSvg({ basemap: basemap(sc?.basemap), route: route.geometry, stops, from, to, width: 390, height: 430, pad: 0.12, animate: true, labels: true })
+  : '';
+const first = stops[0];
+const total = r?.costEur?.total ?? r?.costEur?.charging ?? null;
+const vehShort = veh?.name.replace(/\s*\(.*\)$/, '') ?? '';
+---
+<figure class="phone-wrap">
+  <div class="phone" role="img" aria-label={ok && to && from ? `Écran de préparation de VoltNav : ${from.name} → ${to.name}, ${fmtKm(distM)}, ${plural(stops.length, 'recharge', 'recharges')}, arrivée à ${fmtPct(r.arrivalPct)}.` : 'Écran de préparation de trajet de VoltNav.'}>
+    <div class="screen" aria-hidden="true">
+      <div class="statusbar"><span class="sb-dots"><i></i><i></i><i></i></span><span class="sb-right"><i class="wifi"></i><i class="batt"></i></span></div>
+      <div class="map-area" data-draw style="--draw-ms: 2200ms">
+        {ok ? <svg class="map" data-theme="night" viewBox="0 0 390 430" preserveAspectRatio="xMidYMid slice" set:html={svg} /> : <div class="map map-empty"></div>}
+        <div class="od">
+          <span class="od-from"><Glyph name="ring" size={13} /> {from?.name ?? 'Départ'}</span>
+          <Glyph name="chevron" size={12} class="od-sep" />
+          <span class="od-to"><Glyph name="flag" size={15} /> {to?.name ?? 'Destination'}</span>
+        </div>
+      </div>
+      <div class="sheet">
+        <div class="grip"></div>
+        {ok ? (
+          <>
+            <div class="sh-top">
+              <span class="sh-time num">{fmtDuration(totalS)}</span>
+              <span class="sh-dist">{fmtKm(distM)}</span>
+            </div>
+            <p class="sh-sub">
+              {plural(stops.length, 'recharge', 'recharges')}{(r.chargeS ?? 0) > 0 && <> · {fmtDuration(r.chargeS)} de charge</>}
+              {total != null ? <> · {fmtEur(total)}{r?.costEur?.total == null && " aux bornes"}</> : <> · coût partiel</>}
+            </p>
+            <div class="band">
+              <div class="band-rail"></div>
+              <span class="b-node b-start" style="left:0%"></span>
+              {stops.map((s) => (
+                <span class="b-node b-hex" style={`left:${Math.max(6, Math.min(94, ((s.routeKm ?? 0) * 1000 / (distM ?? 1)) * 100)).toFixed(1)}%`}>
+                  <Glyph name="hex" size={18} />
+                </span>
+              ))}
+              <span class="b-node b-end" style="left:100%"><Glyph name="flag" size={17} /></span>
+            </div>
+            <div class="band-legend">
+              <span><b class="num">{fmtPct(sel?.soc)}</b> départ</span>
+              <span class="right"><b class="num">{fmtPct(r.arrivalPct)}</b> arrivée</span>
+            </div>
+            {first && (
+              <div class="first">
+                <Glyph name="hex" size={22} class="first-hex" />
+                <div class="first-txt">
+                  <span class="first-k">Première recharge</span>
+                  <span class="first-n">{first.name}</span>
+                </div>
+                <div class="first-v">
+                  <span class="num">{fmtPct(first.arrivePct)} → {fmtPct(first.departPct)}</span>
+                  <span>{fmtDuration(first.chargeS)}</span>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div class="sh-empty"><span></span><span></span><span></span></div>
+        )}
+        <div class="actions">
+          <span class="chip"><Glyph name="battery" size={16} /><span><b class="num">{sel ? fmtPct(sel.soc) : '—'}</b><small>{vehShort}</small></span></span>
+          <span class="go"><Glyph name="start" size={16} /> Démarrer</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption>
+    Interface reconstituée pour le site à partir d'un calcul du moteur VoltNav
+    {ok && veh && <>({veh.name}, départ à {fmtPct(sel?.soc)}{data?.seasons.find((s) => s.id === sel?.season)?.label ? `, ${data?.seasons.find((s) => s.id === sel?.season)?.label?.toLowerCase()}` : ''}).</>}
+    {!ok && <>.</>}
+  </figcaption>
+</figure>
+
+<style>
+  .phone-wrap { margin: 0; display: grid; justify-items: center; gap: var(--space-4); }
+  .phone {
+    width: clamp(260px, 25vw + 60px, 360px); aspect-ratio: 9 / 19.2; border-radius: 13% / 6.2%;
+    padding: 3.2%; position: relative;
+    background: linear-gradient(145deg, #2b3547, #0d1420 45%, #1c2535);
+    box-shadow: inset 0 0 0 1.5px #3a465b, inset 0 0 0 4px #070b12, 0 40px 80px -30px rgb(0 0 0 / .7), 0 12px 24px -12px rgb(0 0 0 / .6);
+  }
+  .phone::before { /* side buttons */
+    content: ''; position: absolute; right: -3px; top: 22%; width: 3px; height: 12%; border-radius: 0 3px 3px 0; background: #2b3547;
+  }
+  .screen {
+    position: relative; height: 100%; border-radius: 10.5% / 5%; overflow: hidden; background: #142033;
+    container-type: inline-size; display: flex; flex-direction: column; color: var(--snow);
+  }
+  .statusbar {
+    position: absolute; z-index: 3; inset: 0 0 auto; height: 7cqi; display: flex; justify-content: space-between; align-items: center;
+    padding: 0 7cqi; font-size: 3.4cqi;
+  }
+  .sb-dots { width: 22cqi; height: 6.2cqi; border-radius: 99px; background: #000; margin-inline: auto; position: absolute; left: 50%; translate: -50% 0; top: 2.4cqi; }
+  .sb-dots i { display: none; }
+  .sb-right { margin-left: auto; display: flex; gap: 1.6cqi; align-items: center; }
+  .sb-right i { display: block; background: var(--snow); border-radius: 1px; }
+  .wifi { width: 3.6cqi; height: 2.8cqi; clip-path: polygon(50% 100%, 0 25%, 20% 0, 80% 0, 100% 25%); }
+  .batt { width: 5.6cqi; height: 2.8cqi; border-radius: 0.8cqi !important; }
+  .map-area { position: relative; flex: 1 1 auto; min-height: 0; }
+  .map-area .map { width: 100%; height: 100%; }
+  .map-empty { background: #142033; height: 100%; }
+  .od {
+    position: absolute; top: 10cqi; left: 4.5cqi; right: 4.5cqi; z-index: 2;
+    display: flex; align-items: center; gap: 2.4cqi; padding: 3cqi 4cqi; border-radius: 4.2cqi;
+    background: #ffffff; color: var(--ink); font-size: 3.9cqi; font-weight: 600; box-shadow: 0 4px 14px rgb(0 0 0 / .35);
+  }
+  .od :global(svg) { width: 4.2cqi; height: 4.2cqi; }
+  .od-from { color: var(--ink-2); display: inline-flex; gap: 1.6cqi; align-items: center; font-weight: 500; }
+  .od-from :global(svg) { color: var(--nav-blue); }
+  .od-to { display: inline-flex; gap: 1.8cqi; align-items: center; --glyph-ink: var(--cyan); }
+  .od-to :global(svg) { color: var(--ink); width: 5cqi; height: 5cqi; }
+  :global(.od-sep) { color: var(--ink-3); }
+  .sheet {
+    position: relative; z-index: 2; background: #111b2c; border-radius: 6cqi 6cqi 0 0; margin-top: -5cqi;
+    padding: 2.4cqi 5cqi 5cqi; display: grid; gap: 3cqi;
+  }
+  .grip { width: 10cqi; height: 1.2cqi; border-radius: 9px; background: #46546a; margin: 0 auto 0.6cqi; }
+  .sh-top { display: flex; align-items: baseline; gap: 2.6cqi; }
+  .sh-time { font-size: 9cqi; line-height: 1; }
+  .sh-dist { color: var(--mist); font-size: 3.6cqi; }
+  .sh-sub { color: var(--mist); font-size: 3.4cqi; margin-top: -1.4cqi; }
+  .band { position: relative; height: 7cqi; margin-inline: 2.6cqi; --glyph-ink: #111b2c; }
+  .band-rail { position: absolute; left: 0; right: 0; top: 50%; height: 1.2cqi; translate: 0 -50%; border-radius: 9px; background: var(--cyan); }
+  .b-node { position: absolute; top: 50%; translate: -50% -50%; color: var(--cyan); display: grid; place-items: center; }
+  .b-node :global(svg) { width: 5.4cqi; height: 5.4cqi; }
+  .b-start { width: 4.4cqi; height: 4.4cqi; border-radius: 50%; background: #111b2c; border: 1.1cqi solid var(--snow); }
+  .b-end :global(svg) { width: 5.6cqi; height: 5.6cqi; }
+  .band-legend { display: flex; justify-content: space-between; font-size: 3.1cqi; color: var(--mist); margin-top: -1.6cqi; }
+  .band-legend b { display: block; font-size: 4.6cqi; color: var(--snow); }
+  .band-legend .right { text-align: right; }
+  .first {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 2.6cqi; align-items: center;
+    background: #17243a; border-radius: 3.8cqi; padding: 3cqi 3.4cqi; --glyph-ink: #17243a;
+  }
+  :global(.first-hex) { color: var(--cyan); width: 6.6cqi; height: 6.6cqi; }
+  .first-txt { display: grid; min-width: 0; }
+  .first-k { font-size: 2.9cqi; color: var(--mist); }
+  .first-n { font-size: 3.6cqi; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .first-v { display: grid; justify-items: end; font-size: 2.9cqi; color: var(--mist); }
+  .first-v .num { font-size: 3.6cqi; color: var(--snow); }
+  .actions { display: grid; grid-template-columns: auto 1fr; gap: 2.6cqi; margin-top: 0.6cqi; }
+  .chip { display: flex; align-items: center; gap: 1.8cqi; background: #1a2840; border-radius: 4cqi; padding: 2.4cqi 3.4cqi; color: var(--energy); }
+  .chip > span { display: grid; line-height: 1.1; color: var(--snow); }
+  .chip b { font-size: 4cqi; }
+  .chip small { font-size: 2.7cqi; color: var(--mist); }
+  .chip :global(svg) { width: 5cqi; height: 5cqi; }
+  .go {
+    display: flex; align-items: center; justify-content: center; gap: 2cqi; border-radius: 4cqi; background: var(--cyan); color: var(--cyan-ink);
+    font-weight: 700; font-size: 4.2cqi; min-height: 13cqi;
+  }
+  .go :global(svg) { width: 4.2cqi; height: 4.2cqi; }
+  .sh-empty { display: grid; gap: 3cqi; padding-block: 2cqi; }
+  .sh-empty span { height: 4cqi; border-radius: 9px; background: #1a2840; }
+  .sh-empty span:first-child { width: 55%; height: 8cqi; }
+  .sh-empty span:last-child { width: 70%; }
+  figcaption { font-size: 0.8rem; color: var(--steel); max-width: 34ch; text-align: center; line-height: 1.45; }
+</style>

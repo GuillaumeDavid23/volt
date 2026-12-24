@@ -21,10 +21,13 @@ import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Distance
 import app.organicmaps.sdk.util.Graphics
 import fr.hexoria.volt.app.VoltArrival
+import fr.hexoria.volt.app.VoltEnRouteCharge
+import fr.hexoria.volt.app.VoltEnRouteFuel
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.alerts.DrivingAlertCenter
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
 import fr.hexoria.volt.app.traffic.TrafficCenter
+import fr.hexoria.volt.ev.nav.NavDisplay
 import fr.hexoria.volt.ev.notification.Maneuver
 import fr.hexoria.volt.ev.notification.NavigationNotificationContent
 import fr.hexoria.volt.ev.notification.NavigationNotificationFormatter
@@ -65,8 +68,10 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
     ): Notification? {
         // Driving alerts share this tick so they follow the same navigation lifecycle (no-op when disabled).
         DrivingAlertCenter.onNavigationUpdate(context, info)
+        VoltEnRouteCharge.onNavigationUpdate(context, info)
+        VoltEnRouteFuel.onNavigationUpdate(context, info)
         SpeedAssistCenter.onNavigationUpdate(context, info)
-        TrafficCenter.onNavigationUpdate(context)
+        TrafficCenter.onNavigationUpdate(context, info.totalTimeInSeconds)
         val labels = AndroidLabels(context)
         val content = NavigationNotificationFormatter.format(info.toSnapshot(context), labels)
         val voice = VoiceAction.current()
@@ -97,7 +102,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         carExtender: NotificationCompat.Extender?,
         voice: VoiceAction = VoiceAction.current(),
     ): Notification {
-        val accent = ContextCompat.getColor(context, R.color.volt_notification_accent)
+        val accent = ContextCompat.getColor(context, R.color.volt_nav_notif_accent)
         val builder = NotificationCompat.Builder(context, NavigationService.CHANNEL_ID)
             .setSmallIcon(app.organicmaps.branding.R.drawable.ic_volt_notification)
             .setColor(accent)
@@ -145,7 +150,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
                 content.progressPoints.forEach {
                     style.addProgressPoint(
                         NotificationCompat.ProgressStyle.Point(it).setColor(
-                            ContextCompat.getColor(context, R.color.volt_notification_energy),
+                            ContextCompat.getColor(context, R.color.volt_nav_notif_stop),
                         ),
                     )
                 }
@@ -196,7 +201,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
             val drawable = AppCompatResources.getDrawable(context, resId) ?: return null
             lastTurnBitmap = Graphics.drawableToBitmapWithTint(
                 drawable,
-                ContextCompat.getColor(context, R.color.volt_notification_accent),
+                ContextCompat.getColor(context, R.color.volt_nav_notif_accent),
             )
             lastTurnResId = resId
         }
@@ -301,7 +306,8 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
             val panel = VoltNavTrip.panel(context, this)
             return baseSnapshot(context, now).copy(
                 chargeSeconds = summary?.times?.chargeSeconds ?: 0,
-                destination = VoltNavTrip.destinationName(),
+                // Shortened like the panel's arrival cell, so the arrival time after it stays visible.
+                destination = NavDisplay.shorten(VoltNavTrip.destinationName(), NavDisplay.DEST_MAX_CHARS),
                 energyLines = panel?.let { VoltNavTrip.notificationLines(context, it) }.orEmpty(),
             )
         }

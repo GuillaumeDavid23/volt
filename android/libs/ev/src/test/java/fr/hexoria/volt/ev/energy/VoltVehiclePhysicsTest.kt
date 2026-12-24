@@ -9,11 +9,12 @@ import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
-import fr.hexoria.volt.ev.energy.EnergyFixtures.boufflersHesdin
+import fr.hexoria.volt.ev.energy.EnergyFixtures.winterTownTrip
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,12 +54,12 @@ class VoltVehiclePhysicsTest {
     @Test
     fun theArrivalFollowsTheRouteAheadWithItsClimbsAndHeating() {
         start(obd(37.0, soh = 90.56))
-        val route = boufflersHesdin()
+        val route = winterTownTrip()
         VoltVehicle.routeAhead = fr.hexoria.volt.ev.RouteAheadSource { route.segmentsAhead(it) }
         val t = VoltVehicle.snapshot(route.lengthKm, 920.0, false, nowMs = 0L)
         val arrival = t.arrival as ArrivalEstimate.Ok
-        // About 6 points by physics (BoufflersHesdinScenarioTest), against 3 with the Alpha 3 model.
-        assertEquals(31.0, arrival.socPercent, 0.7)
+        // About 7 points by physics since 4.5.3 (WinterTownTripTest), against 3 with the Alpha 3 model.
+        assertEquals(30.0, arrival.socPercent, 0.7)
         assertEquals(fr.hexoria.volt.ev.energy.EnergyEngine.VERSION, VoltVehicle.estimator.engineVersion)
         val report = VoltVehicle.energyReport(route.segments, route.hasAltitudes, nowMs = 0L)!!
         assertEquals(SocSource.OBD2, report.socSource)
@@ -67,7 +68,7 @@ class VoltVehiclePhysicsTest {
 
     @Test
     fun aDegradedBatteryLosesMorePointsForTheSameTrip() {
-        val route = boufflersHesdin()
+        val route = winterTownTrip()
         start(obd(60.0, soh = 100.0))
         val fresh = VoltVehicle.arrivalSocPercent(route.lengthKm, 920.0, 0L)!!
         start(obd(60.0, soh = 80.0))
@@ -77,13 +78,45 @@ class VoltVehiclePhysicsTest {
 
     @Test
     fun withoutObd2ATypedLevelWidensThePrudentArrival() {
-        start(typed(21.0))
+        start(typed(23.0))
         val typed = VoltVehicle.arrivalEstimate(15.5, 920.0, false, 0L)
-        start(obd(21.0, outside = null))
+        start(obd(23.0, outside = null))
         val measured = VoltVehicle.arrivalEstimate(15.5, 920.0, false, 0L)
         assertNotNull(typed)
         // Same central figure; only the typed reading is flagged low (prudent under the 15 % reserve).
         assertEquals(measured!!.javaClass, ArrivalEstimate.Ok::class.java)
         assertTrue("$typed", typed is ArrivalEstimate.Low)
+    }
+
+    @Test
+    fun theArrivalShownInGuidanceIsKeptWithTheEngineFigureBehindIt() {
+        start(obd(60.0, outside = null))
+        VoltVehicle.arrivalEstimate(40.0, 2400.0, false, 0L)
+        assertNull("a preview is not guidance", VoltVehicle.shownArrival)
+        VoltVehicle.setNavigating(true, 0L)
+        VoltVehicle.arrivalEstimate(40.0, 2400.0, false, 0L)
+        val first = VoltVehicle.shownArrival!!
+        VoltVehicle.arrivalEstimate(39.0, 2340.0, false, 1_000L)
+        val second = VoltVehicle.shownArrival!!
+        assertEquals(1_000L, second.atMs)
+        assertEquals("steadied on the screen", first.centralPercent, second.centralPercent, 0.0)
+        val engine = VoltVehicle.arrivalRange(39.0, 2340.0, 1_000L)!!
+        assertEquals("the engine's own figure", engine.centralSocPercent, second.rawCentralPercent, 0.0)
+        assertEquals(engine.prudentSocPercent, second.rawPrudentPercent, 0.0)
+        VoltVehicle.routeChanged()
+        assertNull(VoltVehicle.shownArrival)
+        VoltVehicle.setNavigating(false, 0L)
+    }
+
+    /** 20/12 emulator: a typed 40 % held while driving made the arrival climb (18 → 26 %, then 18 → 20 %). */
+    @Test
+    fun aHeldTypedLevelKeepsTheArrivalWhileDriving() {
+        start(typed(40.0))
+        VoltVehicle.setNavigating(true, 0L)
+        val first = VoltVehicle.arrivalSocPercent(40.0, 2400.0, 0L)!!
+        // 4 minutes at 90 km/h: 6 km driven, the typed level still shown.
+        val later = VoltVehicle.arrivalSocPercent(34.0, 2160.0, 240_000L)!!
+        assertEquals(first, later, 0.3)
+        VoltVehicle.setNavigating(false, 0L)
     }
 }

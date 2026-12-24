@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_bg_tiles_https_only">Seules les adresses https:// sont acceptées : VoltNav n’envoie jamais de données en clair.</string>
+  <string name="volt_weather_online_title">Météo en ligne</string>
+  <string name="volt_weather_online_summary">Rend les estimations d’énergie plus précises : le froid, le vent et la pluie changent beaucoup la consommation. Demande à MET Norway la prévision de quelques zones d’environ 10 km le long du trajet, sans aucun identifiant. Désactivée : la température extérieure de la voiture (OBD2) est utilisée si elle est fiable, sinon une moyenne de saison.</string>
+  <string name="volt_weather_source_forecast">Météo : prévisions MET Norway sur le trajet</string>
+  <string name="volt_weather_source_cached">Météo : prévisions MET Norway gardées sur le téléphone, vieilles de plusieurs heures</string>
+  <string name="volt_weather_source_car">Météo : température extérieure lue sur la voiture (OBD2)</string>
+  <string name="volt_weather_source_car_extrapolated">Météo : température extérieure lue sur la voiture (OBD2), supposée stable sur le trajet</string>
+  <string name="volt_weather_source_seasonal">Météo : moyenne de saison, sans prévision ni mesure (estimation moins précise)</string>
+  <string name="volt_weather_source_offline">%1$s · météo en ligne désactivée</string>
+  <string name="volt_privacy_policy_title">Politique de confidentialité</string>
+  <string name="volt_privacy_policy_summary">Ce que VoltNav envoie, à qui, et ce qui reste sur votre téléphone</string>
+  <string name="volt_delete_data_title">Supprimer mes données</string>
+  <string name="volt_delete_data_summary">Celles d’un serveur d’Hexoria et celles de ce téléphone</string>
+  <string name="volt_delete_data_none">Aucune donnée liée à ce téléphone n’est enregistrée sur un serveur d’Hexoria : il ne participe pas au programme de testeurs.\n\nVos lieux, vos véhicules et vos réglages sont seulement sur ce téléphone. Les réglages Android permettent de tout effacer, cartes comprises.</string>
+  <string name="volt_delete_data_ended">Votre accès au programme de testeurs a été retiré et ce téléphone n’envoie plus rien. VoltNav ne peut plus demander lui-même la suppression de ce que le serveur garde : faites la demande sur la page web, ou écrivez à %1$s.</string>
+  <string name="volt_delete_data_tester">Votre accès, vos signalements et vos mesures partagées seront supprimés des serveurs d’Hexoria, pour tous vos téléphones, et votre participation prendra fin.\n\nLes copies de secours sont effacées au bout de 14 jours. Vos lieux, réglages et cartes restent sur ce téléphone.</string>
+  <string name="volt_delete_data_telemetry">Le partage s’arrête sur ce téléphone et les mesures qu’il a envoyées seront supprimées du serveur de test.</string>
+  <string name="volt_delete_data_accept">Tout supprimer</string>
+  <string name="volt_delete_data_telemetry_only">Télémétrie seule</string>
+  <string name="volt_delete_data_done">Suppression confirmée par le serveur : vos données n’y sont plus.</string>
+  <string name="volt_delete_data_failed">Le partage est arrêté sur ce téléphone. Le serveur n’a pas confirmé la suppression : réessayez plus tard, ou écrivez à %1$s.</string>
+  <string name="volt_delete_data_page">Page web</string>
+  <string name="volt_delete_data_phone">Réglages Android</string>
+  <string name="volt_delete_data_mail">Écrire un e-mail</string>
+  <string name="volt_withdraw_waiting">Le partage est arrêté sur ce téléphone. Le serveur n’a pas encore confirmé la suppression : VoltNav la redemandera tout seul dès qu’il sera joignable. Vous pouvez aussi écrire à %1$s.</string>
+  <string name="volt_withdraw_waiting_quit">Les partages du test sont arrêtés sur ce téléphone. Le serveur n’a pas encore confirmé votre départ : VoltNav le redemandera tout seul dès qu’il sera joignable. Vous pouvez aussi écrire à %1$s.</string>
+  <string name="volt_withdraw_unknown">Le partage est arrêté sur ce téléphone. Le serveur ne reconnaît plus cet accès : VoltNav ne peut donc pas confirmer la suppression. Pour en être sûr, écrivez à %1$s.</string>
+  <string name="volt_withdraw_status">Suppression demandée, en attente du serveur</string>
+  <string name="volt_old_request">Vous avez demandé une suppression que le serveur n’a jamais confirmée. S’inscrire de nouveau ne l’annule pas : écrivez à %1$s pour qu’elle soit traitée.</string>
+  <string name="volt_old_request_done">C’est réglé</string>
+  <string name="volt_old_request_confirm">Ne retirez ce rappel qu’après avoir reçu notre réponse.</string>
+</resources>

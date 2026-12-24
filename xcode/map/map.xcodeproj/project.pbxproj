@@ -24,6 +24,8 @@
 		3DA5723320C195ED007BDE27 /* viewport_search_callback.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3DA5722F20C195EC007BDE27 /* viewport_search_callback.cpp */; };
 		B0170B0000000000000000A2 /* volt_toll_booths.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000A0 /* volt_toll_booths.hpp */; };
 		B0170B0000000000000000A3 /* volt_toll_booths.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000A1 /* volt_toll_booths.cpp */; };
+		B0170B0000000000000000B2 /* volt_energy_route_style.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000B0 /* volt_energy_route_style.hpp */; };
+		B0170B0000000000000000B3 /* volt_energy_route_style.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000B1 /* volt_energy_route_style.cpp */; };
 		3DBD7B92240D523400ED9FE8 /* elevation_info.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3DBD7B90240D523300ED9FE8 /* elevation_info.cpp */; };
 		3DBD7B93240D523400ED9FE8 /* elevation_info.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3DBD7B91240D523300ED9FE8 /* elevation_info.hpp */; };
 		3DEE1ADE21EE03B400054A91 /* power_management_schemas.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3DEE1ADA21EE03B400054A91 /* power_management_schemas.hpp */; };
@@ -38,7 +40,9 @@
 		45F6EE9D1FB1C77600019892 /* search_api.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 45F6EE9A1FB1C77500019892 /* search_api.hpp */; };
 		45F6EE9F1FB1C77600019892 /* search_api.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 45F6EE9C1FB1C77500019892 /* search_api.cpp */; };
 		56C116602090E5670068BBC0 /* extrapolator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 56C1165E2090E5670068BBC0 /* extrapolator.cpp */; };
+		A601000000000000000000B1 /* vehicle_motion.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A601000000000000000000F1 /* vehicle_motion.cpp */; };
 		56C116612090E5670068BBC0 /* extrapolator.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 56C1165F2090E5670068BBC0 /* extrapolator.hpp */; };
+		A601000000000000000000B2 /* vehicle_motion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A601000000000000000000F2 /* vehicle_motion.hpp */; };
 		5F5CEB79A933763811137BEA /* share.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CE6D8A55305278317BD00A6C /* share.hpp */; };
 		670E39401C46C5C700E9C0A6 /* gps_tracker.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 670E393E1C46C5C700E9C0A6 /* gps_tracker.cpp */; };
 		670E39411C46C5C700E9C0A6 /* gps_tracker.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 670E393F1C46C5C700E9C0A6 /* gps_tracker.hpp */; };
@@ -86,7 +90,13 @@
 		BBB7060B23E45F3400A7F29A /* isolines_manager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BBB7060923E45F3300A7F29A /* isolines_manager.cpp */; };
 		BBB7060C23E45F3400A7F29A /* isolines_manager.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BBB7060A23E45F3300A7F29A /* isolines_manager.hpp */; };
 		BBD9E2C61EE9D01900DF189A /* routing_mark.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BBD9E2C41EE9D01900DF189A /* routing_mark.cpp */; };
+		A6030000000000000000B020 /* traffic_event_mark.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F020 /* traffic_event_mark.cpp */; };
+		A6030000000000000000B014 /* map_context_tracker.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F014 /* map_context_tracker.cpp */; };
+		A6030000000000000000B013 /* destination_street.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F013 /* destination_street.cpp */; };
 		BBD9E2C71EE9D01900DF189A /* routing_mark.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BBD9E2C51EE9D01900DF189A /* routing_mark.hpp */; };
+		A6030000000000000000B021 /* traffic_event_mark.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F021 /* traffic_event_mark.hpp */; };
+		A6030000000000000000B016 /* map_context_tracker.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F016 /* map_context_tracker.hpp */; };
+		A6030000000000000000B015 /* destination_street.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F015 /* destination_street.hpp */; };
 		BBFC7E3A202D29C000531BE7 /* user_mark_layer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BBFC7E38202D29BF00531BE7 /* user_mark_layer.cpp */; };
 		BBFC7E3B202D29C000531BE7 /* user_mark_layer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BBFC7E39202D29BF00531BE7 /* user_mark_layer.hpp */; };
 		E33C8282A09F1E34262634CA /* share.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 85CC440929C9CFA473FDE565 /* share.cpp */; };
@@ -110,6 +120,8 @@
 		FAA8387426BB3C0F002E54C6 /* countries_names_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 40ACC79223191C2500238E21 /* countries_names_tests.cpp */; };
 		FAA8387526BB3C12002E54C6 /* power_manager_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 40ACC79523191C2600238E21 /* power_manager_tests.cpp */; };
 		FAA8387626BB3C17002E54C6 /* extrapolator_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 56D1C15D20A0AB9D005C689E /* extrapolator_tests.cpp */; };
+		A601000000000000000000B3 /* vehicle_motion_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A601000000000000000000F3 /* vehicle_motion_tests.cpp */; };
+		A6030000000000000000B017 /* map_context_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F017 /* map_context_tests.cpp */; };
 		FAA8387826BB3C92002E54C6 /* libbase.a in Frameworks */ = {isa = PBXBuildFile; fileRef = FAA8387726BB3C92002E54C6 /* libbase.a */; };
 		FAA8387A26BB3C92002E54C6 /* libcoding.a in Frameworks */ = {isa = PBXBuildFile; fileRef = FAA8387926BB3C92002E54C6 /* libcoding.a */; };
 		FAA8387C26BB3C92002E54C6 /* libgeometry.a in Frameworks */ = {isa = PBXBuildFile; fileRef = FAA8387B26BB3C92002E54C6 /* libgeometry.a */; };
@@ -169,6 +181,8 @@
 		3DA5722F20C195EC007BDE27 /* viewport_search_callback.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = viewport_search_callback.cpp; sourceTree = "<group>"; };
 		B0170B0000000000000000A0 /* volt_toll_booths.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_toll_booths.hpp; sourceTree = "<group>"; };
 		B0170B0000000000000000A1 /* volt_toll_booths.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_toll_booths.cpp; sourceTree = "<group>"; };
+		B0170B0000000000000000B0 /* volt_energy_route_style.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_energy_route_style.hpp; sourceTree = "<group>"; };
+		B0170B0000000000000000B1 /* volt_energy_route_style.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_energy_route_style.cpp; sourceTree = "<group>"; };
 		3DBD7B90240D523300ED9FE8 /* elevation_info.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = elevation_info.cpp; sourceTree = "<group>"; };
 		3DBD7B91240D523300ED9FE8 /* elevation_info.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = elevation_info.hpp; sourceTree = "<group>"; };
 		3DEE1ADA21EE03B400054A91 /* power_management_schemas.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = power_management_schemas.hpp; sourceTree = "<group>"; };
@@ -186,8 +200,12 @@
 		45F6EE9A1FB1C77500019892 /* search_api.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = search_api.hpp; sourceTree = "<group>"; };
 		45F6EE9C1FB1C77500019892 /* search_api.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = search_api.cpp; sourceTree = "<group>"; };
 		56C1165E2090E5670068BBC0 /* extrapolator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = extrapolator.cpp; path = extrapolation/extrapolator.cpp; sourceTree = "<group>"; };
+		A601000000000000000000F1 /* vehicle_motion.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = vehicle_motion.cpp; path = extrapolation/vehicle_motion.cpp; sourceTree = "<group>"; };
 		56C1165F2090E5670068BBC0 /* extrapolator.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; name = extrapolator.hpp; path = extrapolation/extrapolator.hpp; sourceTree = "<group>"; };
+		A601000000000000000000F2 /* vehicle_motion.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; name = vehicle_motion.hpp; path = extrapolation/vehicle_motion.hpp; sourceTree = "<group>"; };
 		56D1C15D20A0AB9D005C689E /* extrapolator_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = extrapolator_tests.cpp; sourceTree = "<group>"; };
+		A601000000000000000000F3 /* vehicle_motion_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = vehicle_motion_tests.cpp; sourceTree = "<group>"; };
+		A6030000000000000000F017 /* map_context_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = map_context_tests.cpp; sourceTree = "<group>"; };
 		670E393E1C46C5C700E9C0A6 /* gps_tracker.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = gps_tracker.cpp; sourceTree = "<group>"; };
 		670E393F1C46C5C700E9C0A6 /* gps_tracker.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = gps_tracker.hpp; sourceTree = "<group>"; };
 		671ED38A20D403B300D4317E /* search_api_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = search_api_tests.cpp; sourceTree = "<group>"; };
@@ -236,7 +254,13 @@
 		BBB7060923E45F3300A7F29A /* isolines_manager.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = isolines_manager.cpp; sourceTree = "<group>"; };
 		BBB7060A23E45F3300A7F29A /* isolines_manager.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = isolines_manager.hpp; sourceTree = "<group>"; };
 		BBD9E2C41EE9D01900DF189A /* routing_mark.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = routing_mark.cpp; sourceTree = "<group>"; };
+		A6030000000000000000F020 /* traffic_event_mark.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = traffic_event_mark.cpp; sourceTree = "<group>"; };
+		A6030000000000000000F014 /* map_context_tracker.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = map_context_tracker.cpp; sourceTree = "<group>"; };
+		A6030000000000000000F013 /* destination_street.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = destination_street.cpp; sourceTree = "<group>"; };
 		BBD9E2C51EE9D01900DF189A /* routing_mark.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = routing_mark.hpp; sourceTree = "<group>"; };
+		A6030000000000000000F021 /* traffic_event_mark.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = traffic_event_mark.hpp; sourceTree = "<group>"; };
+		A6030000000000000000F016 /* map_context_tracker.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = map_context_tracker.hpp; sourceTree = "<group>"; };
+		A6030000000000000000F015 /* destination_street.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = destination_street.hpp; sourceTree = "<group>"; };
 		BBFC7E38202D29BF00531BE7 /* user_mark_layer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = user_mark_layer.cpp; sourceTree = "<group>"; };
 		BBFC7E39202D29BF00531BE7 /* user_mark_layer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = user_mark_layer.hpp; sourceTree = "<group>"; };
 		CE6D8A55305278317BD00A6C /* share.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = share.hpp; sourceTree = "<group>"; };
@@ -341,6 +365,8 @@
 				40ACC79323191C2600238E21 /* check_mwms.cpp */,
 				40ACC79223191C2500238E21 /* countries_names_tests.cpp */,
 				56D1C15D20A0AB9D005C689E /* extrapolator_tests.cpp */,
+				A601000000000000000000F3 /* vehicle_motion_tests.cpp */,
+				A6030000000000000000F017 /* map_context_tests.cpp */,
 				679624A11D1017C200AE4E3C /* feature_getters_tests.cpp */,
 				679624A21D1017C200AE4E3C /* gps_track_collection_test.cpp */,
 				679624A31D1017C200AE4E3C /* gps_track_storage_test.cpp */,
@@ -400,7 +426,9 @@
 				3DBD7B91240D523300ED9FE8 /* elevation_info.hpp */,
 				3D4E99801FB462B60025B48C /* everywhere_search_params.hpp */,
 				56C1165E2090E5670068BBC0 /* extrapolator.cpp */,
+				A601000000000000000000F1 /* vehicle_motion.cpp */,
 				56C1165F2090E5670068BBC0 /* extrapolator.hpp */,
+				A601000000000000000000F2 /* vehicle_motion.hpp */,
 				39E3C60223312BA800FB0C37 /* features_fetcher.cpp */,
 				39E3C60123312BA800FB0C37 /* features_fetcher.hpp */,
 				675345F51A4054E800A0A8C3 /* framework.cpp */,
@@ -433,7 +461,13 @@
 				F6D2CE7C1EDEB7F500636DFD /* routing_manager.cpp */,
 				F6D2CE7D1EDEB7F500636DFD /* routing_manager.hpp */,
 				BBD9E2C41EE9D01900DF189A /* routing_mark.cpp */,
+				A6030000000000000000F020 /* traffic_event_mark.cpp */,
+				A6030000000000000000F014 /* map_context_tracker.cpp */,
+				A6030000000000000000F013 /* destination_street.cpp */,
 				BBD9E2C51EE9D01900DF189A /* routing_mark.hpp */,
+				A6030000000000000000F021 /* traffic_event_mark.hpp */,
+				A6030000000000000000F016 /* map_context_tracker.hpp */,
+				A6030000000000000000F015 /* destination_street.hpp */,
 				45F6EE9C1FB1C77500019892 /* search_api.cpp */,
 				45F6EE9A1FB1C77500019892 /* search_api.hpp */,
 				456E1B381F9A3C29009C32E1 /* search_mark.cpp */,
@@ -459,6 +493,8 @@
 				3DA5722C20C195EC007BDE27 /* viewport_search_callback.hpp */,
 				B0170B0000000000000000A1 /* volt_toll_booths.cpp */,
 				B0170B0000000000000000A0 /* volt_toll_booths.hpp */,
+				B0170B0000000000000000B1 /* volt_energy_route_style.cpp */,
+				B0170B0000000000000000B0 /* volt_energy_route_style.hpp */,
 				3D4E99811FB462B60025B48C /* viewport_search_params.hpp */,
 			);
 			name = map;
@@ -502,6 +538,7 @@
 				BB4E5F271FCC664A00A77250 /* transit_reader.hpp in Headers */,
 				BBFC7E3B202D29C000531BE7 /* user_mark_layer.hpp in Headers */,
 				56C116612090E5670068BBC0 /* extrapolator.hpp in Headers */,
+				A601000000000000000000B2 /* vehicle_motion.hpp in Headers */,
 				BB1C0196241BF73C0067FD5C /* track_mark.hpp in Headers */,
 				675346491A4054E800A0A8C3 /* bookmark_manager.hpp in Headers */,
 				F6B2830A1C1B03320081957A /* gps_track.hpp in Headers */,
@@ -509,6 +546,7 @@
 				45F6EE9D1FB1C77600019892 /* search_api.hpp in Headers */,
 				3DA5723020C195ED007BDE27 /* viewport_search_callback.hpp in Headers */,
 				B0170B0000000000000000A2 /* volt_toll_booths.hpp in Headers */,
+				B0170B0000000000000000B2 /* volt_energy_route_style.hpp in Headers */,
 				ACF95D482F74AD0A009D5D9A /* relation_track.hpp in Headers */,
 				0831F23C200E53600034C365 /* bookmarks_search_params.hpp in Headers */,
 				6753469C1A4054E800A0A8C3 /* track.hpp in Headers */,
@@ -522,6 +560,9 @@
 				45580ABF1E2CBD5E00CD535D /* benchmark_tools.hpp in Headers */,
 				456E1B3B1F9A3C2A009C32E1 /* search_mark.hpp in Headers */,
 				BBD9E2C71EE9D01900DF189A /* routing_mark.hpp in Headers */,
+				A6030000000000000000B021 /* traffic_event_mark.hpp in Headers */,
+				A6030000000000000000B016 /* map_context_tracker.hpp in Headers */,
+				A6030000000000000000B015 /* destination_street.hpp in Headers */,
 				3DEE1ADE21EE03B400054A91 /* power_management_schemas.hpp in Headers */,
 				AC0AE5A52FDF0DDF00A44725 /* raster_tile_provider.hpp in Headers */,
 				F6B283041C1B03320081957A /* gps_track_collection.hpp in Headers */,
@@ -652,6 +693,8 @@
 				ED49D74C2CEF3D69004AF27E /* elevation_info_tests.cpp in Sources */,
 				67F183761BD5045700AB1840 /* bookmarks_test.cpp in Sources */,
 				FAA8387626BB3C17002E54C6 /* extrapolator_tests.cpp in Sources */,
+				A601000000000000000000B3 /* vehicle_motion_tests.cpp in Sources */,
+				A6030000000000000000B017 /* map_context_tests.cpp in Sources */,
 				BB421D6C1E8C0031005BFA4D /* transliteration_test.cpp in Sources */,
 				679624B21D1017DB00AE4E3C /* mwm_set_test.cpp in Sources */,
 				679624AD1D1017DB00AE4E3C /* address_tests.cpp in Sources */,
@@ -692,6 +735,7 @@
 				674C38621BFF3095000D603B /* user_mark.cpp in Sources */,
 				3DA5723320C195ED007BDE27 /* viewport_search_callback.cpp in Sources */,
 				B0170B0000000000000000A3 /* volt_toll_booths.cpp in Sources */,
+				B0170B0000000000000000B3 /* volt_energy_route_style.cpp in Sources */,
 				675346641A4054E800A0A8C3 /* framework.cpp in Sources */,
 				3DBD7B92240D523400ED9FE8 /* elevation_info.cpp in Sources */,
 				BB1C0197241BF73C0067FD5C /* track_mark.cpp in Sources */,
@@ -699,6 +743,7 @@
 				BB4E5F281FCC664A00A77250 /* transit_reader.cpp in Sources */,
 				AC0AE5A62FDF0DDF00A44725 /* raster_tile_provider.cpp in Sources */,
 				56C116602090E5670068BBC0 /* extrapolator.cpp in Sources */,
+				A601000000000000000000B1 /* vehicle_motion.cpp in Sources */,
 				39E3C60423312BA800FB0C37 /* features_fetcher.cpp in Sources */,
 				45201E931CE4AC90008A4842 /* api_mark_point.cpp in Sources */,
 				BBA014AD2073C784007402E4 /* bookmark_helpers.cpp in Sources */,
@@ -713,6 +758,9 @@
 				ACF95D472F74AD0A009D5D9A /* relation_track.cpp in Sources */,
 				3DEE1AE121EE03B400054A91 /* power_management_schemas.cpp in Sources */,
 				BBD9E2C61EE9D01900DF189A /* routing_mark.cpp in Sources */,
+				A6030000000000000000B020 /* traffic_event_mark.cpp in Sources */,
+				A6030000000000000000B014 /* map_context_tracker.cpp in Sources */,
+				A6030000000000000000B013 /* destination_street.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

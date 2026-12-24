@@ -27,6 +27,8 @@ set(SRC
   irish_grid_coords_match_test.cpp
   os_grid_coords_match_test.cpp
   utm_mgrs_coords_match_test.cpp
+  volt_addresses_tests.cpp
+  volt_national_index_tests.cpp
   volt_places_tests.cpp
 )
 

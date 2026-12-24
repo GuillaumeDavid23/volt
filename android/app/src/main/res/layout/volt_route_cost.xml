@@ -35,7 +35,7 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:ellipsize="end"
-      android:maxLines="2"
+      android:maxLines="4"
       android:textAppearance="@style/Volt.TextAppearance.Body"
       tools:text="≈ 4.10 € of energy · toll on 85 km, price unknown" />
 
@@ -47,6 +47,21 @@
       android:maxLines="2"
       android:textAppearance="@style/Volt.TextAppearance.Label"
       tools:text="Indicative prices · tap to use yours" />
+
+    <TextView
+      android:id="@+id/volt_route_cost_fuel"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:background="?attr/selectableItemBackground"
+      android:ellipsize="end"
+      android:gravity="center_vertical"
+      android:maxLines="6"
+      android:minHeight="48dp"
+      android:textAppearance="@style/Volt.TextAppearance.Body"
+      android:textColor="@color/volt_brand"
+      android:visibility="gone"
+      tools:text="Refuel advised: TotalEnergies, Roye in 42 km · saves about 6 €"
+      tools:visibility="visible" />
 
     <TextView
       android:id="@+id/volt_route_cost_compare"

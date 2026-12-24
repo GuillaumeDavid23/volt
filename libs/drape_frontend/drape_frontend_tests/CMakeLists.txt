@@ -2,13 +2,19 @@ project(drape_frontend_tests)
 
 set(SRC
   area_shape_tests.cpp
+  building_height_tests.cpp
+  building_light_tests.cpp
   clip_splines_builder_tests.cpp
+  drive_camera_tests.cpp
+  follow_frame_rate_tests.cpp
   frame_values_tests.cpp
+  line_shape_helper_tests.cpp
   message_queue_tests.cpp
   my_position_controller_tests.cpp
   navigator_test.cpp
   path_text_test.cpp
   read_metaline_task_tests.cpp
+  requested_tiles_tests.cpp
   screen_operations_tests.cpp
   search_mark_overlay_filter_tests.cpp
   selection_tracking_tests.cpp

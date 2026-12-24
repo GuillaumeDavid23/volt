@@ -37,7 +37,8 @@ class BottomMenuPresenter: NSObject {
     self.interactor = interactor
     self.sections = sections
     let disableDonate = Settings.donateUrl() == nil
-    menuCells = CellType.allCases.filter { disableDonate ? $0 != .donate : true }
+    // VoltNav: no OpenStreetMap editor, as on Android.
+    menuCells = CellType.allCases.filter { $0 != .addPlace && (disableDonate ? $0 != .donate : true) }
     super.init()
   }
 

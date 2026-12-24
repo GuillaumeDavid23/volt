@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_nav_duration_charge">dont ⚡\u00A0%1$s</string>
-  <string name="volt_nav_duration_charge_unknown">+ recharge</string>
-  <string name="volt_nav_soc_value">%1$d %%</string>
+  <string name="volt_nav_duration_charge">dont %1$s de recharge</string>
+  <string name="volt_nav_duration_charge_unknown">hors temps de recharge</string>
+  <string name="volt_nav_soc_value">%1$d\u00A0%%</string>
   <string name="volt_nav_soc_measured">OBD2</string>
   <string name="volt_nav_soc_simulated">SIM</string>
   <string name="volt_nav_soc_manual">manuel</string>
@@ -22,7 +22,7 @@
   <string name="volt_notif_battery_dest">Batterie %1$s (%2$s) → %3$s %4$s</string>
   <string name="volt_notif_next_stop">Recharge : %1$s</string>
   <string name="volt_nav_back_title">Arrêter la navigation ?</string>
-  <string name="volt_nav_back_continue">Continuer la navigation</string>
-  <string name="volt_nav_back_stop">Arrêter la navigation</string>
-  <string name="volt_nav_back_keep">Arrêter et conserver l\'itinéraire</string>
+  <string name="volt_nav_back_continue">Continuer</string>
+  <string name="volt_nav_back_stop">Terminer</string>
+  <string name="volt_nav_back_keep">Arrêter et garder la destination</string>
 </resources>

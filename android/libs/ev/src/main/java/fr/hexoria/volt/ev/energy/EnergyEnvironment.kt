@@ -16,6 +16,9 @@ import kotlin.math.roundToLong
  * @param batteryTempC pack temperature read and validated on the car; null keeps the model's estimate.
  * @param departureMs time of the first route point; segment times are added to it for the forecast lookup.
  * @param cabinCold the trip starts from a parked car: the cabin warm-up is counted on the first segment.
+ * @param packReadingC last battery temperature read on the car ([fr.hexoria.volt.ev.BatteryState.packTempReadingC]),
+ * for what was learned by battery temperature; a pack changes slowly, it holds [PACK_HOLDS_MS] after
+ * [packReadingAtMs].
  */
 data class EnergyEnvironment(
     val weather: WeatherField? = null,
@@ -24,6 +27,8 @@ data class EnergyEnvironment(
     val batteryTempC: Double? = null,
     val departureMs: Long = System.currentTimeMillis(),
     val cabinCold: Boolean = true,
+    val packReadingC: Double? = null,
+    val packReadingAtMs: Long = 0L,
 ) {
     /** Conditions of [segment] and where its weather comes from; explicit [conditions] values win. */
     fun resolve(segment: RouteSegment, conditions: TripConditions): Pair<SegmentConditions, WeatherSource> {
@@ -48,11 +53,16 @@ data class EnergyEnvironment(
             batteryTempC = batteryTempC,
             hvacOn = conditions.hvacOn,
             cabinWarmUp = cabinCold,
+            packTempC = packReadingC?.takeIf { passMs - packReadingAtMs <= PACK_HOLDS_MS }
+                ?: batteryTempC ?: (temp + PhysicsEnergyModel.PARKED_BATTERY_OFFSET_C),
         ) to source
     }
 
-    private companion object {
-        const val MS_PER_S = 1000.0
+    companion object {
+        private const val MS_PER_S = 1000.0
+
+        /** Several hundred kg of battery follow the weather over many hours. */
+        const val PACK_HOLDS_MS = 3 * 3_600_000L
     }
 }
 
@@ -64,6 +74,9 @@ data class EnergyEnvironment(
 object EnergyUncertainty {
     const val PUBLISHED_PARAMS = 0.10
     const val CLASS_DEFAULT_PARAMS = 0.18
+
+    /** Published figures with an estimated one (a frontal area, a heater): between the two. */
+    const val PARTLY_PUBLISHED_PARAMS = 0.14
     const val FORECAST = 0.04
     const val CACHED_FORECAST = 0.06
     const val MEASURED_TEMPERATURE = 0.05
@@ -82,7 +95,11 @@ object EnergyUncertainty {
 
     @JvmStatic
     fun share(origin: ParamOrigin, weather: WeatherSource, elevationKnown: Boolean, learnedKm: Double): Double {
-        val base = if (origin == ParamOrigin.PUBLISHED) PUBLISHED_PARAMS else CLASS_DEFAULT_PARAMS
+        val base = when (origin) {
+            ParamOrigin.PUBLISHED -> PUBLISHED_PARAMS
+            ParamOrigin.PARTLY_PUBLISHED -> PARTLY_PUBLISHED_PARAMS
+            ParamOrigin.CLASS_DEFAULT -> CLASS_DEFAULT_PARAMS
+        }
         val model = (base * kotlin.math.sqrt(LEARNING_KM / (LEARNING_KM + learnedKm.coerceAtLeast(0.0))))
             .coerceAtLeast(MIN_MODEL)
         val weatherShare = when (weather) {

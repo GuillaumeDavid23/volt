@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VoltNav trip preparation, below the summary (VoltTripSheetView): the routes as compact cards with their
-     trade-off, one timeline of the trip, then the technical details collapsed. Full width of the sheet. -->
+<!-- VoltNav trip preparation, below the summary (VoltTripSheetView): the routes compared (A, B, C cards), one
+     timeline of the trip, then the technical details collapsed. Full width of the sheet; the bottom space keeps the
+     last steps clear of the Start bar (Alpha 4.5). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
   android:id="@+id/volt_trip_details"
@@ -9,6 +10,7 @@
   android:orientation="vertical"
   android:paddingStart="@dimen/routing_plan_horizontal_padding"
   android:paddingEnd="@dimen/routing_plan_horizontal_padding"
+  android:paddingBottom="@dimen/volt_prep_end_space"
   android:visibility="gone"
   tools:visibility="visible">
 
@@ -17,19 +19,11 @@
     style="@style/Volt.SheetSection"
     android:text="@string/volt_trip_routes_title" />
 
-  <HorizontalScrollView
-    android:id="@+id/volt_trip_alternatives_scroll"
+  <LinearLayout
+    android:id="@+id/volt_trip_alternatives"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:clipToPadding="false"
-    android:scrollbars="none">
-
-    <LinearLayout
-      android:id="@+id/volt_trip_alternatives"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:orientation="horizontal" />
-  </HorizontalScrollView>
+    android:orientation="vertical" />
 
   <TextView
     android:id="@+id/volt_trip_timeline_title"
@@ -41,6 +35,20 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical" />
+
+  <TextView
+    android:id="@+id/volt_trip_stay"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    android:textColor="@color/volt_brand"
+    android:visibility="gone"
+    tools:text="On site: you can charge · energy for the way back"
+    tools:visibility="visible" />
 
   <TextView
     android:id="@+id/volt_trip_more"

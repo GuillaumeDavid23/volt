@@ -39,6 +39,8 @@ data class NavTripSummary(
     val stopsAhead: Int,
     val chargeTimeUnknown: Boolean,
     val next: NextStop?,
+    /** Road distance to each stop ahead, in route order (null where geometry cannot tell), for the energy strip. */
+    val aheadKms: List<Double?> = emptyList(),
 ) {
     companion object {
         /** A stop this close while a charging session is open is the one being charged. */
@@ -84,6 +86,7 @@ data class NavTripSummary(
                 stopsAhead = ahead.size,
                 chargeTimeUnknown = ahead.any { it.chargeSeconds == null },
                 next = next,
+                aheadKms = ahead.map { it.kmAhead?.takeIf { km -> km.isFinite() && km >= 0 } },
             )
         }
 

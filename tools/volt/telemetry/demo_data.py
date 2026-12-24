@@ -16,7 +16,7 @@ def session_records(sid="demo-1", start_ms=1766000000000, n=600, seed=1, pred_en
 
     rec(start_ms, "session_start", {"app_version": "2026.12.17-90", "commit": "abcdef12", "build_type": "debug",
                                     "engine_version": "energy-2.0", "vehicle": "v1a2b3c4d5e6f708",
-                                    "vehicle_profile": "peugeot_e208_2020", "usable_kwh": 46.3, "phone_model": "SM-S948B",
+                                    "vehicle_profile": "peugeot_e208_2020", "usable_kwh": 46.3, "device_model": "SM-S948B",
                                     "android_sdk": 36, "location": "COARSE", "synthetic": True})
     trip = sid + "-t1"
     rec(start_ms + 1000, "trip_start", {"trip": trip, "soc_start_pct": 37.0, "soh_pct": 90.56, "usable_kwh": 46.3,

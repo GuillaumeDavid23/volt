@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.location.Location
+import android.net.ConnectivityManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -20,17 +21,27 @@ import android.util.Base64
 import android.view.Window
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
+import app.organicmaps.sdk.downloader.CountryItem
+import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
+import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.places.ShortcutKind
+import fr.hexoria.volt.ev.telemetry.ConsentLevel
+import fr.hexoria.volt.ev.telemetry.ConsentLevels
 import fr.hexoria.volt.ev.telemetry.CrashReportFiles
+import fr.hexoria.volt.ev.telemetry.CrashSendOutcome
 import fr.hexoria.volt.ev.telemetry.ExitFiles
 import fr.hexoria.volt.ev.telemetry.FrameStats
 import fr.hexoria.volt.ev.telemetry.PersistentQueue
 import fr.hexoria.volt.ev.telemetry.Pseudonym
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.TelemetryUploader
+import fr.hexoria.volt.ev.telemetry.TraceGuard
+import fr.hexoria.volt.ev.telemetry.TracePoint
 import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -47,7 +58,8 @@ import java.util.zip.GZIPOutputStream
  * need Android (position, frames, memory, Android Auto, exit history). Producers elsewhere only call
  * [VoltTelemetry.emit].
  *
- * Exists only in builds where BuildConfig.VOLT_TELEMETRY_ALLOWED is true (debug); off until the tester turns it on.
+ * Exists only in builds where BuildConfig.VOLT_TELEMETRY_ALLOWED is true (debug, playtest); off until the tester
+ * turns it on.
  * All work happens on one low-priority background thread, except the location and snapshot reads, which are main
  * thread APIs and cost a map allocation at most once a second.
  */
@@ -86,6 +98,7 @@ object VoltTelemetryHost {
         val pendingBytes: Long,
         val pendingReports: Int,
         val olderReports: Int,
+        val lastCrash: CrashSendOutcome?,
     )
 
     /** Whether this build may offer telemetry at all (test builds only). */
@@ -106,11 +119,19 @@ object VoltTelemetryHost {
     fun onCoreReady(application: Application) {
         if (!allowed) return
         MwmApplication.from(application).locationHelper.addListener(Gps)
+        RoutingController.get().addNavigationStateListener { active -> trace(application, active) }
+        MapManager.nativeSubscribe(MapDownloads)
     }
+
+    /** Whether the app is shown on a car screen now: a trip record says so. */
+    @Volatile
+    var carConnected = false
+        private set
 
     /** From AndroidAutoSession.onCreate / onDestroy. */
     @JvmStatic
     fun onCarSession(connected: Boolean) {
+        carConnected = connected
         if (!VoltTelemetry.active) return
         val now = System.currentTimeMillis()
         if (connected) {
@@ -132,6 +153,8 @@ object VoltTelemetryHost {
         val consent = TelemetryPrefs(a).consent
         if (consent.enabled) {
             stop(clearLocal = false)
+            // Records of a level that was withdrawn do not wait for the next upload: they go now.
+            consent.levels?.let { kept -> io.execute { queue(a).rewrite { ConsentLevels.refilter(it, kept) } } }
             start()
         } else {
             stop(clearLocal = true)
@@ -156,18 +179,26 @@ object VoltTelemetryHost {
         val unsent = all.filter { it.stem !in prefs.sentReports }
         val since = if (prefs.crashReports) prefs.crashReportsSinceMs else Long.MAX_VALUE
         val newer = unsent.count { (readOrNull(it.text)?.let(CrashReportFiles::exitMs) ?: 0L) >= since }
-        return Status(started, prefs.lastOkMs, prefs.lastError, pendingBytes(), newer, unsent.size - newer)
+        return Status(
+            started,
+            prefs.lastOkMs,
+            prefs.lastError,
+            pendingBytes(),
+            newer,
+            unsent.size - newer,
+            CrashSendOutcome.decode(prefs.lastCrashOutcome),
+        )
     }
 
     /**
      * Sends the crash reports still on the phone, including those from before the consent (the driver asked for it on
-     * the settings screen). [done] gets the number sent, or -1 if the server refused or could not be reached.
+     * the settings screen). [done] gets what the server acknowledged.
      */
-    fun sendExistingCrashReports(done: (Int) -> Unit) {
-        val a = app ?: return done(-1)
+    fun sendExistingCrashReports(done: (CrashSendOutcome) -> Unit) {
+        val a = app ?: return done(CrashSendOutcome(0, 0, failed = true))
         io.execute {
-            val n = sendCrashReports(a, includeOlder = true)
-            main.post { done(n) }
+            val outcome = sendCrashReports(a, includeOlder = true)
+            main.post { done(outcome) }
         }
     }
 
@@ -190,7 +221,7 @@ object VoltTelemetryHost {
         val first = sessionStart(a, prefs) // VoltVehicle is read on the calling (main) thread, like the screens
         // Disk work (queue folder) off the main thread: Application.onCreate must stay fast.
         io.execute {
-            val q = queue ?: PersistentQueue(File(a.filesDir, "telemetry/queue")).also { queue = it }
+            val q = queue(a)
             uploader = TelemetryUploader(
                 q,
                 { body -> TelemetryHttp.post(prefs.serverUrl, prefs.deviceToken, body) },
@@ -226,14 +257,33 @@ object VoltTelemetryHost {
         io.execute {
             VoltTelemetry.stop(if (clearLocal) "consent_off" else "restart")
             uploader = null
-            if (clearLocal) (queue ?: app?.let { PersistentQueue(File(it.filesDir, "telemetry/queue")) })?.clear()
+            if (clearLocal) app?.let { queue(it).clear() }
         }
+    }
+
+    /** Its own lock: the main thread must never wait for the network behind [apply]. */
+    private val choiceLock = Any()
+
+    private fun queue(a: Context): PersistentQueue =
+        queue ?: PersistentQueue(File(a.filesDir, "telemetry/queue")).also { queue = it }
+
+    /** Tells the server what the tester chose, if it does not know yet. Any background thread; true once it knows. */
+    fun sendChoice(context: Context): Boolean = synchronized(choiceLock) {
+        val prefs = TelemetryPrefs(context)
+        val made = prefs.choiceMs
+        if (made == 0L || prefs.deviceToken.isEmpty()) return@synchronized true
+        val code = TelemetryHttp.postChoice(prefs.serverUrl, prefs.deviceToken, prefs.choice())
+        if (code in HTTP_OK_MIN..HTTP_OK_MAX) prefs.choiceSent(made)
+        code in HTTP_OK_MIN..HTTP_OK_MAX
     }
 
     private fun upload(force: Boolean): String {
         val a = app ?: return "off"
         val prefs = TelemetryPrefs(a)
         if (!TelemetryHttp.validUrl(prefs.serverUrl) || prefs.deviceToken.isEmpty()) return "not_configured"
+        if (!force && prefs.wifiOnly && metered(a)) return "waiting_wifi"
+        // The server applies the choice again to what arrives: it must know it first.
+        if (!sendChoice(a)) return TelemetryUploader.Outcome.BACKING_OFF.name
         if (force) uploader?.retryNow() // the tester pressed "Send now": no waiting for the back-off
         val outcome = uploader?.runOnce(rollCurrent = true) ?: return "off"
         // IDLE: nothing was waiting, no request left; the other outcomes come from a request.
@@ -243,6 +293,9 @@ object VoltTelemetryHost {
         }
         return outcome.name
     }
+
+    private fun metered(a: Context) =
+        a.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered != false
 
     private fun record(prefs: TelemetryPrefs, code: Int) {
         val now = System.currentTimeMillis()
@@ -257,41 +310,50 @@ object VoltTelemetryHost {
 
     /**
      * Native crash tombstones, ANRs, system kills and Java crashes recorded by VoltDiagnostics, one request each, with
-     * the crash-report consent only. Telemetry thread. Returns the number sent, or -1 at the first failure.
+     * the crash-report consent only. Telemetry thread. Stops at the first failure; the outcome is kept for the screen
+     * when something was tried.
      */
-    private fun sendCrashReports(a: Context, includeOlder: Boolean): Int {
+    private fun sendCrashReports(a: Context, includeOlder: Boolean): CrashSendOutcome {
         val prefs = TelemetryPrefs(a)
-        if (!started || (!prefs.crashReports && !includeOlder)) return 0
+        if (!started || (!prefs.crashReports && !includeOlder)) return CrashSendOutcome.NONE
         val all = CrashReportFiles.list(VoltDiagnostics.dir(a))
         val pending = CrashReportFiles.pending(all, prefs.sentReports, prefs.crashReportsSinceMs, includeOlder) {
             readOrNull(it.text)?.let(CrashReportFiles::exitMs)
         }
         var sent = 0
+        var withoutTrace = 0
+        var failed = false
         // Stops as soon as telemetry is turned off: nothing new leaves after the switch.
-        for (incident in pending.asSequence().takeWhile { started }) {
-            val code = sendOne(prefs, incident) ?: continue
+        for (incident in pending.asSequence().takeWhile { started && !failed }) {
+            val (code, traced) = sendOne(prefs, incident) ?: continue
             record(prefs, code)
-            if (code !in HTTP_OK_MIN..HTTP_OK_MAX) return -1
-            prefs.sentReports = prefs.sentReports + incident.stem
-            sent++
+            failed = code !in HTTP_OK_MIN..HTTP_OK_MAX
+            if (!failed) {
+                prefs.sentReports = prefs.sentReports + incident.stem
+                sent++
+                if (CrashSendOutcome.expectsTrace(incident) && !traced) withoutTrace++
+            }
         }
-        return sent
+        val outcome = CrashSendOutcome(sent, withoutTrace, failed)
+        if (pending.isNotEmpty()) prefs.lastCrashOutcome = outcome.encode()
+        return outcome
     }
 
-    /** HTTP status of one report, or null if its file can no longer be read. */
-    private fun sendOne(prefs: TelemetryPrefs, incident: CrashReportFiles.Incident): Int? {
+    /** HTTP status of one report and whether its trace went with it, or null if its file can no longer be read. */
+    private fun sendOne(prefs: TelemetryPrefs, incident: CrashReportFiles.Incident): Pair<Int, Boolean>? {
         val text = readOrNull(incident.text) ?: return null
+        val trace = incident.tombstone?.let(::gzipBase64)
         val body = CrashReportFiles.body(
             incident,
             text,
-            incident.tombstone?.let(::gzipBase64),
+            trace,
             VoltTelemetry.sessionId,
             BuildConfig.VERSION_NAME,
             BuildConfig.VERSION_CODE,
             BuildConfig.VOLT_COMMIT,
             CrashReportFiles.journalFor(CrashReportFiles.exitMs(text), VoltTelemetry.previousBreadcrumbs),
         )
-        return TelemetryHttp.postCrashReport(prefs.serverUrl, prefs.deviceToken, body)
+        return TelemetryHttp.postCrashReport(prefs.serverUrl, prefs.deviceToken, body) to (trace != null)
     }
 
     @Suppress("SwallowedException")
@@ -333,17 +395,21 @@ object VoltTelemetryHost {
 
     private fun sessionStart(a: Context, prefs: TelemetryPrefs): Map<String, Any?> {
         val vehicle = VoltVehicle.snapshot().vehicle
+        val garage = VoltGarage.selected(a)
         return mapOf(
             "app_version" to BuildConfig.VERSION_NAME,
             "version_code" to BuildConfig.VERSION_CODE,
             "commit" to BuildConfig.VOLT_COMMIT,
             "build_type" to BuildConfig.BUILD_TYPE,
             "flavor" to BuildConfig.FLAVOR,
-            "vehicle" to Pseudonym.of(prefs.salt, "vehicle:" + vehicle.id),
-            "vehicle_profile" to vehicle.id,
-            "usable_kwh" to vehicle.usableCapacityKwh,
+            "vehicle" to Pseudonym.of(prefs.salt, "vehicle:" + VoltGarage.telemetryProfile(a, vehicle.id)),
+            "vehicle_profile" to VoltGarage.telemetryProfile(a, vehicle.id),
+            "vehicle_id" to garage?.id,
+            "powertrain" to garage?.powertrain?.name,
+            "fuel" to garage?.fuel?.fuel?.name,
+            "usable_kwh" to vehicle.usableCapacityKwh.takeIf { garage?.powertrain?.hasBattery != false },
             "install" to Pseudonym.of(prefs.salt, "install"),
-            "phone_model" to Build.MODEL,
+            "device_model" to Build.MODEL,
             "android_sdk" to Build.VERSION.SDK_INT,
             "package" to a.packageName,
             "emulator" to isEmulator(),
@@ -362,29 +428,66 @@ object VoltTelemetryHost {
 
     // ---- collectors ----------------------------------------------------------------------------------------------
 
-    /** Position, speed, altitude, acceleration: 1 s in navigation, 5 s otherwise. Main thread. */
+    /** Writes a position of a tester, without its coordinates when [TraceGuard] hides it. */
+    private val guard = TraceGuard { p, visible ->
+        // Without the energy level nothing is left of a hidden position: not even its time is written.
+        if (!visible && VoltTelemetry.levels?.contains(ConsentLevel.ENERGY) == false) return@TraceGuard
+        val place = if (visible) mapOf("lat" to p.lat, "lon" to p.lon) else emptyMap()
+        VoltTelemetry.emit(TelemetryTypes.GPS, p.fields.filterKeys { visible || it != "bearing_deg" } + place, p.timeMs)
+    }
+
+    private fun trace(context: Context, active: Boolean) {
+        if (!active) return guard.finish()
+        guard.begin(ShortcutKind.entries.mapNotNull { VoltPlaceStore.get(context, it) }.map { it.lat to it.lon })
+    }
+
+    /** A map that could not be downloaded. The region is not said: it would tell where the tester is. */
+    private object MapDownloads : MapManager.StorageCallback {
+        override fun onStatusChanged(data: List<MapManager.StorageCallbackData>) {
+            data.filter { it.isLeafNode && it.newStatus == CountryItem.STATUS_FAILED }.forEach {
+                VoltTelemetry.emit(
+                    TelemetryTypes.DOWNLOAD_ERROR,
+                    mapOf("kind" to "map", "reason" to "core_${it.errorCode}"),
+                )
+            }
+        }
+
+        override fun onProgress(countryId: String, progress: MapManager.Progress) = Unit
+    }
+
+    /**
+     * Position, speed, altitude, acceleration: 1 s in navigation, 5 s otherwise. A tester of the programme is only
+     * followed during guidance, and [TraceGuard] decides which coordinates may be written. Main thread.
+     */
     private object Gps : LocationListener {
         override fun onLocationUpdated(location: Location) {
             if (!VoltTelemetry.active) return
             val nav = isNavigating()
             val now = System.currentTimeMillis()
-            if (!nav && now - lastGpsMs < GPS_IDLE_MS) return
+            val levels = VoltTelemetry.levels
+            if (!nav && (levels != null || now - lastGpsMs < GPS_IDLE_MS)) return
             val accel = lastFix?.let { acceleration(it, location) }
             lastFix = location
             lastGpsMs = now
-            VoltTelemetry.emit(
-                TelemetryTypes.GPS,
-                mapOf(
-                    "lat" to location.latitude,
-                    "lon" to location.longitude,
-                    "alt_m" to if (location.hasAltitude()) location.altitude else null,
-                    "speed_mps" to if (location.hasSpeed()) location.speed.toDouble() else null,
-                    "accel_mps2" to accel,
-                    "bearing_deg" to if (location.hasBearing()) location.bearing.toDouble() else null,
-                    "accuracy_m" to if (location.hasAccuracy()) location.accuracy.toDouble() else null,
-                    "nav" to nav,
-                ),
+            val fields = mapOf(
+                "alt_m" to if (location.hasAltitude()) location.altitude else null,
+                "speed_mps" to if (location.hasSpeed()) location.speed.toDouble() else null,
+                "accel_mps2" to accel,
+                "bearing_deg" to if (location.hasBearing()) location.bearing.toDouble() else null,
+                "accuracy_m" to if (location.hasAccuracy()) location.accuracy.toDouble() else null,
+                "nav" to nav,
             )
+            when {
+                levels == null -> VoltTelemetry.emit(
+                    TelemetryTypes.GPS,
+                    mapOf("lat" to location.latitude, "lon" to location.longitude) + fields,
+                )
+
+                ConsentLevel.TRACE in levels ->
+                    guard.add(TracePoint(now, location.latitude, location.longitude, fields))
+
+                else -> VoltTelemetry.emit(TelemetryTypes.GPS, fields)
+            }
         }
     }
 
@@ -442,7 +545,7 @@ object VoltTelemetryHost {
                 "pss_mb" to Debug.getPss() / KB_PER_MB,
                 "java_heap_mb" to (rt.totalMemory() - rt.freeMemory()) / BYTES_PER_MB,
                 "native_heap_mb" to Debug.getNativeHeapAllocatedSize() / BYTES_PER_MB,
-                "phone_battery_pct" to if (level >= 0 && scale > 0) level * 100.0 / scale else null,
+                "device_battery_pct" to if (level >= 0 && scale > 0) level * 100.0 / scale else null,
                 "charging" to plugged,
                 "thermal" to thermal,
                 "pending_kb" to (queue?.pendingBytes() ?: 0L) / 1024,
@@ -460,7 +563,7 @@ object VoltTelemetryHost {
         // Exits from before the consent stay on the phone.
         val start = maxOf(prefs.exitWatermarkMs, consentSinceMs)
         val exits = files.sortedBy { it.name }
-            .mapNotNull { readOrNull(it)?.let(ExitFiles::parse) }
+            .mapNotNull { f -> readOrNull(f)?.let { ExitFiles.parse(it, f.name.removeSuffix(".txt")) } }
             .filter { (it["exit_ms"] as Long) > start }
         val journal = VoltTelemetry.previousBreadcrumbs
         exits.forEach { exit ->

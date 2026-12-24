@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.charge
 
+import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -60,6 +61,27 @@ class ChargeSessionTest {
         assertEquals(DataOrigin.ESTIMATED, r.level.origin)
         assertEquals(r.estimatedSoc, r.level.socPercent, 0.0)
         assertTrue(r.level.uncertaintyPoints!! > 2.0)
+    }
+
+    @Test
+    fun aCarThatLeftWithTheSessionOpenKeepsItsEstimate() {
+        val s = ChargeSession(car, ChargerKind.DC, 120.0, ChargeStart(9.0, 3.0, 0L), 38.0)
+        val before = BatteryState(9.0, 0L, DataOrigin.MANUAL)
+        val r = s.left(15 * min, before)
+        assertEquals("a level from before the charge says nothing of it", s.finish(15 * min, null), r)
+        assertEquals(DataOrigin.ESTIMATED, r.level.origin)
+        assertTrue("soc ${r.level.socPercent}", r.level.socPercent > 25.0)
+    }
+
+    @Test
+    fun aLevelTypedDuringTheChargeIsCarriedOn() {
+        val s = ChargeSession(car, ChargerKind.DC, 120.0, ChargeStart(9.0, 3.0, 0L), 38.0)
+        val r = s.left(11 * min, BatteryState(20.0, 10 * min, DataOrigin.MANUAL))
+        assertEquals(DataOrigin.ESTIMATED, r.level.origin)
+        // One minute more at the car's power, about 90 kW at this level: three points.
+        assertTrue("soc ${r.level.socPercent}", r.level.socPercent in 22.0..24.0)
+        assertEquals((r.level.socPercent - 9.0) / 100 * e208.usableCapacityKwh, r.stop.storedKwh, 1e-9)
+        assertEquals(11.0, r.stop.durationMin, 1e-9)
     }
 
     @Test

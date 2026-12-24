@@ -85,7 +85,7 @@ Deux points P1 relevés par la contre-expertise ChatGPT, traités avant toute fu
 
 ### Arrivée (FB-029) : détection trop permissive
 
-Première réponse (52572911) : arrêt prolongé près de la destination = arrivée. Guillaume l'a refusée le 16/12 à 22h51 : une immobilisation à proximité ne doit jamais terminer le guidage à elle seule, et en cas de doute on garde le guidage. Version actuelle : `volt::ArrivalDetector` (`libs/routing/volt_arrival.*`, C++ commun, réutilisable sur iOS), appelé seulement pendant le guidage et sur le dernier tronçon, distingue trois cas.
+Première réponse (52572911) : arrêt prolongé près de la destination = arrivée. Guillaume l'a refusée le 16/12 à 22h51 : une immobilisation à proximité ne doit jamais terminer le guidage à elle seule, et en cas de doute on garde le guidage. Version actuelle : `volt::ArrivalDetector` (`libs/routing/volt_arrival.*`, C++ commun, réutilisable sur iOS), appelé seulement pendant le guidage et sur le dernier tronçon, distingue trois cas. <!-- trip-privacy: ok, date d'une décision -->
 
 | Cas | Règle | Effet |
 | --- | --- | --- |

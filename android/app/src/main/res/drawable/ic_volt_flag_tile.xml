@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 arrival: rounded square with a flag (night blue by day, cyan at night). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="26dp"
+  android:height="26dp"
+  android:viewportWidth="26"
+  android:viewportHeight="26">
+  <path
+    android:fillColor="@color/volt_flag_bg"
+    android:pathData="M7.3,0 L18.7,0 A7.3,7.3 0,0 1,26 7.3 L26,18.7 A7.3,7.3 0,0 1,18.7 26 L7.3,26 A7.3,7.3 0,0 1,0 18.7 L0,7.3 A7.3,7.3 0,0 1,7.3 0 Z" />
+  <path
+    android:fillColor="@color/volt_flag_fg"
+    android:pathData="M8.1,6.2 L9.3,6.2 L9.3,19.8 L8.1,19.8 Z M10.1,6.8 L17.6,6.8 L15.9,9.5 L17.6,12.3 L10.1,12.3 Z" />
+</vector>

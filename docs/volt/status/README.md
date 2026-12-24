@@ -1,7 +1,7 @@
 # Suivi d'avancement de VoltNav
 
 Source unique : `docs/volt/PROJECT_STATUS.json`. Pages générées (ne pas modifier à la main) :
-`docs/volt/PROJECT_STATUS.md` (lisible sur GitHub) et `docs/volt/PROJECT_STATUS.html` (tableau de pilotage, même gabarit
+`docs/volt/status/AVANCEMENT_GENERE.md` (lisible sur GitHub ; `docs/volt/PROJECT_STATUS.md` est désormais tenu à la main par le fil principal) et `docs/volt/PROJECT_STATUS.html` (tableau de pilotage, même gabarit
 `dashboard.html` que le serveur). Accès permanent depuis le PC et le téléphone : conteneur Docker privé (NAS + Tailscale),
 voir `docs/volt/status/server/INSTALL.md`.
 
@@ -93,7 +93,7 @@ S=docs/volt/status/status.py
 python3 $S agent alpha3 status=working task="Non-régression Android Auto" remaining=4 last_result="Voix conforme"
 python3 $S step regressions status=in_progress evidence="Voix et Garage conformes, AA en cours"
 python3 $S step merge status=met evidence="PR 43 fusionnée (abc12345)"
-python3 $S tests commit=abc12345 "item:Boufflers → Royan à 20 %=passed"
+python3 $S tests commit=abc12345 "item:départ rural → Royan à 20 %=passed"
 python3 $S tests same_code_as=6353e7ce          # seulement si le code applicatif est identique
 python3 $S problem crash-garage title="Plantage à l'ouverture du Garage" state=blocking_bug ws=alpha3
 python3 $S problem crash-garage state=validated evidence="Corrigé en def45678, rejoué conforme"

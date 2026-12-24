@@ -69,10 +69,9 @@ object VoltRouteVehicle {
                 }
                 val id = garage.vehicles[which].id
                 if (id == garage.selectedId) return@setSingleChoiceItems
-                // Planning only (the row is hidden during guidance): no confirmation needed.
+                // Planning only (the row is hidden during guidance): no confirmation needed. The garage plans again.
                 VoltGarage.update(ctx) { it.select(id) }
                 onChanged()
-                RoutingController.get().onRoutingOptionsChanged()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

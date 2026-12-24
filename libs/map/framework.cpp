@@ -91,6 +91,7 @@ Framework::FixedPosition::FixedPosition()
 namespace
 {
 std::string_view constexpr kMapStyleKey = "MapStyleKeyV1";
+std::string_view constexpr kMapThemeKey = "MapTheme";
 std::string_view constexpr kBgTilesEnabledKey = "BgTilesEnabled";          // custom raster tiles layer on/off
 std::string_view constexpr kBgTilesUrlKey = "BgTilesUrl";                  // custom raster tiles URL template
 std::string_view constexpr kBgTilesCacheSizeMBKey = "BgTilesCacheMB";      // custom raster tiles disk cache cap
@@ -351,6 +352,9 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   if (settings::Get(kMapStyleKey, mapStyleStr))
     mapStyle = MapStyleFromSettings(mapStyleStr);
   GetStyleReader().SetCurrentStyle(mapStyle);
+  std::string mapTheme;
+  if (settings::Get(kMapThemeKey, mapTheme))
+    GetStyleReader().SetCurrentTheme(MapThemeFromSettings(mapTheme));
   df::LoadTransitColors();
 
   // Init strings bundle.
@@ -364,8 +368,8 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   m_stringsBundle.SetDefaultString("open_in_app", "Open in Another App");
   m_stringsBundle.SetDefaultString("postal_code", "Postal Code");
   // Placeholder-free labels used by GetShareData; platforms override with localized values.
-  m_stringsBundle.SetDefaultString("share_my_position", "I am here on Organic Maps");
-  m_stringsBundle.SetDefaultString("share_open_in_om_or_browser", "Open in Organic Maps or in a browser");
+  m_stringsBundle.SetDefaultString("share_my_position", "I am here");
+  m_stringsBundle.SetDefaultString("share_open_in_om_or_browser", "View on OpenStreetMap");
   m_stringsBundle.SetDefaultString("share_get_om", "Get Organic Maps");
 
   m_featuresFetcher.InitClassificator();
@@ -421,6 +425,9 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   m_storage.Subscribe([this](storage::CountryId const &) { InvalidateIsolines(); }, {});
 
   m_storage.SetDownloadingPolicy(&m_storageDownloadingPolicy);
+  // VoltNav: RunCountriesCheckAsync is not started on builds with a private map server: nothing ties its
+  // data_version.json and countries.json to the signed data catalog. VoltDataManager checks countries.json against
+  // the catalog and calls Storage::ApplyVerifiedCountries.
   m_storage.SetStartDownloadingCallback([this]()
   {
     // Don't call UpdatePlacePageInfoForCurrentSelection -> BuildPlacePageInfo, just need to update UI.
@@ -787,6 +794,13 @@ bool Framework::FillUserMarkInfo(UserMark const * mark, place_page::Info & outIn
   case UserMark::Type::SEARCH: FillSearchResultInfo(*static_cast<SearchMarkPoint const *>(mark), outInfo); break;
   case UserMark::Type::ROUTING: FillRouteMarkInfo(*static_cast<RouteMarkPoint const *>(mark), outInfo); break;
   case UserMark::Type::ROAD_WARNING: FillRoadTypeMarkInfo(*static_cast<RoadWarningMark const *>(mark), outInfo); break;
+  case UserMark::Type::TRAFFIC_EVENT:
+  {
+    auto const & event = static_cast<TrafficEventMark const *>(mark)->GetEvent();
+    outInfo.SetCustomNames(event.m_title, event.m_subtitle);
+    outInfo.SetMercator(event.m_position);
+    break;
+  }
   case UserMark::Type::TRACK_INFO:
   {
     auto const & infoMark = *static_cast<TrackInfoMark const *>(mark);
@@ -1054,6 +1068,27 @@ void Framework::FillTransitMarkInfo(TransitMark const & transitMark, place_page:
 {
   GetSelectionProcessor().FillFeatureInfo(transitMark.GetFeatureID(), info);
   /// @todo Add useful info in PP for TransitMark (public transport).
+}
+
+void Framework::SetTrafficEvents(std::vector<TrafficEvent> && events)
+{
+  std::erase_if(events, [](TrafficEvent const & event)
+  {
+    if (!event.m_subtitle.empty())
+      return false;
+    LOG(LWARNING, ("Road event without its producer and time:", event.m_title));
+    return true;
+  });
+  // New marks are drawn with an animation, so an unchanged feed must not replace them.
+  if (events == m_trafficEvents)
+    return;
+  m_trafficEvents = std::move(events);
+
+  auto session = GetBookmarkManager().GetEditSession();
+  session.ClearGroup(UserMark::Type::TRAFFIC_EVENT);
+  session.SetIsVisible(UserMark::Type::TRAFFIC_EVENT, true);
+  for (auto event : m_trafficEvents)
+    session.CreateUserMark<TrafficEventMark>(event.m_position)->SetEvent(std::move(event));
 }
 
 void Framework::FillRoadTypeMarkInfo(RoadWarningMark const & roadTypeMark, place_page::Info & info) const
@@ -2283,6 +2318,11 @@ void Framework::MarkMapStyle(MapStyle mapStyle)
 void Framework::SetMapStyle(MapStyle mapStyle)
 {
   MarkMapStyle(mapStyle);
+  OnMapColorsChanged();
+}
+
+void Framework::OnMapColorsChanged()
+{
   if (m_drapeEngine != nullptr)
     m_drapeEngine->UpdateMapStyle();
   InvalidateUserMarks();
@@ -2295,6 +2335,27 @@ void Framework::SetMapStyle(MapStyle mapStyle)
 MapStyle Framework::GetMapStyle() const
 {
   return GetStyleReader().GetCurrentStyle();
+}
+
+void Framework::MarkMapTheme(MapTheme theme)
+{
+  settings::Set(kMapThemeKey, DebugPrint(theme));
+  // The rules of the new theme are loaded before anybody can read them, see MarkMapStyle(). The outdoors ones are
+  // always resident, see classificator::Load().
+  classificator::EnsureStyleLoaded(GetMapStyle(), theme);
+  classificator::EnsureStyleLoaded(MapStyleOutdoorsLight, theme);
+  GetStyleReader().SetCurrentTheme(theme);
+}
+
+void Framework::SetMapTheme(MapTheme theme)
+{
+  MarkMapTheme(theme);
+  OnMapColorsChanged();
+}
+
+MapTheme Framework::GetMapTheme() const
+{
+  return GetStyleReader().GetCurrentTheme();
 }
 
 void Framework::SetupMeasurementSystem()
@@ -2934,7 +2995,8 @@ UserMark const * Framework::FindUserMarkInTapPosition(place_page::BuildInfo cons
     if (type == UserMark::Type::BOOKMARK || type == UserMark::Type::TRACK_INFO)
       return df::TapInfo::GetBookmarkTapRect(buildInfo.m_mercator, m_currentModelView);
 
-    if (type == UserMark::Type::ROUTING || type == UserMark::Type::ROAD_WARNING)
+    if (type == UserMark::Type::ROUTING || type == UserMark::Type::ROAD_WARNING ||
+        type == UserMark::Type::TRAFFIC_EVENT)
       return df::TapInfo::GetRoutingPointTapRect(buildInfo.m_mercator, m_currentModelView);
 
     return df::TapInfo::GetDefaultTapRect(buildInfo.m_mercator, m_currentModelView);
@@ -3143,13 +3205,9 @@ uint32_t Framework::GetBackgroundTilesAreaOpacity()
 
 bool Framework::IsWellFormedBackgroundTilesURL(std::string const & url)
 {
-  // Require an http(s):// scheme.
-  size_t hostStart;
-  if (url.starts_with("https://"))
-    hostStart = 8;
-  else if (url.starts_with("http://"))
-    hostStart = 7;
-  else
+  // VoltNav: HTTPS only, the app permits no cleartext traffic (privacy audit P2).
+  size_t constexpr hostStart = 8;
+  if (!url.starts_with("https://"))
     return false;
 
   // Require a non-empty host (everything up to the first '/' after the scheme).
@@ -4064,6 +4122,12 @@ std::optional<m2::PointD> Framework::GetCurrentPosition() const
 
 bool Framework::ParseSearchQueryCommand(search::SearchParams const & params)
 {
+#ifndef DEBUG
+  // VoltNav: the hidden "?..." debug commands (map download server, drape, routing, editor) exist only in
+  // debug builds; in public builds such a query is an ordinary search (privacy audit P2).
+  UNUSED_VALUE(params);
+  return false;
+#else
   if (ParseDrapeDebugCommand(params.m_query))
     return true;
   if (ParseSetGpsTrackMinAccuracyCommand(params.m_query))
@@ -4077,6 +4141,7 @@ bool Framework::ParseSearchQueryCommand(search::SearchParams const & params)
   if (ParseAllTypesDebugCommand(params))
     return true;
   return false;
+#endif
 }
 
 m2::PointD Framework::GetMinDistanceBetweenResults() const

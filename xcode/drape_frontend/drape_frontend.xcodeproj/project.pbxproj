@@ -25,6 +25,10 @@
 		452FE5C31EB2004F00EE470C /* screen_quad_renderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 452FE5C11EB2004F00EE470C /* screen_quad_renderer.cpp */; };
 		452FE5C41EB2004F00EE470C /* screen_quad_renderer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 452FE5C21EB2004F00EE470C /* screen_quad_renderer.hpp */; };
 		453D67D82273225B00072ADB /* batcher_bucket.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 453D67D52273225A00072ADB /* batcher_bucket.hpp */; };
+		A602000000000000000000B1 /* building_height.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A602000000000000000000F1 /* building_height.hpp */; };
+		A6030000000000000000B010 /* building_light.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F010 /* building_light.hpp */; };
+		A602000000000000000000B2 /* follow_frame_rate.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A602000000000000000000F2 /* follow_frame_rate.hpp */; };
+		A6040000000000000000B001 /* drive_camera.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6040000000000000000F001 /* drive_camera.hpp */; };
 		453D67D92273225B00072ADB /* selection_shape_generator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 453D67D62273225A00072ADB /* selection_shape_generator.cpp */; };
 		453D67DA2273225B00072ADB /* selection_shape_generator.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 453D67D72273225B00072ADB /* selection_shape_generator.hpp */; };
 		453EEA6D1E3A28F400505E09 /* colored_symbol_shape.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 453EEA6B1E3A28F400505E09 /* colored_symbol_shape.cpp */; };
@@ -62,7 +66,10 @@
 		670947961BDF9BE1005014C0 /* line_shape.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 670947471BDF9BE0005014C0 /* line_shape.cpp */; };
 		670947971BDF9BE1005014C0 /* line_shape.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 670947481BDF9BE0005014C0 /* line_shape.hpp */; };
 		670947981BDF9BE1005014C0 /* map_data_provider.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 670947491BDF9BE0005014C0 /* map_data_provider.cpp */; };
+		A6030000000000000000B011 /* map_context.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F011 /* map_context.cpp */; };
+		A6040000000000000000B002 /* drive_camera.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6040000000000000000F002 /* drive_camera.cpp */; };
 		670947991BDF9BE1005014C0 /* map_data_provider.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6709474A1BDF9BE0005014C0 /* map_data_provider.hpp */; };
+		A6030000000000000000B012 /* map_context.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F012 /* map_context.hpp */; };
 		6709479A1BDF9BE1005014C0 /* map_shape.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6709474B1BDF9BE0005014C0 /* map_shape.hpp */; };
 		6709479D1BDF9BE1005014C0 /* message_acceptor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6709474E1BDF9BE0005014C0 /* message_acceptor.cpp */; };
 		6709479E1BDF9BE1005014C0 /* message_acceptor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 6709474F1BDF9BE0005014C0 /* message_acceptor.hpp */; };
@@ -229,6 +236,10 @@
 		452FE5C11EB2004F00EE470C /* screen_quad_renderer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = screen_quad_renderer.cpp; sourceTree = "<group>"; };
 		452FE5C21EB2004F00EE470C /* screen_quad_renderer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = screen_quad_renderer.hpp; sourceTree = "<group>"; };
 		453D67D52273225A00072ADB /* batcher_bucket.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = batcher_bucket.hpp; sourceTree = "<group>"; };
+		A602000000000000000000F1 /* building_height.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = building_height.hpp; sourceTree = "<group>"; };
+		A6030000000000000000F010 /* building_light.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = building_light.hpp; sourceTree = "<group>"; };
+		A602000000000000000000F2 /* follow_frame_rate.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = follow_frame_rate.hpp; sourceTree = "<group>"; };
+		A6040000000000000000F001 /* drive_camera.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = drive_camera.hpp; sourceTree = "<group>"; };
 		453D67D62273225A00072ADB /* selection_shape_generator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = selection_shape_generator.cpp; sourceTree = "<group>"; };
 		453D67D72273225B00072ADB /* selection_shape_generator.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = selection_shape_generator.hpp; sourceTree = "<group>"; };
 		453EEA6B1E3A28F400505E09 /* colored_symbol_shape.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = colored_symbol_shape.cpp; sourceTree = "<group>"; };
@@ -267,7 +278,10 @@
 		670947471BDF9BE0005014C0 /* line_shape.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = line_shape.cpp; sourceTree = "<group>"; };
 		670947481BDF9BE0005014C0 /* line_shape.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = line_shape.hpp; sourceTree = "<group>"; };
 		670947491BDF9BE0005014C0 /* map_data_provider.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = map_data_provider.cpp; sourceTree = "<group>"; };
+		A6030000000000000000F011 /* map_context.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = map_context.cpp; sourceTree = "<group>"; };
+		A6040000000000000000F002 /* drive_camera.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = drive_camera.cpp; sourceTree = "<group>"; };
 		6709474A1BDF9BE0005014C0 /* map_data_provider.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = map_data_provider.hpp; sourceTree = "<group>"; };
+		A6030000000000000000F012 /* map_context.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = map_context.hpp; sourceTree = "<group>"; };
 		6709474B1BDF9BE0005014C0 /* map_shape.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = map_shape.hpp; sourceTree = "<group>"; };
 		6709474E1BDF9BE0005014C0 /* message_acceptor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = message_acceptor.cpp; sourceTree = "<group>"; };
 		6709474F1BDF9BE0005014C0 /* message_acceptor.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = message_acceptor.hpp; sourceTree = "<group>"; };
@@ -463,6 +477,10 @@
 				670947EF1BDF9BF5005014C0 /* base_renderer.hpp */,
 				670947EE1BDF9BF5005014C0 /* base_renderer.cpp */,
 				453D67D52273225A00072ADB /* batcher_bucket.hpp */,
+				A602000000000000000000F1 /* building_height.hpp */,
+				A6030000000000000000F010 /* building_light.hpp */,
+				A602000000000000000000F2 /* follow_frame_rate.hpp */,
+				A6040000000000000000F001 /* drive_camera.hpp */,
 				670947F11BDF9BF5005014C0 /* batchers_pool.hpp */,
 				451A2A811EE8464E003E05A4 /* circles_pack_shape.hpp */,
 				451A2A801EE8464E003E05A4 /* circles_pack_shape.cpp */,
@@ -510,7 +528,10 @@
 				670947461BDF9BE0005014C0 /* line_shape_helper.hpp */,
 				670947451BDF9BE0005014C0 /* line_shape_helper.cpp */,
 				6709474A1BDF9BE0005014C0 /* map_data_provider.hpp */,
+				A6030000000000000000F012 /* map_context.hpp */,
 				670947491BDF9BE0005014C0 /* map_data_provider.cpp */,
+				A6030000000000000000F011 /* map_context.cpp */,
+				A6040000000000000000F002 /* drive_camera.cpp */,
 				6709474B1BDF9BE0005014C0 /* map_shape.hpp */,
 				670947531BDF9BE0005014C0 /* message.hpp */,
 				BB84031F2151380400AB8783 /* message.cpp */,
@@ -699,6 +720,7 @@
 				6709481D1BDF9C39005014C0 /* opacity_animation.hpp in Headers */,
 				670947F91BDF9BF5005014C0 /* area_shape.hpp in Headers */,
 				670947991BDF9BE1005014C0 /* map_data_provider.hpp in Headers */,
+				A6030000000000000000B012 /* map_context.hpp in Headers */,
 				670947BC1BDF9BE1005014C0 /* route_shape.hpp in Headers */,
 				F6B283121C1B04680081957A /* gps_track_renderer.hpp in Headers */,
 				670E393D1C46C59000E9C0A6 /* color_constants.hpp in Headers */,
@@ -739,6 +761,10 @@
 				670947FD1BDF9BF5005014C0 /* base_renderer.hpp in Headers */,
 				BB59CED820BF6E46008A9ADF /* transit_scheme_builder.hpp in Headers */,
 				453D67D82273225B00072ADB /* batcher_bucket.hpp in Headers */,
+				A602000000000000000000B1 /* building_height.hpp in Headers */,
+				A6030000000000000000B010 /* building_light.hpp in Headers */,
+				A602000000000000000000B2 /* follow_frame_rate.hpp in Headers */,
+				A6040000000000000000B001 /* drive_camera.hpp in Headers */,
 				670947D51BDF9BE1005014C0 /* tile_utils.hpp in Headers */,
 				AC6DD3662E3ABE9E00197E8B /* relations_draw_info.hpp in Headers */,
 				670947D91BDF9BE1005014C0 /* user_mark_shapes.hpp in Headers */,
@@ -916,6 +942,8 @@
 				456B3F991ED464FE009B3D1F /* postprocess_renderer.cpp in Sources */,
 				670947CA1BDF9BE1005014C0 /* threads_commutator.cpp in Sources */,
 				670947981BDF9BE1005014C0 /* map_data_provider.cpp in Sources */,
+				A6030000000000000000B011 /* map_context.cpp in Sources */,
+				A6040000000000000000B002 /* drive_camera.cpp in Sources */,
 				45A3781F20B324E6005FBDBB /* debug_label.cpp in Sources */,
 				AC6DD3652E3ABE9E00197E8B /* relations_draw_info.cpp in Sources */,
 				670948181BDF9C39005014C0 /* interpolations.cpp in Sources */,

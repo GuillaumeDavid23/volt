@@ -9,7 +9,7 @@ import java.lang.ref.WeakReference
 
 /**
  * Back button or gesture during guidance (Alpha 4, P0): never stops the navigation silently. Panels are closed first
- * by MwmActivity; then the driver chooses to go on, to stop, or to stop and keep the route planned to start again.
+ * by MwmActivity; then the driver chooses to go on, to stop and keep the destination planned to start again, or to end.
  */
 object VoltNavBack {
     enum class Choice { CONTINUE, STOP, STOP_KEEP_ROUTE }
@@ -21,8 +21,20 @@ object VoltNavBack {
     /** @return true when the back press is consumed (always while navigating). */
     @JvmStatic
     fun onBack(activity: Activity): Boolean {
+        if (!RoutingController.get().isNavigating) return false
+        confirmStop(activity)
+        return true
+    }
+
+    /** The Stop button of the guidance panel asks the same three choices as Back (Alpha 5). */
+    @JvmStatic
+    fun onStopClicked(activity: Activity) {
         val routing = RoutingController.get()
-        if (!routing.isNavigating) return false
+        if (routing.isNavigating) confirmStop(activity) else routing.cancel()
+    }
+
+    private fun confirmStop(activity: Activity) {
+        val routing = RoutingController.get()
         ask(activity) { choice ->
             when (choice) {
                 Choice.CONTINUE -> Unit
@@ -30,13 +42,9 @@ object VoltNavBack {
                 Choice.STOP -> routing.cancel()
 
                 // The upstream back behaviour: route kept, back to planning, and kept across a process death.
-                Choice.STOP_KEEP_ROUTE -> {
-                    VoltTripResume.onKeepRoute()
-                    routing.resetToPlanningStateIfNavigating()
-                }
+                Choice.STOP_KEEP_ROUTE -> VoltNavRoutes.reopen()
             }
         }
-        return true
     }
 
     /** Shows the three choices; a back press or a tap outside means « continue ». */

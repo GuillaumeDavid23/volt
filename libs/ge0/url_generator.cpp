@@ -4,6 +4,7 @@
 #include "base/math.hpp"
 #include "coding/url.hpp"
 
+#include <algorithm>
 #include <iomanip>
 #include <sstream>
 #include <string_view>
@@ -156,6 +157,16 @@ std::string GenerateClearShowMapUrl(double lat, double lon, int zoom, std::strin
   if (zoom > 0)
     oss << "?z=" << zoom;
 
+  return oss.str();
+}
+
+std::string GenerateVoltNavUrl(double lat, double lon, int zoom, std::string const & name)
+{
+  std::ostringstream oss;
+  oss << "https://volt.hexoria.fr/l/#" << std::fixed << std::setprecision(6) << lat << ',' << lon << ','
+      << std::clamp(zoom, 1, 19);
+  if (!name.empty())
+    oss << ',' << url::UrlEncode(name);
   return oss.str();
 }
 

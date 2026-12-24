@@ -125,7 +125,20 @@ map_drawn() {
   [ -n "$p" ] && adb logcat -d -b main --pid="$p" 2>/dev/null | grep -q "support_manager.cpp.*Init(): Renderer"
 }
 gone() { [ -z "$(pid)" ]; }
-map_or_gone() { gone || { on_map && map_drawn; }; }
+# The tester presentation opens once over the map of a new install (VoltTesterWelcome): Back must lead to the map.
+# A slow emulator names it on top seconds before its window exists, and drops a Back sent meanwhile: up to 3, 10 s apart.
+WELCOMED=0
+WELCOME_BACK_MS=0
+leave_welcome() {
+  [ "$WELCOMED" -lt 3 ] && [ $(( $(ms) - WELCOME_BACK_MS )) -ge 10000 ] &&
+    top | grep -q "$VOLT_PKG/.*VoltTesterActivity" || return 0
+  WELCOMED=$((WELCOMED + 1))
+  WELCOME_BACK_MS=$(ms)
+  shot tester-welcome
+  log "tester presentation shown, Back sent ($WELCOMED)"
+  adb shell input keyevent KEYCODE_BACK
+}
+map_or_gone() { gone || { leave_welcome; on_map && map_drawn; }; }
 not_on_top() { ! top | grep -q "$VOLT_PKG/"; }
 
 # Launches the app, waits for the map (or the death of the process), then checks it stays alive.
@@ -145,7 +158,8 @@ start_app() {
 
 install_apk() {
   # -g grants runtime permissions: the location dialog would otherwise sit on top of the map.
-  local out; out=$(VOLT_ADB_TIMEOUT_S=300 adb install -r -g "$1" 2>&1 | tail -1)
+  # adb may end with a blank line: keep the last non-empty one, which carries the failure reason.
+  local out; out=$(VOLT_ADB_TIMEOUT_S=300 adb install -r -g "$1" 2>&1 | tr -d '\r' | grep -v '^[[:space:]]*$' | tail -1)
   [ "$out" = Success ] || { fail "install $(basename "$1"): $out"; return 1; }
 }
 

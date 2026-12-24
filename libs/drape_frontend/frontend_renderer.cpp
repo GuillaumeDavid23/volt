@@ -55,6 +55,7 @@ float constexpr kIsometryAngle = static_cast<float>(math::pi) * 76.0f / 180.0f;
 double constexpr kVSyncInterval = 0.06;
 // Metal/Vulkan rendering is fast, so we can decrease sync inverval.
 double constexpr kVSyncIntervalMetalVulkan = 0.03;
+double constexpr kMinMessagesTime = 0.004;
 
 std::string const kTransitBackgroundColor = "TransitBackground";
 
@@ -460,6 +461,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
       break;
 #endif
     ref_ptr<GpsInfoMessage> msg = message;
+    m_myPositionController->SetDistanceToManeuver(msg->GetRouteInfo().GetDistanceToManeuver());
     m_myPositionController->OnLocationUpdate(msg->GetInfo(), msg->IsNavigable(), m_userEventStream.GetCurrentScreen());
 
     location::RouteMatchingInfo const & info = msg->GetRouteInfo();
@@ -911,6 +913,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   case Message::Type::SetSimplifiedTrafficColors:
   case Message::Type::UpdateMetalines:
   case Message::Type::EnableIsolines:
+  case Message::Type::SetMapContext:
   {
     m_forceUpdateScene = true;
     break;
@@ -1520,26 +1523,25 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     RenderTileBackgroundLayer(modelView);
 
     Render2dLayer(modelView);
+    RenderBuildingShadows(modelView);
     RenderUserMarksLayer(modelView, DepthLayer::UserAreaLayer);
     RenderUserMarksLayer(modelView, DepthLayer::UserLineLayer);
     RenderUserMarksLayer(modelView, DepthLayer::SelectedUserLineLayer);
 
     bool const hasTransitRouteData = HasTransitRouteData();
-    if (m_buildingsFramebuffer->IsSupported() && !m_routeRenderer->IsRulerRoute())
+    // Volt: the route is always above the buildings, so that none of them hides it.
+    if (m_buildingsFramebuffer->IsSupported())
     {
       RenderTrafficLayer(modelView);
-      if (!hasTransitRouteData)
-        RenderRouteLayer(modelView);
       Render3dLayer(modelView);
     }
     else
     {
       Render3dLayer(modelView);
-
       RenderTrafficLayer(modelView);
-      if (!hasTransitRouteData)
-        RenderRouteLayer(modelView);
     }
+    if (!hasTransitRouteData)
+      RenderRouteLayer(modelView);
     RenderMwmBorderLayer(modelView);
 
     m_context->Clear(dp::ClearBits::DepthBit, dp::kClearBitsStoreAll);
@@ -1553,7 +1555,7 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
         m_selectionShape->SetPosition(m_myPositionController->Position());
         m_selectionShape->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(), m_frameValues);
       }
-      else if (selectedObject == SelectionShape::OBJECT_POI)
+      else if (selectedObject == SelectionShape::OBJECT_POI && m_selectionShape->HasSelectionGeometry())
       {
         m_selectionShape->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(), m_frameValues);
       }
@@ -1567,8 +1569,11 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     m_gpsTrackRenderer->RenderTrack(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(),
                                     m_frameValues);
 
+    // The VoltNav pin of a selected place goes above labels and icons, like the selected track marker.
     if (m_selectionShape && (m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_USER_MARK ||
-                             m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_TRACK))
+                             m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_TRACK ||
+                             (m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_POI &&
+                              !m_selectionShape->HasSelectionGeometry())))
     {
       m_selectionShape->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(), m_frameValues);
     }
@@ -1645,6 +1650,35 @@ void FrontendRenderer::Render2dLayer(ScreenBase const & modelView)
     RenderSingleGroup(m_context, modelView, make_ref(group));
 }
 
+float FrontendRenderer::GetBuildingsGrowth(ScreenBase const & modelView) const
+{
+  // The buildings come out of the ground during a part of the first zoom level that has them.
+  double constexpr kGrowthZooms = 0.6;
+  int minZoom = GetCurrentZoom();
+  while (IsScaleAllowableIn3d(minZoom - 1))
+    --minZoom;
+  // The style zoom is the rounded one.
+  double const firstZoom = minZoom - 0.5;
+  auto const t =
+      static_cast<float>(math::Clamp((GetZoomLevel(modelView.GetScale()) - firstZoom) / kGrowthZooms, 0.05, 1.0));
+  return t * t * (3.0f - 2.0f * t);
+}
+
+void FrontendRenderer::RenderBuildingShadows(ScreenBase const & modelView)
+{
+  auto & layer = m_layers[static_cast<size_t>(DepthLayer::BuildingShadowLayer)];
+  // The shadows are as long as the buildings are high at the end of their growth.
+  if (layer.m_renderGroups.empty() || GetBuildingsGrowth(modelView) < 1.0f ||
+      (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasShadows()))
+    return;
+
+  TRACE_SECTION("[drape] RenderBuildingShadows");
+  DEBUG_LABEL(m_context, "Building Shadows");
+  layer.Sort(nullptr);
+  for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
+    RenderSingleGroup(m_context, modelView, make_ref(group));
+}
+
 void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
 {
   TRACE_SECTION("[drape] PreRender3dLayer");
@@ -1662,8 +1696,22 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
   m_viewport.Apply(m_context);
 
   layer.Sort(make_ref(m_overlayTree));
+  RenderBuildings(modelView, layer);
+}
+
+void FrontendRenderer::RenderBuildings(ScreenBase const & modelView, RenderLayer & layer)
+{
+  if (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasBuildings())
+    return;
+
+  auto const zScale = m_frameValues.m_zScale;
+  m_frameValues.m_zScale *= GetBuildingsGrowth(modelView);
+  // Volt: around a route, low blocks keep the shape of the streets without filling the view of the driver.
+  if (HasRouteData())
+    m_frameValues.m_zScale *= 0.6f;
   for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
     RenderSingleGroup(m_context, modelView, make_ref(group));
+  m_frameValues.m_zScale = zScale;
 }
 
 void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
@@ -1676,9 +1724,10 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
   DEBUG_LABEL(m_context, "3D Layer");
   if (m_buildingsFramebuffer->IsSupported())
   {
-    float const kOpacity = 0.7f;
+    // Volt: fainter around a route, to see the streets behind them.
+    float const opacity = HasRouteData() ? 0.45f : 0.7f;
     m_screenQuadRenderer->RenderTexture(m_context, make_ref(m_gpuProgramManager), m_buildingsFramebuffer->GetTexture(),
-                                        kOpacity);
+                                        opacity);
   }
   else
   {
@@ -1687,8 +1736,7 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
     m_context->Clear(dp::ClearBits::DepthBit, dp::kClearBitsStoreAll);
 
     layer.Sort(make_ref(m_overlayTree));
-    for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
-      RenderSingleGroup(m_context, modelView, make_ref(group));
+    RenderBuildings(modelView, layer);
   }
 }
 
@@ -2014,9 +2062,16 @@ void FrontendRenderer::RenderFrame()
   }
   else
   {
-    auto const syncInverval = (m_apiVersion == dp::ApiVersion::Metal || m_apiVersion == dp::ApiVersion::Vulkan)
-                                ? kVSyncIntervalMetalVulkan
-                                : kVSyncInterval;
+    bool const isFollowing = m_myPositionController->IsRouteFollowingActive();
+    auto syncInverval = (m_apiVersion == dp::ApiVersion::Metal || m_apiVersion == dp::ApiVersion::Vulkan)
+                          ? kVSyncIntervalMetalVulkan
+                          : kVSyncInterval;
+    // Messages must leave time to present this frame, but a slow frame still leaves some time to load tiles.
+    if (isFollowing)
+    {
+      syncInverval = std::min(syncInverval, std::max(0.75 * m_followFrameRate.GetFrameTime(),
+                                                     m_frameData.m_timer.ElapsedSeconds() + kMinMessagesTime));
+    }
 
     double availableTime;
     do
@@ -2041,12 +2096,12 @@ void FrontendRenderer::RenderFrame()
 #endif
 
   // Limit fps in following mode.
-  double constexpr kFrameTime = 1.0 / 30.0;
-  auto const ft = m_frameData.m_timer.ElapsedSeconds();
-  if (!canSuspend && ft < kFrameTime && m_myPositionController->IsRouteFollowingActive())
+  if (!canSuspend && m_myPositionController->IsRouteFollowingActive())
   {
-    auto const ms = static_cast<uint32_t>((kFrameTime - ft) * 1000);
-    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+    auto const workTime = m_frameData.m_timer.ElapsedSeconds();
+    m_followFrameRate.OnFrame(workTime);
+    if (double const pause = m_followFrameRate.GetFrameTime() - workTime; pause > 0.0)
+      std::this_thread::sleep_for(std::chrono::duration<double>(pause));
   }
 
   m_frameData.m_frameTime = m_frameData.m_timer.ElapsedSeconds();

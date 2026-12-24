@@ -108,11 +108,14 @@ public:
   void SetArrow3dColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor);
   void ResetRenderShape();
 
+  // Volt: along the route, before the location update that uses it.
+  void SetDistanceToManeuver(std::optional<double> distanceM) { m_distanceToManeuverM = distanceM; }
   void ActivateRouting(int zoomLevel, bool enableAutoZoom, bool isArrowGlued);
   void DeactivateRouting();
 
   void EnablePerspectiveInRouting(bool enablePerspective);
   void EnableAutoZoomInRouting(bool enableAutoZoom);
+  double GetAutoScale() const { return m_enablePerspectiveInRouting ? m_autoScale3d : m_autoScale2d; }
 
   void StopLocationFollow();
   void NextMode(ScreenBase const & screen);
@@ -149,6 +152,7 @@ private:
   void ChangeModelView(double autoScale, m2::PointD const & userPos, double azimuth, m2::PointD const & pxZero);
 
   void UpdateViewport(int zoomLevel);
+  void ResetAutoScale();
   bool UpdateViewportWithAutoZoom();
   m2::PointD GetRotationPixelCenter() const;
   m2::PointD GetRoutingRotationPixelCenter() const;
@@ -190,6 +194,7 @@ private:
   bool m_enableAutoZoomInRouting;
   double m_autoScale2d;
   double m_autoScale3d;
+  std::optional<double> m_distanceToManeuverM;
   double m_lastAutoScaleTimestamp = 0.0;  // VoltNav: GPS time of the last auto zoom update, for smoothing.
 
   base::Timer m_lastGPSBearingTimer;

@@ -1,5 +1,6 @@
 #include "routing_manager.hpp"
 
+#include "map/destination_street.hpp"
 #include "map/road_warning_spans.hpp"
 #include "map/routing_mark.hpp"
 #include "map/track.hpp"
@@ -40,6 +41,7 @@
 #include "coding/file_writer.hpp"
 
 #include "base/logging.hpp"
+#include "base/math.hpp"
 #include "base/scope_guard.hpp"
 #include "base/small_map.hpp"
 #include "base/stl_helpers.hpp"
@@ -48,6 +50,8 @@
 #include <glaze/json.hpp>
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <map>
 #include <utility>
 
@@ -356,7 +360,8 @@ std::string DebugPrint(FollowTrackResult result)
 RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   : m_callbacks(std::move(callbacks))
   , m_delegate(delegate)
-  , m_extrapolator([this](location::GpsInfo const & gpsInfo) { this->OnExtrapolatedLocationUpdate(gpsInfo); })
+  , m_extrapolator([this](location::GpsInfo const & gpsInfo, bool isNewFix)
+{ OnExtrapolatedLocationUpdate(gpsInfo, isNewFix); })
 {
   m_routingSession.Init(
 #ifdef SHOW_ROUTE_DEBUG_MARKS
@@ -468,7 +473,8 @@ void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResult
   // An overview helps plan a track even when it contains stops. When adding stops to a road
   // route, keep the local view so the user can continue editing.
   if (active.IsValid() && !keepViewport &&
-      (followsTrack || (active.GetSubrouteCount() < 2 && m_currentRouterType != routing::RouterType::Ruler)))
+      (followsTrack || (!m_routeFramedByPlatform && active.GetSubrouteCount() < 2 &&
+                        m_currentRouterType != routing::RouterType::Ruler)))
   {
     m2::RectD routeRect = active.GetLimitRect();
     routeRect.Scale(kRouteScaleMultiplier);
@@ -537,6 +543,7 @@ void RoutingManager::OnLocationUpdate(location::GpsInfo const & info)
 void RoutingManager::OnLocationLost()
 {
   m_extrapolator.Reset();
+  m_displaySmoother.Reset();
   m_gpsInfoCache.reset();
 }
 
@@ -574,7 +581,9 @@ void RoutingManager::SetRouterImpl(RouterType type)
   // Ruler has no road profile and uses Transit session settings.
   VehicleType const vehicleType = RoutingOptions::GetVehicleType(type).value_or(VehicleType::Transit);
 
-  bool const loadAltitudes = vehicleType != VehicleType::Car;
+  // Volt: car routes load map altitudes too, for the EV energy model (routing::volt::GetRouteEnergyProfile). Car
+  // routing weights ignore them (GetCarClimbPenalty is 1), so the chosen route does not change.
+  bool const loadAltitudes = true;
 
   std::unique_ptr<IRouter> router;
   std::unique_ptr<AbsentRegionsFinder> absentFinder;
@@ -801,6 +810,10 @@ bool RoutingManager::InsertRoute(RoutesResult const & result)
   // TODO: Now we always update whole route, so we need to remove previous one.
   RemoveRoute(false /* deactivateFollowing */);
 
+  // Volt: energy bands only ever apply to the route they were made for.
+  if (result.m_routesId != m_voltEnergyRoutesId || result.m_activeIdx != m_voltEnergyActiveIdx)
+    m_voltEnergyBands.clear();
+
   RoadWarningsCollection roadWarnings;
 
   bool const isTransitRoute = (GetRenderRouterType() == RouterType::Transit);
@@ -870,8 +883,9 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
   if (!route.IsValid())
     return;
 
-  float const alphaMul = isActive ? 1.0f : kAlternativeRouteAlphaMul;
   auto const renderRouterType = GetRenderRouterType();
+  // Car alternatives get their own opaque colors (RouteAlternative*): a dimmed active color reads like a motorway.
+  float const alphaMul = isActive || renderRouterType == RouterType::Vehicle ? 1.0f : kAlternativeRouteAlphaMul;
   bool const isGeometric = renderRouterType == RouterType::Ruler || route.IsTrack();
 
   std::vector<RouteSegment> segments;
@@ -889,18 +903,30 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
                                         renderRouterType, isGeometric, approachMerc);
     if (!subroute)
       continue;
+    subroute->m_isAlternative = !isActive;
     subroute->m_alphaMul = alphaMul;
     switch (renderRouterType)
     {
     case RouterType::Vehicle:
     {
       subroute->m_routeType = df::RouteType::Car;
-      subroute->AddStyle(df::SubrouteStyle(df::kRouteColor, df::kRouteOutlineColor));
+      subroute->AddStyle(isActive ? df::SubrouteStyle(df::kRouteColor, df::kRouteOutlineColor)
+                                  : df::SubrouteStyle(df::kRouteAlternativeColor, df::kRouteAlternativeOutlineColor));
       // Skip traffic colors on alternatives — keep them visually muted and easy to distinguish.
       if (isActive)
       {
         FillTrafficForRendering(segments, subroute->m_traffic);
         FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
+        // Volt: traffic has priority, energy colors only a route without any traffic data.
+        auto const noTraffic = [](RouteSegment const & s) { return s.GetTraffic() == traffic::SpeedGroup::Unknown; };
+        if (!m_voltEnergyBands.empty() && base::AllOf(segments, noTraffic))
+        {
+          std::vector<double> endM;
+          endM.reserve(segments.size());
+          for (auto const & s : segments)
+            endM.push_back(s.GetDistFromBeginningMeters());
+          ::volt::ApplyEnergyStyles(endM, m_voltEnergyBands, *subroute);
+        }
       }
       break;
     }
@@ -952,6 +978,98 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
   // Point warnings (barrier nodes) are precomputed on the routing thread (IndexRouter::RedressRoute)
   // and stored in the route; read them once (route-global, not per-subroute).
   CollectRoadPointWarnings(route, roadWarnings);
+}
+
+uint64_t RoutingManager::RequestVoltAccess(std::vector<VoltAccessPoint> const & points, double budgetS)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (points.empty() || m_currentRouterType != RouterType::Vehicle || !m_routingSession.IsRouteValid())
+    return 0;
+  // A copy: the session may replace its route while the access legs run.
+  auto route = std::make_shared<routing::Route>(*m_routingSession.GetRoute());
+  std::vector<routing::volt::AccessQuery> queries;
+  queries.reserve(points.size());
+  for (auto const & p : points)
+    queries.push_back({p.m_point, routing::volt::NearestRouteSegment(*route, p.m_point, p.m_routeM)});
+  routing::volt::AccessParams params;
+  params.m_deadline =
+      std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                             std::chrono::duration<double>(std::max(0.0, budgetS)));
+
+  auto promise = std::make_shared<std::promise<VoltAccessResults>>();
+  uint64_t id = 0;
+  {
+    std::lock_guard lock(m_voltAccessMutex);
+    id = ++m_voltAccessCounter;
+    m_voltAccess.emplace(id, promise->get_future().share());
+  }
+  if (!m_voltAccessThread)
+    m_voltAccessThread = std::make_unique<base::DelayedThreadPool>(1 /* threadsCount */);
+  m_voltAccessThread->Push([this, route, queries = std::move(queries), params, promise]()
+  {
+    VoltAccessResults results(queries.size());
+    try
+    {
+      // A router of its own (IndexRouter is not thread-safe), made for this batch so it never outlives the maps.
+      auto const countryFileGetter = [this](m2::PointD const & p)
+      { return m_callbacks.m_countryInfoGetter().GetRegionCountryId(p); };
+      auto const getMwmRectByName = [this](std::string const & countryId)
+      { return m_callbacks.m_countryInfoGetter().GetLimitRectForLeaf(countryId); };
+      routing::IndexRouter router(routing::VehicleType::Car, false /* loadAltitudes */,
+                                  m_callbacks.m_countryParentNameGetterFn, countryFileGetter, getMwmRectByName,
+                                  m_numMwmIDs, m_numMwmTree, m_routingSession, m_callbacks.m_dataSourceGetter());
+      results = routing::volt::ComputeAccess(router, *route, queries, params);
+    }
+    catch (RootException const & e)
+    {
+      LOG(LWARNING, ("Volt access failed:", e.Msg()));  // Unreachable for all: the planner keeps its estimate.
+    }
+    promise->set_value(std::move(results));
+  });
+  return id;
+}
+
+std::optional<RoutingManager::VoltAccessResults> RoutingManager::TakeVoltAccess(uint64_t id, double waitS)
+{
+  std::shared_future<VoltAccessResults> future;
+  {
+    std::lock_guard lock(m_voltAccessMutex);
+    auto const it = m_voltAccess.find(id);
+    if (it == m_voltAccess.end())
+      return std::nullopt;
+    future = it->second;
+    m_voltAccess.erase(it);
+  }
+  if (future.wait_for(std::chrono::duration<double>(std::max(0.0, waitS))) != std::future_status::ready)
+    return std::nullopt;
+  try
+  {
+    return future.get();
+  }
+  catch (std::future_error const &)
+  {
+    return std::nullopt;  // Skipped at shutdown.
+  }
+}
+
+void RoutingManager::SetVoltEnergyBands(std::vector<::volt::EnergyBand> && bands)
+{
+  auto const result = m_routingSession.GetLastResult();
+  if (!result || !m_routingSession.IsRouteValid())
+  {
+    m_voltEnergyBands.clear();
+    return;
+  }
+  bool const sameRoute = result->m_routesId == m_voltEnergyRoutesId && result->m_activeIdx == m_voltEnergyActiveIdx;
+  if (sameRoute && bands == m_voltEnergyBands)
+    return;
+  bool const wasDrawn = sameRoute && !m_voltEnergyBands.empty();
+  m_voltEnergyBands = std::move(bands);
+  m_voltEnergyRoutesId = result->m_routesId;
+  m_voltEnergyActiveIdx = result->m_activeIdx;
+  // Redraw only when the line changes: never for a route that had no bands and still has none.
+  if (wasDrawn || !m_voltEnergyBands.empty())
+    m_routingSession.RouteCall([this](RoutesResult const & r) { InsertRoute(r); });
 }
 
 void RoutingManager::FollowRoute()
@@ -1079,7 +1197,15 @@ void RoutingManager::ResetRoutingSession()
 
 void RoutingManager::CloseRouting(bool removeRoutePoints)
 {
+  // Volt: the reset below cancels the build of a stop being added.
+  if (m_voltStop)
+  {
+    m_voltStop.reset();
+    m_voltStopStatus = VoltStopStatus::Failed;
+  }
   m_extrapolator.Enable(false);
+  m_mapContextTracker.StopNavigation();
+  ApplyMapContext();
   // Hide preview.
   HidePreviewSegments();
 
@@ -1869,6 +1995,8 @@ bool RoutingManager::DisableFollowMode()
   {
     m_transitReadManager->BlockTransitSchemeMode(false /* isBlocked */);
     m_drapeEngine.SafeCall(&df::DrapeEngine::DeactivateRouteFollowing);
+    m_mapContextTracker.StopNavigation();
+    ApplyMapContext();
   }
   return disabled;
 }
@@ -1884,12 +2012,68 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
     HideTrackRouteMark(0);
   if (state == SessionState::RouteNeedRebuild && !IsFollowingTrack())
   {
+    // Volt: a plain rebuild would drop the stop being added.
+    if (m_voltStop && BuildThroughVoltStop())
+      return;
     m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
                                   [this](RoutesResult const & result, RouterResultCode code)
     { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
                                   RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
                                   true /* adjustToPrevRoute */);
   }
+}
+
+bool RoutingManager::AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("AddVoltStopWhileFollowing"));
+  if (!IsRoutingFollowing() || IsFollowingTrack())
+    return false;
+  stop.m_pointType = RouteMarkType::Intermediate;
+  stop.m_intermediateIndex = position;
+  m_voltStop = std::move(stop);
+  m_voltStopStatus = BuildThroughVoltStop() ? VoltStopStatus::Building : VoltStopStatus::Failed;
+  return m_voltStopStatus == VoltStopStatus::Building;
+}
+
+bool RoutingManager::BuildThroughVoltStop()
+{
+  auto const & myPosition = m_bmManager->MyPositionMark();
+  std::vector<m2::PointD> points = {myPosition.GetPivot()};
+  for (auto const & p : GetRoutePoints())
+    if (p.m_pointType != RouteMarkType::Start && !p.m_isPassed)
+      points.push_back(p.m_position);
+
+  // The stop goes after the position and before the destination.
+  if (!myPosition.HasPosition() || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
+  {
+    m_voltStop.reset();
+    return false;
+  }
+  m_voltStop->m_intermediateIndex = std::min(m_voltStop->m_intermediateIndex, points.size() - 2);
+  points.insert(points.begin() + 1 + m_voltStop->m_intermediateIndex, m_voltStop->m_position);
+  m_routingSession.RebuildThrough(Checkpoints(std::move(points)),
+                                  [this](RoutesResult const & result, RouterResultCode code)
+  { OnVoltStopRouteReady(result, code); });
+  return true;
+}
+
+void RoutingManager::OnVoltStopRouteReady(RoutesResult const & result, RouterResultCode code)
+{
+  CHECK(m_voltStop, ());
+  auto stop = *std::exchange(m_voltStop, std::nullopt);
+  if (code != RouterResultCode::NoError)
+  {
+    m_voltStopStatus = VoltStopStatus::Failed;
+    return;
+  }
+  // The marks now match the points of the route just assigned: position, stops ahead, destination.
+  RemovePassedRoutePoints();
+  RoutePointsLayout(*m_bmManager).AddRoutePoint(std::move(stop));
+  HideRoutePoint(RouteMarkType::Start);
+  SetPointsFollowingMode(true /* enabled */);
+  SaveRoutePoints();
+  m_voltStopStatus = VoltStopStatus::Added;
+  OnRebuildRouteReady(result, code);
 }
 
 void RoutingManager::CallRouteBuilded(RouterResultCode code, storage::CountriesSet const & absentCountries)
@@ -1924,6 +2108,9 @@ void RoutingManager::SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAl
   m_drapeEngine.Set(engine);
   if (engine == nullptr)
     return;
+
+  m_appliedMapContext = {};
+  ApplyMapContext();
 
   // Apply gps info which was set before drape engine creation.
   if (m_gpsInfoCache != nullptr)
@@ -2249,14 +2436,112 @@ std::vector<RouteMarkData> RoutingManager::GetRoutePointsToSave() const
   return result;
 }
 
-void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info)
+void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info, bool isNewFix)
 {
   location::GpsInfo gpsInfo(info);
   if (!m_drapeEngine)
     m_gpsInfoCache = std::make_unique<location::GpsInfo>(gpsInfo);
 
   auto routeMatchingInfo = GetRouteMatchingInfo(gpsInfo);
+  if (isNewFix)
+    UpdateMapContext(gpsInfo.m_speed, routeMatchingInfo);
+  if (auto const route = m_routingSession.IsFollowing() ? m_routingSession.GetRoute() : nullptr;
+      route && route->IsValid())
+  {
+    double distance;
+    routing::turns::TurnItem turn;
+    route->GetNearestTurn(distance, turn);
+    if (turn.m_turn != routing::turns::CarDirection::None && turn.m_turn != routing::turns::CarDirection::GoStraight)
+      routeMatchingInfo.SetDistanceToManeuver(distance);
+  }
+
+  // Volt: the route following above gets the predicted location at once, only the map shows a smoothed one.
+  auto const target = mercator::FromLatLon(gpsInfo.GetLatLon());
+  double const nowSec = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  auto const shown = m_displaySmoother.Update({target, gpsInfo.m_bearing}, gpsInfo.m_speed, isNewFix, nowSec);
+  auto const latLon = mercator::ToLatLon(shown.m_position);
+  gpsInfo.m_latitude = latLon.m_lat;
+  gpsInfo.m_longitude = latLon.m_lon;
+  gpsInfo.m_bearing = shown.m_bearing;
+  // The passed part of the route line ends under the vehicle.
+  if (routeMatchingInfo.HasDistanceFromBegin() && shown.m_bearing >= 0.0)
+  {
+    double const angle = math::DegToRad(shown.m_bearing);
+    double const ahead = m2::DotProduct(shown.m_position - target, {std::sin(angle), std::cos(angle)});
+    routeMatchingInfo.Set(routeMatchingInfo.GetPosition(), routeMatchingInfo.GetIndexInRoute(),
+                          std::max(0.0, routeMatchingInfo.GetDistanceFromBegin() + ahead));
+  }
   m_drapeEngine.SafeCall(&df::DrapeEngine::SetGpsInfo, gpsInfo, m_routingSession.IsNavigable(), routeMatchingInfo);
+}
+
+void RoutingManager::SetVehicleEnergy(df::VehicleEnergy energy)
+{
+  m_mapContextTracker.SetEnergy(energy);
+  ApplyMapContext();
+}
+
+void RoutingManager::UpdateMapContext(double speedMps, location::RouteMatchingInfo const & routeMatchingInfo)
+{
+  auto const * route = m_routingSession.IsFollowing() ? m_routingSession.GetRoute() : nullptr;
+  if (!route || !route->IsValid())
+  {
+    m_mapContextTracker.StopNavigation();
+    ApplyMapContext();
+    return;
+  }
+
+  MapContextTracker::Sample sample;
+  sample.m_timeSec = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  sample.m_speedMps = speedMps;
+  sample.m_distanceToEndM = route->GetCurrentDistanceToEndMeters();
+  auto const & segments = route->GetRouteSegments();
+  sample.m_isMotorway =
+      routeMatchingInfo.IsMatched() && routeMatchingInfo.GetIndexInRoute() < segments.size() &&
+      segments[routeMatchingInfo.GetIndexInRoute()].GetRoadTypes().Has(RoutingOptions::Road::Motorway);
+  if (auto const limit = route->GetCurrentSpeedLimit(); limit.IsNumeric())
+    sample.m_speedLimitKmPH = limit.GetSpeedKmPH();
+
+  bool const wasNearDestination = m_mapContextTracker.GetContext().m_isNearDestination;
+  m_mapContextTracker.Update(sample);
+  bool const isNearDestination = m_mapContextTracker.GetContext().m_isNearDestination;
+  if (isNearDestination && !wasNearDestination)
+    LoadDestinationHouseNumbers();
+  else if (!isNearDestination)
+    m_mapContextTracker.SetHouseNumbers(nullptr);
+  ApplyMapContext();
+}
+
+void RoutingManager::LoadDestinationHouseNumbers()
+{
+  auto const points = GetRoutePoints();
+  auto const finish = std::ranges::find(points, RouteMarkType::Finish, &RouteMarkData::m_pointType);
+  if (finish == points.end())
+    return;
+
+  GetPlatform().RunTask(Platform::Thread::Background,
+                        [this, &dataSource = m_callbacks.m_dataSourceGetter(), position = finish->m_position,
+                         address = finish->m_title + "\n" + finish->m_subTitle]()
+  {
+    auto ids = destination_street::FindHouseNumbers(dataSource, position, address);
+    if (ids.empty())
+      return;
+    GetPlatform().RunTask(Platform::Thread::Gui, [this, ids = std::move(ids)]() mutable
+    {
+      if (!m_mapContextTracker.GetContext().m_isNearDestination)
+        return;
+      m_mapContextTracker.SetHouseNumbers(std::make_shared<std::vector<FeatureID> const>(std::move(ids)));
+      ApplyMapContext();
+    });
+  });
+}
+
+void RoutingManager::ApplyMapContext()
+{
+  auto const & context = m_mapContextTracker.GetContext();
+  if (!m_drapeEngine || context == m_appliedMapContext)
+    return;
+  m_appliedMapContext = context;
+  m_drapeEngine.SafeCall(&df::DrapeEngine::SetMapContext, context);
 }
 
 void RoutingManager::DeleteSavedRoutePoints()

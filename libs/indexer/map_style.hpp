@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 
 enum MapStyle
@@ -17,7 +19,25 @@ enum MapStyle
   MapStyleCount
 };
 
+// Volt: colours of the map, independent of the style and of its light and dark appearances. All the themes share one
+// set of drawing rules; a family file has the light and dark palettes of each theme (tools/unix/generate_drules.sh).
+enum class MapTheme : uint8_t
+{
+  Clarte = 0,
+  Graphite = 1,
+  Nature = 2,
+  // Must be last.
+  Count
+};
+
+size_t constexpr kMapThemeCount = static_cast<size_t>(MapTheme::Count);
+
 extern MapStyle const kDefaultMapStyle;
+extern MapTheme const kDefaultMapTheme;
+
+// The default theme for an unknown name.
+extern MapTheme MapThemeFromSettings(std::string const & str);
+extern std::string DebugPrint(MapTheme theme);
 
 extern MapStyle MapStyleFromSettings(std::string const & str);
 extern std::string MapStyleToString(MapStyle mapStyle);

@@ -1,43 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One route of the comparison (VoltTripSheetView): what sets it apart, total with charging, distance and charges,
-     cost and toll, and its difference with the shown route. Selected = shown route. -->
+<!-- One route of the comparison (VoltTripSheetView, Alpha 4.5.1): letter, what sets it apart and total with charging;
+     for another route than the shown one, its differences with it as pills (time, cost, charges, distance, level on
+     arrival); then arrival and level, charges, energy, distance and toll as wrapping lines (readable at 320 dp and
+     font × 2), and the energy verdict when it matters. Selected = shown route. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
-  style="@style/Volt.RouteCard">
+  style="@style/Volt.RouteCard.Full">
 
-  <TextView
-    android:id="@+id/volt_trip_alt_tag"
+  <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:ellipsize="end"
-    android:maxLines="1"
-    android:textAppearance="@style/Volt.TextAppearance.Tag"
-    tools:text="Le plus rapide" />
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
 
-  <TextView
-    android:id="@+id/volt_trip_alt_title"
+    <TextView
+      android:id="@+id/volt_prep_alt_letter"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_prep_letter"
+      android:gravity="center"
+      android:minWidth="32dp"
+      android:minHeight="32dp"
+      android:paddingStart="@dimen/volt_space_xs"
+      android:paddingEnd="@dimen/volt_space_xs"
+      android:textColor="@color/volt_prep_letter_text"
+      android:textSize="17sp"
+      android:textStyle="bold"
+      tools:text="B" />
+
+    <TextView
+      android:id="@+id/volt_trip_alt_tag"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Strong"
+      android:textColor="@color/volt_on_surface"
+      tools:text="Sans péage" />
+
+    <TextView
+      android:id="@+id/volt_trip_alt_title"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:textAppearance="@style/Volt.TextAppearance.Value"
+      tools:text="10 h 06" />
+  </LinearLayout>
+
+  <!-- Differences with the shown route: « Par rapport à A », then one pill per difference. -->
+  <LinearLayout
+    android:id="@+id/volt_trip_alt_compare"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:textAppearance="@style/Volt.TextAppearance.Title"
-    android:fontFeatureSettings="tnum"
-    android:textStyle="bold"
-    tools:text="9 h 42" />
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:orientation="vertical"
+    android:visibility="gone"
+    tools:visibility="visible">
 
+    <TextView
+      android:id="@+id/volt_trip_alt_vs"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textAppearance="@style/Volt.TextAppearance.Label"
+      tools:text="Par rapport à A" />
+
+    <com.google.android.material.chip.ChipGroup
+      android:id="@+id/volt_trip_alt_delta"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      app:chipSpacingHorizontal="@dimen/volt_space_xs"
+      app:chipSpacingVertical="@dimen/volt_space_xs" />
+  </LinearLayout>
+
+  <!-- « arr. 02:49 · 17 % à l'arrivée »: when and with what the driver arrives. -->
+  <TextView
+    android:id="@+id/volt_trip_alt_arrival"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    android:textColor="@color/volt_on_surface"
+    tools:text="arr. 02:49 · 17 % à l'arrivée" />
+
+  <!-- « 4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage ». -->
   <TextView
     android:id="@+id/volt_trip_alt_text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xxs"
     android:textAppearance="@style/Volt.TextAppearance.Label"
-    tools:text="681 km · 3 recharges\n≈ 38,40 € · péage" />
+    tools:text="4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage" />
 
+  <!-- Energy verdict: under the reserve, not kept, not reachable. -->
   <TextView
-    android:id="@+id/volt_trip_alt_delta"
+    android:id="@+id/volt_prep_alt_verdict"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/volt_space_xxs"
-    android:textAppearance="@style/Volt.TextAppearance.Label"
-    android:textColor="@color/volt_on_surface"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
     android:visibility="gone"
-    tools:text="+24 min · −3,20 €"
+    tools:text="arrivée 13 %, sous votre réserve de 15 %"
     tools:visibility="visible" />
 </LinearLayout>

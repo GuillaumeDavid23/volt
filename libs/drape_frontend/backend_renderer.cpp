@@ -590,6 +590,16 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
     break;
   }
 
+  case Message::Type::SetMapContext:
+  {
+    ref_ptr<SetMapContextMessage> msg = message;
+    m_readManager->SetMapContext(msg->AcceptMapContext());
+    // The visible tiles stay on the screen until their new versions are ready.
+    m_commutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<SetMapContextMessage>(),
+                              MessagePriority::Normal);
+    break;
+  }
+
   case Message::Type::DrapeApiAddLines:
   {
     ref_ptr<DrapeApiAddLinesMessage> msg = message;

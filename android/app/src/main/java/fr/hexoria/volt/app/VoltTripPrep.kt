@@ -283,11 +283,15 @@ object VoltTripPrep {
             apply(ctx, finalizing.plan.stops)
             return
         }
-        if (VoltStopChecks.leaveOut(gen, finalizing.plan)) return
+        leaveOutOrGiveUp(gen, finalizing.plan)
+    }
+
+    private fun leaveOutOrGiveUp(gen: Int, plan: ChargePlan) {
+        if (VoltStopChecks.leaveOut(gen, plan)) return
         prep.buildFailed(gen)
         trace.timeline.failed()
         notifyListeners()
-        apply(ctx, emptyList())
+        appContext?.let { apply(it, emptyList()) }
     }
 
     private fun forgetStale() {
@@ -423,6 +427,7 @@ object VoltTripPrep {
         val estimator = VoltVehicle.estimator
         val ctx = appContext ?: return
         val left = excluded.toSet()
+        val refused = prep.refused
         val ends = Framework.nativeGetRoutePoints().let { p ->
             (p.first().mLat to p.first().mLon) to (p.last().mLat to p.last().mLon)
         }
@@ -444,12 +449,17 @@ object VoltTripPrep {
                 val first = planner.plan(corridor.segments, soc, stations, priced)
                     .takeIf { it.feasible || stations == all }
                     ?: planner.plan(corridor.segments, soc, all, priced)
-                val chosen = ExclusionRescue.choose(first, left) {
-                    planner.plan(corridor.segments, soc, reachable, priced)
+                val chosen = ExclusionRescue.choose(first, left, refused) { never ->
+                    planner.plan(corridor.segments, soc, reachable.filterNot { it.station.id in never }, priced)
                 }
                 if (chosen.first.feasible || reachable.size == candidates.size) return chosen
-                return ExclusionRescue.choose(planner.plan(corridor.segments, soc, candidates, priced), left) {
-                    planner.plan(corridor.segments, soc, candidates, priced)
+                val unchecked = candidates.filterNot { it.station.id in left }
+                return ExclusionRescue.choose(
+                    planner.plan(corridor.segments, soc, unchecked, priced),
+                    left,
+                    refused,
+                ) { never ->
+                    planner.plan(corridor.segments, soc, candidates.filterNot { it.station.id in never }, priced)
                 }
             }
             var (plan, released) = planWith(along)
@@ -472,7 +482,7 @@ object VoltTripPrep {
             Log.i(TAG, "access of the plan: ${plan.stops.size} stops, $toConfirm to confirm")
             trace.planned(t1 - t0, plan)
             val why = ChargeChoiceExplainer.explain(planner, corridor.segments, soc, stations, priced, plan)
-            val rescue = if (plan.feasible) null else VoltTripInputs.firstCharger(corridor, soc, ends)
+            val rescue = if (plan.feasible) null else VoltTripInputs.firstCharger(corridor, soc, ends, refused.alone)
             main.post {
                 // A late answer: the trip changed, or was closed, while this one was worked out.
                 if (!stillAsked(gen)) return@post
@@ -546,11 +556,13 @@ object VoltTripPrep {
         val plan = lastPlan ?: return
         val points = stopPoints(plan.stops)
         val battery = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent
-        if (battery == null || points == null) {
-            // The level went away or a stop could not be added: plan again from this route.
+        if (battery == null) {
+            // The level went away: plan again from this route.
             start(corridor, true)
             return
         }
+        // A stop could not be put on the route: counted like a route refused, or it would go on for ever.
+        if (points == null) return leaveOutOrGiveUp(gen, plan)
         // Where geometry cannot place a stop (a loop), the planner's own position is used rather than nothing.
         val placed = corridor.kmOfStops(points.map { it.mLat to it.mLon })
         if (placed != null && VoltStopChecks.badDetours(gen, corridor, plan, placed)) return
@@ -763,7 +775,6 @@ object VoltTripPrep {
                 .filter { (_, o) -> drivers.any { (lat, lon) -> VoltAutoStops.near(lat, lon, o.lat, o.lon) } }
                 .map { (s, o) -> Triple(o.lat, o.lon, VoltAutoStops.Entry(s.stationOnRoute.station.id, s, gen)) },
         )
-        var added = 0
         val taken = Framework.nativeGetRoutePoints().map { it.mLat to it.mLon }.toMutableList()
         val placed = stops.zip(objects).filter { (stop, obj) ->
             val free = taken.none { (lat, lon) -> VoltAutoStops.near(lat, lon, obj.lat, obj.lon) }
@@ -777,19 +788,7 @@ object VoltTripPrep {
             }
             free
         }
-        for ((_, obj) in placed) {
-            if (!Framework.nativeCouldAddIntermediatePoint()) break
-            val ok = Framework.nativeAddRoutePoint(
-                obj.title,
-                obj.subtitle,
-                RouteMarkType.Intermediate,
-                false,
-                obj.lat,
-                obj.lon,
-                true,
-            )
-            if (ok) added++
-        }
+        val added = VoltAutoStops.addToRoute(placed.map { it.second })
         if (added < placed.size) Log.w(TAG, "Only $added of ${placed.size} charging stops fit on the route")
         expected = Framework.nativeGetRoutePoints().filter { VoltAutoStops.isAuto(it) && !it.mIsPassed }
             .map { TripKey.place(it.mLat, it.mLon) }

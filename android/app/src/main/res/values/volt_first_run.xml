@@ -19,4 +19,6 @@
   <string name="volt_first_run_maps_other">There are maps on this phone already, but maybe not the ones of where you are.</string>
   <string name="volt_first_run_maps_find">Find my maps</string>
   <string name="volt_first_run_maps_list">Open the list of regions</string>
+  <string name="volt_first_run_preview">Preview of the VoltNav map with a route</string>
+  <string name="volt_prep_whole_trip">See the whole trip</string>
 </resources>

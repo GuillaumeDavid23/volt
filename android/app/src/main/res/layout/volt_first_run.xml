@@ -56,10 +56,43 @@
       android:paddingHorizontal="@dimen/volt_first_run_side"
       android:paddingVertical="@dimen/volt_space_l">
 
+      <!-- A render of VoltNav's own map (demonstration route in Paris), with its credit. -->
+      <FrameLayout
+        android:id="@+id/volt_first_run_preview"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="200dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.imageview.ShapeableImageView
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:contentDescription="@string/volt_first_run_preview"
+          android:scaleType="centerCrop"
+          app:shapeAppearanceOverlay="@style/Volt.FirstRun.Preview"
+          app:srcCompat="@drawable/volt_first_run_map" />
+
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_gravity="top|end"
+          android:layout_margin="@dimen/volt_space_s"
+          android:background="@drawable/bg_volt_first_run_credit"
+          android:paddingHorizontal="@dimen/volt_space_s"
+          android:paddingVertical="@dimen/volt_space_xxs"
+          android:text="@string/volt_a451_map_attribution_short"
+          android:textAppearance="@style/Volt.TextAppearance.Label" />
+      </FrameLayout>
+
       <ImageView
         android:id="@+id/volt_first_run_mark"
-        android:layout_width="128dp"
-        android:layout_height="128dp"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_marginTop="-40dp"
+        android:background="@drawable/bg_volt_first_run_mark"
+        android:elevation="2dp"
         android:importantForAccessibility="no"
         app:srcCompat="@drawable/volt_splash_mark" />
 

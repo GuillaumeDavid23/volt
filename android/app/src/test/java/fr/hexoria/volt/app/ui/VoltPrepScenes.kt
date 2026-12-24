@@ -76,15 +76,22 @@ object VoltPrepScenes {
         controls.update()
         behavior.peekHeight = controls.peekHeight(screenH)!!
         VoltScreenshots.capture(a.window.decorView)
+        // There since the route was built, before the panel was opened.
+        fr.hexoria.volt.app.VoltNavButtons.wholeTrip(a.window.decorView, ready = input.sheet != null)
+        VoltScreenshots.capture(a.window.decorView)
         val height = screenH - sheet.top
         val side = sheet.width < root.width
         if (!side) {
             buttons.findViewById<View>(R.id.map_buttons_inner_right)?.let {
                 val t = (screenH - height) - it.bottom
                 it.translationY = if (t < 0) t.toFloat() else 0f
+                // As MapButtonsController.updateButtonsVisibility.
+                val margin = (it.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+                it.findViewById<View>(R.id.zoom_buttons_container).run { isVisible = top + minOf(t, 0) >= -margin }
             }
         }
         fr.hexoria.volt.app.VoltNavButtons.besidePlanningSheet(a.window.decorView, planning = true)
+        fr.hexoria.volt.app.VoltNavButtons.wholeTrip(a.window.decorView, ready = input.sheet != null)
         if (scrollToRoutes) {
             // The route cards (« Compare · 3 » opens the sheet there): the list from its title on.
             val title = panel.findViewById<View>(R.id.volt_trip_alternatives_title)

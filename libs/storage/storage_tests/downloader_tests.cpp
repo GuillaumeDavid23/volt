@@ -199,7 +199,9 @@ public:
   void OnDownloadProgress(storage::QueuedCountry const &, downloader::Progress const &) override {}
   void OnDownloadFinished(storage::QueuedCountry const &, downloader::DownloadStatus status) override
   {
-    TEST_EQUAL(status, downloader::DownloadStatus::Failed, ());
+    // A request that cannot create its file fails as FileWriteFailed, before any transfer.
+    TEST(status == downloader::DownloadStatus::Failed || status == downloader::DownloadStatus::FileWriteFailed,
+         (status));
     ++m_failures;
   }
 

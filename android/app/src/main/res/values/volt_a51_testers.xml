@@ -5,6 +5,8 @@
   <string name="volt_testers_entry">Your participation, what you share, report a problem</string>
   <string name="volt_testers_join_title">Welcome to the VoltNav test</string>
   <string name="volt_testers_join_intro">VoltNav guides you by car: route, battery or fuel on arrival and charging stops, even offline. Your invitation is enough: no password to create or remember.</string>
+  <string name="volt_testers_join_what">Installing the app is not enough: your personal code, for one phone only, opens the detailed search, fuel prices and traffic. No code? Ask the person who told you about VoltNav. Maps and navigation work without it.</string>
+  <string name="volt_testers_entry_join">Enter my invitation code</string>
   <string name="volt_testers_code">Invitation code</string>
   <string name="volt_testers_code_help">12 characters, in your link or under the QR code</string>
   <string name="volt_testers_name">First name or nickname (optional)</string>
@@ -14,7 +16,7 @@
   <string name="volt_testers_joining">Joining…</string>
   <string name="volt_testers_error_code">This code is not known. Check it or ask for a new link.</string>
   <string name="volt_testers_error_expired">This invitation has expired. Ask for a new one.</string>
-  <string name="volt_testers_error_used">This invitation was already used. Ask for a new one.</string>
+  <string name="volt_testers_error_used">This invitation was already used on a phone. If it was your old one, open “Change phone” there. Otherwise, ask for a new invitation.</string>
   <string name="volt_testers_error_devices">You already have the maximum number of phones. Ask to remove the old one.</string>
   <string name="volt_testers_error_many">Too many tries. Try again in a few minutes.</string>
   <string name="volt_testers_error_network">The tester service does not answer. Check your connection. If it is not open yet, try again later: navigation works without it.</string>

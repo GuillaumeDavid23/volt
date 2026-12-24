@@ -116,6 +116,9 @@ object VoltSettings {
         // The raw telemetry screen (server, token) is a development tool: only debug builds declare it.
         if (!BuildConfig.VOLT_DEV_TOOLS) remove(fragment, "volt_test_telemetry")
         if (!VoltTesters.allowed) listOf("volt_profile", "volt_testers").forEach { remove(fragment, it) }
+        if (!VoltTesters.tester(context)) {
+            fragment.findPreference<Preference>("volt_testers")?.setSummary(R.string.volt_testers_entry_join)
+        }
         TesterStore(context).user?.username?.let {
             fragment.findPreference<Preference>("volt_profile")?.summary =
                 context.getString(R.string.volt_profile_entry_named, it)
@@ -137,7 +140,7 @@ object VoltSettings {
         val pref = fragment.findPreference<Preference>(key) ?: return
         val parent = pref.parent ?: return
         parent.removePreference(pref)
-        // "Outils de test" disappears with its last row: a public build shows no empty section.
+        // The section of the programme disappears with its last row: a public build shows no empty section.
         if (parent.preferenceCount == 0 && parent.key == KEY_TEST_TOOLS) parent.parent?.removePreference(parent)
     }
 

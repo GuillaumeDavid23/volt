@@ -37,6 +37,13 @@
     android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
     tools:text="Detailed search included." />
 
+  <!-- Regions in the same state together: VoltOfflineCard. -->
+  <LinearLayout
+    android:id="@+id/volt_offline_regions"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical" />
+
   <LinearLayout
     android:id="@+id/volt_offline_buttons"
     android:layout_width="match_parent"

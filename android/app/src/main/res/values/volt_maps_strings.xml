@@ -56,4 +56,23 @@
   <string name="volt_offline_included">Detailed search included: %1$s.</string>
   <string name="volt_nearby_locating">Finding your location…</string>
   <string name="volt_offline_missing">No detailed search yet for: %1$s.</string>
+  <string name="volt_offline_no_space">Not enough storage · %1$d%%</string>
+  <string name="volt_offline_invitation">I have an invitation</string>
+  <string name="volt_offline_search_update">Update VoltNav to receive the detailed search. The search of the maps works offline.</string>
+  <!-- One state for each region of a download. -->
+  <string name="volt_offline_region_paused">Paused</string>
+  <string name="volt_offline_region_map_active">Map downloading</string>
+  <string name="volt_offline_region_map_missing">Waiting for the network</string>
+  <string name="volt_offline_region_map_space">Not enough storage for the map</string>
+  <string name="volt_offline_region_map_denied">Access needed for the map</string>
+  <string name="volt_offline_region_checking">Map installed, detailed search being checked</string>
+  <string name="volt_offline_region_downloading">Map installed, detailed search downloading</string>
+  <string name="volt_offline_region_ready">Map installed, detailed search available</string>
+  <string name="volt_offline_region_none">Map installed, no detailed search in this region</string>
+  <string name="volt_offline_region_wifi">Map installed, detailed search waiting for Wi-Fi</string>
+  <string name="volt_offline_region_space">Map installed, not enough storage for the detailed search</string>
+  <string name="volt_offline_region_denied">Map installed, access needed for the detailed search</string>
+  <string name="volt_offline_region_update">Map installed, update VoltNav for the detailed search</string>
+  <string name="volt_offline_region_left">Map installed, detailed search still to download</string>
+  <string name="volt_nearby_paused">paused, %1$s</string>
 </resources>

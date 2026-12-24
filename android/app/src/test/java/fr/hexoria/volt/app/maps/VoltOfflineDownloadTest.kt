@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.maps
 
 import android.content.Context
 import android.location.Location
+import android.net.ConnectivityManager
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -58,9 +59,11 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowNetwork
 
 private const val SOMME = "France_Picardy_Somme"
 private const val OISE = "France_Picardy_Oise"
+private const val NORD = "France_Nord-Pas-de-Calais_Pas-de-Calais"
 private const val BASE = "http://10.0.2.2:8788"
 
 /** Maps and search files as one download, with a fake core and a fake server: no native code, no network. */
@@ -80,10 +83,17 @@ class VoltOfflineDownloadTest {
 
     /** The native storage, reduced to what the download asks it. */
     private class Phone {
-        val status = mutableMapOf(SOMME to CountryItem.STATUS_DOWNLOADABLE, OISE to CountryItem.STATUS_DOWNLOADABLE)
-        val left = mutableMapOf(SOMME to 1000L, OISE to 500L)
+        val status = listOf(SOMME, OISE, NORD).associateWith { CountryItem.STATUS_DOWNLOADABLE }.toMutableMap()
+        val left = mutableMapOf(SOMME to 1000L, OISE to 500L, NORD to 800L)
         val observers = mutableListOf<MapManager.StorageCallback>()
         val asked = mutableListOf<String>()
+
+        /** Stops one map; like the core, the queue then gives its turn to the next one. */
+        fun stop(id: String) {
+            set(id, CountryItem.STATUS_DOWNLOADABLE)
+            status.entries.firstOrNull { it.value == CountryItem.STATUS_ENQUEUED }
+                ?.let { set(it.key, CountryItem.STATUS_PROGRESS) }
+        }
 
         fun set(id: String, to: Int, error: Int = CountryItem.ERROR_NONE) {
             status[id] = to
@@ -220,7 +230,7 @@ class VoltOfflineDownloadTest {
         core.`when`<String> { MapManager.nativeGetName(anyString()) }
             .thenAnswer { it.getArgument<String>(0).substringAfterLast('_') }
         for (stop in listOf({ MapManager.nativePause(anyString()) }, { MapManager.cancel(anyString()) })) {
-            core.`when`<Unit> { stop() }.thenAnswer { phone.set(it.getArgument(0), CountryItem.STATUS_DOWNLOADABLE) }
+            core.`when`<Unit> { stop() }.thenAnswer { phone.stop(it.getArgument(0)) }
         }
     }
 
@@ -452,6 +462,125 @@ class VoltOfflineDownloadTest {
         idle()
         assertTrue(pack.exists())
         assertEquals(OfflineStatus.READY, view?.status)
+    }
+
+    /** 6.1, audit: one more region asked for used to wake every paused one, maps and search files. */
+    @Test
+    fun aNewRegionDoesNotWakeThePausedOnes() {
+        server.down = true
+        ask(SOMME, OISE)
+        VoltOfflineDownload.pause()
+        server.down = false
+        idle()
+        phone.asked.clear()
+        ask(NORD)
+        idle(20 * 60_000)
+        fun check() {
+            assertEquals(listOf(NORD), phone.asked)
+            assertEquals(OfflineStatus.RUNNING, view?.status)
+            assertEquals(setOf(SOMME, OISE), view?.paused)
+            assertEquals(3, view?.maps)
+            assertFalse("no search file for a paused region", pack.exists())
+        }
+        check()
+        restart() // with the new region still in the queue
+        check()
+        phone.set(NORD, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        idle(31_000)
+        assertEquals(listOf(NORD, NORD), phone.asked)
+        mapArrives(NORD)
+        assertEquals(OfflineStatus.PAUSED, view?.status)
+        VoltOfflineDownload.accessGranted(app) // an invitation accepted meanwhile
+        idle()
+        assertEquals(listOf(NORD, NORD), phone.asked)
+        assertFalse(pack.exists())
+        restart()
+        assertEquals(OfflineStatus.PAUSED to setOf(SOMME, OISE), view?.status to view?.paused)
+        VoltOfflineDownload.resume(setOf(SOMME))
+        idle()
+        assertEquals(listOf(SOMME), phone.asked)
+        assertTrue(pack.exists())
+        assertEquals(setOf(OISE), view?.paused)
+    }
+
+    @Test
+    fun aPausedRegionAskedForAgainGoesOn() {
+        ask(SOMME, OISE)
+        VoltOfflineDownload.pause()
+        ask(OISE)
+        assertEquals(OfflineStatus.RUNNING to setOf(SOMME), view?.status to view?.paused)
+    }
+
+    /** The maps are finished without an invitation; accepting one completes them, and it shows. */
+    @Test
+    fun aFinishedDownloadShowsTheSearchThatComesWithTheInvitation() {
+        server.denied = true
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.READY to SearchPart.DENIED, view?.status to view?.search)
+        acceptInvitation()
+        assertTrue(pack.exists())
+        assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
+        // And a server that no longer answers takes nothing back.
+        server.down = true
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
+    }
+
+    @Test
+    fun aFullPhoneIsNotALostConnection() {
+        val card = VoltOfflineCard(ContextThemeWrapper(app, R.style.MwmTheme))
+        VoltOfflineDownload.addListener { card.show(it) }
+        ask(SOMME)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_OOM)
+        idle()
+        fun text(id: Int) = card.findViewById<TextView>(id).text.toString()
+        assertTrue(text(R.id.volt_offline_title).startsWith("Not enough storage"))
+        assertEquals(app.getString(R.string.volt_offline_region_map_space), text(R.id.volt_offline_region_state))
+    }
+
+    /** One line for each state, and a button on the paused ones only. */
+    @Test
+    fun theCardTellsEachRegionApart() {
+        val card = VoltOfflineCard(ContextThemeWrapper(app, R.style.MwmTheme))
+        VoltOfflineDownload.addListener { card.show(it) }
+        ask(OISE)
+        VoltOfflineDownload.pause()
+        ask(SOMME, NORD)
+        mapArrives(SOMME)
+        val rows = card.findViewById<ViewGroup>(R.id.volt_offline_regions)
+        fun row(i: Int, id: Int) = rows.getChildAt(i).findViewById<TextView>(id)
+        val said = (0 until rows.childCount).associate {
+            row(it, R.id.volt_offline_region_name).text.toString() to
+                row(it, R.id.volt_offline_region_state).text.toString()
+        }
+        val expected = mapOf(
+            "Oise" to app.getString(R.string.volt_offline_region_paused),
+            "Somme" to app.getString(R.string.volt_offline_region_ready),
+            "Pas-de-Calais" to app.getString(R.string.volt_offline_region_map_active),
+        )
+        assertEquals(expected, said)
+        val resume = (0 until rows.childCount).map { row(it, R.id.volt_offline_region_resume).visibility }
+        assertEquals(1, resume.count { it == View.VISIBLE })
+    }
+
+    /** The first check fails for lack of network and no download is going on: the next network completes the search. */
+    @Test
+    fun withoutADownloadTheSearchStillComesWithTheNetwork() {
+        ask(SOMME)
+        mapArrives(SOMME)
+        pack.delete()
+        server.down = true
+        restart()
+        assertNull(view)
+        server.down = false
+        idle(2000)
+        val callbacks = shadowOf(app.getSystemService(ConnectivityManager::class.java)).networkCallbacks
+        assertEquals(1, callbacks.size)
+        callbacks.forEach { it.onAvailable(ShadowNetwork.newInstance(7)) }
+        idle()
+        assertTrue(pack.exists())
     }
 
     /** Paused right after the request, before the packs were asked for. */

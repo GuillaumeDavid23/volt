@@ -112,6 +112,12 @@ object VoltTripPrep {
 
     internal val trace = VoltPrepTrace(TAG)
 
+    /** Changed by the emulator scenario « slow repair » of the debug build only (VoltScenarioReceiver). */
+    internal var stopObject: (Context, ChargeStop) -> MapObject = VoltStopObjects::of
+
+    @Volatile
+    internal var beforePlanning: () -> Unit = {}
+
     @JvmStatic
     fun init(context: Context) {
         if (appContext != null) return
@@ -425,6 +431,7 @@ object VoltTripPrep {
         val pinned = VoltDriverChoices.pinnedAhead(ctx, guessed.map { it.station.id }.toSet())
         val priced = VoltChargeTariffs.plannerPrefs(ctx, prefs).copy(pinnedStationIds = pinned)
         worker.execute {
+            beforePlanning()
             val t0 = SystemClock.elapsedRealtime()
             var along = VoltStationAccess.applied(guessed, access)
             val planner = EVRoutePlanner(vehicle, estimator)
@@ -743,7 +750,7 @@ object VoltTripPrep {
         VoltAutoStops.ahead().map { it.mIntermediateIndex }.sortedDescending()
             .forEach { Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, it) }
         val gen = prep.state.generation
-        val objects = stops.map { VoltStopObjects.of(ctx, it) }
+        val objects = stops.map { stopObject(ctx, it) }
         // Never two points at one place: the core cancels such a build and nothing would follow. A charger that is
         // already the driver's own stop is charged at there, and stays theirs; any other clash leaves it out.
         val drivers = VoltAutoStops.userStops().map { it.mLat to it.mLon }

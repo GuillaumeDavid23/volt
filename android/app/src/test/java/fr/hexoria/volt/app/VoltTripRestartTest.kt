@@ -373,6 +373,63 @@ class VoltTripRestartTest {
     }
 
     @Test
+    fun aFailureDuringARotationIsToldByTheNewScreen() {
+        val first = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
+            .setup()
+        `when`(routing.isPlanning).thenReturn(true)
+        assertTrue(VoltRouteFailure.holds(first.get(), ResultCodes.ROUTE_NOT_FOUND, emptyArray(), false))
+        // Its state is saved, it is not destroyed yet: a message shown now would be lost with it.
+        first.pause().stop()
+        repeat(3) { idle() }
+        assertTrue(first.get().told.isEmpty())
+        first.destroy()
+        val second = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
+            .create()
+        VoltRouteFailure.onPlanScreen(second.get())
+        idle()
+        assertTrue("not visible yet", second.get().told.isEmpty())
+        second.start().resume()
+        repeat(3) { idle() }
+        assertEquals(listOf(ResultCodes.ROUTE_NOT_FOUND), second.get().told)
+        assertTrue(first.get().told.isEmpty())
+    }
+
+    @Test
+    fun aFailureBehindAnotherAppIsToldOnTheWayBack() {
+        val a = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }.setup()
+        `when`(routing.isPlanning).thenReturn(true)
+        a.pause().stop()
+        assertTrue(VoltRouteFailure.holds(a.get(), ResultCodes.ROUTE_NOT_FOUND, emptyArray(), false))
+        repeat(3) { idle() }
+        assertTrue(a.get().told.isEmpty())
+        a.restart().start().resume()
+        repeat(3) { idle() }
+        assertEquals(listOf(ResultCodes.ROUTE_NOT_FOUND), a.get().told)
+    }
+
+    @Test
+    fun aSlowRepairShowsNoAlertOnThePlanNorTwoMessages() {
+        val a = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }.setup()
+            .get()
+        `when`(routing.isPlanning).thenReturn(true)
+        `when`(routing.isErrorEncountered).thenReturn(true)
+        // Refused through a charger, asked again as it is, refused again: another charger is looked for, slowly.
+        repeat(2) { assertTrue(VoltRouteFailure.holds(a, ResultCodes.INTERNAL_ERROR, emptyArray(), false)) }
+        assertFalse("before the preparation reacted", VoltRouteFailure.isShownOnPlan())
+        working = true
+        repeat(10) {
+            idle()
+            assertFalse(VoltRouteFailure.isShownOnPlan())
+        }
+        assertTrue(a.told.isEmpty())
+        // Nothing left to try.
+        working = false
+        repeat(3) { idle() }
+        assertTrue(VoltRouteFailure.isShownOnPlan())
+        assertEquals(listOf(ResultCodes.INTERNAL_ERROR), a.told)
+    }
+
+    @Test
     fun whileGuidingAFailureIsNotHeld() {
         `when`(routing.isNavigating).thenReturn(true)
         assertFalse(VoltRouteFailure.holds(screen(), ResultCodes.ROUTE_NOT_FOUND, emptyArray(), false))

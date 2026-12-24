@@ -402,17 +402,24 @@ UNIT_CLASS_TEST(StorageDownloadTest, UnchangedMapDeletedMeanwhileStaysDeleted)
 
 UNIT_CLASS_TEST(StorageDownloadTest, ValidationFailureCleansUpBeforeLogging)
 {
-  // Inspect the state where Debug logging would abort, for both hash and read errors.
+  // The failure is logged once, as a warning (an error would abort the Debug builds given to testers), after the
+  // ready file is cleaned up, for both hash and read errors.
   static std::string readyPath;
   static bool failureNotified;
   static bool cleanedBeforeError;
   static size_t errors;
+  static size_t warnings;
   auto const oldLogger =
       base::SetLogMessageFn([](base::LogLevel level, base::SrcPoint const & src, std::string const & message)
   {
-    if (level == LERROR)
+    if (level >= LERROR)
     {
       ++errors;
+      return;
+    }
+    if (level == LWARNING && message.find("Integrity check error") != std::string::npos)
+    {
+      ++warnings;
       cleanedBeforeError = failureNotified && !Platform::IsFileExistsByFullPath(readyPath);
       return;
     }
@@ -425,6 +432,7 @@ UNIT_CLASS_TEST(StorageDownloadTest, ValidationFailureCleansUpBeforeLogging)
     failureNotified = false;
     cleanedBeforeError = false;
     errors = 0;
+    warnings = 0;
     Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
     InitStorage(storage, [](CountryId const &, LocalFilePtr const) { TEST(false, ("Invalid map was registered")); },
                 [&storage](CountryId const & countryId)
@@ -438,7 +446,8 @@ UNIT_CLASS_TEST(StorageDownloadTest, ValidationFailureCleansUpBeforeLogging)
       TEST(Platform::RemoveFileIfExists(readyPath), ());
     QueueValidation(storage);
     DrainFileAndGui();
-    TEST_EQUAL(errors, 1, (removeFile));
+    TEST_EQUAL(errors, 0, (removeFile));
+    TEST_EQUAL(warnings, 1, (removeFile));
     TEST(cleanedBeforeError, (removeFile));
     TEST(!storage.IsDownloadInProgress(), (removeFile));
   }

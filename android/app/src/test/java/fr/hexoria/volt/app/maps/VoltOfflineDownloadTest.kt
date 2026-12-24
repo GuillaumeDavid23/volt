@@ -19,7 +19,6 @@ import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.places.VoltPlacesStore
-import fr.hexoria.volt.app.testers.VoltTesterWelcome
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.ev.packs.OfflineStatus
@@ -569,9 +568,9 @@ class VoltOfflineDownloadTest {
     @Test
     fun aNewInstallationJoinsThenDownloadsInOneAction() {
         server.denied = true
-        assertTrue(VoltTesterWelcome.due(app))
+        assertFalse(VoltTesters.enrolled(app))
         acceptInvitation()
-        assertFalse(VoltTesterWelcome.due(app))
+        assertTrue(VoltTesters.enrolled(app))
         ask(SOMME)
         mapArrives(SOMME)
         assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
@@ -589,7 +588,7 @@ class VoltOfflineDownloadTest {
         server.denied = true
         restart()
         assertNull("nothing starts by itself on the maps", view)
-        assertTrue(VoltTesterWelcome.due(app))
+        assertFalse(VoltTesters.enrolled(app))
         acceptInvitation()
         assertEquals("d-1" to "key-1", VoltUpdates.prefs(app).run { login to password })
         assertTrue(pack.exists())

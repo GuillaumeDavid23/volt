@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!-- Splash and About signature (VoltNav brand line). -->
-  <string name="volt_brand_tagline">Vaše elektrická navigace</string>
+  <string name="volt_brand_tagline">Navigace, která zná vaše auto</string>
 </resources>

@@ -60,10 +60,8 @@
   <string name="volt_picker_liters">%1$s l/100 km</string>
   <string name="volt_picker_detailed">detailed profile with charging curve</string>
   <string name="volt_welcome_vehicle_title">Which vehicle do you drive?</string>
-  <string name="volt_welcome_vehicle_text">Add it to see range, charging stops and the cost of your trips. Electric or not, it takes ten seconds. You can also do it later in Settings, My vehicles.</string>
   <string name="volt_welcome_vehicle_choose">Choose my vehicle</string>
   <string name="volt_welcome_vehicle_later">Later</string>
-  <string name="volt_welcome_vehicle_done">%1$s is your active vehicle. Its figures can be corrected in My vehicles.</string>
   <string name="volt_garage_edit">Edit</string>
   <string name="volt_garage_edit_name">Name</string>
   <string name="volt_garage_edit_battery">Usable battery capacity (kWh)</string>

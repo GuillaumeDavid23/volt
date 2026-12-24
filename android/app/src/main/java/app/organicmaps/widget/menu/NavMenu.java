@@ -94,6 +94,8 @@ public class NavMenu implements DefaultLifecycleObserver
       public void onStateChanged(@NonNull View bottomSheet, int newState)
       {
         VoltNavPanelView.onExpanded(bottomFrame, newState == BottomSheetBehavior.STATE_EXPANDED);
+        if (newState == BottomSheetBehavior.STATE_EXPANDED || newState == BottomSheetBehavior.STATE_COLLAPSED)
+          VoltNavPanelView.onSettled(bottomFrame, newState == BottomSheetBehavior.STATE_EXPANDED);
         if (newState == BottomSheetBehavior.STATE_COLLAPSED || newState == BottomSheetBehavior.STATE_HIDDEN)
         {
           mBottomSheetBackground.setVisibility(View.GONE);
@@ -223,7 +225,18 @@ public class NavMenu implements DefaultLifecycleObserver
 
   public void expandNavBottomSheet()
   {
+    // Volt: a sheet restored open with the activity tells no change of state, its arrow and the dimmed map follow.
+    if (getBottomSheetState() == BottomSheetBehavior.STATE_EXPANDED)
+      showExpanded();
     mNavBottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+  }
+
+  private void showExpanded()
+  {
+    VoltNavPanelView.onExpanded(mBottomFrame, true);
+    VoltNavPanelView.onSettled(mBottomFrame, true);
+    mBottomSheetBackground.setVisibility(View.VISIBLE);
+    mBottomSheetBackground.setAlpha(1);
   }
 
   public int getBottomSheetState()

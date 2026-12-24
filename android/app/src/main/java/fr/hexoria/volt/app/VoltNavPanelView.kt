@@ -84,6 +84,15 @@ object VoltNavPanelView {
         root.findViewById<View>(R.id.volt_nav_more)?.rotation = if (expanded) HALF_TURN else 0f
     }
 
+    /** The sheet is at rest, open or folded: an open one shortens its header for the commands (see [fit]). */
+    @JvmStatic
+    fun onSettled(root: View, expanded: Boolean) {
+        val header = root.findViewById<View>(R.id.line_frame) ?: return
+        if ((header.getTag(R.id.volt_nav_more) == true) == expanded) return
+        header.setTag(R.id.volt_nav_more, expanded)
+        header.requestLayout()
+    }
+
     @JvmStatic
     fun bind(root: View, panel: VoltNavTrip.Panel?) {
         root.findViewById<TextView>(R.id.volt_nav_duration_label)?.let { label ->
@@ -113,6 +122,9 @@ object VoltNavPanelView {
      * commands part) so the battery line keeps its place next to the arrival time. Only where the banner would still
      * be covered (none of the captured screens), the battery line goes too: the turn comes first.
      * The level now keeps its source and the later levels stay marked as planned at every step.
+     *
+     * Alpha 6.1: once the panel is open, the header aims at half of that room, never giving the battery up for it:
+     * in landscape the commands had a single line.
      */
     @JvmStatic
     fun fit(root: View, maxHeight: Int) {
@@ -120,19 +132,22 @@ object VoltNavPanelView {
         val panel = header.getTag(R.id.volt_a451_nav_panel) as? VoltNavTrip.Panel
         val width = header.width
         if (width == 0 || panel == null || panel.energy == NavDisplay.EnergyLayout.NONE) return
-        val key = listOf(width, maxHeight, panel)
+        val open = header.getTag(R.id.volt_nav_more) == true
+        val key = listOf(width, maxHeight, panel, open)
         if (header.getTag(R.id.volt_a451_nav_fit_key) == key) return
         header.setTag(R.id.volt_a451_nav_fit_key, key)
         val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
         val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        var chosen = LEVEL_TIME
-        for (level in LEVEL_FULL until LEVEL_TIME) {
+        fun first(levels: IntRange, limit: Int): Int? = levels.firstOrNull { level ->
             applyLevel(root, panel, level)
             header.measure(widthSpec, heightSpec)
-            if (header.measuredHeight <= maxHeight) {
-                chosen = level
-                break
-            }
+            header.measuredHeight <= limit
+        }
+        val folded = first(LEVEL_FULL until LEVEL_TIME, maxHeight) ?: LEVEL_TIME
+        val chosen = if (open && folded < LEVEL_ENERGY) {
+            first(folded..LEVEL_ENERGY, maxHeight / 2) ?: LEVEL_ENERGY
+        } else {
+            folded
         }
         header.setTag(R.id.volt_a451_nav_level, chosen)
         applyLevel(root, panel, chosen)

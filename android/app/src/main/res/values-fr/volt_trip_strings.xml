@@ -78,6 +78,16 @@
   <string name="volt_resume_waiting">En attente de votre position. Le guidage démarrera dès qu\'elle arrivera.</string>
   <string name="volt_resume_failed_title">Itinéraire introuvable</string>
   <string name="volt_resume_failed_text">Votre trajet reste enregistré. Vous pouvez réessayer.</string>
+  <string name="volt_no_map_position">Pas de carte à votre position</string>
+  <string name="volt_no_map_position_text">Aucune carte de VoltNav ne couvre l\'endroit où vous êtes. Choisissez un autre point de départ.</string>
+  <string name="volt_no_map_start">Pas de carte pour ce départ</string>
+  <string name="volt_no_map_start_text">Aucune carte de VoltNav ne couvre ce point de départ. Choisissez-en un autre.</string>
+  <string name="volt_no_map_stop">Pas de carte pour cette étape</string>
+  <string name="volt_no_map_stop_text">Aucune carte de VoltNav ne couvre cette étape. Retirez-la ou choisissez-en une autre.</string>
+  <string name="volt_no_map_finish">Pas de carte pour cette destination</string>
+  <string name="volt_no_map_finish_text">Aucune carte de VoltNav ne couvre cette destination. Choisissez-en une autre.</string>
+  <string name="volt_no_map_several">Pas de carte pour ce trajet</string>
+  <string name="volt_no_map_several_text">Aucune carte de VoltNav ne couvre plusieurs points de ce trajet. Choisissez d\'autres lieux.</string>
   <string name="volt_charge_resumed_line">Entre %1$d %% et %2$d %% : VoltNav était fermé et la recharge a pu s\'arrêter. Vérifiez sur le tableau de bord.</string>
   <string name="volt_charge_left_line">La voiture semble être partie à %1$s : la recharge est comptée jusque-là. Vérifiez le niveau sur le tableau de bord.</string>
   <string name="volt_maps_dl_title">Cartes nécessaires pour ce trajet</string>

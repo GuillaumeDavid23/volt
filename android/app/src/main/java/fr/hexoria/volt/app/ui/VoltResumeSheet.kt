@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Pair
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
@@ -73,13 +74,14 @@ object VoltResumeSheet {
 
     /**
      * The resumed trip's route could not be built: the trip is kept. [answer] tells whether to ask for it again; it is
-     * not called when the screen goes away without an answer.
+     * not called when the screen goes away without an answer. [reason]: title and message, when more is known.
      */
-    fun askRetry(activity: Activity, answer: (again: Boolean) -> Unit) {
+    fun askRetry(activity: Activity, reason: Pair<String, String>? = null, answer: (again: Boolean) -> Unit) {
         shown?.dismiss()
+        val saved = activity.getString(R.string.volt_resume_failed_text)
         shown = MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
-            .setTitle(R.string.volt_resume_failed_title)
-            .setMessage(R.string.volt_resume_failed_text)
+            .setTitle(reason?.first ?: activity.getString(R.string.volt_resume_failed_title))
+            .setMessage(listOfNotNull(reason?.second, saved).joinToString("\n\n"))
             .setNegativeButton(R.string.close) { _, _ -> answer(false) }
             .setPositiveButton(R.string.volt_setup_retry) { _, _ -> answer(true) }
             .setOnCancelListener { answer(false) }

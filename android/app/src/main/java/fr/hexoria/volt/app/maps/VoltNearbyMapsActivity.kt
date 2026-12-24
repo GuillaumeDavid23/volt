@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.edit
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
@@ -163,12 +164,23 @@ class VoltNearbyMapsFragment : Fragment() {
             VoltHaptics.confirm(it)
             startDownload()
         }
+        showOutside(view)
         // Once the screen was seen, from any entry, the first launch proposal is not needed any more.
         VoltNearbyMapsActivity.markOffered(requireContext())
         downloadStep = step(VoltOfflineDownload.view)
         search(savedRadius())
         VoltDataManager.addListener(onPacks)
         VoltOfflineDownload.addListener(onDownload)
+    }
+
+    /** Maps kept from an older list: on the phone, but nothing on this screen can offer or update them. */
+    private fun showOutside(view: View) {
+        val names = MapManager.nativeGetNamesOutsideTheList()
+        view.findViewById<View>(R.id.volt_nearby_outside).isVisible = names.isNotEmpty()
+        if (names.isEmpty()) return
+        view.findViewById<TextView>(R.id.volt_nearby_outside_names).text = names.sorted().joinToString()
+        view.findViewById<TextView>(R.id.volt_nearby_outside_detail).text =
+            resources.getQuantityString(R.plurals.volt_nearby_outside, names.size)
     }
 
     override fun onDestroyView() {

@@ -78,4 +78,9 @@
   <string name="volt_offline_region_update">Carte installée, mettez VoltNav à jour pour la recherche détaillée</string>
   <string name="volt_offline_region_left">Carte installée, recherche détaillée à terminer</string>
   <string name="volt_nearby_paused">en pause, %1$s</string>
+  <string name="volt_nearby_outside_title">Hors de la liste actuelle</string>
+  <plurals name="volt_nearby_outside">
+    <item quantity="one">Cette carte n’est plus proposée. Vous pouvez encore la consulter, mais VoltNav n’y guide pas et elle ne sera plus mise à jour.</item>
+    <item quantity="other">Ces cartes ne sont plus proposées. Vous pouvez encore les consulter, mais VoltNav n’y guide pas et elles ne seront plus mises à jour.</item>
+  </plurals>
 </resources>

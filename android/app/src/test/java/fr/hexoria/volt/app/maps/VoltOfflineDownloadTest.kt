@@ -90,6 +90,7 @@ class VoltOfflineDownloadTest {
         val left = mutableMapOf(SOMME to 1000L, OISE to 500L, NORD to 800L)
         val observers = mutableListOf<MapManager.StorageCallback>()
         val asked = mutableListOf<String>()
+        var outside = emptyArray<String>()
 
         /** Stops one map; like the core, the queue then gives its turn to the next one. */
         fun stop(id: String) {
@@ -234,6 +235,7 @@ class VoltOfflineDownloadTest {
         }
         core.`when`<String> { MapManager.nativeGetName(anyString()) }
             .thenAnswer { it.getArgument<String>(0).substringAfterLast('_') }
+        core.`when`<Array<String>> { MapManager.nativeGetNamesOutsideTheList() }.thenAnswer { phone.outside }
         for (stop in listOf({ MapManager.nativePause(anyString()) }, { MapManager.cancel(anyString()) })) {
             core.`when`<Unit> { stop() }.thenAnswer { phone.stop(it.getArgument(0)) }
         }
@@ -320,6 +322,30 @@ class VoltOfflineDownloadTest {
         idle(11 * 60_000)
         assertTrue(pack.exists())
         assertEquals(OfflineStatus.READY, view?.status)
+    }
+
+    /** A Belgian map of the Alpha 5 under the France-only list: named and explained, never silently stale. */
+    @Test
+    @Config(qualifiers = "fr-rFR")
+    fun aMapOutsideTheListIsExplained() {
+        fun outside(vararg names: String): View {
+            phone.outside = arrayOf(*names)
+            val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+            a.get().setTheme(R.style.MwmTheme)
+            val screen = VoltNearbyMapsFragment()
+            a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
+            return screen.requireView().findViewById(R.id.volt_nearby_outside)
+        }
+
+        fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
+        assertEquals(View.GONE, outside().visibility)
+        val one = outside("Hainaut")
+        assertEquals(View.VISIBLE, one.visibility)
+        assertEquals("Hainaut", one.text(R.id.volt_nearby_outside_names))
+        assertTrue(one.text(R.id.volt_nearby_outside_detail).startsWith("Cette carte n’est plus proposée"))
+        val two = outside("Hainaut", "Anvers")
+        assertEquals("Anvers, Hainaut", two.text(R.id.volt_nearby_outside_names))
+        assertTrue(two.text(R.id.volt_nearby_outside_detail).startsWith("Ces cartes ne sont plus proposées"))
     }
 
     /** Emulator, 23/12: the screen and the download asked each other for the catalog again, every second. */

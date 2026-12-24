@@ -64,7 +64,10 @@ commun à toutes les livraisons Android et iOS : origine et licence de chaque fi
 (`tools/volt/release_content.tsv`), aucun serveur de cartes d'Organic Maps, mentions obligatoires présentes.
 
 Gradle produit un bundle **non signé** ; ajouter `--unsigned` au contrôle à cette étape. Guillaume le signe sur son PC
-avec `Signer-Google-Play.ps1`, qui crée la clé d'envoi K2 au premier usage. Relancer ensuite le contrôle sans option.
+avec `Signer-Google-Play.ps1`, qui crée la clé d'envoi au premier usage et affiche l'empreinte publique de son certificat. L'inscrire
+dans `RELEASES.json` (`play_upload_certificate`), puis relancer le contrôle sur le fichier signé :
+`play_bundle.py <fichier signé> --commit <SHA de la candidate> --previous <plus haut numéro de la Console> --report <archive>.json`.
+Il refuse un autre commit, un numéro déjà remis (registre et Console), une signature invalide ou partielle, un autre certificat.
 Sans `-Pvolt.mapsBaseUrl`, Gradle refuse la variante.
 
 `-Parm64` couvre les téléphones récents. Un proche sur un ancien téléphone 32 bits ne verrait pas l'application.

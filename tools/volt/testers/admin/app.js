@@ -374,10 +374,10 @@ function invite(tester) {
   ask(tester ? 'Nouveau téléphone pour ' + tester.name : 'Inviter un testeur', [
     !tester && field('label', 'Prénom ou pseudonyme', { required: true, maxlength: 60, autocomplete: 'off' }),
     !tester && h('div', { class: 'pair' }, field('group', 'Groupe', { required: true, maxlength: 40 }, 'proches'), field('channel', 'Installation', CHANNELS, 'play')),
-    h('div', { class: 'pair' }, field('max_uses', 'Téléphones autorisés', { type: 'number', min: 1, max: 100 }, tester ? 1 : 2), field('days', 'Valable (jours)', { type: 'number', min: 1, max: 365 }, 30)),
+    h('div', { class: 'pair' }, !tester && field('max_uses', 'Places (groupe seulement)', { type: 'number', min: 1, max: 100 }, 1), field('days', 'Valable (jours)', { type: 'number', min: 1, max: 365 }, 30)),
     !tester && field('kind', 'Pour', [['invitation', 'Une seule personne'], ['group', 'Un groupe : chaque téléphone est un testeur différent']], 'invitation'),
   ], 'Créer l\'invitation', async (v) => {
-    const r = await api('invitations', { ...v, max_uses: +v.max_uses, days: +v.days, ...(tester ? { label: tester.name, group: tester.grp, channel: tester.channel, tester: tester.id } : {}) });
+    const r = await api('invitations', { ...v, max_uses: +(v.max_uses || 1), days: +v.days, ...(tester ? { label: tester.name, group: tester.grp, channel: tester.channel, tester: tester.id } : {}) });
     const code = r.code.match(/.{4}/g).join('-'), cells = qr(r.link), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     svg.setAttribute('viewBox', '-4 -4 41 41');

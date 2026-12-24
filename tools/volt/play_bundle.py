@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Checks a VoltNav bundle (.aab) before it is uploaded by hand to Google Play (docs/volt/PLAY_INTERNAL_TEST_PREP.md).
 
-  play_bundle.py <bundle.aab> [--production] [--previous N] [--unsigned]
+  play_bundle.py <bundle.aab> [--production] [--previous N] [--commit SHA] [--certificate SHA256] [--unsigned] [--report F.json]
 
 Refuses: another application ID, a debuggable build, the private updater or a development screen, the tester programme
 in a production bundle (or its absence in a test one), a 64-bit library not aligned on 16 KB, a versionCode that does
 not exceed the last one sent to Play, a crash that Android vitals could not read (C++ symbols, R8 mapping, commit:
-docs/volt/ANDROID_VITALS.md), no signature, or the public debug key; and everything release_content.py refuses in any
-delivery (origin and licence of the files, servers of Organic Maps, credits). Prints the figures to write down.
+docs/volt/ANDROID_VITALS.md), another commit than the one asked for (default: HEAD), no signature, one that does not
+verify or does not cover every file, another certificate than the expected upload key; and everything release_content.py refuses in any
+delivery (origin and licence of the files, servers of Organic Maps, credits). Prints the figures to write down, kept in
+--report with the refusals.
 Nothing is sent anywhere. Python 3.9+; keytool (any JDK) reads the signature.
 """
 
@@ -75,7 +77,7 @@ def readable_crashes(bundle):
     return wrong, m and m.group(1).decode(), ids
 
 
-def problems(bundle, production=False, previous=0, allowed=None):
+def problems(bundle, production=False, previous=0, allowed=None, expected=None):
     """(what is wrong, what to write down) for an open bundle, signature aside."""
     wrong, names = [], bundle.namelist()
     manifest = bundle.read("base/manifest/AndroidManifest.xml")
@@ -99,6 +101,8 @@ def problems(bundle, production=False, previous=0, allowed=None):
     wrong += release_content.problems(bundle, allowed)
     unreadable, commit, build_ids = readable_crashes(bundle)
     wrong += unreadable
+    if commit and expected and commit != expected:
+        wrong.append("built from %s, expected %s" % (commit, expected))
     return wrong, {"version_code": int(code) if (code or "").isdigit() else None, "version_name": attribute(manifest, "versionName"),
                    "abis": sorted({n.split("/")[2] for n in libs}),
                    "commit": commit, "build_ids": build_ids}
@@ -111,26 +115,59 @@ def signer(path):
     return m and m.group(1).replace(":", "").lower()
 
 
-def last_sent():
-    apks = json.loads(LEDGER.read_text(encoding="utf-8"))["apks"]
-    return max((a["version_code"] for a in apks if a["line"].startswith("play")), default=0)
+def verifies(path):
+    """The signature is valid and covers every file: keytool above only reads the certificate."""
+    r = subprocess.run(["jarsigner", "-J-Duser.language=en", "-verify", str(path)], capture_output=True, text=True)
+    return r.returncode == 0 and "jar verified" in r.stdout and "unsigned entries" not in r.stdout
+
+
+def signature_problems(path, key, expected):
+    """[key]: the certificate found, [expected]: the upload key's, both as hex SHA-256."""
+    if not key:
+        return ["not signed: upload key missing (Signer-Google-Play.ps1)"]
+    wrong = [] if verifies(path) else ["the signature does not verify, or leaves files out"]
+    if key.startswith(PUBLIC_KEY):
+        wrong.append("signed with the public debug key")
+    elif not expected:
+        wrong.append("nothing to compare the certificate %s with: --certificate, or play_upload_certificate in RELEASES.json" % key)
+    elif key != expected:
+        wrong.append("signed with %s, expected the upload key %s" % (key, expected))
+    return wrong
+
+
+def sha256(text):
+    """A certificate fingerprint as the Console or keytool writes it, to hex."""
+    value = re.sub(r"[\s:]", "", text or "").lower()
+    if value and not re.fullmatch("[0-9a-f]{64}", value):
+        raise argparse.ArgumentTypeError("not a SHA-256 fingerprint: " + text)
+    return value or None
+
+
+def last_sent(ledger):
+    """The highest number that must not come back: sent to Play, or handed over for it and withdrawn."""
+    return max((a["version_code"] for a in ledger["apks"] if a["line"].startswith("play")), default=0)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("bundle", type=Path)
     p.add_argument("--production", action="store_true", help="a googleRelease bundle")
-    p.add_argument("--previous", type=int, help="last versionCode sent to Play (default: RELEASES.json, line play-internal)")
+    p.add_argument("--previous", type=int, help="highest versionCode of the Console; the one of RELEASES.json (line play-internal) applies anyway")
+    p.add_argument("--commit", help="full SHA the bundle must come from (default: HEAD of this checkout)")
+    p.add_argument("--certificate", type=sha256, help="SHA-256 of the upload certificate (default: RELEASES.json)")
+    p.add_argument("--report", type=Path, help="writes the result there")
     p.add_argument("--unsigned", action="store_true", help="only a build check, not a bundle to upload")
     a = p.parse_args()
+    ledger = json.loads(LEDGER.read_text(encoding="utf-8"))
+    commit = a.commit or subprocess.run(["git", "-C", str(LEDGER.parent), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout
     with zipfile.ZipFile(a.bundle) as z:
-        wrong, facts = problems(z, a.production, last_sent() if a.previous is None else a.previous)
+        wrong, facts = problems(z, a.production, max(last_sent(ledger), a.previous or 0), expected=commit.strip().lower())
     key = signer(a.bundle)
-    if not a.unsigned and not key:
-        wrong.append("not signed: upload key missing (android/app/secure.properties)")
-    if key and key.startswith(PUBLIC_KEY):
-        wrong.append("signed with the public debug key")
+    if key or not a.unsigned:
+        wrong += signature_problems(a.bundle, key, a.certificate or sha256(ledger.get("play_upload_certificate")))
     facts.update(size=a.bundle.stat().st_size, sha256=hashlib.sha256(a.bundle.read_bytes()).hexdigest(), upload_certificate=key)
+    if a.report:
+        a.report.write_text(json.dumps({**facts, "file": a.bundle.name, "refused": wrong}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(facts, indent=2, ensure_ascii=False))
     for w in wrong:
         print("REFUSED: " + w, file=sys.stderr)

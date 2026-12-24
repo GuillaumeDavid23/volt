@@ -51,7 +51,13 @@ object VoltPlanningCamera {
     @JvmStatic
     fun init() {
         val controller = RoutingController.get()
-        controller.addRouteBuiltListener { onRouteBuilt() }
+        controller.addRouteBuiltListener(
+            object : RoutingController.RouteBuiltListener {
+                override fun onRouteBuildStarted() = onRouteAsked()
+
+                override fun onRouteBuilt() = this@VoltPlanningCamera.onRouteBuilt()
+            },
+        )
         controller.addNavigationStateListener { active -> if (active) camera.end() }
     }
 
@@ -146,6 +152,21 @@ object VoltPlanningCamera {
         VoltMapArea.of(host, listOf(covered))?.let { camera.onArea(it) }?.let(showBox)
     }
 
+    /** The driver may move the map before the first line is there: that view is kept too. */
+    internal fun onRouteAsked() {
+        if (RoutingController.get().isPlanning) camera.onRouteAsked(tripOf(routePoints().filter { !it.mIsPassed }))
+    }
+
+    /** What makes two routes the same trip to show. */
+    private fun tripOf(points: List<RouteMarkData>): Any {
+        val start = points.firstOrNull { it.mPointType == RouteMarkType.Start }
+        val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish }
+        // From the current position, its small changes are not another trip.
+        val ends = listOfNotNull(start?.takeIf { !it.mIsMyPosition }, finish)
+        // Another transport mode is another trip to show: its route, on the folded panel.
+        return ends.map { it.mLat to it.mLon } to RoutingController.get().lastRouterType
+    }
+
     private fun onRouteBuilt() {
         if (activity == null || !RoutingController.get().isPlanning) return
         readRoute()
@@ -165,12 +186,7 @@ object VoltPlanningCamera {
         val line = routeRect() ?: return
         unread = false
         val points = routePoints().filter { !it.mIsPassed }
-        val start = points.firstOrNull { it.mPointType == RouteMarkType.Start }
-        val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish }
-        // From the current position, its small changes are not another trip.
-        val ends = listOfNotNull(start?.takeIf { !it.mIsMyPosition }, finish)
-        // Another transport mode is another trip to show: its route, on the folded panel.
-        val trip = ends.map { it.mLat to it.mLon } to controller.lastRouterType
+        val trip = tripOf(points)
         val lats = points.map { it.mLat } + line[0] + line[2]
         val lons = points.map { it.mLon } + line[1] + line[3]
         if (camera.replaces(trip)) fold()

@@ -128,6 +128,50 @@ class PlanningCameraTest {
     }
 
     @Test
+    fun aMoveWhileTheFirstRouteIsBuiltIsKept() {
+        camera.onArea(portrait(1700))
+        camera.onMovedByDriver()
+        camera.onRouteAsked("a")
+        camera.onMovedByDriver()
+        // Asked again (first position, repair) before any route: still the driver's view.
+        camera.onRouteAsked("a")
+        assertNull(camera.onRoute("a", route))
+        camera.onRouteAsked("a")
+        assertNull("a charging stop was added", camera.onRoute("a", viaCharger))
+        assertNotNull("asked by the driver", camera.onWholeTripAsked())
+    }
+
+    @Test
+    fun aMoveBeforeTheRouteIsAskedForIsNotAboutIt() {
+        camera.onArea(portrait(1700))
+        camera.onMovedByDriver()
+        camera.onRouteAsked("a")
+        assertNotNull(camera.onRoute("a", route))
+    }
+
+    @Test
+    fun aMoveAboutTheFormerTripDoesNotHoldTheNextOne() {
+        camera.onArea(portrait(1700))
+        camera.onRoute("a", route)
+        camera.onMovedByDriver()
+        camera.onRouteAsked("b")
+        assertNotNull(camera.onRoute("b", viaCharger))
+        // While the next one is built, it is.
+        camera.onRouteAsked("c")
+        camera.onMovedByDriver()
+        assertNull(camera.onRoute("c", route))
+        // Another destination chosen meanwhile, or the planning closed: not any more.
+        camera.onRouteAsked("d")
+        camera.onMovedByDriver()
+        camera.onRouteAsked("e")
+        assertNotNull(camera.onRoute("e", viaCharger))
+        camera.onRouteAsked("f")
+        camera.onMovedByDriver()
+        camera.end()
+        assertNotNull(camera.onRoute("f", route))
+    }
+
+    @Test
     fun guidanceStopsTheOverviewAndComingBackToThePlanFramesAgain() {
         camera.onArea(portrait(1700))
         val box = camera.onRoute("a", route)

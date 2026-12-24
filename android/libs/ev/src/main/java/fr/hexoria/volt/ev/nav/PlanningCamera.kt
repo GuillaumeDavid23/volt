@@ -7,9 +7,10 @@ import kotlin.math.hypot
 
 /**
  * When the map shows the whole trip while it is planned: at each built route, then again whenever the free part of
- * the map changes (panel folded, opened or resized, screen rotated). A map moved by the driver is never taken back
- * for the same trip, even when a charging stop is added to it; another trip, or a new preparation, frames again.
- * Nothing is shown during guidance. The calls return the box to show, or null to leave the camera alone.
+ * the map changes (panel folded, opened or resized, screen rotated). A map moved by the driver once the route is
+ * asked for is never taken back for the same trip, even when a charging stop is added to it; another trip, or a new
+ * preparation, frames again. Nothing is shown during guidance. The calls return the box to show, or null to leave the
+ * camera alone.
  */
 class PlanningCamera {
     private var trip: Any? = null
@@ -17,7 +18,18 @@ class PlanningCamera {
     private var bubbles = false
     private var area: Area? = null
     private var movedByDriver = false
+
+    /** The trip whose route is asked for and not built yet, and whether the driver moved the map since. */
+    private var asked: Any? = null
+    private var movedSinceAsked = false
     private var shown: Bounds? = null
+
+    /** The route of [trip] is asked for: from now on the driver's gestures are about it. Asked again, they stay. */
+    fun onRouteAsked(trip: Any) {
+        if (trip == asked) return
+        asked = trip
+        movedSinceAsked = false
+    }
 
     /**
      * A route of [trip] (its ends and its transport mode, any value with equals) is built; [bounds] holds its line,
@@ -26,8 +38,10 @@ class PlanningCamera {
     fun onRoute(trip: Any, bounds: Bounds, bubbles: Boolean = false): Bounds? {
         if (trip != this.trip) {
             this.trip = trip
-            movedByDriver = false
+            movedByDriver = trip == asked && movedSinceAsked
         }
+        asked = null
+        movedSinceAsked = false
         route = bounds
         this.bubbles = bubbles
         shown = null
@@ -52,11 +66,13 @@ class PlanningCamera {
     /** The driver moved, zoomed or recentred the map. */
     fun onMovedByDriver() {
         if (route != null) movedByDriver = true
+        if (asked != null) movedSinceAsked = true
     }
 
     /** The driver asks for the whole trip again: the map follows it as if it had never been moved by hand. */
     fun onWholeTripAsked(): Bounds? {
         movedByDriver = false
+        movedSinceAsked = false
         shown = null
         return show()
     }
@@ -67,6 +83,8 @@ class PlanningCamera {
         route = null
         shown = null
         movedByDriver = false
+        asked = null
+        movedSinceAsked = false
     }
 
     private fun show(): Bounds? {

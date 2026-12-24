@@ -495,6 +495,21 @@ class TripKillCyclesTest {
     }
 
     @Test
+    fun aResumedTripWhoseRouteWasNeverFoundIsOfferedAgain() {
+        var p = kill(guidedTrip())
+        p.startup()
+        p.tapResume()
+        assertFalse(p.keeper.planningClosed(keep = true))
+        assertFalse(p.keeper.tripRoute)
+        p.om.delete()
+        p = kill(p)
+        assertTrue(p.startup() is StartupAction.Offer)
+        // Given up on the card.
+        p.keeper.end()
+        assertEquals(StartupAction.Nothing, kill(p).startup())
+    }
+
+    @Test
     fun aStaleSessionNeverTurnsAKeptRouteIntoAChargeResume() {
         val sessionFromAmiens = OpenSession("trip-amiens")
         val royan = TripSnapshot.parse(guidedTrip().disk.snapshot!!)!!

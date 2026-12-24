@@ -251,12 +251,22 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
      * death and dropped before anything is planned (MwmActivity.onResumeFragments) is not the driver closing the
      * trip (campaign 5, N1: relaunched from the recent apps, that cleanup erased the snapshot, the trip came back as
      * a bare planning, and the next death during its rebuild lost it). True when a trip ended.
+     *
+     * [keep]: its route was never found and the driver was told that the trip is saved. It is offered at the next
+     * start, on the card, where it can be given up: a kept route too, which would else come back by itself every time.
      */
-    fun planningClosed(): Boolean {
+    fun planningClosed(keep: Boolean = false): Boolean {
         if (!tripRoute) return false
         tripRoute = false
-        store.clear()
-        return true
+        val last = if (keep) snapshot() else null
+        if (last == null) {
+            store.clear()
+            return true
+        }
+        if (last.status == TripSnapshot.Status.CANCELLED) {
+            store.write(last.copy(status = TripSnapshot.Status.DRIVING, guiding = false).toJson())
+        }
+        return false
     }
 
     /** « Stop and keep the route », still guiding: the points as they are now ([stops]), kept through the rebuild. */

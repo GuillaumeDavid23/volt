@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.app.Activity
 import android.content.Context
+import android.content.DialogInterface
 import android.location.Location
 import android.os.Handler
 import android.os.Looper
@@ -165,16 +166,25 @@ internal object VoltNearest {
      * Strictly by distance: a bearing does not prove the road gets there, so it only says « derrière vous ». The
      * straight line is shown as such, never as a road distance.
      */
-    private fun <T> nearest(stops: List<T>, fix: NearestFix, at: (T) -> Pair<Double, Double>): List<NearStop<T>> =
-        NearestStops.pick(stops, fix.lat, fix.lon, fix.heading, stops.size, at)
-            .sortedBy { it.distanceKm }
-            .take(NearestStops.COUNT)
+    private fun <T> nearest(
+        stops: List<T>,
+        fix: NearestFix,
+        count: Int = NearestStops.COUNT,
+        at: (T) -> Pair<Double, Double>,
+    ): List<NearStop<T>> = NearestStops.pick(stops, fix.lat, fix.lon, fix.heading, stops.size, at)
+        .sortedBy { it.distanceKm }
+        .take(count)
 
-    private fun present(activity: Activity, snapshot: Snapshot, rows: List<Row>?) {
-        if (rows.isNullOrEmpty()) {
+    /**
+     * The first [NearestStops.COUNT] rows; for chargers « Voir tout » opens the other rows of the same request, so
+     * both lists come from one snapshot and one filter (the category search reads other data, in another order).
+     */
+    private fun present(activity: Activity, snapshot: Snapshot, all: List<Row>?, expanded: Boolean = false) {
+        if (all.isNullOrEmpty()) {
             search(activity, snapshot.kind)
             return
         }
+        val rows = if (expanded) all else all.take(NearestStops.COUNT)
         val count = rows.size
         val title = if (snapshot.kind == Kind.CHARGER) {
             activity.resources.getQuantityString(R.plurals.volt_nearest_chargers_n, count, count)
@@ -188,13 +198,15 @@ internal object VoltNearest {
                 isVisible = true
             }
         }
-        val dialog = MaterialAlertDialogBuilder(activity)
+        val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(title)
             // Three choices in large text are taller than a small screen.
             .setView(ScrollView(activity).apply { addView(list) })
-            .setNeutralButton(R.string.volt_nearest_more) { _, _ -> search(activity, snapshot.kind) }
             .setNegativeButton(android.R.string.cancel, null)
-            .create()
+        seeAll(activity, snapshot, all, rows.size, expanded)?.let {
+            builder.setNeutralButton(R.string.volt_nearest_more, it)
+        }
+        val dialog = builder.create()
         rows.forEach { row ->
             val v = LayoutInflater.from(activity).inflate(R.layout.volt_nearest_row, list, false)
             v.findViewById<TextView>(R.id.volt_nearest_row_title).text = row.title
@@ -212,6 +224,25 @@ internal object VoltNearest {
         dialog.show()
     }
 
+    /** Fuel: the category search (its stations are those of the map). Chargers: the other rows, once, when any. */
+    private fun seeAll(
+        activity: Activity,
+        snapshot: Snapshot,
+        all: List<Row>,
+        shown: Int,
+        expanded: Boolean,
+    ): DialogInterface.OnClickListener? = when {
+        snapshot.kind == Kind.FUEL -> DialogInterface.OnClickListener { _, _ -> search(activity, snapshot.kind) }
+
+        !expanded && all.size > shown -> DialogInterface.OnClickListener { _, _ ->
+            if (snapshot.request == request && !activity.isFinishing && !activity.isDestroyed) {
+                present(activity, snapshot, all, expanded = true)
+            }
+        }
+
+        else -> null
+    }
+
     private fun rows(context: Context, s: Snapshot): List<Row>? = when (s.kind) {
         Kind.CHARGER -> chargers(context, s)
         Kind.FUEL -> s.prices?.let { prices -> s.fuel?.let { fuel(context, s, prices, it) } }
@@ -221,7 +252,7 @@ internal object VoltNearest {
         val fix = snap.fix
         val car = snap.car
         val found = VoltNearestChargers.around(fix.lat, fix.lon, car) ?: return null
-        return nearest(found.stations, fix) { it.lat to it.lon }.map { n ->
+        return nearest(found.stations, fix, ALL_CHARGERS) { it.lat to it.lon }.map { n ->
             val s = n.stop
             val parts = mutableListOf(distance(context, n))
             NearestLabels.chargerPower(s, car?.profile)?.let { p ->
@@ -303,6 +334,8 @@ internal object VoltNearest {
         Kind.FUEL -> VoltHomeActions.searchFuel(activity)
     }
 
+    /** « Voir tout » for chargers: the nearest of the same request, enough to choose without a long list. */
+    private const val ALL_CHARGERS = 10
     private const val MAP_SEARCH_MS = 3_000L
     private const val NANOS_PER_MS = 1_000_000L
     private const val MPS_TO_KMH = 3.6

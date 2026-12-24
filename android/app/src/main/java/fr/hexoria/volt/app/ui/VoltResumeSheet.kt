@@ -11,6 +11,7 @@ import android.util.Pair
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -88,6 +89,11 @@ object VoltResumeSheet {
             .setOnCancelListener { answer(false) }
             .show()
             .also { closeWith(activity, it) }
+    }
+
+    /** A route was found meanwhile: the question of [askRetry] is over, without an answer. */
+    fun closeRetry() {
+        (shown as? AlertDialog)?.dismiss()
     }
 
     /** [close] runs before the answer, which may open another screen. */

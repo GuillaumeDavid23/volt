@@ -45,4 +45,16 @@ object ResumeOrigin {
         start.isPosition && Geo.distanceKm(start.lat, start.lon, fix.lat, fix.lon) <= NEAR_KM -> Step.READY
         else -> Step.REBUILD
     }
+
+    /**
+     * What [step] becomes once no route was found from the start: nothing while no map covers the car ([carHasMap]),
+     * a new route as soon as one does. A failure from a covered place is asked again only from another place.
+     */
+    @JvmStatic
+    fun afterFailure(step: Step, startHasMap: Boolean, carHasMap: Boolean): Step = when {
+        !carHasMap -> Step.WAIT
+        step == Step.READY && !startHasMap -> Step.REBUILD
+        step == Step.READY -> Step.WAIT
+        else -> step
+    }
 }

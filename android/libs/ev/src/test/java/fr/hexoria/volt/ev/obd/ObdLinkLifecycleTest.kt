@@ -274,8 +274,11 @@ class ObdLinkLifecycleTest {
         assertEquals(ObdFailureCause.UNREACHABLE, obd.lastFailure!!.cause)
         // The car is switched on and the driver opens VoltNav: the source starts and tries again.
         car.present = true
+        val before = workers()
         obd.start()
         obd.stop()
+        // It may still be opening or closing the link that this test polls itself below.
+        waitFor(what = "the worker to leave") { (workers() - before).isEmpty() }
         assertNull("starting the source lifts the dormancy", obd.dormancy)
         obd.pollOnce()
         assertEquals(ConnectionState.CONNECTED, obd.connectionState)

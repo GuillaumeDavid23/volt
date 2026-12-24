@@ -15,8 +15,14 @@ data class NearestFix(
     val bearingDeg: Double?,
     val speedKmh: Double?,
 ) {
-    /** Too old or too vague to choose stops around: the map search instead. */
-    val usable: Boolean get() = ageMs in 0..MAX_AGE_MS && (accuracyM == null || accuracyM <= MAX_ACCURACY_M)
+    /**
+     * Too old or too vague to choose stops around: the map search instead. On the move, the way driven since the fix
+     * adds to its accuracy: at 90 km/h a fix of 100 s is 2.5 km behind the car.
+     */
+    val usable: Boolean get() = ageMs in 0..MAX_AGE_MS && (accuracyM ?: 0.0) + driftM <= MAX_ACCURACY_M
+
+    /** How far the car may have gone since the fix, at its last known speed; 0 without one. */
+    val driftM: Double get() = (speedKmh?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0) / KMH_PER_MPS * ageMs / MS_PER_S
 
     /** The heading only for a recent fix: at 90 km/h a 10 s old bearing is 250 m behind. */
     val heading: Heading?
@@ -36,5 +42,7 @@ data class NearestFix(
         const val HEADING_AGE_MS = 10_000L
         const val FRESH_MS = 30_000L
         private const val MS_PER_MIN = 60_000L
+        private const val MS_PER_S = 1_000.0
+        private const val KMH_PER_MPS = 3.6
     }
 }

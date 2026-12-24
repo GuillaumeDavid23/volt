@@ -13,11 +13,24 @@ class NearestFixTest {
     @Test
     fun `an old or vague fix is not used`() {
         assertTrue(fix(1_000).usable)
-        assertTrue(fix(120_000).usable)
-        assertFalse(fix(120_001).usable)
+        assertTrue(fix(120_000, speed = null).usable)
+        assertFalse(fix(120_001, speed = null).usable)
         assertFalse(fix(-1).usable)
         assertFalse(fix(1_000, accuracyM = 1_500.0).usable)
         assertTrue(fix(1_000, accuracyM = null).usable)
+    }
+
+    @Test
+    fun `the way driven since the fix counts as vagueness`() {
+        // 90 km/h is 25 m/s: 30 s is 750 m, plus 10 m of accuracy.
+        assertEquals(750.0, fix(30_000).driftM, 1e-9)
+        assertTrue(fix(30_000).usable)
+        // 40 s is 1 km: the car is no longer near the fix.
+        assertFalse(fix(40_000).usable)
+        assertFalse(fix(119_000).usable)
+        // Standing, the same age is fine.
+        assertTrue(fix(119_000, speed = 0.0).usable)
+        assertFalse(fix(20_000, accuracyM = 600.0).usable)
     }
 
     @Test

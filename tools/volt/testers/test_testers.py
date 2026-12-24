@@ -865,6 +865,25 @@ class Profiles(HttpBase):
         self.assertFalse(self.call("POST", "/api/v1/me", {"version_code": 201}, self.basic(e))[1]["telemetry"])
         self.assertEqual([], self.store.testers())
 
+    def test_each_kind_of_access_opens_what_the_table_says(self):
+        """docs/volt/TESTERS.md §7, table of the rights. The maps are public: they do not come through this door."""
+        files = {"packs": "/packs/FR/addresses.sqlite.gz", "prices": "/packs/fuel/fuel-prices-FR.json", "traffic": "/traffic/traffic-FR.json",
+                 "apk": "/updates/v1/apk/VoltNav-200-abc-arm64.apk"}
+        def opens(e):
+            return {k: self.call("GET", "/internal/auth", headers={**(self.basic(e) if e else {}), "X-Forwarded-Uri": u})[0] for k, u in files.items()}
+        def all_(code, **but):
+            return {**dict.fromkeys(files, code), **but}
+        self.assertEqual(all_(401), opens(None))
+        self.assertEqual(all_(403), opens(self.make()[1]))
+        play, alpha = (self.call("POST", "/api/v1/enroll", {"code": self.store.create_invitation("x", channel=c)[1], "name": "x", "version_code": 200,
+                       "install_id": str(uuid.uuid4()), "platform": "android", "age_15": True})[1] for c in ("play", "alpha"))
+        self.assertEqual(all_(200, apk=403), opens(play))
+        self.assertEqual(all_(200), opens(alpha))
+        self.store.suspend(alpha["user_id"], "terms", "x")
+        self.assertEqual(all_(200, apk=403), opens(alpha))
+        self.store.revoke_device(play["device"])
+        self.assertEqual(all_(401), opens(play))
+
     def test_the_name_alone_opens_nothing(self):
         _, e = self.make()
         for login in ("Zoé", "zoe", e["user_id"], e["device"]):

@@ -179,6 +179,29 @@ Connexion : mot de passe de 14 caractères au moins (scrypt), code à usage uniq
 - Les 500 derniers mètres sont masqués partout, borne comprise. Le journal joint à un plantage ne contient ni position, ni
   donnée d'énergie d'un testeur.
 
+### Ce que chaque accès ouvre
+
+Les fichiers déjà sur le téléphone restent utilisables dans tous les cas. Tableau essayé par
+`test_each_kind_of_access_opens_what_the_table_says`.
+
+| | Navigation, cartes 261223 | Packs de recherche, prix, trafic | APK privées | Signaler, missions | Partager des mesures |
+|---|---|---|---|---|---|
+| Sans invitation ni profil | oui | non | non | non | non |
+| Profil sans invitation | oui | non | non | non | oui, si choisi |
+| Testeur, Google Play | oui | oui | non, Google Play seul | oui | oui, si choisi |
+| Testeur, canal privé | oui | oui | oui, selon le déploiement | oui | oui, si choisi |
+| Suspendu | oui | oui | non | non | ce qui était choisi continue ; rien de nouveau |
+| Retiré, ou parti | oui | non | non | non | non |
+| Mot de passe commun historique | oui | oui | oui | non | non |
+
+Un accès suspendu garde les données de recherche : les conditions publiées ne citent pas leur arrêt. Le retrait de
+l'accès les ferme, si l'abus l'exige.
+
+**Mot de passe commun** : il ne sert plus qu'aux téléphones installés avant les invitations, dont l'Alpha 5. Personne ne
+le reçoit plus. Il ne se retire pas d'un coup : chaque téléphone concerné rejoint d'abord avec une invitation (l'app
+remplace alors elle-même l'ancien accès), puis Guillaume décide du retrait. Tant qu'il existe, un accès retiré peut être
+contourné par qui le connaît : c'est la raison de le fermer avant d'élargir le test.
+
 ### Limites connues
 
 - Le masquage des traces ne connaît que Domicile, Travail, le départ et l'arrivée. Un autre lieu privé où l'on passe sans

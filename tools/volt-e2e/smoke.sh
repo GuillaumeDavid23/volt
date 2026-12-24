@@ -230,6 +230,7 @@ finish() {
   # Renderer actually used (OpenGL ES or Vulkan, and which driver), as logged by the drape engine.
   grep -E 'support_manager.cpp.*Init\(\): Renderer' "$VOLT_OUT/logcat.txt" | sed 's/.*Renderer = /Renderer = /' | sort -u > "$VOLT_OUT/renderer.txt"
   adb shell settings put system accelerometer_rotation 1 >/dev/null 2>&1 || true
+  adb shell settings delete global hide_error_dialogs >/dev/null 2>&1 || true
   [ "$FAILED" = 0 ] && log "RESULT PASS" || log "RESULT FAIL"
   column -t "$VOLT_OUT/timings.tsv" 2>/dev/null || cat "$VOLT_OUT/timings.tsv"
   echo "Artifacts: $VOLT_OUT"
@@ -241,6 +242,9 @@ log "VoltNav smoke $(date -u +%FT%TZ) apk=$(basename "$APK") abi=$APK_ABIS from=
 adb uninstall "$VOLT_PKG" >/dev/null 2>&1 || true
 # Old ANR traces would be copied with this run's (emulator only: needs root).
 adb root >/dev/null 2>&1 && adb wait-for-device && adb shell 'rm -f /data/anr/*' 2>/dev/null
+# Under ARM translation the older version often stops responding: its system dialog would stay over the new one and take
+# every Back. crashed and new_anr read the logs, not the dialogs.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 clear_logs
 
 if [ -n "$FROM" ]; then

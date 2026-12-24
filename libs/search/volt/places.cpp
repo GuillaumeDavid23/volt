@@ -16,6 +16,7 @@
 #include <cctype>
 #include <cmath>
 #include <ctime>
+#include <limits>
 #include <map>
 #include <set>
 #include <unordered_map>
@@ -181,6 +182,15 @@ bool EndsWithOfTown(std::string const & foldedName, std::string const & town)
     if (foldedName.ends_with(std::string(of) + town))
       return true;
   return false;
+}
+
+// « Parking EFFIA Amiens Hôtel de ville » in Amiens: its name already says its town, so « de ville » is no other
+// commune (Ville, Oise) it would be put away from.
+bool NamesItsOwnTown(Place const & p)
+{
+  auto const city = SplitTokens(FoldForSearch(p.m_city));
+  auto const name = SplitTokens(FoldForSearch(p.m_name));
+  return !city.empty() && std::search(name.begin(), name.end(), city.begin(), city.end()) != name.end();
 }
 }  // namespace
 
@@ -553,7 +563,7 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     {
       if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(FoldForSearch(p.m_name)));
           town && town->m_town != FoldForSearch(p.m_city) && !town->m_centers.empty() &&
-          EndsWithOfTown(FoldForSearch(p.m_name), town->m_town))
+          EndsWithOfTown(FoldForSearch(p.m_name), town->m_town) && !NamesItsOwnTown(p))
       {
         sp.m_doubtfulPosition = std::none_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
         { return ms::DistanceOnEarth(c, p.m_latLon) <= kDoubtfulPositionKm * 1000; });
@@ -717,7 +727,8 @@ std::vector<ScoredPlace> SearchGeneric(std::vector<std::shared_ptr<Pack>> const 
     if (center)
       whatSize = tokens.size() - k;
   }
-  if (!center)
+  // In the town typed, from the user rather than from its centre.
+  if (!center || (pivot && ms::DistanceOnEarth(*center, *pivot) <= kTownReadingRadiusKm * 1000))
     center = pivot;
   if (!center)
     return {};
@@ -1017,6 +1028,10 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
       }
     }
     bool foundInTown = false;
+    // In the town typed, its places are ordered from the user ("parking amiens" in Amiens: the one next to them).
+    bool const userInTown =
+        pivot && std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
+    { return ms::DistanceOnEarth(c, *pivot) <= kTownReadingRadiusKm * 1000; });
     for (auto const & center : town->m_centers)
     {
       for (auto const & p : packs)
@@ -1026,9 +1041,9 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
           double const d = ms::DistanceOnEarth(center, sp.m_place.m_latLon);
           if (d > kTownReadingRadiusKm * 1000)
             continue;
-          sp.m_score = sp.m_textScore / (1.0 + d / 1000.0 / kTownReadingHalfScoreKm);
-          foundInTown = foundInTown || sp.m_textScore >= kMinPlaceTextScore;
           sp.m_distanceM = pivot ? ms::DistanceOnEarth(*pivot, sp.m_place.m_latLon) : -1.0;
+          sp.m_score = sp.m_textScore / (1.0 + (userInTown ? sp.m_distanceM : d) / 1000.0 / kTownReadingHalfScoreKm);
+          foundInTown = foundInTown || sp.m_textScore >= kMinPlaceTextScore;
           auto const same = std::find_if(all.begin(), all.end(), [&](ScoredPlace const & a)
           { return a.m_place.m_stableId == sp.m_place.m_stableId && a.m_region == sp.m_region; });
           if (same == all.end())
@@ -1067,20 +1082,24 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
           byKind[sp.m_place.m_label].push_back(&sp);
       for (auto & [kind, group] : byKind)
       {
-        // A village's few named places are not a list: its nearest one, named or not, is the answer.
-        if (std::count_if(group.begin(), group.end(), [](ScoredPlace const * sp)
-        { return !NamedOnlyByItsCategory(sp->m_place); }) < kNamedTownListMin)
-          continue;
+        // A named place goes before one named only « Parking » unless that one is much nearer, however many names
+        // the town has: a village's only named car park 2 km away does not pass the one next to the user.
         std::vector<double> scores;
         for (auto const * sp : group)
           scores.push_back(sp->m_score);
         std::sort(scores.begin(), scores.end(), std::greater<>());
-        std::stable_sort(group.begin(), group.end(), [](ScoredPlace const * a, ScoredPlace const * b)
+        // Ordered by the distance in the town, from the user there or else from its centre.
+        auto const rank = [&](ScoredPlace const * sp)
         {
-          bool const ga = NamedOnlyByItsCategory(a->m_place);
-          bool const gb = NamedOnlyByItsCategory(b->m_place);
-          return ga != gb ? gb : a->m_score > b->m_score;
-        });
+          double d = userInTown ? sp->m_distanceM : std::numeric_limits<double>::max();
+          if (!userInTown)
+            for (auto const & c : town->m_centers)
+              d = std::min(d, ms::DistanceOnEarth(c, sp->m_place.m_latLon));
+          double const factor = NamedOnlyByItsCategory(sp->m_place) ? kNamedOnlyByCategoryInTownFactor : 1.0;
+          return sp->m_textScore * factor / (1.0 + d / 1000.0 / kTownReadingHalfScoreKm);
+        };
+        std::stable_sort(group.begin(), group.end(),
+                         [&](ScoredPlace const * a, ScoredPlace const * b) { return rank(a) > rank(b); });
         for (size_t i = 0; i < group.size(); ++i)
           group[i]->m_score = scores[i];
       }

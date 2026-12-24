@@ -94,46 +94,52 @@
         tools:text="Recharger d'abord à Abbeville (environ 28 km)"
         tools:visibility="visible" />
 
-      <LinearLayout
-        android:id="@+id/volt_trip_ask"
+      <!-- Hidden while « Votre batterie est-elle toujours à… » asks the same thing (VoltQuestionCard). -->
+      <FrameLayout
+        android:id="@+id/volt_trip_ask_slot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_s"
-        android:background="@drawable/bg_volt_card_accent"
-        android:orientation="vertical"
-        android:padding="@dimen/volt_space_l"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <TextView
+        android:layout_marginTop="@dimen/volt_space_s">
+        <LinearLayout
+          android:id="@+id/volt_trip_ask"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:text="@string/volt_trip_ask_title"
-          android:textAppearance="@style/Volt.TextAppearance.Title" />
-
-        <TextView
-          android:id="@+id/volt_trip_ask_text"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_xs"
-          android:text="@string/volt_trip_ask_text"
-          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
-
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/volt_trip_ask_level"
-          style="@style/Volt.Button"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_m"
-          android:text="@string/volt_trip_ask_level" />
-
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/volt_trip_ask_full"
-          style="@style/Volt.Button.Text"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:text="@string/volt_trip_ask_full" />
-      </LinearLayout>
+          android:background="@drawable/bg_volt_card_accent"
+          android:orientation="vertical"
+          android:padding="@dimen/volt_space_l"
+          android:visibility="gone"
+          tools:visibility="visible">
+  
+          <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/volt_trip_ask_title"
+            android:textAppearance="@style/Volt.TextAppearance.Title" />
+  
+          <TextView
+            android:id="@+id/volt_trip_ask_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_xs"
+            android:text="@string/volt_trip_ask_text"
+            android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+  
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/volt_trip_ask_level"
+            style="@style/Volt.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_m"
+            android:text="@string/volt_trip_ask_level" />
+  
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/volt_trip_ask_full"
+            style="@style/Volt.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/volt_trip_ask_full" />
+        </LinearLayout>
+      </FrameLayout>
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 </LinearLayout>

@@ -73,8 +73,8 @@ struct Place
   int64_t m_id = 0;
   std::string m_stableId;  // "ov:<Overture GERS id>" or "sirene:<SIRET>".
   std::string m_name;
-  std::string m_group;  // Navigation group (restauration, alimentation...).
-  std::string m_label;  // Category, in the pack language: matched by the query.
+  std::string m_group;         // Navigation group (restauration, alimentation...).
+  std::string m_label;         // Category, in the pack language: matched by the query.
   std::string m_displayLabel;  // The category shown: in the app's language when the pack has it, else m_label.
   std::string m_address;
   std::string m_city;

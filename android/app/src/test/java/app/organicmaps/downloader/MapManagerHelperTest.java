@@ -64,7 +64,8 @@ public class MapManagerHelperTest
       assertNotNull(dialog);
       String text = ((TextView) dialog.findViewById(android.R.id.message)).getText().toString();
       assertEquals(activity.getString(app.organicmaps.downloader.R.string.volt_maps_write_failed), text);
-      assertNotEquals(activity.getString(app.organicmaps.downloader.R.string.common_check_internet_connection_dialog), text);
+      assertNotEquals(
+          activity.getString(app.organicmaps.downloader.R.string.common_check_internet_connection_dialog), text);
       dialog.dismiss();
     }
   }

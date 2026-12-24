@@ -50,7 +50,7 @@ Elles sont enregistrées sur un serveur loué par Hexoria chez IONOS, situé en 
 
 ## 5. Vos droits
 
-Dans VoltNav, Réglages puis Programme de testeurs :
+Dans VoltNav, Réglages, Données et confidentialité, puis Programme de testeurs :
 
 - **changer vos choix** : l'envoi s'arrête tout de suite et les données en attente sont supprimées du téléphone ;
 - **obtenir vos données** dans un fichier ;

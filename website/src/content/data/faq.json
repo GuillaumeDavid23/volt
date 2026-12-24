@@ -106,7 +106,7 @@
   },
   {
     "q": "Comment signaler un problème ?",
-    "a": "Notez ce que vous faisiez, l'heure et le trajet approximatif.\n\nAprès un arrêt inattendu, Réglages, Confidentialité, Diagnostic, « Partager les rapports de plantage » prépare les fichiers ; c'est vous qui choisissez de les envoyer. Pour une erreur de carte, la correction se fait dans OpenStreetMap.",
+    "a": "Notez ce que vous faisiez, l'heure et le trajet approximatif.\n\nAprès un arrêt inattendu, Réglages, À propos et assistance, « Partager les rapports de plantage » prépare les fichiers ; c'est vous qui choisissez de les envoyer. Pour une erreur de carte, la correction se fait dans OpenStreetMap.",
     "category": "support"
   }
 ]

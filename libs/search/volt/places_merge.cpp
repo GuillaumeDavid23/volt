@@ -44,7 +44,6 @@ uint16_t MinutesUntil(time_t now, time_t transition)
 }
 
 double constexpr kTypedCommuneSameKm = 20.0;
-std::string_view constexpr kCommuneLabel = "Commune";
 
 std::vector<std::string> Tokens(std::string const & s)
 {
@@ -73,11 +72,19 @@ Result MakeResult(ScoredPlace const & sp)
   r.SetAddress(std::move(address));
   // "Category • to be checked": a pack place is never shown as verified unless SIRENE confirms it. The sources are on
   // its card, not in the list (one line per result).
-  std::string desc = p.m_label;
+  auto const & category = p.m_displayLabel.empty() ? p.m_label : p.m_displayLabel;
+  std::string desc = category;
   if (!sp.m_unverifiedLabel.empty())
-    desc += (desc.empty() ? "" : " • ") + sp.m_unverifiedLabel;
+  {
+    // The pack's own text in its language, else ours.
+    auto const lang = AppLanguage();
+    auto const translated = Translate(UiText::Unverified, lang);
+    std::string const unverified =
+        lang == sp.m_packLanguage || translated.empty() ? sp.m_unverifiedLabel : std::string(translated);
+    desc += (desc.empty() ? "" : " • ") + unverified;
+  }
   r.SetVoltPlaceDescription(std::move(desc));
-  r.SetVoltPlaceCategory(std::string(p.m_label));
+  r.SetVoltPlaceCategory(std::string(category));
   // Open or closed only from real hours (OpenStreetMap layer); none, nothing is shown. Device time zone: the packs
   // cover the region the device is in.
   if (!sp.m_openingHours.empty())
@@ -169,8 +176,11 @@ Result CommuneResult(NamedArea const & a)
   Result r(mercator::FromLatLon(a.m_center), std::string(a.m_name));
   r.SetType(Result::Type::VoltPlace);
   r.SetAddress(a.m_dep.empty() ? std::string() : "(" + a.m_dep + ")");
-  r.SetVoltPlaceDescription(std::string(kCommuneLabel));
-  r.SetVoltPlaceCategory(std::string(kCommuneLabel));
+  auto label = std::string(Translate(UiText::Commune, AppLanguage()));
+  if (label.empty())
+    label = Translate(UiText::Commune, "fr");
+  r.SetVoltPlaceDescription(std::string(label));
+  r.SetVoltPlaceCategory(std::move(label));
   return r;
 }
 

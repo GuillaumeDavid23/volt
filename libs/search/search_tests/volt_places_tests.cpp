@@ -803,4 +803,16 @@ UNIT_TEST(VoltPlaces_RealPacksBench)
   LOG(LINFO, (n, "scenarios, top1", top1, "top5", top5, "p50 ms", ms[ms.size() / 2], "max ms", ms.back()));
   index.Clear();
 }
+// The texts the packs give in French are shown in the app's language when it is one of the packs' languages.
+UNIT_TEST(VoltPlaces_UiTextsInTheAppLanguage)
+{
+  using search::volt::Translate;
+  using search::volt::UiText;
+  TEST_EQUAL(Translate(UiText::Unverified, "fr"), "à vérifier", ());
+  TEST_EQUAL(Translate(UiText::Unverified, "en"), "to be checked", ());
+  TEST_EQUAL(Translate(UiText::Commune, "de"), "Gemeinde", ());
+  TEST_EQUAL(Translate(UiText::Address, "it"), "Indirizzo", ());
+  // Not translated: the caller keeps the pack's own text.
+  TEST(Translate(UiText::Unverified, "ja").empty(), ());
+}
 }  // namespace volt_places_tests

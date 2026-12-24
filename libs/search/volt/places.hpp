@@ -56,13 +56,26 @@ double TownFit(std::vector<std::string> const & queryTokens, std::vector<std::ve
 // True if two folded names designate the same place (equal, close spelling, inclusion or shared words).
 bool NamesMatch(std::string const & foldedA, std::string const & foldedB);
 
+/// The app's language, two letters ("en"), for the texts shown with pack results.
+std::string AppLanguage();
+
+enum class UiText
+{
+  Unverified,  // "to be checked"
+  Commune,
+  Address,
+};
+/// |id| in |lang|; empty when not translated (the pack's own text is shown then).
+std::string_view Translate(UiText id, std::string const & lang);
+
 struct Place
 {
   int64_t m_id = 0;
   std::string m_stableId;  // "ov:<Overture GERS id>" or "sirene:<SIRET>".
   std::string m_name;
   std::string m_group;  // Navigation group (restauration, alimentation...).
-  std::string m_label;  // Display category, in the pack language.
+  std::string m_label;  // Category, in the pack language: matched by the query.
+  std::string m_displayLabel;  // The category shown: in the app's language when the pack has it, else m_label.
   std::string m_address;
   std::string m_city;
   std::string m_sources;  // Provider names, e.g. "Overture (meta) + SIRENE".
@@ -94,6 +107,7 @@ struct ScoredPlace
   double m_distanceM = -1.0;
   std::string m_region;
   std::string m_unverifiedLabel;  // Pack text ("to be checked") for a place SIRENE does not confirm, else empty.
+  std::string m_packLanguage;     // Language of the pack's texts ("fr").
   std::string m_openingHours;     // OSM opening_hours of the place (places-osm layer), empty when unknown.
   // How well the name supports the category the place was found by (CategoryNameFactor), 1 if fully.
   double m_categoryFactor = 1.0;
@@ -187,6 +201,9 @@ private:
   std::string m_version;
   std::string m_sourceDate;
   bool m_hasAttributes = false;
+  std::string m_language = "fr";  // meta.lang; packs up to q3g are French.
+  std::map<std::string, std::string>
+      m_displayLabels;  // Category id -> label in the app's language, when not m_language.
   std::string m_generated;
   std::string m_attribution;
   std::string m_unverifiedLabel;

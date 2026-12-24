@@ -5,6 +5,7 @@
 #include "indexer/search_string_utils.hpp"
 
 #include "platform/platform.hpp"
+#include "platform/preferred_languages.hpp"
 
 #include "geometry/distance_on_sphere.hpp"
 
@@ -13,6 +14,7 @@
 #include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <ctime>
@@ -91,6 +93,28 @@ private:
   sqlite3_stmt * m_stmt = nullptr;
 };
 }  // namespace
+
+std::string AppLanguage()
+{
+  auto lang = languages::GetCurrentNorm();
+  if (auto const dash = lang.find_first_of("-_"); dash != std::string::npos)
+    lang.resize(dash);
+  return lang;
+}
+
+std::string_view Translate(UiText id, std::string const & lang)
+{
+  // The languages of the pack categories (schema 2); French is the packs' own text.
+  static std::map<std::string, std::array<std::string_view, 3>, std::less<>> const kTexts = {
+      {"fr", {"à vérifier", "Commune", "Adresse"}},        {"en", {"to be checked", "Municipality", "Address"}},
+      {"de", {"zu prüfen", "Gemeinde", "Adresse"}},        {"nl", {"te controleren", "Gemeente", "Adres"}},
+      {"es", {"por verificar", "Municipio", "Dirección"}}, {"it", {"da verificare", "Comune", "Indirizzo"}},
+  };
+  auto const it = kTexts.find(lang);
+  if (it == kTexts.end())
+    return {};
+  return it->second[static_cast<size_t>(id)];
+}
 
 std::string FoldForSearch(std::string_view s)
 {
@@ -398,6 +422,8 @@ bool Pack::Load(std::string const & path)
         m_attribution = value;
       else if (key == "unverified_label")
         m_unverifiedLabel = value;
+      else if (key == "lang")
+        m_language = value;
       else if (key == "kind")
         kind = value;
       else if (key == "build")
@@ -442,6 +468,22 @@ bool Pack::Load(std::string const & path)
   {
     Statement st(m_db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'attr'");
     m_hasAttributes = st.Step();
+  }
+  if (auto const lang = AppLanguage(); lang != m_language)
+  {
+    // labels: {"fr": "Boulangerie", "en": "Bakery", ...} (schema 2).
+    Statement exists(m_db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'category'");
+    if (exists.Step())
+    {
+      Statement st(m_db, "SELECT id, json_extract(labels, '$.\"' || ?1 || '\"') FROM category");
+      if (st.Get())
+      {
+        sqlite3_bind_text(st.Get(), 1, lang.c_str(), -1, SQLITE_TRANSIENT);
+        while (st.Step())
+          if (auto label = ColumnText(st.Get(), 1); !label.empty())
+            m_displayLabels[ColumnText(st.Get(), 0)] = std::move(label);
+      }
+    }
   }
   {
     Statement st(m_db, "SELECT variant, canonical FROM synonym");
@@ -556,7 +598,10 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     for (auto const & n : p.m_otherNames)
       names += " " + FoldForSearch(n);
     auto const ownTokens = SplitTokens(names);
-    sp.m_categoryFactor = CategoryNameFactor(ColumnText(s, 14), SplitTokens(FoldForSearch(p.m_name)), ownTokens);
+    auto const category = ColumnText(s, 14);
+    auto const shown = m_displayLabels.find(category);
+    p.m_displayLabel = shown == m_displayLabels.end() ? p.m_label : shown->second;
+    sp.m_categoryFactor = CategoryNameFactor(category, SplitTokens(FoldForSearch(p.m_name)), ownTokens);
     // "Centre Hospitalier de X" put by an unconfirmed source in another commune, km away from X (geocoded to a town
     // hall): a person sent there would not find it.
     if ((p.m_flags & kFlagConfirmedBySirene) == 0)
@@ -590,6 +635,7 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
       sp.m_score /= 1.0 + sp.m_distanceM / 1000.0 / kDistanceHalfScoreKm;
     }
     sp.m_region = m_region;
+    sp.m_packLanguage = m_language;
     if ((p.m_flags & kFlagConfirmedBySirene) == 0)
       sp.m_unverifiedLabel = m_unverifiedLabel;
     res.push_back(std::move(sp));

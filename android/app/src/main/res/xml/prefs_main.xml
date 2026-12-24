@@ -57,34 +57,11 @@
               android:key="@string/prefs_routing"
               android:title="@string/driving_options_title"
               android:widgetLayout="@layout/volt_preference_chevron" />
-            <SwitchPreferenceCompat
-              android:key="volt_route_engine2"
-              android:persistent="false"
-              android:title="@string/volt_route_engine2_title"
-              android:summary="@string/volt_route_engine2_summary" />
-            <ListPreference
-              android:key="volt_route_profile"
-              android:persistent="false"
-              android:dependency="volt_route_engine2"
-              android:title="@string/volt_route_profile_title"
-              android:entries="@array/volt_route_profile_entries"
-              android:entryValues="@array/volt_route_profile_values"
-              app:useSimpleSummaryProvider="true" />
             <Preference
               android:key="volt_avoid_areas"
               android:title="@string/volt_avoid_title"
               android:summary="@string/volt_avoid_summary"
               android:widgetLayout="@layout/volt_preference_chevron" />
-            <Preference
-              android:key="volt_vehicle_size"
-              android:title="@string/volt_size_title"
-              android:summary="@string/volt_size_summary"
-              android:widgetLayout="@layout/volt_preference_chevron" />
-            <SwitchPreferenceCompat
-              android:key="volt_energy_coloring"
-              android:defaultValue="false"
-              android:title="@string/volt_energycolor_title"
-              android:summary="@string/volt_energycolor_summary" />
           </androidx.preference.PreferenceCategory>
 
           <androidx.preference.PreferenceCategory
@@ -148,6 +125,43 @@
         android:title="@string/enable_show_on_lock_screen"
         android:summary="@string/enable_show_on_lock_screen_description"
         android:defaultValue="true" />
+    </androidx.preference.PreferenceCategory>
+    <!-- 6.1: what is still being tried on the road, out of the way of the everyday settings. -->
+    <androidx.preference.PreferenceCategory
+      android:key="volt_nav_advanced"
+      android:title="@string/volt_advanced_section">
+      <androidx.preference.PreferenceScreen
+        android:key="volt_cat_advanced"
+        android:title="@string/volt_advanced_title"
+        android:summary="@string/volt_advanced_summary">
+        <androidx.preference.PreferenceCategory
+          android:key="volt_advanced_main"
+          android:title="@string/volt_advanced_trying">
+            <SwitchPreferenceCompat
+              android:key="volt_route_engine2"
+              android:persistent="false"
+              android:title="@string/volt_route_engine2_title"
+              android:summary="@string/volt_route_engine2_summary" />
+            <ListPreference
+              android:key="volt_route_profile"
+              android:persistent="false"
+              android:dependency="volt_route_engine2"
+              android:title="@string/volt_route_profile_title"
+              android:entries="@array/volt_route_profile_entries"
+              android:entryValues="@array/volt_route_profile_values"
+              app:useSimpleSummaryProvider="true" />
+            <Preference
+              android:key="volt_vehicle_size"
+              android:title="@string/volt_size_title"
+              android:summary="@string/volt_size_summary"
+              android:widgetLayout="@layout/volt_preference_chevron" />
+            <SwitchPreferenceCompat
+              android:key="volt_energy_coloring"
+              android:defaultValue="false"
+              android:title="@string/volt_energycolor_title"
+              android:summary="@string/volt_energycolor_summary" />
+        </androidx.preference.PreferenceCategory>
+      </androidx.preference.PreferenceScreen>
     </androidx.preference.PreferenceCategory>
   </androidx.preference.PreferenceScreen>
 

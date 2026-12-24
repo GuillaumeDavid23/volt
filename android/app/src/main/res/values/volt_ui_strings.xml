@@ -58,7 +58,7 @@
   <string name="volt_vehicle_simulated_age">Simulated, %1$d s ago</string>
   <string name="volt_vehicle_configure_obd">Choose an OBD2 adapter</string>
   <string name="volt_obd_paired">Paired adapters</string>
-  <string name="volt_obd_none_paired">No paired Bluetooth Classic device. Bluetooth LE adapters such as the Vgate iCar Pro need no pairing: find them with the search in the OBD2 lab.</string>
+  <string name="volt_obd_none_paired">No paired Bluetooth Classic device. Bluetooth LE adapters such as the Vgate iCar Pro need no pairing: use « Connect my car ».</string>
   <string name="volt_obd_bluetooth_settings">Open Bluetooth settings</string>
   <string name="volt_obd_permission">VoltNav needs the Bluetooth permission to list your paired adapters.</string>
   <string name="volt_obd_read_only">VoltNav only reads data: it never changes anything in the car and never clears a fault.</string>
@@ -72,7 +72,7 @@
   <string name="volt_charging_update">Update</string>
   <string name="volt_charging_update_hint">Downloads about 130 MB: prefer Wi‑Fi.</string>
   <string name="volt_about_version">Version %1$s</string>
-  <string name="volt_about_status">Alpha version: not yet validated in the car or in Android Auto.</string>
+  <string name="volt_about_status">Trial version: not yet validated in the car or in Android Auto.</string>
   <string name="volt_about_fork">VoltNav is built on Organic Maps, an open-source offline maps app (Apache License 2.0). VoltNav is an independent project, not affiliated with the Organic Maps team.</string>
   <string name="volt_about_data">Data</string>
   <string name="volt_about_osm">Map data © OpenStreetMap contributors, ODbL license.</string>
@@ -137,8 +137,8 @@
     <item quantity="one">%1$d charging stop on the way</item>
     <item quantity="other">%1$d charging stops on the way</item>
   </plurals>
-  <string name="volt_route_engine2_title">Experimental routing engine</string>
-  <string name="volt_route_engine2_summary">Off: the Alpha 1 engine. On: the profile below, still being validated on the road.</string>
+  <string name="volt_route_engine2_title">New route calculation</string>
+  <string name="volt_route_engine2_summary">Still being validated on the road. Off, VoltNav uses its usual calculation.</string>
   <string name="volt_route_profile_title">Routing profile</string>
   <string name="volt_route_profile_intelligent">Smart: avoids rat runs</string>
   <string name="volt_route_profile_comfort">Comfort: main roads first</string>
@@ -175,9 +175,9 @@
   <string name="volt_avoid_until">until %1$s</string>
   <string name="volt_avoid_expired">expired</string>
   <string name="volt_avoid_added">Area added: %1$s</string>
-  <string name="volt_avoid_engine_off">These areas apply only when the experimental routing engine is on (Settings > Navigation > Route).</string>
+  <string name="volt_avoid_engine_off">These areas apply only with the new route calculation (Settings, Navigation and voice, Advanced settings).</string>
   <!-- Vehicle size (experimental) -->
-  <string name="volt_size_title">Vehicle size (experimental)</string>
+  <string name="volt_size_title">Vehicle size</string>
   <string name="volt_size_summary">Height, width, length, weight and trailer, for warnings only</string>
   <string name="volt_size_intro">Experimental. VoltNav warns about a known restriction (low bridge, weight limit, no trailers) only when the maps contain it. Routes are not changed, and a route is never guaranteed to fit your vehicle.</string>
   <string name="volt_size_height">Height (cm)</string>
@@ -216,4 +216,8 @@
   <string name="volt_data_dates_title">Data dates</string>
   <string name="volt_data_dates">Maps: version of %1$s\nAddresses (BAN): batch of %2$s\nPlaces: pack of %3$s\nChargers (IRVE): file of %4$s</string>
   <string name="volt_data_date_none">none</string>
+  <string name="volt_advanced_section">For the curious</string>
+  <string name="volt_advanced_title">Advanced settings</string>
+  <string name="volt_advanced_summary">Route calculation, vehicle size, energy colors</string>
+  <string name="volt_advanced_trying">Still being tried</string>
 </resources>

@@ -390,7 +390,7 @@ class VoltTesterFragment : Fragment() {
         ) { startActivity(VoltProfileActivity.intent(it)) }
         row(
             view.findViewById(R.id.volt_home_updates),
-            R.drawable.ic_volt_set_code,
+            R.drawable.ic_volt_set_offline,
             R.string.volt_testers_updates,
             if (VoltUpdates.allowed) R.string.volt_testers_updates_text else R.string.volt_testers_updates_play,
         ) { startActivity(if (VoltUpdates.allowed) VoltUpdatesActivity.intent(it) else playListing()) }

@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
@@ -84,6 +85,11 @@ class VoltReportFragment : Fragment() {
                     id = View.generateViewId()
                     setText(label(c))
                     isCheckable = true
+                    setChipBackgroundColorResource(R.color.volt_choice_chip_bg)
+                    setChipStrokeColorResource(R.color.volt_p2sweep_segment_stroke)
+                    setChipStrokeWidthResource(R.dimen.volt_stroke)
+                    setTextColor(ContextCompat.getColor(ctx, R.color.volt_on_surface))
+                    setCheckedIconTintResource(R.color.volt_brand)
                     minHeight = resources.getDimensionPixelSize(R.dimen.volt_row_height)
                     tag = c
                 },

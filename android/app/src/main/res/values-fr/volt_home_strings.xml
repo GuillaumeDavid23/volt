@@ -45,11 +45,11 @@
   <string name="volt_place_route">Itinéraire</string>
   <string name="volt_place_avoid">Éviter ce secteur</string>
   <string name="volt_place_avoid_added">Secteur de 1 km autour de %1$s ajouté aux zones à éviter</string>
-  <string name="volt_place_avoid_engine_off">Il ne s’applique qu’avec le moteur d’itinéraires expérimental (Réglages, Navigation).</string>
+  <string name="volt_place_avoid_engine_off">Il ne s’applique qu’avec le nouveau calcul d’itinéraire (Paramètres, Navigation et voix, Réglages avancés).</string>
   <string name="volt_home_avoid_areas">Zones à éviter</string>
   <string name="volt_menu_offline_maps">Cartes hors ligne</string>
   <string name="volt_menu_garage">Mon garage</string>
-  <string name="volt_menu_record">Enregistrer</string>
+  <string name="volt_menu_record">Enregistrer une trace</string>
   <string name="volt_menu_record_stop">Arrêter l’enregistrement</string>
   <string name="volt_menu_share">Partager</string>
   <string name="volt_data_title">Mises à jour des données (test)</string>

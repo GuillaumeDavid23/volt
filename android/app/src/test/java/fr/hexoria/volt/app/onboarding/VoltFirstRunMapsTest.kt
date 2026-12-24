@@ -3,10 +3,12 @@ package fr.hexoria.volt.app.onboarding
 import android.Manifest
 import android.location.Location
 import android.location.LocationManager
+import android.os.SystemClock
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import fr.hexoria.volt.app.testers.VoltTesterScreenTest
+import java.time.Duration
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,6 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -44,11 +47,20 @@ class VoltFirstRunMapsTest {
             val gps = LocationManager.GPS_PROVIDER
             shadowOf(app.getSystemService(LocationManager::class.java)).run {
                 setProviderEnabled(gps, true)
-                setLastKnownLocation(gps, Location(gps).apply { latitude = 49.9 })
+                setLastKnownLocation(
+                    gps,
+                    Location(gps).apply {
+                        latitude = 49.9
+                        elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                    },
+                )
             }
             assertFalse(VoltFirstRun.mapsOnPhone(app))
             installed += HERE
             assertTrue(VoltFirstRun.mapsOnPhone(app))
+            // The position of two hours ago says nothing of where the phone is now.
+            ShadowSystemClock.advanceBy(Duration.ofHours(2))
+            assertFalse(VoltFirstRun.mapsOnPhone(app))
         }
     }
 

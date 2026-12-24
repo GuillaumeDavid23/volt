@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.location.Location
 import android.location.LocationManager
+import android.os.SystemClock
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
@@ -50,7 +51,7 @@ object VoltFirstRun {
      * is on the home bar and in "Maps around you" (VoltOfflineCard). Replaced in tests.
      */
     internal var downloadAsked: (Context) -> Boolean = {
-        VoltOfflineDownload.view != null || VoltOfflineDownload.regions(it).isNotEmpty()
+        VoltOfflineDownload.view != null || VoltOfflineDownload.job(it) != null
     }
 
     /** What the core remembers of the first start, so that the map does not ask again. Replaced in tests too. */
@@ -103,14 +104,18 @@ object VoltFirstRun {
         testersOpen = VoltTesters.allowed && !VoltTesters.enrolled(context),
     )
 
-    /** Without waiting for a fix, and without asking for anything. */
+    /** Without waiting for a fix, and without asking for anything. An old one may be from another region: unknown. */
     @SuppressLint("MissingPermission")
     private fun lastPosition(context: Context): Location? {
         if (!LocationUtils.checkLocationPermission(context)) return null
-        MwmApplication.from(context).locationHelper.savedLocation?.let { return it }
-        val manager = context.getSystemService(LocationManager::class.java) ?: return null
-        return manager.getProviders(true).mapNotNull(manager::getLastKnownLocation).maxByOrNull { it.time }
+        val manager = context.getSystemService(LocationManager::class.java)
+        val known = manager?.getProviders(true).orEmpty().mapNotNull { manager?.getLastKnownLocation(it) } +
+            listOfNotNull(MwmApplication.from(context).locationHelper.savedLocation)
+        return known.maxByOrNull { it.elapsedRealtimeNanos }
+            ?.takeIf { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos <= MAX_AGE_NS }
     }
+
+    private const val MAX_AGE_NS = 3_600_000_000_000L // one hour
 
     private val ON_PHONE = setOf(CountryItem.STATUS_DONE, CountryItem.STATUS_UPDATABLE)
 

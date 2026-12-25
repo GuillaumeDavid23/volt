@@ -547,9 +547,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     });
     mMissingMap = mResultsFrame.findViewById(R.id.volt_missing_map);
     mMissingMap.setOnShown(height -> {
+      // Read before the padding changes: with the new padding, a list at its top can scroll up and would be left
+      // there, its first rows under the bar or above it (« rue Saint-Gilles », 25/12).
+      final boolean atTop = !mResults.canScrollVertically(-1);
       mResults.setPadding(mResults.getPaddingLeft(), height, mResults.getPaddingRight(), mResults.getPaddingBottom());
       // The list keeps its first row where it was, under the bar (Caen, 22/12): bring it below when at the top.
-      if (!mResults.canScrollVertically(-1))
+      if (atTop)
         mResults.scrollToPosition(0);
       return kotlin.Unit.INSTANCE;
     });

@@ -21,6 +21,7 @@ import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.data.VoltDataManager
+import fr.hexoria.volt.app.testers.TesterStore
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -103,6 +104,28 @@ class VoltNearbyMapsTest {
         a.recreate()
         assertFalse("turned", box().isChecked)
         assertFalse(screen().findViewById<View>(R.id.volt_nearby_download).isEnabled)
+    }
+
+    /** Without any position, the maps named by the invitation are there, ticked, and only the button asks for them. */
+    @Test
+    fun theInvitationProposesItsMaps() {
+        TesterStore(app).departments = listOf("80", "59")
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        val screen = VoltNearbyMapsFragment()
+        a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
+        val list = screen.requireView().findViewById<ViewGroup>(R.id.volt_nearby_list)
+        assertEquals("a title and three maps", 4, list.childCount)
+        val row = list.getChildAt(1)
+        assertTrue(row.findViewById<CheckBox>(R.id.volt_nearby_row_check).isChecked)
+        val detail = row.findViewById<TextView>(R.id.volt_nearby_row_detail).text
+        assertTrue("$detail", app.getString(R.string.volt_nearby_proposed) in detail)
+        assertEquals(
+            app.getString(R.string.volt_nearby_no_location),
+            screen.requireView().findViewById<TextView>(R.id.volt_nearby_status).text,
+        )
+        assertTrue(screen.requireView().findViewById<View>(R.id.volt_nearby_locate).isEnabled)
+        a.pause().stop().destroy() // its listeners would outlive the fake core
     }
 
     @Test

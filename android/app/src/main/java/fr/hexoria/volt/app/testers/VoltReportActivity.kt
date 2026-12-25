@@ -28,6 +28,7 @@ import app.organicmaps.sdk.location.LocationListener
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import fr.hexoria.volt.app.ui.VoltForm
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.testers.ReportCategory
 import fr.hexoria.volt.ev.testers.ReportMarker
@@ -96,20 +97,7 @@ class VoltReportFragment : Fragment() {
         }
         val group = view.findViewById<ChipGroup>(R.id.volt_report_categories)
         ReportCategory.entries.forEach { c ->
-            group.addView(
-                Chip(ctx).apply {
-                    id = View.generateViewId()
-                    setText(label(c))
-                    isCheckable = true
-                    setChipBackgroundColorResource(R.color.volt_choice_chip_bg)
-                    setChipStrokeColorResource(R.color.volt_p2sweep_segment_stroke)
-                    setChipStrokeWidthResource(R.dimen.volt_stroke)
-                    setTextColor(ContextCompat.getColor(ctx, R.color.volt_on_surface))
-                    setCheckedIconTintResource(R.color.volt_brand)
-                    minHeight = resources.getDimensionPixelSize(R.dimen.volt_row_height)
-                    tag = c
-                },
-            )
+            group.addView(VoltForm.chip(ctx, getString(label(c)), c))
         }
         // Not by the view state: the ids of the chips change each time.
         draft.category?.let { group.findViewWithTag<Chip>(it).isChecked = true }

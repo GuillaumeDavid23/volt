@@ -1,13 +1,13 @@
 package app.organicmaps.car.screens;
 
 import static android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
-import static android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE;
 
 import android.content.Intent;
 import android.location.Location;
 import android.net.Uri;
 import android.text.SpannableString;
 import android.text.TextUtils;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
@@ -47,9 +47,12 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.Config;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.Callback, RoutingController.Container
 {
+  private static final String FIGURES_SEPARATOR = " · ";
+
   public static final Router ROUTER = Router.Vehicle;
 
   @Nullable
@@ -69,6 +72,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   @Nullable
   private VoltCarPreparation.Source mPreparationSource;
   private boolean mShowsPositionWait;
+  private boolean mShowsRows;
+  private boolean mShowsTripDetails;
   @NonNull
   private final Runnable mPreparationListener = this::onPreparationChanged;
   @NonNull
@@ -138,8 +143,13 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
 
   private void onPreparationChanged()
   {
-    if (!mPreparation.equals(VoltCarPreparation.state()))
+    if (!mPreparation.equals(VoltCarPreparation.state()) || mShowsTripDetails != hasTripDetails())
       invalidate();
+  }
+
+  private boolean hasTripDetails()
+  {
+    return mRoutingController.isBuilt() && VoltCarPreparation.hasDetails();
   }
 
   /// Volt: a destination chosen before the first position has no route until its start is known.
@@ -196,8 +206,27 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     // The same title for every state: the host then counts a new one as a refresh.
     builder.setTitle(getCarContext().getString(R.string.volt_car_trip));
     getCarContext().getOnBackPressedDispatcher().addCallback(this, mOnBackPressedCallback);
+    mShowsTripDetails = hasTripDetails();
+    if (mShowsTripDetails)
+      builder.addEndHeaderAction(createTripDetailsAction());
     builder.addEndHeaderAction(createDrivingOptionsAction());
     return builder.build();
+  }
+
+  @NonNull
+  private Action createTripDetailsAction()
+  {
+    return new Action.Builder()
+        .setIcon(VoltCarIcons.tinted(getCarContext(), R.drawable.ic_volt_car_route, CarColor.DEFAULT))
+        .setOnClickListener(() -> {
+          final VoltCarPreparation.Source source = mPreparationSource;
+          if (source != null && getScreenManager().getTop() == this)
+            withRoomFor(1,
+                        place
+                        -> place.getScreenManager().push(new VoltCarRoutesScreen(
+                            getCarContext(), getOrganicMapsContext(), getSurfaceRenderer(), source)));
+        })
+        .build();
   }
 
   @NonNull
@@ -220,31 +249,57 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     {
       if (mMapObject != null)
         builder.addRow(getPlaceDescription());
-      builder.addRow(VoltCarIcons.setIcon(new Row.Builder(), getCarContext(), R.drawable.ic_location_off)
-                         .setTitle(getCarContext().getString(R.string.volt_car_position_waiting))
+      builder.addRow(routeRow(R.drawable.ic_location_off)
+                         .addText(getCarContext().getString(R.string.volt_car_position_waiting))
                          .addText(getCarContext().getString(R.string.volt_car_position_check))
                          .build());
+      if (mMapObject != null)
+        addOpeningHours(builder);
+      mShowsRows = mMapObject != null;
       return builder.build();
     }
 
-    if (mMapObject == null || (routingInfo == null && !mRoutingController.isErrorEncountered()))
+    final boolean failed = mRoutingController.isErrorEncountered();
+    // Volt: the host counts one more screen each time rows give way to a spinner, not when their texts change.
+    if (mMapObject == null || (routingInfo == null && !failed && !mShowsRows))
     {
       builder.setLoading(true);
       return builder.build();
     }
 
+    mShowsRows = true;
     builder.addRow(getPlaceDescription());
     if (routingInfo != null)
       builder.addRow(getPlaceRouteInfo(routingInfo));
-
-    final Row placeOpeningHours =
-        UiHelpers.getPlaceOpeningHoursRow(Objects.requireNonNull(mMapObject), getCarContext());
-    if (placeOpeningHours != null)
-      builder.addRow(placeOpeningHours);
+    else if (failed)
+      builder.addRow(routeRow(R.drawable.ic_volt_warning)
+                         .addText(getCarContext().getString(R.string.unable_to_calc_alert_title))
+                         .build());
+    else
+      builder.addRow(routeRow(R.drawable.ic_volt_car_route)
+                         .addText(getCarContext().getString(R.string.volt_car_route_computing))
+                         .build());
+    addOpeningHours(builder);
 
     createPaneActions(builder);
 
     return builder.build();
+  }
+
+  /// One title whatever its state: the host then takes a new state as a refresh.
+  @NonNull
+  private Row.Builder routeRow(@DrawableRes int icon)
+  {
+    return VoltCarIcons.setIcon(new Row.Builder(), getCarContext(), icon)
+        .setTitle(getCarContext().getString(R.string.volt_car_route_row));
+  }
+
+  private void addOpeningHours(@NonNull Pane.Builder builder)
+  {
+    final Row placeOpeningHours =
+        UiHelpers.getPlaceOpeningHoursRow(Objects.requireNonNull(mMapObject), getCarContext());
+    if (placeOpeningHours != null)
+      builder.addRow(placeOpeningHours);
   }
 
   @NonNull
@@ -268,18 +323,17 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   @NonNull
   private Row getPlaceRouteInfo(@NonNull RoutingInfo routingInfo)
   {
-    final Row.Builder builder = new Row.Builder();
+    final Row.Builder builder = routeRow(R.drawable.ic_volt_car_route);
 
-    final SpannableString time = new SpannableString(" ");
-    time.setSpan(DurationSpan.create(VoltCarTripSource.destinationSeconds(routingInfo)), 0, 1,
-                 SPAN_INCLUSIVE_INCLUSIVE);
-    builder.setTitle(time);
-
-    final SpannableString distance = new SpannableString(" ");
-    distance.setSpan(DistanceSpan.create(RoutingHelpers.createDistance(routingInfo.distToTarget)), 0, 1,
-                     SPAN_INCLUSIVE_INCLUSIVE);
-    distance.setSpan(ForegroundCarColorSpan.create(Colors.DISTANCE), 0, 1, SPAN_EXCLUSIVE_EXCLUSIVE);
-    builder.addText(distance);
+    // Duration, then distance: each blank is replaced by the host's own wording.
+    final SpannableString figures = new SpannableString(" " + FIGURES_SEPARATOR + " ");
+    final int last = figures.length() - 1;
+    figures.setSpan(DurationSpan.create(VoltCarTripSource.destinationSeconds(routingInfo)), 0, 1,
+                    SPAN_EXCLUSIVE_EXCLUSIVE);
+    figures.setSpan(DistanceSpan.create(RoutingHelpers.createDistance(routingInfo.distToTarget)), last, last + 1,
+                    SPAN_EXCLUSIVE_EXCLUSIVE);
+    figures.setSpan(ForegroundCarColorSpan.create(Colors.DISTANCE), last, last + 1, SPAN_EXCLUSIVE_EXCLUSIVE);
+    builder.addText(figures);
     // In this row, not one of its own: the host only takes a redraw as a refresh when the rows stay the same.
     if (mPreparation.text() != null)
     {
@@ -290,8 +344,6 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     }
     if (mPreparation.warning())
       VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_volt_warning, CarColor.YELLOW);
-    else
-      VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_volt_car_route);
 
     return builder.build();
   }
@@ -368,13 +420,16 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     final VoltCarVehicle.Source vehicle = VoltCarVehicle.get();
     if (vehicle == null)
       return;
-    builder.addAction(
-        new Action.Builder()
-            .setTitle(getCarContext().getString(R.string.volt_car_level_enter))
-            .setOnClickListener(()
-                                    -> getScreenManager().push(new VoltCarVehicleScreen(
-                                        getCarContext(), getOrganicMapsContext(), getSurfaceRenderer(), vehicle)))
-            .build());
+    builder.addAction(new Action.Builder()
+                          .setTitle(getCarContext().getString(R.string.volt_car_level_enter))
+                          .setOnClickListener(()
+                                              // Its level page comes on top.
+                                              -> withRoomFor(2,
+                                                             place
+                                                             -> place.getScreenManager().push(new VoltCarVehicleScreen(
+                                                                 getCarContext(), getOrganicMapsContext(),
+                                                                 getSurfaceRenderer(), vehicle))))
+                          .build());
   }
 
   @NonNull
@@ -382,11 +437,13 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   {
     return new Action.Builder()
         .setIcon(VoltCarIcons.tinted(getCarContext(), R.drawable.ic_volt_car_options, CarColor.DEFAULT))
-        .setOnClickListener(
-            ()
-                -> getScreenManager().pushForResult(
-                    new DrivingOptionsScreen(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer()),
-                    this::onDrivingOptionsResult))
+        .setOnClickListener(()
+                                -> withRoomFor(1,
+                                               place
+                                               -> place.getScreenManager().pushForResult(
+                                                   new DrivingOptionsScreen(getCarContext(), getOrganicMapsContext(),
+                                                                            getSurfaceRenderer()),
+                                                   place::onDrivingOptionsResult)))
         .build();
   }
 
@@ -431,7 +488,10 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   public void onBuiltRoute()
   {
     Framework.nativeDeactivateMapSelectionCircle(true);
-    mMapObject = mRoutingController.getEndPoint();
+    // Volt: the place opened here knows its address and hours, the route's end point may not.
+    final MapObject end = mRoutingController.getEndPoint();
+    if (mMapObject == null || !MapObject.same(mMapObject, end))
+      mMapObject = end;
     invalidate();
   }
 
@@ -448,28 +508,53 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     if (mMapObject == null)
       mMapObject = Objects.requireNonNull(mRoutingController.getEndPoint());
     if (ResultCodesHelper.isDownloadable(lastResultCode, lastMissingMaps.length))
-      getScreenManager().pushForResult(
-          new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
-              .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
-              .setMissingMaps(lastMissingMaps)
-              .setResultCode(lastResultCode)
-              .build(),
-          (result) -> {
-            if (Boolean.FALSE.equals(result))
-            {
-              // Declining maps for a found route only gives up a better one.
-              if (!mRoutingController.isBuilt())
-                CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
-            }
-            else
-              mRoutingController.checkAndBuildRoute();
-            invalidate();
-          });
+      // The download, then its possible failure, come on top.
+      withRoomFor(2, place -> place.offerMaps(lastResultCode, lastMissingMaps));
     else
     {
       CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
       invalidate();
     }
+  }
+
+  private void offerMaps(int resultCode, @NonNull String[] missingMaps)
+  {
+    getScreenManager().pushForResult(
+        new DownloadMapsScreenBuilder(getCarContext(), getOrganicMapsContext())
+            .setDownloaderType(DownloadMapsScreenBuilder.DownloaderType.BuildRoute)
+            .setMissingMaps(missingMaps)
+            .setResultCode(resultCode)
+            .build(),
+        (result) -> {
+          if (Boolean.FALSE.equals(result))
+          {
+            // Declining maps for a found route only gives up a better one.
+            if (!mRoutingController.isBuilt())
+              CarToast.makeText(getCarContext(), R.string.unable_to_calc_alert_title, CarToast.LENGTH_LONG).show();
+          }
+          else
+            mRoutingController.checkAndBuildRoute();
+          invalidate();
+        });
+  }
+
+  /// Volt: opens screens over this one, or over the same trip reopened from home when the host would refuse them.
+  private void withRoomFor(int next, @NonNull Consumer<PlaceScreen> open)
+  {
+    if (VoltCarSteps.hasRoomFor(getScreenManager(), next))
+    {
+      open.accept(this);
+      return;
+    }
+    final MapObject place = mMapObject;
+    VoltCarSteps.fromHome(getScreenManager(), () -> {
+      final PlaceScreen copy = new Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
+                                   .setMapObject(place)
+                                   .setDebugMode(mIsDebug)
+                                   .build();
+      copy.getScreenManager().push(copy);
+      open.accept(copy);
+    });
   }
 
   @Override

@@ -154,7 +154,7 @@ object VoltRouteAlternatives {
         }
     }
 
-    private fun tollOf(v: RouteVariant): TollInfo = when (val km = v.facts.tolledKm) {
+    internal fun tollOf(v: RouteVariant): TollInfo = when (val km = v.facts.tolledKm) {
         null -> TollInfo.Unknown
         else -> if (km > MIN_TOLLED_KM) TollInfo.Tolled(km) else TollInfo.None
     }

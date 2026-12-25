@@ -190,8 +190,10 @@ def main(old, site):
         def joined():
             s, r, _ = call("POST", "/testeurs/admin/api/invitations", {"label": NAME}, admin)
             ok("invitation made", s == 200 and "/invitation#" in r.get("link", ""), (s, r))
-            body = {"code": r["code"], "install_id": str(uuid.uuid4()), "name": NAME, "email": MAIL, "platform": "android", "version_code": 1}
+            body = {"code": r["code"], "install_id": str(uuid.uuid4()), "username": NAME, "email": MAIL, "platform": "android", "version_code": 1}
             ok("refused under 15", call("POST", "/testeurs/api/v1/enroll", body)[1] == {"error": "age_required"})
+            nameless = {k: v for k, v in body.items() if k != "username"}
+            ok("refused without a user name", call("POST", "/testeurs/api/v1/enroll", {**nameless, "age_15": True})[1] == {"error": "username_required"})
             s, e, _ = call("POST", "/testeurs/api/v1/enroll", {**body, "age_15": True})
             ok("joined, telemetry closed", s == 200 and e["telemetry"] is False, (s, e))
             return e
@@ -242,7 +244,7 @@ def main(old, site):
             call("POST", "/telemetrie/v1/me/consents", {"levels": ["tech"], "t": int(time.time() * 1000), "text_version": 2}, tok)
             ok("shared again as " + name[-7:], send(name, "error", 1, message=NOTE) == 1)
         code = call("POST", "/testeurs/api/v1/transfer", {}, basic(e))[1]["code"]
-        s, new, _ = call("POST", "/testeurs/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": ""})
+        s, new, _ = call("POST", "/testeurs/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4())})
         ok("moved to another phone, the first one is out", s == 200 and call("GET", "/testeurs/api/v1/me", headers=basic(e))[0] == 401, (s, new))
         e = new
         ok("the former phone's records are still there", traces(data, *former[1:]))

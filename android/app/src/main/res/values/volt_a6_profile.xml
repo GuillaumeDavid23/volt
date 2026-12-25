@@ -44,5 +44,5 @@
   <string name="volt_profile_row_code_text">The former one stops working</string>
   <string name="volt_profile_row_testers_join">I have an invitation</string>
   <string name="volt_profile_name_offer">Choose a user name</string>
-  <string name="volt_profile_without_code">No code? Create a profile</string>
+  <string name="volt_profile_without_code">Create or find a profile</string>
 </resources>

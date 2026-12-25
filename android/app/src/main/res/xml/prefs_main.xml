@@ -171,20 +171,16 @@
     android:title="@string/volt_cat_charging_costs"
     android:summary="@string/volt_cat_charging_costs_summary"
     app:iconSpaceReserved="true">
-    <androidx.preference.PreferenceCategory
-      android:key="volt_charging_main"
-      android:title="@string/volt_cat_charging_costs">
-      <Preference
-        android:key="volt_energy_prices"
-        android:title="@string/volt_energy_prices_title"
-        android:summary="@string/volt_energy_prices_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-      <Preference
-        android:key="volt_charging"
-        android:title="@string/volt_cat_charging"
-        android:summary="@string/volt_cat_charging_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-    </androidx.preference.PreferenceCategory>
+    <Preference
+      android:key="volt_energy_prices"
+      android:title="@string/volt_energy_prices_title"
+      android:summary="@string/volt_energy_prices_summary"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_charging"
+      android:title="@string/volt_cat_charging"
+      android:summary="@string/volt_cat_charging_summary"
+      android:widgetLayout="@layout/volt_preference_chevron" />
   </androidx.preference.PreferenceScreen>
 
   <androidx.preference.PreferenceScreen
@@ -400,19 +396,15 @@
     android:title="@string/volt_cat_about_support"
     android:summary="@string/volt_cat_about_support_summary"
     app:iconSpaceReserved="true">
-    <androidx.preference.PreferenceCategory
-      android:key="volt_about_main"
-      android:title="@string/volt_cat_about_support">
-      <Preference
-        android:key="volt_about"
-        android:title="@string/volt_about_row_title"
-        android:summary="@string/volt_cat_about_summary"
-        android:widgetLayout="@layout/volt_preference_chevron" />
-      <Preference
-        android:key="volt_crash_reports"
-        android:title="@string/volt_diagnostics_export"
-        android:summary="@string/volt_diagnostics_export_summary"
-        android:persistent="false" />
-    </androidx.preference.PreferenceCategory>
+    <Preference
+      android:key="volt_about"
+      android:title="@string/volt_about_row_title"
+      android:summary="@string/volt_cat_about_summary"
+      android:widgetLayout="@layout/volt_preference_chevron" />
+    <Preference
+      android:key="volt_crash_reports"
+      android:title="@string/volt_diagnostics_export"
+      android:summary="@string/volt_diagnostics_export_summary"
+      android:persistent="false" />
   </androidx.preference.PreferenceScreen>
 </androidx.preference.PreferenceScreen>

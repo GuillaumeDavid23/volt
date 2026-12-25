@@ -8,6 +8,7 @@ enum class NetworkKind { WIFI, MOBILE, OFFLINE }
 data class RegionCandidate(
     val id: String,
     val name: String,
+    /** Infinite for a region named by the invitation, away from here or while the position is unknown. */
     val distanceKm: Double,
     val state: RegionState,
     /** Bytes still to download for this region (0 when installed or queued). */

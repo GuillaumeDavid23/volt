@@ -116,7 +116,7 @@ class VoltTesterScreenshots {
         "1-inscription" to { a ->
             page(a) { _, v ->
                 v.findViewById<TextView>(R.id.volt_testers_code).text = TesterCode.show("7K2MQ8XWP4RD")
-                v.findViewById<TextView>(R.id.volt_testers_name).text = "Camille"
+                v.findViewById<TextView>(R.id.volt_testers_name).text = "Camille80"
             }
         },
         "2-partage" to { a ->

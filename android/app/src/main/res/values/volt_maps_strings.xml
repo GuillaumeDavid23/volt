@@ -17,6 +17,7 @@
   <string name="volt_nearby_found">%1$d regions within %2$d km, %3$d already on this phone.</string>
   <string name="volt_nearby_row">%1$s · %2$s · %3$s</string>
   <string name="volt_nearby_here">here</string>
+  <string name="volt_nearby_proposed">suggested with your invitation</string>
   <string name="volt_nearby_km">%1$d km</string>
   <string name="volt_nearby_update">update, %1$s</string>
   <string name="volt_nearby_installed">on this phone</string>

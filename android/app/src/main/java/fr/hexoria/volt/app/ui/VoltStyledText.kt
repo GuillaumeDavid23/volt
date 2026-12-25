@@ -8,15 +8,6 @@ import app.organicmaps.R
 
 /** Gives the texts of a dialog a reading order: what matters strong, the rest quieter, the same words. */
 internal object VoltStyledText {
-    /** A choice of a list: its first line strong, the following ones secondary. */
-    fun choice(ctx: Context, text: String): CharSequence {
-        val head = text.substringBefore('\n')
-        return SpannableStringBuilder().apply {
-            append(ctx, head, R.style.Volt_TextAppearance_Strong)
-            append(ctx, text.removePrefix(head), R.style.Volt_TextAppearance_Body_Secondary)
-        }
-    }
-
     /** Groups of lines, each under its title when it has one; empty groups are left out. */
     fun sections(ctx: Context, groups: List<Pair<String?, List<String>>>): CharSequence =
         SpannableStringBuilder().apply {

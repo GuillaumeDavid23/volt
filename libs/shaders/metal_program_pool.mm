@@ -89,6 +89,7 @@ std::array<ProgramInfo, static_cast<size_t>(Program::ProgramsCount)> const kMeta
     ProgramInfo("vsUserMark", "fsUserMark", {{0, 3}}),                                // BookmarkAboveText
     ProgramInfo("vsDebugRect", "fsDebugRect", {{0, 0}}),                              // DebugRect
     ProgramInfo("vsScreenQuad", "fsScreenQuad", {{0, 1}}),                            // ScreenQuad
+    ProgramInfo("vsHorizonHaze", "fsHorizonHaze", {{0, 1}}),                          // HorizonHaze
     ProgramInfo("vsArrow3d", "fsArrow3d", {{0, 0}, {1, 1}}),                          // Arrow3d
     ProgramInfo("vsArrow3dTextured", "fsArrow3dTextured", {{0, 0}, {1, 1}, {2, 2}}),  // Arrow3dTextured
     ProgramInfo("vsArrow3dShadow", "fsArrow3dShadow", {{0, 0}, {1, 1}}),              // Arrow3dShadow

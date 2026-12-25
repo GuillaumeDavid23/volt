@@ -1,5 +1,7 @@
 package app.organicmaps.car.screens;
 
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -28,6 +30,8 @@ import fr.hexoria.volt.ev.ask.DriverAnswer;
 import fr.hexoria.volt.ev.ask.DriverChoice;
 import fr.hexoria.volt.ev.ask.DriverQuestion;
 import fr.hexoria.volt.ev.ask.DriverQuestions;
+import fr.hexoria.volt.ev.nav.NavDisplay;
+import fr.hexoria.volt.ev.nav.NextStop;
 import java.util.List;
 import java.util.Objects;
 import kotlin.Unit;
@@ -48,6 +52,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   private static final int DEFAULT_LEVEL = 50;
   // The exact level is entered on the phone.
   private static final int STEP = 5;
+  private static final long NEXT_CHARGE_REFRESH_MS = 30_000;
 
   @NonNull
   private final VoltCarVehicle.Source mSource;
@@ -58,6 +63,11 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   private final Function0<Unit> mQuestionListener = this::onQuestionChanged;
   @Nullable
   private String mShownQuestion;
+  @NonNull
+  private final Handler mHandler = new Handler(Looper.getMainLooper());
+  @NonNull
+  private final Runnable mRefresh = this::invalidate;
+  private boolean mShowsNextCharge;
   // The question the entered level answers.
   @Nullable
   private final DriverQuestion mAsked;
@@ -108,6 +118,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   public void onStop(@NonNull LifecycleOwner owner)
   {
     DriverQuestions.board.removeListener(mQuestionListener);
+    mHandler.removeCallbacks(mRefresh);
     super.onStop(owner);
   }
 
@@ -150,6 +161,7 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     if (question != null)
       rows.addItem(
           questionRow(question).setBrowsable(true).setOnClickListener(() -> open(Page.QUESTION, null)).build());
+    addNextCharge(rows);
     final List<VoltCarVehicle.Item> vehicles = mSource.vehicles();
     final Row.Builder vehicle =
         icon(R.drawable.ic_volt_car_vehicle).setTitle(getCarContext().getString(R.string.volt_car_vehicle));
@@ -184,6 +196,34 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     if (!battery.measured())
       level.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.LEVEL, null)));
     return rows.addItem(level.build()).build();
+  }
+
+  /// Its distance goes down while the screen is open.
+  private void addNextCharge(@NonNull ItemList.Builder rows)
+  {
+    mHandler.removeCallbacks(mRefresh);
+    final NextStop next = VoltCarTripSource.nextStop();
+    if (next == null && !mShowsNextCharge)
+      return;
+    // The row stays after the last charge: the host counts a list with other rows as one more screen.
+    mShowsNextCharge = true;
+    if (next == null)
+    {
+      rows.addItem(icon(R.drawable.ic_volt_car_route)
+                       .setTitle(getCarContext().getString(R.string.volt_car_next_charge))
+                       .addText(getCarContext().getString(R.string.volt_car_next_charge_none))
+                       .build());
+      return;
+    }
+    final VoltCarTrip.StepLabels labels = new VoltCarTrip.StepLabels(getCarContext());
+    final Row.Builder row = icon(R.drawable.ic_volt_car_route)
+                                .setTitle(getCarContext().getString(R.string.volt_car_next_charge))
+                                .addText(next.getName() == null ? labels.getUnnamed() : next.getName());
+    final String detail = NavDisplay.stepDetail(next, labels, false);
+    if (detail != null)
+      row.addText(detail);
+    rows.addItem(row.build());
+    mHandler.postDelayed(mRefresh, NEXT_CHARGE_REFRESH_MS);
   }
 
   @NonNull

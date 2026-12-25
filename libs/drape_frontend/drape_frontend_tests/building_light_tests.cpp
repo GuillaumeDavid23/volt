@@ -21,6 +21,27 @@ UNIT_TEST(BuildingLight_WallShades)
               ("A roof is lighter than each wall"));
 }
 
+UNIT_TEST(BuildingLight_WarmSunAndBlueShadow)
+{
+  dp::Color const grey(150, 150, 150, 200);
+  for (bool const isDarkMap : {false, true})
+  {
+    auto const lit = df::GetWallColor(grey, df::kWallShadesCount - 1, isDarkMap);
+    TEST_GREATER(lit.GetRed(), lit.GetBlue(), (isDarkMap));
+    auto const shaded = df::GetWallColor(grey, 0, isDarkMap);
+    TEST_LESS(shaded.GetRed(), shaded.GetBlue(), (isDarkMap));
+    TEST_EQUAL(lit.GetAlpha(), grey.GetAlpha(), ());
+  }
+  auto const white = df::GetWallColor(dp::Color(255, 255, 255, 255), df::kWallShadesCount - 1, true /* isDarkMap */);
+  TEST_EQUAL(white.GetGreen(), 255, ("No overflow"));
+}
+
+UNIT_TEST(BuildingLight_RoofEdgeIsDrawn)
+{
+  TEST_GREATER(df::GetRoofEdgeBrightness(true /* isDarkMap */), df::GetRoofBrightness(true), ("Bright edge at night"));
+  TEST_LESS(df::GetRoofEdgeBrightness(false /* isDarkMap */), df::GetRoofBrightness(false), ("Dark edge by day"));
+}
+
 // The three dark themes, from tools/volt/map_style/palettes.py.
 UNIT_TEST(BuildingLight_NightBuildingsStandOut)
 {
@@ -42,7 +63,7 @@ UNIT_TEST(BuildingLight_NightBuildingsStandOut)
       TEST_GREATER(opacity * (roof - ground), 25.0, (hasRoute));
       // The driver sees the walls that face them, often the darkest ones when the car goes north.
       // As in area3d.vsh.glsl, a wall gets 80% of its color or more.
-      double const wall = 0.8 * luma(theme.m_building * df::GetWallBrightness(0, true /* isDarkMap */));
+      double const wall = 0.8 * luma(df::GetWallColor(theme.m_building, 0, true /* isDarkMap */));
       TEST_GREATER(opacity * (roof - wall), 15.0, (hasRoute));
     }
   }

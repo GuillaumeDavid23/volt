@@ -56,6 +56,7 @@ namespace df
 {
 class DebugRectRenderer;
 class DrapeNotifier;
+class HorizonHazeRenderer;
 class ScenarioManager;
 struct ScenarioViewportRequest;
 class ScreenQuadRenderer;
@@ -347,6 +348,7 @@ private:
   drape_ptr<TransitSchemeRenderer> m_transitSchemeRenderer;
   drape_ptr<dp::Framebuffer> m_buildingsFramebuffer;
   drape_ptr<ScreenQuadRenderer> m_screenQuadRenderer;
+  drape_ptr<HorizonHazeRenderer> m_horizonHazeRenderer;
   drape_ptr<GpsTrackRenderer> m_gpsTrackRenderer;
   drape_ptr<DrapeApiRenderer> m_drapeApiRenderer;
 

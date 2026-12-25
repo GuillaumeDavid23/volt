@@ -13,7 +13,7 @@ from store import Store
 st = Store(os.environ["DB_PATH"])
 st.put_release({"version_code": 200, "name": "x", "channel": "alpha", "state": "active", "file": "VoltNav-200-a-arm64.apk", "size": 4, "sha256": "0" * 64})
 _, code = st.create_invitation("A", max_uses=9)
-dev, key, _ = st.enroll(code, str(uuid.uuid4()), "A", age_15=True)
+dev, key, _ = st.enroll(code, str(uuid.uuid4()), "Camille", age_15=True)
 print(dev["id"], key, code, st.ticket(200))
 P
 read -r dev key code ticket < "$d/ids"

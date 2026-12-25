@@ -10,3 +10,4 @@ paris-reims	moyen	car	48.8566	2.3522	49.2583	4.0317	A4 a peage vs N3/N31
 marseille-nice	long	car	43.2965	5.3698	43.7102	7.2620	A8 a peage vs DN7
 paris-lille	long	car	48.8566	2.3522	50.6292	3.0573	A1 a peage vs N2/N17
 bordeaux-toulouse	long	car	44.8378	-0.5792	43.6047	1.4442	A62 a peage vs D813
+beauvais-evry	long	car	49.4295	2.0807	48.6328	2.4406	temps des alternatives a travers le graphe dense de Paris

@@ -1,8 +1,10 @@
 package fr.hexoria.volt.ev
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouteCorridorAheadTest {
@@ -157,5 +159,32 @@ class RouteCorridorAheadTest {
         assertNull(route.kmAhead(latAtKm(30.0), 2.0, route.lengthKm))
         // Past the second pass (65 km driven), one pass is left: km 30 on the last leg is at route km 70.
         assertEquals(5.0, route.kmAhead(latAtKm(30.0), 2.0, route.lengthKm - 65.0)!!, 1.5)
+    }
+
+    /** A map without heights over half of the way must not be told apart from a flat road. */
+    @Test
+    fun altitudesMissingOnPartOfTheRouteAreSaid() {
+        fun route(known: IntRange) = RouteCorridor(
+            (0..100).map {
+                RoutePoint(
+                    48.0 + it / 111.0,
+                    2.0,
+                    it * 1000.0,
+                    it * 40.0,
+                    if (it in
+                        known
+                    ) {
+                        100.0
+                    } else {
+                        Double.NaN
+                    },
+                )
+            },
+        )
+        assertTrue(route(0..100).hasAltitudes)
+        assertTrue(route(0..95).hasAltitudes)
+        assertFalse(route(0..50).hasAltitudes)
+        assertFalse(route(100..100).hasAltitudes)
+        assertFalse(route(200..200).hasAltitudes)
     }
 }

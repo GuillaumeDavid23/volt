@@ -66,7 +66,8 @@ object VoltChargerCard {
         if (others.isEmpty()) return
         val ctx = view.context
         val lines = others.take(MAX_OTHERS).map {
-            val name = it.station.network?.trim()?.takeIf(String::isNotEmpty) ?: it.station.name
+            val name = ChargerNames.operator(it.station.network) ?: ChargerNames.readable(it.station)
+                ?: ctx.getString(R.string.volt_charger_generic_name)
             val kw = if (it.station.maxPowerKw >
                 0
             ) {

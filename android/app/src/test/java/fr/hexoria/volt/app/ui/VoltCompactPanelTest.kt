@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app.ui
 
 import android.app.Application
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -8,6 +9,8 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import org.junit.Assert.assertEquals
@@ -133,6 +136,9 @@ class VoltCompactPanelTest {
         s.compact.isVisible = false
         s.settle()
         assertNull(s.controls.peekHeight(s.root.height))
+        val list = s.sheet.findViewById<View>(R.id.manage_route_list)
+        assertEquals(0, (list.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+        assertTrue(list.paddingBottom > 0)
         assertSame(s.modesHome, s.modes.parent)
         assertTrue(s.modes.findViewById<View>(R.id.back).isVisible)
         assertTrue(s.tools())
@@ -190,5 +196,53 @@ class VoltCompactPanelTest {
         s.settle()
         s.settle()
         assertEquals(attention.height, attention.getChildAt(0).height)
+    }
+
+    private fun Screen.top(v: View): Int = Rect().let {
+        v.getDrawingRect(it)
+        root.offsetDescendantRectToMyCoords(v, it)
+        it.top
+    }
+
+    /** The opened sheet, its list holding the panel as in the app. */
+    private fun opened(input: VoltTripSheetView.Input): Pair<Screen, RecyclerView> {
+        val s = screen(input)
+        val list = s.sheet.findViewById<RecyclerView>(R.id.manage_route_list)
+        list.layoutManager = LinearLayoutManager(list.context)
+        list.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun getItemCount() = 1
+
+            override fun onCreateViewHolder(parent: ViewGroup, type: Int) = object : RecyclerView.ViewHolder(s.panel) {}
+
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+        }
+        repeat(2) { s.settle() }
+        s.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        repeat(2) { s.settle() }
+        return s to list
+    }
+
+    /** Campaign of 25/12: « On site: no charging » opened exactly behind « Start », out of sight and of reach. */
+    @Test
+    fun openedNothingStaysBehindTheStartBar() {
+        val (s, list) = opened(VoltTripSamples.royanInput().copy(stay = "Sur place : pas de recharge"))
+        val stay = s.panel.findViewById<View>(R.id.volt_trip_stay)
+        assertTrue(stay.isVisible)
+        assertTrue("seen without scrolling", s.top(stay) + stay.height <= s.top(s.bar))
+        assertEquals("the list ends where the bar starts", s.top(s.bar), s.top(list) + list.height)
+        assertTrue(list.canScrollVertically(1))
+        list.scrollBy(0, s.panel.height)
+        val more = s.panel.findViewById<View>(R.id.volt_trip_more)
+        assertTrue("the last row clears the bar", s.top(more) + more.height <= s.top(s.bar))
+    }
+
+    @Test
+    fun inLandscapeTheLastRowsStillClearTheBar() {
+        RuntimeEnvironment.setQualifiers("fr-rFR-w800dp-h360dp-land-xxhdpi")
+        val (s, list) = opened(VoltTripSamples.royanInput().copy(stay = "Sur place : pas de recharge"))
+        assertEquals(s.top(s.bar), s.top(list) + list.height)
+        list.scrollBy(0, s.panel.height)
+        val more = s.panel.findViewById<View>(R.id.volt_trip_more)
+        assertTrue(s.top(more) + more.height <= s.top(s.bar))
     }
 }

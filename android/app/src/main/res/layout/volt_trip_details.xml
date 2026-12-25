@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VoltNav trip preparation, below the summary (VoltTripSheetView): the routes compared (A, B, C cards), one
-     timeline of the trip, then the technical details collapsed. Full width of the sheet; the bottom space keeps the
+<!-- VoltNav trip preparation, below the summary (VoltTripSheetView): what is planned at the destination, the
+     routes compared (A, B, C cards), one timeline of the trip, then the technical details collapsed. Full width of the sheet; the bottom space keeps the
      last steps clear of the Start bar (Alpha 4.5). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -14,6 +14,21 @@
   android:paddingBottom="@dimen/volt_prep_end_space"
   android:visibility="gone"
   tools:visibility="visible">
+
+  <!-- First, with the vehicle: after the timeline it opened right behind the Start bar. -->
+  <TextView
+    android:id="@+id/volt_trip_stay"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    android:textColor="@color/volt_brand"
+    android:visibility="gone"
+    tools:text="On site: you can charge · energy for the way back"
+    tools:visibility="visible" />
 
   <TextView
     android:id="@+id/volt_trip_alternatives_title"
@@ -36,20 +51,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical" />
-
-  <TextView
-    android:id="@+id/volt_trip_stay"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_xs"
-    android:background="?attr/selectableItemBackground"
-    android:gravity="center_vertical"
-    android:minHeight="48dp"
-    android:textAppearance="@style/Volt.TextAppearance.Body"
-    android:textColor="@color/volt_brand"
-    android:visibility="gone"
-    tools:text="On site: you can charge · energy for the way back"
-    tools:visibility="visible" />
 
   <!-- What the opened panel offers besides « Start »: each with its name (VoltCompactPanel clicks the usual buttons). -->
   <TextView

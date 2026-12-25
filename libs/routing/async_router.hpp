@@ -137,7 +137,8 @@ private:
   m2::PointD m_startDirection = m2::PointD::Zero();
   bool m_adjustToPrevRoute = false;
   bool m_needAlternatives = true;
-  /// True while the routing thread has exclusive ownership of the router for a calculation request.
+  /// True while the routing thread has exclusive ownership of the router for a calculation request, its deferred
+  /// alternatives included.
   bool m_isCalculating = false;
   /// Id of the valid result represented by the router's adjustment caches. Requests and state
   /// clearing invalidate it immediately; only successful completion can publish a nonzero id.

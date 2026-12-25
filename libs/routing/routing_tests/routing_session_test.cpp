@@ -152,6 +152,7 @@ public:
   void ClearState() override {}
   void SetGuides(GuidesTracks && /* guides */) override {}
   void SetDeferAlternatives(bool defer) override { m_defer = defer; }
+  bool HasDeferredAlternatives() const override { return m_pending; }
   bool SelectTripVariant(uint64_t, size_t) override { return true; }
 
   RouterResultCode CalculateRoute(Checkpoints const & /* checkpoints */, m2::PointD const & /* startDirection */,

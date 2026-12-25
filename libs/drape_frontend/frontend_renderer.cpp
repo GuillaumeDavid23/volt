@@ -159,6 +159,9 @@ private:
 };
 #endif
 
+double constexpr kMaxPaletteSwitchSec = 3.0;
+double constexpr kPaletteSwitchMessagesTime = 0.05;
+
 ScenePalette GetCurrentPalette()
 {
   auto const & reader = GetStyleReader();
@@ -250,6 +253,10 @@ void FrontendRenderer::Teardown()
 
 void FrontendRenderer::UpdateCanBeDeletedStatus()
 {
+  // The old tiles leave all together.
+  if (m_paletteSwitch)
+    return;
+
   m2::RectD const & screenRect = m_userEventStream.GetCurrentScreen().ClipRect();
 
   std::vector<m2::RectD> notFinishedTileRects;
@@ -337,6 +344,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
 
     if (m_notFinishedTiles.empty())
     {
+      FinishPaletteSwitch();
 #if defined(DRAPE_MEASURER_BENCHMARK) && defined(GENERATING_STATISTIC)
       DrapeMeasurer::Instance().EndScenePreparing();
 #endif
@@ -699,7 +707,11 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   {
     // Volt: with the same palette the drawn geometry stays until the new tiles are ready, otherwise the map
     // goes blank at the start of the guidance. Another palette must not be mixed with the old one.
-    UpdateAll<SwitchMapStyleMessage>(m_scenePalette == GetCurrentPalette() /* keepGeometry */);
+    // Back to the drawn colors, or the first switch: new tiles of a previous switch are not needed any more.
+    m_paletteSwitch.reset();
+    if (m_scenePalette != GetCurrentPalette())
+      m_paletteSwitch.emplace();
+    UpdateAll<SwitchMapStyleMessage>(true /* keepGeometry */);
     break;
   }
 
@@ -711,6 +723,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     // Draw tile zoom depends on the visual scale, but ResolveZoomLevel runs only when the model view
     // changes, so re-resolve it here before all tiles are re-requested in UpdateAll.
     ResolveZoomLevel(m_userEventStream.GetCurrentScreen());
+    m_paletteSwitch.reset();
     UpdateAll<VisualScaleChangedMessage>(false /* keepGeometry */);
     break;
   }
@@ -1137,6 +1150,28 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   }
 }
 
+void FrontendRenderer::FinishPaletteSwitch()
+{
+  if (!m_paletteSwitch)
+    return;
+
+  auto newBuckets = std::move(m_paletteSwitch->m_newBuckets);
+  m_paletteSwitch.reset();
+  m_scenePalette = GetCurrentPalette();
+
+  // Only geometry is left there, see UpdateAll(): the overlay trees do not know it.
+  for (RenderLayer & layer : m_layers)
+  {
+    layer.m_renderGroups.clear();
+    layer.m_isDirty = true;
+  }
+
+  for (auto & b : newBuckets)
+    if (b.m_tileKey.m_zoomLevel == GetCurrentZoom() && CheckTileGenerations(b.m_tileKey))
+      AddToRenderGroup(b.m_state, std::move(b.m_bucket), b.m_tileKey);
+  UpdateCanBeDeletedStatus();
+}
+
 template <class MessageT>
 void FrontendRenderer::UpdateAll(bool keepGeometry)
 {
@@ -1144,7 +1179,8 @@ void FrontendRenderer::UpdateAll(bool keepGeometry)
   classificator::Load();
 #endif  // BUILD_DESIGNER
 
-  m_scenePalette = GetCurrentPalette();
+  if (!m_paletteSwitch)
+    m_scenePalette = GetCurrentPalette();
 
   // Clear all graphics.
   for (RenderLayer & layer : m_layers)
@@ -1305,6 +1341,12 @@ void FrontendRenderer::OnResize(ScreenBase const & screen)
 void FrontendRenderer::AddToRenderGroup(dp::RenderState const & state, drape_ptr<dp::RenderBucket> && renderBucket,
                                         TileKey const & newTile)
 {
+  if (m_paletteSwitch)
+  {
+    m_paletteSwitch->m_newBuckets.push_back({state, std::move(renderBucket), newTile});
+    return;
+  }
+
   RenderLayer & layer = m_layers[static_cast<size_t>(GetDepthLayer(state))];
   for (auto const & g : layer.m_renderGroups)
   {
@@ -1525,8 +1567,9 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
   bool const fullFrame = m_postprocessRenderer->BeginFrame(m_context, modelView, activeFrame);
   if (fullFrame)
   {
-    auto const bgColor = drule::GetCurrentRules().GetBgColor(GetCurrentZoom());
-    m_context->SetClearColor(dp::Color(bgColor, 255));
+    if (m_scenePalette == GetCurrentPalette())
+      m_sceneBackground = dp::Color(drule::GetCurrentRules().GetBgColor(GetCurrentZoom()), 255);
+    m_context->SetClearColor(m_sceneBackground);
 
     uint32_t clearBits = dp::ClearBits::ColorBit | dp::ClearBits::DepthBit;
     if (m_apiVersion == dp::ApiVersion::OpenGLES3)
@@ -1569,8 +1612,7 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     {
       m_horizonHazeRenderer->Render(
           m_context, make_ref(m_gpuProgramManager),
-          GetHorizonHazeColor(dp::Color(drule::GetCurrentRules().GetBgColor(GetCurrentZoom()), 255),
-                              m_scenePalette.m_isDark, modelView.GetRotationAngle()));
+          GetHorizonHazeColor(m_sceneBackground, m_scenePalette.m_isDark, modelView.GetRotationAngle()));
     }
     if (!hasTransitRouteData)
       RenderRouteLayer(modelView);
@@ -1930,6 +1972,10 @@ void FrontendRenderer::RenderFrame()
   DrapeMeasurerGuard drapeMeasurerGuard;
 
   CHECK(m_context != nullptr, ());
+
+  // A map which moves fast on a slow device may never have all its tiles.
+  if (m_paletteSwitch && m_paletteSwitch->m_timer.ElapsedSeconds() > kMaxPaletteSwitchSec)
+    FinishPaletteSwitch();
   if (!m_context->Validate())
   {
     m_frameData.m_forceFullRedrawNextFrame = true;
@@ -2108,6 +2154,10 @@ void FrontendRenderer::RenderFrame()
       syncInverval = std::min(syncInverval, std::max(0.75 * m_followFrameRate.GetFrameTime(),
                                                      m_frameData.m_timer.ElapsedSeconds() + kMinMessagesTime));
     }
+
+    // The new tiles are more urgent than another frame with the old ones.
+    if (m_paletteSwitch)
+      syncInverval = std::max(syncInverval, m_frameData.m_timer.ElapsedSeconds() + kPaletteSwitchMessagesTime);
 
     double availableTime;
     do
@@ -2526,6 +2576,9 @@ TTilesCollection FrontendRenderer::ResolveTileKeys(ScreenBase const & screen)
     }
   });
 
+  if (m_paletteSwitch)
+    std::erase_if(m_paletteSwitch->m_newBuckets, [&tiles](auto const & b) { return !tiles.contains(b.m_tileKey); });
+
   // Remove old tiles.
   auto removePredicate = [this, &result, &tilesToDelete](drape_ptr<RenderGroup> const & group)
   {
@@ -2585,6 +2638,7 @@ void FrontendRenderer::OnContextDestroy()
   m_buildingsFramebuffer.reset();
   m_screenQuadRenderer.reset();
   m_horizonHazeRenderer.reset();
+  m_paletteSwitch.reset();
 
   m_myPositionController->ResetRenderShape();
   m_routeRenderer->ClearContextDependentResources();
@@ -2759,6 +2813,7 @@ void FrontendRenderer::ReleaseResources()
   m_buildingsFramebuffer.reset();
   m_screenQuadRenderer.reset();
   m_horizonHazeRenderer.reset();
+  m_paletteSwitch.reset();
   m_tileBackgroundRenderer.reset();
   m_trafficRenderer.reset();
   m_transitSchemeRenderer.reset();

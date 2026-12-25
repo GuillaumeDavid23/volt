@@ -103,8 +103,14 @@ en ville, en campagne, sur autoroute et à l'arrivée :
 - **Brume à l'horizon** (`horizon_haze.*`) : en vue inclinée seulement, le haut de l'écran tire vers le ciel. Elle suit
   l'inclinaison, sans saut, et passe sous l'itinéraire, les noms et les icônes.
 - **Itinéraire** : plus clair dans son axe, il a du volume.
+- **Jour et nuit** : la carte se vidait au changement (environ 2 s sur émulateur). La carte de jour reste maintenant dessinée
+  jusqu'à ce que toutes les tuiles de nuit soient prêtes, 3 s au plus, puis tout change d'un coup, et inversement. Filmé
+  image par image sur PC : aucune image vide. L'itinéraire prend sa couleur de nuit un peu avant le fond.
 - **À pied** : la carte tournait avec chaque tremblement de la main (boussole brute). Un petit écart est presque ignoré, un
   vrai virage est suivi en une demi-seconde environ (`SmoothCompass`). Testé en C++ seulement.
+
+Les shaders de Vulkan sont compilés à part (`tools/unix/generate_vulkan_shaders.sh`) : sans cette étape, un nouveau programme
+fait planter l'app au démarrage et un shader modifié garde son ancien rendu, alors que le rendu PC (OpenGL) est bon.
 
 Coût de la brume : 65 à 81 ms par image (médianes) avec elle et 66 à 74 ms sans elle, sur un PC sans carte graphique. L'écart
 est dans la variation d'un essai à l'autre. Rien mesuré sur téléphone.

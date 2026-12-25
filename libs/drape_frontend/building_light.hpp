@@ -29,13 +29,13 @@ inline size_t GetWallShade(m2::PointD const & outerNormal)
 // fits flat outlines but hides a volume.
 inline float GetRoofBrightness(bool isDarkMap)
 {
-  return isDarkMap ? 1.5f : 1.07f;
+  return isDarkMap ? 1.4f : 1.07f;
 }
 
 // Relative to the outline color of the style. A bright edge draws the volumes at night, a dark one in the daylight.
 inline float GetRoofEdgeBrightness(bool isDarkMap)
 {
-  return isDarkMap ? 1.9f : 0.92f;
+  return isDarkMap ? 1.65f : 0.92f;
 }
 
 // Relative to the color of the style. The shader alone darkens a wall by 20% at most, and buildings lose their volume.
@@ -63,7 +63,7 @@ inline dp::Color GetWallColor(dp::Color const & color, size_t shade, bool isDark
 inline float GetBuildingsOpacity(bool hasRoute, bool isDarkMap)
 {
   if (isDarkMap)
-    return hasRoute ? 0.85f : 0.92f;
+    return hasRoute ? 0.8f : 0.85f;
   return hasRoute ? 0.75f : 0.88f;
 }
 

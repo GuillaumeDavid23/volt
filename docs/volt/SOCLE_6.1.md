@@ -40,6 +40,7 @@ Pas de découpage en nouveaux modules Gradle : le gain serait faible et tous les
 | Version Google Play | contrôle du fichier à la main | jamais construite en CI | tâche ajoutée |
 | Mise à jour | données gardées depuis les APK en service | formats de fichiers des anciennes versions | 18 formats écrits par la 6.1 relus à chaque test (`SavedDataTest`) |
 | Paquets d'adresses et de lieux | tests du moteur sur des tables recopiées à la main | rien ne reliait le générateur, le moteur et l'application | `pack_contract_test.py` ; un paquet d'adresses 6.1 reste relu par le moteur ; un exemple de chaque paquet de lieux est demandé au fil Places |
+| Cartes déjà téléchargées | mise à jour et retour arrière de la liste des cartes (tests du stockage) | rien ne protégeait le numéro des types, commun à toutes les cartes | `map_types_test.py` ; les cartes VoltNav en service sont à ouvrir pendant la campagne sur PC |
 | Écrans | 28 écrans en clair et en sombre, produits sans être comparés | comparaison automatique | après la fin des changements d'écrans |
 | Performances | délais du démarrage sur émulateur | taille, plafonds, mesures sur téléphone | plafonds en CI ; téléphone à la campagne |
 

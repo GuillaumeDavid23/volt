@@ -253,6 +253,35 @@ UNIT_TEST(Volt_Avoid_Factor)
   TEST(!areas.FindArea(kLongueau), ());
 }
 
+UNIT_TEST(Volt_Avoid_LongSegmentThroughSmallArea)
+{
+  // A 100 m circle on a straight road whose nodes are 1.4 km apart: ends and middle are all outside.
+  ms::LatLon const west(49.8944, 2.2850), east(49.8944, 2.3045);
+  AvoidAreas const circle({AvoidArea::Circle(kCathedral, 100.0, AvoidMode::Strict)});
+  TEST_EQUAL(circle.CalcFactor(west, east), kStrictAvoidFactor, ());
+  TEST_EQUAL(circle.CalcFactor(east, west), kStrictAvoidFactor, ());
+  // Same road 300 m to the north: passes by.
+  TEST_EQUAL(circle.CalcFactor({49.8971, 2.2850}, {49.8971, 2.3045}), 1.0, ());
+
+  // A thin polygon across the road (a closed bridge), away from both ends and the middle.
+  AvoidAreas const bridge({AvoidArea::Polygon({{49.890, 2.2990}, {49.899, 2.2990}, {49.899, 2.2995}, {49.890, 2.2995}},
+                                              AvoidMode::Prefer)});
+  TEST_EQUAL(bridge.CalcFactor(west, east), kPreferAvoidFactor, ());
+  TEST_EQUAL(bridge.CalcFactor({49.900, 2.2850}, {49.900, 2.3045}), 1.0, ());
+}
+
+UNIT_TEST(Volt_Avoid_RouteAreas)
+{
+  // No area: nothing changes the route.
+  TEST(RouteAvoidAreas({}, {}, {kStation}).IsEmpty(), ());
+  // The driver's areas join the caller's, relaxed where a checkpoint is.
+  auto const areas = RouteAvoidAreas({AvoidArea::Circle(kLongueau, 300.0, AvoidMode::Strict)},
+                                     {AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Strict)}, {kCathedral});
+  TEST_EQUAL(areas.Get().size(), 2, ());
+  TEST_EQUAL(areas.Get()[0].GetMode(), AvoidMode::Strict, ());
+  TEST_EQUAL(areas.Get()[1].GetMode(), AvoidMode::Prefer, ("finish inside"));
+}
+
 UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
 {
   AvoidAreas const areas({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Strict),

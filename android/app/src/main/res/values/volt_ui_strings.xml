@@ -154,6 +154,8 @@
     <item quantity="other">Remove the stops</item>
   </plurals>
   <!-- Avoid areas (Routing Engine 2.0) -->
+  <string name="volt_avoid_crossed_title">Route through an area to avoid</string>
+  <string name="volt_avoid_crossed">The route crosses “%1$s” for %2$s km: no other route avoids it.</string>
   <string name="volt_avoid_title">Areas to avoid</string>
   <string name="volt_avoid_summary">Keep car routes out of a town centre or a sector</string>
   <string name="volt_avoid_intro">A forbidden area is used only if no other road exists, or if a stop or the destination is inside it. An area to avoid if possible is left when the detour stays reasonable. Each change rebuilds the planned route.</string>
@@ -177,7 +179,6 @@
   <string name="volt_avoid_added">Area added: %1$s</string>
   <string name="volt_avoid_deleted">Area deleted: %1$s</string>
   <string name="volt_avoid_put_back">Undo</string>
-  <string name="volt_avoid_engine_off">These areas apply only with the new route calculation (Settings, Navigation and voice, Advanced settings).</string>
   <!-- Vehicle size (experimental) -->
   <string name="volt_size_title">Vehicle size</string>
   <string name="volt_size_summary">Height, width, length, weight and trailer, for warnings only</string>

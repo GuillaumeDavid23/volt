@@ -46,7 +46,6 @@
   <string name="volt_place_route">Route</string>
   <string name="volt_place_avoid">Avoid this area</string>
   <string name="volt_place_avoid_added">Area of 1 km around %1$s added to the areas to avoid</string>
-  <string name="volt_place_avoid_engine_off">It only applies with the new route calculation (Settings, Navigation and voice, Advanced settings).</string>
   <string name="volt_home_avoid_areas">Areas to avoid</string>
   <string name="volt_menu_offline_maps">Offline maps</string>
   <string name="volt_menu_garage">My garage</string>

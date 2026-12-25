@@ -10,6 +10,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.routing.AvoidCrossing
 import fr.hexoria.volt.ev.routing.RouteChange
 import fr.hexoria.volt.ev.routing.RouteDelta
 import fr.hexoria.volt.ev.routing.RouteSnapshot
@@ -28,6 +29,7 @@ object VoltRouteChanges {
     private var last: RouteSnapshot? = null
     private var appContext: Context? = null
     private var sizeNoticeFinish: RouteStop? = null
+    private var avoidNoticeFinish: RouteStop? = null
 
     /** Call once at app start (main thread). */
     @JvmStatic
@@ -41,6 +43,7 @@ object VoltRouteChanges {
         val controller = RoutingController.get()
         // Behind the experimental engine switch, like the stop placement it reports on.
         val planningCarRoute = controller.isPlanning && controller.isVehicleRouterType && !controller.isFollowingTrack
+        if (planningCarRoute) noticeAvoidCrossing()
         if (!VoltAvoidAreas.isEngineOn() || !planningCarRoute) {
             last = null
             return
@@ -57,6 +60,37 @@ object VoltRouteChanges {
         val delta = RouteChange.delta(before, current)
         if (RouteChange.isImportant(before, delta)) show(delta, byDriver)
     }
+
+    /**
+     * The router crosses a strict avoid zone only when no other route exists (start, finish or a stop inside, or the
+     * zone cuts every road): told once per destination, never left silent.
+     */
+    private fun noticeAvoidCrossing() {
+        val app = appContext ?: return
+        val zones = VoltAvoidAreas.list().takeIf { it.isNotEmpty() } ?: return
+        val last = Framework.nativeGetRoutePoints().lastOrNull() ?: return
+        val finish = RouteStop(last.mLat, last.mLon, intermediate = false)
+        if (avoidNoticeFinish?.sameAs(finish) == true) return
+        val flat = Framework.nativeGetRouteEnergyProfile() ?: return
+        val n = flat.size / PROFILE_STRIDE
+        val lats = DoubleArray(n) { flat[it * PROFILE_STRIDE] }
+        val lons = DoubleArray(n) { flat[it * PROFILE_STRIDE + 1] }
+        val crossed = AvoidCrossing.strictKm(lats, lons, zones, System.currentTimeMillis())
+        avoidNoticeFinish = finish
+        if (crossed.isEmpty()) return
+        val activity = MwmApplication.from(app).topActivity ?: return
+        val text = crossed.joinToString("\n") { (zone, km) ->
+            activity.getString(R.string.volt_avoid_crossed, zone.name, String.format(Locale.getDefault(), "%.1f", km))
+        }
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.volt_avoid_crossed_title)
+            .setMessage(text)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
+
+    /** Values per point of [Framework.nativeGetRouteEnergyProfile]: lat, lon, then distance, time and altitude. */
+    private const val PROFILE_STRIDE = 5
 
     /** Experimental vehicle size: one notice per new destination, only when the driver entered a size. */
     private fun noticeVehicleSize(current: RouteSnapshot) {

@@ -14,4 +14,15 @@
     android:paddingBottom="@dimen/margin_half"
     android:textAppearance="@style/Volt.TextAppearance.RowSummary"
     android:visibility="gone" />
+
+  <!-- Last once the rows are there. -->
+  <TextView
+    android:id="@+id/volt_nearest_note"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="@dimen/volt_space_xl"
+    android:paddingTop="@dimen/margin_half"
+    android:text="@string/volt_nearest_access_unconfirmed"
+    android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+    android:visibility="gone" />
 </LinearLayout>

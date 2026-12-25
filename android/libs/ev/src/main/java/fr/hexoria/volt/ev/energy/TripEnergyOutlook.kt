@@ -113,6 +113,13 @@ class TripEnergyPlanner(
         return TripEnergyOutlook(vehicle.powertrain, km, battery, fuel, cost, missing, fuelFree)
     }
 
+    /** How far a plug-in hybrid goes along [segments] before its engine takes over; null when a figure is missing. */
+    fun electricKm(segments: List<RouteSegment>, batteryPercent: Double?): Double? {
+        if (vehicle.powertrain != Powertrain.PLUG_IN_HYBRID) return null
+        if (electric == null || usableKwh == null || batteryPercent == null) return null
+        return split(segments, batteryPercent).first.sumOf { it.lengthKm }
+    }
+
     /**
      * Kilometres driven on the battery, then on fuel. A plug-in hybrid uses its battery first; with an unknown level
      * everything is counted on fuel, the dearer case.

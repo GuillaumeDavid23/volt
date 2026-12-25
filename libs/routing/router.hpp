@@ -90,6 +90,8 @@ public:
   /// VoltNav: with |defer|, CalculateRoute() returns the active route alone and CalculateAlternatives() then
   /// computes the other routes of the same request, so the first one shows at once. Default: not supported.
   virtual void SetDeferAlternatives(bool /* defer */) {}
+  /// True when the last CalculateRoute() left routes to CalculateAlternatives().
+  virtual bool HasDeferredAlternatives() const { return false; }
   /// Fills |result| with the deferred routes only, to append after the ones CalculateRoute() returned (same
   /// order, the active one unchanged). Nothing pending: no route, NoError.
   virtual RouterResultCode CalculateAlternatives(RouterDelegate const & /* delegate */, RoutesResult & /* result */)

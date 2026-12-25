@@ -179,6 +179,7 @@
   <string name="volt_avoid_until">jusqu\'au %1$s</string>
   <string name="volt_avoid_expired">expirée</string>
   <string name="volt_avoid_added">Zone ajoutée : %1$s</string>
+  <string name="volt_setting_not_saved">Réglage non enregistré : le téléphone refuse de l’écrire.</string>
   <string name="volt_avoid_deleted">Zone supprimée : %1$s</string>
   <string name="volt_avoid_put_back">Annuler</string>
   <!-- Gabarit du véhicule (expérimental) -->

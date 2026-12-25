@@ -318,9 +318,41 @@ Niveaux distingués partout : développé · testé automatiquement · validé s
 
 | Vérification | État |
 |---|---|
-| Rejouer les 5 anciens `ROUTE_FAILED` (Beauvais ×2, Paris ×2, Annecy, sans autoroute) | à faire (PC) |
-| Avant/après sur Annecy, Royan, Paris, Beauvais, Amiens (arrêts, durée, arrivée, relèvements, échecs) | à faire (PC) ; Abbeville fait, identique |
-| Détours vérifiés dans les deux sens de circulation (aller et retour, aires des deux chaussées) | à faire (PC) |
-| Surcoût de calcul des nouvelles tentatives (D4, D7 : nombre de plans et de routes par calcul, temps) | à faire (banc puis S26) |
-| Pas de recharge inutile ni de trajet trop prudent (arrivée > 20 % avec recharge, marges relevées sans cause) | à faire (PC) |
+| Rejouer les 5 anciens `ROUTE_FAILED` (Beauvais ×2, Paris ×2, Annecy, sans autoroute) | fait au banc (§14.1) : Beauvais et Paris passent ; Annecy sans autoroute aussi avec la PR 211 |
+| Avant/après sur Annecy, Royan, Paris, Beauvais, Amiens (arrêts, durée, arrivée, relèvements, échecs) | fait au banc (§14.1) |
+| Détours vérifiés dans les deux sens de circulation (aller et retour, aires des deux chaussées) | à voir sur l'émulateur : le banc ne vérifie pas l'accès routier des bornes |
+| Surcoût de calcul des nouvelles tentatives (D4, D7 : nombre de plans et de routes par calcul, temps) | nouvelles routes comptées au banc (6 → 11 sur 386 calculs) ; temps à mesurer sur le S26 |
+| Pas de recharge inutile ni de trajet trop prudent (arrivée > 20 % avec recharge, marges relevées sans cause) | fait au banc (§14.1) : aucune arrivée au-dessus de 20 % après une recharge |
 | D1 par la topologie routière et les accès automobiles réels des bornes (au lieu du côté de la route) | développé + testé auto (§13 bis) ; à mesurer sur le PC (APK, Annecy/Royan, journal `access`) |
+
+### 14.1 Banc des longs trajets (25/12)
+
+420 calculs par moteur (les 7 trajets du démonstrateur, avec et sans autoroute, plusieurs voitures, niveaux et
+saisons), mêmes cartes 261223. Le moteur de la 4.5.1 avec le routeur d'avant, puis celui de la 6.1 avec le correctif
+des sauts entre cartes (PR 211, pas encore intégrée). Banc sur ordinateur : ni téléphone, ni voiture, ni contrôle de
+l'accès routier des bornes, que seule l'app fait.
+
+| | 4.5.1 | 6.1, routeur d'avant | 6.1, PR 211 |
+|---|---|---|---|
+| Calculs aboutis | 386 | 390 | 420 |
+| Échecs | 34 | 30, tous Annecy sans autoroute | 0 |
+| Arrivée au-dessus de 20 % après une recharge | 2 sur 196 (26 % au plus) | 0 sur 206 | 0 sur 235 (16 % au plus) |
+| Arrivée la plus basse à destination | 13,1 % | 12,4 % | 12,4 % |
+| Arrivée la plus basse à une borne | 10,1 % | 10,0 % | 10,0 % |
+| Arrêts au plus | 7 | 7 | 7 |
+
+Sur les 386 calculs communs, 242 durées sont à moins d'une minute l'une de l'autre et l'écart moyen est de +1,4 min.
+18 trajets gagnent un arrêt, aucun n'en perd. Le plus net est Royan sans autoroute (726 → 740 min en moyenne, jusqu'à
++43 min) : le moteur 6.1 compte plus d'énergie sur les routes lentes, comme les trajets réels l'avaient montré. Annecy
+et Royan par l'autoroute ne bougent pas (598,7 → 598,3 min et 538,5 → 540,9 min). Annecy sans autoroute : 675 km,
+770 min et 2 à 4 arrêts en moyenne, 52 s de calcul par itinéraire avec bornes sur ordinateur (76 s au plus), donc
+encore lent. Le correctif du routeur ne change aucun des 390 autres résultats.
+
+Trois défauts trouvés par ce banc et corrigés :
+
+- un arrêt sans lequel il manquait moins d'un demi-point à l'arrivée était gardé (`StopPruning.holds`, même tolérance
+  que `TripPreparation.holds`) ;
+- une borne inaccessible présente dans chaque plan refusé restait, parce que la plus éloignée de la route était
+  toujours accusée à sa place, jusqu'à l'abandon du trajet : la borne commune aux refus part maintenant en premier
+  (`UnreachableStop.suspect`) ;
+- le banc lui-même ne finissait pas un trajet dont la vérification retirait le seul arrêt (l'app, si).

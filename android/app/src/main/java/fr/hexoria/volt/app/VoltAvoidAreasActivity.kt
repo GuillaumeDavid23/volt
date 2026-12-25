@@ -23,6 +23,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.util.Config
+import app.organicmaps.sdk.util.log.Logger
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import fr.hexoria.volt.app.ui.VoltSelectors
@@ -32,6 +33,7 @@ import fr.hexoria.volt.ev.routing.AvoidPreset
 import fr.hexoria.volt.ev.routing.AvoidZone
 import fr.hexoria.volt.ev.routing.NavigationProfile
 import java.io.File
+import java.io.IOException
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -41,28 +43,42 @@ import java.util.UUID
  * (see [AvoidAreasFile]); every change rewrites it and rebuilds a planned route. Main thread only.
  */
 object VoltAvoidAreas {
+    private const val TAG = "VoltAvoidAreas"
+
     private val file: File
         get() = File(Framework.nativeGetWritableDir(), AvoidAreasFile.FILE_NAME)
 
     /** The driver's own areas; the ready-made ones are switches of the route options ([VoltRouteAvoids]). */
     @JvmStatic
-    fun list(): List<AvoidZone> = AvoidAreasFile.read(file).filterNot(AvoidPreset::isPreset)
+    fun list(): List<AvoidZone> = read().filterNot(AvoidPreset::isPreset)
 
-    internal fun presets(): Set<AvoidPreset> = AvoidPreset.enabledIn(AvoidAreasFile.read(file))
+    internal fun presets(): Set<AvoidPreset> = AvoidPreset.enabledIn(read())
+
+    private fun read() = AvoidAreasFile.read(file) { Logger.w(TAG, "Avoid areas ignored, the file is unreadable", it) }
 
     /** The route is not built again here: the options screen does it once left. */
-    internal fun setPreset(preset: AvoidPreset, on: Boolean) =
+    internal fun setPreset(preset: AvoidPreset, on: Boolean) {
         write(list(), if (on) presets() + preset else presets() - preset)
+    }
 
-    private fun write(own: List<AvoidZone>, presets: Set<AvoidPreset>) =
+    /** False when the phone refuses the file: the driver is told, nothing changes. */
+    private fun write(own: List<AvoidZone>, presets: Set<AvoidPreset>): Boolean = try {
         AvoidAreasFile.write(file, AvoidPreset.apply(own, presets))
+        true
+    } catch (e: IOException) {
+        Logger.e(TAG, "Avoid areas not saved", e)
+        VoltTripPrep.appContext?.let {
+            Toast.makeText(it, R.string.volt_setting_not_saved, Toast.LENGTH_LONG).show()
+        }
+        false
+    }
 
     /** Stop placement along the route and its change check need the experimental engine; avoid areas apply always. */
     @JvmStatic
     fun isEngineOn(): Boolean =
         NavigationProfile.fromSettings(Config.getVoltNavigationProfile()) != NavigationProfile.FAST
 
-    /** Adds a circle and returns it. The radius is kept between 100 m and 50 km. */
+    /** Adds a circle and returns it, null when it could not be saved. The radius is kept between 100 m and 50 km. */
     @Suppress("LongParameterList") // Mirrors one entry of the shared file.
     @JvmStatic
     fun addCircle(
@@ -72,11 +88,10 @@ object VoltAvoidAreas {
         name: String,
         strict: Boolean,
         expiresAtMs: Long?,
-    ): AvoidZone {
+    ): AvoidZone? {
         val radius = radiusM.coerceIn(AvoidAreasFile.MIN_RADIUS_M, AvoidAreasFile.MAX_RADIUS_M)
         val zone = AvoidZone(UUID.randomUUID().toString(), name, lat, lon, radius, strict, expiresAtMs = expiresAtMs)
-        save(list() + zone)
-        return zone
+        return zone.takeIf { save(list() + zone) }
     }
 
     @JvmStatic
@@ -98,10 +113,11 @@ object VoltAvoidAreas {
     private fun update(id: String, change: (AvoidZone) -> AvoidZone) =
         save(list().map { if (it.id == id) change(it) else it })
 
-    private fun save(zones: List<AvoidZone>) {
-        write(zones, presets())
+    private fun save(zones: List<AvoidZone>): Boolean {
+        if (!write(zones, presets())) return false
         // Same path as the routing options screen: a planned route is rebuilt, a navigation in progress is not.
         RoutingController.get().onRoutingOptionsChanged()
+        return true
     }
 }
 
@@ -229,7 +245,7 @@ class VoltAvoidAreaDialog : DialogFragment() {
             getString(R.string.volt_avoid_default_name, lat, lon)
         }
         val ttl = DURATIONS_MS[form.findViewById<Spinner>(R.id.volt_avoid_duration).selectedItemPosition]
-        VoltAvoidAreas.addCircle(
+        val added = VoltAvoidAreas.addCircle(
             lat,
             lon,
             RADII_M[form.findViewById<Spinner>(R.id.volt_avoid_radius).selectedItemPosition],
@@ -237,7 +253,9 @@ class VoltAvoidAreaDialog : DialogFragment() {
             form.findViewById<CompoundButton>(R.id.volt_avoid_strict).isChecked,
             ttl?.let { System.currentTimeMillis() + it },
         )
-        Toast.makeText(requireContext(), getString(R.string.volt_avoid_added, label), Toast.LENGTH_SHORT).show()
+        if (added != null) {
+            Toast.makeText(requireContext(), getString(R.string.volt_avoid_added, label), Toast.LENGTH_SHORT).show()
+        }
         (parentFragment as? VoltAvoidAreasFragment)?.render()
     }
 

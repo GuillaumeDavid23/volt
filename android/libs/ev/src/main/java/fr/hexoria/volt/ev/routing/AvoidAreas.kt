@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.routing
 
 import java.io.File
+import java.io.IOException
 import java.util.Locale
 
 /** A circle the driver wants the car route to stay out of. [strict] = forbidden, otherwise only avoided. */
@@ -31,17 +32,12 @@ object AvoidAreasFile {
     const val MIN_RADIUS_M = 100.0
     const val MAX_RADIUS_M = 50_000.0
 
-    fun read(file: File): List<AvoidZone> = if (file.isFile) parse(file.readText()) else emptyList()
+    /** No area when the file is absent, damaged or cannot be read. */
+    fun read(file: File, onUnreadable: (IOException) -> Unit = {}): List<AvoidZone> =
+        SharedSettingFile.read(file, onUnreadable)?.let(::parse).orEmpty()
 
-    /** Writes through a temporary file so the router never reads a half-written file. */
-    fun write(file: File, zones: List<AvoidZone>) {
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(toJson(zones))
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            check(tmp.renameTo(file)) { "Cannot replace $file" }
-        }
-    }
+    @Throws(IOException::class)
+    fun write(file: File, zones: List<AvoidZone>) = SharedSettingFile.write(file, toJson(zones))
 
     fun parse(json: String): List<AvoidZone> {
         val root = runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return emptyList()

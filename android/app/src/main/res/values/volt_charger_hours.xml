@@ -9,4 +9,6 @@
   <string name="volt_charger_closed_that_day">Closed that day according to its declared hours</string>
   <!-- %1$s: distance in km, %2$s: duration, %3$s: price in euros. -->
   <string name="volt_charger_detour_cost">Detour: %1$d km, %2$s, about %3$s of energy</string>
+  <string name="volt_charger_section_before">Before you go</string>
+  <string name="volt_charger_section_charger">The charger</string>
 </resources>

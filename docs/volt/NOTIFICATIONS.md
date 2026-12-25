@@ -12,7 +12,7 @@
 | Android Auto | `libs/car/.../CarAppServiceBase.java` + `AndroidAutoService.java` | extension `CarAppExtender`, importance MIN côté voiture | Rien à changer : l'extension est conservée telle quelle |
 | Montre (Wear OS) | `WearBridge` | données, pas une notification | Inchangé |
 
-Points déjà sains, conservés : canal à importance basse (ni son ni vibration), `setOnlyAlertOnce`, catégorie `navigation`, visibilité publique sur l'écran verrouillé, arrêt propre du service si la permission de localisation manque ou si le démarrage en arrière-plan est refusé (Android 14+), aucune mise à jour si `POST_NOTIFICATIONS` est refusée.
+Points déjà sains, conservés : canal à importance basse (ni son ni vibration), `setOnlyAlertOnce`, catégorie `navigation`, visibilité publique sur l'écran verrouillé, arrêt propre du service si la permission de localisation manque ou si le démarrage en arrière-plan est refusé (Android 14+), aucune mise à jour si `POST_NOTIFICATIONS` est refusée. Depuis la 6.1, ce refus n'arrête plus que la notification : les alertes à l'écran et à la voix, le trafic et les étapes ajoutées en roulant continuent. Position perdue ou itinéraire quitté : la notification le dit au lieu de garder la dernière distance.
 
 Nom de l'application (en-tête des notifications) : `app_name` vaut « VoltNav » en release, « VoltNav Debug » en debug, « VoltNav Beta » en beta, « VoltNav Profile » en profileable depuis v0.1.0-alpha.1. Avant cela il valait « Volt » (`android/libs/branding/src/*/res/values/donottranslate.xml`, `app/src/profileable`).
 
@@ -133,7 +133,7 @@ Non testé : aucun essai sur téléphone, émulateur, Android Auto (DHU ou voitu
 ### Une seule source de vérité
 
 ```
-navigation (1 mise à jour/s) ─► VoltNavigationNotification.buildUpdate ─► DrivingAlertCenter.onNavigationUpdate
+navigation (1 mise à jour/s) ─► VoltNavigationNotification.onNavigationUpdate ─► DrivingAlertCenter.onNavigationUpdate
 tic de 10 s pendant la navigation (sans GPS : tunnel, arrêt) ──────────────► DrivingAlertCenter (évaluation toutes les 5 s au plus)
 fin d'itinéraire du routeur (nativeIsRouteFinished) ─► NotificationRenderer.onRouteFinished ─► arrivée
 fin de navigation (NavigationStateListener) ─► retrait des alertes du trajet (sauf l'arrivée), remise à zéro

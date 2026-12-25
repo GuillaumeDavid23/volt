@@ -69,7 +69,8 @@ object VoltChargeReplan {
             val result = ChargeReplanner(EVRoutePlanner(profile, estimator))
                 .replan(corridor.segments, travelledKm, socPercent, stations, planned, prefs)
             main.post {
-                if (activity.isFinishing) return@post
+                // Destroyed: the screen was turned meanwhile, a dialog on it would crash.
+                if (activity.isFinishing || activity.isDestroyed) return@post
                 // Another trip, other stops or another vehicle meanwhile: the answer is not about this one.
                 if (tripNow(activity) != asked) return@post onDone()
                 show(activity, socPercent.roundToInt(), result, Context(asked, planned), onDone, onChargeMore)

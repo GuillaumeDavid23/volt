@@ -37,6 +37,11 @@ object VoltEconomyRoute {
         RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
     }
 
+    /** The planning was closed: the same trip asked again is a new choice. */
+    internal fun forget() {
+        chosenFor = null
+    }
+
     private fun isOn(): Boolean {
         val profile = NavigationProfile.fromSettings(Config.getVoltNavigationProfile())
         return profile == NavigationProfile.ECONOMIC

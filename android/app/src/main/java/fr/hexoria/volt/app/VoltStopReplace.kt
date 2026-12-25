@@ -1,6 +1,9 @@
 package fr.hexoria.volt.app
 
 import android.util.Log
+import android.widget.Toast
+import app.organicmaps.R
+import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.PrepState
@@ -24,12 +27,28 @@ object VoltStopReplace {
      * new one is no longer pinned, the trip planned again (campaign 5, N4: never left with « no plan » because of a
      * proposed charger). False when there is nothing to revert.
      */
-    internal fun revert(gen: Int): Boolean {
+    internal fun revert(gen: Int): Boolean = back(gen, neverAgain = false)
+
+    /**
+     * The router cannot build the route of [plan] through the charger the driver picked: the one it replaced comes
+     * back, rather than other chargers being left out one after the other. False when the pick is not at stake.
+     */
+    internal fun refused(gen: Int, plan: ChargePlan): Boolean {
+        val newId = last?.second ?: return false
+        if (plan.stops.none { it.stationOnRoute.station.id == newId }) return false
+        if (!VoltStopChecks.canPlanAgain() || !VoltTripPrep.prep.leaveOutUnreachable(gen)) return false
+        return back(gen, neverAgain = true)
+    }
+
+    private fun back(gen: Int, neverAgain: Boolean): Boolean {
         val (oldId, newId) = last ?: return false
         last = null
         val ctx = VoltTripPrep.appContext ?: return false
         VoltDriverChoices.choices.revert(oldId, newId)
+        if (neverAgain) VoltDriverChoices.choices.exclude(newId)
         VoltDriverChoices.changed(ctx)
+        // Their choice is undone: never silently.
+        Toast.makeText(ctx, R.string.volt_replace_reverted, Toast.LENGTH_LONG).show()
         Log.w(TAG, "Replacement by $newId not kept: no feasible trip through it, $oldId back")
         if (!VoltTripPrep.planAgain(gen)) return false
         VoltTripResume.onTripChanged()

@@ -187,6 +187,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @SuppressWarnings("NotNullFieldNotInitialized")
   private ActivityResultLauncher<String[]> mLocationPermissionRequest;
   private boolean mLocationPermissionRequestedForRecording = false;
+  // VoltNav: this guidance started without precise location, thus without NavigationService. Outlives a rotation.
+  private static boolean sPreciseLocationAskedForGuidance = false;
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   private ActivityResultLauncher<String> mPostNotificationPermissionRequest;
@@ -1018,6 +1020,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       mOnmapDownloader.onResume();
 
     mNavigationController.refresh();
+    startSkippedNavigationService();
     refreshLightStatusBar();
 
     MwmApplication.from(this).getSensorHelper().addListener(this);
@@ -1029,6 +1032,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     super.onResumeFragments();
     final RoutingController routing = RoutingController.get();
     routing.restore();
+    fr.hexoria.volt.app.maps.VoltMapsDownload.onShown(this);
     if (routing.isPlanning() || routing.isNavigating())
       return;
 
@@ -1355,6 +1359,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onNavigationCancelled()
   {
+    sPreciseLocationAskedForGuidance = false;
     closeFloatingToolbarsAndPanels();
     ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
@@ -1384,17 +1389,33 @@ public class MwmActivity extends BaseMwmFragmentActivity
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.navigation);
     refreshLightStatusBar();
+    Utils.keepScreenOn(true, getWindow());
 
     // Don't start the background navigation service without fine location.
     if (!LocationUtils.checkFineLocationPermission(this))
     {
       Logger.w(LOCATION_TAG, "Permission ACCESS_FINE_LOCATION is not granted, skipping NavigationService");
+      // VoltNav: the guidance runs without voice, notification nor arrival: never silently.
+      if (!sPreciseLocationAskedForGuidance)
+      {
+        sPreciseLocationAskedForGuidance = true;
+        mLocationPermissionRequest.launch(new String[] {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION});
+      }
       return;
     }
 
     requestPostNotificationsPermission();
     NavigationService.startForegroundService(this);
-    Utils.keepScreenOn(true, getWindow());
+  }
+
+  // VoltNav: precise location was allowed during a guidance started without it.
+  private void startSkippedNavigationService()
+  {
+    if (!sPreciseLocationAskedForGuidance || !LocationUtils.checkFineLocationPermission(this))
+      return;
+    sPreciseLocationAskedForGuidance = false;
+    if (RoutingController.get().isNavigating())
+      NavigationService.startForegroundService(this);
   }
 
   @Override
@@ -1828,6 +1849,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       {
         Logger.i(LOCATION_TAG, "ACCESS_FINE_LOCATION permission granted");
         MwmApplication.from(this).getLocationHelper().resumeLocationInForeground();
+        startSkippedNavigationService();
       }
       else
       {

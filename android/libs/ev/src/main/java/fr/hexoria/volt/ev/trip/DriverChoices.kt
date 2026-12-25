@@ -50,6 +50,8 @@ class DriverChoices {
     /** The choices of a resumed trip ([TripSnapshot.pinnedIds], [TripSnapshot.excludedIds]) for [key]. */
     fun restore(key: String, pinned: List<String>, excluded: List<String>) {
         destination = key
+        // It goes on from wherever the car is, not from where an older trip to the same place left.
+        origin = null
         pinnedIds.clear()
         excludedIds.clear()
         excludedIds += excluded

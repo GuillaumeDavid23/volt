@@ -224,6 +224,7 @@ jobs:
           packs="$(xcrun simctl get_app_container "$device" "$id" data)/Library/Application Support/places"
           python3 tools/volt/places/make_test_pack.py "$packs/places-FR-80.sqlite"
           gunzip -c android/app/src/main/assets/volt/places-index-FR.sqlite.gz > "$packs/places-index-FR.sqlite"
+          launched=$(date +%s)
           SIMCTL_CHILD_VOLT_SEARCH_CHECK='my kebab house,my kebap hous,macdo' \
             xcrun simctl launch "$device" "$id" -AppleLanguages '(fr)' -AppleLocale fr_FR | tee "$RUNNER_TEMP/out/launch.txt"
           pid=$(awk '{print $NF}' "$RUNNER_TEMP/out/launch.txt")
@@ -231,7 +232,7 @@ jobs:
             sleep "$t"
             xcrun simctl io "$device" screenshot "$RUNNER_TEMP/out/start-$t.png"
           done
-          xcrun simctl spawn "$device" log show --last 3m --style compact \
+          xcrun simctl spawn "$device" log show --start "@$launched" --style compact \
             --predicate "processID == $pid" > "$RUNNER_TEMP/out/app.log" 2>/dev/null || true
           cp ~/Library/Logs/DiagnosticReports/VoltNav*.ips "$RUNNER_TEMP/out/" 2>/dev/null || true
           if kill -0 "$pid"; then

@@ -3,6 +3,8 @@ package fr.hexoria.volt.app.search
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
+import app.organicmaps.BuildConfig
 import app.organicmaps.sdk.search.SearchResult
 import fr.hexoria.volt.ev.search.ResultRow
 import fr.hexoria.volt.ev.search.ResultSource
@@ -19,6 +21,7 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
     private val tick = Runnable { if (stable.tick()) onShown(stable.shown) }
     private var touching = false
     private var scrolling = false
+    private var batch = 0
 
     /** Generation of the running search, to give back with its online results. */
     var generation = 0L
@@ -27,12 +30,24 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
     /** A new search starts; the rows whose keys are in [keep] (still shown after narrowing) may stay. */
     fun start(keep: Set<String>) {
         main.removeCallbacks(tick)
+        batch = 0
         stable.start(++generation) { it.key in keep }
     }
 
     /** The engine's current results for the running search; [last] when it ended. */
     fun local(results: Array<SearchResult>, last: Boolean) {
-        val changed = stable.onLocal(generation, rows(results, ResultSource.LOCAL), now(), last)
+        val rows = rows(results, ResultSource.LOCAL)
+        val changed = stable.onLocal(generation, rows, now(), last)
+        if (BuildConfig.DEBUG) {
+            // One line a batch, to tell a batch that came before a touch from one that came after (debug builds).
+            Log.d(
+                TAG,
+                "search $generation batch ${++batch} last=$last touched=${stable.touched} changed=$changed " +
+                    "got=${rows.take(LOGGED).joinToString {
+                        it.key
+                    }} shown=${stable.shown.take(LOGGED).joinToString { it.key }}",
+            )
+        }
         if (changed) {
             main.removeCallbacks(tick)
             onShown(stable.shown)
@@ -75,6 +90,8 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
         }
 
         private const val KEY_PRECISION = 10_000.0
+        private const val TAG = "VoltSearchList"
+        private const val LOGGED = 8
 
         private fun rows(results: Array<SearchResult>, source: ResultSource) = results.map {
             ResultRow(key(it), it.name.orEmpty(), it.lat, it.lon, source, it)

@@ -199,6 +199,48 @@ class StableResultsTest {
     }
 
     @Test
+    fun aTouchedListShowsTheMapRowInThePlaceOfItsPackRow() {
+        // « parking amiens » (emulator, 25/12): the packs' « EFFIA … St Leu » is shown, the list touched, then the last
+        // batch gives the map's « Parking Saint-Leu » instead, under another key. It takes the pack row's place, the
+        // same parking is not shown twice, and nothing shown moves (« Place Louis Sellier » came up above it).
+        val s = StableResults<String>()
+        s.start(1)
+        val indigo = row("Les Halles - Indigo", 49.8955, 2.2958)
+        val effia = row("Parking EFFIA Amiens St Leu Cathedrale", 49.8970, 2.3000)
+        val sellier = row("Place Louis Sellier", 49.8920, 2.2990)
+        val saintLeu = row("Parking Saint-Leu", 49.8972, 2.3004)
+        s.onLocal(1, listOf(indigo, effia, sellier), 0, last = false)
+        s.tick()
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, listOf(indigo, saintLeu, sellier), 2_000, last = true)
+        assertEquals(
+            listOf("Les Halles - Indigo", "Parking Saint-Leu", "Place Louis Sellier"),
+            names(s),
+        )
+    }
+
+    @Test
+    fun aTouchedListKeepsARowDroppedWithoutReplacementInPlace() {
+        // Another car park nearby shares only « Parking »: it is not the same place and comes below.
+        val s = StableResults<String>()
+        s.start(1)
+        val indigo = row("Les Halles - Indigo", 49.8955, 2.2958)
+        val gare = row("Parking Gare du Nord", 49.8970, 2.3000)
+        val sellier = row("Place Louis Sellier", 49.8920, 2.2990)
+        val halles = row("Parking Halles du Beffroi", 49.8972, 2.3004)
+        s.onLocal(1, listOf(indigo, gare, sellier), 0, last = false)
+        s.tick()
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, listOf(indigo, sellier, halles), 2_000, last = true)
+        assertEquals(
+            listOf("Les Halles - Indigo", "Parking Gare du Nord", "Place Louis Sellier", "Parking Halles du Beffroi"),
+            names(s),
+        )
+    }
+
+    @Test
     fun aShownCommuneStaysInPlaceWhenTheMapsGiveTheSameTownBeforeTheEnd() {
         val s = StableResults<String>()
         s.start(1)

@@ -89,6 +89,30 @@ object SearchDedup {
         }
     }
 
+    /**
+     * The native merge's rule for a pack place the map also has (places_merge.cpp, NamesMatch within 250 m): the
+     * engine then shows the map's row instead of the pack's, under another name. Same folded name, one inside the
+     * other (5 letters or more), two words of 3 letters or more in common, or one when a name is a single word.
+     * « Parking EFFIA Lyon St Leu » and « Parking Saint-Leu » match; « Parking Gare » and « Parking Halles » do not.
+     */
+    fun samePlaceRenamed(a: LocalPoint, b: LocalPoint): Boolean {
+        if (distanceM(a.lat, a.lon, b.lat, b.lon) > SAME_PLACE_RENAMED_M) return false
+        val fa = fold(a.name)
+        val fb = fold(b.name)
+        if (fa.isEmpty() || fb.isEmpty()) return false
+        if (fa == fb || inside(fa, fb) || inside(fb, fa)) return true
+        val ta = fa.split(' ')
+        val tb = fb.split(' ')
+        val common = ta.count { it.length >= MIN_WORD && it in tb }
+        return common >= 2 || (common == 1 && minOf(ta.size, tb.size) == 1)
+    }
+
+    private fun inside(short: String, long: String) = short.length >= MIN_INSIDE && long.contains(short)
+
+    const val SAME_PLACE_RENAMED_M = 250.0
+    private const val MIN_INSIDE = 5
+    private const val MIN_WORD = 3
+
     /** House number at the start or the end of a comma-separated name ("12 Rue X" or "Rue X, 12"). */
     internal fun houseNumber(name: String): String? {
         val parts = name.split(',').map { it.trim() }

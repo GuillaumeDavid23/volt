@@ -45,7 +45,8 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     private var finished = false
 
     /** The user touched or scrolled the list during this search: its last batch no longer reorders it. */
-    private var touched = false
+    var touched = false
+        private set
     private var narrow: ((ResultRow<T>) -> Boolean)? = null
 
     /** Rows as shown now. */
@@ -122,12 +123,28 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
             local.none { it.key == o.key } && known.none { SearchDedup.same(LocalPoint(o.name, o.lat, o.lon), it) }
         }
         val found = distinct(local + extra)
-        val published = if (finished && !touched) publishFinal(found) else publishAppending(found)
+        val published = when {
+            !finished -> publishAppending(found)
+            touched -> publishKeepingShown(found)
+            else -> publishFinal(found)
+        }
         return published || narrowed
     }
 
     /** The engine's order: what it ranks first is shown first, online rows below. */
     private fun publishFinal(found: List<ResultRow<T>>): Boolean = show(found)
+
+    /**
+     * The last batch of a list the user touched: every row shown stays where it is, with its newest data when the
+     * engine still gives it, or as the map's row that replaces a pack place (« Parking Saint-Leu » in the place of
+     * « Parking EFFIA … St Leu »). A row the engine dropped with no replacement stays too; the new rows come below.
+     * Nothing moves.
+     */
+    private fun publishKeepingShown(found: List<ResultRow<T>>): Boolean {
+        val used = HashSet<String>()
+        val kept = shown.map { r -> counterpart(r, found, used) ?: r.also { used += it.key } }
+        return show(kept + found.filter { it.key !in used })
+    }
 
     /**
      * Until the engine's last batch, the rows it confirms keep their order (with their newest data) and new rows
@@ -155,6 +172,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
                 it.key !in used && it.key !in shownKeys && SearchDedup.same(LocalPoint(it.name, it.lat, it.lon), point)
             }
             ?: onlyNamesake(row, found, used, shownKeys)
+            ?: renamed(row, found, used, shownKeys)
             ?: return null
         used += c.key
         return c
@@ -177,6 +195,25 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         }
         val only = near.singleOrNull() ?: return null
         return only.takeIf { it.key !in used && it.key !in shownKeys }
+    }
+
+    /**
+     * A shown row the batch no longer gives, replaced by the engine with the map's row of the same place under another
+     * name and key ([SearchDedup.samePlaceRenamed]): « Parking EFFIA … St Leu » becomes « Parking Saint-Leu ». The one
+     * new row that matches takes its place; with two, none does.
+     */
+    private fun renamed(
+        row: ResultRow<T>,
+        found: List<ResultRow<T>>,
+        used: Set<String>,
+        shownKeys: Set<String>,
+    ): ResultRow<T>? {
+        if (found.any { it.key == row.key }) return null
+        val point = LocalPoint(row.name, row.lat, row.lon)
+        return found.filter {
+            it.key !in used && it.key !in shownKeys &&
+                SearchDedup.samePlaceRenamed(LocalPoint(it.name, it.lat, it.lon), point)
+        }.singleOrNull()
     }
 
     private fun show(next: List<ResultRow<T>>): Boolean {

@@ -19,6 +19,8 @@ import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.Lifecycle.State;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
+import app.organicmaps.car.screens.PlaceScreen;
+import app.organicmaps.car.screens.VoltCarPlaces;
 import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
@@ -29,7 +31,11 @@ import app.organicmaps.sdk.search.SearchListener;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.util.Language;
+import fr.hexoria.volt.ev.places.PlaceShortcut;
+import fr.hexoria.volt.ev.places.PlaceShortcutProvider;
+import fr.hexoria.volt.ev.places.ShortcutKind;
 import fr.hexoria.volt.ev.search.CarSearchInput;
+import fr.hexoria.volt.ev.search.SpokenDestination;
 
 public class SearchScreen extends BaseMapScreen implements SearchTemplate.SearchCallback, SearchListener
 {
@@ -222,12 +228,30 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   {
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
-    final int resultsSize = Math.min(results.length, MAX_RESULTS_SIZE);
+    final ShortcutKind spoken = SpokenDestination.INSTANCE.shortcutIn(mInput.getText());
+    if (spoken != null)
+      builder.addItem(createSpokenPlace(spoken));
+    final int resultsSize = Math.min(results.length, spoken == null ? MAX_RESULTS_SIZE : MAX_RESULTS_SIZE - 1);
     for (int i = 0; i < resultsSize; i++)
       builder.addItem(createResultItem(results[i], i));
     mResults = builder.build();
     mResultCount = results.length;
     refreshWhenQuiet();
+  }
+
+  /// Volt: the driver's own home, before the places with this word in their name.
+  @NonNull
+  private Row createSpokenPlace(@NonNull ShortcutKind kind)
+  {
+    final PlaceShortcut place = PlaceShortcutProvider.get(kind);
+    return VoltCarPlaces.createRow(getCarContext(), kind, place, getLocationHelper().getSavedLocation(), () -> {
+      if (place == null || getScreenManager().getTop() != this)
+        return;
+      cancelSearch();
+      getScreenManager().push(new PlaceScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
+                                  .setMapObject(VoltCarPlaces.toMapObject(place))
+                                  .build());
+    });
   }
 
   @NonNull

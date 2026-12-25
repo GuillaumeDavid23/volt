@@ -12,7 +12,7 @@ Donner à VoltNav une identité sonore (voix naturelle, formulations propres, si
 - `AudioFocusManager` demande un focus `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` avec `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` : la musique baisse, Bluetooth et Android Auto routent ce flux comme une consigne de navigation. Toute nouvelle voix doit **réutiliser exactement ces attributs**.
 - Les noms de rues sont annoncés si l'option « Annoncer les noms de rues » est active, en assemblant « distance + manœuvre + sur + rue ».
 - Le bouton « couper la voix » de la notification de navigation (PR #4) passe par `TtsPlayer.setEnabled` : toute autre voix doit lire le même réglage.
-- Tournures françaises maladroites dans `data/sound-strings/fr.json` (« Dans un virgule cinq kilomètre », « Dans cents mètres ») : à corriger dans `data/strings/sound.txt` puis régénération. En attendant, `SpeechNormalizer` corrige « virgule cinq ».
+- Tournures françaises maladroites (« Dans un virgule cinq kilomètre », « Dans cents mètres », « À droite toute », « Sortie sur ») corrigées le 25/12/2026 dans `data/strings/sound.txt`, pour la voix du système comme pour les autres. À écouter sur le S26.
 
 ## Voix naturelle en navigation (expérimental, option E)
 

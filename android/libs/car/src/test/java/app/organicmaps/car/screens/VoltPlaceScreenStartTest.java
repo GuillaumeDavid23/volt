@@ -1,6 +1,8 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -13,6 +15,7 @@ import android.location.Location;
 import androidx.car.app.AppManager;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
+import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
@@ -20,6 +23,7 @@ import androidx.car.app.model.CarColor;
 import androidx.car.app.model.CarText;
 import androidx.car.app.model.Distance;
 import androidx.car.app.model.DurationSpan;
+import androidx.car.app.model.Header;
 import androidx.car.app.model.Pane;
 import androidx.car.app.model.PaneTemplate;
 import androidx.car.app.model.Row;
@@ -31,6 +35,7 @@ import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.SuggestionsHelpers;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
@@ -75,6 +80,19 @@ public class VoltPlaceScreenStartTest
     boolean mWaits;
     int mClosed;
     final List<Runnable> mListeners = new ArrayList<>();
+    VoltCarPreparation.Trip mTrip = new VoltCarPreparation.Trip(List.of(), List.of());
+
+    @Override
+    public VoltCarPreparation.Trip trip()
+    {
+      return mTrip;
+    }
+
+    @Override
+    public boolean choose(VoltCarPreparation.Route route)
+    {
+      return false;
+    }
 
     @Override
     public VoltCarPreparation.State state()
@@ -231,6 +249,18 @@ public class VoltPlaceScreenStartTest
   }
 
   @Test
+  public void theRoutesAndChargesOpenFromTheTripOnceThereAreSome()
+  {
+    mPreparation.mState = READY;
+    assertEquals(1, header().getEndHeaderActions().size());
+    mPreparation.mTrip =
+        new VoltCarPreparation.Trip(List.of(), List.of(new VoltCarPreparation.Stop("Station", "9 km")));
+    assertEquals(2, header().getEndHeaderActions().size());
+    press(header().getEndHeaderActions().get(0));
+    assertTrue(mContext.getCarService(ScreenManager.class).getTop() instanceof VoltCarRoutesScreen);
+  }
+
+  @Test
   public void aFailedRouteCanBeAskedAgain()
   {
     Core.sInfo = null;
@@ -251,7 +281,7 @@ public class VoltPlaceScreenStartTest
     Core.sInfo = null;
     when(mRouting.isBuilt()).thenReturn(false);
     when(mRouting.getStartPoint()).thenReturn(null);
-    assertEquals(mContext.getString(R.string.volt_car_position_waiting), lastRow(pane()).getTitle().toString());
+    assertEquals(mContext.getString(R.string.volt_car_position_waiting), lastRow(pane()).getTexts().get(0).toString());
 
     listener.getValue().onLocationUpdated(new Location("gps"));
     verify(mRouting, never()).setStartPoint(any());
@@ -269,7 +299,7 @@ public class VoltPlaceScreenStartTest
     when(mRouting.isBuilt()).thenReturn(false);
     when(mRouting.getEndPoint()).thenReturn(null);
     open(null);
-    assertEquals(mContext.getString(R.string.volt_car_position_waiting), lastRow(pane()).getTitle().toString());
+    assertEquals(mContext.getString(R.string.volt_car_position_waiting), lastRow(pane()).getTexts().get(0).toString());
     verify(mRouting, never()).restoreRoute();
 
     when(mLocation.getMyPosition()).thenReturn(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 5, 6));
@@ -308,14 +338,76 @@ public class VoltPlaceScreenStartTest
     VoltCarTripSource.set(info -> summary);
     try
     {
-      final CarText title = lastRow(pane()).getTitle();
-      final DurationSpan span = (DurationSpan) title.getSpans().get(0).getCarSpan();
+      final CarText figures = lastRow(pane()).getTexts().get(0);
+      final DurationSpan span = (DurationSpan) figures.getSpans().get(0).getCarSpan();
       assertEquals(5400, span.getDurationSeconds());
     }
     finally
     {
       VoltCarTripSource.set(null);
     }
+  }
+
+  /// Another number of rows, another title or a new spinner counts as one more screen, and the fifth closes VoltNav.
+  @Test
+  public void everyStateOfTheTripIsARefreshForTheHost()
+  {
+    final RoutingInfo route = Core.sInfo;
+    final List<String> rows = rowTitles(pane());
+    when(mRouting.isBuilt()).thenReturn(false);
+    Core.sInfo = null;
+    assertEquals(rows, rowTitles(pane()));
+    assertEquals(mContext.getString(R.string.volt_car_route_computing), lastRow(pane()).getTexts().get(0).toString());
+    when(mRouting.isErrorEncountered()).thenReturn(true);
+    assertEquals(rows, rowTitles(pane()));
+    assertEquals(mContext.getString(R.string.unable_to_calc_alert_title), lastRow(pane()).getTexts().get(0).toString());
+    when(mRouting.isErrorEncountered()).thenReturn(false);
+    when(mRouting.getStartPoint()).thenReturn(null);
+    assertEquals(rows, rowTitles(pane()));
+    Core.sInfo = route;
+    assertEquals(rows, rowTitles(pane()));
+  }
+
+  private static List<String> rowTitles(Pane pane)
+  {
+    return pane.getRows().stream().map(row -> Objects.requireNonNull(row.getTitle()).toString()).toList();
+  }
+
+  /// Home, categories, results, trip: a list on top would be the fifth screen, which the host refuses.
+  @Test
+  public void aDeepTripReopensFromHomeBeforeItsRoutes()
+  {
+    fake(SuggestionsHelpers.class);
+    fake(VoltCarUi.class);
+    final ScreenManager manager = mContext.getCarService(ScreenManager.class);
+    final OrganicMaps sdk = mock(OrganicMaps.class);
+    when(sdk.getLocationHelper()).thenReturn(mLocation);
+    final MapScreen home = new MapScreen(mContext, sdk, mock(Renderer.class));
+    push(home);
+    manager.remove(mScreen);
+    push(new ErrorScreen.Builder(mContext, sdk).setErrorMessage(R.string.search).build());
+    push(new ErrorScreen.Builder(mContext, sdk).setErrorMessage(R.string.search).build());
+    open(mPlace);
+    mPreparation.mState = READY;
+    mPreparation.mTrip = new VoltCarPreparation.Trip(List.of(), List.of(new VoltCarPreparation.Stop("A", "20 min")));
+
+    assertEquals(4, manager.getStackSize());
+    press(header().getEndHeaderActions().get(0));
+    assertSame(home, manager.getTop());
+    assertEquals(1, manager.getStackSize());
+
+    // The host shows the home screen: it counts from there again.
+    home.onGetTemplate();
+    ShadowLooper.idleMainLooper();
+    assertEquals(3, manager.getStackSize());
+    assertTrue(manager.getTop() instanceof VoltCarRoutesScreen);
+    verify(mRouting, never()).cancel();
+  }
+
+  private void push(Screen screen)
+  {
+    new ScreenController(screen).moveToState(Lifecycle.State.RESUMED);
+    mContext.getCarService(ScreenManager.class).push(screen);
   }
 
   @Test
@@ -333,6 +425,12 @@ public class VoltPlaceScreenStartTest
     mController.moveToState(Lifecycle.State.DESTROYED);
     assertEquals(0, mPreparation.mListeners.size());
     verify(mLocation).removeListener(any());
+  }
+
+  private Header header()
+  {
+    final MapWithContentTemplate template = (MapWithContentTemplate) mScreen.onGetTemplate();
+    return Objects.requireNonNull(((PaneTemplate) template.getContentTemplate()).getHeader());
   }
 
   private Pane pane()

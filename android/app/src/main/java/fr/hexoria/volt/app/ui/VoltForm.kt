@@ -2,6 +2,10 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+import android.text.style.ForegroundColorSpan
+import android.text.style.TextAppearanceSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +21,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import app.organicmaps.R
+import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.text.NumberFormat
 import kotlin.math.min
@@ -111,6 +116,28 @@ object VoltForm {
             minHeight = resources.getDimensionPixelSize(R.dimen.volt_form_field_height)
             form.addView(this, row(form, R.dimen.volt_space_m))
         }
+
+    /** One of several answers that can be chosen together; it carries its value as its tag. */
+    fun chip(ctx: Context, text: CharSequence, value: Any): Chip = Chip(ctx).apply {
+        id = View.generateViewId()
+        this.text = text
+        isCheckable = true
+        setChipBackgroundColorResource(R.color.volt_choice_chip_bg)
+        setChipStrokeColorResource(R.color.volt_p2sweep_segment_stroke)
+        setChipStrokeWidthResource(R.dimen.volt_stroke)
+        setTextColor(ContextCompat.getColor(ctx, R.color.volt_on_surface))
+        setCheckedIconTintResource(R.color.volt_brand)
+        minHeight = resources.getDimensionPixelSize(R.dimen.volt_row_height)
+        tag = value
+    }
+
+    /** [text] with its first line, the name of the place, standing out from the facts below. */
+    fun titled(ctx: Context, text: String): CharSequence = SpannableString(text).apply {
+        val end = text.indexOf('\n').takeIf { it > 0 } ?: text.length
+        val facts = ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.volt_on_surface_secondary))
+        setSpan(TextAppearanceSpan(ctx, R.style.Volt_TextAppearance_RowTitle), 0, end, SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(facts, end, text.length, SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
 
     /** Short answers side by side; the chosen one carries its value as its tag. */
     fun answers(form: LinearLayout, label: CharSequence, all: List<Pair<Any, CharSequence>>, chosen: Any?): RadioGroup {

@@ -123,13 +123,15 @@ class Api:
         }
 
     def enroll(self, body):
-        d, key, new = self.store.enroll(body.get("code"), body.get("install_id"), body.get("name"), body.get("email"),
+        d, key, new = self.store.enroll(body.get("code"), body.get("install_id"), body.get("username"), body.get("email"),
                                         body.get("version_code"), body.get("platform"), body.get("age_15"))
         if d["telemetry_client"] and self.telemetry.close(d):  # asked again: the lost token must not stay valid
             self.store.set_telemetry_client(d["id"], None)
         self.store.audit(d["id"], "enrolled" if new else "enrolled_again", d["tester"])
         self.clean_revoked()
-        return {"device": d["id"], "key": key, **self.profile(self.store.device(d["id"]))}
+        # Shown once by the app that sent a name; a phone changed with a code keeps the one its owner wrote down.
+        recovery = self.store.new_recovery(d["tester"]) if body.get("username") and d["username"] else None
+        return {"device": d["id"], "key": key, "recovery_code": recovery, **self.profile(self.store.device(d["id"]))}
 
     # ---- profiles (docs/volt/IDENTITY.md): the telemetry is opened by me/telemetry only -------------------------------------
     def username(self, body):

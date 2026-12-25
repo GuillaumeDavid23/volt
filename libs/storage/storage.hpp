@@ -254,6 +254,7 @@ private:
     };
 
     State m_state = State::Queued;
+    bool m_unwritable = false;  // VoltNav: failed because the phone could not write the file.
     CountriesSet m_owners;
     uint64_t m_downloadId = 0;
     uint64_t m_bytesDownloaded = 0;
@@ -325,6 +326,8 @@ private:
   // The owners of the failed blocks: derived from the live state at both the retry arming and
   // the retry firing, so a cancel or a delete in between (both release the owners) mutes the retry.
   CountriesSet GetFailedTerrainRegions() const;
+  /// VoltNav: the regions worth asking again without the user: a file the phone cannot write (disk full) is not.
+  CountriesSet GetRegionsToRetry() const;
 
   // All GUI-thread-only, except the inventory filled by RegisterAllLocalTerrain like m_localFiles.
   TerrainGrid m_terrainGrid;

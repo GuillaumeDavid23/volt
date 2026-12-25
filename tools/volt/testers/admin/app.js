@@ -376,9 +376,12 @@ function invite(tester) {
     !tester && h('div', { class: 'pair' }, field('group', 'Groupe', { required: true, maxlength: 40 }, 'proches'), field('channel', 'Installation', CHANNELS, 'play')),
     h('div', { class: 'pair' }, !tester && field('max_uses', 'Places (groupe seulement)', { type: 'number', min: 1, max: 100 }, 1), field('days', 'Valable (jours)', { type: 'number', min: 1, max: 365 }, 30)),
     !tester && field('kind', 'Pour', [['invitation', 'Une seule personne'], ['group', 'Un groupe : chaque téléphone est un testeur différent']], 'invitation'),
-  ], 'Créer l\'invitation', async (v) => {
+    !tester && field('maps', 'Cartes à proposer : numéros de département, 5 au plus. Gardés dans le lien, le serveur ne les reçoit pas', { maxlength: 24, placeholder: '80, 62', autocomplete: 'off' }),
+  ], 'Créer l\'invitation', async ({ maps = '', ...v }) => {
+    const proposed = maps.toUpperCase().split(/[\s,;.]+/).filter(Boolean);
+    if (proposed.length > 5 || proposed.some((d) => !/^(0[1-9]|1\d|2[1-9AB]|[3-8]\d|9[0-5])$/.test(d))) throw new Error('Écrivez au plus cinq numéros de département, comme 80, 62.');
     const r = await api('invitations', { ...v, max_uses: +(v.max_uses || 1), days: +v.days, ...(tester ? { label: tester.name, group: tester.grp, channel: tester.channel, tester: tester.id } : {}) });
-    const code = r.code.match(/.{4}/g).join('-'), cells = qr(r.link), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const code = r.code.match(/.{4}/g).join('-'), link = [r.link, ...proposed].join('.'), cells = qr(link), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     svg.setAttribute('viewBox', '-4 -4 41 41');
     svg.setAttribute('class', 'qr');
@@ -389,8 +392,8 @@ function invite(tester) {
     svg.append(path);
     const copy = (text) => () => navigator.clipboard.writeText(text).then(() => toast('Copié.'), () => toast('Copie refusée par le navigateur.'));
     return h('div', { class: 'stack' }, h('h2', null, 'Invitation prête'), h('p', { class: 'muted' }, 'Affichée une seule fois : le serveur n\'en garde qu\'une empreinte.'),
-      svg, h('p', { class: 'code' }, code), h('p', { class: 'small' }, r.link),
-      h('div', { class: 'row' }, h('button', { class: 'main', onclick: copy(r.link) }, 'Copier le lien'), h('button', { onclick: copy(code) }, 'Copier le code'), h('button', { onclick: () => dialog.close() }, 'Fermer')));
+      svg, h('p', { class: 'code' }, code), h('p', { class: 'small' }, link),
+      h('div', { class: 'row' }, h('button', { class: 'main', onclick: copy(link) }, 'Copier le lien'), h('button', { onclick: copy(code) }, 'Copier le code'), h('button', { onclick: () => dialog.close() }, 'Fermer')));
   });
 }
 

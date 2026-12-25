@@ -4,12 +4,13 @@
   <string name="volt_testers_title">Programme de testeurs</string>
   <string name="volt_testers_entry">Votre participation, ce que vous partagez, signaler un problème</string>
   <string name="volt_testers_join_title">Bienvenue dans le test de VoltNav</string>
-  <string name="volt_testers_join_intro">VoltNav vous guide en voiture : trajet, batterie ou carburant à l’arrivée et recharges, même sans réseau. Votre invitation suffit : pas de mot de passe à créer ni à retenir.</string>
-  <string name="volt_testers_join_what">Installer l’application ne suffit pas : c’est votre code personnel, prévu pour un seul téléphone, qui ouvre la recherche détaillée, les prix des carburants et le trafic. Pas de code ? Demandez-le à la personne qui vous a parlé de VoltNav. Les cartes et la navigation fonctionnent sans lui.</string>
+  <string name="volt_testers_join_intro">VoltNav vous guide en voiture, même sans réseau, et prévoit ce qu’il vous restera à l’arrivée.</string>
+  <string name="volt_testers_join_what">Pas de code ? Demandez-le à la personne qui vous a parlé de VoltNav. Personnel et prévu pour un seul téléphone, il ouvre la recherche détaillée, les prix des carburants et le trafic. Les cartes et la navigation fonctionnent sans lui.</string>
   <string name="volt_testers_entry_join">Saisir mon code d’invitation</string>
   <string name="volt_testers_code">Code d’invitation</string>
   <string name="volt_testers_code_help">12 caractères, dans votre lien ou sous le QR code</string>
-  <string name="volt_testers_name">Prénom ou pseudonyme (facultatif)</string>
+  <string name="volt_testers_name_help">Obligatoire : c’est votre nom dans le test. De 3 à 20 lettres ou chiffres, sans espace</string>
+  <string name="volt_testers_name_taken">Ce pseudo est déjà pris. C’est le vôtre ? Touchez « Créer ou retrouver un profil », puis revenez ici avec votre code d’invitation.</string>
   <string name="volt_testers_email">E-mail (facultatif)</string>
   <string name="volt_testers_email_help">Seulement pour vous répondre à propos du test</string>
   <string name="volt_testers_join">Rejoindre le test</string>
@@ -23,8 +24,9 @@
   <string name="volt_testers_error_email">Cette adresse n’est pas valide. Vous pouvez aussi laisser le champ vide.</string>
   <string name="volt_testers_already">Ce téléphone participe déjà au test.</string>
   <string name="volt_testers_share_title">Que voulez-vous partager ?</string>
-  <string name="volt_testers_share_intro">Tout est désactivé tant que vous ne l’avez pas choisi. Vous pouvez changer d’avis à tout moment, et participer au test sans rien partager. Ce que vous activez pendant le test s’arrête si vous quittez le programme.</string>
-  <string name="volt_testers_share_named">Ce que vous partagez est rattaché à votre pseudo, ou au nom donné à l’inscription : l’équipe VoltNav peut ouvrir une fiche avec vos véhicules, vos trajets (jour, distance, durée, énergie), les erreurs et la qualité de la recherche. Aucune carte ni position n’y figure.</string>
+  <string name="volt_testers_share_intro">Rien n’est partagé tant que vous ne l’avez pas choisi, et vous pouvez participer sans rien partager. Ce que vous activez est rattaché à votre pseudo.</string>
+  <string name="volt_testers_share_more">En savoir plus</string>
+  <string name="volt_testers_share_named">Vous pouvez changer d’avis à tout moment. Ce que vous activez pendant le test s’arrête si vous quittez le programme.\n\nCe que vous partagez est rattaché à votre pseudo, ou au nom donné à l’inscription : l’équipe VoltNav peut ouvrir une fiche avec vos véhicules, vos trajets (jour, distance, durée, énergie), les erreurs et la qualité de la recherche. Aucune carte ni position n’y figure.</string>
   <string name="volt_testers_share_tech">Stabilité de l’application</string>
   <string name="volt_testers_share_tech_text">Plantages, blocages, fluidité, échecs de téléchargement, version et modèle du téléphone. Un rapport de plantage peut contenir les dernières lignes du journal de l’application.</string>
   <string name="volt_testers_share_nav">Qualité de la navigation</string>
@@ -45,7 +47,7 @@
   <string name="volt_testers_withdraw_text">L’envoi s’arrête tout de suite et les données en attente sont supprimées du téléphone. Voulez-vous aussi supprimer ce qui a déjà été envoyé ?</string>
   <string name="volt_testers_withdraw_erase">Supprimer aussi</string>
   <string name="volt_testers_withdraw_keep">Arrêter seulement</string>
-  <string name="volt_testers_start_title">Vous êtes prêt</string>
+  <string name="volt_testers_start_title">Tout est prêt</string>
   <string name="volt_testers_start_intro">Trois étapes utiles avant le premier trajet. Vous pouvez les faire plus tard.</string>
   <string name="volt_testers_start_vehicle">Choisir mon véhicule</string>
   <string name="volt_testers_start_vehicle_text">Électrique, hybride, essence ou diesel</string>

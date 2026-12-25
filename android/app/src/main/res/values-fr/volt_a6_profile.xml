@@ -44,5 +44,5 @@
   <string name="volt_profile_row_code_text">L’ancien ne fonctionnera plus</string>
   <string name="volt_profile_row_testers_join">J’ai une invitation</string>
   <string name="volt_profile_name_offer">Choisir un pseudo</string>
-  <string name="volt_profile_without_code">Pas de code ? Créer un profil</string>
+  <string name="volt_profile_without_code">Créer ou retrouver un profil</string>
 </resources>

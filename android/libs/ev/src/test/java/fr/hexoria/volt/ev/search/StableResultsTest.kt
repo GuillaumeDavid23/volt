@@ -238,6 +238,27 @@ class StableResultsTest {
     }
 
     @Test
+    fun onlyTheRowsSeenStayInPlaceBelowTheEngineOrderComesBack() {
+        // Emulator, 25/12: the list touched with 6 rows on screen, a car park 500 m away came in the 2nd batch and was
+        // put 25th, under rows 1.4 km away nobody had seen. Rows seen and one more keep their place; below, the
+        // engine's order.
+        val s = StableResults<String>()
+        s.start(1, query = "parking lyon")
+        val rows = (1..8).map { row("Parking $it", 45.76 + it * 0.001, 4.83) }
+        s.onLocal(1, rows, 0, last = false)
+        s.tick()
+        s.seen(3)
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, rows.take(5) + jacobins + rows.drop(5), 1_000, last = false)
+        val expected = rows.take(5).map { it.name } + "Parking Lyon Jacobins" + rows.drop(5).map { it.name }
+        assertEquals(expected, names(s))
+        // A row past the seen part the engine drops at its last batch goes, as it was never seen.
+        s.onLocal(1, rows.take(5) + jacobins + rows.drop(6), 2_000, last = true)
+        assertEquals(expected - "Parking 6", names(s))
+    }
+
+    @Test
     fun aTouchedListKeepsARowDroppedWithoutReplacementInPlace() {
         // Before the last batch too: nothing below it comes up.
         val s = StableResults<String>()

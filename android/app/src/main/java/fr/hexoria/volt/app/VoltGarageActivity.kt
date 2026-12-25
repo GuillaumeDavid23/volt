@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -17,6 +18,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
@@ -223,6 +225,16 @@ class VoltGarageFragment : Fragment() {
         val battery = form.findViewById<EditText>(R.id.volt_garage_manual_battery)
         val consumption = form.findViewById<EditText>(R.id.volt_garage_manual_consumption)
         val dc = form.findViewById<EditText>(R.id.volt_garage_manual_dc)
+        energy.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val kind = ENERGIES[position]
+                battery.isVisible = kind.hasBattery
+                dc.isVisible = kind == Powertrain.ELECTRIC
+                consumption.setHint(consumptionHint(kind))
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
         val dialog = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_other)
             .setView(form)
@@ -244,18 +256,21 @@ class VoltGarageFragment : Fragment() {
                 if (kind == Powertrain.ELECTRIC) TypedLimits.KWH_PER_100KM else TypedLimits.LITERS_PER_100KM
             val plausible = listOf(
                 consumption.isPlausible(perHundredLimits),
-                kind != Powertrain.ELECTRIC || battery.isPlausible(TypedLimits.USABLE_KWH),
+                !kind.hasBattery || battery.isPlausible(TypedLimits.USABLE_KWH),
                 kind != Powertrain.ELECTRIC || dc.isPlausible(TypedLimits.DC_KW),
             )
             if (false in plausible) return@setOnClickListener
             dialog.dismiss()
             add {
+                val id = VoltGarage.newId()
                 if (kind == Powertrain.ELECTRIC && kwh != null) {
                     val whKm = perHundred?.let { it * WH_KM_PER_KWH_100KM }
-                    GarageEntries.manualElectric(VoltGarage.newId(), label, kwh, whKm, dc.typedNumber())
+                    GarageEntries.manualElectric(id, label, kwh, whKm, dc.typedNumber())
+                } else if (kind == Powertrain.PLUG_IN_HYBRID) {
+                    GarageEntries.manualPlugIn(id, label, FuelType.SP95_E10, kwh, perHundred)
                 } else {
                     val fuel = if (kind == Powertrain.DIESEL) FuelType.DIESEL else FuelType.SP95_E10
-                    GarageEntries.manualFuel(VoltGarage.newId(), label, kind, fuel, perHundred)
+                    GarageEntries.manualFuel(id, label, kind, fuel, perHundred)
                 }
             }
         }
@@ -306,7 +321,8 @@ class VoltGarageFragment : Fragment() {
                 // On the vehicle as it is now: what it learned, or forgot, while the form was open stays so.
                 garage.edit(vehicle.id) { now ->
                     val heating = if (heater == null) now.heater else HEATER_CHOICES[heater.selectedItemPosition]
-                    val fixed = now.copy(name = label, heater = heating).corrected(liters100km = liters?.typedNumber())
+                    val fixed = now.copy(name = label, heater = heating).withFuelOf(fuel)
+                        .corrected(liters100km = liters?.typedNumber())
                     val charged = battery?.applyTo(fixed) ?: fixed
                     fuel?.applyTo(charged) ?: charged
                 }
@@ -314,6 +330,8 @@ class VoltGarageFragment : Fragment() {
             render()
         }
     }
+
+    private fun GarageVehicle.withFuelOf(form: VoltFuelForm?) = form?.fuelOf(this) ?: this
 
     /** Heat pump or not: the driver's answer replaces the catalogue (UNKNOWN for the e-208, sold with or without). */
     private fun heater(form: LinearLayout, vehicle: GarageVehicle): Spinner {
@@ -438,7 +456,19 @@ class VoltGarageFragment : Fragment() {
         internal const val WH_KM_PER_KWH_100KM = 10.0
 
         /** Order of volt_garage_energy_entries. */
-        private val ENERGIES = listOf(Powertrain.ELECTRIC, Powertrain.PETROL, Powertrain.DIESEL, Powertrain.HYBRID)
+        private val ENERGIES = listOf(
+            Powertrain.ELECTRIC,
+            Powertrain.PETROL,
+            Powertrain.DIESEL,
+            Powertrain.HYBRID,
+            Powertrain.PLUG_IN_HYBRID,
+        )
+
+        private fun consumptionHint(kind: Powertrain): Int = when (kind) {
+            Powertrain.ELECTRIC -> R.string.volt_garage_consumption_kwh_hint
+            Powertrain.PLUG_IN_HYBRID -> R.string.volt_garage_consumption_plugin_hint
+            else -> R.string.volt_garage_consumption_fuel_hint
+        }
 
         private const val PERCENT = 100
 

@@ -10,6 +10,7 @@ import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import fr.hexoria.volt.app.VoltRouteCharging
+import fr.hexoria.volt.app.VoltStationClock
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargerSummary
 import fr.hexoria.volt.ev.Connector
@@ -181,6 +182,7 @@ object VoltChargerCard {
             false -> ctx.getString(R.string.volt_charger_card_no)
             null -> null
         },
+        VoltChargerHoursText.today(ctx, summary.station.hours, VoltStationClock.now("FR")),
         summary.pricing,
     ).joinToString(" · ")
 }

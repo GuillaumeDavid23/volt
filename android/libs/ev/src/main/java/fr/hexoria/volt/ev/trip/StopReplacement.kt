@@ -10,6 +10,7 @@ import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeReplanner
+import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.Money
 import kotlin.math.abs
 
@@ -55,7 +56,11 @@ object StopReplacement {
         val extraS: Double,
         val price: Money,
         val perceivedS: Double,
-    )
+    ) {
+        /** Declared closed when the car would be there: offered last, and said. */
+        val closedThen: Boolean
+            get() = plan.stops.any { it.stationOnRoute.station.id == station.station.id && it.closedThen }
+    }
 
     /**
      * Chargers able to replace [replacedId] in [plan], best first: those keeping the other stops, then by perceived
@@ -103,7 +108,8 @@ object StopReplacement {
         val choices = kept.map { (c, e) -> choice(c, e, true, current, profile, prefs) } +
             rest.map { (c, e) -> choice(c, e, false, current, profile, prefs) }
         return choices.sortedWith(
-            compareByDescending<Choice> { it.keepsOthers }
+            compareBy<Choice> { it.closedThen }
+                .thenByDescending { it.keepsOthers }
                 .thenBy { it.perceivedS }
                 .thenBy { abs(it.station.routeKm - replaced.routeKm) },
         ).take(MAX_CHOICES)
@@ -163,7 +169,8 @@ object StopReplacement {
         val ahead = stations
             .filter { it.routeKm - at > ChargeReplanner.LEAVING_KM && it.station.id != candidate.station.id }
             .map { it.copy(routeKm = it.routeKm - at) }
-        val after = EVRoutePlanner(profile, estimator).plan(rest, prefs.maxChargeSocPercent, ahead, prefs)
+        val fromThere = prefs.leavingAt(PassingTimes(route, before, prefs).at(at))
+        val after = EVRoutePlanner(profile, estimator).plan(rest, prefs.maxChargeSocPercent, ahead, fromThere)
         if (!after.feasible) return null
         val stops = before + ChargeStop(candidate, 0.0, 0.0, 0.0) + after.stops.map {
             it.copy(stationOnRoute = it.stationOnRoute.copy(routeKm = it.stationOnRoute.routeKm + at))
@@ -202,7 +209,7 @@ object StopReplacement {
         }
         val plan = ChargePlan(
             feasible = check.feasible,
-            stops = charged,
+            stops = PassingTimes(route, charged, prefs).timed(),
             arrivalSocPercent = check.arrivalSocPercent,
             driveTimeS = check.driveTimeS + detourS,
             chargeTimeS = check.chargeTimeS,

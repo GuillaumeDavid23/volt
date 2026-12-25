@@ -78,6 +78,8 @@ object VoltReplaceDialog {
             },
             c.station.detourKm.roundToInt().takeIf { it > 0 }?.let { ctx.getString(R.string.volt_replace_detour, it) },
             ctx.getString(R.string.volt_replace_replans).takeIf { !c.keepsOthers },
+            c.plan.stops.firstOrNull { it.stationOnRoute.station.id == s.id }
+                ?.let { VoltChargerHoursText.atStop(ctx, it) },
             ctx.getString(R.string.volt_replace_tesla).takeIf { Networks.isTesla(s.network) && !drivesTesla(ctx) },
         ).joinToString(SEP)
         return head + "\n" + detail

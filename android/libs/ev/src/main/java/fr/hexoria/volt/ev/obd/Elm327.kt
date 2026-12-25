@@ -44,17 +44,17 @@ object Elm327 {
             .filter { it.startsWith(expectedRxHeader.uppercase()) }
             .map { it.substring(expectedRxHeader.length) }
         if (lines.isEmpty()) return null
+        // A line can be cut anywhere, or end with an error of the adapter ("<DATA ERROR"): no answer then.
         val first = lines.first()
-        if (first.length < 2) return null
-        val pci = first.substring(0, 2).toInt(16)
+        val pci = byteAt(first, 0) ?: return null
         val data = when (pci shr 4) {
             // single frame: low nibble = length
             0 -> hex(first.substring(2)).take(pci and 0x0F)
 
             1 -> { // first frame: 12-bit length, then consecutive frames 0x21, 0x22...
-                val total = ((pci and 0x0F) shl 8) or first.substring(2, 4).toInt(16)
-                val bytes = hex(first.substring(4)).toMutableList()
-                lines.drop(1).forEach { bytes += hex(it.substring(2)) }
+                val total = ((pci and 0x0F) shl 8) or (byteAt(first, 2) ?: return null)
+                val bytes = hex(first.drop(4)).toMutableList()
+                lines.drop(1).forEach { bytes += hex(it.drop(2)) }
                 if (bytes.size < total) return null
                 bytes.take(total)
             }
@@ -96,6 +96,10 @@ object Elm327 {
         NEGATIVE_LINE.find(raw.uppercase().replace(" ", ""))?.groupValues?.get(1)?.toInt(16)
 
     private val NEGATIVE_LINE = Regex("[0-9A-F]{3}0[0-9A-F]7F[0-9A-F]{2}([0-9A-F]{2})")
+
+    /** The byte written at [index] of [s], or null when it is cut or not hexadecimal. */
+    private fun byteAt(s: String, index: Int): Int? =
+        hex(s.drop(index).take(2)).firstOrNull()?.let { it.toInt() and 0xFF }
 
     private fun hex(s: String): List<Byte> {
         if (s.length % 2 != 0 || !s.matches(Regex("^[0-9A-F]*$"))) return emptyList()

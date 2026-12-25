@@ -231,5 +231,15 @@ class RefuelTest {
         assertTrue("cheap" in ids(BrandConfidence.LOW))
     }
 
+    @Test
+    fun `without a list of stations a risk of running dry is still said and nothing else`() {
+        val risk = FuelProposal.withoutStations(FuelNeed.BREAKDOWN, 12.0)!!
+        assertEquals(null, risk.choice)
+        assertEquals(12.0, risk.rangeKm, 0.0)
+        FuelNeed.entries.filter { it != FuelNeed.BREAKDOWN }.forEach {
+            assertEquals("$it", null, FuelProposal.withoutStations(it, 60.0))
+        }
+    }
+
     private fun price(eur: Double) = mapOf(FuelType.DIESEL to PumpPrice(eur, 0))
 }

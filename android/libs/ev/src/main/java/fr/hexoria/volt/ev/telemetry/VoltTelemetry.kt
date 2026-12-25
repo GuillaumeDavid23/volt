@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.telemetry
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
@@ -45,6 +46,12 @@ object VoltTelemetry {
         private set
 
     private val buffer = ArrayBlockingQueue<Pending>(BUFFER_CAPACITY)
+
+    /** Wakes the writer without taking a record out of [buffer]: it does that under [writing] only. */
+    private val arrived = Semaphore(0)
+
+    /** Held from the buffer to the disk and the journal: a crash then never misses a record half way. */
+    private val writing = Any()
     private val seq = AtomicLong(0)
     private val lastByType = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val sampledOut = AtomicLong(0)
@@ -172,7 +179,11 @@ object VoltTelemetry {
             }
             lastByType[key] = now
         }
-        if (!buffer.offer(Pending(type, now, fields, seq.incrementAndGet()))) overflowed.incrementAndGet()
+        if (buffer.offer(Pending(type, now, fields, seq.incrementAndGet()))) {
+            arrived.release()
+        } else {
+            overflowed.incrementAndGet()
+        }
     }
 
     /**
@@ -208,8 +219,10 @@ object VoltTelemetry {
         val cpuAtStart = threadCpuMs()
         while (active) {
             try {
-                val first = buffer.poll(FLUSH_MS, TimeUnit.MILLISECONDS)
-                if (first != null) writeBatch(first)
+                if (arrived.tryAcquire(FLUSH_MS, TimeUnit.MILLISECONDS)) {
+                    arrived.drainPermits() // before the records: one that comes meanwhile wakes the writer again
+                    drainNow()
+                }
             } catch (e: InterruptedException) {
                 break
             }
@@ -246,15 +259,11 @@ object VoltTelemetry {
         null
     }
 
-    private fun writeBatch(first: Pending) {
-        val q = queue ?: return
-        write(q, first)
-        while (true) write(q, buffer.poll() ?: break)
-    }
-
     private fun drainNow() {
         val q = queue ?: return
-        while (true) write(q, buffer.poll() ?: break)
+        synchronized(writing) {
+            while (true) write(q, buffer.poll() ?: break)
+        }
     }
 
     private fun write(q: PersistentQueue, p: Pending) {

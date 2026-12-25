@@ -150,5 +150,6 @@
     <item name="borderlessButtonStyle">@style/Volt.Button.Text</item>
     <item name="switchStyle">@style/Volt.Switch</item>
     <item name="preferenceTheme">@style/Volt.PreferenceTheme</item>
+    <item name="android:windowAnimationStyle">@style/Volt.Motion.Screen</item>
   </style>
 </resources>

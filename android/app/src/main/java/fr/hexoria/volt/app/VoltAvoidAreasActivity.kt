@@ -9,7 +9,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
@@ -25,6 +25,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.util.Config
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import fr.hexoria.volt.app.ui.VoltSelectors
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.routing.AvoidAreasFile
 import fr.hexoria.volt.ev.routing.AvoidZone
@@ -195,7 +196,13 @@ class VoltAvoidAreasFragment : Fragment() {
 class VoltAvoidAreaDialog : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val form = LayoutInflater.from(requireContext()).inflate(R.layout.volt_avoid_add_dialog, null)
-        form.findViewById<Spinner>(R.id.volt_avoid_radius).setSelection(1)
+        val choices = { id: Int, entries: Int ->
+            form.findViewById<Spinner>(id).apply {
+                adapter = VoltSelectors.adapter(context, resources.getStringArray(entries))
+            }
+        }
+        choices(R.id.volt_avoid_radius, R.array.volt_avoid_radius_entries).setSelection(1)
+        choices(R.id.volt_avoid_duration, R.array.volt_avoid_duration_entries)
         return MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.volt_avoid_add)
             .setView(form)
@@ -216,7 +223,7 @@ class VoltAvoidAreaDialog : DialogFragment() {
             lon,
             RADII_M[form.findViewById<Spinner>(R.id.volt_avoid_radius).selectedItemPosition],
             label,
-            form.findViewById<CheckBox>(R.id.volt_avoid_strict).isChecked,
+            form.findViewById<CompoundButton>(R.id.volt_avoid_strict).isChecked,
             ttl?.let { System.currentTimeMillis() + it },
         )
         Toast.makeText(requireContext(), getString(R.string.volt_avoid_added, label), Toast.LENGTH_SHORT).show()

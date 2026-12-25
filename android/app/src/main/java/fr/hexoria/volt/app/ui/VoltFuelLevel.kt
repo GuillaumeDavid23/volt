@@ -2,8 +2,6 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
-import android.widget.EditText
-import android.widget.FrameLayout
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltFuel
@@ -50,18 +48,11 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
         }
 
         private fun askLiters(context: Context, vehicle: GarageVehicle, onDone: () -> Unit) {
-            val field = EditText(context).apply {
-                inputType = InputType.TYPE_CLASS_NUMBER
-                hint = context.getString(R.string.volt_fuel_level)
-            }
-            val pad = context.resources.getDimensionPixelSize(R.dimen.volt_space_l)
-            val box = FrameLayout(context).apply {
-                setPadding(pad, pad, pad, 0)
-                addView(field)
-            }
-            MaterialAlertDialogBuilder(context)
+            val form = VoltForm.column(context)
+            val field = VoltForm.bare(context, InputType.TYPE_CLASS_NUMBER, null)
+            form.addView(field)
+            val builder = MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.volt_fuel_level)
-                .setView(box)
                 .setPositiveButton(R.string.ok) { _, _ ->
                     val liters = field.text.toString().toDoubleOrNull() ?: return@setPositiveButton
                     val most = vehicle.fuel?.tankLiters?.value ?: MOST_LITERS
@@ -69,7 +60,7 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
                     onDone()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+            VoltForm.show(builder, form)
         }
 
         private fun originLabel(provenance: Provenance) = when (provenance) {

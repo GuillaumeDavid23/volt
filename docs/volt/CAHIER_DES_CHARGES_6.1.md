@@ -443,9 +443,9 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
   - Codé et intégré, vu sur émulateur. Preuve : Une seule liste ; aucun résultat Internet mélangé, puisque la recherche en ligne est coupée. À savoir : À reprouver si elle est activée un jour.
 - [ ] **12.6** Éviter que les résultats changent brutalement pendant la saisie.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 intégré, rejeu en cours.
+  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer.
 - [ ] **12.7** Stabiliser l'ordre des résultats.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 intégré, rejeu en cours.
+  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer.
 - [x] **12.8** Fusionner intelligemment les résultats des différentes sources.
   - Codé et intégré, vu sur émulateur. Preuve : Fusion en C++ (`libs/search`), une ligne par lieu.
 - [x] **12.9** Supprimer les doublons.
@@ -1365,7 +1365,7 @@ Ces idées avaient également été discutées, mais je ne les considère pas co
   - Corrigés dans le code, le rejeu sur émulateur n'est pas fini.
 
 - [ ] Recherche rapide et stable
-  - 2,2 s au lieu de 7,2 s sur émulateur. Le correctif 0024 de stabilité est à rejouer.
+  - 2,2 s au lieu de 7,2 s sur émulateur. Le correctif 0024 de stabilité est vu OK, le dernier réglage (0025) est à rejouer.
 
 - [ ] Navigation et recalcul fiables
   - Vus sur émulateur, pas en voiture avec la 6.1.
@@ -1657,7 +1657,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [x] **S9** Recherches dépassées annulées sans effacer les bons résultats
   - Fait. Vu sur émulateur.
 - [ ] **S10** Rien ne bouge sous le doigt
-  - Corrigé, à voir. Correctifs 0022 à 0024, 0022 vu OK et 0023 en partie KO. Reste : 0024 à rejouer sur émulateur.
+  - Corrigé, à voir. Correctifs 0022 à 0024, 0022 vu OK et 0023 en partie KO. Reste : 0024 vu OK, dernier réglage (0025) à rejouer sur émulateur.
 - [ ] **S11** La ligne touchée ouvre le bon lieu
   - Corrigé, à voir. Codé et testé. Reste : Pas relevé seul dans les essais du 25/12.
 - [x] **S12** Magasins de même nom distingués
@@ -1843,7 +1843,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [x] **A33** Libellés en français dans l'app en anglais, et l'inverse
   - Fait. Vu sur émulateur au centre d'Amiens.
 - [ ] **A34** Stabilité pendant la frappe, pas de ligne qui bouge sous le doigt
-  - Corrigé, à voir. 0022 vu OK, 0023 en partie KO sur émulateur. Reste : 0024 intégré, à rejouer.
+  - Corrigé, à voir. 0022 vu OK, 0023 en partie KO sur émulateur. Reste : 0024 vu OK, dernier réglage (0025) à rejouer.
 - [x] **A35** Latence de la recherche
   - Fait. « parking amiens » : 7,2 s ramenées à 2,2 s sur émulateur. À savoir : Temps réel à mesurer sur le S26.
 - [x] **A36** Bornes proches : un instantané, un tri, « Voir tout » identique

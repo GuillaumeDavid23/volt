@@ -166,7 +166,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     setInsets();
     setupBottomSheetBehavior();
     mVoltCompact =
-        new fr.hexoria.volt.app.ui.VoltCompactPanel(mFrame, (ViewGroup) mChartPanel, mButtonsLayout, mSheetBehavior);
+        new fr.hexoria.volt.app.ui.VoltCompactPanel(mFrame, (ViewGroup) mChartPanel, mButtonsLayout, mSheetBehavior,
+                                                    fr.hexoria.volt.app.VoltNavTrip::destinationLine);
     // VoltNav: the whole trip is framed in the part of the map this panel leaves free.
     fr.hexoria.volt.app.VoltPlanningCamera.INSTANCE.attach(requireActivity(), this::getRestingPanel, this::foldPanel);
 

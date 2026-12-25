@@ -46,6 +46,7 @@ object VoltPrepScenes {
             sheet(a, VoltTripSamples.amiensInput().copy(alone = alone), expanded = false)
         },
         "75-prep-petrol-routes" to ::petrol,
+        "75b-prep-no-vehicle" to ::noVehicle,
     )
 
     /** The panel of a petrol car opened on its routes. */
@@ -59,6 +60,29 @@ object VoltPrepScenes {
         row.findViewById<TextView>(R.id.volt_route_cost_text).text = "≈ 11,80 € de carburant · sans péage"
         row.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
         VoltRouteCost.bindRoutes(row, VoltTripSamples.driveRoutes())
+        return VoltScreenshots.capture(a.window.decorView)
+    }
+
+    /** The top of the planning sheet without a vehicle in the garage. */
+    private fun noVehicle(a: AppCompatActivity): Bitmap {
+        val root = FrameLayout(a).apply { setBackgroundColor(MAP_LIGHT) }
+        val planning = LayoutInflater.from(a).inflate(R.layout.routing_bottom_sheet, root, false)
+        root.addView(planning)
+        val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }
+        val bar = planning.findViewById<View>(R.id.routing_bottom_buttons).apply { isVisible = true }
+        val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false) as ViewGroup
+        panel.findViewById<TextView>(R.id.time).text = "1 h 36 · 118 km"
+        val list = planning.findViewById<RecyclerView>(R.id.manage_route_list)
+        list.layoutManager = LinearLayoutManager(a)
+        list.adapter = ChartHeaderAdapter(panel)
+        val row = panel.findViewById<View>(R.id.volt_route_cost).apply { isVisible = true }
+        VoltRouteCost.bindRoutes(row, VoltTripSamples.driveRoutes())
+        a.setContentView(root)
+        val behavior = BottomSheetBehavior.from(sheet)
+        VoltCompactPanel(sheet, panel, bar, behavior) { it.getString(R.string.volt_trip_destination, "Abbeville") }
+            .update()
+        behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        VoltScreenshots.capture(a.window.decorView)
         return VoltScreenshots.capture(a.window.decorView)
     }
 
@@ -90,7 +114,7 @@ object VoltPrepScenes {
         list.adapter = ChartHeaderAdapter(panel)
         fill(planning, panel, input, openFirst)
         val behavior = BottomSheetBehavior.from(sheet)
-        val controls = VoltCompactPanel(sheet, panel, bar, behavior)
+        val controls = VoltCompactPanel(sheet, panel, bar, behavior) { null }
         a.setContentView(root)
         controls.update()
         VoltScreenshots.capture(a.window.decorView)

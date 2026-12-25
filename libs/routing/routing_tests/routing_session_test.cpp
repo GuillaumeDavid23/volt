@@ -144,6 +144,48 @@ private:
   vector<double> m_altTimes;
 };
 
+// VoltNav: router giving the active route first and the alternative from CalculateAlternatives().
+class DeferredAltRouter : public IRouter
+{
+public:
+  string GetName() const override { return "deferred alt"; }
+  void ClearState() override {}
+  void SetGuides(GuidesTracks && /* guides */) override {}
+  void SetDeferAlternatives(bool defer) override { m_defer = defer; }
+
+  RouterResultCode CalculateRoute(Checkpoints const & /* checkpoints */, m2::PointD const & /* startDirection */,
+                                  bool /* adjust */, bool needAlternatives, RouterDelegate const & /* delegate */,
+                                  RoutesResult & result) override
+  {
+    Route active;
+    active.SetGeometry(kTestRoute.begin(), kTestRoute.end());
+    FillSubroutesInfo(active);
+    result.MakeFrom(GetName(), std::move(active));
+    m_pending = needAlternatives && m_defer;
+    return RouterResultCode::NoError;
+  }
+
+  RouterResultCode CalculateAlternatives(RouterDelegate const & /* delegate */, RoutesResult & result) override
+  {
+    if (!std::exchange(m_pending, false))
+      return RouterResultCode::NoError;
+    Route alt;
+    alt.SetGeometry(kTestAltRoute.begin(), kTestAltRoute.end());
+    FillSubroutesInfo(alt);
+    result.m_routes.emplace_back(std::move(static_cast<RouteBase &>(alt)));
+    return RouterResultCode::NoError;
+  }
+
+  bool FindClosestProjectionToRoad(m2::PointD const &, m2::PointD const &, double, EdgeProj &) override
+  {
+    return false;
+  }
+
+private:
+  bool m_defer = false;
+  bool m_pending = false;
+};
+
 // Router which every next call of CalculateRoute() method return different return codes.
 class ReturnCodesRouter : public IRouter
 {
@@ -1288,6 +1330,69 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestSwapActiveAlternative)
     swappedSignal.Signal();
   });
   TEST(swappedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Alternative was not swapped."));
+}
+
+// VoltNav: the other routes come after the ready callback, appended to the same result, the active one unchanged.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesAppended)
+{
+  TimedSignal altSignal;
+  uint64_t readyId = 0;
+  size_t readyRoutes = 0;
+  size_t added = 0;
+  size_t routesAfter = 0;
+  size_t activeAfter = 1;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DeferredAltRouter>(), nullptr);
+    m_session->SetRoutingCallbacks([&](RoutesResult const & r, RouterResultCode)
+    {
+      readyId = r.m_routesId;
+      readyRoutes = r.m_routes.size();
+    }, nullptr, nullptr, nullptr);
+    m_session->SetAlternativesReadyCallback([&](RoutesResult const & r, size_t n)
+    {
+      TEST_EQUAL(r.m_routesId, readyId, ());
+      added = n;
+      routesAfter = r.m_routes.size();
+      activeAfter = r.m_activeIdx;
+      altSignal.Signal();
+    });
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(altSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No alternatives event."));
+  TEST_EQUAL(readyRoutes, 1, ());
+  TEST_EQUAL(added, 1, ());
+  TEST_EQUAL(routesAfter, 2, ());
+  TEST_EQUAL(activeAfter, 0, ());
+}
+
+// VoltNav: once the driver started the route, late alternatives are not added (the event still says so).
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesNotDuringGuidance)
+{
+  TimedSignal altSignal;
+  size_t added = 1;
+  size_t routesAfter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DeferredAltRouter>(), nullptr);
+    m_session->SetRoutingCallbacks([this](RoutesResult const &, RouterResultCode) { m_session->EnableFollowMode(); },
+                                   nullptr, nullptr, nullptr);
+    m_session->SetAlternativesReadyCallback([&](RoutesResult const & r, size_t n)
+    {
+      added = n;
+      routesAfter = r.m_routes.size();
+      altSignal.Signal();
+    });
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  // The start cancels the computation (no event) or the event comes with nothing added.
+  if (altSignal.WaitUntil(steady_clock::now() + seconds(2)))
+  {
+    TEST_EQUAL(added, 0, ());
+    TEST_EQUAL(routesAfter, 1, ());
+  }
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowingInfoPreservesSeconds)

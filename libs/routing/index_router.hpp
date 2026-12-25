@@ -91,6 +91,9 @@ public:
                                    EdgeProj & proj) override;
 
   void SwapAltRouteToActive(size_t idx) override;
+  void SetDeferAlternatives(bool defer) override { m_deferAlternatives = defer; }
+  RouterResultCode CalculateAlternatives(RouterDelegate const & delegate, RoutesResult & result) override;
+  void DropAlternatives() override;
 
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
   void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
@@ -335,6 +338,25 @@ private:
   size_t m_activeVariant = 0;
   RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
   bool m_activeAvoidTolls = false;
+
+  // What the other routes of a full build need from its request (VoltNav deferred alternatives).
+  struct AlternativesRequest
+  {
+    Checkpoints m_checkpoints;
+    m2::PointD m_startDirection;
+    RoutingOptions m_options;
+    volt::NavigationProfile m_profile;
+    bool m_avoidMinorRoads = false;
+    bool m_userAvoidsTolls = false;
+    Route m_active;
+  };
+  // Appends to |extra| the other routes of |request| worth showing and their variants to m_variants; sets
+  // |activeMidpoint| for the active route's ETA balloon.
+  void AddAlternatives(AlternativesRequest const & request, RouterDelegate const & delegate,
+                       std::vector<RouteBase> & extra, std::optional<m2::PointD> & activeMidpoint);
+  bool m_deferAlternatives = false;
+  std::optional<AlternativesRequest> m_pendingAlternatives;
+  std::optional<AlternativesRequest> m_inlineAlternatives;
 
   // If a ckeckpoint is near to the guide track we need to build route through this track.
   GuidesConnections m_guides;

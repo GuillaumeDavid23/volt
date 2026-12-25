@@ -62,6 +62,14 @@ public:
   /// Refuses pending/running calculations and result IDs that do not match the cached adjustment state.
   bool SwapAltRouteToActive(uint64_t routesId, size_t idx);
 
+  /// VoltNav: with a callback, a build that needs alternatives returns the active route first, then computes the
+  /// others and passes them to |callback| on the GUI thread (only them, to append; possibly none), unless a new
+  /// request or CancelAlternatives() stopped it. The router must support it (IRouter::SetDeferAlternatives).
+  using AlternativesCallback = std::function<void(std::shared_ptr<RoutesResult>)>;
+  void SetAlternativesCallback(AlternativesCallback callback);
+  /// Stops the alternatives of the last build if they are being computed (the driver started it).
+  void CancelAlternatives();
+
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj);
 
@@ -86,6 +94,7 @@ private:
     void OnReady(std::shared_ptr<RoutesResult> result, RouterResultCode resultCode);
     void OnNeedMoreMaps(uint64_t routeId, std::set<std::string> const & absentCounties);
     void OnRemoveRoute(RouterResultCode resultCode);
+    void OnAlternatives(AlternativesCallback const & callback, std::shared_ptr<RoutesResult> result);
     void Cancel();
 
     RouterDelegate const & GetDelegate() const { return m_delegate; }
@@ -117,6 +126,9 @@ private:
 
   /// Current request parameters
   bool m_clearState = false;
+  AlternativesCallback m_alternativesCallback;
+  // Id of the build whose alternatives are being computed, 0 = none.
+  uint64_t m_alternativesRouteId = 0;
   Checkpoints m_checkpoints;
   GuidesTracks m_guides;
 

@@ -127,6 +127,14 @@ public:
                            RemoveRouteCallback const & removeRouteCallback);
   void SetProgressCallback(ProgressCallback const & progressCallback);
   void SetCheckpointCallback(CheckpointCallback const & checkpointCallback);
+  /// VoltNav: after a build's ready callback, once its other routes are computed (deferred alternatives):
+  /// the result with them appended (never reordered, the active one unchanged) and how many were added, possibly
+  /// none. Not called for a result that is no longer the last one.
+  using AlternativesReadyCallback = std::function<void(RoutesResult const & result, size_t added)>;
+  void SetAlternativesReadyCallback(AlternativesReadyCallback callback)
+  {
+    m_alternativesCallback = std::move(callback);
+  }
   /// \brief Sets a callback which is called every time when RoutingSession::m_state is changed.
   void SetChangeSessionStateCallback(ChangeSessionStateCallback const & changeSessionStateCallback);
   void SetOnNewTurnCallback(OnNewTurn const & onNewTurn);
@@ -183,6 +191,7 @@ public:
 
 private:
   void AssignRoute(std::shared_ptr<RoutesResult> const & result, RouterResultCode e);
+  void OnAlternatives(std::shared_ptr<RoutesResult> const & alternatives);
   /// Removes route geometry and resets position metrics (m_lastDistance, m_moveAwayCounter).
   /// Retains track reach observations and pending speech across rebuilds.
   void RemoveRoute();
@@ -241,6 +250,7 @@ private:
 
   ReadyCallback m_buildReadyCallback;
   ReadyCallback m_rebuildReadyCallback;
+  AlternativesReadyCallback m_alternativesCallback;
   NeedMoreMapsCallback m_needMoreMapsCallback;
   RemoveRouteCallback m_removeRouteCallback;
   ProgressCallback m_progressCallback;

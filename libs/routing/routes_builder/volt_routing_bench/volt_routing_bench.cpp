@@ -436,6 +436,7 @@ struct RunResult
 {
   RouterResultCode m_code = RouterResultCode::RouteNotFound;
   double m_buildS = 0;
+  double m_firstS = 0;
   std::vector<RouteStats> m_routes;
   std::string m_accessJson;
 };
@@ -528,14 +529,28 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   router.SetVoltAvoidAreas(measureOnly ? std::vector<volt::AvoidArea>{} : ParseAvoid(sc.m_avoid));
 #endif
   Checkpoints const checkpoints(mercator::FromLatLon(sc.m_from), mercator::FromLatLon(sc.m_to));
-  std::vector<double> times;
+  std::vector<double> times, firstTimes;
   RunResult res;
+#ifndef VOLT_BASELINE
+  // As the app: the active route first, then the other ones (first_s = time until the first route).
+  router.SetDeferAlternatives(true);
+#endif
   for (int i = 0; i < std::max(1, FLAGS_launches); ++i)
   {
     RoutesResult routes("", 0);
     base::Timer timer;
     res.m_code = router.CalculateRoute(checkpoints, m2::PointD::Zero(), false /* adjust */, true /* needAlternatives */,
                                        delegate, routes);
+    firstTimes.push_back(timer.ElapsedSeconds());
+#ifndef VOLT_BASELINE
+    if (routes.IsValid())
+    {
+      RoutesResult extra("", 0);
+      router.CalculateAlternatives(delegate, extra);
+      for (auto & r : extra.m_routes)
+        routes.m_routes.push_back(std::move(r));
+    }
+#endif
     times.push_back(timer.ElapsedSeconds());
     if (i == 0 && routes.IsValid())
     {
@@ -556,6 +571,8 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   }
   std::sort(times.begin(), times.end());
   res.m_buildS = times[times.size() / 2];
+  std::sort(firstTimes.begin(), firstTimes.end());
+  res.m_firstS = firstTimes[firstTimes.size() / 2];
   return res;
 }
 
@@ -563,7 +580,8 @@ std::string RunJson(RunResult const & r)
 {
   std::ostringstream o;
   o.precision(6);
-  o << "{\"code\":\"" << DebugPrint(r.m_code) << "\",\"build_s\":" << r.m_buildS << ",\"routes\":[";
+  o << "{\"code\":\"" << DebugPrint(r.m_code) << "\",\"build_s\":" << r.m_buildS << ",\"first_s\":" << r.m_firstS
+    << ",\"routes\":[";
   for (size_t i = 0; i < r.m_routes.size(); ++i)
     o << (i ? "," : "") << StatsJson(r.m_routes[i]);
   o << "],";

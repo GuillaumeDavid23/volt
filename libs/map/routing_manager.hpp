@@ -219,6 +219,14 @@ public:
   }
   // Platform commands report the track builds they start. A map tap starts one inside the core, so it notifies here.
   void SetTrackEntryTapListener(TrackEntryTapCallback const & callback) { m_trackEntryTapCallback = callback; }
+  /// VoltNav: the other routes of the last build arrived after it
+  /// (routing::RoutingSession::SetAlternativesReadyCallback): its id and how many were appended, possibly none. Variant
+  /// indices already given stay the same routes.
+  using RouteVariantsUpdatedCallback = std::function<void(uint64_t routesId, size_t added)>;
+  void SetRouteVariantsUpdatedListener(RouteVariantsUpdatedCallback const & callback)
+  {
+    m_routeVariantsUpdatedCallback = callback;
+  }
   // Track navigation requires a current position and completes any approach build before following.
   void FollowRoute();
   void CloseRouting(bool removeRoutePoints);
@@ -509,6 +517,7 @@ private:
   RouteSpeedCamsClearCallback m_routeSpeedCamsClearCallback;
   RouteRecommendCallback m_routeRecommendCallback;
   TrackEntryTapCallback m_trackEntryTapCallback;
+  RouteVariantsUpdatedCallback m_routeVariantsUpdatedCallback;
   Callbacks m_callbacks;
   df::DrapeEngineSafePtr m_drapeEngine;
   routing::RouterType m_currentRouterType = routing::RouterType::Count;

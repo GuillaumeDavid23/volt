@@ -61,6 +61,27 @@ void RoutingSession::Init(PointCheckCallback const & pointCheckCallback)
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   CHECK(!m_router, ());
   m_router = std::make_unique<AsyncRouter>(pointCheckCallback);
+  m_router->SetAlternativesCallback([this](std::shared_ptr<RoutesResult> const & alternatives)
+  { OnAlternatives(alternatives); });
+}
+
+void RoutingSession::OnAlternatives(std::shared_ptr<RoutesResult> const & alternatives)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  // Only for the result on screen, never once the driver started it.
+  if (!m_lastResult || m_lastResult->m_routesId != alternatives->m_routesId)
+    return;
+  size_t added = 0;
+  if (m_state == SessionState::RouteNotStarted && !m_isFollowing && m_lastResult->m_routes.size() == 1)
+  {
+    if (alternatives->m_voltActiveDiffMidpoint && !alternatives->m_routes.empty())
+      m_lastResult->m_routes.front().SetDiffMidpoint(*alternatives->m_voltActiveDiffMidpoint);
+    for (auto & r : alternatives->m_routes)
+      m_lastResult->m_routes.push_back(std::move(r));
+    added = alternatives->m_routes.size();
+  }
+  if (m_alternativesCallback)
+    m_alternativesCallback(*m_lastResult, added);
 }
 
 void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeoutSec)
@@ -888,6 +909,9 @@ bool RoutingSession::DisableFollowMode()
 bool RoutingSession::EnableFollowMode()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
+  // VoltNav: no variant arrives during guidance.
+  if (m_router)
+    m_router->CancelAlternatives();
   LOG(LINFO, ("Routing enables a following mode. SessionState: ", m_state));
   if (m_state == SessionState::RouteNotStarted || m_state == SessionState::OnRoute)
   {

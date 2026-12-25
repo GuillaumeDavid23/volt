@@ -58,7 +58,7 @@ object SpeedAssistCenter {
 
     private val engine = SpeedAssistEngine()
     private val voice = PendingAnnouncement()
-    private var lastLookupMs = Long.MIN_VALUE
+    private var lastLookupMs: Long? = null
     private var rule = CameraRule.FORBIDDEN
     private var zones: List<DangerZone>? = null
     private var listening = false
@@ -90,7 +90,7 @@ object SpeedAssistCenter {
         startListening()
         val now = SystemClock.elapsedRealtime()
         val location = MwmApplication.from(app).locationHelper.savedLocation
-        if (now - lastLookupMs >= LOOKUP_MS) {
+        if (lastLookupMs?.let { now - it < LOOKUP_MS } != true) {
             lastLookupMs = now
             // No map under the vehicle: no camera data either, keep the last rule.
             location?.let { MapManager.nativeFindCountry(it.latitude, it.longitude) }
@@ -114,7 +114,7 @@ object SpeedAssistCenter {
         engine.reset()
         voice.clear()
         zones = null
-        lastLookupMs = Long.MIN_VALUE
+        lastLookupMs = null
         state = SpeedAssistState.NONE
         SpeedAssistBoard.clear()
     }

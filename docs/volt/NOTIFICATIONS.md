@@ -12,7 +12,7 @@
 | Android Auto | `libs/car/.../CarAppServiceBase.java` + `AndroidAutoService.java` | extension `CarAppExtender`, importance MIN côté voiture | Rien à changer : l'extension est conservée telle quelle |
 | Montre (Wear OS) | `WearBridge` | données, pas une notification | Inchangé |
 
-Points déjà sains, conservés : canal à importance basse (ni son ni vibration), `setOnlyAlertOnce`, catégorie `navigation`, visibilité publique sur l'écran verrouillé, arrêt propre du service si la permission de localisation manque ou si le démarrage en arrière-plan est refusé (Android 14+), aucune mise à jour si `POST_NOTIFICATIONS` est refusée. Depuis la 6.1, ce refus n'arrête plus que la notification : les alertes à l'écran et à la voix, le trafic et les étapes ajoutées en roulant continuent. Position perdue ou itinéraire quitté : la notification le dit au lieu de garder la dernière distance.
+Points déjà sains, conservés : canal à importance basse (ni son ni vibration), `setOnlyAlertOnce`, catégorie `navigation`, visibilité publique sur l'écran verrouillé, arrêt propre du service si la permission de localisation manque ou si le démarrage en arrière-plan est refusé (Android 14+), aucune mise à jour si `POST_NOTIFICATIONS` est refusée.
 
 Nom de l'application (en-tête des notifications) : `app_name` vaut « VoltNav » en release, « VoltNav Debug » en debug, « VoltNav Beta » en beta, « VoltNav Profile » en profileable depuis v0.1.0-alpha.1. Avant cela il valait « Volt » (`android/libs/branding/src/*/res/values/donottranslate.xml`, `app/src/profileable`).
 
@@ -54,6 +54,8 @@ Les actions passent par `NavigationService` (`ACTION_TOGGLE_VOICE`, `ACTION_STOP
 - exception immédiate quand la manœuvre change (nouveau titre) ou après une action de l'utilisateur.
 
 Le pictogramme n'est recalculé que lorsqu'il change. Pas de son : canal à importance basse, `setSilent(true)`, `setOnlyAlertOnce(true)`. `FOREGROUND_SERVICE_IMMEDIATE` affiche la notification dès le démarrage du service (Android 12+ peut sinon la différer de 10 s).
+
+Position perdue (30 s sans position, ou localisation coupée), recalcul ou sortie d'itinéraire : la notification le dit et retire la distance, l'heure d'arrivée et la progression jusqu'à la position suivante. Sans position, la dernière manœuvre reste donnée comme la dernière connue (6.1, testé en JVM seulement).
 
 ### Android 16 : Live Updates et Samsung One UI
 
@@ -192,6 +194,8 @@ Règles communes : une seule alerte par évaluation, la plus urgente ; au moins 
 | `volt_alerts_info` | basse | silencieux |
 
 Un emplacement de notification par priorité : une information ne remplace jamais une alerte critique encore valable. `DrivingAlertBoard` garde de même une entrée par priorité et donne la plus urgente à Android Auto. Les alertes sont retirées quand leur condition cesse, à la fin de la navigation (sauf l'arrivée), et dès que le conducteur désactive les alertes. L'ancien canal `volt_alerts_urgent` du premier build de la PR #10 est supprimé.
+
+Depuis la 6.1, ce signal est donné avant le contrôle de l'autorisation des notifications : la refuser n'éteint plus les alertes à l'écran et à la voix, la vitesse, les événements routiers ni les propositions d'arrêt.
 
 ### Voix
 

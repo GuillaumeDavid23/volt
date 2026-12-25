@@ -1,6 +1,8 @@
 package fr.hexoria.volt.app
 
+import android.content.ComponentName
 import android.content.DialogInterface
+import android.content.pm.ActivityInfo
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -23,6 +25,9 @@ import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -177,5 +182,32 @@ class VoltGarageFormTest {
         dialog.findViewById<EditText>(R.id.volt_garage_manual_battery)!!.setText("50")
         ok(dialog)
         assertTrue(VoltGarage.get(app).vehicles.any { it.name == "Ma voiture" })
+    }
+
+    @Test
+    fun aFigureNoCarHasKeepsTheFormOpen() {
+        val dialog = edit(car)
+        field(dialog, R.string.volt_garage_edit_battery).setText("999")
+        field(dialog, R.string.volt_garage_edit_ac).setText("7")
+        ok(dialog)
+        assertTrue(dialog.isShowing)
+        assertNotNull(field(dialog, R.string.volt_garage_edit_battery).error)
+        assertNull(field(dialog, R.string.volt_garage_edit_ac).error)
+        assertEquals(car.battery, VoltGarage.selected(app)!!.battery)
+
+        field(dialog, R.string.volt_garage_edit_battery).setText("45")
+        ok(dialog)
+        assertFalse(dialog.isShowing)
+        assertEquals(45.0, VoltGarage.selected(app)!!.battery!!.usableKwh!!.value, 0.0)
+    }
+
+    /** The screen stays when the phone is turned, so its forms do too. */
+    @Test
+    @Suppress("DEPRECATION")
+    fun turningThePhoneKeepsTheGarageScreen() {
+        val info = app.packageManager.getActivityInfo(ComponentName(app, VoltGarageActivity::class.java), 0)
+        val turned = ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or
+            ActivityInfo.CONFIG_SCREEN_LAYOUT or ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE
+        assertEquals(turned, info.configChanges and turned)
     }
 }

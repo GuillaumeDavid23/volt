@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.view.View
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.preference.EditTextPreference
@@ -44,6 +45,7 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
     private lateinit var status: Preference
     private lateinit var offer: Preference
     private lateinit var action: Preference
+    private var downloading = false
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         val ctx = requireContext()
@@ -77,6 +79,14 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
         addSettings(ctx, screen)
         refresh()
         if (savedInstanceState == null) offerInvite()
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        VoltUpdates.downloads(requireContext().applicationContext)?.observe(viewLifecycleOwner) { works ->
+            downloading = works.any { !it.state.isFinished }
+            refresh()
+        }
     }
 
     /** A tester's enrolment link or QR code (UpdateInvite): asked once, then nothing to type, ever. */
@@ -282,7 +292,11 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
             .joinToString("\n")
         val ready = prefs.readyFile?.let { File(it) }?.isFile == true
         action.setTitle(if (ready) R.string.volt_update_install else R.string.volt_update_download)
-        action.summary = if (ready) getString(R.string.volt_update_install_summary) else null
+        action.summary = when {
+            ready -> getString(R.string.volt_update_install_summary)
+            downloading -> getString(R.string.volt_update_downloading)
+            else -> null
+        }
     }
 
     private fun errorText(code: String): String = getString(

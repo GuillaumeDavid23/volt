@@ -13,6 +13,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.HybridKind
 import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.garage.TypedLimits
 
 /** Fuel part of « Modifier » in the garage: tank, what is left, which hybrid, and « J'ai fait le plein ». */
 class VoltFuelForm(
@@ -36,6 +37,8 @@ class VoltFuelForm(
             },
         )
     }
+
+    fun isPlausible(): Boolean = tank.isPlausible(TypedLimits.TANK_LITERS)
 
     /** Saves the level when the driver changed it, and gives [fixed] with the kind of hybrid chosen. */
     fun applyTo(corrected: GarageVehicle): GarageVehicle {

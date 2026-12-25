@@ -5,22 +5,29 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.location.Location;
+import android.os.SystemClock;
+import androidx.car.app.AppManager;
 import androidx.car.app.HandshakeInfo;
+import androidx.car.app.OnScreenResultListener;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
+import androidx.car.app.model.Alert;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.CarText;
 import androidx.car.app.navigation.model.Trip;
 import androidx.car.app.testing.ScreenController;
+import androidx.car.app.testing.TestAppManager;
 import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.Lifecycle;
 import app.organicmaps.car.R;
+import app.organicmaps.car.screens.settings.DrivingOptionsScreen;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
@@ -31,8 +38,17 @@ import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.ev.ask.DriverAnswer;
+import fr.hexoria.volt.ev.ask.DriverQuestion;
+import fr.hexoria.volt.ev.ask.DriverQuestions;
+import fr.hexoria.volt.ev.charge.ChargeNeed;
+import fr.hexoria.volt.ev.charge.ChargeProposal;
+import fr.hexoria.volt.ev.radar.DangerZone;
+import fr.hexoria.volt.ev.radar.SpeedAssistBoard;
+import fr.hexoria.volt.ev.radar.SpeedAssistState;
 import java.util.ArrayList;
 import java.util.List;
+import kotlin.Unit;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -52,6 +68,8 @@ public class VoltNavigationPositionTest
   private final List<MockedStatic<?>> mStatics = new ArrayList<>();
   private final List<CarText> mTexts = new ArrayList<>();
   private LocationListener mListener;
+  private NavigationScreen mScreen;
+  private OnScreenResultListener mSettingsResult;
   private ScreenController mController;
 
   private <T> MockedStatic<T> fake(Class<T> type)
@@ -73,8 +91,10 @@ public class VoltNavigationPositionTest
         .thenReturn(new ActionStrip.Builder().addAction(Action.PAN).build());
     final CarIcon icon =
         new CarIcon.Builder(IconCompat.createWithResource(mContext, android.R.drawable.ic_menu_manage)).build();
-    helpers.when(() -> UiHelpers.createSettingsActionForResult(any(), any(), any()))
-        .thenReturn(new Action.Builder().setIcon(icon).setOnClickListener(() -> {}).build());
+    helpers.when(() -> UiHelpers.createSettingsActionForResult(any(), any(), any())).thenAnswer(call -> {
+      mSettingsResult = call.getArgument(2);
+      return new Action.Builder().setIcon(icon).setOnClickListener(() -> {}).build();
+    });
     fake(TtsPlayer.class).when(TtsPlayer::getState).thenReturn(TtsPlayer.State.READY_ON);
     fake(RoutingController.class).when(RoutingController::get).thenReturn(routing);
     fake(RoutingUtils.class)
@@ -88,8 +108,8 @@ public class VoltNavigationPositionTest
     final LocationHelper location = mock(LocationHelper.class);
     final OrganicMaps sdk = mock(OrganicMaps.class);
     when(sdk.getLocationHelper()).thenReturn(location);
-    final NavigationScreen screen = new NavigationScreen.Builder(mContext, sdk, mock(Renderer.class)).build();
-    mController = new ScreenController(screen);
+    mScreen = new NavigationScreen.Builder(mContext, sdk, mock(Renderer.class)).build();
+    mController = new ScreenController(mScreen);
     mController.moveToState(Lifecycle.State.RESUMED);
     final ArgumentCaptor<LocationListener> listener = ArgumentCaptor.forClass(LocationListener.class);
     verify(location).addListener(listener.capture());
@@ -130,5 +150,45 @@ public class VoltNavigationPositionTest
     mListener.onLocationUpdated(new Location("gps"));
     mListener.onLocationUnavailable();
     assertEquals(mContext.getString(R.string.volt_car_position_lost), lastText());
+  }
+
+  @Test
+  public void changedOptionsSayWhenTheyApply()
+  {
+    mScreen.onGetTemplate();
+    mSettingsResult.onScreenResult(null);
+    final TestAppManager host = (TestAppManager) mContext.getCarService(AppManager.class);
+    assertEquals(List.of(), host.getToastsShown());
+    mSettingsResult.onScreenResult(DrivingOptionsScreen.DRIVING_OPTIONS_RESULT_CHANGED);
+    assertEquals(List.of(mContext.getString(R.string.volt_car_options_next_route)), host.getToastsShown());
+  }
+
+  /// The host shows one alert at a time: a danger zone waits for the end of a battery question.
+  @Test
+  public void aDangerZoneDoesNotReplaceAQuestion()
+  {
+    final AppManager host = mock(AppManager.class);
+    mContext.overrideCarService(AppManager.class, host);
+    final ArgumentCaptor<Alert> alerts = ArgumentCaptor.forClass(Alert.class);
+    VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
+    try
+    {
+      DriverQuestions.board.ask(
+          new DriverQuestion.AddCharge(new ChargeProposal(ChargeNeed.BREAKDOWN, -2, false, List.of(), null, 0, null)),
+          answer -> Unit.INSTANCE);
+      SpeedAssistBoard.publish(new SpeedAssistState(new DangerZone(0, 4000), 3000.0, false, List.of()),
+                               SystemClock.elapsedRealtime());
+      mListener.onLocationUpdated(new Location("gps"));
+      verify(host, times(1)).showAlert(any());
+      DriverQuestions.board.answer("add-charge", DriverAnswer.No.INSTANCE);
+      mListener.onLocationUpdated(new Location("gps"));
+      verify(host, times(2)).showAlert(alerts.capture());
+      assertEquals(mContext.getString(R.string.volt_car_danger_zone), alerts.getValue().getTitle().toString());
+    }
+    finally
+    {
+      SpeedAssistBoard.clear();
+      VoltCarQuestion.setWords(null);
+    }
   }
 }

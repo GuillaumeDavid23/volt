@@ -508,6 +508,7 @@
     <activity
         android:name="fr.hexoria.volt.app.VoltGarageActivity"
         android:label="@string/volt_garage_title"
+        android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
         android:exported="false"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
     <activity

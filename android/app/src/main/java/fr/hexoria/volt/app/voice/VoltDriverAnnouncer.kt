@@ -13,7 +13,7 @@ object VoltDriverAnnouncer : DriverAnnouncer {
     override fun submit(announcement: DriverAnnouncement, speedMps: Double?): AnnouncementResult {
         val kind = when (announcement.urgency) {
             AnnouncementUrgency.URGENT -> AnnouncementKind.EV_LOW_BATTERY
-            AnnouncementUrgency.SECONDARY -> AnnouncementKind.EV_ARRIVAL_BATTERY
+            AnnouncementUrgency.SECONDARY -> AnnouncementKind.DRIVING_ALERT
         }
         val verdict = VoltNavVoice.announce(
             Announcement(kind, announcement.text, announcement.id, announcement.validForMs),

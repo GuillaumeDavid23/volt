@@ -26,6 +26,8 @@
 #include "storage/country_parent_getter.hpp"
 #include "storage/routing_helpers.hpp"
 
+#include "defines.hpp"
+
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
 #include "indexer/data_source.hpp"
@@ -168,7 +170,10 @@ public:
       auto const & countryFile = localFile.GetCountryFile();
       if (!m_cpg->GetStorageForTesting().IsLeaf(countryFile.GetName()))
         continue;
-      m_numMwmIds->RegisterFile(countryFile);
+      // As the app (Storage::IsCountryLeaf): World* has no routing graph. Numbered, it would cover the whole tree
+      // (GetLimitRectForLeaf) and every route between two maps would end in RouteNotFound.
+      if (!countryFile.GetName().starts_with(WORLD_FILE_NAME))
+        m_numMwmIds->RegisterFile(countryFile);
       auto const result = m_dataSource.RegisterMap(localFile);
       CHECK_EQUAL(result.second, MwmSet::RegResult::Success, (localFile));
       LOG(LINFO, ("Registered", countryFile.GetName()));

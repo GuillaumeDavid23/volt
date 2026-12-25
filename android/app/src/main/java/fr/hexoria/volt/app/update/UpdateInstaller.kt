@@ -97,7 +97,10 @@ object UpdateInstaller {
                     context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
 
-                PackageInstaller.STATUS_SUCCESS -> VoltUpdates.prefs(context).clearOffer()
+                PackageInstaller.STATUS_SUCCESS -> {
+                    VoltUpdates.prefs(context).clearOffer()
+                    VoltUpdates.dropInstalled(context)
+                }
 
                 // The tester said no to Android's question: the version stays offered.
                 PackageInstaller.STATUS_FAILURE_ABORTED -> Unit

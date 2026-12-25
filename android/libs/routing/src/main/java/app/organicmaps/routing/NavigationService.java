@@ -421,8 +421,7 @@ public class NavigationService extends Service implements LocationListener
       sNotificationRenderer.onNavigationUpdate(this, routingInfo);
 
     // Don't spend time on updating RemoteView if notifications are not allowed.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
+    if (!canNotify())
       return;
 
     if (sNotificationRenderer != null)
@@ -478,12 +477,15 @@ public class NavigationService extends Service implements LocationListener
       postRendered(routingInfo, true);
   }
 
+  private boolean canNotify()
+  {
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+ || ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) == PERMISSION_GRANTED;
+  }
+
   private void postRendered(@NonNull RoutingInfo routingInfo, boolean force)
   {
-    if (sNotificationRenderer == null)
-      return;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
+    if (sNotificationRenderer == null || !canNotify())
       return;
     final Notification notification =
         sNotificationRenderer.buildUpdate(this, routingInfo, sCarNotificationExtender, force);

@@ -57,6 +57,7 @@
   <string name="volt_welcome_vehicle_choose">Choisir mon véhicule</string>
   <string name="volt_welcome_vehicle_later">Plus tard</string>
   <string name="volt_garage_edit">Modifier</string>
+  <string name="volt_garage_implausible">Entre %1$s et %2$s</string>
   <string name="volt_garage_edit_name">Nom</string>
   <string name="volt_garage_edit_battery">Capacité utile de la batterie (kWh)</string>
   <string name="volt_garage_edit_ev_consumption">Consommation moyenne affichée par la voiture (kWh/⁠100 km)</string>

@@ -21,6 +21,7 @@ import androidx.annotation.DrawableRes
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import app.organicmaps.R
@@ -53,7 +54,8 @@ class VoltProfileFragment : Fragment() {
 
     /** Survives a rotation, never the end of the process: the recovery code must not reach the disk. */
     class Shown : ViewModel() {
-        var code: String? = null
+        internal val given = MutableLiveData<String?>()
+        var code: String? by given::value
     }
 
     private lateinit var store: TesterStore
@@ -91,6 +93,8 @@ class VoltProfileFragment : Fragment() {
                 else -> Page.EDIT
             },
         )
+        // Asked before a rotation, the answer comes to the next screen: this code is given once.
+        shown.given.observe(viewLifecycleOwner) { if (it != null && page != Page.CODE) show(view, Page.CODE) }
         if (savedInstanceState == null && store.accessEnded && page == Page.RECOVER) {
             error(view, R.id.volt_profile_recover_error, R.string.volt_profile_ended)
         }

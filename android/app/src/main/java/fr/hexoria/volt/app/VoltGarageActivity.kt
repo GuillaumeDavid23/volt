@@ -33,6 +33,7 @@ import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.garage.TypedLimits
 import fr.hexoria.volt.ev.range.LearningConfidence
 import fr.hexoria.volt.ev.ui.LevelState
 import java.text.NumberFormat
@@ -239,6 +240,14 @@ class VoltGarageFragment : Fragment() {
                 battery.requestFocus()
                 return@setOnClickListener
             }
+            val perHundredLimits =
+                if (kind == Powertrain.ELECTRIC) TypedLimits.KWH_PER_100KM else TypedLimits.LITERS_PER_100KM
+            val plausible = listOf(
+                consumption.isPlausible(perHundredLimits),
+                kind != Powertrain.ELECTRIC || battery.isPlausible(TypedLimits.USABLE_KWH),
+                kind != Powertrain.ELECTRIC || dc.isPlausible(TypedLimits.DC_KW),
+            )
+            if (false in plausible) return@setOnClickListener
             dialog.dismiss()
             add {
                 if (kind == Powertrain.ELECTRIC && kwh != null) {
@@ -273,31 +282,37 @@ class VoltGarageFragment : Fragment() {
             )
         }
         val fuel = vehicle.fuel?.let { VoltFuelForm(form, vehicle, ::field) }
-        MaterialAlertDialogBuilder(ctx)
+        val dialog = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_edit)
             .setView(android.widget.ScrollView(ctx).apply { addView(form) })
-            .setPositiveButton(R.string.ok) { _, _ ->
-                val label = name.text.toString().trim().ifEmpty { vehicle.name }
-                VoltGarage.update(ctx) { garage ->
-                    // On the vehicle as it is now: what it learned, or forgot, while the form was open stays so.
-                    garage.edit(vehicle.id) { now ->
-                        val heating = if (heater == null) now.heater else HEATER_CHOICES[heater.selectedItemPosition]
-                        val fixed = now.copy(
-                            name = label,
-                            heater = heating,
-                        ).corrected(liters100km = liters?.typedNumber())
-                        val charged = battery?.applyTo(fixed) ?: fixed
-                        fuel?.applyTo(charged) ?: charged
-                    }
-                }
-                render()
-            }
+            .setPositiveButton(R.string.ok, null)
             .setNegativeButton(R.string.cancel, null)
             .setNeutralButton(R.string.volt_garage_prices) { _, _ ->
                 VoltGarage.get(ctx).vehicles.firstOrNull { it.id == vehicle.id }
                     ?.let { fr.hexoria.volt.app.ui.VoltTariffsDialog.show(ctx, it) { render() } }
             }
             .show()
+        // The form stays open on a mistyped figure, with the others as typed.
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val plausible = listOf(
+                liters?.isPlausible(TypedLimits.LITERS_PER_100KM) != false,
+                fuel?.isPlausible() != false,
+                battery?.isPlausible() != false,
+            )
+            if (false in plausible) return@setOnClickListener
+            dialog.dismiss()
+            val label = name.text.toString().trim().ifEmpty { vehicle.name }
+            VoltGarage.update(ctx) { garage ->
+                // On the vehicle as it is now: what it learned, or forgot, while the form was open stays so.
+                garage.edit(vehicle.id) { now ->
+                    val heating = if (heater == null) now.heater else HEATER_CHOICES[heater.selectedItemPosition]
+                    val fixed = now.copy(name = label, heater = heating).corrected(liters100km = liters?.typedNumber())
+                    val charged = battery?.applyTo(fixed) ?: fixed
+                    fuel?.applyTo(charged) ?: charged
+                }
+            }
+            render()
+        }
     }
 
     /** Heat pump or not: the driver's answer replaces the catalogue (UNKNOWN for the e-208, sold with or without). */

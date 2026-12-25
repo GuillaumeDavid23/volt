@@ -13,12 +13,14 @@ import android.os.StatFs
 import android.util.Base64
 import androidx.core.app.NotificationCompat
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.lifecycle.LiveData
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
@@ -169,7 +171,7 @@ object VoltUpdates {
     fun download(context: Context, release: UpdateRelease, stopped: () -> Boolean): File? {
         val p = prefs(context)
         p.lastError = null
-        val dir = File(context.filesDir, "updates").apply { mkdirs() }
+        val dir = dir(context).apply { mkdirs() }
         if (!DownloadedApkCheck.hasRoomFor(release, StatFs(dir.path).availableBytes)) {
             p.lastError = ERROR_SPACE
             return null
@@ -190,6 +192,23 @@ object VoltUpdates {
         p.readyFile = done.path
         p.lastError = null
         return done
+    }
+
+    private fun dir(context: Context) = File(context.filesDir, "updates")
+
+    /** The files of the version in use and of older ones: each weighs as much as the app. */
+    internal fun dropInstalled(context: Context) {
+        val installed = installedVersionCode(context)
+        dir(context).listFiles().orEmpty()
+            .filter { (it.name.substringBefore('.').toLongOrNull() ?: 0L) <= installed }
+            .forEach { it.delete() }
+    }
+
+    /** What the download is doing, for the settings screen; null when WorkManager is not ready. */
+    fun downloads(context: Context): LiveData<List<WorkInfo>>? = try {
+        WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData(DOWNLOAD_WORK)
+    } catch (@Suppress("SwallowedException") e: IllegalStateException) {
+        null
     }
 
     fun verify(context: Context, file: File, release: UpdateRelease): ApkProblem? {
@@ -290,6 +309,7 @@ object VoltUpdates {
     class CheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
         override fun doWork(): Result {
             if (!allowed) return Result.success()
+            dropInstalled(applicationContext)
             val p = prefs(applicationContext)
             val known = p.offeredVersionCode
             val d = check(applicationContext)

@@ -11,6 +11,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.TrafficEventMark
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.util.log.Logger
 import fr.hexoria.volt.app.data.VoltLiveData
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.traffic.BisonFuteDirProvider
@@ -35,6 +36,7 @@ import fr.hexoria.volt.ev.traffic.TrafficOnRoute
 import fr.hexoria.volt.ev.traffic.TrafficSnapshot
 import fr.hexoria.volt.ev.traffic.UrlConnectionHttpFetcher
 import java.io.File
+import java.io.IOException
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -50,6 +52,7 @@ import java.util.concurrent.Executors
  */
 object TrafficCenter {
     const val KEY_ENABLED = "volt_traffic_enabled"
+    private const val TAG = "VoltTraffic"
 
     private const val REFRESH_MS = 6 * FreshnessPolicy.MINUTE
     private const val NATIONAL_REFRESH_MS = 5 * FreshnessPolicy.MINUTE
@@ -259,8 +262,15 @@ object TrafficCenter {
             }.getOrDefault(emptyList())
             val target = closuresFile()
             val tmp = File(target.path + ".tmp")
-            tmp.writeText(ClosureAvoidance.format(live.file.producedS, live.validUntilS, segments))
-            if (!tmp.renameTo(target)) tmp.delete()
+            try {
+                tmp.writeText(ClosureAvoidance.format(live.file.producedS, live.validUntilS, segments))
+                if (!tmp.renameTo(target)) throw IOException("rename to ${target.name}")
+            } catch (e: IOException) {
+                // Unwritable folder or full disk: no avoidance rather than a crash, and no older closures left behind.
+                Logger.w(TAG, "Closures not written", e)
+                tmp.delete()
+                target.delete()
+            }
         }
     }
 

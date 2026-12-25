@@ -40,6 +40,7 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
+| Tourner le téléphone sur l'accueil ferme l'application : apparu avec les écrans refaits, correctif et test dans la PR 200 | 17.2, 32.10 | Régressions, Application | intégration puis émulateur |
 | Le choix raisonné de trois itinéraires est codé (PR 195), pas encore intégré ni vu dans l'application | 2.1 à 2.4, 2.12, M11 | Maps, Navigation, Application | intégration puis émulateur |
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
 | Pseudo obligatoire intégré, à voir à l'écran ; serveur pas encore mis à jour | 25.3 | Testeurs, Application, Guillaume | émulateur, puis serveur sur accord |

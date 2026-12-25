@@ -723,10 +723,8 @@ void RouteRenderer::RenderRoute(ref_ptr<dp::GraphicsContext> context, ref_ptr<gp
 void RouteRenderer::AddSubrouteData(ref_ptr<dp::GraphicsContext> context, drape_ptr<SubrouteData> && subrouteData,
                                     ref_ptr<gpu::ProgramManager> mng)
 {
-  // Drop late-arriving alternatives once navigation has started. UpdateContextDependentResources
-  // (UpdateMapStyle / context recreation) re-issues AddSubroute for every entry currently in
-  // m_subroutes, and on Android the style sync runs before nativeFollowRoute, so the recache
-  // can outrace RemoveAlternativeSubroutes and resurrect alts via the resulting FlushSubroute.
+  // Drop late-arriving alternatives once navigation has started: on Android the style sync runs before
+  // nativeFollowRoute, so its recache can outrace RemoveAlternativeSubroutes.
   if (m_followingEnabled && subrouteData->m_subroute->IsAlternative())
     return;
 
@@ -752,6 +750,10 @@ void RouteRenderer::AddSubrouteData(ref_ptr<dp::GraphicsContext> context, drape_
       {
         return;
       }
+
+      // A subroute added between a style change and its recache is built twice with the same recache id.
+      base::EraseIf(it->m_subrouteData, [&subrouteData](drape_ptr<SubrouteData> const & data)
+      { return data->m_styleIndex == subrouteData->m_styleIndex; });
     }
 
     it->m_subrouteData.push_back(std::move(subrouteData));

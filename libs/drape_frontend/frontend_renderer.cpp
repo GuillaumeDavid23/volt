@@ -617,8 +617,9 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     {
       CHECK(m_context != nullptr, ());
       m_routeRenderer->SetFollowingEnabled(false);
+      // m_lastRecacheRouteId stays: a recache already running may hold the next route, and nothing removed
+      // here can be flushed after this message.
       m_routeRenderer->Clear();
-      ++m_lastRecacheRouteId;
       m_myPositionController->DeactivateRouting();
       m_postprocessRenderer->OnChangedRouteFollowingMode(m_context, false /* active */);
       if (m_enablePerspectiveInNavigation)
@@ -1234,11 +1235,9 @@ void FrontendRenderer::UpdateContextDependentResources()
 {
   ++m_lastRecacheRouteId;
 
-  for (auto const & subroute : m_routeRenderer->GetSubroutes())
-  {
-    auto msg = make_unique_dp<AddSubrouteMessage>(subroute.m_subrouteId, subroute.m_subroute, m_lastRecacheRouteId);
-    m_commutator->PostMessage(ThreadsCommutator::ResourceUploadThread, std::move(msg), MessagePriority::Normal);
-  }
+  // The backend knows all requested subroutes, m_routeRenderer only those which have already been received.
+  m_commutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
+                            make_unique_dp<RecacheSubroutesMessage>(m_lastRecacheRouteId), MessagePriority::Normal);
 
   m_trafficRenderer->ClearContextDependentResources();
   m_tileBackgroundRenderer->ClearContextDependentResources(m_context);

@@ -93,6 +93,7 @@ public:
 
   void SwapAltRouteToActive(size_t idx) override;
   void SetDeferAlternatives(bool defer) override { m_deferAlternatives = defer; }
+  bool HasDeferredAlternatives() const override { return m_pendingAlternatives.has_value(); }
   RouterResultCode CalculateAlternatives(RouterDelegate const & delegate, RoutesResult & result) override;
   void DropAlternatives() override;
   bool SelectTripVariant(uint64_t tripId, size_t idx) override;

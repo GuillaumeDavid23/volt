@@ -1,7 +1,13 @@
 package fr.hexoria.volt.app.ui
 
 import android.content.Context
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarage
@@ -36,23 +42,54 @@ object VoltReplaceDialog {
         VoltStopReplace.choices(stationId) { choices ->
             if (!waiting.isShowing) return@choices
             waiting.dismiss()
-            val builder = MaterialAlertDialogBuilder(ctx)
-                .setTitle(ctx.getString(R.string.volt_replace_title, name))
-                .setNegativeButton(android.R.string.cancel, null)
-            if (choices.isEmpty()) {
-                // No other charger keeps the trip possible: « Laisser VoltNav choisir » would only take this one off
-                // (campaign 6 C1).
-                builder.setMessage(R.string.volt_replace_none)
-            } else {
-                builder.setNeutralButton(R.string.volt_replace_auto) { _, _ -> letVoltNavChoose(stationId) }
-                builder.setItems(choices.map { line(ctx, it) }.toTypedArray()) { _, which ->
-                    if (!VoltTripPrep.replaceStop(stationId, choices[which])) {
-                        Toast.makeText(ctx, R.string.volt_replace_failed, Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-            builder.show()
+            present(ctx, stationId, name, choices, letVoltNavChoose)
         }
+    }
+
+    internal fun present(
+        ctx: Context,
+        stationId: String,
+        name: String,
+        choices: List<StopReplacement.Choice>,
+        letVoltNavChoose: (String) -> Unit,
+    ) {
+        val builder = MaterialAlertDialogBuilder(ctx)
+            .setTitle(ctx.getString(R.string.volt_replace_title, name))
+            .setNegativeButton(android.R.string.cancel, null)
+        if (choices.isEmpty()) {
+            // No other charger keeps the trip possible: « Laisser VoltNav choisir » would only take this one off
+            // (campaign 6 C1).
+            builder.setMessage(R.string.volt_replace_none)
+        } else {
+            builder.setNeutralButton(R.string.volt_replace_auto) { _, _ -> letVoltNavChoose(stationId) }
+            val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            builder.setView(ScrollView(ctx).apply { addView(list) })
+            val dialog = builder.create()
+            choices.forEach { list.addView(row(ctx, list, it, dialog, stationId)) }
+            dialog.show()
+            return
+        }
+        builder.show()
+    }
+
+    private fun row(
+        ctx: Context,
+        list: LinearLayout,
+        choice: StopReplacement.Choice,
+        dialog: AlertDialog,
+        stationId: String,
+    ): View {
+        val (name, detail) = line(ctx, choice).split('\n', limit = 2)
+        val row = LayoutInflater.from(ctx).inflate(R.layout.volt_nearest_row, list, false)
+        row.findViewById<TextView>(R.id.volt_nearest_row_title).text = name
+        row.findViewById<TextView>(R.id.volt_nearest_row_detail).text = detail
+        row.setOnClickListener {
+            dialog.dismiss()
+            if (!VoltTripPrep.replaceStop(stationId, choice)) {
+                Toast.makeText(ctx, R.string.volt_replace_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+        return row
     }
 
     private fun drivesTesla(ctx: Context): Boolean =

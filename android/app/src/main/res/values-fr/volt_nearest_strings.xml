@@ -9,7 +9,7 @@
   <string name="volt_nearest_behind">derrière vous, %1$s</string>
   <string name="volt_nearest_kw">jusqu’à %1$d kW</string>
   <string name="volt_nearest_out_of_reach">niveau estimé insuffisant pour l’atteindre</string>
-  <string name="volt_nearest_access_unconfirmed">Accès à confirmer</string>
+  <string name="volt_nearest_access_unconfirmed">Accès à la borne à vérifier sur place.</string>
   <string name="volt_nearest_arrival">environ %1$d %% à l’arrivée (estimation)</string>
   <string name="volt_nearest_plug_unchecked">prise à vérifier</string>
   <string name="volt_nearest_kw_car">%1$d kW pour votre véhicule</string>

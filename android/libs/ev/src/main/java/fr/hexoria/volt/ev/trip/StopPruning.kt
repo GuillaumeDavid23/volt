@@ -74,9 +74,12 @@ object StopPruning {
             .minByOrNull { (_, leg) -> leg.chargedPoints }
             ?.index
 
-    /** No worse than [before]: still feasible, and no margin shortfall the plan with the stop did not have. */
-    private fun holds(after: PlanCheckResult, before: PlanCheckResult): Boolean =
-        (after.feasible || !before.feasible) && after.shortfallPercent <= before.shortfallPercent + EPSILON
+    /**
+     * No worse than [before]: still feasible, and no margin shortfall the plan with the stop did not have, beyond the
+     * rounding every plan is allowed ([TripPreparation.holds]): nobody stops five minutes for half a point.
+     */
+    private fun holds(after: PlanCheckResult, before: PlanCheckResult): Boolean = TripPreparation.holds(after) ||
+        ((after.feasible || !before.feasible) && after.shortfallPercent <= before.shortfallPercent + EPSILON)
 
     /**
      * [plan] without [removed]: their charge and planned detour are taken off. The figures are the planner's until the

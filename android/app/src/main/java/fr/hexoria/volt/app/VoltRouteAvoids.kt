@@ -57,6 +57,8 @@ object VoltRouteAvoids {
             button.setOnCheckedChangeListener { _, checked ->
                 if (before == null) before = current()
                 set(avoid, checked)
+                // The phone refused it: the switch shows what is really avoided.
+                if (avoid in current() != checked) button.isChecked = !checked
             }
         }
     }

@@ -1,0 +1,4 @@
+{
+  "comment": "Ceilings that a change must not cross without saying why (docs/volt/METHODE.md). Times are those of the CI emulator: about 1.5 times the slowest run seen, never a promise for a phone.",
+  "bundle_mb": 125
+}

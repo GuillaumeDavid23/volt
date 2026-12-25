@@ -1,0 +1,1 @@
+{"t":1800000000000,"min":65,"km":80.5,"vehicle":"electric","rating":"MIXED","topics":["BATTERY"],"comment":"Trop \"prudent\"","charges":1}

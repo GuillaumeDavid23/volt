@@ -6,7 +6,6 @@ tags: [e2e, voice]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
 - tapOn: Settings

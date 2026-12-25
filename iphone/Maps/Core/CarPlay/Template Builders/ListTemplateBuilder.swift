@@ -21,10 +21,12 @@ final class ListTemplateBuilder {
 
   class func buildListTemplate(for type: ListTemplateType) -> CPListTemplate {
     var title = ""
+    let emptyTitle: String
     var trailingNavigationBarButtons = [CPBarButton]()
     switch type {
     case .history:
       title = L("pick_destination")
+      emptyTitle = VoltString("volt_carplay_no_recents")
       let bookmarksButton = buildBarButton(type: .bookmarks) { _ in
         let listTemplate = ListTemplateBuilder.buildListTemplate(for: .bookmarkLists)
         CarPlayService.shared.pushTemplate(listTemplate, animated: true)
@@ -40,8 +42,10 @@ final class ListTemplateBuilder {
       trailingNavigationBarButtons = [searchButton, bookmarksButton]
     case .bookmarkLists, .bookmarks:
       title = L("bookmarks")
+      emptyTitle = VoltString("volt_carplay_no_bookmarks")
     case .searchResults:
       title = L("search_results")
+      emptyTitle = VoltString("volt_carplay_no_results")
     }
     let template = CPListTemplate(title: title, sections: [])
     switch type {
@@ -51,6 +55,7 @@ final class ListTemplateBuilder {
     case .history, .searchResults:
       break
     }
+    template.emptyViewTitleVariants = [emptyTitle]
     template.trailingNavigationBarButtons = trailingNavigationBarButtons
     obtainResources(for: type, template: template)
     return template
@@ -129,7 +134,7 @@ final class ListTemplateBuilder {
       return item
     }
     if isTruncated {
-      let cropWarning = CPListItem(text: L("not_all_shown_bookmarks_carplay"), detailText: L("switch_to_phone_bookmarks_carplay"))
+      let cropWarning = CPListItem(text: L("not_all_shown_bookmarks_carplay"), detailText: nil)
       cropWarning.isEnabled = false
       items.append(cropWarning)
     }
@@ -140,7 +145,7 @@ final class ListTemplateBuilder {
 
   /// The item shape shared by the search template's type-ahead list and the pushed results list.
   class func buildSearchResultItem(_ object: MWMCarPlaySearchResultObject) -> CPListItem {
-    let item = CPListItem(text: object.title, detailText: object.address)
+    let item = CPListItem(text: object.title, detailText: object.detail)
     item.userInfo = ListItemInfo(type: CPConstants.ListItemType.searchResults,
                                  metadata: SearchResultInfo(result: object))
     return item

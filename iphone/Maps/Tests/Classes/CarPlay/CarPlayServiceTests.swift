@@ -1,5 +1,5 @@
 import CarPlay
-@testable import Organic_Maps__Debug_
+@testable import VoltNav__Debug_
 import XCTest
 
 final class CarPlayServiceTests: XCTestCase {
@@ -805,6 +805,12 @@ private final class CarPlayInterfaceStub: NSObject {
     completion?(true, nil)
   }
 
+  @objc(popTemplateAnimated:completion:)
+  func popTemplate(animated _: Bool, completion: ((Bool, Error?) -> Void)?) {
+    templates.removeLast()
+    completion?(true, nil)
+  }
+
   @objc func presentTemplate(_ template: CPTemplate, animated _: Bool, completion: ((Bool, Error?) -> Void)?) {
     presentedTemplate = template
     completion?(true, nil)
@@ -977,6 +983,266 @@ extension CarPlayServiceTests {
       XCTAssertEqual(interface.rootChanges, roots)
       XCTAssertEqual(rotations, 0)
     }
+  }
+}
+
+// MARK: - VoltNav: nothing silent, nothing old, nothing blocked
+
+extension CarPlayServiceTests {
+  /// CarPlay connected to a stand-in screen. `location` is the position that the app knows.
+  private final class Car {
+    let interface = CarPlayInterfaceStub()
+    var location: CLLocation?
+    var routeInfo: RouteInfo?
+  }
+
+  private func withCar(location: CLLocation?, _ body: (Car) throws -> Void) throws {
+    let car = Car()
+    car.location = location
+    let lastLocation = try XCTUnwrap(class_getClassMethod(LocationManager.self, NSSelectorFromString("lastLocation")))
+    let block: @convention(block) (AnyObject) -> CLLocation? = { _ in car.location }
+    let replacement = imp_implementationWithBlock(block)
+    let original = method_setImplementation(lastLocation, replacement)
+    let routeInfo = try XCTUnwrap(class_getInstanceMethod(RoutingManager.self, NSSelectorFromString("routeInfo")))
+    let infoBlock: @convention(block) (AnyObject) -> RouteInfo? = { _ in car.routeInfo }
+    let infoReplacement = imp_implementationWithBlock(infoBlock)
+    let originalInfo = method_setImplementation(routeInfo, infoReplacement)
+    try XCTUnwrap(MapViewController.shared()).loadViewIfNeeded()
+    MWMRouter.stopRouting()
+    carPlayService = .shared
+    carPlayService.phoneSceneDidConnect()
+    let window = CarPlayWindowStub(frame: CGRect(x: 0, y: 0, width: 800, height: 480))
+    let controller = try XCTUnwrap(UIStoryboard.instance(.carPlay).instantiateInitialViewController())
+    window.rootViewController = controller
+    window.addSubview(controller.view)
+    defer {
+      carPlayService.destroy(window: window)
+      MWMRouter.stopRouting()
+      method_setImplementation(lastLocation, original)
+      method_setImplementation(routeInfo, originalInfo)
+      imp_removeBlock(replacement)
+      imp_removeBlock(infoReplacement)
+    }
+    carPlayService.setup(window: window,
+                         interfaceController: unsafeBitCast(car.interface, to: CPInterfaceController.self))
+    carPlayService.openMainCarPlay()
+    XCTAssertTrue(carPlayService.isCarPlayRoutingActive)
+    try body(car)
+  }
+
+  private func location(age: TimeInterval = 0) -> CLLocation {
+    CLLocation(coordinate: CLLocationCoordinate2D(latitude: 1, longitude: 1), altitude: 0, horizontalAccuracy: 5,
+               verticalAccuracy: 5, timestamp: Date(timeIntervalSinceNow: -age))
+  }
+
+  private func makeTrip() -> CPTrip {
+    let start = MWMRoutePoint(cgPoint: .zero, title: "Start", subtitle: nil, type: .start, intermediateIndex: 0)
+    let finish = MWMRoutePoint(cgPoint: CGPoint(x: 1, y: 1), title: "Finish", subtitle: nil, type: .finish,
+                               intermediateIndex: 0)
+    return CarPlayRouter().createTrip(startPoint: start, endPoint: finish)
+  }
+
+  private func carRouter() throws -> CarPlayRouter {
+    try XCTUnwrap(Mirror(reflecting: carPlayService!).children.first { $0.label == "router" }?.value as? CarPlayRouter)
+  }
+
+  private func alert(on car: Car) throws -> CPAlertTemplate {
+    try XCTUnwrap(car.interface.presentedTemplate as? CPAlertTemplate)
+  }
+
+  private func touch(_ title: String, on alert: CPAlertTemplate) throws {
+    let action = try XCTUnwrap(alert.actions.first { $0.title == title }, title)
+    action.handler(action)
+  }
+
+  func testStartBeforeTheRouteIsReadySaysSo() throws {
+    try withCar(location: location()) { car in
+      let trip = makeTrip()
+      try carRouter().previewTrip = trip
+      let template = MapTemplateBuilder.buildTripPreviewTemplate(forTrips: [trip])
+      car.interface.templates.append(template)
+
+      carPlayService.mapTemplate(template, startedTrip: trip, using: trip.routeChoices[0])
+      XCTAssertEqual(try alert(on: car).titleVariants, [VoltString("volt_carplay_calculating")])
+
+      // The alert covers the preview: the points of its route must stay.
+      carPlayService.templateWillDisappear(template, animated: false)
+      XCTAssertTrue(try carRouter().previewTrip === trip)
+
+      carPlayService.didCreateRoute(routeInfo: makeRouteInfo(), trip: trip)
+      XCTAssertNil(car.interface.presentedTemplate)
+    }
+  }
+
+  func testFailedRouteIsSaidAtOnceAndCanBeRetried() throws {
+    try withCar(location: location()) { car in
+      let trip = makeTrip()
+      try carRouter().previewTrip = trip
+      let template = MapTemplateBuilder.buildTripPreviewTemplate(forTrips: [trip])
+      car.interface.templates.append(template)
+
+      carPlayService.didFailureBuildRoute(forTrip: trip, code: .cancelled, countries: [])
+      XCTAssertNil(car.interface.presentedTemplate, "A replaced calculation is not a failure")
+
+      carPlayService.didFailureBuildRoute(forTrip: trip, code: .needMoreMaps, countries: [])
+      let failure = try alert(on: car)
+      XCTAssertEqual(failure.titleVariants.last, VoltString("volt_carplay_route_no_map"))
+      XCTAssertEqual(failure.actions.map(\.title), [L("ok"), VoltString("volt_offline_retry")])
+
+      try touch(VoltString("volt_offline_retry"), on: failure)
+      let start = (trip.userInfo as? [String: MWMRoutePoint])?[CPConstants.Trip.start]
+      XCTAssertEqual(start?.isMyPosition, true, "A new attempt starts from the current position")
+    }
+  }
+
+  func testComingBackFromAnAlertDoesNotCalculateAgain() throws {
+    try withCar(location: location()) { car in
+      let trip = makeTrip()
+      let template = MapTemplateBuilder.buildTripPreviewTemplate(forTrips: [trip])
+      car.interface.templates.append(template)
+      carPlayService.templateDidAppear(template, animated: false)
+      let info = try XCTUnwrap(template.userInfo as? MapInfo)
+      XCTAssertEqual(info.type, CPConstants.TemplateType.preview)
+      XCTAssertNil(info.trips)
+    }
+  }
+
+  func testDestinationWithoutPositionWaitsForIt() throws {
+    try withCar(location: nil) { car in
+      let category = try importBookmarkFixture()
+      let bookmarks = BookmarksManager.shared().bookmarks(forCategory: category.categoryId, limit: 1)
+      let bookmark = try XCTUnwrap(bookmarks.first)
+      let pushes = car.interface.pushes
+
+      carPlayService.preparePreview(forBookmark: bookmark)
+      XCTAssertEqual(try alert(on: car).titleVariants.last, VoltString("volt_car_position_waiting"))
+      XCTAssertEqual(car.interface.pushes, pushes)
+
+      car.location = location()
+      carPlayService.onLocationUpdate(location(age: 3600))
+      XCTAssertEqual(car.interface.pushes, pushes, "An old position is not the position of the car")
+      try carPlayService.onLocationUpdate(XCTUnwrap(car.location))
+      XCTAssertNil(car.interface.presentedTemplate)
+      XCTAssertEqual(car.interface.pushes, pushes + 1)
+    }
+  }
+
+  func testCancelledDestinationDoesNotOpenLater() throws {
+    try withCar(location: nil) { car in
+      let category = try importBookmarkFixture()
+      let bookmarks = BookmarksManager.shared().bookmarks(forCategory: category.categoryId, limit: 1)
+      let bookmark = try XCTUnwrap(bookmarks.first)
+      let pushes = car.interface.pushes
+      carPlayService.preparePreview(forBookmark: bookmark)
+      try touch(L("cancel"), on: alert(on: car))
+      car.location = location()
+      try carPlayService.onLocationUpdate(XCTUnwrap(car.location))
+      XCTAssertEqual(car.interface.pushes, pushes)
+    }
+  }
+
+  func testDestinationCanBeChosenWithoutAPosition() {
+    for mode in [MWMMyPositionMode.pendingPosition, .notFollowNoPosition, .follow] {
+      let template = MapTemplateBuilder.buildBaseTemplate(positionMode: mode, isOnRoute: false)
+      XCTAssertEqual(template.leadingNavigationBarButtons.first?.title, L("pick_destination"))
+    }
+  }
+
+  func testSpeedDisappearsWithThePosition() throws {
+    try withCar(location: location()) { car in
+      let window = try XCTUnwrap(Mirror(reflecting: carPlayService!).children
+        .first { $0.label == "window" }?.value as? CPWindow)
+      let controller = try XCTUnwrap(window.rootViewController as? CarPlayMapViewController)
+      let speed = try XCTUnwrap(controller.value(forKey: "speedInfoView") as? UIView)
+      let trip = makeTrip()
+      let info = makeRouteInfo()
+      car.routeInfo = info
+      try carRouter().previewTrip = trip
+      trip.routeChoices[0].userInfo = info
+      let root = try XCTUnwrap(car.interface.rootTemplate as? CPMapTemplate)
+      carPlayService.onLocationUpdate(location())
+      carPlayService.mapTemplate(root, startedTrip: trip, using: trip.routeChoices[0])
+      XCTAssertFalse(speed.isHidden)
+
+      carPlayService.onLocationError(.noError)
+      XCTAssertFalse(speed.isHidden)
+      carPlayService.onLocationError(.gpsIsOff)
+      XCTAssertTrue(speed.isHidden)
+
+      carPlayService.onLocationUpdate(location())
+      XCTAssertFalse(speed.isHidden)
+    }
+  }
+
+  func testStopAsksFirst() throws {
+    try withCar(location: location()) { car in
+      let trip = makeTrip()
+      let info = makeRouteInfo()
+      car.routeInfo = info
+      try carRouter().previewTrip = trip
+      trip.routeChoices[0].userInfo = info
+      let root = try XCTUnwrap(car.interface.rootTemplate as? CPMapTemplate)
+      carPlayService.mapTemplate(root, startedTrip: trip, using: trip.routeChoices[0])
+      XCTAssertTrue(try carRouter().currentTrip === trip)
+
+      carPlayService.askToStopNavigation()
+      try touch(VoltString("volt_aa_stop_continue"), on: alert(on: car))
+      XCTAssertTrue(try carRouter().currentTrip === trip)
+
+      carPlayService.askToStopNavigation()
+      try touch(VoltString("volt_aa_stop_end"), on: alert(on: car))
+      XCTAssertNil(try carRouter().currentTrip)
+    }
+  }
+
+  func testMissingMapAlertCanBeClosedAndDoesNotComeBack() throws {
+    try withCar(location: location()) { car in
+      carPlayService.showNoMapAlert()
+      try touch(L("ok"), on: alert(on: car))
+      XCTAssertNil(car.interface.presentedTemplate)
+      carPlayService.showNoMapAlert()
+      XCTAssertNil(car.interface.presentedTemplate)
+      // The map is installed, or the car has left the area: the next missing map is said.
+      carPlayService.hideNoMapAlert()
+      carPlayService.showNoMapAlert()
+      XCTAssertNotNil(car.interface.presentedTemplate)
+    }
+  }
+
+  func testEmptyListsSaySo() {
+    let results = ListTemplateBuilder.buildListTemplate(for: .searchResults(results: []))
+    XCTAssertEqual(results.emptyViewTitleVariants, [VoltString("volt_carplay_no_results")])
+    let recents = ListTemplateBuilder.buildListTemplate(for: .history)
+    XCTAssertEqual(recents.emptyViewTitleVariants, [VoltString("volt_carplay_no_recents")])
+    let bookmarks = ListTemplateBuilder.buildListTemplate(for: .bookmarkLists)
+    XCTAssertEqual(bookmarks.emptyViewTitleVariants, [VoltString("volt_carplay_no_bookmarks")])
+  }
+
+  func testSpeedHasNoDecimal() {
+    for speed in [0, 1.23, 2.5, 13.9, 36.1] {
+      XCTAssertNotNil(Int(CarPlaySpeedInfoView.speedText(speed)), "\(speed) m/s")
+    }
+  }
+
+  /// Apple forbids to send the driver to the iPhone.
+  func testCarPlayTextsExistAndNeverNameThePhone() {
+    for key in ["volt_carplay_waiting_position", "volt_carplay_calculating", "volt_carplay_no_map",
+                "volt_carplay_route_no_map", "volt_carplay_route_error", "volt_carplay_no_recents",
+                "volt_carplay_no_bookmarks", "volt_carplay_no_results", "volt_car_position_waiting",
+                "volt_car_position_lost"] {
+      let text = VoltString(key)
+      XCTAssertNotEqual(text, key)
+      for word in ["phone", "device", "appareil"] {
+        XCTAssertFalse(text.localizedCaseInsensitiveContains(word), text)
+      }
+    }
+  }
+
+  private func makeRouteInfo() -> RouteInfo {
+    RouteInfo(timeToTarget: 60, targetDistance: 100, targetUnitsIndex: 0, distanceToTurn: 100, turnUnitsIndex: 0,
+              currentStreetName: "", streetName: "Street", nextStreetName: "", turnDirection: .left,
+              nextTurnDirection: .none, turnImageName: nil, nextTurnImageName: nil, speedMps: 15, speedLimitMps: 20,
+              roundExitNumber: 0, isLeftHandTraffic: false)
   }
 }
 

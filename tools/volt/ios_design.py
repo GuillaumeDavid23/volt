@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "android/app/src/main/res"
+CAR_RES = ROOT / "android/libs/car/src/main/res"
 COLORS = ROOT / "iphone/Maps/Resources/Colors.xcassets"
 IMAGES = ROOT / "iphone/Maps/Resources/Images.xcassets"
 STRINGS = ROOT / "iphone/Maps/LocalizedStrings"
@@ -131,16 +132,47 @@ TEXTS = {
     "volt_about_fork": "volt_ui_strings",
     "volt_about_osm": "volt_ui_strings",
     "volt_about_places": "volt_places_strings",
+    # CarPlay, with the words of the phone
+    "volt_offline_retry": "volt_maps_strings",
+}
+
+# Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
+CAR_TEXTS = (
+    "volt_aa_stop_title",
+    "volt_aa_stop_continue",
+    "volt_aa_stop_end",
+    "volt_car_position_waiting",
+    "volt_car_position_lost",
+)
+
+# Texts of CarPlay alone, in English and French. They say what is wrong and never ask to take the iPhone: Apple
+# forbids it, so the sentences of Android Auto that send the driver to the phone cannot be used.
+CARPLAY_TEXTS = {
+    "volt_carplay_waiting_position": (
+        "Waiting for your position. The route opens as soon as it is known.",
+        "En attente de votre position. L’itinéraire s’ouvre dès qu’elle est connue.",
+    ),
+    "volt_carplay_calculating": ("The route is being calculated", "Itinéraire en cours de calcul"),
+    "volt_carplay_no_map": ("No map installed for this area", "Aucune carte installée pour cette zone"),
+    "volt_carplay_route_no_map": ("Map missing for this route", "Carte manquante pour cet itinéraire"),
+    "volt_carplay_route_error": ("The route could not be calculated", "L’itinéraire n’a pas pu être calculé"),
+    "volt_carplay_no_recents": ("No recent search", "Aucune recherche récente"),
+    "volt_carplay_no_bookmarks": ("No saved place", "Aucun lieu enregistré"),
+    "volt_carplay_no_results": ("No result", "Aucun résultat"),
 }
 
 
 def strings_file(folder):
     lines = ["/* Written by tools/volt/ios_design.py from the Android app. */"]
-    for name, source in TEXTS.items():
-        root = ET.parse(RES / folder / f"{source}.xml").getroot()
+    files = {name: RES / folder / f"{source}.xml" for name, source in TEXTS.items()}
+    files |= {name: CAR_RES / folder / "volt_strings.xml" for name in CAR_TEXTS}
+    for name, path in files.items():
+        root = ET.parse(path).getroot()
         text = root.find(f"string[@name='{name}']").text
         assert not set(text) & set('\\"%'), name
         lines.append(f'"{name}" = "{text}";')
+    for name, texts in CARPLAY_TEXTS.items():
+        lines.append(f'"{name}" = "{texts[folder != "values"]}";')
     return "\n".join(lines) + "\n"
 
 

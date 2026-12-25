@@ -100,6 +100,11 @@ Pour les proches : testeurs externes avec un lien, sans leur ouvrir le compte Ap
   arrivée estimée, arrêts de recharge, bornes, choix entre itinéraires.
 - `mapTemplateDidCancelNavigation` manquait dans le code d'Organic Maps : le guidage continuait quand la voiture lançait le
   sien, ce qu'Apple interdit. Ajouté le 22/12, pas encore essayé.
+- Revue du 25/12, avec les mots et les règles d'Android Auto : rien ne reste muet (calcul en cours, échec avec
+  « Réessayer », destination choisie sans position), la vitesse disparaît avec la position (30 s, comme Android Auto), une
+  carte manquante ne bloque plus l'écran, « Arrêter » demande confirmation, la radio remonte dès la fin d'une consigne.
+  Tests dans `CarPlayServiceTests`, joués dans le simulateur avec un faux écran de voiture : CarPlay lui-même n'a jamais
+  été vu. Les textes propres à CarPlay sont dans `ios_design.py`.
 
 ### Autorisation d'Apple (vérifié le 22/12/2026)
 
@@ -119,13 +124,13 @@ Sources : [guide CarPlay](https://developer.apple.com/download/files/CarPlay-Dev
 | Règle d'Apple pour la navigation | VoltNav |
 |---|---|
 | Guidage étape par étape | présent |
-| La vue de base ne contient que la carte : ni panneau, ni alerte, ni voie dessinée dessus | à vérifier (vitesse, batterie) |
+| La vue de base ne contient que la carte : ni panneau, ni alerte, ni voie dessinée dessus | la vitesse est dessinée dessus pendant le guidage, comme dans Organic Maps : à trancher avant la demande |
 | Bouton pour déplacer la carte | présent |
 | Arrêt immédiat du guidage si la voiture lance le sien | ajouté, à essayer |
-| Voix mêlée à la radio, session audio seulement pendant une annonce | à vérifier |
-| Jamais demander de prendre l'iPhone ; tout possible sans lui | à vérifier (boîtier OBD2, premier démarrage) |
+| Voix mêlée à la radio, session audio seulement pendant une annonce | conforme dans le code, à écouter en voiture |
+| Jamais demander de prendre l'iPhone ; tout possible sans lui | messages de CarPlay corrigés le 25/12 ; reste le premier démarrage |
 | Pas de réglage sans rapport avec la conduite | garage, compte et OBD2 restent sur l'iPhone |
-| Cinq écrans empilés au plus | à vérifier avec les bornes |
+| Cinq écrans empilés au plus | quatre aujourd'hui ; à revoir avec les bornes |
 
 Risque principal : le silence. Des développeurs disent sur le forum d'Apple n'avoir aucune réponse après
 [deux semaines](https://developer.apple.com/forums/thread/860940) ou [plusieurs mois](https://developer.apple.com/forums/thread/835329).

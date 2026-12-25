@@ -1,4 +1,4 @@
-@testable import Organic_Maps__Debug_
+@testable import VoltNav__Debug_
 import UIKit
 import XCTest
 
@@ -10,7 +10,7 @@ final class MainSceneDelegateTests: XCTestCase {
   }
 
   /// OMaps.plist references the delegate by its bare class name, which the Swift class provides through
-  /// a stable @objc name (the Debug product's Swift module is mangled to Organic_Maps__Debug_).
+  /// a stable @objc name (the Debug product's Swift module is mangled to VoltNav__Debug_).
   func testManifestPhoneSceneDelegateResolvesToMainSceneDelegate() throws {
     let configurations = try XCTUnwrap(try manifest["UISceneConfigurations"] as? [String: [[String: String]]])
     let phone = try XCTUnwrap(configurations["UIWindowSceneSessionRoleApplication"]?.first)

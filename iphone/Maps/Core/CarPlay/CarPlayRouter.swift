@@ -240,6 +240,20 @@ extension CarPlayRouter {
     }
   }
 
+  /// The card of the next maneuver says that the position is lost, instead of an old distance.
+  @available(iOS 17.4, *)
+  func pauseForPositionLost() {
+    routeSession?.pauseTrip(for: .locating, description: VoltString("volt_car_position_lost"))
+  }
+
+  /// False while the route has nothing to show yet: to be called again with the next position.
+  @available(iOS 17.4, *)
+  func resumeAfterPositionLost() -> Bool {
+    guard let routeInfo = RoutingManager.routingManager.routeInfo else { return false }
+    replaceNavigationMetadata(routeInfo: routeInfo)
+    return true
+  }
+
   func cancelNavigationSession() {
     LOG(.info, "Сancelling navigation session")
     routeSession?.cancelTrip()

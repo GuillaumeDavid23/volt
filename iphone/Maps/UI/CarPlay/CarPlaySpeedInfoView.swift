@@ -56,7 +56,7 @@ final class CarPlaySpeedInfoView: UIView {
   }
 
   func updateAppearance() {
-    currentSpeedLabel.text = Measure(asSpeed: currentSpeedMps).valueAsString
+    currentSpeedLabel.text = Self.speedText(currentSpeedMps)
 
     if isCameraOnRoute {
       speedCamLimitContainer.layer.borderColor = UIColor.speedLimitRed.cgColor
@@ -64,7 +64,7 @@ final class CarPlaySpeedInfoView: UIView {
 
       // Prefer the camera-specific limit and fall back to the current road limit when it is unknown.
       if let cameraSpeedLimitMps = speedCamLimitMps ?? speedLimitMps {
-        speedCamLimitLabel.text = Measure(asSpeed: cameraSpeedLimitMps).valueAsString
+        speedCamLimitLabel.text = Self.speedText(cameraSpeedLimitMps)
         speedCamLimitLabel.textColor = .speedLimitDarkGray
         currentSpeedLabel.textColor = .whitePrimary
         currentSpeedView.backgroundColor = cameraSpeedLimitMps >= currentSpeedMps ? .speedLimitGreen : .speedLimitRed
@@ -78,10 +78,9 @@ final class CarPlaySpeedInfoView: UIView {
       currentSpeedLabel.textColor = .speedLimitDarkGray
       if let speedLimitMps {
         speedCamImageView.alpha = 0
-        let speedLimitMeasure = Measure(asSpeed: speedLimitMps)
         speedCamLimitLabel.textColor = .speedLimitDarkGray
         // A zero road limit is the routing engine's representation of an unlimited road.
-        speedCamLimitLabel.text = speedLimitMeasure.value == 0 ? "🚀" : speedLimitMeasure.valueAsString
+        speedCamLimitLabel.text = speedLimitMps == 0 ? "🚀" : Self.speedText(speedLimitMps)
         speedCamLimitLabel.alpha = 1
         speedCamLimitContainer.layer.borderColor = UIColor.speedLimitRed.cgColor
         if currentSpeedMps > speedLimitMps {
@@ -96,6 +95,11 @@ final class CarPlaySpeedInfoView: UIView {
       currentSpeedView.backgroundColor = .speedLimitWhite
     }
     updateBlinkingState()
+  }
+
+  /// Whole numbers, as on the phone and on a dashboard.
+  static func speedText(_ speedMps: Double) -> String {
+    String(Int(Measure(asSpeed: speedMps).value.rounded()))
   }
 
   private func configureView() {

@@ -18,10 +18,6 @@ final class MapTemplateBuilder {
     case endRoute
   }
 
-  private enum Constants {
-    static let carPlayGuidanceBackgroundColor = UIColor(46, 100, 51, 1.0)
-  }
-
   // MARK: - CPMapTemplate builders
 
   class func buildBaseTemplate(positionMode: MWMMyPositionMode, isOnRoute: Bool) -> CPMapTemplate {
@@ -57,7 +53,7 @@ final class MapTemplateBuilder {
   class func configureBaseUI(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode, isOnRoute: Bool) {
     mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.main)
     setupMapButtons(mapTemplate, positionMode: positionMode)
-    setupLeadingNavigationBarButtons(mapTemplate, positionMode: positionMode, isOnRoute: isOnRoute)
+    setupLeadingNavigationBarButtons(mapTemplate, isOnRoute: isOnRoute)
     let settingsButton = buildBarButton(type: .settings) { _ in
       let gridTemplate = SettingsTemplateBuilder.buildGridTemplate()
       CarPlayService.shared.pushTemplate(gridTemplate, animated: true)
@@ -84,12 +80,12 @@ final class MapTemplateBuilder {
   class func configureNavigationUI(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode) {
     mapTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.navigation)
     setupMapButtons(mapTemplate, positionMode: positionMode)
-    setupLeadingNavigationBarButtons(mapTemplate, positionMode: positionMode, isOnRoute: true)
+    setupLeadingNavigationBarButtons(mapTemplate, isOnRoute: true)
     let endButton = buildBarButton(type: .endRoute) { _ in
-      CarPlayService.shared.cancelCurrentTrip()
+      CarPlayService.shared.askToStopNavigation()
     }
     mapTemplate.trailingNavigationBarButtons = [endButton]
-    mapTemplate.guidanceBackgroundColor = Constants.carPlayGuidanceBackgroundColor
+    mapTemplate.guidanceBackgroundColor = .voltNavBanner
   }
 
   // MARK: - Conditional navigation buttons
@@ -123,7 +119,7 @@ final class MapTemplateBuilder {
     }
   }
 
-  class func setupLeadingNavigationBarButtons(_ mapTemplate: CPMapTemplate, positionMode: MWMMyPositionMode, isOnRoute: Bool) {
+  class func setupLeadingNavigationBarButtons(_ mapTemplate: CPMapTemplate, isOnRoute: Bool) {
     let muteButton = buildBarButton(type: MWMTextToSpeech.tts().active ? .mute : .unmute) { _ in
       CarPlayService.shared.toggleNavigationSpeech()
     }
@@ -143,13 +139,9 @@ final class MapTemplateBuilder {
       mapTemplate.leadingNavigationBarButtons = [muteButton, redirectButton]
       return
     }
-    switch positionMode {
-    case .follow, .followAndRotate, .notFollow:
-      if !mapTemplate.isPanningInterfaceVisible {
-        mapTemplate.leadingNavigationBarButtons = [destinationButton]
-      }
-    case .pendingPosition, .notFollowNoPosition:
-      mapTemplate.leadingNavigationBarButtons = []
+    // Also without a position: the destination can be chosen, and the car says that it waits for the position.
+    if !mapTemplate.isPanningInterfaceVisible {
+      mapTemplate.leadingNavigationBarButtons = [destinationButton]
     }
   }
 

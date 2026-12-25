@@ -20,6 +20,7 @@ import app.organicmaps.sdk.search.SearchEngine
 import app.organicmaps.sdk.search.SearchListener
 import app.organicmaps.sdk.search.SearchResult
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltTurnedForm
 import fr.hexoria.volt.app.ui.home.VoltHomeActions
 import fr.hexoria.volt.ev.fuel.FuelCode
 import fr.hexoria.volt.ev.fuel.FuelPrices
@@ -53,10 +54,10 @@ internal object VoltNearest {
     }
 
     /** One line: [warning] is shown apart, in the warning colour, when the estimate has something to say. */
-    private class Row(val title: String, val detail: String, val warning: String?, val lat: Double, val lon: Double)
+    internal class Row(val title: String, val detail: String, val warning: String?, val lat: Double, val lon: Double)
 
     /** What a request is computed from, taken once on the main thread: a later fix or vehicle cannot mix in. */
-    private class Snapshot(
+    internal class Snapshot(
         val kind: Kind,
         val fix: NearestFix,
         val car: ChargerChoice.Car?,
@@ -69,7 +70,8 @@ internal object VoltNearest {
     private val main = Handler(Looper.getMainLooper())
 
     /** Only the last request answers: an earlier one still computing is dropped. Main thread. */
-    private var request = 0
+    internal var request = 0
+        private set
 
     /** Reading the charger catalogue around the car takes tens of milliseconds: off the main thread. */
     @JvmStatic
@@ -179,7 +181,7 @@ internal object VoltNearest {
      * The first [NearestStops.COUNT] rows; for chargers « Voir tout » opens the other rows of the same request, so
      * both lists come from one snapshot and one filter (the category search reads other data, in another order).
      */
-    private fun present(activity: Activity, snapshot: Snapshot, all: List<Row>?, expanded: Boolean = false) {
+    internal fun present(activity: Activity, snapshot: Snapshot, all: List<Row>?, expanded: Boolean = false) {
         if (all.isNullOrEmpty()) {
             search(activity, snapshot.kind)
             return
@@ -222,6 +224,11 @@ internal object VoltNearest {
             list.addView(v)
         }
         dialog.show()
+        // Turned: the same stops, worked out from the same position, on the new screen.
+        VoltTurnedForm.keep(dialog, list) { turned ->
+            present(turned, snapshot, all, expanded)
+            null
+        }
     }
 
     /** Fuel: the category search (its stations are those of the map). Chargers: the other rows, once, when any. */

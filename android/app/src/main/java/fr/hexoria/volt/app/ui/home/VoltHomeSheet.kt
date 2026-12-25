@@ -19,6 +19,8 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.ev.VehicleDataProvider
+import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.places.ShortcutKind
 import fr.hexoria.volt.ev.ui.HomeLayout
 
@@ -27,6 +29,11 @@ import fr.hexoria.volt.ev.ui.HomeLayout
  * level, down to go back to the collapsed bar. Every entry opens an existing screen: no new data source.
  */
 class VoltHomeSheet : BottomSheetDialogFragment() {
+    private var listened: VehicleDataProvider? = null
+    private val vehicleListener = VehicleDataProvider.Listener { _, _ ->
+        view?.let { v -> v.post { if (isAdded) bindVehicle(v) } }
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_home_sheet, container, false)
 
@@ -66,6 +73,18 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
         bindTiles(view.findViewById(R.id.volt_sheet_tiles))
         bindRecents(view)
         bindPlaces(view)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The level may be typed on a form older than this sheet, kept when the phone was turned.
+        listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
+    }
+
+    override fun onStop() {
+        listened?.removeListener(vehicleListener)
+        listened = null
+        super.onStop()
     }
 
     private fun bindVehicle(view: View) {

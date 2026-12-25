@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -38,10 +39,31 @@ object VoltBatteryPicker {
      */
     @JvmStatic
     fun show(context: Context, preset: Int?, presetSource: String?, onDone: (Int) -> Unit) =
-        show(context, preset, presetSource, { true }, onDone)
+        showOn(context, preset, presetSource) { _, level -> onDone(level) }
 
-    fun show(context: Context, preset: Int?, presetSource: String?, accept: () -> Boolean, onDone: (Int) -> Unit) {
-        val vehicleId = VoltGarage.selected(context)?.id
+    /**
+     * For a screen that acts on its own views: the form comes back when the phone is turned, and [onDone] receives
+     * the context of the screen it is then on, not of the one that asked.
+     */
+    fun showOn(
+        context: Context,
+        preset: Int? = null,
+        presetSource: String? = null,
+        accept: () -> Boolean = { true },
+        onDone: (Context, Int) -> Unit,
+    ) {
+        ask(context, Request(VoltGarage.selected(context)?.id, preset, presetSource, accept, onDone))
+    }
+
+    private class Request(
+        val vehicleId: String?,
+        val preset: Int?,
+        val presetSource: String?,
+        val accept: () -> Boolean,
+        val onDone: (Context, Int) -> Unit,
+    )
+
+    private fun ask(context: Context, request: Request): View {
         val dialog = BottomSheetDialog(context)
         val view = LayoutInflater.from(context).inflate(R.layout.volt_battery_picker, null)
         dialog.setContentView(view)
@@ -55,9 +77,9 @@ object VoltBatteryPicker {
         val now = System.currentTimeMillis()
         val snapshot = VoltVehicle.snapshot(nowMs = now)
         val known = snapshot.battery
-        val start = (preset ?: known?.socPercent?.roundToInt())?.coerceIn(0, MAX_LEVEL) ?: DEFAULT_LEVEL
+        val start = (request.preset ?: known?.socPercent?.roundToInt())?.coerceIn(0, MAX_LEVEL) ?: DEFAULT_LEVEL
         // « Last level: 96 % · Old, to confirm · yesterday at 10:06 »: the same words as the home card.
-        val believed = presetSource ?: VoltBatteryUi.levelLine(context, snapshot)
+        val believed = request.presetSource ?: VoltBatteryUi.levelLine(context, snapshot)
             ?.let { context.getString(R.string.volt_finhome_picker_last, it) }
         source.isVisible = believed != null
         believed?.let { source.text = it }
@@ -75,16 +97,23 @@ object VoltBatteryPicker {
         }
         view.findViewById<Button>(R.id.volt_battery_picker_ok).setOnClickListener {
             val level = slider.value.roundToInt()
-            if (VoltGarage.selected(context)?.id != vehicleId || !accept()) {
+            if (VoltGarage.selected(context)?.id != request.vehicleId || !request.accept()) {
                 dialog.dismiss()
                 Toast.makeText(context, R.string.volt_battery_picker_outdated, Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             VoltSetup.enterManual(context, level.toDouble())
             dialog.dismiss()
-            onDone(level)
+            request.onDone(context, level)
+        }
+        slider.tag = object : VoltTurnedForm.Held {
+            override var value: String
+                get() = slider.value.roundToInt().toString()
+                set(typed) = show(typed.toInt())
         }
         show(start)
         dialog.show()
+        VoltTurnedForm.keep(dialog, view) { turned -> ask(turned, request) }
+        return view
     }
 }

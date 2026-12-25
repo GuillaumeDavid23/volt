@@ -106,3 +106,12 @@ en premier. Aucun message ; l'état est écrit dans le diagnostic.
 
 Les maquettes jour et nuit (navigation, recherche, préparation, premier démarrage) sont des propositions. Leurs lieux, durées
 et charges sont des exemples. Seul le premier démarrage est déjà codé.
+
+## 10. Formulaires et mouvement (codé, à voir sur émulateur)
+
+- Un champ : son nom au-dessus, jamais dans le champ, donc jamais coupé. Fond plein, contour à la saisie, 52 dp au moins.
+- Un formulaire est une carte en bas de l'écran, à portée du pouce, avec « Enregistrer » aligné sur les champs.
+- Les écrans hérités d'Organic Maps (options de trajet, stockage, favoris, téléchargement sur la carte) suivent les mêmes
+  cartes, sans ombre sous la barre de titre.
+- Un écran arrive du côté droit en 200 ms et repart du même côté ; un formulaire monte du bas. Android retire ces
+  mouvements quand « Supprimer les animations » est actif.

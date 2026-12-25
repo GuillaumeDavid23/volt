@@ -254,6 +254,11 @@ VoltNav 6.1, Android Auto : `VoltCarPreparation` (`libs/car`) donne à la voitur
 - `ev/obd/StandardObd.kt` et `ev/range/FuelMeter.kt` : lecture OBD2 standard d'une voiture à carburant (niveau, débit) et passage en litres stables, avec échantillons d'apprentissage propres au véhicule ([OBD2.md](OBD2.md)). `VoltFuelObd` les transmet à `VoltFuel` seulement si le conducteur a confirmé que la jauge indique la même chose. `VoltFuelLevel` remplace le niveau de batterie sur l'accueil et l'écran du véhicule d'une voiture sans batterie de traction.
 - Points d'accroche upstream : `libs/routing/routing_session.{hpp,cpp}` (`RebuildThrough` : la route suivie reste active pendant le calcul et si le calcul échoue), `libs/map/routing_manager.{hpp,cpp}` (`AddVoltStopWhileFollowing`, `GetVoltStopStatus`), `Framework.cpp` / `Framework.java` (`nativeVoltAddStopWhileFollowing`, `nativeVoltStopStatus`), `NavMenu.java` et `layout_nav_bottom.xml` (carte `volt_nav_question`).
 
+## Alpha 6.1 : formulaires et mouvement
+
+- `fr.hexoria.volt.app.ui.VoltForm` : champs, listes, réponses et carte du bas communs à tous les formulaires (véhicule, prix, recharge, carburant, destination). Un nombre s'affiche avec la virgule de la langue ; virgule et point sont compris. Styles `Volt.Field*`, `Volt.Row.Switch`, `Volt.Tabs` et `Volt.Motion.*` dans `values/volt_a61_form.xml`.
+- Points d'accroche upstream : `themes-base.xml` (jour et nuit) et `themes.xml` (`windowAnimationStyle`), `BaseToolbarActivity.stackFragment` (transition entre pages de réglages), `styles.xml` (`MwmWidget.FrameLayout.Elevation` sans ombre, `MwmWidget.Toolbar.Card`, `MwmWidget.TextInput.Filled`), `styles-bookmarks.xml`, `BookmarkCategoriesFragment` (« Créer »), et les layouts `fragment_driving_options`, `fragment_prefs_storage`, `item_storage`, `fragment_edit_bookmark`, `fragment_bookmark_category_settings`, `dialog_edit_text`, `dialog_missed_map(s)`, `item_missed_map`, `onmap_downloader`, `fragment_search` (onglets).
+
 ## Alpha 6.1 : premier démarrage
 
 - `ev/onboarding/FirstRun.kt` : les règles des trois écrans (bienvenue, véhicule, cartes), sans Android, réutilisables sur iPhone. Une étape déjà remplie ne s’affiche pas ; l’état survit à la fermeture.

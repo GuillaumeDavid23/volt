@@ -16,14 +16,12 @@
 
   <EditText
     android:id="@+id/volt_picker_query"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    style="@style/Volt.Field"
     android:layout_marginTop="@dimen/volt_space_m"
     android:autofillHints=""
     android:hint="@string/volt_picker_hint"
     android:imeOptions="actionSearch"
     android:inputType="text"
-    android:minHeight="48dp"
     android:singleLine="true" />
 
   <TextView

@@ -12,7 +12,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 
 ## Documents
 
-- [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md) : liste unique des demandes Alpha 6 et 6.1 et des audits, avec l'état et la preuve de chaque point
+- [CAHIER_DES_CHARGES_6.1.md](CAHIER_DES_CHARGES_6.1.md) : liste unique des demandes Alpha 6 et 6.1 et des audits, avec l'état et la preuve de chaque point ; [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md) : vue par chantier, défauts restants, reports ; [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md) : essai regroupé sur téléphone et en voiture
 - [METHODE.md](METHODE.md) : modifier VoltNav sans rouvrir les acquis (impacts, tests, interrupteurs, version de référence)
 - [SOCLE_6.1.md](SOCLE_6.1.md) : état de l'architecture, plan de consolidation, ce qui manque pour dire « stable »
 - [ARCHITECTURE.md](ARCHITECTURE.md) : organisation du code, composants, planificateur

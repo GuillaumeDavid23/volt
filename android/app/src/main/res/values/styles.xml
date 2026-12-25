@@ -219,10 +219,10 @@
   <!-- Cannot inherit MwmWidget.ToolbarStyle: that family is a Dark.ActionBar overlay, where
        ?android:textColorPrimary resolves to white and the light theme breaks. -->
   <style name="MwmWidget.Toolbar.Card" parent="">
-    <item name="android:background">?cardBackground</item>
+    <item name="android:background">?windowBackgroundForced</item>
     <item name="android:elevation">0dp</item>
     <item name="contentInsetStart">0dp</item>
-    <item name="titleTextAppearance">@style/MwmTextAppearance.Toolbar.Title</item>
+    <item name="titleTextAppearance">@style/Volt.TextAppearance.Toolbar</item>
     <item name="titleTextColor">?android:textColorPrimary</item>
   </style>
 
@@ -241,11 +241,11 @@
 
   <!-- Modern filled TextInputLayout with pill-rounded corners inspired by the search bar. -->
   <style name="MwmWidget.TextInput.Filled" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
-    <item name="boxBackgroundColor">?panel</item>
-    <item name="boxCornerRadiusTopStart">@dimen/corner_radius_pill</item>
-    <item name="boxCornerRadiusTopEnd">@dimen/corner_radius_pill</item>
-    <item name="boxCornerRadiusBottomStart">@dimen/corner_radius_pill</item>
-    <item name="boxCornerRadiusBottomEnd">@dimen/corner_radius_pill</item>
+    <item name="boxBackgroundColor">@color/volt_surface</item>
+    <item name="boxCornerRadiusTopStart">@dimen/volt_radius_m</item>
+    <item name="boxCornerRadiusTopEnd">@dimen/volt_radius_m</item>
+    <item name="boxCornerRadiusBottomStart">@dimen/volt_radius_m</item>
+    <item name="boxCornerRadiusBottomEnd">@dimen/volt_radius_m</item>
     <item name="hintTextColor">?android:textColorSecondary</item>
     <item name="boxStrokeWidth">0dp</item>
     <item name="boxStrokeWidthFocused">0dp</item>
@@ -363,9 +363,8 @@
     <item name="android:textAppearance">@style/MwmTextAppearance.NavNextTurn.Exit</item>
   </style>
 
-  <style name="MwmWidget.FrameLayout.Elevation">
-    <item name="android:foreground">@drawable/shadow_top</item>
-  </style>
+  <!-- VoltNav: no shadow under a toolbar that has the color of its screen. -->
+  <style name="MwmWidget.FrameLayout.Elevation" />
 
   <style name="MwmWidget.FrameLayout.BookmarkCategories">
     <item name="android:background">?windowBackgroundForced</item>

@@ -22,6 +22,9 @@ sealed interface DriverQuestion {
     /** The buttons, the main one first. */
     val choices: List<DriverChoice>
 
+    /** Takes a look at the dashboard and a level to type: it waits for the car to stand still, on every screen. */
+    val needsStop: Boolean get() = choices.any { !it.whileDriving }
+
     /** « Ajouter l'arrêt | Continuer »: [DriverAnswer.Yes] adds the stop, [DriverAnswer.No] goes on without. */
     data class AddCharge(val proposal: ChargeProposal) : DriverQuestion {
         override val id = "add-charge"
@@ -106,8 +109,17 @@ class DriverQuestionBoard {
     private val listeners = LinkedHashSet<() -> Unit>()
     private val noticeListeners = LinkedHashSet<(DriverNotice) -> Unit>()
 
+    /** The car stands still, not only at a red light: [DriverQuestion.needsStop] questions wait for it. */
+    var standing = true
+        set(value) {
+            val before = current
+            field = value
+            if (current != before) changed()
+        }
+
     /** What to show now, or null. */
-    val current: DriverQuestion? get() = waiting.values.minByOrNull { it.question.rank }?.question
+    val current: DriverQuestion?
+        get() = waiting.values.map { it.question }.filter { standing || !it.needsStop }.minByOrNull { it.rank }
 
     /** Asks [question], or refreshes it when the same one waits. */
     fun ask(question: DriverQuestion, onAnswer: (DriverAnswer) -> Unit) {

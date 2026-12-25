@@ -202,6 +202,7 @@ private:
   void Render2dLayer(ScreenBase const & modelView);
   // From 0 to 1, how much of their height the buildings show.
   float GetBuildingsGrowth(ScreenBase const & modelView) const;
+  float GetBuildingsVisibility() const;
   void RenderBuildingShadows(ScreenBase const & modelView);
   void PreRender3dLayer(ScreenBase const & modelView);
   void Render3dLayer(ScreenBase const & modelView);

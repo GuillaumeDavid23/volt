@@ -2,6 +2,8 @@
 
 #include "drape_frontend/follow_frame_rate.hpp"
 
+#include <cmath>
+
 namespace follow_frame_rate_tests
 {
 using df::FollowFrameRate;
@@ -44,15 +46,41 @@ UNIT_TEST(FollowFrameRate_LosesEffectsFirst)
   // Without the shadows the device has enough time.
   Run(rate, FollowFrameRate::kFastFrameSec, 200);
   TEST_EQUAL(rate.GetFrameTime(), FollowFrameRate::kFastFrameSec, ());
-  TEST(rate.HasBuildings(), ());
+  TEST_EQUAL(rate.GetBuildingsVisibility(), 1.0, ());
 
   Run(rate, 0.06, 400);
   TEST_EQUAL(rate.GetFrameTime(), FollowFrameRate::kSlowFrameSec, ());
-  TEST(!rate.HasBuildings(), ());
+  TEST_EQUAL(rate.GetBuildingsVisibility(), 0.0, ());
 
   Run(rate, 0.005, 100000);
-  TEST(rate.HasBuildings(), ());
+  TEST_EQUAL(rate.GetBuildingsVisibility(), 1.0, ());
   TEST(rate.HasShadows(), ());
+}
+
+UNIT_TEST(FollowFrameRate_BuildingsNeverChangeInOneFrame)
+{
+  FollowFrameRate rate;
+  double previous = rate.GetBuildingsVisibility();
+  auto const run = [&](double workSec, double target)
+  {
+    int partial = 0;
+    for (int i = 0; i < 100000 && rate.GetBuildingsVisibility() != target; ++i)
+    {
+      rate.OnFrame(workSec);
+      double const visibility = rate.GetBuildingsVisibility();
+      TEST_LESS(std::fabs(visibility - previous), 0.2, (i));
+      // The scene must be drawn until the end of the change, also when the car does not move.
+      bool const isPartial = visibility > 0.0 && visibility < 1.0;
+      TEST(!isPartial || rate.AreBuildingsChanging(), (i, visibility));
+      partial += isPartial;
+      previous = visibility;
+    }
+    TEST_EQUAL(rate.GetBuildingsVisibility(), target, ());
+    TEST(!rate.AreBuildingsChanging(), ());
+    TEST_GREATER(partial, 4, ());
+  };
+  run(0.06, 0.0);
+  run(0.005, 1.0);
 }
 
 UNIT_TEST(FollowFrameRate_ComesBackAndWaitsLongerEachTime)

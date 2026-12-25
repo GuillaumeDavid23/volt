@@ -1,5 +1,6 @@
 #include "drape_frontend/frontend_renderer.hpp"
 #include "drape_frontend/animation/interpolation_holder.hpp"
+#include "drape_frontend/building_light.hpp"
 #include "drape_frontend/debug_rect_renderer.hpp"
 #include "drape_frontend/drape_measurer.hpp"
 #include "drape_frontend/drape_notifier.hpp"
@@ -22,6 +23,8 @@
 #include "drape/utils/projection.hpp"
 
 #include "indexer/drawing_rules.hpp"
+#include "indexer/map_style.hpp"
+#include "indexer/map_style_reader.hpp"
 #include "indexer/scales.hpp"
 
 #include "geometry/mercator.hpp"
@@ -1664,6 +1667,13 @@ float FrontendRenderer::GetBuildingsGrowth(ScreenBase const & modelView) const
   return t * t * (3.0f - 2.0f * t);
 }
 
+float FrontendRenderer::GetBuildingsVisibility() const
+{
+  return m_myPositionController->IsRouteFollowingActive()
+           ? static_cast<float>(m_followFrameRate.GetBuildingsVisibility())
+           : 1.0f;
+}
+
 void FrontendRenderer::RenderBuildingShadows(ScreenBase const & modelView)
 {
   auto & layer = m_layers[static_cast<size_t>(DepthLayer::BuildingShadowLayer)];
@@ -1686,7 +1696,7 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
     return;
 
   RenderLayer & layer = m_layers[static_cast<size_t>(DepthLayer::Geometry3dLayer)];
-  if (layer.m_renderGroups.empty())
+  if (layer.m_renderGroups.empty() || GetBuildingsVisibility() == 0.0f)
     return;
 
   m_context->SetFramebuffer(make_ref(m_buildingsFramebuffer));
@@ -1701,11 +1711,8 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
 
 void FrontendRenderer::RenderBuildings(ScreenBase const & modelView, RenderLayer & layer)
 {
-  if (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasBuildings())
-    return;
-
   auto const zScale = m_frameValues.m_zScale;
-  m_frameValues.m_zScale *= GetBuildingsGrowth(modelView);
+  m_frameValues.m_zScale *= GetBuildingsGrowth(modelView) * GetBuildingsVisibility();
   // Volt: around a route, low blocks keep the shape of the streets without filling the view of the driver.
   if (HasRouteData())
     m_frameValues.m_zScale *= 0.6f;
@@ -1718,14 +1725,14 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
 {
   TRACE_SECTION("[drape] Render3dLayer");
   RenderLayer & layer = m_layers[static_cast<size_t>(DepthLayer::Geometry3dLayer)];
-  if (layer.m_renderGroups.empty())
+  if (layer.m_renderGroups.empty() || GetBuildingsVisibility() == 0.0f)
     return;
 
   DEBUG_LABEL(m_context, "3D Layer");
   if (m_buildingsFramebuffer->IsSupported())
   {
-    // Volt: fainter around a route, to see the streets behind them.
-    float const opacity = HasRouteData() ? 0.45f : 0.7f;
+    float const opacity = GetBuildingsOpacity(HasRouteData(), MapStyleIsDark(GetStyleReader().GetCurrentStyle())) *
+                          GetBuildingsVisibility();
     m_screenQuadRenderer->RenderTexture(m_context, make_ref(m_gpuProgramManager), m_buildingsFramebuffer->GetTexture(),
                                         opacity);
   }
@@ -1953,6 +1960,8 @@ void FrontendRenderer::RenderFrame()
   auto & interpolations = InterpolationHolder::Instance();
   isActiveFrame |= interpolations.IsActive();
   interpolations.Advance(now);
+
+  isActiveFrame |= m_myPositionController->IsRouteFollowingActive() && m_followFrameRate.AreBuildingsChanging();
 
   bool const cameraMoving = m_animationSystem.IsCameraMoving();
   bool isActiveFrameForScene = isActiveFrame || m_frameData.m_forceFullRedrawNextFrame || cameraMoving;

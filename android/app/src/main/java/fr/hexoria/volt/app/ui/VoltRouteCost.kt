@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
@@ -14,6 +15,7 @@ import fr.hexoria.volt.app.VoltFuelPlan
 import fr.hexoria.volt.app.VoltFuelPrices
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
+import fr.hexoria.volt.app.VoltRouteSearch
 import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
@@ -82,8 +84,16 @@ object VoltRouteCost {
         val block = panel.findViewById<View>(R.id.volt_drive_routes)
         VoltRouteCards.bindDrive(block, cards, System.currentTimeMillis(), VoltDriveRoutes::choose)
         row.findViewById<TextView>(R.id.volt_route_cost_compare).apply {
-            isVisible = cards.isNotEmpty()
-            text = context.getString(R.string.volt_drive_routes_compare, cards.size)
+            val searching = cards.isEmpty() && VoltRouteSearch.isSearching()
+            isVisible = cards.isNotEmpty() || searching
+            isEnabled = !searching
+            text = if (searching) {
+                context.getString(R.string.volt_drive_routes_searching)
+            } else {
+                context.getString(R.string.volt_drive_routes_compare, cards.size)
+            }
+            val color = if (searching) R.color.volt_on_surface_secondary else R.color.volt_brand
+            setTextColor(ContextCompat.getColor(context, color))
             setOnClickListener { VoltTripPanel.reveal(panel, R.id.volt_drive_routes) }
         }
     }

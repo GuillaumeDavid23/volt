@@ -31,6 +31,7 @@ import fr.hexoria.volt.app.VoltRouteAlternatives
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltRouteFailure
+import fr.hexoria.volt.app.VoltRouteSearch
 import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltUnknownArea
@@ -153,6 +154,7 @@ object VoltTripPanel {
             tollPriced = toll?.first,
             tollDetail = toll?.second,
             pricesOwn = VoltRouteCost.ownPrices(ctx),
+            searchingRoutes = VoltRouteSearch.isSearching(),
             reasons = if (ready != null) VoltTripPrep.reasons.map { reason(ctx, it) } else emptyList(),
             weatherNote = if (ready != null) VoltWeather.sourceNote(ctx, VoltTripPrep.planCorridor) else null,
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),

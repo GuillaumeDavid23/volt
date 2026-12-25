@@ -28,6 +28,7 @@ import com.google.android.material.snackbar.Snackbar
 import fr.hexoria.volt.app.ui.VoltSelectors
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.routing.AvoidAreasFile
+import fr.hexoria.volt.ev.routing.AvoidPreset
 import fr.hexoria.volt.ev.routing.AvoidZone
 import fr.hexoria.volt.ev.routing.NavigationProfile
 import java.io.File
@@ -43,8 +44,18 @@ object VoltAvoidAreas {
     private val file: File
         get() = File(Framework.nativeGetWritableDir(), AvoidAreasFile.FILE_NAME)
 
+    /** The driver's own areas; the ready-made ones are switches of the route options ([VoltRouteAvoids]). */
     @JvmStatic
-    fun list(): List<AvoidZone> = AvoidAreasFile.read(file)
+    fun list(): List<AvoidZone> = AvoidAreasFile.read(file).filterNot(AvoidPreset::isPreset)
+
+    internal fun presets(): Set<AvoidPreset> = AvoidPreset.enabledIn(AvoidAreasFile.read(file))
+
+    /** The route is not built again here: the options screen does it once left. */
+    internal fun setPreset(preset: AvoidPreset, on: Boolean) =
+        write(list(), if (on) presets() + preset else presets() - preset)
+
+    private fun write(own: List<AvoidZone>, presets: Set<AvoidPreset>) =
+        AvoidAreasFile.write(file, AvoidPreset.apply(own, presets))
 
     /** Stop placement along the route and its change check need the experimental engine; avoid areas apply always. */
     @JvmStatic
@@ -88,7 +99,7 @@ object VoltAvoidAreas {
         save(list().map { if (it.id == id) change(it) else it })
 
     private fun save(zones: List<AvoidZone>) {
-        AvoidAreasFile.write(file, zones)
+        write(zones, presets())
         // Same path as the routing options screen: a planned route is rebuilt, a navigation in progress is not.
         RoutingController.get().onRoutingOptionsChanged()
     }

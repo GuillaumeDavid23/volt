@@ -29,8 +29,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * generation and its variant index, so a late answer for an older request is dropped. Planned with the same vehicle
  * model, preferences and excluded chargers as the active route, and validated by its rules ([RouteValidation]: check
  * against the configured reserves, margins raised and planned again when short), so a card never says « no charging
- * stop » for a route arriving under the reserve. The router only exposes alternatives on the route
- * without stops: their geometry is kept, so a new departure level plans them again instead of showing stale figures.
+ * stop » for a route arriving under the reserve. The router finds them after its first route, which is shown and
+ * planned meanwhile, and keeps them while VoltNav's chargers are on the way.
  */
 object VoltRouteAlternatives {
     private val worker = Executors.newSingleThreadExecutor()
@@ -48,6 +48,19 @@ object VoltRouteAlternatives {
     /** Which way each of them goes, in the same order, for the cards. */
     internal var ways: List<RouteWay> = emptyList()
         private set
+
+    /**
+     * The routes the router offers for this trip, the direct one first; VoltNav's chargers on the way change nothing to
+     * them. None with a stop of the driver: the router's other routes do not go there.
+     */
+    internal fun offered(): List<RouteVariant> = if (VoltAutoStops.userStops().isNotEmpty()) {
+        emptyList()
+    } else {
+        RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+    }
+
+    /** The roads of one of them, without any charger. */
+    internal fun corridor(option: TripOption): RouteCorridor? = cached.getOrNull(option.variant)?.second
 
     /** A new destination: the alternatives of the previous one are meaningless. */
     fun forget() {
@@ -82,8 +95,7 @@ object VoltRouteAlternatives {
     }
 
     /** Reads the geometry on the main thread, where the routing session lives; the plans are made off it. */
-    private fun readVariants() {
-        val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+    private fun read(variants: List<RouteVariant>) {
         val profiles = variants.indices.map { Framework.nativeGetRouteVariantEnergyProfile(it) }
         cached = variants.indices.map { i -> variants[i] to profiles[i]?.let { RouteCorridor.fromFlat(it) } }
         ways = waysOf(variants)
@@ -92,7 +104,7 @@ object VoltRouteAlternatives {
 
     /**
      * Plans every variant for request [generation]. Nothing when the router offers a single route. [routeIsTheTrip]
-     * false while the route goes through VoltNav's charging stops: its variants all pass by those chargers (Amiens
+     * false while the route goes through VoltNav's charging stops: alone, it is not the trip's direct route (Amiens
      * 50 %: « 57 min · 61 km » through the old charger), so the geometry of the last route without them is kept.
      */
     @Suppress("LongParameterList")
@@ -105,7 +117,8 @@ object VoltRouteAlternatives {
         routeIsTheTrip: Boolean,
     ) {
         latest.set(generation)
-        if (routeIsTheTrip) readVariants()
+        val offered = offered()
+        if (routeIsTheTrip || offered.size > 1) read(offered)
         val routes = cached.takeIf { it.size >= 2 }
         if (routes == null) {
             VoltTripPrep.trace.timeline.variantsReady(cached.size)
@@ -151,7 +164,7 @@ object VoltRouteAlternatives {
                 if (VoltTripPrep.prep.isCurrent(generation)) VoltTripPrep.trace.timeline.variantsReady(options.size)
                 if (VoltTripPrep.prep.isCurrent(generation) && VoltTripPrep.options.offer(options)) {
                     VoltTripPrep.notifyChanged()
-                    VoltTripPrep.considerPreferred()
+                    VoltTripVariants.considerPreferred()
                 }
             }
         }

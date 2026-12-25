@@ -5,9 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.Router
 import app.organicmaps.sdk.routing.RoutingController
-import app.organicmaps.sdk.routing.RoutingOptions
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.cost.Money
@@ -34,7 +32,13 @@ object VoltEconomyRoute {
     fun init(context: Context) {
         if (appContext != null) return
         appContext = context.applicationContext
-        RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
+        RoutingController.get().addRouteBuiltListener(
+            object : RoutingController.RouteBuiltListener {
+                override fun onRouteBuilt() = this@VoltEconomyRoute.onRouteBuilt()
+
+                override fun onRouteVariantsReady() = this@VoltEconomyRoute.onRouteBuilt()
+            },
+        )
     }
 
     /** The planning was closed: the same trip asked again is a new choice. */
@@ -58,10 +62,10 @@ object VoltEconomyRoute {
         val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel }
         val planning = c.isPlanning && c.isVehicleRouterType && !c.isFollowingTrack
         if (vehicle == null || !planning || !isOn()) return
-        val roads = RoutingOptions.getActiveRoadTypes(Router.Vehicle).sorted()
+        val roads = VoltRouteAvoids.routingKey()
         val key = Framework.nativeGetRoutePoints().joinToString { "${it.mLat} ${it.mLon}" } + vehicle.id + roads
         if (key == chosenFor) return
-        val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+        val variants = VoltRouteAlternatives.offered()
         val shown = variants.indexOfFirst { it.active }
         if (variants.size < 2 || shown < 0) return
         val candidates = variants.mapIndexed { i, v -> fuelCandidate(context, i, v) ?: return }
@@ -73,7 +77,12 @@ object VoltEconomyRoute {
         if (best == shown) return
         Log.i(TAG, "Route $best uses less than the recommended $shown: showing it")
         val route = chosenFor
-        main.post { if (route == chosenFor) Framework.nativeSelectRouteVariant(best) }
+        main.post {
+            if (route == chosenFor) {
+                Framework.nativeSelectRouteVariant(best)
+                appContext?.let(VoltPreferredRoute::tell)
+            }
+        }
     }
 
     /** Null when the consumption of the vehicle is unknown: nothing is compared then. */

@@ -37,6 +37,9 @@ object VoltPrepScenes {
         },
         "73-prep-searching" to { a -> sheet(a, VoltTripSamples.searchingInput(), expanded = false) },
         "74-prep-hesdin-topup" to { a -> sheet(a, VoltTripSamples.hesdinInput(), expanded = true) },
+        "76-prep-other-routes-coming" to { a ->
+            sheet(a, VoltTripSamples.hesdinInput().copy(searchingRoutes = true), expanded = true)
+        },
         "75-prep-petrol-routes" to ::petrol,
     )
 

@@ -66,6 +66,8 @@ object VoltTripSheetView {
         /** Longer toll explanation for the details (« péage sur 412 km, prix inconnu (hors APRR/AREA) »). */
         val tollDetail: String? = null,
         val pricesOwn: Boolean = false,
+        /** The router still looks for other routes than the one on screen. */
+        val searchingRoutes: Boolean = false,
         val reasons: List<String> = emptyList(),
         /** Where the weather of the estimate comes from (« Météo : prévisions MET Norway »), privacy audit P4. */
         val weatherNote: String? = null,
@@ -178,8 +180,14 @@ object VoltTripSheetView {
         val block = summary.findViewById<View>(R.id.volt_prep_energy)
         val routes = input.sheet?.routes.orEmpty()
         summary.findViewById<MaterialButton>(R.id.volt_prep_compare)?.apply {
-            isVisible = option != null && routes.size > 1
-            text = ctx.getString(R.string.volt_prep_compare, routes.size)
+            val searching = input.searchingRoutes && routes.size < 2
+            isVisible = option != null && (routes.size > 1 || searching)
+            isEnabled = !searching
+            alpha = if (searching) SEARCHING_ALPHA else 1f
+            text = ctx.getString(
+                if (searching) R.string.volt_drive_routes_searching else R.string.volt_prep_compare,
+                routes.size,
+            )
             setOnClickListener { actions.showRoutes() }
         }
         energy.isVisible = option != null
@@ -553,6 +561,7 @@ object VoltTripSheetView {
 
     internal fun clock(ctx: Context, ms: Long): String = DateFormat.getTimeFormat(ctx).format(Date(ms))
 
+    private const val SEARCHING_ALPHA = 0.6f
     private const val SEP = " · "
 
     private const val NBSP = '\u00A0'

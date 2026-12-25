@@ -103,6 +103,31 @@ class VoltDriveRoutesTest {
         framework.verify({ Framework.nativeSelectRouteVariant(1) }, times(1))
     }
 
+    /** The router shows its first route at once: the panel says that others are coming, then shows them. */
+    @Test
+    fun theOtherRoutesAreAnnouncedThenShown() {
+        framework.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }
+            .thenReturn(arrayOf(mock(RouteMarkData::class.java), mock(RouteMarkData::class.java)))
+        routes(97 to 80.0)
+        VoltRouteSearch.onRouteBuilt()
+        considered()
+        assertTrue(VoltRouteSearch.isSearching())
+        routes(97 to 80.0, 100 to 0.0)
+        VoltRouteSearch.onRouteVariantsReady()
+        considered()
+        assertFalse(VoltRouteSearch.isSearching())
+        framework.verify { Framework.nativeSelectRouteVariant(1) }
+        // The start of the navigation, or a failure, ends the search without that signal.
+        routes(97 to 80.0)
+        VoltRouteSearch.onRouteBuilt()
+        `when`(routing.isPlanning).thenReturn(false)
+        assertFalse(VoltRouteSearch.isSearching())
+        `when`(routing.isPlanning).thenReturn(true)
+        assertTrue(VoltRouteSearch.isSearching())
+        VoltRouteSearch.onRouteFailed(0)
+        assertFalse(VoltRouteSearch.isSearching())
+    }
+
     @Test
     fun aTollWorthItAndASingleRouteStay() {
         routes(79 to 80.0, 100 to 0.0)

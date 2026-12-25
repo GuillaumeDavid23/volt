@@ -18,6 +18,7 @@ import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.settings.RoadType;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.WindowInsetUtils.PaddingInsetsListener;
+import fr.hexoria.volt.app.VoltRouteAvoids;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -112,7 +113,8 @@ public class DrivingOptionsFragment extends BaseMwmToolbarFragment
     // A temporary switch to On must not reorder stops if the user switches back before leaving this screen.
     final boolean enabled = RoutingOptions.isRouteOptimizationEnabled();
     final boolean reordered = enabled && !mOptimizationEnabledOnLoad && RoutingController.get().optimizeRoutePoints();
-    if (changed || reordered)
+    final boolean avoidsChanged = VoltRouteAvoids.takeChanged() && router == Router.Vehicle;
+    if (changed || reordered || avoidsChanged)
       RoutingController.get().onRoutingOptionsChanged();
     // Re-baseline so leaving this screen again (e.g. after Home) reports only what changed since.
     for (Router each : Router.values())
@@ -153,6 +155,7 @@ public class DrivingOptionsFragment extends BaseMwmToolbarFragment
     bindOption(root, R.id.avoid_dirty_roads_btn, RoadType.Dirty);
     bindOption(root, R.id.avoid_steps_btn, RoadType.Steps);
     bindOption(root, R.id.avoid_difficult_trails_btn, RoadType.DifficultTrail);
+    VoltRouteAvoids.bind(root, mRouter);
   }
 
   private void bindOption(@NonNull View root, @IdRes int buttonId, @NonNull RoadType roadType)

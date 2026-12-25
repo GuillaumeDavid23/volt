@@ -18,9 +18,11 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.settings.RoadType;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import fr.hexoria.volt.app.VoltRouteAvoids;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.EnumSet;
+import java.util.Set;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -44,7 +46,8 @@ public class RoutingPlanOptionsTest
     RoutingController controller = mock(RoutingController.class);
 
     try (MockedStatic<RoutingController> routing = mockStatic(RoutingController.class);
-         MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class, CALLS_REAL_METHODS))
+         MockedStatic<RoutingOptions> options = mockStatic(RoutingOptions.class, CALLS_REAL_METHODS);
+         MockedStatic<VoltRouteAvoids> avoids = mockStatic(VoltRouteAvoids.class, CALLS_REAL_METHODS))
     {
       routing.when(RoutingController::get).thenReturn(controller);
       options.when(() -> RoutingOptions.getActiveRoadTypes(Router.Vehicle))
@@ -54,8 +57,10 @@ public class RoutingPlanOptionsTest
       options.when(() -> RoutingOptions.getActiveRoadTypes(Router.Transit)).thenReturn(EnumSet.noneOf(RoadType.class));
       options.when(() -> RoutingOptions.getActiveRoadTypes(Router.Ruler)).thenReturn(EnumSet.noneOf(RoadType.class));
 
+      avoids.when(VoltRouteAvoids::current).thenReturn(Set.of(VoltRouteAvoids.Avoid.PARIS));
+
       updateProgress(fragment, Router.Vehicle);
-      verify(viewModel).setDrivingOptionsCount(3);
+      verify(viewModel).setDrivingOptionsCount(4);
       verify(container).setAlpha(1.0f);
       verify(settingsButton).setEnabled(true);
       clearInvocations(viewModel, container, settingsButton);

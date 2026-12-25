@@ -58,6 +58,7 @@ internal object VoltA61FormScenes {
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
         }
         root.findViewById<SwitchCompat>(R.id.avoid_tolls_btn).isChecked = true
+        root.findViewById<SwitchCompat>(R.id.volt_avoid_paris_btn).isChecked = true
         root.findViewById<RadioButton>(R.id.vehicle).isChecked = true
         listOf(R.id.avoid_steps_btn, R.id.avoid_difficult_trails_btn).forEach {
             (root.findViewById<View>(it).parent as View).visibility = View.GONE

@@ -1,6 +1,9 @@
 package fr.hexoria.volt.app
 
+import android.content.Context
 import android.util.Log
+import android.widget.Toast
+import app.organicmaps.R
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptions
@@ -35,6 +38,9 @@ internal object VoltPreferredRoute {
         revertedFor = null
         driverFor = null
     }
+
+    /** The route on screen changed by itself: said, with where the other one is. */
+    fun tell(context: Context) = Toast.makeText(context, R.string.volt_route_switched, Toast.LENGTH_LONG).show()
 
     /** The route to show instead of the active one, or null. */
     fun toShow(tripKey: TripKey?, options: TripOptions): TripOption? {

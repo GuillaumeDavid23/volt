@@ -5,9 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.Router
 import app.organicmaps.sdk.routing.RoutingController
-import app.organicmaps.sdk.routing.RoutingOptions
 import fr.hexoria.volt.app.ui.VoltRouteCost
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
@@ -48,13 +46,19 @@ object VoltDriveRoutes {
     fun init(context: Context) {
         if (appContext != null) return
         appContext = context.applicationContext
-        RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
+        RoutingController.get().addRouteBuiltListener(
+            object : RoutingController.RouteBuiltListener {
+                override fun onRouteBuilt() = this@VoltDriveRoutes.onRouteBuilt()
+
+                override fun onRouteVariantsReady() = this@VoltDriveRoutes.onRouteBuilt()
+            },
+        )
     }
 
     /** One card per route worth proposing, none when the router offers a single one or the trip is electric. */
     fun cards(context: Context): List<TripSheet.RouteCard> {
         if (!applies(context)) return emptyList()
-        val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+        val variants = VoltRouteAlternatives.offered()
         val asked = Key(variants, VoltGarage.selected(context), VoltVehicle.freshBattery()?.socPercent?.roundToInt())
         if (asked == key) return cards
         key = asked
@@ -77,16 +81,21 @@ object VoltDriveRoutes {
      */
     internal fun considerPreferred(context: Context) {
         if (!applies(context) || VoltEconomyRoute.isOn()) return
-        val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+        val variants = VoltRouteAlternatives.offered()
         if (variants.size < 2) return
-        val roads = RoutingOptions.getActiveRoadTypes(Router.Vehicle).sorted()
+        val roads = VoltRouteAvoids.routingKey()
         val trip = Framework.nativeGetRoutePoints().joinToString { "${it.mLat} ${it.mLon}" } + roads
         if (trip == judged) return
         judged = trip
         val found = options(context, variants)
         val better = TripOptions().apply { offer(found) }.preferred() ?: return
         Log.i(TAG, "Route ${better.variant} is the better first one: showing it")
-        main.post { if (trip == judged) choose(better) }
+        main.post {
+            if (trip == judged) {
+                choose(better)
+                VoltPreferredRoute.tell(context)
+            }
+        }
     }
 
     private fun applies(context: Context): Boolean {

@@ -154,7 +154,7 @@ class VoltAvoidAreasFragment : Fragment() {
     }
 
     private fun offerBack(zone: AvoidZone, position: Int) {
-        Snackbar.make(requireView(), getString(R.string.volt_avoid_deleted, zone.name), Snackbar.LENGTH_LONG)
+        Snackbar.make(requireView(), getString(R.string.volt_avoid_deleted, zone.name), UNDO_MS)
             .setAction(R.string.volt_avoid_put_back) {
                 VoltAvoidAreas.restore(zone, position)
                 if (isAdded) render()
@@ -185,6 +185,9 @@ class VoltAvoidAreasFragment : Fragment() {
 
     private companion object {
         const val KM = 1000.0
+
+        /** Snackbar.LENGTH_LONG leaves under 3 s to read the name and change one's mind. */
+        const val UNDO_MS = 10_000
     }
 }
 

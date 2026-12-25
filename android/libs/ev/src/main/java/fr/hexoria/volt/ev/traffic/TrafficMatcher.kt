@@ -42,8 +42,17 @@ data class PathEdge(val key: EdgeKey, val refs: Set<String>, val lengthM: Double
 interface RoadGraphView {
     fun candidatesNear(point: GeoPoint, radiusM: Double): List<EdgeCandidate>
 
-    /** Shortest directed path from [from] to [to] (both included), or null if none shorter than [maxLengthM]. */
-    fun pathBetween(from: EdgeKey, to: EdgeKey, maxLengthM: Double): List<PathEdge>?
+    /**
+     * Best directed path from [from] to [to] (both included), or null if none shorter than [maxLengthM]. The
+     * path is the shortest one where an edge that does not carry [preferredRef] (when not null) counts
+     * [OFF_REF_COST_FACTOR] times its length: a closure of a motorway follows the motorway, not a shorter
+     * parallel street.
+     */
+    fun pathBetween(from: EdgeKey, to: EdgeKey, maxLengthM: Double, preferredRef: String?): List<PathEdge>?
+
+    companion object {
+        const val OFF_REF_COST_FACTOR = 4.0
+    }
 }
 
 enum class MatchConfidence { HIGH, MEDIUM, LOW }
@@ -82,7 +91,8 @@ sealed interface MatchResult {
 class TrafficMatcher(
     private val graph: RoadGraphView,
     private val searchRadiusM: Double = 60.0,
-    private val maxDetourRatio: Double = 1.5,
+    // Mountain roads wind: the N22 below Andorra runs 2.8 km for 1.4 km as the crow flies.
+    private val maxDetourRatio: Double = 2.5,
     private val detourSlackM: Double = 500.0,
     private val maxAnchors: Int = 3,
 ) {
@@ -146,7 +156,7 @@ class TrafficMatcher(
         val bearing = bearingDeg(from, to)
         val pairs = starts.candidates.take(maxAnchors).flatMap { s -> ends.candidates.take(maxAnchors).map { s to it } }
         return pairs.mapNotNull { (s, e) ->
-            graph.pathBetween(s.key, e.key, budget)?.let { path ->
+            graph.pathBetween(s.key, e.key, budget, location.roadRef)?.let { path ->
                 score(path, location.roadRef, Leg(s, e, straight, bearing))?.let { ScoredPath(path, it) }
             }
         }.sortedBy { it.score }
@@ -197,7 +207,10 @@ class TrafficMatcher(
         if (near.isEmpty()) return Anchors.None(UnmatchedReason.NO_ROAD_NEARBY)
         val graphKnowsRefs = near.any { it.refs.isNotEmpty() }
         if (roadRef == null || !graphKnowsRefs) return Anchors.Found(near, refConfirmed = false)
-        val sameRef = near.filter { roadRef in it.refs }
+        // The road itself, not its slip roads, which share its number and often run nearer the event point
+        // (N22 below Andorra): they made a second path that turned the match ambiguous. Slip roads only
+        // anchor the event when the road is not in reach.
+        val sameRef = near.filter { roadRef in it.refs }.let { refs -> refs.filter { !it.isLink }.ifEmpty { refs } }
         return if (sameRef.isEmpty()) {
             Anchors.None(UnmatchedReason.ROAD_REF_MISMATCH)
         } else {
@@ -218,9 +231,13 @@ class TrafficMatcher(
         private const val AMBIGUITY_MARGIN = 0.15
         private const val MAX_SHARED_FOR_DISTINCT = 0.5
 
-        /** Splits and normalises an OSM `ref` tag (`A 16;E 402`). */
+        /**
+         * Splits and normalises the road numbers of a map road: an OSM `ref` tag (`A 16;E 402`) or the
+         * map's road shields, which carry the route network first (`FR:A-road/A 13;e-road/E 05`).
+         */
         fun normaliseRefs(osmRef: String?): Set<String> =
-            osmRef?.split(';')?.mapNotNull { Datex2Parser.normaliseRoadRef(it) }?.toSet().orEmpty()
+            osmRef?.split(';')?.mapNotNull { Datex2Parser.normaliseRoadRef(it.substringAfterLast('/')) }?.toSet()
+                .orEmpty()
 
         fun distanceM(a: GeoPoint, b: GeoPoint): Double {
             val dLat = Math.toRadians(b.lat - a.lat)

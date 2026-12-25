@@ -1398,7 +1398,7 @@ Ces idées avaient également été discutées, mais je ne les considère pas co
   - Vue sur émulateur avec le vrai serveur. Pas encore vue sur le S26 de Guillaume.
 
 - [x] Téléchargements fiables
-  - Vus sur émulateur avec le vrai serveur : coupure, reprise, Wi-Fi, fichier abîmé. Le stockage plein n'a pas été essayé, le S26 non plus.
+  - Vus sur émulateur avec le vrai serveur : coupure, reprise, Wi-Fi, fichier abîmé, disque presque plein. À confirmer sur le S26.
 
 - [ ] Télémétrie et consentement fonctionnels
   - En service, partages éteints au départ. La capture réseau avec et sans accord manque.
@@ -1680,7 +1680,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **M3** Chiffres publiés pour Lille, A1, A16, Paris et les longs trajets
   - Ouvert. En partie. Reste : À compléter sur PC.
 - [ ] **M4** Téléchargement privé : coupure, reprise, redémarrage, espace insuffisant
-  - Ouvert. Coupure, reprise et redémarrage vus sur émulateur. Reste : Stockage plein et identifiants refusés jamais essayés.
+  - Ouvert. Coupure, reprise, redémarrage et disque presque plein vus sur émulateur. Reste : Identifiants refusés jamais essayés.
 - [ ] **M5** Retour à une version précédente des cartes
   - Ouvert. Refus des versions anciennes et retour contrôlé codés. Reste : Jamais joué de bout en bout.
 - [x] **M6** Catalogue signé, manifeste et cartes liés

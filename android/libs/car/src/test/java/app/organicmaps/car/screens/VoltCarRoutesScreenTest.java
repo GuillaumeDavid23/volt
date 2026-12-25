@@ -49,6 +49,8 @@ import org.robolectric.shadows.ShadowLooper;
 public class VoltCarRoutesScreenTest
 {
   private static final int LIMIT = 6;
+  private static final VoltCarPreparation.Route SHOWN_WITHOUT_TOLL =
+      new VoltCarPreparation.Route(6, 0, "1 h 04 · 61 km", "no toll", "1 charge", true, false);
   private static final VoltCarPreparation.Route SHOWN =
       new VoltCarPreparation.Route(3, 0, "1 h 04 · 61 km", "Fastest", "1 charge", true, false);
   private static final VoltCarPreparation.Route OTHER =
@@ -130,7 +132,6 @@ public class VoltCarRoutesScreenTest
   {
     tap(1);
     verify(mHost).showToast(mContext.getString(R.string.volt_car_routes_changed), 1);
-    verify(mHost).invalidate();
   }
 
   @Test
@@ -143,10 +144,22 @@ public class VoltCarRoutesScreenTest
     listener.getValue().run();
     verify(mHost, never()).invalidate();
     assertEquals(2, sections().size());
-    show(List.of(SHOWN), 0);
+    // Same rows, other texts: a refresh for the host.
+    show(List.of(SHOWN_WITHOUT_TOLL, OTHER), 1);
     listener.getValue().run();
     verify(mHost, times(1)).invalidate();
-    assertEquals(1, sections().size());
+    verify(mHost, never()).showToast(any(), org.mockito.ArgumentMatchers.anyInt());
+  }
+
+  /// Other rows would be one more screen for the host, which closes the app after five.
+  @Test
+  public void otherRoutesFoundMeanwhileCloseTheListAloud()
+  {
+    final ArgumentCaptor<Runnable> listener = ArgumentCaptor.forClass(Runnable.class);
+    verify(mSource).addListener(listener.capture());
+    show(List.of(SHOWN), 1);
+    listener.getValue().run();
+    verify(mHost).showToast(mContext.getString(R.string.volt_car_routes_changed), 1);
   }
 
   private ListTemplate list()

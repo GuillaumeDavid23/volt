@@ -6,17 +6,16 @@ import androidx.annotation.StringRes;
 import androidx.car.app.CarContext;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
-import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.GridItem;
 import androidx.car.app.model.GridTemplate;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
-import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.search.SearchOnMapScreen;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
@@ -26,20 +25,22 @@ import java.util.List;
 
 public class CategoriesScreen extends BaseMapScreen
 {
-  private record CategoryData(@StringRes int nameResId, @DrawableRes int iconResId)
+  /// @param labelResId what the tile shows: the names, which the search needs whole, are cut there.
+  private record CategoryData(@StringRes int nameResId, @StringRes int labelResId, @DrawableRes int iconResId)
   {
   }
 
-  private static final CategoryData CHARGING =
-      new CategoryData(R.string.volt_car_category_charging, R.drawable.ic_category_charging);
-  private static final CategoryData FUEL = new CategoryData(R.string.category_fuel, R.drawable.ic_category_fuel);
-  private static final List<CategoryData> OTHERS =
-      Arrays.asList(new CategoryData(R.string.category_parking, R.drawable.ic_category_parking),
-                    new CategoryData(R.string.category_eat, R.drawable.ic_category_eat),
-                    new CategoryData(R.string.category_food, R.drawable.ic_category_food),
-                    new CategoryData(R.string.category_hotel, R.drawable.ic_category_hotel),
-                    new CategoryData(R.string.category_toilet, R.drawable.ic_category_toilet),
-                    new CategoryData(R.string.category_rv, R.drawable.ic_category_rv));
+  private static final CategoryData CHARGING = new CategoryData(
+      R.string.volt_car_category_charging, R.string.volt_car_tile_charging, R.drawable.ic_volt_tile_charging);
+  private static final CategoryData FUEL =
+      new CategoryData(R.string.category_fuel, R.string.category_fuel, R.drawable.ic_volt_tile_fuel);
+  private static final List<CategoryData> OTHERS = Arrays.asList(
+      new CategoryData(R.string.category_parking, R.string.category_parking, R.drawable.ic_volt_tile_parking),
+      new CategoryData(R.string.category_eat, R.string.volt_car_tile_eat, R.drawable.ic_volt_tile_eat),
+      new CategoryData(R.string.category_food, R.string.category_food, R.drawable.ic_volt_tile_shop),
+      new CategoryData(R.string.category_hotel, R.string.category_hotel, R.drawable.ic_volt_tile_hotel),
+      new CategoryData(R.string.category_toilet, R.string.category_toilet, R.drawable.ic_volt_tile_toilet),
+      new CategoryData(R.string.category_rv, R.string.category_rv, R.drawable.ic_volt_tile_rv));
 
   private final int MAX_CATEGORIES_SIZE;
 
@@ -89,8 +90,8 @@ public class CategoriesScreen extends BaseMapScreen
       @DrawableRes
       final int iconResId = categories.get(i).iconResId;
 
-      itemBuilder.setTitle(title);
-      itemBuilder.setImage(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), iconResId)).build());
+      itemBuilder.setTitle(getCarContext().getString(categories.get(i).labelResId));
+      VoltCarIcons.setTile(itemBuilder, getCarContext(), iconResId);
       itemBuilder.setOnClickListener(
           ()
               -> getScreenManager().push(

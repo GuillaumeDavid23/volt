@@ -27,6 +27,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import fr.hexoria.volt.app.VoltChargeStore
 import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.app.testers.TesterStore
 import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesters
@@ -53,12 +54,15 @@ object VoltTripFeedback {
     private const val DELAY_MS = 1500L
     private const val MS_PER_MIN = 60_000L
 
-    private data class Trip(val startMs: Long, val endMs: Long, val distanceKm: Double?)
+    private data class Trip(val startMs: Long, val endMs: Long, val distanceKm: Double?, val id: String?)
 
     private val main = Handler(Looper.getMainLooper())
     private var startedMs = 0L
     private var routeKm: Double? = null
     private var pendingTrip: Trip? = null
+
+    /** The trip guided: the same one before and after a charging stop. */
+    private var tripId: String? = null
 
     /** Route changes since the start of the guidance. */
     var recalculations = 0
@@ -100,6 +104,7 @@ object VoltTripFeedback {
         val now = System.currentTimeMillis()
         if (active) {
             startedMs = now
+            tripId = VoltTripResume.liveTripId() // saved just before: its listener comes first
             recalculations = 0
             routeKm = Framework.nativeGetRouteSummary()?.get(0)?.div(1000.0)
             return
@@ -111,7 +116,7 @@ object VoltTripFeedback {
             TripPromptPolicy.shouldAsk(promptState(app), now, guided, recalculations, marks)
         ) {
             pendingTrip =
-                Trip(startedMs, now, routeKm)
+                Trip(startedMs, now, routeKm, tripId)
         }
         startedMs = 0L
     }
@@ -198,7 +203,7 @@ object VoltTripFeedback {
                     chosen,
                     picked,
                     comment,
-                    VoltChargeStore.stops(activity).size,
+                    VoltChargeStore.stopsOn(activity, trip.id),
                 )
             record(activity, feedback)
             if (tester && sendToo.isChecked) send(activity, feedback)
@@ -212,11 +217,7 @@ object VoltTripFeedback {
             Toast.makeText(activity, R.string.volt_feedback_never_done, Toast.LENGTH_LONG).show()
             dialog.dismiss()
         }
-        // The trip is over either way: its charging stops no longer belong to the next one.
-        dialog.setOnDismissListener {
-            VoltChargeStore.clearStops(activity)
-            asked(activity, answered)
-        }
+        dialog.setOnDismissListener { asked(activity, answered) }
         dialog.show()
     }
 

@@ -1,5 +1,5 @@
 diff --git a/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp b/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
-index 600ea848..ab722eed 100644
+index 411c2ea9..5dffa8c0 100644
 --- a/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
 +++ b/libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
 @@ -10,6 +10,8 @@
@@ -11,8 +11,8 @@ index 600ea848..ab722eed 100644
  #ifndef VOLT_BASELINE
  #include "routing/volt_access.hpp"
  #include "routing/volt_avoid.hpp"
-@@ -71,6 +73,15 @@ DEFINE_string(access, "",
-               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
+@@ -73,6 +75,15 @@ DEFINE_bool(stop_check, false,
+             "Car: also replay the app adding a stop at mid-route, then picking variant 1 (trip variants check).");
  DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
  
 +DEFINE_string(export_tsv, "",
@@ -27,7 +27,7 @@ index 600ea848..ab722eed 100644
  namespace
  {
  using namespace routing;
-@@ -230,7 +241,14 @@ public:
+@@ -232,7 +243,14 @@ public:
      return cls;
    }
  
@@ -43,7 +43,7 @@ index 600ea848..ab722eed 100644
  
  private:
    std::shared_ptr<storage::CountryParentGetter> m_cpg = std::make_shared<storage::CountryParentGetter>();
-@@ -612,12 +630,178 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
+@@ -680,12 +698,178 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
    return o.str();
  }
  #endif
@@ -223,7 +223,7 @@ index 600ea848..ab722eed 100644
    if (!FLAGS_data_path.empty())
      GetPlatform().SetWritableDirForTests(FLAGS_data_path);
    if (!FLAGS_resources_path.empty())
-@@ -633,6 +817,16 @@ int main(int argc, char ** argv)
+@@ -701,6 +885,16 @@ int main(int argc, char ** argv)
  #endif
  
    Bench bench;

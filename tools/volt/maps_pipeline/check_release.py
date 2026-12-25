@@ -37,6 +37,9 @@ OM_CDN = "https://cdn.organicmaps.app/maps/"
 WORLD = {"World", "WorldCoasts"}
 
 
+EMPTY_SPEEDCAMS = 8
+
+
 def region_hash(name):
     """CrossBorderGraphSerializer::Hash (RSHash over the name's chars, signed as in C++), 32 bits."""
     a, h = 63689, 0
@@ -105,6 +108,7 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
             f"tree differs from the base: {len(set(by_id) ^ set(base_by_id))} leaves"
         )
     alt_shares = []
+    regions = with_cameras = 0
     for rid in served:
         leaf = by_id.get(rid)
         path = os.path.join(release, rid + ".mwm")
@@ -149,8 +153,15 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
                     f"World: roads to {len(outside)} regions outside countries.json: {', '.join(outside[:5])}"
                     + (", ..." if len(outside) > 5 else "")
                 )
+        if rid not in WORLD:
+            regions += 1
+            # An empty speedcams section is 8 bytes; a small region may truly have no camera, a whole release cannot.
+            if sec.get("speedcams", 0) > EMPTY_SPEEDCAMS:
+                with_cameras += 1
         if rid not in WORLD and sec.get("routing"):
             alt_shares.append((sec.get("altitudes", 0) / sec["routing"], rid))
+    if regions and not with_cameras:
+        problems.append(f"speedcams: empty in all {regions} regions (camera nodes dropped by the generator)")
     for rid, leaf in by_id.items():
         if rid in served:
             continue
@@ -195,6 +206,7 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
     log(
         f"v{version}: {len(served)} regions served, {len(by_id) - len(served)} from v{base['v']}"
     )
+    log(f"speed cameras in {with_cameras}/{regions} served regions")
     if alt_shares:
         lo, hi = alt_shares[0], alt_shares[-1]
         log(

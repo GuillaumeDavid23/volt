@@ -56,6 +56,7 @@ class CheckReleaseTest(unittest.TestCase):
         os.makedirs(self.rel)
         secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS}
         secs["version"] = 10
+        secs["speedcams"] = 100
         fake_mwm(os.path.join(self.rel, "France_A.mwm"), secs)
         out, _, problems = catalog_countries.build(load(self.base), self.rel, 261220)
         self.assertEqual(problems, [])
@@ -79,10 +80,20 @@ class CheckReleaseTest(unittest.TestCase):
     def test_missing_altitudes(self):
         secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS if t != "altitudes"}
         secs["version"] = 10
+        secs["speedcams"] = 100
         fake_mwm(os.path.join(self.rel, "France_A.mwm"), secs)
         out, _, _ = catalog_countries.build(load(self.base), self.rel, 261220)
         save(out, os.path.join(self.rel, "countries.json"))
         self.assertEqual(self.check(), ["France_A: section altitudes missing or empty"])
+
+    def test_release_without_any_camera_is_refused(self):
+        secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS}
+        secs["version"] = 10
+        secs["speedcams"] = check_release.EMPTY_SPEEDCAMS
+        fake_mwm(os.path.join(self.rel, "France_A.mwm"), secs)
+        out, _, _ = catalog_countries.build(load(self.base), self.rel, 261220)
+        save(out, os.path.join(self.rel, "countries.json"))
+        self.assertEqual(self.check(), ["speedcams: empty in all 1 regions (camera nodes dropped by the generator)"])
 
     def test_fallback_must_keep_base_hash(self):
         c = load(os.path.join(self.rel, "countries.json"))

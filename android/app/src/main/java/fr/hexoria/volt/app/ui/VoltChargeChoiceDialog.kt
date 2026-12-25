@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
+import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -27,7 +28,7 @@ import kotlin.math.roundToInt
  */
 object VoltChargeChoiceDialog {
     @JvmStatic
-    fun show(ctx: Context, vehicle: GarageVehicle, onSaved: () -> Unit = {}) {
+    fun show(ctx: Context, vehicle: GarageVehicle, onSaved: () -> Unit = {}): View {
         val c = vehicle.chargeChoice
         val form = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -61,7 +62,7 @@ object VoltChargeChoiceDialog {
         perEuro.hint = ctx.getString(R.string.volt_choice_seconds_per_euro_hint, c.strategy.secondsPerEuro.roundToInt())
         val (reserve, strict) = reserveFields(form, c)
         form.addView(TextView(ctx).apply { setText(R.string.volt_choice_note) })
-        MaterialAlertDialogBuilder(ctx)
+        val dialog = MaterialAlertDialogBuilder(ctx)
             .setTitle(ctx.getString(R.string.volt_choice_title, vehicle.name))
             .setView(ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->
@@ -83,6 +84,10 @@ object VoltChargeChoiceDialog {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+        VoltTurnedForm.keep(dialog, form) { turned ->
+            VoltGarage.get(turned).vehicles.firstOrNull { it.id == vehicle.id }?.let { show(turned, it, onSaved) }
+        }
+        return form
     }
 
     /** Battery wanted on arrival and whether it is strict (Hesdin: a short charge just before arriving). */
@@ -124,6 +129,15 @@ object VoltChargeChoiceDialog {
             button.isAllCaps = false
         }
         refresh()
+        button.tag = object : VoltTurnedForm.Held {
+            override var value: String
+                get() = chosen.joinToString("\n")
+                set(names) {
+                    chosen.clear()
+                    chosen += names.lines().filter { it.isNotEmpty() }
+                    refresh()
+                }
+        }
         button.setOnClickListener {
             val all = (VoltRouteCharging.networks + chosen).distinct()
             val checked = BooleanArray(all.size) { all[it] in chosen }

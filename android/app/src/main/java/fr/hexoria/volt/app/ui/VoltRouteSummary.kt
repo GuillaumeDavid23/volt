@@ -14,6 +14,7 @@ import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltNavBattery
+import fr.hexoria.volt.app.traffic.VoltRouteClosures
 import fr.hexoria.volt.ev.VoltVehicle
 
 /**
@@ -40,6 +41,7 @@ object VoltRouteSummary {
         // its timeline); the time line, the battery row and the cost row would only repeat them.
         val panel = VoltTripPanel.bind(anchor, info?.takeIf { carPlanning })
         VoltRouteCost.bind(anchor, carPlanning && !panel)
+        VoltRouteClosures.bind(anchor, carPlanning)
         if (panel) {
             anchor.isVisible = false
             row.isVisible = false

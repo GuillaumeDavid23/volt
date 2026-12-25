@@ -45,12 +45,16 @@ object VoltPrepScenes {
             val alone = R.string.volt_drive_routes_none_options
             sheet(a, VoltTripSamples.amiensInput().copy(alone = alone), expanded = false)
         },
-        "75-prep-petrol-routes" to ::petrol,
+        "75-prep-petrol-routes" to { a -> petrol(a) },
         "75b-prep-no-vehicle" to ::noVehicle,
+        "77-prep-closure-avoided" to { a ->
+            sheet(a, VoltTripSamples.hesdinInput(), expanded = true, closure = true)
+        },
+        "77b-prep-petrol-closure-avoided" to { a -> petrol(a, closure = true) },
     )
 
     /** The panel of a petrol car opened on its routes. */
-    private fun petrol(a: AppCompatActivity): Bitmap {
+    private fun petrol(a: AppCompatActivity, closure: Boolean = false): Bitmap {
         val root = FrameLayout(a).apply { setBackgroundResource(R.drawable.bg_volt_sheet) }
         val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false)
         root.addView(panel)
@@ -60,6 +64,7 @@ object VoltPrepScenes {
         row.findViewById<TextView>(R.id.volt_route_cost_text).text = "≈ 11,80 € de carburant · sans péage"
         row.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
         VoltRouteCost.bindRoutes(row, VoltTripSamples.driveRoutes())
+        if (closure) showClosure(panel)
         return VoltScreenshots.capture(a.window.decorView)
     }
 
@@ -86,13 +91,20 @@ object VoltPrepScenes {
         return VoltScreenshots.capture(a.window.decorView)
     }
 
-    @Suppress("LongMethod")
+    /** As VoltRouteClosures, which needs the engine; the road and the time are made up. */
+    private fun showClosure(panel: View) = panel.findViewById<TextView>(R.id.volt_route_closure).run {
+        text = context.getString(R.string.volt_traffic_route_avoids_closure, "N22, Bison Futé, 22:40")
+        isVisible = true
+    }
+
+    @Suppress("LongMethod", "LongParameterList")
     private fun sheet(
         a: AppCompatActivity,
         input: VoltTripSheetView.Input,
         expanded: Boolean,
         openFirst: Boolean = false,
         scrollToRoutes: Boolean = false,
+        closure: Boolean = false,
     ): Bitmap {
         val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
@@ -113,6 +125,7 @@ object VoltPrepScenes {
         list.layoutManager = LinearLayoutManager(a)
         list.adapter = ChartHeaderAdapter(panel)
         fill(planning, panel, input, openFirst)
+        if (closure) showClosure(panel)
         val behavior = BottomSheetBehavior.from(sheet)
         val controls = VoltCompactPanel(sheet, panel, bar, behavior) { null }
         a.setContentView(root)

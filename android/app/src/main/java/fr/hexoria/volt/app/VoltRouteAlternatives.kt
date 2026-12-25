@@ -54,7 +54,7 @@ object VoltRouteAlternatives {
     /** [option] for the economic choice, charging included; null when its geometry is not known. */
     internal fun economy(option: TripOption): EconomyCandidate? {
         val (variant, corridor) = cached.getOrNull(option.variant) ?: return null
-        val kwh = VoltVehicle.estimator.routeKwh((corridor ?: return null).segments)
+        val kwh = VoltVehicle.planningEstimator().routeKwh((corridor ?: return null).segments)
         val shape = shapes.getOrNull(option.variant)
         return EconomyCandidate(
             option.totalS,
@@ -98,7 +98,7 @@ object VoltRouteAlternatives {
             return
         }
         val vehicle = VoltVehicle.planningProfile()
-        val estimator = VoltVehicle.estimator
+        val estimator = VoltVehicle.planningEstimator()
         val tariffs = TariffDefaults.filled(VoltGarage.selected(context)?.tariffs ?: EnergyTariffs())
         val priced = VoltChargeTariffs.plannerPrefs(context, prefs)
         worker.execute {

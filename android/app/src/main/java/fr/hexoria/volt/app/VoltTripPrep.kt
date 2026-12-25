@@ -389,7 +389,7 @@ object VoltTripPrep {
         VoltWeather.refresh(ctx, corridor)
         val vehicle = VoltVehicle.planningProfile()
         planProfile = vehicle
-        val kwh = VoltVehicle.estimator.routeKwh(corridor.segments)
+        val kwh = VoltVehicle.planningEstimator().routeKwh(corridor.segments)
         val reaches = (battery as? BatteryInput.Use)?.let {
             it.socPercent - kwh / vehicle.usableCapacityKwh * 100 >= key.prefs.arrivalMinSocPercent
         }
@@ -448,7 +448,7 @@ object VoltTripPrep {
     private fun plan(gen: Int, corridor: RouteCorridor, soc: Double, prefs: PlannerPreferences) {
         planCorridor = corridor
         val vehicle = profileOfPlan()
-        val estimator = VoltVehicle.estimator
+        val estimator = VoltVehicle.planningEstimator()
         val ctx = appContext ?: return
         val left = excluded.toSet()
         val refused = prep.refused
@@ -598,7 +598,7 @@ object VoltTripPrep {
             plan.stops,
             battery,
             profile,
-            VoltVehicle.estimator,
+            VoltVehicle.planningEstimator(),
             prep.prefs,
             isDriverStop,
         )
@@ -621,7 +621,7 @@ object VoltTripPrep {
             plan.stops,
             battery,
             profile,
-            VoltVehicle.estimator,
+            VoltVehicle.planningEstimator(),
             prep.prefs,
         )
         lastCheck = result
@@ -647,7 +647,7 @@ object VoltTripPrep {
             emptyList(),
             battery,
             profileOfPlan(),
-            VoltVehicle.estimator,
+            VoltVehicle.planningEstimator(),
             prep.prefs,
         )
         lastCheck = check

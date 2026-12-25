@@ -115,7 +115,7 @@ object VoltChargeReplan {
             .filter { VoltAutoStops.isChargingStop(it) }
             .map { it.mLat to it.mLon }
         val profile = VoltVehicle.planningProfile()
-        val estimator = VoltVehicle.estimator
+        val estimator = VoltVehicle.planningEstimator()
         val prefs = VoltChargeTariffs.plannerPrefs(activity)
         val wished = VoltDestinationCharge.onRoute(prefs)
         val usual = VoltDestinationCharge.whileDriving(prefs)

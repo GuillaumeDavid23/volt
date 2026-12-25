@@ -26,6 +26,10 @@ public class MapManagerHelper
     if (errorData.errorCode != CountryItem.ERROR_ACCESS_DENIED && errorData.errorCode != CountryItem.ERROR_UNKNOWN
         && !MapManager.isAutoRetryFailed())
       return;
+    // Volt: a map cut by the network goes on by itself; its screens already say what it waits for.
+    if (errorData.errorCode == CountryItem.ERROR_NO_INTERNET
+        && fr.hexoria.volt.app.maps.VoltOfflineDownload.goesOnAlone(errorData.countryId))
+      return;
 
     showErrorDialog(context, errorData, dialogClickListener);
   }

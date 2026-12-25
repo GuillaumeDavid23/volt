@@ -20,6 +20,7 @@ import app.organicmaps.sdk.location.LocationState.PENDING_POSITION
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.maps.VoltMapsDownload
 import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.app.ui.VoltResumeSheet
 import fr.hexoria.volt.ev.BatteryState
@@ -161,7 +162,14 @@ object VoltTripResume {
 
     /** Replaces Organic Maps' save of the route points in MwmActivity.onSaveInstanceState. */
     @JvmStatic
-    fun saveRoute() = keeper.saveOnPause(routeState())
+    fun saveRoute() {
+        // No route until its maps are there, which can take until the next Wi-Fi: the trip outlives the app meanwhile.
+        if (!RoutingController.get().isNavigating && VoltMapsDownload.bringsMapsOfTrip()) {
+            saveRoutePointsNow()
+        } else {
+            keeper.saveOnPause(routeState())
+        }
+    }
 
     /**
      * The driver closed the planning (MwmActivity.onPlanningCancelled): a kept or resumed trip ends there, with its

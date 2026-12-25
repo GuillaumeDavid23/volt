@@ -62,6 +62,13 @@ internal class MapsJob(
         onChanged(this)
     }
 
+    /** These maps are already coming (the app restarted, or they were asked for elsewhere). */
+    fun follow() {
+        state = State.RUNNING
+        subscribe()
+        waitIsNews = false // the sheet opens with it
+    }
+
     fun stop() {
         // Stops the contour lines too; the maps already installed are kept.
         ids.forEach { MapManager.cancel(it, true) }

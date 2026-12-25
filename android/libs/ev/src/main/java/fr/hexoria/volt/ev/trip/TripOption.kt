@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.routing.TollInfo
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -132,6 +133,23 @@ data class TripOption(
                     ?: if (plan.feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
             )
         }
+
+        /**
+         * A route driven without any charge to plan (engine, or no car chosen): the router's figures are the trip's,
+         * so they are [checked] at once. No level on arrival is said.
+         */
+        fun drive(id: TripOptionId, route: RouteVariant, energyCost: Money): TripOption = TripOption(
+            id = id,
+            active = route.active,
+            driveS = route.facts.totalTimeS,
+            distanceKm = route.facts.distanceKm,
+            stops = emptyList(),
+            arrivalSocPercent = null,
+            feasible = true,
+            energyCost = energyCost,
+            toll = route.toll,
+            checked = true,
+        )
 
         /**
          * The active route as built through its stops: driving time and distance from the router ([routerDriveS],

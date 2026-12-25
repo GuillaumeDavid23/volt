@@ -5,6 +5,8 @@ import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.cost.RouteFacts
+import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
 import org.junit.Assert.assertEquals
@@ -213,5 +215,24 @@ class TripSheetTest {
         val unknown = TripSheet.cards(a, listOf(a, b), listOf(same.copy(motorwayKm = null)))
         assertTrue(unknown.all { it.motorway == null })
         assertEquals(listOf("A 1"), unknown[0].roads)
+    }
+
+    @Test
+    fun aRouteWithoutAnyChargeToPlanIsComparedFromTheRouterAlone() {
+        val unknown = Money.unknown("fuel")
+        fun drive(variant: Int, active: Boolean, min: Int, tolledKm: Double) = TripOption.drive(
+            TripOptionId(0, variant),
+            RouteVariant(active, RouteFacts(120.0, min * 60.0, tolledKm)),
+            unknown,
+        )
+        val shown = drive(0, true, 100, 0.0)
+        val cards = TripSheet.cards(shown, listOf(shown, drive(1, false, 80, 90.0), drive(2, false, 105, 0.0)))
+        assertEquals(
+            listOf(TripSheet.Tag.FASTEST_NO_TOLL, TripSheet.Tag.FASTEST, TripSheet.Tag.NO_TOLL),
+            cards.map { it.tag },
+        )
+        assertEquals(20, cards[1].vsShown!!.minutesSaved)
+        assertNull(cards[1].vsShown!!.energyEurMore)
+        assertNull(cards[0].option.arrivalSocPercent)
     }
 }

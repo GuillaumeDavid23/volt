@@ -33,6 +33,7 @@ import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import fr.hexoria.volt.app.VoltRouteAvoids;
 
 public class RoutingPlanFragment extends Fragment implements View.OnLayoutChangeListener, RoutingBottomMenuListener
 {
@@ -550,7 +551,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     final boolean hasSettings = RoutingOptions.hasSettings(router);
     mDrivingOptionsBtn.setEnabled(mRoutingContentActive && hasSettings);
     mDrivingOptionsContainer.setAlpha(hasSettings ? 1.0f : 0.5f);
-    mViewModel.setDrivingOptionsCount(RoutingOptions.getActiveRoadTypes(router).size());
+    mViewModel.setDrivingOptionsCount(VoltRouteAvoids.countWithRoads(router));
     if (mVoltCompact != null)
       mVoltCompact.showModes(showsTravelModes(router));
   }

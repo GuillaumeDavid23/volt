@@ -168,6 +168,9 @@
   <!-- VoltNav: routes compared, timeline of the trip, technical details; full width below the summary. -->
   <include layout="@layout/volt_trip_details" />
 
+  <!-- VoltNav: the same route cards for a car without any charge to plan (VoltDriveRoutes). -->
+  <include layout="@layout/volt_drive_routes" />
+
   <!-- Transit summary tile (see @layout/transit_summary_tile). Full-width and self-contained. -->
   <include
     layout="@layout/transit_summary_tile"

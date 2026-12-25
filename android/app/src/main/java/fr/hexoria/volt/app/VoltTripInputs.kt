@@ -3,8 +3,6 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.util.Log
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.Router
-import app.organicmaps.sdk.routing.RoutingOptions
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
@@ -30,7 +28,7 @@ internal object VoltTripInputs {
             finish = TripKey.place(finish.mLat, finish.mLon),
             userStops = VoltAutoStops.userStops().map { TripKey.place(it.mLat, it.mLon) },
             vehicleId = VoltGarage.selected(ctx)?.id,
-            routing = RoutingOptions.getActiveRoadTypes(Router.Vehicle).sorted().joinToString(","),
+            routing = VoltRouteAvoids.routingKey(),
         )
     }
 
@@ -38,7 +36,7 @@ internal object VoltTripInputs {
         (battery as? BatteryInput.Use)?.let { VoltDestinationCharge.prepare(ctx, corridor, it.socPercent) }
         val vehicle = VoltGarage.selected(ctx)
         val soc = (battery as? BatteryInput.Use)
-        val variants = fr.hexoria.volt.ev.cost.RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+        val variants = VoltRouteAlternatives.offered()
         return TripKey(
             start = asked.start,
             finish = asked.finish,

@@ -78,7 +78,8 @@ std::vector<ChosenRoute> ChooseRoutes(std::vector<RouteCandidate> const & tollFr
   for (size_t i = 1; i < tollFree.size(); ++i)
   {
     auto const & alt = tollFree[i];
-    if (alt.m_etaS <= params.m_maxAltEtaRatio * best.m_etaS && !OverlapsAny(alt, chosen, params.m_maxOverlap))
+    if (alt.m_etaS <= params.m_maxAltEtaRatio * best.m_etaS && alt.m_etaS - best.m_etaS <= params.m_maxAltExtraS &&
+        !OverlapsAny(alt, chosen, params.m_maxOverlap))
     {
       result.push_back({false, i, ChoiceReason::DifferentWithoutToll});
       chosen.push_back(&alt);
@@ -138,7 +139,6 @@ SwitchDecision DecideSwitch(SwitchInput const & in, SwitchParams const & params)
     minGainS *= 2;
   }
 
-  return in.m_currentRemainingS - in.m_candidateRemainingS >= minGainS ? SwitchDecision::Propose
-                                                                       : SwitchDecision::Keep;
+  return in.m_currentRemainingS - in.m_candidateRemainingS >= minGainS ? SwitchDecision::Propose : SwitchDecision::Keep;
 }
 }  // namespace routing::volt

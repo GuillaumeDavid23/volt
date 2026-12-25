@@ -820,7 +820,7 @@ void CallRouteRecommendationListener(std::shared_ptr<jobject> listener, RoutingM
   env->CallVoidMethod(*listener, methodId, routing_jni::GetRouteRecommendationType(env, recommendation));
 }
 
-void CallTrackEntryTapListener(std::shared_ptr<jobject> listener)
+void CallRunnable(std::shared_ptr<jobject> listener)
 {
   JNIEnv * env = jni::GetEnv();
   env->CallVoidMethod(*listener, jni::GetMethodID(env, *listener, "run", "()V"));
@@ -1589,13 +1589,26 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(
   return result;
 }
 
-// Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per route variant of the latest result (the active one and
+// Volt: the routes proposed for the car trip on screen. The router finds them after its first route and keeps them,
+// with the same indices, while VoltNav's charging stops are on the route; until then, the route shown. Null without
+// one.
+static std::shared_ptr<routing::RoutesResult const> GetVoltVariants()
+{
+  auto const & manager = frm()->GetRoutingManager();
+  auto const & session = manager.RoutingSession();
+  auto const shown = session.GetLastResult();
+  if (!session.IsRouteValid() || !shown || !shown->IsValid())
+    return nullptr;
+  auto const trip = manager.GetTripVariants();
+  return trip && trip->IsValid() ? trip : shown;
+}
+
+// Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per route variant of GetVoltVariants (the chosen one and
 // its alternatives, in result order), null without a valid route. Used to compare routes in the planning panel.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants(JNIEnv * env, jclass)
 {
-  auto const & session = frm()->GetRoutingManager().RoutingSession();
-  auto const result = session.GetLastResult();
-  if (!session.IsRouteValid() || !result || !result->IsValid())
+  auto const result = GetVoltVariants();
+  if (!result)
     return nullptr;
   std::vector<jdouble> values;
   for (size_t i = 0; i < result->m_routes.size(); ++i)
@@ -1616,9 +1629,8 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants
 // Volt: per valid variant, in the order of nativeGetRouteVariants, the roads that tell which way it goes ("A 29").
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoads(JNIEnv * env, jclass)
 {
-  auto const & session = frm()->GetRoutingManager().RoutingSession();
-  auto const result = session.GetLastResult();
-  if (!session.IsRouteValid() || !result || !result->IsValid())
+  auto const result = GetVoltVariants();
+  if (!result)
     return nullptr;
   std::vector<std::vector<routing::volt::RoadLength>> roads;
   for (auto const & route : result->m_routes)
@@ -1637,9 +1649,8 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantR
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantEnergyProfile(JNIEnv * env, jclass,
                                                                                              jint ordinal)
 {
-  auto const & session = frm()->GetRoutingManager().RoutingSession();
-  auto const result = session.GetLastResult();
-  if (!session.IsRouteValid() || !result || !result->IsValid())
+  auto const result = GetVoltVariants();
+  if (!result)
     return nullptr;
   jint valid = 0;
   for (auto const & base : result->m_routes)
@@ -1692,9 +1703,8 @@ JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteRoadProfile
 JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoadProfile(JNIEnv * env, jclass,
                                                                                         jint ordinal)
 {
-  auto const & session = frm()->GetRoutingManager().RoutingSession();
-  auto const result = session.GetLastResult();
-  if (!session.IsRouteValid() || !result || !result->IsValid())
+  auto const result = GetVoltVariants();
+  if (!result)
     return nullptr;
   jint valid = 0;
   for (auto const & base : result->m_routes)
@@ -1707,19 +1717,22 @@ JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoad
   return nullptr;
 }
 
-// Volt: makes the |ordinal|-th valid variant of the latest result the active route, as a tap on its line does.
+// Volt: makes the |ordinal|-th variant of GetVoltVariants the driver's one. Shown at once on the direct route, as a tap
+// on its line does; with charging stops on the route it only rules the next builds.
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(JNIEnv *, jclass, jint ordinal)
 {
-  auto const result = frm()->GetRoutingManager().RoutingSession().GetLastResult();
+  auto const result = GetVoltVariants();
   if (!result)
     return false;
+  auto & manager = frm()->GetRoutingManager();
+  bool const trip = result == manager.GetTripVariants();
   jint valid = 0;
   for (size_t i = 0; i < result->m_routes.size(); ++i)
   {
     if (!result->m_routes[i].IsValid())
       continue;
     if (valid++ == ordinal)
-      return frm()->GetRoutingManager().SwapActiveAlternative(i);
+      return trip ? manager.SelectTripVariant(i) : manager.SwapActiveAlternative(i);
   }
   return false;
 }
@@ -1849,8 +1862,13 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRoutingRecommendation
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrackEntryTapListener(JNIEnv *, jclass, jobject listener)
 {
-  frm()->GetRoutingManager().SetTrackEntryTapListener(
-      std::bind(&CallTrackEntryTapListener, jni::make_global_ref(listener)));
+  frm()->GetRoutingManager().SetTrackEntryTapListener(std::bind(&CallRunnable, jni::make_global_ref(listener)));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteVariantsListener(JNIEnv *, jclass, jobject listener)
+{
+  frm()->GetRoutingManager().SetTripVariantsListener([listener = jni::make_global_ref(listener)](uint64_t, size_t)
+  { CallRunnable(listener); });
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeDeactivatePopup(JNIEnv * env, jclass)

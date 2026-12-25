@@ -31,10 +31,14 @@ import org.robolectric.shadows.ShadowDialog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi")
 class VoltResumeSheetTest {
-    private class FakeTrip(var battery: ResumeCard.Battery?) : VoltResumeSheet.Trip {
+    private class FakeTrip(
+        var battery: ResumeCard.Battery?,
+        val charge: ResumeCard.Charge? = null,
+        val interruptedAtMs: Long? = null,
+    ) : VoltResumeSheet.Trip {
         val answers = mutableListOf<String>()
 
-        override fun card() = ResumeCard("Hôpital", "Arrêt de bus", 27.0, 1_740L, 0, battery, false)
+        override fun card() = ResumeCard("Hôpital", "Arrêt de bus", 27.0, 1_740L, 0, battery, charge, interruptedAtMs)
 
         override fun resume() {
             answers += "resume"
@@ -85,6 +89,20 @@ class VoltResumeSheetTest {
                 "Nouveau trajet",
             ),
             d.texts(),
+        )
+    }
+
+    @Test
+    fun itSaysWhenTheTripAndItsChargeStopped() {
+        val now = System.currentTimeMillis()
+        val charge = ResumeCard.Charge(now - 40 * MIN, 80)
+        val d = show(FakeTrip(null, charge, now - 25 * MIN))
+        assertEquals("Trajet interrompu il y a 25 min", d.text(R.id.volt_resume_label))
+        assertTrue(d.view(R.id.volt_resume_charge).isVisible)
+        assertEquals("Recharge commencée il y a 40 min", d.text(R.id.volt_resume_charge_title))
+        assertEquals(
+            "Objectif 80\u00A0%. Vous confirmerez le niveau avant de repartir.",
+            d.text(R.id.volt_resume_charge_text),
         )
     }
 
@@ -156,5 +174,9 @@ class VoltResumeSheetTest {
         val second = show(FakeTrip(null))
         assertFalse(first.dialog.isShowing)
         assertTrue(second.dialog.isShowing)
+    }
+
+    private companion object {
+        const val MIN = 60_000L
     }
 }

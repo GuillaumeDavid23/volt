@@ -14,6 +14,8 @@ data class AvoidZone(
     val enabled: Boolean = true,
     /** Epoch milliseconds after which the zone no longer applies; null = permanent. */
     val expiresAtMs: Long? = null,
+    /** Ignored by the router when the start, a stop or the finish is inside (ready-made zones, [AvoidPresets]). */
+    val skipWhenInside: Boolean = false,
 ) {
     fun isActive(nowMs: Long): Boolean = enabled && (expiresAtMs == null || expiresAtMs > nowMs)
 }
@@ -59,6 +61,7 @@ object AvoidAreasFile {
                 strict = area["mode"] != "prefer",
                 enabled = area["enabled"] as? Boolean ?: true,
                 expiresAtMs = (area["expiresAtMs"] as? Double)?.toLong(),
+                skipWhenInside = area["skipWhenInside"] as? Boolean ?: false,
             )
         }
     }
@@ -72,6 +75,7 @@ object AvoidAreasFile {
             append(",\"enabled\":").append(z.enabled)
             append(",\"mode\":\"").append(if (z.strict) "strict" else "prefer").append('"')
             z.expiresAtMs?.let { append(",\"expiresAtMs\":").append(it) }
+            if (z.skipWhenInside) append(",\"skipWhenInside\":true")
             append(",\"circle\":{\"lat\":").append(num(z.lat))
             append(",\"lon\":").append(num(z.lon))
             append(",\"radiusM\":").append(num(z.radiusM)).append("}}")

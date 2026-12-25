@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Back or « Stop » during guidance (VoltNavBack): three large targets, going on first. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/volt_space_xl">
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:accessibilityHeading="true"
+      android:text="@string/volt_nav_back_title"
+      android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_nav_stop_continue"
+      style="@style/Volt.Button"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_nav_back_continue" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_nav_stop_keep"
+      style="@style/Volt.Button.Outlined"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:text="@string/volt_nav_back_keep" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_nav_stop_end"
+      style="@style/Volt.Button.Danger"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:text="@string/volt_nav_back_stop" />
+  </LinearLayout>
+</androidx.core.widget.NestedScrollView>

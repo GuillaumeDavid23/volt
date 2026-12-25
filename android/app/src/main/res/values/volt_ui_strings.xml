@@ -156,6 +156,10 @@
   <!-- Avoid areas (Routing Engine 2.0) -->
   <string name="volt_avoid_crossed_title">Route through an area to avoid</string>
   <string name="volt_avoid_crossed">The route crosses “%1$s” for %2$s km: no other route avoids it.</string>
+  <string name="volt_avoid_minor_roads">Avoid small roads</string>
+  <string name="volt_avoid_paris">Avoid Paris</string>
+  <string name="volt_avoid_cities">Avoid big cities</string>
+  <string name="volt_avoid_cities_summary">Paris, Lyon, Marseille, Lille and eight others. A city you leave from, stop in or go to is never avoided.</string>
   <string name="volt_avoid_title">Areas to avoid</string>
   <string name="volt_avoid_summary">Keep car routes out of a town centre or a sector</string>
   <string name="volt_avoid_intro">A forbidden area is used only if no other road exists, or if a stop or the destination is inside it. An area to avoid if possible is left when the detour stays reasonable. Each change rebuilds the planned route.</string>

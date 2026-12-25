@@ -175,7 +175,7 @@ object IrvePackStore {
             connection.disconnect()
             throw IOException("HTTP $code")
         }
-        val total = connection.contentLength.toLong().takeIf { it > 0 }
+        val total = connection.contentLengthLong.takeIf { it > 0 }
         return IrvePackUpdater.Download(connection.inputStream, total) to connection
     }
 }

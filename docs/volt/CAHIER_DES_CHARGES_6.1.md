@@ -1,8 +1,8 @@
 # VoltNav : liste unique des demandes, Alpha 6 et 6.1
 
-Dernière vérification : 25/12/2026, version candidate `eefbfd7f` (branche `claude/voltnav-61-candidate`).
+Dernière vérification : 25/12/2026, version candidate `db68122d` (branche `claude/voltnav-61-candidate`).
 
-**Demandes faites : 265 sur 540.** Checklist avant publication : 3 sur 23. Audits et contre-expertises : 100 points clos sur 197.
+**Demandes faites : 266 sur 540.** Checklist avant publication : 3 sur 23. Audits et contre-expertises : 100 points clos sur 197.
 
 Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.
 
@@ -29,7 +29,7 @@ Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans A
 | 9 | Véhicules thermiques | 6 | 21 |
 | 10 | Véhicules hybrides et hybrides rechargeables | 0 | 10 |
 | 11 | Gestion de plusieurs véhicules | 7 | 10 |
-| 12 | Recherche d'adresses et de destinations | 19 | 31 |
+| 12 | Recherche d'adresses et de destinations | 20 | 31 |
 | 13 | Points d'intérêt (Places) | 16 | 20 |
 | 14 | Cartes et téléchargements | 15 | 22 |
 | 15 | Refonte graphique de la carte | 13 | 25 |
@@ -51,7 +51,7 @@ Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans A
 | 31 | Mises à jour et Google Play | 5 | 17 |
 | 32 | Tests et qualité générale | 19 | 38 |
 | 33 | Fonctionnalités évoquées pour plus tard | 0 | 9 |
-| | **Total** | **265** | **540** |
+| | **Total** | **266** | **540** |
 
 # VoltNav — Cahier des charges Alpha 6 et 6.1 : texte de Guillaume, coché
 
@@ -428,7 +428,7 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 
 ## 12. Recherche d'adresses et de destinations
 
-**19 faits sur 31**
+**20 faits sur 31**
 
 C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du mélange des résultats en ligne et hors ligne.
 
@@ -443,13 +443,13 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
   - Codé et intégré, vu sur émulateur. Preuve : Une seule liste ; aucun résultat Internet mélangé, puisque la recherche en ligne est coupée. À savoir : À reprouver si elle est activée un jour.
 - [ ] **12.6** Éviter que les résultats changent brutalement pendant la saisie.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 intégré, rejeu en cours.
+  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer.
 - [ ] **12.7** Stabiliser l'ordre des résultats.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 intégré, rejeu en cours.
+  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer.
 - [x] **12.8** Fusionner intelligemment les résultats des différentes sources.
   - Codé et intégré, vu sur émulateur. Preuve : Fusion en C++ (`libs/search`), une ligne par lieu.
-- [ ] **12.9** Supprimer les doublons.
-  - Codé et intégré, vu sur émulateur. Constat : Doublons carte et pack corrigés. Reste : Dernier cas connu dans le correctif 0024, rejeu en cours.
+- [x] **12.9** Supprimer les doublons.
+  - Codé et intégré, vu sur émulateur. Preuve : Doublons carte et pack corrigés ; dernier cas connu (correctif 0024) rejoué sur émulateur le 25/12.
 - [x] **12.10** Annuler les anciennes requêtes lorsqu'une nouvelle recherche est lancée.
   - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/SearchThrottle.kt`, réponse d'une ancienne recherche ignorée.
 - [x] **12.11** Améliorer la pertinence géographique.
@@ -561,7 +561,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.8** Gérer les packs de cartes.
   - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
-  - Codé et intégré, vu sur émulateur. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Un administrateur ne peut pas choisir des cartes dans l'invitation.
+  - Codé et intégré, vu sur émulateur. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Un administrateur ne peut pas choisir des cartes dans l'invitation. Proposé après la 6.1 : cela dirait au serveur où vit à peu près le testeur.
 - [x] **14.10** Simplifier le téléchargement initial.
   - Codé et intégré, vu sur émulateur. Preuve : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`).
 - [x] **14.11** Proposer les cartes des départements voisins.
@@ -632,7 +632,7 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 - [ ] **15.18** Améliorer la représentation du trafic.
   - Codé et intégré. Constat : Quatre états d'événement. Reste : Rendu ordinateur seulement ; pas de densité de circulation.
 - [x] **15.19** Améliorer la lisibilité de l'itinéraire.
-  - Codé et intégré, vu sur émulateur. Preuve : Bordure sombre, alternatives distinctes. À savoir : PR 188 en attente : carte brièvement blanche au départ du guidage.
+  - Codé et intégré, vu sur émulateur. Preuve : Bordure sombre, alternatives distinctes. À savoir : Carte brièvement blanche au départ du guidage : corrigée (PR 188 intégrée), à revoir sur émulateur.
 - [x] **15.20** Améliorer l'apparence du véhicule sur la carte.
   - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VehicleMarkerPainter.kt`, choix du véhicule affiché.
 - [ ] **15.21** Lisser l'animation du véhicule.
@@ -668,7 +668,7 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 Illustrations de principe des trois directions graphiques, pas des captures réelles de VoltNav.
 
 - [ ] **16.4** Les trois thèmes devaient rester accessibles dans les réglages, avec Clarté sélectionné par défaut et une gestion cohérente des modes jour et nuit.
-  - Codé et intégré, vu sur émulateur. Constat : Trois thèmes dans les réglages, Clarté par défaut. Reste : Jour et nuit mêlés après un changement de thème : corrigé dans la PR 188, pas encore intégrée.
+  - Codé et intégré, vu sur émulateur. Constat : Trois thèmes dans les réglages, Clarté par défaut. Reste : Jour et nuit mêlés après un changement de thème : corrigé (PR 188 intégrée), à revoir sur émulateur.
 
 ## 17. Refonte de l'interface utilisateur
 
@@ -748,7 +748,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [ ] **18.11** Améliorer les alertes.
   - Codé et intégré, vu sur émulateur. Preuve : Alertes gardées même sans droit de notifier (PR 160). Reste : Zones de danger inutilisables avec les cartes actuelles, sans radars.
 - [ ] **18.12** Éviter les informations redondantes.
-  - Codé et intégré, vu sur émulateur. Constat : Panneaux allégés. Reste : Double attribution sur la carte corrigée dans la PR 188, pas intégrée.
+  - Codé et intégré, vu sur émulateur. Constat : Panneaux allégés. Reste : Double attribution sur la carte : corrigée (PR 188 intégrée), à revoir sur émulateur.
 - [x] **18.13** Améliorer l'affichage des prochains arrêts de recharge.
   - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ChargingStopMarks.kt`, prochain arrêt affiché.
 - [ ] **18.14** Permettre une consultation rapide sans distraire le conducteur.
@@ -781,7 +781,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **19.11** Gérer la rotation de l'écran.
   - Codé et intégré, vu sur émulateur. Preuve : Rotation en préparation, échec, recharge et zones.
 - [ ] **19.12** Améliorer la transition entre exploration libre et navigation.
-  - Codé et intégré. Constat : Transitions de caméra. Reste : PR 188 pour le départ du guidage ; à voir sur le S26.
+  - Codé et intégré. Constat : Transitions de caméra. Reste : Départ du guidage corrigé (PR 188 intégrée), à revoir sur émulateur puis sur le S26.
 
 ## 20. Reprise de navigation et stabilité des trajets
 
@@ -988,7 +988,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **26.4** Associer chaque installation à un testeur.
   - Codé et intégré, vu sur émulateur, en service. Preuve : Une installation, un accès.
 - [ ] **26.5** Permettre la sélection de packs de cartes.
-  - Codé et intégré, vu sur émulateur. Constat : Choix fait dans l'application au premier lancement. Reste : Pas possible dans l'invitation.
+  - Codé et intégré, vu sur émulateur. Constat : Choix fait dans l'application au premier lancement. Reste : Pas possible dans l'invitation. Proposé après la 6.1 : cela dirait au serveur où vit à peu près le testeur.
 - [ ] **26.6** Centraliser les versions utilisées.
   - Codé et intégré, en service. Constat : Versions installées : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
 - [ ] **26.7** Identifier les testeurs actifs.
@@ -1068,9 +1068,9 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 **9 faits sur 15**
 
 - [ ] **28.1** Finaliser la politique de confidentialité.
-  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Relecture juridique finale de Guillaume.
+  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Guillaume doit confirmer l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.
 - [ ] **28.2** Finaliser les conditions d'utilisation.
-  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Relecture juridique finale de Guillaume.
+  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Guillaume doit confirmer l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.
 - [x] **28.3** Documenter les données collectées.
   - En service. Preuve : Politique et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md`.
 - [x] **28.4** Documenter leur finalité.
@@ -1160,7 +1160,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **30.3** Présenter les fonctionnalités électriques.
   - En service. Preuve : Site en ligne.
 - [ ] **30.4** Présenter les fonctionnalités thermiques.
-  - En service. Constat : Accent mis sur l'électrique. Reste : À compléter pour l'essence, le diesel et les hybrides.
+  - Préparé. Preuve : trois fiches essence, diesel et hybrides écrites sur la branche du site (`a56250cb`), avec la mention qu'aucun vrai véhicule n'a été essayé. Reste : Mise en ligne avec l'accord de Guillaume.
 - [x] **30.5** Présenter les avantages du fonctionnement hors connexion.
   - En service. Preuve : Accent mis sur l'électrique.
 - [x] **30.6** Présenter les fonctionnalités de navigation intelligente.
@@ -1203,11 +1203,11 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **31.7** Générer les bundles AAB.
   - Codé et intégré. Preuve : `tools/volt/play_bundle.py`. À savoir : Dernier fichier périmé : à refaire sur la version finale.
 - [ ] **31.8** Préparer la fiche Google Play.
-  - Absent. Constat : Un modèle existe. Reste : Fiche à écrire sur la version finale.
+  - Préparé. Preuve : fiche écrite en brouillon dans la PR 190. Reste : Relecture de Guillaume, icône carrée et image de présentation à faire.
 - [ ] **31.9** Préparer les captures d'écran.
-  - Absent. Constat : Aucune capture prête. Reste : À faire sur la version finale.
+  - Préparé. Preuve : liste de 8 captures et règles de prise de vue dans la PR 190. Reste : Captures à prendre sur la version finale.
 - [ ] **31.10** Préparer les descriptions.
-  - Absent. Constat : Aucun texte prêt. Reste : À écrire, puis relecture de Guillaume.
+  - Préparé. Preuve : descriptions courte et complète écrites dans la PR 190. Reste : Relecture de Guillaume.
 - [ ] **31.11** Vérifier les exigences de confidentialité.
   - Préparé. Preuve : Audit P1 à P7 traité (`docs/volt/AUDIT_CONFIDENTIALITE_PLAY.md`). Reste : Capture réseau, puis envoi du formulaire.
 - [x] **31.12** Vérifier les autorisations Android.
@@ -1228,7 +1228,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 **19 faits sur 38**
 
 - [ ] **32.1** Réunir tous les chantiers dans une branche cohérente.
-  - Codé et intégré. Preuve : Branche `claude/voltnav-61-candidate`. Reste : PR 88 (iPhone) et 188 (carte) encore dehors.
+  - Codé et intégré. Preuve : Branche `claude/voltnav-61-candidate`. Reste : PR 88 (iPhone) encore dehors.
 - [ ] **32.2** Éviter les fonctionnalités développées mais jamais intégrées.
   - Codé et intégré. Constat : Points codés mais non branchés listés ici (2.1, 3.7, 12.3, 22.1). Reste : À brancher ou à retirer.
 - [x] **32.3** Vérifier les conflits entre PR.
@@ -1356,7 +1356,7 @@ Ces idées avaient également été discutées, mais je ne les considère pas co
 **3/23 validés**
 
 - [ ] Tous les chantiers Alpha 6 intégrés
-  - PR 188 (carte) pas intégrée, route au choix de la section 2 pas branchée, iPhone à part.
+  - Route au choix de la section 2 pas branchée, iPhone à part.
 
 - [ ] Aucun défaut P0 bloquant
   - Aucun connu ouvert sur émulateur, mais le plantage natif de l'Alpha 5 n'a pas été rejoué et rien n'a été vu sur le S26.
@@ -1365,7 +1365,7 @@ Ces idées avaient également été discutées, mais je ne les considère pas co
   - Corrigés dans le code, le rejeu sur émulateur n'est pas fini.
 
 - [ ] Recherche rapide et stable
-  - 2,2 s au lieu de 7,2 s sur émulateur. Le correctif 0024 de stabilité est à rejouer.
+  - 2,2 s au lieu de 7,2 s sur émulateur. Le correctif 0024 de stabilité est vu OK, le dernier réglage (0025) est à rejouer.
 
 - [ ] Navigation et recalcul fiables
   - Vus sur émulateur, pas en voiture avec la 6.1.
@@ -1657,7 +1657,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [x] **S9** Recherches dépassées annulées sans effacer les bons résultats
   - Fait. Vu sur émulateur.
 - [ ] **S10** Rien ne bouge sous le doigt
-  - Corrigé, à voir. Correctifs 0022 à 0024, 0022 vu OK et 0023 en partie KO. Reste : 0024 à rejouer sur émulateur.
+  - Corrigé, à voir. Correctifs 0022 à 0024, 0022 vu OK et 0023 en partie KO. Reste : 0024 vu OK, dernier réglage (0025) à rejouer sur émulateur.
 - [ ] **S11** La ligne touchée ouvre le bon lieu
   - Corrigé, à voir. Codé et testé. Reste : Pas relevé seul dans les essais du 25/12.
 - [x] **S12** Magasins de même nom distingués
@@ -1843,7 +1843,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [x] **A33** Libellés en français dans l'app en anglais, et l'inverse
   - Fait. Vu sur émulateur au centre d'Amiens.
 - [ ] **A34** Stabilité pendant la frappe, pas de ligne qui bouge sous le doigt
-  - Corrigé, à voir. 0022 vu OK, 0023 en partie KO sur émulateur. Reste : 0024 intégré, à rejouer.
+  - Corrigé, à voir. 0022 vu OK, 0023 en partie KO sur émulateur. Reste : 0024 vu OK, dernier réglage (0025) à rejouer.
 - [x] **A35** Latence de la recherche
   - Fait. « parking amiens » : 7,2 s ramenées à 2,2 s sur émulateur. À savoir : Temps réel à mesurer sur le S26.
 - [x] **A36** Bornes proches : un instantané, un tri, « Voir tout » identique
@@ -1895,4 +1895,5 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - Dire si le pseudo doit être obligatoire, et choisir la phrase de l'écran de démarrage.
 - Confirmer la réception de l'e-mail d'alerte de la sauvegarde.
 - Accepter le remplacement de l'ancien accès de test et la recréation de deux conteneurs avec une limite de journaux.
-- Relire une dernière fois les pages légales.
+- Confirmer dans les pages légales l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.
+- Accepter la mise en ligne des fiches essence, diesel et hybrides du site.

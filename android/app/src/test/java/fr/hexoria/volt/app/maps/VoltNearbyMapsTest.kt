@@ -173,4 +173,21 @@ class VoltNearbyMapsTest {
         assertEquals(View.GONE, screen.requireView().findViewById<View>(R.id.volt_nearby_locate).visibility)
         verify(app.locationHelper).start()
     }
+
+    /** Campaign of 25/12: « 6 s ago » was still shown a minute later. */
+    @Test
+    @Config(shadows = [VoltOfflineDownloadTest.Regions::class])
+    fun theAgeOfThePositionGrowsWhileTheScreenIsOpen() {
+        val (a, screen) = openHoursLater(3)
+        val list = screen.requireView().findViewById<ViewGroup>(R.id.volt_nearby_list)
+        val row = list.getChildAt(1)
+        idle(Duration.ofHours(1).toMillis())
+        val status = screen.requireView().findViewById<TextView>(R.id.volt_nearby_status)
+        val said = app.getString(R.string.volt_nearby_last_position, app.getString(R.string.volt_age_h, 4))
+        assertEquals(said, status.text.lines()[0])
+        assertTrue("the list is left as it is", list.getChildAt(1) === row)
+        a.pause().stop()
+        idle(Duration.ofHours(1).toMillis())
+        assertEquals("nothing runs behind", said, status.text.lines()[0])
+    }
 }

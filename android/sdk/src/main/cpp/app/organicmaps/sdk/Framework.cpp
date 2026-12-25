@@ -432,11 +432,16 @@ void Framework::SetMapStyle(MapStyle mapStyle)
   m_work.SetMapStyle(mapStyle);
 }
 
+bool Framework::AreGraphicsKept() const
+{
+  // Vulkan never recreates geometry and textures. OpenGL recreates them only after a real destruction of the surface:
+  // they survive a configuration change (day/night), and the old colors with them.
+  return m_vulkanContextFactory || (m_oglContextFactory && !m_isSurfaceDestroyed);
+}
+
 void Framework::MarkMapStyle(MapStyle mapStyle)
 {
-  // In case of Vulkan rendering we don't recreate geometry and textures data, so
-  // we need use SetMapStyle instead of MarkMapStyle in all cases.
-  if (m_vulkanContextFactory)
+  if (AreGraphicsKept())
     m_work.SetMapStyle(mapStyle);
   else
     m_work.MarkMapStyle(mapStyle);
@@ -449,8 +454,7 @@ MapStyle Framework::GetMapStyle() const
 
 void Framework::SetMapTheme(MapTheme theme, bool isRenderingActive)
 {
-  // Vulkan keeps its geometry and textures, see MarkMapStyle().
-  if (isRenderingActive || m_vulkanContextFactory)
+  if (isRenderingActive || AreGraphicsKept())
     m_work.SetMapTheme(theme);
   else
     m_work.MarkMapTheme(theme);

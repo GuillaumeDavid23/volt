@@ -20,6 +20,7 @@ import androidx.core.widget.TextViewCompat
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
 import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.cost.Money
@@ -285,7 +286,8 @@ object VoltTripSheetView {
         } else {
             ctx.getString(R.string.volt_topup_title_below, without, reserve)
         }
-        val name = choice.stop.stationOnRoute.station.name.ifBlank { ctx.getString(R.string.volt_charger_generic_name) }
+        val name = ChargerNames.readable(choice.stop.stationOnRoute.station)
+            ?: ctx.getString(R.string.volt_charger_generic_name)
         box.findViewById<MaterialButton>(R.id.volt_prep_topup_direct).apply {
             text = ctx.getString(R.string.volt_topup_direct, without)
             isAllCaps = false

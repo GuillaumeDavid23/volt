@@ -56,6 +56,30 @@ class ChargerNamesTest {
         assertEquals("Aire de Risle/Charentonne", ChargerNames.readable("Aire de Risle/Charentonne", "Zunder"))
     }
 
+    /** Campaign of 25/12: the reference has no three digits in a row, or none, and was shown as the name. */
+    @Test
+    fun aReferenceInCapitalsIsAnIdentifierToo() {
+        val refs = listOf("Freshmile France/LMKDW1I5H1PVCJ", "Freshmile France/DXDFXN")
+        for (ref in refs) {
+            assertTrue(ref, ChargerNames.isIdentifier(ref))
+            assertEquals("Freshmile", ChargerNames.readable(ref, "Freshmile France"))
+            assertEquals("Freshmile — Givors", ChargerNames.readable(ref, null, "GIVORS"))
+            assertEquals("Freshmile", ChargerNames.readable(ref, "692"))
+        }
+        assertEquals("Tohmo", ChargerNames.readable("Tohmo/83989879-7b90-4f9a-92b8-570ba48ec927", null))
+        assertEquals("SDE2A — Laon", ChargerNames.readable("SDE2A/6a39420a7c69ecdbaa594a7c", "SDE2A", "LAON"))
+        // The row names its operator: what follows the slash is its reference, even in small letters.
+        assertEquals("Freshmile", ChargerNames.readable("Freshmile France/durfort", "Freshmile France"))
+        // An operator code is no operator name.
+        assertNull(ChargerNames.readable("FR*Y55/2071950804335448065", "FR*Y55"))
+        // Names with a slash that say something stay.
+        val places =
+            listOf("Parking Nord/Sud", "Lidl/P2", "Mairie/Place de la Gare", "Saint-Laurent - Chapelle/INTERMARCHE")
+        places.forEach {
+            assertEquals(it, ChargerNames.readable(it, "X"))
+        }
+    }
+
     private fun zunder(id: String, name: String, network: String? = "Zunder", lat: Double = 49.13872) =
         ChargingStation(id, name, lat, 0.57877, 150.0, setOf(Connector.CCS), network = network, source = "irve")
 

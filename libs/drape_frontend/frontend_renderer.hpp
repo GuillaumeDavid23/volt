@@ -30,6 +30,8 @@
 #include "drape/overlay_tree.hpp"
 #include "drape/pointers.hpp"
 
+#include "indexer/map_style.hpp"
+
 #include "platform/location.hpp"
 
 #include "geometry/screenbase.hpp"
@@ -59,6 +61,14 @@ struct ScenarioViewportRequest;
 class ScreenQuadRenderer;
 class SelectionShape;
 class SelectObjectMessage;
+
+struct ScenePalette
+{
+  bool operator==(ScenePalette const &) const = default;
+
+  MapTheme m_theme{};
+  bool m_isDark = false;
+};
 
 struct TapInfo
 {
@@ -276,7 +286,7 @@ private:
   void UpdateContextDependentResources();
 
   template <class MessageT>
-  void UpdateAll();
+  void UpdateAll(bool keepGeometry);
 
   void BeginUpdateOverlayTree(ScreenBase const & modelView);
   void UpdateOverlayTree(ScreenBase const & modelView, drape_ptr<RenderGroup> & renderGroup);
@@ -320,6 +330,8 @@ private:
   drape_ptr<gpu::ProgramManager> m_gpuProgramManager;
 
   std::array<RenderLayer, static_cast<size_t>(DepthLayer::LayersCount)> m_layers;
+  /// Colors of the drawn tiles, may differ from the current ones until the next UpdateAll().
+  ScenePalette m_scenePalette;
 
   drape_ptr<gui::LayerRenderer> m_guiRenderer;
   gui::TWidgetsLayoutInfo m_lastWidgetsLayout;

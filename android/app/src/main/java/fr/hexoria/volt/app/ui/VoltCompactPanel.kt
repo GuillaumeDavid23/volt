@@ -4,7 +4,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import kotlin.math.max
@@ -26,6 +28,8 @@ class VoltCompactPanel(
     private val attention: ViewGroup = compact.findViewById(R.id.volt_trip_attention)
     private val modes: View = frame.findViewById(R.id.routing_types_frame)
     private val sheet = modes.parent as ViewGroup
+    private val list: View = frame.findViewById(R.id.manage_route_list)
+    private val listPadding = list.paddingBottom
     private var modesShown = false
 
     init {
@@ -62,6 +66,7 @@ class VoltCompactPanel(
         modes.findViewById<View>(R.id.volt_mode_track).isInvisible = !modesShown
         modes.isVisible = modesShown || !on
         bar.findViewById<View>(R.id.volt_prep_tools).isVisible = !on
+        endListAtBar(on)
         val open = bar.findViewById<View>(R.id.volt_prep_open)
         when (behavior.state) {
             BottomSheetBehavior.STATE_COLLAPSED -> open.isVisible = on
@@ -78,6 +83,17 @@ class VoltCompactPanel(
                 alpha = source.alpha
             }
         }
+    }
+
+    /**
+     * The list of an electric trip ends where the buttons start: its last row fades there, so it shows that more
+     * follows. Behind the buttons, a row could stop exactly under « Start » and never be seen.
+     */
+    private fun endListAtBar(on: Boolean) {
+        val margin = if (on) bar.height - bar.paddingBottom else 0
+        val padding = if (margin > 0) 0 else listPadding
+        if (list.paddingBottom != padding) list.updatePadding(bottom = padding)
+        if (list.marginBottom != margin) list.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = margin }
     }
 
     /**

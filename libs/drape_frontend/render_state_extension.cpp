@@ -45,6 +45,17 @@ DepthLayer GetDepthLayer(dp::RenderState const & state)
   return state.GetRenderStateExtension<RenderStateExtension>()->GetDepthLayer();
 }
 
+bool IsStyleSwitchSafe(dp::RenderState const & state)
+{
+  switch (GetDepthLayer(state))
+  {
+  case DepthLayer::GeometryLayer:
+  case DepthLayer::Geometry3dLayer:
+  case DepthLayer::BuildingShadowLayer: return state.GetProgram<gpu::Program>() != gpu::Program::PathSymbol;
+  default: return false;
+  }
+}
+
 dp::RenderState CreateRenderState(gpu::Program program, DepthLayer depthLayer, bool animateBookmark)
 {
   if (animateBookmark)

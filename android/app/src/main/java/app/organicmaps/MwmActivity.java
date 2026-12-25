@@ -636,6 +636,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     mMapController = new MapController(findViewById(R.id.map), MwmApplication.from(this).getLocationHelper(), this,
                                        this::reportUnsupported, isLaunchByDeeplink);
+    // VoltNav: VoltMapAttributionView is always on the map, the engine's own credit was drawn over it.
+    mMapController.setHostShowsAttribution(true);
     getLifecycle().addObserver(mMapController);
 
     initNavigationButtons();

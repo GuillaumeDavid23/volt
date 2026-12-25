@@ -6,6 +6,7 @@
 #include "drape_frontend/drape_notifier.hpp"
 #include "drape_frontend/gui/drape_gui.hpp"
 #include "drape_frontend/gui/ruler_helper.hpp"
+#include "drape_frontend/horizon_haze.hpp"
 #include "drape_frontend/message_subclasses.hpp"
 #include "drape_frontend/postprocess_renderer.hpp"
 #include "drape_frontend/scenario_manager.hpp"
@@ -1563,6 +1564,14 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
       Render3dLayer(modelView);
       RenderTrafficLayer(modelView);
     }
+    // The route goes above the haze: it stays vivid up to the horizon.
+    if (modelView.isPerspective())
+    {
+      m_horizonHazeRenderer->Render(
+          m_context, make_ref(m_gpuProgramManager),
+          GetHorizonHazeColor(dp::Color(drule::GetCurrentRules().GetBgColor(GetCurrentZoom()), 255),
+                              m_scenePalette.m_isDark, modelView.GetRotationAngle()));
+    }
     if (!hasTransitRouteData)
       RenderRouteLayer(modelView);
     RenderMwmBorderLayer(modelView);
@@ -2575,6 +2584,7 @@ void FrontendRenderer::OnContextDestroy()
   m_selectionShape.reset();
   m_buildingsFramebuffer.reset();
   m_screenQuadRenderer.reset();
+  m_horizonHazeRenderer.reset();
 
   m_myPositionController->ResetRenderShape();
   m_routeRenderer->ClearContextDependentResources();
@@ -2635,6 +2645,7 @@ void FrontendRenderer::OnContextCreate()
 
   // Resources recovering.
   m_screenQuadRenderer = make_unique_dp<ScreenQuadRenderer>(m_context);
+  m_horizonHazeRenderer = make_unique_dp<HorizonHazeRenderer>(m_context);
 
   m_postprocessRenderer->Init(m_context, [this]()
   {
@@ -2747,6 +2758,7 @@ void FrontendRenderer::ReleaseResources()
   m_routeRenderer.reset();
   m_buildingsFramebuffer.reset();
   m_screenQuadRenderer.reset();
+  m_horizonHazeRenderer.reset();
   m_tileBackgroundRenderer.reset();
   m_trafficRenderer.reset();
   m_transitSchemeRenderer.reset();

@@ -57,6 +57,26 @@ m2::PointD ToXY(ms::LatLon const & p)
   return {p.m_lon, p.m_lat};
 }
 
+m2::RectD SegmentRect(ms::LatLon const & a, ms::LatLon const & b)
+{
+  m2::RectD rect;
+  rect.Add(ToXY(a));
+  rect.Add(ToXY(b));
+  return rect;
+}
+
+// Signed area sign of (a, b, c) in lon/lat.
+int Orientation(ms::LatLon const & a, ms::LatLon const & b, ms::LatLon const & c)
+{
+  double const v = (b.m_lon - a.m_lon) * (c.m_lat - a.m_lat) - (b.m_lat - a.m_lat) * (c.m_lon - a.m_lon);
+  return (v > 0.0) - (v < 0.0);
+}
+
+bool SegmentsCross(ms::LatLon const & a, ms::LatLon const & b, ms::LatLon const & c, ms::LatLon const & d)
+{
+  return Orientation(a, b, c) * Orientation(a, b, d) < 0 && Orientation(c, d, a) * Orientation(c, d, b) < 0;
+}
+
 double FactorOf(AvoidMode mode)
 {
   return mode == AvoidMode::Strict ? kStrictAvoidFactor : kPreferAvoidFactor;
@@ -130,6 +150,30 @@ bool AvoidArea::Contains(ms::LatLon const & p) const
   return inside;
 }
 
+bool AvoidArea::Intersects(ms::LatLon const & a, ms::LatLon const & b) const
+{
+  if (!m_rect.IsIntersect(SegmentRect(a, b)))
+    return false;
+  if (Contains(a) || Contains(b))
+    return true;
+  if (m_polygon.empty())
+  {
+    // Closest point of the segment to the centre, on a local plane (metres) around the centre.
+    double const kx = kMetersPerDegreeLat * std::cos(m_center.m_lat * M_PI / 180.0);
+    double const ax = (a.m_lon - m_center.m_lon) * kx, ay = (a.m_lat - m_center.m_lat) * kMetersPerDegreeLat;
+    double const bx = (b.m_lon - m_center.m_lon) * kx, by = (b.m_lat - m_center.m_lat) * kMetersPerDegreeLat;
+    double const dx = bx - ax, dy = by - ay;
+    double const len2 = dx * dx + dy * dy;
+    double const t = len2 > 0.0 ? std::clamp(-(ax * dx + ay * dy) / len2, 0.0, 1.0) : 0.0;
+    double const px = ax + t * dx, py = ay + t * dy;
+    return px * px + py * py <= m_radiusM * m_radiusM;
+  }
+  for (size_t i = 0, j = m_polygon.size() - 1; i < m_polygon.size(); j = i++)
+    if (SegmentsCross(a, b, m_polygon[i], m_polygon[j]))
+      return true;
+  return false;
+}
+
 AvoidArea AvoidArea::WithMode(AvoidMode mode) const
 {
   AvoidArea area = *this;
@@ -139,8 +183,7 @@ AvoidArea AvoidArea::WithMode(AvoidMode mode) const
 
 bool AvoidArea::operator==(AvoidArea const & rhs) const
 {
-  return m_mode == rhs.m_mode && m_center == rhs.m_center && m_radiusM == rhs.m_radiusM &&
-         m_polygon == rhs.m_polygon;
+  return m_mode == rhs.m_mode && m_center == rhs.m_center && m_radiusM == rhs.m_radiusM && m_polygon == rhs.m_polygon;
 }
 
 std::string DebugPrint(AvoidArea const & area)
@@ -164,19 +207,15 @@ double AvoidAreas::CalcFactor(ms::LatLon const & a, ms::LatLon const & b) const
   if (m_areas.empty())
     return 1.0;
 
-  ms::LatLon const middle((a.m_lat + b.m_lat) / 2.0, (a.m_lon + b.m_lon) / 2.0);
-  ms::LatLon const points[] = {a, middle, b};
   // Cheap rejection: most segments of a route are far from every area.
-  if (std::none_of(std::begin(points), std::end(points), [&](auto const & p) { return m_rect.IsPointInside(ToXY(p)); }))
+  if (!m_rect.IsIntersect(SegmentRect(a, b)))
     return 1.0;
 
   double factor = 1.0;
   for (auto const & area : m_areas)
   {
     double const areaFactor = FactorOf(area.GetMode());
-    if (areaFactor <= factor)
-      continue;
-    if (std::any_of(std::begin(points), std::end(points), [&](auto const & p) { return area.Contains(p); }))
+    if (areaFactor > factor && area.Intersects(a, b))
       factor = areaFactor;
   }
   return factor;
@@ -248,9 +287,18 @@ std::vector<AvoidArea> LoadAvoidAreasFile()
   if (!in)
     return {};
   std::string const json((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  auto const nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                         std::chrono::system_clock::now().time_since_epoch())
-                         .count();
+  auto const nowMs =
+      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch())
+          .count();
   return ParseAvoidAreasJson(json, nowMs);
+}
+
+AvoidAreas RouteAvoidAreas(std::vector<AvoidArea> areas, std::vector<AvoidArea> const & driverAreas,
+                           std::vector<ms::LatLon> const & checkpoints)
+{
+  areas.insert(areas.end(), driverAreas.begin(), driverAreas.end());
+  if (areas.empty())
+    return {};
+  return AvoidAreas(std::move(areas)).RelaxedFor(checkpoints);
 }
 }  // namespace routing::volt

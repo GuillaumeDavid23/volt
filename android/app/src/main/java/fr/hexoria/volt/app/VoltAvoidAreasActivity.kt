@@ -45,7 +45,7 @@ object VoltAvoidAreas {
     @JvmStatic
     fun list(): List<AvoidZone> = AvoidAreasFile.read(file)
 
-    /** Avoid areas, stop placement along the route and its change check apply only with the experimental engine. */
+    /** Stop placement along the route and its change check need the experimental engine; avoid areas apply always. */
     @JvmStatic
     fun isEngineOn(): Boolean =
         NavigationProfile.fromSettings(Config.getVoltNavigationProfile()) != NavigationProfile.FAST
@@ -107,7 +107,6 @@ class VoltAvoidAreasActivity : VoltToolbarActivity() {
 class VoltAvoidAreasFragment : Fragment() {
     private lateinit var list: LinearLayout
     private lateinit var empty: View
-    private lateinit var engineOff: View
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_avoid, container, false)
@@ -116,7 +115,6 @@ class VoltAvoidAreasFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         list = view.findViewById(R.id.volt_avoid_list)
         empty = view.findViewById(R.id.volt_avoid_empty)
-        engineOff = view.findViewById(R.id.volt_avoid_engine_off)
         view.findViewById<Button>(R.id.volt_avoid_add).setOnClickListener {
             VoltAvoidAreaDialog.show(childFragmentManager, Framework.nativeGetScreenRectCenter())
         }
@@ -130,7 +128,6 @@ class VoltAvoidAreasFragment : Fragment() {
     internal fun render() {
         val zones = VoltAvoidAreas.list()
         empty.visibility = if (zones.isEmpty()) View.VISIBLE else View.GONE
-        engineOff.visibility = if (VoltAvoidAreas.isEngineOn()) View.GONE else View.VISIBLE
         list.removeAllViews()
         val inflater = LayoutInflater.from(requireContext())
         for ((position, zone) in zones.withIndex()) {

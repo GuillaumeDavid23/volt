@@ -138,7 +138,11 @@ def record(rec, source, severity, now):
     points = []
     loc = child(rec, "groupOfLocations")
     if loc is not None:
-        for pc in loc.iter():
+        # DATEX II writes a linear location's "to" before its "from": keep from -> to, the travel direction the app
+        # checks against tpegDirection.
+        ends = [e for e in loc.iter() if local(e.tag) in ("from", "to")]
+        ends.sort(key=lambda e: local(e.tag) != "from")
+        for pc in [pc for e in ends for pc in e.iter()] + list(loc.iter()):
             if local(pc.tag) == "pointCoordinates":
                 lat, lon = text(pc, "latitude"), text(pc, "longitude")
                 if lat and lon:

@@ -4,6 +4,7 @@
 #include "routing/segment.hpp"
 #include "routing/vehicle_mask.hpp"
 #include "routing/volt_avoid.hpp"
+#include "routing/volt_closures.hpp"
 #include "routing/volt_weighting.hpp"
 
 #include "routing_common/num_mwm_id.hpp"
@@ -103,14 +104,19 @@ public:
   {
     return (static_cast<uint64_t>(mwmId) << 48) ^ (static_cast<uint64_t>(featureId) << 16) ^ segmentIdx;
   }
+  /// VoltNav: closed road pieces to avoid (see volt_closures.hpp), null = none. Owned by the caller.
+  void SetVoltClosures(volt::Closures const * closures) { m_voltClosures = closures; }
   double GetVoltPenaltyFactor(Segment const & segment) const
   {
+    double factor = 1.0;
+    if (m_voltClosures && m_voltClosures->IsClosed(segment))
+      factor = volt::kClosureFactor;
     if (m_voltPenalizedSegments.empty())
-      return 1.0;
+      return factor;
     return m_voltPenalizedSegments.contains(
                VoltSegmentKey(segment.GetMwmId(), segment.GetFeatureId(), segment.GetSegmentIdx()))
-             ? m_voltPenaltyFactor
-             : 1.0;
+             ? factor * m_voltPenaltyFactor
+             : factor;
   }
 
   /// A* heuristic: straight-line time at the maximum possible speed. Under RoadRoutingStrategy::DistanceBiased
@@ -173,6 +179,7 @@ private:
   volt::AvoidAreas m_voltAvoidAreas;
   std::unordered_set<uint64_t> m_voltPenalizedSegments;
   double m_voltPenaltyFactor = 1.0;
+  volt::Closures const * m_voltClosures = nullptr;
   ServiceEndings m_serviceEndings;
 
   // DataSource * m_dataSourcePtr;

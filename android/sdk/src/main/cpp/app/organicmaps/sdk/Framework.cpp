@@ -44,6 +44,7 @@
 #include "routing/route_speed_cameras.hpp"
 #include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
+#include "routing/volt_closures.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
 
@@ -1587,6 +1588,32 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(
   CHECK(result, ());
   env->SetDoubleArrayRegion(result, 0, 3, values);
   return result;
+}
+
+// Volt: ids of the reported closures the current route was built to avoid (routing::volt::Closures), null without a
+// route.
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetVoltAvoidedClosures(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  return jni::ToJavaStringArray(env, session.GetRoute()->GetVoltAvoidedClosures());
+}
+
+// Volt: the car roads within |marginM| of the box of two points, one routing::volt::ForEachCarRoadLine line each, for
+// the traffic matcher of the app (android/libs/ev ClosureAvoidance). Reads map data only; any thread.
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeVoltCarRoadsAround(JNIEnv * env, jclass, jdouble lat1,
+                                                                                   jdouble lon1, jdouble lat2,
+                                                                                   jdouble lon2, jdouble marginM)
+{
+  m2::RectD rect;
+  rect.Add(mercator::FromLatLon(lat1, lon1));
+  rect.Add(mercator::FromLatLon(lat2, lon2));
+  rect.Inflate(mercator::MetersToMercator(marginM), mercator::MetersToMercator(marginM));
+  std::vector<std::string> lines;
+  routing::volt::ForEachCarRoadLine(frm()->GetDataSource(), rect,
+                                    [&lines](std::string const & line) { lines.push_back(line); });
+  return jni::ToJavaStringArray(env, lines);
 }
 
 // Volt: the routes proposed for the car trip on screen. The router finds them after its first route and keeps them,

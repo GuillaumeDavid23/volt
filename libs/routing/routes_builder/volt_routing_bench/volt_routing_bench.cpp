@@ -13,6 +13,7 @@
 #ifndef VOLT_BASELINE
 #include "routing/volt_access.hpp"
 #include "routing/volt_avoid.hpp"
+#include "routing/volt_closures.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_weighting.hpp"
@@ -48,6 +49,7 @@
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <memory>
@@ -65,6 +67,7 @@ DEFINE_string(profile, "fast", "VoltNav car profile: fast|intelligent|economic|c
 DEFINE_string(label, "", "Engine label written in each line.");
 DEFINE_int32(launches, 3, "Builds per route; the median build time is kept.");
 DEFINE_string(only, "", "Run only the scenario with this id.");
+DEFINE_string(closures, "", "volt_closures.tsv to avoid (whatever its validity), see docs/volt/traffic/CLOSURES.md.");
 DEFINE_double(access_budget_s, -1, "--access: deadline of the whole batch in seconds (< 0 = none), as the app sets it");
 DEFINE_double(access_leg_timeout_s, 2.0, "--access: timeout of each leg in seconds");
 DEFINE_string(access, "",
@@ -270,6 +273,7 @@ struct RouteStats
   // As the energy models see the route (volt::GetRouteEnergyProfile with the map reader).
   std::map<std::string, double> m_byKind;
   double m_cityM = 0;
+  std::vector<std::string> m_avoidedClosures;
   // Direction-independent road pieces, for the overlap.
   std::vector<std::tuple<uint32_t, uint32_t, uint32_t, double>> m_pieces;
 };
@@ -320,6 +324,7 @@ RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scen
 {
   RouteStats st;
 #ifndef VOLT_BASELINE
+  st.m_avoidedClosures = route.GetVoltAvoidedClosures();
   volt::AvoidAreas const zones(ParseAvoid(sc.m_avoid));
 #endif
   {
@@ -431,7 +436,10 @@ std::string StatsJson(RouteStats const & st)
     o << (first ? "" : ",") << "\"" << kind << "\":" << len;
     first = false;
   }
-  o << "}}";
+  o << "},\"avoided_closures\":[";
+  for (size_t i = 0; i < st.m_avoidedClosures.size(); ++i)
+    o << (i ? "," : "") << "\"" << st.m_avoidedClosures[i] << "\"";
+  o << "]}";
   return o.str();
 }
 
@@ -532,6 +540,14 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
 #ifndef VOLT_BASELINE
   bool const measureOnly = !sc.m_avoid.empty() && sc.m_avoid[0] == '!';
   router.SetVoltAvoidAreas(measureOnly ? std::vector<volt::AvoidArea>{} : ParseAvoid(sc.m_avoid));
+  if (!FLAGS_closures.empty())
+  {
+    std::ifstream in(FLAGS_closures);
+    std::string const text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto file = volt::ParseClosures(text);
+    CHECK(file, ("Not a closures file:", FLAGS_closures));
+    router.SetVoltClosures(std::move(file->m_segments));
+  }
 #endif
   Checkpoints const checkpoints(mercator::FromLatLon(sc.m_from), mercator::FromLatLon(sc.m_to));
   std::vector<double> times, firstTimes;

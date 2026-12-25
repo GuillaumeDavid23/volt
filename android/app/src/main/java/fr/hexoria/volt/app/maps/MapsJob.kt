@@ -30,6 +30,14 @@ internal class MapsJob(
         private set
     var denied = false
         private set
+
+    /**
+     * Accepted on the Wi-Fi, which the phone left: [VoltOfflineDownload], which every map asked for joins, paused the
+     * maps until the Wi-Fi is back or the driver accepts the mobile data.
+     */
+    var waitingForWifi = false
+        private set
+    private var waitIsNews = false
     var view = View.NONE
     val eta = DownloadEta()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -41,6 +49,10 @@ internal class MapsJob(
 
     fun start(activity: Activity) {
         eta.reset()
+        if (waitingForWifi) {
+            VoltOfflineDownload.resume(ids.toSet())
+            return
+        }
         // Maps first, the route needs only them; the contour lines of the same regions are queued behind them.
         // Without them the downloader showed every region as to update right after the trip (« Update All (38 MB) »).
         MapManagerHelper.startDownload(activity, ids, false)
@@ -57,14 +69,28 @@ internal class MapsJob(
         onChanged(this)
     }
 
+    /** True once per wait: the driver is told, not each time a map changes state. */
+    fun takeWaitNews(): Boolean = waitIsNews.also { waitIsNews = false }
+
+    private val network = VoltOfflineDownload.Listener {
+        val waiting = state == State.RUNNING && VoltOfflineDownload.waitsForWifi(ids.toSet())
+        if (waiting != waitingForWifi) {
+            waitingForWifi = waiting
+            waitIsNews = waiting
+            onChanged(this)
+        }
+    }
+
     fun unsubscribe() {
         finished = true
+        VoltOfflineDownload.removeListener(network)
         if (slot != 0) MapManager.nativeUnsubscribe(slot)
         slot = 0
     }
 
     private fun subscribe() {
         if (slot != 0) return
+        VoltOfflineDownload.addListener(network)
         slot = MapManager.nativeSubscribe(object : MapManager.StorageCallback {
             override fun onStatusChanged(data: List<MapManager.StorageCallbackData>) {
                 val failed = data.filter { it.countryId in ids && it.newStatus == CountryItem.STATUS_FAILED }

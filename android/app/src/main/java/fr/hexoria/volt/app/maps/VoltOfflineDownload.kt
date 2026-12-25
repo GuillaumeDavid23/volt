@@ -155,6 +155,10 @@ object VoltOfflineDownload {
         if (going()) goOn(alone = true) else VoltDataManager.keepUpToDate(context)
     }
 
+    /** [regions] are those waiting for the Wi-Fi, not only another download going on beside them. */
+    fun waitsForWifi(regions: Set<String>): Boolean = waitingForWifi &&
+        waiting(regions).let { left -> left.isNotEmpty() && left.none { MapManager.nativeGetStatus(it) in QUEUED } }
+
     /** What the user can expect of the detailed search in [region], whether it belongs to a download or not. */
     fun search(region: String): SearchPart {
         val s = VoltDataManager.state

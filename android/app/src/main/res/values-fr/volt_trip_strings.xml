@@ -117,6 +117,8 @@
   <string name="volt_maps_dl_pending">Le trajet a besoin de %1$s (%2$s) avant de démarrer.</string>
   <string name="volt_maps_dl_pending_action">Télécharger</string>
   <string name="volt_maps_dl_background">Le téléchargement continue. L’itinéraire est calculé dès que les cartes sont là.</string>
+  <string name="volt_maps_dl_wifi">En attente du Wi-Fi. « Reprendre » continue avec les données mobiles.</string>
+  <string name="volt_maps_dl_wifi_later">Le téléchargement reprendra avec le Wi-Fi, puis l’itinéraire sera calculé.</string>
   <string name="volt_maps_dl_without">Sans ces cartes, VoltNav cherche d’autres bornes.</string>
   <string name="volt_trip_availability_free">signalée libre %1$s</string>
   <string name="volt_trip_availability_busy">signalée occupée %1$s</string>

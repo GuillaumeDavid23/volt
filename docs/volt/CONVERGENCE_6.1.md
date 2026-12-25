@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `1dfacb6c`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `504c2ff2`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -17,14 +17,14 @@
 | OBD2 | 6 | 16 | 4 | 6 | 6 | 0 | 0 | 0 | 16 | 0 |
 | Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
 | Recharge | 7, 8 | 29 | 13 | 13 | 3 | 0 | 0 | 13 | 15 | 1 |
-| Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 8 | 8 | 1 | 1 | 8 | 49 | 2 |
+| Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 8 | 8 | 1 | 0 | 9 | 49 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 12 | 4 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 7 | 4 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 276 | 137 | 53 | 34 | 26 | 90 | 287 | 44 |
+| **Total** |  | 540 | 276 | 137 | 53 | 34 | 25 | 91 | 287 | 44 |
 
 <!-- /cahier:chantiers -->
 
@@ -34,7 +34,7 @@ P0 : fait perdre ou trompe gravement. P1 : à régler avant les proches. P2 : g�
 
 ### P0
 
-- L'application se ferme au démarrage avec Vulkan : apparu le 25/12 avec la PR 203, trouvé par les contrôles GitHub, corrigé dans la PR 206, à intégrer (15.25). Aucune APK livrée ne le contient.
+- L'application se ferme au démarrage avec Vulkan : apparu le 25/12 avec la PR 203, trouvé par les contrôles GitHub, corrigé et intégré (PR 206) ; démarrage à confirmer sur émulateur (15.25). Aucune APK livrée ne le contient.
 
 Un autre point empêche de déclarer le P0 clos : le plantage natif vu en roulant avec l'Alpha 5. Sa cause probable est corrigée (PR 154), son déclencheur n'a jamais été reproduit (O9). Il se juge sur le téléphone puis en voiture.
 
@@ -65,7 +65,7 @@ Un autre point empêche de déclarer le P0 clos : le plantage natif vu en roulan
 | Écrans et formulaires refaits le 25/12, vus seulement en rendu Robolectric | 17.2, 17.11, 17.17, U6 | Écrans, Application | émulateur |
 | Transitions codées, à voir en mouvement ; fluidité à mesurer | 17.20, 15.21 à 15.24 | Écrans, Carte | émulateur puis téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
-| Carte noire environ 2 s au passage en nuit : corrigé dans la PR 206 | 16.4 | Carte, Application | intégration puis émulateur |
+| Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
 | Fermetures et travaux affichés, pas évités par l'itinéraire : association aux tronçons à mesurer d'abord | 3.4 à 3.6, T9 | Maps | code, après la PR 195 |
@@ -96,7 +96,6 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
-- **16.4** Les trois thèmes devaient rester accessibles dans les réglages, avec Clarté sélectionné par défaut et une gestion cohérente des modes jour et nuit. Carte noire environ 2 s au passage en nuit : corrigé dans la PR 206, filmé sur ordinateur, à intégrer puis à revoir.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
 - **24.2** Préparer la compilation de VoltNav sur iPhone. PR pas intégrée ; jamais lancée sur un vrai iPhone.
 - **24.6** Conserver les mêmes fonctionnalités énergétiques. Écrans énergie, garage et recharge absents sur iPhone.

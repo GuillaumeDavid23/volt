@@ -1,0 +1,11 @@
+# The GPS is back: the warning goes away by itself and the guidance goes on.
+appId: fr.hexoria.volt.debug
+name: Guidance goes on when the position is back
+tags: [reroute]
+---
+- extendedWaitUntil:
+    notVisible: Position lost
+    timeout: 60000
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: position-back

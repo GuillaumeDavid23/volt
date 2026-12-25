@@ -81,10 +81,14 @@ object IrvePack {
             source = SOURCE,
             // Optional eleventh column (packs built since Alpha 4 campaign 3).
             town = f.getOrNull(TOWN)?.trim()?.ifEmpty { null },
+            // Optional twelfth column (packs built since 6.1). Nearly all are the same text: kept once.
+            hours = f.getOrNull(HOURS)?.trim()?.ifEmpty { null }?.let { if (it == ALWAYS) ALWAYS else it },
         )
     }
 
     private const val TOWN = 10
+    private const val HOURS = 11
+    private const val ALWAYS = "24/7"
 }
 
 /** Fixed-size lat/lon grid over a station list; good enough for a country-sized set. */

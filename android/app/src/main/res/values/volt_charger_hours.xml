@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Opening hours of a charging station, as its operator declared them (IRVE open data). Never a proof it is open. -->
+  <string name="volt_charger_hours">Declared hours: %1$s</string>
+  <string name="volt_charger_hours_always">Declared open 24 hours a day</string>
+  <string name="volt_charger_hours_closed_today">Declared closed today</string>
+  <string name="volt_charger_hours_unknown">Opening hours unknown</string>
+  <string name="volt_charger_closed_then">Closed when you get there according to its declared hours (%1$s)</string>
+  <string name="volt_charger_closed_that_day">Closed that day according to its declared hours</string>
+  <!-- %1$s: distance in km, %2$s: duration, %3$s: price in euros. -->
+  <string name="volt_charger_detour_cost">Detour: %1$d km, %2$s, about %3$s of energy</string>
+</resources>

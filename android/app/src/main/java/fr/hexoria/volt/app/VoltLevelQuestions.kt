@@ -245,12 +245,13 @@ object VoltLevelQuestions {
             val place = VoltPlaceStore.get(context, kind)
             place != null && VoltUsualCharge.kw(context, kind) != null && near(place.lat, place.lon)
         }
+        val said = usual || VoltDestinationCharge.saidToCharge(context, ::near)
         val planned = RoutingController.get().isNavigating && Framework.nativeGetRoutePoints()
             .any { VoltAutoStops.isChargingStop(it) && near(it.mLat, it.mLon) }
         return when {
             planned -> LevelWatch.Place.PLANNED_CHARGE
 
-            usual -> LevelWatch.Place.USUAL_CHARGE
+            said -> LevelWatch.Place.USUAL_CHARGE
 
             VoltRouteCharging.stationsNear(here.latitude, here.longitude, AT_STATION_KM).isNotEmpty() ->
                 LevelWatch.Place.NEAR_STATION

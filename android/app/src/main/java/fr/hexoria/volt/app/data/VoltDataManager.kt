@@ -326,14 +326,16 @@ object VoltDataManager {
         if (!unsigned && maps != null && BuildConfig.DEBUG) {
             runCatching { applyMaps(maps) }.onFailure { e -> Log.w(TAG, "Maps: ${e.message}") }
         }
-        val wanted = mapRegions() + request.coming
+        val asked = mapRegions() + request.coming + request.around
+        val read = catalog.manifestsFor(asked).associateWith { runCatching { manifest(it, keys) } }
+        // One country that cannot be read leaves the others; nothing is said of its regions but that it failed.
+        val failed = read.filterValues { it.isFailure }.keys
+        val error = failed.firstNotNullOfOrNull { read.getValue(it).exceptionOrNull() }
+        if (error != null && (failed.size == read.size || error.message == ACCESS_DENIED)) throw error
+        val known = asked.filterNot { r -> failed.any { it.covers(r) } }.toSet()
+        val wanted = known intersect (mapRegions() + request.coming)
         val regions = wanted - request.held
-        val known = wanted + request.around
-        val manifests = catalog.manifestsFor(known).map {
-            val bytes = fetch(it.url, it.sha256)
-            checkSignature(bytes, it.url, keys)
-            DataPackManifest.parse(String(bytes, Charsets.UTF_8), BuildConfig.DEBUG)
-        }
+        val manifests = read.values.mapNotNull { it.getOrNull() }
         val installed = installed(context)
         val device = DataPackDevice(
             freeBytes = VoltPlacesStore.dir(context).usableSpace,
@@ -352,7 +354,14 @@ object VoltDataManager {
             installed = installed,
             unused = DataPackPlan.unused(manifests, wanted, installed),
             unsigned = unsigned,
+            lastError = error?.let(::said),
         )
+    }
+
+    private fun manifest(ref: DataCatalog.CountryManifestRef, keys: List<ByteArray>): DataPackManifest {
+        val bytes = fetch(ref.url, ref.sha256)
+        checkSignature(bytes, ref.url, keys)
+        return DataPackManifest.parse(String(bytes, Charsets.UTF_8), BuildConfig.DEBUG)
     }
 
     /**
@@ -440,7 +449,7 @@ object VoltDataManager {
             doneBytes = groups.flatten().filter { it.id in installed }.sumOf { it.size },
             totalBytes = total,
             lastCancelled = cancelled,
-            lastError = error?.takeIf { !cancelled && !opener.offWifi }?.let { it.message ?: it.javaClass.simpleName },
+            lastError = error?.takeIf { !cancelled && !opener.offWifi }?.let(::said) ?: planned.lastError,
         )
     }
 
@@ -455,6 +464,8 @@ object VoltDataManager {
             return VoltDataManager.open(url, from)
         }
     }
+
+    private fun said(e: Throwable): String = e.message ?: e.javaClass.simpleName
 
     private fun after(action: DataPackAction, installed: Set<String>, offWifi: Boolean) = when {
         action.entry.id in installed -> DataPackAction.UpToDate(action.entry)

@@ -234,6 +234,7 @@ class RefuelTest {
     @Test
     fun `without a list of stations a risk of running dry is still said and nothing else`() {
         val risk = FuelProposal.withoutStations(FuelNeed.BREAKDOWN, 12.0)!!
+        assertTrue("not « no station on the route »", risk.noList)
         assertEquals(null, risk.choice)
         assertEquals(12.0, risk.rangeKm, 0.0)
         FuelNeed.entries.filter { it != FuelNeed.BREAKDOWN }.forEach {

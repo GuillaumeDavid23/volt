@@ -184,6 +184,7 @@
   <string name="volt_replace_more_time">+%1$s</string>
   <string name="volt_replace_less_time">−%1$s</string>
   <string name="volt_replace_cost">≈ %1$s</string>
+  <string name="volt_replace_tesla">déclarée ouverte à toutes les marques, avec l’app Tesla</string>
   <string name="volt_replace_detour">détour %1$d km</string>
   <string name="volt_replace_replans">les arrêts suivants sont replanifiés</string>
   <string name="volt_replace_failed">Le trajet a changé entre-temps : réessayez.</string>

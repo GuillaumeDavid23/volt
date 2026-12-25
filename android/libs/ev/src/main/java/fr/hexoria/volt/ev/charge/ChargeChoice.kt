@@ -91,6 +91,9 @@ object Networks {
         return plain.split(NON_ALNUM).filter { it.isNotEmpty() && it !in NOISE }.joinToString(" ")
     }
 
+    /** Open to other makes, but only through its own app (tesla.com, « Supercharging other EVs »). */
+    fun isTesla(network: String?): Boolean = key(network).split(' ').first() == "tesla"
+
     /**
      * The networks with the most chargers of at least [minKw], each under its most common spelling: the list the
      * driver picks preferred and avoided networks from.

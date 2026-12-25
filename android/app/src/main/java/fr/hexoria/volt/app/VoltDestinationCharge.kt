@@ -112,6 +112,18 @@ object VoltDestinationCharge {
         return shown?.takeIf { it.finish == TripKey.place(end.mLat, end.mLon) }?.advice?.returnNeedsPercent
     }
 
+    /** Level on arriving that spares a charge on the way back from the destination of [corridor]; null without one. */
+    internal fun wayBackPercent(context: Context, corridor: RouteCorridor, socPercent: Double): Double? {
+        val points = Framework.nativeGetRoutePoints()
+        val start = points.firstOrNull() ?: return null
+        val end = points.last()
+        val vehicle = VoltGarage.selected(context) ?: return null
+        val stay = stay(context, TripKey.place(end.mLat, end.mLon), end)
+        if (!stay.returnPlanned) return null
+        val prefs = PlannerPreferences.of(vehicle.chargeChoice)
+        return DestinationCharge.wayBackPercent(stay, trip(context, corridor, socPercent, start to end, prefs))
+    }
+
     /** The driver said more about the destination on screen. */
     fun set(context: Context, stay: DestinationStay) {
         val finish = shown?.finish ?: return

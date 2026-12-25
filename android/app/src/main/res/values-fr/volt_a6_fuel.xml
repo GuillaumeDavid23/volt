@@ -40,6 +40,10 @@
   <string name="volt_fuel_supermarkets">Privilégier les stations de supermarché</string>
   <string name="volt_fuel_hours_unknown">horaires inconnus</string>
   <string name="volt_fuel_no_station">Aucune station connue ne permet d’arriver avec une réserve. Faites le plein avant de partir.</string>
+  <string name="volt_fuel_no_list">Le fichier des prix n’est pas encore sur ce téléphone : VoltNav ne peut pas désigner de station sur cet itinéraire. Cherchez-en une sur la carte.</string>
+  <string name="volt_fuel_no_list_yet">Pas encore de station conseillée : le fichier des prix n’est pas sur ce téléphone. « Station la plus proche » montre celles de la carte, sans prix.</string>
+  <string name="volt_fuel_why_average">Moyenne du véhicule : %1$s l/100 km. Ce trajet tient compte des vitesses, de la météo, de la température du moteur et de vos pleins.</string>
+  <string name="volt_fuel_why_catalogue">Chiffre du catalogue : %1$s l/100 km, bas pour une conduite réelle. Ce trajet tient compte des vitesses, de la météo, de la température du moteur et de vos pleins.</string>
   <string name="volt_fuel_file">Fichier des prix du %1$s · %2$s</string>
   <string name="volt_fuel_file_old">Fichier des prix ancien, du %1$s : à vérifier sur place · %2$s</string>
   <string name="volt_fuel_other_stations">Autres stations</string>

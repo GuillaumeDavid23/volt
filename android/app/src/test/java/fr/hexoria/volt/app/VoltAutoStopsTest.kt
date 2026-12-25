@@ -2,8 +2,14 @@ package fr.hexoria.volt.app
 
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
+import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.ChargingStation
+import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.StationOnRoute
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,5 +71,28 @@ class VoltAutoStopsTest {
     fun aStopTheCoreDoesNotTakeIsNotCounted() {
         FailedRoute.room = 1
         assertEquals(1, VoltAutoStops.addToRoute(two))
+    }
+
+    @Test
+    fun aLevelConfirmedAfterAChargeGoesBeforeThePlan() {
+        val station = ChargingStation("s", "Lidl", 47.3, 5.0, 150.0, setOf(Connector.CCS), source = "t")
+        fun stop(arrival: Double) = ChargeStop(StationOnRoute(station, 10.0, 0.0), arrival, 60.0, 600.0)
+        val mark = RouteMarkData("", "", RouteMarkType.Intermediate, 0, true, false, false, 47.3, 5.0)
+        val planned = VoltAutoStops.Entry("s", stop(29.0), 1)
+        VoltAutoStops.replaceAll(null, listOf(Triple(47.3, 5.0, planned)))
+        VoltAutoStops.afterCharge(mark, stop(22.0))
+        val after = VoltAutoStops.chargeEntry(mark)!!
+        assertEquals(22.0, after.stop!!.arrivalSocPercent, 0.0)
+        assertTrue(after.afterCharge)
+        VoltAutoStops.replaceAll(null, listOf(Triple(47.3, 5.0, planned)))
+        assertEquals("a new plan", planned, VoltAutoStops.chargeEntry(mark))
+
+        // The same at a charger the driver chose.
+        VoltAutoStops.clear()
+        VoltAutoStops.addDriverCharger(47.3, 5.0)
+        VoltAutoStops.setDriverCharges(listOf(Triple(47.3, 5.0, planned)))
+        VoltAutoStops.afterCharge(mark, stop(22.0))
+        assertEquals(22.0, VoltAutoStops.chargeEntry(mark)!!.stop!!.arrivalSocPercent, 0.0)
+        VoltAutoStops.restore(emptyList())
     }
 }

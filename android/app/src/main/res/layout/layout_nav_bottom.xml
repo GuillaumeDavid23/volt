@@ -514,7 +514,7 @@
             android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
             android:textAppearance="@style/Volt.TextAppearance.Label"
-            tools:text="155 km · 15 % prévus · arr. 16:52 · ⚡ 30 min" />
+            tools:text="155 km · 15 % prévus · arr. 16:52 · 30 min charge" />
         </LinearLayout>
       </LinearLayout>
 
@@ -570,22 +570,26 @@
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
+          android:background="?selectableItemBackground"
+          android:contentDescription="@string/volt_nav_cmd_voice"
           android:gravity="center"
           android:minHeight="@dimen/volt_nav_command_min_height"
-          android:orientation="vertical">
+          android:orientation="vertical"
+          android:paddingTop="@dimen/volt_space_xs"
+          android:paddingBottom="@dimen/volt_space_xs">
 
           <ImageView
             android:id="@+id/tts_volume"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/nav_icon_size"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/volt_nav_cmd_voice"
+            android:layout_height="@dimen/volt_nav_command_icon"
+            android:importantForAccessibility="no"
             android:scaleType="center"
             app:srcCompat="@drawable/ic_voice_on" />
 
           <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_xxs"
             android:gravity="center"
             android:importantForAccessibility="no"
             android:maxLines="2"
@@ -601,19 +605,23 @@
           app:drawableTint="?iconTint" />
 
         <LinearLayout
+          android:id="@+id/volt_nav_cmd_settings"
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
+          android:background="?selectableItemBackground"
+          android:contentDescription="@string/volt_nav_cmd_settings"
           android:gravity="center"
           android:minHeight="@dimen/volt_nav_command_min_height"
-          android:orientation="vertical">
+          android:orientation="vertical"
+          android:paddingTop="@dimen/volt_space_xs"
+          android:paddingBottom="@dimen/volt_space_xs">
 
           <ImageView
             android:id="@+id/settings"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/nav_icon_size"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/volt_nav_cmd_settings"
+            android:layout_height="@dimen/volt_nav_command_icon"
+            android:importantForAccessibility="no"
             android:scaleType="center"
             app:srcCompat="@drawable/ic_settings"
             app:tint="?iconTint" />
@@ -621,6 +629,7 @@
           <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_xxs"
             android:gravity="center"
             android:importantForAccessibility="no"
             android:maxLines="2"

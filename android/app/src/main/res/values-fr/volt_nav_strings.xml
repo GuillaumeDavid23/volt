@@ -14,7 +14,7 @@
   <string name="volt_nav_next_km">%1$d\u00A0km</string>
   <string name="volt_nav_next_arrival">arr. %1$s</string>
   <string name="volt_nav_next_soc">%1$d %% à l\'arrivée</string>
-  <string name="volt_nav_next_charge">⚡\u00A0%1$s</string>
+  <string name="volt_nav_next_charge">%1$s de recharge</string>
   <string name="volt_nav_next_unnamed">Prochaine recharge</string>
   <string name="volt_nav_h_min">%1$d\u00A0h\u00A0%2$02d</string>
   <string name="volt_nav_min">%1$d\u00A0min</string>
@@ -23,6 +23,6 @@
   <string name="volt_notif_next_stop">Recharge : %1$s</string>
   <string name="volt_nav_back_title">Arrêter la navigation ?</string>
   <string name="volt_nav_back_continue">Continuer</string>
-  <string name="volt_nav_back_stop">Terminer</string>
+  <string name="volt_nav_back_stop">Terminer le trajet</string>
   <string name="volt_nav_back_keep">Arrêter et garder la destination</string>
 </resources>

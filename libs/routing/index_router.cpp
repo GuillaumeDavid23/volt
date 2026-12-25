@@ -676,6 +676,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       m_activeVariant = 0;
     }
     result.MakeFrom(GetName(), std::move(route));
+    result.m_voltTripId = m_vehicleType == VehicleType::Car && m_trip ? m_trip->m_id : 0;
   }
   if (auto request = std::exchange(m_inlineAlternatives, std::nullopt); request && ok)
   {
@@ -711,6 +712,7 @@ RouterResultCode IndexRouter::CalculateAlternatives(RouterDelegate const & deleg
   // A copy: a request for the same trip (stops added) cancels this search and keeps it for after its route.
   auto const request = m_pendingAlternatives;
   result.m_routesId = request->m_tripId;
+  result.m_voltTripId = request->m_tripId;
   try
   {
     m_requestRoutingOptions = request->m_options;

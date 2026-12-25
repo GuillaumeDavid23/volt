@@ -68,8 +68,9 @@ void RoutingSession::Init(PointCheckCallback const & pointCheckCallback)
 void RoutingSession::OnAlternatives(std::shared_ptr<RoutesResult> const & alternatives)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  // Never once the driver started the route.
-  if (m_isFollowing || alternatives->m_routes.empty())
+  // Only for the trip of the route on screen, and never once the driver started it.
+  if (m_isFollowing || alternatives->m_routes.empty() || !m_lastResult ||
+      m_lastResult->m_voltTripId != alternatives->m_routesId)
     return;
   m_tripVariants = alternatives;
   m_tripVariants->m_activeIdx = 0;
@@ -179,7 +180,11 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
                            [this, readyCallback](std::shared_ptr<RoutesResult> const & result, RouterResultCode code)
   {
     AssignRoute(result, code);
-    readyCallback(result ? *result : RoutesResult{}, code);
+    // VoltNav: the direct route of the same trip comes with the trip's variants (see AssignRoute).
+    bool const withTripVariants = std::exchange(m_tripVariantsRedrawn, false);
+    readyCallback(withTripVariants ? *m_lastResult : (result ? *result : RoutesResult{}), code);
+    if (withTripVariants && m_alternativesCallback)
+      m_alternativesCallback(*m_tripVariants, true /* shown */);
   }, onNeedMoreMaps, onRemoveRoute, m_progressCallback, timeoutSec, options);
 }
 
@@ -790,6 +795,23 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
   m_reachedFollowedTrack = m_reachedFollowedTrack && IsTrackRoute();
 
   m_lastResult = result;
+
+  // VoltNav: variants of another trip are not this route's. A direct route asked again for the same trip (stops
+  // removed, battery changed) is the picked variant: shown with the others, same indices.
+  if (m_tripVariants && result->m_voltTripId != m_tripVariants->m_routesId)
+  {
+    m_tripVariants.reset();
+  }
+  else if (m_tripVariants && !m_isFollowing && m_checkpoints.GetPoints().size() == 2 && result->m_routes.size() == 1 &&
+           m_tripVariants->m_routes.size() > 1)
+  {
+    auto merged = std::make_shared<RoutesResult>(*m_tripVariants);
+    merged->m_routesId = result->m_routesId;
+    merged->m_voltTripId = result->m_voltTripId;
+    merged->m_routes[merged->m_activeIdx] = result->m_routes.front();
+    m_lastResult = std::move(merged);
+    m_tripVariantsRedrawn = true;
+  }
 
   m_speedCameraManager.Reset();
   m_speedCameraManager.SetRoute(m_route);

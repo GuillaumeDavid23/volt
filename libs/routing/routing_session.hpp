@@ -258,6 +258,7 @@ private:
   ReadyCallback m_rebuildReadyCallback;
   AlternativesReadyCallback m_alternativesCallback;
   std::shared_ptr<RoutesResult> m_tripVariants;
+  bool m_tripVariantsRedrawn = false;
   NeedMoreMapsCallback m_needMoreMapsCallback;
   RemoveRouteCallback m_removeRouteCallback;
   ProgressCallback m_progressCallback;

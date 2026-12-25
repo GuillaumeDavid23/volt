@@ -162,6 +162,7 @@ public:
     active.SetGeometry(kTestRoute.begin(), kTestRoute.end());
     FillSubroutesInfo(active);
     result.MakeFrom(GetName(), std::move(active));
+    result.m_voltTripId = result.m_routesId;
     m_pending = needAlternatives && m_defer;
     return RouterResultCode::NoError;
   }
@@ -1386,6 +1387,22 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesAp
     selected.Signal();
   });
   TEST(selected.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ());
+
+  // A route of another trip: the old variants are gone as soon as it is ready.
+  TimedSignal otherTrip;
+  bool variantsAtReady = true;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    m_session->SetRoutingCallbacks([&](RoutesResult const &, RouterResultCode)
+    {
+      variantsAtReady = m_session->GetTripVariants() != nullptr;
+      otherTrip.Signal();
+    }, nullptr, nullptr, nullptr);
+    m_session->SetAlternativesReadyCallback(nullptr);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(otherTrip.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ());
+  TEST(!variantsAtReady, ());
 }
 
 // VoltNav: once the driver started the route, late alternatives are not given.

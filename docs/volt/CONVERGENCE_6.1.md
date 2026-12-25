@@ -68,7 +68,7 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 | Pas de réglage « éviter Paris » ni « éviter les petites routes » | 2.10, 2.11 | Maps, Navigation | code |
 | Choix des cartes dans l'invitation codé, pas encore intégré | 14.9, 26.5 | Testeurs, Application | intégration |
 | Une nouvelle version des cartes fait tout retélécharger | 14.22, 33.9 | Maps | étude faite |
-| Textes VoltNav en anglais dans les langues autres que le français | E10 | Écrans | à cadrer |
+| Textes VoltNav en anglais dans les langues autres que le français : pas dans la 6.1. Le français et l'anglais sont complets (2 063 textes) ; chaque autre langue demande environ 13 500 mots relus par quelqu'un qui la parle, et les premiers testeurs parlent français | E10 | Écrans | après la 6.1, à confirmer par Guillaume |
 | Mise à jour mensuelle des lieux écrite, jamais lancée en vrai ; cartes encore fabriquées à la main | 13.1, 13.19, 29.12 | Recherche, Guillaume | sources de janvier, puis accord |
 
 Les autres points ouverts des audits demandent surtout un essai : ils sont dans la dernière partie du cahier des charges.

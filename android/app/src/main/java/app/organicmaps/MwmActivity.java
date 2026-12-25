@@ -1118,7 +1118,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onBackPressed()
   {
-    if (!handleBackPress())
+    // VoltNav: the opened planning panel folds first; its close button leaves the trip at once.
+    if (!fr.hexoria.volt.app.VoltNavBack.foldPlanning(this) && !handleBackPress())
     {
       try
       {

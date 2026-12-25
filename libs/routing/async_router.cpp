@@ -239,6 +239,21 @@ void AsyncRouter::ClearState()
   lock_guard ul(m_guard);
 
   m_clearState = true;
+  m_keepTrip = false;
+  m_cachedRoutesId = 0;
+  m_threadCondVar.notify_one();
+
+  ResetDelegate();
+}
+
+void AsyncRouter::RetireRoute()
+{
+  lock_guard ul(m_guard);
+
+  // A full clear still to do wins.
+  if (!m_clearState)
+    m_keepTrip = true;
+  m_clearState = true;
   m_cachedRoutesId = 0;
   m_threadCondVar.notify_one();
 
@@ -308,8 +323,12 @@ void AsyncRouter::ThreadFunc()
 
       if (m_clearState && m_router)
       {
-        m_router->ClearState();
+        if (m_keepTrip)
+          m_router->RetireRoute();
+        else
+          m_router->ClearState();
         m_clearState = false;
+        m_keepTrip = false;
       }
 
       if (m_threadExit)
@@ -390,7 +409,7 @@ void AsyncRouter::CalculateRoute()
       hasDeferred = cacheIsValid && needAlternatives && m_alternativesCallback && router->HasDeferredAlternatives();
       if (hasDeferred)
         return;
-      router->DropAlternatives();
+      router->SuspendAlternatives();
       m_isCalculating = false;
     });
 
@@ -479,7 +498,11 @@ void AsyncRouter::CalculateRoute()
   }
   else if (hasDeferred)
   {
-    router->DropAlternatives();
+    // Superseded, or missing maps: the route would not be the same with them.
+    if (code == RouterResultCode::NoError)
+      router->SuspendAlternatives();
+    else
+      router->DropAlternatives();
     setIdle();
   }
 

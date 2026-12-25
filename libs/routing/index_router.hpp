@@ -82,6 +82,7 @@ public:
   // IRouter overrides:
   std::string GetName() const override { return m_name; }
   void ClearState() override;
+  void RetireRoute() override;
 
   void SetGuides(GuidesTracks && guides) override;
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
@@ -96,6 +97,7 @@ public:
   bool HasDeferredAlternatives() const override { return m_pendingAlternatives.has_value(); }
   RouterResultCode CalculateAlternatives(RouterDelegate const & delegate, RoutesResult & result) override;
   void DropAlternatives() override;
+  void SuspendAlternatives() override;
   bool SelectTripVariant(uint64_t tripId, size_t idx) override;
 
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).

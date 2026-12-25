@@ -55,6 +55,9 @@ public:
 
   /// Clear all temporary buffers.
   virtual void ClearState() = 0;
+  /// VoltNav: the same before another build of what may be the same trip (stops added): its variants stay known, or
+  /// still to compute.
+  virtual void RetireRoute() { ClearState(); }
 
   virtual void SetGuides(GuidesTracks && guides) = 0;
 
@@ -100,6 +103,8 @@ public:
   }
   /// Forgets the deferred routes CalculateAlternatives() would compute (and what they hold).
   virtual void DropAlternatives() {}
+  /// Frees what the deferred routes hold: another request comes first, they are still due if it is for their trip.
+  virtual void SuspendAlternatives() {}
   /// Picks variant |idx| of trip |tripId| (CalculateAlternatives' result id) for the next builds, stops added or not.
   virtual bool SelectTripVariant(uint64_t /* tripId */, size_t /* idx */) { return false; }
 };

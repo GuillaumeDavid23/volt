@@ -8,7 +8,6 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChargeTariffPack
 import fr.hexoria.volt.ev.garage.GarageVehicle
-import java.util.Calendar
 import java.util.concurrent.Executors
 
 /**
@@ -19,7 +18,7 @@ import java.util.concurrent.Executors
 object VoltChargeTariffs {
     private const val TAG = "VoltTariffs"
     private const val ASSET = "volt/charge_tariffs.tsv"
-    private const val MIN_PER_HOUR = 60
+    private const val FRANCE = "FR"
 
     @Volatile
     private var pack: ChargeTariffPack = ChargeTariffPack.EMPTY
@@ -58,11 +57,7 @@ object VoltChargeTariffs {
     fun plannerPrefs(context: Context, base: PlannerPreferences? = null): PlannerPreferences {
         val vehicle = VoltGarage.selected(context)
         val prefs = base ?: PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
-        return prefs.copy(pricing = pricing(vehicle), departureMinuteOfDay = minuteOfDayNow())
-    }
-
-    fun minuteOfDayNow(): Int {
-        val now = Calendar.getInstance()
-        return now.get(Calendar.HOUR_OF_DAY) * MIN_PER_HOUR + now.get(Calendar.MINUTE)
+        // Prices and hours of the chargers are both those of the French file.
+        return prefs.copy(pricing = pricing(vehicle)).leavingAt(VoltStationClock.now(FRANCE))
     }
 }

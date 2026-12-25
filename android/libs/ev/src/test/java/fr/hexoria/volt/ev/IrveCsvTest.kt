@@ -15,7 +15,7 @@ class IrveCsvTest {
         "nom_enseigne", "nom_operateur", "id_station_itinerance", "nom_station", "condition_acces",
         "id_pdc_itinerance", "puissance_nominale", "prise_type_2", "prise_type_combo_ccs", "prise_type_chademo",
         "paiement_cb", "tarification", "colonne_future", "consolidated_longitude", "consolidated_latitude",
-        "datagouv_last_modified", "consolidated_commune",
+        "datagouv_last_modified", "consolidated_commune", "horaires",
     ).joinToString(",")
 
     @Suppress("LongParameterList")
@@ -34,9 +34,10 @@ class IrveCsvTest {
         brand: String = "Réseau A",
         modified: String = "2026-12-01T10:00:00+00:00",
         town: String = "Paris",
+        hours: String = "24/7",
     ) = listOf(
         brand, "Opérateur", station, "Station  $station", access, point, kw, t2, ccs, chademo, cb, pricing, "x",
-        lon, lat, modified, town,
+        lon, lat, modified, town, hours,
     ).joinToString(",")
 
     private fun convert(vararg rows: String): Pair<IrveCsv.Stats, IrvePack.Result> {
@@ -111,7 +112,7 @@ class IrveCsvTest {
         // The pack itself is plain gzip TSV, same as tools/volt/irve_pack.py writes.
         val text = GZIPInputStream(out.toByteArray().inputStream()).bufferedReader().readText()
         assertEquals(
-            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\tParis\n",
+            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\tParis\t24/7\n",
             text.lines().drop(4).joinToString("\n"),
         )
     }
@@ -147,5 +148,23 @@ class IrveCsvTest {
         val station = pack.stations.single()
         assertEquals("Opérateur", station.network)
         assertEquals("Saumur", station.town)
+    }
+
+    @Test
+    fun theDeclaredHoursAreKeptUnlessThePointsDisagree() {
+        val shop = "\"Mo-Fr 08:00-12:00,Mo-Fr 14:00-18:00\""
+        val (_, pack) = convert(
+            row("A", "A1", "50", ccs = "true", hours = shop),
+            row("A", "A2", "50", ccs = "true", hours = shop),
+            row("B", "B1", "50", ccs = "true"),
+            row("B", "B2", "50", ccs = "true", hours = shop),
+            row("B", "B3", "50", ccs = "true"),
+            row("C", "C1", "50", ccs = "true", hours = ""),
+            row("D", "D1", "50", ccs = "true", hours = "x".repeat(401)),
+        )
+        assertEquals(
+            listOf("Mo-Fr 08:00-12:00,Mo-Fr 14:00-18:00", null, null, null),
+            pack.stations.map { it.hours },
+        )
     }
 }

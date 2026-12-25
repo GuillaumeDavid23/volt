@@ -49,13 +49,7 @@ object VoltChargeChoiceDialog {
         val avoided = c.avoidedNetworks.toMutableSet()
         form.addView(networksButton(ctx, R.string.volt_choice_preferred, preferred))
         form.addView(networksButton(ctx, R.string.volt_choice_avoided, avoided))
-        form.addView(label(ctx, R.string.volt_choice_network_prices))
-        val prices = EditText(ctx).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            hint = ctx.getString(R.string.volt_choice_network_prices_hint)
-            setText(c.subscriptions.entries.joinToString("\n") { "${it.key} : ${number(it.value)}" })
-        }
-        form.addView(prices)
+        val prices = pricesField(form, c)
         val maxPrice = numberField(form, R.string.volt_choice_max_price, c.maxEurPerKwh)
         val maxDetour = numberField(form, R.string.volt_choice_max_detour, c.maxDetourMin)
         val perEuro = numberField(form, R.string.volt_choice_seconds_per_euro, c.secondsPerEuro)
@@ -88,6 +82,16 @@ object VoltChargeChoiceDialog {
             VoltGarage.get(turned).vehicles.firstOrNull { it.id == vehicle.id }?.let { show(turned, it, onSaved) }
         }
         return form
+    }
+
+    private fun pricesField(form: LinearLayout, c: ChargeChoicePrefs): EditText {
+        form.addView(label(form.context, R.string.volt_choice_network_prices))
+        return EditText(form.context).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            hint = context.getString(R.string.volt_choice_network_prices_hint)
+            setText(c.subscriptions.entries.joinToString("\n") { "${it.key} : ${number(it.value)}" })
+            form.addView(this)
+        }
     }
 
     /** Battery wanted on arrival and whether it is strict (Hesdin: a short charge just before arriving). */

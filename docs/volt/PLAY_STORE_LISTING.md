@@ -69,6 +69,21 @@ Une question ou un problème : contact@hexoria.fr
 | Politique de confidentialité | https://volt.hexoria.fr/confidentialite |
 | Prix, publicité, achats | Gratuite, sans publicité, sans achat |
 
+**Nouveautés de la première version de test** (500 au plus)
+
+```text
+Première version de VoltNav pour ses testeurs.
+
+À essayer :
+• Choisissez votre véhicule et préparez un trajet : VoltNav estime ce qu’il vous restera à l’arrivée.
+• Téléchargez les cartes autour de vous, puis cherchez une adresse en mode avion.
+• Cherchez la borne ou la station la plus proche.
+
+Un défaut, une idée ? Réglages, Programme de testeurs, Signaler un problème.
+
+VoltNav est en test : gardez une marge d’énergie et suivez toujours la signalisation.
+```
+
 ## 2. Ce que le texte ne dit pas, et pourquoi
 
 À ajouter seulement quand la preuve existe.

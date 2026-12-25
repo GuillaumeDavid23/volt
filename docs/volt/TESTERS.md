@@ -418,3 +418,5 @@ Cette APK ne sert que sur l'émulateur : `10.0.2.2` n'existe pas sur un téléph
 publiques. À jouer : créer un profil sans code, noter le code de récupération, effacer les données de l'application,
 retrouver le profil avec le code, changer de pseudo, supprimer le profil ; puis entrer avec l'invitation et choisir un
 pseudo ; vérifier que les cinq partages sont éteints, en allumer un, puis tout effacer.
+
+Les scénarios de la 6.1, avec un réseau qui coupe ou qui perd les réponses : [TESTERS_EMULATOR.md](TESTERS_EMULATOR.md).

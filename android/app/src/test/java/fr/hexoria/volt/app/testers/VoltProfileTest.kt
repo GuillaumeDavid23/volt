@@ -179,6 +179,18 @@ class VoltProfileTest {
         assertEquals("", VoltProfiles.check("Zoé")) // free again
     }
 
+    /** The code is given once: a rotation while the server answers must not lose it. */
+    @Test
+    fun theCodeComesToTheScreenThatIsThere() {
+        val a = open()
+        a.type(R.id.volt_profile_name, "Zoé")
+        (a.v(R.id.volt_profile_age) as CompoundButton).isChecked = true
+        a.v(R.id.volt_profile_save).performClick()
+        a.recreate()
+        wait("the code is lost") { a.sees(R.id.volt_profile_code_page) }
+        assertTrue((a.v(R.id.volt_profile_code) as TextView).text.isNotEmpty())
+    }
+
     @Test
     fun aTakenNameIsSaidWhereItIsTyped() {
         VoltTesters.client.register("Paul", null, true, TesterClient.Installation(OTHER_PHONE, 1, "android"))

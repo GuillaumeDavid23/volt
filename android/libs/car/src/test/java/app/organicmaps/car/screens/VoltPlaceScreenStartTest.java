@@ -17,7 +17,9 @@ import androidx.car.app.ScreenManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarColor;
+import androidx.car.app.model.CarText;
 import androidx.car.app.model.Distance;
+import androidx.car.app.model.DurationSpan;
 import androidx.car.app.model.Pane;
 import androidx.car.app.model.PaneTemplate;
 import androidx.car.app.model.Row;
@@ -41,6 +43,8 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.ev.nav.NavTripSummary;
+import fr.hexoria.volt.ev.nav.StopAhead;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -293,6 +297,25 @@ public class VoltPlaceScreenStartTest
                      .stream()
                      .map(Object::toString)
                      .toList());
+  }
+
+  /// As on the phone and during the guidance.
+  @Test
+  public void theDurationCountsThePlannedCharging()
+  {
+    final NavTripSummary summary =
+        NavTripSummary.Companion.compute(0L, 3600L, 250.0, List.of(new StopAhead("A", 100.0, 20.0, 1800L)), null);
+    VoltCarTripSource.set(info -> summary);
+    try
+    {
+      final CarText title = lastRow(pane()).getTitle();
+      final DurationSpan span = (DurationSpan) title.getSpans().get(0).getCarSpan();
+      assertEquals(5400, span.getDurationSeconds());
+    }
+    finally
+    {
+      VoltCarTripSource.set(null);
+    }
   }
 
   @Test

@@ -367,7 +367,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       return;
 
     // TODO (AndrewShkrob): Need to rebuild the route with updated driving options
-    Logger.d(TAG, "Driving options changed");
+    // Volt: until then the driver is told.
+    CarToast.makeText(getCarContext(), R.string.volt_car_options_next_route, CarToast.LENGTH_LONG).show();
   }
 
   @NonNull
@@ -466,10 +467,12 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     // Volt: arrival and remaining time count the planned charging, like the phone panel and notification.
     mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
                                     tripText(info), info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
-    mVoltSpeedAssist.maybeAlert(getCarContext());
     // Volt: an alert replaces the one on screen, and a question matters more.
     if (!mVoltQuestion.isVisible())
+    {
+      mVoltSpeedAssist.maybeAlert(getCarContext());
       VoltCarRoadEvents.maybeAlert(getCarContext());
+    }
     if (mHostNavigationActive)
       mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(mPositionLost ? null : info);

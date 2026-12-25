@@ -74,6 +74,14 @@ if [ "${FLOWS[0]}" = "$DIR/flows" ]; then
 fi
 adb shell cmd connectivity airplane-mode disable
 
+# GPS and network cut, background and process killed in the middle of the guidance.
+if [ "${FLOWS[0]}" = "$DIR/flows" ]; then
+  t0=$(date +%s); interrupted=pass
+  "$DIR/interruptions.sh" || { flows=1; interrupted=fail; }
+  printf 'interruptions\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$interrupted" >> "$VOLT_OUT/timings.tsv"
+  "$DIR/gps.sh" start 49.8941 2.2957
+fi
+
 # Online: the voice flow downloads 120 MB from the project release. VOLT_SKIP_VOICE=1 skips it.
 if [ "${VOLT_SKIP_VOICE:-0}" != 1 ] && [ "${FLOWS[0]}" = "$DIR/flows" ]; then
   t0=$(date +%s)

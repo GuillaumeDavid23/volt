@@ -5,6 +5,7 @@ name: Start navigation Amiens - Abbeville
 tags: [reroute]
 ---
 - launchApp
+- runFlow: sub/first_run.yaml
 - runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - runFlow: sub/locate.yaml

@@ -6,6 +6,7 @@ name: Garage and vehicle catalogue
 tags: [e2e, alpha3]
 ---
 - launchApp
+- runFlow: sub/first_run.yaml
 - runFlow: sub/home.yaml
 - extendedWaitUntil:
     visible:

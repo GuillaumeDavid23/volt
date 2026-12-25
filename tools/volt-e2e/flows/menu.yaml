@@ -4,6 +4,7 @@ name: Menus
 tags: [e2e]
 ---
 - launchApp
+- runFlow: sub/first_run.yaml
 - extendedWaitUntil:
     visible:
       id: volt_home_search

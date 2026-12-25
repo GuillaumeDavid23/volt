@@ -5,6 +5,7 @@ name: OBD2 simulation on and off
 tags: [e2e, obd]
 ---
 - launchApp
+- runFlow: sub/first_run.yaml
 - runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - tapOn:

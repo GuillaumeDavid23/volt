@@ -5,6 +5,7 @@ name: Charging stop and level confirmation
 tags: [e2e, alpha3]
 ---
 - launchApp
+- runFlow: sub/first_run.yaml
 - runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - tapOn:

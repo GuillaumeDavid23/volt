@@ -5,6 +5,7 @@ name: Experimental routing engine on and off
 tags: [e2e, maps]
 ---
 - launchApp
+- runFlow: sub/first_run.yaml
 - runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - tapOn:

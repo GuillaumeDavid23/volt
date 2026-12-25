@@ -1,0 +1,31 @@
+# Subflow: the 6.1 first run (VoltFirstRunActivity) comes before the map of a new install. The main button leaves
+# the first screen, which has no back button; the second one passes the vehicle and the maps. Waits at most 6 s.
+appId: fr.hexoria.volt.debug
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_first_run_root
+    timeout: 6000
+    optional: true
+- repeat:
+    while:
+      visible:
+        id: volt_first_run_root
+    times: 4
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: volt_first_run_back
+          commands:
+            - tapOn:
+                id: volt_first_run_second
+      - runFlow:
+          when:
+            notVisible:
+              id: volt_first_run_back
+          commands:
+            - tapOn:
+                id: volt_first_run_main
+                optional: true
+      - waitForAnimationToEnd

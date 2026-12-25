@@ -5,6 +5,7 @@ name: Natural voice download and preview
 tags: [e2e, voice]
 ---
 - launchApp
+- runFlow: sub/first_run.yaml
 - runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - tapOn:

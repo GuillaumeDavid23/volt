@@ -6,6 +6,7 @@ tags: [e2e, maps, places]
 ---
 - stopApp: com.google.android.documentsui
 - launchApp
+- runFlow: sub/first_run.yaml
 - extendedWaitUntil:
     visible:
       id: volt_home_search

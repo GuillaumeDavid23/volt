@@ -5,6 +5,7 @@ name: Search addresses, shops and chargers in the Somme
 tags: [e2e, maps]
 ---
 - launchApp
+- runFlow: sub/first_run.yaml
 - extendedWaitUntil:
     visible:
       id: volt_home_search

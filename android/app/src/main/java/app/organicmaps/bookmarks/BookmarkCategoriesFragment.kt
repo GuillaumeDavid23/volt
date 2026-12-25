@@ -163,7 +163,7 @@ class BookmarkCategoriesFragment :
                 getString(R.string.bookmarks_create_new_group),
                 getString(R.string.bookmarks_new_list_hint),
                 getString(R.string.bookmark_set_name),
-                getString(R.string.create),
+                getString(R.string.volt_form_create),
                 getString(R.string.cancel),
                 CategoryValidator.MAX_NAME_LENGTH,
                 this,

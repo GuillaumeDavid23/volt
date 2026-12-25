@@ -74,14 +74,12 @@
 
     <EditText
       android:id="@+id/volt_feedback_comment"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
+      style="@style/Volt.Field"
       android:layout_marginTop="@dimen/volt_space_m"
       android:hint="@string/volt_feedback_comment_hint"
       android:importantForAutofill="no"
       android:inputType="textMultiLine|textCapSentences"
-      android:maxLines="4"
-      android:minHeight="48dp" />
+      android:maxLines="4" />
 
     <TextView
       android:layout_width="match_parent"

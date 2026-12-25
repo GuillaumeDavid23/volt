@@ -1,0 +1,36 @@
+# The process was killed during the guidance: the trip is offered again, with its destination, and guides again.
+appId: fr.hexoria.volt.debug
+name: An interrupted trip is resumed
+tags: [reroute]
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: volt_resume_yes
+    timeout: 60000
+- assertVisible:
+    id: volt_resume_destination
+    text: .*Abbeville.*
+- takeScreenshot: resume-offer
+- tapOn:
+    id: volt_resume_yes
+# Resuming shows the route again; Start is needed when the position came after the route.
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 6
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: (.*:id/)?(nav_bottom_frame|start)
+          timeout: 30000
+          optional: true
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: resume-guiding

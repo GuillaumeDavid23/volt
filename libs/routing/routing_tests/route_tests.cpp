@@ -11,6 +11,7 @@
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
 #include "indexer/feature_data.hpp"
+#include "indexer/mwm_set.hpp"
 
 #include "platform/location.hpp"
 
@@ -18,6 +19,7 @@
 #include "geometry/point2d.hpp"
 #include "geometry/point_with_altitude.hpp"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -273,6 +275,56 @@ UNIT_TEST(Volt_StopsAlongRoute)
   TEST_ALMOST_EQUAL_ABS(summary.m_distanceM, along.back(), 1e-6, ());
   TEST_EQUAL(summary.m_tollM, 0.0, ());
   TEST_ALMOST_EQUAL_ABS(summary.m_timeS, route.GetTotalTimeSec(), 1e-6, ());
+}
+
+class RegisteredMwmInfo : public MwmInfo
+{
+public:
+  RegisteredMwmInfo() { SetStatus(STATUS_REGISTERED); }
+};
+
+UNIT_TEST(Volt_RoadLengths)
+{
+  RouteSegment::RoadNameInfo motorway("Autoroute");
+  motorway.m_ref = "A 29;E 44";
+  motorway.m_mwmId = FeatureID(MwmSet::MwmId(make_shared<RegisteredMwmInfo>()), 1);
+  auto tail = motorway;
+  tail.ClearUselessStringsForTailSegments();
+  RouteSegment::RoadNameInfo link("Bretelle");
+  link.m_isLink = true;
+  vector<RouteSegment> segments;
+  GetTestRouteSegments(kTestGeometry, kTestTurns, {motorway, tail, link, {""}, {"Rue"}}, kTestTimes, segments);
+  vector<double> along;
+  for (auto const & s : segments)
+    along.push_back(s.GetDistFromBeginningMeters());
+  Route route;
+  route.SetRouteSegments(std::move(segments));
+
+  auto const roads = volt::GetRoadLengths(route);
+  TEST_EQUAL(roads.size(), 2, ());
+  TEST_EQUAL(roads[0].m_name, "A 29", ());
+  TEST_ALMOST_EQUAL_ABS(roads[0].m_lengthM, along[1], 1e-6, ("the tail segment keeps the number"));
+  TEST_EQUAL(roads[1].m_name, "Rue", ());
+  TEST_ALMOST_EQUAL_ABS(roads[1].m_lengthM, along[4] - along[3], 1e-6, ());
+}
+
+UNIT_TEST(Volt_TellingRoads)
+{
+  using Names = vector<string>;
+  auto const telling = [](vector<vector<volt::RoadLength>> const & routes) { return volt::GetTellingRoads(routes); };
+
+  // The shared motorway does not tell the routes apart, the roads after it do.
+  auto const apart = telling({{{"D 1", 9e3}, {"A 1", 50e3}, {"N 25", 30e3}, {"D 2", 20e3}},
+                              {{"D 1", 9e3}, {"A 1", 50e3}, {"D 929", 45e3}, {"Rue", 500}}});
+  TEST_EQUAL(apart[0], Names({"N 25", "D 2"}), ());
+  TEST_EQUAL(apart[1], Names({"A 1", "D 929"}), ("driving order, short roads left out"));
+
+  // A road the other route follows for a while only still tells which way this one goes.
+  auto const longer = telling({{{"A 1", 80e3}, {"D 5", 10e3}}, {{"A 1", 20e3}, {"D 7", 60e3}}});
+  TEST_EQUAL(longer[0], Names({"A 1", "D 5"}), ());
+
+  TEST_EQUAL(telling({{}, {{"Rue", 1.0}}}), (vector<Names>{{}, {"Rue"}}), ());
+  TEST(telling({}).empty(), ());
 }
 
 UNIT_TEST(DistanceAndTimeToCurrentTurnTest)

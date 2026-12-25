@@ -32,6 +32,9 @@ object VoltPrepScenes {
         "72b-prep-compare-cards" to { a ->
             sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true, scrollToRoutes = true)
         },
+        "72c-prep-three-routes" to { a ->
+            sheet(a, VoltTripSamples.threeRoutesInput(), expanded = true, scrollToRoutes = true)
+        },
         "73-prep-searching" to { a -> sheet(a, VoltTripSamples.searchingInput(), expanded = false) },
         "74-prep-hesdin-topup" to { a -> sheet(a, VoltTripSamples.hesdinInput(), expanded = true) },
     )

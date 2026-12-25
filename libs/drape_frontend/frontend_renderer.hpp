@@ -38,6 +38,7 @@
 #include "geometry/triangle2d.hpp"
 
 #include "base/thread.hpp"
+#include "base/timer.hpp"
 
 #include <array>
 #include <functional>
@@ -288,6 +289,7 @@ private:
 
   template <class MessageT>
   void UpdateAll(bool keepGeometry);
+  void FinishPaletteSwitch();
 
   void BeginUpdateOverlayTree(ScreenBase const & modelView);
   void UpdateOverlayTree(ScreenBase const & modelView, drape_ptr<RenderGroup> & renderGroup);
@@ -331,8 +333,24 @@ private:
   drape_ptr<gpu::ProgramManager> m_gpuProgramManager;
 
   std::array<RenderLayer, static_cast<size_t>(DepthLayer::LayersCount)> m_layers;
-  /// Colors of the drawn tiles, may differ from the current ones until the next UpdateAll().
+  /// Colors of the drawn tiles, may differ from the current ones until the next UpdateAll() or FinishPaletteSwitch().
   ScenePalette m_scenePalette;
+  dp::Color m_sceneBackground;
+
+  /// The map with the old colors is drawn until the tiles with the new ones are ready: neither an empty map nor
+  /// a mix of two palettes.
+  struct PaletteSwitch
+  {
+    struct TileBucket
+    {
+      dp::RenderState m_state;
+      drape_ptr<dp::RenderBucket> m_bucket;
+      TileKey m_tileKey;
+    };
+    std::vector<TileBucket> m_newBuckets;
+    base::Timer m_timer;
+  };
+  std::optional<PaletteSwitch> m_paletteSwitch;
 
   drape_ptr<gui::LayerRenderer> m_guiRenderer;
   gui::TWidgetsLayoutInfo m_lastWidgetsLayout;

@@ -68,7 +68,7 @@
   <color name="volt_preview_map">#FF0E1724</color>
   <color name="volt_preview_land">#FF13241D</color>
   <color name="volt_preview_road">#FF3A4659</color>
-  <color name="volt_preview_route">#FF1E9BFF</color>
+  <color name="volt_preview_route">#FF2BC4FF</color>
   <!-- Alpha 4.5 « A3 hybride » tokens (docs/design/alpha45/a3-hybride/A3_HYBRIDE.md). -->
   <!-- Primary action (Démarrer, Reprendre…): night blue with a cyan icon by day, cyan at night. -->
   <color name="volt_cta_bg">#FF0B1220</color>

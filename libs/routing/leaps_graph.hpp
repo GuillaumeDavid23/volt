@@ -8,6 +8,8 @@
 
 #include "geometry/latlon.hpp"
 
+#include <cstdint>
+#include <unordered_map>
 #include <vector>
 
 namespace routing
@@ -39,6 +41,9 @@ private:
   void GetEdgesListFromStart(EdgeListT & edges) const;
   void GetEdgesListToFinish(EdgeListT & edges) const;
 
+  // VoltNav: true for a transition on a road below tertiary, which gets no leap (see GetEdgesList).
+  bool IsMinorRoad(Segment const & segment);
+
 private:
   ms::LatLon m_startPoint;
   ms::LatLon m_finishPoint;
@@ -49,5 +54,8 @@ private:
   IndexGraphStarter & m_starter;
 
   MwmHierarchyHandler m_hierarchyHandler;
+
+  // Feature (mwm id << 32 | feature id) to IsMinorRoad().
+  std::unordered_map<uint64_t, bool> m_isMinorRoad;
 };
 }  // namespace routing

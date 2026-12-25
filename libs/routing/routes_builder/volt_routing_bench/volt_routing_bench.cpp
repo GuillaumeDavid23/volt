@@ -71,6 +71,7 @@ DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
 DEFINE_bool(stop_check, false,
             "Car: also replay the app adding a stop at mid-route, then picking variant 1 (trip variants check).");
+DEFINE_bool(avoid_motorway, false, "Build every route with motorways avoided, as the app's \"no motorway\" option.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
 namespace
@@ -523,6 +524,8 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   RoutingOptions options;
   if (avoidToll)
     options.Add(RoutingOptions::Road::Toll);
+  if (FLAGS_avoid_motorway)
+    options.Add(RoutingOptions::Road::Motorway);
   RouterDelegate delegate(options);
   delegate.SetTimeout(10 * 60);
 

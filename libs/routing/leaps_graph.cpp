@@ -4,6 +4,7 @@
 #include "routing/index_graph_starter.hpp"
 
 #include "base/assert.hpp"
+#include "base/stl_helpers.hpp"
 
 namespace routing
 {
@@ -70,10 +71,27 @@ void LeapsGraph::GetEdgesList(Segment const & segment, bool isOutgoing, EdgeList
     return;
   }
 
+  // VoltNav: leaps join transitions on tertiary or better roads and ferries only, as in the Organic Maps
+  // maps, whose cross-mwm weights leave out the other roads. Our maps keep weights for every transition
+  // (17 times more leaps in Somme), so the leaps search ran into its 30 s timeout on every long trip and
+  // found fewer candidates on a slower device. Minor roads stay usable at both ends of the route.
+  if (IsMinorRoad(segment))
+    return;
+
   if (isOutgoing)
     crossMwmGraph.GetOutgoingEdgeList(segment, edges);
   else
     crossMwmGraph.GetIngoingEdgeList(segment, edges);
+  base::EraseIf(edges, [this](SegmentEdge const & edge) { return IsMinorRoad(edge.GetTarget()); });
+}
+
+bool LeapsGraph::IsMinorRoad(Segment const & segment)
+{
+  uint64_t const key = (uint64_t{segment.GetMwmId()} << 32) | segment.GetFeatureId();
+  auto const [it, inserted] = m_isMinorRoad.try_emplace(key, false);
+  if (inserted)
+    it->second = m_starter.GetHighwayCategory(segment) == HighwayCategory::Minor;
+  return it->second;
 }
 
 void LeapsGraph::GetEdgesListFromStart(EdgeListT & edges) const

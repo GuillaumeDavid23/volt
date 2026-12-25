@@ -9,8 +9,9 @@ on:
         default: false
   # integration/** (e.g. integration/alpha-2) collects validated PRs before main, release/** carries
   # fixes for a published alpha (e.g. release/alpha-1): same rules as main.
+  # The 6.1 candidate receives merges by push: the merged result is checked there, once per batch (concurrency below).
   push:
-    branches: [main, 'integration/**', 'release/**']
+    branches: [main, 'integration/**', 'release/**', 'claude/voltnav-61-candidate']
   # The Alpha 6 integration branch and the 6.1 Google Play candidate: every thread's pull request into them is checked,
   # with the native build whenever libs/, data/ or the build change (plan below). A frozen head is built by one manual run.
   pull_request:
@@ -24,14 +25,15 @@ env:
   # so without them every build resolved its plugins from the Gradle portal again, which fails at times.
   WRITE_CACHES: >-
     ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/')
-    || startsWith(github.ref, 'refs/heads/release/') }}
+    || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/claude/voltnav-61-candidate' }}
 
 # One group per event, so a manual run no longer cancels the build of a merge into main.
 # Pull requests cancel superseded runs; each pushed commit (main, integration/**) gets its own group and is always built.
+# On the candidate, merges come minutes apart: a run goes to its end, then only the newest head runs.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number
-    || (github.event_name == 'push' && github.sha) || github.ref }}
+    || (github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/claude/') && github.sha) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -46,6 +48,7 @@ jobs:
     outputs:
       checks: ${{ steps.plan.outputs.checks }}
       apk: ${{ steps.plan.outputs.apk }}
+      cpp: ${{ steps.impact.outputs.cpp }}
       reason: ${{ steps.plan.outputs.reason }}
     steps:
       - name: Decide what to run
@@ -67,11 +70,12 @@ jobs:
                   echo "reason=$3" >> "$GITHUB_OUTPUT"; echo "### $3" >> "$GITHUB_STEP_SUMMARY"; }
 
           docs_only() { ! grep -qvE '^docs/|\.md$|^LICENSE'; }
+          : > "$RUNNER_TEMP/changed.txt" # stays empty when everything must run
 
           if [ "$EVENT" = push ]; then
             # main is built after every merge. On integration/** a documentation-only push builds nothing;
             # when in doubt (new branch, force-push, comparison unavailable or truncated) build everything.
-            if [[ "$GITHUB_REF_NAME" == integration/* ]] && [ "$FORCED" != true ] \
+            if [[ "$GITHUB_REF_NAME" == @(integration/*|claude/*) ]] && [ "$FORCED" != true ] \
                 && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
               if cmp=$(gh api "repos/$REPO/compare/$BEFORE...$SHA" \
                     --jq 'if .status == "ahead" and (.files | length) < 300 then .files[].filename else "UNSURE" end'); then
@@ -109,6 +113,7 @@ jobs:
           echo "Changed files: $(echo "$files" | grep -c .)"
           if docs_only <<< "$files"; then out false false "Documentation only: nothing to build"; exit 0; fi
           code=$(echo "$files" | grep -vE '^docs/|\.md$|^LICENSE')
+          echo "$code" > "$RUNNER_TEMP/changed.txt"
 
           # Inputs of the native library, of the packaged data or of the build itself.
           native=$(echo "$code" | grep -E '^(libs|3party|cmake|data|android/sdk|android/gradle|android/groovy|\.github)/|(^|/)CMakeLists\.txt$|\.gradle(\.kts)?$|^android/gradle\.properties$|^\.gitmodules$|^tools/unix/version\.sh$' || true)
@@ -120,6 +125,17 @@ jobs:
           else
             out true false "Draft without native changes: fast checks only"
           fi
+
+      # What the change can break: modules, tests to run, checks by hand (tools/volt/modules.py, docs/volt/METHODE.md).
+      - uses: actions/checkout@v6
+        if: steps.plan.outputs.checks == 'true'
+      - name: Modules and tests concerned
+        id: impact
+        if: steps.plan.outputs.checks == 'true'
+        run: |
+          mapfile -t files < "$RUNNER_TEMP/changed.txt"
+          python3 tools/volt/modules.py ci "${files[@]}" 2> impact.txt | tee -a "$GITHUB_OUTPUT"
+          { echo '### Modules concerned'; echo '```'; cat impact.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   checks:
     name: Tests and style
@@ -140,11 +156,38 @@ jobs:
           cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
           cache-build-outputs: true
 
+      - name: Every file has a module, links between modules are declared
+        run: |
+          python3 tools/volt/modules_test.py
+          python3 tools/volt/modules.py check
+
       - name: EV tests, ktlint, detekt
         working-directory: android
         run: >
           ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck
           :app:ktlintCheck :app:detektCheck
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-ev-test-reports
+          path: android/libs/ev/build/reports/tests
+          retention-days: 14
+
+  app-tests:
+    name: App and Android Auto tests
+    needs: plan
+    if: needs.plan.outputs.checks == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
+          cache-build-outputs: true
 
       - name: Restore Robolectric SDK JARs
         id: robolectric
@@ -152,7 +195,7 @@ jobs:
         with:
           mode: restore
 
-      - name: Android Auto and app unit tests
+      - name: Android Auto, SDK and app unit tests
         working-directory: android
         env:
           # Robolectric fetches its android-all SDKs from Maven Central, which answers 429 to runners.
@@ -160,7 +203,7 @@ jobs:
           JAVA_TOOL_OPTIONS: >-
             -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
             -Drobolectric.dependency.repo.id=gcs-maven-central
-        run: ./gradlew -Parm64 :libs:car:testDebugUnitTest app:testGoogleDebugUnitTest
+        run: ./gradlew -Parm64 :libs:car:testDebugUnitTest :sdk:testDebugUnitTest app:testGoogleDebugUnitTest
 
       - name: Save Robolectric SDK JARs
         if: env.WRITE_CACHES == 'true'
@@ -175,10 +218,55 @@ jobs:
         with:
           name: VoltNav-test-reports
           path: |
-            android/libs/ev/build/reports/tests
             android/libs/car/build/reports/tests
+            android/sdk/build/reports/tests
             android/app/build/reports/tests
           retention-days: 14
+
+  # The servers (testers, telemetry, search, traffic) and the delivery scripts. Seconds each: always all of them.
+  tools:
+    name: Server and tool tests
+    needs: plan
+    if: needs.plan.outputs.checks == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get install -y --no-install-recommends restic # the backup tests skip themselves without it
+      - run: python3 tools/volt/run_python_tests.py
+
+  # The C++ engine on Linux: unit tests of every library that the change can reach, all of them after a merge.
+  engine:
+    name: Engine tests (C++)
+    needs: plan
+    if: needs.plan.outputs.cpp != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 128 # version.sh
+
+      - name: Submodules
+        run: git submodule update --depth 1 --init --recursive --jobs=20
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build qt6-base-dev qt6-svg-dev qt6-positioning-dev libfreetype-dev zlib1g-dev \
+            libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxkbcommon-dev libwayland-dev
+          sudo locale-gen en_US.UTF-8 es_ES.UTF-8 fr_FR.UTF-8 ru_RU.UTF-8
+
+      - name: Configure ccache
+        uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: volt-engine-tests
+          max-size: 1G
+          save: ${{ env.WRITE_CACHES == 'true' }}
+
+      - name: Build and run
+        env:
+          SUITES: ${{ needs.plan.outputs.cpp }}
+        run: tools/volt/engine_tests.sh $SUITES
 
   # Before any delivery: the APK must install over every APK already delivered (versionCode above all of them)
   # and contain the stable APKs its branch sits on. Register and procedure: docs/volt/RELEASES.md.
@@ -394,7 +482,7 @@ jobs:
   # The only check to require on main: it passes when every job the change needs has passed.
   gate:
     name: Ready to merge
-    needs: [plan, checks, version, apk, smoke]
+    needs: [plan, checks, app-tests, tools, engine, version, apk, smoke]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -404,7 +492,11 @@ jobs:
           REASON: ${{ needs.plan.outputs.reason }}
           WANT_CHECKS: ${{ needs.plan.outputs.checks }}
           WANT_APK: ${{ needs.plan.outputs.apk }}
+          WANT_CPP: ${{ needs.plan.outputs.cpp }}
           CHECKS: ${{ needs.checks.result }}
+          APP_TESTS: ${{ needs.app-tests.result }}
+          TOOLS: ${{ needs.tools.result }}
+          ENGINE: ${{ needs.engine.result }}
           APK: ${{ needs.apk.result }}
           VERSION: ${{ needs.version.result }}
           SMOKE: ${{ needs.smoke.result }}
@@ -415,6 +507,12 @@ jobs:
           [ "$PLAN" = success ] || { echo "::error::Plan failed"; exit 1; }
           if [ "$WANT_CHECKS" = true ] && [ "$CHECKS" != success ]; then
             echo "::error::Tests and style: $CHECKS"; exit 1
+          fi
+          if [ "$WANT_CHECKS" = true ] && [ "$APP_TESTS $TOOLS" != "success success" ]; then
+            echo "::error::App and Android Auto tests: $APP_TESTS, server and tool tests: $TOOLS"; exit 1
+          fi
+          if [ -n "$WANT_CPP" ] && [ "$ENGINE" != success ]; then
+            echo "::error::Engine tests (C++): $ENGINE"; exit 1
           fi
           if [ "$WANT_APK" = true ] && [ "$VERSION" != success ]; then
             echo "::error::Version guard: $VERSION (versionCode or stable fixes, see docs/volt/RELEASES.md)"; exit 1

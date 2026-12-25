@@ -522,6 +522,23 @@ class VoltOfflineDownloadTest {
         assertEquals(OfflineStatus.RUNNING to false, view?.status to VoltOfflineDownload.waitingForWifi)
     }
 
+    /** Hours without Wi-Fi: the list of packs is not read again and again over mobile data. */
+    @Test
+    fun waitingForTheWifiAsksTheServerNothing() {
+        VoltDataManager.setWifiOnly(app, true)
+        network(ConnectivityManager.TYPE_WIFI)
+        ask(SOMME, OISE)
+        val asked = mutableListOf<String>()
+        VoltDataManager.openConnection = { url -> server.open(url).also { asked += url } }
+        network(ConnectivityManager.TYPE_MOBILE)
+        idle(60 * 60_000)
+        assertTrue(VoltOfflineDownload.waitingForWifi)
+        assertEquals(emptyList<String>(), asked)
+        network(ConnectivityManager.TYPE_WIFI)
+        assertTrue("the search files come with the Wi-Fi", asked.isNotEmpty())
+        assertTrue(pack.exists())
+    }
+
     @Test
     fun aStartOnMobileDataWaitsForTheUser() {
         ask(SOMME)

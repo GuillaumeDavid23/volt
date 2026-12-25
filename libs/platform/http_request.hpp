@@ -50,4 +50,6 @@ public:
                                Callback && onFinish, Callback && onProgress = Callback(), bool doCleanOnCancel = true,
                                int64_t chunkSize = 512 * 1024);
 };
+/// @return Bytes an interrupted GetFile() of |fileSize| bytes to |filePath| keeps on disk for the next one.
+int64_t GetSavedFileProgress(std::string const & filePath, int64_t fileSize);
 }  // namespace downloader

@@ -30,11 +30,46 @@ sys.path.insert(0, os.path.join(HERE, "vps"))
 
 from catalog_countries import leaves, mwm_hash
 from set_mwm_date import read_date, yymmdd
-from voltmaps import REQUIRED_SECTIONS, mwm_sections
+from voltmaps import REQUIRED_SECTIONS, mwm_sections, read_varuint
 
 OM_CDN = "https://cdn.organicmaps.app/maps/"
 # Leaves that are not regional maps: no routing sections to require.
 WORLD = {"World", "WorldCoasts"}
+
+
+def region_hash(name):
+    """CrossBorderGraphSerializer::Hash (RSHash over the name's chars, signed as in C++), 32 bits."""
+    a, h = 63689, 0
+    for byte in name.encode():
+        h = (h * a + (byte - 256 if byte > 127 else byte)) & 0xFFFFFFFF
+        a = (a * 378551) & 0xFFFFFFFF
+    return h
+
+
+def mwm_section(path, tag):
+    """Payload of section |tag| of an mwm, None when absent."""
+    with open(path, "rb") as f:
+        data = f.read()
+    b = data[int.from_bytes(data[:8], "little"):]
+    count, i = read_varuint(b, 0)
+    for _ in range(count):
+        n, i = read_varuint(b, i)
+        name = b[i:i + n].decode()
+        i += n
+        offset, i = read_varuint(b, i)
+        size, i = read_varuint(b, i)
+        if name == tag:
+            return data[offset:offset + size]
+    return None
+
+
+def world_regions(path):
+    """Name hashes of the regions World's roads lead to (routing_world: u32 version, regions, roads, then hashes)."""
+    payload = mwm_section(path, "routing_world")
+    if not payload or len(payload) < 12:
+        return []
+    count = int.from_bytes(payload[4:8], "little")
+    return [int.from_bytes(payload[12 + 4 * k:16 + 4 * k], "little") for k in range(count)]
 
 
 def cdn_size(version, name):
@@ -103,6 +138,17 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
                     day = f"unreadable ({e})"
             if day != int(countries["v"]):
                 problems.append(f"{rid}: version section {day} != v {countries['v']}")
+        if rid == "World" and sec.get("routing_world"):
+            # Roads to a region the list does not offer are skipped by the app (with a warning since 6.1, an abort
+            # in debug before): World was built for another list.
+            listed = {region_hash(r) for r in by_id if r not in WORLD}
+            names = {region_hash(r): r for r in base_by_id}
+            outside = sorted(names.get(h, str(h)) for h in set(world_regions(path)) - listed)
+            if outside:
+                problems.append(
+                    f"World: roads to {len(outside)} regions outside countries.json: {', '.join(outside[:5])}"
+                    + (", ..." if len(outside) > 5 else "")
+                )
         if rid not in WORLD and sec.get("routing"):
             alt_shares.append((sec.get("altitudes", 0) / sec["routing"], rid))
     for rid, leaf in by_id.items():

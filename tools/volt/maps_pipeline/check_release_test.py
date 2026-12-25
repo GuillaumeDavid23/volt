@@ -5,6 +5,7 @@ import datetime
 import json
 import os
 import shutil
+import struct
 import tempfile
 import unittest
 
@@ -12,6 +13,7 @@ import catalog_countries
 import check_release
 import set_mwm_date
 import voltmaps
+import voltmaps_test
 from voltmaps_test import fake_mwm
 
 
@@ -123,6 +125,45 @@ class CheckReleaseTest(unittest.TestCase):
         out, _, _ = catalog_countries.build(load(self.base), self.rel, 261220, only_served=True)
         save(out, os.path.join(self.rel, "countries.json"))
         self.assertEqual(check_release.check(self.rel, self.base, log=lambda *_: None, only_served=True), [])
+
+    def test_world_must_lead_only_to_listed_regions(self):
+        for w in ("World", "WorldCoasts"):
+            world_mwm(os.path.join(self.rel, w + ".mwm"), 261220)
+        world = os.path.join(self.rel, "World.mwm")
+        hashes = [check_release.region_hash(r) for r in ("Belgium_B", "France_A")]
+        payload = struct.pack("<III", 1, len(hashes), 0) + b"".join(struct.pack("<I", h) for h in sorted(hashes))
+        with open(world, "rb") as f:
+            data = f.read()
+        # Append routing_world after the existing payloads and rewrite the table.
+        table_at = int.from_bytes(data[:8], "little")
+        secs, i = [], 0
+        b = data[table_at:]
+        count, i = voltmaps.read_varuint(b, 0)
+        for _ in range(count):
+            n, i = voltmaps.read_varuint(b, i)
+            tag = b[i:i + n]
+            i += n
+            off, i = voltmaps.read_varuint(b, i)
+            size, i = voltmaps.read_varuint(b, i)
+            secs.append((tag, off, size))
+        secs.append((b"routing_world", table_at, len(payload)))
+        table = voltmaps_test.varuint(len(secs)) + b"".join(
+            voltmaps_test.varuint(len(t)) + t + voltmaps_test.varuint(o) + voltmaps_test.varuint(s) for t, o, s in secs
+        )
+        with open(world, "wb") as f:
+            f.write(struct.pack("<Q", table_at + len(payload)) + data[8:table_at] + payload + table)
+        self.assertEqual(sorted(check_release.world_regions(world)), sorted(hashes))
+        base = load(self.base)
+        base["g"] += [{"id": "World", "s": 1, "h": "w"}, {"id": "WorldCoasts", "s": 1, "h": "c"}]
+        save(base, self.base)
+        out, _, _ = catalog_countries.build(load(self.base), self.rel, 261220, only_served=True)
+        save(out, os.path.join(self.rel, "countries.json"))
+        bad = check_release.check(self.rel, self.base, log=lambda *_: None, only_served=True)
+        self.assertEqual(bad, ["World: roads to 1 regions outside countries.json: Belgium_B"])
+
+    def test_region_hash_matches_the_core(self):
+        # CrossBorderGraph_RegionsOutsideTheList hash of Switzerland_Lake Geneva region (World 261223 log).
+        self.assertEqual(check_release.region_hash("Switzerland_Lake Geneva region"), 178713655)
 
     def test_version_must_match_directory(self):
         os.rename(self.rel, os.path.join(self.dir, "261221"))

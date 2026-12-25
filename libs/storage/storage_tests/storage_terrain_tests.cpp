@@ -834,6 +834,75 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, MapAndTerrainFailuresShareTheRetry)
   storage.CancelDownloadNode(storage.GetRootId());
 }
 
+// VoltNav: nothing is asked again alone while the phone cannot write, and the user's own retry still works.
+UNIT_CLASS_TEST(StorageTerrainDownloadTest, FullPhoneIsNotRetriedAlone)
+{
+  class RetryPolicy : public DownloadingPolicy
+  {
+  public:
+    void ScheduleRetry(CountriesSet const & failed, TProcessFunc const & retry) override
+    {
+      m_failed = failed;
+      m_retry = retry;
+    }
+    void GiveUpRetry() override { ++m_givenUp; }
+    CountriesSet m_failed;
+    TProcessFunc m_retry;
+    size_t m_givenUp = 0;
+  } policy;
+  tests_support::ScopedFile countries("full_phone.json", R"({"id":"Countries","v":260101,
+    "g":[{"id":"East","s":100},{"id":"West","s":100}]})");
+  tests_support::ScopedFile grid(TERRAIN_GRID_FILE, R"({"v":1,"blocks":[
+    {"id":"N45E008","sx":3,"sy":2,"s":30,"h":"aA"}],"mwms":{"West":["N45E008"]}})");
+  tests_support::ScopedDirCleanup const mapsDir(base::JoinPath(GetPlatform().WritableDir(), "260101"));
+  tests_support::ScopedDirCleanup const terrainDir(base::JoinPath(GetPlatform().WritableDir(), TERRAIN_DIR));
+  Storage storage("full_phone.json");
+  size_t givenUpWhenTold = 0;
+  storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
+  storage.SetDownloadingPolicy(&policy);
+  storage.Subscribe([&](CountryId const & id)
+  {
+    NodeStatuses status;
+    storage.GetNodeStatuses(id, status);
+    if (id == "West" && status.m_status == NodeStatus::Error)
+      givenUpWhenTold = policy.m_givenUp;
+  }, [](CountryId const &, storage::Progress const &) {});
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  storage.SetDownloaderForTesting(std::move(downloader));
+
+  // The map and its terrain do not fit, whichever of the two hits the full disk.
+  for (auto const terrainStatus : {downloader::DownloadStatus::Failed, downloader::DownloadStatus::FileWriteFailed})
+  {
+    storage.DownloadNode("West");
+    pending.Fail(downloader::DownloadStatus::FileWriteFailed);
+    pending.Fail(terrainStatus);
+    TEST(policy.m_failed.empty(), (policy.m_failed));
+    TEST(pending.GetQueue().IsEmpty(), ());
+  }
+  // Already known when the screens hear of the failure.
+  TEST_EQUAL(givenUpWhenTold, policy.m_givenUp, ());
+  TEST_EQUAL(policy.m_givenUp, 2, ());
+
+  // The other map only lost the network: it is asked again, without the one that does not fit.
+  storage.DownloadNode("East");
+  pending.Fail(downloader::DownloadStatus::Failed);
+  TEST_EQUAL(policy.m_failed, CountriesSet{"East"}, ());
+  auto const retry = policy.m_retry;
+  retry(policy.m_failed);
+  TEST_EQUAL(pending.GetQueue().Count(), 1, ());
+  TEST(pending.GetQueue().Contains("East"), ());
+  storage.CancelDownloadNode("East");
+
+  // Room was made and the user asks: the map and its terrain start, and a network cut is retried alone again.
+  storage.RetryDownloadNode("West");
+  TEST_EQUAL(pending.GetQueue().Count(), 2, ());
+  pending.Fail(downloader::DownloadStatus::Failed);
+  pending.Fail(downloader::DownloadStatus::Failed);
+  TEST_EQUAL(policy.m_failed, CountriesSet{"West"}, ());
+  storage.CancelDownloadNode(storage.GetRootId());
+}
+
 UNIT_CLASS_TEST(StorageTerrainDownloadTest, PublishDownloadedBlock)
 {
   auto const content = TerrainHeaderContent();

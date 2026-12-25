@@ -109,6 +109,7 @@ object VoltDataManager {
     internal var worker: Executor = Executors.newSingleThreadExecutor()
     internal var openConnection: (String) -> HttpURLConnection = { URL(it).openConnection() as HttpURLConnection }
     internal var readKeys: (Context) -> List<ByteArray> = ::dataKeys
+    internal var freeBytes: (Context) -> Long = ::usableBytes
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArraySet<Listener>()
 
@@ -228,6 +229,14 @@ object VoltDataManager {
         cancelled = true
     }
 
+    /** A pack left out of the last plan for want of room now fits. */
+    fun hasRoomAgain(context: Context): Boolean {
+        val left = state.actions.filterIsInstance<DataPackAction.NotEnoughSpace>()
+        if (state.running || left.isEmpty()) return false
+        val free = freeBytes(context)
+        return left.any { DataPackPlan.fits(it.entry, free) }
+    }
+
     /** Bytes to download for the search of [regions], null while the server has not told what it has for them. */
     fun missingBytes(regions: Set<String>): Long? = state.takeIf { it.known.containsAll(regions) }
         ?.let { DataPackPlan.missing(it.manifests, regions, it.installed) }?.sumOf { it.size }
@@ -338,7 +347,7 @@ object VoltDataManager {
         val manifests = read.values.mapNotNull { it.getOrNull() }
         val installed = installed(context)
         val device = DataPackDevice(
-            freeBytes = VoltPlacesStore.dir(context).usableSpace,
+            freeBytes = freeBytes(context),
             metered = metered(context),
             wifiOnly = request.wifiOnly,
             appVersionCode = BuildConfig.VERSION_CODE.toLong(),
@@ -585,7 +594,10 @@ object VoltDataManager {
         checkedAtStart = false
         around = emptySet()
         state = State()
+        freeBytes = ::usableBytes
     }
+
+    private fun usableBytes(context: Context) = VoltPlacesStore.dir(context).usableSpace
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 }

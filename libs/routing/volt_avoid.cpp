@@ -292,4 +292,13 @@ std::vector<AvoidArea> LoadAvoidAreasFile()
           .count();
   return ParseAvoidAreasJson(json, nowMs);
 }
+
+AvoidAreas RouteAvoidAreas(std::vector<AvoidArea> areas, std::vector<AvoidArea> const & driverAreas,
+                           std::vector<ms::LatLon> const & checkpoints)
+{
+  areas.insert(areas.end(), driverAreas.begin(), driverAreas.end());
+  if (areas.empty())
+    return {};
+  return AvoidAreas(std::move(areas)).RelaxedFor(checkpoints);
+}
 }  // namespace routing::volt

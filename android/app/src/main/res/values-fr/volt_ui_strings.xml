@@ -173,7 +173,6 @@
   <string name="volt_avoid_until">jusqu\'au %1$s</string>
   <string name="volt_avoid_expired">expirée</string>
   <string name="volt_avoid_added">Zone ajoutée : %1$s</string>
-  <string name="volt_avoid_engine_off">Ces zones ne s’appliquent qu’avec le nouveau calcul d’itinéraire (Paramètres, Navigation et voix, Réglages avancés).</string>
   <!-- Gabarit du véhicule (expérimental) -->
   <string name="volt_size_title">Gabarit du véhicule</string>
   <string name="volt_size_summary">Hauteur, largeur, longueur, poids et remorque, pour avertir seulement</string>

@@ -270,6 +270,18 @@ UNIT_TEST(Volt_Avoid_LongSegmentThroughSmallArea)
   TEST_EQUAL(bridge.CalcFactor({49.900, 2.2850}, {49.900, 2.3045}), 1.0, ());
 }
 
+UNIT_TEST(Volt_Avoid_RouteAreas)
+{
+  // No area: nothing changes the route.
+  TEST(RouteAvoidAreas({}, {}, {kStation}).IsEmpty(), ());
+  // The driver's areas join the caller's, relaxed where a checkpoint is.
+  auto const areas = RouteAvoidAreas({AvoidArea::Circle(kLongueau, 300.0, AvoidMode::Strict)},
+                                     {AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Strict)}, {kCathedral});
+  TEST_EQUAL(areas.Get().size(), 2, ());
+  TEST_EQUAL(areas.Get()[0].GetMode(), AvoidMode::Strict, ());
+  TEST_EQUAL(areas.Get()[1].GetMode(), AvoidMode::Prefer, ("finish inside"));
+}
+
 UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
 {
   AvoidAreas const areas({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Strict),

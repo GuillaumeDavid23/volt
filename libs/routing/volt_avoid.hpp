@@ -91,4 +91,9 @@ private:
 std::string_view constexpr kAvoidAreasFileName = "volt_avoid_areas.json";
 std::vector<AvoidArea> ParseAvoidAreasJson(std::string_view json, int64_t nowMs);
 std::vector<AvoidArea> LoadAvoidAreasFile();
+
+// Areas of a car route: the caller's (benchmark) and the driver's, whatever the navigation profile (the driver added
+// them on purpose), relaxed for the checkpoints. No area at all: an empty set, so the route is the one without.
+AvoidAreas RouteAvoidAreas(std::vector<AvoidArea> areas, std::vector<AvoidArea> const & driverAreas,
+                           std::vector<ms::LatLon> const & checkpoints);
 }  // namespace routing::volt

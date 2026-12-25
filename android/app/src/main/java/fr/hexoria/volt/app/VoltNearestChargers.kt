@@ -15,7 +15,14 @@ object VoltNearestChargers {
         if (VoltRouteCharging.stationCount == 0) {
             null
         } else {
-            ChargerChoice.around(VoltRouteCharging::stationsNear, lat, lon, car, fastFirst = false)
+            ChargerChoice.around(
+                VoltRouteCharging::stationsNear,
+                lat,
+                lon,
+                car,
+                fastFirst = false,
+                now = VoltStationClock.now("FR"),
+            )
         }
 
     /** Main thread (the garage is read there). The selected vehicle, null without one or a described battery. */

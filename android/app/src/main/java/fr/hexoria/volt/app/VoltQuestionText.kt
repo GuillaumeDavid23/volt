@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltChargerHoursText
 import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.ChargeStop
@@ -119,6 +120,7 @@ object VoltQuestionText {
         val on = stop.stationOnRoute
         val doubts = listOfNotNull(
             context.getString(R.string.volt_trip_access_to_confirm).takeIf { on.accessToConfirm },
+            VoltChargerHoursText.atStop(context, stop),
             VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt()),
         )
         lines += doubts.joinToString(" · ")

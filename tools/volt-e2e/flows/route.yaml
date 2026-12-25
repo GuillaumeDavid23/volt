@@ -31,10 +31,11 @@ tags: [e2e, maps]
     commands:
       - takeScreenshot: stop-cost-notice
       - tapOn: ^Keep$
-# The destination is only named on the sheet of an electric trip (ev-plan.yaml).
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
     timeout: 60000
+# Without a vehicle too, the sheet says where to.
+- assertVisible: To Abbeville.*
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
 - assertVisible:

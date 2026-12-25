@@ -13,6 +13,13 @@ tags: [reroute]
     id: volt_resume_destination
     text: .*Abbeville.*
 - takeScreenshot: resume-offer
+- evalScript: ${output.battery = false}
+- runFlow:
+    when:
+      visible:
+        id: volt_resume_battery
+    commands:
+      - evalScript: ${output.battery = true}
 - tapOn:
     id: volt_resume_yes
 # Resuming shows the route again; Start is needed when the position came after the route.
@@ -36,3 +43,12 @@ tags: [reroute]
 - assertVisible:
     id: nav_bottom_frame
 - takeScreenshot: resume-guiding
+# The level offered with the trip stays in the guidance, typed or estimated.
+- runFlow:
+    when:
+      true: ${output.battery}
+    commands:
+      - assertVisible:
+          id: (.*:id/)?(volt_nav_battery_text|volt_nav_cell_now_value)
+          text: .*[0-9]+.%.*
+

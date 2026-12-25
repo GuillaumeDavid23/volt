@@ -62,11 +62,17 @@ tags: [e2e, maps]
     timeout: 10000
 # The place page is a bottom sheet: swipe it up from its title (the card starts behind the buttons), a
 # screen-centre scroll moves the map.
-- swipe:
-    from:
-      id: tv__title
-    direction: UP
-- waitForAnimationToEnd
+# A swipe while the page still settles is lost: do it again.
+- repeat:
+    times: 3
+    while:
+      notVisible: Real-time availability unknown.*
+    commands:
+      - swipe:
+          from:
+            id: tv__title
+          direction: UP
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Real-time availability unknown.*
     direction: DOWN

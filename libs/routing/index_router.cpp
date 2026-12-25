@@ -1530,7 +1530,15 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   }
 
   if (result.Empty())
-    return RouterResultCode::RouteNotFound;
+  {
+    // VoltNav: precomputed leaps ignore the roads the driver avoids, so with "no motorway" every candidate can
+    // run through a motorway that cannot be rebuilt (Paris-Macon). Search the real graph rather than fail.
+    if (!m_requestRoutingOptions || m_requestRoutingOptions->GetOptions() == 0 || delegate.IsCancelled())
+      return RouterResultCode::RouteNotFound;
+    LOG(LINFO, ("VoltNav: no leaps candidate without the avoided roads, searching the whole graph"));
+    starter.GetGraph().SetMode(WorldGraphMode::Joints);
+    return CalculateSubrouteJointsMode(starter, delegate, progress, subroute);
+  }
 
   LOG(LDEBUG, ("Result route weight:", result.m_distance));
 

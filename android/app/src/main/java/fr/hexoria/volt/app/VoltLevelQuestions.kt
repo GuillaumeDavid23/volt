@@ -9,6 +9,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DrivingDetector
 import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.ask.DriverAnswer
@@ -37,19 +38,23 @@ object VoltLevelQuestions {
     private var asked: LevelWatch.Ask? = null
     private var askedAtMs = 0L
     private var departure: ChargeDeparture? = null
+    private var doubted = false
     private val missingSpeed = MissingSpeed()
+    private var motion = DrivingDetector()
 
-    /** The driver was asked for the level after a probable charge and has not answered yet. */
-    internal val awaitingCharge: Boolean get() = asked is LevelWatch.Ask.AfterCharge
+    /** The driver was asked for the level after a probable charge, not long ago, and has not answered yet. */
+    internal val awaitingCharge: Boolean get() = asked is LevelWatch.Ask.AfterCharge && !doubted
 
-    internal fun onFix(context: Context, location: Location) {
+    internal fun onFix(context: Context, location: Location, now: Long = System.currentTimeMillis()) {
         val vehicle = VoltGarage.selected(context)
         if (vehicle?.toEnergyProfile() == null) return
-        val now = System.currentTimeMillis()
         val level = VoltVehicle.provider?.lastBattery
         val measured = level?.origin == DataOrigin.MEASURED && level.usableAt(now)
-        followAsked(measured, now)
+        followAsked(context, measured, level, now)
         val speed = speedOf(location) ?: return onUnclear(context, location, now)
+        motion.onFix(speed, now)
+        // Before anything is asked: a level is typed at a real stop, never on the move nor at a red light.
+        DriverQuestions.board.standing = !motion.driving && speed < CREEPING_MPS
         val watch = watch ?: LevelWatch.decode(prefs(context).getString(KEY, null)).also { watch = it }
         val fix = LevelWatch.Fix(now, location.latitude, location.longitude, speed)
         val ask = watch.onFix(fix, level) { place(context, location) }
@@ -173,6 +178,8 @@ object VoltLevelQuestions {
         watch = LevelWatch()
         savedStop = null
         departure = null
+        motion = DrivingDetector()
+        DriverQuestions.board.standing = true
         prefs(context).edit {
             remove(KEY)
             remove(KEY_LEFT)
@@ -189,15 +196,9 @@ object VoltLevelQuestions {
     private fun ask(context: Context, ask: LevelWatch.Ask, now: Long) {
         asked = ask
         askedAtMs = now
+        doubted = false
         when (ask) {
-            is LevelWatch.Ask.Confirm -> {
-                val percent = ask.percent.roundToInt()
-                DriverQuestions.board.ask(DriverQuestion.ConfirmLevel(percent)) { answer ->
-                    asked = null
-                    if (answer == DriverAnswer.Yes) VoltSetup.confirmLevel(context, percent.toDouble())
-                    VoltTripPrep.onInputsChanged()
-                }
-            }
+            is LevelWatch.Ask.Confirm -> askConfirm(context, ask.percent.roundToInt())
 
             is LevelWatch.Ask.AfterCharge -> {
                 val question = DriverQuestion.LevelAfterCharge(ask.beforePercent.roundToInt())
@@ -209,13 +210,22 @@ object VoltLevelQuestions {
         }
     }
 
-    private fun followAsked(measured: Boolean, now: Long) {
+    private fun askConfirm(context: Context, percent: Int) =
+        DriverQuestions.board.ask(DriverQuestion.ConfirmLevel(percent)) { answer ->
+            asked = null
+            if (answer == DriverAnswer.Yes) VoltSetup.confirmLevel(context, percent.toDouble())
+            VoltTripPrep.onInputsChanged()
+        }
+
+    private fun followAsked(context: Context, measured: Boolean, level: BatteryState?, now: Long) {
         val ask = asked ?: return
         val given = VoltSetup.manual.lastBattery?.let { it.timestampMs > askedAtMs } == true
         if (measured || given) return withdraw()
-        if (now - askedAtMs < ANSWER_MS) return
-        withdraw()
+        // It waits for a stop while the battery goes down: a « yes » must be about the level of that moment.
+        if (ask is LevelWatch.Ask.Confirm) level?.let { askConfirm(context, it.socPercent.roundToInt()) }
+        if (doubted || now - askedAtMs < ANSWER_MS) return
         // Nobody said whether it charged: the level before is no longer worth a range nor an alert.
+        doubted = true
         if (ask is LevelWatch.Ask.AfterCharge) VoltSetup.estimate.doubt()
     }
 
@@ -260,6 +270,9 @@ object VoltLevelQuestions {
     /** Published positions are often those of the car park, tens of metres from the plug. */
     private const val AT_STATION_KM = 0.08
 
-    /** The driver left without answering: a banner that stays for the whole trip says nothing more. */
+    /** The driver left without answering: the question waits for the next stop, the old level counts no longer. */
     private const val ANSWER_MS = 10 * 60_000L
+
+    /** Below [DrivingDetector.MOVING_MPS] the car may still creep in a car park. */
+    private const val CREEPING_MPS = 2.0
 }

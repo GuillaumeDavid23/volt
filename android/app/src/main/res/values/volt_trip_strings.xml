@@ -167,7 +167,7 @@
   <string name="volt_trip_set_prices">Set my prices</string>
   <string name="volt_trip_prices_indicative">Indicative prices, not measured</string>
   <string name="volt_trip_prices_own">Your prices</string>
-  <string name="volt_trip_km">%1$d km</string>
+  <string name="volt_trip_km">%1$s km</string>
   <string name="volt_trip_card_cost">≈ %1$s</string>
   <string name="volt_trip_card_cost_unknown">cost unknown</string>
   <plurals name="volt_trip_delta_stops_more">

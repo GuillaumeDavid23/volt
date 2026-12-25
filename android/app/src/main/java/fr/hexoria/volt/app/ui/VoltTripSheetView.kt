@@ -28,6 +28,7 @@ import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.PrepEnergy
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.TripComparison
+import fr.hexoria.volt.ev.trip.TripDistance
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripSheet
 import java.util.Date
@@ -333,8 +334,8 @@ object VoltTripSheetView {
     private fun total(ctx: Context, seconds: Long, km: Double, arrival: String?): CharSequence {
         val text = SpannableStringBuilder(duration(ctx, seconds.toDouble()))
         val start = text.length
-        val rest = arrival?.let { ctx.getString(R.string.volt_prep_km_arrival, km.roundToInt(), it) }
-            ?: ctx.getString(R.string.volt_trip_km, km.roundToInt())
+        val rest = arrival?.let { ctx.getString(R.string.volt_prep_km_arrival, TripDistance.number(km), it) }
+            ?: ctx.getString(R.string.volt_trip_km, TripDistance.number(km))
         // The distance and arrival go under the duration as one block when the line is too narrow, never split.
         text.append(NBSP).append(' ').append(items(rest.split(SEP)))
         text.setSpan(
@@ -484,7 +485,7 @@ object VoltTripSheetView {
                 o.chargeS.takeIf { o.stopCount > 0 }
                     ?.let { ctx.getString(R.string.volt_prep_charge_time, duration(ctx, it)) },
                 cost(ctx, o.energyCost),
-                ctx.getString(R.string.volt_trip_km, o.distanceKm.roundToInt()),
+                ctx.getString(R.string.volt_trip_km, TripDistance.number(o.distanceKm)),
                 tollCard(ctx, o.toll),
             ),
         )

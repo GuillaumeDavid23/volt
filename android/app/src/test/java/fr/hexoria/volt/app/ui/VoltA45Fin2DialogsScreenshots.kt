@@ -150,7 +150,7 @@ class VoltA45Fin2DialogsScreenshots {
             object : VoltResumeSheet.Trip {
                 private val battery = ResumeCard.Battery(72, estimated = false)
 
-                override fun card() = ResumeCard("Lyon Part-Dieu", "Gare", 142, 7_800L, 1, battery, false)
+                override fun card() = ResumeCard("Lyon Part-Dieu", "Gare", 142.0, 7_800L, 1, battery, false)
 
                 override fun resume() = Unit
 

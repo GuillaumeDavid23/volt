@@ -3,8 +3,13 @@
 
   cahier.py           rewrite the tables between the « cahier: » marks
   cahier.py --check   only say whether something is wrong or out of date
+  cahier.py --review COMMIT
+                      the requests already seen working that the changes since COMMIT may have touched
+
+The modules of a request (« Modules : energy, charge. ») are those of tools/volt/modules.json.
 """
 
+import json
 import re
 import sys
 from collections import Counter
@@ -13,6 +18,7 @@ from pathlib import Path
 DOCS = Path(__file__).resolve().parents[2] / "docs/volt"
 LIST = DOCS / "CAHIER_DES_CHARGES_6.1.md"
 BOARD = DOCS / "CONVERGENCE_6.1.md"
+MODULES = Path(__file__).with_name("modules.json")
 
 STATES = [
     "Non commencé", "En développement", "Codé mais non intégré", "Intégré", "Compilé", "Testé automatiquement",
@@ -47,23 +53,48 @@ def parse(text):
     for m in ITEM.finditer(text):
         name, body = f"{m[2]}.{m[3]}", m[5]
         state = re.search(r"État : \*\*(.+?)\*\*", body)
-        step = re.search(r"Suite : (.+?)\.(?: Nature|$)", body)
-        kind = re.search(r"Nature : (.+)\.$", body)
+        step = re.search(r"Suite : (.+?)\.(?: Nature| Modules|$)", body)
+        kind = re.search(r"Nature : (.+?)\.(?: Modules|$)", body)
+        modules = re.search(r"Modules : ([a-z, ]+)\.$", body)
         why = re.search(r"(?:Justification|Reste) : (.+?) Suite :", body)
         if not state or state[1] not in STATES:
             errors.append(f"{name}: unknown state")
         elif not step or step[1] not in NEXT:
             errors.append(f"{name}: unknown next step")
+        elif not modules:
+            errors.append(f"{name}: no module")
         else:
             if state[1] == "Reporté" and "Justification : " not in body:
                 errors.append(f"{name}: put off without a reason")
             items.append({
                 "id": name, "section": int(m[2]), "done": m[1] == "x", "text": m[4], "state": state[1],
                 "next": step[1], "kind": kind[1] if kind else "", "why": why[1] if why else "",
+                "modules": modules[1].split(", "),
             })
     ids = [i["id"] for i in items]
     errors += [f"{i}: twice" for i, n in Counter(ids).items() if n > 1]
+    if MODULES.exists():
+        known = {m["id"] for m in json.loads(MODULES.read_text())["modules"]}
+        errors += [f"{i['id']}: unknown module {m}" for i in items for m in i["modules"] if m not in known]
     return items, errors
+
+
+def to_review(items, changed, dependents):
+    """What was seen working and may not any more: to look at again, then only covered by the tests to run."""
+    seen = [i for i in items if i["state"] in SEEN]
+    again = [i for i in seen if set(i["modules"]) & set(changed)]
+    return again, [i for i in seen if i not in again and set(i["modules"]) & set(dependents)]
+
+
+def review(items, commit):
+    import modules  # Next to this file.
+
+    loaded = modules.load()
+    files = modules.git("diff", "--name-only", f"{commit}...HEAD").split()
+    r = modules.impact(loaded, files, modules.users(loaded.files))
+    again, tests = to_review(items, r["changed"], r["dependents"])
+    print(modules.as_text(r))
+    print(f"\nTo see again ({len(again)}):\n{listing(again)}\n\nThe tests answer for ({len(tests)}):\n{listing(tests)}")
 
 
 def table(head, rows):
@@ -135,6 +166,9 @@ def fill(text, parts):
 def main():
     check = "--check" in sys.argv[1:]
     items, errors = parse(LIST.read_text())
+    if "--review" in sys.argv[1:]:
+        review(items, sys.argv[sys.argv.index("--review") + 1])
+        return 0
     lines = len(re.findall(r"^- \[[ x]\] \*\*\d+\.\d+\*\*", LIST.read_text(), re.M))
     if lines != len(items) and not errors:
         errors.append(f"{lines} requests but {len(items)} read")

@@ -118,6 +118,16 @@ class VoltNearbyMapsFragment : Fragment() {
         }
     }
 
+    /** The age of a last known position is said: it grows while the screen stays open. */
+    private val tellAge = object : Runnable {
+        override fun run() {
+            if (candidates.isNotEmpty()) {
+                status.text = statusText(savedRadius(), candidates, MapBatchPlanner.offer(candidates))
+            }
+            main.postDelayed(this, AGE_REFRESH_MS)
+        }
+    }
+
     private val askLocation = registerForActivityResult(RequestMultiplePermissions()) { granted ->
         if (granted.values.any { it }) {
             waitForFix() // The question may only have paused this screen.
@@ -225,6 +235,7 @@ class VoltNearbyMapsFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         waitForFix() // Also the return from the location settings.
+        main.postDelayed(tellAge, AGE_REFRESH_MS)
     }
 
     private fun waitForFix() {
@@ -275,6 +286,7 @@ class VoltNearbyMapsFragment : Fragment() {
     }
 
     override fun onStop() {
+        main.removeCallbacks(tellAge)
         MwmApplication.from(requireContext()).locationHelper.removeListener(firstFix)
         super.onStop()
     }
@@ -582,6 +594,7 @@ class VoltNearbyMapsFragment : Fragment() {
         const val KEY_TICKED = "ticked"
         const val KEY_UNTICKED = "unticked"
         const val LAST_KNOWN_MS = 10 * 60_000L
+        const val AGE_REFRESH_MS = 10_000L
         const val NANOS_PER_MS = 1_000_000L
     }
 }

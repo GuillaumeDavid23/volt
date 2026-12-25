@@ -629,7 +629,8 @@ class VoltTesterFragment : Fragment() {
             card.findViewById<View>(R.id.volt_mine_delete).setOnClickListener {
                 confirm(R.string.volt_testers_mine_delete_title, R.string.volt_testers_mine_delete_text) { app ->
                     VoltTesters.background({ VoltTesters.eraseReport(app, r.id) }) { erased ->
-                        finished(app, erased, R.string.volt_testers_mine_deleted)
+                        // Unlike the data of the whole phone, one report is not asked for again by itself.
+                        finished(app, erased, R.string.volt_testers_mine_deleted, R.string.volt_testers_failed)
                         this.view?.takeIf { erased && page == Page.HOME }?.let(::refresh)
                     }
                 }

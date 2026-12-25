@@ -81,6 +81,7 @@ private const val BASE = "http://10.0.2.2:8788"
     instrumentedPackages = ["app.organicmaps.sdk"],
     shadows = [VoltOfflineDownloadTest.Regions::class],
 )
+@Suppress("LargeClass") // One fake phone and server for every scenario.
 class VoltOfflineDownloadTest {
     private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
     private val mocks = mutableListOf<MockedStatic<*>>()
@@ -437,6 +438,31 @@ class VoltOfflineDownloadTest {
         assertTrue(pack.exists())
         mocks[1].verify({ PlacesPacks.nativeLoadDirectory(anyString()) }, atLeastOnce())
         assertEquals(OfflineStatus.MAPS_READY to SearchPart.UNREACHABLE, view?.status to view?.search)
+    }
+
+    /** The plan was made on Wi-Fi; the Wi-Fi goes before the second file: it does not come over mobile data. */
+    @Test
+    fun withoutTheWifiTheNextPackWaits() {
+        val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
+        fun network(type: Int) = manager.setActiveNetworkInfo(
+            ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, type, 0, true, true),
+        )
+        VoltDataManager.setWifiOnly(app, true)
+        network(ConnectivityManager.TYPE_WIFI)
+        server.brokenToo = true
+        VoltDataManager.openConnection = { url ->
+            server.open(url).also { if (url.endsWith("broken.gz")) network(ConnectivityManager.TYPE_MOBILE) }
+        }
+        mapArrives(SOMME)
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertEquals(emptyList<String?>(), server.ranges)
+        assertEquals(SearchPart.WAITING_WIFI, VoltOfflineDownload.search(SOMME))
+        server.brokenToo = false
+        network(ConnectivityManager.TYPE_WIFI)
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertTrue(pack.exists())
     }
 
     @Test

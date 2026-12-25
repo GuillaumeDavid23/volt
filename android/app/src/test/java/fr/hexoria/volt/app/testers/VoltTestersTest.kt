@@ -3,12 +3,17 @@ package fr.hexoria.volt.app.testers
 import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Looper
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
+import androidx.work.Configuration
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import com.google.android.material.chip.Chip
@@ -29,6 +34,7 @@ import fr.hexoria.volt.ev.update.UpdateChannel
 import java.io.File
 import java.net.InetSocketAddress
 import java.util.Collections
+import javax.crypto.KeyGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -170,6 +176,110 @@ class VoltTestersTest {
         while (waiting().isEmpty() && System.currentTimeMillis() < end) Thread.sleep(20)
         assertTrue("\"consent\":1" in waiting().single().readText())
         a.pause().stop().destroy()
+    }
+
+    /** What is sent is what was shown when the tester agreed, whatever way the phone is held. */
+    @Test
+    fun turningThePhoneKeepsTheReport() {
+        enrol()
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        a.setup().get().supportFragmentManager.beginTransaction()
+            .add(android.R.id.content, VoltReportFragment()).commitNow()
+        fun form() = a.get().supportFragmentManager.fragments.filterIsInstance<VoltReportFragment>().single()
+        fun preview() = form().requireView().findViewById<TextView>(R.id.volt_report_preview).text.toString()
+        val picture = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+        form().show(byteArrayOf(1, 2, 3), picture)
+        val before = form().requireView()
+        (before.findViewById<ChipGroup>(R.id.volt_report_categories).getChildAt(2) as Chip).isChecked = true
+        before.findViewById<CompoundButton>(R.id.volt_report_consent).isChecked = true
+        val shown = preview()
+        Thread.sleep(1_100) // the moment is shown to the second
+        a.get().setTheme(R.style.MwmTheme)
+        a.recreate()
+        val v = form().requireView()
+        assertFalse(v === before)
+        assertEquals(shown, preview())
+        assertTrue((v.findViewById<ChipGroup>(R.id.volt_report_categories).getChildAt(2) as Chip).isChecked)
+        assertTrue(v.findViewById<View>(R.id.volt_report_shot_view).isVisible)
+        assertTrue(v.findViewById<CompoundButton>(R.id.volt_report_consent).isChecked)
+        v.findViewById<View>(R.id.volt_report_send).performClick()
+        val outbox = File(app.filesDir, "testers/outbox")
+        waitFor { outbox.listFiles().orEmpty().any { it.name.endsWith(".json") } }
+        assertTrue("AQID" in outbox.listFiles()!!.single { it.name.endsWith(".json") }.readText())
+        a.pause().stop().destroy()
+    }
+
+    @Test
+    fun theExportedCopyGoesWithTheData() {
+        sharing()
+        val copy = File(app.cacheDir, "voltnav-mes-donnees.zip")
+        serving({ line ->
+            when (line) {
+                "GET /me/export" -> 200 to "{}"
+                "DELETE /me" -> 200 to "{\"erased\": true}"
+                else -> null
+            }
+        }) {
+            prefs.deviceToken = "" // nothing on the telemetry server
+            assertEquals(copy, VoltDataExport.zip(app))
+            assertTrue(copy.isFile)
+            VoltTesters.eraseAll(app) {}
+            waitFor { !VoltTesters.enrolled(app) }
+            waitFor { !copy.exists() }
+        }
+    }
+
+    @Test
+    fun aHalfExportIsNotLeftBehind() {
+        sharing()
+        prefs.serverUrl = "https://127.0.0.1:1"
+        serving({ 200 to "{}" }) {
+            assertNull(VoltDataExport.zip(app))
+            assertFalse(File(app.cacheDir, "voltnav-mes-donnees.zip").exists())
+        }
+    }
+
+    /** Behind one that failed, it would wait for the end of its back-off: hours. */
+    @Test
+    fun aNewReportDoesNotWaitBehindAFailedOne() {
+        WorkManager.initialize(app, Configuration.Builder().build())
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        repeat(2) { VoltTesters.setLevels(app, emptySet(), erase = false) }
+        val works = WorkManager.getInstance(app).getWorkInfosForUniqueWork("voltnav-testers-send").get()
+        assertEquals(listOf(WorkInfo.State.ENQUEUED), works.map { it.state })
+    }
+
+    /** A keystore that does not answer for a moment must not end the participation. */
+    @Test
+    fun aLockedKeyIsNotAnEndedAccess() {
+        val real = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        SecretBox.resetForTests()
+        SecretBox.key = { real }
+        try {
+            enrol()
+            SecretBox.resetForTests() // the next process
+            SecretBox.key = { null }
+            serving({ if (SecretBox.key() == null) 401 to "{\"error\": \"no_access\"}" else 200 to "{}" }) { asked ->
+                assertFalse(VoltTesters.sync(app))
+                assertTrue(VoltTesters.active(app))
+                assertEquals(emptyList<String>(), asked)
+                SecretBox.key = { real }
+                VoltTesters.sync(app)
+                assertTrue("POST /me" in asked)
+            }
+            // Another key: this one is lost for good, and only a new invitation helps.
+            val other = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+            SecretBox.resetForTests()
+            SecretBox.key = { other }
+            serving({ 401 to "{\"error\": \"no_access\"}" }) {
+                VoltTesters.sync(app)
+                assertFalse(VoltTesters.active(app))
+            }
+        } finally {
+            SecretBox.resetForTests()
+        }
     }
 
     @Test

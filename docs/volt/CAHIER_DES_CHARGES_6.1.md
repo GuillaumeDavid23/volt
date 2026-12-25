@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `a3b5735d` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `bd486323` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -41,9 +41,9 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | --- | --- |
 | Non commencé | 4 |
 | En développement | 19 |
-| Codé mais non intégré | 13 |
+| Codé mais non intégré | 15 |
 | Intégré | 0 |
-| Compilé | 61 |
+| Compilé | 59 |
 | Testé automatiquement | 132 |
 | Validé sur émulateur | 207 |
 | Validé sur téléphone | 0 |
@@ -581,7 +581,7 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 - [x] **15.1** Créer une identité visuelle propre à VoltNav.
   - État : **Validé sur émulateur**. Preuve : `docs/volt/MAP_THEMES.md`, couleurs et formes propres. À savoir : Avis de Guillaume sur le S26. Suite : essai téléphone. Modules : map.
 - [ ] **15.2** Moderniser profondément le rendu cartographique.
-  - État : **Validé sur émulateur**. Preuve : PR 141 et 163, rendu refait. Reste : « Effet WOW » : à juger par Guillaume sur le S26. Suite : essai téléphone. Modules : map.
+  - État : **Validé sur émulateur**. Preuve : PR 141 et 163, rendu refait. À savoir : Suite du travail dans la PR 203, pas encore intégrée : lumière et profondeur, rendu sur ordinateur dans les trois thèmes (`docs/volt/reviews/CARTE_61.md`). Reste : « Effet WOW » : à juger par Guillaume sur le S26. Suite : essai téléphone. Modules : map.
 - [x] **15.3** Améliorer les couleurs des routes.
   - État : **Validé sur émulateur**. Preuve : Vu dans les trois thèmes. Suite : essai téléphone. Modules : map.
 - [x] **15.4** Améliorer la hiérarchie visuelle des axes routiers.
@@ -589,13 +589,13 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 - [x] **15.5** Améliorer les contrastes.
   - État : **Validé sur émulateur**. Preuve : Contrôle automatique des couleurs. À savoir : Bâtiments de nuit encore peu contrastés. Suite : essai téléphone. Modules : map.
 - [ ] **15.6** Améliorer le rendu des bâtiments.
-  - État : **Validé sur émulateur**. Constat : Bâtiments distincts de nuit dans les 3 thèmes. Reste : Contraste faible ; hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs. Suite : dépendance externe. Modules : map.
+  - État : **Validé sur émulateur**. Constat : Bâtiments distincts de nuit dans les 3 thèmes. À savoir : Arêtes et volumes plus nets dans la PR 203, pas encore intégrée. Reste : Hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs. Suite : dépendance externe. Modules : map.
 - [ ] **15.7** Améliorer la carte 3D.
-  - État : **Testé automatiquement**. Preuve : `libs/drape_frontend/building_light.hpp`. Reste : En guidage, l'émulateur retire la 3D : à voir sur le S26. Suite : essai téléphone. Modules : map.
+  - État : **Testé automatiquement**. Preuve : `libs/drape_frontend/building_light.hpp`. À savoir : Suite du travail dans la PR 203, pas encore intégrée. Reste : En guidage, l'émulateur retire la 3D : à voir sur le S26. Suite : essai téléphone. Modules : map.
 - [ ] **15.8** Améliorer la perspective pendant la navigation.
   - État : **Compilé**. Constat : 50° en ville, 30° sur autoroute. Reste : À voir sur le S26. Suite : essai téléphone. Modules : map.
 - [ ] **15.9** Travailler le relief et la profondeur visuelle.
-  - État : **Compilé**. Constat : Ombres et volumes. Reste : Relief du terrain pas affiché en guidage. Suite : développement. Modules : map.
+  - État : **Codé mais non intégré**. Preuve : Lumière, ombres et lointain dans la PR 203, tests et rendu sur ordinateur. Reste : À intégrer, puis à voir sur émulateur et sur le S26. Le relief du terrain reste hors de la 6.1. Suite : développement. Modules : map.
 - [x] **15.10** Améliorer le rendu des intersections.
   - État : **Validé sur émulateur**. Preuve : Flèche dans le tracé, aucun nom ni feu posé dessus (PR 141, 163, 174). Suite : essai téléphone. Modules : map.
 - [x] **15.11** Améliorer la représentation des espaces naturels.
@@ -750,7 +750,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [ ] **19.8** Améliorer le comportement lorsque le véhicule est immobile.
   - État : **Testé automatiquement**. Constat : Zoom et cap gardés à l'arrêt, tests C++. Reste : À voir en voiture. Suite : essai voiture. Modules : map, navigation.
 - [ ] **19.9** Améliorer le comportement lorsque l'utilisateur est à pied.
-  - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Comportement d'origine à pied. Reste : Pas d'amélioration ni d'essai propres à la 6.1. Suite : développement. Modules : map, navigation.
+  - État : **Codé mais non intégré**. Preuve : Boussole stable à pied dans la PR 203, trois tests C++. Reste : À intégrer, puis essai à pied. Suite : développement. Modules : map, navigation.
 - [x] **19.10** Gérer l'absence de position GPS.
   - État : **Validé sur émulateur**. Preuve : « Position perdue » au bandeau et en notification, puis retour. Suite : essai téléphone. Modules : map, navigation.
 - [x] **19.11** Gérer la rotation de l'écran.

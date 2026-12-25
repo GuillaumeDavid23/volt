@@ -12,19 +12,19 @@
 
 | Chantier | Sections | Demandes | Vu fonctionner | Tests seuls | Compilé seulement | Code à finir ou à brancher | Suite : code | Suite : émulateur | Suite : téléphone ou voiture | Suite : Guillaume ou extérieur |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 39 | 19 | 14 | 10 | 14 | 12 | 51 | 4 |
+| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 39 | 19 | 13 | 11 | 14 | 12 | 51 | 4 |
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 26 | 37 | 4 | 0 | 0 | 24 | 42 | 0 |
 | OBD2 | 6 | 16 | 4 | 6 | 6 | 0 | 0 | 0 | 16 | 0 |
 | Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
 | Recharge | 7, 8 | 29 | 13 | 13 | 3 | 0 | 0 | 13 | 15 | 1 |
-| Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 7 | 9 | 1 | 1 | 8 | 49 | 2 |
+| Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 7 | 8 | 2 | 1 | 8 | 49 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 13 | 10 | 1 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 11 | 4 | 3 | 2 | 10 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 6 | 1 | 2 | 0 | 9 |
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 8 | 3 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 275 | 132 | 61 | 36 | 31 | 87 | 286 | 43 |
+| **Total** |  | 540 | 275 | 132 | 59 | 38 | 31 | 87 | 286 | 43 |
 
 <!-- /cahier:chantiers -->
 
@@ -61,7 +61,7 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 | --- | --- | --- | --- |
 | Écrans et formulaires refaits le 25/12, vus seulement en rendu Robolectric | 17.2, 17.11, 17.17, U6 | Écrans, Application | émulateur |
 | Transitions codées, à voir en mouvement ; fluidité à mesurer | 17.20, 15.21 à 15.24 | Écrans, Carte | émulateur puis téléphone |
-| Bâtiments de nuit peu contrastés, relief du terrain absent en guidage | 15.6, 15.9 | Carte | code |
+| Lumière, profondeur et boussole à pied codées (PR 203), pas encore intégrées ; relief du terrain hors de la 6.1 | 15.6, 15.7, 15.9, 19.9 | Carte, Application | intégration puis émulateur |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
 | Fermetures et travaux affichés, pas évités par l'itinéraire | 3.4 à 3.6, T9 | Maps | faisabilité |
@@ -93,9 +93,9 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs. Choix des cartes dans l'invitation codé dans la PR 190, à intégrer. Le serveur ne reçoit pas les départements choisis.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes non publiées, donc rien à utiliser pour un testeur.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
-- **15.9** Travailler le relief et la profondeur visuelle. Relief du terrain pas affiché en guidage.
+- **15.9** Travailler le relief et la profondeur visuelle. À intégrer, puis à voir sur émulateur et sur le S26. Le relief du terrain reste hors de la 6.1.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
-- **19.9** Améliorer le comportement lorsque l'utilisateur est à pied. Pas d'amélioration ni d'essai propres à la 6.1.
+- **19.9** Améliorer le comportement lorsque l'utilisateur est à pied. À intégrer, puis essai à pied.
 - **24.2** Préparer la compilation de VoltNav sur iPhone. PR pas intégrée ; jamais lancée sur un vrai iPhone.
 - **24.6** Conserver les mêmes fonctionnalités énergétiques. Écrans énergie, garage et recharge absents sur iPhone.
 - **25.3** Demander un pseudo unique obligatoire. À intégrer, puis serveur à mettre à jour avec l'accord de Guillaume.
@@ -123,7 +123,7 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **12.3** Améliorer la recherche en ligne. Demande un nouveau service sur le serveur, donc l'accord de Guillaume. L'application est complète sans elle.
 - **12.4** Mettre en place une véritable recherche hybride. La partie Internet attend le service de 12.3.
 - **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données. Accord de Guillaume pour un nouveau service.
-- **15.6** Améliorer le rendu des bâtiments. Contraste faible ; hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs.
+- **15.6** Améliorer le rendu des bâtiments. Hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs.
 - **21.16** Effectuer de véritables essais en voiture. Essai de la 6.1 par Guillaume.
 - **21.17** Préparer la conformité nécessaire à une future distribution officielle Android Auto. Dossier de distribution à faire après un essai réussi.
 - **22.1** Remplacer ou améliorer la voix robotique habituelle des GPS. Éteinte et en pause ; la voix du système reste utilisée.

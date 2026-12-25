@@ -65,7 +65,7 @@
   <string name="volt_maneuver_roundabout_exit">Au rond-point, prenez la sortie %1$d</string>
   <string name="volt_maneuver_leave_roundabout">Sortez du rond-point</string>
   <string name="volt_maneuver_stay_roundabout">Restez sur le rond-point</string>
-  <string name="volt_maneuver_arrived">Destination atteinte</string>
+  <string name="volt_maneuver_arrive">Vous arriverez à destination</string>
   <string name="volt_maneuver_exit_left">Prenez la sortie à gauche</string>
   <string name="volt_maneuver_exit_right">Prenez la sortie à droite</string>
   <string name="volt_maneuver_in">%1$s, dans %2$s</string>

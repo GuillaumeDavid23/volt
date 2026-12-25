@@ -146,6 +146,8 @@ def cpp_suites(files, used_by, changed):
                 suites[name] = str(PurePosixPath(f).parent)
     if changed is None:
         return sorted(suites)
+    if any(f in ("tools/volt/engine_tests.sh", ".github/workflows/volt-android.yaml", ".gitmodules") for f in changed):
+        return sorted(suites)
     native = [f for f in changed if re.match(r"(libs|3party|cmake|data|generator|tools/kothic|CMake)", f)]
     if not native:
         return []

@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `a529a085`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `3d814c41`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -44,7 +44,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
 | Pseudo obligatoire intégré, à voir à l'écran ; serveur pas encore mis à jour | 25.3 | Testeurs, Application, Guillaume | émulateur, puis serveur sur accord |
 | Hybride rechargeable et stations avec vrais prix : codés, jamais vus à l'écran | 9.13 à 9.20, 10.1 à 10.10, 32.20 | Énergie, Application | émulateur |
-| Annecy sans autoroute : 420 calculs sur 420 aboutissent au banc avec le correctif du routeur, à intégrer (PR 211) | D4, D7 | Maps, Application | intégration puis émulateur |
+| Longs trajets sans autoroute : 420 calculs sur 420 aboutissent au banc (PR 211), à voir à l'écran | D4, D7 | Application | émulateur |
 | Longs trajets électriques recalculés au banc, pas encore vus à l'écran | D1, D3, D5, D8, M3, M10, 7.13 | Énergie, Application | émulateur |
 | Carburant d'une hybride rechargeable : saisie ajoutée et intégrée, à voir à l'écran | 10.4 à 10.6 | Application | émulateur |
 | Liste de recherche qui bouge pendant la frappe : dernier réglage à rejouer | 12.6, 12.7, A34 | Recherche, Application | émulateur |

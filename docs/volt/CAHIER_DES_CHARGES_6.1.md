@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `a529a085` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `3d814c41` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -1573,13 +1573,13 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **D3** Seule la marge en défaut est relevée
   - Corrigé, à voir. 420 longs trajets calculés au banc, 390 aboutis contre 386 pour la 4.5.1. Reste : À voir sur émulateur.
 - [ ] **D4** Borne inatteignable écartée au lieu de déclarer le trajet impossible
-  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211, à intégrer), 390 sans lui. Reste : Intégrer la PR 211, puis voir sur émulateur.
+  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211), 390 sans lui. Reste : À voir sur émulateur.
 - [ ] **D5** Réserve d'arrivée unique, dernière recharge gardée si utile
   - Corrigé, à voir. Au banc, aucune arrivée au-dessus de 20 % après une recharge. Reste : À voir sur émulateur.
 - [x] **D6** Écart d'un demi-point toléré, sans marge gonflée
   - Fait. Rejoué sur 60 cas.
 - [ ] **D7** Nouveau calcul sur la route réelle quand elle diffère
-  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211, à intégrer), 390 sans lui. Reste : Intégrer la PR 211, puis voir sur émulateur.
+  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211), 390 sans lui. Reste : À voir sur émulateur.
 - [ ] **D8** Comparaison avant et après sur les longs trajets, surcoût de calcul, recharges inutiles
   - Corrigé, à voir. Comparaison faite au banc : +1,5 min en moyenne, 19 trajets sur 386 gagnent un arrêt (`docs/volt/reviews/PLANNER_AUDIT.md`). Reste : À voir sur émulateur.
 

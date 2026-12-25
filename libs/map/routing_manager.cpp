@@ -2397,6 +2397,9 @@ bool RoutingManager::LoadRoutePoints()
     }
     else
     {
+      // Android names My Position by its coordinates.
+      if (positionStart)
+        p.m_title = m_callbacks.m_stringsBundleGetter().GetString("core_my_position");
       AddRoutePoint(std::move(p), false /* optimize */);
     }
   }

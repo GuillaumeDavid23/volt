@@ -53,9 +53,11 @@
 #include "defines.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <deque>
 #include <iterator>
 #include <map>
+#include <set>
 #include <unordered_set>
 
 namespace routing
@@ -520,6 +522,24 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       requestedAreas.insert(requestedAreas.end(), driverAreas.begin(), driverAreas.end());
     }
     m_estimator->SetVoltAvoidAreas(avoidAreas);
+    m_voltClosures = {};
+    if (m_vehicleType == VehicleType::Car)
+    {
+      auto const nowS =
+          std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+      auto const closed = m_voltClosuresOverride ? *m_voltClosuresOverride : volt::LoadClosuresFile(nowS);
+      if (!closed.empty())
+      {
+        m_voltClosures = volt::Closures(closed, *m_numMwmIds, [this](NumMwmId id) -> std::optional<int64_t>
+        {
+          auto const mwmId = m_dataSource.GetMwmId(id);
+          if (!mwmId.IsAlive())
+            return {};
+          return mwmId.GetInfo()->GetVersion();
+        });
+        LOG(LINFO, ("VoltNav closures:", closed.size(), "segments,", m_voltClosures.GetSize(), "on the maps"));
+      }
+    }
 
     // VoltNav trip (car): what the driver asked for, start and destination, whatever stops the app adds. Its variants
     // (m_variants) and the one picked survive a request with stops or a new direct one from about the same start.
@@ -1067,6 +1087,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
   PointsOnEdgesSnapping snapping(*this, *graph);
+  std::set<std::string> avoidedClosures;
   size_t const subroutesCount = checkpoints.GetNumSubroutes();
   for (size_t i = checkpoints.GetPassedIdx(); i < subroutesCount; ++i)
   {
@@ -1153,6 +1174,28 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     if (result != RouterResultCode::NoError)
       return result;
 
+    // VoltNav: a route that runs on a reported closure is built again with the closed pieces priced as
+    // a strict avoid area. Without closure on the way nothing changes, and a closed destination stays reachable.
+    if (auto const crossed = m_voltClosures.ClosuresOn(subroute); !crossed.empty())
+    {
+      LOG(LINFO, ("VoltNav: route on closures", crossed, ", building it around them"));
+      std::vector<Segment> around;
+      m_estimator->SetVoltClosures(&m_voltClosures);
+      auto const aroundResult =
+          CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, around, m_guides.IsAttached());
+      m_estimator->SetVoltClosures(nullptr);
+      if (aroundResult == RouterResultCode::Cancelled)
+        return aroundResult;
+      if (aroundResult == RouterResultCode::NoError)
+      {
+        auto const still = m_voltClosures.ClosuresOn(around);
+        for (auto const & id : crossed)
+          if (!still.contains(id))
+            avoidedClosures.insert(id);
+        subroute = std::move(around);
+      }
+    }
+
     IndexGraphStarter::CheckValidRoute(subroute);
 
     segments.insert(segments.end(), subroute.begin(), subroute.end());
@@ -1180,6 +1223,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   }
 
   route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
+  route.SetVoltAvoidedClosures({avoidedClosures.begin(), avoidedClosures.end()});
 
   IndexGraphStarter::CheckValidRoute(segments);
 

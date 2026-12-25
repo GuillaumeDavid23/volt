@@ -202,6 +202,8 @@ set(SRC
   volt_arrival.hpp
   volt_avoid.cpp
   volt_avoid.hpp
+  volt_closures.cpp
+  volt_closures.hpp
   volt_route_choice.cpp
   volt_route_choice.hpp
   volt_route_profile.cpp

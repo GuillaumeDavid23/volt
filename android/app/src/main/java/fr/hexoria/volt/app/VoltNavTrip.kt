@@ -260,6 +260,13 @@ object VoltNavTrip {
         .firstOrNull { it.mPointType == RouteMarkType.Finish }
         ?.let { p -> p.mSubtitle?.trim()?.takeIf { it.isNotEmpty() && it != p.mTitle?.trim() } }
 
+    /** « Vers Abbeville · Ville », null without a destination. */
+    @JvmStatic
+    fun destinationLine(context: Context): String? = destinationName()?.let {
+        listOfNotNull(context.getString(R.string.volt_trip_destination, it), destinationDetail())
+            .joinToString(NavDisplay.SEPARATOR)
+    }
+
     @JvmStatic
     fun duration(context: Context, seconds: Long): String {
         val minutes = (seconds + SECONDS_PER_MIN - 1) / SECONDS_PER_MIN

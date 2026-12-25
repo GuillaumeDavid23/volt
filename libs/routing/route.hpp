@@ -336,6 +336,9 @@ public:
   /// and used by RoutingManager::CreateRouteAltMarks. Unset on the active route.
   std::optional<m2::PointD> const & GetDiffMidpoint() const { return m_diffMidpoint; }
   void SetDiffMidpoint(m2::PointD const & pt) { m_diffMidpoint = pt; }
+  /// VoltNav: ids of the reported closures (volt_closures.hpp) this route was rebuilt to avoid, sorted.
+  std::vector<std::string> const & GetVoltAvoidedClosures() const { return m_voltAvoidedClosures; }
+  void SetVoltAvoidedClosures(std::vector<std::string> ids) { m_voltAvoidedClosures = std::move(ids); }
 
   double GetTotalTimeSec() const;
 
@@ -424,6 +427,7 @@ protected:
 
   // Pivot for the alternative-route ETA balloon — midpoint of the longest segment span.
   std::optional<m2::PointD> m_diffMidpoint;
+  std::vector<std::string> m_voltAvoidedClosures;
 };
 
 /// \brief A RouteBase that the user is actively following: adds the matched position on the polyline,

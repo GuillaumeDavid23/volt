@@ -17,6 +17,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 #include "routing/segmented_route.hpp"
+#include "routing/volt_closures.hpp"
 #include "routing/volt_route_choice.hpp"
 
 #include "routing_common/num_mwm_id.hpp"
@@ -102,6 +103,8 @@ public:
 
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
   void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
+  /// VoltNav: closures to use instead of volt_closures.tsv (benchmark, tests).
+  void SetVoltClosures(std::vector<volt::ClosedSegment> closures) { m_voltClosuresOverride = std::move(closures); }
 
   /// VoltNav: the road graph of a batch of charging-station access legs, loaded once for all of them.
   std::unique_ptr<WorldGraph> MakeVoltAccessGraph() { return MakeWorldGraph(); }
@@ -394,6 +397,9 @@ private:
   bool m_previousAvoidMinorRoads = false;
   // VoltNav: areas to avoid, as set by the caller, and as applied to the previous calculation.
   std::vector<volt::AvoidArea> m_voltAvoidAreas;
+  std::optional<std::vector<volt::ClosedSegment>> m_voltClosuresOverride;
+  // Closures of the current request (car), and whether the router may use them.
+  volt::Closures m_voltClosures;
   volt::AvoidAreas m_previousAvoidAreas;
 };
 }  // namespace routing

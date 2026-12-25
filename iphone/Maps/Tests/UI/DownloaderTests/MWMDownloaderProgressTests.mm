@@ -50,7 +50,7 @@
 - (void)testContributionOffersMapUpdateWhenEditingNeedsAnUpdate
 {
   place_page::Info info;
-  info.SetCountryId("Slovenia_East");
+  info.SetCountryId("France_Alsace_Bas-Rhin");
   for (auto const status :
        {storage::Status::NotDownloaded, storage::Status::OnDiskOutOfDate, storage::Status::DownloadFailed})
   {
@@ -63,7 +63,7 @@
 - (void)testContributionWaitsWhileTheMapIsDownloading
 {
   place_page::Info info;
-  info.SetCountryId("Slovenia_East");
+  info.SetCountryId("France_Alsace_Bas-Rhin");
   for (bool const canEdit : {false, true})
   {
     info.SetCanEditOrAdd(canEdit);
@@ -78,7 +78,7 @@
 - (void)testContributionKeepsEditingAnEditableOutdatedMap
 {
   place_page::Info info;
-  info.SetCountryId("Slovenia_East");
+  info.SetCountryId("France_Alsace_Bas-Rhin");
   info.SetCanEditOrAdd(true);
   for (auto const status : {storage::Status::OnDisk, storage::Status::OnDiskOutOfDate, storage::Status::DownloadFailed})
   {
@@ -93,15 +93,15 @@
 {
   auto dialog = [[MapDownloadProgressSpy alloc] initWithFrame:CGRectZero];
   dialog.received = [NSMutableArray array];
-  [dialog processViewportCountryEvent:"Slovenia_East"];
-  [dialog processCountry:@"Slovenia_East" progress:MWMStorageProgress{1, 10, 2, 20}];
+  [dialog processViewportCountryEvent:"France_Alsace_Bas-Rhin"];
+  [dialog processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{1, 10, 2, 20}];
   auto parent = [[UIView alloc] initWithFrame:CGRectZero];
   [parent addSubview:dialog];
   [dialog processCountry:@"Other" progress:MWMStorageProgress{1, 10, 2, 20}];
-  [dialog processCountry:@"Slovenia_East" progress:MWMStorageProgress{0, 0, 0, 0}];
-  [dialog processCountry:@"Slovenia_East" progress:MWMStorageProgress{5, 10, 100, 100}];
-  [dialog processCountry:@"Slovenia_East" progress:MWMStorageProgress{10, 10, 0, 999}];
-  [dialog processCountry:@"Slovenia_East" progress:MWMStorageProgress{0, 0, 15, 20}];
+  [dialog processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{0, 0, 0, 0}];
+  [dialog processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{5, 10, 100, 100}];
+  [dialog processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{10, 10, 0, 999}];
+  [dialog processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{0, 0, 15, 20}];
   XCTAssertEqualObjects(dialog.received, (@[@0.5, @1]));
   XCTAssertEqual(dialog.superview, parent);
 }
@@ -109,17 +109,17 @@
 - (void)testPlacePageShowsMapProgress
 {
   auto data = [[PlacePageData alloc] initWithTrackInfo:TrackInfo.emptyInfo elevationInfo:nil];
-  auto attrs = [[MWMStorage sharedStorage] attributesForCountry:@"Slovenia_East"];
+  auto attrs = [[MWMStorage sharedStorage] attributesForCountry:@"France_Alsace_Bas-Rhin"];
   [data setValue:attrs forKey:@"mapNodeAttributes"];
   NSMutableArray<NSArray<NSNumber *> *> * received = [NSMutableArray array];
   data.onMapNodeProgressUpdate =
       ^(uint64_t downloaded, uint64_t total) { [received addObject:@[@(downloaded), @(total)]]; };
   [data processCountry:@"Other" progress:MWMStorageProgress{1, 10, 2, 20}];
-  [data processCountry:@"Slovenia_East" progress:MWMStorageProgress{0, 0, 0, 0}];
-  [data processCountry:@"Slovenia_East" progress:MWMStorageProgress{5, 10, 0, 20}];
+  [data processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{0, 0, 0, 0}];
+  [data processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{5, 10, 0, 20}];
   // The map finishes while its terrain still downloads: the button completes with the map.
-  [data processCountry:@"Slovenia_East" progress:MWMStorageProgress{10, 10, 5, 20}];
-  [data processCountry:@"Slovenia_East" progress:MWMStorageProgress{0, 0, 15, 20}];
+  [data processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{10, 10, 5, 20}];
+  [data processCountry:@"France_Alsace_Bas-Rhin" progress:MWMStorageProgress{0, 0, 15, 20}];
   XCTAssertEqualObjects(received, (@[@[@5, @10], @[@10, @10]]));
 }
 

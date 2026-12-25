@@ -19,7 +19,7 @@ PY
 )
 maps="$(xcrun simctl get_app_container "$device" "$id" data)/Documents/$version"
 mkdir -p "$maps"
-curl -fsS --retry 3 -o "$maps/$region.mwm" "https://volt.hexoria.fr/maps/$version/$region.mwm"
+curl -fsS --retry 5 --retry-all-errors -o "$maps/$region.mwm" "https://volt.hexoria.fr/maps/$version/$region.mwm"
 [ "$(wc -c < "$maps/$region.mwm" | tr -d ' ')" = "$size" ] || { echo "::error::$region: not the size of the list"; exit 1; }
 xcrun simctl location "$device" set "$here"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 || true

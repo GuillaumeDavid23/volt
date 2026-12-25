@@ -15,6 +15,7 @@ import androidx.car.app.testing.ScreenController;
 import androidx.car.app.testing.TestCarContext;
 import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.lifecycle.Lifecycle;
+import app.organicmaps.car.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
@@ -23,6 +24,8 @@ import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.ev.places.PlaceShortcut;
+import fr.hexoria.volt.ev.places.PlaceShortcutProvider;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -159,6 +162,18 @@ public class SearchScreenTest
     mScreen.onSearchSubmitted("Emmène-moi à Chartres");
     assertEquals(List.of("Chartres"), sSearches);
     assertEquals("Emmène-moi à Chartres", template().getInitialSearchText());
+  }
+
+  @Test
+  public void theWayHomeComesFirstAndNeedsNoAddress()
+  {
+    PlaceShortcutProvider.setSource(kind -> new PlaceShortcut(kind, "Rue de la Paix", 48, 2));
+    mScreen.onSearchSubmitted("Emmène-moi à la maison");
+    answer("La maison du café");
+    final String home = RuntimeEnvironment.getApplication().getString(R.string.volt_car_place_home);
+    assertEquals(home, firstRow());
+    assertEquals(2, template().getItemList().getItems().size());
+    PlaceShortcutProvider.setSource(null);
   }
 
   /// One microphone only: the one of Android Auto.

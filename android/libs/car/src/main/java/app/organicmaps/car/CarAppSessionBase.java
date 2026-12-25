@@ -15,6 +15,7 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
+import app.organicmaps.car.screens.VoltCarSteps;
 import app.organicmaps.car.screens.download.DownloadMapsScreen;
 import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.car.util.CurrentCountryChangedListener;
@@ -143,6 +144,10 @@ public abstract class CarAppSessionBase
     Logger.i(TAG, "Supported templates: " + mSessionInfo.getSupportedTemplates(getCarContext().getCarAppApiLevel()));
     Logger.i(TAG, "Host info: " + getCarContext().getHostInfo());
     Logger.i(TAG, "Car configuration: " + getCarContext().getResources().getConfiguration());
+
+    // Volt: a destination said while the app was closed only comes here, onNewIntent() is for a running session.
+    if (intent.getData() != null)
+      mPendingIntents.add(intent);
 
     return prepareScreens();
   }
@@ -298,8 +303,8 @@ public abstract class CarAppSessionBase
                                         .setDebugMode(mIsDebug)
                                         .setMapObject(mapObject)
                                         .build();
-    mScreenManager.popToRoot();
-    mScreenManager.push(placeScreen);
+    // Volt: a tap on the map can come from any depth, and the host would count this screen on top of it.
+    VoltCarSteps.fromHome(mScreenManager, () -> mScreenManager.push(placeScreen));
   }
 
   @Override

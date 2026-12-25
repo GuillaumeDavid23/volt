@@ -305,6 +305,18 @@ public class CarAppSessionReadinessTest
     verify(mManager, never()).push(any());
   }
 
+  /// Volt: "navigate to…" said while VoltNav is closed opens the session with it, and is not sent again.
+  @Test
+  public void aDestinationThatOpensTheSessionIsNotLost()
+  {
+    mSession.onCreateScreen(intent("first"));
+    mSession.onCreateScreen(new Intent(Intent.ACTION_MAIN));
+    assertEquals(List.of(), mDelivered);
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    assertEquals(List.of(intent("first").getDataString()), mDelivered);
+  }
+
   private static Intent intent(String name)
   {
     return new Intent(CarContext.ACTION_NAVIGATE, Uri.parse("geo:1,2?q=" + name));

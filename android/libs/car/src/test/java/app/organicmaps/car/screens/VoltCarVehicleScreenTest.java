@@ -8,10 +8,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import androidx.car.app.AppManager;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
+import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.GridItem;
@@ -29,11 +31,15 @@ import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.log.Logger;
 import fr.hexoria.volt.ev.ask.DriverAnswer;
 import fr.hexoria.volt.ev.ask.DriverQuestion;
 import fr.hexoria.volt.ev.ask.DriverQuestions;
+import fr.hexoria.volt.ev.nav.NavTripSummary;
+import fr.hexoria.volt.ev.nav.NextStop;
+import fr.hexoria.volt.ev.trip.Remaining;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -117,6 +123,7 @@ public class VoltCarVehicleScreenTest
   private MockedStatic<Logger> mLogger;
   private MockedStatic<UiHelpers> mHelpers;
   private ScreenManager mManager;
+  private final List<ScreenController> mStarted = new ArrayList<>();
 
   @Before
   public void openScreen()
@@ -131,13 +138,17 @@ public class VoltCarVehicleScreenTest
     mManager = mContext.getCarService(ScreenManager.class);
     final VoltCarVehicleScreen screen =
         new VoltCarVehicleScreen(mContext, mock(OrganicMaps.class), mock(Renderer.class), mPhone);
-    new ScreenController(screen).moveToState(Lifecycle.State.RESUMED);
+    start(screen);
     mManager.push(screen);
   }
 
   @After
   public void close()
   {
+    // A screen left started keeps listening to the shared question board in the next test classes.
+    for (ScreenController controller : mStarted)
+      if (controller.getScreen().getLifecycle().getCurrentState() != Lifecycle.State.DESTROYED)
+        controller.moveToState(Lifecycle.State.DESTROYED);
     VoltCarVehicle.set(null);
     VoltCarQuestion.setWords(null);
     DriverQuestions.board.withdraw("confirm-level");
@@ -151,6 +162,31 @@ public class VoltCarVehicleScreenTest
     final Row battery = row(1);
     assertEquals("62\u00A0% · Entered 5 min ago", battery.getTexts().get(0).toString());
     assertEquals(2, rows().getItems().size());
+  }
+
+  @Test
+  @Config(shadows = {VoltCarVehicleScreenTest.Sdk.class, VoltPlaceScreenStartTest.Core.class})
+  public void theNextChargeIsShownDuringGuidance()
+  {
+    final RoutingController routing = mock(RoutingController.class);
+    final NextStop next = new NextStop("Station Alpha", 31.6, null, 23.4, null);
+    final NavTripSummary summary = new NavTripSummary(new Remaining(60, 0, 60, 0), 61., 1, true, next, List.of());
+    VoltCarTripSource.set(info -> summary);
+    try (MockedStatic<RoutingController> controller = mockStatic(RoutingController.class))
+    {
+      controller.when(RoutingController::get).thenReturn(routing);
+      VoltPlaceScreenStartTest.Core.sInfo = mock(RoutingInfo.class);
+      assertEquals(2, rows().getItems().size());
+      when(routing.isNavigating()).thenReturn(true);
+      assertEquals("Station Alpha", row(0).getTexts().get(0).toString());
+      assertTrue(row(0).getTexts().get(1).toString().startsWith("32"));
+      assertEquals(3, rows().getItems().size());
+    }
+    finally
+    {
+      VoltCarTripSource.set(null);
+      VoltPlaceScreenStartTest.Core.sInfo = null;
+    }
   }
 
   @Test
@@ -326,7 +362,14 @@ public class VoltCarVehicleScreenTest
     ShadowLooper.idleMainLooper();
     // The test context has no running session to start a screen just pushed.
     if (!mManager.getTop().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
-      new ScreenController(mManager.getTop()).moveToState(Lifecycle.State.RESUMED);
+      start(mManager.getTop());
+  }
+
+  private void start(Screen screen)
+  {
+    final ScreenController controller = new ScreenController(screen);
+    controller.moveToState(Lifecycle.State.RESUMED);
+    mStarted.add(controller);
   }
 
   @Implements(OrganicMaps.class)

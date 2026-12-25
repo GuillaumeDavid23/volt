@@ -122,7 +122,9 @@
         <data android:scheme="om"/>
       </intent-filter>
       <intent-filter>
+        <!-- Volt: the car's action too, Android Auto looks for it on an activity. -->
         <action android:name="android.intent.action.NAVIGATE" />
+        <action android:name="androidx.car.app.action.NAVIGATE" />
 
         <category android:name="android.intent.category.DEFAULT" />
 

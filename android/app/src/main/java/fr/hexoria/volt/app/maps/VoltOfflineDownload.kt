@@ -418,7 +418,7 @@ object VoltOfflineDownload {
 
     private fun prefs(context: Context? = app) = PreferenceManager.getDefaultSharedPreferences(requireNotNull(context))
 
-    private val QUEUED =
+    internal val QUEUED =
         setOf(CountryItem.STATUS_PROGRESS, CountryItem.STATUS_ENQUEUED, CountryItem.STATUS_APPLYING)
     private val ABSENT = setOf(CountryItem.STATUS_DOWNLOADABLE, CountryItem.STATUS_UPDATABLE)
 

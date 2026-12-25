@@ -280,6 +280,7 @@ class VoltOfflineDownloadTest {
     @After
     fun stop() {
         if (mocks.isEmpty()) return // not run
+        VoltMapsDownload.resetForTests()
         VoltOfflineDownload.resetForTests()
         VoltDataManager.resetForTests()
         mocks.forEach { it.close() }
@@ -562,9 +563,7 @@ class VoltOfflineDownloadTest {
         assertEquals(listOf(SOMME), phone.asked)
     }
 
-    /** The maps of a trip, asked for on the Wi-Fi, its sheet closed: the driver is told once that they wait. */
-    @Test
-    fun theMapsOfATripWaitForTheWifiAndSaySo() {
+    private fun planning(): RoutingController {
         val routing = mock(RoutingController::class.java)
         mockStatic(RoutingController::class.java).also { mocks += it }
             .`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
@@ -573,12 +572,51 @@ class VoltOfflineDownloadTest {
         `when`(Framework.nativeGetRoutePoints()).thenReturn(arrayOf(end))
         `when`(MapManager.getOverallProgressBytes(any())).thenReturn(longArrayOf(0, 1000))
         `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
-        val screen = Robolectric.buildActivity(AppCompatActivity::class.java)
-            .apply { get().setTheme(R.style.MwmTheme) }.setup().get()
-        fun sheet() = ShadowDialog.getLatestDialog()
-        fun press(id: Int) = sheet().findViewById<View>(id)!!.performClick().also { idle() }
-        fun said() = sheet().findViewById<TextView>(R.id.volt_maps_dl_progress)!!.text.toString()
+        return routing
+    }
 
+    private fun screen() = Robolectric.buildActivity(AppCompatActivity::class.java)
+        .apply { get().setTheme(R.style.MwmTheme) }.setup().get()
+
+    private fun sheet() = ShadowDialog.getLatestDialog()
+    private fun press(id: Int) = sheet().findViewById<View>(id)!!.performClick().also { idle() }
+    private fun said() = sheet().findViewById<TextView>(R.id.volt_maps_dl_progress)!!.text.toString()
+
+    /** The cut comes first, as a failure of the map, then the phone goes to mobile data. */
+    @Test
+    fun aMapOfATripCutWithTheWifiSaysItWaitsForIt() {
+        planning()
+        assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+        press(R.id.volt_maps_dl_main)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        assertEquals(app.getString(R.string.volt_maps_dl_failed), said())
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+        // The failure told late.
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+        network(ConnectivityManager.TYPE_WIFI)
+        assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        assertTrue("its progress, no longer the failure", said().contains("0 of 1"))
+    }
+
+    /** No other network: it fails, then goes on alone and no longer says it failed. */
+    @Test
+    fun aMapOfATripThatGoesOnAloneShowsItsProgress() {
+        planning()
+        assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+        press(R.id.volt_maps_dl_main)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        idle(31_000)
+        assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        assertTrue("its progress, no longer the failure", said().contains("0 of 1"))
+    }
+
+    /** The maps of a trip, asked for on the Wi-Fi, its sheet closed: the driver is told once that they wait. */
+    @Test
+    fun theMapsOfATripWaitForTheWifiAndSaySo() {
+        val routing = planning()
+        val screen = screen()
         assertTrue(VoltMapsDownload.showIfMapsMissing(screen, ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
         press(R.id.volt_maps_dl_main)
         press(R.id.volt_maps_dl_second)

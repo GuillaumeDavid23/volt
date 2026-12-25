@@ -241,6 +241,10 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
 
         private fun onChanged(job: MapsJob) {
             if (job !== current) return
+            if (job.state == MapsJob.State.RUNNING && job.view == MapsJob.View.REMINDER) {
+                job.view = MapsJob.View.NONE
+                reminder?.get()?.dismiss()
+            }
             val shown = sheet
             val waits = job.takeWaitNews()
             when {
@@ -268,6 +272,12 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
             reminder?.get()?.dismiss()
             sheet?.close()
             sheet = null
+        }
+
+        /** Tests share one process. */
+        internal fun resetForTests() {
+            current?.let(::forget)
+            consentFor = null
         }
 
         private fun remind(activity: Activity, job: MapsJob) {

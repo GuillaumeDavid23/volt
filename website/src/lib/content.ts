@@ -61,6 +61,7 @@ export const AREA_LABEL: Record<string, string> = {
   obd2: 'OBD2',
   recherche: 'Recherche',
   vehicule: 'Véhicule',
+  thermique: 'Essence, diesel et hybrides',
   trafic: 'Trafic',
   voix: 'Voix',
   'hors-ligne': 'Hors connexion',

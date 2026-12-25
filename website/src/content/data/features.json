@@ -1,6 +1,6 @@
 {
   "meta": {
-    "reference": "Candidate Alpha 4.5 (version de test privée), état du code au 18/12/2026",
+    "reference": "Candidate Alpha 4.5 (version de test privée), état du code au 18/12/2026 ; fiches « Essence, diesel et hybrides » : candidate 6.1, état du code au 25/12/2026",
     "statusLegend": {
       "teste-reel": "Essayé sur le téléphone de test ou dans la voiture, d'après un compte rendu écrit. Cela ne veut pas dire « sans défaut » : le détail dit ce qui a été vu.",
       "test-prive": "Présent et actif dans la version de test, vérifié par des tests automatiques, pas encore validé sur téléphone ou en voiture.",
@@ -465,6 +465,39 @@
       "default": null,
       "offline": null,
       "evidence": "docs/volt/ROADMAP.md (iOS / CarPlay) ; docs/volt/KMP.md"
+    },
+    {
+      "id": "thermique-carburant",
+      "area": "thermique",
+      "title": "Véhicules essence et diesel",
+      "summary": "Choisissez le carburant, la taille du réservoir et la consommation : VoltNav estime le carburant consommé et ce qu'il vous restera à l'arrivée.",
+      "detail": "Le niveau saisi ne peut pas dépasser la taille du réservoir, et VoltNav prévient quand le trajet risque de vider le réservoir, sans inventer de station. Le calcul tient compte du relief, de la vitesse et de la météo, et la consommation réelle est apprise trajet après trajet. Écrans vus sur émulateur. Aucun vrai véhicule essence, diesel ou hybride n'a encore été essayé : les estimations restent à confronter à de vrais trajets.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/CAHIER_DES_CHARGES_6.1.md §9 ; android/libs/ev (garage/FuelTank.kt, energy/FuelModel.kt, range/LearnedFuel.kt)"
+    },
+    {
+      "id": "thermique-stations",
+      "area": "thermique",
+      "title": "Stations-service et prix des carburants",
+      "summary": "Les stations les plus proches et, pour les testeurs invités, les prix officiels des carburants, mis à jour chaque heure.",
+      "detail": "Les prix viennent du fichier officiel, relayé par le serveur d'Hexoria ; le téléphone garde le dernier fichier et dit son âge, ce qui permet de le consulter sans réseau. Une station dont les horaires sont inconnus n'est jamais annoncée ouverte. Les stations ont été vues sur émulateur, l'affichage des prix pas encore sur téléphone, et le calcul du détour pour faire le plein n'est pas encore à l'écran. Aucun vrai véhicule essence, diesel ou hybride n'a encore été essayé : les estimations restent à confronter à de vrais trajets.",
+      "status": "test-prive",
+      "default": null,
+      "offline": "partiel",
+      "evidence": "docs/volt/CAHIER_DES_CHARGES_6.1.md §9.12-9.20 ; android/libs/ev (fuel/FuelPrices.kt, refuel/FuelStops.kt)"
+    },
+    {
+      "id": "thermique-hybrides",
+      "area": "thermique",
+      "title": "Hybrides et hybrides rechargeables",
+      "summary": "Pour un hybride rechargeable, VoltNav compte d'abord la batterie, puis le carburant, et donne l'autonomie électrique et l'autonomie totale.",
+      "detail": "Ce calcul est vérifié par des tests automatiques. L'interface a été vue avec un véhicule essence, pas encore avec un hybride rechargeable. Quand la capacité de la batterie manque, elle est estimée d'après les données de l'ADEME, et l'app le dit. Aucun vrai véhicule essence, diesel ou hybride n'a encore été essayé : les estimations restent à confronter à de vrais trajets.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/CAHIER_DES_CHARGES_6.1.md §10 ; android/libs/ev/energy/FuelModel.kt"
     }
   ]
 }

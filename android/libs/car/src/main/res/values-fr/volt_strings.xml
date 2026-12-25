@@ -63,12 +63,16 @@
   <string name="volt_car_battery_percent">%1$d\u00A0%%</string>
   <string name="volt_car_battery_correct">Corriger le niveau</string>
   <string name="volt_car_battery_save">Enregistrer</string>
-  <string name="volt_car_battery_plus">+ 5 points</string>
-  <string name="volt_car_battery_minus">− 5 points</string>
+  <string name="volt_car_battery_plus">5 points de plus</string>
+  <string name="volt_car_battery_minus">5 points de moins</string>
   <!-- Android Auto: road events ahead. -->
   <string name="volt_car_events">Événements sur l’itinéraire</string>
   <string name="volt_car_events_none">Aucun événement signalé devant vous</string>
   <!-- Android Auto: trip preparation and lost position. -->
+  <string name="volt_car_tile_charging">Recharge</string>
+  <string name="volt_car_tile_eat">Restaurants</string>
+  <string name="volt_car_big_font">Texte agrandi</string>
+  <string name="volt_car_trip">Trajet</string>
   <string name="volt_car_position_waiting">En attente de votre position</string>
   <string name="volt_car_position_check">Vérifiez que la localisation est activée sur le téléphone. L’itinéraire se calcule dès que la position arrive.</string>
   <string name="volt_car_start_waiting">En attente de votre position. Touchez à nouveau Démarrer quand l’itinéraire partira d’ici.</string>

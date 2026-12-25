@@ -8,11 +8,10 @@ import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
 import androidx.car.app.constraints.ConstraintManager;
-import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.GridItem;
 import androidx.car.app.versioning.CarAppApiLevels;
-import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import fr.hexoria.volt.ev.places.PlaceShortcut;
 import fr.hexoria.volt.ev.places.ShortcutDistance;
@@ -45,7 +44,7 @@ final class VoltCarPlaces
     final String title = context.getString(titleRes(kind));
     final GridItem.Builder builder = new GridItem.Builder();
     builder.setTitle(title);
-    builder.setImage(new CarIcon.Builder(IconCompat.createWithResource(context, iconRes(kind))).build());
+    VoltCarIcons.setTile(builder, context, iconRes(kind));
     builder.setText(subtitle(context, place, here));
     if (place == null)
       builder.setOnClickListener(
@@ -84,6 +83,6 @@ final class VoltCarPlaces
 
   private static int iconRes(@NonNull ShortcutKind kind)
   {
-    return kind == ShortcutKind.HOME ? R.drawable.ic_volt_car_home : R.drawable.ic_volt_car_work;
+    return kind == ShortcutKind.HOME ? R.drawable.ic_volt_tile_home : R.drawable.ic_volt_tile_work;
   }
 }

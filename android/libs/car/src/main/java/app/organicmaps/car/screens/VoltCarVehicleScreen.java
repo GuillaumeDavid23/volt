@@ -1,5 +1,6 @@
 package app.organicmaps.car.screens;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -7,6 +8,7 @@ import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
+import androidx.car.app.model.CarColor;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
@@ -18,6 +20,7 @@ import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
@@ -148,7 +151,8 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
       rows.addItem(
           questionRow(question).setBrowsable(true).setOnClickListener(() -> open(Page.QUESTION, null)).build());
     final List<VoltCarVehicle.Item> vehicles = mSource.vehicles();
-    final Row.Builder vehicle = new Row.Builder().setTitle(getCarContext().getString(R.string.volt_car_vehicle));
+    final Row.Builder vehicle =
+        icon(R.drawable.ic_volt_car_vehicle).setTitle(getCarContext().getString(R.string.volt_car_vehicle));
     String name = getCarContext().getString(R.string.volt_car_vehicle_none);
     for (VoltCarVehicle.Item item : vehicles)
     {
@@ -163,7 +167,8 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     final List<String> fuelLines = mSource.burnsFuel() ? mSource.fuelLines() : List.of();
     if (!fuelLines.isEmpty())
     {
-      final Row.Builder fuel = new Row.Builder().setTitle(getCarContext().getString(R.string.volt_car_fuel));
+      final Row.Builder fuel =
+          icon(R.drawable.ic_volt_car_fuel).setTitle(getCarContext().getString(R.string.volt_car_fuel));
       fuelLines.forEach(fuel::addText);
       rows.addItem(fuel.build());
     }
@@ -171,7 +176,8 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
       return rows.build();
 
     final VoltCarVehicle.Battery battery = mSource.battery();
-    final Row.Builder level = new Row.Builder().setTitle(getCarContext().getString(R.string.volt_car_battery));
+    final Row.Builder level =
+        icon(R.drawable.ic_volt_car_battery).setTitle(getCarContext().getString(R.string.volt_car_battery));
     level.addText(battery.percent() == null ? battery.stateText()
                                             : percent(battery.percent()) + " · " + battery.stateText());
     level.addText(VoltCarUi.rangeText(getCarContext()));
@@ -181,10 +187,14 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   }
 
   @NonNull
-  private static Row.Builder questionRow(@NonNull DriverQuestion question)
+  private Row.Builder questionRow(@NonNull DriverQuestion question)
   {
     final VoltCarQuestion.Words words = Objects.requireNonNull(VoltCarQuestion.words());
-    final Row.Builder row = new Row.Builder().setTitle(words.title(question));
+    // As the alert: only a real risk has the warning sign.
+    final Row.Builder row = question.getCritical() ? VoltCarIcons.setIcon(new Row.Builder(), getCarContext(),
+                                                                          R.drawable.ic_volt_warning, CarColor.RED)
+                                                   : icon(R.drawable.ic_volt_car_help);
+    row.setTitle(words.title(question));
     final String detail = words.detail(question);
     if (detail == null)
       return row;
@@ -225,7 +235,9 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
                           .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST);
     final ItemList.Builder rows = new ItemList.Builder();
     mSource.vehicles().stream().limit(limit).forEach(item -> {
-      final Row.Builder row = new Row.Builder().setTitle(item.name());
+      final Row.Builder row =
+          icon(item.selected() ? R.drawable.ic_radio_button_checked : R.drawable.ic_radio_button_unchecked)
+              .setTitle(item.name());
       if (item.selected())
         row.addText(getCarContext().getString(R.string.volt_car_vehicle_selected));
       rows.addItem(row.setOnClickListener(whenParked(() -> select(item))).build());
@@ -238,16 +250,24 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   private ItemList createLevel()
   {
     return new ItemList.Builder()
-        .addItem(row(R.string.volt_car_battery_save, this::save).addText(percent(mLevel)).build())
-        .addItem(row(R.string.volt_car_battery_plus, () -> change(STEP)).build())
-        .addItem(row(R.string.volt_car_battery_minus, () -> change(-STEP)).build())
+        .addItem(row(R.string.volt_car_battery_save, R.drawable.ic_volt_car_check, this::save)
+                     .addText(percent(mLevel))
+                     .build())
+        .addItem(row(R.string.volt_car_battery_plus, R.drawable.ic_volt_car_plus, () -> change(STEP)).build())
+        .addItem(row(R.string.volt_car_battery_minus, R.drawable.ic_volt_car_minus, () -> change(-STEP)).build())
         .build();
   }
 
   @NonNull
-  private Row.Builder row(@StringRes int title, @NonNull OnClickListener action)
+  private Row.Builder row(@StringRes int title, @DrawableRes int icon, @NonNull OnClickListener action)
   {
-    return new Row.Builder().setTitle(getCarContext().getString(title)).setOnClickListener(whenParked(action));
+    return icon(icon).setTitle(getCarContext().getString(title)).setOnClickListener(whenParked(action));
+  }
+
+  @NonNull
+  private Row.Builder icon(@DrawableRes int icon)
+  {
+    return VoltCarIcons.setIcon(new Row.Builder(), getCarContext(), icon);
   }
 
   @NonNull

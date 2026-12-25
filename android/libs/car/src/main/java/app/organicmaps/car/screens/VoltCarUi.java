@@ -1,12 +1,15 @@
 package app.organicmaps.car.screens;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
 import androidx.car.app.model.Action;
+import androidx.car.app.model.CarColor;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
@@ -33,7 +36,9 @@ final class VoltCarUi
     final CarContext context = screen.getCarContext();
     final VoltCarVehicle.Source source = VoltCarVehicle.get();
     if (!VoltCarVehicle.hasBattery())
-      return info == null ? openVehicle(screen, renderer, source, context.getString(R.string.volt_car_vehicle)) : null;
+      return info == null ? openVehicle(screen, renderer, source, context.getString(R.string.volt_car_vehicle),
+                                        R.drawable.ic_volt_car_vehicle)
+                          : null;
     final boolean onRoute = info != null && info.distToTarget != null && info.distToTarget.isValid();
     // One read of the vehicle state for the level, its tag and the arrival estimate.
     final VehicleTelemetry telemetry =
@@ -46,16 +51,20 @@ final class VoltCarUi
       label = context.getString(R.string.volt_car_battery_unknown);
     if (label == null)
       return null;
-    return openVehicle(screen, renderer, source, label);
+    // During guidance the strip has four actions and this title two figures: no room for an icon.
+    return openVehicle(screen, renderer, source, label, info == null ? R.drawable.ic_volt_car_battery : 0);
   }
 
   @NonNull
   private static Action openVehicle(@NonNull BaseMapScreen screen, @NonNull Renderer renderer,
-                                    @Nullable VoltCarVehicle.Source source, @NonNull String title)
+                                    @Nullable VoltCarVehicle.Source source, @NonNull String title,
+                                    @DrawableRes int icon)
   {
     final CarContext context = screen.getCarContext();
-    return new Action.Builder()
-        .setTitle(title)
+    final Action.Builder action = new Action.Builder().setTitle(title);
+    if (icon != 0)
+      action.setIcon(VoltCarIcons.tinted(context, icon, CarColor.DEFAULT));
+    return action
         .setOnClickListener(() -> {
           if (source == null)
             CarToast.makeText(context, rangeText(context), CarToast.LENGTH_LONG).show();

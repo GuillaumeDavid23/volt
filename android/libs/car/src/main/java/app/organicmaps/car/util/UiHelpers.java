@@ -122,8 +122,7 @@ public final class UiHelpers
       return null;
 
     final Row.Builder builder = new Row.Builder();
-    builder.setImage(
-        new CarIcon.Builder(IconCompat.createWithResource(context, R.drawable.ic_operating_hours)).build());
+    VoltCarIcons.setIcon(builder, context, R.drawable.ic_volt_car_clock);
 
     if (isEmptyTT)
       builder.setTitle(ohStr);

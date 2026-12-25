@@ -63,6 +63,8 @@
   <string name="volt_welcome_vehicle_choose">Choose my vehicle</string>
   <string name="volt_welcome_vehicle_later">Later</string>
   <string name="volt_garage_edit">Edit</string>
+  <!-- Error on a field of the vehicle form; lowest and highest accepted figure -->
+  <string name="volt_garage_implausible">Between %1$s and %2$s</string>
   <string name="volt_garage_edit_name">Name</string>
   <string name="volt_garage_edit_battery">Usable battery capacity (kWh)</string>
   <string name="volt_garage_edit_ev_consumption">Mean consumption shown by the car (kWh/⁠100 km)</string>

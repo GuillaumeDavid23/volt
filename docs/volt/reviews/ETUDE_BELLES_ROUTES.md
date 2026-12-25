@@ -1,38 +1,95 @@
-# Étude : itinéraire « belles routes » et confort de conduite (cahier 6.1, point 2.9)
+# Itinéraire par les belles routes : étude
 
-Étude seulement. Rien n'est codé pour ce point dans la 6.1.
+Étude du 25/12/2026, point 2.9 du cahier 6.1. Rien n'est codé, rien n'est mesuré sur un vrai trajet : les poids
+proposés sont des points de départ à régler sur le banc. Document commun aux chantiers Maps et guidage.
 
-## Ce que le conducteur attend
+## 1. Recommandation
 
-- Une route agréable plutôt que la plus rapide : paysages (côte, forêt, vallée, vignes), peu de trafic, peu de traversées de zones commerciales, des virages sans excès.
-- Un détour raisonnable et annoncé : le temps en plus est toujours affiché, jamais caché.
-- Rien de dangereux ni d'interdit : pas de piste, pas de chemin non revêtu, pas de route de montagne étroite pour un camping-car.
+Faisable dans le moteur actuel, sans service extérieur ni nouvelle donnée, pour une première version fondée sur la
+**classe de route, les virages et l'absence de ville**. Le paysage (forêt, côte, points de vue) viendrait ensuite et
+demande une nouvelle section dans nos cartes.
 
-## Ce que les cartes savent déjà
+L'itinéraire serait **une proposition nommée** (« Belles routes, +12 min »), jamais un réglage silencieux : le
+conducteur voit le temps, la distance et la batterie à l'arrivée avant de choisir. Elle ne remplace aucune des deux
+propositions sans péage ni celle avec péage.
 
-| Indice | Où | Limite |
+## 2. Ce que l'on sait déjà de chaque route
+
+| Critère | Disponible au calcul | Où |
 |---|---|---|
-| Classe de route (autoroute, nationale, départementale, petite route) | mwm, déjà utilisé par `volt_weighting.cpp` | ne dit rien du paysage |
-| Revêtement, `track`, `service` | mwm (types `psurface`, `highway`) | déjà évités par le profil Confort |
-| Traversée de ville | `minorInCity` dans `volt_weighting.cpp` | approximatif |
-| Altitude et pente | sections d'altitude des mwm | une pente forte coûte de l'énergie |
-| Sinuosité | calculable depuis la géométrie des segments | à mesurer, rien d'écrit |
-| Forêts, eau, côte, points de vue | objets de la carte, pas liés aux routes | il faut calculer, à la génération, la part de chaque route qui longe ces zones |
-| `scenic=yes` d'OpenStreetMap | non gardé dans nos mwm | rare en France ; jamais compté |
+| Classe (autoroute, nationale, départementale…) | oui | `RoadGeometry::GetHighwayType` |
+| Tracé, donc virages | oui, points et distances de la route | `RoadGeometry::GetPoint`, `GetDistance` |
+| Traversée de ville | oui | `RoadGeometry::IsInCity` |
+| Dénivelé | oui, si la carte a ses altitudes | `RoadGeometry::GetJunction` |
+| Revêtement mauvais ou absent | oui, en tout ou rien | `RoutingOptions::Dirty`, tiré de `psurface` |
+| Forêt, côte, eau, points de vue | dans la carte (`landuse-forest`, `natural-coastline`, `tourism-viewpoint`) mais **pas liés aux routes** | à précalculer à la génération |
+| Étiquette OSM `scenic=yes` | absente de nos cartes, et trop rare pour compter dessus | 11 876 voies dans le monde entier (taginfo, 25/12/2026) |
 
-## Méthode proposée (après la 6.1)
+Deux produits de moto suivent la même voie. Calimoto dit combiner les virages, le degré d'urbanisation et l'état du
+revêtement ([source](https://support.calimoto.com/hc/en-us/articles/10514787546908-Our-Twisty-Roads-Algorithm)).
+Le projet Curvature note chaque route d'après le rayon du cercle passant par trois points voisins
+([source](https://github.com/adamfranco/curvature)) ; il est sous GPL 3 : on peut s'inspirer de l'idée géométrique,
+**pas reprendre son code**.
 
-1. Ne jamais rendre une route moins chère que son temps réel. Le moteur A* exige des facteurs d'au moins 1 (voir `volt_weighting.hpp`). On pénalise donc les routes « sans intérêt » (autoroute, voie rapide, zones commerciales) au lieu de favoriser les belles routes.
-2. Ajouter, à la génération des cartes, un indice de paysage par segment : part de la longueur à moins de 200 m d'une forêt, d'un plan d'eau ou de la côte, plus la sinuosité. Il faut une nouvelle section de mwm documentée, lisible aussi sur iPhone, et une nouvelle génération des cartes.
-3. Proposer une variante « Découverte » sur demande seulement, jamais par défaut, gardée seulement si elle coûte moins de 25 % de temps en plus et que le confort reste au niveau du profil Confort (pas de petites routes inutiles, pas de piste).
-4. Faire juger le résultat par Guillaume sur des trajets connus avant toute mise en avant. On ne règle aucun réglage sur un seul trajet.
+## 3. Première version proposée
 
-## Coût et risques
+Un profil de plus dans `libs/routing/volt_weighting`, avec le même principe que les autres : des multiplicateurs
+toujours supérieurs ou égaux à 1, donc une recherche qui reste exacte, et une durée affichée qui reste la vraie.
+On ne donne pas de bonus à une belle route, on renchérit les autres.
 
-- La génération des cartes s'allonge et le format des mwm change : à prévoir avec une génération déjà décidée, jamais pour ce seul point.
-- Un trajet plus long consomme plus d'énergie : la batterie à l'arrivée et les recharges doivent être recalculées pour cette variante, comme pour les autres.
-- Le mot « belle » est subjectif : il faut des retours de testeurs avant d'en parler comme d'une fonction.
+| Terme | Point de départ | Raison |
+|---|---|---|
+| Autoroute | × 1,6 | le contraire de ce que l'on cherche |
+| Voie express | × 1,4 | idem |
+| Traversée de ville | × 1,3 | feux, trafic, ralentisseurs |
+| Départementale droite | × 1,15 | une belle route a quelques courbes |
+| Départementale sinueuse, hors ville | × 1,0 | la cible |
+| Petites routes, chemins, revêtement mauvais | poids du profil Confort | belle route ne veut pas dire route étroite ou abîmée |
 
-## Décision attendue
+« Sinueuse » se calcule au chargement de la route : part de sa longueur dont le rayon de courbure est entre 30 m et
+300 m. En dessous de 30 m, c'est un lacet ou un carrefour, qui fatigue plus qu'il ne plaît en voiture. Le bruit de
+numérisation d'OSM impose de lisser le tracé avant de mesurer.
 
-Garder ce point hors de la 6.1, avec cette étude comme livrable. La suite demande une génération des cartes et l'avis de Guillaume.
+Garde-fous, sur le modèle de `KeepSmootherRoute` et `ChooseRoutes` :
+
+- pas plus de 30 % ni plus de 30 min de plus que la meilleure route sans péage ;
+- au moins 25 % du trajet réellement différent ;
+- un gain net : nettement moins d'autoroute et de ville, plus de routes sinueuses ; sinon, on ne propose rien ;
+- elle respecte les choix du conducteur : péages, petites routes, Paris, grandes villes, zones évitées.
+
+## 4. Confort de conduite
+
+Le profil **Confort** existe dans le moteur (peu de petites routes, peu de changements de direction, revêtement
+correct). Confort et belles routes s'opposent sur les virages : ce sont deux envies distinctes, à ne pas fondre dans un
+seul curseur. L'état du revêtement est à prendre avec prudence : beaucoup de routes n'ont aucune information, et
+« inconnu » ne doit pas s'afficher comme « bon ».
+
+## 5. Limites et risques
+
+- **Longs trajets.** Au-delà de 300 km, le moteur utilise des poids précalculés entre les cartes : le profil n'agirait
+  qu'au départ et à l'arrivée. La proposition serait donc limitée à 300 km, comme les alternatives actuelles.
+- **Temps de calcul.** Une recherche de plus, après la première route, donc sans la retarder. À mesurer.
+- **Énergie.** Moins vite mais avec du relief : le sens de l'effet dépend du trajet. Le planificateur existant doit
+  chiffrer cette route comme les autres, sans promesse d'économie.
+- **Bornes.** Moins de bornes rapides hors des grands axes : la proposition disparaît si le trajet n'est pas faisable.
+- **Paysage.** « Belle » serait déduit de la forme de la route. Le texte doit dire ce que l'on sait, par exemple
+  « moins d'autoroute, plus de virages », et pas « panoramique ».
+
+## 6. Étapes et critères
+
+1. Mesure de la sinuosité, fonction pure dans `libs/routing`, testée sur des tracés connus (droite, arc, lacets, bruit).
+2. Profil et garde-fous, essayés sur le banc : une dizaine de trajets publics (littoral, montagne, plaine), avec la
+   durée, la part d'autoroute, de ville et de routes sinueuses. Critère : sur un trajet de plaine sans intérêt, rien
+   n'est proposé.
+3. Quatrième carte dans la comparaison, téléphone et voiture, ou choix « Belles routes » dans les options du trajet.
+4. Plus tard, avec les cartes : part de chaque route à moins de 200 m d'une forêt, d'un plan d'eau ou de la côte, dans
+   une nouvelle section documentée, lisible aussi sur iPhone. À joindre à une génération déjà décidée. Le poids ajouté
+   aux fichiers et le temps de génération sont à mesurer avant de décider.
+
+Les étapes 1 à 3 changent le choix d'une route : elles se valident ensuite **en roulant**, seul moyen de juger si une
+route plaît.
+
+## 7. Place dans la 6.1
+
+Le point 2.9 demandait d'étudier : ce document est le livrable. Le développement change le choix des routes et se juge
+sur la route ; il vient après la 6.1, sur décision de Guillaume.

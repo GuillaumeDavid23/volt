@@ -27,6 +27,7 @@ import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.obd.ObdStatusUi
 import fr.hexoria.volt.app.ui.VoltFuelLevel
 import fr.hexoria.volt.app.ui.VoltHaptics
+import fr.hexoria.volt.app.ui.VoltPlugInTank
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
@@ -245,6 +246,7 @@ class VoltVehicleFragment : Fragment() {
             ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),
         )
         renderRange(telemetry.range)
+        VoltPlugInTank.bind(requireView()) { if (isAdded) render() }
         renderBatteryTiles(if (telemetry.usable) battery else null)
         renderActions(ctx, telemetry.measured)
         renderConnection(ctx)
@@ -252,6 +254,7 @@ class VoltVehicleFragment : Fragment() {
 
     /** A car without a traction battery: its tank and the adapter, no battery figure and no charge. */
     private fun renderFuel(ctx: Context, fuel: VoltFuelLevel) {
+        VoltPlugInTank.bind(requireView()) {}
         vehicle.text = VoltGarage.selected(ctx)?.name
         state.setText(dashboardState(ctx))
         soc.text = fuel.liters ?: getString(R.string.volt_a451_coherence_level_unknown)

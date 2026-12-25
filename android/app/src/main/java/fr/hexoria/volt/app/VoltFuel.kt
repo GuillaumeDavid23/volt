@@ -28,6 +28,9 @@ object VoltFuel {
 
     /** A finer figure would promise more than a fuel gauge can. */
     private const val RANGE_STEP_KM = 10
+
+    /** Beyond the battery of any plug-in hybrid. */
+    private const val MOST_ELECTRIC_KM = 300
     private const val RANGE_SPEED_KMH = RangeEstimator.RANGE_SPEED_KMH
 
     /** Vehicle the model below belongs to, compared by value: any change of its figures builds it again. */
@@ -48,8 +51,25 @@ object VoltFuel {
     ): TripEnergyOutlook? {
         val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
         val route = segments?.takeIf { it.isNotEmpty() } ?: return null
-        val followed = VoltVehicle.profile.plugInHybrid && VoltVehicle.profile.id == vehicle.id
-        val planner = TripEnergyPlanner(
+        val percent = if (followed(vehicle)) VoltVehicle.freshBattery()?.socPercent else null
+        return planner(vehicle).outlook(route, level(context), percent)
+    }
+
+    /** Range a plug-in hybrid has on its battery, on a flat road at [RANGE_SPEED_KMH]; null when unknown. */
+    @JvmStatic
+    fun electricKm(context: Context): Double? {
+        val vehicle = VoltGarage.selected(context)?.takeIf(::followed) ?: return null
+        val flat = List(MOST_ELECTRIC_KM) { RouteSegment(1.0, RANGE_SPEED_KMH) }
+        return planner(vehicle).electricKm(flat, VoltVehicle.freshBattery()?.socPercent)
+    }
+
+    /** The plug-in hybrid whose battery level is the one VoltNav follows. */
+    private fun followed(vehicle: GarageVehicle) =
+        VoltVehicle.profile.plugInHybrid && VoltVehicle.profile.id == vehicle.id
+
+    private fun planner(vehicle: GarageVehicle): TripEnergyPlanner {
+        val followed = followed(vehicle)
+        return TripEnergyPlanner(
             vehicle,
             VoltVehicle.environment,
             VoltVehicle.estimator.takeIf { followed },
@@ -57,7 +77,6 @@ object VoltFuel {
             // The electricity of a plug-in hybrid gets the indicative price an electric car has.
             if (followed) TariffDefaults.filled(vehicle.tariffs) else vehicle.tariffs,
         )
-        return planner.outlook(route, level(context), if (followed) VoltVehicle.freshBattery()?.socPercent else null)
     }
 
     /** As [outlook] counts them: a plug-in hybrid drives on its battery while it knows it has some left. */

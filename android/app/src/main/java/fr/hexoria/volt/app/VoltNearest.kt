@@ -21,6 +21,7 @@ import app.organicmaps.sdk.search.SearchListener
 import app.organicmaps.sdk.search.SearchResult
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltFuelText
+import fr.hexoria.volt.app.ui.VoltStyledText
 import fr.hexoria.volt.app.ui.VoltTurnedForm
 import fr.hexoria.volt.app.ui.home.VoltHomeActions
 import fr.hexoria.volt.ev.fuel.FuelCode
@@ -219,7 +220,7 @@ internal object VoltNearest {
         rows.forEach { row ->
             val v = LayoutInflater.from(activity).inflate(R.layout.volt_nearest_row, list, false)
             v.findViewById<TextView>(R.id.volt_nearest_row_title).text = row.title
-            v.findViewById<TextView>(R.id.volt_nearest_row_detail).text = row.detail
+            v.findViewById<TextView>(R.id.volt_nearest_row_detail).text = VoltStyledText.unbroken(row.detail)
             v.findViewById<TextView>(R.id.volt_nearest_row_warning).apply {
                 text = row.warning
                 isVisible = row.warning != null
@@ -229,6 +230,11 @@ internal object VoltNearest {
                 routeTo(activity, row)
             }
             list.addView(v)
+        }
+        // Said once for the whole list: no source proves the way in to a charger.
+        list.findViewById<TextView>(R.id.volt_nearest_note).apply {
+            isVisible = snapshot.kind == Kind.CHARGER
+            bringToFront()
         }
         dialog.show()
         // Turned: the same stops, worked out from the same position, on the new screen.
@@ -282,7 +288,6 @@ internal object VoltNearest {
                     parts += context.getString(R.string.volt_nearest_arrival, it.roundToInt())
                 }
             }
-            parts += context.getString(R.string.volt_nearest_access_unconfirmed)
             val warning = when (reach) {
                 NearestLabels.Reach.NONE -> null
                 NearestLabels.Reach.UNDER_RESERVE -> context.getString(R.string.volt_nearest_under_reserve)

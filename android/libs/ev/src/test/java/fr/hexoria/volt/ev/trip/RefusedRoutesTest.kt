@@ -68,7 +68,7 @@ class RefusedRoutesTest {
             if (plan.ids().all(reaches)) return prep.state
             asked += plan.ids()
             if (!prep.leaveOutUnreachable(gen)) return prep.buildFailed(gen)
-            choices.exclude(plan.ids()[UnreachableStop.suspect(plan.stops) { false }!!])
+            choices.exclude(plan.ids()[UnreachableStop.suspect(plan.stops, prep.refused) { false }!!])
         }
         return prep.state
     }
@@ -132,6 +132,17 @@ class RefusedRoutesTest {
         assertEquals(listOf("a", "b"), asked.first())
         assertEquals(listOf("a", "c"), (end as PrepState.Finalizing).plan.ids())
         assertFalse("a" in choices.excluded)
+    }
+
+    @Test
+    fun theChargerOfEveryRefusedRouteIsLeftOutBeforeTheFarthestOne() {
+        // Amiens to Annecy without motorways: « a » was in every refused plan, and a farther one was blamed each time.
+        val others = (0..5).map { station("c$it", 250.0 + it, detour = 1.0 + it / 10.0) }
+        val stations = listOf(station("a", 130.0), station("b", 132.0, detour = 0.9)) + others
+        val end = prepare(330, 90, stations) { it != "a" }
+        assertTrue(end is PrepState.Finalizing)
+        assertEquals("b", (end as PrepState.Finalizing).plan.ids().first())
+        assertEquals(3, asked.distinct().size)
     }
 
     @Test

@@ -10,8 +10,8 @@
 # (installed by `disk_guard.sh install`), so every build and campaign checks it.
 set -uo pipefail
 
-# Measured 25/12: SDK 12 GB + two AVDs 21 + objects clone 7.5 + OSM extracts 7.5 + one build copy 12 = ~60 GB.
-CAP_GB="${VOLT_DISK_CAP_GB:-80}"
+# Measured 25/12: SDK 12 GB + two AVDs 21 + objects clone 7.5 + OSM extracts 7.5 + one build copy 12 = ~60 GB; campaigns and kept builds add 20 to 25.
+CAP_GB="${VOLT_DISK_CAP_GB:-90}"
 MIN_FREE_GB="${VOLT_MIN_FREE_GB:-40}"
 # APKs to keep whatever their age: delivered builds, the candidate, the reference APKs, rotation test keys and tools.
 KEEP_RE="${VOLT_KEEP:-alpha5-reference|f399f2ac|e4f7c0c1|c45e0730|1eaee4c3|rotation-|/tools/}"

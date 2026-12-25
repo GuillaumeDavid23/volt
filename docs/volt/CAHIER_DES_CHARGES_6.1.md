@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `3d814c41` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `95564574` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -35,17 +35,17 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 274 cases cochées.
+540 demandes, 273 cases cochées.
 
 | État | Demandes |
 | --- | --- |
 | Non commencé | 3 |
 | En développement | 16 |
-| Codé mais non intégré | 8 |
+| Codé mais non intégré | 5 |
 | Intégré | 0 |
 | Compilé | 46 |
-| Testé automatiquement | 148 |
-| Validé sur émulateur | 211 |
+| Testé automatiquement | 152 |
+| Validé sur émulateur | 210 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
@@ -55,11 +55,11 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 18 |
-| essai émulateur | 96 |
-| essai téléphone | 211 |
+| développement | 15 |
+| essai émulateur | 97 |
+| essai téléphone | 210 |
 | essai voiture | 78 |
-| geste ou décision de Guillaume | 32 |
+| geste ou décision de Guillaume | 35 |
 | dépendance externe | 12 |
 | après la 6.1 | 9 |
 | rien | 84 |
@@ -149,11 +149,11 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **3.3** Utiliser le VPS comme relais et cache des données.
   - État : **En service**. Preuve : Relais en service depuis le 22/12, contrôlé le 23/12. À savoir : État non recontrôlé le 25/12. Suite : rien. Modules : delivery.
 - [ ] **3.4** Prendre en compte les routes fermées.
-  - État : **Codé mais non intégré**. Preuve : Une route fermée de façon certaine, récente et bien située est contournée (PR 213, `docs/volt/traffic/CLOSURES.md`) ; sans fermeture, itinéraires identiques au banc. À savoir : Les cols fermés, signalés par un point, restent affichés seulement. Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Une route fermée de façon certaine, récente et bien située est contournée (PR 213, `docs/volt/traffic/CLOSURES.md`) ; sans fermeture, itinéraires identiques au banc. À savoir : Les cols fermés, signalés par un point, restent affichés seulement. Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
 - [ ] **3.5** Prendre en compte les travaux.
-  - État : **Codé mais non intégré**. Preuve : Travaux affichés ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Travaux affichés ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
 - [ ] **3.6** Prendre en compte les incidents et perturbations.
-  - État : **Codé mais non intégré**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`) ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`) ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
 - [ ] **3.7** Adapter les itinéraires en fonction des conditions réelles.
   - État : **En développement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt` prépare le lien, éteint. Reste : Aucune source libre de vitesses de circulation. Suite : dépendance externe. Modules : routing, trip.
 - [x] **3.8** Étudier la prévision du trafic selon l'heure de passage.
@@ -755,8 +755,8 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
   - État : **Validé sur émulateur**. Preuve : « Position perdue » au bandeau et en notification, puis retour. Suite : essai téléphone. Modules : map, navigation.
 - [x] **19.11** Gérer la rotation de l'écran.
   - État : **Validé sur émulateur**. Preuve : Rotation en préparation, échec, recharge et zones. Suite : essai téléphone. Modules : map, ui.
-- [x] **19.12** Améliorer la transition entre exploration libre et navigation.
-  - État : **Validé sur émulateur**. Preuve : Départ du guidage rejoué, sans écran blanc (PR 188). Suite : essai téléphone. Modules : map, navigation.
+- [ ] **19.12** Améliorer la transition entre exploration libre et navigation.
+  - État : **Testé automatiquement**. Preuve : Départ sans écran blanc vu sur émulateur (PR 188) ; tracé perdu un départ sur deux corrigé (PR 219), tests C++. Reste : Plusieurs départs à rejouer sur émulateur. Suite : essai émulateur. Modules : map, navigation.
 
 ## 20. Reprise de navigation et stabilité des trajets
 

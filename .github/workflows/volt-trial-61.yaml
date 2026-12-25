@@ -1,0 +1,98 @@
+# One-off trial for the 6.1 candidate while the PC is away: C++ tests that no CI runs, and the
+# functional E2E flows on an emulator. Runs only on pushes to this trial branch, never on PRs or main.
+# Logs and artifacts are public: no secret, invitation code, private address or real trip.
+name: Volt 6.1 trial (C++ tests and E2E)
+
+on:
+  push:
+    branches: ['claude/voltnav-61-ci-trial']
+
+concurrency:
+  group: volt-trial-61
+  cancel-in-progress: true
+
+jobs:
+  cpp:
+    name: C++ tests (routing, search, geometry, storage, drape_frontend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 128
+      - name: Submodules
+        run: git submodule update --depth 1 --init --recursive --jobs=20
+      - name: Dependencies
+        run: |
+          sudo apt update -y
+          sudo apt install -y clang-19 libgl1-mesa-dev libgl1-mesa-dri libglx-mesa0 libglvnd-dev libharfbuzz-dev \
+            libqt6svg6-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev ninja-build qt6-base-dev \
+            qt6-l10n-tools qt6-positioning-dev qt6-tools-dev qt6-translations-l10n xauth xvfb
+          for l in en_US en_US.UTF-8 fr_FR fr_FR.UTF-8; do sudo locale-gen $l; done
+      - name: Configure
+        env:
+          CC: clang-19
+          CXX: clang++-19
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=ON
+      - name: Build the test binaries
+        run: cmake --build build --target routing_tests search_tests geometry_tests storage_tests drape_frontend_tests
+      - name: Run
+        run: |
+          status=0
+          for t in routing_tests search_tests geometry_tests storage_tests; do
+            ctest --test-dir build --output-on-failure -R "^$t\$" | tail -40 || status=1
+          done
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure -R '^drape_frontend_tests$' | tail -40 || status=1
+          exit $status
+
+  e2e:
+    name: E2E flows on emulator (x86_64 debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Build tools
+        run: sudo apt-get update -y && sudo apt-get install -y ninja-build
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 200
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: true
+      - name: Submodules
+        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 20))
+      - name: Build the x86_64 debug APK
+        working-directory: android
+        run: ./gradlew -Px86_64 assembleGoogleDebug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator and Maestro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . tools/volt-e2e/env.sh
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install platform-tools emulator "$VOLT_IMAGE" | grep -v '^\[' || true
+          tools/volt-e2e/setup.sh
+          tools/volt-e2e/emulator.sh create
+      - name: Boot the emulator
+        run: tools/volt-e2e/emulator.sh start --cold
+      - name: E2E flows (Somme, simulated position, no voice download)
+        env:
+          VOLT_OUT: ${{ github.workspace }}/e2e
+          VOLT_SKIP_VOICE: '1'
+        run: |
+          . tools/volt-e2e/env.sh
+          tools/volt-e2e/e2e.sh android/app/build/outputs/apk/google/debug/*.apk
+      - name: Upload screenshots, logcat and report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-trial-61-e2e
+          path: |
+            e2e
+            ~/voltnav-test/logs/emulator-*.log
+          retention-days: 3

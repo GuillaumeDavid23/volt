@@ -34,7 +34,9 @@ P0 : fait perdre ou trompe gravement. P1 : à régler avant les proches. P2 : g�
 
 ### P0
 
-Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos : le plantage natif vu en roulant avec l'Alpha 5. Sa cause probable est corrigée (PR 154), son déclencheur n'a jamais été reproduit (O9). Il se juge sur le téléphone puis en voiture.
+- L'application se ferme au démarrage avec Vulkan : apparu le 25/12 avec la PR 203, trouvé par les contrôles GitHub, corrigé dans la PR 206, à intégrer (15.25). Aucune APK livrée ne le contient.
+
+Un autre point empêche de déclarer le P0 clos : le plantage natif vu en roulant avec l'Alpha 5. Sa cause probable est corrigée (PR 154), son déclencheur n'a jamais été reproduit (O9). Il se juge sur le téléphone puis en voiture.
 
 ### P1
 
@@ -63,7 +65,7 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 | Écrans et formulaires refaits le 25/12, vus seulement en rendu Robolectric | 17.2, 17.11, 17.17, U6 | Écrans, Application | émulateur |
 | Transitions codées, à voir en mouvement ; fluidité à mesurer | 17.20, 15.21 à 15.24 | Écrans, Carte | émulateur puis téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
-| Carte noire environ 2 s au passage en nuit | 16.4 | Carte | code |
+| Carte noire environ 2 s au passage en nuit : corrigé dans la PR 206 | 16.4 | Carte, Application | intégration puis émulateur |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
 | Fermetures et travaux affichés, pas évités par l'itinéraire : association aux tronçons à mesurer d'abord | 3.4 à 3.6, T9 | Maps | code, après la PR 195 |

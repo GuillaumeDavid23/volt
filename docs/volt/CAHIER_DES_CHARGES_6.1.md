@@ -39,27 +39,27 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | État | Demandes |
 | --- | --- |
-| Non commencé | 4 |
-| En développement | 18 |
+| Non commencé | 3 |
+| En développement | 21 |
 | Codé mais non intégré | 10 |
 | Intégré | 0 |
-| Compilé | 55 |
-| Testé automatiquement | 138 |
+| Compilé | 53 |
+| Testé automatiquement | 137 |
 | Validé sur émulateur | 208 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
 | Reporté | 9 |
 | En service | 68 |
-| Document livré | 16 |
+| Document livré | 17 |
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 27 |
+| développement | 26 |
 | essai émulateur | 89 |
 | essai téléphone | 213 |
 | essai voiture | 75 |
-| geste ou décision de Guillaume | 31 |
+| geste ou décision de Guillaume | 32 |
 | dépendance externe | 12 |
 | après la 6.1 | 9 |
 | rien | 84 |
@@ -130,7 +130,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **2.8** Proposer un itinéraire rapide.
   - État : **Validé sur émulateur** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Profil « Rapide », celui par défaut. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite.
-  - État : **Non commencé**. Constat : Rien dans le code. Reste : Étude à faire. Suite : développement. Nature : exploratoire. Modules : routing, trip.
+  - État : **Document livré**. Preuve : Étude écrite par le fil Maps (`docs/volt/reviews/ETUDE_BELLES_ROUTES.md`, PR 195). Constat : Il faut un indice de paysage calculé à la fabrication des cartes ; le fil Maps conseille de ne pas le faire dans la 6.1. Reste : Avis de Guillaume. Suite : geste ou décision de Guillaume. Nature : exploratoire. Modules : routing, trip.
 - [ ] **2.10** Permettre d'éviter Paris et les grandes agglomérations.
   - État : **En développement**. Preuve : Un secteur dessiné en cercle est contourné sur émulateur (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/AvoidAreas.kt`). Préréglages Paris et grandes villes codés dans la PR 195, ignorés si le départ ou l'arrivée est dedans. Reste : Interrupteurs à ajouter ; rayons estimés, temps de calcul avec beaucoup de zones à mesurer. Suite : développement. Modules : routing, trip, ui.
 - [ ] **2.11** Permettre d'éviter les petites routes.
@@ -149,11 +149,11 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **3.3** Utiliser le VPS comme relais et cache des données.
   - État : **En service**. Preuve : Relais en service depuis le 22/12, contrôlé le 23/12. À savoir : État non recontrôlé le 25/12. Suite : rien. Modules : delivery.
 - [ ] **3.4** Prendre en compte les routes fermées.
-  - État : **Compilé**. Preuve : Fermetures affichées, avec leur niveau de certitude (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficModel.kt`). Reste : L'itinéraire ne les évite pas : faisabilité pour les fermetures confirmées à établir. Suite : développement. Modules : routing.
+  - État : **En développement**. Preuve : Fermetures affichées, avec leur niveau de certitude (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficModel.kt`). Constat : Un secteur à éviter ne convient pas : il bloquerait aussi l'autre sens et les routes voisines. Reste : Associer chaque fermeture certaine aux bons tronçons et mesurer la fiabilité, avant de la contourner. Suite : développement. Modules : routing.
 - [ ] **3.5** Prendre en compte les travaux.
-  - État : **Compilé**. Constat : Travaux affichés. Reste : L'itinéraire ne les évite pas. Suite : développement. Modules : routing.
+  - État : **En développement**. Constat : Travaux affichés. Reste : L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4. Suite : développement. Modules : routing.
 - [ ] **3.6** Prendre en compte les incidents et perturbations.
-  - État : **Testé automatiquement**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`). Reste : L'itinéraire ne les évite pas ; affichage à voir sur téléphone. Suite : développement. Modules : routing.
+  - État : **En développement**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`), tests. Reste : L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4. Suite : développement. Modules : routing.
 - [ ] **3.7** Adapter les itinéraires en fonction des conditions réelles.
   - État : **En développement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt` prépare le lien, éteint. Reste : Aucune source libre de vitesses de circulation. Suite : dépendance externe. Modules : routing, trip.
 - [x] **3.8** Étudier la prévision du trafic selon l'heure de passage.
@@ -554,7 +554,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [ ] **14.12** Améliorer la gestion des zones frontalières.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/UnknownArea.kt` ; frontières contrôlées avant publication. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : maps.
 - [ ] **14.13** Gérer les trajets entre plusieurs pays.
-  - État : **Testé automatiquement** (mesuré au banc). Constat : Banc Belgique et Luxembourg 61 cas sur 61. Reste : Cartes non publiées, donc rien à utiliser pour un testeur. Suite : développement. Modules : maps, routing.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Itinéraires Belgique et Luxembourg : 61 cas sur 61. Reste : Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger. Suite : développement. Modules : maps, routing.
 - [ ] **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité.
   - État : **Testé automatiquement** (mesuré au banc). Constat : Cartes fabriquées et vérifiées. Reste : Non publiées ; elles n'ont pas les radars, à refaire. Suite : développement. Modules : maps.
 - [x] **14.15** Télécharger conjointement les cartes et leurs données de recherche.
@@ -1209,7 +1209,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **32.16** Tester les itinéraires courts et longs.
   - État : **Validé sur émulateur**. Preuve : Trajets de quelques kilomètres à plus de 80 km, et longs trajets au banc. Suite : rien. Modules : routing.
 - [ ] **32.17** Tester les itinéraires transfrontaliers.
-  - État : **Testé automatiquement** (mesuré au banc). Constat : Banc seulement. Reste : Cartes étrangères non publiées. Suite : développement. Modules : routing, maps.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Banc seulement. Reste : Un trajet Lille-Bruxelles sur émulateur, avec les cartes refaites de 14.13. Suite : développement. Modules : routing, maps.
 - [x] **32.18** Tester les véhicules électriques.
   - État : **Validé sur émulateur**. Preuve : e-208 et Kona. À savoir : En voiture : non. Suite : rien. Modules : energy, vehicle.
 - [ ] **32.19** Tester les véhicules thermiques.

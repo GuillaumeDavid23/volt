@@ -12,7 +12,7 @@
 
 | Chantier | Sections | Demandes | Vu fonctionner | Tests seuls | Compilé seulement | Code à finir ou à brancher | Suite : code | Suite : émulateur | Suite : téléphone ou voiture | Suite : Guillaume ou extérieur |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 40 | 20 | 12 | 10 | 13 | 11 | 53 | 4 |
+| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 40 | 19 | 10 | 12 | 12 | 11 | 53 | 5 |
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 26 | 37 | 4 | 0 | 0 | 24 | 42 | 0 |
 | OBD2 | 6 | 16 | 4 | 6 | 6 | 0 | 0 | 0 | 16 | 0 |
 | Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
@@ -24,7 +24,7 @@
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 7 | 4 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 276 | 138 | 55 | 32 | 27 | 89 | 288 | 43 |
+| **Total** |  | 540 | 276 | 137 | 53 | 34 | 26 | 89 | 288 | 44 |
 
 <!-- /cahier:chantiers -->
 
@@ -65,7 +65,8 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 | Carte noire environ 2 s au passage en nuit | 16.4 | Carte | code |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
-| Fermetures et travaux affichés, pas évités par l'itinéraire | 3.4 à 3.6, T9 | Maps | faisabilité |
+| Fermetures et travaux affichés, pas évités par l'itinéraire : association aux tronçons à mesurer d'abord | 3.4 à 3.6, T9 | Maps | code, après la PR 195 |
+| À l'étranger : ni borne, ni péage, ni prix, ni recherche détaillée ; cartes à refaire | 14.13, 14.14, 32.17 | Maps, Énergie | cartes sur accord ; données étrangères après la 6.1, à confirmer par Guillaume |
 | « Éviter Paris », « grandes villes » et « petites routes » : moteur codé (PR 195), interrupteurs à ajouter | 2.10, 2.11 | Navigation | code |
 | Choix des cartes dans l'invitation : intégré, à voir à l'écran | 14.9, 26.5 | Testeurs, Application | émulateur |
 | Une nouvelle version des cartes fait tout retélécharger | 14.22, 33.9 | Maps | étude faite |
@@ -83,15 +84,14 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent. À intégrer, puis à voir dans l'application.
 - **2.3** Proposer un itinéraire avec péage s'il présente un avantage. À intégrer, puis à voir dans l'application.
 - **2.4** Autoriser un itinéraire avec péage de durée équivalente si la route est plus confortable. À intégrer, puis à voir dans l'application.
-- **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite. Étude à faire.
 - **2.10** Permettre d'éviter Paris et les grandes agglomérations. Interrupteurs à ajouter ; rayons estimés, temps de calcul avec beaucoup de zones à mesurer.
 - **2.11** Permettre d'éviter les petites routes. Interrupteur à ajouter.
 - **2.12** Ne pas afficher plusieurs alternatives quasiment identiques. À intégrer, puis à voir dans l'application.
-- **3.4** Prendre en compte les routes fermées. L'itinéraire ne les évite pas : faisabilité pour les fermetures confirmées à établir.
-- **3.5** Prendre en compte les travaux. L'itinéraire ne les évite pas.
-- **3.6** Prendre en compte les incidents et perturbations. L'itinéraire ne les évite pas ; affichage à voir sur téléphone.
+- **3.4** Prendre en compte les routes fermées. Associer chaque fermeture certaine aux bons tronçons et mesurer la fiabilité, avant de la contourner.
+- **3.5** Prendre en compte les travaux. L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4.
+- **3.6** Prendre en compte les incidents et perturbations. L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4.
 - **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
-- **14.13** Gérer les trajets entre plusieurs pays. Cartes non publiées, donc rien à utiliser pour un testeur.
+- **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
 - **16.4** Les trois thèmes devaient rester accessibles dans les réglages, avec Clarté sélectionné par défaut et une gestion cohérente des modes jour et nuit. Carte noire environ 2 s au passage en nuit sur émulateur, chez le fil Carte.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
@@ -104,7 +104,7 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **31.9** Préparer les captures d'écran. Captures à prendre sur la version finale.
 - **32.1** Réunir tous les chantiers dans une branche cohérente. PR 88 (iPhone) encore dehors.
 - **32.2** Éviter les fonctionnalités développées mais jamais intégrées. À brancher ou à retirer.
-- **32.17** Tester les itinéraires transfrontaliers. Cartes étrangères non publiées.
+- **32.17** Tester les itinéraires transfrontaliers. Un trajet Lille-Bruxelles sur émulateur, avec les cartes refaites de 14.13.
 
 <!-- /cahier:code -->
 

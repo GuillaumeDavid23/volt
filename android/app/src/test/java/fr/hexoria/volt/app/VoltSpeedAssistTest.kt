@@ -9,6 +9,8 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.log.Logger
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
+import fr.hexoria.volt.ev.radar.SpeedAssistBoard
+import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -24,6 +26,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowSystemClock
 
 /** The country is looked up from the first position: without it no danger zone was ever shown. */
 @RunWith(RobolectricTestRunner::class)
@@ -33,6 +36,7 @@ import org.robolectric.annotation.Implements
     shadows = [
         VoltSpeedAssistTest.Core::class,
         VoltSpeedAssistTest.Maps::class,
+        VoltNavigationServiceTest.Settings::class,
         VoltNavigationServiceTest.Sdk::class,
     ],
 )
@@ -69,6 +73,14 @@ class VoltSpeedAssistTest {
         SpeedAssistCenter.reset()
         Maps.country = "Germany_Berlin"
         assertNull(banner())
+    }
+
+    @Test
+    fun aZoneIsNoLongerShownWithoutARecentPosition() {
+        Maps.country = "France_Centre"
+        assertNotNull(banner())
+        ShadowSystemClock.advanceBy(Duration.ofMillis(SpeedAssistBoard.MAX_AGE_MS + 1))
+        assertNull(SpeedAssistCenter.banner(app))
     }
 
     @Suppress("FunctionOnlyReturningConstant", "UnusedParameter") // mirrors the native signatures

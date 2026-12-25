@@ -80,6 +80,9 @@ object VoltNavVoice :
     // After stopping an engine that had started speaking, let its audio drain before the system voice speaks.
     private const val SWITCH_GAP_MS = 200L
 
+    // Longer than any arrival sentence.
+    private const val ARRIVAL_CLOSE_MS = 10_000L
+
     private const val OWN_ID_PREFIX = "volt-sys-"
 
     private val main = Handler(Looper.getMainLooper())
@@ -656,8 +659,13 @@ object VoltNavVoice :
             return
         }
         app?.let { ctx -> if (choice.inNavigation) prefs(ctx).edit { putString(KEY_LAST_TRIP, trip.summary()) } }
-        closeSession()
         alertKeys.clear()
+        // The arrival is said to its end; a stop asked by the driver comes through stop().
+        if (queue.playing?.key?.kind == AnnouncementKind.ARRIVAL) {
+            main.postDelayed({ if (!RoutingController.get().isNavigating) closeSession() }, ARRIVAL_CLOSE_MS)
+        } else {
+            closeSession()
+        }
     }
 
     /** Whether the VoltNav Natural model is loaded (native memory), for the memory samples. */

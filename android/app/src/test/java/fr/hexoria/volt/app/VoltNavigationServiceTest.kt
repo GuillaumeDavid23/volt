@@ -11,9 +11,11 @@ import app.organicmaps.R
 import app.organicmaps.routing.NavigationService
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.OrganicMaps
+import app.organicmaps.sdk.location.LocationHelper
 import app.organicmaps.sdk.routing.CarDirection
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Config as AppConfig
 import app.organicmaps.sdk.util.Distance
 import app.organicmaps.sdk.util.log.Logger
@@ -22,6 +24,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,7 +79,8 @@ class VoltNavigationServiceTest {
     private val renderer = Renderer()
     private val statics = ArrayList<MockedStatic<*>>()
     private val routing = mock(RoutingController::class.java)
-    private val service = Robolectric.buildService(NavigationService::class.java).get()
+    private val controller = Robolectric.buildService(NavigationService::class.java)
+    private val service = controller.get()
 
     /** In the order the app adds them: the signal at the start of the guidance, then the service. */
     private val listeners = listOf(VoltGuidanceSignal, service)
@@ -85,9 +89,10 @@ class VoltNavigationServiceTest {
     @Before
     fun navigate() {
         statics += mockStatic(Logger::class.java)
-        val controller = mockStatic(RoutingController::class.java)
-        controller.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
-        statics += controller
+        Core.finished = false
+        val routingStatic = mockStatic(RoutingController::class.java)
+        routingStatic.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
+        statics += routingStatic
         `when`(routing.isNavigating).thenReturn(true)
         NavigationService.createNotificationChannel(app)
         NavigationService.setNotificationRenderer(renderer)
@@ -146,16 +151,49 @@ class VoltNavigationServiceTest {
         assertFalse(text, text.any { it.isDigit() })
     }
 
+    /** Whether the end of the service stops the voice. */
+    private fun voiceStoppedAtTheEnd(finished: Boolean): Boolean {
+        val sdk = mock(OrganicMaps::class.java)
+        `when`(sdk.locationHelper).thenReturn(mock(LocationHelper::class.java))
+        NavigationService.setOrganicMaps(sdk)
+        var stopped = false
+        val before = TtsPlayer.sDelegate
+        TtsPlayer.sDelegate = object : TtsPlayer.Delegate {
+            override fun playTurnNotifications(turnNotifications: Array<String>) = true
+
+            override fun stop() {
+                stopped = true
+            }
+        }
+        try {
+            controller.create()
+            Core.finished = finished
+            service.onLocationUpdated(Location(LocationManager.GPS_PROVIDER))
+            controller.destroy()
+        } finally {
+            TtsPlayer.sDelegate = before
+        }
+        return stopped
+    }
+
+    @Test
+    fun theArrivalIsSaidToItsEnd() = assertFalse(voiceStoppedAtTheEnd(finished = true))
+
+    @Test
+    fun aGuidanceStoppedOnTheWayIsSilentAtOnce() = assertTrue(voiceStoppedAtTheEnd(finished = false))
+
     @Suppress("FunctionOnlyReturningConstant", "UnusedParameter") // mirrors the native signatures
     @Implements(Framework::class)
     object Core {
+        var finished = false
+
         @JvmStatic
         @Implementation
         fun nativeGenerateNotifications(announceStreets: Boolean): Array<String>? = null
 
         @JvmStatic
         @Implementation
-        fun nativeIsRouteFinished() = false
+        fun nativeIsRouteFinished() = finished
 
         @JvmStatic
         @Implementation
@@ -170,9 +208,15 @@ class VoltNavigationServiceTest {
     @Suppress("UnusedParameter")
     @Implements(AppConfig::class)
     object Settings {
+        var language = ""
+
         @JvmStatic
         @Implementation
         fun nativeGetBoolean(name: String, defaultValue: Boolean) = defaultValue
+
+        @JvmStatic
+        @Implementation
+        fun nativeGetString(name: String, defaultValue: String) = if (name == "TtsLanguage") language else defaultValue
     }
 
     @Implements(OrganicMaps::class)

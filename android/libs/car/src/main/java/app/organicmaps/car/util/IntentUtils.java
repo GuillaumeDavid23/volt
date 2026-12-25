@@ -6,11 +6,13 @@ import android.content.Intent;
 import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
+import androidx.car.app.CarToast;
 import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
 import androidx.car.app.notification.CarPendingIntent;
 import app.organicmaps.api.Const;
 import app.organicmaps.car.CarAppServiceBase;
+import app.organicmaps.car.R;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.intent.GoogleAssistantIntentHandler;
@@ -95,7 +97,11 @@ public final class IntentUtils
     // TODO (AndrewShkrob): This logic will need to be revised when we introduce support for adding stops during
     // navigation or route planning. Skip navigation intents during navigation
     if (RoutingController.get().isNavigating())
+    {
+      // Volt: asked aloud, a destination must not be ignored without a word.
+      CarToast.makeText(carContext, R.string.volt_car_destination_while_navigating, CarToast.LENGTH_LONG).show();
       return;
+    }
 
     final Uri uri = intent.getData();
     if (uri == null)

@@ -85,4 +85,5 @@
   <string name="volt_car_position_lost">⚠ Position lost</string>
   <string name="volt_car_position_lost_toast">Position lost. The guidance resumes when it comes back.</string>
   <string name="volt_car_options_next_route">Options saved. They apply to the next route calculation.</string>
+  <string name="volt_car_destination_while_navigating">End the guidance first to choose another destination.</string>
 </resources>

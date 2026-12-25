@@ -372,9 +372,15 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteSummary();
 
-  // Volt: flat [active (0/1), distM, timeS, tollM] per variant of the latest route result, null without a route.
+  // Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per variant of the latest route result, null without a
+  // route.
   @Nullable
   public static native double[] nativeGetRouteVariants();
+
+  // Volt: per variant listed by nativeGetRouteVariants, at most two roads telling which way it goes; null without a
+  // route.
+  @Nullable
+  public static native String[][] nativeGetRouteVariantRoads();
 
   // Volt: energy profile of the ordinal-th variant listed by nativeGetRouteVariants, null when out of range.
   @Nullable

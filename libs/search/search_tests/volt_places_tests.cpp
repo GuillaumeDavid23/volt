@@ -534,10 +534,12 @@ UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
       "('80004','commune','Amiens','80',49.89,2.30,133000),('80005','commune','Amy','80',49.65,2.83,200),"
       "('76255','commune','Eu','76',50.05,1.42,4600),('75056','commune','Paris','75',48.86,2.35,2100000),"
       "('75118','arrondissement_municipal','Paris 18e Arrondissement','75',48.89,2.35,190000),"
-      "('80006','commune','Abbevillers','80',47.4,6.9,900);"
+      "('80006','commune','Abbevillers','80',47.4,6.9,900),('62193','commune','Calais','62',50.95,1.86,67000),"
+      "('13019','commune','Cabriès','13',43.44,5.38,10500),"
+      "('69091','commune','Givors','69',45.59,4.77,20000);"
       "INSERT INTO area_name VALUES ('80001','abbeville'),('80002','roye'),('85003','roye'),('80004','amiens'),"
       "('80005','amy'),('76255','eu'),('75056','paris'),('75118','paris 18e arrondissement'),('75118','paris'),"
-      "('80006','abbevillers');");
+      "('80006','abbevillers'),('62193','calais'),('13019','cabries'),('13019','calas'),('69091','givors');");
   SCOPE_GUARD(cleanIndex, [&path]
   {
     NationalIndex::Instance().Clear();
@@ -564,6 +566,16 @@ UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
   TEST(town && town->m_centers.size() == 1, ());
   TEST(index.ReadTown({"gare", "paris"}, amiens), ());
   TEST(!index.ReadTown({"leclerc", "abeville"}, ms::LatLon(43.3, 5.4)), ());  // A typo only near the user.
+  // A big town far away has the name typed, a big one near the user is one letter off: the near one is meant.
+  town = index.ReadTown({"subway", "calas"}, amiens);
+  TEST(town && town->m_town == "calais" && town->m_typed == "calas", ());
+  town = index.ReadTown({"subway", "calas"}, ms::LatLon(43.3, 5.4));
+  TEST(town && town->m_town == "calas" && town->m_typed.empty(), ());
+  town = index.ReadTown({"subway", "calas"});
+  TEST(town && town->m_town == "calas", ());
+  // Five letters are enough for one typing error.
+  town = index.ReadTown({"carrefour", "givor"});
+  TEST(town && town->m_town == "givors" && town->m_typed == "givor", ());
   // With the installed packs' regions: a typo is corrected towards their communes only, and a commune elsewhere names
   // the town only at the end of the query ("eu ..." first is not Eu, Seine-Maritime, without its pack).
   std::vector<std::string> const somme = {"FR-80"};

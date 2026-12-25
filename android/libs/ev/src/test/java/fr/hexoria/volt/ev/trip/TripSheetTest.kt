@@ -140,4 +140,78 @@ class TripSheetTest {
         val b = option(1, false, 3600.0 + 60.0, emptyList(), null, TollInfo.None)
         assertTrue(TripSheet.cards(a, listOf(a, b)).all { it.tag == null })
     }
+
+    /** Guillaume's three proposals: two without toll, one with. Each card says at once why it is there. */
+    @Test
+    fun everyProposalSaysItsReason() {
+        val best = option(0, true, 100 * 60.0, emptyList(), 5.0, TollInfo.None)
+        val other = option(1, false, 105 * 60.0, emptyList(), 5.1, TollInfo.None)
+        val toll = option(2, false, 80 * 60.0, emptyList(), 5.2, TollInfo.Tolled(60.0))
+        val ways = listOf(
+            RouteWay(listOf("N 25", "D 2"), 0.0),
+            RouteWay(listOf("D 929"), 0.0),
+            RouteWay(listOf("A 29"), 450.0),
+        )
+        val cards = TripSheet.cards(best, listOf(best, other, toll), ways)
+        assertEquals(
+            listOf(TripSheet.Tag.FASTEST_NO_TOLL, TripSheet.Tag.NO_TOLL, TripSheet.Tag.FASTEST),
+            cards.map { it.tag },
+        )
+        assertEquals(ways.map { it.roads }, cards.map { it.roads })
+        val (none, mostly) = RouteWay.Motorway.NONE to RouteWay.Motorway.MOSTLY
+        assertEquals(listOf(none, none, mostly), cards.map { it.motorway })
+    }
+
+    @Test
+    fun aTollThatBringsNothingIsNotProposed() {
+        val free = option(0, true, 80 * 60.0, emptyList(), 5.0, TollInfo.None)
+        val toll = option(1, false, 78 * 60.0, emptyList(), 5.0, TollInfo.Tolled(60.0))
+        assertTrue(TripSheet.cards(free, listOf(free, toll)).isEmpty())
+        // Shown, it stays with the route that spares it; a charge spared is a reason too.
+        val shown = toll.copy(active = true, checked = true)
+        assertEquals(2, TripSheet.cards(shown, listOf(free.copy(active = false, checked = false), shown)).size)
+        val charging = option(0, true, 80 * 60.0 - 45 * 60.0, royan.take(1), 5.0, TollInfo.None)
+        assertEquals(2, TripSheet.cards(charging, listOf(charging, toll)).size)
+    }
+
+    @Test
+    fun theShownTollGivesWayToATollFreeRouteItHardlyBeats() {
+        fun preferred(tollMin: Int, freeMin: Int, freeStops: List<TripStop> = emptyList()): TripOption? {
+            val shown = option(0, true, tollMin * 60.0, emptyList(), 5.0, TollInfo.Tolled(60.0))
+            val free = option(1, false, freeMin * 60.0, freeStops, 7.0, TollInfo.None)
+            return TripOptions().apply {
+                reset(1)
+                offer(listOf(shown.copy(checked = false), free))
+                settle(shown)
+            }.preferred()
+        }
+        assertEquals(1, preferred(76, 80)?.variant)
+        assertNull("6 min saved out of 80", preferred(74, 80))
+        assertEquals("8 min saved out of 5 h", 1, preferred(292, 300)?.variant)
+        assertNull("one more charge", preferred(76, 30, royan.take(1)))
+    }
+
+    @Test
+    fun aTolledRouteKeptForItsComfortSaysItsToll() {
+        val free = option(0, true, 80 * 60.0, emptyList(), 5.0, TollInfo.None)
+        val toll = option(1, false, 85 * 60.0, emptyList(), 5.0, TollInfo.Tolled(60.0))
+        val ways = listOf(RouteWay(listOf("D 1"), 0.0), RouteWay(listOf("A 1"), 500.0))
+        assertEquals(
+            listOf(TripSheet.Tag.FASTEST, TripSheet.Tag.TOLL),
+            TripSheet.cards(free, listOf(free, toll), ways).map { it.tag },
+        )
+    }
+
+    @Test
+    fun waysThatTellNothingApartAreNotSaid() {
+        val a = option(0, true, 3600.0, emptyList(), null, TollInfo.None)
+        val b = option(1, false, 3900.0, emptyList(), null, TollInfo.None)
+        val same = RouteWay(listOf("A 1"), 500.0)
+        val cards = TripSheet.cards(a, listOf(a, b), listOf(same, same.copy(motorwayKm = 480.0)))
+        assertTrue(cards.all { it.roads.isEmpty() && it.motorway == null })
+        // Unknown figures say nothing, a route without its way neither.
+        val unknown = TripSheet.cards(a, listOf(a, b), listOf(same.copy(motorwayKm = null)))
+        assertTrue(unknown.all { it.motorway == null })
+        assertEquals(listOf("A 1"), unknown[0].roads)
+    }
 }

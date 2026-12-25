@@ -8,6 +8,7 @@ import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.RouteWay
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import fr.hexoria.volt.ev.trip.TripOptions
@@ -110,6 +111,19 @@ object VoltTripSamples {
         listOf(TripSheet.RoutePoint("x", "ion"), TripSheet.RoutePoint("x", "fas"), TripSheet.RoutePoint("x", "tot")),
     )
 
+    /** Three proposals: the shown toll-free route, another one by other roads for 5 min more, a faster tolled one. */
+    fun threeRoutesInput(): VoltTripSheetView.Input {
+        val best = option(0, true, 96 * M, 118.0, emptyList(), 31.0, 5.9, TollInfo.None)
+        val other = option(1, false, 101 * M, 112.0, emptyList(), 34.0, 5.6, TollInfo.None)
+        val toll = option(2, false, 79 * M, 131.0, emptyList(), 22.0, 7.4, TollInfo.Tolled(84.0))
+        val ways = listOf(
+            RouteWay(listOf("N 6", "D 905"), 0.0),
+            RouteWay(listOf("D 965"), 0.0),
+            RouteWay(listOf("A 5", "A 31"), 96.0),
+        )
+        return input(options(best, other, toll), 62.0, "Dijon", emptyList(), ways)
+    }
+
     /** Rural start → next town from 20 % in winter: a 7 min charge 2 km before arriving would keep the 15 % reserve. */
     private val hesdin = option(0, true, 19 * M, 16.9, emptyList(), 14.0, 0.9, TollInfo.None)
     private val hesdinTopUp = fr.hexoria.volt.ev.TopUpChoice(
@@ -138,9 +152,10 @@ object VoltTripSamples {
         departure: Double,
         destination: String,
         points: List<TripSheet.RoutePoint>,
+        ways: List<RouteWay> = emptyList(),
     ) = VoltTripSheetView.Input(
         state = ready,
-        sheet = TripSheet.of(options, departure, points),
+        sheet = TripSheet.of(options, departure, points, ways),
         routerDriveS = options.active!!.driveS.toLong(),
         routerKm = options.active!!.distanceKm,
         destination = destination,

@@ -62,6 +62,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
+| Fiche de l'itinéraire : destination sans nom quand le garage est vide, départ en coordonnées brutes après un redémarrage de l'application | 2.13, 20.3 | Navigation | code |
 | Écrans et formulaires refaits le 25/12, vus seulement en rendu Robolectric | 17.2, 17.11, 17.17, U6 | Écrans, Application | émulateur |
 | Transitions codées, à voir en mouvement ; fluidité à mesurer | 17.20, 15.21 à 15.24 | Écrans, Carte | émulateur puis téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |

@@ -175,7 +175,7 @@ object VoltRouteCards {
         }
     }
 
-    private fun tollCard(ctx: Context, toll: TollInfo): String = ctx.getString(
+    internal fun tollCard(ctx: Context, toll: TollInfo): String = ctx.getString(
         when (toll) {
             TollInfo.None -> R.string.volt_trip_alt_no_toll
             is TollInfo.Tolled -> R.string.volt_trip_alt_toll
@@ -222,7 +222,7 @@ object VoltRouteCards {
         group.isVisible = group.contentDescription != null
     }
 
-    private fun tagText(tag: TripSheet.Tag): Int = when (tag) {
+    internal fun tagText(tag: TripSheet.Tag): Int = when (tag) {
         TripSheet.Tag.FASTEST -> R.string.volt_trip_tag_fastest
         TripSheet.Tag.FASTEST_NO_TOLL -> R.string.volt_trip_tag_fastest_no_toll
         TripSheet.Tag.NO_TOLL -> R.string.volt_trip_tag_no_toll
@@ -231,7 +231,7 @@ object VoltRouteCards {
         TripSheet.Tag.FEWEST_STOPS -> R.string.volt_trip_tag_fewest
     }
 
-    private fun cost(ctx: Context, m: Money): String = when (m) {
+    internal fun cost(ctx: Context, m: Money): String = when (m) {
         is Money.Known -> ctx.getString(R.string.volt_trip_card_cost, VoltRouteCost.euros(ctx, m.eur))
         is Money.Unknown -> ctx.getString(R.string.volt_trip_card_cost_unknown)
     }
@@ -310,5 +310,5 @@ object VoltRouteCards {
     private const val MIN_DELTA_KM = 3.0
     private const val MIN_DELTA_SHARE = 0.1
     private const val MIN_DELTA_SOC = 5
-    private val TOLL_TAGS = setOf(TripSheet.Tag.FASTEST_NO_TOLL, TripSheet.Tag.NO_TOLL, TripSheet.Tag.TOLL)
+    internal val TOLL_TAGS = setOf(TripSheet.Tag.FASTEST_NO_TOLL, TripSheet.Tag.NO_TOLL, TripSheet.Tag.TOLL)
 }

@@ -8,9 +8,11 @@ Contrat commun Android et iOS, 22/12/2026. Il fait évoluer le service des teste
 |---|---|---|
 | **Profil** | Un pseudo réservé et un accès par téléphone | VoltNav fonctionne en entier, cartes comprises |
 | **Télémétrie** | Niveaux choisis un par un, éteints au départ, avec ou sans profil | Rien ne part |
-| **Programme de testeurs** | Invitation : versions en avance, missions | Aucune différence pour naviguer |
+| **Programme de testeurs** | Invitation, avec un pseudo **obligatoire** : versions en avance, missions | Aucune différence pour naviguer |
 
 Créer un profil n'allume jamais la télémétrie. Le canal (Google Play, TestFlight, version privée) ne décide d'aucune des trois.
+
+**Pseudo obligatoire pour les testeurs** (décision de Guillaume du 25/12) : il faut un pseudo que personne d'autre n'a pour entrer dans le programme, l'e-mail reste facultatif. Le serveur refuse l'inscription d'une nouvelle personne sans pseudo (`username_required`) sans consommer l'invitation. Un testeur d'une version antérieure, inscrit sans pseudo, garde son accès : l'application lui demande seulement d'en choisir un. Naviguer et refuser la télémétrie n'en demandent jamais.
 
 ## 2. Identifiants
 
@@ -50,7 +52,7 @@ Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<cod
 | `POST profile` | non | `username`, `email`?, `age_15`, `install_id`, `version_code`, `platform` | `device`, `key`, `recovery_code`, profil |
 | `POST volunteer` | non | `age_15`, `install_id`, `version_code`, `platform` | Comme `profile`, sans pseudo : télémétrie volontaire sans profil |
 | `POST recover` | non | `recovery_code`, `install_id`, `version_code`, `platform` | `device`, `key`, nouveau `recovery_code` |
-| `POST enroll` | non | `code` d'invitation ou de changement de téléphone, `age_15` pour une nouvelle personne… | Existant |
+| `POST enroll` | non | `code`, `username` (obligatoire pour une nouvelle personne, inutile avec un code de changement de téléphone), `age_15`… | Refus `username_required`, `taken`, `bad_username` sans consommer le code ; `recovery_code` rendu une seule fois quand un pseudo est envoyé |
 | `GET me` | oui | | `user_id`, `username`, `email`, `tester`, `telemetry`, `suspension`… |
 | `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil. Premier pseudo d'un testeur invité ou d'un volontaire : avec `recovery_code`, une seule fois |
 | `POST me/recovery` | oui | | Nouveau `recovery_code` ; l'ancien ne vaut plus rien |

@@ -33,7 +33,9 @@ internal object VoltFuelStopsDialog {
             .setNeutralButton(R.string.volt_fuel_prefs) { _, _ -> prefs(ctx, shown.prices, onChange) }
             .setNegativeButton(R.string.cancel, null)
         for (stop in stops) {
-            form.addView(text(ctx, VoltFuelText.stop(ctx, stop.choice), R.style.Volt_TextAppearance_Body))
+            form.addView(
+                text(ctx, VoltForm.titled(ctx, VoltFuelText.stop(ctx, stop.choice)), R.style.Volt_TextAppearance_Body),
+            )
             form.addView(
                 MaterialButton(ctx, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
                     setText(R.string.volt_fuel_other_stations)
@@ -59,7 +61,7 @@ internal object VoltFuelStopsDialog {
                 list.addView(
                     RadioButton(ctx).apply {
                         id = View.generateViewId()
-                        text = VoltFuelText.stop(ctx, choice)
+                        text = VoltForm.titled(ctx, VoltFuelText.stop(ctx, choice))
                         isChecked = choice.stop.id == picked
                         minHeight = resources.getDimensionPixelSize(R.dimen.volt_finhome_row_min)
                         val gap = resources.getDimensionPixelSize(R.dimen.volt_space_s)
@@ -174,7 +176,7 @@ internal object VoltFuelStopsDialog {
     private fun source(ctx: Context, prices: FuelPrices) =
         text(ctx, VoltFuelText.source(ctx, prices), R.style.Volt_TextAppearance_Label)
 
-    private fun text(ctx: Context, value: String, style: Int) = TextView(ctx).apply {
+    private fun text(ctx: Context, value: CharSequence, style: Int) = TextView(ctx).apply {
         text = value
         setTextAppearance(style)
         setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_m), 0, 0)

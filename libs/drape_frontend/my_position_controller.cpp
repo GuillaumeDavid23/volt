@@ -9,6 +9,7 @@
 #include "drape_frontend/user_event_stream.hpp"
 #include "drape_frontend/visual_params.hpp"
 
+#include "geometry/angles.hpp"
 #include "geometry/mercator.hpp"
 
 #include "base/math.hpp"
@@ -383,6 +384,25 @@ double SmoothAutoScale(double current, double target, double elapsedSec)
   return current * std::exp(alpha * logDelta);
 }
 
+double SmoothCompass(double current, double target, double elapsedSec)
+{
+  double constexpr kTauSec = 0.15;
+  // Differences from this one get the full speed.
+  double constexpr kRealTurn = math::DegToRad(10.0);
+  // The direction is too old to start from it.
+  double constexpr kMaxElapsedSec = 1.0;
+
+  if (!math::is_finite(target))
+    return current;
+  if (!math::is_finite(current) || elapsedSec > kMaxElapsedSec)
+    return target;
+
+  double const delta = ang::GetShortestDistance(current, target);
+  double const speed = std::min(1.0, std::abs(delta) / kRealTurn);
+  double const share = speed * (1.0 - std::exp(-std::max(0.0, elapsedSec) / kTauSec));
+  return ang::AngleIn2PI(current + share * delta);
+}
+
 void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool isNavigable, ScreenBase const & screen)
 {
   auto const oldPose = GetDrawablePose();
@@ -535,6 +555,8 @@ void MyPositionController::LoseLocation()
 void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, ScreenBase const & screen)
 {
   m_isCompassAvailable = true;
+  double const elapsedSec = m_lastCompassTimer.ElapsedSeconds();
+  m_lastCompassTimer.Reset();
 
   if (m_isArrowGluedInRouting && IsInRouting())
     return;
@@ -544,7 +566,7 @@ void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, S
 
   auto const oldPose = GetDrawablePose();
 
-  SetDirection(info.m_bearing);
+  SetDirection(m_isDirectionAssigned ? SmoothCompass(m_drawDirection, info.m_bearing, elapsedSec) : info.m_bearing);
 
   if (m_isPositionAssigned && m_mode == location::FollowAndRotate && !AlmostCurrentAzimut(oldPose.m_azimuth))
   {

@@ -40,7 +40,7 @@ import java.util.Stack;
 class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolderWrapper>
 {
   private static final int TYPE_COUNTRY = 0;
-  private static final int TYPE_HEADER = 1;
+  static final int TYPE_HEADER = 1;
 
   private static final String DOWNLOADER_MENU_ID = "DOWNLOADER_BOTTOM_SHEET";
 

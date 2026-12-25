@@ -23,7 +23,7 @@
   <string name="volt_car_data_not_supported">not supported by Android Auto</string>
   <string name="volt_car_used_on_the_phone_screen">You are now using VoltNav on the phone screen</string>
   <string name="volt_aa_location_permissions_request">VoltNav needs location access. When it\'s safe, check the notification on your phone.</string>
-  <string name="volt_car_error_storage_message">Storage is not accessible. Check the phone storage, then restart VoltNav.</string>
+  <string name="volt_car_error_storage_message">Storage is not accessible. When it is safe, check the phone storage, then restart VoltNav.</string>
   <!-- Android Auto: danger zone (France only, never a speed camera position). -->
   <string name="volt_car_danger_zone">Danger zone</string>
   <string name="volt_car_danger_zone_length">For %1$s</string>
@@ -32,7 +32,7 @@
   <string name="volt_car_place_home">Home</string>
   <string name="volt_car_place_work">Work</string>
   <string name="volt_car_place_not_set">Set on phone</string>
-  <string name="volt_car_place_set_on_phone">%1$s is not set. On the phone, open a place in VoltNav and choose “%1$s”.</string>
+  <string name="volt_car_place_set_on_phone">%1$s is not set. When it is safe, open a place in VoltNav on the phone and choose “%1$s”.</string>
   <string name="volt_aa_stop_title">Stop guidance?</string>
   <string name="volt_aa_stop_message">Guidance goes on until you choose End.</string>
   <string name="volt_aa_stop_continue">Continue</string>
@@ -40,7 +40,7 @@
   <!-- Android Auto: voice search and its diagnostic (Help screen). -->
   <string name="volt_car_voice_test">Microphone test (diagnostic)</string>
   <string name="volt_car_voice_test_text">Say a place, with the car parked</string>
-  <string name="volt_car_voice_permission">Allow the microphone on the phone, then start the test again</string>
+  <string name="volt_car_voice_permission">When it is safe, allow the microphone on the phone, then start the test again</string>
   <string name="volt_car_voice_not_understood">I did not understand. Start the test again.</string>
   <string name="volt_car_voice_no_microphone">The car microphone is not available</string>
   <string name="volt_car_voice_network">Voice search needs the internet for this language</string>
@@ -57,7 +57,7 @@
   <string name="volt_car_vehicle_title">Vehicle and battery</string>
   <string name="volt_car_vehicle_choose">Choose the vehicle</string>
   <string name="volt_car_vehicle">Vehicle</string>
-  <string name="volt_car_vehicle_none">none, add one on the phone</string>
+  <string name="volt_car_vehicle_none">none, add one on the phone when parked</string>
   <string name="volt_car_vehicle_selected">Used for the trip</string>
   <string name="volt_car_vehicle_locked">End guidance or charging before changing vehicle</string>
   <string name="volt_car_fuel">Fuel</string>
@@ -76,8 +76,10 @@
   <string name="volt_car_tile_eat">Restaurants</string>
   <string name="volt_car_big_font">Large map text</string>
   <string name="volt_car_trip">Trip</string>
+  <string name="volt_car_route_row">Route</string>
+  <string name="volt_car_route_computing">Computing the route…</string>
   <string name="volt_car_position_waiting">Waiting for your position</string>
-  <string name="volt_car_position_check">Check that location is on, on the phone. The route is computed as soon as the position comes.</string>
+  <string name="volt_car_position_check">When it is safe, check that location is on, on the phone. The route is computed as soon as the position comes.</string>
   <string name="volt_car_start_waiting">Waiting for your position. Tap Start again once the route leaves from here.</string>
   <string name="volt_car_trip_changed">The trip has just changed. Check it, then start.</string>
   <string name="volt_car_start_anyway">Leave anyway</string>
@@ -85,5 +87,21 @@
   <string name="volt_car_position_lost">⚠ Position lost</string>
   <string name="volt_car_position_lost_toast">Position lost. The guidance resumes when it comes back.</string>
   <string name="volt_car_options_next_route">Options saved. They apply to the next route calculation.</string>
-  <string name="volt_car_destination_while_navigating">End the guidance first to choose another destination.</string>
+  <string name="volt_car_new_destination_title">Change destination?</string>
+  <string name="volt_car_new_destination_message">The current guidance will end.</string>
+  <string name="volt_car_new_destination_change">Change</string>
+  <string name="volt_car_voice_stop_unsupported">A stop cannot be added by voice yet. Add it on the phone, when parked.</string>
+  <string name="volt_car_voice_action_unsupported">VoltNav cannot do this by voice yet.</string>
+  <!-- Android Auto: routes and charges of the trip. -->
+  <string name="volt_car_trip_details">Routes and charges</string>
+  <string name="volt_car_trip_no_details">One route, no charge planned</string>
+  <string name="volt_car_routes">Routes</string>
+  <string name="volt_car_planned_charges">Planned charges</string>
+  <plurals name="volt_car_more_charges">
+    <item quantity="one">and %1$d more, on the phone</item>
+    <item quantity="other">and %1$d more, on the phone</item>
+  </plurals>
+  <string name="volt_car_routes_changed">The routes have just changed. Choose again.</string>
+  <string name="volt_car_next_charge">Next charge</string>
+  <string name="volt_car_next_charge_none">None ahead</string>
 </resources>

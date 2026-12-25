@@ -74,7 +74,7 @@ def main(folder, port):
                  "suggestion": ("Pouvoir enregistrer un trajet régulier", None)}
         for i, name in enumerate(("Camille", "Lou", "Sacha", "Alix", "Charlie", "Noa", "Maxime")):
             _, code = st.create_invitation(name, "famille" if i < 3 else "amis", "play" if i > 4 else "alpha")
-            d = api.enroll({"code": code, "install_id": str(uuid.uuid4()), "name": name, "age_15": True, "platform": "ios" if i == 2 else "android", "version_code": 30520100 if i < 3 else 30512010})
+            d = api.enroll({"code": code, "install_id": str(uuid.uuid4()), "username": name + "_demo", "age_15": True, "platform": "ios" if i == 2 else "android", "version_code": 30520100 if i < 3 else 30512010})
             dev = st.device(d["device"])
             st.set_telemetry_client(dev["id"], clients.split(",")[i])
             st.seen(dev, 30520100 if i < 3 else 30512010)

@@ -16,6 +16,8 @@
   <string name="volt_first_run_maps_text">Votre position sert à trouver les cartes autour de vous. Leur taille s’affiche avant tout téléchargement.</string>
   <string name="volt_first_run_maps_refused">Sans votre position, choisissez vos cartes dans la liste des régions.</string>
   <string name="volt_first_run_maps_other">Des cartes sont déjà sur ce téléphone, mais peut-être pas celles de l’endroit où vous êtes.</string>
+  <string name="volt_first_run_maps_proposed">La personne qui vous invite vous propose : %1$s. Vous choisissez, et la taille s’affiche avant tout téléchargement.</string>
+  <string name="volt_first_run_maps_see">Voir mes cartes</string>
   <string name="volt_first_run_maps_find">Trouver mes cartes</string>
   <string name="volt_first_run_maps_list">Ouvrir la liste des régions</string>
   <string name="volt_first_run_preview">Aperçu de la carte VoltNav avec un itinéraire</string>

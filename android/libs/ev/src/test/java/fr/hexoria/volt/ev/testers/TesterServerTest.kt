@@ -54,14 +54,18 @@ class TesterServerTest {
         server?.waitFor(5, TimeUnit.SECONDS)
     }
 
-    private fun enroll(code: String, install: String = UUID.randomUUID().toString()) =
-        client.enroll(TesterCode.normalize(code)!!, "Camille", "", true, phone(install))
+    private fun enroll(code: String, name: String = "Camille") =
+        client.enroll(TesterCode.normalize(code)!!, name, "", true, phone())
 
     @Test
     fun fromInvitationToErasure() {
         val a = TesterClient.access((enroll(invite()) as TesterReply.Ok).value)!!
         assertEquals("Camille", a.profile.name)
         assertEquals("alpha", a.profile.channel)
+        assertEquals("Camille", a.user?.username)
+        val other = invite()
+        assertEquals(TesterReply.Refused(400, "username_required"), enroll(other, ""))
+        assertEquals(TesterReply.Refused(409, "taken"), enroll(other, "camille"))
         assertFalse(a.toString().contains(a.key))
         val profile = TesterProfile.of((client.sync(a.device, a.key, 30520101) as TesterReply.Ok).value as Map<*, *>)
         assertEquals(profile, TesterProfile.decode(profile.encode()))
@@ -84,7 +88,7 @@ class TesterServerTest {
         assertEquals(report.comment to ReportCategory.EXIT, sent.comment to sent.category)
 
         val moved = (client.transfer(a.device, a.key) as TesterReply.Ok).value as Map<*, *>
-        val b = TesterClient.access((enroll(moved["code"] as String) as TesterReply.Ok).value)!!
+        val b = TesterClient.access((enroll(moved["code"] as String, "") as TesterReply.Ok).value)!!
         assertEquals(TesterReply.Refused(401, "no_access"), client.sync(a.device, a.key, 1))
         assertEquals(1, SentReport.list((client.reports(b.device, b.key) as TesterReply.Ok).value).size)
         assertTrue(client.eraseReport(b.device, b.key, sent.id) is TesterReply.Ok)

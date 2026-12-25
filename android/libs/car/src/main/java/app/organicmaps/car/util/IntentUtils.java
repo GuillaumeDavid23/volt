@@ -4,6 +4,8 @@ import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
@@ -13,6 +15,7 @@ import androidx.car.app.notification.CarPendingIntent;
 import app.organicmaps.api.Const;
 import app.organicmaps.car.CarAppServiceBase;
 import app.organicmaps.car.R;
+import app.organicmaps.car.screens.ErrorScreen;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.intent.GoogleAssistantIntentHandler;
@@ -26,6 +29,7 @@ import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.display.DisplayType;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.Objects;
 
 public final class IntentUtils
 {
@@ -39,14 +43,64 @@ public final class IntentUtils
                                    @NonNull Renderer surfaceRenderer, @NonNull DisplayManager displayManager,
                                    @NonNull Intent intent)
   {
+    // Volt: before anything else, a place asked during guidance must never end it unasked.
+    if (asksForPlace(intent) && RoutingController.get().isNavigating())
+    {
+      processPlaceDuringNavigation(carContext, organicMapsContext, surfaceRenderer, intent);
+      return;
+    }
+
     if (ASSISTANT_PROCESSOR.processIntent(carContext, organicMapsContext, surfaceRenderer, intent))
       return;
 
     final String action = intent.getAction();
-    if (CarContext.ACTION_NAVIGATE.equals(action))
+    if (CarContext.ACTION_NAVIGATE.equals(action) || asksForPlace(intent))
       IntentUtils.processNavigationIntent(carContext, organicMapsContext, surfaceRenderer, intent);
+    else if (isGeo(intent, "geo.action")) // Volt: Google asks to tell the driver what is not supported.
+      CarToast.makeText(carContext, R.string.volt_car_voice_action_unsupported, CarToast.LENGTH_LONG).show();
     else if (Intent.ACTION_VIEW.equals(action))
       processViewIntent(carContext, displayManager, intent);
+  }
+
+  private static boolean isGeo(@NonNull Intent intent, @NonNull String wanted)
+  {
+    final String scheme = intent.getData() == null ? null : intent.getData().getScheme();
+    return wanted.equals(scheme) || (wanted + ".offline").equals(scheme);
+  }
+
+  /// Volt: "navigate to" has the car's own action, "find" the common one.
+  private static boolean asksForPlace(@NonNull Intent intent)
+  {
+    return isGeo(intent, "geo")
+ && (CarContext.ACTION_NAVIGATE.equals(intent.getAction()) || Intent.ACTION_VIEW.equals(intent.getAction()));
+  }
+
+  private static void processPlaceDuringNavigation(@NonNull CarContext carContext,
+                                                   @NonNull OrganicMaps organicMapsContext,
+                                                   @NonNull Renderer surfaceRenderer, @NonNull Intent intent)
+  {
+    if (Objects.requireNonNull(intent.getDataString()).contains("intent=add_a_stop"))
+    {
+      CarToast.makeText(carContext, R.string.volt_car_voice_stop_unsupported, CarToast.LENGTH_LONG).show();
+      return;
+    }
+    final ScreenManager screenManager = carContext.getCarService(ScreenManager.class);
+    // Only the last destination said is asked about.
+    if (screenManager.getTop() instanceof ErrorScreen)
+      screenManager.pop();
+    screenManager.push(new ErrorScreen.Builder(carContext, organicMapsContext)
+                           .setTitle(R.string.volt_car_new_destination_title)
+                           .setErrorMessage(R.string.volt_car_new_destination_message)
+                           .setPositiveButton(R.string.volt_aa_stop_continue, null)
+                           .setNegativeButton(R.string.volt_car_new_destination_change,
+                                              // Once the question is closed, as the end of the guidance pops screens.
+                                              () -> new Handler(Looper.getMainLooper()).post(() -> {
+                                                if (RoutingController.get().isNavigating())
+                                                  RoutingController.get().cancel();
+                                                processNavigationIntent(carContext, organicMapsContext, surfaceRenderer,
+                                                                        intent);
+                                              }))
+                           .build());
   }
 
   private static final class CarGoogleAssistantIntentProcessor extends GoogleAssistantIntentHandler
@@ -94,14 +148,9 @@ public final class IntentUtils
   private static void processNavigationIntent(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                                               @NonNull Renderer surfaceRenderer, @NonNull Intent intent)
   {
-    // TODO (AndrewShkrob): This logic will need to be revised when we introduce support for adding stops during
-    // navigation or route planning. Skip navigation intents during navigation
+    // Volt: during navigation the driver was asked first, see processPlaceDuringNavigation().
     if (RoutingController.get().isNavigating())
-    {
-      // Volt: asked aloud, a destination must not be ignored without a word.
-      CarToast.makeText(carContext, R.string.volt_car_destination_while_navigating, CarToast.LENGTH_LONG).show();
       return;
-    }
 
     final Uri uri = intent.getData();
     if (uri == null)

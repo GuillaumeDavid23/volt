@@ -92,9 +92,10 @@ class VoltTesterScreenTest {
     fun theInvitationIsExplainedToWhoeverHasNoCode() {
         assertTrue(screen(first = true).findViewById<View>(R.id.volt_testers_join_what).isShown)
         val link = Intent(app, VoltTesterActivity::class.java)
-            .setData(Uri.parse("https://volt.hexoria.fr/invitation#0123456789AB"))
+            .setData(Uri.parse("https://volt.hexoria.fr/invitation#0123456789AB.80.62"))
         val invited = Robolectric.buildActivity(VoltTesterActivity::class.java, link).setup().get()
         assertEquals("0123-4567-89AB", invited.findViewById<TextView>(R.id.volt_testers_code).text.toString())
+        assertEquals("kept for the maps screen", listOf("80", "62"), TesterStore(app).departments)
         assertFalse(invited.findViewById<View>(R.id.volt_testers_join_what).isShown)
     }
 

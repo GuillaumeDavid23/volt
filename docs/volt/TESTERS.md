@@ -11,7 +11,7 @@ modifiée.
 - **Les proches passent par le test interne de Google Play**, plus par une APK : [PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md).
   Variante `googlePlaytest`, identifiant `fr.hexoria.volt`, non débogable, mises à jour par Play. L'APK privée reste
   l'outil de développement de Guillaume. **K1 ne bloque donc plus les invitations.**
-- **Rien d'obligatoire** : VoltNav s'ouvre aussi « sans invitation », et le prénom est facultatif. Les cartes se
+- **Rien d'obligatoire** : VoltNav s'ouvre aussi « sans invitation », et l'adresse e-mail est facultative ; seul un testeur choisit un pseudo, unique. Les cartes se
   téléchargeront sans invitation, sans compte et sans télémétrie (Guillaume, 22/12), une fois les licences validées.
   D'ici là, le serveur reste fermé.
 - La page d'invitation distingue Android et iPhone. Le lien TestFlight reste vide tant qu'il n'existe pas : la page le
@@ -21,7 +21,7 @@ modifiée.
 ## 1. En bref
 
 Un testeur reçoit un lien, un QR code ou un code de 12 caractères. Il installe VoltNav depuis Google Play, donne un
-pseudonyme s'il le veut, choisit ce qu'il partage (rien par défaut), puis conduit. Aucun mot de passe. Chaque téléphone a son propre accès, que
+pseudo que personne d'autre n'a (obligatoire, 25/12), choisit ce qu'il partage (rien par défaut), puis conduit. Aucun mot de passe. Chaque téléphone a son propre accès, que
 l'on peut couper seul.
 
 | Brique | Choix | Pourquoi |
@@ -47,6 +47,12 @@ Application ── code ──► voltnav-testers ── crée un appareil ─�
 ## 2. Invitation et inscription
 
 - Code de 12 caractères (60 bits) sans lettres ambiguës. Le serveur n'en garde qu'une empreinte : il s'affiche une fois.
+- **Cartes proposées** : le lien peut finir par des numéros de département, `…/invitation#CODE.80.62`, cinq au plus. Ils
+  s'écrivent dans le formulaire d'invitation du back-office, qui ne les envoie pas au serveur : le lien seul les porte.
+  La page d'invitation les passe à l'application avec le code. Le testeur retrouve ces cartes cochées dans « Cartes
+  autour de vous », même sans donner sa position ; rien ne se télécharge avant son appui. Le code tapé à la main ne les
+  porte pas. À l'ouverture d'un tel lien, une application ou une page d'avant le 25/12 ne reconnaît pas le code : la
+  page d'invitation du site doit donc être à jour avant le premier lien de ce type.
 - Le code est après le `#` du lien : le navigateur ne l'envoie pas en ouvrant la page, il n'est dans aucun journal.
 - **Une invitation personnelle ouvre un seul premier téléphone**, quoi qu'on demande au serveur ; celles créées avant le 24/12
   sont ramenées à une place au démarrage. Un lien transmis ou ouvert par quelqu'un d'autre ne mène donc jamais au profil de la

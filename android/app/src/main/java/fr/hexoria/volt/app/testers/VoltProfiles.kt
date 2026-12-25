@@ -9,8 +9,9 @@ import fr.hexoria.volt.ev.testers.TesterReply
  */
 object VoltProfiles {
     /** The server's answer, and the recovery code when it gave one: to be shown once, never stored. */
-    class Answer(val reply: TesterReply) {
-        val recoveryCode: String? = ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.get("recovery_code") as? String
+    class Answer(val reply: TesterReply, val recoveryCode: String?) {
+        constructor(reply: TesterReply) :
+            this(reply, ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.get("recovery_code") as? String)
 
         val ok: Boolean get() = reply is TesterReply.Ok
     }
@@ -34,6 +35,21 @@ object VoltProfiles {
             )
         },
     )
+
+    /** A new tester: an invitation and a user name, in one request. A code for changing phones needs no name. */
+    fun enroll(context: Context, code: String, username: String, email: String, age15: Boolean): Answer =
+        Answer(VoltTesters.enroll(context, code, username, email, age15))
+
+    /**
+     * A phone that already has an access takes the name it lacks ([username], else empty), then accepts the invitation
+     * ([code], null for who is a tester already). The recovery code comes with the name, even if the invitation fails.
+     */
+    fun enter(context: Context, username: String, code: String?): Answer {
+        val named = if (username.isEmpty()) null else Answer(change(context, username, null))
+        if (named != null && (!named.ok || code == null)) return named
+        val joined = code?.let { VoltTesters.join(context, it) } ?: TesterReply.Unreachable
+        return Answer(joined, named?.recoveryCode)
+    }
 
     /** Null leaves a field as it is; an empty [email] erases it. */
     fun change(context: Context, username: String?, email: String?): TesterReply =

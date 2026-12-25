@@ -102,54 +102,7 @@
         android:layout_marginTop="@dimen/volt_space_xs"
         android:text="@string/volt_testers_notice" />
     </LinearLayout>
-    <LinearLayout
-      android:id="@+id/volt_profile_code_page"
-      style="@style/Volt.Screen.Content"
-      android:visibility="gone">
-      <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_s"
-        android:text="@string/volt_profile_code_title"
-        android:textAppearance="@style/Volt.TextAppearance.Headline" />
-      <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_s"
-        android:text="@string/volt_profile_code_intro"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
-      <LinearLayout
-        style="@style/Volt.Card"
-        android:layout_marginTop="@dimen/volt_space_l">
-        <TextView
-          android:id="@+id/volt_profile_code"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:gravity="center"
-          android:textAppearance="@style/Volt.TextAppearance.Title"
-          android:textIsSelectable="true"
-          android:typeface="monospace" />
-      </LinearLayout>
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_profile_code_copy"
-        style="@style/Volt.Button.Tonal"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_m"
-        android:text="@string/volt_profile_code_copy" />
-      <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_l"
-        android:text="@string/volt_profile_code_warning"
-        android:textAppearance="@style/Volt.TextAppearance.Body" />
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_profile_code_done"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_l"
-        android:text="@string/volt_profile_code_done" />
-    </LinearLayout>
+    <include layout="@layout/volt_part_recovery_code" />
     <LinearLayout
       android:id="@+id/volt_profile_recover_page"
       style="@style/Volt.Screen.Content"

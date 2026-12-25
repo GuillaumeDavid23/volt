@@ -113,6 +113,20 @@ class VoltFirstRunTest {
     private fun profile(tester: Boolean) =
         UserProfile(userId = "u-1", username = "essai", email = null, tester = tester, telemetry = false)
 
+    /** The maps named by the invitation are offered before any question on the location. */
+    @Test
+    fun theInvitationProposesMapsWithoutTheLocation() {
+        TesterStore(app).departments = listOf("80", "62")
+        val a = run()
+        a.press(R.id.volt_first_run_main)
+        a.press(R.id.volt_first_run_second)
+        val text = a.findViewById<TextView>(R.id.volt_first_run_text).text.toString()
+        assertEquals(app.getString(R.string.volt_first_run_maps_proposed, "Somme, Pas-de-Calais"), text)
+        a.press(R.id.volt_first_run_main)
+        assertEquals(VoltNearbyMapsActivity::class.java.name, nextStarted())
+        assertNull(shadowOf(a).lastRequestedPermission)
+    }
+
     private fun nextStarted(): String? = shadowOf(app).nextStartedActivity?.component?.className
 
     @Test

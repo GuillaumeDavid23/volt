@@ -9,7 +9,8 @@
   <string name="volt_testers_entry_join">Enter my invitation code</string>
   <string name="volt_testers_code">Invitation code</string>
   <string name="volt_testers_code_help">12 characters, in your link or under the QR code</string>
-  <string name="volt_testers_name">First name or nickname (optional)</string>
+  <string name="volt_testers_name_help">Required: this is your name in the test. 3 to 20 letters or digits, no space</string>
+  <string name="volt_testers_name_taken">This user name is already taken. Is it yours? Tap “Create or find a profile”, then come back here with your invitation code.</string>
   <string name="volt_testers_email">E-mail (optional)</string>
   <string name="volt_testers_email_help">Only to answer you about the test</string>
   <string name="volt_testers_join">Join the test</string>
@@ -45,7 +46,7 @@
   <string name="volt_testers_withdraw_text">Sending stops at once and waiting data is deleted from the phone. Do you also want to delete what was already sent?</string>
   <string name="volt_testers_withdraw_erase">Delete it too</string>
   <string name="volt_testers_withdraw_keep">Only stop</string>
-  <string name="volt_testers_start_title">You are ready</string>
+  <string name="volt_testers_start_title">All set</string>
   <string name="volt_testers_start_intro">Three useful steps before the first trip. You can do them later.</string>
   <string name="volt_testers_start_vehicle">Choose my vehicle</string>
   <string name="volt_testers_start_vehicle_text">Electric, hybrid, petrol or diesel</string>

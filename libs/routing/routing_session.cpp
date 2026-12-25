@@ -759,7 +759,7 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
     return false;
 
   // Validate the cache generation before changing the GUI-owned selection.
-  if (!m_router || !m_router->SwapAltRouteToActive(m_lastResult->m_routesId))
+  if (!m_router || !m_router->SwapAltRouteToActive(m_lastResult->m_routesId, idx))
     return false;
 
   m_lastResult->m_activeIdx = idx;

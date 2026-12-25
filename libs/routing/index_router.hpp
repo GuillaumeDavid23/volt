@@ -17,6 +17,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 #include "routing/segmented_route.hpp"
+#include "routing/volt_route_choice.hpp"
 
 #include "routing_common/num_mwm_id.hpp"
 #include "routing_common/vehicle_model.hpp"
@@ -89,7 +90,7 @@ public:
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj) override;
 
-  void SwapAltRouteToActive() override;
+  void SwapAltRouteToActive(size_t idx) override;
 
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
   void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
@@ -117,7 +118,7 @@ public:
 
 private:
   // Lightweight cleanup run at the end of every CalculateRoute invocation. Frees the road-graph,
-  // directions engine and data-source handles; does NOT touch m_lastRoute/m_lastAltRoute so the
+  // directions engine and data-source handles; does NOT touch m_lastRoute/m_variants so the
   // adjust-cache survives between a successful build and a later off-route rebuild.
   void ClearRouteCalculationState();
 
@@ -134,6 +135,7 @@ private:
 
   // VoltNav: road classes, turns and generic energy of a built car route, for volt::KeepSmootherRoute.
   volt::DetourSummary SummarizeRoute(Route const & route);
+  volt::RouteCandidate MakeRouteCandidate(Route const & route);
 
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                     RouterDelegate const & delegate, Route & route);
@@ -316,16 +318,23 @@ private:
   std::unique_ptr<DirectionsEngine> m_directionsEngine;
   std::unique_ptr<SegmentedRoute> m_lastRoute;
   std::unique_ptr<FakeEdgesContainer> m_lastFakeEdges;
-  // Mirror of the active slots for the alternative route computed in CalculateRoute. Swapped
-  // into the active slots by SwapAltRouteToActive when the user selects the alternative, so
-  // AdjustRoute on a subsequent off-route rebuild adjusts to the route the user is following.
-  /// @todo Make a vector of alts here or in RoutesResult (preferred).
-  /// A major refactoring is needed, but IndexRouer becomes stateless (is a plus).
-  std::unique_ptr<SegmentedRoute> m_lastAltRoute;
-  std::unique_ptr<FakeEdgesContainer> m_lastAltFakeEdges;
-  // Strategy of the route variant the user follows, flipped by SwapAltRouteToActive and reset by
-  // ClearState. Adjustments and full rebuilds use it, see issue #13205.
+  // A route variant of the last full build the user may follow: its strategy, whether it avoids tolls (VoltNav
+  // route choice), and its adjust-cache while another variant is the active one. SwapAltRouteToActive moves the
+  // chosen one into the active slots (m_lastRoute, m_lastFakeEdges, m_activeStrategy, m_activeAvoidTolls), so
+  // AdjustRoute and full rebuilds keep the route the user follows (issue #13205). A variant without a cache is
+  // rebuilt in full.
+  struct Variant
+  {
+    RoadRoutingStrategy m_strategy = RoadRoutingStrategy::Normal;
+    bool m_avoidTolls = false;
+    std::unique_ptr<SegmentedRoute> m_route;
+    std::unique_ptr<FakeEdgesContainer> m_fakeEdges;
+  };
+  // Indexed like the routes of the last full build's RoutesResult; reset by ClearState.
+  std::vector<Variant> m_variants;
+  size_t m_activeVariant = 0;
   RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
+  bool m_activeAvoidTolls = false;
 
   // If a ckeckpoint is near to the guide track we need to build route through this track.
   GuidesConnections m_guides;
@@ -337,6 +346,7 @@ private:
   std::optional<RoutingOptions> m_requestRoutingOptions;
   RoutingOptions::RoadType m_previousRoutingOptions = 0;
   volt::NavigationProfile m_previousNavigationProfile = volt::NavigationProfile::Fast;
+  bool m_previousAvoidMinorRoads = false;
   // VoltNav: areas to avoid, as set by the caller, and as applied to the previous calculation.
   std::vector<volt::AvoidArea> m_voltAvoidAreas;
   volt::AvoidAreas m_previousAvoidAreas;

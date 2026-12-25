@@ -6,6 +6,7 @@
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_weighting.hpp"
 
+#include <algorithm>
 #include <optional>
 #include <vector>
 
@@ -57,6 +58,35 @@ UNIT_TEST(Volt_Profiles_FastIsUpstream)
   TEST_EQUAL(CalcCarWeightFactor(fast, HighwayType::HighwayResidential, true, dirty), 1.0, ());
   TEST_EQUAL(CalcCarEnergyCostS(fast, 1000, 30), 0.0, ());
   TEST_EQUAL(fast.m_turnCostS, 0.0, ());
+}
+
+UNIT_TEST(Volt_Profiles_AvoidMinorRoads)
+{
+  auto const & comfort = GetCarWeightProfile(NavigationProfile::Comfort);
+  for (auto const p : {NavigationProfile::Fast, NavigationProfile::Intelligent, NavigationProfile::Economic,
+                       NavigationProfile::Comfort})
+  {
+    auto const & own = GetCarWeightProfile(p);
+    auto const & avoiding = GetCarWeightProfile(p, true /* avoidMinorRoads */);
+    // Off: the very same weights.
+    TEST_EQUAL(&GetCarWeightProfile(p, false), &own, (p));
+    for (auto const type : {HighwayType::HighwayMotorway, HighwayType::HighwayPrimary, HighwayType::HighwayResidential,
+                            HighwayType::HighwayService, HighwayType::HighwayTrack, HighwayType::HighwayUnclassified})
+    {
+      for (bool const inCity : {false, true})
+      {
+        double const factor = CalcCarWeightFactor(avoiding, type, inCity, RoutingOptions());
+        // Comfort's multipliers are the largest of every profile, so the product is Comfort's.
+        TEST_ALMOST_EQUAL_ABS(factor,
+                              std::max(CalcCarWeightFactor(own, type, inCity, RoutingOptions()),
+                                       CalcCarWeightFactor(comfort, type, inCity, RoutingOptions())),
+                              1e-12, (p, type, inCity));
+      }
+    }
+    // The rest of the profile is kept: turns and energy stay the driver's choice.
+    TEST_EQUAL(avoiding.m_turnCostS, own.m_turnCostS, (p));
+    TEST_EQUAL(avoiding.m_energyValueSPerKwh, own.m_energyValueSPerKwh, (p));
+  }
 }
 
 UNIT_TEST(Volt_Profiles_StructuringRoadsUntouched)
@@ -131,6 +161,15 @@ UNIT_TEST(Volt_Choice_SlowAlternativeDropped)
 {
   std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2}), MakeRoute(3600 * 1.3, {3, 4})};
   TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 1, ());
+}
+
+UNIT_TEST(Volt_Choice_LongExtraTimeDropped)
+{
+  // 3 h trip: +20 min is within 1.25x but too much for a second proposal; +10 min is kept.
+  std::vector<RouteCandidate> tollFree = {MakeRoute(3 * 3600, {1, 2}), MakeRoute(3 * 3600 + 20 * 60, {3, 4})};
+  TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 1, ());
+  tollFree[1] = MakeRoute(3 * 3600 + 10 * 60, {3, 4});
+  TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 2, ());
 }
 
 UNIT_TEST(Volt_Choice_TollNotWorthIt)
@@ -291,6 +330,11 @@ UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
   TEST_EQUAL(relaxed.Get()[1].GetMode(), AvoidMode::Strict, ());
   TEST(areas.RelaxedFor({kStation}) == areas, ());
   TEST(relaxed != areas, ());
+
+  // A ready-made area is dropped for a journey that starts, stops or ends inside it, kept for one passing by.
+  AvoidAreas const preset({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Prefer).WithSkipWhenInside(true)});
+  TEST(preset.RelaxedFor({kStation, kCathedral}).IsEmpty(), ());
+  TEST(preset.RelaxedFor({kStation, kLongueau}) == preset, ());
 }
 UNIT_TEST(Volt_Avoid_ParseFile)
 {
@@ -319,6 +363,15 @@ UNIT_TEST(Volt_Avoid_ParseFile)
   TEST_EQUAL(appAreas.size(), 1, ());
   TEST_EQUAL(appAreas[0].GetMode(), AvoidMode::Prefer, ());
   TEST(appAreas[0].Contains({49.894, 2.2957}), ());
+  TEST(!appAreas[0].SkipsWhenInside(), ());
+
+  // A ready-made area (AvoidPresetsTest.presetsAreWrittenSkippingWhenInside).
+  std::string_view constexpr preset =
+      R"({"version":1,"areas":[{"id":"preset:paris:0","name":"Paris","enabled":true,"mode":"prefer",)"
+      R"("skipWhenInside":true,"circle":{"lat":48.8566,"lon":2.3522,"radiusM":12000}}]})";
+  auto const presetAreas = ParseAvoidAreasJson(preset, 0);
+  TEST_EQUAL(presetAreas.size(), 1, ());
+  TEST(presetAreas[0].SkipsWhenInside(), ());
 }
 UNIT_TEST(Volt_DetourBound)
 {

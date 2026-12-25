@@ -82,10 +82,10 @@ public:
   virtual bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                            EdgeProj & proj) = 0;
 
-  /// Swap the saved last-route state with the alternative's saved state. Called when the user
+  /// Make the saved state of variant |idx| (index in the last RoutesResult) the active one. Called when the user
   /// picks an alternative variant so subsequent adjustments and full rebuilds (off-route rebuilds)
   /// keep the selected variant rather than the original primary. Default: no-op.
-  virtual void SwapAltRouteToActive() {}
+  virtual void SwapAltRouteToActive(size_t /* idx */) {}
 };
 
 }  // namespace routing

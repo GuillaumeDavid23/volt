@@ -114,7 +114,7 @@ public:
   string GetName() const override { return "alt routes"; }
   void ClearState() override {}
   void SetGuides(GuidesTracks && /* guides */) override {}
-  void SwapAltRouteToActive() override { ++m_swapCount; }
+  void SwapAltRouteToActive(size_t) override { ++m_swapCount; }
 
   RouterResultCode CalculateRoute(Checkpoints const & /* checkpoints */, m2::PointD const & /* startDirection */,
                                   bool /* adjust */, bool /* needAlternatives */, RouterDelegate const & /* delegate */,

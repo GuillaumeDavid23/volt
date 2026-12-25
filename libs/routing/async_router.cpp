@@ -207,7 +207,7 @@ void AsyncRouter::ClearState()
   ResetDelegate();
 }
 
-bool AsyncRouter::SwapAltRouteToActive(uint64_t routesId)
+bool AsyncRouter::SwapAltRouteToActive(uint64_t routesId, size_t idx)
 {
   lock_guard ul(m_guard);
   // Requests invalidate the generation before the worker can touch its caches. Only a successful
@@ -216,7 +216,7 @@ bool AsyncRouter::SwapAltRouteToActive(uint64_t routesId)
     return false;
 
   ASSERT(!m_isCalculating, ());
-  m_router->SwapAltRouteToActive();
+  m_router->SwapAltRouteToActive(idx);
   return true;
 }
 

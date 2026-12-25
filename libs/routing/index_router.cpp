@@ -56,6 +56,7 @@
 #include <deque>
 #include <iterator>
 #include <map>
+#include <unordered_set>
 
 namespace routing
 {
@@ -87,6 +88,8 @@ double constexpr kMaxAltEtaRatio = 1.5;
 // direct bus behind a subway + bus combination.
 double constexpr kTransitAltWalkFactor = 3.0;
 double constexpr kTransitAltBoardingPenaltyS = 5 * 60.0;
+// VoltNav: weight factor of the first toll-free route's roads when looking for the second one.
+double constexpr kVoltSecondRoutePenalty = 1.4;
 
 bool IsAlternativeEtaAcceptable(VehicleType vehicleType, double activeEtaSec, double alternativeEtaSec)
 {
@@ -389,21 +392,25 @@ void IndexRouter::ClearState()
   // can't accidentally AdjustRoute against state from a cancelled session.
   m_lastRoute.reset();
   m_lastFakeEdges.reset();
-  m_lastAltRoute.reset();
-  m_lastAltFakeEdges.reset();
+  m_variants.clear();
+  m_activeVariant = 0;
   // A new route starts from the default variant again.
   m_activeStrategy = RoadRoutingStrategy::Normal;
+  m_activeAvoidTolls = false;
 }
 
-void IndexRouter::SwapAltRouteToActive()
+void IndexRouter::SwapAltRouteToActive(size_t idx)
 {
-  std::swap(m_lastRoute, m_lastAltRoute);
-  std::swap(m_lastFakeEdges, m_lastAltFakeEdges);
-  // Keep rebuilding the variant the user follows instead of the fastest one (issue #13205). Transit
-  // keeps the default weights: its alternative also scales the walking weights that
-  // TransitWorldGraph::CheckLength budgets, so a rebuild with them could find no route at all.
-  if (m_vehicleType != VehicleType::Transit)
-    m_activeStrategy = OtherStrategy(m_activeStrategy);
+  if (idx >= m_variants.size() || idx == m_activeVariant)
+    return;
+  auto & from = m_variants[m_activeVariant];
+  from = {m_activeStrategy, m_activeAvoidTolls, std::move(m_lastRoute), std::move(m_lastFakeEdges)};
+  auto & to = m_variants[idx];
+  m_activeStrategy = to.m_strategy;
+  m_activeAvoidTolls = to.m_avoidTolls;
+  m_lastRoute = std::move(to.m_route);
+  m_lastFakeEdges = std::move(to.m_fakeEdges);
+  m_activeVariant = idx;
 }
 
 bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
@@ -460,6 +467,15 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
   Route altRoute;
   RouterResultCode code;
   RouterResultCode altCode = RouterResultCode::RouteNotFound;
+  // Adjust-caches of the alternative and of the toll-free route (VoltNav route choice), moved into m_variants.
+  std::unique_ptr<SegmentedRoute> altCache, tollFreeCache;
+  std::unique_ptr<FakeEdgesContainer> altFakeEdges, tollFreeFakeEdges;
+  Route tollFreeRoute, tollFree2Route;
+  RouterResultCode tollFreeCode = RouterResultCode::RouteNotFound;
+  RouterResultCode tollFree2Code = RouterResultCode::RouteNotFound;
+  std::unique_ptr<SegmentedRoute> tollFree2Cache;
+  std::unique_ptr<FakeEdgesContainer> tollFree2FakeEdges;
+  bool fullBuild = false;
 
   try
   {
@@ -469,7 +485,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     // VoltNav: car weight profile (see volt_weighting.hpp). Other vehicles keep the upstream weights.
     auto const profile =
         m_vehicleType == VehicleType::Car ? volt::LoadNavigationProfileFromSettings() : volt::NavigationProfile::Fast;
-    m_estimator->SetNavigationProfile(profile);
+    bool const avoidMinorRoads = m_vehicleType == VehicleType::Car && volt::LoadAvoidMinorRoadsFromSettings();
+    m_estimator->SetNavigationProfile(profile, avoidMinorRoads);
     volt::AvoidAreas avoidAreas;
     if (m_vehicleType == VehicleType::Car)
     {
@@ -482,15 +499,23 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     }
     m_estimator->SetVoltAvoidAreas(avoidAreas);
     if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions() || m_previousNavigationProfile != profile ||
-        m_previousAvoidAreas != avoidAreas)
+        m_previousAvoidAreas != avoidAreas || m_previousAvoidMinorRoads != avoidMinorRoads)
     {
       m_lastRoute.reset();
       m_lastFakeEdges.reset();
-      m_lastAltRoute.reset();
-      m_lastAltFakeEdges.reset();
+      for (auto & v : m_variants)
+      {
+        v.m_route.reset();
+        v.m_fakeEdges.reset();
+      }
     }
     m_previousRoutingOptions = m_requestRoutingOptions->GetOptions();
     m_previousNavigationProfile = profile;
+    m_previousAvoidMinorRoads = avoidMinorRoads;
+    // VoltNav: the user follows the toll-free route of the choice below, rebuild it without tolls.
+    bool const userAvoidsTolls = m_requestRoutingOptions->Has(RoutingOptions::Road::Toll);
+    if (m_activeAvoidTolls)
+      m_requestRoutingOptions->Add(RoutingOptions::Road::Toll);
     m_previousAvoidAreas = std::move(avoidAreas);
     SCOPE_GUARD(featureRoadGraphClear, [this]
     {
@@ -525,6 +550,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
     if (doCalculate)
     {
+      fullBuild = true;
       code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
 
       // VoltNav: the Intelligent profile's detour is bounded by what it gains (see volt::KeepSmootherRoute).
@@ -534,10 +560,10 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       {
         auto smootherLastRoute = std::move(m_lastRoute);
         auto smootherLastFakeEdges = std::move(m_lastFakeEdges);
-        m_estimator->SetNavigationProfile(volt::NavigationProfile::Fast);
+        m_estimator->SetNavigationProfile(volt::NavigationProfile::Fast, avoidMinorRoads);
         Route reference;
         auto const referenceCode = DoCalculateRoute(checkpoints, startDirection, delegate, reference);
-        m_estimator->SetNavigationProfile(profile);
+        m_estimator->SetNavigationProfile(profile, avoidMinorRoads);
         bool const referenceOk =
             referenceCode == RouterResultCode::NoError || referenceCode == RouterResultCode::HasWarnings;
         auto const referenceSummary = referenceOk ? SummarizeRoute(reference) : volt::DetourSummary();
@@ -567,8 +593,18 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       // transit gets a less-walking / fewer-transfers alternative (e.g. a direct bus instead of
       // subway + walk).
       double const altMaxDistanceM = m_vehicleType == VehicleType::Car ? 300'000.0 : 100'000.0;
-      if (needAlternatives && (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) &&
-          !delegate.IsCancelled() && mercator::DistanceOnEarth(startPoint, finalPoint) <= altMaxDistanceM)
+      // VoltNav route choice (volt_route_choice.hpp): a car route with tolls the user did not exclude gets two
+      // toll-free routes instead of the other-strategy alternative (same number of searches), so tolls are proposed
+      // only when they gain real time or comfort. Only from the default variant: once the user picked a route,
+      // rebuilds keep it first. Same distance budget as the alternative.
+      bool const tollChoice =
+          needAlternatives && m_vehicleType == VehicleType::Car && !userAvoidsTolls && !m_activeAvoidTolls &&
+          m_activeStrategy == RoadRoutingStrategy::Normal &&
+          (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) && !delegate.IsCancelled() &&
+          mercator::DistanceOnEarth(startPoint, finalPoint) <= altMaxDistanceM && MakeRouteCandidate(route).m_tollM > 0;
+      if (!tollChoice && needAlternatives &&
+          (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) && !delegate.IsCancelled() &&
+          mercator::DistanceOnEarth(startPoint, finalPoint) <= altMaxDistanceM)
       {
         // Save the active route's adjust-cache; the alternative computation would overwrite it.
         auto savedLastRoute = std::move(m_lastRoute);
@@ -578,8 +614,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
           m_estimator->SetStrategy(RoadRoutingStrategy::Normal);
           m_estimator->SetTransitAltFactors(1.0, 0.0);
           // Save the alternative route's adjust-cache.
-          m_lastAltRoute = std::move(m_lastRoute);
-          m_lastAltFakeEdges = std::move(m_lastFakeEdges);
+          altCache = std::move(m_lastRoute);
+          altFakeEdges = std::move(m_lastFakeEdges);
           // Restore the active one.
           m_lastRoute = std::move(savedLastRoute);
           m_lastFakeEdges = std::move(savedLastFakeEdges);
@@ -598,6 +634,38 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         }
         altCode = DoCalculateRoute(checkpoints, startDirection, delegate, altRoute);
       }
+
+      if (tollChoice)
+      {
+        auto savedLastRoute = std::move(m_lastRoute);
+        auto savedLastFakeEdges = std::move(m_lastFakeEdges);
+        SCOPE_GUARD(restoreTolls, [&]
+        {
+          m_requestRoutingOptions->Remove(RoutingOptions::Road::Toll);
+          m_estimator->SetVoltPenalizedSegments({}, 1.0);
+          m_estimator->SetStrategy(m_activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
+          m_lastRoute = std::move(savedLastRoute);
+          m_lastFakeEdges = std::move(savedLastFakeEdges);
+        });
+        m_requestRoutingOptions->Add(RoutingOptions::Road::Toll);
+        m_estimator->SetStrategy(RoadRoutingStrategy::Normal, !m_guides.IsActive() /* tightHeuristicAllowed */);
+        tollFreeCode = DoCalculateRoute(checkpoints, startDirection, delegate, tollFreeRoute);
+        tollFreeCache = std::move(m_lastRoute);
+        tollFreeFakeEdges = std::move(m_lastFakeEdges);
+        // Second toll-free route, really different: the same search with the first one's roads made dearer
+        // (penalty method, ROUTING_ENGINE_REVIEW.md §5). Its ETA stays real; ChooseRoutes decides if it is worth it.
+        if ((tollFreeCode == RouterResultCode::NoError || tollFreeCode == RouterResultCode::HasWarnings) &&
+            !delegate.IsCancelled())
+        {
+          std::unordered_set<uint64_t> penalized;
+          for (auto const & p : MakeRouteCandidate(tollFreeRoute).m_pieces)
+            penalized.insert(EdgeEstimator::VoltSegmentKey(p.m_key.m_mwmId, p.m_key.m_featureId, p.m_key.m_segmentIdx));
+          m_estimator->SetVoltPenalizedSegments(std::move(penalized), kVoltSecondRoutePenalty);
+          tollFree2Code = DoCalculateRoute(checkpoints, startDirection, delegate, tollFree2Route);
+          tollFree2Cache = std::move(m_lastRoute);
+          tollFree2FakeEdges = std::move(m_lastFakeEdges);
+        }
+      }
     }
   }
   catch (RootException const & e)
@@ -607,41 +675,116 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     return RouterResultCode::InternalError;
   }
 
-  if (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings)
+  auto const isOk = [](RouterResultCode c)
+  { return c == RouterResultCode::NoError || c == RouterResultCode::HasWarnings; };
+  if (isOk(code))
   {
-    // Calculate middle point of the longest length-diff part. nullopt if routes are equal.
+    // The routes to show, in order, each with the variant to rebuild when the user follows it.
+    struct Shown
+    {
+      Route * m_route;
+      Variant m_variant;
+    };
+    std::vector<Shown> shown;
+    shown.push_back(
+        {&route, {m_activeStrategy, m_activeAvoidTolls, std::move(m_lastRoute), std::move(m_lastFakeEdges)}});
+
+    bool const altOk = isOk(altCode) && altRoute.IsValid() &&
+                       IsAlternativeEtaAcceptable(m_vehicleType, route.GetTotalTimeSec(), altRoute.GetTotalTimeSec());
+    // Transit keeps the default weights for its rebuilds (see SwapAltRouteToActive).
+    Variant altVariant{m_vehicleType == VehicleType::Transit ? m_activeStrategy : OtherStrategy(m_activeStrategy),
+                       m_activeAvoidTolls, std::move(altCache), std::move(altFakeEdges)};
+
+    if (isOk(tollFreeCode) && tollFreeRoute.IsValid())
+    {
+      // Toll-allowed: the route found first (it has tolls) and the alternative if it has some too.
+      std::vector<volt::RouteCandidate> tollFree{MakeRouteCandidate(tollFreeRoute)};
+      std::vector<volt::RouteCandidate> tollAllowed{MakeRouteCandidate(route)};
+      std::vector<Shown> tollFreeShown, tollAllowedShown;
+      tollFreeShown.push_back({&tollFreeRoute,
+                               {RoadRoutingStrategy::Normal, true /* avoidTolls */, std::move(tollFreeCache),
+                                std::move(tollFreeFakeEdges)}});
+      // Rebuilt without the penalty: its adjust-cache keeps it while the driver follows it, a full rebuild after
+      // leaving it gives the best toll-free route from there.
+      if (isOk(tollFree2Code) && tollFree2Route.IsValid())
+      {
+        tollFree.push_back(MakeRouteCandidate(tollFree2Route));
+        tollFreeShown.push_back({&tollFree2Route,
+                                 {RoadRoutingStrategy::Normal, true /* avoidTolls */, std::move(tollFree2Cache),
+                                  std::move(tollFree2FakeEdges)}});
+      }
+      tollAllowedShown.push_back(std::move(shown.front()));
+      if (altOk)
+      {
+        auto altCandidate = MakeRouteCandidate(altRoute);
+        bool const altHasTolls = altCandidate.m_tollM > 0;
+        (altHasTolls ? tollAllowed : tollFree).push_back(std::move(altCandidate));
+        (altHasTolls ? tollAllowedShown : tollFreeShown).push_back({&altRoute, std::move(altVariant)});
+      }
+      shown.clear();
+      for (auto const & c : volt::ChooseRoutes(tollFree, tollAllowed))
+      {
+        LOG(LINFO, ("VoltNav route choice:", DebugPrint(c.m_reason), c.m_fromTollAllowed, c.m_idx));
+        // A toll route kept for its real gain stays the recommended one, as before; the toll-free one becomes
+        // first only when the tolls gain too little.
+        auto & from = c.m_fromTollAllowed ? tollAllowedShown : tollFreeShown;
+        if (c.m_fromTollAllowed && c.m_reason != volt::ChoiceReason::BestWithToll)
+          shown.insert(shown.begin(), std::move(from[c.m_idx]));
+        else
+          shown.push_back(std::move(from[c.m_idx]));
+      }
+      CHECK(!shown.empty(), ());
+    }
+    else if (altOk)
+    {
+      shown.push_back({&altRoute, std::move(altVariant)});
+    }
+
+    // Calculate middle point of the longest length-diff part of each alternative and of the first route.
     // Transit is distinguished by fake transit (subway/bus) segments, so compare by geometry;
-    // road vehicles compare by real-road feature identity.
-    std::optional<m2::PointD> diffMidpoint;
-    if ((altCode == RouterResultCode::NoError || altCode == RouterResultCode::HasWarnings) && altRoute.IsValid() &&
-        IsAlternativeEtaAcceptable(m_vehicleType, route.GetTotalTimeSec(), altRoute.GetTotalTimeSec()))
+    // road vehicles compare by real-road feature identity. An alternative equal to the first route is not shown.
+    auto const diffMidpoint = [this](Route const & r, Route const & other)
     {
-      diffMidpoint = m_vehicleType == VehicleType::Transit
-                       ? altRoute.FindMaxDiffMidpointByGeometry(route.GetRouteSegments())
-                       : altRoute.FindMaxDiffMidpoint(route.GetRouteSegments());
+      return m_vehicleType == VehicleType::Transit ? r.FindMaxDiffMidpointByGeometry(other.GetRouteSegments())
+                                                   : r.FindMaxDiffMidpoint(other.GetRouteSegments());
+    };
+    Route & first = *shown.front().m_route;
+    for (size_t i = 1; i < shown.size();)
+    {
+      if (auto const p = diffMidpoint(*shown[i].m_route, first))
+      {
+        shown[i].m_route->SetDiffMidpoint(*p);
+        ++i;
+      }
+      else
+      {
+        shown.erase(shown.begin() + i);
+      }
     }
+    if (shown.size() > 1)
+      if (auto const p = diffMidpoint(first, *shown[1].m_route))
+        first.SetDiffMidpoint(*p);
 
-    result.MakeFrom(GetName(), std::move(route));
-    if (diffMidpoint)
+    // The first route is the active one: its variant's state becomes the router's.
+    m_activeStrategy = shown.front().m_variant.m_strategy;
+    m_activeAvoidTolls = shown.front().m_variant.m_avoidTolls;
+    m_lastRoute = std::move(shown.front().m_variant.m_route);
+    m_lastFakeEdges = std::move(shown.front().m_variant.m_fakeEdges);
+    if (fullBuild)
     {
-      // Set mid-points for both routes.
-      altRoute.SetDiffMidpoint(*diffMidpoint);
-
-      auto & active = result.GetActive();
-      diffMidpoint = m_vehicleType == VehicleType::Transit
-                       ? active.FindMaxDiffMidpointByGeometry(altRoute.GetRouteSegments())
-                       : active.FindMaxDiffMidpoint(altRoute.GetRouteSegments());
-      if (diffMidpoint)
-        active.SetDiffMidpoint(*diffMidpoint);
-
-      result.m_routes.emplace_back(std::move(static_cast<RouteBase &>(altRoute)));
+      m_variants.clear();
+      m_activeVariant = 0;
     }
-    else
+    for (size_t i = 0; i < shown.size(); ++i)
     {
-      // Alt isn't surfaced to the user — drop its adjust-cache so a stale state can't be
-      // promoted by a stray SwapAltRouteToActive.
-      m_lastAltRoute.reset();
-      m_lastAltFakeEdges.reset();
+      if (i == 0)
+        result.MakeFrom(GetName(), std::move(first));
+      else
+        result.m_routes.emplace_back(std::move(static_cast<RouteBase &>(*shown[i].m_route)));
+      if (fullBuild)
+        m_variants.push_back({shown[i].m_variant.m_strategy, shown[i].m_variant.m_avoidTolls,
+                              i == 0 ? nullptr : std::move(shown[i].m_variant.m_route),
+                              i == 0 ? nullptr : std::move(shown[i].m_variant.m_fakeEdges)});
     }
   }
 
@@ -2126,6 +2269,26 @@ bool IndexRouter::AreSpeedCamerasProhibited(NumMwmId mwmID) const
     return !enabled;
   }
   return false;
+}
+
+volt::RouteCandidate IndexRouter::MakeRouteCandidate(Route const & route)
+{
+  volt::RouteCandidate candidate;
+  candidate.m_etaS = route.GetTotalTimeSec();
+  candidate.m_distanceM = route.GetTotalDistanceMeters();
+  candidate.m_minorRoadsM = SummarizeRoute(route).m_minorRoadsM;
+  double prevDistM = 0.0;
+  for (auto const & rs : route.GetRouteSegments())
+  {
+    double const lengthM = rs.GetDistFromBeginningMeters() - prevDistM;
+    prevDistM = rs.GetDistFromBeginningMeters();
+    if (rs.GetRoadTypes().Has(RoutingOptions::Road::Toll))
+      candidate.m_tollM += lengthM;
+    auto const & seg = rs.GetSegment();
+    if (seg.IsRealSegment())
+      candidate.m_pieces.push_back({volt::EdgeKey{seg.GetMwmId(), seg.GetFeatureId(), seg.GetSegmentIdx()}, lengthM});
+  }
+  return candidate;
 }
 
 volt::DetourSummary IndexRouter::SummarizeRoute(Route const & route)

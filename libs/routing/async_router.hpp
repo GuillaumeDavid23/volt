@@ -60,7 +60,7 @@ public:
   void ClearState();
   /// Forward to the underlying IRouter. See IRouter::SwapAltRouteToActive.
   /// Refuses pending/running calculations and result IDs that do not match the cached adjustment state.
-  bool SwapAltRouteToActive(uint64_t routesId);
+  bool SwapAltRouteToActive(uint64_t routesId, size_t idx);
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj);

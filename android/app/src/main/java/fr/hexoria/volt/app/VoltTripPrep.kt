@@ -462,7 +462,7 @@ object VoltTripPrep {
         worker.execute {
             beforePlanning()
             val t0 = SystemClock.elapsedRealtime()
-            var along = VoltStationAccess.applied(guessed, access)
+            val asked = VoltStationAccess.applied(guessed, access)
             val planner = EVRoutePlanner(vehicle, estimator)
             fun planWith(candidates: List<StationOnRoute>): Pair<ChargePlan, List<String>> {
                 // A station the router found no way to is never picked by itself; kept only if the trip needs it.
@@ -486,18 +486,15 @@ object VoltTripPrep {
                     planner.plan(corridor.segments, soc, candidates.filterNot { it.station.id in never }, priced)
                 }
             }
-            var (plan, released) = planWith(along)
-            // The stops actually chosen first: those still unchecked are asked alone, then planned again once.
-            VoltStationAccess.askAgain(plan.stops.map { it.stationOnRoute })?.let { ticket ->
-                val checked = VoltStationAccess.applied(along, ticket, "access stops")
-                if (checked != along) {
-                    along = checked
-                    planWith(along).let { (p, r) ->
-                        plan = p
-                        released = r
-                    }
-                }
-            }
+            // The stops actually chosen are checked too, then planned again with the answers.
+            val (along, settled) = StationAccess.settle(
+                asked,
+                planWith(asked),
+                stopsOf = { (p, _) -> p.stops.map { it.stationOnRoute } },
+                ask = VoltStationAccess::checked,
+                plan = ::planWith,
+            )
+            val (plan, released) = settled
             val stations = VoltChargeAvailability.mark(
                 StationAccess.reachable(along, pinned).filterNot { it.station.id in left },
             )

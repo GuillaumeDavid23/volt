@@ -80,12 +80,15 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
     /**
      * The estimate [vehicleId] had when the app stopped, to carry on after a restart (S8, campaign 3: « Last known
      * battery level: 75 % (1 min) » on the resume card, then the level asked again because the estimate lived only in
-     * memory). Null when the [typed] level is still usable (it comes first), or when no estimate is kept and valid at
-     * [nowMs]. Same rules as a vehicle switch: an estimate, with its uncertainty, never a typed level.
+     * memory). Null when no estimate is kept and valid at [nowMs], or when it does not come from the [typed] level
+     * still usable. When it does, the typed level is shown first and the estimate takes over once it expires:
+     * starting again from the typed level would forget the way driven since and count the whole time as unseen
+     * (25/12/2026: no battery at all in the guidance of a resumed trip). An estimate, never a typed level.
      */
     fun estimateAfterRestart(vehicleId: String, typed: BatteryState?, nowMs: Long): BatteryState? {
-        if (typed != null && typed.usableAt(nowMs)) return null
         val saved = levelOf(vehicleId, nowMs)?.takeIf { it.estimated } ?: return null
+        val another = typed != null && typed.usableAt(nowMs) && saved.sourceAtMs != typed.timestampMs
+        if (another) return null
         return saved.asEstimate()
     }
 

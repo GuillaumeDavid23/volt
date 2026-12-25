@@ -40,6 +40,9 @@ class SocEstimator(
     private var km = 0.0
     private var unknownMs = 0L
 
+    /** Until when [unknownMs] counts the time before the first fix. */
+    private var unseenSinceMs = 0L
+
     /** Time of the last fix on the fixes' own clock (monotonic), only to measure the gap to the next fix. */
     private var lastFixMs: Long? = null
 
@@ -160,6 +163,7 @@ class SocEstimator(
         driveS = 0.0
         km = 0.0
         unknownMs = maxOf(0L, now - reading.timestampMs)
+        unseenSinceMs = now
         lastFixMs = null
         lastFixAtMs = null
         lastPublished = null
@@ -188,8 +192,8 @@ class SocEstimator(
             rawKwh = 0.0
             driveS = 0.0
             km = 0.0
-            // The time since is counted as unseen by update() (no fix yet).
-            unknownMs = 0L
+            unknownMs = now - estimate.timestampMs
+            unseenSinceMs = now
             lastFixMs = null
             lastFixAtMs = null
             lastPublished = null
@@ -232,7 +236,7 @@ class SocEstimator(
         val usedPoints = (usedKwh / capacity * 100).let {
             if (limit.floorPercent > 0) it.coerceAtMost(maxOf(0.0, anchorSoc - limit.floorPercent)) else it
         }
-        val since = lastFixAtMs?.let { maxOf(0L, now - it) } ?: maxOf(0L, now - anchorMs)
+        val since = lastFixAtMs?.let { maxOf(0L, now - it) } ?: maxOf(0L, now - unseenSinceMs)
         val unseen = (unknownMs + if (since > MAX_FIX_GAP_MS) since else 0L) / MS_PER_MIN
         val parkedHours = maxOf(0L, now - anchorMs) / MS_PER_HOUR
         // Never more than the whole battery: beyond it the figure means nothing (and is stale long before).

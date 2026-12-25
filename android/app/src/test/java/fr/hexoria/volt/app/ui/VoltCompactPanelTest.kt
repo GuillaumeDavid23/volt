@@ -42,7 +42,8 @@ class VoltCompactPanelTest {
         val modes: View = planning.findViewById(R.id.routing_types_frame)
         val modesHome = modes.parent
         val behavior: BottomSheetBehavior<View> = BottomSheetBehavior.from(sheet)
-        val controls = VoltCompactPanel(sheet, panel, bar, behavior)
+        var destination: String? = null
+        val controls = VoltCompactPanel(sheet, panel, bar, behavior) { destination }
 
         init {
             root.addView(planning)
@@ -162,6 +163,26 @@ class VoltCompactPanelTest {
         s.settle()
         assertTrue(s.modes.isVisible && s.modes.findViewById<View>(R.id.back).isVisible)
         assertFalse(track.isVisible)
+    }
+
+    /** Emulator run of 25/12: without a vehicle, an empty band and no destination above the time. */
+    @Test
+    fun aTripWithoutTheCompactPartSaysWhereTo() {
+        val s = screen()
+        s.destination = "Vers Abbeville · Ville"
+        val to = s.modes.findViewById<TextView>(R.id.volt_plan_destination)
+        s.settle()
+        assertFalse(to.isVisible) // the headline of the electric trip says it
+        s.compact.isVisible = false
+        s.settle()
+        assertTrue(to.isVisible)
+        assertEquals("Vers Abbeville · Ville", to.text.toString())
+        val close = s.modes.findViewById<View>(R.id.back)
+        assertTrue(to.width > 0 && to.right <= close.left)
+        assertTrue("the close button stays at the end", close.right >= s.modes.width - s.modes.paddingRight)
+        s.controls.showModes(true)
+        assertFalse(to.isVisible)
+        assertTrue(s.modes.findViewById<View>(R.id.volt_mode_track).isVisible)
     }
 
     @Test

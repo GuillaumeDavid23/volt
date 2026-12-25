@@ -154,6 +154,13 @@
   <string name="volt_trip_delta_eur_less">−%1$s</string>
   <string name="volt_trip_delta_same">about the same</string>
   <string name="volt_trip_card_shown">Shown</string>
+  <string name="volt_trip_tag_fastest_no_toll">Fastest without toll</string>
+  <string name="volt_trip_tag_toll">With tolls</string>
+  <string name="volt_trip_card_other">Another route</string>
+  <string name="volt_trip_way_one">Via %1$s</string>
+  <string name="volt_trip_way_two">Via %1$s and %2$s</string>
+  <string name="volt_trip_way_no_motorway">no motorway</string>
+  <string name="volt_trip_way_motorway">mostly motorway</string>
   <string name="volt_trip_card_infeasible">Not reachable at this level</string>
   <string name="volt_trip_departure_unknown">Departure · level to give</string>
   <string name="volt_trip_charge_line">%1$d km · arr. %2$s · %3$d %% → %4$d %%</string>

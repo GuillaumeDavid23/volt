@@ -1,15 +1,13 @@
 package fr.hexoria.volt.app
 
 import android.text.InputType
-import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
-import android.widget.TextView
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltForm
 import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -69,45 +67,23 @@ class VoltFuelForm(
         KINDS.indexOf(vehicle.hybridKind()),
     )
 
-    private fun choice(title: Int, names: List<Int>, selected: Int): Spinner {
-        form.addView(
-            TextView(ctx).apply {
-                text = ctx.getString(title)
-                setTextAppearance(R.style.Volt_TextAppearance_Label)
-                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_l), 0, 0)
-            },
-        )
-        val spinner = Spinner(ctx).apply {
-            adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, names.map(ctx::getString))
-            setSelection(selected)
-        }
-        form.addView(spinner)
-        return spinner
-    }
+    private fun choice(title: Int, names: List<Int>, selected: Int): Spinner =
+        VoltForm.select(form, ctx.getString(title), names.map(ctx::getString), selected)
 
     private fun askFill() {
-        val pad = ctx.resources.getDimensionPixelSize(R.dimen.volt_space_l)
-        val box = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, 0)
-        }
+        val box = VoltForm.column(ctx)
         val liters = field(box, ctx.getString(R.string.volt_fuel_filled_liters), null, false)
-        val full = CheckBox(ctx).apply {
-            text = ctx.getString(R.string.volt_fuel_filled_full)
-            isChecked = true
-        }
-        box.addView(full)
+        val full = VoltForm.toggle(box, ctx.getString(R.string.volt_fuel_filled_full), true)
         val odometer = field(box, ctx.getString(R.string.volt_fuel_filled_odometer), null, false)
         odometer.inputType = InputType.TYPE_CLASS_NUMBER
-        MaterialAlertDialogBuilder(ctx)
+        val builder = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_fuel_filled)
-            .setView(box)
-            .setPositiveButton(R.string.ok) { _, _ ->
+            .setPositiveButton(R.string.volt_form_save) { _, _ ->
                 val added = decimal(liters.text.toString()) ?: return@setPositiveButton
                 VoltFuel.filled(ctx, vehicle, added, full.isChecked, decimal(odometer.text.toString()))
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+        VoltForm.show(builder, box)
     }
 
     private fun decimal(text: String): Double? =

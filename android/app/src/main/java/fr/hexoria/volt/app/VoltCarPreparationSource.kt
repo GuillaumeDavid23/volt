@@ -6,6 +6,7 @@ import app.organicmaps.R
 import app.organicmaps.car.screens.VoltCarPreparation
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.ui.VoltRouteCards
 import fr.hexoria.volt.app.ui.VoltTripSheetView
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.cost.Money
@@ -32,7 +33,8 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
     override fun trip(): VoltCarPreparation.Trip? {
         if (!VoltTripPrep.applies()) return VoltCarPreparation.Trip(plainRoutes(), emptyList())
         if (!VoltTripPrep.canStart()) return null
-        return TripSheet.of(VoltTripPrep.options, null, emptyList())?.let { trip(context, it) }
+        val sheet = TripSheet.of(VoltTripPrep.options, null, emptyList(), VoltRouteAlternatives.ways)
+        return sheet?.let { trip(context, it) }
     }
 
     override fun choose(route: VoltCarPreparation.Route): Boolean {
@@ -132,18 +134,19 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
         private fun route(context: Context, card: TripSheet.RouteCard, shown: TripOption): VoltCarPreparation.Route {
             val o = card.option
             val warning = !o.comparable
-            val energy = VoltTripSheetView.cardEnergy(context, o)
+            val energy = VoltRouteCards.cardEnergy(context, o)
             val arrival = o.arrivalSocPercent?.let { context.getString(R.string.volt_car_prep_arrival, percent(it)) }
             return VoltCarPreparation.Route(
                 o.id.generation,
                 o.variant,
                 title(context, o.totalS, o.distanceKm),
                 listOfNotNull(
+                    card.tag?.let { context.getString(VoltRouteCards.tagText(it)) },
+                    VoltRouteCards.way(context, card)
+                        ?.replaceFirstChar { if (card.tag == null) it else it.lowercaseChar() },
                     // « Sans péage » once is enough.
-                    card.tag?.takeIf { it != TripSheet.Tag.NO_TOLL }
-                        ?.let { context.getString(VoltTripSheetView.tagText(it)) },
-                    VoltTripSheetView.tollCard(context, o.toll),
-                    (o.energyCost as? Money.Known)?.let { VoltTripSheetView.cost(context, it) },
+                    VoltRouteCards.tollCard(context, o.toll).takeIf { card.tag !in VoltRouteCards.TOLL_TAGS },
+                    (o.energyCost as? Money.Known)?.let { VoltRouteCards.cost(context, it) },
                 ).joinToString(SEPARATOR),
                 if (warning) "⚠ $energy" else listOfNotNull(energy, arrival).joinToString(SEPARATOR),
                 o.id == shown.id,
@@ -179,8 +182,8 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                     i,
                     title(context, v.facts.totalTimeS, v.facts.distanceKm),
                     listOfNotNull(
-                        VoltTripSheetView.tollCard(context, VoltRouteAlternatives.tollOf(v)),
-                        (cost(i) as? Money.Known)?.let { VoltTripSheetView.cost(context, it) },
+                        VoltRouteCards.tollCard(context, VoltRouteAlternatives.tollOf(v)),
+                        (cost(i) as? Money.Known)?.let { VoltRouteCards.cost(context, it) },
                     ).joinToString(SEPARATOR),
                     null,
                     v.active,

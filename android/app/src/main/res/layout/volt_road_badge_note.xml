@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What follows the roads of a proposed route (« sans autoroute »), on the same line when it fits. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="wrap_content"
+  android:layout_height="wrap_content"
+  android:paddingTop="@dimen/volt_space_xxs"
+  android:paddingBottom="@dimen/volt_space_xxs"
+  android:textAppearance="@style/Volt.TextAppearance.Body"
+  android:textColor="@color/volt_on_surface"
+  tools:text="sans autoroute" />

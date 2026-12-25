@@ -13,6 +13,7 @@ import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.RouteWay
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import fr.hexoria.volt.ev.trip.TripOptions
@@ -120,14 +121,15 @@ class VoltCarPreparationTest {
             val low = EnergyStatus.BelowReserve(6.0, 10.0, atCharger = false)
             offer(listOf(option(0, 46, TollInfo.Tolled(20.0)), option(1, 80, TollInfo.None, low)))
         }
-        val trip = VoltCarPreparationSource
-            .trip(ApplicationProvider.getApplicationContext(), TripSheet.of(options, null, emptyList())!!)
+        val ways = listOf(RouteWay(listOf("A 16"), null), RouteWay(listOf("D 929"), null))
+        val sheet = TripSheet.of(options, null, emptyList(), ways)!!
+        val trip = VoltCarPreparationSource.trip(ApplicationProvider.getApplicationContext(), sheet)
         val (shown, other) = trip.routes()
         assertEquals(5, shown.generation())
         assertTrue(shown.shown())
         // The charging time is in the duration: 46 min of road and 18 min of charge.
         assertEquals("1 h 04 · 61 km", plain(shown.title()))
-        assertEquals("avec péage · ≈ 3,20 €", plain(shown.road()))
+        assertEquals("Par A 16 · avec péage · ≈ 3,20 €", plain(shown.road()))
         assertEquals("1 recharge · arrivée ≈ 18 %", plain(shown.energy()!!))
         assertFalse(shown.warning())
         assertTrue(other.warning())
@@ -139,7 +141,7 @@ class VoltCarPreparationTest {
     @Test
     fun aPetrolCarComparesTimeTollAndFuel() {
         val variants = RouteVariant.fromFlat(
-            doubleArrayOf(1.0, 61_000.0, 3600.0, 20_000.0, 0.0, 58_000.0, 4800.0, 0.0),
+            doubleArrayOf(1.0, 61_000.0, 3600.0, 20_000.0, 40_000.0, 0.0, 58_000.0, 4800.0, 0.0, 0.0),
         )
         val context = ApplicationProvider.getApplicationContext<Context>()
         val routes = VoltCarPreparationSource

@@ -27,6 +27,7 @@ import fr.hexoria.volt.app.VoltDestinationCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.app.VoltRouteAlternatives
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltRouteFailure
@@ -137,7 +138,7 @@ object VoltTripPanel {
             }
         val departure = VoltTripPrep.lastCheck?.legs?.firstOrNull()?.socStart
             ?: if (VoltTripPrep.isAssumingFull()) FULL else VoltVehicle.freshBattery()?.socPercent
-        val sheet = TripSheet.of(VoltTripPrep.options, departure, points)
+        val sheet = TripSheet.of(VoltTripPrep.options, departure, points, VoltRouteAlternatives.ways)
         val toll = VoltRouteCost.tollTexts(ctx)
         return VoltTripSheetView.Input(
             state = state,

@@ -3,13 +3,17 @@ package fr.hexoria.volt.ev.cost
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** One route of the planned result (the active one or an alternative the map shows), as the engine summarises it. */
-data class RouteVariant(val active: Boolean, val facts: RouteFacts) {
+/**
+ * One route of the planned result (the active one or an alternative the map shows), as the engine summarises it.
+ *
+ * @param motorwayKm length on motorways, null when unknown.
+ */
+data class RouteVariant(val active: Boolean, val facts: RouteFacts, val motorwayKm: Double? = null) {
     companion object {
-        private const val STRIDE = 4
+        private const val STRIDE = 5
         private const val M_PER_KM = 1000.0
 
-        /** Reads the flat [active, distM, timeS, tollM] array of the JNI; invalid entries are skipped. */
+        /** Reads the flat [active, distM, timeS, tollM, motorwayM] array of the JNI; invalid entries are skipped. */
         @JvmStatic
         fun fromFlat(values: DoubleArray?): List<RouteVariant> {
             if (values == null) return emptyList()
@@ -17,10 +21,11 @@ data class RouteVariant(val active: Boolean, val facts: RouteFacts) {
                 val o = it * STRIDE
                 val (dist, time, toll) = Triple(values[o + 1], values[o + 2], values[o + 3])
                 if (!(dist > 0 && time > 0)) return@mapNotNull null
-                val tolledKm = toll.takeIf { t -> t.isFinite() && t >= 0 }?.div(M_PER_KM)
-                RouteVariant(values[o] == 1.0, RouteFacts(dist / M_PER_KM, time, tolledKm))
+                RouteVariant(values[o] == 1.0, RouteFacts(dist / M_PER_KM, time, km(toll)), km(values[o + 4]))
             }
         }
+
+        private fun km(meters: Double): Double? = meters.takeIf { it.isFinite() && it >= 0 }?.div(M_PER_KM)
     }
 }
 

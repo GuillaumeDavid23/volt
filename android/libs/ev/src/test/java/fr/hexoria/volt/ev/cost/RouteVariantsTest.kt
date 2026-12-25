@@ -12,10 +12,13 @@ class RouteVariantsTest {
 
     @Test
     fun readsTheEngineSummaryAndSkipsEmptyRoutes() {
-        val v = RouteVariant.fromFlat(doubleArrayOf(1.0, 120_000.0, 4_000.0, 80_000.0, 0.0, 0.0, 0.0, 0.0))
+        val v = RouteVariant.fromFlat(
+            doubleArrayOf(1.0, 120_000.0, 4_000.0, 80_000.0, 90_000.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        )
         assertEquals(1, v.size)
         assertTrue(v[0].active)
         assertEquals(80.0, v[0].facts.tolledKm!!, 1e-9)
+        assertEquals(90.0, v[0].motorwayKm!!, 1e-9)
         assertTrue(RouteVariant.fromFlat(null).isEmpty())
     }
 

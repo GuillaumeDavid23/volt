@@ -1589,8 +1589,8 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(
   return result;
 }
 
-// Volt: flat [active (0/1), distM, timeS, tollM] per route variant of the latest result (the active one and its
-// alternatives, in result order), null without a valid route. Used to compare routes in the planning panel.
+// Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per route variant of the latest result (the active one and
+// its alternatives, in result order), null without a valid route. Used to compare routes in the planning panel.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants(JNIEnv * env, jclass)
 {
   auto const & session = frm()->GetRoutingManager().RoutingSession();
@@ -1604,13 +1604,31 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants
     if (!route.IsValid())
       continue;
     auto const summary = routing::volt::GetRouteSummary(route);
-    values.insert(values.end(),
-                  {i == result->m_activeIdx ? 1.0 : 0.0, summary.m_distanceM, summary.m_timeS, summary.m_tollM});
+    values.insert(values.end(), {i == result->m_activeIdx ? 1.0 : 0.0, summary.m_distanceM, summary.m_timeS,
+                                 summary.m_tollM, summary.m_motorwayM});
   }
   jdoubleArray array = env->NewDoubleArray(static_cast<jsize>(values.size()));
   CHECK(array, ());
   env->SetDoubleArrayRegion(array, 0, static_cast<jsize>(values.size()), values.data());
   return array;
+}
+
+// Volt: per valid variant, in the order of nativeGetRouteVariants, the roads that tell which way it goes ("A 29").
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoads(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  auto const result = session.GetLastResult();
+  if (!session.IsRouteValid() || !result || !result->IsValid())
+    return nullptr;
+  std::vector<std::vector<routing::volt::RoadLength>> roads;
+  for (auto const & route : result->m_routes)
+    if (route.IsValid())
+      roads.push_back(routing::volt::GetRoadLengths(route));
+  auto const telling = routing::volt::GetTellingRoads(roads);
+  jni::TScopedLocalClassRef const arrayClass(env, env->FindClass("[Ljava/lang/String;"));
+  return jni::ToJavaArray(env, static_cast<jclass>(arrayClass.get()), telling,
+                          [](JNIEnv * env, std::vector<std::string> const & names)
+  { return jni::ToJavaStringArray(env, names); });
 }
 
 // Volt: energy profile ([lat, lon, distM, timeS, altM] per point, like nativeGetRouteEnergyProfile) of the

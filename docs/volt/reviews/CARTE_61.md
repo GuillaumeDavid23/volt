@@ -62,7 +62,10 @@ Défauts vus sur les rendus PC, corrigés et rendus à nouveau :
 - **La nuit, les bâtiments se confondaient avec le sol.** Façades et toits sont maintenant plus clairs que le sol, et leur
   couche moins transparente (`building_light.hpp`). Le jour ne change pas.
 - **Des noms de rue étaient écrits sur la flèche de manœuvre**, au départ et à l'arrivée surtout. Un nom de rue n'est plus
-  posé sur la flèche ; il reste ailleurs sur le tracé. Icônes, feux et numéros de route ne changent pas.
+  posé sur la flèche ; il reste ailleurs sur le tracé. Les autres icônes et les numéros de route
+  ne changent pas.
+- **Un feu tricolore pouvait couvrir la flèche de manœuvre** (vu sur émulateur). Un feu posé sur la flèche est masqué ; les
+  autres restent, comme les radars. Rendu PC de jour et de nuit.
 - **Les bâtiments disparaissaient en une image** quand l'appareil est en retard. Ils s'abaissent et s'effacent maintenant
   en 0,6 s, reviennent de la même façon, et leur image intermédiaire n'est plus calculée quand ils sont cachés.
 - **Les ombres disparaissaient en une image** : même effacement progressif. Elles reviennent de la même façon quand la carte

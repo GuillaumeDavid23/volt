@@ -198,6 +198,7 @@ drape_ptr<dp::OverlayHandle> PoiSymbolShape::CreateOverlayHandle(m2::RectD const
     handle->SetSpecialLayerOverlay(true);
   }
   handle->SetOverlayRank(m_params.m_startOverlayRank);
+  handle->SetAvoidsObstacles(m_params.m_avoidsObstacles);
   return handle;
 }
 

@@ -11,6 +11,8 @@
 #include "drape_frontend/text_layout.hpp"
 #include "drape_frontend/text_shape.hpp"
 
+#include "indexer/classificator.hpp"
+#include "indexer/feature_data.hpp"
 #include "indexer/road_shields_parser.hpp"
 
 #include "geometry/clipping.hpp"
@@ -424,6 +426,9 @@ void ApplyPointFeature::ProcessPointRules(drule::SymbolRule const * symbolRule, 
     params.m_posZ = m_posZ;
     params.m_hasArea = HasArea();
     params.m_prioritized = createdByEditor;
+    // Volt: the arrow of the next turn matters more than the traffic lights under it.
+    static uint32_t const kTrafficSignals = classif().GetTypeByPath({"highway", "traffic_signals"});
+    params.m_avoidsObstacles = feature::TypesHolder(m_f).Has(kTrafficSignals);
     if (obsoleteInEditor)
       params.m_maskColor = kPoiDeletedMaskColor;
 

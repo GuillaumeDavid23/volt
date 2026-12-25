@@ -48,7 +48,7 @@ bool IsShown(TestHandle & handle, std::vector<m2::RectF> obstacles)
   screen.OnSize(0, 0, 1000, 1000);
 
   dp::OverlayTree tree(1.0 /* visualScale */);
-  tree.SetLineTextObstacles(std::move(obstacles));
+  tree.SetObstacles(std::move(obstacles));
   tree.StartOverlayPlacing(screen, 17);
   tree.Add(make_ref(&handle));
   tree.EndOverlayPlacing();
@@ -67,7 +67,10 @@ UNIT_TEST(RouteArrow_IsNotCoveredByStreetName)
   TEST(IsShown(name, {m2::RectF(500, 500, 520, 520)}), ());
 
   TestHandle icon(2, rect, false /* isLineText */);
-  TEST(IsShown(icon, {m2::RectF(190, 190, 210, 210)}), ("Traffic lights and road shields stay"));
+  TEST(IsShown(icon, {m2::RectF(190, 190, 210, 210)}), ("Road shields and speed cameras stay"));
+  icon.SetAvoidsObstacles(true);
+  TEST(!IsShown(icon, {m2::RectF(190, 190, 210, 210)}), ("Traffic lights leave the arrow"));
+  TEST(IsShown(icon, {m2::RectF(500, 500, 520, 520)}), ("Traffic lights stay beside the arrow"));
 }
 
 UNIT_TEST(RouteArrow_PixelRectsFollowTheArrow)

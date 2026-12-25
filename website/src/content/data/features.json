@@ -1,6 +1,6 @@
 {
   "meta": {
-    "reference": "Candidate Alpha 4.5 (version de test privée), état du code au 18/12/2026",
+    "reference": "Candidate Alpha 4.5 (version de test privée), état du code au 18/12/2026 ; fiches « Essence, diesel et hybrides » : candidate 6.1, état du code au 25/12/2026",
     "statusLegend": {
       "teste-reel": "Essayé sur le téléphone de test ou dans la voiture, d'après un compte rendu écrit. Cela ne veut pas dire « sans défaut » : le détail dit ce qui a été vu.",
       "test-prive": "Présent et actif dans la version de test, vérifié par des tests automatiques, pas encore validé sur téléphone ou en voiture.",
@@ -20,7 +20,7 @@
       "area": "navigation",
       "title": "Guidage voiture pas à pas",
       "summary": "VoltNav calcule l'itinéraire et vous guide virage par virage, à l'écran et à la voix.",
-      "detail": "Le calcul et le guidage viennent du moteur d'Organic Maps, qui travaille sur les cartes enregistrées dans le téléphone. Il a été utilisé sur le téléphone de test lors des essais des 16 et 17/12 ; ces essais ont fait remonter des défauts (zoom saccadé, annonces de rond-point en trop, fin de guidage à l'arrivée) qui ont été corrigés dans le code mais pas encore revérifiés sur la route.",
+      "detail": "Le calcul et le guidage viennent du moteur d'Organic Maps, qui travaille sur les cartes enregistrées dans le téléphone. Il a été utilisé sur le téléphone de test lors des premiers essais ; ces essais ont fait remonter des défauts (zoom saccadé, annonces de rond-point en trop, fin de guidage à l'arrivée) qui ont été corrigés dans le code mais pas encore revérifiés sur la route.",
       "status": "teste-reel",
       "default": "on",
       "offline": true,
@@ -86,7 +86,7 @@
       "area": "energie",
       "title": "Batterie estimée à l'arrivée",
       "summary": "VoltNav estime le pourcentage de batterie qui vous restera à l'arrivée, avec une marge de prudence.",
-      "detail": "Le moteur énergétique « energy-2.0 » découpe la route en tronçons d'un kilomètre et compte la vitesse, le relief, la température, le vent, la pluie, le chauffage ou la climatisation et la récupération. Il n'a été vérifié que sur des scénarios synthétiques : l'objectif d'un écart de 1 à 2 points n'est pas atteint à ce jour. L'essai réel du 17/12, fait avec l'ancien moteur, prévoyait 34 % à l'arrivée pour environ 30 % constatés.",
+      "detail": "Le moteur énergétique « energy-2.0 » découpe la route en tronçons d'un kilomètre et compte la vitesse, le relief, la température, le vent, la pluie, le chauffage ou la climatisation et la récupération. Il n'a été vérifié que sur des scénarios synthétiques : l'objectif d'un écart de 1 à 2 points n'est pas atteint à ce jour. Un premier essai réel, fait avec l'ancien moteur, prévoyait 34 % à l'arrivée pour environ 30 % constatés.",
       "status": "test-prive",
       "default": "on",
       "offline": "partiel",
@@ -97,7 +97,7 @@
       "area": "energie",
       "title": "Autonomie affichée en fourchette",
       "summary": "L'autonomie est donnée en fourchette, calculée par VoltNav, distincte de celle du tableau de bord.",
-      "detail": "Elle part de l'énergie lue par l'OBD2 une fois contrôlée, sinon du niveau × capacité utile × état de santé validé, sans facteur hiver fixe. Après l'essai du 17/12, le calcul corrigé donne environ 96 km là où la voiture affichait 80 km et l'ancienne version 123 km : l'écart reste à mesurer sur d'autres trajets.",
+      "detail": "Elle part de l'énergie lue par l'OBD2 une fois contrôlée, sinon du niveau × capacité utile × état de santé validé, sans facteur hiver fixe. Après un premier essai, le calcul corrigé donne environ 96 km là où la voiture affichait 80 km et l'ancienne version 123 km : l'écart reste à mesurer sur d'autres trajets.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
@@ -317,7 +317,7 @@
       "area": "obd2",
       "title": "Lecture de la batterie par un adaptateur OBD2",
       "summary": "Avec un adaptateur Bluetooth branché sur la prise OBD2, VoltNav peut lire le niveau de batterie de certaines voitures.",
-      "detail": "Lecture seule : seules les requêtes de lecture d'une liste fermée sont envoyées. Une session réelle a eu lieu sur une Peugeot e-208 de 2020 le 17/12 avec un Vgate iCar Pro en Bluetooth classique : 684 échanges, niveau, tension, courant, énergie et état de santé lus, niveau comparé une fois au tableau de bord. La validation complète sur trois niveaux de batterie reste à faire, et la version actuelle du décodeur n'a pas encore lu la voiture.",
+      "detail": "Lecture seule : seules les requêtes de lecture d'une liste fermée sont envoyées. Une session réelle a eu lieu sur une Peugeot e-208 de 2020 avec un Vgate iCar Pro en Bluetooth classique : 684 échanges, niveau, tension, courant, énergie et état de santé lus, niveau comparé une fois au tableau de bord. La validation complète sur trois niveaux de batterie reste à faire, et la version actuelle du décodeur n'a pas encore lu la voiture.",
       "status": "teste-reel",
       "default": null,
       "offline": true,
@@ -339,7 +339,7 @@
       "area": "obd2",
       "title": "Contrôle automatique de l'énergie lue",
       "summary": "L'énergie lue par l'OBD2 n'est utilisée qu'après un contrôle sur trois niveaux de batterie différents.",
-      "detail": "Tant que le contrôle n'est pas passé, l'autonomie reste calculée à partir du niveau et de la capacité du catalogue. Sur la e-208, l'analyse des relevés du 17/12 n'a pas permis de trancher : le contrôle n'est pas validé.",
+      "detail": "Tant que le contrôle n'est pas passé, l'autonomie reste calculée à partir du niveau et de la capacité du catalogue. Sur la e-208, l'analyse des premiers relevés n'a pas permis de trancher : le contrôle n'est pas validé.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
@@ -361,8 +361,8 @@
       "area": "android-auto",
       "title": "VoltNav dans Android Auto",
       "summary": "VoltNav s'affiche sur l'écran de la voiture avec la carte, la recherche, les bornes et le guidage.",
-      "detail": "Intégration d'Organic Maps complétée par VoltNav : catégorie bornes en tête, texte de batterie à côté de l'heure d'arrivée. Un guidage a été lancé dans la Peugeot e-208 le 17/12 : il s'affichait normalement, puis la carte est devenue noire et l'application a planté. Des causes possibles ont été corrigées sans être revérifiées ; Android Auto exige aussi une installation depuis Google Play pour l'écran de la voiture.",
-      "status": "test-prive",
+      "detail": "Intégration d'Organic Maps complétée par VoltNav : catégorie bornes en tête, texte de batterie à côté de l'heure d'arrivée. Un guidage a été lancé dans la Peugeot e-208 lors d'un premier essai : il s'affichait normalement, puis la carte est devenue noire et l'application a planté. Des causes possibles ont été corrigées sans être revérifiées ; Android Auto exige aussi une installation depuis Google Play pour l'écran de la voiture.",
+      "status": "experimental",
       "default": null,
       "offline": true,
       "evidence": "docs/volt/reviews/ALPHA4_ANDROID_AUTO.md ; docs/volt/ANDROID_AUTO.md"
@@ -373,7 +373,7 @@
       "title": "Domicile et Travail en un appui dans Android Auto",
       "summary": "Deux tuiles Domicile et Travail ouvrent directement la préparation du trajet sur l'écran de la voiture.",
       "detail": "Les lieux se définissent sur le téléphone ; aucun formulaire dans la voiture. Non essayé dans la voiture. La vue d'ensemble et le choix d'itinéraires pendant le guidage ne sont pas faits dans Android Auto.",
-      "status": "test-prive",
+      "status": "experimental",
       "default": "on",
       "offline": true,
       "evidence": "docs/volt/reviews/ALPHA4_ANDROID_AUTO.md §1"
@@ -465,6 +465,39 @@
       "default": null,
       "offline": null,
       "evidence": "docs/volt/ROADMAP.md (iOS / CarPlay) ; docs/volt/KMP.md"
+    },
+    {
+      "id": "thermique-carburant",
+      "area": "thermique",
+      "title": "Véhicules essence et diesel",
+      "summary": "Choisissez le carburant, la taille du réservoir et la consommation : VoltNav estime le carburant consommé et ce qu'il vous restera à l'arrivée.",
+      "detail": "Le niveau saisi ne peut pas dépasser la taille du réservoir, et VoltNav prévient quand le trajet risque de vider le réservoir, sans inventer de station. Le calcul tient compte du relief, de la vitesse et de la météo, et la consommation réelle est apprise trajet après trajet. Écrans vus sur émulateur. Aucun vrai véhicule essence, diesel ou hybride n'a encore été essayé : les estimations restent à confronter à de vrais trajets.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/CAHIER_DES_CHARGES_6.1.md §9 ; android/libs/ev (garage/FuelTank.kt, energy/FuelModel.kt, range/LearnedFuel.kt)"
+    },
+    {
+      "id": "thermique-stations",
+      "area": "thermique",
+      "title": "Stations-service et prix des carburants",
+      "summary": "Les stations les plus proches et, pour les testeurs invités, les prix officiels des carburants, mis à jour chaque heure.",
+      "detail": "Les prix viennent du fichier officiel, relayé par le serveur d'Hexoria ; le téléphone garde le dernier fichier et dit son âge, ce qui permet de le consulter sans réseau. Une station dont les horaires sont inconnus n'est jamais annoncée ouverte. Les stations ont été vues sur émulateur, l'affichage des prix pas encore sur téléphone, et le calcul du détour pour faire le plein n'est pas encore à l'écran. Aucun vrai véhicule essence, diesel ou hybride n'a encore été essayé : les estimations restent à confronter à de vrais trajets.",
+      "status": "test-prive",
+      "default": null,
+      "offline": "partiel",
+      "evidence": "docs/volt/CAHIER_DES_CHARGES_6.1.md §9.12-9.20 ; android/libs/ev (fuel/FuelPrices.kt, refuel/FuelStops.kt)"
+    },
+    {
+      "id": "thermique-hybrides",
+      "area": "thermique",
+      "title": "Hybrides et hybrides rechargeables",
+      "summary": "Pour un hybride rechargeable, VoltNav compte d'abord la batterie, puis le carburant, et donne l'autonomie électrique et l'autonomie totale.",
+      "detail": "Ce calcul est vérifié par des tests automatiques. L'interface a été vue avec un véhicule essence, pas encore avec un hybride rechargeable. Quand la capacité de la batterie manque, elle est estimée d'après les données de l'ADEME, et l'app le dit. Aucun vrai véhicule essence, diesel ou hybride n'a encore été essayé : les estimations restent à confronter à de vrais trajets.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/CAHIER_DES_CHARGES_6.1.md §10 ; android/libs/ev/energy/FuelModel.kt"
     }
   ]
 }

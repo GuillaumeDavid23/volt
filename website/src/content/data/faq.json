@@ -101,12 +101,12 @@
   },
   {
     "q": "Comment vous contacter ?",
-    "a": "Par e-mail, à l'adresse contact@hexoria.fr. Les testeurs peuvent aussi répondre au message de leur invitation.",
+    "a": "Par e-mail, à l'adresse contact@hexoria.fr. Elle sert aussi aux demandes sur vos données personnelles et aux demandes de suppression. Les testeurs peuvent aussi répondre au message de leur invitation.",
     "category": "support"
   },
   {
     "q": "Comment signaler un problème ?",
-    "a": "Notez ce que vous faisiez, l'heure et le trajet approximatif.\n\nAprès un arrêt inattendu, Réglages, Confidentialité, Diagnostic, « Partager les rapports de plantage » prépare les fichiers ; c'est vous qui choisissez de les envoyer. Pour une erreur de carte, la correction se fait dans OpenStreetMap.",
+    "a": "Notez ce que vous faisiez, l'heure et le trajet approximatif.\n\nAprès un arrêt inattendu, Réglages, À propos et assistance, « Partager les rapports de plantage » prépare les fichiers ; c'est vous qui choisissez de les envoyer. Pour une erreur de carte, la correction se fait dans OpenStreetMap.",
     "category": "support"
   }
 ]

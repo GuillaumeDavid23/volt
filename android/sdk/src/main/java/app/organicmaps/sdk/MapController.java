@@ -86,6 +86,14 @@ public class MapController implements DefaultLifecycleObserver
   }
 
   /**
+   * Leaves the attribution to the host, see {@link Map#setHostShowsAttribution}.
+   */
+  public void setHostShowsAttribution(boolean hostShowsAttribution)
+  {
+    mMap.setHostShowsAttribution(hostShowsAttribution);
+  }
+
+  /**
    * Sets the navigation position-arrow offset from the bottom edge, in pixels.
    */
   public void updateMyPositionRoutingOffset(int offsetY)

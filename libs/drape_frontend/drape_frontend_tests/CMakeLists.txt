@@ -21,6 +21,7 @@ set(SRC
   selection_tracking_tests.cpp
   read_cancellation_tests.cpp
   shape_batch_tests.cpp
+  style_switch_tests.cpp
   stylist_tests.cpp
   terrain_shade_tests.cpp
   tile_background_coverage_tests.cpp

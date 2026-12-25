@@ -53,6 +53,8 @@ private:
 };
 
 extern DepthLayer GetDepthLayer(dp::RenderState const & state);
+/// @return true if the state uses no resource which is recreated on a map style switch (symbols, overlays).
+extern bool IsStyleSwitchSafe(dp::RenderState const & state);
 extern dp::RenderState CreateRenderState(gpu::Program program, DepthLayer depthLayer, bool animateBookmark = false);
 
 inline std::string DebugPrint(DepthLayer layer)

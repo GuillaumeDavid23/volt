@@ -73,6 +73,7 @@ public final class Map
   private int mCurrentCompassOffsetY;
   private int mBottomWidgetOffsetX;
   private int mBottomWidgetOffsetY;
+  private boolean mHostShowsAttribution;
 
   private int mHeight;
   private int mWidth;
@@ -147,9 +148,19 @@ public final class Map
     final int x = offsetX < 0 ? mBottomWidgetOffsetX : offsetX;
     final int y = offsetY < 0 ? mBottomWidgetOffsetY : offsetY;
     updateRulerOffset(context, x, y);
-    updateAttributionOffset(context, x, y);
+    if (!mHostShowsAttribution)
+      updateAttributionOffset(context, x, y);
     mBottomWidgetOffsetX = x;
     mBottomWidgetOffsetY = y;
+  }
+
+  /**
+   * Leaves the attribution to the host, which must then keep "© OpenStreetMap" visible on the map: the engine does not
+   * draw its own, temporary one. Call before {@link #onSurfaceCreated}.
+   */
+  public void setHostShowsAttribution(boolean hostShowsAttribution)
+  {
+    mHostShowsAttribution = hostShowsAttribution;
   }
 
   /**

@@ -157,6 +157,12 @@ private:
   ref_ptr<dp::GraphicsContext> m_context;
 };
 #endif
+
+ScenePalette GetCurrentPalette()
+{
+  auto const & reader = GetStyleReader();
+  return {reader.GetCurrentTheme(), MapStyleIsDark(reader.GetCurrentStyle())};
+}
 }  // namespace
 
 FrontendRenderer::FrontendRenderer(Params && params)
@@ -688,7 +694,13 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
 
   case Message::Type::RecoverContextDependentResources: UpdateContextDependentResources(); break;
 
-  case Message::Type::UpdateMapStyle: UpdateAll<SwitchMapStyleMessage>(); break;
+  case Message::Type::UpdateMapStyle:
+  {
+    // Volt: with the same palette the drawn geometry stays until the new tiles are ready, otherwise the map
+    // goes blank at the start of the guidance. Another palette must not be mixed with the old one.
+    UpdateAll<SwitchMapStyleMessage>(m_scenePalette == GetCurrentPalette() /* keepGeometry */);
+    break;
+  }
 
   case Message::Type::VisualScaleChanged:
   {
@@ -698,7 +710,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     // Draw tile zoom depends on the visual scale, but ResolveZoomLevel runs only when the model view
     // changes, so re-resolve it here before all tiles are re-requested in UpdateAll.
     ResolveZoomLevel(m_userEventStream.GetCurrentScreen());
-    UpdateAll<VisualScaleChangedMessage>();
+    UpdateAll<VisualScaleChangedMessage>(false /* keepGeometry */);
     break;
   }
 
@@ -1125,17 +1137,22 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
 }
 
 template <class MessageT>
-void FrontendRenderer::UpdateAll()
+void FrontendRenderer::UpdateAll(bool keepGeometry)
 {
 #ifdef BUILD_DESIGNER
   classificator::Load();
 #endif  // BUILD_DESIGNER
 
+  m_scenePalette = GetCurrentPalette();
+
   // Clear all graphics.
   for (RenderLayer & layer : m_layers)
   {
-    layer.m_renderGroups.clear();
-    layer.m_isDirty = false;
+    if (keepGeometry)
+      std::erase_if(layer.m_renderGroups, [](auto const & group) { return !IsStyleSwitchSafe(group->GetState()); });
+    else
+      layer.m_renderGroups.clear();
+    layer.m_isDirty = !layer.m_renderGroups.empty();
   }
 
   // The render groups (and their owned OverlayHandles) just got destroyed; the overlay
@@ -2589,6 +2606,7 @@ void FrontendRenderer::OnContextDestroy()
 void FrontendRenderer::OnContextCreate()
 {
   TRACE_SECTION("[drape] OnContextCreate (FrontendRenderer)");
+  m_scenePalette = GetCurrentPalette();
   LOG(LINFO, ("On context create."));
 
   m_context = make_ref(m_contextFactory->GetDrawContext());

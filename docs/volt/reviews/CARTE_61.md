@@ -78,6 +78,17 @@ Défauts vus sur les rendus PC, corrigés et rendus à nouveau :
   tuile invalidée revient maintenant avec une nouvelle génération (`ReadManager::Invalidate`), et l'ancienne est écartée.
   Fond présent sur 6 rendus sur 6, contre 1 sur 4 avant.
 
+- **La carte devenait blanche au départ du guidage** (vu sur émulateur). Le passage au style voiture effaçait tout avant que
+  les nouvelles tuiles soient prêtes. À couleurs égales, routes, surfaces et bâtiments restent maintenant affichés jusqu'à
+  leur remplacement ; seuls les noms et les icônes reviennent après. Rejoué image par image sur PC : environ 0,35 s de
+  carte vide avant, aucune après. Au changement jour/nuit ou de thème, la carte est toujours effacée, pour ne pas mêler
+  deux palettes.
+- **Le jour et la nuit se mélangeaient après un changement de thème** (vu sur émulateur). Avec OpenGL, l'application pensait
+  que la carte serait recréée, alors que le changement jour/nuit la conserve. Elle est maintenant redessinée. Compilé par la
+  CI, pas encore revu sur émulateur.
+- **Deux attributions se superposaient en guidage** (vu sur émulateur). Le téléphone affiche en permanence celle de
+  VoltNav : celle du moteur, temporaire, n'y est plus dessinée. Android Auto la garde. Pas encore revu sur émulateur.
+
 Gardé tel quel : un nom de rue peut passer sur le tracé hors des flèches. Le nom de la rue suivie est utile, et le tracé
 reste visible autour des lettres.
 

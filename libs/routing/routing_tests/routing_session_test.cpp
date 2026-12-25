@@ -712,6 +712,45 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalStopNearDes
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
+// A position met during the preview (near the destination, before the car is back at the start) must not make guidance
+// start at the end of the route: progress never goes back, so only a rebuild would have ended it.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPreviewPositionDoesNotStartGuidanceAtTheEnd)
+{
+  TimedSignal alongTimedSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&alongTimedSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DummyRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) {
+      alongTimedSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(alongTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkTimedSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkTimedSignal, this]
+  {
+    m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(34.0), 0.0, 1000.0));
+    TEST(m_session->EnableFollowMode(), ());
+
+    double const total = m_session->GetRoute()->GetTotalDistanceMeters();
+    TEST_ALMOST_EQUAL_ABS(m_session->GetRoute()->GetCurrentDistanceToEndMeters(), total, 1.0, ());
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(kTestRoute.front(), 10.0, 1001.0)), SessionState::OnRoute,
+               ());
+    TEST_ALMOST_EQUAL_ABS(m_session->GetRoute()->GetCurrentDistanceToEndMeters(), total, 1.0, ());
+
+    // Once followed, enabling the mode again keeps the progress.
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(300.0), 10.0, 1002.0)), SessionState::OnRoute,
+               ());
+    TEST(m_session->EnableFollowMode(), ());
+    TEST_ALMOST_EQUAL_ABS(m_session->GetRoute()->GetCurrentDistanceToEndMeters(), 300.0, 1.0, ());
+    checkTimedSignal.Signal();
+  });
+  TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalNeedsRouteProgress)
 {
   TimedSignal alongTimedSignal;

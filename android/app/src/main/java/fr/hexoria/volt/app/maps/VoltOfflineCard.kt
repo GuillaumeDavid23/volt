@@ -71,11 +71,16 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         val done = v.status == OfflineStatus.READY
         // Without a detailed search everywhere, « everything » would say too much.
         val title = if (done && v.search != SearchPart.READY) R.string.volt_offline_ready_maps else titleOf(v.status)
-        val full = v.status == OfflineStatus.INTERRUPTED && v.regions.any { it.map == MapPart.NO_SPACE }
-        this.title.text = when {
-            v.notWritten -> context.getString(DownloaderR.string.volt_maps_write_failed)
-            full -> context.getString(R.string.volt_offline_no_space, v.percent)
-            else -> context.getString(title, v.percent)
+        val held = when {
+            v.status != OfflineStatus.INTERRUPTED -> title
+            VoltOfflineDownload.waitingForWifi -> R.string.volt_offline_waiting_wifi
+            v.regions.any { it.map == MapPart.NO_SPACE } -> R.string.volt_offline_no_space
+            else -> title
+        }
+        this.title.text = if (v.notWritten) {
+            context.getString(DownloaderR.string.volt_maps_write_failed)
+        } else {
+            context.getString(held, v.percent)
         }
         bar.isVisible = !done
         bar.setProgressCompat(v.percent, isLaidOut)

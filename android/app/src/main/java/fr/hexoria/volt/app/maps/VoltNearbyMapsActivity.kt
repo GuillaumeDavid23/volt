@@ -1,11 +1,16 @@
 package fr.hexoria.volt.app.maps
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.location.Location
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +18,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.core.content.edit
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -90,11 +96,15 @@ class VoltNearbyMapsFragment : Fragment() {
     private lateinit var list: LinearLayout
     private lateinit var summary: TextView
     private lateinit var download: Button
+    private lateinit var locate: Button
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var candidates: List<RegionCandidate> = emptyList()
     private val selected = LinkedHashSet<String>()
+
+    /** Ticked or unticked by hand: kept over a rotation and another radius, where the proposal is made again. */
+    private val choices = LinkedHashMap<String, Boolean>()
     private var plan: MapBatchPlan? = null
     private var generation = 0
 
@@ -102,6 +112,20 @@ class VoltNearbyMapsFragment : Fragment() {
         override fun onLocationUpdated(location: Location) {
             MwmApplication.from(requireContext()).locationHelper.removeListener(this)
             search(savedRadius())
+        }
+    }
+
+    private val askLocation = registerForActivityResult(RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) {
+            waitForFix() // The question may only have paused this screen.
+        } else if (!shouldShowRequestPermissionRationale(ACCESS_COARSE_LOCATION)) {
+            // Refused for good, the system asks nothing any more: only its settings can change that.
+            open(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", requireContext().packageName, null),
+                ),
+            )
         }
     }
 
@@ -149,6 +173,12 @@ class VoltNearbyMapsFragment : Fragment() {
         list = view.findViewById(R.id.volt_nearby_list)
         summary = view.findViewById(R.id.volt_nearby_summary)
         download = view.findViewById(R.id.volt_nearby_download)
+        locate = view.findViewById(R.id.volt_nearby_locate)
+        locate.setOnClickListener { turnOnLocation() }
+        savedInstanceState?.run {
+            getStringArray(KEY_TICKED)?.forEach { choices[it] = true }
+            getStringArray(KEY_UNTICKED)?.forEach { choices[it] = false }
+        }
         if (app.organicmaps.BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty()) {
             view.findViewById<TextView>(R.id.volt_nearby_hint).setText(R.string.volt_nearby_hint_voltnav)
         }
@@ -191,8 +221,41 @@ class VoltNearbyMapsFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        MwmApplication.from(requireContext()).locationHelper.run {
-            if (savedLocation == null) addListener(firstFix)
+        waitForFix() // Also the return from the location settings.
+    }
+
+    private fun waitForFix() {
+        val helper = MwmApplication.from(requireContext()).locationHelper
+        if (helper.savedLocation != null) return
+        if (locating()) helper.start()
+        search(savedRadius())
+        helper.removeListener(firstFix)
+        helper.addListener(firstFix)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val (ticked, unticked) = choices.keys.partition { choices[it] == true }
+        outState.putStringArray(KEY_TICKED, ticked.toTypedArray())
+        outState.putStringArray(KEY_UNTICKED, unticked.toTypedArray())
+    }
+
+    private fun locating() = LocationUtils.checkLocationPermission(requireContext()) &&
+        LocationUtils.areLocationServicesTurnedOn(requireContext())
+
+    private fun turnOnLocation() {
+        if (!LocationUtils.checkLocationPermission(requireContext())) {
+            askLocation.launch(arrayOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION))
+        } else {
+            open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        }
+    }
+
+    private fun open(settings: Intent) {
+        try {
+            startActivity(settings)
+        } catch (_: ActivityNotFoundException) {
+            // The message above already says what to turn on.
         }
     }
 
@@ -210,14 +273,15 @@ class VoltNearbyMapsFragment : Fragment() {
         val location = MwmApplication.from(requireContext()).locationHelper.savedLocation
         if (location == null) {
             // On a new phone the first fix takes a few seconds: said, then the search starts by itself.
-            val locating = LocationUtils.checkLocationPermission(requireContext()) &&
-                LocationUtils.areLocationServicesTurnedOn(requireContext())
+            val locating = locating()
+            locate.isVisible = !locating
             show(
                 getString(if (locating) R.string.volt_nearby_locating else R.string.volt_nearby_no_location),
                 emptyList(),
             )
             return
         }
+        locate.isVisible = false
         val center = GeoPoint(location.latitude, location.longitude)
         val token = ++generation
         show(getString(R.string.volt_nearby_searching), emptyList())
@@ -235,6 +299,10 @@ class VoltNearbyMapsFragment : Fragment() {
                 selected.clear()
                 // What the user paused only comes back when chosen again.
                 selected += MapBatchPlanner.defaultSelection(offered.filterNot { paused(it.id) })
+                for (c in offered) {
+                    val ticked = choices[c.id] ?: continue
+                    if (ticked) selected += c.id else selected -= c.id
+                }
                 show(statusText(radius, found, offered), found)
                 val ids = found.map { it.id }.toSet()
                 if (VoltDataManager.missingBytes(ids) == null) VoltDataManager.check(requireContext(), ids)
@@ -347,6 +415,7 @@ class VoltNearbyMapsFragment : Fragment() {
             box.contentDescription = getString(R.string.volt_nearby_row, c.name, where, detail)
             box.setOnCheckedChangeListener { _, checked ->
                 if (checked) selected += c.id else selected -= c.id
+                choices[c.id] = checked
                 refreshPlan()
             }
             // The whole row toggles the box, as every settings row does.
@@ -453,6 +522,7 @@ class VoltNearbyMapsFragment : Fragment() {
             MapManagerHelper.warnOn3g(context, p.totalBytes + searchBytes) {
                 if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, true)
                 outdated.forEach { MapManagerHelper.startUpdate(context, it) }
+                choices.clear()
                 if (activity?.intent?.getBooleanExtra(VoltNearbyMapsActivity.EXTRA_FIRST_RUN, false) == true) {
                     activity?.finish()
                 } else {
@@ -488,5 +558,7 @@ class VoltNearbyMapsFragment : Fragment() {
 
     private companion object {
         const val KEY_RADIUS = "volt_nearby_radius_km"
+        const val KEY_TICKED = "ticked"
+        const val KEY_UNTICKED = "unticked"
     }
 }

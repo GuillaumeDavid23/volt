@@ -54,7 +54,22 @@ object VoltTripFeedback {
     private const val DELAY_MS = 1500L
     private const val MS_PER_MIN = 60_000L
 
-    private data class Trip(val startMs: Long, val endMs: Long, val distanceKm: Double?, val id: String?)
+    private data class Trip(
+        val startMs: Long,
+        val endMs: Long,
+        val distanceKm: Double?,
+        val id: String?,
+        /** What the driver had answered when the screen was turned. */
+        val draft: Draft? = null,
+    ) {
+        val minutes = ((endMs - startMs) / MS_PER_MIN).toInt()
+    }
+
+    private class Draft(val rating: Int, val topics: Set<TripTopic>, val comment: String, val send: Boolean)
+
+    private class Shown(val activity: Activity, val dialog: BottomSheetDialog, val turned: () -> Trip)
+
+    private var shown: Shown? = null
 
     private val main = Handler(Looper.getMainLooper())
     private var startedMs = 0L
@@ -72,24 +87,35 @@ object VoltTripFeedback {
     fun init(app: Application) {
         RoutingController.get().addNavigationStateListener { active -> onNavigation(app, active) }
         RoutingController.get().addRouteBuiltListener { if (RoutingController.get().isNavigating) recalculations++ }
-        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityResumed(activity: Activity) {
-                if (activity !is MwmActivity || pendingTrip == null) return
-                main.postDelayed({ maybeShow(activity) }, DELAY_MS)
+        app.registerActivityLifecycleCallbacks(screens)
+    }
+
+    internal val screens = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityResumed(activity: Activity) {
+            if (activity !is MwmActivity || pendingTrip == null) return
+            main.postDelayed({ maybeShow(activity) }, DELAY_MS)
+        }
+
+        override fun onActivityPaused(activity: Activity) = Unit
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+        override fun onActivityStarted(activity: Activity) = Unit
+
+        override fun onActivityStopped(activity: Activity) = Unit
+
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+        override fun onActivityDestroyed(activity: Activity) {
+            val open = shown?.takeIf { it.activity === activity } ?: return
+            // Turned: the same question, half answered, comes back on the next screen.
+            if (activity.isChangingConfigurations) {
+                pendingTrip = open.turned()
+                open.dialog.setOnDismissListener(null)
             }
-
-            override fun onActivityPaused(activity: Activity) = Unit
-
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-
-            override fun onActivityStarted(activity: Activity) = Unit
-
-            override fun onActivityStopped(activity: Activity) = Unit
-
-            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-
-            override fun onActivityDestroyed(activity: Activity) = Unit
-        })
+            shown = null
+            open.dialog.dismiss()
+        }
     }
 
     @JvmStatic
@@ -157,7 +183,7 @@ object VoltTripFeedback {
         VoltTesters.background({ VoltTesters.report(app, report, null) }) { }
     }
 
-    private fun maybeShow(activity: Activity) {
+    internal fun maybeShow(activity: Activity) {
         val trip = pendingTrip ?: return
         val routing = RoutingController.get()
         if (activity.isFinishing || routing.isPlanning || routing.isNavigating) return
@@ -172,37 +198,36 @@ object VoltTripFeedback {
         // Fully open: at half height the actions are off the screen in landscape.
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.behavior.skipCollapsed = true
-        val minutes = ((trip.endMs - trip.startMs) / MS_PER_MIN).toInt()
-        view.findViewById<TextView>(R.id.volt_feedback_trip).text = trip.distanceKm
-            ?.let { activity.getString(R.string.volt_feedback_trip_km, minutes, it.roundToInt()) }
-            ?: activity.getString(R.string.volt_feedback_trip, minutes)
+        val minutes = trip.minutes
+        view.findViewById<TextView>(R.id.volt_feedback_trip).text = summary(activity, trip)
         val tester = VoltTesters.tester(activity)
         val sendToo = view.findViewById<CompoundButton>(R.id.volt_feedback_send).apply { isVisible = tester }
         bindMarkers(activity, view, dialog, trip.startMs)
         var answered = false
         val topics = view.findViewById<ChipGroup>(R.id.volt_feedback_topics)
-        TripTopic.entries.forEach { topics.addView(topicChip(activity, it)) }
+        val chips = TripTopic.entries.map { topicChip(activity, it) }
+        chips.forEach { topics.addView(it) }
         val rating = view.findViewById<MaterialButtonToggleGroup>(R.id.volt_feedback_rating)
         val save = view.findViewById<View>(R.id.volt_feedback_save)
         rating.addOnButtonCheckedListener { group, _, _ -> save.isEnabled = group.checkedButtonId != View.NO_ID }
+        val comment = view.findViewById<EditText>(R.id.volt_feedback_comment)
+        fun picked() = chips.filter { it.isChecked }.map { it.tag as TripTopic }.toSet()
+        trip.draft?.run {
+            if (this.rating != View.NO_ID) rating.check(this.rating)
+            chips.forEach { it.isChecked = it.tag in this.topics }
+            comment.setText(this.comment)
+            sendToo.isChecked = send
+        }
         save.setOnClickListener {
-            val chosen = when (rating.checkedButtonId) {
-                R.id.volt_feedback_good -> TripRating.GOOD
-                R.id.volt_feedback_bad -> TripRating.BAD
-                else -> TripRating.MIXED
-            }
-            val picked = (0 until topics.childCount).map { topics.getChildAt(it) as Chip }
-                .filter { it.isChecked }.map { it.tag as TripTopic }.toSet()
-            val comment = view.findViewById<EditText>(R.id.volt_feedback_comment).text.toString().trim()
             val feedback =
                 TripFeedback(
                     trip.endMs,
                     minutes,
                     trip.distanceKm,
                     VoltGarage.selected(activity)?.name,
-                    chosen,
-                    picked,
-                    comment,
+                    ratingOf(rating.checkedButtonId),
+                    picked(),
+                    comment.text.toString().trim(),
                     VoltChargeStore.stopsOn(activity, trip.id),
                 )
             record(activity, feedback)
@@ -217,8 +242,29 @@ object VoltTripFeedback {
             Toast.makeText(activity, R.string.volt_feedback_never_done, Toast.LENGTH_LONG).show()
             dialog.dismiss()
         }
-        dialog.setOnDismissListener { asked(activity, answered) }
+        dialog.setOnDismissListener {
+            shown = null
+            asked(activity, answered)
+        }
+        shown = Shown(activity, dialog) {
+            trip.copy(draft = Draft(rating.checkedButtonId, picked(), comment.text.toString(), sendToo.isChecked))
+        }
         dialog.show()
+    }
+
+    private fun summary(context: Context, trip: Trip) = trip.distanceKm
+        ?.let { context.getString(R.string.volt_feedback_trip_km, trip.minutes, it.roundToInt()) }
+        ?: context.getString(R.string.volt_feedback_trip, trip.minutes)
+
+    private fun ratingOf(button: Int) = when (button) {
+        R.id.volt_feedback_good -> TripRating.GOOD
+        R.id.volt_feedback_bad -> TripRating.BAD
+        else -> TripRating.MIXED
+    }
+
+    /** As after a trip that just ended. */
+    internal fun endedForTests(startMs: Long, endMs: Long) {
+        pendingTrip = Trip(startMs, endMs, null, null)
     }
 
     /** The moments marked while driving, to describe now that the car is stopped. */

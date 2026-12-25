@@ -61,6 +61,16 @@
         android:textAppearance="@style/Volt.TextAppearance.Body"
         tools:text="2 regions within 25 km, 1 already on this phone." />
 
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_nearby_locate"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:text="@string/volt_nearby_locate"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
       <LinearLayout
         android:id="@+id/volt_nearby_list"
         android:layout_width="match_parent"

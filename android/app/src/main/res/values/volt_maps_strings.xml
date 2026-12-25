@@ -7,7 +7,8 @@
   <string name="volt_nearby_50">50 km</string>
   <string name="volt_nearby_100">100 km</string>
   <string name="volt_nearby_searching">Looking for map regions…</string>
-  <string name="volt_nearby_no_location">Your position is not known yet. Turn on location, then come back.</string>
+  <string name="volt_nearby_no_location">VoltNav needs your position to find the maps around you.</string>
+  <string name="volt_nearby_locate">Turn on location</string>
   <string name="volt_nearby_none">No map region within %1$d km.</string>
   <string name="volt_nearby_all_present">All %1$d regions within %2$d km are already on this phone.</string>
   <string name="volt_nearby_coming">%1$d regions within %2$d km, %3$d being downloaded.</string>
@@ -35,6 +36,7 @@
   <string name="volt_nearby_over_limit_confirm">Download anyway</string>
   <!-- Maps and their search files as one download. -->
   <string name="volt_offline_running">Downloading · %1$d%%</string>
+  <string name="volt_offline_waiting_wifi">Waiting for Wi-Fi · %1$d%%. Resume to go on with mobile data.</string>
   <string name="volt_offline_paused">Paused · %1$d%%</string>
   <string name="volt_offline_interrupted">Connection lost · %1$d%%. The download goes on by itself.</string>
   <string name="volt_offline_refused">The server refused these maps</string>

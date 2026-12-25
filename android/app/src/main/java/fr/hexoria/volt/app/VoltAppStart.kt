@@ -35,6 +35,7 @@ object VoltAppStart {
         VoltGuidanceSignal.init(app)
         VoltRouteChanges.init(app)
         VoltEconomyRoute.init(app)
+        VoltDriveRoutes.init(app)
         VoltRouteVehicle.init(app)
         fr.hexoria.volt.app.ui.VoltTripFeedback.init(app)
         VoltNavVoice.init(app)

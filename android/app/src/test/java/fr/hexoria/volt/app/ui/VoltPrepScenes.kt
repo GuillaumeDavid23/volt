@@ -37,7 +37,22 @@ object VoltPrepScenes {
         },
         "73-prep-searching" to { a -> sheet(a, VoltTripSamples.searchingInput(), expanded = false) },
         "74-prep-hesdin-topup" to { a -> sheet(a, VoltTripSamples.hesdinInput(), expanded = true) },
+        "75-prep-petrol-routes" to ::petrol,
     )
+
+    /** The panel of a petrol car opened on its routes. */
+    private fun petrol(a: AppCompatActivity): Bitmap {
+        val root = FrameLayout(a).apply { setBackgroundResource(R.drawable.bg_volt_sheet) }
+        val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false)
+        root.addView(panel)
+        a.setContentView(root)
+        panel.findViewById<TextView>(R.id.time).text = "1 h 36 · 118 km"
+        val row = panel.findViewById<View>(R.id.volt_route_cost).apply { isVisible = true }
+        row.findViewById<TextView>(R.id.volt_route_cost_text).text = "≈ 11,80 € de carburant · sans péage"
+        row.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
+        VoltRouteCost.bindRoutes(row, VoltTripSamples.driveRoutes())
+        return VoltScreenshots.capture(a.window.decorView)
+    }
 
     @Suppress("LongMethod")
     private fun sheet(

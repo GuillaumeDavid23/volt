@@ -73,11 +73,8 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
             return TripSheet(shown, cards(shown, current, ways), steps(shown, departureSocPercent, points))
         }
 
-        internal fun cards(
-            shown: TripOption,
-            proposed: List<TripOption>,
-            ways: List<RouteWay> = emptyList(),
-        ): List<RouteCard> {
+        /** Every route of [proposed] as a card against the [shown] one; none when there is nothing to choose. */
+        fun cards(shown: TripOption, proposed: List<TripOption>, ways: List<RouteWay> = emptyList()): List<RouteCard> {
             val all = proposed.filter { it.id == shown.id || !uselessToll(it, proposed, ways) }
             if (all.size < 2) return emptyList()
             // Tags and trade-offs only between routes keeping the reserves: a route arriving under it is no saving.

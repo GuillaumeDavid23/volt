@@ -141,6 +141,8 @@
   <string name="volt_trip_toll_priced">péage ≈ %1$s</string>
   <string name="volt_trip_toll_price_unknown">péage, prix inconnu</string>
   <string name="volt_trip_toll_unchecked">péage inconnu</string>
+  <string name="volt_drive_routes_title">Itinéraires</string>
+  <string name="volt_drive_routes_compare">Comparer les %1$d itinéraires</string>
   <string name="volt_trip_routes_title">Itinéraires, recharges comprises</string>
   <string name="volt_trip_tag_fastest">Le plus rapide</string>
   <string name="volt_trip_tag_no_toll">Sans péage</string>

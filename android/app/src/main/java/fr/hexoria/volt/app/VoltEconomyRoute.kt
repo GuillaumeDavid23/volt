@@ -42,7 +42,7 @@ object VoltEconomyRoute {
         chosenFor = null
     }
 
-    private fun isOn(): Boolean {
+    internal fun isOn(): Boolean {
         val profile = NavigationProfile.fromSettings(Config.getVoltNavigationProfile())
         return profile == NavigationProfile.ECONOMIC
     }

@@ -236,7 +236,7 @@ object VoltTripPanel {
      * Opens the planning sheet fully, then scrolls its list to [id] (timeline or routes), so « See the full timeline »
      * and « Compare » lead somewhere visible instead of needing a drag.
      */
-    private fun reveal(panel: View, id: Int) {
+    internal fun reveal(panel: View, id: Int) {
         val target = panel.findViewById<View>(id)?.takeIf { it.isVisible } ?: return
         val parents = generateSequence(target.parent as? View) { it.parent as? View }.toList()
         parents.firstNotNullOfOrNull { (it.layoutParams as? CoordinatorLayout.LayoutParams)?.behavior }

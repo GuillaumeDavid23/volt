@@ -16,7 +16,6 @@ import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.routing.EconomyCandidate
 import fr.hexoria.volt.ev.routing.RouteShape
-import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.RouteValidation
 import fr.hexoria.volt.ev.trip.RouteWay
 import fr.hexoria.volt.ev.trip.TripOption
@@ -76,13 +75,18 @@ object VoltRouteAlternatives {
     /** Index of the shown route among the router's variants (0 when it offers one route). */
     fun activeVariant(): Int = cached.indexOfFirst { it.first.active }.coerceAtLeast(0)
 
+    /** Which way each of the router's [variants] goes. */
+    internal fun waysOf(variants: List<RouteVariant>): List<RouteWay> {
+        val roads = if (variants.size > 1) Framework.nativeGetRouteVariantRoads() else null
+        return variants.mapIndexed { i, v -> RouteWay(roads?.getOrNull(i)?.toList().orEmpty(), v.motorwayKm) }
+    }
+
     /** Reads the geometry on the main thread, where the routing session lives; the plans are made off it. */
     private fun readVariants() {
         val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
         val profiles = variants.indices.map { Framework.nativeGetRouteVariantEnergyProfile(it) }
         cached = variants.indices.map { i -> variants[i] to profiles[i]?.let { RouteCorridor.fromFlat(it) } }
-        val roads = if (variants.size > 1) Framework.nativeGetRouteVariantRoads() else null
-        ways = variants.mapIndexed { i, v -> RouteWay(roads?.getOrNull(i)?.toList().orEmpty(), v.motorwayKm) }
+        ways = waysOf(variants)
         shapes = profiles.mapIndexed { i, profile -> VoltEconomyRoute.shape(i, profile) }
     }
 
@@ -133,14 +137,13 @@ object VoltRouteAlternatives {
                 }
                 val start = soc / 100 * vehicle.usableCapacityKwh
                 val energy = RouteCostQuote.electric(kwh, start, stops, tariffs, v.facts).energy
-                val toll = tollOf(v)
                 TripOption.estimate(
                     TripOptionId(generation, i),
                     v.active,
                     plan,
                     corridor.segments,
                     energy,
-                    toll,
+                    v.toll,
                     validation = validated,
                 )
             }
@@ -154,16 +157,10 @@ object VoltRouteAlternatives {
         }
     }
 
-    private fun tollOf(v: RouteVariant): TollInfo = when (val km = v.facts.tolledKm) {
-        null -> TollInfo.Unknown
-        else -> if (km > MIN_TOLLED_KM) TollInfo.Tolled(km) else TollInfo.None
-    }
-
     /** Makes [option] the active route; the preparation cycle then plans it as any new route. */
     @JvmStatic
     fun select(option: TripOption): Boolean = Framework.nativeSelectRouteVariant(option.variant)
 
     private const val AC_MAX_KW = 22.0
     private const val SECONDS_PER_MIN = 60.0
-    private const val MIN_TOLLED_KM = 0.2
 }

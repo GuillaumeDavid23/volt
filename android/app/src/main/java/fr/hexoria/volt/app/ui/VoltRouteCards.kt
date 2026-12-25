@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import fr.hexoria.volt.app.VoltDriveRoutes
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.EnergyStatus
@@ -24,13 +25,29 @@ import kotlin.math.roundToInt
 /** The proposed routes of the preparation sheet ([VoltTripSheetView]), one card per [TripSheet.RouteCard]. */
 object VoltRouteCards {
     fun bind(details: View, input: VoltTripSheetView.Input, actions: VoltTripSheetView.Actions) {
-        val ctx = details.context
         val list = details.findViewById<LinearLayout>(R.id.volt_trip_alternatives)
         val cards = input.sheet?.routes.orEmpty()
         details.findViewById<View>(R.id.volt_trip_alternatives_title).isVisible = cards.isNotEmpty()
+        fill(list, cards, input.sheet?.shown, input.nowMs, actions::chooseRoute)
+    }
+
+    /** The routes of a trip without any charge to plan ([VoltDriveRoutes]); [block] hides when there is no choice. */
+    fun bindDrive(block: View, cards: List<TripSheet.RouteCard>, nowMs: Long, choose: (TripOption) -> Unit) {
+        block.isVisible = cards.isNotEmpty()
+        val shown = cards.firstOrNull { it.option.active }?.option
+        fill(block.findViewById(R.id.volt_drive_routes_list), cards, shown, nowMs, choose)
+    }
+
+    private fun fill(
+        list: LinearLayout,
+        cards: List<TripSheet.RouteCard>,
+        shown: TripOption?,
+        nowMs: Long,
+        choose: (TripOption) -> Unit,
+    ) {
+        val ctx = list.context
         list.isVisible = cards.isNotEmpty()
         list.removeAllViews()
-        val shown = input.sheet?.shown
         val shownLetter = cards.indexOfFirst { it.option.id == shown?.id }.takeIf { it >= 0 }?.let(::letter)
         val inflater = LayoutInflater.from(ctx)
         cards.forEachIndexed { i, card ->
@@ -52,7 +69,7 @@ object VoltRouteCards {
                 }
                 bindDeltas(row.findViewById(R.id.volt_trip_alt_delta), deltas(ctx, vs, card, shown))
             }
-            bindFacts(row, o, input)
+            bindFacts(row, o, nowMs)
             row.findViewById<TextView>(R.id.volt_prep_alt_verdict).apply {
                 val problem = o.energy != EnergyStatus.WithinReserve || !o.feasible
                 isVisible = problem
@@ -62,7 +79,7 @@ object VoltRouteCards {
             row.isSelected = isShown
             row.contentDescription = null
             // Every card but the shown route's can be chosen, whatever flag a late estimate carries.
-            if (!isShown) row.setOnClickListener { actions.chooseRoute(o) }
+            if (!isShown) row.setOnClickListener { choose(o) }
             list.addView(row)
         }
     }
@@ -71,13 +88,13 @@ object VoltRouteCards {
      * « arr. 02:49 · 17 % à l'arrivée », then « 4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage ».
      * Each item keeps its words together (no-break spaces): the lines wrap between items, never inside one.
      */
-    private fun bindFacts(row: View, o: TripOption, input: VoltTripSheetView.Input) {
+    private fun bindFacts(row: View, o: TripOption, nowMs: Long) {
         val ctx = row.context
         val soc = o.arrivalSocPercent?.roundToInt()?.coerceAtLeast(0)
         row.findViewById<TextView>(R.id.volt_trip_alt_arrival).apply {
             text = items(
                 listOfNotNull(
-                    ctx.getString(R.string.volt_a451_arrival, VoltTripSheetView.clock(ctx, o.arrivalMs(input.nowMs))),
+                    ctx.getString(R.string.volt_a451_arrival, VoltTripSheetView.clock(ctx, o.arrivalMs(nowMs))),
                     soc?.let { ctx.getString(R.string.volt_trip_arrival_soc, it) },
                 ),
             )
@@ -91,12 +108,14 @@ object VoltRouteCards {
         }
         // A route not built yet is the planner's estimate, and says so where its charges are.
         val charges = if (o.checked) stops else ctx.getString(R.string.volt_trip_card_estimate, stops)
+        // No level on arrival: a car without any charge to plan.
+        val drive = o.checked && o.stopCount == 0 && o.arrivalSocPercent == null
         row.findViewById<TextView>(R.id.volt_trip_alt_text).text = items(
             listOfNotNull(
-                charges,
+                charges.takeIf { !drive },
                 o.chargeS.takeIf { o.stopCount > 0 }
                     ?.let { ctx.getString(R.string.volt_prep_charge_time, VoltTripSheetView.duration(ctx, it)) },
-                cost(ctx, o.energyCost),
+                cost(ctx, o.energyCost).takeIf { !drive || o.energyCost is Money.Known },
                 ctx.getString(R.string.volt_trip_km, TripDistance.number(o.distanceKm)),
                 tollCard(ctx, o.toll),
             ),

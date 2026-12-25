@@ -344,7 +344,7 @@ class TripSim(
             apply(finalizing.plan.stops)
             return
         }
-        val suspect = UnreachableStop.suspect(finalizing.plan.stops) { false }
+        val suspect = UnreachableStop.suspect(finalizing.plan.stops, prep.refused) { false }
         if (suspect != null && planCorridor != null && prep.leaveOutUnreachable(gen)) {
             excluded += finalizing.plan.stops[suspect].stationOnRoute.station.id
             log += "left out an unreachable charger"
@@ -357,7 +357,8 @@ class TripSim(
 
     private fun onRouteBuilt(corridor: RouteCorridor, noStops: Boolean) {
         val gen = prep.state.generation
-        if (!noStops && prep.state is PrepState.Finalizing) {
+        // Also without stops, when the route check took the only one off, as in the app.
+        if (prep.state is PrepState.Finalizing) {
             check(gen, corridor)
             return
         }

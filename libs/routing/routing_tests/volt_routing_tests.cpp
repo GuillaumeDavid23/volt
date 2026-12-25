@@ -3,11 +3,18 @@
 #include "geometry/distance_on_sphere.hpp"
 
 #include "routing/volt_avoid.hpp"
+#include "routing/volt_closures.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_weighting.hpp"
 
+#include "routing_common/num_mwm_id.hpp"
+
+#include "platform/country_file.hpp"
+
 #include <algorithm>
 #include <optional>
+#include <set>
+#include <string>
 #include <vector>
 
 namespace volt_routing_tests
@@ -397,4 +404,56 @@ UNIT_TEST(Volt_DetourBound)
   TEST(!KeepSmootherRoute(fast, {5389.0, 464.0, 182.0, 0.74, 14, 1}), ());
   TEST(KeepSmootherRoute(fast, {5389.0, 464.0, 182.0, 0.74, 14, 0}), ());
 }
+UNIT_TEST(VoltClosures_FileRoundTrip)
+{
+  ClosuresFile file;
+  file.m_producedS = 1000;
+  file.m_validUntilS = 2800;
+  file.m_segments = {{"bf:1", "A13", "France_Ile-de-France_Paris", 261223, 42, 3, true},
+                     {"bf:1", "A13", "France_Ile-de-France_Paris", 261223, 42, 4, false}};
+  auto const parsed = ParseClosures(FormatClosures(file));
+  TEST(parsed, ());
+  TEST_EQUAL(parsed->m_producedS, 1000, ());
+  TEST_EQUAL(parsed->m_validUntilS, 2800, ());
+  TEST(parsed->m_segments == file.m_segments, ());
+}
+
+UNIT_TEST(VoltClosures_RejectsOtherFormatsAndSkipsBadLines)
+{
+  TEST(!ParseClosures(""), ());
+  TEST(!ParseClosures("#volt-traffic-1\tvalid_until_s=5\n"), ());
+  TEST(!ParseClosures("#volt-closures-1\tproduced_s=1\n"), ("no validity"));
+  std::string const columns = "event_id\troad\tmwm\tversion\tfeature\tsegment\tforward\n";
+  auto const parsed = ParseClosures("#volt-closures-1\tvalid_until_s=5\n" + columns +
+                                    "e\tA1\tm\t1\t2\t3\t1\n"
+                                    "e\tA1\tm\tx\t2\t3\t1\n"
+                                    "e\tA1\tm\t1\t2\t3\t2\n"
+                                    "\tA1\tm\t1\t2\t3\t1\n"
+                                    "e\tA1\tm\t1\t2\n");
+  TEST(parsed, ());
+  TEST_EQUAL(parsed->m_segments.size(), 1, ());
+}
+
+UNIT_TEST(VoltClosures_OnlyTheMapVersionRoutedOn)
+{
+  NumMwmIds ids;
+  ids.RegisterFile(platform::CountryFile("A"));
+  ids.RegisterFile(platform::CountryFile("B"));
+  auto const a = ids.GetId(platform::CountryFile("A"));
+  auto const b = ids.GetId(platform::CountryFile("B"));
+  std::vector<ClosedSegment> const closed = {{"e1", "A1", "A", 7, 10, 0, true},
+                                             {"e1", "A1", "A", 7, 10, 1, true},
+                                             {"e2", "N2", "B", 6, 20, 0, false},  // matched on an older map
+                                             {"e3", "N3", "C", 7, 30, 0, true}};  // map not known
+  Closures const closures(closed, ids, [](NumMwmId) { return std::optional<int64_t>(7); });
+  TEST_EQUAL(closures.GetSize(), 2, ());
+  TEST(closures.IsClosed(Segment(a, 10, 1, true)), ());
+  TEST(!closures.IsClosed(Segment(a, 10, 1, false)), ("the other way is open"));
+  TEST(!closures.IsClosed(Segment(b, 20, 0, false)), ());
+  std::vector<Segment> const path = {Segment(kFakeNumMwmId, 10, 0, true), Segment(a, 9, 0, true),
+                                     Segment(a, 10, 0, true)};
+  TEST_EQUAL(closures.ClosuresOn(path), std::set<std::string>{"e1"}, ());
+  TEST(Closures().ClosuresOn(path).empty(), ());
+}
+
 }  // namespace volt_routing_tests

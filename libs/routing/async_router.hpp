@@ -69,6 +69,8 @@ public:
   void SetAlternativesCallback(AlternativesCallback callback);
   /// Stops the alternatives of the last build if they are being computed (the driver started it).
   void CancelAlternatives();
+  /// See IRouter::SelectTripVariant. Refused while a build runs or is asked.
+  bool SelectTripVariant(uint64_t tripId, size_t idx);
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj);

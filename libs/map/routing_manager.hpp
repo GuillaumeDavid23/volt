@@ -219,14 +219,13 @@ public:
   }
   // Platform commands report the track builds they start. A map tap starts one inside the core, so it notifies here.
   void SetTrackEntryTapListener(TrackEntryTapCallback const & callback) { m_trackEntryTapCallback = callback; }
-  /// VoltNav: the other routes of the last build arrived after it
-  /// (routing::RoutingSession::SetAlternativesReadyCallback): its id and how many were appended, possibly none. Variant
-  /// indices already given stay the same routes.
-  using RouteVariantsUpdatedCallback = std::function<void(uint64_t routesId, size_t added)>;
-  void SetRouteVariantsUpdatedListener(RouteVariantsUpdatedCallback const & callback)
-  {
-    m_routeVariantsUpdatedCallback = callback;
-  }
+  /// VoltNav: the variants of the car trip arrived (routing::RoutingSession::SetAlternativesReadyCallback): the trip id
+  /// (routesId of its direct route) and their number, its direct route included.
+  using TripVariantsCallback = std::function<void(uint64_t tripId, size_t count)>;
+  void SetTripVariantsListener(TripVariantsCallback const & callback) { m_tripVariantsCallback = callback; }
+  std::shared_ptr<routing::RoutesResult const> GetTripVariants() const { return m_routingSession.GetTripVariants(); }
+  /// See routing::RoutingSession::SelectTripVariant; redraws when the direct route is on screen.
+  bool SelectTripVariant(size_t idx);
   // Track navigation requires a current position and completes any approach build before following.
   void FollowRoute();
   void CloseRouting(bool removeRoutePoints);
@@ -517,7 +516,7 @@ private:
   RouteSpeedCamsClearCallback m_routeSpeedCamsClearCallback;
   RouteRecommendCallback m_routeRecommendCallback;
   TrackEntryTapCallback m_trackEntryTapCallback;
-  RouteVariantsUpdatedCallback m_routeVariantsUpdatedCallback;
+  TripVariantsCallback m_tripVariantsCallback;
   Callbacks m_callbacks;
   df::DrapeEngineSafePtr m_drapeEngine;
   routing::RouterType m_currentRouterType = routing::RouterType::Count;

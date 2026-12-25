@@ -90,6 +90,8 @@ double constexpr kTransitAltWalkFactor = 3.0;
 double constexpr kTransitAltBoardingPenaltyS = 5 * 60.0;
 // VoltNav: weight factor of the first toll-free route's roads when looking for the second one.
 double constexpr kVoltSecondRoutePenalty = 1.4;
+// VoltNav: a new request from closer than this to the trip's start (and to the same destination) is the same trip.
+double constexpr kVoltSameTripStartM = 300.0;
 
 bool IsAlternativeEtaAcceptable(VehicleType vehicleType, double activeEtaSec, double alternativeEtaSec)
 {
@@ -395,6 +397,8 @@ void IndexRouter::ClearState()
   m_variants.clear();
   m_activeVariant = 0;
   m_pendingAlternatives.reset();
+  m_trip.reset();
+  m_activePenalized.reset();
   // A new route starts from the default variant again.
   m_activeStrategy = RoadRoutingStrategy::Normal;
   m_activeAvoidTolls = false;
@@ -405,13 +409,30 @@ void IndexRouter::SwapAltRouteToActive(size_t idx)
   if (idx >= m_variants.size() || idx == m_activeVariant)
     return;
   auto & from = m_variants[m_activeVariant];
-  from = {m_activeStrategy, m_activeAvoidTolls, std::move(m_lastRoute), std::move(m_lastFakeEdges)};
+  from = {m_activeStrategy, m_activeAvoidTolls, std::move(m_lastRoute), std::move(m_lastFakeEdges),
+          std::move(m_activePenalized)};
   auto & to = m_variants[idx];
   m_activeStrategy = to.m_strategy;
   m_activeAvoidTolls = to.m_avoidTolls;
+  m_activePenalized = to.m_penalized;
   m_lastRoute = std::move(to.m_route);
   m_lastFakeEdges = std::move(to.m_fakeEdges);
   m_activeVariant = idx;
+}
+
+bool IndexRouter::SelectTripVariant(uint64_t tripId, size_t idx)
+{
+  if (!m_trip || m_trip->m_id != tripId || idx >= m_variants.size())
+    return false;
+  SwapAltRouteToActive(idx);
+  return true;
+}
+
+bool IndexRouter::Trip::SameAs(Trip const & other) const
+{
+  return mercator::DistanceOnEarth(m_finish, other.m_finish) <= 1.0 &&
+         mercator::DistanceOnEarth(m_start, other.m_start) <= kVoltSameTripStartM && m_options == other.m_options &&
+         m_profile == other.m_profile && m_avoidMinorRoads == other.m_avoidMinorRoads && m_areas == other.m_areas;
 }
 
 bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
@@ -461,7 +482,6 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
                                              bool adjustToPrevRoute, bool needAlternatives,
                                              RouterDelegate const & delegate, RoutesResult & result)
 {
-  m_pendingAlternatives.reset();
   m_inlineAlternatives.reset();
   auto const & startPoint = checkpoints.GetStart();
   auto const & finalPoint = checkpoints.GetFinish();
@@ -482,6 +502,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     bool const avoidMinorRoads = m_vehicleType == VehicleType::Car && volt::LoadAvoidMinorRoadsFromSettings();
     m_estimator->SetNavigationProfile(profile, avoidMinorRoads);
     volt::AvoidAreas avoidAreas;
+    std::vector<volt::AvoidArea> requestedAreas;
     if (m_vehicleType == VehicleType::Car)
     {
       // Areas set by the caller (benchmark) and the ones the driver created in the app, with every profile: the
@@ -489,9 +510,39 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       std::vector<ms::LatLon> points;
       for (auto const & p : checkpoints.GetPoints())
         points.push_back(mercator::ToLatLon(p));
-      avoidAreas = volt::RouteAvoidAreas(m_voltAvoidAreas, volt::LoadAvoidAreasFile(), points);
+      auto driverAreas = volt::LoadAvoidAreasFile();
+      avoidAreas = volt::RouteAvoidAreas(m_voltAvoidAreas, driverAreas, points);
+      requestedAreas = m_voltAvoidAreas;
+      requestedAreas.insert(requestedAreas.end(), driverAreas.begin(), driverAreas.end());
     }
     m_estimator->SetVoltAvoidAreas(avoidAreas);
+
+    // VoltNav trip (car): what the driver asked for, start and destination, whatever stops the app adds. Its variants
+    // (m_variants) and the one picked survive a request with stops or a new direct one from about the same start.
+    // Guidance rebuilds (no alternatives asked) always continue it.
+    bool newTrip = false;
+    bool const withStops = checkpoints.GetPoints().size() > 2;
+    if (m_vehicleType == VehicleType::Car && needAlternatives)
+    {
+      Trip trip{startPoint,       finalPoint,      m_requestRoutingOptions->GetOptions(),
+                profile,          avoidMinorRoads, std::move(requestedAreas),
+                result.m_routesId};
+      newTrip = !m_trip || !m_trip->SameAs(trip);
+      if (newTrip)
+      {
+        m_trip = std::move(trip);
+        m_pendingAlternatives.reset();
+        m_variants.clear();
+        m_activeVariant = 0;
+        m_activeStrategy = RoadRoutingStrategy::Normal;
+        m_activeAvoidTolls = false;
+        m_activePenalized.reset();
+      }
+    }
+    else
+    {
+      m_pendingAlternatives.reset();
+    }
     if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions() || m_previousNavigationProfile != profile ||
         m_previousAvoidAreas != avoidAreas || m_previousAvoidMinorRoads != avoidMinorRoads)
     {
@@ -517,6 +568,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       if (!m_pendingAlternatives && !m_inlineAlternatives)
         ClearRouteCalculationState();
       m_requestRoutingOptions.reset();
+      m_estimator->SetVoltPenalizedSegments({}, 1.0);
     });
 
     // Both the adjustment and the full build below keep the strategy of the route the user follows.
@@ -524,6 +576,9 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     // so the tighter heuristic is only valid without them. They are not attached to the graph yet,
     // hence IsActive() and not IsAttached().
     m_estimator->SetStrategy(m_activeStrategy, !m_guides.IsActive() /* tightHeuristicAllowed */);
+    // The picked variant may be the second toll-free route: keep its corridor (stops added, guidance rebuilds).
+    m_estimator->SetVoltPenalizedSegments(m_activePenalized ? *m_activePenalized : std::unordered_set<uint64_t>{},
+                                          kVoltSecondRoutePenalty);
 
     bool doCalculate = true;
     if (adjustToPrevRoute && m_lastRoute && m_lastFakeEdges && finalPoint == m_lastRoute->GetFinish())
@@ -583,17 +638,25 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       }
 
       bool const ok = code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings;
-      if (needAlternatives && ok && !delegate.IsCancelled())
+      bool const car = m_vehicleType == VehicleType::Car;
+      // Car: a new trip without stops gets its variants; the same trip keeps them (and the ones being computed).
+      if (needAlternatives && ok && !delegate.IsCancelled() && (!car || (newTrip && !withStops)))
       {
         m_variants.clear();
         m_activeVariant = 0;
-        m_variants.push_back({m_activeStrategy, m_activeAvoidTolls, nullptr, nullptr});
+        m_variants.push_back({m_activeStrategy, m_activeAvoidTolls, nullptr, nullptr, m_activePenalized});
         AlternativesRequest request{checkpoints,     startDirection, *m_requestRoutingOptions, profile, avoidMinorRoads,
-                                    userAvoidsTolls, route};
-        if (m_deferAlternatives && m_vehicleType == VehicleType::Car)
+                                    userAvoidsTolls, route,          result.m_routesId};
+        if (m_deferAlternatives && car)
           m_pendingAlternatives = std::move(request);
         else
           m_inlineAlternatives = std::move(request);
+      }
+      else if (car && newTrip)
+      {
+        m_variants.clear();
+        m_activeVariant = 0;
+        m_variants.push_back({m_activeStrategy, m_activeAvoidTolls, nullptr, nullptr, m_activePenalized});
       }
     }
   }
@@ -607,7 +670,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
   bool const ok = code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings;
   if (ok)
   {
-    if (fullBuild && !needAlternatives)
+    if (fullBuild && !needAlternatives && m_vehicleType != VehicleType::Car)
     {
       m_variants.clear();
       m_activeVariant = 0;
@@ -643,9 +706,11 @@ void IndexRouter::DropAlternatives()
 
 RouterResultCode IndexRouter::CalculateAlternatives(RouterDelegate const & delegate, RoutesResult & result)
 {
-  auto request = std::exchange(m_pendingAlternatives, std::nullopt);
-  if (!request)
+  if (!m_pendingAlternatives)
     return RouterResultCode::NoError;
+  // A copy: a request for the same trip (stops added) cancels this search and keeps it for after its route.
+  auto const request = m_pendingAlternatives;
+  result.m_routesId = request->m_tripId;
   try
   {
     m_requestRoutingOptions = request->m_options;
@@ -658,18 +723,28 @@ RouterResultCode IndexRouter::CalculateAlternatives(RouterDelegate const & deleg
     });
     std::vector<RouteBase> extra;
     AddAlternatives(*request, delegate, extra, result.m_voltActiveDiffMidpoint);
+    if (delegate.IsCancelled())
+    {
+      m_variants.resize(1);
+      return RouterResultCode::Cancelled;
+    }
+    // The trip's variants, its direct route first.
+    result.m_routes.emplace_back(static_cast<RouteBase const &>(request->m_active));
+    if (result.m_voltActiveDiffMidpoint)
+      result.m_routes.front().SetDiffMidpoint(*result.m_voltActiveDiffMidpoint);
     for (auto & r : extra)
       result.m_routes.push_back(std::move(r));
   }
   catch (RootException const & e)
   {
     LOG(LERROR, ("Can't find alternatives:", e.what()));
-    // The variants appended so far stay consistent with m_variants: drop both.
+    m_pendingAlternatives.reset();
     m_variants.resize(1);
     result.m_routes.clear();
     return RouterResultCode::InternalError;
   }
-  return delegate.IsCancelled() ? RouterResultCode::Cancelled : RouterResultCode::NoError;
+  m_pendingAlternatives.reset();
+  return RouterResultCode::NoError;
 }
 
 void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDelegate const & delegate,
@@ -747,8 +822,9 @@ void IndexRouter::AddAlternatives(AlternativesRequest const & request, RouterDel
       tollFreeShown.push_back(std::move(*first));
       if (!delegate.IsCancelled())
       {
-        m_estimator->SetVoltPenalizedSegments(std::move(penalized), kVoltSecondRoutePenalty);
-        if (auto second = search({RoadRoutingStrategy::Normal, true /* avoidTolls */, nullptr, nullptr}))
+        auto const penalizedPtr = std::make_shared<std::unordered_set<uint64_t> const>(std::move(penalized));
+        m_estimator->SetVoltPenalizedSegments(*penalizedPtr, kVoltSecondRoutePenalty);
+        if (auto second = search({RoadRoutingStrategy::Normal, true /* avoidTolls */, nullptr, nullptr, penalizedPtr}))
           tollFreeShown.push_back(std::move(*second));
         m_estimator->SetVoltPenalizedSegments({}, 1.0);
       }

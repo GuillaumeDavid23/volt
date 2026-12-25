@@ -69,6 +69,8 @@ DEFINE_double(access_budget_s, -1, "--access: deadline of the whole batch in sec
 DEFINE_double(access_leg_timeout_s, 2.0, "--access: timeout of each leg in seconds");
 DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
+DEFINE_bool(stop_check, false,
+            "Car: also replay the app adding a stop at mid-route, then picking variant 1 (trip variants check).");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
 namespace
@@ -576,6 +578,54 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   return res;
 }
 
+#ifndef VOLT_BASELINE
+// As the app with a charging stop: direct route, the same trip through a stop (its variants come after), then the
+// variant 1 picked and the stop route built again.
+std::string StopCheckJson(Bench & bench, Scenario const & sc)
+{
+  auto & router = bench.GetRouter(VehicleType::Car);
+  router.SetDeferAlternatives(true);
+  RouterDelegate delegate{RoutingOptions()};
+  delegate.SetTimeout(10 * 60);
+  auto const a = mercator::FromLatLon(sc.m_from);
+  auto const b = mercator::FromLatLon(sc.m_to);
+  RoutesResult direct("", 101);
+  auto const code = router.CalculateRoute(Checkpoints(a, b), m2::PointD::Zero(), false, true, delegate, direct);
+  if (code != RouterResultCode::NoError || !direct.IsValid())
+    return "{\"code\":\"" + DebugPrint(code) + "\"}";
+  auto const midOf = [](RouteBase const & r)
+  {
+    auto const & poly = Route(r).GetPoly();
+    return poly.GetPoint(poly.GetSize() / 2);
+  };
+  RoutesResult stop("", 102);
+  router.CalculateRoute(Checkpoints(CheckpointsGeometry{a, midOf(direct.GetActive()), b}), m2::PointD::Zero(), false,
+                        true, delegate, stop);
+  RoutesResult trip("", 102);
+  router.CalculateAlternatives(delegate, trip);
+  std::ostringstream o;
+  o << "{\"stop_routes\":" << stop.m_routes.size() << ",\"trip_id\":" << trip.m_routesId
+    << ",\"variants\":" << trip.m_routes.size();
+  for (size_t i = 0; i < trip.m_routes.size(); ++i)
+    o << ",\"v" << i << "_toll_m\":" << Analyze(bench, trip.m_routes[i], sc).m_tollM;
+  if (trip.m_routes.size() > 1)
+  {
+    bool const picked = router.SelectTripVariant(trip.m_routesId, 1);
+    RoutesResult again("", 103);
+    router.CalculateRoute(Checkpoints(CheckpointsGeometry{a, midOf(trip.m_routes[1]), b}), m2::PointD::Zero(), false,
+                          true, delegate, again);
+    RoutesResult none("", 103);
+    router.CalculateAlternatives(delegate, none);
+    o << ",\"picked\":" << (picked ? "true" : "false")
+      << ",\"picked_stop_toll_m\":" << (again.IsValid() ? Analyze(bench, again.GetActive(), sc).m_tollM : -1)
+      << ",\"recomputed_variants\":" << none.m_routes.size();
+  }
+  o << "}";
+  router.ClearState();
+  return o.str();
+}
+#endif
+
 std::string RunJson(RunResult const & r)
 {
   std::ostringstream o;
@@ -671,6 +721,8 @@ int main(int argc, char ** argv)
       o << ",\"tolls_avoided\":" << RunJson(tollFree);
 #ifndef VOLT_BASELINE
       o << ",\"choice\":" << ChoiceJson(tollFree, tollAllowed);
+      if (FLAGS_stop_check)
+        o << ",\"stop_check\":" << StopCheckJson(bench, sc);
 #endif
     }
     o << ",\"max_rss_kb\":" << MaxRssKb() << ",\"rss_growth_kb\":" << MaxRssKb() - rssBefore << "}";

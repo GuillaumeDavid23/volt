@@ -31,6 +31,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace traffic
@@ -94,6 +95,7 @@ public:
   void SetDeferAlternatives(bool defer) override { m_deferAlternatives = defer; }
   RouterResultCode CalculateAlternatives(RouterDelegate const & delegate, RoutesResult & result) override;
   void DropAlternatives() override;
+  bool SelectTripVariant(uint64_t tripId, size_t idx) override;
 
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
   void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
@@ -332,12 +334,29 @@ private:
     bool m_avoidTolls = false;
     std::unique_ptr<SegmentedRoute> m_route;
     std::unique_ptr<FakeEdgesContainer> m_fakeEdges;
+    // Roads made dearer to find it (second toll-free route), kept for its rebuilds.
+    std::shared_ptr<std::unordered_set<uint64_t> const> m_penalized;
   };
   // Indexed like the routes of the last full build's RoutesResult; reset by ClearState.
   std::vector<Variant> m_variants;
   size_t m_activeVariant = 0;
   RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
   bool m_activeAvoidTolls = false;
+  std::shared_ptr<std::unordered_set<uint64_t> const> m_activePenalized;
+
+  // The car trip m_variants belong to (see CalculateRoute).
+  struct Trip
+  {
+    m2::PointD m_start;
+    m2::PointD m_finish;
+    RoutingOptions::RoadType m_options = 0;
+    volt::NavigationProfile m_profile;
+    bool m_avoidMinorRoads = false;
+    std::vector<volt::AvoidArea> m_areas;
+    uint64_t m_id = 0;
+    bool SameAs(Trip const & other) const;
+  };
+  std::optional<Trip> m_trip;
 
   // What the other routes of a full build need from its request (VoltNav deferred alternatives).
   struct AlternativesRequest
@@ -349,6 +368,7 @@ private:
     bool m_avoidMinorRoads = false;
     bool m_userAvoidsTolls = false;
     Route m_active;
+    uint64_t m_tripId = 0;
   };
   // Appends to |extra| the other routes of |request| worth showing and their variants to m_variants; sets
   // |activeMidpoint| for the active route's ETA balloon.

@@ -127,14 +127,20 @@ public:
                            RemoveRouteCallback const & removeRouteCallback);
   void SetProgressCallback(ProgressCallback const & progressCallback);
   void SetCheckpointCallback(CheckpointCallback const & checkpointCallback);
-  /// VoltNav: after a build's ready callback, once its other routes are computed (deferred alternatives):
-  /// the result with them appended (never reordered, the active one unchanged) and how many were added, possibly
-  /// none. Not called for a result that is no longer the last one.
-  using AlternativesReadyCallback = std::function<void(RoutesResult const & result, size_t added)>;
+  /// VoltNav: once the variants of the car trip (start, destination) are computed, after the ready callback of its
+  /// direct route or of a route through stops the app added: the trip's variants, its direct route first, indices
+  /// stable for the trip. |shown|: they were also appended to the direct route on screen (same indices). Never
+  /// during guidance.
+  using AlternativesReadyCallback = std::function<void(RoutesResult const & tripVariants, bool shown)>;
   void SetAlternativesReadyCallback(AlternativesReadyCallback callback)
   {
     m_alternativesCallback = std::move(callback);
   }
+  /// The last trip variants (m_activeIdx = the picked one), null before any.
+  std::shared_ptr<RoutesResult const> GetTripVariants() const { return m_tripVariants; }
+  /// Picks a trip variant for the next builds (stops added or not), without building. On the direct route drawn
+  /// with its variants, the same as SwapActiveAlternative.
+  bool SelectTripVariant(size_t idx);
   /// \brief Sets a callback which is called every time when RoutingSession::m_state is changed.
   void SetChangeSessionStateCallback(ChangeSessionStateCallback const & changeSessionStateCallback);
   void SetOnNewTurnCallback(OnNewTurn const & onNewTurn);
@@ -251,6 +257,7 @@ private:
   ReadyCallback m_buildReadyCallback;
   ReadyCallback m_rebuildReadyCallback;
   AlternativesReadyCallback m_alternativesCallback;
+  std::shared_ptr<RoutesResult> m_tripVariants;
   NeedMoreMapsCallback m_needMoreMapsCallback;
   RemoveRouteCallback m_removeRouteCallback;
   ProgressCallback m_progressCallback;

@@ -383,12 +383,12 @@ RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   { OnRebuildRouteReady(result, code); }, [this](uint64_t routeId, storage::CountriesSet const & absentCountries)
   { OnNeedMoreMaps(routeId, absentCountries); }, [this](RouterResultCode code) { OnRemoveRoute(code); });
 
-  m_routingSession.SetAlternativesReadyCallback([this](RoutesResult const & result, size_t added)
+  m_routingSession.SetAlternativesReadyCallback([this](RoutesResult const & trip, bool shown)
   {
-    if (added > 0)
-      InsertRoute(result);
-    if (m_routeVariantsUpdatedCallback)
-      m_routeVariantsUpdatedCallback(result.m_routesId, added);
+    if (shown)
+      m_routingSession.RouteCall([this](RoutesResult const & r) { InsertRoute(r); });
+    if (m_tripVariantsCallback)
+      m_tripVariantsCallback(trip.m_routesId, trip.m_routes.size());
   });
 
   m_routingSession.SetChangeSessionStateCallback([this](SessionState, SessionState state)
@@ -1132,6 +1132,19 @@ void RoutingManager::FollowRoute()
   ClearAlternativeRoutes();
 
   CancelRecommendation(Recommendation::RebuildAfterPointsLoading);
+}
+
+bool RoutingManager::SelectTripVariant(size_t idx)
+{
+  auto const trip = m_routingSession.GetTripVariants();
+  if (!trip)
+    return false;
+  bool onScreen = false;
+  m_routingSession.RouteCall([&](RoutesResult const & r)
+  { onScreen = r.m_routesId == trip->m_routesId && r.m_routes.size() == trip->m_routes.size(); });
+  if (onScreen)
+    return idx == trip->m_activeIdx || SwapActiveAlternative(idx);
+  return m_routingSession.SelectTripVariant(idx);
 }
 
 bool RoutingManager::SwapActiveAlternative(size_t idx)

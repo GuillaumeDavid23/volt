@@ -98,6 +98,8 @@ public:
   }
   /// Forgets the deferred routes CalculateAlternatives() would compute (and what they hold).
   virtual void DropAlternatives() {}
+  /// Picks variant |idx| of trip |tripId| (CalculateAlternatives' result id) for the next builds, stops added or not.
+  virtual bool SelectTripVariant(uint64_t /* tripId */, size_t /* idx */) { return false; }
 };
 
 }  // namespace routing

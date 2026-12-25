@@ -188,6 +188,14 @@ void AsyncRouter::SetAlternativesCallback(AlternativesCallback callback)
     m_router->SetDeferAlternatives(static_cast<bool>(m_alternativesCallback));
 }
 
+bool AsyncRouter::SelectTripVariant(uint64_t tripId, size_t idx)
+{
+  lock_guard ul(m_guard);
+  if (!m_router || m_isCalculating || m_hasRequest)
+    return false;
+  return m_router->SelectTripVariant(tripId, idx);
+}
+
 void AsyncRouter::CancelAlternatives()
 {
   lock_guard ul(m_guard);
@@ -354,6 +362,12 @@ void AsyncRouter::CalculateRoute()
     m_isCalculating = true;
   }
 
+  // Idle once the alternatives below are done too: until then the router's variants may change.
+  SCOPE_GUARD(routerNotCalculating, [this]
+  {
+    lock_guard ul(m_guard);
+    m_isCalculating = false;
+  });
   auto result = std::make_shared<RoutesResult>(router->GetName(), routeId);
   RouterResultCode code = RouterResultCode::NoError;
 
@@ -371,7 +385,6 @@ void AsyncRouter::CalculateRoute()
       bool const cacheIsValid = completed && code == RouterResultCode::NoError && result->IsValid() &&
                                 m_delegateProxy == delegateProxy && !m_clearState;
       m_cachedRoutesId = cacheIsValid ? routeId : 0;
-      m_isCalculating = false;
     });
 
     LOG(LINFO, ("Calculating the route of direct length", checkpoints.GetSummaryLengthBetweenPointsMeters(),

@@ -154,7 +154,7 @@ jobs:
         run: |
           start=$SECONDS
           status=0
-          xcodebuild build \
+          xcodebuild ${{ matrix.name == 'simulator' && 'build-for-testing' || 'build' }} \
             -workspace xcode/omim.xcworkspace \
             -scheme OMaps \
             -configuration ${{ matrix.configuration }} \
@@ -246,6 +246,32 @@ jobs:
             grep -qF "$name" "$RUNNER_TEMP/out/packs.txt" || { echo "::error::Not found: $name"; exit 1; }
           done
           echo "DEVICE=$device" >> "$GITHUB_ENV"; echo "BUNDLE=$id" >> "$GITHUB_ENV"
+
+      # The car screen itself cannot be shown without Apple's CarPlay entitlement: these tests talk to a stand-in.
+      # Those of CarPlay must pass. The others come from Organic Maps and had never run here: only reported for now.
+      - name: Run the unit tests of the app
+        if: matrix.name == 'simulator'
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          print([d["udid"] for r in sorted(runtimes) if "iOS" in r for d in runtimes[r] if "iPhone" in d["name"]][-2])')
+          log="$RUNNER_TEMP/out/tests.log"
+          xcodebuild test-without-building \
+            -workspace xcode/omim.xcworkspace -scheme OMaps -configuration Debug \
+            -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 120 \
+            ARCHS=x86_64 CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO > "$log" 2>&1 || true
+          xcrun simctl shutdown "$device" || true
+          grep -E "error: |^Test Case .*failed|Restarting after|TEST EXECUTE" "$log" | sort -u | head -80 || true
+          passed=$(grep -cE "^Test Case .* passed" "$log" || true)
+          failed=$(grep -cE "^Test Case .* failed" "$log" || true)
+          car=$(grep -cE "^Test Case .*CarPlay.* passed" "$log" || true)
+          carFailed=$(grep -cE "^Test Case .*CarPlay.* failed" "$log" || true)
+          echo "Unit tests: $passed passed, $failed failed; CarPlay: $car passed, $carFailed failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$car" -gt 0 ] && [ "$carFailed" -eq 0 ]
 
       - name: Photograph the screens
         if: matrix.name == 'simulator'

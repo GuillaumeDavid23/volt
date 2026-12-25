@@ -138,6 +138,12 @@ class VoltChargeFragment : Fragment() {
             VoltChargeStore.end(ctx, null)
             render()
         }
+        val activity = requireActivity()
+        VoltChargeReplan.resume(activity, { activity.finish() }, ::chargeMore)
+    }
+
+    private fun chargeMore() {
+        if (isAdded) startSession()
     }
 
     override fun onStart() {
@@ -192,12 +198,7 @@ class VoltChargeFragment : Fragment() {
             Toast.makeText(ctx, ctx.getString(R.string.volt_charge_done, level), Toast.LENGTH_LONG).show()
             val activity = activity ?: return@show
             // The rest of the trip with this level: next stops kept, dropped or replaced (A3-4).
-            VoltChargeReplan.check(
-                activity,
-                level.toDouble(),
-                onDone = { activity.finish() },
-                onChargeMore = { if (isAdded) startSession() },
-            )
+            VoltChargeReplan.check(activity, level.toDouble(), { activity.finish() }, ::chargeMore)
         }
     }
 

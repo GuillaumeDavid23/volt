@@ -82,10 +82,16 @@ class VoltGuidanceBannerTest {
         assertEquals("Position perdue", text(R.id.distance))
         assertTrue(text(R.id.street).startsWith("Dernière indication"))
         assertFalse(shown(R.id.nav_speed_limit))
+        // The arrival and the battery below are the last known ones, and look so.
+        assertEquals("Dernière estimation connue", text(R.id.volt_nav_duration_label))
+        assertTrue(shown(R.id.volt_nav_duration_label))
+        assertEquals(0.5f, activity.findViewById<View>(R.id.volt_nav_arrival).alpha)
 
         VoltGuidanceSignal.onLocationUpdated(Location("test"))
         assertTrue(text(R.id.distance).startsWith("300"))
         assertEquals("Rue Neuve", text(R.id.street))
+        assertEquals("", text(R.id.volt_nav_duration_label))
+        assertEquals(1f, activity.findViewById<View>(R.id.volt_nav_arrival).alpha)
         assertTrue(shown(R.id.nav_speed_limit))
     }
 

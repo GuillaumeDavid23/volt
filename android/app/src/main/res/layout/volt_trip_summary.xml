@@ -28,21 +28,6 @@
       android:layout_marginTop="@dimen/volt_space_xxs"
       android:textAppearance="@style/Volt.TextAppearance.Strong"
       tools:text="5 recharges · 2 h 42 de charge" />
-
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_prep_compare"
-      style="@style/Volt.Button.Outlined"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="@dimen/volt_space_s"
-      android:minHeight="@dimen/volt_touch_min"
-      android:paddingStart="@dimen/volt_space_l"
-      android:paddingEnd="@dimen/volt_space_l"
-      android:textColor="@color/volt_brand"
-      android:visibility="gone"
-      app:strokeColor="@color/volt_brand"
-      tools:text="Comparer · 3"
-      tools:visibility="visible" />
   </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
   <!-- Alpha 4.5 energy line: strip, levels at both ends and first charge; or one line for a direct trip. -->

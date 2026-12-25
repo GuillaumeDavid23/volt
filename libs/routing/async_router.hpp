@@ -58,6 +58,8 @@ public:
   void SetGuidesTracks(GuidesTracks && guides);
   /// Interrupt routing and clear buffers
   void ClearState();
+  /// The same before another build, see IRouter::RetireRoute.
+  void RetireRoute();
   /// Forward to the underlying IRouter. See IRouter::SwapAltRouteToActive.
   /// Refuses pending/running calculations and result IDs that do not match the cached adjustment state.
   bool SwapAltRouteToActive(uint64_t routesId, size_t idx);
@@ -128,6 +130,8 @@ private:
 
   /// Current request parameters
   bool m_clearState = false;
+  // The state to clear is only the route's (RetireRoute).
+  bool m_keepTrip = false;
   AlternativesCallback m_alternativesCallback;
   // Id of the build whose alternatives are being computed, 0 = none.
   uint64_t m_alternativesRouteId = 0;

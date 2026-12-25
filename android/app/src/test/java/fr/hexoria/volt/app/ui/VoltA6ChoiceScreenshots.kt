@@ -15,6 +15,7 @@ import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltFuelPlan
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNearest
+import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
@@ -161,6 +162,14 @@ class VoltA6ChoiceScreenshots {
         "85-petrol-gauge" to { a -> dialog(a) { VoltFuelLevel.ask(a) {} } },
         "86-petrol-home" to { a -> petrol(a, 21.0) },
         "87-petrol-vehicle" to { a -> VoltA45FinHomeScreenshots().dashboard(a) },
+        "93-plug-in-home" to { a ->
+            plugIn(a)
+            VoltA45FinHomeScreenshots().homeBar(a)
+        },
+        "94-plug-in-vehicle" to { a ->
+            plugIn(a)
+            VoltA45FinHomeScreenshots().dashboard(a)
+        },
         "88-charger-details" to { a ->
             val step = VoltTripSamples.royanInput().sheet!!.steps.filterIsInstance<TripSheet.Step.Charge>().first()
             dialog(a) { VoltTripPanel.showDetails(a, step) }
@@ -187,6 +196,15 @@ class VoltA6ChoiceScreenshots {
         if (VoltGarage.selected(a) == null) VoltGarage.update(a) { it.put(car) }
         level?.let { VoltFuel.typed(a, "p", it) }
         return VoltA45FinHomeScreenshots().homeBar(a)
+    }
+
+    /** A plug-in hybrid with both levels typed by the driver. */
+    private fun plugIn(a: AppCompatActivity) {
+        val car = GarageEntries.manualPlugIn("h", "Peugeot 308 Hybrid", FuelType.SP95_E10, 10.0, 6.4)
+            .corrected(tankLiters = 40.0)
+        VoltGarage.update(a) { it.put(car).select(car.id) }
+        VoltSetup.enterManual(a, 80.0)
+        VoltFuel.typed(a, car.id, 20.0)
     }
 
     private fun row(a: AppCompatActivity): Bitmap {

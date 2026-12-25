@@ -76,4 +76,8 @@
     <item quantity="one">Arrêt carburant</item>
     <item quantity="other">%1$d arrêts carburant</item>
   </plurals>
+  <string name="volt_fuel_tank_left">Carburant</string>
+  <string name="volt_fuel_electric_range">Autonomie électrique</string>
+  <string name="volt_fuel_total_range">Autonomie totale</string>
+  <string name="volt_fuel_total_range_note">estimée : batterie, puis carburant</string>
 </resources>

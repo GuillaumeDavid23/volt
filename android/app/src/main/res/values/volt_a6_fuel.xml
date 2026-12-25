@@ -76,4 +76,8 @@
     <item quantity="one">Fuel stop</item>
     <item quantity="other">%1$d fuel stops</item>
   </plurals>
+  <string name="volt_fuel_tank_left">Fuel</string>
+  <string name="volt_fuel_electric_range">Electric range</string>
+  <string name="volt_fuel_total_range">Total range</string>
+  <string name="volt_fuel_total_range_note">estimated: battery, then fuel</string>
 </resources>

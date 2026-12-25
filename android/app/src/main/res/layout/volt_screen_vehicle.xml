@@ -100,6 +100,23 @@
           layout="@layout/volt_dash_tile" />
       </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
+      <!-- Plug-in hybrid only (VoltPlugInTank). -->
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+        android:id="@+id/volt_tiles_fuel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <include
+          android:id="@+id/volt_tile_tank"
+          layout="@layout/volt_dash_tile" />
+
+        <include
+          android:id="@+id/volt_tile_total"
+          layout="@layout/volt_dash_tile" />
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
+
       <TextView
         android:id="@+id/volt_dash_note"
         android:layout_width="match_parent"
@@ -135,6 +152,15 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_vehicle_charge" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_fuel_level_button"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_a6_fuel_button"
+        android:visibility="gone" />
     </LinearLayout>
 
     <TextView

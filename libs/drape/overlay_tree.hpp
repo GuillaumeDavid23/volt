@@ -62,6 +62,9 @@ public:
   bool IsNeedUpdate() const;
   void InvalidateOnNextFrame();
 
+  // Volt: |pixelRects| are the parts of the screen where no text along a line may be, until the next call.
+  void SetLineTextObstacles(std::vector<m2::RectF> && pixelRects) { m_lineTextObstacles = std::move(pixelRects); }
+
   void StartOverlayPlacing(ScreenBase const & screen, uint8_t zoomLevel);
   void Add(ref_ptr<OverlayHandle> handle);
   //! \return true if tree completely invalidated and next call has no sense
@@ -108,6 +111,7 @@ private:
                              ref_ptr<OverlayHandle> displacedHandle);
 
   bool IsInCache(ref_ptr<OverlayHandle> const & handle) const;
+  bool IsOnObstacle(ref_ptr<OverlayHandle> const & handle) const;
 
   int m_frameCounter;
   std::array<std::vector<ref_ptr<OverlayHandle>>, dp::OverlayRanksCount> m_handles;
@@ -124,6 +128,8 @@ private:
   bool m_isDisplacementEnabled;
 
   FeatureID m_selectedFeatureID;
+
+  std::vector<m2::RectF> m_lineTextObstacles;
 
   TDisplacementInfo m_displacementInfo;
   ref_ptr<DebugRenderer> m_debugRectRenderer;

@@ -186,8 +186,13 @@ object VoltRouteCost {
         val key = distM to timeS
         if (key == cachedFor) return cachedKwh
         val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
-        val kwh = corridor?.let { VoltVehicle.estimator.routeKwh(it.segments) }
-            ?: VoltVehicle.estimator.segmentKwh(RouteSegment(distM / M_PER_KM, distM / M_PER_KM / (timeS / S_PER_H)))
+        val kwh = corridor?.let { VoltVehicle.planningEstimator().routeKwh(it.segments) }
+            ?: VoltVehicle.planningEstimator().segmentKwh(
+                RouteSegment(
+                    distM / M_PER_KM,
+                    distM / M_PER_KM / (timeS / S_PER_H),
+                ),
+            )
         cachedFor = key
         cachedKwh = kwh
         return kwh
@@ -207,7 +212,7 @@ object VoltRouteCost {
         val tariffs = TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs())
         val c = VariantComparison.of(RouteVariant.fromFlat(Framework.nativeGetRouteVariants())) { facts ->
             if (electric) {
-                val kwh = VoltVehicle.estimator.segmentKwh(
+                val kwh = VoltVehicle.planningEstimator().segmentKwh(
                     RouteSegment(facts.distanceKm, facts.distanceKm / (facts.totalTimeS / S_PER_H)),
                 )
                 RouteCostQuote.electric(kwh, null, emptyList(), tariffs, facts).energy

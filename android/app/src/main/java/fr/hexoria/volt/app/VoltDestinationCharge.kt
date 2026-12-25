@@ -65,7 +65,7 @@ object VoltDestinationCharge {
         val vehicle = VoltGarage.selected(context) ?: return
         val bare = points.none { VoltAutoStops.isChargingStop(it) }
         if (bare || roadFor == null) {
-            val kwh = VoltVehicle.estimator.routeKwh(corridor.segments)
+            val kwh = VoltVehicle.planningEstimator().routeKwh(corridor.segments)
             roadFor = listOf(corridor.lengthKm.roundToInt(), kwh.roundToInt())
         }
         val inputs = listOf(
@@ -145,7 +145,7 @@ object VoltDestinationCharge {
     ): DestinationCharge.Trip {
         val (start, end) = ends
         val profile = VoltVehicle.planningProfile()
-        val estimator = VoltVehicle.estimator
+        val estimator = VoltVehicle.planningEstimator()
         fun percent(kwh: Double) = kwh / profile.usableCapacityKwh * PERCENT
         val out = percent(estimator.routeKwh(corridor.segments))
         val perKm = if (corridor.lengthKm > 0) out / corridor.lengthKm else 0.0

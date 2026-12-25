@@ -203,9 +203,10 @@ object VoltVehicle {
     fun setWeather(field: WeatherField?) = setEnvironment(environment.copy(weather = field))
 
     /**
-     * Navigation started ([active]) or stopped. A started trip has a warm cabin: rebuilt routes do not count the
-     * warm-up again. Both start and stop begin a new in-trip correction: what the route preview observed never
-     * counts for the trip, and the OBD2 meter is reset at the same moment (EnergyLabRecorder).
+     * Navigation started ([active]) or stopped. Rebuilt routes of a started trip do not count the whole cabin
+     * warm-up again: the arrival counts what is left of it. Both start and stop begin a new in-trip correction: what
+     * the route preview observed never counts for the trip, and the OBD2 meter is reset at the same moment
+     * (EnergyLabRecorder).
      */
     @JvmStatic
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
@@ -252,6 +253,15 @@ object VoltVehicle {
 
     @Volatile
     private var lastInTrip: InTripEstimate? = null
+
+    /**
+     * [estimator] for planning a trip from here, with the car's own outside temperature when it is reliable: the
+     * same conditions as the arrival shown in guidance, so the two agree.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun planningEstimator(nowMs: Long = System.currentTimeMillis()): EnergyConsumptionEstimator =
+        withOutside(estimator, freshBattery(nowMs), nowMs)
 
     /**
      * The battery capacity every figure of the current vehicle uses ([BatteryCapacity]): from the fresh reading
@@ -477,12 +487,12 @@ object VoltVehicle {
             val est = estimatorFor(battery)
             val ahead = routeAhead?.segmentsAhead(remainingKm)?.takeIf { it.isNotEmpty() }
             val flat = RouteSegment(remainingKm, remainingKm / (remainingS / S_PER_H))
-            val kwh = ahead?.let { est.routeKwh(it) } ?: est.segmentKwh(flat)
+            val next = ahead?.firstOrNull() ?: flat
+            val kwh = est.routeKwh(ahead ?: listOf(flat)) + cabinWarmUpLeftKwh(est, next)
             val capacity = BatteryCapacity.of(profile.usableCapacityKwh, battery).effectiveKwh
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central
             val error = readingErrorPoints(battery)
-            val next = ahead?.firstOrNull() ?: flat
             tripEnergy.levelFactor = est.levelFactor(next)
             val bands = byBand(est, ahead)
             watchGauge(battery)
@@ -496,6 +506,20 @@ object VoltVehicle {
             val shown = trip?.centralArrivalSocPercent?.takeIf { it.isFinite() } ?: central
             val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
+        }
+
+        /**
+         * Heat the cabin still needs in guidance: the warm-up the preparation counted at the start of the route, spent
+         * over the first [CABIN_WARM_UP_MS]. Dropped when guidance started, it made the arrival a point better there
+         * than in the preparation. The preparation counts it itself ([EnergyEnvironment.cabinCold]).
+         */
+        private fun cabinWarmUpLeftKwh(est: EnergyConsumptionEstimator, next: RouteSegment): Double {
+            val env = est.environment
+            if (est.physics == null || !navigating || env.cabinCold) return 0.0
+            val left = 1 - (nowMs - env.departureMs).coerceAtLeast(0L) / CABIN_WARM_UP_MS
+            if (left <= 0) return 0.0
+            val start = next.copy(startS = 0.0)
+            return left * (est.withEnvironment(env.copy(cabinCold = true)).segmentKwh(start) - est.segmentKwh(start))
         }
 
         /** Energy of [segments] by [SpeedBand], which stands for the kind of road; null without a route. */
@@ -597,6 +621,9 @@ object VoltVehicle {
     private fun isUsable(value: Double) = value.isFinite() && value >= 0
 
     private const val PERCENT = 100.0
+
+    /** The cabin warm-up is spread evenly over this start of a trip: an order of magnitude, a few kW of heating. */
+    private const val CABIN_WARM_UP_MS = 10 * 60_000.0
     private const val PACK_NOTE_MS = 10 * 60_000L
     private const val S_PER_H = 3600.0
 

@@ -253,10 +253,11 @@ void TestSavedRouteOrder(bool myPositionStart, size_t passedStops, bool hasCurre
     m2::PointD const currentPosition(20.0, 20.0);
     bookmarks.MyPositionMark().SetUserPosition(currentPosition, hasCurrentPosition);
     bool const restoreMyPosition = myPositionStart && passedStops == 0;
+    if (restoreMyPosition)
+      expected.front().m_title = "My Position";
     if (restoreMyPosition && hasCurrentPosition)
     {
       expected.front().m_position = currentPosition;
-      expected.front().m_title = "My Position";
       expected.front().m_subTitle.clear();
     }
 

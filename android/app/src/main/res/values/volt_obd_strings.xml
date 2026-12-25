@@ -71,6 +71,8 @@
   <string name="volt_obd_approve_no">No, it differs</string>
   <string name="volt_obd_approve_need_reading">Wait for a battery level read less than 30 s ago, then compare it with the dashboard.</string>
   <string name="volt_obd_approved_since">Battery level validated by you on %1$s, with this adapter and this decoding version. Compared at: %2$s. Provisional: compare again at other levels.</string>
+  <!-- OBD2 laboratory, simulator on -->
+  <string name="volt_obd_simulated_used">Simulated level: navigation uses it for the test, marked SIM, without approval. A level read on a car must be approved first.</string>
   <string name="volt_obd_not_approved">OBD2 battery level not approved: it is shown here only, navigation does not use it.</string>
   <string name="volt_obd_export_readings">Export timestamped readings (CSV)</string>
   <string name="volt_obd_export_none">No reading recorded yet.</string>

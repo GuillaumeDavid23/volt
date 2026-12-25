@@ -539,6 +539,8 @@ public:
   void GetCurrentDirectionPoint(m2::PointD & pt) const;
 
   bool MoveIterator(location::GpsInfo const & info);
+  /// VoltNav: puts the matched position back at the start of the route; matching itself only goes forward.
+  void ResetIterator();
   void CopyTrackMatchingState(Route const & previous);
 
   /// \brief Finds projection of |location| to the nearest route and sets |routeMatchingInfo|.

@@ -48,7 +48,10 @@ data class TripRequest(
     val userStops: List<String>,
     val vehicleId: String?,
     val routing: String,
-)
+) {
+    /** The same trip, wherever the position is now: a fix moves between two answers of the router. */
+    fun sameTripAs(other: TripRequest): Boolean = copy(start = other.start) == other
+}
 
 /** Where the departure level comes from, or what to ask the driver. */
 sealed interface BatteryInput {

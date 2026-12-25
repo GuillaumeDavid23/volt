@@ -61,10 +61,11 @@ object VoltHomeBar {
                 bar.post { if (fragment.isAdded) refresh(bar, fragment) }
             }
         }
+        val placesListener = { refresh(bar, fragment) }
         fragment.viewLifecycleOwner.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onResume(owner: LifecycleOwner) {
-                    VoltPlaceStore.onChanged = { refresh(bar, fragment) }
+                    VoltPlaceStore.onChanged = placesListener
                     refresh(bar, fragment)
                     listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
                     VoltOfflineDownload.addListener(downloadListener)
@@ -77,7 +78,8 @@ object VoltHomeBar {
                 }
 
                 override fun onDestroy(owner: LifecycleOwner) {
-                    VoltPlaceStore.onChanged = null
+                    // The next bar may be there already, after a rotation.
+                    if (VoltPlaceStore.onChanged === placesListener) VoltPlaceStore.onChanged = null
                 }
             },
         )

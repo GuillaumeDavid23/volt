@@ -20,6 +20,9 @@ object VoltFuelPrices {
     /** The only country published so far (docs/volt/places/FUEL_DATA.md). */
     private const val COUNTRY = "FR"
 
+    /** Screens that may wait at once for the first prices (route cost, fuel plan, guidance). */
+    private const val MAX_WAITING = 8
+
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var asked = false
@@ -30,6 +33,10 @@ object VoltFuelPrices {
     @Volatile
     var version = 0
         private set
+
+    /** No prices file on the phone, once it was looked for: no station can be named. */
+    @get:MainThread
+    val missing: Boolean get() = version > 0 && prices == null
 
     @JvmStatic
     fun cache(context: Context) = FuelPricesCache(File(context.filesDir, DIR))
@@ -44,7 +51,11 @@ object VoltFuelPrices {
     fun current(context: Context, onLoaded: (() -> Unit)? = null): FuelPrices? {
         if (!asked) refresh(context)
         update(context)
-        if (prices == null && onLoaded != null) waiting += onLoaded
+        if (prices == null && onLoaded != null) {
+            waiting += onLoaded
+            // A screen redrawn while no file exists asks again each time: only the latest requests are kept.
+            while (waiting.size > MAX_WAITING) waiting.removeAt(0)
+        }
         return prices
     }
 

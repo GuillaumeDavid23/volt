@@ -39,9 +39,10 @@ class VoltFuelForm(
 
     /** Saves the level when the driver changed it, and gives [fixed] with the kind of hybrid chosen. */
     fun applyTo(corrected: GarageVehicle): GarageVehicle {
-        val fixed = corrected.corrected(tankLiters = decimal(tank.text.toString()))
+        val fixed = corrected.corrected(tankLiters = tank.typedNumber())
         val typed = level.text.toString()
-        if (typed != typedBefore) decimal(typed)?.let { VoltFuel.typed(ctx, vehicle.id, it) }
+        val most = fixed.fuel?.tankLiters?.value ?: Double.MAX_VALUE
+        if (typed != typedBefore) decimal(typed)?.let { VoltFuel.typed(ctx, vehicle.id, it.coerceAtMost(most)) }
         val kind = hybrid?.let { KINDS[it.selectedItemPosition] } ?: return fixed
         // « Je ne sais pas » leaves the name of the car decide.
         return fixed.copy(fuel = fixed.fuel?.copy(hybrid = kind.takeIf { it != HybridKind.UNKNOWN }))

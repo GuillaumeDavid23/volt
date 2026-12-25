@@ -4,9 +4,11 @@ import android.os.Looper
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.routing.ResultCodes
+import app.organicmaps.sdk.routing.RouteMarkData
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import fr.hexoria.volt.app.maps.VoltMapsDownload
 import fr.hexoria.volt.app.ui.VoltBatteryPicker
@@ -38,11 +40,13 @@ import org.robolectric.shadows.ShadowDialog
 )
 class VoltSheetsLandscapeTest {
     private var core: MockedStatic<MapManager>? = null
+    private var engine: MockedStatic<Framework>? = null
 
     @After
     fun tearDown() {
         ShadowDialog.getLatestDialog()?.dismiss()
         core?.close()
+        engine?.close()
     }
 
     private fun activity(): AppCompatActivity = Robolectric.buildActivity(AppCompatActivity::class.java)
@@ -50,6 +54,8 @@ class VoltSheetsLandscapeTest {
 
     private fun showMaps(vararg names: String) {
         val mock = mockStatic(MapManager::class.java).also { core = it }
+        mockStatic(Framework::class.java).also { engine = it }
+            .`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }.thenReturn(emptyArray())
         mock.`when`<Long> { MapManager.nativeGetRemainingDownloadSize(any(), anyBoolean()) }.thenReturn(52L shl 20)
         mock.`when`<Unit> { MapManager.nativeGetAttributes(any()) }.thenAnswer {
             it.getArgument<CountryItem>(0).run { name = id }

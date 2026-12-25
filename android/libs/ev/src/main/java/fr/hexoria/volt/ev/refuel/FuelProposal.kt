@@ -14,6 +14,15 @@ data class FuelProposal(val need: FuelNeed, val choice: RefuelChoice?, val range
         if (km < RefuelAdvisor.MIN_AHEAD_KM) return null
         return FuelProposal(need, c.copy(stop = c.stop.copy(kmAhead = km)), rangeKm)
     }
+
+    /** Without any station, only a real risk is worth a word. */
+    fun worthSaying(): FuelProposal? = takeIf { choice != null || need == FuelNeed.BREAKDOWN }
+
+    companion object {
+        /** No list of stations on the phone: the risk is still said, null when there is none. */
+        fun withoutStations(need: FuelNeed, rangeKm: Double): FuelProposal? =
+            FuelProposal(need, null, rangeKm).worthSaying()
+    }
 }
 
 /** How VoltNav names the route stops it adds for fuel, so that they are known again after a restart. */

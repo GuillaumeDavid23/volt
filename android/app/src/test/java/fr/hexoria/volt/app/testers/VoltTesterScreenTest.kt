@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
@@ -14,6 +15,8 @@ import com.sun.net.httpserver.HttpServer
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.onboarding.VoltFirstRun
 import fr.hexoria.volt.app.onboarding.VoltFirstRunActivity
+import fr.hexoria.volt.ev.testers.ReportCategory
+import fr.hexoria.volt.ev.testers.SentReport
 import fr.hexoria.volt.ev.testers.TesterClient
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
@@ -31,6 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /** Run on both test builds: testGoogleDebugUnitTest (private APK) and testGooglePlaytestUnitTest (Google Play). */
 @RunWith(RobolectricTestRunner::class)
@@ -128,6 +132,38 @@ class VoltTesterScreenTest {
         } finally {
             VoltTesters.client = real
             http.stop(0)
+        }
+    }
+
+    /** Nothing asks again by itself for one report: the tester must not believe it is taken care of. */
+    @Test
+    fun aReportNotDeletedIsSaidSo() {
+        TesterStore(app).device = "d-1"
+        TesterStore(app).key = "key"
+        TesterStore(app).welcomed = true
+        val real = VoltTesters.client
+        VoltTesters.client = TesterClient("http://127.0.0.1:1") { it } // nobody there
+        try {
+            val activity = screen(first = false)
+            val fragment = activity.supportFragmentManager.fragments.filterIsInstance<VoltTesterFragment>().single()
+            idle()
+            shadowOf(Looper.getMainLooper()).idle()
+            val sent = SentReport("r-1", 1L, ReportCategory.OTHER, "", "new", null, null)
+            fragment.fillReports(fragment.requireView(), listOf(sent))
+            fragment.requireView().findViewById<View>(R.id.volt_mine_delete).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            val ask = ShadowDialog.getLatestDialog() as AlertDialog
+            ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            idle()
+            shadowOf(Looper.getMainLooper()).idle()
+            val told = ShadowDialog.getLatestDialog() as AlertDialog
+            assertEquals(
+                app.getString(R.string.volt_testers_failed),
+                told.findViewById<TextView>(android.R.id.message)!!.text.toString(),
+            )
+        } finally {
+            VoltTesters.client = real
         }
     }
 

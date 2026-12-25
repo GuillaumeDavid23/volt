@@ -299,7 +299,7 @@ object VoltDataManager {
         try {
             result = plan(context, request)
             post(result.copy(running = true))
-            if (request.download) result = install(context, result)
+            if (request.download) result = install(context, result, request.wifiOnly)
         } catch (e: Throwable) {
             // Network, bad manifest, full disk: the run must end and the screen must know; installed packs stay.
             Log.w(TAG, "Data packs: ${e.message}", e)
@@ -337,7 +337,7 @@ object VoltDataManager {
         val installed = installed(context)
         val device = DataPackDevice(
             freeBytes = VoltPlacesStore.dir(context).usableSpace,
-            metered = context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true,
+            metered = metered(context),
             wifiOnly = request.wifiOnly,
             appVersionCode = BuildConfig.VERSION_CODE.toLong(),
         )
@@ -402,14 +402,15 @@ object VoltDataManager {
     }
 
     /** Each group on its own: one that fails leaves the others, and is asked for again at the next run. */
-    private fun install(context: Context, planned: State): State {
+    private fun install(context: Context, planned: State, wifiOnly: Boolean): State {
         val transaction = VoltPlacesStore.transaction(context)
         val groups = DataPackGroups.of(planned.pending.map { it.entry })
         val total = groups.flatten().sumOf { it.size }
         val installed = mutableSetOf<String>()
         var error: IOException? = null
+        val opener = WifiOpener(context, wifiOnly)
         for (group in groups) {
-            if (cancelled || error?.message == ACCESS_DENIED) break
+            if (cancelled || opener.offWifi || error?.message == ACCESS_DENIED) break
             val before = groups.flatten().filter { it.id in installed }.sumOf { it.size }
             var last = 0L
             fun tell() {
@@ -421,7 +422,7 @@ object VoltDataManager {
             }
             tell()
             try {
-                installGroup(context, transaction, group, ::tell)
+                installGroup(context, transaction, group, opener, ::tell)
                 installed += group.map { it.id }
             } catch (e: IOException) {
                 if (!cancelled) Log.w(TAG, "Pack ${group.first().id}: ${e.message}")
@@ -434,23 +435,45 @@ object VoltDataManager {
             prefs(context).edit { putStringSet(KEY_REMOVED, removed(context) - installed) }
         }
         return planned.copy(
-            actions = planned.actions.map { a -> if (a.entry.id in installed) DataPackAction.UpToDate(a.entry) else a },
+            actions = planned.actions.map { after(it, installed, opener.offWifi) },
             installed = installed(context),
             doneBytes = groups.flatten().filter { it.id in installed }.sumOf { it.size },
             totalBytes = total,
             lastCancelled = cancelled,
-            lastError = error?.takeIf { !cancelled }?.let { it.message ?: it.javaClass.simpleName },
+            lastError = error?.takeIf { !cancelled && !opener.offWifi }?.let { it.message ?: it.javaClass.simpleName },
         )
     }
+
+    /** The Wi-Fi can go between two files: the plan does not hold for the rest. */
+    private class WifiOpener(private val context: Context, private val wifiOnly: Boolean) : DataPackInstaller.Opener {
+        var offWifi = false
+            private set
+
+        override fun open(url: String, from: Long): DataPackInstaller.Download {
+            offWifi = wifiOnly && metered(context)
+            ensure(!offWifi) { "Wi-Fi only" }
+            return VoltDataManager.open(url, from)
+        }
+    }
+
+    private fun after(action: DataPackAction, installed: Set<String>, offWifi: Boolean) = when {
+        action.entry.id in installed -> DataPackAction.UpToDate(action.entry)
+        offWifi && action is DataPackAction.Download -> DataPackAction.WaitingForWifi(action.entry)
+        else -> action
+    }
+
+    private fun metered(context: Context): Boolean =
+        context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
 
     private fun installGroup(
         context: Context,
         transaction: DataPackTransaction,
         group: List<DataPackEntry>,
+        opener: DataPackInstaller.Opener,
         received: () -> Unit,
     ) {
         val dir = VoltPlacesStore.dir(context)
-        val files = transaction.install(group, ::open) {
+        val files = transaction.install(group, opener) {
             received()
             cancelled
         }

@@ -33,21 +33,18 @@ internal class VoltBatteryForm(
     private val ac = field(form, label(R.string.volt_garage_edit_ac, battery.maxAcKw), battery.maxAcKw?.value, false)
 
     fun applyTo(vehicle: GarageVehicle): GarageVehicle = vehicle.corrected(
-        usableKwh = decimal(capacity),
-        consumptionWhKm = shownMean() ?: decimal(consumption)?.times(VoltGarageFragment.WH_KM_PER_KWH_100KM),
-        maxDcKw = decimal(dc),
-        maxAcKw = decimal(ac),
-        healthPercent = decimal(health),
+        usableKwh = capacity.typedNumber(),
+        consumptionWhKm = shownMean() ?: consumption.typedNumber()?.times(VoltGarageFragment.WH_KM_PER_KWH_100KM),
+        maxDcKw = dc.typedNumber(),
+        maxAcKw = ac.typedNumber(),
+        healthPercent = health.typedNumber(),
     )
 
     /** The range the car shows says its mean consumption, for the active vehicle only: its level is the one known. */
     private fun shownMean(): Double? {
-        val km = decimal(range)?.takeIf { VoltGarage.selected(ctx)?.id == vehicleId }
+        val km = range.typedNumber()?.takeIf { VoltGarage.selected(ctx)?.id == vehicleId }
         val level = VoltVehicle.freshBattery()?.socPercent
         if (km == null || level == null) return null
         return DashboardFigures.meanFromRange(km, level, VoltVehicle.capacity().effectiveKwh)
     }
-
-    private fun decimal(field: EditText): Double? =
-        field.text.toString().trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
 }

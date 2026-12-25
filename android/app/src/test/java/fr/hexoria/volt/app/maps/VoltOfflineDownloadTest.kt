@@ -3,7 +3,9 @@ package fr.hexoria.volt.app.maps
 import android.content.Context
 import android.location.Location
 import android.net.ConnectivityManager
+import android.net.NetworkInfo
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -63,6 +65,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowNetwork
+import org.robolectric.shadows.ShadowNetworkInfo
 
 private const val SOMME = "France_Picardy_Somme"
 private const val OISE = "France_Picardy_Oise"
@@ -78,6 +81,7 @@ private const val BASE = "http://10.0.2.2:8788"
     instrumentedPackages = ["app.organicmaps.sdk"],
     shadows = [VoltOfflineDownloadTest.Regions::class],
 )
+@Suppress("LargeClass") // One fake phone and server for every scenario.
 class VoltOfflineDownloadTest {
     private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
     private val mocks = mutableListOf<MockedStatic<*>>()
@@ -189,6 +193,18 @@ class VoltOfflineDownloadTest {
 
     private lateinit var maps: File
 
+    /** The network in use, told as Android does when it changes. */
+    @Suppress("DEPRECATION")
+    private fun network(type: Int) {
+        val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
+        manager.setActiveNetworkInfo(
+            ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, type, 0, true, true),
+        )
+        SystemClock.sleep(2000)
+        manager.networkCallbacks.toList().forEach { it.onAvailable(ShadowNetwork.newInstance(type)) }
+        idle()
+    }
+
     @Before
     fun start() {
         // The local server is neither https nor signed: a build for Google Play refuses it, as it must.
@@ -201,6 +217,8 @@ class VoltOfflineDownloadTest {
                 listOf("FR-80", "1", "2026-12-18", "BAN", call.getArgument<String>(0), "addresses")
                     .joinToString(PlacesPacks.FIELD_SEPARATOR)
             }
+        ConnectionState.INSTANCE.initialize(app)
+        network(ConnectivityManager.TYPE_WIFI)
         mockCore()
         VoltDataManager.worker = java.util.concurrent.Executor { it.run() }
         VoltDataManager.openConnection = server::open
@@ -422,6 +440,31 @@ class VoltOfflineDownloadTest {
         assertEquals(OfflineStatus.MAPS_READY to SearchPart.UNREACHABLE, view?.status to view?.search)
     }
 
+    /** The plan was made on Wi-Fi; the Wi-Fi goes before the second file: it does not come over mobile data. */
+    @Test
+    fun withoutTheWifiTheNextPackWaits() {
+        val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
+        fun network(type: Int) = manager.setActiveNetworkInfo(
+            ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, type, 0, true, true),
+        )
+        VoltDataManager.setWifiOnly(app, true)
+        network(ConnectivityManager.TYPE_WIFI)
+        server.brokenToo = true
+        VoltDataManager.openConnection = { url ->
+            server.open(url).also { if (url.endsWith("broken.gz")) network(ConnectivityManager.TYPE_MOBILE) }
+        }
+        mapArrives(SOMME)
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertEquals(emptyList<String?>(), server.ranges)
+        assertEquals(SearchPart.WAITING_WIFI, VoltOfflineDownload.search(SOMME))
+        server.brokenToo = false
+        network(ConnectivityManager.TYPE_WIFI)
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertTrue(pack.exists())
+    }
+
     @Test
     fun aCutMapIsAskedAgainWithoutTheUser() {
         ask(SOMME)
@@ -431,6 +474,45 @@ class VoltOfflineDownloadTest {
         idle(31_000)
         assertEquals(listOf(SOMME), phone.asked)
         assertEquals(OfflineStatus.RUNNING, view?.status)
+    }
+
+    /** Asked for on Wi-Fi: the maps left do not go through on mobile data without the user. */
+    @Test
+    fun leavingTheWifiHoldsTheMapsUntilItIsBackOrTheUserAccepts() {
+        ask(SOMME, OISE)
+        phone.asked.clear()
+        network(ConnectivityManager.TYPE_MOBILE)
+        idle(20 * 60_000)
+        assertEquals(emptyList<String>(), phone.asked)
+        assertFalse(phone.status.values.any { it == CountryItem.STATUS_ENQUEUED || it == CountryItem.STATUS_PROGRESS })
+        assertEquals("both regions stay in the download", 2, view?.maps)
+        assertEquals(OfflineStatus.INTERRUPTED to true, view?.status to VoltOfflineDownload.waitingForWifi)
+        network(ConnectivityManager.TYPE_WIFI)
+        assertEquals(setOf(SOMME, OISE), phone.asked.toSet())
+        assertEquals(OfflineStatus.RUNNING to false, view?.status to VoltOfflineDownload.waitingForWifi)
+    }
+
+    @Test
+    fun aStartOnMobileDataWaitsForTheUser() {
+        ask(SOMME)
+        network(ConnectivityManager.TYPE_MOBILE)
+        restart()
+        assertEquals(emptyList<String>(), phone.asked)
+        assertTrue(VoltOfflineDownload.waitingForWifi)
+        VoltOfflineDownload.resume() // the caller asked about mobile data
+        assertEquals(listOf(SOMME), phone.asked)
+        assertFalse(VoltOfflineDownload.waitingForWifi)
+    }
+
+    @Test
+    fun acceptedMobileDataGoesOnAlone() {
+        mocks[2].`when`<Boolean> { MapManager.nativeIsDownloadOn3gEnabled() }.thenReturn(true)
+        ask(SOMME)
+        network(ConnectivityManager.TYPE_MOBILE)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        phone.asked.clear()
+        idle(31_000)
+        assertEquals(listOf(SOMME), phone.asked)
     }
 
     /** No network brings a map the phone cannot write: said at once, tried again only by the user. */

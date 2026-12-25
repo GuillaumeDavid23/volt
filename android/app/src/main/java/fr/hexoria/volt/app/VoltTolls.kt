@@ -27,6 +27,7 @@ object VoltTolls {
 
     private data class Request(val route: Pair<Double, Double>, val tollClass: TollClass?)
 
+    @Volatile
     private var asked: Request? = null
 
     @Volatile
@@ -37,17 +38,21 @@ object VoltTolls {
         val request = Request(route, tollClass)
         done?.takeIf { it.first == request }?.let { return it.second }
         if (asked == request) return null
-        // Without the route's points yet, ask again next time instead of keeping « prix inconnu » for this route.
         val flat = Framework.nativeGetRouteEnergyProfile() ?: return null
         asked = request
         val latLon = DoubleArray(flat.size / STRIDE * 2) { i -> flat[(i / 2) * STRIDE + i % 2] }
         val app = context.applicationContext
         worker.execute {
-            val loaded = tables ?: load(app).also { tables = it }
-            val booths = Framework.nativeGetTollBoothsAlong(latLon).toList()
-            val match = TollMatcher.match(booths, loaded)
-            Log.i(TAG, "booths $booths -> ${match.passages}, unmatched ${match.unmatched}")
-            done = request to TollEngine(loaded).estimate(true, match, tollClass, System.currentTimeMillis())
+            runCatching {
+                val loaded = tables ?: load(app).also { tables = it }
+                val booths = Framework.nativeGetTollBoothsAlong(latLon).toList()
+                val match = TollMatcher.match(booths, loaded)
+                Log.i(TAG, "booths $booths -> ${match.passages}, unmatched ${match.unmatched}")
+                done = request to TollEngine(loaded).estimate(true, match, tollClass, System.currentTimeMillis())
+            }.onFailure {
+                Log.e(TAG, "Tolls not worked out", it)
+                asked = null
+            }
         }
         return null
     }

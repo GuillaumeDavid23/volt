@@ -33,10 +33,10 @@ object VoltDataExport {
 
     /** Both servers' records, or null: half of someone's data would look like all of it. */
     @Suppress("SwallowedException")
-    private fun zip(app: Context): File? = try {
+    internal fun zip(app: Context): File? = try {
         val account = VoltTesters.call(app) { login, key -> export(login, key) } as? TesterReply.Ok
         val t = TelemetryPrefs(app)
-        val zip = File(app.cacheDir, "voltnav-mes-donnees.zip")
+        val zip = file(app)
         val complete = account != null && ZipOutputStream(zip.outputStream().buffered()).use { out ->
             out.putNextEntry(ZipEntry("programme.json"))
             out.write(account.text.toByteArray())
@@ -44,8 +44,17 @@ object VoltDataExport {
             out.putNextEntry(ZipEntry("telemetrie.ndjson"))
             t.deviceToken.isEmpty() || TelemetryHttp.export(t.serverUrl, t.deviceToken, out)
         }
+        if (!complete) forget(app)
         zip.takeIf { complete }
     } catch (e: IOException) {
+        forget(app)
         null
+    }
+
+    private fun file(app: Context) = File(app.cacheDir, "voltnav-mes-donnees.zip")
+
+    /** The copy goes with the data: nothing of the user stays on the phone after a deletion. */
+    internal fun forget(app: Context) {
+        file(app).delete()
     }
 }

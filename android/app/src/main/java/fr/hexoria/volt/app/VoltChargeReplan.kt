@@ -9,6 +9,7 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
@@ -62,19 +63,46 @@ object VoltChargeReplan {
         val profile = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.estimator
         val prefs = VoltChargeTariffs.plannerPrefs(activity)
+        val wished = VoltDestinationCharge.onRoute(prefs)
+        val usual = VoltDestinationCharge.whileDriving(prefs)
+        val excluded = VoltDriverChoices.choices.excluded.toSet()
         val asked = tripNow(activity)
         worker.execute {
-            val stations = VoltRouteCharging.stationsAlong(corridor)
+            val stations = VoltChargeAvailability.mark(VoltRouteCharging.stationsAlong(corridor))
             val planned = ChargeReplanner.matching(stations, stops)
-            val result = ChargeReplanner(EVRoutePlanner(profile, estimator))
-                .replan(corridor.segments, travelledKm, socPercent, stations, planned, prefs)
+            val trip = ChargeReplanner.Trip(
+                corridor.segments,
+                travelledKm,
+                socPercent,
+                stations,
+                planned,
+                excluded,
+                wished,
+                usual,
+            )
+            val result = checked(ChargeReplanner(EVRoutePlanner(profile, estimator)), trip)
             main.post {
-                if (activity.isFinishing) return@post
+                // Destroyed: the screen was turned meanwhile, a dialog on it would crash.
+                if (activity.isFinishing || activity.isDestroyed) return@post
                 // Another trip, other stops or another vehicle meanwhile: the answer is not about this one.
                 if (tripNow(activity) != asked) return@post onDone()
                 show(activity, socPercent.roundToInt(), result, Context(asked, planned), onDone, onChargeMore)
             }
         }
+    }
+
+    /** Worker: the new stops with the router's answer on how to reach them, chosen again when one cannot be. */
+    private fun checked(replanner: ChargeReplanner, first: ChargeReplanner.Trip): Replan {
+        var trip = first
+        var result = replanner.replan(trip)
+        repeat(MAX_ACCESS_CHECKS) {
+            val unknown = (result as? Replan.NewStops)?.plan?.stops?.map { it.stationOnRoute }.orEmpty()
+                .filter { it.nearFastRoad && it.access == AccessCheck.NOT_ASKED }
+            val ticket = VoltStationAccess.askFromWorker(unknown) ?: return result
+            trip = trip.copy(stations = VoltStationAccess.applied(trip.stations, ticket, "after charge"))
+            result = replanner.replan(trip)
+        }
+        return result
     }
 
     @Suppress("LongParameterList")
@@ -191,4 +219,5 @@ object VoltChargeReplan {
     }
 
     private const val M_PER_KM = 1000.0
+    private const val MAX_ACCESS_CHECKS = 3
 }

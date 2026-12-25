@@ -66,12 +66,16 @@
   <string name="volt_car_battery_percent">%1$d\u00A0%%</string>
   <string name="volt_car_battery_correct">Correct the level</string>
   <string name="volt_car_battery_save">Save</string>
-  <string name="volt_car_battery_plus">+ 5 points</string>
-  <string name="volt_car_battery_minus">− 5 points</string>
+  <string name="volt_car_battery_plus">5 points more</string>
+  <string name="volt_car_battery_minus">5 points less</string>
   <!-- Android Auto: road events ahead. -->
   <string name="volt_car_events">Events on the route</string>
   <string name="volt_car_events_none">No event reported ahead</string>
   <!-- Android Auto: trip preparation and lost position. -->
+  <string name="volt_car_tile_charging">Charging</string>
+  <string name="volt_car_tile_eat">Restaurants</string>
+  <string name="volt_car_big_font">Large map text</string>
+  <string name="volt_car_trip">Trip</string>
   <string name="volt_car_position_waiting">Waiting for your position</string>
   <string name="volt_car_position_check">Check that location is on, on the phone. The route is computed as soon as the position comes.</string>
   <string name="volt_car_start_waiting">Waiting for your position. Tap Start again once the route leaves from here.</string>

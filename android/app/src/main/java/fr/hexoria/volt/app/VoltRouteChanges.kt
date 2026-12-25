@@ -4,6 +4,7 @@ import android.content.Context
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -19,8 +20,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * After stops are added to a planned route (by the driver or the charging planner), shows how the route changed
- * when the change is large and lets the driver take the stops back. The engine already keeps the chosen route as
+ * After the driver adds stops to a planned route, shows how the route changed when the change is large and lets them
+ * take the stops back. VoltNav's own charging stops are not asked about: the trip panel shows them, and taking one off
+ * here would only have it planned again. The engine already keeps the chosen route as
  * much as it can (stop placed where that route passes); this is the check the driver sees.
  */
 object VoltRouteChanges {
@@ -52,8 +54,11 @@ object VoltRouteChanges {
         noticeVehicleSize(current)
         if (before == null) return
         val added = RouteChange.addedStops(before.stops, current.stops) ?: return
+        val own = VoltAutoStops.onRoute()
+        val byDriver = added.map { current.stops[it] }.filterNot { s -> own.any { s.sameAs(it.asStop()) } }
+        if (byDriver.isEmpty()) return
         val delta = RouteChange.delta(before, current)
-        if (RouteChange.isImportant(before, delta)) show(delta, added)
+        if (RouteChange.isImportant(before, delta)) show(delta, byDriver)
     }
 
     /**
@@ -100,9 +105,7 @@ object VoltRouteChanges {
 
     private fun snapshot(): RouteSnapshot? {
         val summary = Framework.nativeGetRouteSummary() ?: return null
-        val stops = Framework.nativeGetRoutePoints().map {
-            RouteStop(it.mLat, it.mLon, intermediate = it.mPointType == RouteMarkType.Intermediate)
-        }
+        val stops = Framework.nativeGetRoutePoints().map { it.asStop() }
         val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
         // Energy is told in kWh: nothing to say for a vehicle that burns fuel.
         val electric = appContext?.let { VoltGarage.selected(it) }?.powertrain?.burnsFuel != true
@@ -110,7 +113,9 @@ object VoltRouteChanges {
         return RouteSnapshot(stops, summary[0], summary[1], summary[2], kwh)
     }
 
-    private fun show(delta: RouteDelta, added: List<Int>) {
+    private fun RouteMarkData.asStop() = RouteStop(mLat, mLon, intermediate = mPointType == RouteMarkType.Intermediate)
+
+    private fun show(delta: RouteDelta, added: List<RouteStop>) {
         val app = appContext ?: return
         val activity = MwmApplication.from(app).topActivity ?: return
         MaterialAlertDialogBuilder(activity)
@@ -126,9 +131,12 @@ object VoltRouteChanges {
             .show()
     }
 
-    /** Removes the added stops (intermediate index = position in the list minus the start), then rebuilds once. */
-    private fun undo(added: List<Int>) {
-        val indices = added.map { it - 1 }.sortedDescending()
+    /** Removes the added stops still on the route, wherever they are in it now, then rebuilds once. */
+    internal fun undo(added: List<RouteStop>) {
+        if (!RoutingController.get().isPlanning) return
+        val indices = Framework.nativeGetRoutePoints().filter { p -> added.any { it.sameAs(p.asStop()) } }
+            .map { it.mIntermediateIndex }.sortedDescending()
+        if (indices.isEmpty()) return
         for (index in indices.dropLast(1)) Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, index)
         RoutingController.get().removeStop(RouteMarkType.Intermediate, indices.last())
     }

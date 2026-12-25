@@ -376,6 +376,32 @@ void CalcCrossMwmConnectors(string const & path, string const & mwmFile, string 
   LOG(LINFO, ("Transitions count =", builder.GetTransitionsCount(), "elapsed:", timer.ElapsedSeconds(), "seconds"));
 }
 
+// VoltNav: a road below tertiary, as HighwayCategory::Minor in IndexGraphStarter::GetHighwayCategory().
+// Leaps only join transitions on the other roads and ferries, as in the Organic Maps maps: weights for every
+// track or lane crossing a border made the section 5 times bigger and the leaps search slow (25/12/2026).
+bool IsMinorForLeaps(IndexGraph & graph, Segment const & segment)
+{
+  auto const type = graph.GetRoadGeometry(segment.GetFeatureId()).GetHighwayType();
+  if (!type)
+    return false;
+  switch (*type)
+  {
+  case HighwayType::HighwayMotorway:
+  case HighwayType::HighwayMotorwayLink:
+  case HighwayType::HighwayTrunk:
+  case HighwayType::HighwayTrunkLink:
+  case HighwayType::HighwayPrimary:
+  case HighwayType::HighwayPrimaryLink:
+  case HighwayType::HighwaySecondary:
+  case HighwayType::HighwaySecondaryLink:
+  case HighwayType::HighwayTertiary:
+  case HighwayType::HighwayTertiaryLink:
+  case HighwayType::RouteFerry:
+  case HighwayType::RouteShuttleTrain: return false;
+  default: return true;
+  }
+}
+
 template <typename CrossMwmId>
 void FillWeights(string const & path, string const & mwmFile, string const & country,
                  CountryParentNameGetterFn const & countryParentNameGetterFn,
@@ -412,7 +438,11 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
   uint32_t const numEnters = connector.GetNumEnters();
   std::vector<Segment> enters;
   enters.reserve(numEnters);
-  connector.ForEachEnter([&](uint32_t, Segment const & enter) { enters.push_back(enter); });
+  connector.ForEachEnter([&](uint32_t, Segment const & enter)
+  {
+    if (!IsMinorForLeaps(graph, enter))
+      enters.push_back(enter);
+  });
 
   // Volt: each wave is independent, so waves can run on several threads, each with its own graph
   // (geometry caches are not thread-safe). Results go to std::map, so the output does not depend
@@ -457,6 +487,8 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
 
     connector.ForEachExit([&](uint32_t, Segment const & exit)
     {
+      if (IsMinorForLeaps(graph, exit))
+        return;
       auto const it = visitedVertexes.find(exit.GetFeatureId());
       if (it == visitedVertexes.cend())
         return;

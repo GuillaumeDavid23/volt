@@ -2,6 +2,14 @@
 <!-- Alpha 4.5 (A3 hybride), guidance: banner, energy trio, commands. Strings in English, French in values-fr. -->
 <resources>
   <string name="volt_nav_then">Then</string>
+  <!-- Banner and notification when the guidance has nothing current to say (VoltGuidanceSignal). -->
+  <string name="volt_nav_lost_title">Position lost</string>
+  <string name="volt_nav_lost_hint">Waiting for the GPS signal</string>
+  <string name="volt_nav_lost_last">Last instruction: %1$s</string>
+  <string name="volt_nav_recalc_title">New route…</string>
+  <string name="volt_nav_recalc_hint">You left the route, another one is being computed.</string>
+  <string name="volt_nav_off_title">Off the route</string>
+  <string name="volt_nav_off_hint">No other route yet, VoltNav tries again as you drive.</string>
   <string name="volt_nav_step_line">Next charge: %1$s</string>
   <string name="volt_nav_step_soc">%1$d %% planned</string>
   <string name="volt_nav_planned">planned</string>

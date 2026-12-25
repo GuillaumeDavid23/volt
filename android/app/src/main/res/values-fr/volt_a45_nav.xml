@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="volt_nav_then">Puis</string>
+  <string name="volt_nav_lost_title">Position perdue</string>
+  <string name="volt_nav_lost_hint">En attente du signal GPS</string>
+  <string name="volt_nav_lost_last">Dernière indication\u00A0: %1$s</string>
+  <string name="volt_nav_recalc_title">Recalcul…</string>
+  <string name="volt_nav_recalc_hint">Vous avez quitté l’itinéraire, un autre est en cours de calcul.</string>
+  <string name="volt_nav_off_title">Hors itinéraire</string>
+  <string name="volt_nav_off_hint">Pas encore d’autre itinéraire, VoltNav réessaie en roulant.</string>
   <string name="volt_nav_step_line">Prochaine recharge\u00A0: %1$s</string>
   <string name="volt_nav_step_soc">%1$d %% prévus</string>
   <string name="volt_nav_planned">prévu</string>

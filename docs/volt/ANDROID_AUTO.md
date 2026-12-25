@@ -160,6 +160,8 @@ VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
 20. Trajet avec recharge : même durée dans la voiture et sur le téléphone avant de démarrer.
 21. Options de trajet changées en guidage : un message dit qu'elles s'appliquent au prochain calcul.
 22. Question de batterie affichée à l'entrée d'une zone de danger : la question reste, l'alerte de zone vient après.
+23. Destination envoyée à VoltNav pendant un guidage : un message demande de terminer d'abord le guidage, qui continue.
+24. Arrivée : l'annonce est entendue en entier ; un guidage arrêté en route se tait tout de suite.
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 

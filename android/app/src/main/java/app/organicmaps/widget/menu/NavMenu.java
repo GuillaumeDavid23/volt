@@ -350,8 +350,11 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void refreshBattery()
   {
-    if (mLastInfo != null && RoutingController.get().isNavigating())
-      updateBattery(mLastInfo, VoltNavTrip.panel(mActivity, mLastInfo));
+    if (mLastInfo == null || !RoutingController.get().isNavigating())
+      return;
+    updateBattery(mLastInfo, VoltNavTrip.panel(mActivity, mLastInfo));
+    // Without a position, the last distance in the zone is no longer true.
+    updateDangerZone();
   }
 
   private void updateBattery(@NonNull RoutingInfo info, @Nullable VoltNavTrip.Panel panel)

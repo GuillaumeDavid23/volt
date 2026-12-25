@@ -21,6 +21,7 @@
       android:orientation="vertical">
 
       <TextView
+        android:id="@+id/volt_resume_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/volt_resume_label"
@@ -63,6 +64,7 @@
           android:id="@+id/volt_resume_battery"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
+          android:layout_marginEnd="@dimen/volt_space_m"
           android:drawablePadding="@dimen/volt_space_xs"
           android:gravity="center_vertical"
           android:textAppearance="@style/Volt.TextAppearance.Strong"
@@ -74,19 +76,49 @@
           android:id="@+id/volt_resume_vehicle"
           android:layout_width="0dp"
           android:layout_height="wrap_content"
-          android:layout_marginStart="@dimen/volt_space_m"
           android:layout_weight="1"
           android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
           tools:text="Peugeot e-208" />
       </LinearLayout>
 
-      <TextView
-        android:id="@+id/volt_resume_charging"
+      <LinearLayout
+        android:id="@+id/volt_resume_charge"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_xs"
-        android:text="@string/volt_resume_charging"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:background="@drawable/bg_volt_prep_tile"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/volt_space_m">
+
+        <ImageView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:importantForAccessibility="no"
+          android:src="@drawable/ic_volt_hex_charge" />
+
+        <LinearLayout
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_m"
+          android:layout_weight="1"
+          android:orientation="vertical">
+
+          <TextView
+            android:id="@+id/volt_resume_charge_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Volt.TextAppearance.Strong"
+            tools:text="Charge started 25 min ago" />
+
+          <TextView
+            android:id="@+id/volt_resume_charge_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+            tools:text="Target 80 %. You will confirm the level before leaving." />
+        </LinearLayout>
+      </LinearLayout>
 
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_resume_yes"

@@ -76,7 +76,10 @@
   <string name="volt_resume_abandon">Give up this trip</string>
   <string name="volt_resume_keep">Keep this trip</string>
   <string name="volt_resume_left">%1$s left</string>
-  <string name="volt_resume_charging">A charging session was in progress</string>
+  <!-- %1$s: "25 min ago", "today at 10:06". -->
+  <string name="volt_resume_label_when">Trip interrupted %1$s</string>
+  <string name="volt_resume_charge_started">Charge started %1$s</string>
+  <string name="volt_resume_charge_target">Target %1$d\u00A0%%. You will confirm the level before leaving.</string>
   <string name="volt_resume_waiting">Waiting for your position. Tap Start again once the route starts from here.</string>
   <string name="volt_resume_vehicle_gone">This trip\'s car is no longer in your garage. The trip is planned with the selected car.</string>
   <string name="volt_start_preparing">Your trip is still being prepared.</string>

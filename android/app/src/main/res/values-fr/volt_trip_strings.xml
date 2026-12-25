@@ -74,7 +74,9 @@
   <string name="volt_resume_abandon">Abandonner ce trajet</string>
   <string name="volt_resume_keep">Garder ce trajet</string>
   <string name="volt_resume_left">Reste %1$s</string>
-  <string name="volt_resume_charging">Une recharge était en cours</string>
+  <string name="volt_resume_label_when">Trajet interrompu %1$s</string>
+  <string name="volt_resume_charge_started">Recharge commencée %1$s</string>
+  <string name="volt_resume_charge_target">Objectif %1$d\u00A0%%. Vous confirmerez le niveau avant de repartir.</string>
   <string name="volt_resume_waiting">En attente de votre position. Touchez à nouveau Démarrer quand l\'itinéraire partira d\'ici.</string>
   <string name="volt_resume_vehicle_gone">La voiture de ce trajet n\'est plus dans votre garage. Le trajet est calculé avec la voiture sélectionnée.</string>
   <string name="volt_start_preparing">Votre trajet est encore en préparation.</string>

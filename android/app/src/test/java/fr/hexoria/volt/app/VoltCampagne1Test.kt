@@ -51,7 +51,7 @@ class VoltCampagne1Test {
     fun resumeCardShowsHoursAndMinutesLikeTheTripSheet() {
         // Campaign: « Reste 61 km et 57 min » from the router's drive alone, « 1:04 » style elsewhere.
         fun left(km: Double?, seconds: Double?) =
-            VoltResumeSheet.left(context, ResumeCard.of(snapshot(km, seconds), ResumeLevel.Asked(null, null), false))
+            VoltResumeSheet.left(context, ResumeCard.of(snapshot(km, seconds), ResumeLevel.Asked(null, null)))
         assertEquals("Reste 61 km · 1\u00A0h\u00A004", left(61.0, 3840.0))
         assertEquals("Reste 61 km · 57\u00A0min", left(61.0, 57 * 60.0))
         assertEquals("Reste 61 km", left(61.0, null))

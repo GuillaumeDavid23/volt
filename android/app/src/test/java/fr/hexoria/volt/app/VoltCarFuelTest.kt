@@ -43,7 +43,10 @@ class VoltCarFuelTest {
         val level = Sourced.estimated(6.0)
         val needed = use(level, RefuelNeed.NEEDED, within = 47.0)
         assertEquals(
-            listOf("6 l · estimation · Plein à prévoir d'ici 40 km environ", "≈ 4,1 l · 5,2 l/100 km"),
+            listOf(
+                "6 l · estimation · Plein à prévoir d'ici 40 km environ, pour garder 50 km de réserve",
+                "≈ 4,1 l · 5,2 l/100 km",
+            ),
             lines(level, outlook(needed, Money.unknown("price"), MissingFigure.ENERGY_PRICE)),
         )
     }

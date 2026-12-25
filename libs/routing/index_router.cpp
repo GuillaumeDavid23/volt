@@ -386,14 +386,18 @@ void IndexRouter::ClearRouteCalculationState()
   m_dataSource.FreeHandles();
 }
 
-void IndexRouter::ClearState()
+void IndexRouter::RetireRoute()
 {
   ClearRouteCalculationState();
 
-  // Drop the adjust-cache for both the active and the alternative route so a later (re)build
-  // can't accidentally AdjustRoute against state from a cancelled session.
+  // Drop the adjust-cache so a later (re)build can't accidentally AdjustRoute against state from a cancelled session.
   m_lastRoute.reset();
   m_lastFakeEdges.reset();
+}
+
+void IndexRouter::ClearState()
+{
+  RetireRoute();
   m_variants.clear();
   m_activeVariant = 0;
   m_pendingAlternatives.reset();
@@ -701,7 +705,17 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
 void IndexRouter::DropAlternatives()
 {
-  if (std::exchange(m_pendingAlternatives, std::nullopt))
+  if (!m_pendingAlternatives)
+    return;
+  m_pendingAlternatives.reset();
+  ClearRouteCalculationState();
+  // The next request for this trip looks for them again.
+  m_trip.reset();
+}
+
+void IndexRouter::SuspendAlternatives()
+{
+  if (m_pendingAlternatives)
     ClearRouteCalculationState();
 }
 
@@ -742,7 +756,9 @@ RouterResultCode IndexRouter::CalculateAlternatives(RouterDelegate const & deleg
     LOG(LERROR, ("Can't find alternatives:", e.what()));
     m_pendingAlternatives.reset();
     m_variants.resize(1);
+    // The trip has one route: said, or the app would wait for the others for ever.
     result.m_routes.clear();
+    result.m_routes.emplace_back(static_cast<RouteBase const &>(request->m_active));
     return RouterResultCode::InternalError;
   }
   m_pendingAlternatives.reset();

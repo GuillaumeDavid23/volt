@@ -76,8 +76,8 @@ void RoutingSession::OnAlternatives(std::shared_ptr<RoutesResult> const & altern
   m_tripVariants->m_activeIdx = 0;
   // The trip's direct route still on screen without its variants: draw them with it, same indices.
   bool shown = false;
-  if (m_lastResult && m_lastResult->m_routesId == alternatives->m_routesId &&
-      m_state == SessionState::RouteNotStarted && m_lastResult->m_routes.size() == 1)
+  if (m_checkpoints.GetPoints().size() == 2 && m_state == SessionState::RouteNotStarted &&
+      m_lastResult->m_routes.size() == 1)
   {
     if (alternatives->m_voltActiveDiffMidpoint && alternatives->m_routes.size() > 1)
       m_lastResult->m_routes.front().SetDiffMidpoint(*alternatives->m_voltActiveDiffMidpoint);
@@ -92,12 +92,12 @@ void RoutingSession::OnAlternatives(std::shared_ptr<RoutesResult> const & altern
 bool RoutingSession::SelectTripVariant(size_t idx)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  if (!m_tripVariants || idx >= m_tripVariants->m_routes.size())
+  if (!m_tripVariants || !m_lastResult || idx >= m_tripVariants->m_routes.size())
     return false;
   if (idx == m_tripVariants->m_activeIdx)
     return true;
   // The direct route drawn with its variants: the usual swap, which tells the router too.
-  if (m_lastResult && m_lastResult->m_routesId == m_tripVariants->m_routesId &&
+  if (m_lastResult->m_voltTripId == m_tripVariants->m_routesId &&
       m_lastResult->m_routes.size() == m_tripVariants->m_routes.size())
     return SwapActiveAlternative(idx);
   if (!m_router->SelectTripVariant(m_tripVariants->m_routesId, idx))
@@ -111,7 +111,7 @@ void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeou
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   CHECK(m_router, ());
   m_checkpoints = checkpoints;
-  m_router->ClearState();
+  m_router->RetireRoute();
 
   m_isFollowing = false;
   m_routingRebuildCount = -1;  // -1 for the first rebuild.
@@ -337,17 +337,21 @@ bool RoutingSession::IsFollowing() const
   return m_isFollowing;
 }
 
-void RoutingSession::Reset()
+void RoutingSession::Reset(bool keepTrip)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(m_router != nullptr, ());
 
   RemoveRoute();
-  m_tripVariants.reset();
+  if (!keepTrip)
+    m_tripVariants.reset();
   m_voltArrival.Reset();
   m_voltArrivalProbable = false;
   SetState(SessionState::NoValidRoute);
-  m_router->ClearState();
+  if (keepTrip)
+    m_router->RetireRoute();
+  else
+    m_router->ClearState();
   m_routePlanningOptions.reset();
 
   m_passedDistanceOnRouteMeters = 0.0;
@@ -828,7 +832,7 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
     return false;
 
   m_lastResult->m_activeIdx = idx;
-  if (m_tripVariants && m_tripVariants->m_routesId == m_lastResult->m_routesId)
+  if (m_tripVariants && m_tripVariants->m_routesId == m_lastResult->m_voltTripId)
     m_tripVariants->m_activeIdx = idx;
   // Promote the newly-active RouteBase to a followed Route, preserving the session's routing settings.
   auto route = std::make_shared<Route>(m_lastResult->GetActive());

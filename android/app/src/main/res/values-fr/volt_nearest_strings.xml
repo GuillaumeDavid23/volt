@@ -15,6 +15,7 @@
   <string name="volt_nearest_kw_car">%1$d kW pour votre véhicule</string>
   <string name="volt_nearest_no_price">prix non disponible</string>
   <string name="volt_nearest_no_position">Position inconnue : la liste est autour de la carte affichée, pas autour de vous.</string>
+  <string name="volt_nearest_search_anyway">Chercher quand même</string>
   <string name="volt_nearest_old_position">Position trop ancienne ou imprécise : distances depuis votre dernière position connue.</string>
   <string name="volt_nearest_under_reserve">arrivée estimée sous la réserve de 5 %%</string>
   <string name="volt_nearest_kw_site">jusqu’à %1$d kW sur le site</string>

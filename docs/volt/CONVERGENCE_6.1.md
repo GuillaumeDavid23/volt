@@ -16,7 +16,7 @@
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 26 | 37 | 4 | 0 | 0 | 24 | 42 | 0 |
 | OBD2 | 6 | 16 | 4 | 6 | 6 | 0 | 0 | 0 | 16 | 0 |
 | Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
-| Recharge | 7, 8 | 29 | 13 | 13 | 3 | 0 | 0 | 13 | 15 | 1 |
+| Recharge | 7, 8 | 29 | 16 | 11 | 2 | 0 | 0 | 11 | 17 | 1 |
 | Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 8 | 8 | 1 | 0 | 9 | 49 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 12 | 4 | 2 | 0 | 12 | 32 | 6 |
@@ -24,7 +24,7 @@
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 7 | 4 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 276 | 137 | 53 | 34 | 25 | 91 | 287 | 44 |
+| **Total** |  | 540 | 279 | 135 | 52 | 34 | 25 | 89 | 289 | 44 |
 
 <!-- /cahier:chantiers -->
 
@@ -47,7 +47,9 @@ Un autre point empêche de déclarer le P0 clos : le plantage natif vu en roulan
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
 | Pseudo obligatoire intégré, à voir à l'écran ; serveur pas encore mis à jour | 25.3 | Testeurs, Application, Guillaume | émulateur, puis serveur sur accord |
 | Hybride rechargeable et stations avec vrais prix : codés, jamais vus à l'écran | 9.13 à 9.20, 10.1 à 10.10, 32.20 | Énergie, Application | émulateur |
-| Longs trajets électriques et cinq anciens échecs pas rejoués | D1, D3 à D5, D7, D8, M3, M10, 7.13 | Énergie, Maps | banc puis émulateur |
+| Annecy sans autoroute : 30 calculs sur 420 échouent encore au banc, défaut du routeur | D4, D7 | Maps | code, puis nouveau banc |
+| Longs trajets électriques recalculés au banc, pas encore vus à l'écran | D1, D3, D5, D8, M3, M10, 7.13 | Énergie, Application | émulateur |
+| Hybride rechargeable : l'écran ne permettait pas de saisir le carburant, corrigé dans la PR 201 | 10.4 à 10.6 | Énergie, Application | intégration puis émulateur |
 | Liste de recherche qui bouge pendant la frappe : dernier réglage à rejouer | 12.6, 12.7, A34 | Recherche, Application | émulateur |
 | Android Auto de la 6.1 jamais affiché, dictée comprise | section 21, A52 | Android Auto | simulateur puis voiture |
 | Android Auto pouvait fermer VoltNav au cinquième écran d'affilée : corrigé et intégré, à voir | 21.1, 21.7 | Android Auto, Application | simulateur |
@@ -226,7 +228,7 @@ Vu sur émulateur avec la 6.1, ou en service sur le serveur. Une case vide dans 
 
 <!-- cahier:integre -->
 
-276 demandes.
+279 demandes.
 
 ### Validé en voiture (0)
 
@@ -236,7 +238,7 @@ Aucune.
 
 Aucune.
 
-### Validé sur émulateur (208)
+### Validé sur émulateur (211)
 
 - **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
 - **1.3** Accélérer le recalcul en cas de changement de route.
@@ -272,11 +274,14 @@ Aucune.
 - **7.6** Prendre en compte les connecteurs compatibles.
 - **7.12** Améliorer le calcul de l'accès routier aux bornes.
 - **7.16** Proposer des bornes alternatives.
+- **7.17** Recalculer les arrêts en cours de trajet.
 - **7.18** Permettre de modifier ou supprimer un arrêt.
 - **7.19** Fiabiliser la reprise de navigation après une recharge.
 - **7.20** Gérer la fermeture de l'application pendant une recharge.
 - **7.22** Ne pas relancer plusieurs fois la même procédure de reprise.
 - **8.1** Détecter lorsqu'une recharge devient nécessaire.
+- **8.2** Afficher un bandeau simple proposant une recharge avec les choix Oui/Non.
+- **8.6** Éviter de proposer une recharge intermédiaire inutile si la destination dispose d'une solution de recharge et reste atteignable.
 - **9.1** Ajouter un véritable mode véhicule thermique.
 - **9.2** Configurer le type de carburant.
 - **9.3** Configurer la capacité du réservoir.

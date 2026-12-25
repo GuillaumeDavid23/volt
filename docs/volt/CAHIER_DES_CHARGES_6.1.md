@@ -35,7 +35,7 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 270 cases cochées.
+540 demandes, 273 cases cochées.
 
 | État | Demandes |
 | --- | --- |
@@ -43,9 +43,9 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | En développement | 19 |
 | Codé mais non intégré | 12 |
 | Intégré | 0 |
-| Compilé | 53 |
-| Testé automatiquement | 137 |
-| Validé sur émulateur | 208 |
+| Compilé | 52 |
+| Testé automatiquement | 135 |
+| Validé sur émulateur | 211 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
@@ -56,9 +56,9 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Suite | Demandes |
 | --- | --- |
 | développement | 25 |
-| essai émulateur | 91 |
-| essai téléphone | 212 |
-| essai voiture | 75 |
+| essai émulateur | 89 |
+| essai téléphone | 211 |
+| essai voiture | 78 |
 | geste ou décision de Guillaume | 32 |
 | dépendance externe | 12 |
 | après la 6.1 | 9 |
@@ -287,15 +287,15 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **7.12** Améliorer le calcul de l'accès routier aux bornes.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/StationAccess.kt`, `libs/routing/volt_access.cpp` ; Kona : 1 arrêt, 0 « à confirmer » (PR 178). Suite : essai téléphone. Modules : charge, routing.
 - [ ] **7.13** Éviter les bornes situées de l'autre côté d'une autoroute sans accès direct.
-  - État : **Compilé**. Constat : Accès réel calculé par la route. Reste : Cas des aires opposées à revoir dans l'app sur les longs trajets de référence. Suite : essai émulateur. Modules : charge, routing.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Accès réel calculé par la route. Reste : Aller et retour à voir dans l'application (scénario 26). Suite : essai émulateur. Modules : charge, routing.
 - [ ] **7.14** Prendre en compte les horaires et restrictions d'accès.
   - État : **Testé automatiquement**. Preuve : Bornes en accès réservé retirées ; borne déclarée fermée à l'heure du passage évitée ou signalée (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargerHours.kt`, PR 196). Reste : À voir dans l'application. Jours fériés inconnus des opérateurs. Suite : essai émulateur. Modules : charge.
 - [ ] **7.15** Afficher les informations de disponibilité lorsque fiables.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeAvailability.kt` : jamais « libre » sans source fraîche. Reste : Aucune disponibilité en direct généralisée. Suite : dépendance externe. Nature : exploratoire. Modules : charge.
 - [x] **7.16** Proposer des bornes alternatives.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltStopReplace.kt`. Suite : essai téléphone. Modules : charge.
-- [ ] **7.17** Recalculer les arrêts en cours de trajet.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeReplanner.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltChargeReplan.kt`. Reste : Rejeu des PR 183 en cours. Suite : essai émulateur. Modules : charge, navigation.
+- [x] **7.17** Recalculer les arrêts en cours de trajet.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeReplanner.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltChargeReplan.kt`. Rejoué sur émulateur, position simulée (PR 183). Suite : essai voiture. Modules : charge, navigation.
 - [x] **7.18** Permettre de modifier ou supprimer un arrêt.
   - État : **Validé sur émulateur**. Preuve : Remplacer ou retirer, borne retirée non reproposée. Suite : essai téléphone. Modules : charge, trip.
 - [ ] **7.19** Fiabiliser la reprise de navigation après une recharge.
@@ -303,7 +303,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **7.20** Gérer la fermeture de l'application pendant une recharge.
   - État : **Validé sur émulateur**. Preuve : App tuée deux fois pendant la charge, reprise correcte (PR 133). Suite : essai téléphone. Modules : charge, trip.
 - [ ] **7.21** Gérer le redémarrage du téléphone pendant une recharge.
-  - État : **Testé automatiquement**. Preuve : État écrit sur le téléphone (`android/app/src/main/java/fr/hexoria/volt/app/VoltChargeStore.kt`). Reste : Redémarrage complet du téléphone non joué. Suite : essai téléphone. Modules : charge, trip.
+  - État : **Testé automatiquement**. Preuve : État écrit sur le téléphone (`android/app/src/main/java/fr/hexoria/volt/app/VoltChargeStore.kt`). Reste : Redémarrage complet du téléphone non joué. Suite : essai émulateur. Modules : charge, trip.
 - [x] **7.22** Ne pas relancer plusieurs fois la même procédure de reprise.
   - État : **Validé sur émulateur**. Preuve : Une seule reprise vue après deux arrêts forcés. Suite : essai téléphone. Modules : charge, trip.
 
@@ -311,16 +311,16 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 
 - [x] **8.1** Détecter lorsqu'une recharge devient nécessaire.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/EnRouteCharge.kt` ; alerte vue au départ. À savoir : En roulant : à revoir. Suite : essai voiture. Modules : charge, navigation.
-- [ ] **8.2** Afficher un bandeau simple proposant une recharge avec les choix Oui/Non.
-  - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltQuestionCard.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ask/DriverQuestion.kt`. Reste : PR 187 en cours de rejeu. Suite : essai émulateur. Modules : charge, navigation.
+- [x] **8.2** Afficher un bandeau simple proposant une recharge avec les choix Oui/Non.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltQuestionCard.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ask/DriverQuestion.kt`. Rejoué sur émulateur, position simulée (PR 187). Suite : essai voiture. Modules : charge, navigation.
 - [ ] **8.3** Ne pas interrompre inutilement la navigation.
   - État : **Compilé**. Preuve : Le guidage n'est pas quitté ; aucune saisie demandée en roulant (PR 187). Reste : À voir sur émulateur puis en voiture. Suite : essai voiture. Modules : charge, navigation.
 - [ ] **8.4** Permettre de déclarer les lieux où l'utilisateur peut recharger.
   - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltUsualCharge.kt` : recharge à domicile ou au travail et sa puissance. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Pas relevé dans les essais émulateur. Suite : essai émulateur. Modules : charge, vehicle.
 - [ ] **8.5** Identifier notamment le domicile, le travail et les lieux habituels.
   - État : **Testé automatiquement**. Preuve : Domicile, travail et tout lieu où le conducteur a dit pouvoir recharger (PR 196). Reste : À voir dans l'application. Suite : essai émulateur. Modules : charge, vehicle.
-- [ ] **8.6** Éviter de proposer une recharge intermédiaire inutile si la destination dispose d'une solution de recharge et reste atteignable.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/DestinationCharge.kt`. Reste : PR 183 en cours de rejeu. Suite : essai émulateur. Modules : charge, navigation.
+- [x] **8.6** Éviter de proposer une recharge intermédiaire inutile si la destination dispose d'une solution de recharge et reste atteignable.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/DestinationCharge.kt`. Rejoué sur émulateur, position simulée (PR 183). Suite : essai voiture. Modules : charge, navigation.
 - [ ] **8.7** Respecter les marges de sécurité définies par l'utilisateur.
   - État : **Testé automatiquement**. Preuve : Réserve d'arrivée souple ou stricte (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt`). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : charge, energy.
 
@@ -335,13 +335,13 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 - [x] **9.3** Configurer la capacité du réservoir.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/FuelTank.kt`, niveau limité à la taille du réservoir. Suite : essai téléphone. Modules : fuel, vehicle.
 - [ ] **9.4** Configurer la consommation moyenne.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/FuelTank.kt`, niveau limité à la taille du réservoir. Reste : Pas relevé dans les essais. Suite : essai émulateur. Modules : fuel, vehicle.
+  - État : **Testé automatiquement**. Preuve : Champ consommation du formulaire (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelForm.kt`). Reste : Pas relevé dans les essais. Suite : essai émulateur. Modules : fuel, vehicle.
 - [ ] **9.5** Estimer le carburant consommé sur un trajet.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`. Reste : Aucun trajet réel. Suite : essai voiture. Modules : fuel.
 - [ ] **9.6** Estimer le coût du trajet.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/TripCostEngine.kt`. Reste : Pas relevé dans les essais. Suite : essai émulateur. Modules : fuel, cost.
 - [x] **9.7** Estimer l'autonomie restante.
-  - État : **Validé sur émulateur**. Preuve : Risque de panne sèche dit, sans inventer de station. À savoir : Justesse à mesurer sur un vrai véhicule. Suite : essai téléphone. Modules : fuel.
+  - État : **Validé sur émulateur**. Preuve : Risque de panne sèche dit, sans inventer de station. Niveau inconnu : la préparation le demande (PR 201, à intégrer). À savoir : Justesse à mesurer sur un vrai véhicule. Suite : essai téléphone. Modules : fuel.
 - [ ] **9.8** Proposer des itinéraires économes en carburant.
   - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`. Reste : Jamais vu à l'écran. Suite : essai émulateur. Modules : fuel, routing.
 - [ ] **9.9** Prendre en compte le dénivelé, la météo et la vitesse.
@@ -363,7 +363,7 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 - [ ] **9.17** Ne jamais déclarer une station ouverte sans information suffisante.
   - État : **Testé automatiquement**. Preuve : Inconnu reste inconnu (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelText.kt`), jamais « ouvert » ; règle vérifiée par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : fuel.
 - [ ] **9.18** Proposer les stations les plus intéressantes selon le trajet.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Reste : Pas vu sur émulateur avec de vrais prix. Suite : essai émulateur. Modules : fuel, trip.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Niveau inconnu : la préparation le demande (PR 201, à intégrer). Reste : Pas vu sur émulateur avec de vrais prix. Suite : essai émulateur. Modules : fuel, trip.
 - [ ] **9.19** Calculer le coût réel du détour jusqu'à une station.
   - État : **Testé automatiquement**. Preuve : Temps, distance et économie nette du détour (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`). Reste : Pas vu à l'écran. Suite : essai émulateur. Modules : fuel, trip.
 - [ ] **9.20** Permettre le fonctionnement hors connexion avec les dernières données disponibles.
@@ -380,11 +380,11 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 - [ ] **10.3** Distinguer les consommations électriques et thermiques.
   - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Aucun vrai véhicule. Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.4** Gérer simultanément le carburant et la batterie.
-  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Pas relevé dans les essais. Suite : essai émulateur. Modules : fuel, energy, vehicle.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : L'écran ne permettait pas de saisir le carburant d'une hybride rechargeable : codé dans la PR 201, à intégrer puis à voir.  Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.5** Estimer l'autonomie électrique.
-  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Capacité estimée d'après l'ADEME quand elle manque. Suite : essai émulateur. Modules : fuel, energy, vehicle.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : L'écran ne permettait pas de saisir le carburant d'une hybride rechargeable : codé dans la PR 201, à intégrer puis à voir. Capacité estimée d'après l'ADEME quand elle manque. Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.6** Estimer l'autonomie totale.
-  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Pas relevé dans les essais. Suite : essai émulateur. Modules : fuel, energy, vehicle.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : L'écran ne permettait pas de saisir le carburant d'une hybride rechargeable : codé dans la PR 201, à intégrer puis à voir.  Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.7** Adapter le calcul énergétique au type de motorisation.
   - État : **Testé automatiquement**. Preuve : Un calcul par motorisation (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/TripEnergyOutlook.kt`), vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.8** Corriger les incohérences de calcul des profils PHEV.
@@ -1571,17 +1571,17 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [x] **D2** Détours de chaque nouveau plan revérifiés
   - Fait. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripPreparation.kt`, rejoué sur 60 cas.
 - [ ] **D3** Seule la marge en défaut est relevée
-  - Corrigé, à voir. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripPreparation.kt`. Reste : Longs trajets à rejouer sur PC.
+  - Corrigé, à voir. 420 longs trajets calculés au banc, 390 aboutis contre 386 pour la 4.5.1. Reste : À voir sur émulateur.
 - [ ] **D4** Borne inatteignable écartée au lieu de déclarer le trajet impossible
-  - Corrigé, à voir. Vu sur émulateur avec bornes refusées. Reste : Les 5 anciens échecs restent à rejouer.
+  - Corrigé, à voir. Au banc, quatre calculs de plus aboutissent. Reste : Les 30 échecs restants sont tous Annecy sans autoroute, défaut du routeur chez le fil Maps.
 - [ ] **D5** Réserve d'arrivée unique, dernière recharge gardée si utile
-  - Corrigé, à voir. Tests dédiés. Reste : Longs trajets à rejouer.
+  - Corrigé, à voir. Au banc, aucune arrivée au-dessus de 20 % après une recharge. Reste : À voir sur émulateur.
 - [x] **D6** Écart d'un demi-point toléré, sans marge gonflée
   - Fait. Rejoué sur 60 cas.
 - [ ] **D7** Nouveau calcul sur la route réelle quand elle diffère
-  - Corrigé, à voir. Tests dédiés. Reste : Un long trajet sans autoroute à rejouer.
+  - Corrigé, à voir. Beauvais et Paris sans autoroute aboutissent au banc. Reste : Annecy sans autoroute, défaut du routeur chez le fil Maps.
 - [ ] **D8** Comparaison avant et après sur les longs trajets, surcoût de calcul, recharges inutiles
-  - Ouvert. Non faite. Reste : PC, `docs/volt/reviews/PLANNER_AUDIT.md` section 14.
+  - Corrigé, à voir. Comparaison faite au banc : +1,5 min en moyenne, 19 trajets sur 386 gagnent un arrêt (PR 201). Reste : À intégrer.
 
 ### 20/12 au 21/12 : recherche, Places et destinations
 

@@ -96,7 +96,7 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
-- **16.4** Les trois thèmes devaient rester accessibles dans les réglages, avec Clarté sélectionné par défaut et une gestion cohérente des modes jour et nuit. Carte noire environ 2 s au passage en nuit sur émulateur, chez le fil Carte.
+- **16.4** Les trois thèmes devaient rester accessibles dans les réglages, avec Clarté sélectionné par défaut et une gestion cohérente des modes jour et nuit. Carte noire environ 2 s au passage en nuit : corrigé dans la PR 206, filmé sur ordinateur, à intégrer puis à revoir.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
 - **24.2** Préparer la compilation de VoltNav sur iPhone. PR pas intégrée ; jamais lancée sur un vrai iPhone.
 - **24.6** Conserver les mêmes fonctionnalités énergétiques. Écrans énergie, garage et recharge absents sur iPhone.

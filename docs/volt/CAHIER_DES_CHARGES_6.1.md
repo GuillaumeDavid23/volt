@@ -186,7 +186,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **4.9** Prendre en compte la vitesse réelle et les limitations.
   - État : **Testé automatiquement**. Preuve : Vitesses du trajet par tronçon, corrigées en route (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/InTripEnergy.kt`). Reste : À vérifier en voiture. Suite : essai voiture. Modules : energy.
 - [x] **4.10** Prendre en compte le dénivelé.
-  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/RouteCorridor.kt` ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Un trajet en partie sans altitude est encore annoncé « avec altitude ». Suite : essai téléphone. Nature : redondante avec 1.11. Modules : energy.
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/RouteCorridor.kt` ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Un relief connu en partie est annoncé comme partiel (PR 196). Suite : essai téléphone. Nature : redondante avec 1.11. Modules : energy.
 - [x] **4.11** Prendre en compte la récupération d'énergie.
   - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Récupération dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt`, tests physiques ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Rendement à caler sur route. Suite : essai téléphone. Modules : energy.
 - [ ] **4.12** Adapter les estimations à la consommation réellement observée.
@@ -234,15 +234,15 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **6.3** Fiabiliser le Vgate iCar Pro.
   - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Lecture réelle avec l'Alpha 5. Reste : À refaire avec la 6.1 (`docs/volt/OBD2_RECONNECT_TEST_S26.md`). Suite : essai voiture. Modules : obd.
 - [ ] **6.4** Corriger les problèmes de connexion Bluetooth.
-  - État : **Compilé**. Preuve : 8 défauts corrigés, PR 73 (`docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`). Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
+  - État : **Compilé**. Preuve : 8 défauts corrigés, PR 73 (`docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`). Tests ajoutés dans la PR 201, à intégrer. Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
 - [ ] **6.5** Permettre la reconnexion automatique.
   - État : **Testé automatiquement**. Preuve : Nouvel essai à 2, 5, 10, 20 puis 30 s (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleDataProvider.kt`). Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
 - [ ] **6.6** Éviter de devoir dissocier et réappairer l'adaptateur à chaque utilisation.
-  - État : **Compilé**. Preuve : Une seule connexion gardée (`android/app/src/main/java/fr/hexoria/volt/app/BluetoothSppTransport.kt`). Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
+  - État : **Compilé**. Preuve : Une seule connexion gardée (`android/app/src/main/java/fr/hexoria/volt/app/BluetoothSppTransport.kt`). Tests ajoutés dans la PR 201, à intégrer. Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
 - [ ] **6.7** Gérer les pertes de connexion pendant un trajet.
   - État : **Validé sur émulateur**. Constat : Coupure puis retour vus avec le simulateur, réponse abîmée comprise. Reste : À faire avec le vrai boîtier. Suite : essai voiture. Modules : obd.
 - [ ] **6.8** Gérer la mise en veille du véhicule.
-  - État : **Compilé**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdWatchdog.kt`. Reste : À voir en voiture. Suite : essai voiture. Modules : obd.
+  - État : **Compilé**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdWatchdog.kt`. Tests de mise en veille et de réveil dans la PR 201, à intégrer. Reste : À voir en voiture. Suite : essai voiture. Modules : obd.
 - [x] **6.9** Détecter les données invalides ou obsolètes.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdModel.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/LinkQuality.kt` ; réponses abîmées vues sur émulateur (PR 158). Suite : essai voiture. Modules : obd.
 - [ ] **6.10** Récupérer le SOC réel.

@@ -53,17 +53,17 @@ Boîtier Vgate branché et déjà appairé. Ne jamais le dissocier. Contact mis,
 
 | N° | Faire | Réussi si | Points |
 | --- | --- | --- | --- |
-| B1 | Ouvrir VoltNav | « Connecté » sans rien toucher. Noter le délai | 6.3, 6.5, 6.6 |
-| B2 | Comparer niveau et température au tableau de bord et au laboratoire OBD2 | mêmes valeurs, à 1 point près pour le niveau | 6.10 à 6.13, O1, O4 |
-| B3 | Couper le contact deux minutes, puis le remettre et ouvrir l'écran Véhicule | lecture en pause, puis reprise | 6.7, 6.8, N11 |
-| B4 | Débrancher le boîtier 30 secondes, le rebrancher | l'app reste utilisable, puis se reconnecte seule | 5.9, 6.5 |
+| B1 | Contact mis, ouvrir VoltNav puis l'écran Véhicule | « Connecté : valeurs en direct » sans rien toucher. Noter le délai | 6.3 à 6.6 |
+| B2 | Comparer le niveau de la voiture et celui de l'écran Véhicule. Noter aussi énergie, santé et température si elles s'affichent | même niveau à 1 point près ; une valeur non vérifiée n'est pas affichée | 6.10 à 6.13, O1, O4 |
+| B3 | Laisser VoltNav ouvert, couper le contact deux minutes, le remettre, rouvrir l'écran Véhicule | « Voiture éteinte », puis « Connecté ». Dire s'il a fallu toucher « Reconnecter le boîtier » | 6.7, 6.8, N11 |
+| B4 | Débrancher le boîtier 30 secondes, le rebrancher | l'app reste utilisable, puis se reconnecte seule en une minute au plus | 5.9, 6.5, 6.7 |
 | B5 | Brancher Android Auto, ouvrir VoltNav | carte affichée, Domicile et Travail visibles, menus lisibles | 21.1, 21.3 |
 | B6 | Au micro du champ de recherche : « Chartres », « Trouve une borne près d'ici », « Rentrer à la maison ». Puis une recherche au clavier | la phrase est reçue, la bonne destination est proposée | 21.9 à 21.11, R7 |
 | B7 | Catégories, Recharge, une borne, Options, retour, Itinéraires et recharges, retour | VoltNav ne se ferme jamais | 21.1, 21.7 |
 | B8 | Préparer un trajet avec recharge, choisir un autre itinéraire dans la voiture, puis changer la destination sur le téléphone | même trajet, mêmes arrêts, même durée et même niveau d'arrivée sur les deux écrans | 21.5 à 21.7, 21.13, 21.14 |
 | B9 | Fermer VoltNav, dire à l'assistant « Navigue vers Chartres avec VoltNav » | VoltNav s'ouvre sur la bonne destination | 21.9, 21.10 |
 
-En cas d'échec sur B1 à B4 : toucher « Reconnecter le boîtier », puis exporter le journal du laboratoire. Le détail complet est dans [OBD2_RECONNECT_TEST_S26.md](OBD2_RECONNECT_TEST_S26.md).
+En cas d'échec sur B1 à B4 : toucher « Reconnecter le boîtier », puis faire une capture de l'écran Véhicule et noter le numéro de l'étape. La version Google Play n'a pas de laboratoire OBD2 : son journal ne s'exporte que d'une version de test. Le détail complet est dans [OBD2_RECONNECT_TEST_S26.md](OBD2_RECONNECT_TEST_S26.md).
 
 ## C. Un trajet (45 min ou plus)
 
@@ -84,9 +84,9 @@ Choisir un trajet connu d'au moins 20 km, avec une ville, un rond-point et si po
 
 | N° | Faire | Réussi si | Points |
 | --- | --- | --- | --- |
-| D1 | Préparer un trajet qui passe par une borne, s'y rendre | entrée du bon côté, puissance et prise justes | 7.4 à 7.6, 7.12, 7.13 |
+| D1 | Préparer un trajet qui passe par une borne, s'y rendre | entrée du bon côté ; puissance, prise et horaires justes | 7.4 à 7.6, 7.12 à 7.14 |
 | D2 | Brancher, fermer VoltNav, rouvrir après quelques minutes | la charge est toujours suivie | 7.19, 7.20, 20.13 |
-| D3 | Terminer et repartir | trajet repris une seule fois, avec le bon niveau | 7.22, 8.6, 20.12 |
+| D3 | Débrancher, toucher « Je repars : confirmer le niveau » | même trajet repris une seule fois, avec le niveau de la voiture | 7.19, 7.22, 8.6, 20.12 |
 | D4 | Noter la durée et l'énergie affichées par la borne | écart avec VoltNav noté | 7.4, 7.5 |
 
 ## E. Ce qui ne peut pas être vu ici

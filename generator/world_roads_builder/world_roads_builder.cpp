@@ -136,7 +136,9 @@ std::pair<NodePoints, CrossBorderIndexes> GetCrossBorderPoints(
   for (auto const & nodeId : nodeIds)
   {
     auto const itNodes = nodes.find(nodeId);
-    CHECK(itNodes != nodes.end(), (nodeId));
+    // A regional extract cuts the ways that cross its border: their outer nodes are missing.
+    if (itNodes == nodes.end())
+      continue;
 
     m2::PointD const & curPoint = mercator::FromLatLon(itNodes->second);
     auto const & regions = mwmMatcher.GetAffiliations(curPoint);

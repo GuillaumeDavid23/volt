@@ -12,6 +12,10 @@
 #                                     World.mwm, WorldCoasts.mwm of <dir> (checked against <dir>/SHA256SUMS);
 #                                     countries.json of these regions only, validate, check_release.py. Then, with
 #                                     Guillaume's agreement: ONLY_SERVED=1 publish.sh maps <to> (deposit, current unchanged)
+#   publish.sh france-world <YYMMDD> <dir>
+#                                     PREPARES (uploads nothing) a version night.sh generated and validated: adds
+#                                     World.mwm, WorldCoasts.mwm of <dir> (checked against <dir>/SHA256SUMS, built by
+#                                     build_world_fr.sh) dated <YYMMDD> by set_mwm_date.py, then as france-only
 #   publish.sh packs <CC> <dir>       <dir>/manifest.json (schema 2) + files laid out as packs/<CC>/<kind>/<file>
 #   publish.sh catalog <catalog.json> signed then activated as catalog/releases/<id>
 #   publish.sh make-catalog <YYMMDD> <packs/FR/manifest.json> <out dir>
@@ -58,6 +62,19 @@ VM() {  # voltmaps in its container: it never sees the private key nor the uploa
     docker compose -f "$HERE/compose.yaml" run --rm --name voltmaps-publish voltmaps "$@"
 }
 
+france_finish() {  # countries.json of the served regions only, validate, check_release (radars, World roads)
+  local v=$1
+  CC --base /base/countries.json --stage "/work/staging/$v" --version "$v" --out "/work/staging/$v/countries.json" \
+    --fallback "/work/staging/$v/fallback.json" --only_served || { log "france $v: countries.json refused"; exit 4; }
+  VM validate --version "$v" || { log "france $v: validate failed"; exit 4; }
+  VOLTMAPS_WORK=$W VOLTMAPS_PUBLISH=$BASE/publish VOLTMAPS_SECRETS=$BASE/secrets VOLTMAPS_ARCHIVE=$BASE/archive \
+    docker compose -f "$HERE/compose.yaml" run --rm --name voltmaps-check --entrypoint python3 \
+    -v "$HERE":/p:ro -v "$REPO/data/countries.json":/base/countries.json:ro voltmaps /p/check_release.py \
+    --release "/work/staging/$v" --base /base/countries.json --only_served || { log "france $v: check failed"; exit 4; }
+  sha256sum "$W/staging/$v/countries.json"
+  log "france $v: prepared $2, nothing uploaded (publish: ONLY_SERVED=1 publish.sh maps $v)"
+}
+
 case "${1:-}" in
   maps)
     v=$2; [[ $v =~ ^[0-9]{6}$ ]] || { echo "version YYMMDD"; exit 2; }
@@ -94,15 +111,21 @@ p = v('$st', '$PUB'); print('\n'.join(p)); sys.exit(1 if p else 0)" || { log "ma
     (cd "$wd" && grep -E ' (World|WorldCoasts)\.mwm$' SHA256SUMS | sha256sum -c -) || { log "france-only $v: World files changed"; exit 4; }
     docker run --rm -v "$W/staging":/s -v "$wd":/w:ro mirror.gcr.io/library/busybox:latest sh -c \
       "mkdir /s/$v && ln /s/$from/*.mwm /s/$v/ && cp /w/World.mwm /w/WorldCoasts.mwm /s/$v/ && chown -R 990:990 /s/$v"
-    CC --base /base/countries.json --stage "/work/staging/$v" --version "$v" --out "/work/staging/$v/countries.json" \
-      --fallback "/work/staging/$v/fallback.json" --only_served || { log "france-only $v: countries.json refused"; exit 4; }
-    VM validate --version "$v" || { log "france-only $v: validate failed"; exit 4; }
-    VOLTMAPS_WORK=$W VOLTMAPS_PUBLISH=$BASE/publish VOLTMAPS_SECRETS=$BASE/secrets VOLTMAPS_ARCHIVE=$BASE/archive \
-      docker compose -f "$HERE/compose.yaml" run --rm --name voltmaps-check --entrypoint python3 \
-      -v "$HERE":/p:ro -v "$REPO/data/countries.json":/base/countries.json:ro voltmaps /p/check_release.py \
-      --release "/work/staging/$v" --base /base/countries.json --only_served || { log "france-only $v: check failed"; exit 4; }
-    sha256sum "$W/staging/$v/countries.json"
-    log "france-only $v: prepared from $from, nothing uploaded (publish: ONLY_SERVED=1 publish.sh maps $v)" ;;
+    france_finish "$v" "from $from" ;;
+  france-world)
+    v=$2; wd=$(cd "$3" && pwd)
+    [[ $v =~ ^[0-9]{6}$ ]] || { echo "usage: france-world <YYMMDD> <dir>"; exit 2; }
+    n=$(ls "$W/staging/$v"/*.mwm 2> /dev/null | grep -vc '/World') || true
+    [ "$n" -gt 0 ] && [ ! -e "$W/staging/$v/World.mwm" ] || { echo "need staging/$v with regions and no World yet"; exit 2; }
+    [ -f "$BASE/night/validate.done" ] || { echo "generation not validated (night/validate.done absent)"; exit 2; }
+    (cd "$wd" && sha256sum -c SHA256SUMS) || { log "france-world $v: World files changed"; exit 4; }
+    t=$(mktemp -d)
+    for f in World WorldCoasts; do python3 "$HERE/set_mwm_date.py" "$wd/$f.mwm" "$v" --out "$t/$f.mwm"; done
+    chmod 644 "$t"/*.mwm
+    docker run --rm -v "$W/staging":/s -v "$t":/w:ro mirror.gcr.io/library/busybox:latest sh -c \
+      "cp /w/World.mwm /w/WorldCoasts.mwm /s/$v/ && chown -R 990:990 /s/$v"
+    rm -rf "$t"
+    france_finish "$v" "with World of $wd dated $v" ;;
   packs)
     cc=$2; dir=$3; man=$dir/manifest.json
     [[ $cc =~ ^[A-Z]{2}$ ]] && [ -f "$man" ] || { echo "usage: packs CC dir"; exit 2; }

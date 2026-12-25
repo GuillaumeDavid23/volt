@@ -19,7 +19,16 @@ mkdir -p "$W/coasts" "$W/pp/data"
 COASTS=${VOLT_COASTS_DIR:-$HERE/assets/coasts-france}
 for f in latest_coasts.geom latest_coasts.rawgeom; do xz -dc "$COASTS/$f.xz" > "$W/coasts/$f"; done
 (cd "$W/coasts" && sha256sum -c "$COASTS/SHA256SUMS")
-# 2. World and WorldCoasts. The France coasts cannot be rebuilt from an extract (open coastline), so the
+# 2. packed_polygons.bin: the borders of the regions in the catalogue only (VOLT_REGIONS, default France).
+mkdir -p "$W/pp/data/borders"
+grep -v '^#' "${VOLT_REGIONS:-$HERE/regions_france.txt}" | while read -r r; do [ -n "$r" ] && cp "$REPO/data/borders/$r.poly" "$W/pp/data/borders/"; done
+"$B/generator_tool" --data_path="$W/pp/data/" --user_resource_path="$REPO/data/" --generate_packed_borders
+# World's roads (routing_world) go to the regions whose borders are in the resources: give it the catalogue's
+# only, or World leads to regions the catalogue does not offer (check_release refuses it).
+rm -rf "$W/res" && mkdir -p "$W/res"
+for f in "$REPO"/data/*; do case $(basename "$f") in packed_polygons.bin|borders) ;; *) ln -s "$f" "$W/res/" ;; esac; done
+cp "$W/pp/data/packed_polygons.bin" "$W/res/" && cp -r "$W/pp/data/borders" "$W/res/borders"
+# 3. World and WorldCoasts. The France coasts cannot be rebuilt from an extract (open coastline), so the
 #    Coastline stage falls back to the prepared geometry; VOLT_ALL_BORDERS gives the features stage every border.
 INI="$REPO/tools/python/maps_generator/var/etc/map_generator.ini"
 cat > "$INI" <<INI
@@ -30,7 +39,7 @@ BUILD_PATH: $B
 DEBUG: 0
 MAIN_OUT_PATH: $W/out
 [Generator tool]
-USER_RESOURCE_PATH: \${Developer:OMIM_PATH}/data
+USER_RESOURCE_PATH: $W/res
 [External]
 PLANET_URL: file://$W/fr_world.osm.pbf
 PLANET_MD5_URL: file://$W/fr_world.osm.pbf.md5
@@ -40,10 +49,6 @@ NEED_BUILD_WORLD_ROADS: false
 NEED_PLANET_UPDATE: 0
 INI
 (cd "$REPO/tools/python" && VOLT_ALL_BORDERS=1 python3 -m maps_generator --countries="World,WorldCoasts")
-# 3. packed_polygons.bin: the borders of the regions in the catalogue only.
-mkdir -p "$W/pp/data/borders"
-grep -v '^#' "$HERE/regions_france.txt" | while read -r r; do [ -n "$r" ] && cp "$REPO/data/borders/$r.poly" "$W/pp/data/borders/"; done
-"$B/generator_tool" --data_path="$W/pp/data/" --user_resource_path="$REPO/data/" --generate_packed_borders
 OUT=$(ls -d "$W"/out/*/[0-9]*/ | tail -1)
 cp "$W/pp/data/packed_polygons.bin" "$OUT"
 (cd "$OUT" && sha256sum World.mwm WorldCoasts.mwm packed_polygons.bin)

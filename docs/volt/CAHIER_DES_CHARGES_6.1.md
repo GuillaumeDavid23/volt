@@ -1,57 +1,69 @@
-# VoltNav : liste unique des demandes, Alpha 6 et 6.1
+# VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière vérification : 25/12/2026, version candidate `db68122d` (branche `claude/voltnav-61-candidate`).
+Dernière mise à jour : 25/12/2026, version candidate `5e6747ea` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
-**Demandes faites : 266 sur 540.** Checklist avant publication : 3 sur 23. Audits et contre-expertises : 100 points clos sur 197.
-
-Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.
+**Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
 ## Comment lire cette liste
 
-- Une case est cochée seulement si la fonction a été vue sur émulateur, est en service sur le serveur ou le site, ou a déjà servi en voiture dans une version précédente. Une étude demandée est cochée quand elle est écrite. La pertinence de la recherche est cochée quand elle a été mesurée avec le vrai moteur et les vraies données.
-- Une fonction prouvée seulement par des tests automatiques reste vide. Seuls les contrôles internes (un fichier abîmé refusé, par exemple) et les règles de travail sont cochés sur la base de tests ou d'une relecture du code.
-- Une case cochée ne veut donc pas dire « validé sur téléphone ». Le niveau atteint est écrit sous chaque point : préparé, codé, intégré, vu sur émulateur, en service, vu sur téléphone, vu en voiture.
-- « Preuve » donne le fichier, la modification (PR) ou l'essai. « Reste » dit ce qui manque.
-- Les numéros comme 12.6 suivent l'ordre du texte de Guillaume. Aucun point n'a été regroupé ni retiré.
+« État » donne l'étape la plus avancée qui est prouvée, et une seule :
 
-## Bilan par section
+| État | Ce que cela veut dire |
+| --- | --- |
+| Non commencé | Rien n'est fait. |
+| En développement | Il manque du code ou une partie de la demande, un fil y travaille ou va y travailler. |
+| Codé mais non intégré | Le code existe, mais l'application de la version candidate ne s'en sert pas. |
+| Intégré | Dans la branche candidate, pas encore compilé. |
+| Compilé | Dans une application compilée. Rien ne prouve encore que cela marche. |
+| Testé automatiquement | Un test automatique ou un banc de mesure couvre la règle ou le calcul. L'écran n'a pas été vu. |
+| Validé sur émulateur | Vu fonctionner dans l'application, sur émulateur. |
+| Validé sur téléphone | Vu sur un vrai téléphone avec la 6.1. |
+| Validé en voiture | Vu en roulant avec la 6.1. |
+| Bloqué | Dépend de quelque chose que nous ne maîtrisons pas : un compte, un service, une donnée, un essai physique. |
+| Reporté | Pas dans la 6.1, avec la raison. |
 
-| N° | Section | Faits | Total |
-| --- | --- | --- | --- |
-| 1 | Moteur de navigation et calcul d'itinéraire | 7 | 17 |
-| 2 | Itinéraires alternatifs | 2 | 13 |
-| 3 | Trafic et conditions de circulation | 2 | 11 |
-| 4 | Véhicules électriques et consommation | 6 | 17 |
-| 5 | Fonctionnement sans OBD2 | 9 | 10 |
-| 6 | Intégration OBD2 | 3 | 16 |
-| 7 | Planificateur de recharge électrique | 11 | 22 |
-| 8 | Suggestions intelligentes pendant le trajet | 1 | 7 |
-| 9 | Véhicules thermiques | 6 | 21 |
-| 10 | Véhicules hybrides et hybrides rechargeables | 0 | 10 |
-| 11 | Gestion de plusieurs véhicules | 7 | 10 |
-| 12 | Recherche d'adresses et de destinations | 20 | 31 |
-| 13 | Points d'intérêt (Places) | 16 | 20 |
-| 14 | Cartes et téléchargements | 15 | 22 |
-| 15 | Refonte graphique de la carte | 13 | 25 |
-| 16 | Thèmes graphiques | 3 | 4 |
-| 17 | Refonte de l'interface utilisateur | 19 | 23 |
-| 18 | Interface pendant la navigation | 9 | 14 |
-| 19 | Cadrage de la carte et caméra | 6 | 12 |
-| 20 | Reprise de navigation et stabilité des trajets | 10 | 16 |
-| 21 | Android Auto | 1 | 17 |
-| 22 | Synthèse vocale | 4 | 12 |
-| 23 | Notifications Android | 4 | 8 |
-| 24 | iPhone et CarPlay | 5 | 10 |
-| 25 | Inscription et premier démarrage | 12 | 16 |
-| 26 | Programme de testeurs privés | 8 | 19 |
-| 27 | Télémétrie et diagnostics | 10 | 20 |
-| 28 | Confidentialité et conformité | 9 | 15 |
-| 29 | Infrastructure serveur et VPS | 13 | 23 |
-| 30 | Site Internet VoltNav | 11 | 15 |
-| 31 | Mises à jour et Google Play | 5 | 17 |
-| 32 | Tests et qualité générale | 19 | 38 |
-| 33 | Fonctionnalités évoquées pour plus tard | 0 | 9 |
-| | **Total** | **266** | **540** |
+Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (serveur ou site en ligne) et **Document livré** (étude ou dossier écrit).
+
+- Une modification fusionnée n'est pas une preuve : elle donne « Intégré » ou « Compilé », pas plus.
+- « Testé automatiquement » veut dire qu'au moins un test ou un banc touche le code cité. Ce n'est pas la preuve que toute la demande est couverte.
+- « Suite » donne la prochaine étape. « Nature » signale une demande redondante, exploratoire ou prévue pour plus tard. Rien n'est retiré de la liste.
+- La case reste cochée quand la demande a été vue fonctionner (émulateur, service en ligne, Alpha 5 en voiture) ou quand le document demandé est livré. Le nombre de cases n'est pas un objectif.
+- Les tableaux entre les marques « cahier » sont recalculés par `tools/volt/cahier.py`.
+
+<!-- cahier:bilan -->
+
+## Bilan
+
+540 demandes, 266 cases cochées.
+
+| État | Demandes |
+| --- | --- |
+| Non commencé | 4 |
+| En développement | 29 |
+| Codé mais non intégré | 9 |
+| Intégré | 0 |
+| Compilé | 62 |
+| Testé automatiquement | 128 |
+| Validé sur émulateur | 207 |
+| Validé sur téléphone | 0 |
+| Validé en voiture | 0 |
+| Bloqué | 11 |
+| Reporté | 9 |
+| En service | 68 |
+| Document livré | 13 |
+
+| Suite | Demandes |
+| --- | --- |
+| développement | 50 |
+| essai émulateur | 74 |
+| essai téléphone | 213 |
+| essai voiture | 75 |
+| geste ou décision de Guillaume | 23 |
+| dépendance externe | 12 |
+| après la 6.1 | 9 |
+| rien | 84 |
+
+<!-- /cahier:bilan -->
 
 # VoltNav — Cahier des charges Alpha 6 et 6.1 : texte de Guillaume, coché
 
@@ -63,1271 +75,1205 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 
 ## 1. Moteur de navigation et calcul d'itinéraire
 
-**7 faits sur 17**
-
 - [x] **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
-  - Codé et intégré, mesuré au banc, vu sur émulateur. Preuve : Profils et zones dans `libs/routing/volt_weighting.cpp`, `libs/routing/volt_avoid.cpp` ; demi-tours corrigés ; 4 trajets de référence conformes au banc. À savoir : Le mode « Intelligent » reste expérimental, à comparer sur de vrais trajets.
+  - État : **Validé sur émulateur** (mesuré au banc). Preuve : Profils et zones dans `libs/routing/volt_weighting.cpp`, `libs/routing/volt_avoid.cpp` ; demi-tours corrigés ; 4 trajets de référence conformes au banc. À savoir : Le mode « Intelligent » reste expérimental, à comparer sur de vrais trajets. Suite : essai voiture.
 - [ ] **1.2** Réduire significativement le temps de calcul des itinéraires.
-  - Codé et intégré. Constat : Aucune mesure avant/après retenue. Reste : Mesurer le temps de calcul sur le S26, puis réduire. Aucun gain prouvé à ce jour.
+  - État : **Compilé**. Constat : Aucune mesure avant/après retenue. Reste : Mesurer le temps de calcul sur le S26, puis réduire. Aucun gain prouvé à ce jour. Suite : essai téléphone.
 - [ ] **1.3** Accélérer le recalcul en cas de changement de route.
-  - Codé et intégré, vu sur émulateur. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. Reste : Vitesse du recalcul jamais mesurée.
+  - État : **Validé sur émulateur**. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. Reste : Vitesse du recalcul jamais mesurée. Suite : essai téléphone.
 - [ ] **1.4** Proposer des itinéraires plus naturels et cohérents.
-  - Codé et intégré, mesuré au banc. Constat : Banc : pas de demi-tour inutile sur les 4 trajets de référence. Reste : Juger sur route.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Banc : pas de demi-tour inutile sur les 4 trajets de référence. Reste : Juger sur route. Suite : essai voiture.
 - [ ] **1.5** Privilégier les axes routiers principaux.
-  - Codé et intégré, mesuré au banc. Preuve : `libs/routing/volt_weighting.cpp`, profil « Intelligent » : 38 % de petites routes en moins au banc. Reste : Profil éteint par défaut, essai sur route nécessaire.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : `libs/routing/volt_weighting.cpp`, profil « Intelligent » : 38 % de petites routes en moins au banc. Reste : Profil éteint par défaut, essai sur route nécessaire. Suite : essai voiture.
 - [ ] **1.6** Éviter les petites routes de campagne lorsqu'elles n'apportent pas de réel bénéfice.
-  - Codé et intégré, mesuré au banc. Preuve : `libs/routing/volt_weighting.cpp`, profil « Intelligent » : 38 % de petites routes en moins au banc. Reste : Profil éteint par défaut, essai sur route nécessaire.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : `libs/routing/volt_weighting.cpp`, profil « Intelligent » : 38 % de petites routes en moins au banc. Reste : Profil éteint par défaut, essai sur route nécessaire. Suite : essai voiture.
 - [ ] **1.7** Ne pas reproduire les défauts de routage de Waze.
-  - Codé et intégré, mesuré au banc. Preuve : Règles anti-détour écrites (`docs/volt/reviews/GLOBAL_REVIEW_PR11.md`). Reste : Aucune comparaison avec Waze sur route.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Règles anti-détour écrites (`docs/volt/reviews/GLOBAL_REVIEW_PR11.md`). Reste : Aucune comparaison avec Waze sur route. Suite : essai voiture.
 - [x] **1.8** Respecter les restrictions de circulation et de changement de direction.
-  - Codé et intégré, vu sur émulateur, utilisé en voiture (Alpha 5). Preuve : Moteur d'Organic Maps, 468 tests `routing_tests` ; navigation réelle avec l'Alpha 5. À savoir : Dépend des données OpenStreetMap ; gabarit du véhicule non pris en compte.
+  - État : **Validé sur émulateur** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Moteur d'Organic Maps, 468 tests `routing_tests` ; navigation réelle avec l'Alpha 5. À savoir : Dépend des données OpenStreetMap ; gabarit du véhicule non pris en compte. Suite : essai téléphone.
 - [ ] **1.9** Mieux gérer les terre-pleins, intersections et ronds-points.
-  - Codé et intégré, mesuré au banc. Constat : Demi-tours aux terre-pleins corrigés, tests C++. Reste : Pas revu en voiture depuis.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Demi-tours aux terre-pleins corrigés, tests C++. Reste : Pas revu en voiture depuis. Suite : essai voiture.
 - [ ] **1.10** Améliorer la précision des heures d'arrivée.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Preuve : Durée du moteur, recharges comprises (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeEta.kt`). Reste : Précision jamais mesurée avec la 6.1 ; pas de trafic dans la durée.
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Durée du moteur, recharges comprises (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeEta.kt`). Reste : Précision jamais mesurée avec la 6.1 ; pas de trafic dans la durée. Suite : essai voiture.
 - [x] **1.11** Intégrer le dénivelé dans le calcul.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Preuve : Altitudes des cartes lues dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/RouteCorridor.kt` et utilisées par `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt` ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Sert à l'énergie, pas au choix de la route.
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Altitudes des cartes lues dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/RouteCorridor.kt` et utilisées par `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt` ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Sert à l'énergie, pas au choix de la route. Suite : essai téléphone.
 - [x] **1.12** Intégrer les conditions météorologiques lorsque disponibles.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltWeather.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/Weather.kt` : vent, pluie, température, repli hors ligne ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Sert à l'énergie, pas au choix de la route.
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltWeather.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/Weather.kt` : vent, pluie, température, repli hors ligne ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Sert à l'énergie, pas au choix de la route. Suite : essai téléphone.
 - [x] **1.13** Prendre en compte la consommation énergétique.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/EnergyEngine.kt` ; même niveau d'arrivée en préparation et en guidage (PR 182). À savoir : Le choix de la route la plus économe ne concerne que le profil économique.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/EnergyEngine.kt` ; même niveau d'arrivée en préparation et en guidage (PR 182). À savoir : Le choix de la route la plus économe ne concerne que le profil économique. Suite : essai téléphone.
 - [ ] **1.14** Améliorer les calculs sur les très longues distances.
-  - Codé et intégré, mesuré au banc. Constat : Trajet de près de 400 km calculé au banc. Reste : Temps et mémoire non mesurés sur téléphone.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Trajet de près de 400 km calculé au banc. Reste : Temps et mémoire non mesurés sur téléphone. Suite : essai téléphone.
 - [x] **1.15** Assurer la continuité des itinéraires entre départements et pays.
-  - Codé et intégré, vu sur émulateur. Preuve : Trajets entre départements vus sur émulateur ; Belgique et Luxembourg 61 cas sur 61 au banc. À savoir : Les cartes étrangères ne sont pas publiées.
+  - État : **Validé sur émulateur**. Preuve : Trajets entre départements vus sur émulateur ; Belgique et Luxembourg 61 cas sur 61 au banc. À savoir : Les cartes étrangères ne sont pas publiées. Suite : essai téléphone.
 - [x] **1.16** Conserver un moteur de navigation entièrement fonctionnel hors connexion.
-  - Codé et intégré, vu sur émulateur. Preuve : Mode avion après arrêt forcé : recherche, itinéraire et recalcul.
+  - État : **Validé sur émulateur**. Preuve : Mode avion après arrêt forcé : recherche, itinéraire et recalcul. Suite : essai téléphone.
 - [ ] **1.17** Exploiter les données serveur pour enrichir la navigation lorsque Internet est disponible.
-  - Codé et intégré. Preuve : Trafic, prix des carburants, météo et cartes lus sur le serveur (`android/app/src/main/java/fr/hexoria/volt/app/data/VoltLiveData.kt`). Reste : Le trafic n'influence pas l'itinéraire.
+  - État : **Compilé**. Preuve : Trafic, prix des carburants, météo et cartes lus sur le serveur (`android/app/src/main/java/fr/hexoria/volt/app/data/VoltLiveData.kt`). Reste : Le trafic n'influence pas l'itinéraire. Suite : développement. Nature : exploratoire.
 
 ## 2. Itinéraires alternatifs
 
-**2 faits sur 13**
-
 - [ ] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
-  - Codé et intégré, vu sur émulateur. Preuve : L'app montre les variantes d'Organic Maps (`android/app/src/main/java/fr/hexoria/volt/app/VoltRouteAlternatives.kt`). Reste : Le choix raisonné de 3 routes (`libs/routing/volt_route_choice.cpp`) n'est appelé que par le banc.
+  - État : **En développement**. Preuve : L'app montre les variantes d'Organic Maps (`android/app/src/main/java/fr/hexoria/volt/app/VoltRouteAlternatives.kt`). Reste : Le choix raisonné de 3 routes (`libs/routing/volt_route_choice.cpp`) n'est appelé que par le banc. Suite : développement.
 - [ ] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
-  - Mesuré au banc. Constat : Même code, au banc seulement. Reste : À brancher dans l'app.
+  - État : **En développement** (mesuré au banc). Constat : Même code, au banc seulement. Reste : À brancher dans l'app. Suite : développement.
 - [ ] **2.3** Proposer un itinéraire avec péage s'il présente un avantage.
-  - Mesuré au banc. Constat : Même code, au banc seulement. Reste : À brancher dans l'app.
+  - État : **En développement** (mesuré au banc). Constat : Même code, au banc seulement. Reste : À brancher dans l'app. Suite : développement.
 - [ ] **2.4** Autoriser un itinéraire avec péage de durée équivalente si la route est plus confortable.
-  - Mesuré au banc. Constat : Même code, au banc seulement. Reste : À brancher dans l'app.
+  - État : **En développement** (mesuré au banc). Constat : Même code, au banc seulement. Reste : À brancher dans l'app. Suite : développement.
 - [x] **2.5** Afficher la durée, la distance, la consommation et le pourcentage de batterie à l'arrivée pour chaque proposition.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripOption.kt`, `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltRouteSummary.kt` : durée, distance, énergie et batterie à l'arrivée.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripOption.kt`, `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltRouteSummary.kt` : durée, distance, énergie et batterie à l'arrivée. Suite : essai téléphone.
 - [ ] **2.6** Comparer le coût énergétique et les éventuels péages.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollEngine.kt`. Reste : Péages chiffrés seulement pour APRR et AREA, « prix inconnu » ailleurs.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollEngine.kt`. Reste : Péages chiffrés seulement pour APRR et AREA, « prix inconnu » ailleurs. Suite : dépendance externe.
 - [ ] **2.7** Proposer un itinéraire économique.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/EconomyChoice.kt`. Reste : Essence, diesel et hybrides seulement ; jamais vu à l'écran.
+  - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/EconomyChoice.kt`. Reste : Essence, diesel et hybrides seulement ; jamais vu à l'écran. Suite : essai émulateur.
 - [x] **2.8** Proposer un itinéraire rapide.
-  - Codé et intégré, vu sur émulateur, utilisé en voiture (Alpha 5). Preuve : Profil « Rapide », celui par défaut.
+  - État : **Validé sur émulateur** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Profil « Rapide », celui par défaut. Suite : essai téléphone.
 - [ ] **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite.
-  - Absent. Constat : Rien dans le code. Reste : Étude à faire.
+  - État : **Non commencé**. Constat : Rien dans le code. Reste : Étude à faire. Suite : développement. Nature : exploratoire.
 - [ ] **2.10** Permettre d'éviter Paris et les grandes agglomérations.
-  - Codé et intégré, vu sur émulateur. Preuve : On peut éviter un secteur dessiné en cercle (`android/app/src/main/java/fr/hexoria/volt/app/VoltAvoidAreasActivity.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/AvoidAreas.kt`), contourné sur émulateur. Reste : Pas de choix « éviter Paris » ni « éviter les grandes villes » tout prêt.
+  - État : **En développement**. Preuve : On peut éviter un secteur dessiné en cercle (`android/app/src/main/java/fr/hexoria/volt/app/VoltAvoidAreasActivity.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/AvoidAreas.kt`), contourné sur émulateur. Reste : Pas de choix « éviter Paris » ni « éviter les grandes villes » tout prêt. Suite : développement.
 - [ ] **2.11** Permettre d'éviter les petites routes.
-  - Codé et intégré, mesuré au banc. Constat : Profils expérimentaux. Reste : Pas de réglage simple « éviter les petites routes ».
+  - État : **En développement** (mesuré au banc). Constat : Profils expérimentaux. Reste : Pas de réglage simple « éviter les petites routes ». Suite : développement. Nature : redondante avec 1.6.
 - [ ] **2.12** Ne pas afficher plusieurs alternatives quasiment identiques.
-  - Mesuré au banc. Preuve : Recouvrement mesuré dans `libs/routing/volt_route_choice.cpp`. Reste : Non branché dans l'app.
+  - État : **En développement** (mesuré au banc). Preuve : Recouvrement mesuré dans `libs/routing/volt_route_choice.cpp`. Reste : Non branché dans l'app. Suite : développement.
 - [ ] **2.13** Revoir entièrement l'interface de sélection des itinéraires.
-  - Codé et intégré, vu sur émulateur. Preuve : Panneau et comparaison refaits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/RouteCardGrid.kt`). Reste : Dépend des alternatives raisonnées (2.1 à 2.4) ; avis de Guillaume attendu.
+  - État : **En développement**. Preuve : Panneau et comparaison refaits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/RouteCardGrid.kt`). Reste : Dépend des alternatives raisonnées (2.1 à 2.4) ; avis de Guillaume attendu. Suite : développement.
 
 ## 3. Trafic et conditions de circulation
 
-**2 faits sur 11**
-
 - [ ] **3.1** Intégrer les données de trafic disponibles.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/traffic/TrafficCenter.kt` ; événements affichés. Reste : Aucune vitesse de circulation dans la source ; éteint par défaut.
+  - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/traffic/TrafficCenter.kt` ; événements affichés. Reste : Aucune vitesse de circulation dans la source ; éteint par défaut. Suite : dépendance externe.
 - [ ] **3.2** Exploiter les données publiques de Bison Futé.
-  - Codé et intégré, en service. Preuve : Relais `tools/volt/traffic/relay` ; `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/NationalTraffic.kt`. Reste : Affichage pas encore vu dans l'application. Couverture limitée aux flux reçus.
+  - État : **En service**. Preuve : Relais `tools/volt/traffic/relay` ; `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/NationalTraffic.kt`. Reste : Affichage pas encore vu dans l'application. Couverture limitée aux flux reçus. Suite : essai émulateur.
 - [x] **3.3** Utiliser le VPS comme relais et cache des données.
-  - Codé et intégré, en service. Preuve : Relais en service depuis le 22/12, contrôlé le 23/12. À savoir : État non recontrôlé le 25/12.
+  - État : **En service**. Preuve : Relais en service depuis le 22/12, contrôlé le 23/12. À savoir : État non recontrôlé le 25/12. Suite : rien.
 - [ ] **3.4** Prendre en compte les routes fermées.
-  - Codé et intégré. Preuve : Fermetures affichées, avec leur niveau de certitude (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficModel.kt`). Reste : L'itinéraire ne les évite pas : hors 6.1.
+  - État : **Compilé**. Preuve : Fermetures affichées, avec leur niveau de certitude (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficModel.kt`). Reste : L'itinéraire ne les évite pas : faisabilité pour les fermetures confirmées à établir. Suite : développement.
 - [ ] **3.5** Prendre en compte les travaux.
-  - Codé et intégré. Constat : Travaux affichés. Reste : L'itinéraire ne les évite pas.
+  - État : **Compilé**. Constat : Travaux affichés. Reste : L'itinéraire ne les évite pas. Suite : développement.
 - [ ] **3.6** Prendre en compte les incidents et perturbations.
-  - Codé et intégré. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`). Reste : L'itinéraire ne les évite pas ; affichage à voir sur téléphone.
+  - État : **Testé automatiquement**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`). Reste : L'itinéraire ne les évite pas ; affichage à voir sur téléphone. Suite : développement.
 - [ ] **3.7** Adapter les itinéraires en fonction des conditions réelles.
-  - Préparé. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt` prépare le lien, éteint. Reste : À faire après la 6.1.
+  - État : **En développement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt` prépare le lien, éteint. Reste : Aucune source libre de vitesses de circulation. Suite : dépendance externe.
 - [x] **3.8** Étudier la prévision du trafic selon l'heure de passage.
-  - Étude ou document. Preuve : Étude « Predictive Traffic » dans `docs/volt/ROADMAP.md`. À savoir : Étude seulement : aucun historique, aucun code actif.
+  - État : **Document livré**. Preuve : Étude « Predictive Traffic » dans `docs/volt/ROADMAP.md`. À savoir : Étude seulement : aucun historique, aucun code actif. Suite : rien. Nature : exploratoire.
 - [ ] **3.9** Ne pas proposer un détour inutile pour un gain insignifiant.
-  - Préparé. Constat : Règles écrites : gain d'au moins 5 min et 10 %. Reste : Sans effet tant que le trafic n'agit pas sur la route.
+  - État : **En développement**. Constat : Règles écrites : gain d'au moins 5 min et 10 %. Reste : Sans effet tant que le trafic n'agit pas sur la route. Suite : dépendance externe.
 - [ ] **3.10** Gérer correctement l'indisponibilité des données de trafic.
-  - Codé et intégré. Preuve : « Pas de données » distinct de « pas de trafic » (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficCache.kt`), la navigation n'en dépend pas. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Panne réelle du serveur non essayée.
+  - État : **Testé automatiquement**. Preuve : « Pas de données » distinct de « pas de trafic » (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficCache.kt`), la navigation n'en dépend pas. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Panne réelle du serveur non essayée. Suite : essai émulateur.
 - [ ] **3.11** Afficher les informations de circulation sur la carte.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventMark.kt`, quatre états dessinés. Reste : Rendu sur ordinateur seulement ; pas de couleur de circulation sur les routes.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventMark.kt`, quatre états dessinés. Reste : Rendu sur ordinateur seulement ; pas de couleur de circulation sur les routes. Suite : essai émulateur.
 
 ## 4. Véhicules électriques et consommation
 
-**6 faits sur 17**
-
 - [x] **4.1** Améliorer le moteur de calcul énergétique.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt` ; 96 plans de recharge de référence identiques à l'Alpha 5.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt` ; 96 plans de recharge de référence identiques à l'Alpha 5. Suite : essai téléphone.
 - [ ] **4.2** Fiabiliser le pourcentage de batterie estimé à l'arrivée.
-  - Codé et intégré, vu sur émulateur, utilisé en voiture (Alpha 5). Constat : Alpha 5 : 40,8 % réels pour 40,9 % prévus sur un trajet ; Alpha 6 rejouée sur 5 trajets enregistrés. Reste : Un seul bon résultat ne prouve pas la fiabilité : refaire en voiture avec la 6.1.
+  - État : **Validé sur émulateur** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Alpha 5 : 40,8 % réels pour 40,9 % prévus sur un trajet ; Alpha 6 rejouée sur 5 trajets enregistrés. Reste : Un seul bon résultat ne prouve pas la fiabilité : refaire en voiture avec la 6.1. Suite : essai voiture.
 - [ ] **4.3** Corriger les estimations de consommation incohérentes.
-  - Codé et intégré, vu sur émulateur. Preuve : PR 158, 173, 178, 182, 183. Reste : À confirmer en voiture.
+  - État : **Validé sur émulateur**. Preuve : PR 158, 173, 178, 182, 183. Reste : À confirmer en voiture. Suite : essai voiture.
 - [x] **4.4** Prendre en compte la capacité utile réelle de la batterie.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/BatteryCapacity.kt` : une seule capacité partout.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/BatteryCapacity.kt` : une seule capacité partout. Suite : essai téléphone.
 - [ ] **4.5** Prendre en compte la dégradation de la batterie (SOH).
-  - Codé et intégré. Preuve : SoH appliqué une seule fois (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/BatteryCapacity.kt`), calcul vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Preuve : SoH appliqué une seule fois (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/BatteryCapacity.kt`), calcul vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **4.6** Prendre en compte la température de la batterie lorsque disponible.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/EnergyEnvironment.kt` utilise la valeur lue, sinon une estimation. Reste : Effet non vérifié en voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/EnergyEnvironment.kt` utilise la valeur lue, sinon une estimation. Reste : Effet non vérifié en voiture. Suite : essai voiture.
 - [x] **4.7** Prendre en compte la température extérieure.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/OutsideTemperature.kt` : capteur, météo, puis saison ; la source est dite ; utilisé dans le calcul sur les trajets réels de l'Alpha 5.
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/OutsideTemperature.kt` : capteur, météo, puis saison ; la source est dite ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. Suite : essai téléphone.
 - [ ] **4.8** Prendre en compte le chauffage et la climatisation.
-  - Codé et intégré. Preuve : Chauffage compté (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/VehicleEnergyParams.kt`). Reste : Ordres de grandeur, sans réglage du conducteur ; à caler sur route.
+  - État : **Testé automatiquement**. Preuve : Chauffage compté (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/VehicleEnergyParams.kt`). Reste : Ordres de grandeur, sans réglage du conducteur ; à caler sur route. Suite : essai voiture.
 - [ ] **4.9** Prendre en compte la vitesse réelle et les limitations.
-  - Codé et intégré. Preuve : Vitesses du trajet par tronçon, corrigées en route (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/InTripEnergy.kt`). Reste : À vérifier en voiture.
+  - État : **Testé automatiquement**. Preuve : Vitesses du trajet par tronçon, corrigées en route (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/InTripEnergy.kt`). Reste : À vérifier en voiture. Suite : essai voiture.
 - [x] **4.10** Prendre en compte le dénivelé.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/RouteCorridor.kt` ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Un trajet en partie sans altitude est encore annoncé « avec altitude ».
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/RouteCorridor.kt` ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Un trajet en partie sans altitude est encore annoncé « avec altitude ». Suite : essai téléphone. Nature : redondante avec 1.11.
 - [x] **4.11** Prendre en compte la récupération d'énergie.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Preuve : Récupération dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt`, tests physiques ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Rendement à caler sur route.
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Récupération dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt`, tests physiques ; utilisé dans le calcul sur les trajets réels de l'Alpha 5. À savoir : Rendement à caler sur route. Suite : essai téléphone.
 - [ ] **4.12** Adapter les estimations à la consommation réellement observée.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/InTripEnergy.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/EnergyCalibration.kt`. Reste : Rejeu sur ordinateur seulement.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/InTripEnergy.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/EnergyCalibration.kt`. Reste : Rejeu sur ordinateur seulement. Suite : essai émulateur.
 - [ ] **4.13** Développer un apprentissage progressif du véhicule.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/ConsumptionLearner.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/GaugeBehaviour.kt`. Reste : Effet à observer sur plusieurs vrais trajets.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/ConsumptionLearner.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/GaugeBehaviour.kt`. Reste : Effet à observer sur plusieurs vrais trajets. Suite : essai voiture.
 - [ ] **4.14** Lisser le pourcentage estimé à l'arrivée pour éviter les variations brutales.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/SteadyArrival.kt` ; pire écart en route 4,4 → 2,8 points au rejeu. Reste : À voir en voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/SteadyArrival.kt` ; pire écart en route 4,4 → 2,8 points au rejeu. Reste : À voir en voiture. Suite : essai voiture.
 - [ ] **4.15** Recalculer intelligemment l'autonomie pendant le trajet.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/TripEnergyMonitor.kt`. Reste : À voir en voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/TripEnergyMonitor.kt`. Reste : À voir en voiture. Suite : essai voiture.
 - [x] **4.16** Détecter les situations dans lesquelles la destination ne sera plus atteignable.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/EnRouteCharge.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripPreparation.kt` : alerte et nouvelle étape vues avec un niveau trop bas.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/EnRouteCharge.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripPreparation.kt` : alerte et nouvelle étape vues avec un niveau trop bas. Suite : essai téléphone.
 - [ ] **4.17** Corriger les anomalies observées sur ta e-208.
-  - Codé et intégré. Constat : Défauts connus corrigés dans le code. Reste : Preuve en voiture attendue.
+  - État : **Compilé**. Constat : Défauts connus corrigés dans le code. Reste : Preuve en voiture attendue. Suite : essai voiture.
 
 ## 5. Fonctionnement sans OBD2
 
-**9 faits sur 10**
-
 - [x] **5.1** Rendre VoltNav utilisable sans aucun adaptateur OBD2.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ManualVehicleDataProvider.kt` ; tous les parcours émulateur sans boîtier.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ManualVehicleDataProvider.kt` ; tous les parcours émulateur sans boîtier. Suite : essai téléphone.
 - [x] **5.2** Permettre de renseigner manuellement le pourcentage de batterie au départ.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltBatteryPicker.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltBatteryPicker.kt`. Suite : essai téléphone.
 - [x] **5.3** Permettre de renseigner la consommation moyenne du véhicule.
-  - Codé et intégré, vu sur émulateur. Preuve : Fiche du véhicule (`android/app/src/main/java/fr/hexoria/volt/app/VoltBatteryForm.kt`).
+  - État : **Validé sur émulateur**. Preuve : Fiche du véhicule (`android/app/src/main/java/fr/hexoria/volt/app/VoltBatteryForm.kt`). Suite : essai téléphone.
 - [x] **5.4** Permettre de renseigner la santé de la batterie.
-  - Codé et intégré, vu sur émulateur. Preuve : Fiche du véhicule (`android/app/src/main/java/fr/hexoria/volt/app/VoltBatteryForm.kt`).
+  - État : **Validé sur émulateur**. Preuve : Fiche du véhicule (`android/app/src/main/java/fr/hexoria/volt/app/VoltBatteryForm.kt`). Suite : essai téléphone.
 - [x] **5.5** Permettre de renseigner la capacité utile réelle.
-  - Codé et intégré, vu sur émulateur. Preuve : Même fiche ; l'origine de la valeur est gardée (PR 158).
+  - État : **Validé sur émulateur**. Preuve : Même fiche ; l'origine de la valeur est gardée (PR 158). Suite : essai téléphone.
 - [x] **5.6** Estimer automatiquement la consommation pendant le trajet.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/SocEstimator.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/RangeEstimator.kt`. À savoir : Justesse à mesurer en voiture.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/SocEstimator.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/RangeEstimator.kt`. À savoir : Justesse à mesurer en voiture. Suite : essai voiture.
 - [x] **5.7** Permettre de corriger manuellement le niveau de batterie.
-  - Codé et intégré, vu sur émulateur. Preuve : Niveau modifiable depuis l'accueil et la recharge (PR 170).
+  - État : **Validé sur émulateur**. Preuve : Niveau modifiable depuis l'accueil et la recharge (PR 170). Suite : essai téléphone.
 - [x] **5.8** Conserver les paramètres du véhicule entre les trajets.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageFile.kt` ; gardés après la mise à niveau Alpha 5 → 6.1.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageFile.kt` ; gardés après la mise à niveau Alpha 5 → 6.1. Suite : essai téléphone.
 - [ ] **5.9** Permettre une transition propre entre fonctionnement manuel et OBD2.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/PriorityVehicleDataProvider.kt` ; essai avec boîtier simulé, coupure et retour. Reste : Passage réel à faire avec le Vgate.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/PriorityVehicleDataProvider.kt` ; essai avec boîtier simulé, coupure et retour. Reste : Passage réel à faire avec le Vgate. Suite : essai voiture.
 - [x] **5.10** Ne pas bloquer les fonctionnalités principales en l'absence d'adaptateur.
-  - Codé et intégré, vu sur émulateur. Preuve : Recherche, trajet, recharge et guidage vus sans boîtier.
+  - État : **Validé sur émulateur**. Preuve : Recherche, trajet, recharge et guidage vus sans boîtier. Suite : essai téléphone.
 
 ## 6. Intégration OBD2
 
-**3 faits sur 16**
-
 - [x] **6.1** Unifier l'architecture de communication OBD2.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdTransport.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleDataProvider.kt` : un seul chemin pour BLE, Bluetooth classique et simulateur.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdTransport.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleDataProvider.kt` : un seul chemin pour BLE, Bluetooth classique et simulateur. Suite : essai voiture.
 - [ ] **6.2** Améliorer la compatibilité avec les différents adaptateurs.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/BleSerialProfiles.kt`, `docs/volt/OBD2_COMPATIBILITY.md`. Reste : Un seul boîtier réellement essayé.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/BleSerialProfiles.kt`, `docs/volt/OBD2_COMPATIBILITY.md`. Reste : Un seul boîtier réellement essayé. Suite : essai voiture.
 - [ ] **6.3** Fiabiliser le Vgate iCar Pro.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Constat : Lecture réelle avec l'Alpha 5. Reste : À refaire avec la 6.1 (`docs/volt/OBD2_RECONNECT_TEST_S26.md`).
+  - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Lecture réelle avec l'Alpha 5. Reste : À refaire avec la 6.1 (`docs/volt/OBD2_RECONNECT_TEST_S26.md`). Suite : essai voiture.
 - [ ] **6.4** Corriger les problèmes de connexion Bluetooth.
-  - Codé et intégré. Preuve : 8 défauts corrigés, PR 73 (`docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`). Reste : Jamais prouvé sur le S26.
+  - État : **Compilé**. Preuve : 8 défauts corrigés, PR 73 (`docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`). Reste : Jamais prouvé sur le S26. Suite : essai voiture.
 - [ ] **6.5** Permettre la reconnexion automatique.
-  - Codé et intégré. Preuve : Nouvel essai à 2, 5, 10, 20 puis 30 s (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleDataProvider.kt`). Reste : Jamais prouvé sur le S26.
+  - État : **Testé automatiquement**. Preuve : Nouvel essai à 2, 5, 10, 20 puis 30 s (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleDataProvider.kt`). Reste : Jamais prouvé sur le S26. Suite : essai voiture.
 - [ ] **6.6** Éviter de devoir dissocier et réappairer l'adaptateur à chaque utilisation.
-  - Codé et intégré. Preuve : Une seule connexion gardée (`android/app/src/main/java/fr/hexoria/volt/app/BluetoothSppTransport.kt`). Reste : Jamais prouvé sur le S26.
+  - État : **Compilé**. Preuve : Une seule connexion gardée (`android/app/src/main/java/fr/hexoria/volt/app/BluetoothSppTransport.kt`). Reste : Jamais prouvé sur le S26. Suite : essai voiture.
 - [ ] **6.7** Gérer les pertes de connexion pendant un trajet.
-  - Codé et intégré, vu sur émulateur. Constat : Coupure puis retour vus avec le simulateur, réponse abîmée comprise. Reste : À faire avec le vrai boîtier.
+  - État : **Validé sur émulateur**. Constat : Coupure puis retour vus avec le simulateur, réponse abîmée comprise. Reste : À faire avec le vrai boîtier. Suite : essai voiture.
 - [ ] **6.8** Gérer la mise en veille du véhicule.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdWatchdog.kt`. Reste : À faire en voiture.
+  - État : **Compilé**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdWatchdog.kt`. Reste : À voir en voiture. Suite : essai voiture.
 - [x] **6.9** Détecter les données invalides ou obsolètes.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdModel.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/LinkQuality.kt` ; réponses abîmées vues sur émulateur (PR 158).
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdModel.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/LinkQuality.kt` ; réponses abîmées vues sur émulateur (PR 158). Suite : essai voiture.
 - [ ] **6.10** Récupérer le SOC réel.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Constat : Lu sur la e-208 avec l'Alpha 5. Reste : À refaire avec la 6.1.
+  - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Lu sur la e-208 avec l'Alpha 5. Reste : À refaire avec la 6.1. Suite : essai voiture.
 - [ ] **6.11** Récupérer la température de batterie.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Constat : Lu sur la e-208 avec l'Alpha 5. Reste : À refaire ; pas d'autre voiture.
+  - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Lu sur la e-208 avec l'Alpha 5. Reste : À refaire ; pas d'autre voiture. Suite : essai voiture.
 - [ ] **6.12** Récupérer le SOH lorsque le véhicule le permet.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleProfile.kt`. Reste : Selon la voiture ; non prouvé sur la 6.1.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleProfile.kt`. Reste : Selon la voiture ; non prouvé sur la 6.1. Suite : essai voiture.
 - [ ] **6.13** Exploiter les données de consommation et de puissance.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/MeasuredEnergy.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/EnergyCheck.kt`. Reste : Contrôle sur 3 niveaux à faire en voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/MeasuredEnergy.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/EnergyCheck.kt`. Reste : Contrôle sur 3 niveaux à faire en voiture. Suite : essai voiture.
 - [ ] **6.14** Améliorer les profils OBD2 spécifiques aux véhicules.
-  - Codé et intégré. Preuve : e-208, Kona et OBD standard (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/StandardObd.kt`). Reste : Kona, essence et diesel : simulateur seulement.
+  - État : **Testé automatiquement**. Preuve : e-208, Kona et OBD standard (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/StandardObd.kt`). Reste : Kona, essence et diesel : simulateur seulement. Suite : essai voiture.
 - [x] **6.15** Permettre l'export des diagnostics.
-  - Codé et intégré, vu sur émulateur. Preuve : Laboratoire et export (`android/app/src/main/java/fr/hexoria/volt/app/obd/ObdLabActivity.kt`), journal limité à 50 Mo.
+  - État : **Validé sur émulateur**. Preuve : Laboratoire et export (`android/app/src/main/java/fr/hexoria/volt/app/obd/ObdLabActivity.kt`), journal limité à 50 Mo. Suite : essai voiture.
 - [ ] **6.16** Intégrer les données techniques utiles à la télémétrie consentie.
-  - Codé et intégré, en service. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/EnergyTripTelemetry.kt`, niveau « énergie » du consentement. Reste : Envoi depuis une vraie voiture non vu.
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/EnergyTripTelemetry.kt`, niveau « énergie » du consentement. Reste : Envoi depuis une vraie voiture non vu. Suite : essai voiture.
 
 ## 7. Planificateur de recharge électrique
 
-**11 faits sur 22**
-
 - [x] **7.1** Planifier automatiquement les arrêts de recharge sur les longs trajets.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/EVRoutePlanner.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltAutoStops.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/EVRoutePlanner.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltAutoStops.kt`. Suite : essai téléphone.
 - [x] **7.2** Optimiser le nombre d'arrêts.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/StopPruning.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/StopPruning.kt`. Suite : essai téléphone.
 - [x] **7.3** Optimiser la durée totale du trajet, recharge comprise.
-  - Codé et intégré, vu sur émulateur. Preuve : Temps réel et pénalités séparés dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/EVRoutePlanner.kt`.
+  - État : **Validé sur émulateur**. Preuve : Temps réel et pénalités séparés dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/EVRoutePlanner.kt`. Suite : essai téléphone.
 - [x] **7.4** Prendre en compte la puissance réellement acceptée par le véhicule.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ChargingCurve.kt`, puissance utile affichée. À savoir : Durées réelles à comparer.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ChargingCurve.kt`, puissance utile affichée. À savoir : Durées réelles à comparer. Suite : essai téléphone.
 - [x] **7.5** Prendre en compte les courbes de recharge.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ChargingCurve.kt`. À savoir : Durées réelles à comparer.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ChargingCurve.kt`. À savoir : Durées réelles à comparer. Suite : essai téléphone.
 - [x] **7.6** Prendre en compte les connecteurs compatibles.
-  - Codé et intégré, vu sur émulateur. Preuve : Filtre des prises dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/EVRoutePlanner.kt`.
+  - État : **Validé sur émulateur**. Preuve : Filtre des prises dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/EVRoutePlanner.kt`. Suite : essai téléphone.
 - [ ] **7.7** Prendre en compte les tarifs des bornes lorsque disponibles.
-  - Codé et intégré. Preuve : Prix QualiCharge embarqués (`android/app/src/main/java/fr/hexoria/volt/app/VoltChargeTariffs.kt`). Reste : Couverture partielle ; prix absents dits « inconnus ».
+  - État : **Compilé**. Preuve : Prix QualiCharge embarqués (`android/app/src/main/java/fr/hexoria/volt/app/VoltChargeTariffs.kt`). Reste : Couverture partielle ; prix absents dits « inconnus ». Suite : essai émulateur.
 - [ ] **7.8** Permettre de privilégier certaines enseignes.
-  - Codé et intégré, vu sur émulateur. Preuve : Réseaux préférés et évités (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt`, `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltChargeChoiceDialog.kt`). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Une préférence, pas une interdiction.
+  - État : **Testé automatiquement**. Preuve : Réseaux préférés et évités (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt`, `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltChargeChoiceDialog.kt`). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Une préférence, pas une interdiction. Suite : essai émulateur.
 - [ ] **7.9** Permettre de définir un prix maximal souhaité au kWh.
-  - Codé et intégré, vu sur émulateur. Preuve : `maxEurPerKwh` dans la même fenêtre. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Une borne plus chère reste possible si le trajet l'exige.
+  - État : **Testé automatiquement**. Preuve : `maxEurPerKwh` dans la même fenêtre. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Une borne plus chère reste possible si le trajet l'exige. Suite : essai émulateur.
 - [ ] **7.10** Ne pas faire un détour disproportionné pour économiser quelques centimes.
-  - Codé et intégré. Preuve : 30 s, 2 min ou 4 min acceptées par euro selon le réglage (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt`), vérifié sur des plans de référence. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Preuve : 30 s, 2 min ou 4 min acceptées par euro selon le réglage (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt`), vérifié sur des plans de référence. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **7.11** Comparer le coût réel du détour.
-  - Codé et intégré. Constat : Détour compté en temps et en énergie. Reste : Coût en euros du détour pas affiché pour une borne.
+  - État : **Compilé**. Constat : Détour compté en temps et en énergie. Reste : Coût en euros du détour pas affiché pour une borne. Suite : développement.
 - [x] **7.12** Améliorer le calcul de l'accès routier aux bornes.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/StationAccess.kt`, `libs/routing/volt_access.cpp` ; Kona : 1 arrêt, 0 « à confirmer » (PR 178).
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/StationAccess.kt`, `libs/routing/volt_access.cpp` ; Kona : 1 arrêt, 0 « à confirmer » (PR 178). Suite : essai téléphone.
 - [ ] **7.13** Éviter les bornes situées de l'autre côté d'une autoroute sans accès direct.
-  - Codé et intégré. Constat : Accès réel calculé par la route. Reste : Cas des aires opposées à revoir dans l'app sur les longs trajets de référence.
+  - État : **Compilé**. Constat : Accès réel calculé par la route. Reste : Cas des aires opposées à revoir dans l'app sur les longs trajets de référence. Suite : essai émulateur.
 - [ ] **7.14** Prendre en compte les horaires et restrictions d'accès.
-  - Codé et intégré. Preuve : Bornes en accès réservé retirées (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/IrveCsv.kt`). Reste : Les horaires des bornes ne sont pas utilisés.
+  - État : **Testé automatiquement**. Preuve : Bornes en accès réservé retirées (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/IrveCsv.kt`). Reste : Les horaires des bornes ne sont pas utilisés. Suite : développement.
 - [ ] **7.15** Afficher les informations de disponibilité lorsque fiables.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeAvailability.kt` : jamais « libre » sans source fraîche. Reste : Aucune disponibilité en direct généralisée.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeAvailability.kt` : jamais « libre » sans source fraîche. Reste : Aucune disponibilité en direct généralisée. Suite : dépendance externe. Nature : exploratoire.
 - [x] **7.16** Proposer des bornes alternatives.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltStopReplace.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltStopReplace.kt`. Suite : essai téléphone.
 - [ ] **7.17** Recalculer les arrêts en cours de trajet.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeReplanner.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltChargeReplan.kt`. Reste : Rejeu des PR 183 en cours.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeReplanner.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltChargeReplan.kt`. Reste : Rejeu des PR 183 en cours. Suite : essai émulateur.
 - [x] **7.18** Permettre de modifier ou supprimer un arrêt.
-  - Codé et intégré, vu sur émulateur. Preuve : Remplacer ou retirer, borne retirée non reproposée.
+  - État : **Validé sur émulateur**. Preuve : Remplacer ou retirer, borne retirée non reproposée. Suite : essai téléphone.
 - [ ] **7.19** Fiabiliser la reprise de navigation après une recharge.
-  - Codé et intégré, vu sur émulateur. Constat : Charge reprise après deux arrêts de l'app ; départ avec alerte. Reste : Dernières corrections (PR 183, 187) en cours de rejeu ; voiture à faire.
+  - État : **Validé sur émulateur**. Constat : Charge reprise après deux arrêts de l'app ; départ avec alerte. Reste : Dernières corrections (PR 183, 187) en cours de rejeu ; voiture à faire. Suite : essai voiture.
 - [x] **7.20** Gérer la fermeture de l'application pendant une recharge.
-  - Codé et intégré, vu sur émulateur. Preuve : App tuée deux fois pendant la charge, reprise correcte (PR 133).
+  - État : **Validé sur émulateur**. Preuve : App tuée deux fois pendant la charge, reprise correcte (PR 133). Suite : essai téléphone.
 - [ ] **7.21** Gérer le redémarrage du téléphone pendant une recharge.
-  - Codé et intégré. Preuve : État écrit sur le téléphone (`android/app/src/main/java/fr/hexoria/volt/app/VoltChargeStore.kt`). Reste : Redémarrage complet du téléphone non joué.
+  - État : **Testé automatiquement**. Preuve : État écrit sur le téléphone (`android/app/src/main/java/fr/hexoria/volt/app/VoltChargeStore.kt`). Reste : Redémarrage complet du téléphone non joué. Suite : essai téléphone.
 - [x] **7.22** Ne pas relancer plusieurs fois la même procédure de reprise.
-  - Codé et intégré, vu sur émulateur. Preuve : Une seule reprise vue après deux arrêts forcés.
+  - État : **Validé sur émulateur**. Preuve : Une seule reprise vue après deux arrêts forcés. Suite : essai téléphone.
 
 ## 8. Suggestions intelligentes pendant le trajet
 
-**1 fait sur 7**
-
 - [x] **8.1** Détecter lorsqu'une recharge devient nécessaire.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/EnRouteCharge.kt` ; alerte vue au départ. À savoir : En roulant : à revoir.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/EnRouteCharge.kt` ; alerte vue au départ. À savoir : En roulant : à revoir. Suite : essai voiture.
 - [ ] **8.2** Afficher un bandeau simple proposant une recharge avec les choix Oui/Non.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltQuestionCard.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ask/DriverQuestion.kt`. Reste : PR 187 en cours de rejeu.
+  - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltQuestionCard.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ask/DriverQuestion.kt`. Reste : PR 187 en cours de rejeu. Suite : essai émulateur.
 - [ ] **8.3** Ne pas interrompre inutilement la navigation.
-  - Codé et intégré. Preuve : Le guidage n'est pas quitté ; aucune saisie demandée en roulant (PR 187). Reste : À voir sur émulateur puis en voiture.
+  - État : **Compilé**. Preuve : Le guidage n'est pas quitté ; aucune saisie demandée en roulant (PR 187). Reste : À voir sur émulateur puis en voiture. Suite : essai voiture.
 - [ ] **8.4** Permettre de déclarer les lieux où l'utilisateur peut recharger.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltUsualCharge.kt` : recharge à domicile ou au travail et sa puissance. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Pas relevé dans les essais émulateur.
+  - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltUsualCharge.kt` : recharge à domicile ou au travail et sa puissance. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Pas relevé dans les essais émulateur. Suite : essai émulateur.
 - [ ] **8.5** Identifier notamment le domicile, le travail et les lieux habituels.
-  - Codé et intégré. Constat : Domicile et travail. Reste : Les autres lieux habituels ne sont pas reconnus.
+  - État : **Compilé**. Constat : Domicile et travail. Reste : Les autres lieux habituels ne sont pas reconnus. Suite : développement.
 - [ ] **8.6** Éviter de proposer une recharge intermédiaire inutile si la destination dispose d'une solution de recharge et reste atteignable.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/DestinationCharge.kt`. Reste : PR 183 en cours de rejeu.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/DestinationCharge.kt`. Reste : PR 183 en cours de rejeu. Suite : essai émulateur.
 - [ ] **8.7** Respecter les marges de sécurité définies par l'utilisateur.
-  - Codé et intégré, vu sur émulateur. Preuve : Réserve d'arrivée souple ou stricte (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt`). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Preuve : Réserve d'arrivée souple ou stricte (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt`). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 
 ## 9. Véhicules thermiques
-
-**6 faits sur 21**
 
 Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, et non repoussé à une future version.
 
 - [x] **9.1** Ajouter un véritable mode véhicule thermique.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageVehicle.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`. À savoir : Aucun vrai véhicule thermique essayé.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageVehicle.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`. À savoir : Aucun vrai véhicule thermique essayé. Suite : essai téléphone.
 - [x] **9.2** Configurer le type de carburant.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltFuelForm.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltFuelForm.kt`. Suite : essai téléphone.
 - [x] **9.3** Configurer la capacité du réservoir.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/FuelTank.kt`, niveau limité à la taille du réservoir.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/FuelTank.kt`, niveau limité à la taille du réservoir. Suite : essai téléphone.
 - [ ] **9.4** Configurer la consommation moyenne.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/FuelTank.kt`, niveau limité à la taille du réservoir. Reste : Pas relevé dans les essais.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/FuelTank.kt`, niveau limité à la taille du réservoir. Reste : Pas relevé dans les essais. Suite : essai émulateur.
 - [ ] **9.5** Estimer le carburant consommé sur un trajet.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`. Reste : Aucun trajet réel.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`. Reste : Aucun trajet réel. Suite : essai voiture.
 - [ ] **9.6** Estimer le coût du trajet.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/TripCostEngine.kt`. Reste : Pas relevé dans les essais.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/TripCostEngine.kt`. Reste : Pas relevé dans les essais. Suite : essai émulateur.
 - [x] **9.7** Estimer l'autonomie restante.
-  - Codé et intégré, vu sur émulateur. Preuve : Risque de panne sèche dit, sans inventer de station. À savoir : Justesse à mesurer sur un vrai véhicule.
+  - État : **Validé sur émulateur**. Preuve : Risque de panne sèche dit, sans inventer de station. À savoir : Justesse à mesurer sur un vrai véhicule. Suite : essai téléphone.
 - [ ] **9.8** Proposer des itinéraires économes en carburant.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`. Reste : Jamais vu à l'écran.
+  - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`. Reste : Jamais vu à l'écran. Suite : essai émulateur.
 - [ ] **9.9** Prendre en compte le dénivelé, la météo et la vitesse.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`. Reste : Calcul non confronté à un vrai trajet.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`. Reste : Calcul non confronté à un vrai trajet. Suite : essai voiture.
 - [ ] **9.10** Apprendre progressivement la consommation réelle.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/LearnedFuel.kt`. Reste : Aucun trajet réel.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/LearnedFuel.kt`. Reste : Aucun trajet réel. Suite : essai voiture.
 - [ ] **9.11** Exploiter les données OBD2 compatibles.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/StandardObd.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltFuelObd.kt`. Reste : Simulateur seulement.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/StandardObd.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltFuelObd.kt`. Reste : Simulateur seulement. Suite : essai émulateur.
 - [x] **9.12** Intégrer les stations-service.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltFuelStops.kt`, stations les plus proches.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltFuelStops.kt`, stations les plus proches. Suite : essai téléphone.
 - [ ] **9.13** Intégrer les prix des carburants.
-  - Codé et intégré, en service. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltFuelPrices.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/fuel/FuelPrices.kt` : fichier officiel servi par le VPS. Reste : Affichage pas encore vu. Affichage à confirmer sur téléphone.
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltFuelPrices.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/fuel/FuelPrices.kt` : fichier officiel servi par le VPS. Reste : Affichage pas encore vu. Affichage à confirmer sur téléphone. Suite : essai téléphone.
 - [x] **9.14** Actualiser régulièrement les tarifs.
-  - En service. Preuve : Collecte automatique chaque heure depuis le 23/12.
+  - État : **En service**. Preuve : Collecte automatique chaque heure depuis le 23/12. Suite : rien.
 - [ ] **9.15** Identifier correctement les enseignes.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/fuel/FuelBrands.kt` : niveau de confiance par enseigne. Reste : Publication du fichier des enseignes non confirmée.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/fuel/FuelBrands.kt` : niveau de confiance par enseigne. Reste : Publication du fichier des enseignes non confirmée. Suite : essai émulateur.
 - [ ] **9.16** Afficher les horaires lorsqu'ils sont connus.
-  - Codé et intégré. Preuve : Horaires lus et utilisés pour écarter une station fermée (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/FuelStops.kt`). Reste : Heures jamais affichées en clair pour les stations ; « horaires inconnus » est dit.
+  - État : **Testé automatiquement**. Preuve : Horaires lus et utilisés pour écarter une station fermée (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/FuelStops.kt`). Reste : Horaires annoncés écrits dans l’app (PR 191), pas encore vus sur émulateur. Suite : essai émulateur.
 - [ ] **9.17** Ne jamais déclarer une station ouverte sans information suffisante.
-  - Codé et intégré. Preuve : Inconnu reste inconnu (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelText.kt`), jamais « ouvert » ; règle vérifiée par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Preuve : Inconnu reste inconnu (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelText.kt`), jamais « ouvert » ; règle vérifiée par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **9.18** Proposer les stations les plus intéressantes selon le trajet.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Reste : Pas vu sur émulateur avec de vrais prix.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Reste : Pas vu sur émulateur avec de vrais prix. Suite : essai émulateur.
 - [ ] **9.19** Calculer le coût réel du détour jusqu'à une station.
-  - Codé et intégré. Preuve : Temps, distance et économie nette du détour (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`). Reste : Pas vu à l'écran.
+  - État : **Testé automatiquement**. Preuve : Temps, distance et économie nette du détour (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`). Reste : Pas vu à l'écran. Suite : essai émulateur.
 - [ ] **9.20** Permettre le fonctionnement hors connexion avec les dernières données disponibles.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/fuel/FuelPricesCache.kt`, âge du fichier dit. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Pas relevé en mode avion.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/fuel/FuelPricesCache.kt`, âge du fichier dit. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Pas relevé en mode avion. Suite : essai émulateur.
 - [ ] **9.21** Intégrer ces fonctionnalités dans Android Auto et, à terme, CarPlay.
-  - Codé et intégré. Preuve : Stations et niveau dans Android Auto (`android/libs/car/src/main/java/app/organicmaps/car/screens/CategoriesScreen.java`). Reste : Jamais vu dans Android Auto ; CarPlay plus tard.
+  - État : **Testé automatiquement**. Preuve : Stations et niveau dans Android Auto (`android/libs/car/src/main/java/app/organicmaps/car/screens/CategoriesScreen.java`). Reste : Jamais vu dans Android Auto ; CarPlay plus tard. Suite : essai émulateur.
 
 ## 10. Véhicules hybrides et hybrides rechargeables
 
-**0 fait sur 10**
-
 - [ ] **10.1** Ajouter les profils hybrides.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageVehicle.kt`. Reste : Pas relevé dans les essais.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageVehicle.kt`. Reste : Pas relevé dans les essais. Suite : essai émulateur.
 - [ ] **10.2** Ajouter les profils hybrides rechargeables (PHEV).
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt`. Reste : Absents de la saisie manuelle « Autre ».
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt`. Reste : Ajoutés à la saisie manuelle « Un autre véhicule » (PR 191), pas encore vus sur émulateur. Suite : essai émulateur.
 - [ ] **10.3** Distinguer les consommations électriques et thermiques.
-  - Codé et intégré. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Aucun vrai véhicule.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Aucun vrai véhicule. Suite : essai émulateur.
 - [ ] **10.4** Gérer simultanément le carburant et la batterie.
-  - Codé et intégré. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Pas relevé dans les essais.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Pas relevé dans les essais. Suite : essai émulateur.
 - [ ] **10.5** Estimer l'autonomie électrique.
-  - Codé et intégré. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Capacité estimée d'après l'ADEME quand elle manque.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Capacité estimée d'après l'ADEME quand elle manque. Suite : essai émulateur.
 - [ ] **10.6** Estimer l'autonomie totale.
-  - Codé et intégré. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Pas relevé dans les essais.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Pas relevé dans les essais. Suite : essai émulateur.
 - [ ] **10.7** Adapter le calcul énergétique au type de motorisation.
-  - Codé et intégré. Preuve : Un calcul par motorisation (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/TripEnergyOutlook.kt`), vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Preuve : Un calcul par motorisation (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/TripEnergyOutlook.kt`), vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **10.8** Corriger les incohérences de calcul des profils PHEV.
-  - Codé et intégré. Preuve : PR 97 : la batterie n'est plus ignorée. Reste : Aucun trajet réel ou rejoué.
+  - État : **Compilé**. Preuve : PR 97 : la batterie n'est plus ignorée. Reste : Aucun trajet réel ou rejoué. Suite : essai voiture.
 - [ ] **10.9** Proposer les stations-service et bornes pertinentes.
-  - Codé et intégré. Preuve : Bornes et stations selon la motorisation (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/nearest/NearestStops.kt`). Reste : Pas relevé pour un hybride rechargeable.
+  - État : **Testé automatiquement**. Preuve : Bornes et stations selon la motorisation (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/nearest/NearestStops.kt`). Reste : Pas relevé pour un hybride rechargeable. Suite : essai émulateur.
 - [ ] **10.10** Adapter l'interface au type de véhicule sélectionné.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltNavTrioRow.kt`, carburant ou batterie. Reste : Vu en essence, pas en hybride rechargeable.
+  - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltNavTrioRow.kt`, carburant ou batterie. Reste : Vu en essence, pas en hybride rechargeable. Suite : essai émulateur.
 
 ## 11. Gestion de plusieurs véhicules
 
-**7 faits sur 10**
-
 - [x] **11.1** Permettre d'enregistrer plusieurs véhicules.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/Garage.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/Garage.kt`. Suite : essai téléphone.
 - [x] **11.2** Passer facilement d'un véhicule à un autre.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltVehicleSwitch.kt` ; question posée si une charge est en cours.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltVehicleSwitch.kt` ; question posée si une charge est en cours. Suite : essai téléphone.
 - [x] **11.3** Disposer de paramètres propres à chaque véhicule.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageFile.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageFile.kt`. Suite : essai téléphone.
 - [ ] **11.4** Enregistrer les préférences énergétiques par véhicule.
-  - Codé et intégré, vu sur émulateur. Constat : Préférences et tarifs par véhicule. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Constat : Préférences et tarifs par véhicule. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **11.5** Enregistrer les paramètres OBD2 par véhicule.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageVehicle.kt` : boîtier et profil gardés par voiture. Reste : Changement réel de voiture non essayé.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageVehicle.kt` : boîtier et profil gardés par voiture. Reste : Changement réel de voiture non essayé. Suite : essai voiture.
 - [ ] **11.6** Conserver les données d'apprentissage séparément.
-  - Codé et intégré. Constat : Apprentissage rangé par véhicule, isolement vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Constat : Apprentissage rangé par véhicule, isolement vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [x] **11.7** Simplifier l'ajout d'un véhicule.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltVehiclePicker.kt`, recherche en un champ.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltVehiclePicker.kt`, recherche en un champ. Suite : essai téléphone.
 - [x] **11.8** Proposer une sélection par marque, modèle, année et motorisation.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt` : 3 819 voitures. À savoir : Thermiques retirées de la vente entre 2016 et 2025 absentes.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt` : 3 819 voitures. À savoir : Thermiques retirées de la vente entre 2016 et 2025 absentes. Suite : essai téléphone.
 - [x] **11.9** Étudier l'identification du véhicule par immatriculation.
-  - Étude ou document. Preuve : `docs/volt/PLATE_LOOKUP.md` : aucune source libre, offres payantes. À savoir : Étude faite, non retenu pour la 6.1.
+  - État : **Document livré**. Preuve : `docs/volt/PLATE_LOOKUP.md` : aucune source libre, offres payantes. À savoir : Étude faite, non retenu pour la 6.1. Suite : rien. Nature : exploratoire.
 - [x] **11.10** Éviter de demander à l'utilisateur des caractéristiques techniques qu'il ne connaît pas.
-  - Codé et intégré, vu sur émulateur. Preuve : Valeurs du catalogue par défaut, chacune corrigeable, avec son origine.
+  - État : **Validé sur émulateur**. Preuve : Valeurs du catalogue par défaut, chacune corrigeable, avec son origine. Suite : essai téléphone.
 
 ## 12. Recherche d'adresses et de destinations
-
-**20 faits sur 31**
 
 C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du mélange des résultats en ligne et hors ligne.
 
 - [ ] **12.1** Accélérer fortement la recherche.
-  - Codé et intégré, vu sur émulateur. Constat : « parking amiens » : 7,2 → environ 2,2 s ; premiers résultats en 0,5 s sur émulateur. Reste : Objectif de 300 ms non atteint ; aucune mesure sur téléphone.
+  - État : **Validé sur émulateur**. Constat : « parking amiens » : 7,2 → environ 2,2 s ; premiers résultats en 0,5 s sur émulateur. Reste : Objectif de 300 ms non atteint ; aucune mesure sur téléphone. Suite : essai téléphone.
 - [x] **12.2** Améliorer la recherche hors connexion.
-  - Codé et intégré, vu sur émulateur. Preuve : Packs de lieux et d'adresses, `android/app/src/main/java/fr/hexoria/volt/app/places/VoltPlacesStore.kt` ; banc : 293 bons premiers résultats sur 360.
+  - État : **Validé sur émulateur**. Preuve : Packs de lieux et d'adresses, `android/app/src/main/java/fr/hexoria/volt/app/places/VoltPlacesStore.kt` ; banc : 293 bons premiers résultats sur 360. Suite : essai téléphone.
 - [ ] **12.3** Améliorer la recherche en ligne.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/search/VoltOnlineSearch.kt`, `docs/volt/ONLINE_SEARCH.md`. Reste : Codée mais coupée : aucun service en ligne.
+  - État : **Codé mais non intégré**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/search/VoltOnlineSearch.kt`, `docs/volt/ONLINE_SEARCH.md`. Reste : Codée mais coupée : aucun service en ligne. Suite : développement.
 - [ ] **12.4** Mettre en place une véritable recherche hybride.
-  - Codé et intégré. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : La partie Internet est coupée.
+  - État : **En développement**. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : La partie Internet est coupée. Suite : développement.
 - [x] **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
-  - Codé et intégré, vu sur émulateur. Preuve : Une seule liste ; aucun résultat Internet mélangé, puisque la recherche en ligne est coupée. À savoir : À reprouver si elle est activée un jour.
+  - État : **Validé sur émulateur**. Preuve : Une seule liste ; aucun résultat Internet mélangé, puisque la recherche en ligne est coupée. À savoir : À reprouver si elle est activée un jour. Suite : essai téléphone.
 - [ ] **12.6** Éviter que les résultats changent brutalement pendant la saisie.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer. Suite : essai émulateur.
 - [ ] **12.7** Stabiliser l'ordre des résultats.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer. Suite : essai émulateur. Nature : redondante avec 12.6.
 - [x] **12.8** Fusionner intelligemment les résultats des différentes sources.
-  - Codé et intégré, vu sur émulateur. Preuve : Fusion en C++ (`libs/search`), une ligne par lieu.
+  - État : **Validé sur émulateur**. Preuve : Fusion en C++ (`libs/search`), une ligne par lieu. Suite : essai téléphone.
 - [x] **12.9** Supprimer les doublons.
-  - Codé et intégré, vu sur émulateur. Preuve : Doublons carte et pack corrigés ; dernier cas connu (correctif 0024) rejoué sur émulateur le 25/12.
+  - État : **Validé sur émulateur**. Preuve : Doublons carte et pack corrigés ; dernier cas connu (correctif 0024) rejoué sur émulateur le 25/12. Suite : essai téléphone.
 - [x] **12.10** Annuler les anciennes requêtes lorsqu'une nouvelle recherche est lancée.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/SearchThrottle.kt`, réponse d'une ancienne recherche ignorée.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/SearchThrottle.kt`, réponse d'une ancienne recherche ignorée. Suite : essai téléphone.
 - [x] **12.11** Améliorer la pertinence géographique.
-  - Codé et intégré, vu sur émulateur. Preuve : Corpus gelé : 407 bons premiers résultats sur 534.
+  - État : **Validé sur émulateur**. Preuve : Corpus gelé : 407 bons premiers résultats sur 534. Suite : essai téléphone.
 - [x] **12.12** Prioriser les résultats proches lorsque pertinent.
-  - Codé et intégré, vu sur émulateur. Preuve : Tri par distance à qualité égale (correctif 0017), vu sur émulateur.
+  - État : **Validé sur émulateur**. Preuve : Tri par distance à qualité égale (correctif 0017), vu sur émulateur. Suite : essai téléphone.
 - [ ] **12.13** Rechercher dans toute la France.
-  - Codé et intégré, en service. Constat : Adresses : 94 départements en service ; lieux détaillés : 36. Reste : Dernier lot vérifié mais non publié, accord de Guillaume requis.
+  - État : **En service**. Constat : Adresses : 94 départements en service ; lieux détaillés : 36. Reste : Dernier lot vérifié ; publication autorisée par Guillaume le 25/12, à faire. Suite : développement.
 - [x] **12.14** Permettre de trouver une commune dont la carte n'est pas encore téléchargée.
-  - Codé et intégré, vu sur émulateur. Preuve : Index national des communes et proposition de télécharger la carte (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltMissingMapBar.kt`). À savoir : Bandeau parfois montré pour un nom de rue.
+  - État : **Validé sur émulateur**. Preuve : Index national des communes et proposition de télécharger la carte (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltMissingMapBar.kt`). À savoir : Bandeau parfois montré pour un nom de rue. Suite : essai téléphone.
 - [x] **12.15** Améliorer la recherche par code postal.
-  - Codé et intégré, mesuré au banc. Preuve : 300 variantes saisies, code postal compris : 97 % en tête au banc (`docs/volt/reviews/RECHERCHE_ADRESSES_ALPHA5.md`). À savoir : Pas relevé séparément sur émulateur.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : 300 variantes saisies, code postal compris : 97 % en tête au banc (`docs/volt/reviews/RECHERCHE_ADRESSES_ALPHA5.md`). À savoir : Pas relevé séparément sur émulateur. Suite : essai téléphone.
 - [x] **12.16** Améliorer la recherche par adresse complète.
-  - Codé et intégré, vu sur émulateur. Preuve : Adresse complète trouvée, hors ligne comprise.
+  - État : **Validé sur émulateur**. Preuve : Adresse complète trouvée, hors ligne comprise. Suite : essai téléphone.
 - [x] **12.17** Améliorer la recherche par numéro de rue.
-  - Codé et intégré, mesuré au banc. Preuve : 300 adresses jamais vues : 98,3 % avec le numéro exact en tête au banc (`docs/volt/reviews/RECHERCHE_ADRESSES_ALPHA5.md`).
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : 300 adresses jamais vues : 98,3 % avec le numéro exact en tête au banc (`docs/volt/reviews/RECHERCHE_ADRESSES_ALPHA5.md`). Suite : essai téléphone.
 - [x] **12.18** Gérer les accents.
-  - Codé et intégré, mesuré au banc. Preuve : Accents ignorés, corpus de recherche.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Accents ignorés, corpus de recherche. Suite : essai téléphone.
 - [ ] **12.19** Gérer les fautes de frappe.
-  - Codé et intégré, mesuré au banc. Constat : Fautes courantes gérées. Reste : Faute dans un nom de commune : 83 % en tête, à améliorer.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Fautes courantes gérées. Reste : Faute dans un nom de commune : 83 % en tête, à améliorer. Suite : développement.
 - [ ] **12.20** Gérer les noms de communes similaires.
-  - Codé et intégré, mesuré au banc. Constat : Départagées par distance et importance. Reste : Homonymes lointains encore faibles.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Départagées par distance et importance. Reste : Homonymes lointains encore faibles. Suite : développement.
 - [x] **12.21** Ne jamais corriger automatiquement le nom d'une véritable commune vers une autre.
-  - Codé et intégré, mesuré au banc. Preuve : Une commune exacte reste devant une commune proche ; cas dans les corpus.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Une commune exacte reste devant une commune proche ; cas dans les corpus. Suite : essai téléphone.
 - [x] **12.22** Corriger les listes de résultats vides.
-  - Codé et intégré, vu sur émulateur. Preuve : Liste gardée en haut, message « lieu introuvable » (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltSearchNotFoundView.kt`).
+  - État : **Validé sur émulateur**. Preuve : Liste gardée en haut, message « lieu introuvable » (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltSearchNotFoundView.kt`). Suite : essai téléphone.
 - [x] **12.23** Corriger les crashs liés à la recherche.
-  - Codé et intégré, vu sur émulateur. Preuve : Aucun plantage de recherche sur la campagne. À savoir : Téléphone à confirmer.
+  - État : **Validé sur émulateur**. Preuve : Aucun plantage de recherche sur la campagne. À savoir : Téléphone à confirmer. Suite : essai téléphone.
 - [x] **12.24** Exploiter l'index national des communes.
-  - Codé et intégré, vu sur émulateur. Preuve : Index embarqué dans l'application.
+  - État : **Validé sur émulateur**. Preuve : Index embarqué dans l'application. Suite : essai téléphone.
 - [x] **12.25** Exploiter les données de la Base Adresse Nationale.
-  - Codé et intégré, en service. Preuve : 94 fichiers d'adresses en service.
+  - État : **En service**. Preuve : 94 fichiers d'adresses en service. Suite : rien.
 - [x] **12.26** Optimiser les index locaux.
-  - Codé et intégré, vu sur émulateur. Preuve : Lecture des villes filtrée (correctifs 0009 et 0010).
+  - État : **Validé sur émulateur**. Preuve : Lecture des villes filtrée (correctifs 0009 et 0010). Suite : essai téléphone.
 - [ ] **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données.
-  - Préparé. Preuve : Prototype `tools/volt/search_server`, non déployé. Reste : Accord et choix du service à faire.
+  - État : **Codé mais non intégré**. Preuve : Prototype `tools/volt/search_server`, non déployé. Reste : Accord et choix du service à faire. Suite : développement.
 - [ ] **12.28** Réduire la latence perçue par l'utilisateur.
-  - Codé et intégré, vu sur émulateur. Constat : Premiers résultats en 0,5 à 1,4 s sur émulateur. Reste : Mesurer sur le S26.
+  - État : **Validé sur émulateur**. Constat : Premiers résultats en 0,5 à 1,4 s sur émulateur. Reste : Mesurer sur le S26. Suite : essai téléphone.
 - [ ] **12.29** Corriger les différences de classement entre les moteurs Python et C++.
-  - Mesuré au banc. Constat : L'écart du banc a été corrigé le 20/12 ; le C++ fait mieux sur le corpus de développement. Reste : Reste la faute dans un nom de commune : 83 % en C++ contre 95 % en Python.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : L'écart du banc a été corrigé le 20/12 ; le C++ fait mieux sur le corpus de développement. Reste : Reste la faute dans un nom de commune : 83 % en C++ contre 95 % en Python. Suite : développement.
 - [x] **12.30** Intégrer les corrections génériques validées sur les corpus de recherche.
-  - Codé et intégré, mesuré au banc. Preuve : Règles gardées seulement si les corpus ne baissent pas.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Règles gardées seulement si les corpus ne baissent pas. Suite : essai téléphone.
 - [x] **12.31** Finaliser et contrôler le patch de recherche 0027.
-  - Codé et intégré, mesuré au banc. Preuve : Intégré (`7bc99b9e`), comparé avant et après avec et sans packs. À savoir : Seul changement : « wc » passe de 1er à 2e.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Intégré (`7bc99b9e`), comparé avant et après avec et sans packs. À savoir : Seul changement : « wc » passe de 1er à 2e. Suite : essai téléphone.
 
 ## 13. Points d'intérêt (Places)
 
-**16 faits sur 20**
-
 - [ ] **13.1** Disposer de points d'intérêt récents et régulièrement actualisés.
-  - Codé et intégré, en service. Constat : Packs du 24/12. Reste : Pas d'actualisation automatique.
+  - État : **En service**. Constat : Packs du 24/12. Reste : Pas d'actualisation automatique. Suite : développement.
 - [x] **13.2** Créer un index dédié aux points d'intérêt.
-  - Codé et intégré, vu sur émulateur. Preuve : `docs/volt/PLACES_PACK_FORMAT.md`, packs séparés des cartes.
+  - État : **Validé sur émulateur**. Preuve : `docs/volt/PLACES_PACK_FORMAT.md`, packs séparés des cartes. Suite : essai téléphone.
 - [x] **13.3** Améliorer la recherche des commerces.
-  - Codé et intégré, vu sur émulateur. Preuve : Commerces trouvés avec les packs ; corpus mesuré. À savoir : Selon le département servi.
+  - État : **Validé sur émulateur**. Preuve : Commerces trouvés avec les packs ; corpus mesuré. À savoir : Selon le département servi. Suite : essai téléphone.
 - [x] **13.4** Améliorer la recherche des restaurants.
-  - Codé et intégré, vu sur émulateur. Preuve : Restauration rapide et enseignes vues sur émulateur. À savoir : Même limite.
+  - État : **Validé sur émulateur**. Preuve : Restauration rapide et enseignes vues sur émulateur. À savoir : Même limite. Suite : essai téléphone.
 - [x] **13.5** Améliorer la recherche des supermarchés.
-  - Codé et intégré, mesuré au banc. Preuve : Corpus de recherche. À savoir : Même limite.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Corpus de recherche. À savoir : Même limite. Suite : essai téléphone.
 - [x] **13.6** Améliorer la recherche des entreprises.
-  - Codé et intégré, mesuré au banc. Preuve : Source SIRENE, corpus. À savoir : Même limite.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Source SIRENE, corpus. À savoir : Même limite. Suite : essai téléphone.
 - [x] **13.7** Améliorer la recherche des stations-service.
-  - Codé et intégré, vu sur émulateur. Preuve : Stations les plus proches.
+  - État : **Validé sur émulateur**. Preuve : Stations les plus proches. Suite : essai téléphone.
 - [x] **13.8** Améliorer la recherche des bornes de recharge.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltNearestChargers.kt`, trois choix triés par distance.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltNearestChargers.kt`, trois choix triés par distance. Suite : essai téléphone.
 - [ ] **13.9** Améliorer la reconnaissance des enseignes.
-  - Codé et intégré, mesuré au banc. Constat : Enseignes reconnues au banc. Reste : Publication des enseignes de stations non confirmée.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Enseignes reconnues au banc. Reste : Publication des enseignes de stations non confirmée. Suite : essai émulateur.
 - [x] **13.10** Gérer les variantes de noms commerciaux.
-  - Codé et intégré, mesuré au banc. Preuve : Variantes dans l'index des lieux, corpus.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Variantes dans l'index des lieux, corpus. Suite : essai téléphone.
 - [x] **13.11** Gérer les fautes de frappe dans les enseignes.
-  - Codé et intégré, mesuré au banc. Preuve : Fautes de frappe, corpus.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Fautes de frappe, corpus. Suite : essai téléphone. Nature : redondante avec 12.19.
 - [x] **13.12** Croiser plusieurs sources de données lorsque possible.
-  - Codé et intégré, en service. Preuve : Overture, SIRENE, OpenStreetMap, IRVE, prix officiels, chacun avec sa licence.
+  - État : **En service**. Preuve : Overture, SIRENE, OpenStreetMap, IRVE, prix officiels, chacun avec sa licence. Suite : rien.
 - [x] **13.13** Dédupliquer les établissements.
-  - Codé et intégré, vu sur émulateur. Preuve : Doublons retirés à la fabrication et à l'affichage. À savoir : Dernier cas d'affichage : voir 12.9.
+  - État : **Validé sur émulateur**. Preuve : Doublons retirés à la fabrication et à l'affichage. À savoir : Dernier cas d'affichage : voir 12.9. Suite : essai téléphone.
 - [x] **13.14** Éviter d'inventer des établissements inexistants.
-  - Codé et intégré, mesuré au banc. Preuve : Aucun lieu créé : chaque ligne vient d'une source. À savoir : Un établissement mal nommé connu, à corriger à la prochaine fabrication.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Aucun lieu créé : chaque ligne vient d'une source. À savoir : Un établissement mal nommé connu, à corriger à la prochaine fabrication. Suite : essai téléphone.
 - [x] **13.15** Utiliser des niveaux de confiance pour les données incertaines.
-  - Codé et intégré, vu sur émulateur. Preuve : Mention « à vérifier » sur les lieux incertains.
+  - État : **Validé sur émulateur**. Preuve : Mention « à vérifier » sur les lieux incertains. Suite : essai téléphone.
 - [x] **13.16** Améliorer le classement des résultats.
-  - Codé et intégré, vu sur émulateur. Preuve : 293 premiers résultats justes sur 360, contre 282 avant les correctifs 6.1.
+  - État : **Validé sur émulateur**. Preuve : 293 premiers résultats justes sur 360, contre 282 avant les correctifs 6.1. Suite : essai téléphone.
 - [x] **13.17** Conserver une base de points d'intérêt utilisable hors connexion.
-  - Codé et intégré, vu sur émulateur. Preuve : Lecture hors ligne en mode avion.
+  - État : **Validé sur émulateur**. Preuve : Lecture hors ligne en mode avion. Suite : essai téléphone.
 - [ ] **13.18** Enrichir les résultats avec les données serveur.
-  - Codé et intégré, en service. Constat : Packs, prix et événements viennent du serveur. Reste : Pas d'enrichissement en direct de la recherche.
+  - État : **En service**. Constat : Packs, prix et événements viennent du serveur. Reste : Pas d'enrichissement en direct de la recherche. Suite : développement.
 - [ ] **13.19** Mettre en place une actualisation indépendante des cartes lorsque possible.
-  - Codé et intégré, en service. Constat : Packs publiés à part des cartes. Reste : Fabrication encore manuelle.
+  - État : **En service**. Constat : Packs publiés à part des cartes. Reste : Fabrication encore manuelle. Suite : développement.
 - [x] **13.20** Valider les résultats sur des corpus indépendants des données de développement.
-  - Mesuré au banc. Preuve : Corpus gelés : 534 et 151 recherches, jamais utilisés pour régler.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Corpus gelés : 534 et 151 recherches, jamais utilisés pour régler. Suite : essai téléphone.
 
 ## 14. Cartes et téléchargements
 
-**15 faits sur 22**
-
 - [x] **14.1** Générer les propres cartes de VoltNav.
-  - En service. Preuve : 89 régions de France fabriquées par notre chaîne (`tools/volt/maps_pipeline`).
+  - État : **En service**. Preuve : 89 régions de France fabriquées par notre chaîne (`tools/volt/maps_pipeline`). Suite : rien.
 - [x] **14.2** Réduire la dépendance aux serveurs Organic Maps.
-  - Codé et intégré, en service. Preuve : Serveurs d'Organic Maps coupés dans VoltNav, contrôle automatique. À savoir : Capture réseau encore à faire.
+  - État : **En service**. Preuve : Serveurs d'Organic Maps coupés dans VoltNav, contrôle automatique. À savoir : Capture réseau encore à faire. Suite : rien.
 - [x] **14.3** Héberger les cartes sur le VPS.
-  - En service. Preuve : Cartes du 23/12 servies par le VPS.
+  - État : **En service**. Preuve : Cartes du 23/12 servies par le VPS. Suite : rien.
 - [ ] **14.4** Héberger les index de recherche.
-  - En service. Constat : 36 départements de lieux détaillés en service. Reste : Dernier lot à publier.
+  - État : **En service**. Constat : 36 départements de lieux détaillés en service. Reste : Dernier lot à publier, accord donné le 25/12. Suite : développement. Nature : redondante avec 12.13.
 - [x] **14.5** Héberger les données BAN.
-  - En service. Preuve : 94 fichiers BAN en service.
+  - État : **En service**. Preuve : 94 fichiers BAN en service. Suite : rien. Nature : redondante avec 12.25.
 - [x] **14.6** Mettre en place un catalogue signé.
-  - Codé et intégré, en service. Preuve : Ed25519 : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/Ed25519.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackManifest.kt`.
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : Ed25519 : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/Ed25519.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackManifest.kt`. Suite : essai téléphone.
 - [ ] **14.7** Publier les cartes françaises actualisées.
-  - En service. Constat : Cartes du 23/12 publiées. Reste : Elles n'ont pas les radars : régénération des 89 cartes décidée le 25/12, publication sur nouvel accord.
+  - État : **En développement** (partie serveur en service). Constat : Cartes du 23/12 publiées. Reste : Elles n'ont pas les radars : régénération des 89 cartes décidée le 25/12, publication sur nouvel accord. Suite : développement.
 - [x] **14.8** Gérer les packs de cartes.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
-  - Codé et intégré, vu sur émulateur. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Un administrateur ne peut pas choisir des cartes dans l'invitation. Proposé après la 6.1 : cela dirait au serveur où vit à peu près le testeur.
+  - État : **Validé sur émulateur**. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Un administrateur ne peut pas choisir des cartes dans l'invitation. Piste : mettre le choix dans la partie du lien qui n'est jamais envoyée au serveur. Suite : développement.
 - [x] **14.10** Simplifier le téléchargement initial.
-  - Codé et intégré, vu sur émulateur. Preuve : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`).
+  - État : **Validé sur émulateur**. Preuve : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`). Suite : essai téléphone.
 - [x] **14.11** Proposer les cartes des départements voisins.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/maps/NearbyMaps.kt` : 25, 50 ou 100 km.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/maps/NearbyMaps.kt` : 25, 50 ou 100 km. Suite : essai téléphone.
 - [ ] **14.12** Améliorer la gestion des zones frontalières.
-  - Codé et intégré, mesuré au banc. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/UnknownArea.kt` ; frontières contrôlées avant publication. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/UnknownArea.kt` ; frontières contrôlées avant publication. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **14.13** Gérer les trajets entre plusieurs pays.
-  - Codé et intégré, mesuré au banc. Constat : Banc Belgique et Luxembourg 61 cas sur 61. Reste : Cartes non publiées, donc rien à utiliser pour un testeur.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Banc Belgique et Luxembourg 61 cas sur 61. Reste : Cartes non publiées, donc rien à utiliser pour un testeur. Suite : développement.
 - [ ] **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité.
-  - Mesuré au banc. Constat : Cartes fabriquées et vérifiées. Reste : Non publiées ; elles n'ont pas les radars, à refaire.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Cartes fabriquées et vérifiées. Reste : Non publiées ; elles n'ont pas les radars, à refaire. Suite : développement.
 - [x] **14.15** Télécharger conjointement les cartes et leurs données de recherche.
-  - Codé et intégré, vu sur émulateur. Preuve : 56 Mo pour la Somme, cartes et recherche ensemble.
+  - État : **Validé sur émulateur**. Preuve : 56 Mo pour la Somme, cartes et recherche ensemble. Suite : essai téléphone.
 - [x] **14.16** Éviter les incompatibilités entre versions de cartes et d'index.
-  - Codé et intégré, vu sur émulateur. Preuve : Versions contrôlées dans le catalogue signé.
+  - État : **Validé sur émulateur**. Preuve : Versions contrôlées dans le catalogue signé. Suite : essai téléphone.
 - [x] **14.17** Reprendre automatiquement un téléchargement interrompu.
-  - Codé et intégré, vu sur émulateur. Preuve : Reprise après arrêt forcé et retour du Wi-Fi.
+  - État : **Validé sur émulateur**. Preuve : Reprise après arrêt forcé et retour du Wi-Fi. Suite : essai téléphone.
 - [x] **14.18** Gérer les coupures Internet.
-  - Codé et intégré, vu sur émulateur. Preuve : Wi-Fi coupé : aucune donnée mobile utilisée, « En attente du Wi-Fi ».
+  - État : **Validé sur émulateur**. Preuve : Wi-Fi coupé : aucune donnée mobile utilisée, « En attente du Wi-Fi ». Suite : essai téléphone.
 - [x] **14.19** Vérifier l'intégrité des fichiers.
-  - Codé et intégré, vu sur émulateur. Preuve : Fichier abîmé refusé, empreintes contrôlées.
+  - État : **Validé sur émulateur**. Preuve : Fichier abîmé refusé, empreintes contrôlées. Suite : essai téléphone.
 - [ ] **14.20** Permettre un retour à une version fonctionnelle en cas d'échec.
-  - Codé et intégré. Preuve : Remplacement d'un bloc ou pas du tout (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackTransaction.kt`), vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Preuve : Remplacement d'un bloc ou pas du tout (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackTransaction.kt`), vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [x] **14.21** Gérer proprement le manque d'espace de stockage.
-  - Codé et intégré, vu sur émulateur. Preuve : Disque presque plein : message clair, reprise possible.
+  - État : **Validé sur émulateur**. Preuve : Disque presque plein : message clair, reprise possible. Suite : essai téléphone.
 - [x] **14.22** Étudier les mises à jour différentielles, sans en faire un blocage immédiat.
-  - Étude ou document. Preuve : Étude faite : garder les cartes identiques d'une version à l'autre. À savoir : Pas commencé : aujourd'hui, une nouvelle version fait tout retélécharger.
+  - État : **Document livré**. Preuve : Étude faite : garder les cartes identiques d'une version à l'autre. À savoir : Pas commencé : aujourd'hui, une nouvelle version fait tout retélécharger. Suite : rien. Nature : exploratoire.
 
 ## 15. Refonte graphique de la carte
-
-**13 faits sur 25**
 
 C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6.1 : **obtenir un véritable effet WOW**, et pas simplement une carte Organic Maps légèrement modifiée.
 
 - [x] **15.1** Créer une identité visuelle propre à VoltNav.
-  - Codé et intégré, vu sur émulateur. Preuve : `docs/volt/MAP_THEMES.md`, couleurs et formes propres. À savoir : Avis de Guillaume sur le S26.
+  - État : **Validé sur émulateur**. Preuve : `docs/volt/MAP_THEMES.md`, couleurs et formes propres. À savoir : Avis de Guillaume sur le S26. Suite : essai téléphone.
 - [ ] **15.2** Moderniser profondément le rendu cartographique.
-  - Codé et intégré, vu sur émulateur. Preuve : PR 141 et 163, rendu refait. Reste : « Effet WOW » : à juger par Guillaume sur le S26.
+  - État : **Validé sur émulateur**. Preuve : PR 141 et 163, rendu refait. Reste : « Effet WOW » : à juger par Guillaume sur le S26. Suite : essai téléphone.
 - [x] **15.3** Améliorer les couleurs des routes.
-  - Codé et intégré, vu sur émulateur. Preuve : Vu dans les trois thèmes.
+  - État : **Validé sur émulateur**. Preuve : Vu dans les trois thèmes. Suite : essai téléphone.
 - [x] **15.4** Améliorer la hiérarchie visuelle des axes routiers.
-  - Codé et intégré, vu sur émulateur. Preuve : Grands axes affirmés, bretelles plus claires (`docs/volt/reviews/CARTE_61.md`).
+  - État : **Validé sur émulateur**. Preuve : Grands axes affirmés, bretelles plus claires (`docs/volt/reviews/CARTE_61.md`). Suite : essai téléphone.
 - [x] **15.5** Améliorer les contrastes.
-  - Codé et intégré, vu sur émulateur. Preuve : Contrôle automatique des couleurs. À savoir : Bâtiments de nuit encore peu contrastés.
+  - État : **Validé sur émulateur**. Preuve : Contrôle automatique des couleurs. À savoir : Bâtiments de nuit encore peu contrastés. Suite : essai téléphone.
 - [ ] **15.6** Améliorer le rendu des bâtiments.
-  - Codé et intégré, vu sur émulateur. Constat : Bâtiments distincts de nuit dans les 3 thèmes. Reste : Contraste faible ; hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs.
+  - État : **Validé sur émulateur**. Constat : Bâtiments distincts de nuit dans les 3 thèmes. Reste : Contraste faible ; hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs. Suite : dépendance externe.
 - [ ] **15.7** Améliorer la carte 3D.
-  - Codé et intégré. Preuve : `libs/drape_frontend/building_light.hpp`. Reste : En guidage, l'émulateur retire la 3D : à voir sur le S26.
+  - État : **Testé automatiquement**. Preuve : `libs/drape_frontend/building_light.hpp`. Reste : En guidage, l'émulateur retire la 3D : à voir sur le S26. Suite : essai téléphone.
 - [ ] **15.8** Améliorer la perspective pendant la navigation.
-  - Codé et intégré. Constat : 50° en ville, 30° sur autoroute. Reste : À voir sur le S26.
+  - État : **Compilé**. Constat : 50° en ville, 30° sur autoroute. Reste : À voir sur le S26. Suite : essai téléphone.
 - [ ] **15.9** Travailler le relief et la profondeur visuelle.
-  - Codé et intégré. Constat : Ombres et volumes. Reste : Relief du terrain non affiché : hors 6.1.
+  - État : **Compilé**. Constat : Ombres et volumes. Reste : Relief du terrain pas affiché en guidage. Suite : développement.
 - [x] **15.10** Améliorer le rendu des intersections.
-  - Codé et intégré, vu sur émulateur. Preuve : Flèche dans le tracé, aucun nom ni feu posé dessus (PR 141, 163, 174).
+  - État : **Validé sur émulateur**. Preuve : Flèche dans le tracé, aucun nom ni feu posé dessus (PR 141, 163, 174). Suite : essai téléphone.
 - [x] **15.11** Améliorer la représentation des espaces naturels.
-  - Codé et intégré, vu sur émulateur. Preuve : Thème Nature et couleurs refaites.
+  - État : **Validé sur émulateur**. Preuve : Thème Nature et couleurs refaites. Suite : essai téléphone.
 - [x] **15.12** Améliorer les noms de villes et de rues.
-  - Codé et intégré, vu sur émulateur. Preuve : Villages nommés sur les vues larges (PR 163).
+  - État : **Validé sur émulateur**. Preuve : Villages nommés sur les vues larges (PR 163). Suite : essai téléphone.
 - [x] **15.13** Réduire la surcharge visuelle.
-  - Codé et intégré, vu sur émulateur. Preuve : `libs/drape_frontend/map_context.cpp` : contenu selon la situation.
+  - État : **Validé sur émulateur**. Preuve : `libs/drape_frontend/map_context.cpp` : contenu selon la situation. Suite : essai téléphone.
 - [x] **15.14** Masquer les numéros de maisons inutiles.
-  - Codé et intégré, vu sur émulateur. Preuve : Masqués en exploration et en guidage.
+  - État : **Validé sur émulateur**. Preuve : Masqués en exploration et en guidage. Suite : essai téléphone.
 - [ ] **15.15** Conserver les numéros lorsqu'ils sont pertinents pour une adresse recherchée.
-  - Codé et intégré. Constat : Numéros de la rue d'arrivée si une adresse précise est demandée. Reste : Pas relevé sur émulateur.
+  - État : **Compilé**. Constat : Numéros de la rue d'arrivée si une adresse précise est demandée. Reste : Pas relevé sur émulateur. Suite : essai émulateur.
 - [x] **15.16** Améliorer l'apparence des points d'intérêt.
-  - Codé et intégré, vu sur émulateur. Preuve : Pictogrammes par famille.
+  - État : **Validé sur émulateur**. Preuve : Pictogrammes par famille. Suite : essai téléphone.
 - [x] **15.17** Améliorer l'apparence des bornes de recharge.
-  - Codé et intégré, vu sur émulateur. Preuve : Hexagone, comme dans l'app.
+  - État : **Validé sur émulateur**. Preuve : Hexagone, comme dans l'app. Suite : essai téléphone.
 - [ ] **15.18** Améliorer la représentation du trafic.
-  - Codé et intégré. Constat : Quatre états d'événement. Reste : Rendu ordinateur seulement ; pas de densité de circulation.
+  - État : **Compilé**. Constat : Quatre états d'événement. Reste : Rendu ordinateur seulement ; pas de densité de circulation. Suite : essai émulateur.
 - [x] **15.19** Améliorer la lisibilité de l'itinéraire.
-  - Codé et intégré, vu sur émulateur. Preuve : Bordure sombre, alternatives distinctes. À savoir : Carte brièvement blanche au départ du guidage : corrigée (PR 188 intégrée), à revoir sur émulateur.
+  - État : **Validé sur émulateur**. Preuve : Bordure sombre, alternatives distinctes. À savoir : Carte brièvement blanche au départ du guidage : corrigée (PR 188 intégrée), à revoir sur émulateur. Suite : essai téléphone.
 - [x] **15.20** Améliorer l'apparence du véhicule sur la carte.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VehicleMarkerPainter.kt`, choix du véhicule affiché.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VehicleMarkerPainter.kt`, choix du véhicule affiché. Suite : essai téléphone.
 - [ ] **15.21** Lisser l'animation du véhicule.
-  - Codé et intégré. Preuve : `libs/map/extrapolation/vehicle_motion.hpp` : images figées 50,7 → 1,5 % à 10 km/h en simulation. Reste : Fluidité à voir en voiture.
+  - État : **Testé automatiquement**. Preuve : `libs/map/extrapolation/vehicle_motion.hpp` : images figées 50,7 → 1,5 % à 10 km/h en simulation. Reste : Fluidité à voir en voiture. Suite : essai voiture.
 - [ ] **15.22** Lisser les mouvements de caméra.
-  - Codé et intégré. Constat : Caméra selon vitesse et manœuvre, tests. Reste : Fluidité à voir en voiture.
+  - État : **Testé automatiquement**. Constat : Caméra selon vitesse et manœuvre, tests. Reste : Fluidité à voir en voiture. Suite : essai voiture.
 - [ ] **15.23** Éviter les déplacements et rotations brusques.
-  - Codé et intégré. Preuve : Rotation limitée, cap ignoré à l'arrêt (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/nav/HeadingPolicy.kt`). Reste : Fluidité à voir en voiture.
+  - État : **Testé automatiquement**. Preuve : Rotation limitée, cap ignoré à l'arrêt (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/nav/HeadingPolicy.kt`). Reste : Fluidité à voir en voiture. Suite : essai voiture.
 - [ ] **15.24** Conserver de bonnes performances graphiques.
-  - Codé et intégré. Preuve : Repli automatique (`libs/drape_frontend/follow_frame_rate.hpp`). Reste : Aucune mesure sur téléphone.
+  - État : **Testé automatiquement**. Preuve : Repli automatique (`libs/drape_frontend/follow_frame_rate.hpp`). Reste : Aucune mesure sur téléphone. Suite : essai téléphone.
 - [ ] **15.25** Vérifier la stabilité du rendu Vulkan.
-  - Codé et intégré. Preuve : Plantage de caméra corrigé (PR 154). Reste : Vulkan jamais éprouvé sur le S26 avec la 6.1.
+  - État : **Compilé**. Preuve : Plantage de caméra corrigé (PR 154). Reste : Vulkan jamais éprouvé sur le S26 avec la 6.1. Suite : essai téléphone.
 
 ## 16. Thèmes graphiques
-
-**3 faits sur 4**
 
 **Clarté — thème par défaut**
 
 - [x] **16.1** Carte claire, moderne, épurée et lisible en journée.
-  - Codé et intégré, vu sur émulateur. Preuve : `docs/volt/MAP_THEMES.md` ; thème par défaut.
+  - État : **Validé sur émulateur**. Preuve : `docs/volt/MAP_THEMES.md` ; thème par défaut. Suite : essai téléphone.
 
 **Graphite**
 
 - [x] **16.2** Carte sombre, premium, adaptée à la conduite nocturne.
-  - Codé et intégré, vu sur émulateur. Preuve : `docs/volt/MAP_THEMES.md` ; thème par défaut. À savoir : Bâtiments de nuit peu contrastés.
+  - État : **Validé sur émulateur**. Preuve : `docs/volt/MAP_THEMES.md` ; thème par défaut. À savoir : Bâtiments de nuit peu contrastés. Suite : essai téléphone.
 
 **Nature**
 
 - [x] **16.3** Carte privilégiant les espaces naturels et les couleurs douces.
-  - Codé et intégré, vu sur émulateur. Preuve : `docs/volt/MAP_THEMES.md` ; thème par défaut.
+  - État : **Validé sur émulateur**. Preuve : `docs/volt/MAP_THEMES.md` ; thème par défaut. Suite : essai téléphone.
 
 Illustrations de principe des trois directions graphiques, pas des captures réelles de VoltNav.
 
 - [ ] **16.4** Les trois thèmes devaient rester accessibles dans les réglages, avec Clarté sélectionné par défaut et une gestion cohérente des modes jour et nuit.
-  - Codé et intégré, vu sur émulateur. Constat : Trois thèmes dans les réglages, Clarté par défaut. Reste : Jour et nuit mêlés après un changement de thème : corrigé (PR 188 intégrée), à revoir sur émulateur.
+  - État : **Validé sur émulateur**. Constat : Trois thèmes dans les réglages, Clarté par défaut. Reste : Jour et nuit mêlés après un changement de thème : corrigé (PR 188 intégrée), à revoir sur émulateur. Suite : essai émulateur.
 
 ## 17. Refonte de l'interface utilisateur
 
-**19 faits sur 23**
-
 - [x] **17.1** Revoir l'ensemble des menus.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/home/VoltHomeSheet.kt`, réglages en rubriques.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/home/VoltHomeSheet.kt`, réglages en rubriques. Suite : essai téléphone.
 - [ ] **17.2** Supprimer progressivement l'apparence héritée d'Organic Maps.
-  - Codé et intégré, vu sur émulateur. Constat : Écrans principaux refaits. Reste : Restent des écrans d'origine : favoris, éditeur, aide.
+  - État : **En développement**. Constat : Écrans principaux refaits. Reste : Restent des écrans d'origine : favoris, éditeur, aide. Suite : développement.
 - [x] **17.3** Simplifier l'organisation des réglages.
-  - Codé et intégré, vu sur émulateur. Preuve : Réglages regroupés, recherche conservée.
+  - État : **Validé sur émulateur**. Preuve : Réglages regroupés, recherche conservée. Suite : essai téléphone.
 - [x] **17.4** Réduire le nombre de manipulations nécessaires.
-  - Codé et intégré, vu sur émulateur. Preuve : Cartes et recherche en une action, véhicule en un champ.
+  - État : **Validé sur émulateur**. Preuve : Cartes et recherche en une action, véhicule en un champ. Suite : essai téléphone.
 - [x] **17.5** Moderniser les boutons.
-  - Codé et intégré, vu sur émulateur. Preuve : Style commun de l'app.
+  - État : **Validé sur émulateur**. Preuve : Style commun de l'app. Suite : essai téléphone.
 - [x] **17.6** Moderniser les icônes.
-  - Codé et intégré, vu sur émulateur. Preuve : Icônes VoltNav, manœuvres comprises.
+  - État : **Validé sur émulateur**. Preuve : Icônes VoltNav, manœuvres comprises. Suite : essai téléphone.
 - [x] **17.7** Harmoniser les couleurs.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltSettingsCards.kt` et thème global.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltSettingsCards.kt` et thème global. Suite : essai téléphone.
 - [x] **17.8** Harmoniser la typographie.
-  - Codé et intégré, vu sur émulateur. Preuve : Thème global.
+  - État : **Validé sur émulateur**. Preuve : Thème global. Suite : essai téléphone.
 - [x] **17.9** Harmoniser les espacements.
-  - Codé et intégré, vu sur émulateur. Preuve : Thème global.
+  - État : **Validé sur émulateur**. Preuve : Thème global. Suite : essai téléphone.
 - [x] **17.10** Moderniser les panneaux inférieurs.
-  - Codé et intégré, vu sur émulateur. Preuve : Accueil, trajet et bornes proches ; boutons atteignables en paysage (PR 153).
+  - État : **Validé sur émulateur**. Preuve : Accueil, trajet et bornes proches ; boutons atteignables en paysage (PR 153). Suite : essai téléphone.
 - [x] **17.11** Moderniser les fenêtres modales.
-  - Codé et intégré, vu sur émulateur. Preuve : Fenêtres du thème VoltNav.
+  - État : **Validé sur émulateur**. Preuve : Fenêtres du thème VoltNav. Suite : essai téléphone.
 - [x] **17.12** Revoir les écrans de sélection des véhicules.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageActivity.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageActivity.kt`. Suite : essai téléphone.
 - [x] **17.13** Revoir les écrans de recherche.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/search/VoltSearchResultRow.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/search/VoltSearchResultRow.kt`. Suite : essai téléphone.
 - [x] **17.14** Revoir les fiches de destinations.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/places/VoltPlaceActionBar.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/places/VoltPlaceActionBar.kt`. Suite : essai téléphone.
 - [x] **17.15** Revoir les fiches de bornes de recharge.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltChargerCard.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltChargerCard.kt`. Suite : essai téléphone.
 - [ ] **17.16** Revoir les fiches de stations-service.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelStopsDialog.kt`. Reste : Liste vue ; fiche avec prix à confirmer.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelStopsDialog.kt`. Reste : Liste vue ; fiche avec prix à confirmer. Suite : essai téléphone.
 - [x] **17.17** Revoir les écrans de téléchargement.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineCard.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineCard.kt`. Suite : essai téléphone.
 - [x] **17.18** Revoir l'écran de préparation d'un itinéraire.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltTripSheetView.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltTripSheetView.kt`. Suite : essai téléphone.
 - [x] **17.19** Revoir les écrans d'erreur.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltRouteFailure.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNoMap.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltRouteFailure.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNoMap.kt`. Suite : essai téléphone.
 - [ ] **17.20** Améliorer les animations et transitions.
-  - Codé et intégré. Constat : Transitions ajoutées. Reste : Fluidité à juger sur le S26.
+  - État : **En développement**. Constat : Transitions ajoutées. Reste : Fluidité à juger sur le S26. Suite : développement.
 - [x] **17.21** Adapter l'interface aux différentes tailles d'écran.
-  - Codé et intégré, vu sur émulateur. Preuve : Petit écran, paysage, texte à 200 %. À savoir : Tablette et pliable non essayés.
+  - État : **Validé sur émulateur**. Preuve : Petit écran, paysage, texte à 200 %. À savoir : Tablette et pliable non essayés. Suite : essai téléphone.
 - [x] **17.22** Remplacer l'ancien splash screen Organic Maps.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltSplash.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltSplash.kt`. Suite : essai téléphone.
 - [ ] **17.23** Donner une impression d'application commerciale aboutie.
-  - Codé et intégré, vu sur émulateur. Constat : Captures avant et après sur émulateur. Reste : Avis de Guillaume et des testeurs.
+  - État : **En développement**. Constat : Captures avant et après sur émulateur. Reste : Avis de Guillaume et des testeurs. Suite : essai téléphone.
 
 ## 18. Interface pendant la navigation
 
-**9 faits sur 14**
-
 - [x] **18.1** Améliorer le panneau d'instructions.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltNavPanelView.kt` ; « Vous arriverez à destination » au lieu d'une arrivée annoncée trop tôt (PR 171).
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltNavPanelView.kt` ; « Vous arriverez à destination » au lieu d'une arrivée annoncée trop tôt (PR 171). Suite : essai téléphone.
 - [x] **18.2** Améliorer la lisibilité des prochaines manœuvres.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltManeuverText.kt`, virages rapprochés vus.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltManeuverText.kt`, virages rapprochés vus. Suite : essai téléphone.
 - [x] **18.3** Afficher clairement l'heure d'arrivée.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltNavTrioRow.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltNavTrioRow.kt`. Suite : essai téléphone.
 - [x] **18.4** Afficher clairement la distance restante.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltNavTrioRow.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltNavTrioRow.kt`. Suite : essai téléphone.
 - [x] **18.5** Afficher clairement la durée restante.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltNavTrioRow.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltNavTrioRow.kt`. Suite : essai téléphone.
 - [x] **18.6** Afficher le pourcentage de batterie estimé à l'arrivée.
-  - Codé et intégré, vu sur émulateur. Preuve : Même niveau qu'en préparation (PR 182). À savoir : Justesse à mesurer en voiture.
+  - État : **Validé sur émulateur**. Preuve : Même niveau qu'en préparation (PR 182). À savoir : Justesse à mesurer en voiture. Suite : essai voiture.
 - [ ] **18.7** Adapter les informations aux véhicules thermiques.
-  - Codé et intégré. Constat : Carburant à la place de la batterie. Reste : Pas relevé en guidage.
+  - État : **Compilé**. Constat : Carburant à la place de la batterie. Reste : Pas relevé en guidage. Suite : essai émulateur.
 - [x] **18.8** Rendre les panneaux plus compacts.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltCompactPanel.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltCompactPanel.kt`. Suite : essai téléphone.
 - [x] **18.9** Laisser davantage de place à la carte.
-  - Codé et intégré, vu sur émulateur. Preuve : Panneau compact, vu en portrait et paysage.
+  - État : **Validé sur émulateur**. Preuve : Panneau compact, vu en portrait et paysage. Suite : essai téléphone.
 - [ ] **18.10** Améliorer l'affichage des limitations de vitesse.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/radar/SpeedAssist.kt`, vitesse masquée sans position. Reste : À voir sur téléphone.
+  - État : **Compilé**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/radar/SpeedAssist.kt`, vitesse masquée sans position. Reste : À voir sur téléphone. Suite : essai téléphone.
 - [ ] **18.11** Améliorer les alertes.
-  - Codé et intégré, vu sur émulateur. Preuve : Alertes gardées même sans droit de notifier (PR 160). Reste : Zones de danger inutilisables avec les cartes actuelles, sans radars.
+  - État : **Validé sur émulateur**. Preuve : Alertes gardées même sans droit de notifier (PR 160). Reste : Zones de danger inutilisables avec les cartes actuelles, sans radars. Suite : développement.
 - [ ] **18.12** Éviter les informations redondantes.
-  - Codé et intégré, vu sur émulateur. Constat : Panneaux allégés. Reste : Double attribution sur la carte : corrigée (PR 188 intégrée), à revoir sur émulateur.
+  - État : **Validé sur émulateur**. Constat : Panneaux allégés. Reste : Double attribution sur la carte : corrigée (PR 188 intégrée), à revoir sur émulateur. Suite : essai émulateur.
 - [x] **18.13** Améliorer l'affichage des prochains arrêts de recharge.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ChargingStopMarks.kt`, prochain arrêt affiché.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ChargingStopMarks.kt`, prochain arrêt affiché. Suite : essai téléphone.
 - [ ] **18.14** Permettre une consultation rapide sans distraire le conducteur.
-  - Codé et intégré. Preuve : Questions reportées tant que la voiture roule (PR 187). Reste : À juger en voiture.
+  - État : **Compilé**. Preuve : Questions reportées tant que la voiture roule (PR 187). Reste : À juger en voiture. Suite : essai voiture.
 
 ## 19. Cadrage de la carte et caméra
 
-**6 faits sur 12**
-
 - [x] **19.1** Afficher correctement l'ensemble de l'itinéraire après son calcul.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/nav/PlanningCamera.kt`. À savoir : S26 à confirmer : défaut signalé sur ce téléphone.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/nav/PlanningCamera.kt`. À savoir : S26 à confirmer : défaut signalé sur ce téléphone. Suite : essai téléphone.
 - [ ] **19.2** Corriger le mauvais cadrage observé lors de la sélection d'une destination.
-  - Codé et intégré, vu sur émulateur. Preuve : Corrigé (PR 106). Reste : Le défaut venait du S26 : à y revoir.
+  - État : **Validé sur émulateur**. Preuve : Corrigé (PR 106). Reste : Le défaut venait du S26 : à y revoir. Suite : essai téléphone. Nature : redondante avec 19.1.
 - [x] **19.3** Ne pas obliger l'utilisateur à déplacer manuellement la carte.
-  - Codé et intégré, vu sur émulateur. Preuve : Vue gardée si le conducteur a bougé la carte (PR 150).
+  - État : **Validé sur émulateur**. Preuve : Vue gardée si le conducteur a bougé la carte (PR 150). Suite : essai téléphone.
 - [x] **19.4** Améliorer le recentrage automatique.
-  - Codé et intégré, vu sur émulateur. Preuve : Retour au suivi vu.
+  - État : **Validé sur émulateur**. Preuve : Retour au suivi vu. Suite : essai téléphone.
 - [x] **19.5** Améliorer la vue d'ensemble du trajet.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/nav/RouteOverview.kt`, bouton « Voir tout le trajet ».
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/nav/RouteOverview.kt`, bouton « Voir tout le trajet ». Suite : essai téléphone.
 - [ ] **19.6** Adapter le zoom à la vitesse.
-  - Codé et intégré. Constat : Zoom continu de 20 à 130 km/h. Reste : À voir en voiture.
+  - État : **Compilé**. Constat : Zoom continu de 20 à 130 km/h. Reste : À voir en voiture. Suite : essai voiture.
 - [ ] **19.7** Adapter le zoom aux prochaines intersections.
-  - Codé et intégré. Constat : Rapprochement pendant les 18 dernières secondes. Reste : À voir en voiture.
+  - État : **Compilé**. Constat : Rapprochement pendant les 18 dernières secondes. Reste : À voir en voiture. Suite : essai voiture.
 - [ ] **19.8** Améliorer le comportement lorsque le véhicule est immobile.
-  - Codé et intégré. Constat : Zoom et cap gardés à l'arrêt, tests C++. Reste : À voir en voiture.
+  - État : **Testé automatiquement**. Constat : Zoom et cap gardés à l'arrêt, tests C++. Reste : À voir en voiture. Suite : essai voiture.
 - [ ] **19.9** Améliorer le comportement lorsque l'utilisateur est à pied.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Constat : Comportement d'origine à pied. Reste : Pas d'amélioration ni d'essai propres à la 6.1.
+  - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Comportement d'origine à pied. Reste : Pas d'amélioration ni d'essai propres à la 6.1. Suite : développement.
 - [x] **19.10** Gérer l'absence de position GPS.
-  - Codé et intégré, vu sur émulateur. Preuve : « Position perdue » au bandeau et en notification, puis retour.
+  - État : **Validé sur émulateur**. Preuve : « Position perdue » au bandeau et en notification, puis retour. Suite : essai téléphone.
 - [x] **19.11** Gérer la rotation de l'écran.
-  - Codé et intégré, vu sur émulateur. Preuve : Rotation en préparation, échec, recharge et zones.
+  - État : **Validé sur émulateur**. Preuve : Rotation en préparation, échec, recharge et zones. Suite : essai téléphone.
 - [ ] **19.12** Améliorer la transition entre exploration libre et navigation.
-  - Codé et intégré. Constat : Transitions de caméra. Reste : Départ du guidage corrigé (PR 188 intégrée), à revoir sur émulateur puis sur le S26.
+  - État : **Compilé**. Constat : Transitions de caméra. Reste : Départ du guidage corrigé (PR 188 intégrée), à revoir sur émulateur puis sur le S26. Suite : essai émulateur.
 
 ## 20. Reprise de navigation et stabilité des trajets
-
-**10 faits sur 16**
 
 C'est un chantier critique identifié dans les contre-expertises de la 6 et de la 6.1.
 
 - [x] **20.1** Restaurer correctement un trajet interrompu.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripKeeper.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripKeeper.kt`. Suite : essai téléphone.
 - [x] **20.2** Restaurer correctement un trajet après fermeture de l'application.
-  - Codé et intégré, vu sur émulateur. Preuve : Deux arrêts forcés, GPS absent.
+  - État : **Validé sur émulateur**. Preuve : Deux arrêts forcés, GPS absent. Suite : essai téléphone.
 - [ ] **20.3** Restaurer correctement un trajet après redémarrage du téléphone.
-  - Codé et intégré. Constat : Trajet écrit sur le téléphone. Reste : Redémarrage complet du téléphone non joué.
+  - État : **Compilé**. Constat : Trajet écrit sur le téléphone. Reste : Redémarrage complet du téléphone non joué. Suite : essai téléphone.
 - [x] **20.4** Associer chaque reprise au bon itinéraire.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripResume.kt` : arrivée, étapes et véhicule comparés.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripResume.kt` : arrivée, étapes et véhicule comparés. Suite : essai téléphone.
 - [ ] **20.5** Empêcher qu'un trajet B reprenne accidentellement le trajet A.
-  - Codé et intégré. Preuve : Le départ automatique n'existe plus (PR 132) : seul « Démarrer » lance le guidage du trajet affiché. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Preuve : Le départ automatique n'existe plus (PR 132) : seul « Démarrer » lance le guidage du trajet affiché. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [x] **20.6** Gérer un échec de calcul sans restaurer un ancien trajet incorrect.
-  - Codé et intégré, vu sur émulateur. Preuve : Échec dit une fois, trajet gardé (PR 145, 150, 152).
+  - État : **Validé sur émulateur**. Preuve : Échec dit une fois, trajet gardé (PR 145, 150, 152). Suite : essai téléphone.
 - [ ] **20.7** Gérer une position GPS ancienne.
-  - Codé et intégré. Preuve : Âge de la position contrôlé (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/ResumeOrigin.kt`), vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Preuve : Âge de la position contrôlé (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/ResumeOrigin.kt`), vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **20.8** Gérer le départ manuel.
-  - Codé et intégré. Constat : Départ manuel gardé, vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Constat : Départ manuel gardé, vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **20.9** Restaurer correctement la progression.
-  - Codé et intégré. Constat : Progression comptée une seule fois. Reste : Pas relevé sur émulateur.
+  - État : **Compilé**. Constat : Progression comptée une seule fois. Reste : Pas relevé sur émulateur. Suite : essai émulateur.
 - [x] **20.10** Restaurer les étapes intermédiaires.
-  - Codé et intégré, vu sur émulateur. Preuve : Étapes gardées dans l'ordre.
+  - État : **Validé sur émulateur**. Preuve : Étapes gardées dans l'ordre. Suite : essai téléphone.
 - [x] **20.11** Restaurer les arrêts de recharge.
-  - Codé et intégré, vu sur émulateur. Preuve : Arrêts de recharge gardés.
+  - État : **Validé sur émulateur**. Preuve : Arrêts de recharge gardés. Suite : essai téléphone.
 - [ ] **20.12** Gérer une sortie de borne pendant une reprise.
-  - Codé et intégré, vu sur émulateur. Preuve : Charge fermée au départ de la borne (PR 123, 127, 133). Reste : En voiture.
+  - État : **Validé sur émulateur**. Preuve : Charge fermée au départ de la borne (PR 123, 127, 133). Reste : En voiture. Suite : essai voiture. Nature : redondante avec 7.19.
 - [x] **20.13** Gérer la fermeture de l'application lorsque le véhicule est immobile.
-  - Codé et intégré, vu sur émulateur. Preuve : Charge à l'arrêt non prise pour un trajet en cours.
+  - État : **Validé sur émulateur**. Preuve : Charge à l'arrêt non prise pour un trajet en cours. Suite : essai téléphone. Nature : redondante avec 7.20.
 - [x] **20.14** Éviter les doubles fenêtres de reprise.
-  - Codé et intégré, vu sur émulateur. Preuve : Une seule feuille de reprise.
+  - État : **Validé sur émulateur**. Preuve : Une seule feuille de reprise. Suite : essai téléphone.
 - [x] **20.15** Refaire graphiquement la modale de reprise, que tu trouvais particulièrement mauvaise.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltResumeSheet.kt`. À savoir : Avis de Guillaume sur le S26.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltResumeSheet.kt`. À savoir : Avis de Guillaume sur le S26. Suite : essai téléphone.
 - [x] **20.16** Vérifier conjointement les corrections des PR 123 et 125.
-  - Codé et intégré, vu sur émulateur. Preuve : Les deux sont dans la candidate ; cas de reprise 1 à 7 joués sur émulateur.
+  - État : **Validé sur émulateur**. Preuve : Les deux sont dans la candidate ; cas de reprise 1 à 7 joués sur émulateur. Suite : essai téléphone.
 
 ## 21. Android Auto
 
-**1 fait sur 17**
-
 - [ ] **21.1** Rendre VoltNav réellement utilisable sur Android Auto.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Constat : Guidage affiché en voiture avec l'Alpha 5. Reste : Jamais vu dans la 6.1, même sur le simulateur d'Android Auto.
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Guidage affiché en voiture avec l'Alpha 5. Reste : Jamais vu dans la 6.1, même sur le simulateur d'Android Auto. Suite : essai voiture.
 - [x] **21.2** Permettre les essais via King Installer pendant le développement.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Preuve : Installation par ce moyen réussie avec l'Alpha 5.
+  - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Installation par ce moyen réussie avec l'Alpha 5. Suite : essai voiture.
 - [ ] **21.3** Améliorer l'affichage de la carte sur l'écran du véhicule.
-  - Codé et intégré. Preuve : Rendus refaits (PR 155). Reste : Simulateur puis voiture.
+  - État : **Compilé**. Preuve : Rendus refaits (PR 155). Reste : Simulateur puis voiture. Suite : essai voiture.
 - [ ] **21.4** Adapter les instructions de navigation.
-  - Codé et intégré. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/NavigationScreen.java`. Reste : Simulateur puis voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/NavigationScreen.java`. Reste : Simulateur puis voiture. Suite : essai voiture.
 - [ ] **21.5** Afficher les informations énergétiques pertinentes.
-  - Codé et intégré. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/VoltCarTrip.java`. Reste : Simulateur puis voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/VoltCarTrip.java`. Reste : Simulateur puis voiture. Suite : essai voiture.
 - [ ] **21.6** Afficher le pourcentage estimé à l'arrivée.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/CarTripText.kt`. Reste : Simulateur puis voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/CarTripText.kt`. Reste : Simulateur puis voiture. Suite : essai voiture. Nature : redondante avec 21.5.
 - [ ] **21.7** Intégrer les arrêts de recharge.
-  - Codé et intégré. Preuve : Même durée que sur le téléphone, recharges comprises (PR 159). Reste : Simulateur puis voiture.
+  - État : **Compilé**. Preuve : Même durée que sur le téléphone, recharges comprises (PR 159). Reste : Simulateur puis voiture. Suite : essai voiture.
 - [ ] **21.8** Intégrer les stations-service.
-  - Codé et intégré. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/CategoriesScreen.java`. Reste : Simulateur puis voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/CategoriesScreen.java`. Reste : Simulateur puis voiture. Suite : essai voiture.
 - [ ] **21.9** Améliorer la recherche de destinations.
-  - Codé et intégré. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/search/SearchScreen.java`. Reste : Simulateur puis voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/search/SearchScreen.java`. Reste : Simulateur puis voiture. Suite : essai voiture.
 - [ ] **21.10** Corriger la recherche vocale qui ne fonctionnait pas lors de tes essais.
-  - Codé et intégré. Preuve : Réécrite : `android/libs/car/src/main/java/app/organicmaps/car/screens/search/VoltCarVoice.java`. Reste : Preuve seulement en voiture.
+  - État : **Testé automatiquement**. Preuve : Réécrite : `android/libs/car/src/main/java/app/organicmaps/car/screens/search/VoltCarVoice.java`. Reste : Preuve seulement en voiture. Suite : essai voiture.
 - [ ] **21.11** Vérifier la réception des résultats de reconnaissance vocale.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/CarSearchTrace.kt` note ce qui est reçu, sans le texte dicté. Reste : Preuve seulement en voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/CarSearchTrace.kt` note ce qui est reçu, sans le texte dicté. Reste : Preuve seulement en voiture. Suite : essai voiture.
 - [ ] **21.12** Gérer les connexions et déconnexions Android Auto.
-  - Codé et intégré. Preuve : PR 134. Reste : Preuve seulement en voiture.
+  - État : **Compilé**. Preuve : PR 134. Reste : Preuve seulement en voiture. Suite : essai voiture.
 - [ ] **21.13** Synchroniser correctement le téléphone et l'écran du véhicule.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ask/QuestionAlert.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltCarPreparationSource.kt`. Reste : Preuve seulement en voiture.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ask/QuestionAlert.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltCarPreparationSource.kt`. Reste : Preuve seulement en voiture. Suite : essai voiture.
 - [ ] **21.14** Gérer les changements de trajet depuis les deux interfaces.
-  - Codé et intégré. Preuve : Un ancien appui est refusé (PR 134). Reste : Preuve seulement en voiture.
+  - État : **Compilé**. Preuve : Un ancien appui est refusé (PR 134). Reste : Preuve seulement en voiture. Suite : essai voiture.
 - [ ] **21.15** Vérifier la reprise après une déconnexion.
-  - Codé et intégré. Preuve : `restoreInCar` dans `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`. Reste : Preuve seulement en voiture.
+  - État : **Testé automatiquement**. Preuve : `restoreInCar` dans `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`. Reste : Preuve seulement en voiture. Suite : essai voiture.
 - [ ] **21.16** Effectuer de véritables essais en voiture.
-  - Utilisé en voiture (Alpha 5). Constat : Alpha 5 seulement. Reste : Essai de la 6.1 par Guillaume.
+  - État : **Bloqué** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Alpha 5 seulement. Reste : Essai de la 6.1 par Guillaume. Suite : essai voiture.
 - [ ] **21.17** Préparer la conformité nécessaire à une future distribution officielle Android Auto.
-  - Préparé. Preuve : Règles relues dans `docs/volt/ANDROID_AUTO.md`. Reste : Dossier de distribution à faire après un essai réussi.
+  - État : **En développement**. Preuve : Règles relues dans `docs/volt/ANDROID_AUTO.md`. Reste : Dossier de distribution à faire après un essai réussi. Suite : dépendance externe.
 
 ## 22. Synthèse vocale
 
-**4 faits sur 12**
-
 - [ ] **22.1** Remplacer ou améliorer la voix robotique habituelle des GPS.
-  - Codé et intégré. Preuve : Voix naturelle codée (`android/app/src/main/java/fr/hexoria/volt/app/voice/natural/NaturalVoice.kt`). Reste : Éteinte et en pause ; la voix du système reste utilisée.
+  - État : **Bloqué**. Preuve : Voix naturelle codée (`android/app/src/main/java/fr/hexoria/volt/app/voice/natural/NaturalVoice.kt`). Reste : Éteinte et en pause ; la voix du système reste utilisée. Suite : dépendance externe.
 - [x] **22.2** Exploiter les moteurs TTS Android compatibles.
-  - Codé et intégré, vu sur émulateur, utilisé en voiture (Alpha 5). Preuve : `android/app/src/main/java/fr/hexoria/volt/app/voice/NavSpeechEngine.kt`.
+  - État : **Validé sur émulateur** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : `android/app/src/main/java/fr/hexoria/volt/app/voice/NavSpeechEngine.kt`. Suite : essai téléphone.
 - [ ] **22.3** Permettre l'utilisation de moteurs vocaux installés séparément.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/voice/VoiceSettingsActivity.kt`. Reste : Derrière un interrupteur éteint ; essai sur téléphone à faire.
+  - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/voice/VoiceSettingsActivity.kt`. Reste : Derrière un interrupteur éteint ; essai sur téléphone à faire. Suite : essai téléphone.
 - [ ] **22.4** Tester les moteurs vocaux plus naturels.
-  - Mesuré au banc. Preuve : Mesures sur ordinateur (`docs/volt/VOICE.md`). Reste : Écoute sur le S26.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Mesures sur ordinateur (`docs/volt/VOICE.md`). Reste : Écoute sur le S26. Suite : essai téléphone. Nature : exploratoire.
 - [x] **22.5** Conserver le laboratoire vocal expérimental.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/voice/VoiceLabActivity.kt` conservé.
+  - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/voice/VoiceLabActivity.kt` conservé. Suite : essai téléphone.
 - [ ] **22.6** Améliorer la prononciation française.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/voice/SpeechNormalizer.kt`, tests. Reste : À écouter.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/voice/SpeechNormalizer.kt`, tests. Reste : À écouter. Suite : essai téléphone.
 - [ ] **22.7** Améliorer la formulation des instructions.
-  - Codé et intégré. Constat : Textes revus. Reste : À écouter.
+  - État : **Compilé**. Constat : Textes revus. Reste : À écouter. Suite : essai téléphone.
 - [ ] **22.8** Améliorer le timing des annonces.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/voice/SpeechQueue.kt`. Reste : À juger en roulant.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/voice/SpeechQueue.kt`. Reste : À juger en roulant. Suite : essai voiture.
 - [ ] **22.9** Éviter les annonces répétitives.
-  - Codé et intégré, vu sur émulateur. Preuve : Une zone annoncée une seule fois ; consigne non coupée (PR 159). Reste : À juger en roulant.
+  - État : **Validé sur émulateur**. Preuve : Une zone annoncée une seule fois ; consigne non coupée (PR 159). Reste : À juger en roulant. Suite : essai voiture.
 - [ ] **22.10** Vérifier la diffusion audio sur Android Auto.
-  - Codé et intégré, utilisé en voiture (Alpha 5). Constat : Entendue avec l'Alpha 5 ; le son est bien rendu sur émulateur. Reste : À refaire avec la radio de la voiture.
+  - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Entendue avec l'Alpha 5 ; le son est bien rendu sur émulateur. Reste : À refaire avec la radio de la voiture. Suite : essai voiture.
 - [x] **22.11** Respecter les licences des moteurs vocaux.
-  - Étude ou document. Preuve : `docs/volt/licenses`, `docs/volt/VOICE.md`. À savoir : Accord écrit sur une voix expérimentale encore à demander.
+  - État : **Document livré**. Preuve : `docs/volt/licenses`, `docs/volt/VOICE.md`. À savoir : Accord écrit sur une voix expérimentale encore à demander. Suite : rien.
 - [x] **22.12** Ne pas compromettre la licence de VoltNav en embarquant des composants incompatibles.
-  - Codé et intégré. Preuve : Aucun moteur GPL dans l'application.
+  - État : **Compilé**. Preuve : Aucun moteur GPL dans l'application. Suite : essai téléphone.
 
 ## 23. Notifications Android
 
-**4 faits sur 8**
-
 - [x] **23.1** Moderniser les notifications de navigation.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/notification/VoltNavigationNotification.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/notification/VoltNavigationNotification.kt`. Suite : essai téléphone.
 - [x] **23.2** Afficher les informations essentielles pendant un trajet.
-  - Codé et intégré, vu sur émulateur. Preuve : Manœuvre, arrivée, batterie, position perdue.
+  - État : **Validé sur émulateur**. Preuve : Manœuvre, arrivée, batterie, position perdue. Suite : essai téléphone.
 - [x] **23.3** Gérer correctement les notifications lorsque l'application est en arrière-plan.
-  - Codé et intégré, vu sur émulateur. Preuve : Guidage gardé en arrière-plan. À savoir : Longue durée sur le S26.
+  - État : **Validé sur émulateur**. Preuve : Guidage gardé en arrière-plan. À savoir : Longue durée sur le S26. Suite : essai téléphone.
 - [ ] **23.4** Permettre de reprendre rapidement la navigation.
-  - Codé et intégré. Constat : Appui sur la notification. Reste : Pas relevé dans les essais.
+  - État : **Compilé**. Constat : Appui sur la notification. Reste : Pas relevé dans les essais. Suite : essai émulateur.
 - [ ] **23.5** Intégrer les alertes de recharge pertinentes.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/alerts/DrivingAlertNotifier.kt`. Reste : Éteintes par défaut ; à voir en voiture.
+  - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/alerts/DrivingAlertNotifier.kt`. Reste : Éteintes par défaut ; à voir en voiture. Suite : essai voiture.
 - [x] **23.6** Gérer les notifications de téléchargement.
-  - Codé et intégré, vu sur émulateur. Preuve : Avancement et attente du Wi-Fi (PR 175).
+  - État : **Validé sur émulateur**. Preuve : Avancement et attente du Wi-Fi (PR 175). Suite : essai téléphone.
 - [ ] **23.7** Gérer les notifications de mises à jour.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/update/VoltUpdates.kt`. Reste : APK privée seulement ; aucune mise à jour réelle essayée.
+  - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/update/VoltUpdates.kt`. Reste : APK privée seulement ; aucune mise à jour réelle essayée. Suite : geste ou décision de Guillaume.
 - [ ] **23.8** Éviter les notifications inutiles ou répétitives.
-  - Codé et intégré. Constat : Une alerte n'est pas répétée. Reste : À juger sur plusieurs jours.
+  - État : **Compilé**. Constat : Une alerte n'est pas répétée. Reste : À juger sur plusieurs jours. Suite : essai téléphone.
 
 ## 24. iPhone et CarPlay
-
-**5 faits sur 10**
 
 Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la stabilisation Android.
 
 - [x] **24.1** Étudier et préparer le portage iOS.
-  - Étude ou document. Preuve : `docs/volt/IOS.md`, `docs/volt/reviews/PORTABILITY_IOS.md`.
+  - État : **Document livré**. Preuve : `docs/volt/IOS.md`, `docs/volt/reviews/PORTABILITY_IOS.md`. Suite : rien. Nature : parallèle, ne bloque pas Android.
 - [ ] **24.2** Préparer la compilation de VoltNav sur iPhone.
-  - Codé. Preuve : PR 88 : compile et démarre dans le simulateur, 410 tests sur 410. Reste : PR pas intégrée ; jamais lancée sur un vrai iPhone.
+  - État : **Codé mais non intégré**. Preuve : PR 88 : compile et démarre dans le simulateur, 410 tests sur 410. Reste : PR pas intégrée ; jamais lancée sur un vrai iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android.
 - [x] **24.3** Identifier les dépendances spécifiques à Apple.
-  - Étude ou document. Preuve : `docs/volt/IOS.md`.
+  - État : **Document livré**. Preuve : `docs/volt/IOS.md`. Suite : rien. Nature : parallèle, ne bloque pas Android.
 - [ ] **24.4** Préparer l'intégration CarPlay.
-  - Codé. Preuve : Code CarPlay relu et corrigé dans la PR 88. Reste : Jamais vu à l'écran ; autorisation Apple nécessaire.
+  - État : **Codé mais non intégré**. Preuve : Code CarPlay relu et corrigé dans la PR 88. Reste : Jamais vu à l'écran ; autorisation Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android.
 - [x] **24.5** Réutiliser autant que possible le moteur commun.
-  - Codé. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone.
+  - État : **Codé mais non intégré**. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone. Suite : rien. Nature : parallèle, ne bloque pas Android.
 - [ ] **24.6** Conserver les mêmes fonctionnalités énergétiques.
-  - Codé. Constat : Calculs communs. Reste : Écrans énergie, garage et recharge absents sur iPhone.
+  - État : **Codé mais non intégré**. Constat : Calculs communs. Reste : Écrans énergie, garage et recharge absents sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android.
 - [ ] **24.7** Préparer la gestion des signatures Apple.
-  - Étude ou document. Constat : Démarches décrites. Reste : Compte Apple payant, décision de Guillaume.
+  - État : **Bloqué**. Constat : Démarches décrites. Reste : Compte Apple payant, décision de Guillaume. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android.
 - [x] **24.8** Identifier les besoins en matériel macOS.
-  - Étude ou document. Preuve : Compilation gratuite sur les Mac de GitHub.
+  - État : **Document livré**. Preuve : Compilation gratuite sur les Mac de GitHub. Suite : rien. Nature : parallèle, ne bloque pas Android.
 - [ ] **24.9** Préparer une future distribution TestFlight.
-  - Étude ou document. Constat : Étapes décrites. Reste : Compte Apple nécessaire.
+  - État : **Bloqué**. Constat : Étapes décrites. Reste : Compte Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android.
 - [x] **24.10** Ne pas introduire de régressions dans la version Android.
-  - Codé et intégré. Preuve : Travail isolé dans la PR 88, tests Android inchangés.
+  - État : **Testé automatiquement**. Preuve : Travail isolé dans la PR 88, tests Android inchangés. Suite : rien. Nature : parallèle, ne bloque pas Android.
 
 ## 25. Inscription et premier démarrage
 
-**12 faits sur 16**
-
 - [x] **25.1** Créer un véritable écran de bienvenue VoltNav.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/onboarding/VoltFirstRunActivity.kt`, jour et nuit.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/onboarding/VoltFirstRunActivity.kt`, jour et nuit. Suite : essai téléphone.
 - [x] **25.2** Créer un parcours d'inscription simple et rapide.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Vue de bout en bout avec le vrai serveur et une invitation jetable. À savoir : S26 à faire.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : Vue de bout en bout avec le vrai serveur et une invitation jetable. À savoir : S26 à faire. Suite : essai téléphone.
 - [ ] **25.3** Demander un pseudo unique obligatoire.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Unique : oui, le serveur refuse un doublon (`tools/volt/testers/store.py`). Reste : Pas obligatoire aujourd'hui : demandé seulement pour créer un profil, et le profil est facultatif. À trancher par Guillaume.
+  - État : **En développement** (partie serveur en service). Preuve : Unique : oui, le serveur refuse un doublon (`tools/volt/testers/store.py`). Reste : Décidé le 25/12 : obligatoire pour les membres du programme de testeurs. À coder dans l'app et sur le serveur. Suite : développement.
 - [x] **25.4** Rendre l'adresse e-mail facultative.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : E-mail facultatif.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : E-mail facultatif. Suite : essai téléphone.
 - [x] **25.5** Attribuer un identifiant unique à chaque testeur.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Identifiant créé par le serveur.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : Identifiant créé par le serveur. Suite : essai téléphone.
 - [x] **25.6** Simplifier la configuration du véhicule.
-  - Codé et intégré, vu sur émulateur. Preuve : Un champ de recherche.
+  - État : **Validé sur émulateur**. Preuve : Un champ de recherche. Suite : essai téléphone.
 - [x] **25.7** Étudier la configuration par immatriculation.
-  - Étude ou document. Preuve : `docs/volt/PLATE_LOOKUP.md`. À savoir : Étude faite, non retenu.
+  - État : **Document livré**. Preuve : `docs/volt/PLATE_LOOKUP.md`. À savoir : Étude faite, non retenu. Suite : rien. Nature : redondante avec 11.9.
 - [x] **25.8** Proposer les cartes à télécharger.
-  - Codé et intégré, vu sur émulateur. Preuve : Dès la première position.
+  - État : **Validé sur émulateur**. Preuve : Dès la première position. Suite : essai téléphone.
 - [x] **25.9** Expliquer clairement le fonctionnement hors connexion.
-  - Codé et intégré, vu sur émulateur. Preuve : Texte du premier lancement.
+  - État : **Validé sur émulateur**. Preuve : Texte du premier lancement. Suite : essai téléphone.
 - [ ] **25.10** Présenter les fonctionnalités principales.
-  - Codé et intégré, vu sur émulateur. Constat : Présentation courte. Reste : À juger par Guillaume et ses testeurs.
+  - État : **Validé sur émulateur**. Constat : Présentation courte. Reste : À juger par Guillaume et ses testeurs. Suite : essai téléphone.
 - [x] **25.11** Présenter la télémétrie et demander le consentement nécessaire.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Cinq partages, tous éteints au départ.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : Cinq partages, tous éteints au départ. Suite : essai téléphone.
 - [x] **25.12** Permettre de refuser la télémétrie sans bloquer inutilement l'application.
-  - Codé et intégré, vu sur émulateur. Preuve : Navigation complète sans partage ni inscription.
+  - État : **Validé sur émulateur**. Preuve : Navigation complète sans partage ni inscription. Suite : essai téléphone.
 - [ ] **25.13** Gérer l'ouverture depuis un lien d'invitation.
-  - Codé et intégré, vu sur émulateur, en service. Constat : Lien et code prérempli vus sur émulateur. Reste : Depuis Google Play : attend l'empreinte de signature.
+  - État : **Validé sur émulateur** (partie serveur en service). Constat : Lien et code prérempli vus sur émulateur. Reste : Depuis Google Play : attend l'empreinte de signature. Suite : dépendance externe.
 - [x] **25.14** Gérer les utilisateurs ayant déjà installé une ancienne version.
-  - Codé et intégré, vu sur émulateur. Preuve : Mise à niveau Alpha 5 → 6.1 sans perte.
+  - État : **Validé sur émulateur**. Preuve : Mise à niveau Alpha 5 → 6.1 sans perte. Suite : essai téléphone.
 - [ ] **25.15** Corriger le problème de l'écran d'inscription qui ne s'était pas affiché sur ton téléphone.
-  - Codé et intégré, vu sur émulateur. Preuve : L'écran ne s'ouvrait que dans la version Google Play ; corrigé (`71add8a4`). Reste : Preuve sur le S26 de Guillaume.
+  - État : **Validé sur émulateur**. Preuve : L'écran ne s'ouvrait que dans la version Google Play ; corrigé (`71add8a4`). Reste : Preuve sur le S26 de Guillaume. Suite : essai téléphone.
 - [x] **25.16** Éviter de recommencer l'inscription à chaque mise à jour.
-  - Codé et intégré, vu sur émulateur. Preuve : Données gardées après une mise à niveau.
+  - État : **Validé sur émulateur**. Preuve : Données gardées après une mise à niveau. Suite : essai téléphone.
 
 ## 26. Programme de testeurs privés
 
-**8 faits sur 19**
-
 - [ ] **26.1** Permettre d'inviter facilement les amis et la famille.
-  - Codé et intégré, vu sur émulateur, en service. Constat : Invitations prêtes. Reste : Attend le lien Google Play et l'essai de Guillaume.
+  - État : **Validé sur émulateur** (partie serveur en service). Constat : Invitations prêtes. Reste : Attend le lien Google Play et l'essai de Guillaume. Suite : geste ou décision de Guillaume.
 - [x] **26.2** Créer un système d'invitations.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : `tools/volt/testers` : une place par invitation.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : `tools/volt/testers` : une place par invitation. Suite : essai téléphone.
 - [x] **26.3** Créer des liens d'inscription.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Page d'invitation en ligne.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : Page d'invitation en ligne. Suite : essai téléphone.
 - [x] **26.4** Associer chaque installation à un testeur.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Une installation, un accès.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : Une installation, un accès. Suite : essai téléphone.
 - [ ] **26.5** Permettre la sélection de packs de cartes.
-  - Codé et intégré, vu sur émulateur. Constat : Choix fait dans l'application au premier lancement. Reste : Pas possible dans l'invitation. Proposé après la 6.1 : cela dirait au serveur où vit à peu près le testeur.
+  - État : **Validé sur émulateur**. Constat : Choix fait dans l'application au premier lancement. Reste : Pas possible dans l'invitation. Même piste qu'en 14.9. Suite : développement. Nature : redondante avec 14.9.
 - [ ] **26.6** Centraliser les versions utilisées.
-  - Codé et intégré, en service. Constat : Versions installées : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
+  - État : **En service**. Constat : Versions installées : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone.
 - [ ] **26.7** Identifier les testeurs actifs.
-  - Codé et intégré, en service. Constat : Téléphones actifs sur 7 jours : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
+  - État : **En service**. Constat : Téléphones actifs sur 7 jours : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone.
 - [x] **26.8** Faciliter les remontées de bugs.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/testers/VoltReportActivity.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/testers/VoltReportActivity.kt`. Suite : essai téléphone.
 - [x] **26.9** Permettre de signaler un problème depuis l'application.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/testers/VoltReportActivity.kt`.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/testers/VoltReportActivity.kt`. Suite : essai téléphone. Nature : redondante avec 26.8.
 - [x] **26.10** Associer les diagnostics techniques aux signalements.
-  - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/testers/ReportContext.kt`, avec accord propre à chaque envoi.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/testers/ReportContext.kt`, avec accord propre à chaque envoi. Suite : essai téléphone.
 - [ ] **26.11** Suivre les crashs.
-  - Codé et intégré, en service. Constat : Plantages groupés : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
+  - État : **En service**. Constat : Plantages groupés : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone. Nature : redondante avec 27.13.
 - [ ] **26.12** Suivre les performances.
-  - Codé et intégré, en service. Constat : Mesures de fluidité : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
+  - État : **En service**. Constat : Mesures de fluidité : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone.
 - [ ] **26.13** Suivre les problèmes de recherche.
-  - Codé et intégré, en service. Constat : Temps, recherches vides et rang choisi : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
+  - État : **En service**. Constat : Temps, recherches vides et rang choisi : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone. Nature : redondante avec 27.8.
 - [ ] **26.14** Suivre les problèmes de calcul d'itinéraire.
-  - Codé et intégré, en service. Constat : Temps et échecs de calcul : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
+  - État : **En service**. Constat : Temps et échecs de calcul : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone. Nature : redondante avec 27.7.
 - [ ] **26.15** Suivre les erreurs d'estimation énergétique.
-  - Codé et intégré, en service. Constat : Écarts d'énergie : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
+  - État : **En service**. Constat : Écarts d'énergie : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone. Nature : redondante avec 27.12.
 - [ ] **26.16** Informer les testeurs des nouvelles versions.
-  - Préparé. Constat : Notes prévues avec Google Play. Reste : Rien d'envoyé.
+  - État : **Bloqué**. Constat : Notes prévues avec Google Play. Reste : Rien d'envoyé. Suite : geste ou décision de Guillaume. Nature : redondante avec 23.7.
 - [x] **26.17** Permettre de quitter le programme.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Départ vu sur émulateur.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : Départ vu sur émulateur. Suite : essai téléphone.
 - [x] **26.18** Permettre de supprimer ses données.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Testeur jetable effacé, rien ne restait. À savoir : Répétition complète avec le compte pilote à faire.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : Testeur jetable effacé, rien ne restait. À savoir : Répétition complète avec le compte pilote à faire. Suite : essai téléphone.
 - [ ] **26.19** Préparer l'ouverture du programme aux testeurs internes Google Play.
-  - Préparé. Preuve : `docs/volt/PLAY_INTERNAL_TEST_PREP.md`. Reste : Fichier final à reconstruire, signer et déposer.
+  - État : **En développement**. Preuve : `docs/volt/PLAY_INTERNAL_TEST_PREP.md`. Reste : Fichier final à reconstruire, signer et déposer. Suite : geste ou décision de Guillaume. Nature : redondante avec 31.14.
 
 ## 27. Télémétrie et diagnostics
 
-**10 faits sur 20**
-
 - [x] **27.1** Centraliser les données techniques sur le VPS.
-  - Codé et intégré, en service. Preuve : Service en ligne.
+  - État : **En service**. Preuve : Service en ligne. Suite : rien.
 - [x] **27.2** Utiliser l'identifiant unique du testeur.
-  - Codé et intégré, en service. Preuve : Pseudonyme lié à l'accès (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/Pseudonym.kt`).
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : Pseudonyme lié à l'accès (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/Pseudonym.kt`). Suite : rien.
 - [x] **27.3** Respecter le consentement de l'utilisateur.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/ConsentLevels.kt` et filtre identique côté serveur. À savoir : Capture réseau de preuve à faire.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/ConsentLevels.kt` et filtre identique côté serveur. À savoir : Capture réseau de preuve à faire. Suite : rien.
 - [x] **27.4** Collecter uniquement les informations nécessaires.
-  - Codé et intégré, en service. Preuve : Liste fermée de champs par niveau (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/TelemetryPolicy.kt`). À savoir : Capture réseau de preuve à faire.
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : Liste fermée de champs par niveau (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/TelemetryPolicy.kt`). À savoir : Capture réseau de preuve à faire. Suite : rien.
 - [x] **27.5** Identifier la version exacte de l'application.
-  - Codé et intégré, en service. Preuve : Version et commit joints.
+  - État : **En service**. Preuve : Version et commit joints. Suite : rien.
 - [x] **27.6** Identifier les caractéristiques techniques utiles du téléphone.
-  - Codé et intégré, en service. Preuve : Modèle et version d'Android, selon l'accord.
+  - État : **En service**. Preuve : Modèle et version d'Android, selon l'accord. Suite : rien.
 - [ ] **27.7** Mesurer les temps de calcul.
-  - Codé et intégré, en service. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/RouteTimeline.kt`. Reste : Mesuré avec des données d'essai seulement.
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/RouteTimeline.kt`. Reste : Mesuré avec des données d'essai seulement. Suite : essai téléphone.
 - [ ] **27.8** Mesurer les performances de recherche.
-  - Codé et intégré, en service. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/SearchQualityMeter.kt`. Reste : Mesuré avec des données d'essai seulement.
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/SearchQualityMeter.kt`. Reste : Mesuré avec des données d'essai seulement. Suite : essai téléphone.
 - [ ] **27.9** Identifier les erreurs de téléchargement.
-  - Codé et intégré. Constat : Erreurs notées sur le téléphone. Reste : Envoi non vérifié.
+  - État : **Compilé**. Constat : Erreurs notées sur le téléphone. Reste : Envoi non vérifié. Suite : essai émulateur.
 - [ ] **27.10** Identifier les erreurs de navigation.
-  - Codé et intégré. Constat : Échecs de calcul notés. Reste : Envoi réel non vérifié.
+  - État : **Compilé**. Constat : Échecs de calcul notés. Reste : Envoi réel non vérifié. Suite : essai émulateur.
 - [ ] **27.11** Identifier les erreurs OBD2.
-  - Codé et intégré. Constat : Journal du boîtier. Reste : Envoi réel non vérifié.
+  - État : **Compilé**. Constat : Journal du boîtier. Reste : Envoi réel non vérifié. Suite : essai émulateur.
 - [ ] **27.12** Identifier les écarts de consommation.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/ArrivalJournal.kt`. Reste : Attend de vrais trajets.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/ArrivalJournal.kt`. Reste : Attend de vrais trajets. Suite : essai voiture.
 - [x] **27.13** Identifier les crashs.
-  - Codé et intégré, en service. Preuve : Un vrai plantage est arrivé complet et a été lu (`docs/volt/reviews/CRASH_NATIF_CAMERA.md`).
+  - État : **En service**. Preuve : Un vrai plantage est arrivé complet et a été lu (`docs/volt/reviews/CRASH_NATIF_CAMERA.md`). Suite : rien.
 - [ ] **27.14** Gérer l'envoi différé en l'absence de connexion.
-  - Codé et intégré. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/PersistentQueue.kt`, vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Vraie coupure à jouer.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/PersistentQueue.kt`, vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Vraie coupure à jouer. Suite : essai émulateur.
 - [x] **27.15** Éviter les doublons.
-  - Codé et intégré, en service. Preuve : Un même envoi répété n'est compté qu'une fois (`tools/volt/telemetry/store.py`).
+  - État : **En service**. Preuve : Un même envoi répété n'est compté qu'une fois (`tools/volt/telemetry/store.py`). Suite : rien.
 - [ ] **27.16** Éviter la perte de données lors d'une coupure réseau.
-  - Codé et intégré. Constat : File écrite sur le téléphone, vérifiée par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Vraie coupure à jouer.
+  - État : **Testé automatiquement**. Constat : File écrite sur le téléphone, vérifiée par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Vraie coupure à jouer. Suite : essai émulateur. Nature : redondante avec 27.14.
 - [ ] **27.17** Limiter la conservation des données.
-  - Codé et intégré, en service. Constat : 30 jours, ou 12 mois pour les trajets d'essai avec accord séparé. Reste : Première purge sur de vraies données attendue en janvier.
+  - État : **En service**. Constat : 30 jours, ou 12 mois pour les trajets d'essai avec accord séparé. Reste : Première purge sur de vraies données attendue en janvier. Suite : essai téléphone.
 - [x] **27.18** Sécuriser les échanges avec le serveur.
-  - Codé et intégré, en service. Preuve : HTTPS obligatoire, accès par appareil, clés dans le coffre d'Android (`android/app/src/main/java/fr/hexoria/volt/app/testers/SecretBox.kt`).
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : HTTPS obligatoire, accès par appareil, clés dans le coffre d'Android (`android/app/src/main/java/fr/hexoria/volt/app/testers/SecretBox.kt`). Suite : rien.
 - [x] **27.19** Éviter la collecte injustifiée de données personnelles.
-  - Codé et intégré, en service. Preuve : Pas de plaque, VIN ni numéro de série ; 500 m masqués au départ et à l'arrivée (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/TraceGuard.kt`).
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : Pas de plaque, VIN ni numéro de série ; 500 m masqués au départ et à l'arrivée (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/telemetry/TraceGuard.kt`). Suite : rien.
 - [ ] **27.20** Mettre en place des mécanismes de suppression fiables.
-  - Codé et intégré, vu sur émulateur, en service. Constat : Effacement prouvé avec un testeur jetable. Reste : Répétition complète avec le compte pilote à jouer.
+  - État : **Validé sur émulateur** (partie serveur en service). Constat : Effacement prouvé avec un testeur jetable. Reste : Répétition complète avec le compte pilote à jouer. Suite : essai émulateur. Nature : redondante avec 26.18.
 
 ## 28. Confidentialité et conformité
 
-**9 faits sur 15**
-
 - [ ] **28.1** Finaliser la politique de confidentialité.
-  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Guillaume doit confirmer l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.
+  - État : **En service**. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Guillaume doit confirmer l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation. Suite : geste ou décision de Guillaume.
 - [ ] **28.2** Finaliser les conditions d'utilisation.
-  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Guillaume doit confirmer l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.
+  - État : **En service**. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Guillaume doit confirmer l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation. Suite : geste ou décision de Guillaume.
 - [x] **28.3** Documenter les données collectées.
-  - En service. Preuve : Politique et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md`.
+  - État : **En service**. Preuve : Politique et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md`. Suite : rien.
 - [x] **28.4** Documenter leur finalité.
-  - En service. Preuve : Politique et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md`.
+  - État : **En service**. Preuve : Politique et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md`. Suite : rien.
 - [x] **28.5** Documenter leur durée de conservation.
-  - En service. Preuve : Politique et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md`.
+  - État : **En service**. Preuve : Politique et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md`. Suite : rien.
 - [x] **28.6** Déterminer la base légale des signalements.
-  - Codé et intégré, en service. Preuve : Consentement : case jamais cochée d'avance, refus du serveur sans elle, écrit sur la page en ligne des testeurs.
+  - État : **En service**. Preuve : Consentement : case jamais cochée d'avance, refus du serveur sans elle, écrit sur la page en ligne des testeurs. Suite : rien.
 - [x] **28.7** Permettre le retrait du consentement.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/testers/VoltTesterActivity.kt`.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : `android/app/src/main/java/fr/hexoria/volt/app/testers/VoltTesterActivity.kt`. Suite : rien. Nature : redondante avec 26.17.
 - [x] **28.8** Permettre la suppression des données.
-  - Codé et intégré, vu sur émulateur, en service. Preuve : Testeur jetable vraiment effacé, rien ne restait. À savoir : Répétition complète avec le compte pilote à faire.
+  - État : **Validé sur émulateur** (partie serveur en service). Preuve : Testeur jetable vraiment effacé, rien ne restait. À savoir : Répétition complète avec le compte pilote à faire. Suite : rien. Nature : redondante avec 26.18.
 - [ ] **28.9** Corriger les suppressions interrompues.
-  - Codé et intégré, en service. Preuve : Demande gardée et rejouée (`android/app/src/main/java/fr/hexoria/volt/app/testers/VoltDataDeletion.kt`). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement** (partie serveur en service). Preuve : Demande gardée et rejouée (`android/app/src/main/java/fr/hexoria/volt/app/testers/VoltDataDeletion.kt`). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [ ] **28.10** Gérer les réponses serveur perdues pendant une suppression.
-  - Codé et intégré. Constat : Rejeu sans double effet, vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application.
+  - État : **Testé automatiquement**. Constat : Rejeu sans double effet, vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur.
 - [x] **28.11** Fournir un moyen de contact.
-  - En service. Preuve : Adresse affichée sur le site.
+  - État : **En service**. Preuve : Adresse affichée sur le site. Suite : rien.
 - [ ] **28.12** Vérifier la conformité du site et de l'application.
-  - Codé et intégré, en service. Constat : Pages et app alignées. Reste : Capture réseau avec et sans accord à faire.
+  - État : **En service**. Constat : Pages et app alignées. Reste : Capture réseau avec et sans accord à faire. Suite : essai émulateur.
 - [ ] **28.13** Vérifier les déclarations de sécurité des données Google Play.
-  - Préparé. Preuve : Réponses et fichier CSV rédigés (`tools/volt/play_data_safety.py`). Reste : Non soumis ; capture réseau avec et sans accord à faire.
+  - État : **En développement**. Preuve : Réponses et fichier CSV rédigés (`tools/volt/play_data_safety.py`). Reste : Non soumis ; capture réseau avec et sans accord à faire. Suite : essai émulateur.
 - [x] **28.14** Respecter les licences des cartes et composants utilisés.
-  - Codé et intégré. Preuve : `docs/volt/licenses`, mentions dans « À propos ».
+  - État : **Compilé**. Preuve : `docs/volt/licenses`, mentions dans « À propos ». Suite : rien.
 - [x] **28.15** Ne pas présenter comme anonyme une donnée simplement pseudonymisée.
-  - En service. Preuve : Le mot « pseudonyme » est utilisé, pas « anonyme ».
+  - État : **En service**. Preuve : Le mot « pseudonyme » est utilisé, pas « anonyme ». Suite : rien.
 
 ## 29. Infrastructure serveur et VPS
 
-**13 faits sur 23**
-
 - [x] **29.1** Héberger les services VoltNav sur ton VPS IONOS.
-  - En service. Preuve : Services sur le VPS.
+  - État : **En service**. Preuve : Services sur le VPS. Suite : rien.
 - [x] **29.2** Séparer les différents services Docker.
-  - En service. Preuve : Un conteneur par service.
+  - État : **En service**. Preuve : Un conteneur par service. Suite : rien.
 - [x] **29.3** Héberger le service de télémétrie.
-  - En service. Preuve : En service.
+  - État : **En service**. Preuve : En service. Suite : rien. Nature : redondante avec 27.1.
 - [x] **29.4** Héberger le service de gestion des testeurs.
-  - En service. Preuve : En service, sur invitation.
+  - État : **En service**. Preuve : En service, sur invitation. Suite : rien. Nature : redondante avec 26.2.
 - [x] **29.5** Héberger le service de cartes.
-  - En service. Preuve : En service.
+  - État : **En service**. Preuve : En service. Suite : rien. Nature : redondante avec 14.3.
 - [ ] **29.6** Héberger le service de recherche et de données.
-  - En service. Constat : Données de recherche servies. Reste : Aucun service de recherche en ligne.
+  - État : **En service**. Constat : Données de recherche servies. Reste : Aucun service de recherche en ligne. Suite : développement.
 - [x] **29.7** Héberger le service de trafic.
-  - En service. Preuve : Relais Bison Futé en service depuis le 22/12. À savoir : État non recontrôlé le 25/12.
+  - État : **En service**. Preuve : Relais Bison Futé en service depuis le 22/12. À savoir : État non recontrôlé le 25/12. Suite : rien. Nature : redondante avec 3.3.
 - [ ] **29.8** Héberger le service de mises à jour.
-  - En service. Constat : Emplacement prêt. Reste : Aucune mise à jour publiée.
+  - État : **En service**. Constat : Emplacement prêt. Reste : Aucune mise à jour publiée. Suite : geste ou décision de Guillaume.
 - [x] **29.9** Héberger le site vitrine.
-  - En service. Preuve : Contrôlé en ligne le 25/12.
+  - État : **En service**. Preuve : Contrôlé en ligne le 25/12. Suite : rien.
 - [ ] **29.10** Optimiser les ressources du VPS.
-  - Préparé. Constat : Limites de mémoire par service. Reste : Pas de bilan de charge.
+  - État : **En développement**. Constat : Limites de mémoire par service. Reste : Pas de bilan de charge. Suite : développement.
 - [x] **29.11** Mettre en cache les données externes.
-  - En service. Preuve : Trafic et prix gardés par le relais.
+  - État : **En service**. Preuve : Trafic et prix gardés par le relais. Suite : rien.
 - [ ] **29.12** Automatiser les actualisations.
-  - En service. Constat : Prix chaque heure, trafic en continu. Reste : Lieux et cartes fabriqués à la main.
+  - État : **En service**. Constat : Prix chaque heure, trafic en continu. Reste : Lieux et cartes fabriqués à la main. Suite : développement.
 - [ ] **29.13** Surveiller la disponibilité des services.
-  - Préparé. Constat : Contrôle de la sauvegarde chaque jour. Reste : Aucune surveillance continue de disponibilité.
+  - État : **En développement**. Constat : Contrôle de la sauvegarde chaque jour. Reste : Aucune surveillance continue de disponibilité. Suite : développement.
 - [ ] **29.14** Surveiller les erreurs.
-  - Préparé. Constat : Journaux lisibles. Reste : Aucune alerte d'erreur automatique.
+  - État : **En développement**. Constat : Journaux lisibles. Reste : Aucune alerte d'erreur automatique. Suite : développement.
 - [ ] **29.15** Limiter la taille des journaux Docker.
-  - Préparé. Constat : Limites écrites pour cartes, trafic, testeurs et télémétrie. Reste : Site et mises à jour : conteneurs à recréer, accord de Guillaume.
+  - État : **En développement**. Constat : Limites écrites pour cartes, trafic, testeurs et télémétrie. Reste : Site et mises à jour : conteneurs à recréer, accord de Guillaume. Suite : geste ou décision de Guillaume.
 - [ ] **29.16** Mettre en place une rotation des journaux.
-  - Préparé. Constat : Limites écrites pour cartes, trafic, testeurs et télémétrie. Reste : Site et mises à jour : conteneurs à recréer, accord de Guillaume.
+  - État : **En développement**. Constat : Limites écrites pour cartes, trafic, testeurs et télémétrie. Reste : Site et mises à jour : conteneurs à recréer, accord de Guillaume. Suite : geste ou décision de Guillaume. Nature : redondante avec 29.15.
 - [ ] **29.17** Appliquer la politique de conservation des données.
-  - Codé et intégré, en service. Constat : Purge horaire de la télémétrie, purge des sauvegardes à 12 jours. Reste : Première vraie purge à contrôler.
+  - État : **En service**. Constat : Purge horaire de la télémétrie, purge des sauvegardes à 12 jours. Reste : Première vraie purge à contrôler. Suite : essai téléphone. Nature : redondante avec 27.17.
 - [x] **29.18** Sécuriser les accès.
-  - En service. Preuve : Accès par invitation, administration non publique.
+  - État : **En service**. Preuve : Accès par invitation, administration non publique. Suite : rien.
 - [x] **29.19** Ne pas perturber Hexoria et Brindille.
-  - En service. Preuve : Autres sites non touchés lors de chaque mise en service.
+  - État : **En service**. Preuve : Autres sites non touchés lors de chaque mise en service. Suite : rien.
 - [x] **29.20** Mettre en place les sauvegardes Restic vers ton NAS.
-  - En service. Preuve : Chaque nuit depuis le 23/12, chiffrée. À savoir : Réception de l'e-mail d'alerte à confirmer par Guillaume.
+  - État : **En service**. Preuve : Chaque nuit depuis le 23/12, chiffrée. À savoir : Réception de l'e-mail d'alerte à confirmer par Guillaume. Suite : rien.
 - [x] **29.21** Séparer les sauvegardes VoltNav des autres sauvegardes.
-  - En service. Preuve : Dépôt réservé à VoltNav.
+  - État : **En service**. Preuve : Dépôt réservé à VoltNav. Suite : rien.
 - [x] **29.22** Vérifier la possibilité de restauration.
-  - En service. Preuve : Restauration réussie une fois le 23/12, contrôles compris.
+  - État : **En service**. Preuve : Restauration réussie une fois le 23/12, contrôles compris. Suite : rien.
 - [ ] **29.23** Tester les comportements en cas d'indisponibilité du VPS.
-  - Codé et intégré. Constat : L'app garde les dernières données connues. Reste : Panne du serveur non jouée.
+  - État : **Compilé**. Constat : L'app garde les dernières données connues. Reste : Panne du serveur non jouée. Suite : essai émulateur.
 
 ## 30. Site Internet VoltNav
 
-**11 faits sur 15**
-
 - [x] **30.1** Disposer d'un véritable site de présentation.
-  - En service. Preuve : Site en ligne.
+  - État : **En service**. Preuve : Site en ligne. Suite : rien.
 - [x] **30.2** Présenter l'identité de VoltNav.
-  - En service. Preuve : Site en ligne.
+  - État : **En service**. Preuve : Site en ligne. Suite : rien.
 - [x] **30.3** Présenter les fonctionnalités électriques.
-  - En service. Preuve : Site en ligne.
+  - État : **En service**. Preuve : Site en ligne. Suite : rien.
 - [ ] **30.4** Présenter les fonctionnalités thermiques.
-  - Préparé. Preuve : trois fiches essence, diesel et hybrides écrites sur la branche du site (`a56250cb`), avec la mention qu'aucun vrai véhicule n'a été essayé. Reste : Mise en ligne avec l'accord de Guillaume.
+  - État : **Codé mais non intégré**. Preuve : trois fiches essence, diesel et hybrides écrites sur la branche du site (`a56250cb`), avec la mention qu'aucun vrai véhicule n'a été essayé. Reste : Mise en ligne avec l'accord de Guillaume. Suite : geste ou décision de Guillaume.
 - [x] **30.5** Présenter les avantages du fonctionnement hors connexion.
-  - En service. Preuve : Accent mis sur l'électrique.
+  - État : **En service**. Preuve : Accent mis sur l'électrique. Suite : rien.
 - [x] **30.6** Présenter les fonctionnalités de navigation intelligente.
-  - En service. Preuve : Accent mis sur l'électrique.
+  - État : **En service**. Preuve : Accent mis sur l'électrique. Suite : rien.
 - [ ] **30.7** Présenter les captures de l'application.
-  - En service. Constat : Démonstration et visuels. Reste : Captures de la 6.1 à mettre.
+  - État : **En service**. Constat : Démonstration et visuels. Reste : Captures de la 6.1 à mettre. Suite : développement.
 - [x] **30.8** Proposer l'accès au programme de testeurs.
-  - En service. Preuve : Page testeurs.
+  - État : **En service**. Preuve : Page testeurs. Suite : rien.
 - [x] **30.9** Gérer les liens d'invitation.
-  - En service. Preuve : Page d'invitation.
+  - État : **En service**. Preuve : Page d'invitation. Suite : rien. Nature : redondante avec 26.3.
 - [ ] **30.10** Proposer les informations de téléchargement.
-  - En service. Constat : Page des versions. Reste : Lien Google Play absent tant que rien n'est déposé.
+  - État : **En service**. Constat : Page des versions. Reste : Lien Google Play absent tant que rien n'est déposé. Suite : geste ou décision de Guillaume.
 - [x] **30.11** Présenter la politique de confidentialité.
-  - En service. Preuve : En ligne.
+  - État : **En service**. Preuve : En ligne. Suite : rien. Nature : redondante avec 28.1.
 - [x] **30.12** Présenter les conditions d'utilisation.
-  - En service. Preuve : En ligne.
+  - État : **En service**. Preuve : En ligne. Suite : rien. Nature : redondante avec 28.2.
 - [x] **30.13** Présenter les modalités de suppression des données.
-  - En service. Preuve : En ligne.
+  - État : **En service**. Preuve : En ligne. Suite : rien.
 - [ ] **30.14** Synchroniser l'ouverture du site et du programme de testeurs.
-  - En service. Constat : Pages et serveur prêts. Reste : Ouverture réelle après Google Play.
+  - État : **En service**. Constat : Pages et serveur prêts. Reste : Ouverture réelle après Google Play. Suite : geste ou décision de Guillaume.
 - [x] **30.15** Ne pas présenter des fonctionnalités non validées comme pleinement opérationnelles.
-  - En service. Preuve : Limites dites sur le site. À savoir : À relire à la sortie de la 6.1.
+  - État : **En service**. Preuve : Limites dites sur le site. À savoir : À relire à la sortie de la 6.1. Suite : rien.
 
 ## 31. Mises à jour et Google Play
 
-**5 faits sur 17**
-
 - [x] **31.1** Mettre en place une gestion propre des versions.
-  - Codé et intégré. Preuve : Numéros croissants contrôlés (`tools/volt/release_guard.py`).
+  - État : **Compilé**. Preuve : Numéros croissants contrôlés (`tools/volt/release_guard.py`). Suite : rien.
 - [x] **31.2** Identifier précisément les builds distribués.
-  - Codé et intégré. Preuve : Commit, numéro et empreinte (`docs/volt/RELEASES.md`).
+  - État : **Compilé**. Preuve : Commit, numéro et empreinte (`docs/volt/RELEASES.md`). Suite : rien.
 - [ ] **31.3** Permettre les mises à jour des testeurs.
-  - Préparé. Constat : Google Play ou canal privé. Reste : Aucun testeur mis à jour réellement.
+  - État : **En développement**. Constat : Google Play ou canal privé. Reste : Aucun testeur mis à jour réellement. Suite : geste ou décision de Guillaume.
 - [ ] **31.4** Mettre en place les mises à jour privées lorsque nécessaires.
-  - Codé et intégré. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/update/UpdateInstaller.kt`. Reste : Jamais publiée ni essayée de bout en bout.
+  - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/update/UpdateInstaller.kt`. Reste : Jamais publiée ni essayée de bout en bout. Suite : geste ou décision de Guillaume.
 - [ ] **31.5** Préparer les signatures Android définitives.
-  - Préparé. Constat : Clé d'envoi Google Play créée par Guillaume. Reste : Clé de signature Google au premier dépôt ; bascule des APK privées non faite.
+  - État : **En développement**. Constat : Clé d'envoi Google Play créée par Guillaume. Reste : Clé de signature Google au premier dépôt ; bascule des APK privées non faite. Suite : geste ou décision de Guillaume.
 - [ ] **31.6** Éviter les incompatibilités de signature entre versions.
-  - Codé et intégré. Constat : Versions privée et Google Play côte à côte, certificats contrôlés. Reste : Passage des APK privées à la clé définitive.
+  - État : **Compilé**. Constat : Versions privée et Google Play côte à côte, certificats contrôlés. Reste : Passage des APK privées à la clé définitive. Suite : geste ou décision de Guillaume.
 - [x] **31.7** Générer les bundles AAB.
-  - Codé et intégré. Preuve : `tools/volt/play_bundle.py`. À savoir : Dernier fichier périmé : à refaire sur la version finale.
+  - État : **Compilé**. Preuve : `tools/volt/play_bundle.py`. À savoir : Dernier fichier périmé : à refaire sur la version finale. Suite : rien.
 - [ ] **31.8** Préparer la fiche Google Play.
-  - Préparé. Preuve : fiche écrite en brouillon dans la PR 190. Reste : Relecture de Guillaume, icône carrée et image de présentation à faire.
+  - État : **Codé mais non intégré**. Preuve : fiche écrite en brouillon dans la PR 190. Reste : Relecture de Guillaume, icône carrée et image de présentation à faire. Suite : geste ou décision de Guillaume.
 - [ ] **31.9** Préparer les captures d'écran.
-  - Préparé. Preuve : liste de 8 captures et règles de prise de vue dans la PR 190. Reste : Captures à prendre sur la version finale.
+  - État : **En développement**. Preuve : liste de 8 captures et règles de prise de vue dans la PR 190. Reste : Captures à prendre sur la version finale. Suite : développement.
 - [ ] **31.10** Préparer les descriptions.
-  - Préparé. Preuve : descriptions courte et complète écrites dans la PR 190. Reste : Relecture de Guillaume.
+  - État : **Codé mais non intégré**. Preuve : descriptions courte et complète écrites dans la PR 190. Reste : Relecture de Guillaume. Suite : geste ou décision de Guillaume.
 - [ ] **31.11** Vérifier les exigences de confidentialité.
-  - Préparé. Preuve : Audit P1 à P7 traité (`docs/volt/AUDIT_CONFIDENTIALITE_PLAY.md`). Reste : Capture réseau, puis envoi du formulaire.
+  - État : **En développement**. Preuve : Audit P1 à P7 traité (`docs/volt/AUDIT_CONFIDENTIALITE_PLAY.md`). Reste : Capture réseau, puis envoi du formulaire. Suite : essai émulateur. Nature : redondante avec 28.13.
 - [x] **31.12** Vérifier les autorisations Android.
-  - Codé et intégré. Preuve : `docs/volt/PLAY_INTERNAL_TEST_PREP.md`, contrôle automatique du bundle.
+  - État : **Compilé**. Preuve : `docs/volt/PLAY_INTERNAL_TEST_PREP.md`, contrôle automatique du bundle. Suite : rien.
 - [ ] **31.13** Vérifier la compatibilité des versions Android prises en charge.
-  - Codé et intégré. Constat : Android 6 et suivants déclarés. Reste : Essais sur Android 17 seulement.
+  - État : **Compilé**. Constat : Android 6 et suivants déclarés. Reste : Essais sur Android 17 seulement. Suite : essai émulateur.
 - [ ] **31.14** Publier l'Alpha 6.1 sur le canal de test interne Google Play.
-  - Absent. Constat : Rien de déposé. Reste : Dépôt par Guillaume.
+  - État : **Bloqué**. Constat : Rien de déposé. Reste : Dépôt par Guillaume. Suite : geste ou décision de Guillaume.
 - [ ] **31.15** Permettre aux testeurs d'installer et de mettre à jour VoltNav simplement.
-  - Absent. Constat : Rien de déposé. Reste : Dépôt par Guillaume.
+  - État : **Bloqué**. Constat : Rien de déposé. Reste : Dépôt par Guillaume. Suite : geste ou décision de Guillaume.
 - [x] **31.16** Préserver les données et réglages lors d'une mise à jour.
-  - Codé et intégré, vu sur émulateur. Preuve : Alpha 5 → 6.1 sur émulateur et en CI. À savoir : S26 à faire.
+  - État : **Validé sur émulateur**. Preuve : Alpha 5 → 6.1 sur émulateur et en CI. À savoir : S26 à faire. Suite : rien. Nature : redondante avec 25.16.
 - [ ] **31.17** Prévoir une procédure de correction rapide en cas de version défectueuse.
-  - Étude ou document. Preuve : Procédure écrite (`docs/volt/PLAY_INTERNAL_TEST_PREP.md`). Reste : Jamais essayée.
+  - État : **Document livré**. Preuve : Procédure écrite (`docs/volt/PLAY_INTERNAL_TEST_PREP.md`). Reste : Jamais essayée. Suite : geste ou décision de Guillaume.
 
 ## 32. Tests et qualité générale
 
-**19 faits sur 38**
-
 - [ ] **32.1** Réunir tous les chantiers dans une branche cohérente.
-  - Codé et intégré. Preuve : Branche `claude/voltnav-61-candidate`. Reste : PR 88 (iPhone) encore dehors.
+  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`. Reste : PR 88 (iPhone) encore dehors. Suite : développement.
 - [ ] **32.2** Éviter les fonctionnalités développées mais jamais intégrées.
-  - Codé et intégré. Constat : Points codés mais non branchés listés ici (2.1, 3.7, 12.3, 22.1). Reste : À brancher ou à retirer.
+  - État : **Compilé**. Constat : Points codés mais non branchés listés ici (2.1, 3.7, 12.3, 22.1). Reste : À brancher ou à retirer. Suite : développement.
 - [x] **32.3** Vérifier les conflits entre PR.
-  - Codé et intégré. Preuve : Un seul fil intègre, conflits réglés à chaque fusion.
+  - État : **Compilé**. Preuve : Un seul fil intègre, conflits réglés à chaque fusion. Suite : rien.
 - [ ] **32.4** Vérifier les régressions après fusion.
-  - Codé et intégré, vu sur émulateur. Constat : Campagne puis rejeux. Reste : Rejeu des dernières fusions en cours.
+  - État : **Validé sur émulateur**. Constat : Campagne puis rejeux. Reste : Rejeu des dernières fusions en cours. Suite : essai émulateur.
 - [x] **32.5** Compiler l'application Android complète.
-  - Codé et intégré, vu sur émulateur. Preuve : Compilée à chaque version candidate.
+  - État : **Validé sur émulateur**. Preuve : Compilée à chaque version candidate. Suite : rien.
 - [x] **32.6** Vérifier la compilation native C++.
-  - Codé et intégré, vu sur émulateur. Preuve : Compilée pour arm64 et x86_64. À savoir : Les tests C++ ne tournent pas dans la CI.
+  - État : **Validé sur émulateur**. Preuve : Compilée pour arm64 et x86_64. À savoir : Les tests C++ ne tournent pas dans la CI. Suite : rien.
 - [ ] **32.7** Vérifier les APK ARM64.
-  - Codé et intégré. Constat : APK arm64 compilées. Reste : La 6.1 n'a jamais été lancée sur un téléphone.
+  - État : **Compilé**. Constat : APK arm64 compilées. Reste : La 6.1 n'a jamais été lancée sur un téléphone. Suite : essai téléphone.
 - [ ] **32.8** Vérifier les bundles Google Play.
-  - Préparé. Constat : Contrôle automatique prêt. Reste : À refaire sur la version finale.
+  - État : **En développement**. Constat : Contrôle automatique prêt. Reste : À refaire sur la version finale. Suite : geste ou décision de Guillaume. Nature : redondante avec 31.7.
 - [ ] **32.9** Tester les anciennes versions Android.
-  - Absent. Constat : Seul Android 17 a été essayé. Reste : Essayer au moins Android 8, 10 et 13.
+  - État : **Non commencé**. Constat : Seul Android 17 a été essayé. Reste : Essayer au moins Android 8, 10 et 13. Suite : essai émulateur.
 - [x] **32.10** Corriger les crashs.
-  - Codé et intégré, vu sur émulateur. Preuve : Plantages connus corrigés, aucun ouvert à la dernière campagne. À savoir : Téléphone à surveiller.
+  - État : **Validé sur émulateur**. Preuve : Plantages connus corrigés, aucun ouvert à la dernière campagne. À savoir : Téléphone à surveiller. Suite : rien.
 - [x] **32.11** Tester les installations neuves.
-  - Vu sur émulateur. Preuve : Installation neuve vue. À savoir : Pas depuis Google Play.
+  - État : **Validé sur émulateur**. Preuve : Installation neuve vue. À savoir : Pas depuis Google Play. Suite : rien.
 - [x] **32.12** Tester les mises à jour depuis les anciennes Alpha.
-  - Vu sur émulateur. Preuve : Alpha 5 → 6.1.
+  - État : **Validé sur émulateur**. Preuve : Alpha 5 → 6.1. Suite : rien. Nature : redondante avec 31.16.
 - [ ] **32.13** Tester les inscriptions.
-  - Vu sur émulateur. Constat : Vu avec une invitation jetable. Reste : Nouveau passage complet à faire sur la dernière candidate.
+  - État : **Validé sur émulateur**. Constat : Vu avec une invitation jetable. Reste : Nouveau passage complet à faire sur la dernière candidate. Suite : essai émulateur.
 - [x] **32.14** Tester les téléchargements interrompus.
-  - Vu sur émulateur. Preuve : Wi-Fi coupé, app tuée, disque presque plein.
+  - État : **Validé sur émulateur**. Preuve : Wi-Fi coupé, app tuée, disque presque plein. Suite : rien.
 - [ ] **32.15** Tester les recherches en ligne et hors ligne.
-  - Vu sur émulateur. Constat : Hors ligne : oui. Reste : En ligne : coupée.
+  - État : **Validé sur émulateur**. Constat : Hors ligne : oui. Reste : En ligne : coupée. Suite : essai téléphone.
 - [x] **32.16** Tester les itinéraires courts et longs.
-  - Vu sur émulateur. Preuve : Trajets de quelques kilomètres à plus de 80 km, et longs trajets au banc.
+  - État : **Validé sur émulateur**. Preuve : Trajets de quelques kilomètres à plus de 80 km, et longs trajets au banc. Suite : rien.
 - [ ] **32.17** Tester les itinéraires transfrontaliers.
-  - Mesuré au banc. Constat : Banc seulement. Reste : Cartes étrangères non publiées.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Banc seulement. Reste : Cartes étrangères non publiées. Suite : développement.
 - [x] **32.18** Tester les véhicules électriques.
-  - Vu sur émulateur. Preuve : e-208 et Kona. À savoir : En voiture : non.
+  - État : **Validé sur émulateur**. Preuve : e-208 et Kona. À savoir : En voiture : non. Suite : rien.
 - [ ] **32.19** Tester les véhicules thermiques.
-  - Vu sur émulateur. Constat : Risque de panne sèche. Reste : Aucun vrai véhicule.
+  - État : **Validé sur émulateur**. Constat : Risque de panne sèche. Reste : Aucun vrai véhicule. Suite : essai téléphone.
 - [ ] **32.20** Tester les véhicules hybrides rechargeables.
-  - Absent. Constat : Tests automatiques seulement. Reste : Parcours émulateur à faire.
+  - État : **Non commencé**. Constat : Tests automatiques seulement. Reste : Parcours émulateur à faire. Suite : essai émulateur.
 - [ ] **32.21** Tester le fonctionnement avec et sans OBD2.
-  - Vu sur émulateur. Constat : Avec simulateur et sans boîtier. Reste : Vrai boîtier avec la 6.1.
+  - État : **Validé sur émulateur**. Constat : Avec simulateur et sans boîtier. Reste : Vrai boîtier avec la 6.1. Suite : essai voiture.
 - [x] **32.22** Tester les arrêts de recharge.
-  - Vu sur émulateur. Preuve : Plan, remplacement, retrait, charge interrompue.
+  - État : **Validé sur émulateur**. Preuve : Plan, remplacement, retrait, charge interrompue. Suite : rien.
 - [x] **32.23** Tester les reprises de navigation.
-  - Vu sur émulateur. Preuve : 7 cas, plus deux arrêts forcés.
+  - État : **Validé sur émulateur**. Preuve : 7 cas, plus deux arrêts forcés. Suite : rien.
 - [x] **32.24** Tester les changements d'orientation.
-  - Vu sur émulateur. Preuve : Écrans et trajet.
+  - État : **Validé sur émulateur**. Preuve : Écrans et trajet. Suite : rien.
 - [x] **32.25** Tester les pertes de GPS.
-  - Vu sur émulateur. Preuve : Perte puis retour.
+  - État : **Validé sur émulateur**. Preuve : Perte puis retour. Suite : rien.
 - [x] **32.26** Tester les pertes de connexion Internet.
-  - Vu sur émulateur. Preuve : 15 minutes sans Wi-Fi, 0 octet mobile.
+  - État : **Validé sur émulateur**. Preuve : 15 minutes sans Wi-Fi, 0 octet mobile. Suite : rien.
 - [ ] **32.27** Tester les performances graphiques.
-  - Absent. Constat : Aucune mesure utile : l'émulateur n'a pas de carte graphique. Reste : S26.
+  - État : **Bloqué**. Constat : Aucune mesure utile : l'émulateur n'a pas de carte graphique. Reste : S26. Suite : essai téléphone.
 - [ ] **32.28** Tester la consommation de mémoire.
-  - Absent. Constat : Rien de mesuré. Reste : S26.
+  - État : **Non commencé**. Constat : Rien de mesuré. Reste : S26. Suite : essai téléphone.
 - [x] **32.29** Tester sur émulateur.
-  - Vu sur émulateur. Preuve : Niveaux A et B joués ; Android 17. À savoir : Niveau C et rejeux en cours.
+  - État : **Validé sur émulateur**. Preuve : Niveaux A et B joués ; Android 17. À savoir : Niveau C et rejeux en cours. Suite : essai émulateur.
 - [ ] **32.30** Tester sur ton Samsung Galaxy S26 Ultra.
-  - Absent. Constat : Rien de la 6.1. Reste : Guillaume.
+  - État : **Bloqué**. Constat : Rien de la 6.1. Reste : Guillaume. Suite : geste ou décision de Guillaume.
 - [ ] **32.31** Tester dans ta e-208.
-  - Absent. Constat : Rien de la 6.1. Reste : Guillaume.
+  - État : **Bloqué**. Constat : Rien de la 6.1. Reste : Guillaume. Suite : essai voiture.
 - [ ] **32.32** Tester Android Auto en conditions réelles.
-  - Absent. Constat : Rien de la 6.1. Reste : Guillaume.
+  - État : **Bloqué**. Constat : Rien de la 6.1. Reste : Guillaume. Suite : essai voiture. Nature : redondante avec 21.16.
 - [ ] **32.33** Vérifier la suppression des données.
-  - Vu sur émulateur, en service. Constat : Testeur jetable effacé, 0 reste. Reste : Répétition en 9 étapes avec le compte pilote à jouer.
+  - État : **Validé sur émulateur** (partie serveur en service). Constat : Testeur jetable effacé, 0 reste. Reste : Répétition en 9 étapes avec le compte pilote à jouer. Suite : essai émulateur. Nature : redondante avec 26.18.
 - [ ] **32.34** Vérifier les services serveur.
-  - En service. Constat : Contrôles externes le 24/12, pages revues le 25/12. Reste : Trafic et purge à recontrôler.
+  - État : **En service**. Constat : Contrôles externes le 24/12, pages revues le 25/12. Reste : Trafic et purge à recontrôler. Suite : essai émulateur.
 - [x] **32.35** Effectuer une contre-expertise indépendante du code.
-  - Étude ou document. Preuve : Contre-expertises d'Astra du 15 au 24/12, suivies plus bas. À savoir : Celle de la version finale reste à demander.
+  - État : **Document livré**. Preuve : Contre-expertises d'Astra du 15 au 24/12, suivies plus bas. À savoir : Celle de la version finale reste à demander. Suite : rien.
 - [x] **32.36** Documenter les défauts P0, P1 et P2.
-  - Étude ou document. Preuve : Revues du 25/12 et partie « Audits » de ce fichier.
+  - État : **Document livré**. Preuve : Revues du 25/12 et partie « Audits » de ce fichier. Suite : rien.
 - [x] **32.37** Distinguer ce qui est codé, intégré, compilé et réellement testé.
-  - Étude ou document. Preuve : Ce fichier. À savoir : À tenir à jour.
+  - État : **Document livré**. Preuve : Ce fichier. À savoir : À tenir à jour. Suite : rien.
 - [x] **32.38** Ne pas considérer une fonctionnalité comme validée uniquement parce que ses tests unitaires passent.
-  - Étude ou document. Preuve : Règle appliquée ici aux fonctions ; les calculs cochés sur tests seuls le disent.
+  - État : **Document livré**. Preuve : Règle appliquée ici aux fonctions ; les calculs cochés sur tests seuls le disent. Suite : rien.
 
 ## 33. Fonctionnalités évoquées pour plus tard
-
-**0 fait sur 9**
 
 Ces idées avaient également été discutées, mais je ne les considère pas comme des obligations bloquantes pour la 6.1, faute d'engagement explicite sur cette version.
 
 - [ ] **33.1** Planifier des pauses repas sur les longs trajets.
-  - Absent. Constat : Rien dans le code. Reste : Après la 6.1.
+  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard.
 - [ ] **33.2** Détecter les horaires habituels de déjeuner et de dîner.
-  - Absent. Constat : Rien dans le code. Reste : Après la 6.1.
+  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard.
 - [ ] **33.3** Demander si l'utilisateur souhaite prévoir une pause.
-  - Absent. Constat : Rien dans le code. Reste : Après la 6.1.
+  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard.
 - [ ] **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire.
-  - Absent. Constat : Rien dans le code. Reste : Après la 6.1.
+  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard.
 - [ ] **33.5** Permettre de sélectionner une enseigne précise, comme Burger King.
-  - Absent. Constat : Rien dans le code. Reste : Après la 6.1.
+  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard.
 - [ ] **33.6** Combiner une pause repas avec une recharge.
-  - Absent. Constat : Rien dans le code. Reste : Après la 6.1.
+  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard.
 - [ ] **33.7** Optimiser les pauses selon le temps total de trajet.
-  - Absent. Constat : Rien dans le code. Reste : Après la 6.1.
+  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard.
 - [ ] **33.8** Approfondir les itinéraires touristiques et panoramiques.
-  - Absent. Constat : Rien dans le code. Reste : Après la 6.1.
+  - État : **Reporté**. Justification : Le texte d'origine la place après la 6.1 ; l'étude 2.9 reste à faire dans la 6.1. Suite : après la 6.1. Nature : prévue pour plus tard, redondante avec 2.9.
 - [ ] **33.9** Déployer les mises à jour différentielles des cartes.
-  - Absent. Constat : Étude faite (14.22). Reste : Après la 6.1.
+  - État : **Reporté**. Justification : L'étude demandée est faite (14.22). Le chantier touche la fabrication, le serveur et l'app ; le texte d'origine demande de ne pas en faire un blocage. Suite : après la 6.1. Nature : prévue pour plus tard, suite de 14.22.
 
 # Différence entre l'Alpha 6 et l'Alpha 6.1
 
@@ -1432,7 +1378,7 @@ Avant de lancer une Alpha 7, je ferais reprendre cette liste par Claude, point p
 
 Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans plusieurs audits est notée une fois, à sa première date ou dans le registre. Les demandes voisines d'un même audit sont réunies sur une ligne, et les consignes d'organisation ne sont pas reprises. Certains intitulés décrivent le défaut signalé : la case cochée veut dire qu'il est corrigé.
 
-197 points : 97 faits, 33 corrigés mais à voir, 60 ouverts, 4 en attente de Guillaume, 3 sans objet.
+197 points : 97 faits, 33 corrigés mais à voir, 61 ouverts, 3 en attente de Guillaume, 3 sans objet.
 
 ### 15/12 : mise à jour des bornes IRVE (PR 1), 12 points
 
@@ -1709,7 +1655,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [x] **N4** Le détour et le réservoir plein comptent dans le plan de carburant
   - Fait. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelPlanner.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`.
 - [ ] **N5** Jamais un carburant incompatible, même en urgence
-  - Ouvert. Liste par motorisation dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Reste : SP98 vers SP95 et E85 vers essence à valider avec Guillaume.
+  - Ouvert. Liste par motorisation dans `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Reste : Choix du carburant ajouté dans le garage (PR 191), à voir sur émulateur. Règle retenue : jamais de SP95 pour une voiture au SP98 ; E85 et GPL vers l'essence seulement en risque de panne.
 - [ ] **N6** Mesure du niveau réellement affiché, pas seulement du calcul
   - Corrigé, à voir. Codé. Reste : Pas encore de trajet réel avec la 6.1.
 - [ ] **N7** Pic d'optimisme en cours de trajet
@@ -1725,7 +1671,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **N12** Dictée Android Auto : répéter la même recherche après un échec
   - Ouvert. Réécrite. Reste : DHU puis voiture.
 - [ ] **N13** Hybride rechargeable dans la planification
-  - Ouvert. Calcul prêt. Reste : Pas vu sur émulateur, absent du choix « Autre ».
+  - Ouvert. Calcul prêt. Reste : Pas vu sur émulateur ; ajouté au choix « Un autre véhicule » (PR 191).
 - [ ] **N14** Économie annoncée avec « péage non compris »
   - Corrigé, à voir. `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelText.kt`. Reste : Pas relevé sur émulateur.
 - [ ] **N15** Images par seconde, chauffe, pauses
@@ -1826,7 +1772,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **A26** Carte étrangère ou belge après migration depuis l'Alpha 5
   - Ouvert. Mise à niveau Alpha 5 vers 6.1 vue sur émulateur. Reste : Le cas d'une carte belge n'a pas été vu.
 - [ ] **A27** Recherche détaillée France entière
-  - Attend Guillaume. Adresses de 94 départements et lieux détaillés de 36 départements en service. Reste : Dernier lot vérifié mais non publié : accord de Guillaume attendu.
+  - Ouvert. Adresses de 94 départements et lieux détaillés de 36 départements en service. Reste : Dernier lot à publier, accord donné le 25/12.
 - [x] **A28** Contrôle des frontières qui accepte leur absence
   - Fait. Garde-fou interne prouvé par des tests automatiques.
 - [x] **A29** Réutilisation des cartes identiques (BLAKE3)
@@ -1890,9 +1836,9 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 # Ce qui dépend de Guillaume
 
 - Essayer la version candidate sur le S26, puis en voiture avec le boîtier OBD2, puis avec Android Auto.
-- Donner son accord pour publier le dernier lot de recherche détaillée et, plus tard, les cartes régénérées avec les radars.
+- Donner son accord pour publier les cartes régénérées avec les radars, quand elles seront prêtes.
 - Signer et déposer la première version sur Google Play. L'empreinte donnée par Google débloque les liens d'invitation.
-- Dire si le pseudo doit être obligatoire, et choisir la phrase de l'écran de démarrage.
+- Choisir la phrase de l'écran de démarrage.
 - Confirmer la réception de l'e-mail d'alerte de la sauvegarde.
 - Accepter le remplacement de l'ancien accès de test et la recréation de deux conteneurs avec une limite de journaux.
 - Confirmer dans les pages légales l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.

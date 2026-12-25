@@ -117,8 +117,8 @@
   <string name="volt_tariff_public_ac">Public charging, slow AC (€/⁠kWh)</string>
   <string name="volt_tariff_public_dc">Public charging, fast DC (€/⁠kWh)</string>
   <string name="volt_tariff_fuel">Fuel (€/litre)</string>
-  <string name="volt_tariff_yours">your price</string>
-  <string name="volt_tariff_indicative">indicative: %1$s</string>
+  <string name="volt_tariff_yours">Your price</string>
+  <string name="volt_tariff_indicative">Indicative: %1$s</string>
   <string name="volt_tariff_note">Prices stay on this phone. An empty field is unknown, never free. Indicative values are only an order of magnitude: your subscription and the station\'s own price come first.</string>
   <string name="volt_garage_prices">Prices</string>
   <string name="volt_compare_line">Against the other route: %1$s</string>

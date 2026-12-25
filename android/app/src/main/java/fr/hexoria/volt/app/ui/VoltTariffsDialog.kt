@@ -123,16 +123,18 @@ object VoltTariffsDialog {
         }
     }
 
-    /** Label « Électricité à la maison (€/kWh), indicatif : Tarif Bleu… » then the number field. */
+    /** Label « Électricité à la maison (€/kWh) », the number field, then where the number comes from. */
     private fun field(parent: LinearLayout, label: Int, value: Sourced<Double>?, raw: Double? = null): EditText {
         val ctx = parent.context
         val origin = when (value?.provenance) {
-            null -> ""
-            Provenance.MANUAL -> ", " + ctx.getString(R.string.volt_tariff_yours)
-            else -> ", " + ctx.getString(R.string.volt_tariff_indicative, value.source.orEmpty())
+            null -> null
+            Provenance.MANUAL -> ctx.getString(R.string.volt_tariff_yours)
+            else -> ctx.getString(R.string.volt_tariff_indicative, value.source.orEmpty())
         }
         val number = value?.value ?: raw?.takeIf { it > 0 }
-        return VoltForm.number(parent, ctx.getString(label) + origin, number)
+        return VoltForm.number(parent, ctx.getString(label), number).also {
+            if (origin != null) VoltForm.note(parent, origin)
+        }
     }
 
     private fun EditText.number(): Double? = VoltForm.value(this)

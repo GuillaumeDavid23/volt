@@ -14,6 +14,7 @@ import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltFuelPlan
 import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltNearest
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
@@ -25,6 +26,7 @@ import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.nearest.NearestFix
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelStop
 import fr.hexoria.volt.ev.refuel.PumpPrice
@@ -110,6 +112,15 @@ class VoltA6ChoiceScreenshots {
         replacement("Supercharger Poitiers", "Tesla", 250.0, 660.0, null, 4.0),
     )
 
+    private val electric = GarageEntries.manualElectric("e", "Peugeot e-208", 46.0, 100.0)
+
+    private val near = listOf(
+        "Ionity Aire de Poitiers Sud" to
+            "À 2,1 km à vol d'oiseau · jusqu’à 350 kW · 100 kW pour votre véhicule · 31 % à l'arrivée",
+        "Fastned Poitiers" to "À 4,8 km à vol d'oiseau, derrière vous · jusqu’à 300 kW · 100 kW pour votre véhicule",
+        "Lidl" to "À 6,0 km à vol d'oiseau · jusqu’à 50 kW",
+    ).map { (name, detail) -> VoltNearest.Row(name, detail, null, 0.0, 0.0) }
+
     @Before
     fun emptyGarage() = VoltGarage.resetForTests()
 
@@ -156,6 +167,13 @@ class VoltA6ChoiceScreenshots {
         },
         "89-replace" to { a ->
             dialog(a) { VoltReplaceDialog.present(a, "ion", "Ionity Aire de Poitiers Sud", replacements) {} }
+        },
+        "90-charge-choice" to { a -> dialog(a) { VoltChargeChoiceDialog.show(a, electric) } },
+        "91-tariffs" to { a -> dialog(a) { VoltTariffsDialog.show(a, electric) {} } },
+        "92-nearest" to { a ->
+            val fix = NearestFix(49.9, 2.3, 8.0, 1_000, null, null)
+            val snapshot = VoltNearest.Snapshot(VoltNearest.Kind.CHARGER, fix, null, null, null, 0)
+            dialog(a) { VoltNearest.present(a, snapshot, near) }
         },
         "83-stay" to { a ->
             dialog(a) { VoltStayDialog.show(a, DestinationStay(OnSiteCharge.YES, 7.4, 180, returnPlanned = true)) }

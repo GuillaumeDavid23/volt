@@ -32,8 +32,11 @@ internal object VoltStyledText {
         }
 
     /** A figure never parts from its sign or unit at the end of a line. */
-    private fun unbroken(text: String) = text.replace(" %", "\u00A0%").replace(" €", "\u00A0€").replace("≈ ", "≈\u00A0")
+    fun unbroken(text: String): String =
+        UNITS.fold(text) { t, unit -> t.replace(" $unit", "\u00A0$unit") }.replace("≈ ", "≈\u00A0")
 
     private fun SpannableStringBuilder.append(ctx: Context, text: String, style: Int) =
         append(unbroken(text), TextAppearanceSpan(ctx, style), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+
+    private val UNITS = listOf("%", "€", "kW", "km")
 }

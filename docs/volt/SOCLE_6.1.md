@@ -38,7 +38,7 @@ Pas de découpage en nouveaux modules Gradle : le gain serait faible et tous les
 | OBD2 | journaux réels rejoués, pertes de lien simulées | autres voitures que la e-208 | dépend d'essais réels |
 | Guidage | recalcul sur émulateur | GPS perdu, réseau perdu, application tuée en route | scripts écrits, premier passage en cours |
 | Version Google Play | contrôle du fichier à la main | jamais construite en CI | tâche ajoutée |
-| Mise à jour | données gardées depuis les APK en service | formats de fichiers des anciennes versions | à compléter avec chaque fil |
+| Mise à jour | données gardées depuis les APK en service | formats de fichiers des anciennes versions | 18 formats écrits par la 6.1 relus à chaque test (`SavedDataTest`) |
 | Écrans | 28 écrans en clair et en sombre, produits sans être comparés | comparaison automatique | après la fin des changements d'écrans |
 | Performances | délais du démarrage sur émulateur | taille, plafonds, mesures sur téléphone | plafonds en CI ; téléphone à la campagne |
 

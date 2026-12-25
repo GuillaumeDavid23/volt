@@ -10,7 +10,7 @@ Une branche par fonctionnalité, tirée de la branche d'intégration en cours. S
 2. **Les critères d'acceptation** : ce qu'on doit voir ou mesurer pour dire que c'est fini, écrits avant le code.
 3. **Les impacts** : le résultat de la commande du §2.
 4. **Les tests** ajoutés, et ce qu'aucun test ne peut juger.
-5. **Le retour arrière** : l'interrupteur qui coupe la fonction, ou « annuler la PR suffit ». Une donnée enregistrée dans un nouveau format demande une réponse : que fait la version précédente devant ce fichier ?
+5. **Le retour arrière** : l'interrupteur qui coupe la fonction, ou « annuler la PR suffit ». Une donnée enregistrée dans un nouveau format demande une réponse : que fait la version précédente devant ce fichier ? `SavedDataTest` relit les fichiers des versions livrées : on y ajoute ceux de la nouvelle, sans toucher aux anciens.
 
 Pas de modification transversale sans raison écrite. Un composant stable ne se réécrit pas en passant : c'est une PR à part, avec son bénéfice.
 

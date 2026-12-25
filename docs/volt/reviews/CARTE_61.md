@@ -88,6 +88,11 @@ Défauts vus sur les rendus PC, corrigés et rendus à nouveau :
   CI, pas encore revu sur émulateur.
 - **Deux attributions se superposaient en guidage** (vu sur émulateur). Le téléphone affiche en permanence celle de
   VoltNav : celle du moteur, temporaire, n'y est plus dessinée. Android Auto la garde. Pas encore revu sur émulateur.
+- **Le guidage démarrait parfois sans tracé et sans suivre la voiture** (vu sur émulateur, un départ sur deux). Le passage au
+  style voiture jette les tracés prêts mais pas encore reçus par l'affichage, et seuls les tracés déjà reçus étaient
+  redemandés. Le suivi attend un tracé : il ne démarrait donc pas non plus. La liste des tracés demandés est maintenant tenue
+  là où ils sont construits (`RouteBuilder`). Rejoué sur PC en redessinant l'itinéraire 2, 10, 25 et 40 ms avant le départ :
+  4 départs sur 4 sans tracé avant, 4 sur 4 corrects après. Pas encore revu sur émulateur.
 
 Gardé tel quel : un nom de rue peut passer sur le tracé hors des flèches. Le nom de la rue suivie est utile, et le tracé
 reste visible autour des lettres.
@@ -117,6 +122,8 @@ est dans la variation d'un essai à l'autre. Rien mesuré sur téléphone.
 
 ## Reste à faire
 
+- Passage en nuit pendant le guidage : 0,16 s d'image noire vue sur émulateur (0,6 s à l'origine), avant la carte de jour
+  gardée. Absente du rendu PC. Cause probable : Android recrée l'écran au changement de mode. À juger sur téléphone.
 - Émulateur puis téléphone : jour, nuit, portrait, paysage, texte à 200 %, virages rapprochés, trois thèmes.
 - Images par seconde, mémoire et chaleur sur téléphone (`tools/volt/perf/map_frames.py`).
 - Relief : la version Google Play n'a pas encore de fichier de relief, la campagne reste donc plate.

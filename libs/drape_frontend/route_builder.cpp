@@ -13,6 +13,37 @@ RouteBuilder::RouteBuilder(FlushFn && flushFn, FlushArrowsFn && flushArrowsFn, F
   , m_flushMarkersFn(std::move(flushMarkersFn))
 {}
 
+void RouteBuilder::AddSubroute(ref_ptr<dp::GraphicsContext> context, dp::DrapeID subrouteId, SubrouteConstPtr subroute,
+                               ref_ptr<dp::TextureManager> textures)
+{
+  m_subroutes[subrouteId] = subroute;
+  Build(context, subrouteId, subroute, textures, -1 /* recacheId, set by the frontend */);
+}
+
+void RouteBuilder::RemoveSubroute(dp::DrapeID subrouteId)
+{
+  m_subroutes.erase(subrouteId);
+  m_routeCache.erase(subrouteId);
+}
+
+void RouteBuilder::RemoveAlternativeSubroutes()
+{
+  std::erase_if(m_subroutes, [](auto const & item) { return item.second->IsAlternative(); });
+  std::erase_if(m_routeCache, [this](auto const & item) { return !m_subroutes.contains(item.first); });
+}
+
+void RouteBuilder::RemoveAllSubroutes()
+{
+  m_subroutes.clear();
+  m_routeCache.clear();
+}
+
+void RouteBuilder::Recache(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManager> textures, int recacheId)
+{
+  for (auto const & [subrouteId, subroute] : m_subroutes)
+    Build(context, subrouteId, subroute, textures, recacheId);
+}
+
 void RouteBuilder::Build(ref_ptr<dp::GraphicsContext> context, dp::DrapeID subrouteId, SubrouteConstPtr subroute,
                          ref_ptr<dp::TextureManager> textures, int recacheId)
 {
@@ -42,11 +73,6 @@ void RouteBuilder::Build(ref_ptr<dp::GraphicsContext> context, dp::DrapeID subro
 
   if (m_flushMarkersFn != nullptr && markersData != nullptr)
     m_flushMarkersFn(std::move(markersData));
-}
-
-void RouteBuilder::ClearRouteCache()
-{
-  m_routeCache.clear();
 }
 
 void RouteBuilder::BuildArrows(ref_ptr<dp::GraphicsContext> context, dp::DrapeID subrouteId,

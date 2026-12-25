@@ -15,6 +15,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarageFragment
@@ -43,6 +45,7 @@ internal object VoltA61FormScenes {
         },
         "f10-cartes-manquantes" to ::missingMap,
         "f11-telecharger" to ::onMapDownloader,
+        "f12-regions" to ::regions,
     )
 
     private fun shown(a: AppCompatActivity): Bitmap =
@@ -85,6 +88,42 @@ internal object VoltA61FormScenes {
         rows.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
         root.addView(rows)
         return VoltScreenshots.withToolbar(a, R.string.maps_storage, root)
+    }
+
+    /** The list of regions with its headers; null is a header, as the real adapter tells them apart. */
+    private fun regions(a: AppCompatActivity): Bitmap {
+        val rows = listOf(
+            "Téléchargées" to null,
+            "Oise" to "74 Mo",
+            "Pas-de-Calais" to "118 Mo",
+            "Somme" to "61 Mo",
+            "Proches de vous" to null,
+            "Nord" to "163 Mo",
+            "Seine-Maritime" to "102 Mo",
+        )
+        val list = RecyclerView(a).apply {
+            layoutManager = LinearLayoutManager(a)
+            addItemDecoration(VoltCardRows(a, 1))
+            adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                override fun getItemCount() = rows.size
+
+                override fun getItemViewType(position: Int) = if (rows[position].second == null) 1 else 0
+
+                override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                    val layout = if (viewType == 1) R.layout.downloader_item_header else R.layout.downloader_item
+                    return object : RecyclerView.ViewHolder(LayoutInflater.from(a).inflate(layout, parent, false)) {}
+                }
+
+                override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                    val (name, size) = rows[position]
+                    holder.itemView.findViewById<TextView>(if (size == null) R.id.title else R.id.name).text = name
+                    holder.itemView.findViewById<TextView>(R.id.size)?.text = size
+                    holder.itemView.findViewById<View>(R.id.found_name)?.visibility = View.GONE
+                    holder.itemView.findViewById<TextView>(R.id.subtitle)?.text = "France"
+                }
+            }
+        }
+        return VoltScreenshots.withToolbar(a, R.string.download_maps, list)
     }
 
     private fun editPlace(a: AppCompatActivity): Bitmap {

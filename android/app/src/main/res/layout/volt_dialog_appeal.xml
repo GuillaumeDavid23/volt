@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What a suspended person writes to contest (VoltSuspension). -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:paddingHorizontal="@dimen/volt_space_l"
-  android:paddingTop="@dimen/volt_space_m">
+  android:orientation="vertical"
+  android:paddingHorizontal="@dimen/volt_space_l">
+  <TextView
+    style="@style/Volt.Field.Label"
+    android:labelFor="@+id/volt_appeal_text"
+    android:text="@string/volt_suspended_hint" />
   <com.google.android.material.textfield.TextInputLayout
-    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:hint="@string/volt_suspended_hint"
+    style="@style/Volt.Field.Box"
     app:helperText="@string/volt_suspended_help">
     <com.google.android.material.textfield.TextInputEditText
       android:id="@+id/volt_appeal_text"
@@ -20,6 +21,6 @@
       android:importantForAutofill="no"
       android:inputType="textMultiLine|textCapSentences"
       android:minLines="4"
-      android:textAppearance="@style/Volt.TextAppearance.Body" />
+      android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
   </com.google.android.material.textfield.TextInputLayout>
-</FrameLayout>
+</LinearLayout>

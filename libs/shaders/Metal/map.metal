@@ -116,6 +116,7 @@ vertex Area3dFragment_T vsArea3d(const Area3dVertex_T in [[stage_in]],
                                  sampler u_colorTexSampler [[sampler(0)]])
 {
   constexpr float4 kNormalizedLightDir = float4(0.3162, 0.0, 0.9486, 0.0);
+  constexpr float kFootShade = 1.3;
   
   Area3dFragment_T out;
 
@@ -133,6 +134,9 @@ vertex Area3dFragment_T vsArea3d(const Area3dVertex_T in [[stage_in]],
     out.intensity = max(0.0, -dot(kNormalizedLightDir, normalize(normDir)));
   else
     out.intensity = 0.0;
+  // Volt: the normal is shorter at the foot of a wall, which is darker than its top.
+  if (dot(in.a_normal, in.a_normal) < 0.5)
+    out.intensity -= kFootShade;
   
   out.position = uniforms.u_pivotTransform * pos;
   

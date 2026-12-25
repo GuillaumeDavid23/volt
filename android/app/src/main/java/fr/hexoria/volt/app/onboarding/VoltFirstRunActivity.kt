@@ -24,12 +24,14 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
+import fr.hexoria.volt.app.testers.TesterStore
 import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.ui.VoltInsets
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
 import fr.hexoria.volt.ev.onboarding.FirstRunState
 import fr.hexoria.volt.ev.onboarding.FirstRunStep
+import fr.hexoria.volt.ev.places.PackRegions
 
 /** One screen, one question, one main button: presentation, vehicle, maps, then the map ([VoltFirstRun]). */
 class VoltFirstRunActivity : BaseMwmFragmentActivity() {
@@ -164,13 +166,21 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
 
     private fun maps() {
         val others = VoltFirstRun.anyMap()
+        val proposed = TesterStore(this).departments.joinToString(", ") { PackRegions.name("FR-$it") }
         page(
             R.drawable.ic_volt_set_offline,
             getString(R.string.volt_first_run_maps_title),
-            getString(if (locationRefused) R.string.volt_first_run_maps_refused else R.string.volt_first_run_maps_text),
+            when {
+                proposed.isNotEmpty() -> getString(R.string.volt_first_run_maps_proposed, proposed)
+                locationRefused -> getString(R.string.volt_first_run_maps_refused)
+                else -> getString(R.string.volt_first_run_maps_text)
+            },
             if (others) getString(R.string.volt_first_run_maps_other) else null,
         )
-        if (locationRefused) {
+        if (proposed.isNotEmpty()) {
+            // The position is not needed for these: the next screen asks for it, for the maps around.
+            main(R.string.volt_first_run_maps_see) { startActivity(VoltNearbyMapsActivity.firstRunIntent(this)) }
+        } else if (locationRefused) {
             main(R.string.volt_first_run_maps_list) { startActivity(Intent(this, DownloaderActivity::class.java)) }
         } else {
             main(R.string.volt_first_run_maps_find) {

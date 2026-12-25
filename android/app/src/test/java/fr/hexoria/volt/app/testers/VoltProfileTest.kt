@@ -212,6 +212,7 @@ class VoltProfileTest {
         val invitation = TesterCode.normalize(out.substringBefore(':'))!!
         assertTrue(VoltTesters.enroll(app, invitation, "Camille", null, true) is TesterReply.Ok)
         assertEquals(store.device, VoltUpdates.prefs(app).login)
+        forgetTheName()
         assertFalse(VoltProfiles.named(app))
         val a = open()
         assertFalse(a.sees(R.id.volt_profile_age))
@@ -223,6 +224,80 @@ class VoltProfileTest {
         a.type(R.id.volt_profile_name, "Camille2")
         a.v(R.id.volt_profile_save).performClick()
         wait("not renamed") { store.user?.username == "Camille2" && a.sees(R.id.volt_profile_home) }
+    }
+
+    /** As a tester who came in before a name was required. */
+    private fun forgetTheName() {
+        val forget = "import sqlite3; d = sqlite3.connect('${File(tmp.root, "t.db").path}'); " +
+            "d.execute('UPDATE testers SET username=NULL, username_key=NULL, recovery_hash=NULL'); d.commit()"
+        assertEquals(0, python("-c", forget)!!.waitFor())
+        VoltTesters.sync(app)
+        assertTrue(VoltTesters.nameless(app))
+    }
+
+    private fun invitation() = python("manage.py", "invite", "Camille")!!.inputStream.bufferedReader().readText()
+        .substringBefore(':').trim()
+
+    private fun View.id(id: Int): View = findViewById(id)
+
+    private fun View.type(id: Int, text: String) {
+        findViewById<TextView>(id).text = text
+    }
+
+    private fun joining(): ActivityController<VoltTesterActivity> =
+        Robolectric.buildActivity(VoltTesterActivity::class.java).setup()
+
+    @Test
+    fun joiningTheTestsTakesANameNobodyHasAndShowsItsCode() {
+        VoltTesters.client.register("Paul", null, true, TesterClient.Installation(OTHER_PHONE, 1, "android"))
+        val a = joining()
+        val v = a.get().findViewById<View>(android.R.id.content)
+        val box = v.id(R.id.volt_testers_name_box) as TextInputLayout
+        v.type(R.id.volt_testers_code, invitation())
+        (v.id(R.id.volt_testers_age) as CompoundButton).isChecked = true
+        for ((name, said) in listOf(
+            "" to R.string.volt_testers_name_help,
+            "a b" to R.string.volt_profile_name_bad,
+            "PAUL" to R.string.volt_testers_name_taken,
+        )) {
+            v.type(R.id.volt_testers_name, name)
+            v.id(R.id.volt_testers_enter).performClick()
+            wait("nothing said for $name") { box.error?.toString() == app.getString(said) }
+            assertFalse(VoltTesters.enrolled(app))
+        }
+        v.type(R.id.volt_testers_name, "Camille")
+        v.id(R.id.volt_testers_enter).performClick()
+        a.recreate() // the code is given once
+        val w = a.get().findViewById<View>(android.R.id.content)
+        wait("no code") { w.id(R.id.volt_profile_code_page).visibility == View.VISIBLE }
+        assertTrue(w.findViewById<TextView>(R.id.volt_profile_code).text.length > 20)
+        assertEquals("Camille", store.user?.username)
+        assertTrue(VoltTesters.tester(app) && TelemetryPrefs(app).levels.isNullOrEmpty())
+        w.id(R.id.volt_profile_code_done).performClick()
+        assertEquals(View.VISIBLE, w.id(R.id.volt_testers_share).visibility)
+    }
+
+    @Test
+    fun aTesterOfAnEarlierVersionIsAskedForANameOnly() {
+        val code = TesterCode.normalize(invitation())!!
+        assertTrue(VoltTesters.enroll(app, code, "Camille", null, true) is TesterReply.Ok)
+        store.welcomed = true
+        TelemetryPrefs(app).setLevels(emptySet(), 1L, erase = false)
+        forgetTheName()
+        val v = joining().get().findViewById<View>(android.R.id.content)
+        assertEquals(View.VISIBLE, v.id(R.id.volt_testers_join).visibility)
+        assertEquals(View.VISIBLE, v.id(R.id.volt_testers_name_box).visibility)
+        val hidden = listOf(R.id.volt_testers_code_label, R.id.volt_testers_code_box, R.id.volt_testers_age) +
+            listOf(R.id.volt_testers_email_label, R.id.volt_testers_email_box)
+        for (id in hidden) {
+            assertEquals(View.GONE, v.id(id).visibility)
+        }
+        v.type(R.id.volt_testers_name, "Camille80")
+        v.id(R.id.volt_testers_enter).performClick()
+        wait("no code") { v.id(R.id.volt_profile_code_page).visibility == View.VISIBLE }
+        v.id(R.id.volt_profile_code_done).performClick()
+        assertEquals(View.VISIBLE, v.id(R.id.volt_testers_home).visibility)
+        assertEquals("Camille80", store.user?.username)
     }
 
     @Test

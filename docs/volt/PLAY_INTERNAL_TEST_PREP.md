@@ -5,6 +5,8 @@ Google, aucune clé réelle n'existe pour Play, rien n'a été essayé depuis Pl
 
 **Ce qui bloque aujourd'hui, étape par étape : [ALPHA6_RELEASE_GATES.md](ALPHA6_RELEASE_GATES.md).**
 
+Textes et captures de la fiche, en brouillon : [PLAY_STORE_LISTING.md](PLAY_STORE_LISTING.md).
+
 ## 1. Décision : trois applications qui ne se gênent pas
 
 | | Développement (Guillaume) | Test (proches) | Production |

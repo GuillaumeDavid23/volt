@@ -92,6 +92,23 @@ Défauts vus sur les rendus PC, corrigés et rendus à nouveau :
 Gardé tel quel : un nom de rue peut passer sur le tracé hors des flèches. Le nom de la rue suivie est utile, et le tracé
 reste visible autour des lettres.
 
+## Relief, lumière et profondeur (25/12)
+
+La carte était juste, mais grise et plate. Rendu à nouveau sur PC, avant et après, dans les trois thèmes, de jour et de nuit,
+en ville, en campagne, sur autoroute et à l'arrivée :
+
+- **Bâtiments** : la façade s'assombrit vers le sol, le côté au soleil est un peu chaud et le côté à l'ombre un peu bleu, le
+  bord des toits est net (clair la nuit). La couche est plus opaque ; elle reste plus légère autour d'un itinéraire, pour
+  garder les rues visibles. Les hauteurs restent estimées pour presque tous les bâtiments.
+- **Brume à l'horizon** (`horizon_haze.*`) : en vue inclinée seulement, le haut de l'écran tire vers le ciel. Elle suit
+  l'inclinaison, sans saut, et passe sous l'itinéraire, les noms et les icônes.
+- **Itinéraire** : plus clair dans son axe, il a du volume.
+- **À pied** : la carte tournait avec chaque tremblement de la main (boussole brute). Un petit écart est presque ignoré, un
+  vrai virage est suivi en une demi-seconde environ (`SmoothCompass`). Testé en C++ seulement.
+
+Coût de la brume : 65 à 81 ms par image (médianes) avec elle et 66 à 74 ms sans elle, sur un PC sans carte graphique. L'écart
+est dans la variation d'un essai à l'autre. Rien mesuré sur téléphone.
+
 ## Reste à faire
 
 - Émulateur puis téléphone : jour, nuit, portrait, paysage, texte à 200 %, virages rapprochés, trois thèmes.

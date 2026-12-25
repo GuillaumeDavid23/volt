@@ -12,7 +12,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.organicmaps.R
-import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.slider.Slider
 import fr.hexoria.volt.app.VoltChargeFragment
@@ -149,9 +148,7 @@ object VoltAlpha3Scenes {
         val chips = v.findViewById<ChipGroup>(R.id.volt_feedback_topics)
         TripTopic.entries.forEach { t ->
             chips.addView(
-                Chip(a).apply {
-                    setText(VoltTripFeedback.topicLabel(t))
-                    isCheckable = true
+                VoltForm.chip(a, a.getString(VoltTripFeedback.topicLabel(t)), t).apply {
                     isChecked = t == TripTopic.CHARGING
                 },
             )

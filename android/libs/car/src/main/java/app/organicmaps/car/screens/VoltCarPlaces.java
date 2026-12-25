@@ -9,6 +9,7 @@ import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.GridItem;
+import androidx.car.app.model.Row;
 import androidx.car.app.versioning.CarAppApiLevels;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.VoltCarIcons;
@@ -19,7 +20,7 @@ import fr.hexoria.volt.ev.places.ShortcutKind;
 
 /// Volt Home and Work tiles of the Android Auto map screen: one tap opens route planning to the place.
 /// The places are set on the phone only (no form in the car); they are read through PlaceShortcutProvider.
-final class VoltCarPlaces
+public final class VoltCarPlaces
 {
   /// Grid size every host accepts (ConstraintManager guarantees at least 6 grid items).
   @VisibleForTesting
@@ -46,15 +47,28 @@ final class VoltCarPlaces
     builder.setTitle(title);
     VoltCarIcons.setTile(builder, context, iconRes(kind));
     builder.setText(subtitle(context, place, here));
-    if (place == null)
-      builder.setOnClickListener(
-          ()
-              -> CarToast.makeText(context, context.getString(R.string.volt_car_place_set_on_phone, title),
-                                   CarToast.LENGTH_LONG)
-                     .show());
-    else
-      builder.setOnClickListener(openRoute::run);
+    builder.setOnClickListener(place == null ? () -> showHowToSet(context, kind) : openRoute::run);
     return builder.build();
+  }
+
+  /// The same place as a row, for a driver who says « emmène-moi à la maison » instead of a name.
+  @NonNull
+  public static Row createRow(@NonNull CarContext context, @NonNull ShortcutKind kind, @Nullable PlaceShortcut place,
+                              @Nullable Location here, @NonNull Runnable openRoute)
+  {
+    return VoltCarIcons.setIcon(new Row.Builder(), context, R.drawable.ic_volt_car_pin)
+        .setTitle(context.getString(titleRes(kind)))
+        .addText(subtitle(context, place, here))
+        .setOnClickListener(place == null ? () -> showHowToSet(context, kind) : openRoute::run)
+        .build();
+  }
+
+  private static void showHowToSet(@NonNull CarContext context, @NonNull ShortcutKind kind)
+  {
+    CarToast
+        .makeText(context, context.getString(R.string.volt_car_place_set_on_phone, context.getString(titleRes(kind))),
+                  CarToast.LENGTH_LONG)
+        .show();
   }
 
   @VisibleForTesting
@@ -70,7 +84,7 @@ final class VoltCarPlaces
 
   /// The route target, as the phone does for its Home and Work shortcuts.
   @NonNull
-  static MapObject toMapObject(@NonNull PlaceShortcut place)
+  public static MapObject toMapObject(@NonNull PlaceShortcut place)
   {
     return MapObject.createMapObject(MapObject.API_POINT, place.getName(), "", place.getLat(), place.getLon());
   }

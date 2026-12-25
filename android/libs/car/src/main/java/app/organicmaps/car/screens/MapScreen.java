@@ -1,5 +1,7 @@
 package app.organicmaps.car.screens;
 
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
@@ -32,6 +34,11 @@ import fr.hexoria.volt.ev.places.ShortcutKind;
 
 public class MapScreen extends BaseMapScreen
 {
+  private final Handler mHandler = new Handler(Looper.getMainLooper());
+  // Volt: what to open once the host shows this screen again, see VoltCarSteps.
+  @Nullable
+  private Runnable mOnceShown;
+
   public MapScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull Renderer surfaceRenderer)
   {
@@ -43,12 +50,28 @@ public class MapScreen extends BaseMapScreen
   protected Template onGetTemplateImpl()
   {
     SuggestionsHelpers.updateSuggestions(getCarContext());
+    if (mOnceShown != null)
+      mHandler.post(this::openNext);
 
     final MapWithContentTemplate.Builder builder = new MapWithContentTemplate.Builder();
     builder.setMapController(UiHelpers.createMapController(getCarContext(), getSurfaceRenderer(), getLocationHelper()));
     builder.setActionStrip(createActionStrip());
     builder.setContentTemplate(createGridTemplate());
     return builder.build();
+  }
+
+  void runOnceShown(@NonNull Runnable open)
+  {
+    mOnceShown = open;
+  }
+
+  private void openNext()
+  {
+    final Runnable open = mOnceShown;
+    mOnceShown = null;
+    // Another screen may have been opened meanwhile.
+    if (open != null && getScreenManager().getTop() == this)
+      open.run();
   }
 
   @NonNull

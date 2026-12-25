@@ -88,7 +88,7 @@ import Base from '../layouts/Base.astro';
   summary { cursor: pointer; padding-block: var(--space-2); }
 </style>
 <script>
-  import { device, normalize, show, refusal, size, openLink } from '../lib/invitation';
+  import { device, maps, normalize, show, refusal, size, openLink } from '../lib/invitation';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const state = $('etat');
@@ -100,7 +100,7 @@ import Base from '../layouts/Base.astro';
     $('saisie').hidden = false;
   }
 
-  async function check(code: string) {
+  async function check(code: string, proposed: string) {
     state.textContent = 'Vérification de votre invitation…';
     let answer: Response;
     let body: any = {};
@@ -138,7 +138,7 @@ import Base from '../layouts/Base.astro';
     if (body.play) $<HTMLAnchorElement>('play-lien').href = body.play;
     state.textContent = 'Trois étapes, environ deux minutes. Les cartes se téléchargent ensuite, de préférence en Wi-Fi.';
     $('montre').textContent = show(code);
-    $<HTMLAnchorElement>('ouvrir').href = openLink(code, fromPlay);
+    $<HTMLAnchorElement>('ouvrir').href = openLink(code, fromPlay, proposed);
     document.querySelectorAll<HTMLElement>('.ordinateur').forEach((e) => (e.hidden = holds === 'android'));
     const apk = $<HTMLAnchorElement>('apk');
     if (body.apk) {
@@ -153,8 +153,9 @@ import Base from '../layouts/Base.astro';
 
   $('saisie').addEventListener('submit', (e) => {
     e.preventDefault();
-    const code = normalize($<HTMLInputElement>('code').value);
-    if (code) check(code);
+    const typed = $<HTMLInputElement>('code').value;
+    const code = normalize(typed);
+    if (code) check(code, maps(typed));
     else ask('Ce code n’est pas complet : il compte 12 lettres et chiffres.');
   });
   $('copier').addEventListener('click', async () => {
@@ -163,7 +164,7 @@ import Base from '../layouts/Base.astro';
   });
   const start = () => {
     const code = normalize(location.hash);
-    if (code) check(code);
+    if (code) check(code, maps(location.hash));
     else ask('Saisissez le code de votre invitation.');
   };
   window.addEventListener('hashchange', start);

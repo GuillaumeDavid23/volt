@@ -8,7 +8,8 @@ internal object VoltTripVariants {
     /** They come after the first route: planned for the request in progress, whose own plan is not redone. */
     fun onReady() {
         val ctx = VoltTripPrep.appContext ?: return
-        if (!VoltTripPrep.applies()) return
+        // Nothing to plan for a car with an engine, but the car screen shows its routes too.
+        if (!VoltTripPrep.applies()) return VoltTripPrep.notifyChanged()
         val gen = VoltTripPrep.prep.state.generation
         val battery = VoltTripPrep.batteryInput(VoltTripPrep.finishKey()) as? BatteryInput.Use ?: return
         if (!VoltTripPrep.stillAsked(gen)) return

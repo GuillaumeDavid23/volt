@@ -5,6 +5,7 @@ import contextlib
 import http.client
 import importlib
 import io
+import itertools
 import json
 import os
 import shutil
@@ -58,6 +59,14 @@ class Clock:
         return self.ms
 
 
+_people = itertools.count(1)
+
+
+def someone():
+    """A user name nobody has yet."""
+    return "Camille%d" % next(_people)
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -70,7 +79,7 @@ class Base(unittest.TestCase):
     def join(self, code=None, **kw):
         if code is None:
             _, code = self.store.create_invitation("Camille", **kw)
-        return self.store.enroll(code, str(uuid.uuid4()), "Camille", age_15=True)
+        return self.store.enroll(code, str(uuid.uuid4()), someone(), age_15=True)
 
     def refused(self, reason, f, *a, **k):
         with self.assertRaises(Refused) as e:
@@ -93,9 +102,21 @@ class Invitations(Base):
         self.assertIsNone(ask()["play"])
         self.assertIsNone(ask()["ios"])  # only https links are given out
 
-    def test_a_name_is_optional(self):
-        _, code = self.store.create_invitation("Camille")
-        self.assertEqual("Camille", self.store.enroll(code, str(uuid.uuid4()), None, age_15=True)[0]["name"])
+    def test_a_tester_needs_a_user_name_nobody_has(self):
+        _, first = self.store.create_invitation("Camille")
+        _, code = self.store.create_invitation("Zoe")
+        self.store.enroll(first, str(uuid.uuid4()), "Zoé", age_15=True)
+        install = str(uuid.uuid4())
+        for name, why in ((None, "username_required"), ("", "username_required"), ("zo", "bad_username"), ("Volt_Nav", "reserved"), ("z.o.e", "taken")):
+            self.refused(why, self.store.enroll, code, install, name, age_15=True)
+        self.assertEqual([0, 1], sorted(i["uses"] for i in self.store.invitations()))  # a refusal uses nothing up
+        self.assertEqual(1, self.store.one("SELECT count(*) AS n FROM testers")["n"])
+        d = self.store.enroll(code, install, "Zoe80", age_15=True)[0]
+        self.assertEqual(("Zoe80", "Zoe80"), (d["username"], d["name"]))
+        # The answer was lost and the name corrected meanwhile: same person, the last name typed.
+        again, _, new = self.store.enroll(code, install, "Zoe62", age_15=True)
+        self.assertEqual((d["tester"], "Zoe62", False), (again["tester"], again["username"], new))
+        self.refused("taken", self.store.enroll, code, install, "Zoé", age_15=True)
 
     def test_code_is_never_stored(self):
         _, code = self.store.create_invitation("Camille")
@@ -129,7 +150,7 @@ class Invitations(Base):
             _, code = self.store.create_invitation("Camille", max_uses=asked)
             first = self.join(code)[0]
             self.refused("used_up", self.store.enroll, code, str(uuid.uuid4()), "Someone else", "else@example.org", age_15=True)
-            self.assertEqual(("Camille", None), tuple(self.store.device(first["id"])[k] for k in ("name", "email")))
+            self.assertEqual((first["username"], None), tuple(self.store.device(first["id"])[k] for k in ("username", "email")))
         _, code = self.store.create_invitation("Club e-208", max_uses=3, kind="group")
         self.assertNotEqual(self.join(code)[0]["tester"], self.join(code)[0]["tester"])
 
@@ -406,7 +427,7 @@ class HttpBase(Base):
 
     def enroll(self, **kw):
         _, code = self.store.create_invitation("Camille", **kw)
-        s, e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille", "version_code": 200, "age_15": True})
+        s, e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "username": someone(), "version_code": 200, "age_15": True})
         self.assertEqual(200, s)
         return e
 
@@ -549,7 +570,7 @@ class Http(HttpBase):
 
     def transferred(self, e):
         code = self.call("POST", "/api/v1/transfer", {}, self.basic(e))[1]["code"]
-        return self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": ""})[1]
+        return self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4())})[1]
 
     def test_erasing_everything_directly(self):
         e = self.enroll()
@@ -682,7 +703,7 @@ class Http(HttpBase):
 
     def test_a_request_by_email_erases_everything_from_the_shell(self):
         _, code = self.store.create_invitation("Camille")
-        e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille",
+        e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "username": someone(),
                                                  "email": "Camille@example.org", "age_15": True})[1]
         tok = self.opened(e)
         found = self.store.find("camille@EXAMPLE.org")
@@ -875,7 +896,7 @@ class Profiles(HttpBase):
             return {**dict.fromkeys(files, code), **but}
         self.assertEqual(all_(401), opens(None))
         self.assertEqual(all_(403), opens(self.make()[1]))
-        play, alpha = (self.call("POST", "/api/v1/enroll", {"code": self.store.create_invitation("x", channel=c)[1], "name": "x", "version_code": 200,
+        play, alpha = (self.call("POST", "/api/v1/enroll", {"code": self.store.create_invitation("x", channel=c)[1], "username": someone(), "version_code": 200,
                        "install_id": str(uuid.uuid4()), "platform": "android", "age_15": True})[1] for c in ("play", "alpha"))
         self.assertEqual(all_(200, apk=403), opens(play))
         self.assertEqual(all_(200), opens(alpha))
@@ -916,8 +937,12 @@ class Profiles(HttpBase):
         self.assertEqual(200, self.make("zoe")[0])  # the old name is free
 
     def test_an_invited_tester_takes_a_name(self):
+        """One who came in before a name was required."""
         _, code = self.store.create_invitation("Camille")
-        e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille", "age_15": True})[1]
+        e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "username": someone(), "age_15": True})[1]
+        self.assertEqual(200, self.call("POST", "/api/v1/recover", {"recovery_code": e["recovery_code"], "install_id": str(uuid.uuid4())})[0])
+        with self.store.tx() as db:
+            db.execute("UPDATE testers SET username=NULL, username_key=NULL, recovery_hash=NULL WHERE id=?", (e["user_id"],))
         me = self.basic(e)
         self.make("Paul")
         self.assertEqual((409, {"error": "no_profile"}), self.call("POST", "/api/v1/me/profile", {"email": "a@example.org"}, me))
@@ -931,6 +956,13 @@ class Profiles(HttpBase):
         self.store.import_access("guest", "x" * 32, "Invité")
         got = self.call("POST", "/api/v1/me/profile", {"username": "Invite"}, self.basic({"device": "guest", "key": "x" * 32}))
         self.assertEqual((400, {"error": "age_required"}), got)
+
+    def test_a_volunteer_takes_a_name_before_joining(self):
+        v = self.call("POST", "/api/v1/volunteer", {"install_id": str(uuid.uuid4()), "age_15": True, "platform": "android"})[1]
+        body = {"code": self.store.create_invitation("Lou")[1]}
+        self.assertEqual((409, {"error": "username_required"}), self.call("POST", "/api/v1/me/join", body, self.basic(v)))
+        self.assertEqual(200, self.call("POST", "/api/v1/me/profile", {"username": "Lou62"}, self.basic(v))[0])
+        self.assertTrue(self.call("POST", "/api/v1/me/join", body, self.basic(v))[1]["tester"])
 
     def test_a_lost_answer_does_not_lose_the_name(self):
         install = str(uuid.uuid4())
@@ -1124,7 +1156,7 @@ class Backup(Base):
         kept, kept_key, _ = self.join()
         path = os.path.join(self.dir.name, "copy.db")
         self.store.backup(path)
-        late, _, _ = self.store.enroll(late_code, str(uuid.uuid4()), "Paul", age_15=True)
+        late, _, _ = self.store.enroll(late_code, str(uuid.uuid4()), someone(), age_15=True)
         self.store.erase_tester(gone["tester"])
         self.store.erase_tester(late["tester"])  # enrolled after the backup: only the invitation is in it, with the name
         self.store.revoke_device(cut["id"])

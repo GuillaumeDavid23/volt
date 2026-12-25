@@ -67,6 +67,10 @@ object VoltTesters {
     /** Takes part in the programme: reports, missions, private versions. */
     fun tester(context: Context): Boolean = active(context) && TesterStore(context).user?.tester != false
 
+    /** A tester who came in before a user name was required: the programme asks for it, the navigation never does. */
+    fun nameless(context: Context): Boolean =
+        tester(context) && TesterStore(context).user?.let { it.username == null } == true
+
     private fun outbox(context: Context) = ReportOutbox(File(context.filesDir, "testers/outbox"))
 
     /** Runs [work] on the tester thread, then [done] on the main one. */
@@ -81,8 +85,8 @@ object VoltTesters {
         TesterClient.Installation(TesterStore(context).installId, BuildConfig.VERSION_CODE, "android")
 
     /** Exchanges an invitation for this phone's own access. Blocking. */
-    fun enroll(context: Context, code: String, name: String, email: String?, age15: Boolean): TesterReply =
-        adopt(context, client.enroll(code, name, email, age15, installation(context)))
+    fun enroll(context: Context, code: String, username: String, email: String?, age15: Boolean): TesterReply =
+        adopt(context, client.enroll(code, username, email, age15, installation(context)))
 
     /** The same invitation, for a phone that already has a profile: nothing else changes. Blocking. */
     fun join(context: Context, code: String): TesterReply =

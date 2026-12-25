@@ -88,13 +88,26 @@ class VoltTesterScreenTest {
         assertTrue(activity.findViewById<View>(R.id.volt_start_done).isShown)
     }
 
+    /** Folded for reading, never left out: one press shows who can see what is shared. */
+    @Test
+    fun whoSeesWhatIsSharedIsOnePressAway() {
+        TesterStore(app).device = "d-1"
+        val a = screen(first = false)
+        val detail = a.findViewById<TextView>(R.id.volt_share_detail)
+        assertFalse(detail.isShown)
+        a.findViewById<View>(R.id.volt_share_more).performClick()
+        assertTrue(detail.isShown)
+        assertEquals(app.getString(R.string.volt_testers_share_named), detail.text.toString())
+    }
+
     @Test
     fun theInvitationIsExplainedToWhoeverHasNoCode() {
         assertTrue(screen(first = true).findViewById<View>(R.id.volt_testers_join_what).isShown)
         val link = Intent(app, VoltTesterActivity::class.java)
-            .setData(Uri.parse("https://volt.hexoria.fr/invitation#0123456789AB"))
+            .setData(Uri.parse("https://volt.hexoria.fr/invitation#0123456789AB.80.62"))
         val invited = Robolectric.buildActivity(VoltTesterActivity::class.java, link).setup().get()
         assertEquals("0123-4567-89AB", invited.findViewById<TextView>(R.id.volt_testers_code).text.toString())
+        assertEquals("kept for the maps screen", listOf("80", "62"), TesterStore(app).departments)
         assertFalse(invited.findViewById<View>(R.id.volt_testers_join_what).isShown)
     }
 

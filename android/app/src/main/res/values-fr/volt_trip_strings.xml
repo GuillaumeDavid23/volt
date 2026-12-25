@@ -208,6 +208,8 @@
   <string name="volt_car_prep_unchecked">⚠ Autonomie non vérifiée : liste des bornes absente</string>
   <string name="volt_car_prep_route_failed">⚠ Aucun itinéraire trouvé par les bornes</string>
   <string name="volt_car_prep_no_charge">Aucune recharge nécessaire</string>
+  <string name="volt_car_prep_arrival">arrivée ≈ %1$d %%</string>
+  <string name="volt_car_prep_not_kept">⚠ itinéraire choisi non retenu</string>
   <string name="volt_car_prep_tight">⚠ marges serrées</string>
   <string name="volt_car_prep_assumed_full">batterie supposée pleine</string>
   <plurals name="volt_car_prep_charges">

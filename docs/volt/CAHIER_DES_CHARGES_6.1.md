@@ -561,7 +561,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.8** Gérer les packs de cartes.
   - Codé et intégré, vu sur émulateur. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
-  - Codé et intégré, vu sur émulateur. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Un administrateur ne peut pas choisir des cartes dans l'invitation.
+  - Codé et intégré, vu sur émulateur. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Un administrateur ne peut pas choisir des cartes dans l'invitation. Proposé après la 6.1 : cela dirait au serveur où vit à peu près le testeur.
 - [x] **14.10** Simplifier le téléchargement initial.
   - Codé et intégré, vu sur émulateur. Preuve : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`).
 - [x] **14.11** Proposer les cartes des départements voisins.
@@ -988,7 +988,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **26.4** Associer chaque installation à un testeur.
   - Codé et intégré, vu sur émulateur, en service. Preuve : Une installation, un accès.
 - [ ] **26.5** Permettre la sélection de packs de cartes.
-  - Codé et intégré, vu sur émulateur. Constat : Choix fait dans l'application au premier lancement. Reste : Pas possible dans l'invitation.
+  - Codé et intégré, vu sur émulateur. Constat : Choix fait dans l'application au premier lancement. Reste : Pas possible dans l'invitation. Proposé après la 6.1 : cela dirait au serveur où vit à peu près le testeur.
 - [ ] **26.6** Centraliser les versions utilisées.
   - Codé et intégré, en service. Constat : Versions installées : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore.
 - [ ] **26.7** Identifier les testeurs actifs.
@@ -1203,11 +1203,11 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **31.7** Générer les bundles AAB.
   - Codé et intégré. Preuve : `tools/volt/play_bundle.py`. À savoir : Dernier fichier périmé : à refaire sur la version finale.
 - [ ] **31.8** Préparer la fiche Google Play.
-  - Absent. Constat : Un modèle existe. Reste : Fiche à écrire sur la version finale.
+  - Préparé. Preuve : fiche écrite en brouillon dans la PR 190. Reste : Relecture de Guillaume, icône carrée et image de présentation à faire.
 - [ ] **31.9** Préparer les captures d'écran.
-  - Absent. Constat : Aucune capture prête. Reste : À faire sur la version finale.
+  - Préparé. Preuve : liste de 8 captures et règles de prise de vue dans la PR 190. Reste : Captures à prendre sur la version finale.
 - [ ] **31.10** Préparer les descriptions.
-  - Absent. Constat : Aucun texte prêt. Reste : À écrire, puis relecture de Guillaume.
+  - Préparé. Preuve : descriptions courte et complète écrites dans la PR 190. Reste : Relecture de Guillaume.
 - [ ] **31.11** Vérifier les exigences de confidentialité.
   - Préparé. Preuve : Audit P1 à P7 traité (`docs/volt/AUDIT_CONFIDENTIALITE_PLAY.md`). Reste : Capture réseau, puis envoi du formulaire.
 - [x] **31.12** Vérifier les autorisations Android.

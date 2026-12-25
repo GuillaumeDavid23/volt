@@ -120,9 +120,12 @@ class ManualLevelsTest {
         assertEquals(75.0, back.socPercent, 0.0)
         assertEquals(now - 60_000, back.timestampMs)
         assertEquals(4.0, back.uncertaintyPoints!!, 1e-9)
-        // A typed level still usable comes first; another vehicle gets nothing; too old, the driver is asked.
-        val usable = typed(60.0, at = now - 60_000).copy(source = fr.hexoria.volt.ev.TelemetrySource.MANUAL)
+        // A level typed since starts afresh; another vehicle gets nothing; too old, the driver is asked.
+        val usable = typed(60.0, at = now - 30_000).copy(source = fr.hexoria.volt.ev.TelemetrySource.MANUAL)
         assertNull(stored.estimateAfterRestart("e208", usable, now))
+        // Still usable itself, the level the estimate comes from does not make it forget the way driven since.
+        val carried = ManualLevels.EMPTY.leave("e208", estimate.copy(sourceAtMs = usable.timestampMs))
+        assertEquals(75.0, carried.estimateAfterRestart("e208", usable, now)!!.socPercent, 0.0)
         assertNull(stored.estimateAfterRestart("megane", null, now))
         assertNull(stored.estimateAfterRestart("e208", null, now + BatteryState.MANUAL_MAX_AGE_MS))
         // A typed level kept for a vehicle is never turned into an estimate.

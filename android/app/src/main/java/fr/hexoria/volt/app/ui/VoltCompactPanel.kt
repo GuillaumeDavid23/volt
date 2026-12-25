@@ -1,8 +1,9 @@
 package fr.hexoria.volt.app.ui
 
+import android.content.Context
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.view.isInvisible
+import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
@@ -16,6 +17,7 @@ import kotlin.math.max
  * search, bookmarks and save actions are named rows of the opened sheet, where the transport modes also show, at the
  * top of the list, when the trip is not by car (see [VoltTravelModes]). Any other route keeps Organic Maps' sheet.
  *
+ * @param destination where to, asked while the sheet is not an electric trip's, whose headline says it.
  * @param frame the sheet; [panel] the first row of its list (altitude_chart_panel); [bar] the buttons under it.
  */
 class VoltCompactPanel(
@@ -23,6 +25,7 @@ class VoltCompactPanel(
     private val panel: ViewGroup,
     private val bar: View,
     private val behavior: BottomSheetBehavior<View>,
+    private val destination: (Context) -> String?,
 ) {
     private val compact: View = frame.findViewById(R.id.volt_trip_compact)
     private val attention: ViewGroup = compact.findViewById(R.id.volt_trip_attention)
@@ -65,8 +68,7 @@ class VoltCompactPanel(
             // The compact part has its own.
             modes.findViewById<View>(R.id.back).isVisible = !on
         }
-        // The close button of the usual sheet stays at its place, on the same row.
-        modes.findViewById<View>(R.id.volt_mode_track).isInvisible = !modesShown
+        bindModesRow(on)
         modes.isVisible = modesShown || !on
         bar.findViewById<View>(R.id.volt_prep_tools).isVisible = !on
         endListAtBar(on)
@@ -85,6 +87,20 @@ class VoltCompactPanel(
                 isVisible = source.visibility == View.VISIBLE
                 alpha = source.alpha
             }
+        }
+    }
+
+    /** The close button of the usual sheet stays at its place, after the modes or the destination of a car trip. */
+    private fun bindModesRow(on: Boolean) {
+        val to = if (on || modesShown) null else destination(modes.context)
+        modes.findViewById<TextView>(R.id.volt_plan_destination).run {
+            isVisible = to != null
+            text = to
+        }
+        modes.findViewById<View>(R.id.volt_mode_track).visibility = when {
+            modesShown -> View.VISIBLE
+            to != null -> View.GONE
+            else -> View.INVISIBLE
         }
     }
 

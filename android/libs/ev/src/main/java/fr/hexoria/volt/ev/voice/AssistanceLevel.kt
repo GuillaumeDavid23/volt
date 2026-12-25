@@ -22,11 +22,16 @@ enum class AnnouncementKind(val priority: Int) {
     /** Battery reading below the reserve: the driver must act. */
     EV_LOW_BATTERY(3),
 
+    /** Danger zone, speeding, charging or fuel advice: worth saying over music, in a calm moment only. */
+    DRIVING_ALERT(1),
+
     /** Any other spoken message (legacy `TtsPlayer.speak` callers). Informational only. */
     NOTICE(1),
     ;
 
-    val isEv: Boolean get() = this == EV_CHARGE_STOP || this == EV_ARRIVAL_BATTERY || this == EV_LOW_BATTERY
+    /** An advice cut by an urgent instruction is said again afterwards if still valid. */
+    val isAdvice: Boolean
+        get() = this == EV_CHARGE_STOP || this == EV_ARRIVAL_BATTERY || this == EV_LOW_BATTERY || this == DRIVING_ALERT
 }
 
 /**

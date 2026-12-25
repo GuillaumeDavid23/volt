@@ -304,7 +304,7 @@ public final class HttpClient
       // syscall + JNI crossing. Matches typical 512 KB segment chunks at ~8 iterations.
       byte[] buffer = new byte[65536];
       int bytesRead;
-      while ((bytesRead = source.read(buffer)) != -1)
+      while ((bytesRead = readFromNetwork(p, source, buffer)) != -1)
       {
         long remaining = p.outputFileSegmentBytes - bytesWritten;
         if (bytesRead > remaining)
@@ -321,8 +321,10 @@ public final class HttpClient
     }
     catch (IOException e)
     {
-      Logger.e(TAG, "Segment file write error for " + p.outputFilePath, e);
-      p.httpResponseCode = kWriteException;
+      Logger.e(TAG, "Segment transfer error for " + p.outputFilePath, e);
+      // A connection cut while reading is not a file that cannot be written.
+      if (p.httpResponseCode != kNoError)
+        p.httpResponseCode = kWriteException;
       throw e;
     }
 
@@ -330,6 +332,20 @@ public final class HttpClient
     {
       Logger.w(TAG, "Segment underflow: " + bytesWritten + " bytes written, expected " + p.outputFileSegmentBytes);
       p.httpResponseCode = kInconsistentFileSize;
+    }
+  }
+
+  private static int readFromNetwork(@NonNull Params p, @NonNull okio.BufferedSource source, @NonNull byte[] buffer)
+      throws IOException
+  {
+    try
+    {
+      return source.read(buffer);
+    }
+    catch (IOException e)
+    {
+      p.httpResponseCode = kNoError;
+      throw e;
     }
   }
 

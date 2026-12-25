@@ -99,6 +99,12 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
         second.setOnClickListener { dialog.dismiss() }
     }
 
+    private fun failure(): Int = when {
+        job.denied -> ErrorCodeHelper.getErrorCodeStrRes(CountryItem.ERROR_ACCESS_DENIED)
+        job.notWritten -> ErrorCodeHelper.getErrorCodeStrRes(CountryItem.ERROR_UNKNOWN)
+        else -> R.string.volt_maps_dl_failed
+    }
+
     private fun renderProgress() {
         val (done, total) = MapManager.getOverallProgressBytes(job.ids).let { it[0] to it[1] }
         val ready = job.ids.count { MapManager.nativeHasLatestVersion(it) }
@@ -107,11 +113,7 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
 
             job.waitingForWifi -> activity.getString(R.string.volt_maps_dl_wifi)
 
-            job.state == MapsJob.State.FAILED && job.denied -> activity.getString(
-                ErrorCodeHelper.getErrorCodeStrRes(CountryItem.ERROR_ACCESS_DENIED),
-            )
-
-            job.state == MapsJob.State.FAILED -> activity.getString(R.string.volt_maps_dl_failed)
+            job.state == MapsJob.State.FAILED -> activity.getString(failure())
 
             // No byte count yet: say it starts, never a made-up percentage.
             total <= 0 -> activity.getString(R.string.volt_maps_dl_waiting)

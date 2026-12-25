@@ -4,9 +4,11 @@ import android.net.ConnectivityManager
 import android.net.NetworkInfo
 import android.os.Looper
 import android.view.View
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
 import app.organicmaps.downloader.MapManagerHelper
+import app.organicmaps.downloader.R as DownloaderR
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
@@ -136,8 +138,8 @@ class VoltMapsDownloadTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun tell(status: Int) {
-        callbacks.lastOrNull()?.onStatusChanged(listOf(MapManager.StorageCallbackData("Lille", status, 0, true)))
+    private fun tell(status: Int, error: Int = 0) {
+        callbacks.lastOrNull()?.onStatusChanged(listOf(MapManager.StorageCallbackData("Lille", status, error, true)))
         idle()
     }
 
@@ -182,6 +184,17 @@ class VoltMapsDownloadTest {
         fail()
         assertNotSame(closed, sheet())
         assertTrue(sheet().isShowing)
+    }
+
+    /** A full phone is not « no connection? ». */
+    @Test
+    fun aMapThatCannotBeWrittenIsSaidOnTheSheet() {
+        val activity = screen()
+        ask(activity)
+        press(R.id.volt_maps_dl_main)
+        tell(CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        val said = sheet().findViewById<TextView>(R.id.volt_maps_dl_progress)!!.text.toString()
+        assertEquals(activity.getString(DownloaderR.string.volt_maps_write_failed), said)
     }
 
     /** « Plus tard » : the reminder explains why the trip cannot start, on the next screen too. */

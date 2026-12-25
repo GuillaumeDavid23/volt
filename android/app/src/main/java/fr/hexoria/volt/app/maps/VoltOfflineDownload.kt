@@ -240,7 +240,7 @@ object VoltOfflineDownload {
             mapsKnown = true
             for (leaf in leaves) {
                 if (leaf.newStatus == CountryItem.STATUS_FAILED) {
-                    errors[leaf.countryId] = leaf.errorCode
+                    errors[leaf.countryId] = if (diskFull(leaf)) CountryItem.ERROR_OOM else leaf.errorCode
                 } else {
                     errors -= leaf.countryId
                 }
@@ -258,6 +258,12 @@ object VoltOfflineDownload {
 
         override fun onProgress(countryId: String, progress: MapManager.Progress) = renderSoon()
     }
+
+    /** The core only knows that the file could not be written. */
+    private fun diskFull(failed: MapManager.StorageCallbackData): Boolean =
+        failed.errorCode == CountryItem.ERROR_UNKNOWN && !MapManager.nativeHasSpaceToDownloadAmount(
+            MapManager.nativeGetRemainingDownloadSize(arrayOf(failed.countryId), true),
+        )
 
     /** A map in the queue that is new, or that the user had paused and asks for again from any screen. */
     private fun asked(id: String): Boolean {

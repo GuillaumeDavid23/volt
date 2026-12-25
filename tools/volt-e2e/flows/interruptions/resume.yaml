@@ -27,6 +27,8 @@ tags: [reroute]
             id: (.*:id/)?(nav_bottom_frame|start)
           timeout: 30000
           optional: true
+      # A level typed more than 30 min ago is asked again.
+      - runFlow: ../sub/level.yaml
       - tapOn:
           id: start
           optional: true

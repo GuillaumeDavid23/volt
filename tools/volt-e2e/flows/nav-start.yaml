@@ -38,16 +38,7 @@ tags: [reroute]
     timeout: 30000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
-# With an electric vehicle, Start stays disabled until a battery level is given (VoltTripPrep.canStart).
-- runFlow:
-    when:
-      visible:
-        id: volt_trip_ask_level
-    commands:
-      - tapOn:
-          id: volt_trip_ask_level
-      - tapOn:
-          id: volt_battery_picker_ok
+- runFlow: sub/level.yaml
 - extendedWaitUntil:
     visible:
       id: start

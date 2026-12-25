@@ -60,9 +60,11 @@ tags: [e2e, maps]
 - extendedWaitUntil:
     visible: IRVE station .*
     timeout: 10000
-# The place page is a bottom sheet: swipe it up from the card, a screen-centre scroll moves the map.
+# The place page is a bottom sheet: swipe it up from its title (the card starts behind the buttons), a
+# screen-centre scroll moves the map.
 - swipe:
-    from: IRVE station .*
+    from:
+      id: tv__title
     direction: UP
 - waitForAnimationToEnd
 - scrollUntilVisible:

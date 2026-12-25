@@ -75,6 +75,14 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content">
           <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/volt_avoid_minor_roads_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/volt_avoid_minor_roads" />
+        </FrameLayout>
+        <FrameLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
+          <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/avoid_ferries_btn"
             style="@style/Volt.Row.Switch"
             android:text="@string/avoid_ferry" />
@@ -87,6 +95,30 @@
             style="@style/Volt.Row.Switch"
             android:text="@string/avoid_unpaved" />
         </FrameLayout>
+        <FrameLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/volt_avoid_paris_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/volt_avoid_paris" />
+        </FrameLayout>
+        <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical">
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/volt_avoid_cities_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/volt_avoid_cities" />
+          <TextView
+            style="@style/Volt.Row.Summary"
+            android:layout_marginTop="0dp"
+            android:paddingStart="@dimen/volt_space_l"
+            android:paddingEnd="@dimen/volt_space_l"
+            android:paddingBottom="@dimen/volt_space_l"
+            android:text="@string/volt_avoid_cities_summary" />
+        </LinearLayout>
         <FrameLayout
           android:layout_width="match_parent"
           android:layout_height="wrap_content">

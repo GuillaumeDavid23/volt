@@ -161,6 +161,10 @@ pass_first_run() {
   adb shell input tap $at
   sleep 2 # the next screen, before its buttons are read
 }
+# APKs older than 6.1 have none.
+has_first_run() {
+  python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); sys.exit(not any(b"/VoltFirstRunActivity;" in z.read(n) for n in z.namelist() if n.endswith(".dex")))' "$APK"
+}
 # Before Alpha 6.1, the tester presentation opened once over the map of a new install: Back must lead to the map.
 # A slow emulator names it on top seconds before its window exists, and drops a Back sent meanwhile: up to 3, 10 s apart.
 WELCOMED=0
@@ -177,11 +181,12 @@ leave_welcome() {
 map_or_gone() { gone || { wait_on_anr_dialog; pass_first_run; leave_welcome; on_map && map_drawn; }; }
 not_on_top() { ! top | grep -q "$VOLT_PKG/"; }
 
-# Launches the app, waits for the map (or the death of the process), then checks it stays alive.
+# Launches the app as its icon does (without MAIN, a new install skips the first run), waits for the map (or the death
+# of the process), then checks it stays alive.
 start_app() {
   local what=$1 t t0 tmap
   t0=$(ms)
-  t=$(adb shell am start -W -n "$VOLT_PKG/$VOLT_LAUNCHER" 2>&1 | tr -d '\r' | grep -E '^TotalTime:' | tr -d ' ')
+  t=$(adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" 2>&1 | tr -d '\r' | grep -E '^TotalTime:' | tr -d ' ')
   wait_for "$MAIN_TIMEOUT_S" map_or_gone
   tmap=$(( $(ms) - t0 ))
   shot "$what"
@@ -290,6 +295,8 @@ if [ -n "$FROM" ]; then
 else
   step install install_apk "$APK" || exit
   step first-start start_app first-start || exit
+  # A new install that opens the map directly means that this test, or the app, went around the first run.
+  if [ "$FIRST_RUN_PRESSES" = 0 ] && has_first_run; then fail "first-start: the first run never showed"; exit; fi
 fi
 
 stop_app

@@ -121,22 +121,6 @@
   <string name="volt_tariff_indicative">Indicative: %1$s</string>
   <string name="volt_tariff_note">Prices stay on this phone. An empty field is unknown, never free. Indicative values are only an order of magnitude: your subscription and the station\'s own price come first.</string>
   <string name="volt_garage_prices">Prices</string>
-  <string name="volt_compare_line">Against the other route: %1$s</string>
-  <string name="volt_compare_equivalent">The other route takes about the same time and costs about the same.</string>
-  <string name="volt_compare_faster">%1$d min faster</string>
-  <string name="volt_compare_slower">%1$d min slower</string>
-  <plurals name="volt_compare_more_stops">
-    <item quantity="one">one more charging stop</item>
-    <item quantity="other">%1$d more charging stops</item>
-  </plurals>
-  <plurals name="volt_compare_fewer_stops">
-    <item quantity="one">one charging stop less</item>
-    <item quantity="other">%1$d charging stops less</item>
-  </plurals>
-  <string name="volt_compare_more">%1$s more energy</string>
-  <string name="volt_compare_less">%1$s less energy</string>
-  <string name="volt_compare_adds_toll">with toll</string>
-  <string name="volt_compare_avoids_toll">without toll</string>
   <string name="volt_feedback_title">How did your trip go?</string>
   <string name="volt_feedback_trip">%1$d min guided</string>
   <string name="volt_feedback_trip_km">%1$d min guided · %2$d km</string>

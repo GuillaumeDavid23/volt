@@ -98,7 +98,7 @@
     <item quantity="one">et %1$d autre, sur le téléphone</item>
     <item quantity="other">et %1$d autres, sur le téléphone</item>
   </plurals>
-  <string name="volt_car_routes_changed">Les itinéraires viennent de changer. Choisissez à nouveau.</string>
+  <string name="volt_car_routes_changed">Les itinéraires viennent de changer. Rouvrez-les pour choisir.</string>
   <string name="volt_car_next_charge">Prochaine recharge</string>
   <string name="volt_car_next_charge_none">Aucune à venir</string>
 </resources>

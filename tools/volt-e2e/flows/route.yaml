@@ -5,7 +5,6 @@ tags: [e2e, maps]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
 - tapOn: Where to?

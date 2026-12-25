@@ -4,11 +4,7 @@ name: Menus
 tags: [e2e]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
-- runFlow: sub/welcome.yaml
+- runFlow: sub/home.yaml
 - tapOn:
     id: menu_button
 - assertVisible: Offline maps
@@ -22,8 +18,8 @@ tags: [e2e]
     id: menu_button
 - tapOn: Settings
 - tapOn: ^My garage$
-- assertVisible: Electric vehicle
-- tapOn: Electric vehicle
+- assertVisible: My vehicles
+- tapOn: Vehicle and energy
 - takeScreenshot: settings-ev
 - back
 - back

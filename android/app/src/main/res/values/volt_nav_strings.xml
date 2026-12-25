@@ -17,7 +17,7 @@
   <string name="volt_nav_next_km">%1$d\u00A0km</string>
   <string name="volt_nav_next_arrival">arr. %1$s</string>
   <string name="volt_nav_next_soc">%1$d %% on arrival</string>
-  <string name="volt_nav_next_charge">⚡\u00A0%1$s</string>
+  <string name="volt_nav_next_charge">%1$s charging</string>
   <string name="volt_nav_next_unnamed">Next charging stop</string>
   <string name="volt_nav_h_min">%1$d\u00A0h\u00A0%2$02d</string>
   <string name="volt_nav_min">%1$d\u00A0min</string>

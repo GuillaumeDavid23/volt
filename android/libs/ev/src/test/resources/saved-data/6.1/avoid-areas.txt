@@ -1,0 +1,1 @@
+{"version":1,"areas":[{"id":"z1","name":"Travaux","enabled":true,"mode":"prefer","expiresAtMs":1800000000000,"circle":{"lat":47.5,"lon":3.3,"radiusM":800}}]}

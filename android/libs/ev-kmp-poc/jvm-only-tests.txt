@@ -1,5 +1,6 @@
 fr/hexoria/volt/ev/IrveCsvTest.kt
 fr/hexoria/volt/ev/IrvePackUpdateTest.kt
+fr/hexoria/volt/ev/SavedDataTest.kt
 fr/hexoria/volt/ev/TelemetryContractTest.kt
 fr/hexoria/volt/ev/diagnostics/ExitRecordsTest.kt
 fr/hexoria/volt/ev/diagnostics/NativeDiagnosticsTest.kt
@@ -25,6 +26,7 @@ fr/hexoria/volt/ev/telemetry/CrashReportsAndJournalTest.kt
 fr/hexoria/volt/ev/telemetry/CrashSendOutcomeTest.kt
 fr/hexoria/volt/ev/telemetry/EnergyTripTelemetryTest.kt
 fr/hexoria/volt/ev/telemetry/PersistentQueueTest.kt
+fr/hexoria/volt/ev/telemetry/TelemetryServerTest.kt
 fr/hexoria/volt/ev/telemetry/TelemetryUploaderTest.kt
 fr/hexoria/volt/ev/telemetry/VoltTelemetryTest.kt
 fr/hexoria/volt/ev/testers/TesterServerTest.kt

@@ -101,7 +101,7 @@
     <item quantity="one">and %1$d more, on the phone</item>
     <item quantity="other">and %1$d more, on the phone</item>
   </plurals>
-  <string name="volt_car_routes_changed">The routes have just changed. Choose again.</string>
+  <string name="volt_car_routes_changed">The routes have just changed. Open them again to choose.</string>
   <string name="volt_car_next_charge">Next charge</string>
   <string name="volt_car_next_charge_none">None ahead</string>
 </resources>

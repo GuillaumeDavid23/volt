@@ -139,10 +139,10 @@ public class NavMenu implements DefaultLifecycleObserver
     fr.hexoria.volt.app.VoltQuestionCard.install(mActivity, bottomFrame);
 
     // Bottom frame buttons
-    ImageView mSettings = bottomFrame.findViewById(R.id.settings);
-    mSettings.setOnClickListener(v -> onSettingsClicked());
+    // Volt: the icon and its label are one button.
+    bottomFrame.findViewById(R.id.volt_nav_cmd_settings).setOnClickListener(v -> onSettingsClicked());
     mTts = bottomFrame.findViewById(R.id.tts_volume);
-    mTts.setOnClickListener(v -> onTtsClicked());
+    bottomFrame.findViewById(R.id.volt_nav_cmd_voice).setOnClickListener(v -> onTtsClicked());
     Button stop = bottomFrame.findViewById(R.id.stop);
     stop.setOnClickListener(v -> onStopClicked());
     UiUtils.updateRedButton(stop);

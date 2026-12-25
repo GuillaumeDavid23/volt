@@ -613,6 +613,10 @@ public:
 
   std::vector<RouteBase> m_routes;
   size_t m_activeIdx = 0;
+  /// VoltNav: in a result of IRouter::CalculateAlternatives(), the ETA balloon point of the active route.
+  std::optional<m2::PointD> m_voltActiveDiffMidpoint;
+  /// VoltNav: id of the car trip this result belongs to (routesId of its direct route), 0 = none.
+  uint64_t m_voltTripId = 0;
   std::string m_routerName;
   // Session-unique id, shared by all alternatives in this result.
   uint64_t m_routesId = 0;

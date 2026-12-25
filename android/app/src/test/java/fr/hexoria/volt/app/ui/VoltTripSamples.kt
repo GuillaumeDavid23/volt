@@ -5,6 +5,8 @@ import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.cost.RouteFacts
+import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.PrepState
@@ -111,17 +113,30 @@ object VoltTripSamples {
         listOf(TripSheet.RoutePoint("x", "ion"), TripSheet.RoutePoint("x", "fas"), TripSheet.RoutePoint("x", "tot")),
     )
 
+    private val threeWays = listOf(
+        RouteWay(listOf("N 6", "D 905"), 0.0),
+        RouteWay(listOf("D 965"), 0.0),
+        RouteWay(listOf("A 5", "A 31"), 96.0),
+    )
+
     /** Three proposals: the shown toll-free route, another one by other roads for 5 min more, a faster tolled one. */
     fun threeRoutesInput(): VoltTripSheetView.Input {
         val best = option(0, true, 96 * M, 118.0, emptyList(), 31.0, 5.9, TollInfo.None)
         val other = option(1, false, 101 * M, 112.0, emptyList(), 34.0, 5.6, TollInfo.None)
         val toll = option(2, false, 79 * M, 131.0, emptyList(), 22.0, 7.4, TollInfo.Tolled(84.0))
-        val ways = listOf(
-            RouteWay(listOf("N 6", "D 905"), 0.0),
-            RouteWay(listOf("D 965"), 0.0),
-            RouteWay(listOf("A 5", "A 31"), 96.0),
+        return input(options(best, other, toll), 62.0, "Dijon", emptyList(), threeWays)
+    }
+
+    /** The same three routes for a petrol car: the router's figures and the fuel, nothing on charging. */
+    fun driveRoutes(): List<TripSheet.RouteCard> {
+        fun drive(variant: Int, min: Int, km: Double, eur: Double, tolledKm: Double) = TripOption.drive(
+            TripOptionId(GEN, variant),
+            RouteVariant(variant == 0, RouteFacts(km, min * M, tolledKm)),
+            Money.of(eur, Provenance.ESTIMATED),
         )
-        return input(options(best, other, toll), 62.0, "Dijon", emptyList(), ways)
+        val all =
+            listOf(drive(0, 96, 118.0, 11.8, 0.0), drive(1, 101, 112.0, 10.9, 0.0), drive(2, 79, 131.0, 14.2, 84.0))
+        return TripSheet.cards(all[0], all, threeWays)
     }
 
     /** Rural start → next town from 20 % in winter: a 7 min charge 2 km before arriving would keep the 15 % reserve. */

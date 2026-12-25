@@ -17,6 +17,7 @@ import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.ev.trip.ResumeCard
@@ -122,6 +123,12 @@ object VoltResumeSheet {
     internal fun bindCard(view: View, card: ResumeCard) {
         val ctx = view.context
         val name = card.destination ?: ctx.getString(R.string.volt_resume_unnamed)
+        val since = card.interruptedAtMs?.let { VoltBatteryUi.whenText(ctx, it) }
+        view.line(
+            R.id.volt_resume_label,
+            since?.let { ctx.getString(R.string.volt_resume_label_when, it) }
+                ?: ctx.getString(R.string.volt_resume_label),
+        )
         view.line(R.id.volt_resume_destination, name)
         view.line(R.id.volt_resume_detail, card.detail)
         view.line(R.id.volt_resume_left, left(ctx, card))
@@ -139,8 +146,21 @@ object VoltResumeSheet {
                 val res = if (it.estimated) R.string.volt_resume_battery_about_cd else R.string.volt_resume_battery_cd
                 ctx.getString(res, it.percent)
             }
-        view.line(R.id.volt_resume_charging, ctx.getString(R.string.volt_resume_charging).takeIf { card.charging })
+        bindCharge(view, card.charge)
         view.line(R.id.volt_resume_confirm_title, ctx.getString(R.string.volt_resume_confirm_title, name))
+    }
+
+    /** The charge that was open: when it started and its target. The level is asked on the charging screen. */
+    private fun bindCharge(view: View, charge: ResumeCard.Charge?) {
+        view.findViewById<View>(R.id.volt_resume_charge).isVisible = charge != null
+        charge ?: return
+        val ctx = view.context
+        val started = VoltBatteryUi.whenText(ctx, charge.startedAtMs)
+        view.line(R.id.volt_resume_charge_title, ctx.getString(R.string.volt_resume_charge_started, started))
+        view.line(
+            R.id.volt_resume_charge_text,
+            ctx.getString(R.string.volt_resume_charge_target, charge.targetPercent),
+        )
     }
 
     /** « 142 km · 2 h 10 · 1 charge left », null when nothing is known. */

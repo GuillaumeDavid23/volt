@@ -44,7 +44,7 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:ellipsize="end"
-      android:maxLines="2"
+      android:maxLines="3"
       android:textAppearance="@style/Volt.TextAppearance.Label"
       tools:text="Indicative prices · tap to use yours" />
 
@@ -67,13 +67,15 @@
       android:id="@+id/volt_route_cost_compare"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/volt_space_xxs"
+      android:background="?attr/selectableItemBackground"
       android:ellipsize="end"
-      android:maxLines="3"
-      android:textAppearance="@style/Volt.TextAppearance.Label"
+      android:gravity="center_vertical"
+      android:maxLines="2"
+      android:minHeight="48dp"
+      android:textAppearance="@style/Volt.TextAppearance.Body"
       android:textColor="@color/volt_brand"
       android:visibility="gone"
-      tools:text="Against the other route: 20 min faster, 0.60 € more energy, with toll"
+      tools:text="Compare 3 routes"
       tools:visibility="visible" />
   </LinearLayout>
 </LinearLayout>

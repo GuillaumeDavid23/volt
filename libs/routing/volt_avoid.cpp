@@ -37,6 +37,7 @@ struct AreaJson
   bool enabled = true;
   std::string mode = "strict";
   std::optional<int64_t> expiresAtMs;
+  bool skipWhenInside = false;
   std::optional<CircleJson> circle;
   std::vector<std::array<double, 2>> polygon;
 };
@@ -181,9 +182,17 @@ AvoidArea AvoidArea::WithMode(AvoidMode mode) const
   return area;
 }
 
+AvoidArea AvoidArea::WithSkipWhenInside(bool skip) const
+{
+  AvoidArea area = *this;
+  area.m_skipWhenInside = skip;
+  return area;
+}
+
 bool AvoidArea::operator==(AvoidArea const & rhs) const
 {
-  return m_mode == rhs.m_mode && m_center == rhs.m_center && m_radiusM == rhs.m_radiusM && m_polygon == rhs.m_polygon;
+  return m_mode == rhs.m_mode && m_center == rhs.m_center && m_radiusM == rhs.m_radiusM && m_polygon == rhs.m_polygon &&
+         m_skipWhenInside == rhs.m_skipWhenInside;
 }
 
 std::string DebugPrint(AvoidArea const & area)
@@ -233,14 +242,15 @@ std::optional<size_t> AvoidAreas::FindArea(ms::LatLon const & p) const
 
 AvoidAreas AvoidAreas::RelaxedFor(std::vector<ms::LatLon> const & checkpoints) const
 {
-  std::vector<AvoidArea> relaxed = m_areas;
-  for (auto & area : relaxed)
+  std::vector<AvoidArea> relaxed;
+  for (auto const & area : m_areas)
   {
-    if (area.GetMode() == AvoidMode::Strict &&
-        std::any_of(checkpoints.begin(), checkpoints.end(), [&](auto const & p) { return area.Contains(p); }))
-    {
-      area = area.WithMode(AvoidMode::Prefer);
-    }
+    bool const inside =
+        std::any_of(checkpoints.begin(), checkpoints.end(), [&](auto const & p) { return area.Contains(p); });
+    if (!inside)
+      relaxed.push_back(area);
+    else if (!area.SkipsWhenInside())
+      relaxed.push_back(area.WithMode(AvoidMode::Prefer));
   }
   return AvoidAreas(std::move(relaxed));
 }
@@ -274,7 +284,7 @@ std::vector<AvoidArea> ParseAvoidAreasJson(std::string_view json, int64_t nowMs)
       area = AvoidArea::Polygon(std::move(polygon), mode);
     }
     if (area->IsValid())
-      areas.push_back(*area);
+      areas.push_back(area->WithSkipWhenInside(a.skipWhenInside));
     else
       LOG(LWARNING, ("Ignoring invalid avoid area", a.id));
   }

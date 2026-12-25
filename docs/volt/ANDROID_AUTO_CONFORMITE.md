@@ -41,12 +41,13 @@ Défaut trouvé le 25/12 en préparant ce dossier : Accueil, Catégories, Résul
 
 - `VoltCarSteps` repasse par l'accueil avant d'ouvrir un écran que l'hôte refuserait, puis rouvre le même trajet.
 - L'écran du trajet garde les mêmes lignes et les mêmes titres pendant le calcul, l'échec, l'attente de la position et le résultat.
+- L'écran des itinéraires se ferme avec un message si ses lignes changent pendant qu'il est ouvert.
 - La ligne « Prochaine recharge » reste en place après la dernière recharge.
 
 Tests : `everyStateOfTheTripIsARefreshForTheHost`, `aDeepTripReopensFromHomeBeforeItsRoutes`.
 
 ## Ce qui manque avant une demande à Google
 
-1. Captures sur le simulateur, de jour et de nuit (`ANDROID_AUTO.md`, étapes 1 à 32).
+1. Captures sur le simulateur, de jour et de nuit (`ANDROID_AUTO.md`, étapes 1 à 34).
 2. Un essai en voiture réussi avec la version installée par Google Play.
 3. Dans la Play Console : accepter les conditions Android Auto et choisir la catégorie navigation. Ce geste revient à Guillaume.

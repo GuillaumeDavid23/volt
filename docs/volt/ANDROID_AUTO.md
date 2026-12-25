@@ -115,7 +115,7 @@ L'hôte dessine les écrans : VoltNav choisit les icônes, les couleurs proposé
 - Un seul bouton plein par écran, bleu VoltNav `#0A72E8` de jour comme de nuit : le blanc y reste lisible (4,6:1).
 - Jaune et triangle : à vérifier avant de partir. Rouge et triangle : le véhicule risque de ne pas arriver.
 - Une tuile a la place d'un mot : libellé court (« Recharge »), la recherche garde le nom complet de la catégorie.
-- Écran du trajet : titre fixe « Trajet », pour que l'hôte compte un nouvel état comme un rafraîchissement.
+- Écran du trajet : titre fixe « Trajet » et ligne « Itinéraire » toujours là, pour que l'hôte compte un nouvel état comme un rafraîchissement.
 
 Vérifié sur des rendus dessinés par nos soins à partir des vrais templates, qui imitent l'hôte. À revoir sur DHU, de jour et de nuit, puis sur l'écran Peugeot.
 
@@ -160,8 +160,16 @@ VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
 20. Trajet avec recharge : même durée dans la voiture et sur le téléphone avant de démarrer.
 21. Options de trajet changées en guidage : un message dit qu'elles s'appliquent au prochain calcul.
 22. Question de batterie affichée à l'entrée d'une zone de danger : la question reste, l'alerte de zone vient après.
-23. Destination envoyée à VoltNav pendant un guidage : un message demande de terminer d'abord le guidage, qui continue.
+23. Destination envoyée à VoltNav pendant un guidage : « Changer de destination ? ». « Continuer » garde le guidage, « Changer » prépare le nouveau trajet.
 24. Arrivée : l'annonce est entendue en entier ; un guidage arrêté en route se tait tout de suite.
+25. Trajet préparé avec plusieurs itinéraires et une recharge : icône d'itinéraire en haut de l'écran « Trajet ». Attendu : mêmes itinéraires que sur le téléphone, le choisi coché, puis les recharges prévues. En choisir un autre : le téléphone change aussi, et inversement.
+26. En guidage avec recharge, écran Véhicule et batterie : ligne « Prochaine recharge », même borne et même niveau que sur le téléphone, distance qui baisse.
+27. Recherche à la voix : « Rentrer à la maison », puis « Trouve une borne près d'ici ». Attendu : Domicile en premier (ou l'invitation à le définir), puis des bornes.
+28. VoltNav fermé, demander à l'Assistant ou à Gemini « Navigue vers Chartres avec VoltNav ». Sans voix : `adb shell am start -a androidx.car.app.action.NAVIGATE -d "geo:0,0?q=Chartres"` n'essaie que le téléphone ; sur la DHU, passer par le micro. Attendu : la destination n'est pas perdue au démarrage.
+29. Même demande pendant un guidage : étape 23. « Ajoute une étape à… » : message clair, guidage inchangé.
+30. Le plus long parcours : Accueil, Catégories, Recharge, une borne, puis Options ; retour ; Itinéraires et recharges ; retour ; « Indiquer la batterie » et corriger le niveau. Recommencer depuis une liste de favoris. Attendu : jamais d'erreur ni de fermeture. L'accueil peut passer un instant.
+31. Écran « Trajet » ouvert par ce même parcours : changer cinq fois une option de trajet, puis toucher cinq lieux de suite sur la carte. Attendu : jamais d'erreur ni de fermeture.
+32. Voix, téléphone en français : consignes à 100, 250, 750 m et 1,5 km. Attendu : « Dans cent mètres », « Dans un kilomètre et demi », et « Prenez la sortie 12 » plutôt que « Sortie sur 12 ».
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 
@@ -172,6 +180,8 @@ Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, pu
 | texte reçu, résultats trouvés, mais écran vide | défaut d'affichage du template |
 
 Comparaison King Installer / Google Play : même commit, même téléphone, même voiture, étapes 1 et 2 seulement, une installation après l'autre. Google Play re-signe l'APK : l'installation précédente doit être désinstallée, donc exporter les données avant.
+
+Critères de Google un par un, et règle des cinq écrans : [ANDROID_AUTO_CONFORMITE.md](ANDROID_AUTO_CONFORMITE.md).
 
 ## Limites des templates (vérifiées dans `androidx.car.app` 1.8.0-alpha02)
 

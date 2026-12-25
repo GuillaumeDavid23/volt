@@ -147,7 +147,7 @@ Trajets complets (niveau 2) : job « Trips on emulator », après chaque fusion 
 Job « Start on emulator (smoke) » dans `.github/workflows/volt-android.yaml` :
 
 - tourne après chaque job APK (PR prête pour revue, PR brouillon avec fichiers natifs, push `main`, `integration/**`, `release/**`, lancement manuel), jamais sur les pushes de brouillon sans APK ;
-- teste l'APK arm64 livré, au niveau 1, sur un runner `ubuntu-latest` standard (gratuit, dépôt public), KVM activé par règle udev, mêmes scripts qu'en local, SwiftShader (Vulkan), démarrage à froid ;
+- teste l'APK arm64 livré, au niveau 1 avec le cycle de vie (rotation, arrière-plan, reprise), sur un runner `ubuntu-latest` standard (gratuit, dépôt public), KVM activé par règle udev, mêmes scripts qu'en local, SwiftShader (Vulkan), démarrage à froid ;
 - garde captures, logcat, rapport et log de l'émulateur en artefact `VoltNav-smoke-<sha>` (14 jours), succès comme échec ;
 - lance aussi les tests instrumentés de l'app (`instrumented.sh`) avec l'APK de test arm64 construit dans le même job APK. Ils couvrent ce que la JVM ne voit pas, comme la regex refusée par l'ICU d'Android dans VoltNav Natural (`NaturalTextOnAndroidTest`) ;
 - requis par « Ready to merge » quand un APK est demandé.

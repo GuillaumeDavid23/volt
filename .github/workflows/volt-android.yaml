@@ -525,7 +525,9 @@ jobs:
       - name: Smoke test
         env:
           VOLT_OUT: ${{ github.workspace }}/smoke
-        run: tools/volt-e2e/smoke.sh apk/*.apk
+          VOLT_BG_S: 5
+        # Turning the phone and coming back too: a crash there passed every quick check on 25/12/2026.
+        run: tools/volt-e2e/smoke.sh apk/*.apk --lifecycle
 
       # VoltNav instrumented tests (fr.hexoria.volt) on the same emulator: what the JVM unit tests cannot
       # see, such as Android's ICU regex. The app installed by the smoke test stays in place.

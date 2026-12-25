@@ -15,6 +15,7 @@ set(SRC
   path_text_test.cpp
   read_metaline_task_tests.cpp
   requested_tiles_tests.cpp
+  route_arrow_names_tests.cpp
   screen_operations_tests.cpp
   search_mark_overlay_filter_tests.cpp
   selection_tracking_tests.cpp

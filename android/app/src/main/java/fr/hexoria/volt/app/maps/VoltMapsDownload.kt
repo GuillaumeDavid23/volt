@@ -60,7 +60,8 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
         sheet = null
         job.view = MapsJob.View.NONE
         if (job.state == MapsJob.State.RUNNING) {
-            Toast.makeText(activity, R.string.volt_maps_dl_background, Toast.LENGTH_LONG).show()
+            val later = if (job.waitingForWifi) R.string.volt_maps_dl_wifi_later else R.string.volt_maps_dl_background
+            Toast.makeText(activity, later, Toast.LENGTH_LONG).show()
             return
         }
         // The maps were only for chargers: others are looked for. For the road itself the route stays unbuilt and Start
@@ -80,15 +81,15 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
     }
 
     private fun render() {
-        val running = job.state == MapsJob.State.RUNNING
+        val running = job.state == MapsJob.State.RUNNING && !job.waitingForWifi
         val asking = job.state == MapsJob.State.ASK
         bar.isVisible = !asking
         progress.isVisible = !asking
         if (!asking) renderProgress()
         main.setText(
-            when (job.state) {
-                MapsJob.State.ASK -> R.string.volt_maps_dl_start
-                MapsJob.State.RUNNING -> R.string.volt_maps_dl_cancel
+            when {
+                asking -> R.string.volt_maps_dl_start
+                running -> R.string.volt_maps_dl_cancel
                 else -> R.string.volt_maps_dl_resume
             },
         )
@@ -102,6 +103,8 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
         val ready = job.ids.count { MapManager.nativeHasLatestVersion(it) }
         val text = when {
             job.state == MapsJob.State.STOPPED -> activity.getString(R.string.volt_maps_dl_stopped)
+
+            job.waitingForWifi -> activity.getString(R.string.volt_maps_dl_wifi)
 
             job.state == MapsJob.State.FAILED && job.denied -> activity.getString(
                 ErrorCodeHelper.getErrorCodeStrRes(CountryItem.ERROR_ACCESS_DENIED),
@@ -131,7 +134,7 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
             }
         }
         progress.text = text
-        bar.isIndeterminate = total <= 0 && job.state == MapsJob.State.RUNNING
+        bar.isIndeterminate = total <= 0 && job.state == MapsJob.State.RUNNING && !job.waitingForWifi
         if (total > 0) bar.setProgressCompat((done * PERCENT / total).toInt(), true)
     }
 
@@ -239,11 +242,12 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
         private fun onChanged(job: MapsJob) {
             if (job !== current) return
             val shown = sheet
+            val waits = job.takeWaitNews()
             when {
                 shown != null -> shown.render()
 
-                // Failed out of sight: now the driver is needed, on this screen or the next one shown.
-                job.state == MapsJob.State.FAILED && job.isForTrip() -> {
+                // Failed or waiting out of sight: the driver is needed, on this screen or the next one shown.
+                (job.state == MapsJob.State.FAILED || waits) && job.isForTrip() -> {
                     job.view = MapsJob.View.SHEET
                     host?.get()?.takeUnless { it.isFinishing || it.isDestroyed }?.let { open(it, job) }
                 }

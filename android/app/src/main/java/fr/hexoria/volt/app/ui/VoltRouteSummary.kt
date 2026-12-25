@@ -91,7 +91,8 @@ object VoltRouteSummary {
         VoltBatteryPicker.show(anchor.context) {
             // The level is an input of the trip: a change plans the charging stops again.
             fr.hexoria.volt.app.VoltTripPrep.onInputsChanged()
-            bind(anchor, info)
+            // Turned meanwhile: the new screen draws its own line.
+            if (anchor.isAttachedToWindow) bind(anchor, info)
         }
     }
 

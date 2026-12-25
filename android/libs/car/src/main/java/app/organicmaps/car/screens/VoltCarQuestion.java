@@ -175,7 +175,9 @@ public final class VoltCarQuestion
 
           @Override
           public void onDismiss()
-          {}
+          {
+            mVisible = false;
+          }
         });
     // A mere advice has no warning sign.
     if (question.getCritical())

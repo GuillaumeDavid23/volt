@@ -263,6 +263,7 @@ Contre-expertises du 16/12 (PR #6, PR #10) : voix expérimentale allumée, toute
 - **Musique** : chaque annonce prend un focus transitoire « baisser le volume » (`GAIN_TRANSIENT_MAY_DUCK`, comme Organic Maps) : la musique baisse puis reprend, elle n'est jamais mise en pause par VoltNav ; le focus est rendu dès que la file est vide.
 - **Voix système d'Organic Maps** : ses débuts et fins réels (événements `TextToSpeech`) mettent la file en attente. Aucune annonce VoltNav ne démarre par-dessus une consigne. Depuis la 6.1, l'attente commence dès que la consigne est remise à la voix système, avant son premier son, et couvre la pause entre ses deux phrases (`GuidanceGate`).
 - **Coupure** : le bouton « couper la voix » (menu, Android Auto, assistant) vide la file et coupe la phrase en cours. Un moteur en échec ou une langue non téléchargée ne change plus le choix du conducteur : la voix revient dès que le moteur est réparé (6.1).
+- **Langue et arrivée** (6.1) : les annonces de recharge, de carburant et d'alerte sont dites dans la langue de la voix (`spokenContext`), même si le téléphone est dans une autre langue. L'annonce d'arrivée va jusqu'au bout ; un guidage arrêté en route se tait tout de suite. Testé sur PC seulement.
 
 ## Délais de secours et latence audible
 

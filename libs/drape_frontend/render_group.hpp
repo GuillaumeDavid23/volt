@@ -41,6 +41,7 @@ public:
   bool HasOverlayHandles() const;
   void RemoveOverlay(ref_ptr<dp::OverlayTree> tree);
   void SetOverlayVisibility(bool isVisible);
+  void SetOpacity(float opacity) { m_params.m_opacity = opacity; }
   void Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
               FrameValues const & frameValues, ref_ptr<DebugRectRenderer> debugRectRenderer);
 

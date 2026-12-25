@@ -99,6 +99,9 @@ public class NavigationService extends Service implements LocationListener
   @Nullable
   private static NotificationCompat.Builder mNotificationBuilder;
 
+  // Volt: the arrival is being said, and nothing must cut it.
+  private boolean mRouteFinished;
+
   // Cached turn direction bitmap to avoid re-creating on every location update.
   private int mLastTurnResId;
   @Nullable
@@ -247,7 +250,8 @@ public class NavigationService extends Service implements LocationListener
       sNotificationRenderer.reset();
     WearBridge.invalidateDetails();
     sOrganicMaps.getLocationHelper().removeListener(this);
-    TtsPlayer.INSTANCE.stop();
+    if (!mRouteFinished)
+      TtsPlayer.INSTANCE.stop();
 
     // The notification is cancelled automatically by the system.
 
@@ -300,6 +304,7 @@ public class NavigationService extends Service implements LocationListener
     }
 
     Logger.i(TAG, "Starting Navigation Foreground service");
+    mRouteFinished = false;
 
     try
     {
@@ -397,6 +402,7 @@ public class NavigationService extends Service implements LocationListener
     {
       if (sNotificationRenderer != null)
         sNotificationRenderer.onRouteFinished(this);
+      mRouteFinished = true;
       routingController.cancel();
       stopSelf();
       return;

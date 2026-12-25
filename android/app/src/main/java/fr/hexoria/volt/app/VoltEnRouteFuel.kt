@@ -10,6 +10,7 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.app.voice.spokenContext
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.announce.AnnouncementUrgency
 import fr.hexoria.volt.ev.announce.DriverAnnouncement
@@ -187,7 +188,7 @@ object VoltEnRouteFuel {
             } else {
                 AnnouncementUrgency.SECONDARY
             }
-            val text = VoltQuestionText.spoken(context, proposal)
+            val text = VoltQuestionText.spoken(spokenContext(context), proposal)
             voice.set(DriverAnnouncement(VOICE_ID, text, urgency, VOICE_VALIDITY_MS), now)
         }
     }

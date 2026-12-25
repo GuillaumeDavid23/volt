@@ -28,6 +28,10 @@ extern std::string const kRouteBicycle;
 extern std::string const kRouteRuler;
 extern std::string const kTransitStopInnerMarkerColor;
 
+// Squares that cover the arrows of |borders| on the screen, where the route line has |halfWidth| in pixels.
+std::vector<m2::RectF> GetArrowPixelRects(m2::PolylineD const & polyline, std::vector<ArrowBorders> const & borders,
+                                          float halfWidth, ScreenBase const & screen);
+
 class RouteRenderer final
 {
 public:
@@ -80,6 +84,9 @@ public:
 
   void AddPreviewRenderData(ref_ptr<dp::GraphicsContext> context, drape_ptr<CirclesPackRenderData> && renderData,
                             ref_ptr<gpu::ProgramManager> mng);
+
+  // The maneuver arrows, which no name of a street should cover.
+  std::vector<m2::RectF> GetArrowPixelRects(ScreenBase const & screen) const;
 
   void UpdatePreview(ScreenBase const & screen);
 

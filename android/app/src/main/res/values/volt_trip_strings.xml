@@ -120,6 +120,8 @@
   <string name="volt_maps_dl_pending">The trip needs %1$s (%2$s) before it can start.</string>
   <string name="volt_maps_dl_pending_action">Download</string>
   <string name="volt_maps_dl_background">The download goes on. The route is computed as soon as the maps are there.</string>
+  <string name="volt_maps_dl_wifi">Waiting for Wi-Fi. Resume goes on with mobile data.</string>
+  <string name="volt_maps_dl_wifi_later">The download goes on with Wi-Fi, then the route is computed.</string>
   <string name="volt_maps_dl_without">Without these maps, VoltNav looks for other chargers.</string>
   <string name="volt_trip_availability_free">reported free %1$s</string>
   <string name="volt_trip_availability_busy">reported busy %1$s</string>

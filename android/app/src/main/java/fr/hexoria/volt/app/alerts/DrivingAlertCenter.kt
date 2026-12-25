@@ -12,6 +12,7 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
+import fr.hexoria.volt.app.voice.spokenContext
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteCorridor
@@ -171,7 +172,7 @@ object DrivingAlertCenter {
         } else {
             AnnouncementUrgency.SECONDARY
         }
-        val text = DrivingAlertText.spoken(context, alert)
+        val text = DrivingAlertText.spoken(spokenContext(context), alert)
         voice.set(DriverAnnouncement(VOICE_ID_PREFIX + alert.kind.name, text, urgency, VOICE_VALIDITY_MS), now)
         voiceKind = alert.kind
     }

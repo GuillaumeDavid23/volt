@@ -108,9 +108,10 @@ Règles : [éléments visuels](https://support.google.com/googleplay/android-dev
 
 Une capture du S26 Ultra en 1 440 × 3 120 convient (rapport 2,17).
 
-**Icône : à faire.** `android/app/ic_launcher-playstore.png` est encore celle d'Organic Maps, ne jamais l'envoyer.
-`website/public/icon-512.png` porte le bon dessin, mais avec des coins arrondis et un bord clair, alors que Google arrondit
-lui-même : il faut la même icône en carré plein.
+**Icône et image de présentation : faites**, en attente de l'avis de Guillaume. `android/app/ic_launcher-playstore.png`
+(carré plein, 32 bits) et `docs/volt/play/feature-1024x500.png` (sans transparence) viennent de `icon.svg` et
+`feature.html`, par `node docs/volt/play/render.cjs`. L'image de présentation est un dessin : ni écran de l'application, ni
+chiffre, ni lieu.
 
 **Captures à prendre, dans cet ordre**, avec le `googlePlaytest` de la version finale :
 
@@ -141,4 +142,4 @@ alors par une station-service ou les réglages.
 
 1. Valider ou corriger les textes du § 1.
 2. Garder « VoltNav » seul, ou un nom plus parlant dans la limite de 30 caractères, par exemple « VoltNav : GPS hors connexion ».
-3. Choisir l'image de présentation et l'icône carrée : aucune n'est faite.
+3. Valider l'icône et l'image de présentation.

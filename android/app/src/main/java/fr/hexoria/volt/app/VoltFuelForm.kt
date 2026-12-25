@@ -27,9 +27,7 @@ class VoltFuelForm(
     private val shown = VoltFuel.tank(ctx, vehicle.id).level()?.value
     private val level: EditText = field(form, ctx.getString(R.string.volt_fuel_level), shown, false)
     private val typedBefore = level.text.toString()
-    private val fuels =
-        listOf(FuelType.SP95_E10, FuelType.SP95, FuelType.SP98, FuelType.E85, FuelType.LPG)
-            .takeIf { vehicle.fuel?.fuel in it }
+    private val fuels = PETROLS.takeIf { vehicle.fuel?.fuel in it }
     private val type: Spinner? = fuels?.let { list ->
         choice(R.string.volt_fuel_type_title, list.map(VoltFuelText::name), list.indexOf(vehicle.fuel?.fuel))
     }
@@ -89,7 +87,8 @@ class VoltFuelForm(
     private fun decimal(text: String): Double? =
         text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }
 
-    private companion object {
-        val KINDS = listOf(HybridKind.UNKNOWN, HybridKind.FULL, HybridKind.MILD)
+    companion object {
+        internal val PETROLS = listOf(FuelType.SP95_E10, FuelType.SP95, FuelType.SP98, FuelType.E85, FuelType.LPG)
+        private val KINDS = listOf(HybridKind.UNKNOWN, HybridKind.FULL, HybridKind.MILD)
     }
 }

@@ -618,7 +618,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mSearchRunning = true;
       mRunningTimestamp = ADOPT_RUNNING_SEARCH;
       mRunningQuery = cachedQuery;
-      mStableList.start(mSearchAdapter.shownKeys());
+      mStableList.start(mSearchAdapter.shownKeys(), cachedQuery);
       updateFrames();
       updateResultsPlaceholder();
       mSearchViewModel.clearPendingRequest();
@@ -937,7 +937,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mRunningTimestamp = timestamp;
     mRunningQuery = query;
     // VoltNav: rows still shown after narrowing keep their place when the new results confirm them.
-    mStableList.start(mSearchAdapter.shownKeys());
+    mStableList.start(mSearchAdapter.shownKeys(), query);
     mSearchThrottle.onSearchStarted(SystemClock.uptimeMillis());
     mToolbarController.showProgress(true);
     updateResultsPlaceholder();

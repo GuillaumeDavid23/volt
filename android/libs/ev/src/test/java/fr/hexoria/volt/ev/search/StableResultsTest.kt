@@ -198,44 +198,60 @@ class StableResultsTest {
         assertEquals("Abbeville", names(s).first())
     }
 
-    @Test
-    fun aTouchedListShowsTheMapRowInThePlaceOfItsPackRow() {
-        // « parking amiens » (emulator, 25/12): the packs' « EFFIA … St Leu » is shown, the list touched, then the last
-        // batch gives the map's « Parking Saint-Leu » instead, under another key. It takes the pack row's place, the
-        // same parking is not shown twice, and nothing shown moves (« Place Louis Sellier » came up above it).
-        val s = StableResults<String>()
-        s.start(1)
-        val indigo = row("Les Halles - Indigo", 49.8955, 2.2958)
-        val effia = row("Parking EFFIA Amiens St Leu Cathedrale", 49.8970, 2.3000)
-        val sellier = row("Place Louis Sellier", 49.8920, 2.2990)
-        val saintLeu = row("Parking Saint-Leu", 49.8972, 2.3004)
-        s.onLocal(1, listOf(indigo, effia, sellier), 0, last = false)
+    // « parking lyon » with the list touched: the packs' rows first, then the map's rows of the same car parks under
+    // other names and keys (the emulator showed it, 25/12).
+    private val halles = row("Les Halles - Indigo", 45.7630, 4.8350)
+    private val effiaJean = row("Parking EFFIA Lyon St Jean Cathedrale", 45.7610, 4.8270)
+    private val effiaVille = row("Parking EFFIA Hôtel de ville", 45.7670, 4.8360)
+    private val bellecour = row("Place Bellecour", 45.7578, 4.8320)
+    private val perrache = row("Quai Perrache", 45.7490, 4.8260)
+    private val saintJean = row("Parking Saint-Jean", 45.7612, 4.8273)
+    private val indigoVille = row("Hôtel de Ville - Indigo", 45.7672, 4.8362)
+    private val jacobins = row("Parking Lyon Jacobins", 45.7660, 4.8380)
+
+    private fun touchedAfterTheFirstBatch(s: StableResults<String>) {
+        s.start(1, query = "parking lyon")
+        s.onLocal(1, listOf(halles, effiaJean, effiaVille, bellecour, perrache), 0, last = false)
         s.tick()
         s.hold(true)
         s.hold(false)
-        s.onLocal(1, listOf(indigo, saintLeu, sellier), 2_000, last = true)
-        assertEquals(
-            listOf("Les Halles - Indigo", "Parking Saint-Leu", "Place Louis Sellier"),
-            names(s),
+    }
+
+    @Test
+    fun aTouchedListShowsTheMapRowInThePlaceOfItsPackRow() {
+        // Each map row takes its pack row's place, the same car park is never shown twice, and « Parking Lyon
+        // Jacobins » 170 m away, which shares only the words typed, is a new row below.
+        val s = StableResults<String>()
+        touchedAfterTheFirstBatch(s)
+        s.onLocal(1, listOf(halles, saintJean, indigoVille, jacobins, bellecour, perrache), 1_000, last = false)
+        val expected = listOf(
+            "Les Halles - Indigo",
+            "Parking Saint-Jean",
+            "Hôtel de Ville - Indigo",
+            "Place Bellecour",
+            "Quai Perrache",
+            "Parking Lyon Jacobins",
         )
+        assertEquals(expected, names(s))
+        s.onLocal(1, listOf(halles, jacobins, saintJean, indigoVille, perrache, bellecour), 2_000, last = true)
+        assertEquals(expected, names(s))
     }
 
     @Test
     fun aTouchedListKeepsARowDroppedWithoutReplacementInPlace() {
-        // Another car park nearby shares only « Parking »: it is not the same place and comes below.
+        // Before the last batch too: nothing below it comes up.
         val s = StableResults<String>()
-        s.start(1)
-        val indigo = row("Les Halles - Indigo", 49.8955, 2.2958)
-        val gare = row("Parking Gare du Nord", 49.8970, 2.3000)
-        val sellier = row("Place Louis Sellier", 49.8920, 2.2990)
-        val halles = row("Parking Halles du Beffroi", 49.8972, 2.3004)
-        s.onLocal(1, listOf(indigo, gare, sellier), 0, last = false)
-        s.tick()
-        s.hold(true)
-        s.hold(false)
-        s.onLocal(1, listOf(indigo, sellier, halles), 2_000, last = true)
+        touchedAfterTheFirstBatch(s)
+        s.onLocal(1, listOf(halles, effiaJean, bellecour, perrache, jacobins), 1_000, last = false)
         assertEquals(
-            listOf("Les Halles - Indigo", "Parking Gare du Nord", "Place Louis Sellier", "Parking Halles du Beffroi"),
+            listOf(
+                "Les Halles - Indigo",
+                "Parking EFFIA Lyon St Jean Cathedrale",
+                "Parking EFFIA Hôtel de ville",
+                "Place Bellecour",
+                "Quai Perrache",
+                "Parking Lyon Jacobins",
+            ),
             names(s),
         )
     }

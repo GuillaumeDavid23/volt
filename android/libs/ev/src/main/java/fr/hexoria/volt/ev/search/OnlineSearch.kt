@@ -92,20 +92,29 @@ object SearchDedup {
     /**
      * The native merge's rule for a pack place the map also has (places_merge.cpp, NamesMatch within 250 m): the
      * engine then shows the map's row instead of the pack's, under another name. Same folded name, one inside the
-     * other (5 letters or more), two words of 3 letters or more in common, or one when a name is a single word.
-     * « Parking EFFIA Lyon St Leu » and « Parking Saint-Leu » match; « Parking Gare » and « Parking Halles » do not.
+     * other (5 letters or more), two words of 3 letters or more in common, or one when a name is a single word. The
+     * words [typed] do not count: every row of « parking lyon » has them. With it typed, « Parking EFFIA Lyon St Leu »
+     * and « Parking Saint-Leu » match (saint, leu); « Parking Lyon Jacobins » and « Parking EFFIA Lyon Hôtel de ville »
+     * do not.
      */
-    fun samePlaceRenamed(a: LocalPoint, b: LocalPoint): Boolean {
+    fun samePlaceRenamed(a: LocalPoint, b: LocalPoint, typed: Set<String> = emptySet()): Boolean {
         if (distanceM(a.lat, a.lon, b.lat, b.lon) > SAME_PLACE_RENAMED_M) return false
         val fa = fold(a.name)
         val fb = fold(b.name)
         if (fa.isEmpty() || fb.isEmpty()) return false
         if (fa == fb || inside(fa, fb) || inside(fb, fa)) return true
-        val ta = fa.split(' ')
-        val tb = fb.split(' ')
+        val ta = words(fa, typed)
+        val tb = words(fb, typed)
         val common = ta.count { it.length >= MIN_WORD && it in tb }
         return common >= 2 || (common == 1 && minOf(ta.size, tb.size) == 1)
     }
+
+    /** The words of a folded name, « st » read as « saint », without the words [typed]. */
+    private fun words(folded: String, typed: Set<String>) = folded.split(' ')
+        .map { ABBREVIATIONS[it] ?: it }
+        .filter { it !in typed }
+
+    private val ABBREVIATIONS = mapOf("st" to "saint", "ste" to "sainte")
 
     private fun inside(short: String, long: String) = short.length >= MIN_INSIDE && long.contains(short)
 

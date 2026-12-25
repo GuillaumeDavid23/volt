@@ -47,6 +47,9 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     /** The user touched or scrolled the list during this search: its last batch no longer reorders it. */
     var touched = false
         private set
+
+    /** The words typed: every row found shares them, so they never tell that two rows are one place. */
+    private var queryWords = emptySet<String>()
     private var narrow: ((ResultRow<T>) -> Boolean)? = null
 
     /** Rows as shown now. */
@@ -57,8 +60,9 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
      * A new search; rows of an older one are ignored from now on. [keep] rows may stay (text narrowed). With the
      * finger on the list, the others go only on release, so a row is never taken from under it.
      */
-    fun start(generation: Long, keep: (ResultRow<T>) -> Boolean = { false }) {
+    fun start(generation: Long, query: String = "", keep: (ResultRow<T>) -> Boolean = { false }) {
         this.generation = generation
+        queryWords = SearchDedup.fold(query).split(' ').filter { it.isNotEmpty() }.toSet()
         local = emptyList()
         online = emptyList()
         firstBatchAtMs = -1
@@ -124,8 +128,8 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         }
         val found = distinct(local + extra)
         val published = when {
-            !finished -> publishAppending(found)
             touched -> publishKeepingShown(found)
+            !finished -> publishAppending(found)
             else -> publishFinal(found)
         }
         return published || narrowed
@@ -135,7 +139,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     private fun publishFinal(found: List<ResultRow<T>>): Boolean = show(found)
 
     /**
-     * The last batch of a list the user touched: every row shown stays where it is, with its newest data when the
+     * Any batch of a list the user touched: every row shown stays where it is, with its newest data when the
      * engine still gives it, or as the map's row that replaces a pack place (« Parking Saint-Leu » in the place of
      * « Parking EFFIA … St Leu »). A row the engine dropped with no replacement stays too; the new rows come below.
      * Nothing moves.
@@ -212,7 +216,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         val point = LocalPoint(row.name, row.lat, row.lon)
         return found.filter {
             it.key !in used && it.key !in shownKeys &&
-                SearchDedup.samePlaceRenamed(LocalPoint(it.name, it.lat, it.lon), point)
+                SearchDedup.samePlaceRenamed(LocalPoint(it.name, it.lat, it.lon), point, queryWords)
         }.singleOrNull()
     }
 

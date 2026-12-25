@@ -27,11 +27,11 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
     var generation = 0L
         private set
 
-    /** A new search starts; the rows whose keys are in [keep] (still shown after narrowing) may stay. */
-    fun start(keep: Set<String>) {
+    /** A new search of [query] starts; the rows whose keys are in [keep] (still shown after narrowing) may stay. */
+    fun start(keep: Set<String>, query: String) {
         main.removeCallbacks(tick)
         batch = 0
-        stable.start(++generation) { it.key in keep }
+        stable.start(++generation, query) { it.key in keep }
     }
 
     /** The engine's current results for the running search; [last] when it ended. */

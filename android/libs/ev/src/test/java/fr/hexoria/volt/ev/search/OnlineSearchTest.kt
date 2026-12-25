@@ -89,15 +89,14 @@ class OnlineSearchTest {
 
     @Test
     fun aPackPlaceAndItsMapRowUnderAnotherNameAreTheSamePlace() {
-        val effia = LocalPoint("Parking EFFIA Lyon St Leu Cathédrale", 45.7600, 4.8270)
-        assertTrue(SearchDedup.samePlaceRenamed(LocalPoint("Parking Saint-Leu", 45.7602, 4.8273), effia))
-        assertTrue(
-            SearchDedup.samePlaceRenamed(
-                LocalPoint("Hôtel de Ville - Indigo", 45.7601, 4.8271),
-                LocalPoint("Parking EFFIA Hôtel de ville", 45.7603, 4.8272),
-            ),
-        )
-        assertFalse(SearchDedup.samePlaceRenamed(LocalPoint("Parking Saint-Leu", 45.7660, 4.8273), effia))
+        val typed = setOf("parking", "lyon")
+        val effia = LocalPoint("Parking EFFIA Lyon St Jean Cathédrale", 45.7610, 4.8270)
+        assertTrue(SearchDedup.samePlaceRenamed(LocalPoint("Parking Saint-Jean", 45.7612, 4.8273), effia, typed))
+        val ville = LocalPoint("Parking EFFIA Hôtel de ville", 45.7670, 4.8360)
+        assertTrue(SearchDedup.samePlaceRenamed(LocalPoint("Hôtel de Ville - Indigo", 45.7672, 4.8362), ville, typed))
+        // Only the words typed in common: another car park.
+        assertFalse(SearchDedup.samePlaceRenamed(LocalPoint("Parking Lyon Jacobins", 45.7660, 4.8380), ville, typed))
+        assertFalse(SearchDedup.samePlaceRenamed(LocalPoint("Parking Saint-Jean", 45.7670, 4.8273), effia, typed))
         assertFalse(
             SearchDedup.samePlaceRenamed(
                 LocalPoint("Parking Gare", 45.7600, 4.8271),

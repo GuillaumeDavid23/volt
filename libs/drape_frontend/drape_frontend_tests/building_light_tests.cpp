@@ -54,6 +54,15 @@ UNIT_TEST(BuildingLight_StreetsStayVisibleAroundRoute)
     TEST_LESS(df::GetBuildingsOpacity(true, isDarkMap), df::GetBuildingsOpacity(false, isDarkMap), (isDarkMap));
 }
 
+UNIT_TEST(BuildingLight_ShadowComesWithHeight)
+{
+  TEST_EQUAL(df::GetShadowsOpacity(0.0f), 0.0f, ());
+  TEST_EQUAL(df::GetShadowsOpacity(0.5f), 0.0f, ("The shadow is longer than such a low building"));
+  TEST_GREATER(df::GetShadowsOpacity(0.9f), 0.0f, ());
+  TEST_LESS(df::GetShadowsOpacity(0.9f), 1.0f, ());
+  TEST_EQUAL(df::GetShadowsOpacity(1.0f), 1.0f, ());
+}
+
 UNIT_TEST(BuildingLight_ShadowIsOppositeToLight)
 {
   auto const shift = df::GetShadowShift(10.0);

@@ -46,6 +46,13 @@ inline float GetBuildingsOpacity(bool hasRoute, bool isDarkMap)
   return hasRoute ? 0.45f : 0.7f;
 }
 
+// |growth| is the height of the buildings when the map comes closer, from 0 to 1.
+inline float GetShadowsOpacity(float growth)
+{
+  float constexpr kFirstGrowth = 0.7f;
+  return std::clamp((growth - kFirstGrowth) / (1.0f - kFirstGrowth), 0.0f, 1.0f);
+}
+
 // Shift of the shadow of a point at |height|, which is in the units of the result.
 inline m2::PointD GetShadowShift(double height)
 {

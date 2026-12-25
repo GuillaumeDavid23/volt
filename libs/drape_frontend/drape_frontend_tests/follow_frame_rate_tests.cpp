@@ -71,16 +71,40 @@ UNIT_TEST(FollowFrameRate_BuildingsNeverChangeInOneFrame)
       TEST_LESS(std::fabs(visibility - previous), 0.2, (i));
       // The scene must be drawn until the end of the change, also when the car does not move.
       bool const isPartial = visibility > 0.0 && visibility < 1.0;
-      TEST(!isPartial || rate.AreBuildingsChanging(), (i, visibility));
+      TEST(!isPartial || rate.AreEffectsChanging(true /* isFollowing */), (i, visibility));
       partial += isPartial;
       previous = visibility;
     }
     TEST_EQUAL(rate.GetBuildingsVisibility(), target, ());
-    TEST(!rate.AreBuildingsChanging(), ());
+    TEST(!rate.AreEffectsChanging(true /* isFollowing */), ());
     TEST_GREATER(partial, 4, ());
   };
   run(0.06, 0.0);
   run(0.005, 1.0);
+}
+
+UNIT_TEST(FollowFrameRate_FreeMapGetsEffectsBack)
+{
+  FollowFrameRate rate;
+  Run(rate, 0.06, 400);
+  TEST_EQUAL(rate.GetShadowsVisibility(), 0.0, ());
+  TEST_EQUAL(rate.GetBuildingsVisibility(), 0.0, ());
+
+  // The driver moves the map: it has everything again, but not in one frame.
+  TEST(rate.AreEffectsChanging(false /* isFollowing */), ());
+  rate.OnFreeFrame(FollowFrameRate::kSlowFrameSec);
+  TEST_LESS(rate.GetShadowsVisibility(), 0.2, ());
+  TEST_GREATER(rate.GetShadowsVisibility(), 0.0, ());
+  for (int i = 0; i < 30; ++i)
+    rate.OnFreeFrame(FollowFrameRate::kSlowFrameSec);
+  TEST_EQUAL(rate.GetShadowsVisibility(), 1.0, ());
+  TEST_EQUAL(rate.GetBuildingsVisibility(), 1.0, ());
+  TEST(!rate.AreEffectsChanging(false /* isFollowing */), ());
+
+  // Back to the car, they leave progressively too.
+  TEST(rate.AreEffectsChanging(true /* isFollowing */), ());
+  rate.OnFrame(0.06);
+  TEST_GREATER(rate.GetBuildingsVisibility(), 0.8, ());
 }
 
 UNIT_TEST(FollowFrameRate_ComesBackAndWaitsLongerEachTime)

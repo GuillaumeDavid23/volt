@@ -1670,26 +1670,23 @@ float FrontendRenderer::GetBuildingsGrowth(ScreenBase const & modelView) const
   return t * t * (3.0f - 2.0f * t);
 }
 
-float FrontendRenderer::GetBuildingsVisibility() const
-{
-  return m_myPositionController->IsRouteFollowingActive()
-           ? static_cast<float>(m_followFrameRate.GetBuildingsVisibility())
-           : 1.0f;
-}
-
 void FrontendRenderer::RenderBuildingShadows(ScreenBase const & modelView)
 {
   auto & layer = m_layers[static_cast<size_t>(DepthLayer::BuildingShadowLayer)];
-  // The shadows are as long as the buildings are high at the end of their growth.
-  if (layer.m_renderGroups.empty() || GetBuildingsGrowth(modelView) < 1.0f ||
-      (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasShadows()))
+  // The shadows are as long as the buildings are high at the end of their growth, so they appear then.
+  float const opacity =
+      GetShadowsOpacity(GetBuildingsGrowth(modelView)) * static_cast<float>(m_followFrameRate.GetShadowsVisibility());
+  if (layer.m_renderGroups.empty() || opacity == 0.0f)
     return;
 
   TRACE_SECTION("[drape] RenderBuildingShadows");
   DEBUG_LABEL(m_context, "Building Shadows");
   layer.Sort(nullptr);
   for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
+  {
+    group->SetOpacity(opacity);
     RenderSingleGroup(m_context, modelView, make_ref(group));
+  }
 }
 
 void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
@@ -1699,7 +1696,7 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
     return;
 
   RenderLayer & layer = m_layers[static_cast<size_t>(DepthLayer::Geometry3dLayer)];
-  if (layer.m_renderGroups.empty() || GetBuildingsVisibility() == 0.0f)
+  if (layer.m_renderGroups.empty() || m_followFrameRate.GetBuildingsVisibility() == 0.0)
     return;
 
   m_context->SetFramebuffer(make_ref(m_buildingsFramebuffer));
@@ -1715,7 +1712,8 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
 void FrontendRenderer::RenderBuildings(ScreenBase const & modelView, RenderLayer & layer)
 {
   auto const zScale = m_frameValues.m_zScale;
-  m_frameValues.m_zScale *= GetBuildingsGrowth(modelView) * GetBuildingsVisibility();
+  m_frameValues.m_zScale *=
+      GetBuildingsGrowth(modelView) * static_cast<float>(m_followFrameRate.GetBuildingsVisibility());
   // Volt: around a route, low blocks keep the shape of the streets without filling the view of the driver.
   if (HasRouteData())
     m_frameValues.m_zScale *= 0.6f;
@@ -1728,14 +1726,14 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
 {
   TRACE_SECTION("[drape] Render3dLayer");
   RenderLayer & layer = m_layers[static_cast<size_t>(DepthLayer::Geometry3dLayer)];
-  if (layer.m_renderGroups.empty() || GetBuildingsVisibility() == 0.0f)
+  if (layer.m_renderGroups.empty() || m_followFrameRate.GetBuildingsVisibility() == 0.0)
     return;
 
   DEBUG_LABEL(m_context, "3D Layer");
   if (m_buildingsFramebuffer->IsSupported())
   {
     float const opacity = GetBuildingsOpacity(HasRouteData(), MapStyleIsDark(GetStyleReader().GetCurrentStyle())) *
-                          GetBuildingsVisibility();
+                          static_cast<float>(m_followFrameRate.GetBuildingsVisibility());
     m_screenQuadRenderer->RenderTexture(m_context, make_ref(m_gpuProgramManager), m_buildingsFramebuffer->GetTexture(),
                                         opacity);
   }
@@ -1964,7 +1962,7 @@ void FrontendRenderer::RenderFrame()
   isActiveFrame |= interpolations.IsActive();
   interpolations.Advance(now);
 
-  isActiveFrame |= m_myPositionController->IsRouteFollowingActive() && m_followFrameRate.AreBuildingsChanging();
+  isActiveFrame |= m_followFrameRate.AreEffectsChanging(m_myPositionController->IsRouteFollowingActive());
 
   bool const cameraMoving = m_animationSystem.IsCameraMoving();
   bool isActiveFrameForScene = isActiveFrame || m_frameData.m_forceFullRedrawNextFrame || cameraMoving;
@@ -2117,6 +2115,8 @@ void FrontendRenderer::RenderFrame()
   }
 
   m_frameData.m_frameTime = m_frameData.m_timer.ElapsedSeconds();
+  if (!m_myPositionController->IsRouteFollowingActive())
+    m_followFrameRate.OnFreeFrame(m_frameData.m_frameTime);
   scaleFpsHelper.SetFrameTime(m_frameData.m_frameTime,
                               m_frameData.m_inactiveFramesCounter + 1 < FrameData::kMaxInactiveFrames);
 

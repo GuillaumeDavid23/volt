@@ -44,6 +44,8 @@ uint16_t MinutesUntil(time_t now, time_t transition)
 }
 
 double constexpr kTypedCommuneSameKm = 20.0;
+// A typed town farther than NationalIndex::kNearTownKm goes first only from this population on.
+int64_t constexpr kFarTownFirstPopulation = 50000;
 
 std::vector<std::string> Tokens(std::string const & s)
 {
@@ -251,6 +253,26 @@ void AddTypedCommunes(std::string const & query, std::optional<m2::PointD> const
         auto const t = Tokens(r.GetString());
         if (t.size() > queryTokens.size() && std::equal(queryTokens.begin(), queryTokens.end(), t.begin()))
           pos = i + 1;
+      }
+      // A town far away that is not a big city comes after the places near the user named with every word typed:
+      // "saint gilles" in a town with its « Rue Saint-Gilles » 400 m away is that street before the town of the Gard
+      // 700 km away, still offered fourth. "paris" or "lille" stay first from anywhere.
+      if (pivot && a.m_population < kFarTownFirstPopulation &&
+          ms::DistanceOnEarth(mercator::ToLatLon(*pivot), a.m_center) > NationalIndex::kNearTownKm * 1000)
+      {
+        auto const user = mercator::ToLatLon(*pivot);
+        while (pos < std::min<size_t>(3, results.GetCount()))
+        {
+          auto const & r = results[pos];
+          if (!r.HasPoint() || r.IsSuggest() ||
+              ms::DistanceOnEarth(user, mercator::ToLatLon(r.GetFeatureCenter())) > NationalIndex::kNearTownKm * 1000)
+            break;
+          auto const t = Tokens(r.GetString());
+          if (!std::all_of(queryTokens.begin(), queryTokens.end(),
+                           [&](std::string const & w) { return std::find(t.begin(), t.end(), w) != t.end(); }))
+            break;
+          ++pos;
+        }
       }
     }
     results.InsertResultAt(pos, std::move(r));

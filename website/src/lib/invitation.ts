@@ -2,7 +2,7 @@
 const ALPHABET = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 
 export function normalize(typed: string): string | null {
-  const raw = typed.slice(typed.lastIndexOf('#') + 1).split('.')[0].toUpperCase().replace(/[\s-]/g, '');
+  const raw = typed.slice(typed.lastIndexOf('#') + 1).replace(/\..*/s, '').toUpperCase().replace(/[\s-]/g, '');
   const code = raw.replace(/O/g, '0').replace(/[IL]/g, '1');
   return ALPHABET.test(code) ? code : null;
 }

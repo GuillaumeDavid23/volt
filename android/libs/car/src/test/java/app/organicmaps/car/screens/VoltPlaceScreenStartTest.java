@@ -16,6 +16,7 @@ import androidx.car.app.OnDoneCallback;
 import androidx.car.app.ScreenManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
+import androidx.car.app.model.CarColor;
 import androidx.car.app.model.Distance;
 import androidx.car.app.model.Pane;
 import androidx.car.app.model.PaneTemplate;
@@ -206,6 +207,7 @@ public class VoltPlaceScreenStartTest
     mPreparation.mState = new VoltCarPreparation.State(6, true, false, true, "Out of range");
     assertEquals(List.of(mContext.getString(R.string.volt_car_start_anyway)), titles(pane()));
     assertEquals("Out of range", lastRow(pane()).getTexts().get(1).toString());
+    assertEquals(CarColor.YELLOW, Objects.requireNonNull(lastRow(pane()).getImage()).getTint());
   }
 
   @Test

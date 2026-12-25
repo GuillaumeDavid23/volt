@@ -106,6 +106,19 @@ L'écran suit la motorisation du véhicule sélectionné (`Powertrain`). Essence
 
 Essence, diesel, hybrides : une ligne « Carburant » dit ce qui reste, d'où vient le chiffre (saisi, estimation), l'autonomie ou le plein à prévoir, puis les litres, la consommation et le coût du trajet (`VoltFuel`, `VoltFuelText`, fil énergie). Un chiffre manquant est demandé, un prix inconnu n'est pas affiché. Le niveau se saisit sur le téléphone. La station proposée en route (`AddFuel`, critique seulement si la panne sèche menace) et « Avez-vous fait le plein ? » (`FuelFilled`) passent par la même alerte et le même écran que les recharges.
 
+### Aspect des écrans (6.1)
+
+L'hôte dessine les écrans : VoltNav choisit les icônes, les couleurs proposées, les textes et leur ordre, rien d'autre.
+
+- Toute icône passe par `VoltCarIcons`. Une icône au trait est teintée par l'hôte (`IMAGE_TYPE_ICON`, `CarColor.DEFAULT`). Sans cela, nos traits blancs restent blancs et disparaissent sur un écran clair, de jour.
+- Les tuiles (`ic_volt_tile_*`, grille de 48) portent leur propre disque et ne sont jamais teintées. Bleu : partir quelque part (Domicile, Travail, Recherche). Ardoise : le reste. Vert : recharge, comme sur le téléphone.
+- Un seul bouton plein par écran, bleu VoltNav `#0A72E8` de jour comme de nuit : le blanc y reste lisible (4,6:1).
+- Jaune et triangle : à vérifier avant de partir. Rouge et triangle : le véhicule risque de ne pas arriver.
+- Une tuile a la place d'un mot : libellé court (« Recharge »), la recherche garde le nom complet de la catégorie.
+- Écran du trajet : titre fixe « Trajet », pour que l'hôte compte un nouvel état comme un rafraîchissement.
+
+Vérifié sur des rendus dessinés par nos soins à partir des vrais templates, qui imitent l'hôte. À revoir sur DHU, de jour et de nuit, puis sur l'écran Peugeot.
+
 ### Événements routiers (Bison Futé)
 
 Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, puis `RoadEventsAhead` et `RoadEventsBoard`, `libs/ev`). `TrafficCenter` les publie pendant le guidage, si le réglage « Afficher les infos trafic » du téléphone est allumé et si l'app connaît un serveur VoltNav qui fournit le fichier national.

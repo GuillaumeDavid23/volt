@@ -19,6 +19,7 @@ import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.Lifecycle.State;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
@@ -241,6 +242,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
                                              SearchUiHelpers.getOpeningHoursText(getCarContext(), result));
       final String region = result.description.region;
       builder.setTitle(title);
+      VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_volt_car_pin);
       if (!TextUtils.isEmpty(description))
         builder.addText(description);
       if (!TextUtils.isEmpty(region))
@@ -257,8 +259,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     {
       builder.setBrowsable(true);
       builder.setTitle(result.suggestion);
-      builder.setImage(
-          new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_search)).build());
+      VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_search);
       builder.setOnClickListener(() -> submit(result.suggestion, "list"));
     }
     return builder.build();
@@ -266,9 +267,6 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
 
   private boolean loadRecents()
   {
-    final CarIcon iconRecent =
-        new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_search_recent)).build();
-
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_history_text));
     SearchRecents.refresh();
@@ -278,7 +276,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
       final Row.Builder itemBuilder = new Row.Builder();
       final String title = SearchRecents.get(i);
       itemBuilder.setTitle(title);
-      itemBuilder.setImage(iconRecent);
+      VoltCarIcons.setIcon(itemBuilder, getCarContext(), R.drawable.ic_search_recent);
       itemBuilder.setOnClickListener(() -> submit(title, "list"));
       builder.addItem(itemBuilder.build());
     }

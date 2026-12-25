@@ -168,6 +168,8 @@
   <string name="volt_replan_fewer">With %1$d %%, this stop is no longer needed: %2$s. Destination at about %3$d %% (estimate).</string>
   <string name="volt_replan_new">With %1$d %%, the planned charge is not enough. VoltNav suggests: %2$s. Destination at about %3$d %% (estimate). Charger availability is not known.</string>
   <string name="volt_replan_infeasible">With %1$d %%, no known charger lets you finish the trip. Charge more before leaving.</string>
+  <string name="volt_replan_way_back_kept">This stop also serves your way back.</string>
+  <string name="volt_replan_way_back_short">Allow for a charge on the way back.</string>
   <string name="volt_replan_ok">OK</string>
   <string name="volt_replan_remove">Remove the stop</string>
   <string name="volt_replan_update">Update the stops</string>

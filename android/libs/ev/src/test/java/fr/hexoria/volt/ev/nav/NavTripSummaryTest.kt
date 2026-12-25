@@ -67,4 +67,15 @@ class NavTripSummaryTest {
         assertNull(s.next!!.arrivalMs)
         assertNull(s.remainingKm)
     }
+
+    @Test
+    fun anArrivalAboveTheLevelNowIsNotShown() {
+        val s = NavTripSummary.compute(0, 600, 60.0, listOf(StopAhead("A", 10.0, 29.0, 60)))
+        assertNull(s.believable(25.0).next!!.plannedArrivalSocPercent)
+        assertEquals("the distance is still told", 10.0, s.believable(25.0).next!!.km!!, 0.0)
+        assertEquals("a long way down", s, s.believable(27.0))
+        assertEquals("no level", s, s.believable(null))
+        val direct = NavTripSummary.compute(0, 600, 60.0, emptyList())
+        assertEquals(direct, direct.believable(25.0))
+    }
 }

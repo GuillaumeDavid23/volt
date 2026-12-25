@@ -42,7 +42,20 @@ data class NavTripSummary(
     /** Road distance to each stop ahead, in route order (null where geometry cannot tell), for the energy strip. */
     val aheadKms: List<Double?> = emptyList(),
 ) {
+    /**
+     * Without a planned arrival at the next stop that the level now ([socPercent]) makes impossible: the car left with
+     * less than planned and the plan was not made again. The distance is still told.
+     */
+    fun believable(socPercent: Double?): NavTripSummary {
+        val planned = next?.plannedArrivalSocPercent ?: return this
+        if (socPercent == null || planned <= socPercent + DOWNHILL_POINTS) return this
+        return copy(next = next.copy(plannedArrivalSocPercent = null))
+    }
+
     companion object {
+        /** What a long way down may give back before the stop. */
+        private const val DOWNHILL_POINTS = 3.0
+
         /** A stop this close while a charging session is open is the one being charged. */
         const val AT_STOP_KM = 0.5
         private const val MS_PER_S = 1000L

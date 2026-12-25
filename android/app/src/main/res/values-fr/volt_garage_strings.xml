@@ -163,6 +163,8 @@
   <string name="volt_replan_fewer">Avec %1$d %%, cet arrêt n’est plus nécessaire : %2$s. Destination vers %3$d %% (estimation).</string>
   <string name="volt_replan_new">Avec %1$d %%, la recharge prévue ne suffit plus. VoltNav propose : %2$s. Destination vers %3$d %% (estimation). Disponibilité des bornes inconnue.</string>
   <string name="volt_replan_infeasible">Avec %1$d %%, aucune borne connue ne permet de finir le trajet. Rechargez davantage avant de repartir.</string>
+  <string name="volt_replan_way_back_kept">Cet arrêt sert aussi à votre retour.</string>
+  <string name="volt_replan_way_back_short">Prévoyez une recharge pour le retour.</string>
   <string name="volt_replan_ok">OK</string>
   <string name="volt_replan_remove">Retirer l’arrêt</string>
   <string name="volt_replan_update">Mettre à jour les arrêts</string>

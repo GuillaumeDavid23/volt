@@ -86,6 +86,12 @@ object VoltEnRouteCharge {
     var plannedArrivalPercent: Double? = null
         private set
 
+    /** The rest of the trip was worked out again after a charge: [arrivalPercent] with the stops then on the route. */
+    @MainThread
+    internal fun afterCharge(arrivalPercent: Double) {
+        if (RoutingController.get().isNavigating) plannedArrivalPercent = arrivalPercent
+    }
+
     @MainThread
     @JvmStatic
     fun onNavigationUpdate(context: Context, info: RoutingInfo) {

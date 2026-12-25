@@ -13,6 +13,7 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
+import fr.hexoria.volt.ev.trip.PlanCheck
 
 /**
  * Offers the charging screen when the car reaches a charging stop that Volt added to the route (A3-4). The offer is
@@ -86,12 +87,15 @@ object VoltChargeOffer {
         val leg = entry?.let { e ->
             VoltTripPrep.lastCheck?.legs?.firstOrNull { it.stop?.stationOnRoute?.station?.id == e.stationId }
         }
+        // Counted again after the last charge, unless the driver keeps a stop the trip can do without.
+        val after = entry?.takeIf { it.afterCharge }?.stop
+            ?.takeIf { it.departureSocPercent - it.arrivalSocPercent >= PlanCheck.MIN_USEFUL_POINTS }
         val charge = leg?.stop ?: entry?.stop
         val kept = stop?.let { planned[it.mTitle] }
         return VoltChargeActivity.intent(
             context,
             charge?.stationOnRoute?.station?.maxPowerKw ?: kept?.stationKw,
-            leg?.chargeTo ?: charge?.departureSocPercent ?: kept?.departureSoc,
+            after?.departureSocPercent ?: leg?.chargeTo ?: charge?.departureSocPercent ?: kept?.departureSoc,
         )
     }
 

@@ -6,17 +6,16 @@ import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
-import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
-import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.car.renderer.Renderer;
@@ -98,13 +97,13 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     {
       final String title = result.getTitle(getCarContext());
       builder.setTitle(title);
-      builder.addText(result.description.description);
 
       final CharSequence openingHours = SearchUiHelpers.getOpeningHoursText(getCarContext(), result);
       final CharSequence distance = SearchUiHelpers.getDistanceText(result);
-      final CharSequence openingHoursAndDistanceText = SearchUiHelpers.concatenateStrings(openingHours, distance);
+      final CharSequence openingHoursAndDistanceText = SearchUiHelpers.concatenateStrings(distance, openingHours);
       if (!TextUtils.isEmpty(openingHoursAndDistanceText))
         builder.addText(openingHoursAndDistanceText);
+      builder.addText(result.description.description);
       if (distance.length() == 0)
       {
         // All non-browsable rows must have a distance span attached to either its title or texts
@@ -124,8 +123,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     {
       builder.setBrowsable(true);
       builder.setTitle(result.suggestion);
-      builder.setImage(
-          new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_search)).build());
+      VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_search);
       builder.setOnClickListener(
           ()
               -> getScreenManager().push(new Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())

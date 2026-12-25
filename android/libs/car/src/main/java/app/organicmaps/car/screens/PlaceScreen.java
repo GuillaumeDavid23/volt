@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
 import androidx.car.app.model.Action;
+import androidx.car.app.model.CarColor;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.DistanceSpan;
 import androidx.car.app.model.DurationSpan;
@@ -30,6 +31,7 @@ import app.organicmaps.car.screens.download.DownloadMapsScreenBuilder;
 import app.organicmaps.car.screens.settings.DrivingOptionsScreen;
 import app.organicmaps.car.util.Colors;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.routing.ResultCodesHelper;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
@@ -191,6 +193,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   {
     final Header.Builder builder = new Header.Builder();
     builder.setStartHeaderAction(Action.BACK);
+    // The same title for every state: the host then counts a new one as a refresh.
+    builder.setTitle(getCarContext().getString(R.string.volt_car_trip));
     getCarContext().getOnBackPressedDispatcher().addCallback(this, mOnBackPressedCallback);
     builder.addEndHeaderAction(createDrivingOptionsAction());
     return builder.build();
@@ -216,7 +220,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     {
       if (mMapObject != null)
         builder.addRow(getPlaceDescription());
-      builder.addRow(new Row.Builder()
+      builder.addRow(VoltCarIcons.setIcon(new Row.Builder(), getCarContext(), R.drawable.ic_location_off)
                          .setTitle(getCarContext().getString(R.string.volt_car_position_waiting))
                          .addText(getCarContext().getString(R.string.volt_car_position_check))
                          .build());
@@ -249,6 +253,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     Objects.requireNonNull(mMapObject);
 
     final Row.Builder builder = new Row.Builder();
+    VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_volt_car_pin);
     builder.setTitle(mMapObject.getTitle());
     if (!mMapObject.getPreviewSubtitle().isEmpty())
       builder.addText(mMapObject.getPreviewSubtitle());
@@ -276,7 +281,16 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     builder.addText(distance);
     // In this row, not one of its own: the host only takes a redraw as a refresh when the rows stay the same.
     if (mPreparation.text() != null)
-      builder.addText(mPreparation.text());
+    {
+      final SpannableString text = new SpannableString(mPreparation.text());
+      if (mPreparation.warning())
+        text.setSpan(ForegroundCarColorSpan.create(CarColor.YELLOW), 0, text.length(), SPAN_EXCLUSIVE_EXCLUSIVE);
+      builder.addText(text);
+    }
+    if (mPreparation.warning())
+      VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_volt_warning, CarColor.YELLOW);
+    else
+      VoltCarIcons.setIcon(builder, getCarContext(), R.drawable.ic_volt_car_route);
 
     return builder.build();
   }
@@ -366,7 +380,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
   private Action createDrivingOptionsAction()
   {
     return new Action.Builder()
-        .setIcon(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_settings)).build())
+        .setIcon(VoltCarIcons.tinted(getCarContext(), R.drawable.ic_volt_car_options, CarColor.DEFAULT))
         .setOnClickListener(
             ()
                 -> getScreenManager().pushForResult(

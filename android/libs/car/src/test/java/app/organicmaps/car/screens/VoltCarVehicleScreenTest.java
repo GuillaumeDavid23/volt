@@ -13,6 +13,7 @@ import androidx.car.app.AppManager;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.ScreenManager;
+import androidx.car.app.model.CarColor;
 import androidx.car.app.model.GridItem;
 import androidx.car.app.model.GridTemplate;
 import androidx.car.app.model.ItemList;
@@ -36,6 +37,7 @@ import fr.hexoria.volt.ev.ask.DriverQuestions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import kotlin.Unit;
 import org.junit.After;
 import org.junit.Before;
@@ -205,12 +207,34 @@ public class VoltCarVehicleScreenTest
     for (var item : ((GridTemplate) template.getContentTemplate()).getSingleList().getItems())
     {
       final String title = ((GridItem) item).getTitle().toString();
-      if (title.equals(mContext.getString(R.string.volt_car_category_charging)))
+      if (title.equals(mContext.getString(R.string.volt_car_tile_charging)))
         found.add("charging");
       else if (title.equals(mContext.getString(R.string.category_fuel)))
         found.add("fuel");
     }
     return found;
+  }
+
+  /// An icon without a tint keeps its white strokes, which a light host shows on white.
+  @Test
+  public void everyIconStaysReadableOnALightHost()
+  {
+    final List<Row> summary = List.of(row(0), row(1));
+    tap(1);
+    final List<Row> level = List.of(row(0), row(1), row(2));
+    for (Row row : Stream.concat(summary.stream(), level.stream()).toList())
+    {
+      assertEquals(row.toString(), Row.IMAGE_TYPE_ICON, row.getRowImageType());
+      assertEquals(CarColor.DEFAULT, Objects.requireNonNull(row.getImage()).getTint());
+    }
+    final CategoriesScreen categories = new CategoriesScreen(mContext, mock(OrganicMaps.class), mock(Renderer.class));
+    final MapWithContentTemplate template = (MapWithContentTemplate) categories.onGetTemplate();
+    for (var item : ((GridTemplate) template.getContentTemplate()).getSingleList().getItems())
+    {
+      // Tiles have their own disc: the host must not repaint them in one color.
+      assertEquals(GridItem.IMAGE_TYPE_LARGE, ((GridItem) item).getImageType());
+      assertNull(Objects.requireNonNull(((GridItem) item).getImage()).getTint());
+    }
   }
 
   @Test

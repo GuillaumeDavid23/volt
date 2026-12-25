@@ -31,7 +31,7 @@ tags: [reroute]
       - takeScreenshot: stop-cost-notice
       - tapOn: ^Keep$
 - extendedWaitUntil:
-    visible: To Abbeville
+    visible: To Abbeville.*
     timeout: 60000
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*

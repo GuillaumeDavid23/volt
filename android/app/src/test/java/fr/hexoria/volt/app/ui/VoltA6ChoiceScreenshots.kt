@@ -14,11 +14,17 @@ import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltFuelPlan
 import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargingStation
+import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelPricesInfo
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelStop
 import fr.hexoria.volt.ev.refuel.PumpPrice
@@ -26,6 +32,8 @@ import fr.hexoria.volt.ev.refuel.RefuelAdvisor
 import fr.hexoria.volt.ev.refuel.RefuelPlanner
 import fr.hexoria.volt.ev.trip.DestinationStay
 import fr.hexoria.volt.ev.trip.OnSiteCharge
+import fr.hexoria.volt.ev.trip.StopReplacement
+import fr.hexoria.volt.ev.trip.TripSheet
 import java.io.File
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -80,6 +88,28 @@ class VoltA6ChoiceScreenshots {
         ),
     )
 
+    @Suppress("LongParameterList")
+    private fun replacement(name: String, network: String, kw: Double, extraS: Double, eur: Double?, km: Double) =
+        StopReplacement.Choice(
+            StationOnRoute(
+                ChargingStation(name, name, 0.0, 0.0, kw, setOf(Connector.CCS), network = network, source = "sample"),
+                180.0,
+                km,
+            ),
+            ChargePlan(true, emptyList(), 15.0, 0.0, 0.0),
+            extraS < 600,
+            0.0,
+            extraS,
+            eur?.let { Money.Known(it, Provenance.ESTIMATED) } ?: Money.unknown("price"),
+            0.0,
+        )
+
+    private val replacements = listOf(
+        replacement("Aire de Rouillé Pamproux", "TotalEnergies", 175.0, 180.0, 14.2, 0.0),
+        replacement("Fastned Poitiers", "Fastned", 300.0, 420.0, 13.1, 3.0),
+        replacement("Supercharger Poitiers", "Tesla", 250.0, 660.0, null, 4.0),
+    )
+
     @Before
     fun emptyGarage() = VoltGarage.resetForTests()
 
@@ -120,6 +150,13 @@ class VoltA6ChoiceScreenshots {
         "85-petrol-gauge" to { a -> dialog(a) { VoltFuelLevel.ask(a) {} } },
         "86-petrol-home" to { a -> petrol(a, 21.0) },
         "87-petrol-vehicle" to { a -> VoltA45FinHomeScreenshots().dashboard(a) },
+        "88-charger-details" to { a ->
+            val step = VoltTripSamples.royanInput().sheet!!.steps.filterIsInstance<TripSheet.Step.Charge>().first()
+            dialog(a) { VoltTripPanel.showDetails(a, step) }
+        },
+        "89-replace" to { a ->
+            dialog(a) { VoltReplaceDialog.present(a, "ion", "Ionity Aire de Poitiers Sud", replacements) {} }
+        },
         "83-stay" to { a ->
             dialog(a) { VoltStayDialog.show(a, DestinationStay(OnSiteCharge.YES, 7.4, 180, returnPlanned = true)) }
         },

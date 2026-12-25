@@ -7,4 +7,6 @@
   <string name="volt_charger_closed_then">Fermée à votre passage d’après ses horaires déclarés (%1$s)</string>
   <string name="volt_charger_closed_that_day">Fermée ce jour-là d’après ses horaires déclarés</string>
   <string name="volt_charger_detour_cost">Détour : %1$d km, %2$s, environ %3$s d’énergie</string>
+  <string name="volt_charger_section_before">Avant d’y aller</string>
+  <string name="volt_charger_section_charger">La borne</string>
 </resources>

@@ -116,7 +116,9 @@ L'APK x86_64 se construit et démarre sans modification. L'APK de debug x86_64 p
 
 ## Scénarios Somme hors ligne (`e2e.sh`)
 
-Après le niveau 1, `e2e.sh` place la position à Amiens (`gps.sh`), active le mode avion et lance tous les flows sauf la voix, qui télécharge son modèle. Chaque flow repasse par `flows/sub/locate.yaml`, qui attend une position connue (une distance affichée dans les résultats).
+Après le niveau 1, `e2e.sh` place la position à Amiens (`gps.sh`), active le mode avion et lance tous les flows sauf la voix, qui télécharge son modèle. Chaque flow repasse par `flows/sub/locate.yaml`, qui attend une position connue (une distance affichée dans les résultats). Les flows électriques ajoutent une voiture si le garage est vide (`flows/sub/vehicle.yaml`).
+
+L'app est lancée comme depuis son icône (`MAIN`/`LAUNCHER`). Sans cette action, une installation neuve sautait le premier lancement : jusqu'au 25/12/2026 le niveau 1 ne le voyait donc jamais. Il échoue maintenant si le premier lancement n'apparaît pas.
 
 - `flows/search-somme.yaml` : adresse (« 16 rue Pasteur Le Crotoy »), rue d'Abbeville, village (Saint-Riquier), supermarché à Amiens, boulangerie, borne de recharge avec sa fiche IRVE et « Real-time availability unknown ».
 - `flows/ev-plan.yaml` : batterie saisie à 12 %, itinéraire vers Abbeville, arrêt de recharge annoncé sur le trajet.

@@ -34,7 +34,7 @@ before=$(pid)
 adb shell cmd connectivity airplane-mode enable; sleep 10
 adb shell cmd connectivity airplane-mode disable; sleep 5
 adb shell input keyevent KEYCODE_HOME; sleep 20
-adb shell am start -n "$VOLT_PKG/$VOLT_LAUNCHER" > /dev/null
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" > /dev/null
 flow "guidance survives the network loss and the background" interruptions/position-back.yaml
 [ -n "$before" ] && [ "$(pid)" = "$before" ] || { echo "FAIL the process did not survive" | tee -a "$VOLT_OUT/summary.txt"; fail=1; }
 

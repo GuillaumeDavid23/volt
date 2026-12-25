@@ -1,4 +1,4 @@
-# Electric route plan: a low battery level typed by hand (12 %, Peugeot e-208 profile by default),
+# Electric route plan: a low battery level typed by hand (12 %),
 # then Amiens - Abbeville (50 km) from the simulated position: VoltNav must plan a charging stop and
 # say the battery at arrival is an estimate. Charger availability is never claimed.
 appId: fr.hexoria.volt.debug
@@ -7,7 +7,7 @@ tags: [e2e, maps]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
+- runFlow: sub/vehicle.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
 - tapOn:

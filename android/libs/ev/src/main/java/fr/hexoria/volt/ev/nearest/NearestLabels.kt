@@ -10,23 +10,9 @@ object NearestLabels {
     /** Above this, an open-data power is a unit error (watts written as kW) rather than a real charger. */
     const val MAX_PLAUSIBLE_KW = ChargerChoice.MAX_PLAUSIBLE_KW
 
-    /**
-     * A readable name ([ChargerNames.readable]), else the operator before a « Tohmo/<uuid> » reference with the town,
-     * else the town; null when the row names nothing a driver can read.
-     */
-    fun chargerName(station: ChargingStation): String? {
-        // « Freshmile France/DXDFXN »: a reference without digits is not caught by [ChargerNames.readable].
-        if (!OPERATOR_REF.matches(station.name.trim())) ChargerNames.readable(station)?.let { return it }
-        val town = station.town?.trim()?.ifEmpty { null }?.let(ChargerNames::tidy)
-        val head = station.name.substringBefore('/', "").trim()
-        val op = ChargerNames.operator(head)
-        return when {
-            op != null && town != null -> "$op — $town"
-            else -> op ?: town
-        }
-    }
-
-    private val OPERATOR_REF = Regex("^[\\p{L}][\\p{L} .&'-]*/\\S+$")
+    /** A readable name ([ChargerNames.readable]), else the town; null when the row names nothing a driver can read. */
+    fun chargerName(station: ChargingStation): String? =
+        ChargerNames.readable(station) ?: station.town?.trim()?.ifEmpty { null }?.let(ChargerNames::tidy)
 
     /** Under this road distance the car gets there on any level that is not empty. */
     const val NEAR_KM = 1.0

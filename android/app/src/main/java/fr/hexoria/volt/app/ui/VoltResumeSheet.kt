@@ -20,6 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.ev.trip.ResumeCard
+import fr.hexoria.volt.ev.trip.TripDistance
 
 /**
  * « Resume the trip? » after an interruption: destination, distance and time left, battery when reliable, « Resume »
@@ -144,7 +145,7 @@ object VoltResumeSheet {
 
     /** « 142 km · 2 h 10 · 1 charge left », null when nothing is known. */
     internal fun left(ctx: Context, card: ResumeCard): String? = listOfNotNull(
-        card.remainingKm?.let { ctx.getString(R.string.volt_trip_km, it) },
+        card.remainingKm?.let { ctx.getString(R.string.volt_trip_km, TripDistance.number(it)) },
         card.remainingS?.let { VoltNavTrip.duration(ctx, it) },
         card.chargesLeft.takeIf { it > 0 }?.let {
             ctx.resources.getQuantityString(R.plurals.volt_trip_stops, it, it)

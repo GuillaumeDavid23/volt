@@ -31,7 +31,7 @@ class ResumeCardTest {
         val card = ResumeCard.of(trip(), ResumeLevel.Used(71.6, DataOrigin.MEASURED, 1_000L), charging = false)
         assertEquals("Hôpital", card.destination)
         assertEquals("Arrêt de bus", card.detail)
-        assertEquals(27, card.remainingKm)
+        assertEquals(26.6, card.remainingKm!!, 0.0)
         assertEquals(1_740L, card.remainingS)
         assertEquals(1, card.chargesLeft)
         assertEquals(ResumeCard.Battery(72, estimated = false), card.battery)

@@ -34,7 +34,7 @@ class VoltResumeSheetTest {
     private class FakeTrip(var battery: ResumeCard.Battery?) : VoltResumeSheet.Trip {
         val answers = mutableListOf<String>()
 
-        override fun card() = ResumeCard("Hôpital", "Arrêt de bus", 27, 1_740L, 0, battery, false)
+        override fun card() = ResumeCard("Hôpital", "Arrêt de bus", 27.0, 1_740L, 0, battery, false)
 
         override fun resume() {
             answers += "resume"

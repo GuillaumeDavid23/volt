@@ -60,6 +60,13 @@ class VoltTripSheetViewTest {
         assertEquals("15 % à l'arrivée · 3 recharges", p.text(R.id.volt_trip_arrival))
     }
 
+    /** The guidance says « 1,5 km »: the preparation of the same trip must not round it to « 2 km ». */
+    @Test
+    fun aShortTripIsNotRoundedToWholeKilometres() {
+        val p = panel(VoltTripSamples.searchingInput().copy(routerDriveS = 240, routerKm = 1.5))
+        assertTrue(p.text(R.id.volt_trip_total), "1,5 km" in p.text(R.id.volt_trip_total))
+    }
+
     @Test
     fun routeCardsShowEachOptionTotalAndItsTradeOff() {
         val p = panel(VoltTripSamples.royanInput(routes = 3))

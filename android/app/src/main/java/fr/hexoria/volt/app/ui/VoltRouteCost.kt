@@ -199,7 +199,7 @@ object VoltRouteCost {
         return RouteCostQuote.fuel(
             facts,
             outlook?.fuel?.let { Sourced.estimated(it.averageL100km) },
-            vehicle.tariffs,
+            VoltFuel.tariffs(ctx, vehicle),
         )
     }
 

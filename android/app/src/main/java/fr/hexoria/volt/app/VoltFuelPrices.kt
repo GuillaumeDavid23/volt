@@ -4,11 +4,15 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
+import app.organicmaps.MwmApplication
 import fr.hexoria.volt.app.data.VoltLiveData
+import fr.hexoria.volt.ev.fuel.FuelCode
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelPricesCache
+import fr.hexoria.volt.ev.garage.FuelType
 import java.io.File
 import java.util.concurrent.Executors
+import kotlin.math.floor
 
 /**
  * The fuel prices kept on the phone, read once in the background. The download installs a new file in [cache] then
@@ -22,6 +26,8 @@ object VoltFuelPrices {
 
     /** Screens that may wait at once for the first prices (route cost, fuel plan, guidance). */
     private const val MAX_WAITING = 8
+    private const val USUAL_GRID = 20.0
+    private const val MS_PER_S = 1000L
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -37,6 +43,28 @@ object VoltFuelPrices {
     /** No prices file on the phone, once it was looked for: no station can be named. */
     @get:MainThread
     val missing: Boolean get() = version > 0 && prices == null
+
+    /** The prices already read, without looking for any. */
+    @get:MainThread
+    val loaded: FuelPrices? get() = prices
+
+    private var usualFor: List<Any>? = null
+    private var usual: Double? = null
+
+    /** What a litre of [fuel] usually costs around the car; null without a position or enough recent prices. */
+    @MainThread
+    fun usual(context: Context, fuel: FuelType): Double? {
+        val known = prices ?: return null
+        val here = (context.applicationContext as? MwmApplication)?.locationHelper?.savedLocation ?: return null
+        // About 5 km: worked out again only when the car has gone further, or the prices changed.
+        val key = listOf(version, fuel, floor(here.latitude * USUAL_GRID), floor(here.longitude * USUAL_GRID))
+        if (key != usualFor) {
+            usualFor = key
+            val nowS = System.currentTimeMillis() / MS_PER_S
+            usual = known.typicalNear(here.latitude, here.longitude, FuelCode.of(fuel), nowS)
+        }
+        return usual
+    }
 
     @JvmStatic
     fun cache(context: Context) = FuelPricesCache(File(context.filesDir, DIR))

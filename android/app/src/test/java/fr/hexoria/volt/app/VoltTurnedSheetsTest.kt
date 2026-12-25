@@ -17,7 +17,11 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.nearest.NearestFix
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.util.zip.GZIPOutputStream
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -147,5 +151,38 @@ class VoltTurnedSheetsTest {
         val closed = dialog()
         screen.recreate()
         assertSame("closed: it does not come back", closed, dialog())
+    }
+
+    /** The first look opens on the stations of the map: the prices downloaded meanwhile go on the same lines. */
+    @Test
+    fun thePricesThatComeLaterAreWrittenOnTheOpenList() {
+        val now = System.currentTimeMillis() / 1000
+        val file = "# kind=fuel-prices\tschema=2\tcountry=FR\tcurrency=EUR\tversion=1\tfetched=$now\t" +
+            "latest_price=$now\n# attribution=test\nfr:1\t48.0105\t2.0\t100\t\tE10:1.814:$now\t\t\t\t10000\tVille\n"
+        val bytes = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(file.toByteArray()) } }
+            .toByteArray()
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        val fix = NearestFix(48.0, 2.0, 5.0, 0L, null, null)
+        val snapshot =
+            VoltNearest.Snapshot(VoltNearest.Kind.FUEL, fix, null, FuelType.SP95_E10, null, VoltNearest.request)
+        val unknown = app.getString(R.string.volt_nearest_no_price)
+        val rows = listOf(48.01, 48.02).map { VoltNearest.Row("Station $it", unknown, null, it, 2.0) }
+        VoltNearest.present(screen.get(), snapshot, rows)
+        val list = dialog().findViewById<View>(R.id.volt_nearest_freshness).parent as ViewGroup
+        fun details() = (0 until list.childCount).mapNotNull {
+            list.getChildAt(it).findViewById<TextView>(R.id.volt_nearest_row_detail)?.text?.toString()
+        }
+        assertEquals(listOf(unknown, unknown), details())
+
+        VoltFuelPrices.cache(app).install("FR", bytes.inputStream(), sha)
+        VoltFuelPrices.refresh(app)
+        val end = System.currentTimeMillis() + 10_000
+        while (details().first() == unknown && System.currentTimeMillis() < end) {
+            Thread.sleep(20)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertTrue(details().toString(), "1.814" in details()[0])
+        assertEquals("another station keeps its line", unknown, details()[1])
     }
 }

@@ -25,6 +25,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltForm
+import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.app.ui.VoltSelectors
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
@@ -228,16 +229,35 @@ class VoltGarageFragment : Fragment() {
         val battery = form.findViewById<EditText>(R.id.volt_garage_manual_battery)
         val consumption = form.findViewById<EditText>(R.id.volt_garage_manual_consumption)
         val dc = form.findViewById<EditText>(R.id.volt_garage_manual_dc)
+        val tank = form.findViewById<EditText>(R.id.volt_garage_manual_tank)
+        val fuels = form.findViewById<Spinner>(R.id.volt_garage_manual_fuel)
+        fuels.adapter = VoltSelectors.adapter(ctx, FUELS.map { getString(VoltFuelText.name(it)) }.toTypedArray())
         energy.adapter = VoltSelectors.adapter(ctx, resources.getStringArray(R.array.volt_garage_energy_entries))
         energy.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val kind = ENERGIES[position]
-                for (view in listOf<View>(battery, form.findViewById(R.id.volt_garage_manual_battery_label))) {
-                    view.isVisible = kind.hasBattery
-                }
-                for (view in listOf<View>(dc, form.findViewById(R.id.volt_garage_manual_dc_label))) {
-                    view.isVisible = kind == Powertrain.ELECTRIC
-                }
+                val batteryLabel = form.findViewById<TextView>(R.id.volt_garage_manual_battery_label)
+                val shown = mapOf(
+                    battery to kind.hasBattery,
+                    batteryLabel to kind.hasBattery,
+                    dc to (kind == Powertrain.ELECTRIC),
+                    form.findViewById<View>(R.id.volt_garage_manual_dc_label) to (kind == Powertrain.ELECTRIC),
+                    tank to kind.burnsFuel,
+                    form.findViewById<View>(R.id.volt_garage_manual_tank_label) to kind.burnsFuel,
+                    fuels to kind.choosesFuel,
+                    form.findViewById<View>(R.id.volt_garage_manual_fuel_label) to kind.choosesFuel,
+                )
+                for ((view, visible) in shown) view.isVisible = visible
+                form.findViewById<TextView>(R.id.volt_garage_manual_note).setText(
+                    if (kind.burnsFuel) R.string.volt_garage_manual_fuel_note else R.string.volt_garage_manual_note,
+                )
+                batteryLabel.setText(
+                    if (kind == Powertrain.ELECTRIC) {
+                        R.string.volt_garage_battery_hint
+                    } else {
+                        R.string.volt_garage_battery_plugin_hint
+                    },
+                )
                 form.findViewById<TextView>(R.id.volt_garage_manual_consumption_label).setText(consumptionHint(kind))
             }
 
@@ -265,19 +285,22 @@ class VoltGarageFragment : Fragment() {
                 consumption.isPlausible(perHundredLimits),
                 !kind.hasBattery || battery.isPlausible(TypedLimits.USABLE_KWH),
                 kind != Powertrain.ELECTRIC || dc.isPlausible(TypedLimits.DC_KW),
+                !kind.burnsFuel || tank.isPlausible(TypedLimits.TANK_LITERS),
             )
             if (false in plausible) return@setOnClickListener
             dialog.dismiss()
             add {
                 val id = VoltGarage.newId()
+                val fuel = if (kind.choosesFuel) FUELS[fuels.selectedItemPosition] else FuelType.DIESEL
                 if (kind == Powertrain.ELECTRIC && kwh != null) {
                     val whKm = perHundred?.let { it * WH_KM_PER_KWH_100KM }
                     GarageEntries.manualElectric(id, label, kwh, whKm, dc.typedNumber())
                 } else if (kind == Powertrain.PLUG_IN_HYBRID) {
-                    GarageEntries.manualPlugIn(id, label, FuelType.SP95_E10, kwh, perHundred)
+                    GarageEntries.manualPlugIn(id, label, fuel, kwh, perHundred)
+                        .corrected(tankLiters = tank.typedNumber())
                 } else {
-                    val fuel = if (kind == Powertrain.DIESEL) FuelType.DIESEL else FuelType.SP95_E10
                     GarageEntries.manualFuel(id, label, kind, fuel, perHundred)
+                        .corrected(tankLiters = tank.typedNumber())
                 }
             }
         }
@@ -425,6 +448,12 @@ class VoltGarageFragment : Fragment() {
             Powertrain.HYBRID,
             Powertrain.PLUG_IN_HYBRID,
         )
+
+        /** What a petrol car or a hybrid may run on; some plug-in hybrids are diesels. */
+        private val FUELS = VoltFuelForm.PETROLS + FuelType.DIESEL
+
+        /** A diesel car says its fuel already. */
+        private val Powertrain.choosesFuel get() = burnsFuel && this != Powertrain.DIESEL
 
         private fun consumptionHint(kind: Powertrain): Int = when (kind) {
             Powertrain.ELECTRIC -> R.string.volt_garage_consumption_kwh_hint

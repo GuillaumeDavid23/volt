@@ -188,7 +188,7 @@ object VoltHomeBar {
     private fun nearest(activity: Activity, kind: VoltNearest.Kind): HomeShortcut {
         val charger = kind == VoltNearest.Kind.CHARGER
         return HomeShortcut(
-            if (charger) R.drawable.ic_volt_charging else R.drawable.ic_category_fuel,
+            if (charger) R.drawable.ic_volt_charging else R.drawable.ic_volt_a451_fuel,
             activity.getString(if (charger) R.string.volt_nearest_charger_chip else R.string.volt_nearest_fuel_chip),
             activity.getString(R.string.volt_nearest_chip_hint),
             energy = charger,

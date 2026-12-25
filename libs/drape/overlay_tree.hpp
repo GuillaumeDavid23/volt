@@ -62,8 +62,8 @@ public:
   bool IsNeedUpdate() const;
   void InvalidateOnNextFrame();
 
-  // Volt: |pixelRects| are the parts of the screen where no text along a line may be, until the next call.
-  void SetLineTextObstacles(std::vector<m2::RectF> && pixelRects) { m_lineTextObstacles = std::move(pixelRects); }
+  // Volt: |pixelRects| are the parts of the screen where no overlay that avoids obstacles may be, until the next call.
+  void SetObstacles(std::vector<m2::RectF> && pixelRects) { m_obstacles = std::move(pixelRects); }
 
   void StartOverlayPlacing(ScreenBase const & screen, uint8_t zoomLevel);
   void Add(ref_ptr<OverlayHandle> handle);
@@ -129,7 +129,7 @@ private:
 
   FeatureID m_selectedFeatureID;
 
-  std::vector<m2::RectF> m_lineTextObstacles;
+  std::vector<m2::RectF> m_obstacles;
 
   TDisplacementInfo m_displacementInfo;
   ref_ptr<DebugRenderer> m_debugRectRenderer;

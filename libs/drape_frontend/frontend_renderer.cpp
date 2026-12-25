@@ -1464,7 +1464,7 @@ void FrontendRenderer::BeginUpdateOverlayTree(ScreenBase const & modelView)
 {
   if (m_overlayTree->Frame())
   {
-    m_overlayTree->SetLineTextObstacles(m_routeRenderer->GetArrowPixelRects(modelView));
+    m_overlayTree->SetObstacles(m_routeRenderer->GetArrowPixelRects(modelView));
     m_overlayTree->StartOverlayPlacing(modelView, GetCurrentZoom());
   }
 }

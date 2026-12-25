@@ -39,10 +39,11 @@ internal object VoltStationAccess {
     }
 
     /**
-     * Planner thread: asks again, on the main thread where the router is reached, the stops of a plan whose access is
-     * still unknown, so the stops actually chosen get their check before the alternatives. Null when nothing to ask.
+     * Planner thread: [along] with the router's answer for the [stops] of a plan, asked on the main thread. Null when
+     * they could not be asked.
      */
-    fun askAgain(stops: List<StationOnRoute>): Ticket? = askFromWorker(StationAccess.toAskAgain(stops))
+    fun checked(along: List<StationOnRoute>, stops: List<StationOnRoute>): List<StationOnRoute>? =
+        askFromWorker(stops)?.let { applied(along, it, "access stops") }
 
     /** Planner thread: the router's answer for [stations], asked on the main thread. Null when nothing to ask. */
     fun askFromWorker(stations: List<StationOnRoute>): Ticket? {

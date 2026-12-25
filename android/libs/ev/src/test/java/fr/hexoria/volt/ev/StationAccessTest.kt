@@ -142,6 +142,81 @@ class StationAccessTest {
         assertEquals(listOf("west"), planner.plan(route, 60.0, measured).stops.map { it.stationOnRoute.station.id })
     }
 
+    private fun byRoad(id: String, km: Double, access: AccessCheck, kw: Double = 150.0) = StationOnRoute(
+        ChargingStation(id, id, 0.0, 0.0, kw, setOf(Connector.CCS), source = "t"),
+        km,
+        0.2,
+        nearFastRoad = true,
+        access = access,
+    )
+
+    private fun chosen(stations: List<StationOnRoute>): List<String> {
+        val profile = VehicleProfile.PEUGEOT_E208_2020
+        return EVRoutePlanner(profile, EnergyConsumptionEstimator(profile))
+            .plan((1..250).map { RouteSegment(1.0, 110.0) }, 60.0, stations)
+            .stops.map { it.stationOnRoute.station.id }
+    }
+
+    @Test
+    fun aCheckedNeighbourWinsOverAnAccessToConfirm() {
+        val faster = byRoad("faster", 121.0, AccessCheck.TIMEOUT)
+        val alone = chosen(listOf(faster))
+        assertEquals("without a checked neighbour it stays", listOf("faster"), alone)
+        val other = byRoad("checked", 118.0, AccessCheck.VERIFIED, 100.0)
+        assertEquals(listOf("checked"), chosen(listOf(other, faster)))
+        assertEquals("the doubt was the reason", listOf("faster"), chosen(listOf(other, faster).map(::verified)))
+        // A slow charger costs far more than the doubt: the driver keeps the fast one, said to be confirmed.
+        assertEquals(listOf("faster"), chosen(listOf(byRoad("slow", 118.0, AccessCheck.VERIFIED, 43.0), faster)))
+    }
+
+    private fun verified(s: StationOnRoute) = s.copy(access = AccessCheck.VERIFIED)
+
+    @Test
+    fun aCheckedStationIsNotPrunedByFasterOnesToConfirm() {
+        val crowd = (1..4).map { byRoad("doubt$it", 120.0 + it / 10.0, AccessCheck.TIMEOUT, 100.0) }
+        assertEquals(listOf("checked"), chosen(crowd + byRoad("checked", 120.6, AccessCheck.VERIFIED, 90.0)))
+    }
+
+    @Test
+    fun theDoubtOnlyCountsNextToACheckedStation() {
+        val near = byRoad("near", 100.0, AccessCheck.NOT_ASKED)
+        val far = byRoad("far", 200.0, AccessCheck.NOT_ASKED)
+        assertEquals(
+            setOf("near"),
+            StationAccess.doubtful(listOf(near, far, byRoad("ok", 110.0, AccessCheck.VERIFIED))),
+        )
+        assertTrue(StationAccess.doubtful(listOf(near, far)).isEmpty())
+    }
+
+    /** Settles a plan of one stop, the first station not answered « unreachable », and returns what was asked. */
+    private fun settled(stations: List<StationOnRoute>, answer: (String) -> AccessCheck): Pair<List<String>, String> {
+        val asked = ArrayList<String>()
+        fun plan(from: List<StationOnRoute>) = from.first { it.access != AccessCheck.UNREACHABLE }
+        val (_, stop) = StationAccess.settle(
+            stations,
+            plan(stations),
+            stopsOf = { listOf(it) },
+            ask = { along, stops ->
+                asked += stops.map { it.station.id }
+                along.map { if (it in stops) it.copy(access = answer(it.station.id)) else it }
+            },
+            plan = ::plan,
+        )
+        return asked to stop.station.id
+    }
+
+    @Test
+    fun aChosenStopNobodyAskedAboutIsChecked() {
+        val along = listOf("a", "b", "c").map { byRoad(it, 100.0, AccessCheck.NOT_ASKED) }
+        assertEquals(listOf("a") to "a", settled(along) { AccessCheck.VERIFIED })
+        // The next choice is checked in turn, not only the first.
+        val second = settled(along) { if (it == "a") AccessCheck.UNREACHABLE else AccessCheck.VERIFIED }
+        assertEquals(listOf("a", "b") to "b", second)
+        // A silent router costs one wait.
+        assertEquals(listOf("a") to "a", settled(along) { AccessCheck.TIMEOUT })
+        assertEquals(emptyList<String>() to "a", settled(along.map(::verified)) { AccessCheck.TIMEOUT })
+    }
+
     @Test
     fun encodeKeepsTheOrder() {
         val along = north(130.0).stationsAlong({ _, _, _ -> stations })

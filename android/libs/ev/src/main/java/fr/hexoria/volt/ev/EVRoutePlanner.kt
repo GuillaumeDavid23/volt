@@ -373,8 +373,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 // The cheapest known price of the window competes too, even when a little slower.
                 val cheapest = window.filter { knownPrice(it) != null }.minByOrNull { knownPrice(it)!! }
                 val pinned = window.filter { it.station.id in prefs.pinnedStationIds && it !in kept }
-                val withCheapest = if (cheapest == null || cheapest in kept) kept else kept + cheapest
-                withCheapest + pinned.filterNot { it in withCheapest }
+                // So does the best one with a checked access, when faster ones are all to confirm.
+                val checked = window.filter { it.access == AccessCheck.VERIFIED }
+                    .minWithOrNull(compareBy<StationOnRoute> { rank(it) }.thenByDescending { usefulKw(it) })
+                (kept + listOfNotNull(cheapest, checked) + pinned).distinct()
             }
             .sortedBy { it.routeKm }
     }
@@ -386,6 +388,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val prefs: PlannerPreferences,
         val conditions: TripConditions,
     ) {
+        private val doubtful = StationAccess.doubtful(stations)
         private val nodeKm = listOf(0.0) + stations.map { it.routeKm } + route.lengthKm
         private val destination = nodeKm.size - 1
         private val best = HashMap<Long, Double>()
@@ -546,7 +549,11 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             st.station.network,
             price?.takeIf { it.known }?.eurPerKwh,
             st.detourS(prefs.detourSpeedKmh) / S_PER_MIN,
-        ) + if (st.farSide) FAR_SIDE_PENALTY_S else 0.0
+        ) + when {
+            st.farSide -> FAR_SIDE_PENALTY_S
+            st.station.id in doubtful -> DOUBTFUL_ACCESS_PENALTY_S
+            else -> 0.0
+        }
 
         private fun build(end: Long): ChargePlan {
             val stops = ArrayList<ChargeStop>()
@@ -632,6 +639,12 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
          * A choice penalty only, never driving time.
          */
         const val FAR_SIDE_PENALTY_S = 900.0
+
+        /**
+         * Perceived cost of a charger whose road access is not checked, next to one that is ([StationAccess.doubtful]):
+         * the checked one wins unless it costs ten minutes more. A choice penalty only, never driving time.
+         */
+        const val DOUBTFUL_ACCESS_PENALTY_S = 600.0
 
         /** Typical French fast-charging price per delivered kWh, standing in for an unknown price. */
         const val REFERENCE_EUR_PER_KWH = 0.55

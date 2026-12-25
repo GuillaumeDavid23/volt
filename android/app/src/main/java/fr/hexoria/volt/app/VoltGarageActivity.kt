@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
@@ -14,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -33,6 +33,7 @@ import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.garage.TypedLimits
 import fr.hexoria.volt.ev.range.LearningConfidence
 import fr.hexoria.volt.ev.ui.LevelState
 import java.text.NumberFormat
@@ -214,7 +215,7 @@ class VoltGarageFragment : Fragment() {
         render()
     }
 
-    private fun askManual() {
+    internal fun askManual() {
         val ctx = requireContext()
         val form = LayoutInflater.from(ctx).inflate(R.layout.volt_garage_manual_dialog, null)
         val name = form.findViewById<EditText>(R.id.volt_garage_manual_name)
@@ -222,38 +223,42 @@ class VoltGarageFragment : Fragment() {
         val battery = form.findViewById<EditText>(R.id.volt_garage_manual_battery)
         val consumption = form.findViewById<EditText>(R.id.volt_garage_manual_consumption)
         val dc = form.findViewById<EditText>(R.id.volt_garage_manual_dc)
-        MaterialAlertDialogBuilder(ctx)
+        val dialog = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_other)
             .setView(form)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                val label = name.text.toString().trim().ifEmpty { getString(R.string.volt_garage_default_name) }
-                val perHundred = decimal(consumption)
-                when (val kind = ENERGIES[energy.selectedItemPosition]) {
-                    Powertrain.ELECTRIC -> {
-                        val kwh = decimal(battery)
-                        if (kwh == null) {
-                            Toast.makeText(ctx, R.string.volt_garage_battery_required, Toast.LENGTH_LONG).show()
-                            return@setPositiveButton
-                        }
-                        add { g ->
-                            GarageEntries.manualElectric(
-                                VoltGarage.newId(),
-                                label,
-                                kwh,
-                                perHundred?.let { it * WH_KM_PER_KWH_100KM },
-                                decimal(dc),
-                            )
-                        }
-                    }
-
-                    else -> add { g ->
-                        val fuel = if (kind == Powertrain.DIESEL) FuelType.DIESEL else FuelType.SP95_E10
-                        GarageEntries.manualFuel(VoltGarage.newId(), label, kind, fuel, perHundred)
-                    }
-                }
-            }
+            .setPositiveButton(R.string.ok, null)
             .setNegativeButton(R.string.cancel, null)
             .show()
+        // Not the dialog's own listener: it would close the form, and lose what was typed, when a figure is missing.
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val label = name.text.toString().trim().ifEmpty { getString(R.string.volt_garage_default_name) }
+            val perHundred = consumption.typedNumber()
+            val kind = ENERGIES[energy.selectedItemPosition]
+            val kwh = battery.typedNumber()
+            if (kind == Powertrain.ELECTRIC && kwh == null) {
+                battery.error = getString(R.string.volt_garage_battery_required)
+                battery.requestFocus()
+                return@setOnClickListener
+            }
+            val perHundredLimits =
+                if (kind == Powertrain.ELECTRIC) TypedLimits.KWH_PER_100KM else TypedLimits.LITERS_PER_100KM
+            val plausible = listOf(
+                consumption.isPlausible(perHundredLimits),
+                kind != Powertrain.ELECTRIC || battery.isPlausible(TypedLimits.USABLE_KWH),
+                kind != Powertrain.ELECTRIC || dc.isPlausible(TypedLimits.DC_KW),
+            )
+            if (false in plausible) return@setOnClickListener
+            dialog.dismiss()
+            add {
+                if (kind == Powertrain.ELECTRIC && kwh != null) {
+                    val whKm = perHundred?.let { it * WH_KM_PER_KWH_100KM }
+                    GarageEntries.manualElectric(VoltGarage.newId(), label, kwh, whKm, dc.typedNumber())
+                } else {
+                    val fuel = if (kind == Powertrain.DIESEL) FuelType.DIESEL else FuelType.SP95_E10
+                    GarageEntries.manualFuel(VoltGarage.newId(), label, kind, fuel, perHundred)
+                }
+            }
+        }
     }
 
     /** Name and figures in one form; a typed value becomes « saisie par vous », the others keep their source. */
@@ -277,24 +282,37 @@ class VoltGarageFragment : Fragment() {
             )
         }
         val fuel = vehicle.fuel?.let { VoltFuelForm(form, vehicle, ::field) }
-        MaterialAlertDialogBuilder(ctx)
+        val dialog = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_edit)
             .setView(android.widget.ScrollView(ctx).apply { addView(form) })
-            .setPositiveButton(R.string.ok) { _, _ ->
-                val label = name.text.toString().trim().ifEmpty { vehicle.name }
-                val heating = if (heater == null) vehicle.heater else HEATER_CHOICES[heater.selectedItemPosition]
-                val fixed = vehicle.copy(name = label, heater = heating)
-                    .corrected(liters100km = liters?.let(::decimal))
-                val charged = battery?.applyTo(fixed) ?: fixed
-                VoltGarage.update(ctx) { it.put(charged.let { v -> fuel?.applyTo(v) ?: v }) }
-                render()
-            }
+            .setPositiveButton(R.string.ok, null)
             .setNegativeButton(R.string.cancel, null)
             .setNeutralButton(R.string.volt_garage_prices) { _, _ ->
                 VoltGarage.get(ctx).vehicles.firstOrNull { it.id == vehicle.id }
                     ?.let { fr.hexoria.volt.app.ui.VoltTariffsDialog.show(ctx, it) { render() } }
             }
             .show()
+        // The form stays open on a mistyped figure, with the others as typed.
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val plausible = listOf(
+                liters?.isPlausible(TypedLimits.LITERS_PER_100KM) != false,
+                fuel?.isPlausible() != false,
+                battery?.isPlausible() != false,
+            )
+            if (false in plausible) return@setOnClickListener
+            dialog.dismiss()
+            val label = name.text.toString().trim().ifEmpty { vehicle.name }
+            VoltGarage.update(ctx) { garage ->
+                // On the vehicle as it is now: what it learned, or forgot, while the form was open stays so.
+                garage.edit(vehicle.id) { now ->
+                    val heating = if (heater == null) now.heater else HEATER_CHOICES[heater.selectedItemPosition]
+                    val fixed = now.copy(name = label, heater = heating).corrected(liters100km = liters?.typedNumber())
+                    val charged = battery?.applyTo(fixed) ?: fixed
+                    fuel?.applyTo(charged) ?: charged
+                }
+            }
+            render()
+        }
     }
 
     /** Heat pump or not: the driver's answer replaces the catalogue (UNKNOWN for the e-208, sold with or without). */
@@ -391,6 +409,7 @@ class VoltGarageFragment : Fragment() {
                     else -> value.toString()
                 },
             )
+            rememberShown()
         }
         parent.addView(edit)
         return edit
@@ -410,9 +429,6 @@ class VoltGarageFragment : Fragment() {
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
-
-    private fun decimal(field: EditText): Double? =
-        field.text.toString().trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
 
     private fun number(value: Double): String =
         NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(value)

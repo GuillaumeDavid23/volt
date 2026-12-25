@@ -219,7 +219,7 @@ class SpeechQueue(private val nowMs: () -> Long) {
         val urgent = entries.values.any { it.state == State.READY && it.request.key.kind.priority >= URGENT_PRIORITY }
         if (!urgent) return false
         out += SpeechAction.Stop(current.request)
-        if (current.request.key.kind.isEv && !current.replayed) {
+        if (current.request.key.kind.isAdvice && !current.replayed) {
             current.replayed = true
             current.state = State.READY
         } else {

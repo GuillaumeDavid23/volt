@@ -212,6 +212,8 @@ object VoltTesters {
         apply: (Map<*, *>) -> Unit = {},
     ): TesterReply {
         if (access(context) != access) return TesterReply.Unreachable
+        // Asked without its key, the server would refuse, and the refusal would end the participation for good.
+        if (access.key.isEmpty() && TesterStore(context).keyLocked) return TesterReply.Unreachable
         val reply = client.request(access.device, access.key)
         synchronized(identity) {
             if (access(context) != access) return TesterReply.Unreachable
@@ -253,7 +255,12 @@ object VoltTesters {
     fun appeal(context: Context, message: String): TesterReply =
         call(context, request = { login, key -> appeal(login, key, message) }) { keep(context, it) }
 
-    private fun flush(context: Context): Boolean {
+    /** One at a time: a replaced worker may still be in its last request. */
+    private fun flush(context: Context): Boolean = synchronized(sending) { flushAlone(context) }
+
+    private val sending = Any()
+
+    private fun flushAlone(context: Context): Boolean {
         if (leaving(context)) return settle(context)
         if (!settle(context)) {
             VoltTelemetryHost.sendChoice(context) // the levels kept go on: the server must know the others stopped
@@ -333,6 +340,7 @@ object VoltTesters {
         VoltTelemetryHost.apply()
         background({
             if (what != Withdrawal.TELEMETRY) outbox(app).clear()
+            VoltDataExport.forget(app)
             settle(app)
         }) { confirmed ->
             if (!confirmed && active(app)) send(app)
@@ -403,7 +411,10 @@ object VoltTesters {
         TesterStore(app).clear()
         VoltTelemetryHost.apply()
         workManager(app)?.cancelUniqueWork(SYNC_WORK)
-        io.execute { outbox(app).clear() }
+        io.execute {
+            outbox(app).clear()
+            VoltDataExport.forget(app)
+        }
     }
 
     /** Once a day with a network. Called at application start. */
@@ -416,9 +427,10 @@ object VoltTesters {
         workManager(context)?.enqueueUniquePeriodicWork(SYNC_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
+    /** A new try at once: behind the one before, it would wait for the end of its back-off, hours after failures. */
     private fun send(context: Context) {
         val request = OneTimeWorkRequestBuilder<SendWorker>().setConstraints(online()).build()
-        workManager(context)?.enqueueUniqueWork(SEND_WORK, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        workManager(context)?.enqueueUniqueWork(SEND_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 
     private fun online() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()

@@ -29,6 +29,9 @@ class TesterStore(context: Context) {
         get() = SecretBox.read(sp, KEY_KEY)
         set(v) = SecretBox.write(sp, KEY_KEY, v)
 
+    /** [key] is there, but the phone cannot open it now. */
+    val keyLocked: Boolean get() = SecretBox.locked(sp, KEY_KEY)
+
     var profile: TesterProfile?
         get() = TesterProfile.decode(sp.getString(KEY_PROFILE, null))
         set(v) = sp.edit { putString(KEY_PROFILE, v?.encode()) }

@@ -13,9 +13,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.annotation.DrawableRes
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmActivity
 import app.organicmaps.R
@@ -78,8 +82,21 @@ class VoltTesterFragment : Fragment() {
         HOME(R.id.volt_testers_home),
     }
 
+    /** Survives a rotation: the server gives a transfer code once. */
+    class Transfer : ViewModel() {
+        internal val code = MutableLiveData<String?>()
+    }
+
     private lateinit var store: TesterStore
     private lateinit var page: Page
+    private val transfer by lazy { ViewModelProvider(this)[Transfer::class.java] }
+
+    /** « My sharing » opened from the tester's page goes back to it. */
+    private val back = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            view?.let { show(it, Page.HOME) }
+        }
+    }
     private val onlyShare: Boolean
         get() = activity?.intent?.getBooleanExtra(VoltTesterActivity.EXTRA_SHARE, false) == true
     private val firstRun: Boolean
@@ -106,6 +123,8 @@ class VoltTesterFragment : Fragment() {
         }
         savedInstanceState?.getString(KEY_PAGE)?.let { page = Page.valueOf(it) }
         if (savedInstanceState == null && !VoltTesters.leaving(ctx)) readLink(view)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
+        transfer.code.observe(viewLifecycleOwner) { it?.let(::showTransfer) }
         show(view, page)
     }
 
@@ -128,6 +147,8 @@ class VoltTesterFragment : Fragment() {
 
     internal fun show(view: View, p: Page) {
         page = p
+        back.isEnabled =
+            p == Page.SHARE && !onlyShare && !firstRun && store.welcomed && VoltTesters.tester(view.context)
         Page.entries.forEach { view.findViewById<View>(it.id).isVisible = it == p }
         (view as ScrollView).scrollTo(0, 0)
         fillOldRequest(view)
@@ -399,7 +420,7 @@ class VoltTesterFragment : Fragment() {
             R.drawable.ic_volt_set_link,
             R.string.volt_testers_transfer,
             R.string.volt_testers_transfer_text,
-        ) { transfer() }
+        ) { askTransfer() }
         row(
             view.findViewById(R.id.volt_home_export),
             R.drawable.ic_volt_set_privacy,
@@ -629,7 +650,8 @@ class VoltTesterFragment : Fragment() {
             card.findViewById<View>(R.id.volt_mine_delete).setOnClickListener {
                 confirm(R.string.volt_testers_mine_delete_title, R.string.volt_testers_mine_delete_text) { app ->
                     VoltTesters.background({ VoltTesters.eraseReport(app, r.id) }) { erased ->
-                        finished(app, erased, R.string.volt_testers_mine_deleted)
+                        // Unlike the data of the whole phone, one report is not asked for again by itself.
+                        finished(app, erased, R.string.volt_testers_mine_deleted, R.string.volt_testers_failed)
                         this.view?.takeIf { erased && page == Page.HOME }?.let(::refresh)
                     }
                 }
@@ -646,18 +668,22 @@ class VoltTesterFragment : Fragment() {
         else -> R.string.volt_testers_state_new
     }
 
-    private fun transfer() {
+    private fun askTransfer() {
         val app = requireContext().applicationContext
+        val model = transfer // this screen may be another one when the answer comes
         VoltTesters.background({ VoltTesters.call(app) { login, key -> transfer(login, key) } }) { reply ->
-            val ctx = context ?: return@background
             val code = ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.get("code") as? String
-            val text = code?.let { getString(R.string.volt_testers_transfer_code, TesterCode.show(it)) }
-            MaterialAlertDialogBuilder(ctx)
-                .setTitle(R.string.volt_testers_transfer)
-                .setMessage(text ?: getString(R.string.volt_testers_failed))
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            if (code != null) model.code.value = code else toast(R.string.volt_testers_failed)
         }
+    }
+
+    private fun showTransfer(code: String) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.volt_testers_transfer)
+            .setMessage(getString(R.string.volt_testers_transfer_code, TesterCode.show(code)))
+            .setPositiveButton(android.R.string.ok) { _, _ -> transfer.code.value = null }
+            .setOnCancelListener { transfer.code.value = null }
+            .show()
     }
 
     // ---- the tester's data -----------------------------------------------------------------------------------------

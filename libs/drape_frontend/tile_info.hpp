@@ -30,6 +30,8 @@ public:
 
 private:
   void ReadFeatureIndex(MapDataProvider const & model);
+  // Features one level deeper than the tile that may be the places to name on it.
+  std::vector<FeatureID> ReadPlaceCandidates(MapDataProvider const & model) const;
   bool DoNeedReadIndex() const;
 
   int GetZoomLevel() const;

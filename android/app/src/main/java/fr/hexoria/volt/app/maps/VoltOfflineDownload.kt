@@ -15,6 +15,7 @@ import androidx.preference.PreferenceManager
 import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.MapPart
@@ -33,7 +34,8 @@ import java.util.concurrent.CopyOnWriteArraySet
  *
  * Cut, the job goes on by itself: when the network is back, after a growing wait while the app is alive, and at the
  * next start. A region the user paused stays so until the user resumes it or asks for it again: another region asked
- * for, the network, an invitation or a new start do not wake it. Main thread only.
+ * for, the network, an invitation or a new start do not wake it. Nothing goes on by itself with maps over mobile data
+ * that the user did not accept: they wait for the Wi-Fi. Main thread only.
  */
 object VoltOfflineDownload {
     fun interface Listener {
@@ -72,9 +74,13 @@ object VoltOfflineDownload {
     private var resumed = false
     private var retryPosted = false
 
+    /** The maps left wait for the Wi-Fi, or for the user to accept the mobile data. */
+    var waitingForWifi = false
+        private set
+
     private val retry = Runnable {
         retryPosted = false
-        goOn()
+        goOn(alone = true)
     }
 
     /** The download shown now, null when there is none. */
@@ -102,7 +108,7 @@ object VoltOfflineDownload {
         mapsKnown = true
         if (resumed) return
         resumed = true
-        if (going()) goOn() else render()
+        if (going()) goOn(alone = true) else render()
     }
 
     /** The job of the user: its packs are wanted before its maps are there, its paused regions wait. */
@@ -146,8 +152,12 @@ object VoltOfflineDownload {
     fun accessGranted(context: Context) {
         errors.clear()
         failures = 0
-        if (going()) goOn() else VoltDataManager.keepUpToDate(context)
+        if (going()) goOn(alone = true) else VoltDataManager.keepUpToDate(context)
     }
+
+    /** [regions] are those waiting for the Wi-Fi, not only another download going on beside them. */
+    fun waitsForWifi(regions: Set<String>): Boolean = waitingForWifi &&
+        waiting(regions).let { left -> left.isNotEmpty() && left.none { MapManager.nativeGetStatus(it) in QUEUED } }
 
     /** What the user can expect of the detailed search in [region], whether it belongs to a download or not. */
     fun search(region: String): SearchPart {
@@ -179,14 +189,26 @@ object VoltOfflineDownload {
 
     private fun going() = !job?.active.isNullOrEmpty()
 
-    private fun goOn() {
+    /** [alone]: without the user, who then was not asked about mobile data. */
+    private fun goOn(alone: Boolean = false) {
         val j = job ?: return
         stopRetrying()
         val left = waiting(j.active)
-        if (left.isNotEmpty()) startMaps(left.toTypedArray())
+        waitingForWifi = alone && left.isNotEmpty() && mobileDataNotAccepted()
+        if (waitingForWifi) {
+            pausing = true
+            left.forEach { MapManager.nativePause(it) }
+            pausing = false
+        } else {
+            left.filterNot { MapManager.nativeGetStatus(it) in QUEUED }.toTypedArray()
+                .let { if (it.isNotEmpty()) startMaps(it) }
+        }
         app?.let(VoltDataManager::downloadRegions)
         render()
     }
+
+    private fun mobileDataNotAccepted() =
+        ConnectionState.INSTANCE.isMobileConnected && !MapManager.nativeIsDownloadOn3gEnabled()
 
     private fun startMaps(ids: Array<String>) {
         val context = app ?: return
@@ -217,6 +239,7 @@ object VoltOfflineDownload {
             val joined = leaves.filter { it.newStatus in QUEUED && asked(it.countryId) }.map { it.countryId }
             // Cancelled or deleted from another screen.
             val left = leaves.filter { it.newStatus in ABSENT && it.countryId in before?.active.orEmpty() }
+                .filterNot { waitingForWifi }
                 .map { it.countryId }
                 .filterNot { MapManager.nativeHasLatestVersion(it) }.toSet() // the contour lines alone are missing
             if (joined.isNotEmpty() || left.isNotEmpty()) change(before, joined, left)
@@ -253,6 +276,7 @@ object VoltOfflineDownload {
         bytes = SearchBytes()
         errors.clear()
         failures = 0
+        waitingForWifi = false
     }
 
     private fun save(new: OfflineJob?) {
@@ -333,9 +357,11 @@ object VoltOfflineDownload {
     /** Tries again by itself while something is missing that only the network or the server can give. */
     private fun follow(v: OfflineView?) {
         val serverMissing = v?.needsServer == true
-        if (serverMissing || v?.needsWifi == true || behind()) {
+        // While it runs too: the phone may leave the Wi-Fi, with maps still in the queue.
+        val expecting = v != null && (v.needsWifi || v.status == OfflineStatus.RUNNING)
+        if (serverMissing || expecting || behind()) {
             watchNetwork()
-        } else if (v?.status != OfflineStatus.RUNNING) {
+        } else {
             unwatchNetwork()
         }
         if (!serverMissing) {
@@ -381,7 +407,7 @@ object VoltOfflineDownload {
 
     private fun onNetwork() {
         failures = 0
-        if (going() && job !== finished) goOn() else app?.let(VoltDataManager::keepUpToDate)
+        if (going() && job !== finished) goOn(alone = true) else app?.let(VoltDataManager::keepUpToDate)
     }
 
     private fun unwatchNetwork() {

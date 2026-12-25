@@ -55,6 +55,29 @@ servent à comparer, pas à prévoir la fluidité d'un téléphone.
 
 L'écart de mémoire est plus petit que celui entre deux passages d'une même version.
 
+## Revue du 25/12
+
+Défauts vus sur les rendus PC, corrigés et rendus à nouveau :
+
+- **La nuit, les bâtiments se confondaient avec le sol.** Façades et toits sont maintenant plus clairs que le sol, et leur
+  couche moins transparente (`building_light.hpp`). Le jour ne change pas.
+- **Des noms de rue étaient écrits sur la flèche de manœuvre**, au départ et à l'arrivée surtout. Un nom de rue n'est plus
+  posé sur la flèche ; il reste ailleurs sur le tracé. Icônes, feux et numéros de route ne changent pas.
+- **Les bâtiments disparaissaient en une image** quand l'appareil est en retard. Ils s'abaissent et s'effacent maintenant
+  en 0,6 s, reviennent de la même façon, et leur image intermédiaire n'est plus calculée quand ils sont cachés.
+- **Les ombres disparaissaient en une image** : même effacement progressif. Elles reviennent de la même façon quand la carte
+  n'est plus en suivi. Testé en C++ seulement.
+- **Aucun village nommé sur la vue d'un long trajet** (zoom 10). Les cartes actuelles les rangent au zoom 11 : le moteur lit
+  maintenant ces noms un niveau plus tôt (`TileInfo::ReadPlaceCandidates`), pour les villages d'au moins 1 500 habitants.
+  Aucune carte à régénérer. La prochaine génération les rangera au zoom 10 (`visibility.txt`).
+- **Des numéros d'autoroute perdaient leur fond rouge**, texte blanc illisible. Quand une carte venait d'être installée,
+  l'ancienne lecture d'une tuile pouvait se mêler à la nouvelle : routes dessinées deux fois, étiquettes en double. Une
+  tuile invalidée revient maintenant avec une nouvelle génération (`ReadManager::Invalidate`), et l'ancienne est écartée.
+  Fond présent sur 6 rendus sur 6, contre 1 sur 4 avant.
+
+Gardé tel quel : un nom de rue peut passer sur le tracé hors des flèches. Le nom de la rue suivie est utile, et le tracé
+reste visible autour des lettres.
+
 ## Reste à faire
 
 - Émulateur puis téléphone : jour, nuit, portrait, paysage, texte à 200 %, virages rapprochés, trois thèmes.

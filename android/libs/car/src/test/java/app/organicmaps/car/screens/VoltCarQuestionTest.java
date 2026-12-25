@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -180,6 +181,17 @@ public class VoltCarQuestionTest
     tap(1);
     assertEquals(List.of(new DriverQuestion.ConfirmLevel(62)), mLevels);
     assertEquals(List.of(), mAnswers);
+  }
+
+  /// The level screen is open, the question still waits: other alerts may show.
+  @Test
+  public void anAlertClosedByItsButtonIsNoLongerVisible()
+  {
+    ask(new DriverQuestion.ConfirmLevel(62));
+    assertTrue(mQuestion.isVisible());
+    mVisible.getCallbackDelegate().sendDismiss(new OnDoneCallback() {});
+    ShadowLooper.idleMainLooper();
+    assertFalse(mQuestion.isVisible());
   }
 
   @Test

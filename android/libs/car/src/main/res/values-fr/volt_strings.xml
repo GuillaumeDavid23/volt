@@ -81,4 +81,6 @@
   <string name="volt_car_level_enter">Indiquer la batterie</string>
   <string name="volt_car_position_lost">⚠ Position perdue</string>
   <string name="volt_car_position_lost_toast">Position perdue. Le guidage reprendra dès son retour.</string>
+  <string name="volt_car_options_next_route">Options enregistrées. Elles s’appliqueront au prochain calcul d’itinéraire.</string>
+  <string name="volt_car_destination_while_navigating">Terminez d’abord le guidage pour choisir une autre destination.</string>
 </resources>

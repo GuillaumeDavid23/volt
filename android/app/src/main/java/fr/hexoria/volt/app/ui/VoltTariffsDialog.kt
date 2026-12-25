@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,8 +27,9 @@ private typealias Reader = (EnergyTariffs, Long) -> EnergyTariffs
  * price for a combustion one. Fields are prefilled with the driver's price or the labelled indicative one.
  */
 object VoltTariffsDialog {
+    /** The form shown; [onSaved] must not hold a screen that is made again when the phone is turned. */
     @JvmStatic
-    fun show(ctx: Context, vehicle: GarageVehicle, onSaved: () -> Unit) {
+    fun show(ctx: Context, vehicle: GarageVehicle, onSaved: () -> Unit): View {
         val form = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             val pad = resources.getDimensionPixelSize(R.dimen.volt_space_l)
@@ -39,13 +41,21 @@ object VoltTariffsDialog {
         )
         val tollClass = tollClassField(form, vehicle)
         form.addView(label(ctx, ctx.getString(R.string.volt_tariff_note)))
-        MaterialAlertDialogBuilder(ctx)
+        val dialog = MaterialAlertDialogBuilder(ctx)
             .setTitle(ctx.getString(R.string.volt_tariff_title, vehicle.name))
             .setView(ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->
                 val now = System.currentTimeMillis()
-                val tariffs = readers.fold(vehicle.tariffs) { acc, read -> read(acc, now) }
-                VoltGarage.update(ctx) { it.put(vehicle.copy(tariffs = tariffs, tollClass = tollClass())) }
+                VoltGarage.update(ctx) { garage ->
+                    garage.edit(vehicle.id) { v ->
+                        v.copy(
+                            tariffs = readers.fold(v.tariffs) { acc, read ->
+                                read(acc, now)
+                            },
+                            tollClass = tollClass(),
+                        )
+                    }
+                }
                 onSaved()
             }
             .setNegativeButton(R.string.cancel, null)
@@ -58,6 +68,10 @@ object VoltTariffsDialog {
                 }
             }
             .show()
+        VoltTurnedForm.keep(dialog, form) { turned ->
+            VoltGarage.get(turned).vehicles.firstOrNull { it.id == vehicle.id }?.let { show(turned, it, onSaved) }
+        }
+        return form
     }
 
     private fun electricFields(form: LinearLayout, t: EnergyTariffs): Reader {

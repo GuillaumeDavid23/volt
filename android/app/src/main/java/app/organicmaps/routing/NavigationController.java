@@ -37,6 +37,8 @@ import app.organicmaps.util.WindowInsetUtils;
 import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.widget.menu.NavMenu;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import fr.hexoria.volt.app.VoltGuidanceSignal;
+import fr.hexoria.volt.ev.nav.GuidanceSignal;
 
 public class NavigationController implements TrafficManager.TrafficCallback, NavMenu.NavMenuListener
 {
@@ -105,6 +107,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mSpeedView = mTopFrame.findViewById(R.id.nav_speed_limit);
     mSpeedController = new CombinedSpeedViewController(mSpeedView);
     updateCurrentSpeed();
+    VoltGuidanceSignal.observe(activity, this::onPositionLostOrBack);
 
     // Blank rectangle below the navbar that hides menu content behind it.
     final View navigationBarBackground = mFrame.findViewById(R.id.nav_bottom_sheet_nav_bar);
@@ -203,6 +206,15 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     if (info == null)
       return;
 
+    // Volt: no position, or off the route: said so, instead of the last figures or a « straight on » made up.
+    final GuidanceSignal signal = VoltGuidanceSignal.of(info);
+    mNextTurnImage.setAlpha(signal == GuidanceSignal.LIVE ? 1f : 0.4f);
+    if (signal != GuidanceSignal.LIVE)
+    {
+      showSignal(signal, info);
+      return;
+    }
+
     if (isPedestrian)
       updatePedestrian(info);
     else
@@ -210,6 +222,33 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
     updateStreetView(info);
     mNavMenu.update(info);
+  }
+
+  // Volt: the bottom panel keeps its last figures, dimmed: those of a route being replaced count from its start.
+  private void showSignal(@NonNull GuidanceSignal signal, @NonNull RoutingInfo info)
+  {
+    final String title = VoltGuidanceSignal.title(mFrame.getContext(), signal);
+    final String hint = VoltGuidanceSignal.hint(mFrame.getContext(), signal, info);
+    if (signal != GuidanceSignal.POSITION_LOST)
+      mNextTurnImage.setImageResource(R.drawable.ic_volt_route);
+    mNextTurnDistance.setText(title);
+    ((View) mNextTurnImage.getParent()).setContentDescription(title + ". " + hint);
+    UiUtils.setTextAndShow(mNextStreet, hint);
+    UiUtils.hide(mManeuverTextView, mNextNextTurnFrame);
+    mLanesView.setLanes(null);
+    mSpeedController.setSpeedLimit(null);
+    mSpeedController.setAlertForced(false);
+    if (signal == GuidanceSignal.POSITION_LOST)
+      UiUtils.hide(mSpeedView);
+    else
+      updateCurrentSpeed();
+    mNavMenu.showOutdated();
+  }
+
+  private void onPositionLostOrBack()
+  {
+    if (RoutingController.get().isNavigating() && UiUtils.isVisible(mFrame))
+      update(Framework.nativeGetRouteFollowingInfo());
   }
 
   private void updateStreetView(@NonNull RoutingInfo info)

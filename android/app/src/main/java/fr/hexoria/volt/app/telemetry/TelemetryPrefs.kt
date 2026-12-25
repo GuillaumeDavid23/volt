@@ -148,7 +148,7 @@ class TelemetryPrefs(context: Context) {
 
     val crashReportsSinceMs: Long get() = prefs.getLong(KEY_CRASH_GRANTED_AT, Long.MAX_VALUE)
 
-    /** Incident files already accepted by the server (their stems). */
+    /** Incident files the server accepted, or refused for good (their stems): never sent again. */
     var sentReports: Set<String>
         get() = prefs.getStringSet(KEY_SENT_REPORTS, emptySet()).orEmpty().toSet()
         set(value) = prefs.edit { putStringSet(KEY_SENT_REPORTS, value) }

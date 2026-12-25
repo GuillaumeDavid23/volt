@@ -353,4 +353,25 @@ UNIT_CLASS_TEST(ReadCoverageFixture, ReadCancellation_ExplicitInvalidationAdvanc
   Stop();
   CheckLifecycle();
 }
+UNIT_CLASS_TEST(ReadCoverageFixture, ReadCancellation_InvalidatedTileComesBackInNewGeneration)
+{
+  Update({m_a, m_b});
+  TEST(WaitForReads(2), ());
+  auto const oldA = FindRead(m_a);
+
+  m_reader.Invalidate({m_a});
+  Update({m_a, m_b});
+  TEST(WaitForReads(4), ());
+  TEST_EQUAL(m_receiver.m_started.size(), 4, ());
+  for (size_t i = 2; i < 4; ++i)
+    TEST_LESS(oldA.m_generation, m_receiver.m_started[i].m_generation,
+              ("The frontend can't tell the queued geometry of the old read from the new one"));
+
+  auto const revision = m_reader.GetCancellationRevision();
+  m_reader.Invalidate({df::TileKey(5, 5, 15)});
+  Update({m_a, m_b});
+  TEST_EQUAL(m_reader.GetCancellationRevision(), revision, ("Nothing was dropped, nothing is read again"));
+  Stop();
+  CheckLifecycle();
+}
 }  // namespace read_cancellation_tests

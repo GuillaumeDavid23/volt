@@ -1,11 +1,13 @@
 package fr.hexoria.volt.app.testers
 
 import android.content.Intent
+import android.location.Location
 import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
@@ -14,13 +16,19 @@ import com.sun.net.httpserver.HttpServer
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.onboarding.VoltFirstRun
 import fr.hexoria.volt.app.onboarding.VoltFirstRunActivity
+import fr.hexoria.volt.app.telemetry.TelemetryPrefs
+import fr.hexoria.volt.ev.testers.ReportCategory
+import fr.hexoria.volt.ev.testers.SentReport
+import fr.hexoria.volt.ev.testers.Suspension
 import fr.hexoria.volt.ev.testers.TesterClient
+import fr.hexoria.volt.ev.testers.UserProfile
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /** Run on both test builds: testGoogleDebugUnitTest (private APK) and testGooglePlaytestUnitTest (Google Play). */
 @RunWith(RobolectricTestRunner::class)
@@ -129,6 +138,146 @@ class VoltTesterScreenTest {
             VoltTesters.client = real
             http.stop(0)
         }
+    }
+
+    /** Nothing asks again by itself for one report: the tester must not believe it is taken care of. */
+    @Test
+    fun aReportNotDeletedIsSaidSo() {
+        TesterStore(app).device = "d-1"
+        TesterStore(app).key = "key"
+        TesterStore(app).welcomed = true
+        val real = VoltTesters.client
+        VoltTesters.client = TesterClient("http://127.0.0.1:1") { it } // nobody there
+        try {
+            val activity = screen(first = false)
+            val fragment = activity.supportFragmentManager.fragments.filterIsInstance<VoltTesterFragment>().single()
+            idle()
+            shadowOf(Looper.getMainLooper()).idle()
+            val sent = SentReport("r-1", 1L, ReportCategory.OTHER, "", "new", null, null)
+            fragment.fillReports(fragment.requireView(), listOf(sent))
+            fragment.requireView().findViewById<View>(R.id.volt_mine_delete).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            val ask = ShadowDialog.getLatestDialog() as AlertDialog
+            ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            idle()
+            shadowOf(Looper.getMainLooper()).idle()
+            val told = ShadowDialog.getLatestDialog() as AlertDialog
+            assertEquals(
+                app.getString(R.string.volt_testers_failed),
+                told.findViewById<TextView>(android.R.id.message)!!.text.toString(),
+            )
+        } finally {
+            VoltTesters.client = real
+        }
+    }
+
+    private fun tester() = TesterStore(app).run {
+        device = "d-1"
+        key = "key"
+        welcomed = true
+    }
+
+    /** Every request gets [body] with 200, or no answer at all. */
+    private fun answering(body: String?, block: () -> Unit) {
+        val real = VoltTesters.client
+        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        http.createContext("/") {
+            it.requestBody.readBytes()
+            if (body != null) {
+                it.sendResponseHeaders(HttpURLConnection.HTTP_OK, body.length.toLong())
+                it.responseBody.write(body.toByteArray())
+            }
+            it.close()
+        }
+        http.start()
+        VoltTesters.client = TesterClient("http://127.0.0.1:${http.address.port}") { it }
+        try {
+            block()
+        } finally {
+            settle()
+            VoltTesters.client = real
+            http.stop(0)
+        }
+    }
+
+    private fun settle() = repeat(2) {
+        shadowOf(Looper.getMainLooper()).idle()
+        idle()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun message() = (ShadowDialog.getLatestDialog() as? AlertDialog)?.takeIf { it.isShowing }
+        ?.findViewById<TextView>(android.R.id.message)?.text?.toString().orEmpty()
+
+    @Test
+    fun theTransferCodeOutlivesARotation() {
+        tester()
+        answering("{\"code\": \"$CODE\"}") {
+            val a = Robolectric.buildActivity(
+                VoltTesterActivity::class.java,
+                Intent(app, VoltTesterActivity::class.java),
+            ).setup()
+            settle()
+            a.get().findViewById<View>(R.id.volt_home_transfer).performClick()
+            settle()
+            assertTrue(message(), "ABCD-EFGH-JKMN" in message())
+            ShadowDialog.reset()
+            a.recreate()
+            settle()
+            assertTrue(message(), "ABCD-EFGH-JKMN" in message())
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            settle()
+            ShadowDialog.reset()
+            a.recreate()
+            settle()
+            assertEquals("read: not shown again", "", message())
+        }
+    }
+
+    @Test
+    fun backFromTheSharingGoesToTheTestersPage() {
+        tester()
+        TelemetryPrefs(app).setLevels(emptySet(), 1L, erase = false)
+        answering(null) {
+            val activity = screen(first = false)
+            settle()
+            activity.findViewById<View>(R.id.volt_home_sharing).performClick()
+            assertTrue(activity.findViewById<View>(R.id.volt_testers_share).isShown)
+            activity.onBackPressedDispatcher.onBackPressed()
+            assertTrue(activity.findViewById<View>(R.id.volt_testers_home).isShown)
+            assertFalse(activity.isFinishing)
+        }
+    }
+
+    @Test
+    fun anAppealNotReceivedIsNotToBeWrittenAgain() {
+        tester()
+        TesterStore(app).user =
+            UserProfile("u", "Zoé", null, true, true, Suspension(1L, "terms", "Raison", null, null))
+        answering(null) {
+            val activity = screen(first = false)
+            settle()
+            fun form(): AlertDialog {
+                activity.findViewById<View>(R.id.volt_suspended_contest).performClick()
+                shadowOf(Looper.getMainLooper()).idle()
+                return ShadowDialog.getLatestDialog() as AlertDialog
+            }
+            form().run {
+                findViewById<TextView>(R.id.volt_appeal_text)!!.text = "Ce n'est pas moi"
+                getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            }
+            settle()
+            assertEquals("Ce n'est pas moi", form().findViewById<TextView>(R.id.volt_appeal_text)!!.text.toString())
+        }
+    }
+
+    @Test
+    fun anOldPositionIsNotHere() {
+        val now = 10 * 60_000L
+        assertNull(ReportContext.recent(null, now))
+        assertNull(ReportContext.recent(Location("gps").apply { time = 7 * 60_000L }, now))
+        assertEquals(9 * 60_000L, ReportContext.recent(Location("gps").apply { time = 9 * 60_000L }, now)?.time)
     }
 
     @Test

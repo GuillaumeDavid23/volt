@@ -152,13 +152,14 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
         }
     }
 
-    private fun pickVehicle() = VoltVehiclePicker.show(
+    private fun pickVehicle(): View = VoltVehiclePicker.show(
         this,
         onPicked = { build ->
             VoltGarage.update(this) { it.put(build(it)) }
             show()
         },
         onManual = { startActivity(VoltGarageActivity.intent(this)) },
+        onTurned = { (it as VoltFirstRunActivity).pickVehicle() },
     )
 
     private fun maps() {

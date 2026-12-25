@@ -315,6 +315,15 @@ public class NavMenu implements DefaultLifecycleObserver
     updateArrival();
   }
 
+  /** Volt: no position or no route to follow: the last figures are shown as such, nothing is judged on them. */
+  public void showOutdated()
+  {
+    mBatteryRow.removeCallbacks(mBatteryRefresh);
+    VoltNavPanelView.outdated(mBottomFrame, true);
+    UiUtils.hide(mDangerZoneRow);
+    updateArrival();
+  }
+
   private void updateDangerZone()
   {
     final String banner = SpeedAssistCenter.banner(mActivity);
@@ -341,8 +350,11 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void refreshBattery()
   {
-    if (mLastInfo != null && RoutingController.get().isNavigating())
-      updateBattery(mLastInfo, VoltNavTrip.panel(mActivity, mLastInfo));
+    if (mLastInfo == null || !RoutingController.get().isNavigating())
+      return;
+    updateBattery(mLastInfo, VoltNavTrip.panel(mActivity, mLastInfo));
+    // Without a position, the last distance in the zone is no longer true.
+    updateDangerZone();
   }
 
   private void updateBattery(@NonNull RoutingInfo info, @Nullable VoltNavTrip.Panel panel)
@@ -354,6 +366,7 @@ public class NavMenu implements DefaultLifecycleObserver
     mBatteryRow.removeCallbacks(mBatteryRefresh);
     mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
     VoltNavPanelView.bind(mBottomFrame, panel);
+    VoltNavPanelView.outdated(mBottomFrame, false);
   }
 
   public interface NavMenuListener

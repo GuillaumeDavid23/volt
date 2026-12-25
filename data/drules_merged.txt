@@ -14694,6 +14694,8 @@ type place-town
   z20
     caption primary[height=14 color=#00343840 stroke=#00FFFFFF] secondary[height=12 color=#00343840 stroke=#00FFFFFF dy=1] priority=7100
 type place-village
+  z10
+    caption primary[height=10 color=#0022252B stroke=#4DFFFFFF] secondary[height=9 color=#0022252B stroke=#4DFFFFFF dy=1] priority=6900
   z11
     caption primary[height=10 color=#0022252B stroke=#4DFFFFFF] secondary[height=9 color=#0022252B stroke=#4DFFFFFF dy=1] priority=6900
   z12

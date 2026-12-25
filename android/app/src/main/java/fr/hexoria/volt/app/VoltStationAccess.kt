@@ -9,6 +9,7 @@ import fr.hexoria.volt.ev.StationAccess
 import fr.hexoria.volt.ev.StationOnRoute
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -48,14 +49,20 @@ internal object VoltStationAccess {
         if (stations.isEmpty()) return null
         val ticket = AtomicReference<Ticket?>()
         val asked = CountDownLatch(1)
+        val started = AtomicBoolean(false)
         main.post {
             try {
-                ticket.set(askThese(stations))
+                // Given up by the planner: no request whose answer nobody would take.
+                if (started.compareAndSet(false, true)) ticket.set(askThese(stations))
             } finally {
                 asked.countDown()
             }
         }
-        return if (asked.await(MAIN_WAIT_S, TimeUnit.SECONDS)) ticket.get() else null
+        if (asked.await(MAIN_WAIT_S, TimeUnit.SECONDS)) return ticket.get()
+        if (started.compareAndSet(false, true)) return null
+        // The request is being made on the main thread: it takes no time, and its answer must be taken.
+        asked.await()
+        return ticket.get()
     }
 
     private fun askThese(asked: List<StationOnRoute>): Ticket? {

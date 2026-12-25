@@ -6,6 +6,7 @@ import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.Geo
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.StationAccess
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.TripConditions
 
@@ -48,6 +49,42 @@ sealed interface Replan {
  * far the car already drove on it, the stations along it and the stops already planned on it.
  */
 class ChargeReplanner(private val planner: EVRoutePlanner) {
+    /**
+     * The rest of a trip as the driver left it, at the charger.
+     *
+     * @param stations along the route, out-of-service ones marked.
+     * @param excluded chargers the driver took off, or the router refused.
+     * @param prefs with the level wanted at the destination, for the way back too.
+     * @param usual without that level.
+     */
+    data class Trip(
+        val route: List<RouteSegment>,
+        val travelledKm: Double,
+        val socPercent: Double,
+        val stations: List<StationOnRoute>,
+        val planned: List<StationOnRoute>,
+        val excluded: Set<String>,
+        val prefs: PlannerPreferences,
+        val usual: PlannerPreferences,
+    )
+
+    /**
+     * [replan] by the rules of the trip preparation: no new charger taken off, out of service or without a way to it,
+     * and the level wanted at the destination. When the trip is impossible so, that level gives way first, then the
+     * chargers taken off come back, named to the driver who may refuse them. One out of service or that the router
+     * cannot reach never does: charging more here is the safer way out.
+     */
+    fun replan(trip: Trip): Replan {
+        val onRoute = trip.planned.map { it.station.id }.toSet()
+        val reachable = StationAccess.reachable(trip.stations, onRoute)
+        val allowed = reachable.filter { it.station.id !in trip.excluded || it.station.id in onRoute }
+        val tries = sequenceOf(allowed to trip.prefs, allowed to trip.usual, reachable to trip.usual).distinct()
+            .map { (stations, prefs) ->
+                replan(trip.route, trip.travelledKm, trip.socPercent, stations, trip.planned, prefs)
+            }
+        return tries.firstOrNull { it !is Replan.Infeasible } ?: tries.first()
+    }
+
     @Suppress("LongParameterList")
     fun replan(
         route: List<RouteSegment>,

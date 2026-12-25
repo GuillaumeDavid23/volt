@@ -169,6 +169,7 @@ object VoltTripResume {
      */
     @JvmStatic
     fun onPlanningClosed() {
+        VoltTripPrep.forgetTrip()
         val live = keeper.tripRoute
         // « Votre trajet reste enregistré » was told: closing the plan without a route does not erase it.
         val ended = keeper.planningClosed(keep = VoltRouteFailure.toldSaved)

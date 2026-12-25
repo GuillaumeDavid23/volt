@@ -1,7 +1,6 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
-import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.VoltVehicle
@@ -27,6 +26,7 @@ object VoltChargeStore {
     private const val SEP = ";"
     private const val FIXED_FIELDS = 5
     private const val STOP_ID = 3
+    private const val STOP_TRIP = 4
     private const val CAR_ID = "vehicle"
     private const val CAR_KWH = "usableKwh"
     private const val CAR_AC = "maxAcKw"
@@ -141,17 +141,19 @@ object VoltChargeStore {
             cached = null
             VoltTripResume.onCharging(started = false, tripId)
             VoltSavedState.put(context, KEY to null, KEY_TRIP to null, KEY_CAR to null)
-            if (stop != null) record(context, stop, startMs)
+            if (stop != null) record(context, stop, startMs, tripId)
         }
         if (stop != null) VoltChargeOffer.onChargeRecorded()
     }
 
-    /** The charge started at [startMs] has one line, however often it is recorded. */
-    private fun record(context: Context, stop: ChargeStopEnergy, startMs: Long?) {
+    /** The charge started at [startMs] has one line, however often it is recorded; those of other trips are dropped. */
+    private fun record(context: Context, stop: ChargeStopEnergy, startMs: Long?, tripId: String?) {
         val id = startMs?.toString().orEmpty()
+        val trip = tripId.orEmpty()
         val others = VoltSavedState.string(context, KEY_STOPS).orEmpty().lines()
-            .filter { it.isNotBlank() && (id.isEmpty() || it.split(SEP).getOrNull(STOP_ID) != id) }
-        val line = listOf(stop.kind.name, stop.storedKwh, stop.durationMin, id).joinToString(SEP)
+            .filter { it.isNotBlank() && tripOf(it) == trip }
+            .filter { id.isEmpty() || it.split(SEP).getOrNull(STOP_ID) != id }
+        val line = listOf(stop.kind.name, stop.storedKwh, stop.durationMin, id, trip).joinToString(SEP)
         VoltSavedState.put(context, KEY_STOPS to (others + line).joinToString("\n"))
     }
 
@@ -169,7 +171,18 @@ object VoltChargeStore {
     internal fun isLast(context: Context, session: ChargeSession): Boolean =
         active(context)?.let { it.startMs == session.startMs } ?: true
 
-    /** Stops recorded since [clearStops] (the trip cost reads them). */
+    private fun tripOf(line: String) = line.split(SEP).getOrNull(STOP_TRIP).orEmpty()
+
+    /** How many charges were recorded on the trip [tripId]; one outside a trip belongs to none. */
+    internal fun stopsOn(context: Context, tripId: String?): Int = if (tripId ==
+        null
+    ) {
+        0
+    } else {
+        VoltSavedState.string(context, KEY_STOPS).orEmpty().lines().count { tripOf(it) == tripId }
+    }
+
+    /** Stops recorded on the last trip with a charge. */
     @JvmStatic
     fun stops(context: Context): List<ChargeStopEnergy> =
         PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_STOPS, null).orEmpty()
@@ -185,7 +198,4 @@ object VoltChargeStore {
         cached = null
         powers = mutableListOf()
     }
-
-    @JvmStatic
-    fun clearStops(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).edit { remove(KEY_STOPS) }
 }

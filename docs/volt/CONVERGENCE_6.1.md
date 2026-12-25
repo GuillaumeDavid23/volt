@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `5e6747ea`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `bd486323`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -12,19 +12,19 @@
 
 | Chantier | Sections | Demandes | Vu fonctionner | Tests seuls | Compilé seulement | Code à finir ou à brancher | Suite : code | Suite : émulateur | Suite : téléphone ou voiture | Suite : Guillaume ou extérieur |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 39 | 18 | 14 | 11 | 15 | 11 | 51 | 4 |
+| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 39 | 19 | 14 | 10 | 14 | 12 | 51 | 4 |
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 26 | 37 | 4 | 0 | 0 | 24 | 42 | 0 |
 | OBD2 | 6 | 16 | 4 | 6 | 6 | 0 | 0 | 0 | 16 | 0 |
-| Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 3 | 10 | 3 | 36 | 0 |
+| Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 2 | 8 | 35 | 4 |
 | Recharge | 7, 8 | 29 | 13 | 13 | 3 | 0 | 0 | 13 | 15 | 1 |
-| Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 6 | 8 | 3 | 3 | 4 | 51 | 2 |
+| Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 7 | 9 | 1 | 1 | 8 | 49 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 13 | 10 | 1 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 11 | 4 | 3 | 2 | 10 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 6 | 1 | 2 | 0 | 9 |
-| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 11 | 3 | 11 | 6 |
+| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 9 | 3 | 12 | 7 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 275 | 130 | 60 | 42 | 47 | 77 | 288 | 35 |
+| **Total** |  | 540 | 275 | 132 | 61 | 36 | 34 | 87 | 286 | 40 |
 
 <!-- /cahier:chantiers -->
 
@@ -42,12 +42,12 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 | --- | --- | --- | --- |
 | Le choix raisonné de trois itinéraires existe au banc, l'app montre encore les variantes d'origine | 2.1 à 2.4, 2.12, 2.13, M11 | Maps, Navigation | code |
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
-| Le pseudo n'est pas obligatoire pour les membres du programme | 25.3 | Testeurs | code |
-| Le dernier lot de recherche détaillée n'est pas publié | 12.13, 14.4, A27 | Application | publication autorisée |
+| Le pseudo obligatoire est codé, pas encore intégré ni en service | 25.3 | Testeurs, Application | intégration, puis serveur sur accord |
 | Hybride rechargeable et stations avec vrais prix : codés, jamais vus à l'écran | 9.13 à 9.20, 10.1 à 10.10, 32.20 | Énergie, Application | émulateur |
 | Longs trajets électriques et cinq anciens échecs pas rejoués | D1, D3 à D5, D7, D8, M3, M10, 7.13 | Énergie, Maps | banc puis émulateur |
 | Liste de recherche qui bouge pendant la frappe : dernier réglage à rejouer | 12.6, 12.7, A34 | Recherche, Application | émulateur |
 | Android Auto de la 6.1 jamais affiché, dictée comprise | section 21, A52 | Android Auto | simulateur puis voiture |
+| Android Auto pouvait fermer VoltNav au cinquième écran d'affilée : corrigé dans la PR 199, à intégrer | 21.1, 21.7 | Android Auto, Application | intégration puis simulateur |
 | Redémarrage complet du téléphone pendant un trajet et pendant une charge | 7.21, 20.3 | Application | émulateur |
 | Répétition complète de l'effacement avec le compte pilote | 26.18, 27.20, 32.33, C4, C6 | Testeurs, Application | émulateur et serveur |
 | Capture réseau avec et sans accord | 28.12, 28.13, 31.11, A45 | Testeurs, Application | PC |
@@ -59,17 +59,14 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
-| Favoris, éditeur, aide et liste des régions gardent l'ancien style | 17.2, U6 | Écrans | code |
-| Animations à revoir et fluidité à mesurer | 17.20, 15.21 à 15.24 | Écrans, Carte | code puis téléphone |
+| Écrans et formulaires refaits le 25/12, vus seulement en rendu Robolectric | 17.2, 17.11, 17.17, U6 | Écrans, Application | émulateur |
+| Transitions codées, à voir en mouvement ; fluidité à mesurer | 17.20, 15.21 à 15.24 | Écrans, Carte | émulateur puis téléphone |
 | Bâtiments de nuit peu contrastés, relief du terrain absent en guidage | 15.6, 15.9 | Carte | code |
-| Faute de frappe dans un nom de commune : 83 % en tête | 12.19, 12.29, S7 | Recherche | code |
-| Communes homonymes lointaines mal classées | 12.20 | Recherche | code |
-| Recherche avec Internet codée mais coupée | 12.3, 12.4, 12.27, 29.6 | Recherche, Application | code |
+| Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
+| Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
 | Fermetures et travaux affichés, pas évités par l'itinéraire | 3.4 à 3.6, T9 | Maps | faisabilité |
-| Horaires des bornes ignorés, coût du détour vers une borne pas affiché | 7.11, 7.14 | Énergie | code |
-| Seuls le domicile et le travail comptent comme lieux de recharge | 8.5 | Énergie | code |
 | Pas de réglage « éviter Paris » ni « éviter les petites routes » | 2.10, 2.11 | Maps, Navigation | code |
-| Choix des cartes impossible dans l'invitation | 14.9, 26.5 | Testeurs | code |
+| Choix des cartes dans l'invitation codé, pas encore intégré | 14.9, 26.5 | Testeurs, Application | intégration |
 | Une nouvelle version des cartes fait tout retélécharger | 14.22, 33.9 | Maps | étude faite |
 | Textes VoltNav en anglais dans les langues autres que le français | E10 | Écrans | à cadrer |
 | Mises à jour des lieux et des cartes lancées à la main | 13.1, 13.19, 29.12 | Recherche, Maps | code |
@@ -89,37 +86,24 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **2.10** Permettre d'éviter Paris et les grandes agglomérations. Pas de choix « éviter Paris » ni « éviter les grandes villes » tout prêt.
 - **2.11** Permettre d'éviter les petites routes. Pas de réglage simple « éviter les petites routes ».
 - **2.12** Ne pas afficher plusieurs alternatives quasiment identiques. Non branché dans l'app.
-- **2.13** Revoir entièrement l'interface de sélection des itinéraires. Dépend des alternatives raisonnées (2.1 à 2.4) ; avis de Guillaume attendu.
 - **3.4** Prendre en compte les routes fermées. L'itinéraire ne les évite pas : faisabilité pour les fermetures confirmées à établir.
 - **3.5** Prendre en compte les travaux. L'itinéraire ne les évite pas.
 - **3.6** Prendre en compte les incidents et perturbations. L'itinéraire ne les évite pas ; affichage à voir sur téléphone.
-- **12.3** Améliorer la recherche en ligne. Codée mais coupée : aucun service en ligne.
-- **12.4** Mettre en place une véritable recherche hybride. La partie Internet est coupée.
-- **12.13** Rechercher dans toute la France. Dernier lot vérifié ; publication autorisée par Guillaume le 25/12, à faire.
-- **12.19** Gérer les fautes de frappe. Faute dans un nom de commune : 83 % en tête, à améliorer.
-- **12.20** Gérer les noms de communes similaires. Homonymes lointains encore faibles.
-- **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données. Accord et choix du service à faire.
-- **12.29** Corriger les différences de classement entre les moteurs Python et C++. Reste la faute dans un nom de commune : 83 % en C++ contre 95 % en Python.
-- **13.1** Disposer de points d'intérêt récents et régulièrement actualisés. Pas d'actualisation automatique.
-- **13.18** Enrichir les résultats avec les données serveur. Pas d'enrichissement en direct de la recherche.
-- **13.19** Mettre en place une actualisation indépendante des cartes lorsque possible. Fabrication encore manuelle.
-- **14.4** Héberger les index de recherche. Dernier lot à publier, accord donné le 25/12.
+- **13.1** Disposer de points d'intérêt récents et régulièrement actualisés. Chaîne mensuelle de fabrication en cours d'écriture ; la publication restera manuelle.
+- **13.19** Mettre en place une actualisation indépendante des cartes lorsque possible. Même chaîne mensuelle que 13.1.
 - **14.7** Publier les cartes françaises actualisées. Elles n'ont pas les radars : régénération des 89 cartes décidée le 25/12, publication sur nouvel accord.
-- **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs. Un administrateur ne peut pas choisir des cartes dans l'invitation. Piste : mettre le choix dans la partie du lien qui n'est jamais envoyée au serveur.
+- **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs. Choix des cartes dans l'invitation codé dans la PR 190, à intégrer. Le serveur ne reçoit pas les départements choisis.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes non publiées, donc rien à utiliser pour un testeur.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
 - **15.9** Travailler le relief et la profondeur visuelle. Relief du terrain pas affiché en guidage.
-- **17.2** Supprimer progressivement l'apparence héritée d'Organic Maps. Restent des écrans d'origine : favoris, éditeur, aide.
-- **17.20** Améliorer les animations et transitions. Fluidité à juger sur le S26.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
 - **19.9** Améliorer le comportement lorsque l'utilisateur est à pied. Pas d'amélioration ni d'essai propres à la 6.1.
 - **24.2** Préparer la compilation de VoltNav sur iPhone. PR pas intégrée ; jamais lancée sur un vrai iPhone.
 - **24.6** Conserver les mêmes fonctionnalités énergétiques. Écrans énergie, garage et recharge absents sur iPhone.
-- **25.3** Demander un pseudo unique obligatoire. Décidé le 25/12 : obligatoire pour les membres du programme de testeurs. À coder dans l'app et sur le serveur.
-- **26.5** Permettre la sélection de packs de cartes. Pas possible dans l'invitation. Même piste qu'en 14.9.
-- **29.6** Héberger le service de recherche et de données. Aucun service de recherche en ligne.
+- **25.3** Demander un pseudo unique obligatoire. À intégrer, puis serveur à mettre à jour avec l'accord de Guillaume.
+- **26.5** Permettre la sélection de packs de cartes. Choix dans l'invitation codé dans la PR 190, à intégrer.
 - **29.10** Optimiser les ressources du VPS. Pas de bilan de charge.
-- **29.12** Automatiser les actualisations. Lieux et cartes fabriqués à la main.
+- **29.12** Automatiser les actualisations. Chaîne mensuelle des lieux en cours d'écriture ; cartes fabriquées à la main.
 - **29.13** Surveiller la disponibilité des services. Aucune surveillance continue de disponibilité.
 - **29.14** Surveiller les erreurs. Aucune alerte d'erreur automatique.
 - **30.7** Présenter les captures de l'application. Captures de la 6.1 à mettre.
@@ -139,6 +123,9 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **3.7** Adapter les itinéraires en fonction des conditions réelles. Aucune source libre de vitesses de circulation.
 - **3.9** Ne pas proposer un détour inutile pour un gain insignifiant. Sans effet tant que le trafic n'agit pas sur la route.
 - **7.15** Afficher les informations de disponibilité lorsque fiables. Aucune disponibilité en direct généralisée.
+- **12.3** Améliorer la recherche en ligne. Demande un nouveau service sur le serveur, donc l'accord de Guillaume. L'application est complète sans elle.
+- **12.4** Mettre en place une véritable recherche hybride. La partie Internet attend le service de 12.3.
+- **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données. Accord de Guillaume pour un nouveau service.
 - **15.6** Améliorer le rendu des bâtiments. Contraste faible ; hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs.
 - **21.16** Effectuer de véritables essais en voiture. Essai de la 6.1 par Guillaume.
 - **21.17** Préparer la conformité nécessaire à une future distribution officielle Android Auto. Dossier de distribution à faire après un essai réussi.

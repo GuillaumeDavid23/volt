@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `0398e780` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `bd486323` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -35,31 +35,31 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 266 cases cochées.
+540 demandes, 268 cases cochées.
 
 | État | Demandes |
 | --- | --- |
 | Non commencé | 4 |
-| En développement | 29 |
-| Codé mais non intégré | 9 |
+| En développement | 24 |
+| Codé mais non intégré | 8 |
 | Intégré | 0 |
-| Compilé | 60 |
-| Testé automatiquement | 130 |
+| Compilé | 61 |
+| Testé automatiquement | 132 |
 | Validé sur émulateur | 207 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
-| Bloqué | 11 |
+| Bloqué | 14 |
 | Reporté | 9 |
 | En service | 68 |
 | Document livré | 13 |
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 47 |
-| essai émulateur | 77 |
-| essai téléphone | 213 |
+| développement | 34 |
+| essai émulateur | 87 |
+| essai téléphone | 211 |
 | essai voiture | 75 |
-| geste ou décision de Guillaume | 23 |
+| geste ou décision de Guillaume | 28 |
 | dépendance externe | 12 |
 | après la 6.1 | 9 |
 | rien | 84 |
@@ -138,7 +138,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **2.12** Ne pas afficher plusieurs alternatives quasiment identiques.
   - État : **En développement** (mesuré au banc). Preuve : Recouvrement mesuré dans `libs/routing/volt_route_choice.cpp`. Reste : Non branché dans l'app. Suite : développement. Modules : routing, trip.
 - [ ] **2.13** Revoir entièrement l'interface de sélection des itinéraires.
-  - État : **En développement**. Preuve : Panneau et comparaison refaits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/RouteCardGrid.kt`). Reste : Dépend des alternatives raisonnées (2.1 à 2.4) ; avis de Guillaume attendu. Suite : développement. Modules : routing, trip.
+  - État : **Testé automatiquement**. Preuve : Raison de chaque itinéraire, routes empruntées et péage écrits sur la carte (PR 197), tests automatiques. Reste : À voir dans l'application. Suite : essai émulateur. Modules : routing, trip.
 
 ## 3. Trafic et conditions de circulation
 
@@ -426,9 +426,9 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.2** Améliorer la recherche hors connexion.
   - État : **Validé sur émulateur**. Preuve : Packs de lieux et d'adresses, `android/app/src/main/java/fr/hexoria/volt/app/places/VoltPlacesStore.kt` ; banc : 293 bons premiers résultats sur 360. Suite : essai téléphone. Modules : search.
 - [ ] **12.3** Améliorer la recherche en ligne.
-  - État : **Codé mais non intégré**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/search/VoltOnlineSearch.kt`, `docs/volt/ONLINE_SEARCH.md`. Reste : Codée mais coupée : aucun service en ligne. Suite : développement. Modules : search.
+  - État : **Bloqué**. Preuve : Codée et coupée (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltOnlineSearch.kt`, `docs/volt/ONLINE_SEARCH.md`). Reste : Demande un nouveau service sur le serveur, donc l'accord de Guillaume. L'application est complète sans elle. Suite : geste ou décision de Guillaume. Modules : search.
 - [ ] **12.4** Mettre en place une véritable recherche hybride.
-  - État : **En développement**. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : La partie Internet est coupée. Suite : développement. Modules : search.
+  - État : **Bloqué**. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : La partie Internet attend le service de 12.3. Suite : geste ou décision de Guillaume. Modules : search.
 - [x] **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
   - État : **Validé sur émulateur**. Preuve : Une seule liste ; aucun résultat Internet mélangé, puisque la recherche en ligne est coupée. À savoir : À reprouver si elle est activée un jour. Suite : essai téléphone. Modules : search.
 - [ ] **12.6** Éviter que les résultats changent brutalement pendant la saisie.
@@ -445,10 +445,10 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
   - État : **Validé sur émulateur**. Preuve : Corpus gelé : 407 bons premiers résultats sur 534. Suite : essai téléphone. Modules : search.
 - [x] **12.12** Prioriser les résultats proches lorsque pertinent.
   - État : **Validé sur émulateur**. Preuve : Tri par distance à qualité égale (correctif 0017), vu sur émulateur. Suite : essai téléphone. Modules : search.
-- [ ] **12.13** Rechercher dans toute la France.
-  - État : **En service**. Constat : Adresses : 94 départements en service ; lieux détaillés : 36. Reste : Dernier lot vérifié ; publication autorisée par Guillaume le 25/12, à faire. Suite : développement. Modules : search.
+- [x] **12.13** Rechercher dans toute la France.
+  - État : **En service**. Preuve : Adresses et lieux détaillés de toute la métropole en service depuis le 24/12 : manifeste de 287 entrées, 116 fichiers du dernier lot contrôlés sans défaut. À savoir : Import d'un département du dernier lot à rejouer sur émulateur. Les départements d'outre-mer ne sont pas couverts. Suite : essai émulateur. Modules : search.
 - [x] **12.14** Permettre de trouver une commune dont la carte n'est pas encore téléchargée.
-  - État : **Validé sur émulateur**. Preuve : Index national des communes et proposition de télécharger la carte (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltMissingMapBar.kt`). À savoir : Bandeau parfois montré pour un nom de rue. Suite : essai téléphone. Modules : search.
+  - État : **Validé sur émulateur**. Preuve : Index national des communes et proposition de télécharger la carte (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltMissingMapBar.kt`). À savoir : Un nom de rue ne propose plus la carte de la commune du même nom (`StreetOrTown`, tests), à revoir sur émulateur. Suite : essai émulateur. Modules : search.
 - [x] **12.15** Améliorer la recherche par code postal.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : 300 variantes saisies, code postal compris : 97 % en tête au banc (`docs/volt/reviews/RECHERCHE_ADRESSES_ALPHA5.md`). À savoir : Pas relevé séparément sur émulateur. Suite : essai téléphone. Modules : search.
 - [x] **12.16** Améliorer la recherche par adresse complète.
@@ -458,9 +458,9 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.18** Gérer les accents.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : Accents ignorés, corpus de recherche. Suite : essai téléphone. Modules : search.
 - [ ] **12.19** Gérer les fautes de frappe.
-  - État : **Testé automatiquement** (mesuré au banc). Constat : Fautes courantes gérées. Reste : Faute dans un nom de commune : 83 % en tête, à améliorer. Suite : développement. Modules : search.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Faute dans un nom de commune : 173 sur 193 en tête, soit 90 % (`libs/search/volt/national_index.cpp`). Reste : Prouvé au banc, à voir dans l'application. Suite : essai émulateur. Modules : search.
 - [ ] **12.20** Gérer les noms de communes similaires.
-  - État : **Testé automatiquement** (mesuré au banc). Constat : Départagées par distance et importance. Reste : Homonymes lointains encore faibles. Suite : développement. Modules : search.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Départagées par distance et importance ; une commune proche à une lettre près passe avant une homonyme lointaine. Reste : Limite assumée : le nom exact d'une vraie commune, même petite et lointaine, est respecté, comme le demande 12.21. Suite : essai émulateur. Modules : search.
 - [x] **12.21** Ne jamais corriger automatiquement le nom d'une véritable commune vers une autre.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : Une commune exacte reste devant une commune proche ; cas dans les corpus. Suite : essai téléphone. Modules : search.
 - [x] **12.22** Corriger les listes de résultats vides.
@@ -474,11 +474,11 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.26** Optimiser les index locaux.
   - État : **Validé sur émulateur**. Preuve : Lecture des villes filtrée (correctifs 0009 et 0010). Suite : essai téléphone. Modules : search.
 - [ ] **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données.
-  - État : **Codé mais non intégré**. Preuve : Prototype `tools/volt/search_server`, non déployé. Reste : Accord et choix du service à faire. Suite : développement. Modules : search, delivery.
+  - État : **Bloqué**. Preuve : Prototype `tools/volt/search_server`, non déployé. Reste : Accord de Guillaume pour un nouveau service. Suite : geste ou décision de Guillaume. Modules : search, delivery.
 - [ ] **12.28** Réduire la latence perçue par l'utilisateur.
   - État : **Validé sur émulateur**. Constat : Premiers résultats en 0,5 à 1,4 s sur émulateur. Reste : Mesurer sur le S26. Suite : essai téléphone. Modules : search.
 - [ ] **12.29** Corriger les différences de classement entre les moteurs Python et C++.
-  - État : **Testé automatiquement** (mesuré au banc). Constat : L'écart du banc a été corrigé le 20/12 ; le C++ fait mieux sur le corpus de développement. Reste : Reste la faute dans un nom de commune : 83 % en C++ contre 95 % en Python. Suite : développement. Modules : search.
+  - État : **Testé automatiquement** (mesuré au banc). Preuve : Écart du banc corrigé le 20/12 ; la faute dans un nom de commune est passée de 87 à 90 % en tête dans le moteur C++. Reste : Le banc Python donnait 95 % sur ce seul point. Suite : essai émulateur. Modules : search.
 - [x] **12.30** Intégrer les corrections génériques validées sur les corpus de recherche.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : Règles gardées seulement si les corpus ne baissent pas. Suite : essai téléphone. Modules : search.
 - [x] **12.31** Finaliser et contrôler le patch de recherche 0027.
@@ -487,7 +487,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 ## 13. Points d'intérêt (Places)
 
 - [ ] **13.1** Disposer de points d'intérêt récents et régulièrement actualisés.
-  - État : **En service**. Constat : Packs du 24/12. Reste : Pas d'actualisation automatique. Suite : développement. Modules : search.
+  - État : **En service**. Constat : Packs du 24/12. Reste : Chaîne mensuelle de fabrication en cours d'écriture ; la publication restera manuelle. Suite : développement. Modules : search.
 - [x] **13.2** Créer un index dédié aux points d'intérêt.
   - État : **Validé sur émulateur**. Preuve : `docs/volt/PLACES_PACK_FORMAT.md`, packs séparés des cartes. Suite : essai téléphone. Modules : search.
 - [x] **13.3** Améliorer la recherche des commerces.
@@ -521,9 +521,9 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **13.17** Conserver une base de points d'intérêt utilisable hors connexion.
   - État : **Validé sur émulateur**. Preuve : Lecture hors ligne en mode avion. Suite : essai téléphone. Modules : search.
 - [ ] **13.18** Enrichir les résultats avec les données serveur.
-  - État : **En service**. Constat : Packs, prix et événements viennent du serveur. Reste : Pas d'enrichissement en direct de la recherche. Suite : développement. Modules : search, delivery.
+  - État : **En service**. Constat : Packs, prix et événements viennent du serveur. Reste : L'enrichissement en direct attend le service de 12.3. Suite : geste ou décision de Guillaume. Modules : search, delivery.
 - [ ] **13.19** Mettre en place une actualisation indépendante des cartes lorsque possible.
-  - État : **En service**. Constat : Packs publiés à part des cartes. Reste : Fabrication encore manuelle. Suite : développement. Modules : search.
+  - État : **En service**. Constat : Packs publiés à part des cartes. Reste : Même chaîne mensuelle que 13.1. Suite : développement. Modules : search.
 - [x] **13.20** Valider les résultats sur des corpus indépendants des données de développement.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : Corpus gelés : 534 et 151 recherches, jamais utilisés pour régler. Suite : essai téléphone. Modules : search.
 
@@ -535,8 +535,8 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
   - État : **En service**. Preuve : Serveurs d'Organic Maps coupés dans VoltNav, contrôle automatique. À savoir : Capture réseau encore à faire. Suite : rien. Modules : maps.
 - [x] **14.3** Héberger les cartes sur le VPS.
   - État : **En service**. Preuve : Cartes du 23/12 servies par le VPS. Suite : rien. Modules : maps, delivery.
-- [ ] **14.4** Héberger les index de recherche.
-  - État : **En service**. Constat : 36 départements de lieux détaillés en service. Reste : Dernier lot à publier, accord donné le 25/12. Suite : développement. Nature : redondante avec 12.13. Modules : maps, delivery.
+- [x] **14.4** Héberger les index de recherche.
+  - État : **En service**. Preuve : Index de lieux et d'adresses de toute la métropole en service, dernier lot contrôlé le 25/12. Suite : essai téléphone. Nature : redondante avec 12.13. Modules : maps, delivery.
 - [x] **14.5** Héberger les données BAN.
   - État : **En service**. Preuve : 94 fichiers BAN en service. Suite : rien. Nature : redondante avec 12.25. Modules : maps, delivery.
 - [x] **14.6** Mettre en place un catalogue signé.
@@ -546,7 +546,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.8** Gérer les packs de cartes.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone. Modules : maps.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
-  - État : **Validé sur émulateur**. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Un administrateur ne peut pas choisir des cartes dans l'invitation. Piste : mettre le choix dans la partie du lien qui n'est jamais envoyée au serveur. Suite : développement. Modules : maps, testers.
+  - État : **Validé sur émulateur**. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Choix des cartes dans l'invitation codé dans la PR 190, à intégrer. Le serveur ne reçoit pas les départements choisis. Suite : développement. Modules : maps, testers.
 - [x] **14.10** Simplifier le téléchargement initial.
   - État : **Validé sur émulateur**. Preuve : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`). Suite : essai téléphone. Modules : maps, ui.
 - [x] **14.11** Proposer les cartes des départements voisins.
@@ -656,7 +656,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.1** Revoir l'ensemble des menus.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/home/VoltHomeSheet.kt`, réglages en rubriques. Suite : essai téléphone. Modules : ui.
 - [ ] **17.2** Supprimer progressivement l'apparence héritée d'Organic Maps.
-  - État : **En développement**. Constat : Écrans principaux refaits. Reste : Restent des écrans d'origine : favoris, éditeur, aide. Suite : développement. Modules : ui.
+  - État : **Testé automatiquement**. Preuve : Options de trajet, stockage, favoris, liste des régions, téléchargement sur la carte et onglets de recherche refaits, rendus Robolectric en clair et en sombre. Reste : À voir dans l'application. Suite : essai émulateur. Modules : ui.
 - [x] **17.3** Simplifier l'organisation des réglages.
   - État : **Validé sur émulateur**. Preuve : Réglages regroupés, recherche conservée. Suite : essai téléphone. Modules : ui.
 - [x] **17.4** Réduire le nombre de manipulations nécessaires.
@@ -674,7 +674,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.10** Moderniser les panneaux inférieurs.
   - État : **Validé sur émulateur**. Preuve : Accueil, trajet et bornes proches ; boutons atteignables en paysage (PR 153). Suite : essai téléphone. Modules : ui.
 - [x] **17.11** Moderniser les fenêtres modales.
-  - État : **Validé sur émulateur**. Preuve : Fenêtres du thème VoltNav. Suite : essai téléphone. Modules : ui.
+  - État : **Validé sur émulateur**. Preuve : Fenêtres du thème VoltNav. À savoir : Formulaires refaits en carte du bas après cette validation (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltForm.kt`), à revoir sur émulateur. Suite : essai émulateur. Modules : ui.
 - [x] **17.12** Revoir les écrans de sélection des véhicules.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageActivity.kt`. Suite : essai téléphone. Modules : ui, vehicle.
 - [x] **17.13** Revoir les écrans de recherche.
@@ -686,13 +686,13 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [ ] **17.16** Revoir les fiches de stations-service.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelStopsDialog.kt`. Reste : Liste vue ; fiche avec prix à confirmer. Suite : essai téléphone. Modules : ui, fuel.
 - [x] **17.17** Revoir les écrans de téléchargement.
-  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineCard.kt`. Suite : essai téléphone. Modules : ui, maps.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineCard.kt`. À savoir : Liste des régions et carte de téléchargement refaites après cette validation, à revoir sur émulateur. Suite : essai émulateur. Modules : ui, maps.
 - [x] **17.18** Revoir l'écran de préparation d'un itinéraire.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltTripSheetView.kt`. Suite : essai téléphone. Modules : ui, trip.
 - [x] **17.19** Revoir les écrans d'erreur.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltRouteFailure.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNoMap.kt`. Suite : essai téléphone. Modules : ui.
 - [ ] **17.20** Améliorer les animations et transitions.
-  - État : **En développement**. Constat : Transitions ajoutées. Reste : Fluidité à juger sur le S26. Suite : développement. Modules : ui.
+  - État : **Compilé**. Constat : Transitions entre écrans, entre pages de réglages et pour les formulaires, en 200 ms ; retirées si le téléphone supprime les animations. Reste : À voir en mouvement sur émulateur, fluidité à juger sur le S26. Suite : essai émulateur. Modules : ui.
 - [x] **17.21** Adapter l'interface aux différentes tailles d'écran.
   - État : **Validé sur émulateur**. Preuve : Petit écran, paysage, texte à 200 %. À savoir : Tablette et pliable non essayés. Suite : essai téléphone. Modules : ui.
 - [x] **17.22** Remplacer l'ancien splash screen Organic Maps.
@@ -910,7 +910,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **25.2** Créer un parcours d'inscription simple et rapide.
   - État : **Validé sur émulateur** (partie serveur en service). Preuve : Vue de bout en bout avec le vrai serveur et une invitation jetable. À savoir : S26 à faire. Suite : essai téléphone. Modules : testers, ui.
 - [ ] **25.3** Demander un pseudo unique obligatoire.
-  - État : **En développement** (partie serveur en service). Preuve : Unique : oui, le serveur refuse un doublon (`tools/volt/testers/store.py`). Reste : Décidé le 25/12 : obligatoire pour les membres du programme de testeurs. À coder dans l'app et sur le serveur. Suite : développement. Modules : testers.
+  - État : **Codé mais non intégré** (unicité déjà en service sur le serveur). Preuve : Pseudo obligatoire et unique pour les membres du programme, application et serveur (PR 190), tests automatiques. Reste : À intégrer, puis serveur à mettre à jour avec l'accord de Guillaume. Suite : développement. Modules : testers.
 - [x] **25.4** Rendre l'adresse e-mail facultative.
   - État : **Validé sur émulateur** (partie serveur en service). Preuve : E-mail facultatif. Suite : essai téléphone. Modules : testers.
 - [x] **25.5** Attribuer un identifiant unique à chaque testeur.
@@ -949,7 +949,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **26.4** Associer chaque installation à un testeur.
   - État : **Validé sur émulateur** (partie serveur en service). Preuve : Une installation, un accès. Suite : essai téléphone. Modules : testers.
 - [ ] **26.5** Permettre la sélection de packs de cartes.
-  - État : **Validé sur émulateur**. Constat : Choix fait dans l'application au premier lancement. Reste : Pas possible dans l'invitation. Même piste qu'en 14.9. Suite : développement. Nature : redondante avec 14.9. Modules : testers, maps.
+  - État : **Validé sur émulateur**. Constat : Choix fait dans l'application au premier lancement. Reste : Choix dans l'invitation codé dans la PR 190, à intégrer. Suite : développement. Nature : redondante avec 14.9. Modules : testers, maps.
 - [ ] **26.6** Centraliser les versions utilisées.
   - État : **En service**. Constat : Versions installées : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone. Modules : testers.
 - [ ] **26.7** Identifier les testeurs actifs.
@@ -1068,7 +1068,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **29.5** Héberger le service de cartes.
   - État : **En service**. Preuve : En service. Suite : rien. Nature : redondante avec 14.3. Modules : delivery, maps.
 - [ ] **29.6** Héberger le service de recherche et de données.
-  - État : **En service**. Constat : Données de recherche servies. Reste : Aucun service de recherche en ligne. Suite : développement. Modules : delivery, search.
+  - État : **En service**. Constat : Données de recherche servies. Reste : Service de recherche en ligne soumis à l'accord de Guillaume. Suite : geste ou décision de Guillaume. Modules : delivery, search.
 - [x] **29.7** Héberger le service de trafic.
   - État : **En service**. Preuve : Relais Bison Futé en service depuis le 22/12. À savoir : État non recontrôlé le 25/12. Suite : rien. Nature : redondante avec 3.3. Modules : delivery, routing.
 - [ ] **29.8** Héberger le service de mises à jour.
@@ -1080,7 +1080,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **29.11** Mettre en cache les données externes.
   - État : **En service**. Preuve : Trafic et prix gardés par le relais. Suite : rien. Modules : delivery.
 - [ ] **29.12** Automatiser les actualisations.
-  - État : **En service**. Constat : Prix chaque heure, trafic en continu. Reste : Lieux et cartes fabriqués à la main. Suite : développement. Modules : delivery.
+  - État : **En service**. Constat : Prix chaque heure, trafic en continu. Reste : Chaîne mensuelle des lieux en cours d'écriture ; cartes fabriquées à la main. Suite : développement. Modules : delivery.
 - [ ] **29.13** Surveiller la disponibilité des services.
   - État : **En développement**. Constat : Contrôle de la sauvegarde chaque jour. Reste : Aucune surveillance continue de disponibilité. Suite : développement. Modules : delivery.
 - [ ] **29.14** Surveiller les erreurs.
@@ -1154,7 +1154,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **31.7** Générer les bundles AAB.
   - État : **Compilé**. Preuve : `tools/volt/play_bundle.py`. À savoir : Dernier fichier périmé : à refaire sur la version finale. Suite : rien. Modules : updates.
 - [ ] **31.8** Préparer la fiche Google Play.
-  - État : **Codé mais non intégré**. Preuve : fiche écrite en brouillon dans la PR 190. Reste : Relecture de Guillaume, icône carrée et image de présentation à faire. Suite : geste ou décision de Guillaume. Modules : updates, site.
+  - État : **Codé mais non intégré**. Preuve : Fiche, icône carrée et image de présentation dans la PR 190. Reste : Relecture de Guillaume. Suite : geste ou décision de Guillaume. Modules : updates, site.
 - [ ] **31.9** Préparer les captures d'écran.
   - État : **En développement**. Preuve : liste de 8 captures et règles de prise de vue dans la PR 190. Reste : Captures à prendre sur la version finale. Suite : développement. Modules : updates, site.
 - [ ] **31.10** Préparer les descriptions.

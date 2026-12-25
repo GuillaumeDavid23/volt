@@ -37,8 +37,9 @@ object VoltTolls {
         val request = Request(route, tollClass)
         done?.takeIf { it.first == request }?.let { return it.second }
         if (asked == request) return null
-        asked = request
+        // Without the route's points yet, ask again next time instead of keeping « prix inconnu » for this route.
         val flat = Framework.nativeGetRouteEnergyProfile() ?: return null
+        asked = request
         val latLon = DoubleArray(flat.size / STRIDE * 2) { i -> flat[(i / 2) * STRIDE + i % 2] }
         val app = context.applicationContext
         worker.execute {

@@ -80,7 +80,8 @@ class VoltTripSheetViewTest {
         // B against the shown A: one pill per difference, its own figures below.
         assertEquals("Par rapport à A", list.getChildAt(1).text(R.id.volt_trip_alt_vs))
         assertEquals(
-            listOf("+24 min", "−3,20 €", "1 recharge de plus", "−17 km", "+2 points à l'arrivée"),
+            // 17 km out of 681 and 2 points at the arrival are no reason to choose: its own figures say them below.
+            listOf("+24 min", "−3,20 €", "1 recharge de plus"),
             list.getChildAt(1).pills(),
         )
         assertEquals("arr. 02:49 · 17 % à l'arrivée", list.getChildAt(1).text(R.id.volt_trip_alt_arrival))

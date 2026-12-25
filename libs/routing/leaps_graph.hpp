@@ -41,7 +41,8 @@ private:
   void GetEdgesListFromStart(EdgeListT & edges) const;
   void GetEdgesListToFinish(EdgeListT & edges) const;
 
-  // VoltNav: true for a transition on a road below tertiary, which gets no leap (see GetEdgesList).
+  // VoltNav: true for a transition on a road below tertiary or on a road the request avoids, which gets no leap
+  // (see GetEdgesList).
   bool IsMinorRoad(Segment const & segment);
 
 private:

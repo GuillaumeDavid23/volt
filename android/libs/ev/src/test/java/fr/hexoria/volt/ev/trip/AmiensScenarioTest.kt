@@ -95,6 +95,18 @@ class AmiensScenarioTest {
     }
 
     @Test
+    fun aStopForLessThanTheRoundingIsRemoved() {
+        // The route check tolerates half a point: a stop adding less than that is not worth five minutes.
+        val start = prefs.arrivalMinSocPercent + percent(LONG_KM) - 0.4
+        val stop = ChargeStop(charger, 0.0, 0.0, 0.0)
+        val pruned = StopPruning.prune(road(LONG_KM), listOf(40.0), listOf(stop), start, profile, estimator, prefs, {
+            false
+        })
+        assertTrue(pruned.kept.isEmpty())
+        assertTrue(TripPreparation.holds(pruned.check))
+    }
+
+    @Test
     fun theSummaryAndTheComparisonReadTheSameFigures() {
         val plan = EVRoutePlanner(profile, estimator).plan(road(LONG_KM), soc, listOf(charger), prefs)
         val pruned = StopPruning.prune(road(SHORT_KM), listOf(35.0), plan.stops, soc, profile, estimator, prefs, {

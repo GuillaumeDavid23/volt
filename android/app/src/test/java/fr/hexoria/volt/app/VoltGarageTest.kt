@@ -1,10 +1,14 @@
 package fr.hexoria.volt.app
 
+import android.view.ContextThemeWrapper
+import android.widget.TextView
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.ui.VoltFuelLevel
 import fr.hexoria.volt.app.ui.VoltFuelText
+import fr.hexoria.volt.app.ui.VoltRouteCost
 import fr.hexoria.volt.app.ui.VoltRouteSummary
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VehicleProfile
@@ -20,6 +24,7 @@ import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -183,6 +188,18 @@ class VoltGarageTest {
         val text = VoltFuelText.trip(app, known)!!
         assertTrue(text, "Battery first" in text)
         assertTrue(VoltFuelText.trip(app, unknown)!!.contains("enter the battery level"))
+
+        // Both ranges are there for the vehicle screen, and the tank can be given beside the battery.
+        assertTrue(VoltFuel.electricKm(app)!! in 35.0..70.0)
+        assertNull(VoltFuelLevel.of(app))
+        assertNull(VoltFuelLevel.besideBattery(app)!!.liters)
+        val line = TextView(ContextThemeWrapper(app, R.style.MwmTheme))
+        assertTrue(VoltRouteCost.askFuel(line, VoltFuel.outlook(app, route)) {})
+        assertTrue(line.hasOnClickListeners())
+        VoltFuel.typed(app, hybrid.id, 20.0)
+        assertFalse(VoltRouteCost.askFuel(line, VoltFuel.outlook(app, route)) {})
+        assertEquals("20 l", VoltFuelLevel.besideBattery(app)!!.liters)
+        assertTrue(VoltFuelLevel.besideBattery(app)!!.rangeKm!! in 200..450)
 
         // From the catalogue: no consumption with an empty battery yet. Asked for, with the battery's part still said.
         VoltGarage.update(app) { it.put(hybrid.copy(fuel = FuelSpec(FuelType.SP95_E10))) }

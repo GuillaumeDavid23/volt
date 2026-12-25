@@ -109,8 +109,8 @@
   <string name="volt_tariff_public_ac">Borne publique lente AC (€/⁠kWh)</string>
   <string name="volt_tariff_public_dc">Borne publique rapide DC (€/⁠kWh)</string>
   <string name="volt_tariff_fuel">Carburant (€/litre)</string>
-  <string name="volt_tariff_yours">votre prix</string>
-  <string name="volt_tariff_indicative">indicatif : %1$s</string>
+  <string name="volt_tariff_yours">Votre prix</string>
+  <string name="volt_tariff_indicative">Indicatif : %1$s</string>
   <string name="volt_tariff_note">Les prix restent sur ce téléphone. Un champ vide est inconnu, jamais gratuit. Les valeurs indicatives ne sont qu\'un ordre de grandeur : votre abonnement et le prix affiché à la borne priment.</string>
   <string name="volt_garage_prices">Prix</string>
   <string name="volt_feedback_title">Comment s\'est passé votre trajet ?</string>

@@ -43,3 +43,4 @@ fr/hexoria/volt/ev/update/UpdateInviteTest.kt
 fr/hexoria/volt/ev/voice/VoiceTest.kt
 fr/hexoria/volt/ev/voice/natural/NaturalGeneratorTest.kt
 fr/hexoria/volt/ev/voice/natural/UnigramTokenizerTest.kt
+fr/hexoria/volt/ev/search/StreetOrTownTest.kt

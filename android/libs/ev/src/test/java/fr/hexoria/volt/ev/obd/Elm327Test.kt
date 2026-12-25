@@ -91,4 +91,36 @@ class Elm327Test {
         for (n in 0..whole.length) Elm327.parsePayload(whole.take(n), "7E8")
         assertEquals(11, Elm327.parsePayload(whole, "7E8")!!.size)
     }
+
+    @Test
+    fun aPendingAnswerDoesNotHideTheRealOne() {
+        val payload = Elm327.parsePayload("694037F2278\r6940562D4106E3D\r>", "694")!!
+        assertEquals(55.12, ecmpSoc.signals.single().decode(ecmpSoc.dataBytes(payload)!!)!!, 0.01)
+        assertNull(Elm327.parsePayload("694037F2278\r>", "694"))
+        assertNull(Elm327.parsePayload("694037F2278\r694037F2231\r>", "694"))
+        val long = "7EC037F2278\r7EC100B620101AABBCC\r7EC21DDEEFF00112233\r>"
+        assertEquals(11, Elm327.parsePayload(long, "7EC")!!.size)
+    }
+
+    @Test
+    fun framesOutOfOrderAreNoAnswer() {
+        val first = "7EC1012620101AABBCC\r"
+        val a = "7EC2101020304050607\r"
+        val b = "7EC2208090A0B0C0D0E\r"
+        assertEquals(18, Elm327.parsePayload(first + a + b, "7EC")!!.size)
+        for (raw in listOf(first + b + a, first + a + a, first + b + b, first + a + first)) {
+            assertNull(raw, Elm327.parsePayload(raw, "7EC"))
+        }
+        // The number goes back to 0 after 15.
+        val long = StringBuilder("7EC1076620101000000\r")
+        for (i in 1..16) long.append("7EC2%X00000000000000\r".format(i and 0x0F))
+        assertEquals(118, Elm327.parsePayload(long.toString(), "7EC")!!.size)
+    }
+
+    @Test
+    fun anEchoMeansTheAdapterRestarted() {
+        assertTrue(Elm327.wasReset("22D4101", "22D4101\rNO DATA\r\r"))
+        assertFalse(Elm327.wasReset("22D4101", "6940562D4106E3D\r\r"))
+        assertFalse(Elm327.wasReset("22D4101", "NO DATA\r\r"))
+    }
 }

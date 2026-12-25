@@ -170,6 +170,8 @@ VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
 30. Le plus long parcours : Accueil, Catégories, Recharge, une borne, puis Options ; retour ; Itinéraires et recharges ; retour ; « Indiquer la batterie » et corriger le niveau. Recommencer depuis une liste de favoris. Attendu : jamais d'erreur ni de fermeture. L'accueil peut passer un instant.
 31. Écran « Trajet » ouvert par ce même parcours : changer cinq fois une option de trajet, puis toucher cinq lieux de suite sur la carte. Attendu : jamais d'erreur ni de fermeture.
 32. Voix, téléphone en français : consignes à 100, 250, 750 m et 1,5 km. Attendu : « Dans cent mètres », « Dans un kilomètre et demi », et « Prenez la sortie 12 » plutôt que « Sortie sur 12 ».
+33. Trajet, Options : « Éviter les petites routes », « Éviter Paris », « Éviter les grandes villes » à côté des péages et des autoroutes. En activer un, revenir : l'itinéraire est recalculé et le téléphone montre le même choix. L'hôte accepte souvent six lignes : « Éviter les routes non pavées » n'apparaît alors que si elle est active, le téléphone garde tout.
+34. Ouvrir Itinéraires et recharges dès la première route affichée : quand d'autres routes arrivent, la liste se ferme avec un message, et les montre toutes une fois rouverte.
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 

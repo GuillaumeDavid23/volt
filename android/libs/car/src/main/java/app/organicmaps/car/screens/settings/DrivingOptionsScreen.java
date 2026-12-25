@@ -3,6 +3,7 @@ package app.organicmaps.car.screens.settings;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.car.app.CarContext;
+import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.Header;
 import androidx.car.app.model.ItemList;
@@ -13,6 +14,7 @@ import androidx.car.app.model.Toggle;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
+import app.organicmaps.car.screens.VoltCarAvoids;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.Router;
@@ -20,31 +22,76 @@ import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.settings.RoadType;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 public class DrivingOptionsScreen extends BaseMapScreen
 {
   public static final Object DRIVING_OPTIONS_RESULT_CHANGED = 0x1;
 
-  private record DrivingOption(RoadType roadType, @StringRes int text)
+  /// Volt: one list of the router's road types and of VoltNav's own choices, both shared with the phone.
+  private record
+      DrivingOption(@NonNull String title, @NonNull BooleanSupplier isOn, @NonNull Consumer<Boolean> set, boolean wasOn)
   {
   }
 
-  private final DrivingOption[] mDrivingOptions = {new DrivingOption(RoadType.Toll, R.string.avoid_tolls),
-                                                   new DrivingOption(RoadType.Dirty, R.string.avoid_unpaved),
-                                                   new DrivingOption(RoadType.Ferry, R.string.avoid_ferry),
-                                                   new DrivingOption(RoadType.Motorway, R.string.avoid_motorways)};
-
   @NonNull
-  private final Map<RoadType, Boolean> mInitialDrivingOptionsState = new HashMap<>();
+  private final List<DrivingOption> mDrivingOptions = new ArrayList<>();
 
   public DrivingOptionsScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                               @NonNull Renderer surfaceRenderer)
   {
     super(carContext, organicMapsContext, surfaceRenderer);
 
-    initDrivingOptionsState();
+    addRoadType(RoadType.Toll, R.string.avoid_tolls);
+    addRoadType(RoadType.Motorway, R.string.avoid_motorways);
+    addVoltAvoids();
+    addRoadType(RoadType.Ferry, R.string.avoid_ferry);
+    addRoadType(RoadType.Dirty, R.string.avoid_unpaved);
+    keepWithinHostLimit();
+  }
+
+  private void addRoadType(@NonNull RoadType roadType, @StringRes int title)
+  {
+    addOption(getCarContext().getString(title), () -> RoutingOptions.hasOption(Router.Vehicle, roadType), on -> {
+      if (on)
+        RoutingOptions.addOption(Router.Vehicle, roadType);
+      else
+        RoutingOptions.removeOption(Router.Vehicle, roadType);
+    });
+  }
+
+  private void addVoltAvoids()
+  {
+    final VoltCarAvoids.Source source = VoltCarAvoids.get();
+    if (source == null)
+      return;
+    for (VoltCarAvoids.Item avoid : source.items())
+      addOption(avoid.title(),
+                ()
+                    -> source.items().stream().anyMatch(item -> item.id().equals(avoid.id()) && item.on()),
+                on -> source.set(avoid.id(), on));
+  }
+
+  private void addOption(@NonNull String title, @NonNull BooleanSupplier isOn, @NonNull Consumer<Boolean> set)
+  {
+    mDrivingOptions.add(new DrivingOption(title, isOn, set, isOn.getAsBoolean()));
+  }
+
+  /// The rows are chosen once, as the host counts other rows as another screen. An option that is on is never hidden
+  /// before one that is off: the driver must see what shapes the route.
+  private void keepWithinHostLimit()
+  {
+    final int limit = getCarContext()
+                          .getCarService(ConstraintManager.class)
+                          .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST);
+    for (int i = mDrivingOptions.size() - 1; i >= 0 && mDrivingOptions.size() > limit; i--)
+      if (!mDrivingOptions.get(i).wasOn())
+        mDrivingOptions.remove(i);
+    while (mDrivingOptions.size() > limit)
+      mDrivingOptions.remove(mDrivingOptions.size() - 1);
   }
 
   @NonNull
@@ -63,8 +110,7 @@ public class DrivingOptionsScreen extends BaseMapScreen
     super.onStop(owner);
     for (final DrivingOption drivingOption : mDrivingOptions)
     {
-      if (Boolean.TRUE.equals(mInitialDrivingOptionsState.get(drivingOption.roadType))
-          != RoutingOptions.hasOption(Router.Vehicle, drivingOption.roadType))
+      if (drivingOption.wasOn() != drivingOption.isOn().getAsBoolean())
       {
         setResult(DRIVING_OPTIONS_RESULT_CHANGED);
         return;
@@ -86,32 +132,21 @@ public class DrivingOptionsScreen extends BaseMapScreen
   {
     final ItemList.Builder builder = new ItemList.Builder();
     for (final DrivingOption drivingOption : mDrivingOptions)
-      builder.addItem(createDrivingOptionsToggle(drivingOption.roadType, drivingOption.text));
+      builder.addItem(createDrivingOptionsToggle(drivingOption));
     return new ListTemplate.Builder().setHeader(createHeader()).setSingleList(builder.build()).build();
   }
 
   @NonNull
-  private Row createDrivingOptionsToggle(RoadType roadType, @StringRes int title)
+  private Row createDrivingOptionsToggle(@NonNull DrivingOption option)
   {
     final Toggle.OnCheckedChangeListener listener = (isChecked) ->
     {
-      if (isChecked)
-        RoutingOptions.addOption(Router.Vehicle, roadType);
-      else
-        RoutingOptions.removeOption(Router.Vehicle, roadType);
+      option.set().accept(isChecked);
       invalidate();
     };
-    final Row.Builder toggle = new Row.Builder();
-    toggle.setTitle(getCarContext().getString(title));
-    toggle.setToggle(
-        new Toggle.Builder(listener).setChecked(RoutingOptions.hasOption(Router.Vehicle, roadType)).build());
-    return toggle.build();
-  }
-
-  private void initDrivingOptionsState()
-  {
-    for (final DrivingOption drivingOption : mDrivingOptions)
-      mInitialDrivingOptionsState.put(drivingOption.roadType,
-                                      RoutingOptions.hasOption(Router.Vehicle, drivingOption.roadType));
+    return new Row.Builder()
+        .setTitle(option.title())
+        .setToggle(new Toggle.Builder(listener).setChecked(option.isOn().getAsBoolean()).build())
+        .build();
   }
 }

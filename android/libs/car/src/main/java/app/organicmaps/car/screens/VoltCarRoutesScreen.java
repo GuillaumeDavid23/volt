@@ -35,6 +35,7 @@ final class VoltCarRoutesScreen extends BaseMapScreen
   // The last complete trip: while another one is prepared the list stays, and its routes can no longer be chosen.
   @NonNull
   private VoltCarPreparation.Trip mTrip = new VoltCarPreparation.Trip(List.of(), List.of());
+  private boolean mIsShown;
   @NonNull
   private final Runnable mListener = this::onPreparationChanged;
 
@@ -63,14 +64,34 @@ final class VoltCarRoutesScreen extends BaseMapScreen
   private void onPreparationChanged()
   {
     final VoltCarPreparation.Trip trip = mSource.trip();
-    if (trip != null && !trip.equals(mTrip))
+    if (trip == null || trip.equals(mTrip))
+      return;
+    if (mIsShown && !rowTitles(trip).equals(rowTitles(mTrip)))
+      leave();
+    else
       invalidate();
+  }
+
+  /// The host counts a list with other rows as one more screen, and may have no room left for it: the driver opens it
+  /// again from the trip.
+  private void leave()
+  {
+    CarToast.makeText(getCarContext(), R.string.volt_car_routes_changed, CarToast.LENGTH_LONG).show();
+    finish();
+  }
+
+  @NonNull
+  private static List<List<String>> rowTitles(@NonNull VoltCarPreparation.Trip trip)
+  {
+    return List.of(trip.routes().stream().map(VoltCarPreparation.Route::title).toList(),
+                   trip.stops().stream().map(VoltCarPreparation.Stop::name).toList());
   }
 
   @NonNull
   @Override
   protected Template onGetTemplateImpl()
   {
+    mIsShown = true;
     final VoltCarPreparation.Trip trip = mSource.trip();
     if (trip != null)
       mTrip = trip;
@@ -152,11 +173,8 @@ final class VoltCarRoutesScreen extends BaseMapScreen
   private void choose(@NonNull VoltCarPreparation.Route route)
   {
     if (route.shown() || mSource.choose(route))
-    {
       finish();
-      return;
-    }
-    CarToast.makeText(getCarContext(), R.string.volt_car_routes_changed, CarToast.LENGTH_LONG).show();
-    invalidate();
+    else
+      leave();
   }
 }

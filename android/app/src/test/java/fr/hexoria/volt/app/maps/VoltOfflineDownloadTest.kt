@@ -18,6 +18,10 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.routing.ResultCodes
+import app.organicmaps.sdk.routing.RouteMarkData
+import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.search.PlacesPacks
 import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
@@ -52,10 +56,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.MockedStatic
 import org.mockito.Mockito.atLeastOnce
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -64,6 +72,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkInfo
 
@@ -248,7 +257,10 @@ class VoltOfflineDownloadTest {
         core.`when`<Long> { MapManager.nativeGetRemainingDownloadSize(any(), anyBoolean()) }
             .thenAnswer { call -> ids(call.getArgument(0)).sumOf { phone.left.getValue(it) } }
         core.`when`<Unit> { MapManager.nativeGetAttributes(any()) }.thenAnswer { call ->
-            call.getArgument<CountryItem>(0).run { status = phone.status.getValue(id) }
+            call.getArgument<CountryItem>(0).run {
+                status = phone.status.getValue(id)
+                name = id
+            }
         }
         core.`when`<Boolean> { MapManager.isDownloading() }.thenReturn(true)
         core.`when`<Unit> { MapManager.startDownload(any(), anyBoolean()) }.thenAnswer { call ->
@@ -531,6 +543,50 @@ class VoltOfflineDownloadTest {
         phone.asked.clear()
         idle(31_000)
         assertEquals(listOf(SOMME), phone.asked)
+    }
+
+    /** The maps of a trip, asked for on the Wi-Fi, its sheet closed: the driver is told once that they wait. */
+    @Test
+    fun theMapsOfATripWaitForTheWifiAndSaySo() {
+        val routing = mock(RoutingController::class.java)
+        mockStatic(RoutingController::class.java).also { mocks += it }
+            .`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
+        `when`(routing.isPlanning).thenReturn(true)
+        val end = RouteMarkData("", "", RouteMarkType.Finish, 0, true, false, false, 47.0, 5.0)
+        `when`(Framework.nativeGetRoutePoints()).thenReturn(arrayOf(end))
+        `when`(MapManager.getOverallProgressBytes(any())).thenReturn(longArrayOf(0, 1000))
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        val screen = Robolectric.buildActivity(AppCompatActivity::class.java)
+            .apply { get().setTheme(R.style.MwmTheme) }.setup().get()
+        fun sheet() = ShadowDialog.getLatestDialog()
+        fun press(id: Int) = sheet().findViewById<View>(id)!!.performClick().also { idle() }
+        fun said() = sheet().findViewById<TextView>(R.id.volt_maps_dl_progress)!!.text.toString()
+
+        assertTrue(VoltMapsDownload.showIfMapsMissing(screen, ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+        press(R.id.volt_maps_dl_main)
+        press(R.id.volt_maps_dl_second)
+        assertFalse(sheet().isShowing)
+
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertEquals(CountryItem.STATUS_DOWNLOADABLE, phone.status[SOMME])
+        assertTrue(sheet().isShowing)
+        assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+        press(R.id.volt_maps_dl_second)
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertFalse("told once", sheet().isShowing)
+
+        network(ConnectivityManager.TYPE_WIFI)
+        assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertTrue("another wait is told again", sheet().isShowing)
+        `when`(MapManager.nativeIsDownloadOn3gEnabled()).thenReturn(true)
+        press(R.id.volt_maps_dl_main)
+        assertEquals("the driver accepted the mobile data", CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        verify(routing, never()).checkAndBuildRoute()
+        phone.set(SOMME, CountryItem.STATUS_DONE)
+        idle()
+        assertFalse(sheet().isShowing)
+        verify(routing).checkAndBuildRoute()
     }
 
     /** No network brings a map the phone cannot write: said at once, tried again only by the user. */

@@ -14,42 +14,56 @@
 
     <LinearLayout style="@style/Volt.Card">
 
+      <TextView
+        style="@style/Volt.Field.Label"
+        android:labelFor="@+id/volt_size_height"
+        android:text="@string/volt_size_height" />
+
       <EditText
         android:id="@+id/volt_size_height"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/volt_size_height"
+        style="@style/Volt.Field"
         android:importantForAutofill="no"
         android:inputType="number" />
+
+      <TextView
+        style="@style/Volt.Field.Label"
+        android:labelFor="@+id/volt_size_width"
+        android:text="@string/volt_size_width" />
 
       <EditText
         android:id="@+id/volt_size_width"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/volt_size_width"
+        style="@style/Volt.Field"
         android:importantForAutofill="no"
         android:inputType="number" />
+
+      <TextView
+        style="@style/Volt.Field.Label"
+        android:labelFor="@+id/volt_size_length"
+        android:text="@string/volt_size_length" />
 
       <EditText
         android:id="@+id/volt_size_length"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/volt_size_length"
+        style="@style/Volt.Field"
         android:importantForAutofill="no"
         android:inputType="number" />
+
+      <TextView
+        style="@style/Volt.Field.Label"
+        android:labelFor="@+id/volt_size_weight"
+        android:text="@string/volt_size_weight" />
 
       <EditText
         android:id="@+id/volt_size_weight"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/volt_size_weight"
+        style="@style/Volt.Field"
         android:importantForAutofill="no"
         android:inputType="number" />
 
-      <CheckBox
+      <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/volt_size_trailer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        style="@style/Volt.Row.Switch"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:paddingStart="0dp"
+        android:paddingEnd="0dp"
         android:text="@string/volt_size_trailer" />
     </LinearLayout>
 

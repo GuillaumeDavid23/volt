@@ -3,7 +3,7 @@ package fr.hexoria.volt.app
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.Spinner
 import androidx.appcompat.app.AlertDialog
@@ -66,7 +66,7 @@ class VoltAvoidAreasTest {
         ShadowDialog.getLatestDialog().run {
             findViewById<EditText>(R.id.volt_avoid_name).setText("Travaux")
             findViewById<Spinner>(R.id.volt_avoid_radius).setSelection(3)
-            findViewById<CheckBox>(R.id.volt_avoid_strict).isChecked = false
+            findViewById<CompoundButton>(R.id.volt_avoid_strict).isChecked = false
         }
         screen.recreate()
         idle()

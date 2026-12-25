@@ -117,6 +117,8 @@ class FuelStopsTest {
         assertTrue(one(BrandConfidence.MEDIUM).run { brandSure && supermarket == true })
         assertFalse(one(null).brandSure)
         assertEquals(false, one(null).open)
+        assertEquals(listOf(480 to 540), one(null).hours)
+        assertNull(stops().getValue("near").hours)
         assertTrue(one(null, pump = true).run { cardPump24h && open == true })
     }
 }

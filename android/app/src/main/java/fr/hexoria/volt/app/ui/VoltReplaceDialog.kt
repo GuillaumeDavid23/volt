@@ -4,9 +4,11 @@ import android.content.Context
 import android.widget.Toast
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltStopReplace
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.ChargerNames
+import fr.hexoria.volt.ev.charge.Networks
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.trip.StopReplacement
 import kotlin.math.abs
@@ -53,6 +55,9 @@ object VoltReplaceDialog {
         }
     }
 
+    private fun drivesTesla(ctx: Context): Boolean =
+        VoltGarage.selected(ctx)?.let { Networks.isTesla(it.make ?: it.name) } == true
+
     /** « Aire de X · Ionity · 350 kW\n+3 min · ≈ 12,40 € · détour 1 km » */
     internal fun line(ctx: Context, c: StopReplacement.Choice): String {
         val s = c.station.station
@@ -73,6 +78,7 @@ object VoltReplaceDialog {
             },
             c.station.detourKm.roundToInt().takeIf { it > 0 }?.let { ctx.getString(R.string.volt_replace_detour, it) },
             ctx.getString(R.string.volt_replace_replans).takeIf { !c.keepsOthers },
+            ctx.getString(R.string.volt_replace_tesla).takeIf { Networks.isTesla(s.network) && !drivesTesla(ctx) },
         ).joinToString(SEP)
         return head + "\n" + detail
     }

@@ -40,6 +40,10 @@
   <string name="volt_fuel_supermarkets">Prefer supermarket stations</string>
   <string name="volt_fuel_hours_unknown">opening hours unknown</string>
   <string name="volt_fuel_no_station">No known station leads to the destination with a reserve. Fill up before leaving.</string>
+  <string name="volt_fuel_no_list">The fuel price file is not on this phone yet: VoltNav cannot name a station on this route. Look for one on the map.</string>
+  <string name="volt_fuel_no_list_yet">No station advised yet: the fuel price file is not on this phone. “Nearest station” shows those of the map, without prices.</string>
+  <string name="volt_fuel_why_average">Vehicle average: %1$s l/100 km. This trip counts its speeds, the weather, the engine temperature and your refuels.</string>
+  <string name="volt_fuel_why_catalogue">Catalogue figure: %1$s l/100 km, low for real driving. This trip counts its speeds, the weather, the engine temperature and your refuels.</string>
   <string name="volt_fuel_file">Price file of %1$s · %2$s</string>
   <string name="volt_fuel_file_old">Old price file, %1$s: check at the station · %2$s</string>
   <string name="volt_fuel_other_stations">Other stations</string>

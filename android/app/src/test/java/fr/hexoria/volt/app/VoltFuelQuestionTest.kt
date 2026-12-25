@@ -99,6 +99,14 @@ class VoltFuelQuestionTest {
         assertTrue(VoltQuestionText.detail(context, unknown)!!.contains("prix inconnu · détour"))
         val none = question(FuelNeed.BREAKDOWN)
         assertEquals(context.getString(R.string.volt_a6_ask_no_fuel), VoltQuestionText.detail(context, none))
+        // Without the price file nothing is known of the route: never said as « no station ».
+        val noList = FuelProposal.withoutStations(FuelNeed.BREAKDOWN, 30.0)!!
+        val text = VoltQuestionText.detail(context, DriverQuestion.AddFuel(noList))
+        assertEquals(context.getString(R.string.volt_fuel_no_list), text)
+        assertEquals(
+            context.getString(R.string.volt_a6_say_fuel_risk_no_list),
+            VoltQuestionText.spoken(context, noList),
+        )
     }
 
     @Test

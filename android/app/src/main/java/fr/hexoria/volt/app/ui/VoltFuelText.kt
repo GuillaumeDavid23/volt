@@ -12,7 +12,9 @@ import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.fuel.FileAge
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.refuel.FuelStop
 import fr.hexoria.volt.ev.refuel.PumpPrice
 import fr.hexoria.volt.ev.refuel.RefuelChoice
@@ -20,6 +22,7 @@ import fr.hexoria.volt.ev.refuel.RefuelPlanner
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -41,6 +44,20 @@ object VoltFuelText {
         val fuel = outlook.fuel?.takeIf { it.liters > 0 }
             ?.let { ctx.getString(R.string.volt_fuel_trip, number(ctx, it.liters), number(ctx, it.averageL100km)) }
         return listOfNotNull(fuel, if (outlook.powertrain == Powertrain.PLUG_IN_HYBRID) plugIn(ctx, outlook) else null)
+    }
+
+    /**
+     * Why the trip does not use the figure of the vehicle's sheet; null when both are close, or for a plug-in hybrid,
+     * whose battery drives a part of it.
+     */
+    fun why(ctx: Context, vehicle: GarageVehicle, outlook: TripEnergyOutlook): String? {
+        val sheet = vehicle.fuel?.consumptionL100km ?: return null
+        val trip =
+            outlook.fuel?.averageL100km?.takeIf { outlook.powertrain != Powertrain.PLUG_IN_HYBRID } ?: return null
+        if (abs(trip - sheet.value) < sheet.value * CLOSE_SHARE) return null
+        val own = sheet.provenance == Provenance.MANUAL || sheet.provenance == Provenance.MEASURED
+        val text = if (own) R.string.volt_fuel_why_average else R.string.volt_fuel_why_catalogue
+        return ctx.getString(text, number(ctx, sheet.value))
     }
 
     private fun plugIn(ctx: Context, outlook: TripEnergyOutlook): String {
@@ -205,6 +222,7 @@ object VoltFuelText {
         .apply { maximumFractionDigits = 1 }.format(value)
 
     private const val STEP_KM = 10.0
+    private const val CLOSE_SHARE = 0.1
     private const val SHOWN_SAVING_EUR = 1.0
     private const val PUMP_DIGITS = 3
     private const val MS_PER_S = 1000L

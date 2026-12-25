@@ -198,4 +198,18 @@ class VoltGarageTest {
         assertNull(VoltFuel.outlook(app, route)!!.battery)
         VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
     }
+
+    @Test
+    fun aTripFarFromTheSheetFigureSaysWhy() {
+        val petrol = GarageEntries.manualFuel("p", "Petrol", Powertrain.PETROL, FuelType.SP95_E10, 7.8)
+        VoltGarage.update(app) { it.put(petrol).select(petrol.id) }
+        val slow = VoltFuel.outlook(app, List(5) { RouteSegment(1.0, 20.0) })!!
+        assertTrue(slow.fuel!!.averageL100km > 8.7)
+        assertTrue(VoltFuelText.why(app, petrol, slow)!!.startsWith("Vehicle average: 7.8 l/100 km"))
+        val close = slow.copy(fuel = slow.fuel!!.copy(averageL100km = 8.0))
+        assertNull(VoltFuelText.why(app, petrol, close))
+        val sheet = petrol.fuel!!.copy(consumptionL100km = Sourced.estimated(7.8, "WLTP"))
+        assertTrue(VoltFuelText.why(app, petrol.copy(fuel = sheet), slow)!!.startsWith("Catalogue figure: 7.8"))
+        VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
+    }
 }

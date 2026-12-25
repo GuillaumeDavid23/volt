@@ -10,6 +10,7 @@ import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltFuelPlan
+import fr.hexoria.volt.app.VoltFuelPrices
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltTolls
@@ -26,6 +27,7 @@ import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.cost.VariantComparison
 import fr.hexoria.volt.ev.energy.MissingFigure
+import fr.hexoria.volt.ev.energy.RefuelNeed
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
@@ -56,9 +58,10 @@ object VoltRouteCost {
         val (cost, facts) = quote
         val outlook = VoltFuel.outlook(ctx, shownSegments())
         val fuel = outlook?.let { VoltFuelText.trip(ctx, it) }
+        val why = outlook?.let { o -> VoltGarage.selected(ctx)?.let { VoltFuelText.why(ctx, it, o) } }
         val noConsumption = outlook != null && MissingFigure.CONSUMPTION in outlook.missing
         row.findViewById<TextView>(R.id.volt_route_cost_text).text =
-            listOfNotNull(fuel, describe(ctx, cost, facts)).joinToString("\n")
+            listOfNotNull(fuel, why, describe(ctx, cost, facts)).joinToString("\n")
         row.findViewById<TextView>(R.id.volt_route_cost_hint).text =
             ctx.getString(if (noConsumption) R.string.volt_cost_hint_vehicle else hint(cost.energy))
         row.findViewById<TextView>(R.id.volt_route_cost_compare).apply {
@@ -66,7 +69,7 @@ object VoltRouteCost {
             isVisible = line != null
             text = line
         }
-        bindFuelStop(row, anchor)
+        bindFuelStop(row, anchor, outlook?.fuel?.refuel == RefuelNeed.NEEDED)
         row.setOnClickListener {
             // A price is of no use without the consumption: that one is given in the garage.
             if (noConsumption) {
@@ -77,15 +80,22 @@ object VoltRouteCost {
         }
     }
 
-    /** The fuel stops advised on the way; a tap shows the other stations. */
-    private fun bindFuelStop(row: View, anchor: View) {
+    /** The fuel stops advised on the way, or why there is none; a tap shows the other stations. */
+    private fun bindFuelStop(row: View, anchor: View, needed: Boolean) {
         val ctx = anchor.context
         // The search ends after the panel may be gone.
         val again = { if (row.isAttachedToWindow && row.isVisible) bind(anchor, true) }
         val shown = VoltFuelPlan.current(ctx) { again() }
         row.findViewById<TextView>(R.id.volt_route_cost_fuel).apply {
-            isVisible = shown != null
-            if (shown == null) return
+            // The nearest stations are shown from the map: without this line VoltNav seems to know none.
+            val noList = needed && VoltFuelPrices.missing
+            isVisible = shown != null || noList
+            if (shown == null) {
+                text = if (noList) ctx.getString(R.string.volt_fuel_no_list_yet) else null
+                setOnClickListener(null)
+                isClickable = false
+                return
+            }
             val stops = shown.plan.stops.map { VoltFuelText.advised(ctx, it.choice) }
             text = (stops + listOfNotNull(VoltFuelText.coverage(ctx, shown.plan))).joinToString("\n")
             setOnClickListener { if (stops.isNotEmpty()) VoltFuelStopsDialog.show(ctx, shown) { again() } }

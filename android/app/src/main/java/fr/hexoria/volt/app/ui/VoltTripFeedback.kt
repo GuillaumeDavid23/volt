@@ -23,7 +23,6 @@ import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButtonToggleGroup
-import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import fr.hexoria.volt.app.VoltChargeStore
 import fr.hexoria.volt.app.VoltGarage
@@ -280,11 +279,8 @@ object VoltTripFeedback {
         }
     }
 
-    private fun topicChip(activity: Activity, topic: TripTopic) = Chip(activity).apply {
-        text = activity.getString(topicLabel(topic))
-        isCheckable = true
-        tag = topic
-    }
+    private fun topicChip(activity: Activity, topic: TripTopic) =
+        VoltForm.chip(activity, activity.getString(topicLabel(topic)), topic)
 
     @JvmStatic
     fun topicLabel(topic: TripTopic): Int = when (topic) {

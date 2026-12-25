@@ -287,7 +287,9 @@ class VoltProfileTest {
         val v = joining().get().findViewById<View>(android.R.id.content)
         assertEquals(View.VISIBLE, v.id(R.id.volt_testers_join).visibility)
         assertEquals(View.VISIBLE, v.id(R.id.volt_testers_name_box).visibility)
-        for (id in listOf(R.id.volt_testers_code_box, R.id.volt_testers_age, R.id.volt_testers_email_box)) {
+        val hidden = listOf(R.id.volt_testers_code_label, R.id.volt_testers_code_box, R.id.volt_testers_age) +
+            listOf(R.id.volt_testers_email_label, R.id.volt_testers_email_box)
+        for (id in hidden) {
             assertEquals(View.GONE, v.id(id).visibility)
         }
         v.type(R.id.volt_testers_name, "Camille80")

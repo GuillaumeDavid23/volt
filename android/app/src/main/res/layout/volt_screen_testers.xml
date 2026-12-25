@@ -55,14 +55,14 @@
       <LinearLayout
         style="@style/Volt.Card"
         android:layout_marginTop="@dimen/volt_space_l">
+        <TextView
+          android:id="@+id/volt_testers_code_label"
+          style="@style/Volt.Field.Label"
+          android:labelFor="@+id/volt_testers_code"
+          android:text="@string/volt_testers_code" />
         <com.google.android.material.textfield.TextInputLayout
           android:id="@+id/volt_testers_code_box"
-          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_m"
-          android:hint="@string/volt_testers_code"
-          app:errorTextColor="@color/volt_danger"
+          style="@style/Volt.Field.Box"
           app:helperText="@string/volt_testers_code_help">
           <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/volt_testers_code"
@@ -71,16 +71,17 @@
             android:importantForAutofill="no"
             android:inputType="textCapCharacters|textNoSuggestions"
             android:maxLines="1"
-            android:textAppearance="@style/Volt.TextAppearance.Body" />
+            android:minHeight="@dimen/volt_form_field_height"
+            android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
         </com.google.android.material.textfield.TextInputLayout>
+        <TextView
+          android:id="@+id/volt_testers_name_label"
+          style="@style/Volt.Field.Label"
+          android:labelFor="@+id/volt_testers_name"
+          android:text="@string/volt_profile_name" />
         <com.google.android.material.textfield.TextInputLayout
           android:id="@+id/volt_testers_name_box"
-          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_m"
-          android:hint="@string/volt_profile_name"
-          app:errorTextColor="@color/volt_danger"
+          style="@style/Volt.Field.Box"
           app:helperText="@string/volt_testers_name_help">
           <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/volt_testers_name"
@@ -90,16 +91,17 @@
             android:inputType="textNoSuggestions"
             android:maxLength="20"
             android:maxLines="1"
-            android:textAppearance="@style/Volt.TextAppearance.Body" />
+            android:minHeight="@dimen/volt_form_field_height"
+            android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
         </com.google.android.material.textfield.TextInputLayout>
+        <TextView
+          android:id="@+id/volt_testers_email_label"
+          style="@style/Volt.Field.Label"
+          android:labelFor="@+id/volt_testers_email"
+          android:text="@string/volt_testers_email" />
         <com.google.android.material.textfield.TextInputLayout
           android:id="@+id/volt_testers_email_box"
-          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_m"
-          android:hint="@string/volt_testers_email"
-          app:errorTextColor="@color/volt_danger"
+          style="@style/Volt.Field.Box"
           app:helperText="@string/volt_testers_email_help">
           <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/volt_testers_email"
@@ -108,7 +110,8 @@
             android:importantForAutofill="no"
             android:inputType="textEmailAddress"
             android:maxLines="1"
-            android:textAppearance="@style/Volt.TextAppearance.Body" />
+            android:minHeight="@dimen/volt_form_field_height"
+            android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
         </com.google.android.material.textfield.TextInputLayout>
         <CheckBox
           android:id="@+id/volt_testers_age"

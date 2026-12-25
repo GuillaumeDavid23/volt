@@ -211,12 +211,13 @@ class VoltTesterFragment : Fragment() {
     private fun fillJoin(view: View) {
         // The profile already says who it is.
         val known = VoltTesters.active(view.context)
-        listOf(R.id.volt_testers_email_box, R.id.volt_testers_age, R.id.volt_testers_profile)
-            .forEach { view.findViewById<View>(it).isVisible = !known }
-        view.findViewById<View>(R.id.volt_testers_name_box).isVisible = !VoltProfiles.named(view.context)
+        fun show(shown: Boolean, vararg ids: Int) = ids.forEach { view.findViewById<View>(it).isVisible = shown }
+        show(!known, R.id.volt_testers_email_label, R.id.volt_testers_email_box)
+        show(!known, R.id.volt_testers_age, R.id.volt_testers_profile)
+        show(!VoltProfiles.named(view.context), R.id.volt_testers_name_label, R.id.volt_testers_name_box)
         // A tester of a version that did not ask for a name: only the name is missing.
         val naming = VoltTesters.nameless(view.context)
-        view.findViewById<View>(R.id.volt_testers_code_box).isVisible = !naming
+        show(!naming, R.id.volt_testers_code_label, R.id.volt_testers_code_box)
         view.findViewById<TextView>(R.id.volt_testers_join_title)
             .setText(if (naming) R.string.volt_profile_name_title else R.string.volt_testers_join_title)
         view.findViewById<TextView>(R.id.volt_testers_join_intro)

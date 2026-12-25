@@ -519,6 +519,7 @@ object VoltTelemetryHost {
                     "nav" to isNavigating(),
                 ),
             )
+            main.removeCallbacks(this) // two choices in a row start it twice
             main.postDelayed(this, VEHICLE_PERIOD_MS)
         }
     }
@@ -529,6 +530,8 @@ object VoltTelemetryHost {
     }
 
     private fun memory(a: Context) {
+        // Measuring costs: not for a record the choice of the tester would drop.
+        if (TelemetryPrefs(a).levels?.contains(ConsentLevel.TECH) == false) return
         val rt = Runtime.getRuntime()
         val battery = a.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1

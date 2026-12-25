@@ -86,12 +86,16 @@ internal object VoltSuspension {
         else -> R.string.volt_suspended_terms
     }
 
+    /** Written and not received by the server: found again in the next form. Never on the disk. */
+    private var unsent = ""
+
     private fun contest(ctx: Context, changed: () -> Unit) {
         val view = LayoutInflater.from(ctx).inflate(R.layout.volt_dialog_appeal, null)
         val input = view.findViewById<TextView>(R.id.volt_appeal_text).apply {
             filters = arrayOf(InputFilter.LengthFilter(MAX_APPEAL))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            text = unsent
         }
         MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_suspended_contest)
@@ -106,7 +110,9 @@ internal object VoltSuspension {
     private fun send(ctx: Context, message: String, changed: () -> Unit) {
         if (message.isEmpty()) return
         val app = ctx.applicationContext
+        unsent = message
         VoltTesters.background({ VoltTesters.appeal(app, message) }) { reply ->
+            if (reply is TesterReply.Ok) unsent = ""
             val text = if (reply is TesterReply.Ok) R.string.volt_suspended_sent else R.string.volt_testers_failed
             Toast.makeText(app, text, Toast.LENGTH_LONG).show()
             changed()

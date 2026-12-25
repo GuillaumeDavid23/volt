@@ -25,6 +25,7 @@ import fr.hexoria.volt.ev.voice.AnnouncementVerdict
 import fr.hexoria.volt.ev.voice.AudioContext
 import fr.hexoria.volt.ev.voice.DropReason
 import fr.hexoria.volt.ev.voice.EngineCircuitBreaker
+import fr.hexoria.volt.ev.voice.GuidanceGate
 import fr.hexoria.volt.ev.voice.ManeuverProximity
 import fr.hexoria.volt.ev.voice.NavAnnouncementPlanner
 import fr.hexoria.volt.ev.voice.NavVoiceChoice
@@ -79,6 +80,8 @@ object VoltNavVoice :
     // After stopping an engine that had started speaking, let its audio drain before the system voice speaks.
     private const val SWITCH_GAP_MS = 200L
 
+    private const val OWN_ID_PREFIX = "volt-sys-"
+
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
     private var focus: NavAudioFocus? = null
@@ -99,11 +102,13 @@ object VoltNavVoice :
     private var sequence = 0
     private var utteranceSeq = 0
     private var heldForCall = false
-    private var heldForSystem = false
     private var stoppingSystem = false
 
     // System voice utterances started and not ended (ours and Organic Maps' own), from TtsPlayer events.
-    private val systemAudible = HashSet<String>()
+    private val gate = GuidanceGate()
+    private val gateRelease = Runnable {
+        if (gate.release(SystemClock.elapsedRealtime())) resumeIfFree()
+    }
     private var ownSystem: SpeechRequest? = null
     private var ownSystemId: String? = null
     private var systemSeq = 0
@@ -275,11 +280,28 @@ object VoltNavVoice :
     override fun playTurnNotifications(turnNotifications: Array<String>): Boolean {
         // Experimental voice off (default): the guidance keeps the unchanged Organic Maps path; VoltNav
         // announcements still wait for it (system voice events). On: every message goes through the queue.
-        if (!choice.inNavigation || Looper.myLooper() != Looper.getMainLooper()) return false
+        if (Looper.myLooper() != Looper.getMainLooper()) return false
+        if (!choice.inNavigation) {
+            holdForGuidance()
+            return false
+        }
         // Any failure here hands the instruction back to the unchanged Organic Maps path.
         return runCatching { queueGuidance(turnNotifications) }
             .onFailure { Log.e(TAG, "Guidance not queued, system path speaks it", it) }
             .getOrDefault(false)
+    }
+
+    /** Organic Maps is about to say an instruction: it replaces ours, and nothing of ours starts over it. */
+    private fun holdForGuidance() {
+        val wait = gate.onGuidance(SystemClock.elapsedRealtime())
+        dropOwnSystem()
+        execute(queue.hold())
+        scheduleGateRelease(wait)
+    }
+
+    private fun scheduleGateRelease(delayMs: Long) {
+        main.removeCallbacks(gateRelease)
+        main.postDelayed(gateRelease, delayMs)
     }
 
     private fun queueGuidance(turnNotifications: Array<String>): Boolean {
@@ -345,7 +367,7 @@ object VoltNavVoice :
             announcement.kind,
             proximity(speedMps),
             AudioContext(
-                voiceBusy = systemAudible.isNotEmpty() || queue.playing != null,
+                voiceBusy = gate.voiceBusy || queue.playing != null,
                 msSinceLastSpeech = if (lastSpeechEndAt == 0L) null else now - lastSpeechEndAt,
                 musicActive = focus?.isMusicActive == true,
             ),
@@ -475,7 +497,7 @@ object VoltNavVoice :
     private fun playWithSystemVoice(request: SpeechRequest) {
         if (choice.inNavigation && choice.engine != null) trip.fallbacks++
         ownSystem = request
-        val sid = "volt-sys-${++systemSeq}"
+        val sid = "$OWN_ID_PREFIX${++systemSeq}"
         ownSystemId = sid
         ownSystemAt = SystemClock.elapsedRealtime()
         // The queue moves on when the system voice reports the end (TtsPlayer events), not on an estimate.
@@ -506,14 +528,14 @@ object VoltNavVoice :
 
     override fun onSystemVoiceStarted(utteranceId: String) {
         main.post {
-            systemAudible += utteranceId
+            val heldBefore = gate.held
+            gate.onStarted(utteranceId, ours = utteranceId.startsWith(OWN_ID_PREFIX))
             if (utteranceId == ownSystemId) {
                 log { "voix système : début signalé (logiciel) +${SystemClock.elapsedRealtime() - ownSystemAt} ms" }
                 trip.systemStart(SystemClock.elapsedRealtime() - ownSystemAt)
-            } else if (!heldForSystem) {
+            } else if (gate.held && !heldBefore) {
                 // Organic Maps guidance on the system voice: nothing of ours starts over it. If ours was being
                 // said by the system voice, Organic Maps has just flushed it: forget it without stopping theirs.
-                heldForSystem = true
                 dropOwnSystem()
                 execute(queue.hold())
             }
@@ -522,21 +544,18 @@ object VoltNavVoice :
 
     override fun onSystemVoiceEnded(utteranceId: String) {
         main.post {
-            systemAudible -= utteranceId
+            val wait = gate.onEnded(utteranceId, SystemClock.elapsedRealtime())
             if (utteranceId == ownSystemId) {
                 log { "voix système : fin" }
                 finishOwnSystem()
             }
-            if (systemAudible.isEmpty() && heldForSystem) {
-                heldForSystem = false
-                resumeIfFree()
-            }
+            wait?.let(::scheduleGateRelease)
         }
     }
 
     /** Cuts the system voice if it is still saying something, e.g. an instruction of the previous route. */
     private fun stopSystemVoice() {
-        if (ownSystem == null && systemAudible.isEmpty()) return
+        if (ownSystem == null && !gate.anyAudible) return
         dropOwnSystem()
         stoppingSystem = true
         try {
@@ -596,7 +615,7 @@ object VoltNavVoice :
     }
 
     private fun resumeIfFree() {
-        if (focus?.inCall == true || heldForSystem) return
+        if (focus?.inCall == true || gate.held) return
         heldForCall = false
         execute(queue.resume())
     }

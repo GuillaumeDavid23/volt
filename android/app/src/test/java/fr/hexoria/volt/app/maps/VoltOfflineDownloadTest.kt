@@ -71,6 +71,9 @@ private const val SOMME = "France_Picardy_Somme"
 private const val OISE = "France_Picardy_Oise"
 private const val NORD = "France_Nord-Pas-de-Calais_Pas-de-Calais"
 private const val BASE = "http://10.0.2.2:8788"
+private const val BRUGES = "Belgium_West Flanders"
+private val BELGIUM = """{"country": "BE", "mwm_roots": ["Belgium"], "url": "$BASE/be.json",
+    "sha256": "${"0".repeat(64)}", "size": 10},"""
 
 /** Maps and search files as one download, with a fake core and a fake server: no native code, no network. */
 @RunWith(RobolectricTestRunner::class)
@@ -127,6 +130,9 @@ class VoltOfflineDownloadTest {
         /** Another pack of the same region, which always fails. */
         var brokenToo = false
 
+        /** A second country, whose list is not the one the catalog tells. */
+        var badCountry = false
+
         /** The connection drops after this many bytes of the pack. */
         var cutAt: Int? = null
         val ranges = mutableListOf<String?>()
@@ -146,7 +152,7 @@ class VoltOfflineDownloadTest {
             ${if (brokenToo) file("places", "broken.gz") + "," else ""}
             ${file("addresses", "addresses.gz")}]}""".toByteArray()
         private val catalog get() = """{"schema": 2, "issued_at": "2026-12-21T09:00:00Z",
-            "packs": [{"country": "FR", "mwm_roots": ["France"], "url": "$BASE/manifest.json",
+            "packs": [${if (badCountry) BELGIUM else ""}{"country": "FR", "mwm_roots": ["France"], "url": "$BASE/manifest.json",
                        "sha256": "${sha(manifest)}", "size": ${manifest.size}}]}""".toByteArray()
 
         fun open(url: String): HttpURLConnection = object : HttpURLConnection(URL(url)) {
@@ -463,6 +469,18 @@ class VoltOfflineDownloadTest {
         VoltDataManager.keepUpToDate(app)
         idle()
         assertTrue(pack.exists())
+    }
+
+    @Test
+    fun aCountryThatCannotBeReadLeavesTheOthers() {
+        server.badCountry = true
+        File(maps, "261223").apply { mkdirs() }.resolve("$BRUGES.mwm").writeText("map")
+        mapArrives(SOMME)
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertTrue(pack.exists())
+        assertEquals(SearchPart.READY, VoltOfflineDownload.search(SOMME))
+        assertEquals("not « nothing there »", SearchPart.UNREACHABLE, VoltOfflineDownload.search(BRUGES))
     }
 
     @Test

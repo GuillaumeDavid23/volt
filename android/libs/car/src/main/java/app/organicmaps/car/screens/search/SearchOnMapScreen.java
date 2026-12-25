@@ -1,8 +1,11 @@
 package app.organicmaps.car.screens.search;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
@@ -38,6 +41,15 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
 
   @Nullable
   private ItemList mResults = null;
+
+  // Volt: the engine sends growing lists, the first ones partial or empty. The host counts each change of the list,
+  // so only one is shown: the last one, or what there is after a short wait.
+  @VisibleForTesting
+  static final long MAX_WAIT_MS = 1_500;
+  private final Handler mHandler = new Handler(Looper.getMainLooper());
+  @NonNull
+  private SearchResult[] mLatest = new SearchResult[0];
+  private long mTimestamp;
 
   private SearchOnMapScreen(@NonNull Builder builder)
   {
@@ -76,14 +88,31 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   @Override
   public void onResultsUpdate(@NonNull SearchResult[] results, long timestamp)
   {
+    if (mResults != null || timestamp != mTimestamp)
+      return;
+    if (mLatest.length == 0 && results.length > 0)
+      mHandler.postDelayed(this::showResults, MAX_WAIT_MS);
+    mLatest = results;
+  }
+
+  @Override
+  public void onResultsEnd(long timestamp)
+  {
+    if (timestamp == mTimestamp)
+      showResults();
+  }
+
+  private void showResults()
+  {
+    mHandler.removeCallbacksAndMessages(null);
     if (mResults != null)
       return;
 
     final ItemList.Builder builder = new ItemList.Builder();
     builder.setNoItemsMessage(getCarContext().getString(R.string.search_not_found));
-    final int resultsSize = Math.min(results.length, MAX_RESULTS_SIZE);
+    final int resultsSize = Math.min(mLatest.length, MAX_RESULTS_SIZE);
     for (int i = 0; i < resultsSize; i++)
-      builder.addItem(createResultItem(results[i], i));
+      builder.addItem(createResultItem(mLatest[i], i));
     mResults = builder.build();
 
     invalidate();
@@ -113,7 +142,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
       builder.setOnClickListener(() -> {
         SearchRecents.add(title, getCarContext());
         SearchEngine.INSTANCE.cancel();
-        // Volt: the list keeps the first answer while the engine's list goes on: the index alone could open another
+        // Volt: the list shown may be older than the engine's: the index alone could open another
         // place.
         SearchEngine.INSTANCE.setQuery("");
         SearchEngine.INSTANCE.selectShownResult(resultIndex, result);
@@ -151,7 +180,10 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
     final double lat = hasLocation ? location.getLat() : 0;
     final double lon = hasLocation ? location.getLon() : 0;
 
-    SearchEngine.INSTANCE.searchInteractive(mQuery, mIsCategory, mLocale, System.nanoTime(), true /* isMapAndTable */,
+    mHandler.removeCallbacksAndMessages(null);
+    mLatest = new SearchResult[0];
+    mTimestamp = System.nanoTime();
+    SearchEngine.INSTANCE.searchInteractive(mQuery, mIsCategory, mLocale, mTimestamp, true /* isMapAndTable */,
                                             hasLocation, lat, lon);
   }
 
@@ -159,6 +191,7 @@ public class SearchOnMapScreen extends BaseMapScreen implements SearchListener
   public void onStop(@NonNull LifecycleOwner owner)
   {
     super.onStop(owner);
+    mHandler.removeCallbacksAndMessages(null);
     SearchEngine.INSTANCE.removeListener(this);
     SearchEngine.INSTANCE.cancel();
   }

@@ -271,7 +271,8 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     final Row.Builder builder = new Row.Builder();
 
     final SpannableString time = new SpannableString(" ");
-    time.setSpan(DurationSpan.create(routingInfo.totalTimeInSeconds), 0, 1, SPAN_INCLUSIVE_INCLUSIVE);
+    time.setSpan(DurationSpan.create(VoltCarTripSource.destinationSeconds(routingInfo)), 0, 1,
+                 SPAN_INCLUSIVE_INCLUSIVE);
     builder.setTitle(time);
 
     final SpannableString distance = new SpannableString(" ");

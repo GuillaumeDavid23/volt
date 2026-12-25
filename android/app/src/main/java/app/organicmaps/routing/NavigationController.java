@@ -224,7 +224,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mNavMenu.update(info);
   }
 
-  // Volt: the bottom panel keeps its last figures, those of a route being replaced count from its start.
+  // Volt: the bottom panel keeps its last figures, dimmed: those of a route being replaced count from its start.
   private void showSignal(@NonNull GuidanceSignal signal, @NonNull RoutingInfo info)
   {
     final String title = VoltGuidanceSignal.title(mFrame.getContext(), signal);
@@ -242,6 +242,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
       UiUtils.hide(mSpeedView);
     else
       updateCurrentSpeed();
+    mNavMenu.showOutdated();
   }
 
   private void onPositionLostOrBack()

@@ -64,6 +64,8 @@ class AnnouncementPolicyTest {
         // A charging stop is useful advice: said, the music is only lowered for it.
         assertEquals(QUEUED, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_CHARGE_STOP, null, music))
         assertEquals(QUEUED, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_LOW_BATTERY, null, music))
+        // So are a danger zone, speeding, or a charge to plan.
+        assertEquals(QUEUED, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.DRIVING_ALERT, null, music))
     }
 
     @Test

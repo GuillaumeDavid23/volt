@@ -43,7 +43,8 @@ object SecondaryAnnouncementPolicy {
     private const val MOVING_MPS = 2.0
 
     /** Pure information, worth saying only when nothing else plays. */
-    private const val INFO_PRIORITY = 1
+    private val INFO_ONLY =
+        setOf(AnnouncementKind.EV_ARRIVAL_BATTERY, AnnouncementKind.NOTICE, AnnouncementKind.RECALCULATING)
 
     fun verdict(kind: AnnouncementKind, proximity: ManeuverProximity?, audio: AudioContext): AnnouncementVerdict {
         if (kind.priority >= SpeechQueue.URGENT_PRIORITY) return AnnouncementVerdict.QUEUED
@@ -51,7 +52,7 @@ object SecondaryAnnouncementPolicy {
         if (audio.msSinceLastSpeech != null && audio.msSinceLastSpeech < MIN_GAP_MS) {
             return AnnouncementVerdict.VOICE_BUSY
         }
-        if (audio.musicActive && kind.priority <= INFO_PRIORITY) return AnnouncementVerdict.MUSIC_PLAYING
+        if (audio.musicActive && kind in INFO_ONLY) return AnnouncementVerdict.MUSIC_PLAYING
         val d = proximity?.distanceToTurnM ?: return AnnouncementVerdict.QUEUED
         val v = proximity.speedMps
         val enoughRoom = if (v != null && v >= MOVING_MPS) {

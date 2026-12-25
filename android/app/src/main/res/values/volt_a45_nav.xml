@@ -10,6 +10,7 @@
   <string name="volt_nav_recalc_hint">You left the route, another one is being computed.</string>
   <string name="volt_nav_off_title">Off the route</string>
   <string name="volt_nav_off_hint">No other route yet, VoltNav tries again as you drive.</string>
+  <string name="volt_nav_last_figures">Last known estimate</string>
   <string name="volt_nav_step_line">Next charge: %1$s</string>
   <string name="volt_nav_step_soc">%1$d %% planned</string>
   <string name="volt_nav_planned">planned</string>

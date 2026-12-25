@@ -1,5 +1,7 @@
 package fr.hexoria.volt.app.maps
 
+import android.net.ConnectivityManager
+import android.net.NetworkInfo
 import android.os.Looper
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -12,6 +14,7 @@ import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -23,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
@@ -32,10 +36,12 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowNetworkInfo
 
 /** The maps of a trip arrive whatever becomes of the sheet: closed, or gone with its screen when the phone turns. */
 @RunWith(RobolectricTestRunner::class)
@@ -51,6 +57,8 @@ class VoltMapsDownloadTest {
     private val mocks = mutableListOf<MockedStatic<*>>()
     private val callbacks = mutableListOf<MapManager.StorageCallback>()
     private var there = false
+    private var size = 900L shl 20
+    private var mobileAccepted = true
     private val screens = mutableListOf<ActivityController<AppCompatActivity>>()
 
     @Before
@@ -60,8 +68,14 @@ class VoltMapsDownloadTest {
         `when`(routing.isPlanning).thenReturn(true)
         goTo(48.0)
         mockStatic(MapManagerHelper::class.java).also { mocks += it }
+            .`when`<Boolean> { MapManagerHelper.warnOn3g(any(), anyLong(), any()) }.thenAnswer {
+                if (mobileAccepted) it.getArgument<Runnable>(2).run()
+                !mobileAccepted
+            }
+        ConnectionState.INSTANCE.initialize(RuntimeEnvironment.getApplication())
+        network(ConnectivityManager.TYPE_WIFI)
         val maps = mockStatic(MapManager::class.java).also { mocks += it }
-        maps.`when`<Long> { MapManager.nativeGetRemainingDownloadSize(any(), anyBoolean()) }.thenReturn(900L shl 20)
+        maps.`when`<Long> { MapManager.nativeGetRemainingDownloadSize(any(), anyBoolean()) }.thenAnswer { size }
         maps.`when`<Unit> { MapManager.nativeGetAttributes(any()) }.thenAnswer {
             it.getArgument<CountryItem>(0).run { name = id }
         }
@@ -74,6 +88,13 @@ class VoltMapsDownloadTest {
     }
 
     private var core: MockedStatic<Framework>? = null
+
+    @Suppress("DEPRECATION")
+    private fun network(type: Int) = shadowOf(
+        RuntimeEnvironment.getApplication().getSystemService(ConnectivityManager::class.java),
+    ).setActiveNetworkInfo(
+        ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, type, 0, true, NetworkInfo.State.CONNECTED),
+    )
 
     private fun goTo(lat: Double) {
         val points = arrayOf(RouteMarkData("", "", RouteMarkType.Finish, 0, true, false, false, lat, 5.0))
@@ -106,8 +127,8 @@ class VoltMapsDownloadTest {
         return screen()
     }
 
-    private fun ask(activity: AppCompatActivity) =
-        assertTrue(VoltMapsDownload.showIfMapsMissing(activity, ResultCodes.NEED_MORE_MAPS, arrayOf("Lille")))
+    private fun ask(activity: AppCompatActivity, map: String = "Lille") =
+        assertTrue(VoltMapsDownload.showIfMapsMissing(activity, ResultCodes.NEED_MORE_MAPS, arrayOf(map)))
 
     private fun press(id: Int) = sheet().findViewById<View>(id)!!.performClick().also { idle() }
 
@@ -174,6 +195,34 @@ class VoltMapsDownloadTest {
         val turned = turn()
         idle()
         assertTrue(reminded(turned) != null)
+    }
+
+    /** A little more map for a trip already accepted: silent on Wi-Fi, asked on mobile data. */
+    @Test
+    fun moreMapsAreAskedForOnMobileData() {
+        size = 50L shl 20
+        val screen = screen()
+        ask(screen)
+        press(R.id.volt_maps_dl_main)
+        ask(screen, "Amiens")
+        assertFalse(sheet().isShowing)
+        assertEquals(2, callbacks.size)
+
+        network(ConnectivityManager.TYPE_MOBILE)
+        ask(screen, "Calais")
+        assertTrue(sheet().isShowing)
+        assertEquals("nothing is downloaded before the answer", 2, callbacks.size)
+        press(R.id.volt_maps_dl_main)
+        assertEquals(3, callbacks.size)
+    }
+
+    @Test
+    fun mobileDataRefusedStartsNothing() {
+        mobileAccepted = false
+        ask(screen())
+        press(R.id.volt_maps_dl_main)
+        assertTrue(callbacks.isEmpty())
+        assertTrue(sheet().isShowing)
     }
 
     @Test

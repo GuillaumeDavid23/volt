@@ -10,10 +10,12 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.R
 import app.organicmaps.downloader.ErrorCodeHelper
+import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.routing.ResultCodesHelper
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.util.ConnectionState
 import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -152,7 +154,7 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
         /** Destination whose maps the driver accepted to download, so a second request for it is not asked again. */
         private var consentFor: String? = null
 
-        /** Up to this much more map for the same trip is downloaded without asking again. */
+        /** Up to this much more map for the same trip is downloaded without asking again, never on mobile data. */
         private const val SILENT_MAX_BYTES = 200L * 1024 * 1024
 
         /**
@@ -176,7 +178,8 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
             val job = MapsJob(missing, MapsJob.destination(), ::onChanged, ::onDone)
             // Same trip, a little more map (a charger just off the first corridor): no second sheet.
             val size = MapManager.nativeGetRemainingDownloadSize(missing, true)
-            if (consentFor != null && consentFor == job.destination && size <= SILENT_MAX_BYTES) {
+            val accepted = consentFor != null && consentFor == job.destination
+            if (accepted && size <= SILENT_MAX_BYTES && !ConnectionState.INSTANCE.isMobileConnected) {
                 val text = activity.getString(R.string.volt_maps_dl_more, namesOf(missing), sizeOf(activity, missing))
                 Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
                 current = job
@@ -225,8 +228,12 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
         }
 
         private fun accept(activity: Activity, job: MapsJob) {
-            consentFor = job.destination
-            job.start(activity)
+            // Asks about mobile data when it was not accepted yet, and says when the storage is full.
+            MapManagerHelper.warnOn3g(activity, MapManager.nativeGetRemainingDownloadSize(job.ids, true)) {
+                if (job !== current) return@warnOn3g
+                consentFor = job.destination
+                job.start(activity)
+            }
         }
 
         private fun onChanged(job: MapsJob) {

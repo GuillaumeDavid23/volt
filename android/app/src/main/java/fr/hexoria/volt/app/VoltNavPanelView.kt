@@ -115,6 +115,32 @@ object VoltNavPanelView {
     }
 
     /**
+     * The figures are those of the last position or of the route being replaced: dimmed and said so, until the next
+     * [bind]. The commands, the arrival offer and the traffic stay as they are.
+     */
+    @JvmStatic
+    fun outdated(root: View, outdated: Boolean) {
+        figures.forEach { root.findViewById<View>(it)?.alpha = if (outdated) OUTDATED_ALPHA else 1f }
+        if (!outdated) return
+        root.findViewById<TextView>(R.id.volt_nav_duration_label)?.let {
+            it.setText(R.string.volt_nav_last_figures)
+            it.maxLines = 2
+        }
+        val header = root.findViewById<View>(R.id.line_frame) ?: return
+        applyLevel(root, header.getTag(R.id.volt_a451_nav_panel) as? VoltNavTrip.Panel, level(root))
+    }
+
+    private val figures = listOf(
+        R.id.volt_nav_arrival,
+        R.id.volt_nav_figures,
+        R.id.volt_nav_battery,
+        R.id.volt_nav_energy_trio,
+        R.id.volt_nav_strip,
+        R.id.volt_nav_next_stop,
+        R.id.navigation_progress,
+    )
+
+    /**
      * Alpha 4.5.1: keeps the collapsed panel within [maxHeight] (the room left under the banner and the speed) on
      * a short screen or with large fonts. The trio first drops the stop's name and distance and the destination
      * name (they stay in the commands part), then gives way to the one battery line « now → at arrival · planned »,
@@ -133,7 +159,8 @@ object VoltNavPanelView {
         val width = header.width
         if (width == 0 || panel == null || panel.energy == NavDisplay.EnergyLayout.NONE) return
         val open = header.getTag(R.id.volt_nav_more) == true
-        val key = listOf(width, maxHeight, panel, open)
+        val note = root.findViewById<TextView>(R.id.volt_nav_duration_label)?.text?.toString()
+        val key = listOf(width, maxHeight, panel, open, note)
         if (header.getTag(R.id.volt_a451_nav_fit_key) == key) return
         header.setTag(R.id.volt_a451_nav_fit_key, key)
         val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
@@ -284,6 +311,7 @@ object VoltNavPanelView {
     private const val HALF_TURN = 180f
     private const val NO_LIMIT = -1
     private const val SMALL_ETA = 0.6f
+    private const val OUTDATED_ALPHA = 0.5f
     private const val LEVEL_FULL = 0
     private const val LEVEL_SHORT = 1
     private const val LEVEL_LINE = 2

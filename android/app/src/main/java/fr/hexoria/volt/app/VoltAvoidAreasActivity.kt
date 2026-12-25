@@ -41,7 +41,7 @@ object VoltAvoidAreas {
     @JvmStatic
     fun list(): List<AvoidZone> = AvoidAreasFile.read(file)
 
-    /** Stop placement along the route and its change check apply only with the experimental engine; avoid areas always. */
+    /** Stop placement along the route and its change check need the experimental engine; avoid areas apply always. */
     @JvmStatic
     fun isEngineOn(): Boolean =
         NavigationProfile.fromSettings(Config.getVoltNavigationProfile()) != NavigationProfile.FAST

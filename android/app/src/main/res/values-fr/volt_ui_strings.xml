@@ -152,6 +152,8 @@
     <item quantity="other">Retirer les étapes</item>
   </plurals>
   <!-- Zones à éviter (Routing Engine 2.0) -->
+  <string name="volt_avoid_crossed_title">Itinéraire dans une zone à éviter</string>
+  <string name="volt_avoid_crossed">L\'itinéraire traverse « %1$s » sur %2$s km : aucun autre itinéraire ne l\'évite.</string>
   <string name="volt_avoid_title">Zones à éviter</string>
   <string name="volt_avoid_summary">Tenir les trajets en voiture à l\'écart d\'un centre-ville ou d\'un secteur</string>
   <string name="volt_avoid_intro">Une zone interdite n\'est traversée que s\'il n\'existe aucune autre route, ou si une étape ou la destination s\'y trouve. Une zone à éviter si possible est contournée quand le détour reste raisonnable. Chaque modification recalcule l\'itinéraire en préparation.</string>

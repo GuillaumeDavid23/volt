@@ -23,7 +23,9 @@
 		452C9ED61CEDCF3200A55E57 /* arrow_animation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 452C9EC41CEDCF3200A55E57 /* arrow_animation.cpp */; };
 		452C9ED71CEDCF3200A55E57 /* arrow_animation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 452C9EC51CEDCF3200A55E57 /* arrow_animation.hpp */; };
 		452FE5C31EB2004F00EE470C /* screen_quad_renderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 452FE5C11EB2004F00EE470C /* screen_quad_renderer.cpp */; };
+		A6030000000000000000B0A1 /* horizon_haze.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F0A1 /* horizon_haze.cpp */; };
 		452FE5C41EB2004F00EE470C /* screen_quad_renderer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 452FE5C21EB2004F00EE470C /* screen_quad_renderer.hpp */; };
+		A6030000000000000000B0A2 /* horizon_haze.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F0A2 /* horizon_haze.hpp */; };
 		453D67D82273225B00072ADB /* batcher_bucket.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 453D67D52273225A00072ADB /* batcher_bucket.hpp */; };
 		A602000000000000000000B1 /* building_height.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A602000000000000000000F1 /* building_height.hpp */; };
 		A6030000000000000000B010 /* building_light.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A6030000000000000000F010 /* building_light.hpp */; };
@@ -234,7 +236,9 @@
 		452C9EC41CEDCF3200A55E57 /* arrow_animation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = arrow_animation.cpp; sourceTree = "<group>"; };
 		452C9EC51CEDCF3200A55E57 /* arrow_animation.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = arrow_animation.hpp; sourceTree = "<group>"; };
 		452FE5C11EB2004F00EE470C /* screen_quad_renderer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = screen_quad_renderer.cpp; sourceTree = "<group>"; };
+		A6030000000000000000F0A1 /* horizon_haze.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = horizon_haze.cpp; sourceTree = "<group>"; };
 		452FE5C21EB2004F00EE470C /* screen_quad_renderer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = screen_quad_renderer.hpp; sourceTree = "<group>"; };
+		A6030000000000000000F0A2 /* horizon_haze.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = horizon_haze.hpp; sourceTree = "<group>"; };
 		453D67D52273225A00072ADB /* batcher_bucket.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = batcher_bucket.hpp; sourceTree = "<group>"; };
 		A602000000000000000000F1 /* building_height.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = building_height.hpp; sourceTree = "<group>"; };
 		A6030000000000000000F010 /* building_light.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = building_light.hpp; sourceTree = "<group>"; };
@@ -593,7 +597,9 @@
 				45B4B8CA1CF5C16B00A54761 /* screen_operations.hpp */,
 				45B4B8C91CF5C16B00A54761 /* screen_operations.cpp */,
 				452FE5C21EB2004F00EE470C /* screen_quad_renderer.hpp */,
+				A6030000000000000000F0A2 /* horizon_haze.hpp */,
 				452FE5C11EB2004F00EE470C /* screen_quad_renderer.cpp */,
+				A6030000000000000000F0A1 /* horizon_haze.cpp */,
 				670947711BDF9BE0005014C0 /* selection_shape.hpp */,
 				670947701BDF9BE0005014C0 /* selection_shape.cpp */,
 				453D67D72273225B00072ADB /* selection_shape_generator.hpp */,
@@ -757,6 +763,7 @@
 				454C19BD1CCE3EC0002A2C86 /* animation_system.hpp in Headers */,
 				670947DF1BDF9BE1005014C0 /* visual_params.hpp in Headers */,
 				452FE5C41EB2004F00EE470C /* screen_quad_renderer.hpp in Headers */,
+				A6030000000000000000B0A2 /* horizon_haze.hpp in Headers */,
 				670948171BDF9C39005014C0 /* interpolation_holder.hpp in Headers */,
 				670947FD1BDF9BF5005014C0 /* base_renderer.hpp in Headers */,
 				BB59CED820BF6E46008A9ADF /* transit_scheme_builder.hpp in Headers */,
@@ -953,6 +960,7 @@
 				BB59CED520BF6E46008A9ADF /* transit_scheme_builder.cpp in Sources */,
 				6709481C1BDF9C39005014C0 /* opacity_animation.cpp in Sources */,
 				452FE5C31EB2004F00EE470C /* screen_quad_renderer.cpp in Sources */,
+				A6030000000000000000B0A1 /* horizon_haze.cpp in Sources */,
 				670947E61BDF9BEC005014C0 /* frontend_renderer.cpp in Sources */,
 				A13599000000000000000001 /* search_mark_overlay_filter.cpp in Sources */,
 				A13599000000000000000005 /* selection_tracking.cpp in Sources */,

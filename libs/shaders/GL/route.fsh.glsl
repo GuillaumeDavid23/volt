@@ -27,6 +27,7 @@ layout (binding = 0) uniform UBO
 const float kAntialiasingThreshold = 0.92;
 const float kOutlineThreshold1 = 0.81;
 const float kOutlineThreshold2 = 0.71;
+const float kAxisLight = 0.18;
 
 void main()
 {
@@ -39,6 +40,8 @@ void main()
   vec4 mainOutlineColor = mix(u_outlineColor, u_fakeOutlineColor, coefs.x);
   mainOutlineColor = mix(mainOutlineColor, u_fakeOutlineColor, coefs.y);
   vec4 color = mix(mix(mainColor, vec4(v_color.rgb, 1.0), v_color.a), mainColor, step(u_routeParams.w, 0.0));
+  // Volt: brighter along its axis, the route has some volume.
+  color.rgb = mix(color.rgb, vec3(1.0), kAxisLight * (1.0 - smoothstep(0.0, kOutlineThreshold2, abs(v_length.y))));
   color = mix(color, mainOutlineColor, step(kOutlineThreshold1, abs(v_length.y)));
   color = mix(color, mainOutlineColor, smoothstep(kOutlineThreshold2, kOutlineThreshold1, abs(v_length.y)));
   color.a *= (1.0 - smoothstep(kAntialiasingThreshold, 1.0, abs(v_length.y)));

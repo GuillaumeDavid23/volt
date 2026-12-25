@@ -8,6 +8,7 @@ set(SRC
   drive_camera_tests.cpp
   follow_frame_rate_tests.cpp
   frame_values_tests.cpp
+  horizon_haze_tests.cpp
   line_shape_helper_tests.cpp
   message_queue_tests.cpp
   my_position_controller_tests.cpp

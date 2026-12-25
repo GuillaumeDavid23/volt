@@ -365,6 +365,10 @@ class VoltTesterFragment : Fragment() {
         SWITCHES.values.forEach { id ->
             view.findViewById<CompoundButton>(id).setOnCheckedChangeListener { _, _ -> saveLabel(view) }
         }
+        view.findViewById<View>(R.id.volt_share_more).setOnClickListener {
+            it.isVisible = false
+            view.findViewById<View>(R.id.volt_share_detail).isVisible = true
+        }
         // The kept trips come from the energy level: one cannot be on without the other.
         val energy = view.findViewById<CompoundButton>(R.id.volt_share_energy)
         val corpus = view.findViewById<CompoundButton>(R.id.volt_share_corpus)

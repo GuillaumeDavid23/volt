@@ -52,13 +52,6 @@
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_join_intro"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
-      <TextView
-        android:id="@+id/volt_testers_join_what"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_s"
-        android:text="@string/volt_testers_join_what"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <LinearLayout
         style="@style/Volt.Card"
         android:layout_marginTop="@dimen/volt_space_l">
@@ -141,6 +134,13 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_l"
         android:text="@string/volt_testers_join" />
+      <TextView
+        android:id="@+id/volt_testers_join_what"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_testers_join_what"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_testers_profile"
         style="@style/Volt.Button.Text"
@@ -173,10 +173,19 @@
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_share_intro"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_share_more"
+        style="@style/Volt.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="0dp"
+        android:text="@string/volt_testers_share_more" />
       <TextView
+        android:id="@+id/volt_share_detail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
+        android:visibility="gone"
         android:text="@string/volt_testers_share_named"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <LinearLayout

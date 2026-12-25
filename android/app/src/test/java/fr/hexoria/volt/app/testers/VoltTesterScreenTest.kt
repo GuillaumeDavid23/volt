@@ -88,6 +88,18 @@ class VoltTesterScreenTest {
         assertTrue(activity.findViewById<View>(R.id.volt_start_done).isShown)
     }
 
+    /** Folded for reading, never left out: one press shows who can see what is shared. */
+    @Test
+    fun whoSeesWhatIsSharedIsOnePressAway() {
+        TesterStore(app).device = "d-1"
+        val a = screen(first = false)
+        val detail = a.findViewById<TextView>(R.id.volt_share_detail)
+        assertFalse(detail.isShown)
+        a.findViewById<View>(R.id.volt_share_more).performClick()
+        assertTrue(detail.isShown)
+        assertEquals(app.getString(R.string.volt_testers_share_named), detail.text.toString())
+    }
+
     @Test
     fun theInvitationIsExplainedToWhoeverHasNoCode() {
         assertTrue(screen(first = true).findViewById<View>(R.id.volt_testers_join_what).isShown)

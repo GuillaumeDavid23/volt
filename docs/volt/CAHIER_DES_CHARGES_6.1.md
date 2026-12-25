@@ -35,16 +35,16 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 273 cases cochées.
+540 demandes, 274 cases cochées.
 
 | État | Demandes |
 | --- | --- |
 | Non commencé | 3 |
 | En développement | 19 |
-| Codé mais non intégré | 12 |
+| Codé mais non intégré | 5 |
 | Intégré | 0 |
 | Compilé | 52 |
-| Testé automatiquement | 135 |
+| Testé automatiquement | 142 |
 | Validé sur émulateur | 211 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -55,8 +55,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 25 |
-| essai émulateur | 89 |
+| développement | 18 |
+| essai émulateur | 96 |
 | essai téléphone | 211 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 32 |
@@ -114,31 +114,31 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 ## 2. Itinéraires alternatifs
 
 - [ ] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
-  - État : **Codé mais non intégré**. Preuve : Trois routes au plus, la première montrée tout de suite (PR 202, moteur de la PR 195 compris), tests `Volt_Choice_*` et `VoltTripVariantsTest`. À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Reste : À intégrer, puis à voir sur émulateur. Suite : développement. Modules : routing, trip.
+  - État : **Testé automatiquement**. Preuve : Trois routes au plus, la première montrée tout de suite (PR 202, moteur de la PR 195 compris), tests `Volt_Choice_*` et `VoltTripVariantsTest`. À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [ ] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
-  - État : **Codé mais non intégré**. Preuve : Deux routes sans péage ; la seconde est gardée à moins de 15 min et de 1,25 fois la première (PR 202). Reste : À intégrer, puis à voir sur émulateur. Suite : développement. Modules : routing, trip.
+  - État : **Testé automatiquement**. Preuve : Deux routes sans péage ; la seconde est gardée à moins de 15 min et de 1,25 fois la première (PR 202). Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [ ] **2.3** Proposer un itinéraire avec péage s'il présente un avantage.
-  - État : **Codé mais non intégré**. Preuve : Route à péage proposée quand elle vaut le coup (PR 202, `Volt_Choice_*`). Reste : À intégrer, puis à voir sur émulateur. Suite : développement. Modules : routing, trip.
+  - État : **Testé automatiquement**. Preuve : Route à péage proposée quand elle vaut le coup (PR 202, `Volt_Choice_*`). Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [ ] **2.4** Autoriser un itinéraire avec péage de durée équivalente si la route est plus confortable.
-  - État : **Codé mais non intégré**. Preuve : Même choix que 2.3 (PR 202). Reste : À intégrer, puis à voir sur émulateur. Suite : développement. Modules : routing, trip.
+  - État : **Testé automatiquement**. Preuve : Même choix que 2.3 (PR 202). Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [x] **2.5** Afficher la durée, la distance, la consommation et le pourcentage de batterie à l'arrivée pour chaque proposition.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripOption.kt`, `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltRouteSummary.kt` : durée, distance, énergie et batterie à l'arrivée. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.6** Comparer le coût énergétique et les éventuels péages.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollEngine.kt`. Reste : Péages chiffrés seulement pour APRR et AREA, « prix inconnu » ailleurs. Suite : dépendance externe. Modules : routing, trip, cost.
 - [ ] **2.7** Proposer un itinéraire économique.
-  - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/EconomyChoice.kt`. Suite du travail et tests dans la PR 202, à intégrer. Reste : Essence, diesel et hybrides seulement ; jamais vu à l'écran. Suite : essai émulateur. Modules : routing, trip, energy.
+  - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/EconomyChoice.kt`. Suite du travail et tests intégrés (PR 202). Reste : Essence, diesel et hybrides seulement ; jamais vu à l'écran. Suite : essai émulateur. Modules : routing, trip, energy.
 - [x] **2.8** Proposer un itinéraire rapide.
   - État : **Validé sur émulateur** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Profil « Rapide », celui par défaut. Suite : essai téléphone. Modules : routing, trip.
-- [ ] **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite.
-  - État : **Document livré**. Preuve : Étude écrite par le fil Maps (`docs/volt/reviews/ETUDE_BELLES_ROUTES.md`, PR 195). Constat : Il faut un indice de paysage calculé à la fabrication des cartes ; le fil Maps conseille de ne pas le faire dans la 6.1. Reste : Avis de Guillaume. Suite : geste ou décision de Guillaume. Nature : exploratoire. Modules : routing, trip.
+- [x] **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite.
+  - État : **Document livré**. Preuve : Étude écrite par le fil Maps (`docs/volt/reviews/ETUDE_BELLES_ROUTES.md`). Constat : Il faut un indice de paysage calculé à la fabrication des cartes ; le fil Maps conseille de ne pas le faire dans la 6.1. À savoir : Avis de Guillaume. Suite : geste ou décision de Guillaume. Nature : exploratoire. Modules : routing, trip.
 - [ ] **2.10** Permettre d'éviter Paris et les grandes agglomérations.
-  - État : **Codé mais non intégré**. Preuve : « Éviter Paris » et « Éviter les grandes villes » dans les options de trajet (PR 202, `VoltRouteAvoidsTest`). À savoir : Rayons estimés ; ignorés si le départ ou l'arrivée est dedans. Reste : À intégrer, puis à voir sur émulateur. Suite : développement. Modules : routing, trip, ui.
+  - État : **Testé automatiquement**. Preuve : « Éviter Paris » et « Éviter les grandes villes » dans les options de trajet (PR 202, `VoltRouteAvoidsTest`). À savoir : Rayons estimés ; ignorés si le départ ou l'arrivée est dedans. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip, ui.
 - [ ] **2.11** Permettre d'éviter les petites routes.
-  - État : **Codé mais non intégré**. Preuve : « Éviter les petites routes » dans les options de trajet (PR 202, `RoutingPlanOptionsTest`). Reste : À intégrer, puis à voir sur émulateur. Suite : développement. Nature : redondante avec 1.6. Modules : routing, trip, ui.
+  - État : **Testé automatiquement**. Preuve : « Éviter les petites routes » dans les options de trajet (PR 202, `RoutingPlanOptionsTest`). Reste : À voir sur émulateur. Suite : essai émulateur. Nature : redondante avec 1.6. Modules : routing, trip, ui.
 - [ ] **2.12** Ne pas afficher plusieurs alternatives quasiment identiques.
-  - État : **Codé mais non intégré**. Preuve : Une variante qui partage plus de 75 % d'une autre est écartée par le moteur (PR 202). Reste : À intégrer, puis à voir sur émulateur. Suite : développement. Modules : routing, trip.
+  - État : **Testé automatiquement**. Preuve : Une variante qui partage plus de 75 % d'une autre est écartée par le moteur (PR 202). Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [ ] **2.13** Revoir entièrement l'interface de sélection des itinéraires.
-  - État : **Testé automatiquement**. Preuve : Raison de chaque itinéraire, routes empruntées et péage écrits sur la carte (PR 197), tests automatiques. Suite du travail et tests dans la PR 202, à intégrer. Reste : À voir dans l'application. Suite : essai émulateur. Modules : routing, trip.
+  - État : **Testé automatiquement**. Preuve : Raison de chaque itinéraire, routes empruntées et péage écrits sur la carte (PR 197), tests automatiques. Suite du travail et tests intégrés (PR 202). Reste : À voir dans l'application. Suite : essai émulateur. Modules : routing, trip.
 
 ## 3. Trafic et conditions de circulation
 
@@ -715,7 +715,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **18.6** Afficher le pourcentage de batterie estimé à l'arrivée.
   - État : **Validé sur émulateur**. Preuve : Même niveau qu'en préparation (PR 182). À savoir : Justesse à mesurer en voiture. Suite : essai voiture. Modules : navigation, energy.
 - [ ] **18.7** Adapter les informations aux véhicules thermiques.
-  - État : **Compilé**. Constat : Carburant à la place de la batterie. Suite du travail et tests dans la PR 202, à intégrer. Reste : Pas relevé en guidage. Suite : essai émulateur. Modules : navigation, fuel.
+  - État : **Compilé**. Constat : Carburant à la place de la batterie. Suite du travail et tests intégrés (PR 202). Reste : Pas relevé en guidage. Suite : essai émulateur. Modules : navigation, fuel.
 - [x] **18.8** Rendre les panneaux plus compacts.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltCompactPanel.kt`. Suite : essai téléphone. Modules : navigation, ui.
 - [x] **18.9** Laisser davantage de place à la carte.
@@ -767,19 +767,19 @@ C'est un chantier critique identifié dans les contre-expertises de la 6 et de l
 - [x] **20.2** Restaurer correctement un trajet après fermeture de l'application.
   - État : **Validé sur émulateur**. Preuve : Deux arrêts forcés, GPS absent. Suite : essai téléphone. Modules : trip.
 - [ ] **20.3** Restaurer correctement un trajet après redémarrage du téléphone.
-  - État : **Compilé**. Constat : Trajet écrit sur le téléphone. Suite du travail et tests dans la PR 202, à intégrer. Reste : Redémarrage complet du téléphone non joué. Suite : essai émulateur. Modules : trip.
+  - État : **Compilé**. Constat : Trajet écrit sur le téléphone. Suite du travail et tests intégrés (PR 202). Reste : Redémarrage complet du téléphone non joué. Suite : essai émulateur. Modules : trip.
 - [x] **20.4** Associer chaque reprise au bon itinéraire.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripResume.kt` : arrivée, étapes et véhicule comparés. Suite : essai téléphone. Modules : trip.
 - [ ] **20.5** Empêcher qu'un trajet B reprenne accidentellement le trajet A.
-  - État : **Testé automatiquement**. Preuve : Le départ automatique n'existe plus (PR 132) : seul « Démarrer » lance le guidage du trajet affiché. Suite du travail et tests dans la PR 202, à intégrer. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : trip.
+  - État : **Testé automatiquement**. Preuve : Le départ automatique n'existe plus (PR 132) : seul « Démarrer » lance le guidage du trajet affiché. Suite du travail et tests intégrés (PR 202). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : trip.
 - [x] **20.6** Gérer un échec de calcul sans restaurer un ancien trajet incorrect.
   - État : **Validé sur émulateur**. Preuve : Échec dit une fois, trajet gardé (PR 145, 150, 152). Suite : essai téléphone. Modules : trip.
 - [ ] **20.7** Gérer une position GPS ancienne.
-  - État : **Testé automatiquement**. Preuve : Âge de la position contrôlé (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/ResumeOrigin.kt`), vérifié par tests. Suite du travail et tests dans la PR 202, à intégrer. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : trip, navigation.
+  - État : **Testé automatiquement**. Preuve : Âge de la position contrôlé (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/ResumeOrigin.kt`), vérifié par tests. Suite du travail et tests intégrés (PR 202). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : trip, navigation.
 - [ ] **20.8** Gérer le départ manuel.
-  - État : **Testé automatiquement**. Constat : Départ manuel gardé, vérifié par tests. Suite du travail et tests dans la PR 202, à intégrer. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : trip, navigation.
+  - État : **Testé automatiquement**. Constat : Départ manuel gardé, vérifié par tests. Suite du travail et tests intégrés (PR 202). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : trip, navigation.
 - [ ] **20.9** Restaurer correctement la progression.
-  - État : **Compilé**. Constat : Progression comptée une seule fois. Suite du travail et tests dans la PR 202, à intégrer. Reste : Pas relevé sur émulateur. Suite : essai émulateur. Modules : trip, navigation.
+  - État : **Compilé**. Constat : Progression comptée une seule fois. Suite du travail et tests intégrés (PR 202). Reste : Pas relevé sur émulateur. Suite : essai émulateur. Modules : trip, navigation.
 - [x] **20.10** Restaurer les étapes intermédiaires.
   - État : **Validé sur émulateur**. Preuve : Étapes gardées dans l'ordre. Suite : essai téléphone. Modules : trip, charge.
 - [x] **20.11** Restaurer les arrêts de recharge.
@@ -868,7 +868,7 @@ C'est un chantier critique identifié dans les contre-expertises de la 6 et de l
 - [x] **23.3** Gérer correctement les notifications lorsque l'application est en arrière-plan.
   - État : **Validé sur émulateur**. Preuve : Guidage gardé en arrière-plan. À savoir : Longue durée sur le S26. Suite : essai téléphone. Modules : navigation.
 - [ ] **23.4** Permettre de reprendre rapidement la navigation.
-  - État : **Compilé**. Constat : Appui sur la notification. Suite du travail et tests dans la PR 202, à intégrer. Reste : Pas relevé dans les essais. Suite : essai émulateur. Modules : navigation, trip.
+  - État : **Compilé**. Constat : Appui sur la notification. Suite du travail et tests intégrés (PR 202). Reste : Pas relevé dans les essais. Suite : essai émulateur. Modules : navigation, trip.
 - [ ] **23.5** Intégrer les alertes de recharge pertinentes.
   - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/alerts/DrivingAlertNotifier.kt`. Reste : Éteintes par défaut ; à voir en voiture. Suite : essai voiture. Modules : navigation, charge.
 - [x] **23.6** Gérer les notifications de téléchargement.

@@ -263,7 +263,8 @@ class EnRouteChargePlanner(
     }
 
     /** Distance to the last station the car reaches with a margin; null without any. */
-    fun lastStationKm(r: Request): Double? = usable(r, MIN_KW).filter { reachable(r, it) }.maxOfOrNull { it.routeKm }
+    fun lastStationKm(r: Request): Double? =
+        openThen(r, usable(r, MIN_KW)).filter { reachable(r, it) }.maxOfOrNull { it.routeKm }
 
     fun propose(r: Request, need: ChargeNeed, now: ArrivalNow): ChargeProposal {
         val plan = plan(r)
@@ -302,7 +303,7 @@ class EnRouteChargePlanner(
     }
 
     /** The most powerful other station within reach, near the first or a little further. */
-    private fun backup(r: Request, chosen: StationOnRoute): StationOnRoute? = usable(r, SLOW_KW)
+    private fun backup(r: Request, chosen: StationOnRoute): StationOnRoute? = openThen(r, usable(r, SLOW_KW))
         .filter { it.station.id != chosen.station.id && it.routeKm >= chosen.routeKm - BACKUP_BEFORE_KM }
         .filter { ChargeReplanner.isAt(it.station.lat, it.station.lon, chosen).not() && reachable(r, it) }
         .minByOrNull { it.routeKm + it.detourKm + if (it.farSide || it.accessToConfirm) BACKUP_DOUBT_KM else 0.0 }
@@ -310,6 +311,12 @@ class EnRouteChargePlanner(
     private fun reachable(r: Request, s: StationOnRoute): Boolean {
         val detour = estimator.segmentKwh(RouteSegment(s.detourKm / 2, prefs.detourSpeedKmh)).takeIf { s.detourKm > 0 }
         return percentAt(r, s.routeKm) - points(detour ?: 0.0) >= ChargeWatch.RISK_PERCENT
+    }
+
+    /** Without those declared closed when the car gets there. */
+    private fun openThen(r: Request, stations: List<StationOnRoute>): List<StationOnRoute> {
+        val times = PassingTimes(r.rest, emptyList(), prefs)
+        return stations.filterNot { times.closed(it) }
     }
 
     private fun usable(r: Request, minKw: Double) = r.stations.filter {

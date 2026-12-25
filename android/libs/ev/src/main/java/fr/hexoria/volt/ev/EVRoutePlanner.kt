@@ -2,8 +2,11 @@ package fr.hexoria.volt.ev
 
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
+import fr.hexoria.volt.ev.charge.ChargerHours
+import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.refuel.LocalTime
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import java.util.PriorityQueue
 import kotlin.math.ceil
@@ -30,6 +33,8 @@ data class PlannerPreferences(
     val pricing: ChargePricing? = null,
     /** Departure time as minutes of the day, for prices by hour; null prices every stop at its cheapest hour. */
     val departureMinuteOfDay: Int? = null,
+    /** Day of departure, 1 Monday to 7 Sunday; with the minute, the hours of the chargers are read when passing. */
+    val departureWeekday: Int? = null,
     /** Plug-in, payment, walking back to the car: real time, counted in the trip duration. */
     val stopOverheadS: Double = 5 * 60.0,
     /**
@@ -62,6 +67,9 @@ data class PlannerPreferences(
      */
     val keepLastTopUp: Boolean = false,
 ) {
+    /** When the car leaves; null when unknown: the hours of the chargers are then left out of the choice. */
+    val departure: LocalTime? get() = departureWeekday?.let { d -> departureMinuteOfDay?.let { LocalTime(d, it) } }
+
     /**
      * Level to keep on arriving at a charger or at the destination, for a leg whose energy may be off by
      * [uncertaintyPercent] points (the model's spread: [EnergyConsumptionEstimator.planningMarginKwh], 0 for the
@@ -71,6 +79,10 @@ data class PlannerPreferences(
      */
     fun reservePercent(base: Double, uncertaintyPercent: Double): Double =
         max(base, UNCERTAINTY_FLOOR_PERCENT + marginRaisePercent + uncertaintyPercent.coerceAtLeast(0.0))
+
+    /** The same choices for what is left of the trip from [at] on. */
+    fun leavingAt(at: LocalTime?): PlannerPreferences =
+        if (at == null) this else copy(departureWeekday = at.weekday, departureMinuteOfDay = at.minute)
 
     /**
      * Margins raised after a route check found the plan short by [shortfallPercent] points: the two minimums and the
@@ -148,7 +160,13 @@ data class ChargeStop(
      * network, price and detour preferences, and money as time. Never part of a duration or an arrival time.
      */
     val penaltyS: Double = 0.0,
-)
+    /** When the car gets there, for the declared hours of the charger; null when the departure time is unknown. */
+    val arrivalAt: LocalTime? = null,
+) {
+    /** Declared closed while the car would charge there; false when open, or when the hours are unknown. */
+    val closedThen: Boolean
+        get() = arrivalAt?.let { ChargerHours.isOpen(stationOnRoute.station.hours, it, chargeTimeS) } == false
+}
 
 /**
  * The two outcomes of a short last top-up [stop] [kmBeforeArrival] km before the destination: going on directly
@@ -235,12 +253,43 @@ data class ChargePlan(
  * charging is the same as not stopping there. Arrival SoC is rounded down, so the plan is conservative.
  */
 class EVRoutePlanner(private val profile: VehicleProfile, private val estimator: EnergyConsumptionEstimator) {
+    /**
+     * A charger declared closed when the car would be there is left for another one. Declared hours can be wrong: when
+     * the trip is impossible without it, or loses one the driver chose, it stays and [ChargeStop.closedThen] says so.
+     */
     fun plan(
         route: List<RouteSegment>,
         startSocPercent: Double,
         candidates: List<StationOnRoute>,
         prefs: PlannerPreferences = PlannerPreferences(),
         conditions: TripConditions = TripConditions(),
+    ): ChargePlan {
+        var open = candidates
+        var plan = planAmong(route, startSocPercent, open, prefs, conditions)
+        fun timed(p: ChargePlan) = p.copy(stops = PassingTimes(route, p.stops, prefs).timed())
+        if (prefs.departure == null || !plan.feasible) return plan
+        plan = timed(plan)
+        repeat(MAX_CLOSED_PASSES) {
+            val times = PassingTimes(route, plan.stops, prefs)
+            val shut = plan.stops.filter { it.closedThen }.map { it.stationOnRoute.station.id } - prefs.pinnedStationIds
+            if (shut.isEmpty()) return plan
+            // The others closed at about that time too: they would only come back one after the other.
+            open = open.filter {
+                it.station.id in prefs.pinnedStationIds || (it.station.id !in shut && !times.closed(it))
+            }
+            val next = planAmong(route, startSocPercent, open, prefs, conditions)
+            if (!next.feasible || next.pinnedDropped != plan.pinnedDropped) return plan
+            plan = timed(next)
+        }
+        return plan
+    }
+
+    private fun planAmong(
+        route: List<RouteSegment>,
+        startSocPercent: Double,
+        candidates: List<StationOnRoute>,
+        prefs: PlannerPreferences,
+        conditions: TripConditions,
     ): ChargePlan {
         val t0 = System.nanoTime()
         val routeProfile = RouteProfile(route, estimator, conditions)
@@ -625,6 +674,9 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Thin margin at the first charger when the usual one makes the trip impossible; above the hard floor. */
         const val LOW_FIRST_LEG = 6.0
+
+        /** Plans made again without the chargers closed when passing: the times move a little with each. */
+        const val MAX_CLOSED_PASSES = 3
 
         /** A last charge adding fewer points than this is a top-up for the margin only. */
         const val TOP_UP_MAX_POINTS = 5.0

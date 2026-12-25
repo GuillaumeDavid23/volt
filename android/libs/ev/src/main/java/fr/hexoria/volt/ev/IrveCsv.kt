@@ -21,6 +21,9 @@ object IrveCsv {
     data class Stats(val rows: Int, val stations: Int, val sourceDate: String)
 
     private const val PRICING_MAX = 80
+
+    /** Longer hours are left out rather than cut: half of them would say closed where it is open. */
+    private const val HOURS_MAX = 400
     private const val DATE_LENGTH = 10
 
     /** Above this value `puissance_nominale` was published in W instead of kW. */
@@ -127,6 +130,7 @@ object IrveCsv {
                 card,
                 s.pricing,
                 s.town,
+                s.hours.orEmpty(),
             ).joinToString("\t")
             writer.write(line)
             writer.write("\n")
@@ -187,6 +191,9 @@ object IrveCsv {
         /** Null until a point says true or false; then true as soon as one point accepts bank cards. */
         var card: Boolean? = null
 
+        /** Of every point; empty when they do not agree. */
+        var hours: String? = null
+
         fun add(row: Row) {
             powerKw(row["puissance_nominale"])?.let { if (it > kw) kw = it }
             for ((column, letter) in CONNECTOR_COLUMNS) {
@@ -194,6 +201,8 @@ object IrveCsv {
             }
             val point = row["id_pdc_itinerance"]
             if (point.isEmpty()) pointsWithoutId++ else points += point
+            val said = clean(row["horaires"]).takeIf { it.codePointCount(0, it.length) <= HOURS_MAX }.orEmpty()
+            hours = if (hours == null || hours == said) said else ""
             when (row["paiement_cb"].lowercase()) {
                 "true" -> card = true
                 "false" -> card = card ?: false

@@ -242,6 +242,74 @@ jobs:
             android/app/build/reports/tests
           retention-days: 14
 
+  # The critical screens, drawn as on a phone, against those of the base branch. Shows what a change moves, on purpose or
+  # not; it does not refuse while the screens of the 6.1 still change (compare_screens.py --strict afterwards).
+  screens:
+    name: Screens against the base
+    needs: plan
+    if: >-
+      needs.plan.outputs.checks == 'true' && ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/'))
+      || contains(github.event.pull_request.labels.*.name, 'screens'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update -y && sudo apt-get install -y --no-install-recommends python3-pil
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
+          cache-build-outputs: true
+
+      - name: Restore Robolectric SDK JARs
+        uses: ./.github/actions/robolectric-cache
+        with:
+          mode: restore
+
+      - name: Draw the screens
+        working-directory: android
+        env:
+          VOLT_SCREENSHOTS_DIR: ${{ github.workspace }}/screens
+          JAVA_TOOL_OPTIONS: >-
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+            -Drobolectric.dependency.repo.id=gcs-maven-central
+        # --rerun: Gradle does not know that the folder above is a result, and would take the tests from its cache.
+        run: |
+          ./gradlew -Parm64 app:testGoogleDebugUnitTest --rerun --tests 'fr.hexoria.volt.app.ui.VoltA45P2SweepScreenshots'
+          [ "$(find "$VOLT_SCREENSHOTS_DIR" -name '*.png' | wc -l)" -ge 200 ] || { echo "::error::Screens are missing"; exit 1; }
+
+      - name: Screens of the last merge
+        uses: actions/cache/restore@v6
+        with:
+          path: screens-before
+          key: volt-screens-none
+          restore-keys: volt-screens-
+
+      - name: Compare
+        run: |
+          [ -d screens-before ] || { echo "No screens of the base branch yet" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          python3 tools/volt/compare_screens.py screens-before screens --out screens-changed
+
+      - name: Upload the screens and what changed
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-screens-${{ github.sha }}
+          path: |
+            screens
+            screens-changed
+          retention-days: 30
+
+      - name: Keep them for the next pull requests
+        if: env.WRITE_CACHES == 'true'
+        run: rm -rf screens-before && cp -r screens screens-before
+      - if: env.WRITE_CACHES == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: screens-before
+          key: volt-screens-${{ github.sha }}
+
   # The servers (testers, telemetry, search, traffic) and the delivery scripts. Seconds each: always all of them.
   tools:
     name: Server and tool tests
@@ -250,7 +318,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get install -y --no-install-recommends restic # the backup tests skip themselves without it
+      - run: sudo apt-get install -y --no-install-recommends restic python3-pil # tests skip themselves without them
       - run: python3 tools/volt/run_python_tests.py
 
   # The C++ engine on Linux: unit tests of every library that the change can reach, all of them after a merge.

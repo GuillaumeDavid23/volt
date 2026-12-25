@@ -72,4 +72,23 @@ class Elm327Test {
         assertEquals(0x31, Elm327.negativeResponseCode("694 03 7F 22 31\r>"))
         assertEquals(ResponseKind.DATA, Elm327.classify("6940562D4106E3D\r>"))
     }
+
+    /** Bluetooth or the CAN bus can cut a line anywhere, and the adapter writes its own errors after the header. */
+    @Test
+    fun aDamagedAnswerIsNoAnswerAndNeverAnException() {
+        val damaged = listOf(
+            "7E8<DATA ERROR\r>",
+            "7E8ZZ\r>",
+            "7E81\r>",
+            "7E810\r>",
+            "7E8100\r>",
+            "7E810GG620101AABBCC\r>",
+            "7E8100B620101AABBCC\r7E82\r>",
+            "7E8100B620101AABBCC\r7E8\r>",
+        )
+        for (raw in damaged) assertNull(raw, Elm327.parsePayload(raw, "7E8"))
+        val whole = "7E8100B620101AABBCC\r7E821DDEEFF00112233\r>"
+        for (n in 0..whole.length) Elm327.parsePayload(whole.take(n), "7E8")
+        assertEquals(11, Elm327.parsePayload(whole, "7E8")!!.size)
+    }
 }

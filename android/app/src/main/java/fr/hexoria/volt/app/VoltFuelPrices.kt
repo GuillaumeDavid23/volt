@@ -34,6 +34,10 @@ object VoltFuelPrices {
     var version = 0
         private set
 
+    /** No prices file on the phone, once it was looked for: no station can be named. */
+    @get:MainThread
+    val missing: Boolean get() = version > 0 && prices == null
+
     @JvmStatic
     fun cache(context: Context) = FuelPricesCache(File(context.filesDir, DIR))
 

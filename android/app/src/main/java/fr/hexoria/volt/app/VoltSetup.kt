@@ -407,6 +407,7 @@ object VoltSetup {
         manual.clear()
         saveManual(context)
         estimate.resume(level)
+        if (VoltVehicle.provider == null) start(context)
         VoltTripResume.onTripChanged()
     }
 

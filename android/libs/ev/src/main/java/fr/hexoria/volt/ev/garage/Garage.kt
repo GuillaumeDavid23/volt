@@ -35,6 +35,10 @@ data class Garage(
         return copy(vehicles = list, selectedId = selectedId ?: vehicle.id)
     }
 
+    /** [change] applied to vehicle [id] as it is now, never to an older copy of it; nothing when it is gone. */
+    fun edit(id: String, change: (GarageVehicle) -> GarageVehicle): Garage =
+        vehicle(id)?.let { put(change(it)) } ?: this
+
     /** Removes a vehicle; if it was selected, the selection falls to the first remaining one (or none). */
     fun remove(id: String): Garage {
         val list = vehicles.filterNot { it.id == id }

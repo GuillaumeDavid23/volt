@@ -76,7 +76,9 @@ object VoltChargeChoiceDialog {
                     arrivalReservePercent = reserve.positive()?.coerceAtMost(MAX_RESERVE_PERCENT),
                     strictReserve = strict.isChecked,
                 )
-                VoltGarage.update(ctx) { it.put(vehicle.copy(chargeChoice = choice)) }
+                VoltGarage.update(ctx) { garage ->
+                    garage.edit(vehicle.id) { it.copy(chargeChoice = choice) }
+                }
                 onSaved()
             }
             .setNegativeButton(R.string.cancel, null)

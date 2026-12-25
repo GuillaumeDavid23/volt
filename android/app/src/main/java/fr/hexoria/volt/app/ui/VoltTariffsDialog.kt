@@ -44,8 +44,16 @@ object VoltTariffsDialog {
             .setView(ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->
                 val now = System.currentTimeMillis()
-                val tariffs = readers.fold(vehicle.tariffs) { acc, read -> read(acc, now) }
-                VoltGarage.update(ctx) { it.put(vehicle.copy(tariffs = tariffs, tollClass = tollClass())) }
+                VoltGarage.update(ctx) { garage ->
+                    garage.edit(vehicle.id) { v ->
+                        v.copy(
+                            tariffs = readers.fold(v.tariffs) { acc, read ->
+                                read(acc, now)
+                            },
+                            tollClass = tollClass(),
+                        )
+                    }
+                }
                 onSaved()
             }
             .setNegativeButton(R.string.cancel, null)

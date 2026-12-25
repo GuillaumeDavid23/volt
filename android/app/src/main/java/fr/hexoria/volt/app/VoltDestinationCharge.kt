@@ -97,10 +97,13 @@ object VoltDestinationCharge {
      * While driving a charger at the destination avoids a needless proposal; a level wished for the way back is no
      * reason to interrupt the driver.
      */
-    internal fun whileDriving(prefs: PlannerPreferences): PlannerPreferences {
+    internal fun whileDriving(prefs: PlannerPreferences): PlannerPreferences =
+        prefs.copy(arrivalMinSocPercent = min(prefs.arrivalMinSocPercent, onRoute(prefs).arrivalMinSocPercent))
+
+    /** [applied] for the destination of the route on screen. */
+    internal fun onRoute(prefs: PlannerPreferences): PlannerPreferences {
         val end = Framework.nativeGetRoutePoints().lastOrNull() ?: return prefs
-        val planned = applied(prefs, TripKey.place(end.mLat, end.mLon)).arrivalMinSocPercent
-        return prefs.copy(arrivalMinSocPercent = min(prefs.arrivalMinSocPercent, planned))
+        return applied(prefs, TripKey.place(end.mLat, end.mLon))
     }
 
     /** Level on arriving the way back counts on, for the destination being driven to; null when it is not covered. */
@@ -145,7 +148,7 @@ object VoltDestinationCharge {
         val estimator = VoltVehicle.estimator
         fun percent(kwh: Double) = kwh / profile.usableCapacityKwh * PERCENT
         val out = percent(estimator.routeKwh(corridor.segments))
-        val perKm = out / corridor.lengthKm
+        val perKm = if (corridor.lengthKm > 0) out / corridor.lengthKm else 0.0
         val home = VoltPlaceStore.get(context, ShortcutKind.HOME)
         val sameRoad = home == null || home.straightLineKmFrom(start.mLat, start.mLon) <= SAME_START_KM
         val back = if (home == null || sameRoad) {

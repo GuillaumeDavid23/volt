@@ -1068,9 +1068,9 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 **9 faits sur 15**
 
 - [ ] **28.1** Finaliser la politique de confidentialité.
-  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Relecture juridique finale de Guillaume.
+  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Guillaume doit confirmer l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.
 - [ ] **28.2** Finaliser les conditions d'utilisation.
-  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Relecture juridique finale de Guillaume.
+  - En service. Constat : En ligne, sans passage « à valider » (relu le 25/12). Reste : Guillaume doit confirmer l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.
 - [x] **28.3** Documenter les données collectées.
   - En service. Preuve : Politique et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md`.
 - [x] **28.4** Documenter leur finalité.
@@ -1160,7 +1160,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **30.3** Présenter les fonctionnalités électriques.
   - En service. Preuve : Site en ligne.
 - [ ] **30.4** Présenter les fonctionnalités thermiques.
-  - En service. Constat : Accent mis sur l'électrique. Reste : À compléter pour l'essence, le diesel et les hybrides.
+  - Préparé. Preuve : trois fiches essence, diesel et hybrides écrites sur la branche du site (`a56250cb`), avec la mention qu'aucun vrai véhicule n'a été essayé. Reste : Mise en ligne avec l'accord de Guillaume.
 - [x] **30.5** Présenter les avantages du fonctionnement hors connexion.
   - En service. Preuve : Accent mis sur l'électrique.
 - [x] **30.6** Présenter les fonctionnalités de navigation intelligente.
@@ -1895,4 +1895,5 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - Dire si le pseudo doit être obligatoire, et choisir la phrase de l'écran de démarrage.
 - Confirmer la réception de l'e-mail d'alerte de la sauvegarde.
 - Accepter le remplacement de l'ancien accès de test et la recréation de deux conteneurs avec une limite de journaux.
-- Relire une dernière fois les pages légales.
+- Confirmer dans les pages légales l'identité de l'entreprise, l'hébergeur, la durée de la copie chiffrée et trois clauses des conditions d'utilisation.
+- Accepter la mise en ligne des fiches essence, diesel et hybrides du site.

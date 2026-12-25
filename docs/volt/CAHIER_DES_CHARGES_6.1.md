@@ -35,29 +35,29 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 268 cases cochées.
+540 demandes, 270 cases cochées.
 
 | État | Demandes |
 | --- | --- |
 | Non commencé | 4 |
-| En développement | 19 |
-| Codé mais non intégré | 15 |
+| En développement | 18 |
+| Codé mais non intégré | 10 |
 | Intégré | 0 |
-| Compilé | 59 |
-| Testé automatiquement | 132 |
-| Validé sur émulateur | 207 |
+| Compilé | 55 |
+| Testé automatiquement | 138 |
+| Validé sur émulateur | 208 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
 | Reporté | 9 |
 | En service | 68 |
-| Document livré | 13 |
+| Document livré | 16 |
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 31 |
-| essai émulateur | 87 |
-| essai téléphone | 211 |
+| développement | 27 |
+| essai émulateur | 89 |
+| essai téléphone | 213 |
 | essai voiture | 75 |
 | geste ou décision de Guillaume | 31 |
 | dépendance externe | 12 |
@@ -546,7 +546,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.8** Gérer les packs de cartes.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone. Modules : maps.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
-  - État : **Validé sur émulateur**. Constat : Cartes proposées au premier lancement, avec ou sans invitation. Reste : Choix des cartes dans l'invitation codé dans la PR 190, à intégrer. Le serveur ne reçoit pas les départements choisis. Suite : développement. Modules : maps, testers.
+  - État : **Validé sur émulateur**. Constat : Cartes proposées au premier lancement, avec ou sans invitation. À savoir : Choix des cartes dans l'invitation intégré après cette validation (PR 190). Reste : À revoir sur émulateur. Le serveur ne reçoit pas les départements choisis. Suite : essai émulateur. Modules : maps, testers.
 - [x] **14.10** Simplifier le téléchargement initial.
   - État : **Validé sur émulateur**. Preuve : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`). Suite : essai téléphone. Modules : maps, ui.
 - [x] **14.11** Proposer les cartes des départements voisins.
@@ -581,7 +581,7 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 - [x] **15.1** Créer une identité visuelle propre à VoltNav.
   - État : **Validé sur émulateur**. Preuve : `docs/volt/MAP_THEMES.md`, couleurs et formes propres. À savoir : Avis de Guillaume sur le S26. Suite : essai téléphone. Modules : map.
 - [ ] **15.2** Moderniser profondément le rendu cartographique.
-  - État : **Validé sur émulateur**. Preuve : PR 141 et 163, rendu refait. À savoir : Suite du travail dans la PR 203, pas encore intégrée : lumière et profondeur, rendu sur ordinateur dans les trois thèmes (`docs/volt/reviews/CARTE_61.md`). Reste : « Effet WOW » : à juger par Guillaume sur le S26. Suite : essai téléphone. Modules : map.
+  - État : **Validé sur émulateur**. Preuve : PR 141 et 163, rendu refait. À savoir : Lumière et profondeur ajoutées après cette validation (PR 203), rendu sur ordinateur dans les trois thèmes (`docs/volt/reviews/CARTE_61.md`). Reste : « Effet WOW » : à juger par Guillaume sur le S26. Suite : essai téléphone. Modules : map.
 - [x] **15.3** Améliorer les couleurs des routes.
   - État : **Validé sur émulateur**. Preuve : Vu dans les trois thèmes. Suite : essai téléphone. Modules : map.
 - [x] **15.4** Améliorer la hiérarchie visuelle des axes routiers.
@@ -589,13 +589,13 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 - [x] **15.5** Améliorer les contrastes.
   - État : **Validé sur émulateur**. Preuve : Contrôle automatique des couleurs. À savoir : Bâtiments de nuit encore peu contrastés. Suite : essai téléphone. Modules : map.
 - [ ] **15.6** Améliorer le rendu des bâtiments.
-  - État : **Validé sur émulateur**. Constat : Bâtiments distincts de nuit dans les 3 thèmes. À savoir : Arêtes et volumes plus nets dans la PR 203, pas encore intégrée. Reste : Hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs. Suite : dépendance externe. Modules : map.
+  - État : **Validé sur émulateur**. Constat : Bâtiments distincts de nuit dans les 3 thèmes. À savoir : Arêtes et volumes plus nets ajoutés après cette validation (PR 203). Reste : Hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs. Suite : dépendance externe. Modules : map.
 - [ ] **15.7** Améliorer la carte 3D.
-  - État : **Testé automatiquement**. Preuve : `libs/drape_frontend/building_light.hpp`. À savoir : Suite du travail dans la PR 203, pas encore intégrée. Reste : En guidage, l'émulateur retire la 3D : à voir sur le S26. Suite : essai téléphone. Modules : map.
+  - État : **Testé automatiquement**. Preuve : `libs/drape_frontend/building_light.hpp`, lumière et lointain (PR 203). Reste : En guidage, l'émulateur retire la 3D : à voir sur le S26. Suite : essai téléphone. Modules : map.
 - [ ] **15.8** Améliorer la perspective pendant la navigation.
   - État : **Compilé**. Constat : 50° en ville, 30° sur autoroute. Reste : À voir sur le S26. Suite : essai téléphone. Modules : map.
 - [ ] **15.9** Travailler le relief et la profondeur visuelle.
-  - État : **Codé mais non intégré**. Preuve : Lumière, ombres et lointain dans la PR 203, tests et rendu sur ordinateur. Reste : À intégrer, puis à voir sur émulateur et sur le S26. Le relief du terrain reste hors de la 6.1. Suite : développement. Modules : map.
+  - État : **Testé automatiquement**. Preuve : Lumière, ombres et lointain (PR 203), tests et rendu sur ordinateur. Reste : À voir sur émulateur et sur le S26. Le relief du terrain reste hors de la 6.1. Suite : essai émulateur. Modules : map.
 - [x] **15.10** Améliorer le rendu des intersections.
   - État : **Validé sur émulateur**. Preuve : Flèche dans le tracé, aucun nom ni feu posé dessus (PR 141, 163, 174). Suite : essai téléphone. Modules : map.
 - [x] **15.11** Améliorer la représentation des espaces naturels.
@@ -649,7 +649,7 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 Illustrations de principe des trois directions graphiques, pas des captures réelles de VoltNav.
 
 - [ ] **16.4** Les trois thèmes devaient rester accessibles dans les réglages, avec Clarté sélectionné par défaut et une gestion cohérente des modes jour et nuit.
-  - État : **Validé sur émulateur**. Constat : Trois thèmes dans les réglages, Clarté par défaut. Reste : Jour et nuit mêlés après un changement de thème : corrigé (PR 188 intégrée), à revoir sur émulateur. Suite : essai émulateur. Modules : map, ui.
+  - État : **Validé sur émulateur**. Constat : Trois thèmes dans les réglages, Clarté par défaut. Reste : Carte noire environ 2 s au passage en nuit sur émulateur, chez le fil Carte. Suite : développement. Modules : map, ui.
 
 ## 17. Refonte de l'interface utilisateur
 
@@ -750,13 +750,13 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [ ] **19.8** Améliorer le comportement lorsque le véhicule est immobile.
   - État : **Testé automatiquement**. Constat : Zoom et cap gardés à l'arrêt, tests C++. Reste : À voir en voiture. Suite : essai voiture. Modules : map, navigation.
 - [ ] **19.9** Améliorer le comportement lorsque l'utilisateur est à pied.
-  - État : **Codé mais non intégré**. Preuve : Boussole stable à pied dans la PR 203, trois tests C++. Reste : À intégrer, puis essai à pied. Suite : développement. Modules : map, navigation.
+  - État : **Testé automatiquement**. Preuve : Boussole stable à pied (PR 203), trois tests C++. Reste : Essai à pied. Suite : essai téléphone. Modules : map, navigation.
 - [x] **19.10** Gérer l'absence de position GPS.
   - État : **Validé sur émulateur**. Preuve : « Position perdue » au bandeau et en notification, puis retour. Suite : essai téléphone. Modules : map, navigation.
 - [x] **19.11** Gérer la rotation de l'écran.
   - État : **Validé sur émulateur**. Preuve : Rotation en préparation, échec, recharge et zones. Suite : essai téléphone. Modules : map, ui.
-- [ ] **19.12** Améliorer la transition entre exploration libre et navigation.
-  - État : **Compilé**. Constat : Transitions de caméra. Reste : Départ du guidage corrigé (PR 188 intégrée), à revoir sur émulateur puis sur le S26. Suite : essai émulateur. Modules : map, navigation.
+- [x] **19.12** Améliorer la transition entre exploration libre et navigation.
+  - État : **Validé sur émulateur**. Preuve : Départ du guidage rejoué, sans écran blanc (PR 188). Suite : essai téléphone. Modules : map, navigation.
 
 ## 20. Reprise de navigation et stabilité des trajets
 
@@ -798,7 +798,7 @@ C'est un chantier critique identifié dans les contre-expertises de la 6 et de l
 ## 21. Android Auto
 
 - [ ] **21.1** Rendre VoltNav réellement utilisable sur Android Auto.
-  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Guidage affiché en voiture avec l'Alpha 5. Reste : Jamais vu dans la 6.1, même sur le simulateur d'Android Auto. Suite : essai voiture. Modules : auto.
+  - État : **Testé automatiquement** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Guidage affiché en voiture avec l'Alpha 5. À savoir : La voiture pouvait fermer VoltNav au cinquième écran d'affilée : corrigé, avec un test (PR 199). Reste : Jamais vu dans la 6.1, même sur le simulateur d'Android Auto. Suite : essai voiture. Modules : auto.
 - [x] **21.2** Permettre les essais via King Installer pendant le développement.
   - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Installation par ce moyen réussie avec l'Alpha 5. Suite : essai voiture. Modules : auto.
 - [ ] **21.3** Améliorer l'affichage de la carte sur l'écran du véhicule.
@@ -810,7 +810,7 @@ C'est un chantier critique identifié dans les contre-expertises de la 6 et de l
 - [ ] **21.6** Afficher le pourcentage estimé à l'arrivée.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/CarTripText.kt`. Reste : Simulateur puis voiture. Suite : essai voiture. Nature : redondante avec 21.5. Modules : auto, energy.
 - [ ] **21.7** Intégrer les arrêts de recharge.
-  - État : **Compilé**. Preuve : Même durée que sur le téléphone, recharges comprises (PR 159). Reste : Simulateur puis voiture. Suite : essai voiture. Modules : auto, charge.
+  - État : **Testé automatiquement**. Preuve : Itinéraires et recharges dans la voiture, même durée que sur le téléphone (`VoltCarRoutesScreenTest`). Reste : Simulateur puis voiture. Suite : essai voiture. Modules : auto, charge.
 - [ ] **21.8** Intégrer les stations-service.
   - État : **Testé automatiquement**. Preuve : `android/libs/car/src/main/java/app/organicmaps/car/screens/CategoriesScreen.java`. Reste : Simulateur puis voiture. Suite : essai voiture. Modules : auto, fuel.
 - [ ] **21.9** Améliorer la recherche de destinations.
@@ -820,17 +820,17 @@ C'est un chantier critique identifié dans les contre-expertises de la 6 et de l
 - [ ] **21.11** Vérifier la réception des résultats de reconnaissance vocale.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/CarSearchTrace.kt` note ce qui est reçu, sans le texte dicté. Reste : Preuve seulement en voiture. Suite : essai voiture. Modules : auto, search.
 - [ ] **21.12** Gérer les connexions et déconnexions Android Auto.
-  - État : **Compilé**. Preuve : PR 134. Reste : Preuve seulement en voiture. Suite : essai voiture. Modules : auto.
+  - État : **Testé automatiquement**. Preuve : Débranchement et reprise (`VoltCarDisconnectTest`). Reste : Preuve seulement en voiture. Suite : essai voiture. Modules : auto.
 - [ ] **21.13** Synchroniser correctement le téléphone et l'écran du véhicule.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/ask/QuestionAlert.kt`, `android/app/src/main/java/fr/hexoria/volt/app/VoltCarPreparationSource.kt`. Reste : Preuve seulement en voiture. Suite : essai voiture. Modules : auto, trip.
 - [ ] **21.14** Gérer les changements de trajet depuis les deux interfaces.
-  - État : **Compilé**. Preuve : Un ancien appui est refusé (PR 134). Reste : Preuve seulement en voiture. Suite : essai voiture. Modules : auto, trip.
+  - État : **Testé automatiquement**. Preuve : Choix d'itinéraire commun aux deux écrans, ancien appui refusé (`VoltCarPreparationTest`, `VoltPlaceScreenStartTest`). Reste : Preuve seulement en voiture. Suite : essai voiture. Modules : auto, trip.
 - [ ] **21.15** Vérifier la reprise après une déconnexion.
   - État : **Testé automatiquement**. Preuve : `restoreInCar` dans `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`. Reste : Preuve seulement en voiture. Suite : essai voiture. Modules : auto, trip.
 - [ ] **21.16** Effectuer de véritables essais en voiture.
   - État : **Bloqué** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Alpha 5 seulement. Reste : Essai de la 6.1 par Guillaume. Suite : essai voiture. Modules : auto.
-- [ ] **21.17** Préparer la conformité nécessaire à une future distribution officielle Android Auto.
-  - État : **En développement**. Preuve : Règles relues dans `docs/volt/ANDROID_AUTO.md`. Reste : Dossier de distribution à faire après un essai réussi. Suite : dépendance externe. Modules : auto, updates.
+- [x] **21.17** Préparer la conformité nécessaire à une future distribution officielle Android Auto.
+  - État : **Document livré**. Preuve : Dossier de conformité `docs/volt/ANDROID_AUTO_CONFORMITE.md`. À savoir : Captures du simulateur et conditions de Google Play à ajouter après un essai réussi. Suite : dépendance externe. Modules : auto, updates.
 
 ## 22. Synthèse vocale
 
@@ -847,7 +847,7 @@ C'est un chantier critique identifié dans les contre-expertises de la 6 et de l
 - [ ] **22.6** Améliorer la prononciation française.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/voice/SpeechNormalizer.kt`, tests. Reste : À écouter. Suite : essai téléphone. Modules : voice.
 - [ ] **22.7** Améliorer la formulation des instructions.
-  - État : **Compilé**. Constat : Textes revus. Reste : À écouter. Suite : essai téléphone. Modules : voice.
+  - État : **Compilé**. Constat : Onze phrases françaises reprises dans la source (`data/strings/sound.txt`). Reste : À écouter. Suite : essai téléphone. Modules : voice.
 - [ ] **22.8** Améliorer le timing des annonces.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/voice/SpeechQueue.kt`. Reste : À juger en roulant. Suite : essai voiture. Modules : voice, navigation.
 - [ ] **22.9** Éviter les annonces répétitives.
@@ -910,7 +910,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **25.2** Créer un parcours d'inscription simple et rapide.
   - État : **Validé sur émulateur** (partie serveur en service). Preuve : Vue de bout en bout avec le vrai serveur et une invitation jetable. À savoir : S26 à faire. Suite : essai téléphone. Modules : testers, ui.
 - [ ] **25.3** Demander un pseudo unique obligatoire.
-  - État : **Codé mais non intégré** (unicité déjà en service sur le serveur). Preuve : Pseudo obligatoire et unique pour les membres du programme, application et serveur (PR 190), tests automatiques. Reste : À intégrer, puis serveur à mettre à jour avec l'accord de Guillaume. Suite : développement. Modules : testers.
+  - État : **Testé automatiquement** (unicité déjà en service sur le serveur). Preuve : Pseudo obligatoire et unique pour les membres du programme, application et serveur (PR 190). Reste : À voir sur émulateur, puis serveur à mettre à jour avec l'accord de Guillaume. Suite : essai émulateur. Modules : testers.
 - [x] **25.4** Rendre l'adresse e-mail facultative.
   - État : **Validé sur émulateur** (partie serveur en service). Preuve : E-mail facultatif. Suite : essai téléphone. Modules : testers.
 - [x] **25.5** Attribuer un identifiant unique à chaque testeur.
@@ -949,7 +949,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **26.4** Associer chaque installation à un testeur.
   - État : **Validé sur émulateur** (partie serveur en service). Preuve : Une installation, un accès. Suite : essai téléphone. Modules : testers.
 - [ ] **26.5** Permettre la sélection de packs de cartes.
-  - État : **Validé sur émulateur**. Constat : Choix fait dans l'application au premier lancement. Reste : Choix dans l'invitation codé dans la PR 190, à intégrer. Suite : développement. Nature : redondante avec 14.9. Modules : testers, maps.
+  - État : **Validé sur émulateur**. Constat : Choix fait dans l'application au premier lancement. Reste : Choix dans l'invitation (PR 190) à voir sur émulateur. Suite : essai émulateur. Nature : redondante avec 14.9. Modules : testers, maps.
 - [ ] **26.6** Centraliser les versions utilisées.
   - État : **En service**. Constat : Versions installées : écran ou requête du back-office, essayé avec des données fictives. Reste : Aucun vrai testeur encore. Suite : essai téléphone. Modules : testers.
 - [ ] **26.7** Identifier les testeurs actifs.
@@ -1154,11 +1154,11 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **31.7** Générer les bundles AAB.
   - État : **Compilé**. Preuve : `tools/volt/play_bundle.py`. À savoir : Dernier fichier périmé : à refaire sur la version finale. Suite : rien. Modules : updates.
 - [ ] **31.8** Préparer la fiche Google Play.
-  - État : **Codé mais non intégré**. Preuve : Fiche, icône carrée et image de présentation dans la PR 190. Reste : Relecture de Guillaume. Suite : geste ou décision de Guillaume. Modules : updates, site.
+  - État : **Document livré**. Preuve : Fiche, icône carrée et image de présentation (PR 190). Reste : Relecture de Guillaume. Suite : geste ou décision de Guillaume. Modules : updates, site.
 - [ ] **31.9** Préparer les captures d'écran.
   - État : **En développement**. Preuve : liste de 8 captures et règles de prise de vue dans la PR 190. Reste : Captures à prendre sur la version finale. Suite : développement. Modules : updates, site.
 - [ ] **31.10** Préparer les descriptions.
-  - État : **Codé mais non intégré**. Preuve : descriptions courte et complète écrites dans la PR 190. Reste : Relecture de Guillaume. Suite : geste ou décision de Guillaume. Modules : updates, site.
+  - État : **Document livré**. Preuve : Descriptions courte et complète écrites (PR 190). Reste : Relecture de Guillaume. Suite : geste ou décision de Guillaume. Modules : updates, site.
 - [ ] **31.11** Vérifier les exigences de confidentialité.
   - État : **En développement**. Preuve : Audit P1 à P7 traité (`docs/volt/AUDIT_CONFIDENTIALITE_PLAY.md`). Reste : Capture réseau, puis envoi du formulaire. Suite : essai émulateur. Nature : redondante avec 28.13. Modules : updates.
 - [x] **31.12** Vérifier les autorisations Android.

@@ -47,7 +47,7 @@ En roulant, c'est le passager qui regarde et note. Seul : enregistrer l'écran, 
 | A15 | Écouter la voix : voix du système, puis voix du laboratoire | prononciation juste. Dire laquelle tu préfères | 22.1 à 22.7 |
 | A16 | Envoyer un signalement avec capture, puis le supprimer | envoyé après ton accord, puis supprimé | 26.8 à 26.10, 28.8 |
 
-## B. Voiture à l'arrêt (20 min)
+## B. Voiture à l'arrêt (30 min)
 
 Boîtier Vgate branché et déjà appairé. Ne jamais le dissocier. Contact mis, frein serré.
 
@@ -57,9 +57,11 @@ Boîtier Vgate branché et déjà appairé. Ne jamais le dissocier. Contact mis,
 | B2 | Comparer niveau et température au tableau de bord et au laboratoire OBD2 | mêmes valeurs, à 1 point près pour le niveau | 6.10 à 6.13, O1, O4 |
 | B3 | Couper le contact deux minutes, puis le remettre et ouvrir l'écran Véhicule | lecture en pause, puis reprise | 6.7, 6.8, N11 |
 | B4 | Débrancher le boîtier 30 secondes, le rebrancher | l'app reste utilisable, puis se reconnecte seule | 5.9, 6.5 |
-| B5 | Brancher Android Auto, ouvrir VoltNav | carte affichée, menus lisibles | 21.1, 21.3 |
-| B6 | Chercher une destination à la voix, puis au clavier | la phrase est reçue, la bonne destination est proposée | 21.9 à 21.11, R7 |
-| B7 | Démarrer depuis la voiture, changer la destination sur le téléphone | les deux écrans montrent le même trajet et le même niveau d'arrivée | 21.5, 21.6, 21.13, 21.14 |
+| B5 | Brancher Android Auto, ouvrir VoltNav | carte affichée, Domicile et Travail visibles, menus lisibles | 21.1, 21.3 |
+| B6 | Au micro du champ de recherche : « Chartres », « Trouve une borne près d'ici », « Rentrer à la maison ». Puis une recherche au clavier | la phrase est reçue, la bonne destination est proposée | 21.9 à 21.11, R7 |
+| B7 | Catégories, Recharge, une borne, Options, retour, Itinéraires et recharges, retour | VoltNav ne se ferme jamais | 21.1, 21.7 |
+| B8 | Préparer un trajet avec recharge, choisir un autre itinéraire dans la voiture, puis changer la destination sur le téléphone | même trajet, mêmes arrêts, même durée et même niveau d'arrivée sur les deux écrans | 21.5 à 21.7, 21.13, 21.14 |
+| B9 | Fermer VoltNav, dire à l'assistant « Navigue vers Chartres avec VoltNav » | VoltNav s'ouvre sur la bonne destination | 21.9, 21.10 |
 
 En cas d'échec sur B1 à B4 : toucher « Reconnecter le boîtier », puis exporter le journal du laboratoire. Le détail complet est dans [OBD2_RECONNECT_TEST_S26.md](OBD2_RECONNECT_TEST_S26.md).
 

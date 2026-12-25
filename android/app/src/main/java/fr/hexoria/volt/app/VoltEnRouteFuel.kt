@@ -28,7 +28,8 @@ import java.util.concurrent.Executors
 /**
  * Alpha 6: a refuel proposed while driving, the fuel side of [VoltEnRouteCharge]. [RefuelWatch] says when,
  * [RefuelAdvisor] where; asked once through [DriverQuestions] (phone banner, Android Auto). Silent without a known
- * fuel level or a prices file: nothing is made up. Main thread only, except the search.
+ * fuel level; without a prices file only a real risk of running dry is said, without a station:
+ * nothing is made up. Main thread only, except the search.
  */
 object VoltEnRouteFuel {
     private class Search(val remainingKm: Double, val proposal: FuelProposal, val lastStationKm: Double?)
@@ -152,8 +153,11 @@ object VoltEnRouteFuel {
         val lastStation = found?.lastStationKm?.minus(driven)?.takeIf { it > 0 }
         val verdict = watch.update(job.now, lastStation, chosenKm)
         val proposal = found?.proposal?.after(driven, watch.need, job.now.rangeKm)
-        // Without any station, only a real risk is worth a word.
-        val useful = proposal?.takeIf { it.choice != null || watch.need == FuelNeed.BREAKDOWN }
+        val useful = if (found == null && VoltFuelPrices.missing) {
+            FuelProposal.withoutStations(watch.need, job.now.rangeKm)
+        } else {
+            proposal?.worthSaying()
+        }
         if (verdict == RefuelWatch.Verdict.PROPOSE && useful != null) propose(context, useful, now) else withdraw()
         val stale = now - searchedAtMs > if (proposal?.choice == null) SEARCH_AGAIN_MS else REFRESH_MS
         // The need became urgent: the easiest station counts now, not the cheapest.

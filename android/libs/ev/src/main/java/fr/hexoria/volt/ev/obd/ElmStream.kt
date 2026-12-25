@@ -32,7 +32,7 @@ class ElmStream(
             if (input.available() > 0) {
                 val c = readByte()
                 if (c.toChar() == PROMPT) return out.toString()
-                out.append(c.toChar())
+                if (c != 0) out.append(c.toChar()) // the ELM327 may insert null bytes, to be ignored (data sheet)
             } else {
                 sleep(POLL_MS)
             }

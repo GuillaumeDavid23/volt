@@ -181,6 +181,7 @@
   <string name="volt_avoid_until">until %1$s</string>
   <string name="volt_avoid_expired">expired</string>
   <string name="volt_avoid_added">Area added: %1$s</string>
+  <string name="volt_setting_not_saved">Setting not saved: the phone refuses to write it.</string>
   <string name="volt_avoid_deleted">Area deleted: %1$s</string>
   <string name="volt_avoid_put_back">Undo</string>
   <!-- Vehicle size (experimental) -->

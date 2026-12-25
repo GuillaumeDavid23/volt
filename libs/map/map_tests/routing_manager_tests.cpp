@@ -2934,8 +2934,12 @@ UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
     return track;
   };
 
+  // VoltNav: a car route shows first, its variants join it later.
+  bool variantsReady = false;
+  manager.SetTripVariantsListener([&](uint64_t, size_t count) { variantsReady = count == 2; });
   manager.BuildRoute();
   fixture.WaitForBuildResult();
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return variantsReady; }, kAsyncBuildTimeout), ());
   auto const * primary = save();
   TEST_EQUAL(primary->GetData().m_properties.at("routing.road.strategy"), "normal", ());
   double const primaryLength = primary->GetLengthMeters();
@@ -2975,8 +2979,8 @@ UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
   TEST_EQUAL(paths.size(), 1, ());
   checkSelectedFile(paths.front());
 
-  // Rebuilding from further along the road now puts the distance-biased route first.
-  auto const advanced = mercator::FromLatLon(47.35, 8.525);
+  // Rebuilding from a little further along the road (same trip) keeps the variants and the distance-biased route.
+  auto const advanced = mercator::FromLatLon(47.35, 8.523);
   auto const ready = [&](routing::RoutesResult const & result, routing::RouterResultCode code)
   {
     TEST_EQUAL(result.m_routes.size(), 2, ());

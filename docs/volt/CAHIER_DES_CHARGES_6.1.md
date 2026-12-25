@@ -79,7 +79,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
   - État : **Validé sur émulateur** (mesuré au banc). Preuve : Profils et zones dans `libs/routing/volt_weighting.cpp`, `libs/routing/volt_avoid.cpp` ; demi-tours corrigés ; 4 trajets de référence conformes au banc. À savoir : Le mode « Intelligent » reste expérimental, à comparer sur de vrais trajets. Suite : essai voiture. Modules : routing.
 - [ ] **1.2** Réduire significativement le temps de calcul des itinéraires.
-  - État : **Compilé**. Constat : La PR 195, pas encore intégrée, montre la première route tout de suite et ajoute les variantes ensuite. Au banc, première route en 1,3 à 5,2 s, comme avant ; toutes les variantes en 4 à 21 s. Reste : La première route n'est pas plus rapide ; à mesurer sur le S26. Suite : essai téléphone. Modules : routing.
+  - État : **Compilé**. Constat : La PR 195, pas encore intégrée, montre la première route tout de suite et ajoute les variantes ensuite. Au banc, première route en 1,3 à 5,2 s, comme avant ; toutes les variantes en 4 à 21 s. Plus long autour de Paris : première route en 7 s et toutes en 26 s sur Beauvais-Évry. Reste : La première route n'est pas plus rapide ; à mesurer sur le S26. Suite : essai téléphone. Modules : routing.
 - [ ] **1.3** Accélérer le recalcul en cas de changement de route.
   - État : **Validé sur émulateur**. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. Reste : Vitesse du recalcul jamais mesurée. Suite : essai téléphone. Modules : routing.
 - [ ] **1.4** Proposer des itinéraires plus naturels et cohérents.
@@ -132,7 +132,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite.
   - État : **Document livré**. Preuve : Étude écrite par le fil Maps (`docs/volt/reviews/ETUDE_BELLES_ROUTES.md`). Constat : Il faut un indice de paysage calculé à la fabrication des cartes ; le fil Maps conseille de ne pas le faire dans la 6.1. À savoir : Avis de Guillaume. Suite : geste ou décision de Guillaume. Nature : exploratoire. Modules : routing, trip.
 - [ ] **2.10** Permettre d'éviter Paris et les grandes agglomérations.
-  - État : **Testé automatiquement**. Preuve : « Éviter Paris » et « Éviter les grandes villes » dans les options de trajet (PR 202, `VoltRouteAvoidsTest`). À savoir : Rayons estimés ; ignorés si le départ ou l'arrivée est dedans. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip, ui.
+  - État : **Testé automatiquement**. Preuve : « Éviter Paris » et « Éviter les grandes villes » dans les options de trajet (PR 202, `VoltRouteAvoidsTest`). À savoir : Évitées si le détour reste raisonnable, jamais interdites : un trajet mesuré traverse encore Lille, la contourner prendrait 25 min de plus. Rayons estimés ; ignorés si le départ ou l'arrivée est dedans. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip, ui.
 - [ ] **2.11** Permettre d'éviter les petites routes.
   - État : **Testé automatiquement**. Preuve : « Éviter les petites routes » dans les options de trajet (PR 202, `RoutingPlanOptionsTest`). Reste : À voir sur émulateur. Suite : essai émulateur. Nature : redondante avec 1.6. Modules : routing, trip, ui.
 - [ ] **2.12** Ne pas afficher plusieurs alternatives quasiment identiques.

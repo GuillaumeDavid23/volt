@@ -175,6 +175,8 @@
   <string name="volt_avoid_until">until %1$s</string>
   <string name="volt_avoid_expired">expired</string>
   <string name="volt_avoid_added">Area added: %1$s</string>
+  <string name="volt_avoid_deleted">Area deleted: %1$s</string>
+  <string name="volt_avoid_put_back">Undo</string>
   <string name="volt_avoid_engine_off">These areas apply only with the new route calculation (Settings, Navigation and voice, Advanced settings).</string>
   <!-- Vehicle size (experimental) -->
   <string name="volt_size_title">Vehicle size</string>

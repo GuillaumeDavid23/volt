@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { device, normalize, openLink, refusal, show } from '../src/lib/invitation.ts';
+import { device, maps, normalize, openLink, refusal, show } from '../src/lib/invitation.ts';
 
 test('reads a code, a pasted link and look-alike letters', () => {
   assert.equal(normalize('7k2m-q8xw-p4rd'), '7K2MQ8XWP4RD');
@@ -14,6 +14,15 @@ test('shows groups of four and hands the code to the app beside its link', () =>
   assert.match(openLink('7K2MQ8XWP4RD', true), /;package=fr\.hexoria\.volt;/);
   assert.match(openLink('7K2MQ8XWP4RD', false), /;package=fr\.hexoria\.volt\.debug;/);
   assert.match(openLink('7K2MQ8XWP4RD', true), /^intent:\/\/volt\.hexoria\.fr\/invitation#Intent;.*;S\.code=7K2MQ8XWP4RD;end$/);
+});
+
+test('the maps proposed go to the app with the code, and nothing else does', () => {
+  const link = 'https://volt.hexoria.fr/invitation#7K2MQ8XWP4RD.80.2a';
+  assert.equal(normalize(link), '7K2MQ8XWP4RD');
+  assert.equal(maps(link), '.80.2A');
+  assert.equal(maps('#7K2MQ8XWP4RD.80;S.x=1.é.62'), '.62');
+  assert.equal(maps('7K2MQ8XWP4RD'), '');
+  assert.match(openLink('7K2MQ8XWP4RD', true, maps(link)), /;S\.code=7K2MQ8XWP4RD\.80\.2A;end$/);
 });
 
 test('the page knows an iPad that says it is a Mac', () => {

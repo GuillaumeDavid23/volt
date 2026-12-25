@@ -33,6 +33,9 @@ class VoltCompactPanel(
     private var modesShown = false
 
     init {
+        // The sheet lets a finger scroll only the first view that scrolls in it, and drags itself for the others: this
+        // one, above the list, kept the trip from being scrolled to its arrival. It counts only when it does scroll.
+        attention.isNestedScrollingEnabled = false
         bar.findViewById<View>(R.id.volt_prep_open).setOnClickListener { open() }
         compact.setOnClickListener { open() }
         ACTIONS.forEach { (row, button) ->
@@ -105,7 +108,9 @@ class VoltCompactPanel(
         val buttons = bar.height
         val content = attention.getChildAt(0).measuredHeight
         val room = available - (compact.bottom - attention.height) - buttons
-        val height = if (available > 0 && content > room) max(room, 0) else ViewGroup.LayoutParams.WRAP_CONTENT
+        val tooHigh = available > 0 && content > room
+        val height = if (tooHigh) max(room, 0) else ViewGroup.LayoutParams.WRAP_CONTENT
+        attention.isNestedScrollingEnabled = tooHigh
         if (attention.layoutParams.height != height) attention.updateLayoutParams { this.height = height }
         return compact.bottom + buttons - bar.paddingBottom
     }

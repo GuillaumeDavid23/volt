@@ -3,6 +3,8 @@ package fr.hexoria.volt.app.ui
 import android.app.Application
 import android.graphics.Rect
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -244,5 +246,32 @@ class VoltCompactPanelTest {
         list.scrollBy(0, s.panel.height)
         val more = s.panel.findViewById<View>(R.id.volt_trip_more)
         assertTrue(s.top(more) + more.height <= s.top(s.bar))
+    }
+
+    private fun Screen.drag(x: Float, from: Float, to: Float) {
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int, y: Float, at: Long) = MotionEvent.obtain(start, start + at, action, x, y, 0).let {
+            root.dispatchTouchEvent(it)
+            it.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, from, 0)
+        for (i in 1..STEPS) send(MotionEvent.ACTION_MOVE, from + (to - from) * i / STEPS, i * STEP_MS)
+        send(MotionEvent.ACTION_UP, to, (STEPS + 1) * STEP_MS)
+    }
+
+    /** Emulator, 25/12: the trip was cut at « Charge 53 min », a finger could not bring the arrival up. */
+    @Test
+    fun aFingerScrollsTheOpenedTrip() {
+        val (s, list) = opened(VoltTripSamples.royanInput())
+        val x = s.root.width / 2f
+        s.drag(x, s.top(list) + list.height * 0.8f, s.top(list) + list.height * 0.2f)
+        assertTrue("the list follows the finger", list.canScrollVertically(-1))
+        s.settle()
+        assertEquals(BottomSheetBehavior.STATE_EXPANDED, s.behavior.state)
+    }
+
+    private companion object {
+        const val STEPS = 10
+        const val STEP_MS = 16L
     }
 }

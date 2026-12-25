@@ -55,6 +55,20 @@ servent à comparer, pas à prévoir la fluidité d'un téléphone.
 
 L'écart de mémoire est plus petit que celui entre deux passages d'une même version.
 
+## Revue du 25/12
+
+Trois défauts vus sur les rendus PC, corrigés et rendus à nouveau dans les trois thèmes :
+
+- **La nuit, les bâtiments se confondaient avec le sol.** Façades et toits sont maintenant plus clairs que le sol, et leur
+  couche moins transparente (`building_light.hpp`). Le jour ne change pas.
+- **Des noms de rue étaient écrits sur la flèche de manœuvre**, au départ et à l'arrivée surtout. Un nom de rue n'est plus
+  posé sur la flèche ; il reste ailleurs sur le tracé. Icônes, feux et numéros de route ne changent pas.
+- **Les bâtiments disparaissaient en une image** quand l'appareil est en retard. Ils s'abaissent et s'effacent maintenant
+  en 0,6 s, reviennent de la même façon, et leur image intermédiaire n'est plus calculée quand ils sont cachés.
+
+Connu, non corrigé : sur la vue d'un long trajet (zoom 10), aucun village n'est nommé. La carte générée ne les contient
+qu'à partir du zoom 11 : à changer avec la prochaine génération, pas dans l'application.
+
 ## Reste à faire
 
 - Émulateur puis téléphone : jour, nuit, portrait, paysage, texte à 200 %, virages rapprochés, trois thèmes.

@@ -11,6 +11,7 @@ import android.view.LayoutInflater
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.view.isVisible
 import app.organicmaps.MwmActivity
 import app.organicmaps.MwmApplication
@@ -79,6 +80,12 @@ internal object VoltNearest {
         val fix = MwmApplication.from(activity).locationHelper.savedLocation?.let(::fixOf)
         // No position, or one too old or too vague: the stops of another place would be offered. The usual search.
         if (fix == null || !fix.usable) {
+            // The list that opens is not measured from where the driver is: say so, never a silent distance.
+            Toast.makeText(
+                activity,
+                if (fix == null) R.string.volt_nearest_no_position else R.string.volt_nearest_old_position,
+                Toast.LENGTH_LONG,
+            ).show()
             search(activity, kind)
             return
         }

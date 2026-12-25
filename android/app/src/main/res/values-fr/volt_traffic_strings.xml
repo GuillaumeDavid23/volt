@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="volt_traffic_category">Infos trafic (expérimental)</string>
-  <string name="volt_traffic_intro">Information officielle de Bison Futé et des directions interdépartementales des routes (DIR). La couverture dépend de l\'exploitant de chaque route : les autoroutes à péage peuvent manquer. Les événements signalés près de votre itinéraire s\'affichent pendant la navigation, avec leur source et leur heure ; ceux qui sont non confirmés, prévus ou périmés sont indiqués comme tels. L\'itinéraire n\'est jamais modifié. Votre position et votre destination ne sont jamais envoyées : le fichier national est téléchargé toutes les quelques minutes pendant la navigation et lu sur le téléphone. Aucun événement affiché ne veut pas dire aucun bouchon.</string>
+  <string name="volt_traffic_intro">Information officielle de Bison Futé et des directions interdépartementales des routes (DIR). La couverture dépend de l\'exploitant de chaque route : les autoroutes à péage peuvent manquer. Les événements signalés près de votre itinéraire s\'affichent pendant la navigation, avec leur source et leur heure ; ceux qui sont non confirmés, prévus ou périmés sont indiqués comme tels. L\'itinéraire évite seulement une fermeture certaine, en cours et placée sans ambiguïté sur les routes de la carte ; les autres événements ne le modifient jamais. Votre position et votre destination ne sont jamais envoyées : le fichier national est téléchargé toutes les quelques minutes pendant la navigation et lu sur le téléphone. Aucun événement affiché ne veut pas dire aucun bouchon.</string>
   <string name="volt_traffic_enabled">Afficher les infos trafic</string>
   <string name="volt_traffic_enabled_summary">Demande une connexion pendant la navigation.</string>
   <string name="volt_traffic_banner">%1$s dans %2$s km%3$s · Bison Futé %4$s</string>
   <string name="volt_traffic_banner_more">%1$s · +%2$d</string>
   <string name="volt_traffic_closure">Fermeture signalée</string>
+  <string name="volt_traffic_route_avoids_closure">Itinéraire modifié pour éviter une fermeture signalée (%1$s).</string>
   <string name="volt_traffic_lanes">Voies réduites</string>
   <string name="volt_traffic_roadworks">Travaux</string>
   <string name="volt_traffic_accident">Accident signalé</string>

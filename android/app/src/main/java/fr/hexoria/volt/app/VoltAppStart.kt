@@ -58,5 +58,6 @@ object VoltAppStart {
         SpeedAssistCenter.disableCoreCameraWarnings(app)
         VoltTelemetryHost.onCoreReady(app)
         VoltFuelPrices.update(app)
+        fr.hexoria.volt.app.traffic.TrafficCenter.warmUp(app)
     }
 }

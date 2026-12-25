@@ -372,6 +372,15 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteSummary();
 
+  // Volt: ids of the reported closures the current route was built to avoid, null without a route.
+  @Nullable
+  public static native String[] nativeGetVoltAvoidedClosures();
+
+  // Volt: car roads near two points, one line each (format of routing::volt::ForEachCarRoadLine). Any thread.
+  @NonNull
+  public static native String[] nativeVoltCarRoadsAround(double lat1, double lon1, double lat2, double lon2,
+                                                         double marginM);
+
   // Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per variant of the latest route result, null without a
   // route.
   @Nullable

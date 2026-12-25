@@ -203,7 +203,8 @@ object VoltOfflineDownload {
             left.filterNot { MapManager.nativeGetStatus(it) in QUEUED }.toTypedArray()
                 .let { if (it.isNotEmpty()) startMaps(it) }
         }
-        app?.let(VoltDataManager::downloadRegions)
+        // Nothing may come before the Wi-Fi: reading the catalog again at each try would only spend mobile data.
+        app?.takeUnless { waitingForWifi && VoltDataManager.isWifiOnly(it) }?.let(VoltDataManager::downloadRegions)
         render()
     }
 

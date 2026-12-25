@@ -33,6 +33,7 @@ import fr.hexoria.volt.ev.places.ShortcutKind
 import fr.hexoria.volt.ev.telemetry.ConsentLevel
 import fr.hexoria.volt.ev.telemetry.ConsentLevels
 import fr.hexoria.volt.ev.telemetry.CrashReportFiles
+import fr.hexoria.volt.ev.telemetry.CrashReportSender
 import fr.hexoria.volt.ev.telemetry.CrashSendOutcome
 import fr.hexoria.volt.ev.telemetry.ExitFiles
 import fr.hexoria.volt.ev.telemetry.FrameStats
@@ -261,6 +262,10 @@ object VoltTelemetryHost {
         }
     }
 
+    /** The server is away or refuses this phone: the crash reports would fail too. */
+    private val FAILED = setOf(TelemetryUploader.Outcome.AUTH_FAILED, TelemetryUploader.Outcome.BACKING_OFF)
+    private val crashSender = CrashReportSender()
+
     /** Its own lock: the main thread must never wait for the network behind [apply]. */
     private val choiceLock = Any()
 
@@ -288,9 +293,7 @@ object VoltTelemetryHost {
         val outcome = uploader?.runOnce(rollCurrent = true) ?: return "off"
         // IDLE: nothing was waiting, no request left; the other outcomes come from a request.
         if (outcome != TelemetryUploader.Outcome.IDLE) record(prefs, TelemetryHttp.lastCode)
-        if (prefs.crashReports && outcome != TelemetryUploader.Outcome.AUTH_FAILED) {
-            sendCrashReports(a, includeOlder = false)
-        }
+        if (outcome !in FAILED && (force || crashSender.ready())) sendCrashReports(a, includeOlder = false)
         return outcome.name
     }
 
@@ -310,8 +313,8 @@ object VoltTelemetryHost {
 
     /**
      * Native crash tombstones, ANRs, system kills and Java crashes recorded by VoltDiagnostics, one request each, with
-     * the crash-report consent only. Telemetry thread. Stops at the first failure; the outcome is kept for the screen
-     * when something was tried.
+     * the crash-report consent only. Telemetry thread. Stops at the first failure ([CrashReportSender]); the
+     * outcome is kept for the screen when something was tried.
      */
     private fun sendCrashReports(a: Context, includeOlder: Boolean): CrashSendOutcome {
         val prefs = TelemetryPrefs(a)
@@ -320,21 +323,18 @@ object VoltTelemetryHost {
         val pending = CrashReportFiles.pending(all, prefs.sentReports, prefs.crashReportsSinceMs, includeOlder) {
             readOrNull(it.text)?.let(CrashReportFiles::exitMs)
         }
-        var sent = 0
-        var withoutTrace = 0
-        var failed = false
         // Stops as soon as telemetry is turned off: nothing new leaves after the switch.
-        for (incident in pending.asSequence().takeWhile { started && !failed }) {
-            val (code, traced) = sendOne(prefs, incident) ?: continue
-            record(prefs, code)
-            failed = code !in HTTP_OK_MIN..HTTP_OK_MAX
-            if (!failed) {
-                prefs.sentReports = prefs.sentReports + incident.stem
-                sent++
-                if (CrashSendOutcome.expectsTrace(incident) && !traced) withoutTrace++
-            }
-        }
-        val outcome = CrashSendOutcome(sent, withoutTrace, failed)
+        val outcome = crashSender.run(
+            pending,
+            allowed = { started },
+            send = { incident ->
+                sendOne(prefs, incident)?.let { (code, traced) ->
+                    record(prefs, code)
+                    CrashReportSender.Reply(TelemetryHttp.classify(code), traced)
+                }
+            },
+            settle = { prefs.sentReports = prefs.sentReports + it.stem },
+        )
         if (pending.isNotEmpty()) prefs.lastCrashOutcome = outcome.encode()
         return outcome
     }

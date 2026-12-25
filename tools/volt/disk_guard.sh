@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Keeps VoltNav's footprint on a developer PC (WSL) under a cap, and refuses to start a build or a
 # campaign when the cap or the free space of the Windows drive would be crossed.
-#   disk_guard.sh check   measure; exit 1 above VOLT_DISK_CAP_GB or under VOLT_MIN_FREE_GB free on C:
+#   disk_guard.sh check   measure; above VOLT_DISK_CAP_GB clean first; exit 1 only under VOLT_MIN_FREE_GB free on C:
 #   disk_guard.sh clean   remove what a later build or campaign remakes, then measure
 #   disk_guard.sh report  measure only, one line per place
 # Never removes: .git, a tracked or untracked source file, a key, an APK listed in VOLT_KEEP, a folder of
@@ -57,17 +57,22 @@ report() {
 
 check() {
   local used free
-  used=$(used_kb)
   free=$(free_c_kb)
   if [ "$free" -lt $((MIN_FREE_GB * 1048576)) ]; then
     echo "disk_guard: C: has $(gb "$free") GB free, under $MIN_FREE_GB GB: run tools/volt/disk_guard.sh clean" >&2
     return 1
   fi
+  used=$(used_kb)
+  # A build or a campaign may go over the cap while it runs (Guillaume, 25/12): what the last one left is
+  # cleaned before the next one starts, and only a C: drive under its minimum stops it.
   if [ "$used" -gt $((CAP_GB * 1048576)) ]; then
-    echo "disk_guard: VoltNav uses $(gb "$used") GB, over the $CAP_GB GB cap: run tools/volt/disk_guard.sh clean" >&2
-    return 1
+    echo "disk_guard: VoltNav uses $(gb "$used") GB, over the $CAP_GB GB cap: cleaning first" >&2
+    clean >/dev/null
+    used=$(used_kb)
+    [ "$used" -gt $((CAP_GB * 1048576)) ] &&
+      echo "disk_guard: still $(gb "$used") GB after cleaning: what is left needs a decision (disk_guard.sh report)" >&2
   fi
-  echo "disk_guard: VoltNav $(gb "$used") GB of $CAP_GB, C: $(gb "$free") GB free"
+  echo "disk_guard: VoltNav $(gb "$used") GB of $CAP_GB, C: $(gb "$(free_c_kb)") GB free"
 }
 
 # Build outputs of a clone, only where Git ignores them: never a source file.
@@ -128,7 +133,7 @@ beforeSettings { settings ->
   }
   def p = ['bash', '$self', 'check'].execute()
   p.waitForProcessOutput(System.out, System.err)
-  if (p.exitValue() != 0) throw new GradleException('VoltNav disk cap reached: run tools/volt/disk_guard.sh clean')
+  if (p.exitValue() != 0) throw new GradleException('C: is nearly full: run tools/volt/disk_guard.sh clean')
 }
 EOF
   echo "installed $dir/volt-disk-guard.gradle"

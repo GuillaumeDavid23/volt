@@ -23,6 +23,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import fr.hexoria.volt.app.VoltStopChecks
+import fr.hexoria.volt.app.VoltTripResume
 import java.lang.ref.WeakReference
 
 /**
@@ -177,8 +178,15 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
                     return true
                 }
                 forget(known)
+                VoltTripResume.saveRoute() // not the points of the trip given up
             }
             val job = MapsJob(missing, MapsJob.destination(), ::onChanged, ::onDone)
+            if (VoltOfflineDownload.brings(missing.toSet())) {
+                job.follow()
+                open(activity, job)
+                VoltTripResume.saveRoute()
+                return true
+            }
             // Same trip, a little more map (a charger just off the first corridor): no second sheet.
             val size = MapManager.nativeGetRemainingDownloadSize(missing, true)
             val accepted = consentFor != null && consentFor == job.destination
@@ -192,6 +200,11 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
             }
             return true
         }
+
+        /** The planned trip has no route yet because its maps, accepted by the driver, are still coming. */
+        fun bringsMapsOfTrip(): Boolean = current?.let {
+            (it.state == MapsJob.State.RUNNING || it.state == MapsJob.State.FAILED) && it.isForTrip()
+        } == true
 
         /** A screen is in front, maybe a new one (rotation, back from Android Auto): it shows what the last one did. */
         @JvmStatic
@@ -236,11 +249,16 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
                 if (job !== current) return@warnOn3g
                 consentFor = job.destination
                 job.start(activity)
+                VoltTripResume.saveRoute()
             }
         }
 
         private fun onChanged(job: MapsJob) {
             if (job !== current) return
+            if (job.state == MapsJob.State.RUNNING && job.view == MapsJob.View.REMINDER) {
+                job.view = MapsJob.View.NONE
+                reminder?.get()?.dismiss()
+            }
             val shown = sheet
             val waits = job.takeWaitNews()
             when {
@@ -268,6 +286,12 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
             reminder?.get()?.dismiss()
             sheet?.close()
             sheet = null
+        }
+
+        /** Tests share one process. */
+        internal fun resetForTests() {
+            current?.let(::forget)
+            consentFor = null
         }
 
         private fun remind(activity: Activity, job: MapsJob) {

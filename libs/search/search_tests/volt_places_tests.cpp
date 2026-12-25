@@ -763,10 +763,10 @@ UNIT_TEST(VoltPlaces_ItsOwnMapRowDoesNotHoldAPlaceBack)
   std::vector<std::string> order;
   for (auto const & r : results)
     order.push_back(r.GetString());
-  // The map's other rows keep the engine's order.
+  // The map's own rows too, nearest first: « Parking Perret » 1 km away came before « Parking Bellecour ».
   TEST_EQUAL(
       order,
-      (std::vector<std::string>{"Parking Terreaux", "Parking Cordeliers", "Parking Perret", "Parking Bellecour"}), ());
+      (std::vector<std::string>{"Parking Terreaux", "Parking Cordeliers", "Parking Bellecour", "Parking Perret"}), ());
 }
 
 // In the town typed, from the user: "parking lyon" 3 km east of the centre gives the car park next to the user.

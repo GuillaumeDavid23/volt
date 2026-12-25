@@ -60,6 +60,13 @@ class VoltTripSheetViewTest {
         assertEquals("15 % à l'arrivée · 3 recharges", p.text(R.id.volt_trip_arrival))
     }
 
+    /** The guidance says « 1,5 km »: the preparation of the same trip must not round it to « 2 km ». */
+    @Test
+    fun aShortTripIsNotRoundedToWholeKilometres() {
+        val p = panel(VoltTripSamples.searchingInput().copy(routerDriveS = 240, routerKm = 1.5))
+        assertTrue(p.text(R.id.volt_trip_total), "1,5 km" in p.text(R.id.volt_trip_total))
+    }
+
     @Test
     fun routeCardsShowEachOptionTotalAndItsTradeOff() {
         val p = panel(VoltTripSamples.royanInput(routes = 3))
@@ -105,11 +112,11 @@ class VoltTripSheetViewTest {
         val input = VoltTripSamples.royanInput().copy(
             accessNote = { step ->
                 // Only the stops after Poitiers (180 km).
-                "Accès à confirmer".takeIf { step.stop.charge.stationOnRoute.routeKm > 200 }
+                "Accès routier à confirmer".takeIf { step.stop.charge.stationOnRoute.routeKm > 200 }
             },
         )
         val steps = panel(input).timeline()
-        assertTrue(steps[3].text(R.id.volt_trip_stop_line2).endsWith("Accès à confirmer"))
+        assertTrue(steps[3].text(R.id.volt_trip_stop_line2).endsWith("Accès routier à confirmer"))
         assertTrue(!steps[1].text(R.id.volt_trip_stop_line2).contains("Accès"))
     }
 

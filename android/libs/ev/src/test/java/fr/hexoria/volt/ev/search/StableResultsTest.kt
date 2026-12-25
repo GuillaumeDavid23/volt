@@ -71,10 +71,10 @@ class StableResultsTest {
         assertFalse(s.onOnline(1, listOf(row("Office de tourisme", 50.104, 1.833, ResultSource.ONLINE))))
         assertEquals(touched, s.rowAt(1))
         assertEquals("Gare d'Abbeville", s.rowAt(1)!!.name)
-        // On release the latest state comes in, in the engine's order, the online row below.
+        // On release the latest state comes in: a list touched keeps its rows in place, the new ones below.
         assertTrue(s.hold(false))
         assertEquals(
-            listOf("Mairie d'Abbeville", "Abbeville", "E.Leclerc Abbeville", "Gare d'Abbeville", "Office de tourisme"),
+            listOf("Abbeville", "Gare d'Abbeville", "E.Leclerc Abbeville", "Mairie d'Abbeville", "Office de tourisme"),
             names(s),
         )
     }
@@ -171,6 +171,73 @@ class StableResultsTest {
         assertEquals("Auto Clean Abbeville", names(s).first())
         s.onLocal(1, listOf(abbeville, gare, autoClean, karting, aerodrome), 1_500, last = true)
         assertEquals(listOf("Abbeville", "Gare d'Abbeville"), names(s).take(2))
+    }
+
+    @Test
+    fun aListAlreadyTouchedKeepsItsOrderAtTheLastBatch() {
+        // The same « abbeville », but the user touched (or scrolled) the list before the maps answered: the rows read
+        // stay where they are, the town comes below them, nothing moves under the eyes of someone about to tap.
+        val s = StableResults<String>()
+        s.start(1)
+        val autoClean = row("Auto Clean Abbeville", 50.13, 1.88)
+        val karting = row("Abbeville Somme Karting", 50.14, 1.82)
+        s.onLocal(1, listOf(autoClean, karting), 0, last = false)
+        s.tick()
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, listOf(abbeville, gare, autoClean, karting), 1_500, last = true)
+        assertEquals(
+            listOf("Auto Clean Abbeville", "Abbeville Somme Karting", "Abbeville", "Gare d'Abbeville"),
+            names(s),
+        )
+        // The next search starts untouched: its last batch gives the engine's order again.
+        s.start(2)
+        s.onLocal(2, listOf(autoClean, karting), 0, last = false)
+        s.tick()
+        s.onLocal(2, listOf(abbeville, autoClean, karting), 1_500, last = true)
+        assertEquals("Abbeville", names(s).first())
+    }
+
+    @Test
+    fun aTouchedListShowsTheMapRowInThePlaceOfItsPackRow() {
+        // « parking amiens » (emulator, 25/12): the packs' « EFFIA … St Leu » is shown, the list touched, then the last
+        // batch gives the map's « Parking Saint-Leu » instead, under another key. It takes the pack row's place, the
+        // same parking is not shown twice, and nothing shown moves (« Place Louis Sellier » came up above it).
+        val s = StableResults<String>()
+        s.start(1)
+        val indigo = row("Les Halles - Indigo", 49.8955, 2.2958)
+        val effia = row("Parking EFFIA Amiens St Leu Cathedrale", 49.8970, 2.3000)
+        val sellier = row("Place Louis Sellier", 49.8920, 2.2990)
+        val saintLeu = row("Parking Saint-Leu", 49.8972, 2.3004)
+        s.onLocal(1, listOf(indigo, effia, sellier), 0, last = false)
+        s.tick()
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, listOf(indigo, saintLeu, sellier), 2_000, last = true)
+        assertEquals(
+            listOf("Les Halles - Indigo", "Parking Saint-Leu", "Place Louis Sellier"),
+            names(s),
+        )
+    }
+
+    @Test
+    fun aTouchedListKeepsARowDroppedWithoutReplacementInPlace() {
+        // Another car park nearby shares only « Parking »: it is not the same place and comes below.
+        val s = StableResults<String>()
+        s.start(1)
+        val indigo = row("Les Halles - Indigo", 49.8955, 2.2958)
+        val gare = row("Parking Gare du Nord", 49.8970, 2.3000)
+        val sellier = row("Place Louis Sellier", 49.8920, 2.2990)
+        val halles = row("Parking Halles du Beffroi", 49.8972, 2.3004)
+        s.onLocal(1, listOf(indigo, gare, sellier), 0, last = false)
+        s.tick()
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, listOf(indigo, sellier, halles), 2_000, last = true)
+        assertEquals(
+            listOf("Les Halles - Indigo", "Parking Gare du Nord", "Place Louis Sellier", "Parking Halles du Beffroi"),
+            names(s),
+        )
     }
 
     @Test

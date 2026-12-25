@@ -10,6 +10,7 @@
 #include "terrain/twm_set.hpp"
 
 #include "platform/downloader_utils.hpp"
+#include "platform/http_request.hpp"
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
 #include "platform/platform.hpp"
@@ -521,6 +522,16 @@ MwmSize Storage::GetRemainingDownloadSize(CountriesVec const & countries, bool w
 {
   auto const maps = GetOverallProgress(countries);
   MwmSize size = GetDownloadSize(countries, withTerrain) + maps.m_bytesTotal - maps.m_bytesDownloaded;
+  auto const subtractSaved = [&size](std::string const & path, MwmSize fileSize)
+  { size -= std::min(size, static_cast<MwmSize>(downloader::GetSavedFileProgress(path, fileSize))); };
+
+  for (auto const & country : CountriesSet(countries.begin(), countries.end()))
+  {
+    // The progress of a running download already includes what it resumed from.
+    auto const it = m_downloadingCountries.find(country);
+    if (it == m_downloadingCountries.end() || it->second.m_progress.m_bytesDownloaded == 0)
+      subtractSaved(GetFileDownloadPath(country, MapFileType::Map), GetCountryFile(country).GetRemoteSize());
+  }
   if (!withTerrain)
     return size;
 
@@ -529,9 +540,15 @@ MwmSize Storage::GetRemainingDownloadSize(CountriesVec const & countries, bool w
     if (auto const * coverage = m_terrainGrid.FindCoverage(country))
       blocks.insert(coverage->begin(), coverage->end());
   for (auto const index : blocks)
-    if (auto const it = m_terrainRequests.find(index);
-        it != m_terrainRequests.end() && it->second.m_state == TerrainRequest::State::Queued)
-      size += m_terrainGrid.GetBlock(index).m_size - it->second.m_bytesDownloaded;
+  {
+    auto const & block = m_terrainGrid.GetBlock(index);
+    auto const it = m_terrainRequests.find(index);
+    bool const isQueued = it != m_terrainRequests.end() && it->second.m_state == TerrainRequest::State::Queued;
+    if (isQueued)
+      size += block.m_size - it->second.m_bytesDownloaded;
+    if (!IsTerrainOnDisk(index) && (!isQueued || it->second.m_bytesDownloaded == 0))
+      subtractSaved(GetTerrainReadyPath(block), block.m_size);
+  }
   return size;
 }
 

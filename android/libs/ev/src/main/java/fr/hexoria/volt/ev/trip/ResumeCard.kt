@@ -9,7 +9,7 @@ data class ResumeCard(
     val destination: String?,
     /** What the place is (« Bus stop »), for a name that does not say it. */
     val detail: String?,
-    val remainingKm: Int?,
+    val remainingKm: Double?,
     val remainingS: Long?,
     val chargesLeft: Int,
     val battery: Battery?,
@@ -25,7 +25,7 @@ data class ResumeCard(
         fun of(s: TripSnapshot, level: ResumeLevel, charging: Boolean): ResumeCard = ResumeCard(
             destination = s.destination.title.trim().ifEmpty { null },
             detail = s.destination.detail?.trim()?.takeIf { it.isNotEmpty() && it != s.destination.title.trim() },
-            remainingKm = s.remainingKm?.roundToInt(),
+            remainingKm = s.remainingKm,
             remainingS = s.remainingS?.roundToLong(),
             chargesLeft = s.chargeStopsLeft,
             battery = (level as? ResumeLevel.Used)?.let {

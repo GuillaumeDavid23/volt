@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
 import app.organicmaps.routing.NavigationController
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.CarDirection
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
@@ -93,6 +94,15 @@ class VoltGuidanceBannerTest {
         assertEquals("", text(R.id.volt_nav_duration_label))
         assertEquals(1f, activity.findViewById<View>(R.id.volt_nav_arrival).alpha)
         assertTrue(shown(R.id.nav_speed_limit))
+    }
+
+    /** The arrival is the next instruction over the whole last stretch: never said as already done. */
+    @Test
+    fun onTheLastStretchTheDestinationIsAheadNotReached() {
+        banner.update(VoltGuidanceSignalTest.info(1600.0, CarDirection.ReachedYourDestination, ""))
+        assertEquals("Vous arriverez à destination", text(R.id.street))
+        val spoken = (activity.findViewById<View>(R.id.turn).parent as View).contentDescription.toString()
+        assertTrue(spoken, spoken.startsWith("Vous arriverez à destination, dans "))
     }
 
     @Test

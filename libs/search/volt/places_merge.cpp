@@ -505,6 +505,40 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     namedTown.insert(namedTown.begin() + pos, false);
     ++added;
   }
+
+  // A category asked for in a town: the rows as good as the best, of the map and of the packs, nearest first
+  // ("parking lyon" from 300 m: not a car park 1 km away 4th because the engine put it first among its own).
+  if (!pivot || std::none_of(places.begin(), places.end(), [](ScoredPlace const & p) { return p.m_categoryAsked; }))
+    return;
+  auto const user = mercator::ToLatLon(*pivot);
+  double best = 0.0;
+  std::vector<size_t> slots;
+  for (size_t i = 0; i < results.GetCount(); ++i)
+  {
+    auto const & r = results[i];
+    auto const type = r.GetResultType();
+    if ((type != Result::Type::Feature && type != Result::Type::VoltPlace) || !r.HasPoint() || namedTown[i])
+      break;
+    best = std::max(best, nativeScores[i]);
+    if (nativeScores[i] < best - kInsertMargin)
+      break;
+    // An unnamed one keeps its row: the named ones are what the list is read for.
+    if (!r.GetString().empty())
+      slots.push_back(i);
+  }
+  auto byDistance = slots;
+  std::stable_sort(byDistance.begin(), byDistance.end(), [&](size_t a, size_t b)
+  {
+    return ms::DistanceOnEarth(user, mercator::ToLatLon(results[a].GetFeatureCenter())) <
+           ms::DistanceOnEarth(user, mercator::ToLatLon(results[b].GetFeatureCenter()));
+  });
+  if (byDistance == slots)
+    return;
+  std::vector<size_t> order(results.GetCount());
+  std::iota(order.begin(), order.end(), 0);
+  for (size_t k = 0; k < slots.size(); ++k)
+    order[slots[k]] = byDistance[k];
+  results.Reorder(order);
 }
 
 namespace

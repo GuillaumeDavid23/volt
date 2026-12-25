@@ -383,7 +383,9 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
       m_pendingTrackNotification = TrackNotification::None;
     }
 
-    PassCheckpoints();
+    // VoltNav: a stop or the destination passed during the preview is still ahead when guidance starts.
+    if (m_isFollowing)
+      PassCheckpoints();
 
     if (m_checkpoints.IsFinished())
     {
@@ -899,7 +901,18 @@ bool RoutingSession::EnableFollowMode()
       else if (m_turnNotificationsMgr.IsEnabled())
         m_pendingTrackNotification = TrackNotification::Approach;
     }
+    // VoltNav: positions are matched during the preview too, and matching never goes back. One met near the
+    // destination would make guidance start there; the next position finds the real progress again.
+    if (!m_isFollowing && !IsTrackRoute() && IsRouteValid())
+      m_route->ResetIterator();
     SetState(SessionState::OnRoute);
+    m_isFollowing = true;
+  }
+  else if ((m_state == SessionState::RouteNeedRebuild || m_state == SessionState::RouteRebuilding) && IsRouteValid() &&
+           !IsTrackRoute() && !m_isFollowing)
+  {
+    // VoltNav: the car left the previewed route; guidance starts and goes on with the route being rebuilt.
+    m_route->ResetIterator();
     m_isFollowing = true;
   }
   return m_isFollowing;

@@ -86,4 +86,23 @@ class OnlineSearchTest {
         assertEquals(listOf("14 Rue de Plachy", "Boulangerie Dupont"), kept.map { it.name })
         assertEquals(49.91, kept.last().lat, 1e-9)
     }
+
+    @Test
+    fun aPackPlaceAndItsMapRowUnderAnotherNameAreTheSamePlace() {
+        val effia = LocalPoint("Parking EFFIA Lyon St Leu Cathédrale", 45.7600, 4.8270)
+        assertTrue(SearchDedup.samePlaceRenamed(LocalPoint("Parking Saint-Leu", 45.7602, 4.8273), effia))
+        assertTrue(
+            SearchDedup.samePlaceRenamed(
+                LocalPoint("Hôtel de Ville - Indigo", 45.7601, 4.8271),
+                LocalPoint("Parking EFFIA Hôtel de ville", 45.7603, 4.8272),
+            ),
+        )
+        assertFalse(SearchDedup.samePlaceRenamed(LocalPoint("Parking Saint-Leu", 45.7660, 4.8273), effia))
+        assertFalse(
+            SearchDedup.samePlaceRenamed(
+                LocalPoint("Parking Gare", 45.7600, 4.8271),
+                LocalPoint("Parking Halles", 45.7601, 4.8272),
+            ),
+        )
+    }
 }

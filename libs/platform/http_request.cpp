@@ -325,4 +325,19 @@ HttpRequest * HttpRequest::GetFile(std::vector<string> const & urls, string cons
   }
   return nullptr;
 }
+int64_t GetSavedFileProgress(string const & filePath, int64_t fileSize)
+{
+  auto const resumePath = filePath + RESUME_FILE_EXTENSION;
+  uint64_t size = 0;
+  if (fileSize <= 0 || !Platform::IsFileExistsByFullPath(resumePath) ||
+      !base::GetFileSize(filePath + DOWNLOADING_FILE_EXTENSION, size))
+    return 0;
+
+  ChunksDownloadStrategy strategy({});
+  auto const saved = strategy.LoadOrInitChunks(resumePath, fileSize, fileSize);
+  // The same conditions as in FileHttpRequest, which otherwise starts again from zero.
+  bool const isUsable =
+      size <= static_cast<uint64_t>(fileSize) && static_cast<int64_t>(size) >= strategy.RequiredFileSize();
+  return isUsable ? saved : 0;
+}
 }  // namespace downloader

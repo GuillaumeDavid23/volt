@@ -69,7 +69,7 @@ internal object VoltTripInputs {
         refused: Set<String>,
     ): FirstCharger.Choice? {
         if (corridor.lengthKm <= 0) return null
-        val kwhPerKm = VoltVehicle.estimator.routeKwh(corridor.segments) / corridor.lengthKm
+        val kwhPerKm = VoltVehicle.planningEstimator().routeKwh(corridor.segments) / corridor.lengthKm
         val (start, finish) = ends
         val near = VoltRouteCharging.stationsNear(start.first, start.second, FirstCharger.SEARCH_RADIUS_KM)
             .filterNot { it.id in refused }

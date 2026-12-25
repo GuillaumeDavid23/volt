@@ -75,7 +75,7 @@ object VoltStopReplace {
         val soc = (p.batteryInput(p.finishKey()) as? BatteryInput.Use)?.socPercent ?: return done(emptyList())
         val gen = ready.generation
         val vehicle = p.profileOfPlan()
-        val estimator = VoltVehicle.estimator
+        val estimator = VoltVehicle.planningEstimator()
         val priced = VoltChargeTariffs.plannerPrefs(ctx, p.prep.prefs)
         val left = p.excluded.toSet()
         p.worker.execute {

@@ -15,6 +15,7 @@ import androidx.appcompat.view.ContextThemeWrapper
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
@@ -25,6 +26,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.search.PlacesPacks
 import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.testers.VoltTesters
@@ -280,6 +282,7 @@ class VoltOfflineDownloadTest {
     @After
     fun stop() {
         if (mocks.isEmpty()) return // not run
+        VoltMapsDownload.resetForTests()
         VoltOfflineDownload.resetForTests()
         VoltDataManager.resetForTests()
         mocks.forEach { it.close() }
@@ -522,6 +525,23 @@ class VoltOfflineDownloadTest {
         assertEquals(OfflineStatus.RUNNING to false, view?.status to VoltOfflineDownload.waitingForWifi)
     }
 
+    /** Hours without Wi-Fi: the list of packs is not read again and again over mobile data. */
+    @Test
+    fun waitingForTheWifiAsksTheServerNothing() {
+        VoltDataManager.setWifiOnly(app, true)
+        network(ConnectivityManager.TYPE_WIFI)
+        ask(SOMME, OISE)
+        val asked = mutableListOf<String>()
+        VoltDataManager.openConnection = { url -> server.open(url).also { asked += url } }
+        network(ConnectivityManager.TYPE_MOBILE)
+        idle(60 * 60_000)
+        assertTrue(VoltOfflineDownload.waitingForWifi)
+        assertEquals(emptyList<String>(), asked)
+        network(ConnectivityManager.TYPE_WIFI)
+        assertTrue("the search files come with the Wi-Fi", asked.isNotEmpty())
+        assertTrue(pack.exists())
+    }
+
     @Test
     fun aStartOnMobileDataWaitsForTheUser() {
         ask(SOMME)
@@ -545,9 +565,7 @@ class VoltOfflineDownloadTest {
         assertEquals(listOf(SOMME), phone.asked)
     }
 
-    /** The maps of a trip, asked for on the Wi-Fi, its sheet closed: the driver is told once that they wait. */
-    @Test
-    fun theMapsOfATripWaitForTheWifiAndSaySo() {
+    private fun planning(): RoutingController {
         val routing = mock(RoutingController::class.java)
         mockStatic(RoutingController::class.java).also { mocks += it }
             .`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
@@ -556,12 +574,112 @@ class VoltOfflineDownloadTest {
         `when`(Framework.nativeGetRoutePoints()).thenReturn(arrayOf(end))
         `when`(MapManager.getOverallProgressBytes(any())).thenReturn(longArrayOf(0, 1000))
         `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
-        val screen = Robolectric.buildActivity(AppCompatActivity::class.java)
-            .apply { get().setTheme(R.style.MwmTheme) }.setup().get()
-        fun sheet() = ShadowDialog.getLatestDialog()
-        fun press(id: Int) = sheet().findViewById<View>(id)!!.performClick().also { idle() }
-        fun said() = sheet().findViewById<TextView>(R.id.volt_maps_dl_progress)!!.text.toString()
+        return routing
+    }
 
+    private fun screen() = Robolectric.buildActivity(AppCompatActivity::class.java)
+        .apply { get().setTheme(R.style.MwmTheme) }.setup().get()
+
+    private fun sheet() = ShadowDialog.getLatestDialog()
+    private fun press(id: Int) = sheet().findViewById<View>(id)!!.performClick().also { idle() }
+    private fun said() = sheet().findViewById<TextView>(R.id.volt_maps_dl_progress)!!.text.toString()
+
+    /** The cut comes first, as a failure of the map, then the phone goes to mobile data. */
+    @Test
+    fun aMapOfATripCutWithTheWifiSaysItWaitsForIt() {
+        planning()
+        assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+        press(R.id.volt_maps_dl_main)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        assertEquals(app.getString(R.string.volt_maps_dl_failed), said())
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+        // The failure told late.
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+        network(ConnectivityManager.TYPE_WIFI)
+        assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        assertTrue("its progress, no longer the failure", said().contains("0 of 1"))
+    }
+
+    /** No other network: it fails, then goes on alone and no longer says it failed. */
+    @Test
+    fun aMapOfATripThatGoesOnAloneShowsItsProgress() {
+        planning()
+        assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+        press(R.id.volt_maps_dl_main)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        idle(31_000)
+        assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        assertTrue("its progress, no longer the failure", said().contains("0 of 1"))
+    }
+
+    /** The app is killed while the maps of the trip wait: the trip is saved, and its maps are not asked for again. */
+    @Test
+    fun aTripWaitingForItsMapsOutlivesTheApp() {
+        val routing = planning()
+        var saved = 0
+        val native = VoltTripResume.saveRoutePointsNow
+        VoltTripResume.saveRoutePointsNow = { saved++ }
+        try {
+            assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+            assertEquals("not accepted yet", 0, saved)
+            press(R.id.volt_maps_dl_main)
+            assertEquals(1, saved)
+            VoltTripResume.saveRoute()
+            assertEquals(2, saved)
+            verify(routing, never()).saveRoute() // it deletes the points until a route is built
+            network(ConnectivityManager.TYPE_MOBILE)
+            VoltMapsDownload.resetForTests()
+            restart()
+            assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+            assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+            network(ConnectivityManager.TYPE_WIFI)
+            assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+            phone.set(SOMME, CountryItem.STATUS_DONE)
+            idle()
+            verify(routing).checkAndBuildRoute()
+        } finally {
+            VoltTripResume.saveRoutePointsNow = native
+        }
+    }
+
+    /** The card and the sheet say what a cut map waits for: no error box over them. */
+    @Test
+    fun aCutMapOpensNoErrorBox() {
+        `when`(MapManager.isAutoRetryFailed()).thenReturn(true)
+        ask(SOMME)
+        fun failed(id: String) = MapManager.StorageCallbackData(
+            id,
+            CountryItem.STATUS_FAILED,
+            CountryItem.ERROR_NO_INTERNET,
+            true,
+        )
+        val screen = screen()
+        MapManagerHelper.showError(screen, failed(SOMME), null)
+        assertNull(ShadowDialog.getLatestDialog())
+        MapManagerHelper.showError(screen, failed(OISE), null)
+        assertTrue("nothing brings this one back", sheet().isShowing)
+    }
+
+    @Test
+    fun aStartThatWaitsForTheWifiReadsNothing() {
+        VoltDataManager.setWifiOnly(app, true)
+        ask(SOMME)
+        network(ConnectivityManager.TYPE_MOBILE)
+        val before = server.catalogReads
+        restart()
+        idle(60 * 60_000)
+        assertEquals(before, server.catalogReads)
+        network(ConnectivityManager.TYPE_WIFI)
+        assertTrue(server.catalogReads > before)
+    }
+
+    /** The maps of a trip, asked for on the Wi-Fi, its sheet closed: the driver is told once that they wait. */
+    @Test
+    fun theMapsOfATripWaitForTheWifiAndSaySo() {
+        val routing = planning()
+        val screen = screen()
         assertTrue(VoltMapsDownload.showIfMapsMissing(screen, ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
         press(R.id.volt_maps_dl_main)
         press(R.id.volt_maps_dl_second)

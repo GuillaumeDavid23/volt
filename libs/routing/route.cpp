@@ -634,6 +634,11 @@ bool Route::MoveIterator(location::GpsInfo const & info)
   return m_poly.UpdateMatchingProjection(rect);
 }
 
+void Route::ResetIterator()
+{
+  m_poly.SetCurrentIter(m_poly.Begin());
+}
+
 void Route::CopyTrackMatchingState(Route const & previous)
 {
   ASSERT(IsTrack() && previous.IsTrack(), ());

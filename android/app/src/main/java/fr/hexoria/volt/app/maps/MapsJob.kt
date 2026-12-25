@@ -62,6 +62,13 @@ internal class MapsJob(
         onChanged(this)
     }
 
+    /** These maps are already coming (the app restarted, or they were asked for elsewhere). */
+    fun follow() {
+        state = State.RUNNING
+        subscribe()
+        waitIsNews = false // the sheet opens with it
+    }
+
     fun stop() {
         // Stops the contour lines too; the maps already installed are kept.
         ids.forEach { MapManager.cancel(it, true) }
@@ -73,12 +80,26 @@ internal class MapsJob(
     fun takeWaitNews(): Boolean = waitIsNews.also { waitIsNews = false }
 
     private val network = VoltOfflineDownload.Listener {
-        val waiting = state == State.RUNNING && VoltOfflineDownload.waitsForWifi(ids.toSet())
+        val waiting = held()
         if (waiting != waitingForWifi) {
+            // Losing the Wi-Fi first cuts the maps, seen as a failure, then the phone goes to mobile data.
+            if (waiting) state = State.RUNNING
             waitingForWifi = waiting
             waitIsNews = waiting
             onChanged(this)
         }
+    }
+
+    private fun held(): Boolean {
+        val wanted = state == State.RUNNING || (state == State.FAILED && !denied)
+        return wanted && VoltOfflineDownload.waitsForWifi(ids.toSet())
+    }
+
+    /** Started again by itself after a cut: no longer a failure. */
+    private fun goesOn(): Boolean {
+        if (state != State.FAILED) return false
+        val now = ids.map { MapManager.nativeGetStatus(it) }
+        return CountryItem.STATUS_FAILED !in now && now.any { it in VoltOfflineDownload.QUEUED }
     }
 
     fun unsubscribe() {
@@ -97,6 +118,10 @@ internal class MapsJob(
                 if (failed.isNotEmpty()) {
                     state = State.FAILED
                     denied = failed.any { it.errorCode == CountryItem.ERROR_ACCESS_DENIED }
+                    if (held()) state = State.RUNNING
+                } else if (goesOn()) {
+                    eta.reset()
+                    state = State.RUNNING
                 }
                 // Never unsubscribe inside the storage notification: Storage::NotifyStatusChanged is still walking
                 // its observers (native crash at the end of the download, 17/12 replays). Finish on the next loop.

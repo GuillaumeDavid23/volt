@@ -99,7 +99,9 @@ object VoltOfflineDownload {
         job = OfflineJob.decode(prefs().getString(KEY_JOB, null))
         MapManager.nativeSubscribe(maps)
         VoltDataManager.addListener { onPacks() }
-        VoltDataManager.checkAtStart(context)
+        // Waiting for the Wi-Fi, a start reads nothing: [goOn] does once it is there.
+        val waits = going() && mobileDataNotAccepted() && VoltDataManager.isWifiOnly(context)
+        if (!waits) VoltDataManager.checkAtStart(context)
     }
 
     /** Once the maps on the phone are known: goes on with a job left unfinished, its paused regions aside. */
@@ -159,6 +161,13 @@ object VoltOfflineDownload {
     fun waitsForWifi(regions: Set<String>): Boolean = waitingForWifi &&
         waiting(regions).let { left -> left.isNotEmpty() && left.none { MapManager.nativeGetStatus(it) in QUEUED } }
 
+    /** Asked for, not paused: a network failure of this map is tried again without the user. */
+    @JvmStatic
+    fun goesOnAlone(region: String): Boolean = region in job?.active.orEmpty()
+
+    /** [regions] are all coming already, whoever asked: nothing to ask the user again. */
+    fun brings(regions: Set<String>): Boolean = regions.all { goesOnAlone(it) && map(it) in COMING_MAPS }
+
     /** What the user can expect of the detailed search in [region], whether it belongs to a download or not. */
     fun search(region: String): SearchPart {
         val s = VoltDataManager.state
@@ -203,7 +212,8 @@ object VoltOfflineDownload {
             left.filterNot { MapManager.nativeGetStatus(it) in QUEUED }.toTypedArray()
                 .let { if (it.isNotEmpty()) startMaps(it) }
         }
-        app?.let(VoltDataManager::downloadRegions)
+        // Nothing may come before the Wi-Fi: reading the catalog again at each try would only spend mobile data.
+        app?.takeUnless { waitingForWifi && VoltDataManager.isWifiOnly(it) }?.let(VoltDataManager::downloadRegions)
         render()
     }
 
@@ -417,10 +427,11 @@ object VoltOfflineDownload {
 
     private fun prefs(context: Context? = app) = PreferenceManager.getDefaultSharedPreferences(requireNotNull(context))
 
-    private val QUEUED =
+    internal val QUEUED =
         setOf(CountryItem.STATUS_PROGRESS, CountryItem.STATUS_ENQUEUED, CountryItem.STATUS_APPLYING)
     private val ABSENT = setOf(CountryItem.STATUS_DOWNLOADABLE, CountryItem.STATUS_UPDATABLE)
 
+    private val COMING_MAPS = setOf(MapPart.INSTALLED, MapPart.ACTIVE, MapPart.MISSING)
     private val COMING = setOf(SearchPart.DOWNLOADING, SearchPart.WAITING_WIFI, SearchPart.NO_SPACE)
 
     /** Answers of the server, not a network that will come back. */

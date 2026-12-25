@@ -131,10 +131,14 @@ data class TrafficEvent(
     val observedMs: Long? = null,
     val schedule: ValiditySchedule = ValiditySchedule.Continuous,
 ) {
-    /** Validity at [timeMs], typically the estimated time the vehicle reaches the event. */
+    /**
+     * Validity at [timeMs], typically the estimated time the vehicle reaches the event. An open-ended event the
+     * provider has not updated for [MAX_OPEN_ENDED_SILENCE_MS] is taken as outdated (a 2024 closure still in the
+     * Bison Futé feed in 12/2026): never shown nor used.
+     */
     fun validityAt(timeMs: Long): Validity {
         val inOverall = (startMs == null || startMs <= timeMs) && (endMs == null || timeMs < endMs)
-        if (!inOverall) return Validity.INACTIVE
+        if (!inOverall || isOutdatedAt(timeMs)) return Validity.INACTIVE
         return when (val s = schedule) {
             ValiditySchedule.Continuous -> Validity.ACTIVE
             is ValiditySchedule.Uninterpretable -> Validity.UNCERTAIN
@@ -144,6 +148,18 @@ data class TrafficEvent(
 
     /** True unless the event is certainly not in force at [timeMs]. */
     fun isActiveAt(timeMs: Long): Boolean = validityAt(timeMs) != Validity.INACTIVE
+
+    /** Open-ended and silent for too long: its end was most likely never published. */
+    fun isOutdatedAt(timeMs: Long): Boolean {
+        if (endMs != null) return false
+        val lastNews = versionMs ?: startMs ?: return false
+        return timeMs - lastNews > MAX_OPEN_ENDED_SILENCE_MS
+    }
+
+    companion object {
+        /** 60 days: long works are re-published by the DIR well before that. */
+        const val MAX_OPEN_ENDED_SILENCE_MS = 60L * 24 * 3600 * 1000
+    }
 }
 
 private fun ValiditySchedule.Recurring.covers(timeMs: Long): Boolean {

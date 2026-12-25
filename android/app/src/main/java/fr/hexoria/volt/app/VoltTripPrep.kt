@@ -262,6 +262,8 @@ object VoltTripPrep {
         val (trip, variant) = pendingVariant ?: return false
         pendingVariant = null
         val asked = appContext?.let(VoltTripInputs::asked)
+        // Already the route built: the router has nothing to announce, this one is planned.
+        if (VoltRouteAlternatives.offered().getOrNull(variant)?.active == true) return false
         return asked?.sameTripAs(trip) == true && Framework.nativeSelectRouteVariant(variant)
     }
 

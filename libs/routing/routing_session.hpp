@@ -77,7 +77,8 @@ public:
   bool IsNoFollowing() const;
   bool IsOnRoute() const;
   bool IsFollowing() const;
-  void Reset();
+  /// @param keepTrip VoltNav: another build follows, the variants of the trip stay known if it is for the same one.
+  void Reset(bool keepTrip = false);
 
   void SetState(SessionState state);
 

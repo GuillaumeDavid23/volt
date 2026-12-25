@@ -228,7 +228,8 @@ public:
   bool SelectTripVariant(size_t idx);
   // Track navigation requires a current position and completes any approach build before following.
   void FollowRoute();
-  void CloseRouting(bool removeRoutePoints);
+  /// @param keepTrip VoltNav: see RoutingSession::Reset.
+  void CloseRouting(bool removeRoutePoints, bool keepTrip = false);
 
   // Follow the connected section forward, or backward when only that direction has geometry.
   // Active navigation and a pending Start return Busy.

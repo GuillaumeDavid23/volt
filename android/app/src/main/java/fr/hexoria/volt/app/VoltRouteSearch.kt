@@ -9,11 +9,20 @@ import app.organicmaps.sdk.routing.RoutingController
  */
 object VoltRouteSearch : RoutingController.RouteBuiltListener {
     private const val DIRECT_TRIP_POINTS = 2
+
+    /** The router looks for no other route beyond this distance as the crow flies (index_router.cpp). */
+    private const val MAX_KM = 300.0
     private var searching = false
+
+    /** The destination whose search ended without another route. */
+    private var noneFor: String? = null
 
     /** Never while driving: the start of the navigation ends the search without a word. */
     @JvmStatic
     fun isSearching(): Boolean = searching && RoutingController.get().isPlanning
+
+    /** The search is over and the trip has one route. Not said of a trip too long to be searched. */
+    fun foundNone(): Boolean = noneFor != null && noneFor == VoltTripPrep.finishKey() && !isSearching()
 
     fun init() = RoutingController.get().addRouteBuiltListener(this)
 
@@ -21,6 +30,7 @@ object VoltRouteSearch : RoutingController.RouteBuiltListener {
     override fun onRouteBuilt() {
         val c = RoutingController.get()
         val direct = Framework.nativeGetRoutePoints().size == DIRECT_TRIP_POINTS
+        if (direct) noneFor = null
         searching = (direct || searching) && c.isPlanning && c.isVehicleRouterType && !c.isFollowingTrack &&
             VoltRouteAlternatives.offered().size == 1
     }
@@ -31,5 +41,7 @@ object VoltRouteSearch : RoutingController.RouteBuiltListener {
 
     override fun onRouteVariantsReady() {
         searching = false
+        val variants = VoltRouteAlternatives.offered()
+        noneFor = VoltTripPrep.finishKey().takeIf { variants.size == 1 && variants.first().facts.distanceKm < MAX_KM }
     }
 }

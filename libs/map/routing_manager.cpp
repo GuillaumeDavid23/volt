@@ -1141,7 +1141,7 @@ bool RoutingManager::SelectTripVariant(size_t idx)
     return false;
   bool onScreen = false;
   m_routingSession.RouteCall([&](RoutesResult const & r)
-  { onScreen = r.m_routesId == trip->m_routesId && r.m_routes.size() == trip->m_routes.size(); });
+  { onScreen = r.m_voltTripId == trip->m_routesId && r.m_routes.size() == trip->m_routes.size(); });
   if (onScreen)
     return idx == trip->m_activeIdx || SwapActiveAlternative(idx);
   return m_routingSession.SelectTripVariant(idx);
@@ -1216,7 +1216,7 @@ void RoutingManager::ResetRoutingSession()
     m_routingSession.Reset();
 }
 
-void RoutingManager::CloseRouting(bool removeRoutePoints)
+void RoutingManager::CloseRouting(bool removeRoutePoints, bool keepTrip)
 {
   // Volt: the reset below cancels the build of a stop being added.
   if (m_voltStop)
@@ -1232,7 +1232,7 @@ void RoutingManager::CloseRouting(bool removeRoutePoints)
 
   if (m_routingSession.IsBuilt())
     m_routingSession.EmitCloseRoutingEvent();
-  m_routingSession.Reset();
+  m_routingSession.Reset(keepTrip);
   RemoveRoute(true /* deactivateFollowing */);
 
   if (!m_trackRouteMarks.empty())
@@ -1878,7 +1878,7 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
   CHECK(!IsFollowingTrack(), ("Select a regular routing mode before BuildRoute"));
 
   // Retire the previous build before notifying observers, including on validation failures.
-  CloseRouting(false /* remove route points */);
+  CloseRouting(false /* remove route points */, true /* keepTrip */);
   m_routingSession.SetRoutePlanningOptions(LoadRoutePlanningOptions(m_currentRouterType));
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::TRANSIT);
 

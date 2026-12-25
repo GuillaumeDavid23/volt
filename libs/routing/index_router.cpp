@@ -53,9 +53,11 @@
 #include "defines.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <deque>
 #include <iterator>
 #include <map>
+#include <set>
 #include <unordered_set>
 
 namespace routing
@@ -386,14 +388,18 @@ void IndexRouter::ClearRouteCalculationState()
   m_dataSource.FreeHandles();
 }
 
-void IndexRouter::ClearState()
+void IndexRouter::RetireRoute()
 {
   ClearRouteCalculationState();
 
-  // Drop the adjust-cache for both the active and the alternative route so a later (re)build
-  // can't accidentally AdjustRoute against state from a cancelled session.
+  // Drop the adjust-cache so a later (re)build can't accidentally AdjustRoute against state from a cancelled session.
   m_lastRoute.reset();
   m_lastFakeEdges.reset();
+}
+
+void IndexRouter::ClearState()
+{
+  RetireRoute();
   m_variants.clear();
   m_activeVariant = 0;
   m_pendingAlternatives.reset();
@@ -516,6 +522,24 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       requestedAreas.insert(requestedAreas.end(), driverAreas.begin(), driverAreas.end());
     }
     m_estimator->SetVoltAvoidAreas(avoidAreas);
+    m_voltClosures = {};
+    if (m_vehicleType == VehicleType::Car)
+    {
+      auto const nowS =
+          std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+      auto const closed = m_voltClosuresOverride ? *m_voltClosuresOverride : volt::LoadClosuresFile(nowS);
+      if (!closed.empty())
+      {
+        m_voltClosures = volt::Closures(closed, *m_numMwmIds, [this](NumMwmId id) -> std::optional<int64_t>
+        {
+          auto const mwmId = m_dataSource.GetMwmId(id);
+          if (!mwmId.IsAlive())
+            return {};
+          return mwmId.GetInfo()->GetVersion();
+        });
+        LOG(LINFO, ("VoltNav closures:", closed.size(), "segments,", m_voltClosures.GetSize(), "on the maps"));
+      }
+    }
 
     // VoltNav trip (car): what the driver asked for, start and destination, whatever stops the app adds. Its variants
     // (m_variants) and the one picked survive a request with stops or a new direct one from about the same start.
@@ -701,7 +725,17 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
 void IndexRouter::DropAlternatives()
 {
-  if (std::exchange(m_pendingAlternatives, std::nullopt))
+  if (!m_pendingAlternatives)
+    return;
+  m_pendingAlternatives.reset();
+  ClearRouteCalculationState();
+  // The next request for this trip looks for them again.
+  m_trip.reset();
+}
+
+void IndexRouter::SuspendAlternatives()
+{
+  if (m_pendingAlternatives)
     ClearRouteCalculationState();
 }
 
@@ -742,7 +776,9 @@ RouterResultCode IndexRouter::CalculateAlternatives(RouterDelegate const & deleg
     LOG(LERROR, ("Can't find alternatives:", e.what()));
     m_pendingAlternatives.reset();
     m_variants.resize(1);
+    // The trip has one route: said, or the app would wait for the others for ever.
     result.m_routes.clear();
+    result.m_routes.emplace_back(static_cast<RouteBase const &>(request->m_active));
     return RouterResultCode::InternalError;
   }
   m_pendingAlternatives.reset();
@@ -1051,6 +1087,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   double const checkpointsLength = checkpoints.GetSummaryLengthBetweenPointsMeters();
 
   PointsOnEdgesSnapping snapping(*this, *graph);
+  std::set<std::string> avoidedClosures;
   size_t const subroutesCount = checkpoints.GetNumSubroutes();
   for (size_t i = checkpoints.GetPassedIdx(); i < subroutesCount; ++i)
   {
@@ -1137,6 +1174,28 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
     if (result != RouterResultCode::NoError)
       return result;
 
+    // VoltNav: a route that runs on a reported closure is built again with the closed pieces priced as
+    // a strict avoid area. Without closure on the way nothing changes, and a closed destination stays reachable.
+    if (auto const crossed = m_voltClosures.ClosuresOn(subroute); !crossed.empty())
+    {
+      LOG(LINFO, ("VoltNav: route on closures", crossed, ", building it around them"));
+      std::vector<Segment> around;
+      m_estimator->SetVoltClosures(&m_voltClosures);
+      auto const aroundResult =
+          CalculateSubroute(checkpoints, i, delegate, progress, subrouteStarter, around, m_guides.IsAttached());
+      m_estimator->SetVoltClosures(nullptr);
+      if (aroundResult == RouterResultCode::Cancelled)
+        return aroundResult;
+      if (aroundResult == RouterResultCode::NoError)
+      {
+        auto const still = m_voltClosures.ClosuresOn(around);
+        for (auto const & id : crossed)
+          if (!still.contains(id))
+            avoidedClosures.insert(id);
+        subroute = std::move(around);
+      }
+    }
+
     IndexGraphStarter::CheckValidRoute(subroute);
 
     segments.insert(segments.end(), subroute.begin(), subroute.end());
@@ -1164,6 +1223,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
   }
 
   route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
+  route.SetVoltAvoidedClosures({avoidedClosures.begin(), avoidedClosures.end()});
 
   IndexGraphStarter::CheckValidRoute(segments);
 
@@ -1514,7 +1574,15 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   }
 
   if (result.Empty())
-    return RouterResultCode::RouteNotFound;
+  {
+    // VoltNav: precomputed leaps ignore the roads the driver avoids, so with "no motorway" every candidate can
+    // run through a motorway that cannot be rebuilt (Paris-Macon). Search the real graph rather than fail.
+    if (!m_requestRoutingOptions || m_requestRoutingOptions->GetOptions() == 0 || delegate.IsCancelled())
+      return RouterResultCode::RouteNotFound;
+    LOG(LINFO, ("VoltNav: no leaps candidate without the avoided roads, searching the whole graph"));
+    starter.GetGraph().SetMode(WorldGraphMode::Joints);
+    return CalculateSubrouteJointsMode(starter, delegate, progress, subroute);
+  }
 
   LOG(LDEBUG, ("Result route weight:", result.m_distance));
 

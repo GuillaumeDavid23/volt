@@ -102,6 +102,7 @@ object VoltTripPanel {
         }
         compact.findViewById<TextView>(R.id.volt_trip_total).text = "…"
         compact.findViewById<View>(R.id.volt_trip_arrival).isVisible = false
+        compact.findViewById<View>(R.id.volt_trip_compare).isVisible = false
     }
 
     /** No route was found: said, with the way out, never « … » without an end. */
@@ -154,7 +155,7 @@ object VoltTripPanel {
             tollPriced = toll?.first,
             tollDetail = toll?.second,
             pricesOwn = VoltRouteCost.ownPrices(ctx),
-            searchingRoutes = VoltRouteSearch.isSearching(),
+            alone = VoltCompareLine.alone(),
             reasons = if (ready != null) VoltTripPrep.reasons.map { reason(ctx, it) } else emptyList(),
             weatherNote = if (ready != null) VoltWeather.sourceNote(ctx, VoltTripPrep.planCorridor) else null,
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),

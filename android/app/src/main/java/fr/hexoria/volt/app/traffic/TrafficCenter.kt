@@ -11,9 +11,11 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.TrafficEventMark
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.util.log.Logger
 import fr.hexoria.volt.app.data.VoltLiveData
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.traffic.BisonFuteDirProvider
+import fr.hexoria.volt.ev.traffic.ClosureAvoidance
 import fr.hexoria.volt.ev.traffic.FileTrafficStore
 import fr.hexoria.volt.ev.traffic.FreshnessPolicy
 import fr.hexoria.volt.ev.traffic.GeoPoint
@@ -26,6 +28,7 @@ import fr.hexoria.volt.ev.traffic.RoadEventShown
 import fr.hexoria.volt.ev.traffic.RoadEventsAhead
 import fr.hexoria.volt.ev.traffic.RoadEventsAlongRoute
 import fr.hexoria.volt.ev.traffic.RoadEventsBoard
+import fr.hexoria.volt.ev.traffic.RoadPolyline
 import fr.hexoria.volt.ev.traffic.TrafficAlongRoute
 import fr.hexoria.volt.ev.traffic.TrafficEventType
 import fr.hexoria.volt.ev.traffic.TrafficExposure
@@ -33,6 +36,7 @@ import fr.hexoria.volt.ev.traffic.TrafficOnRoute
 import fr.hexoria.volt.ev.traffic.TrafficSnapshot
 import fr.hexoria.volt.ev.traffic.UrlConnectionHttpFetcher
 import java.io.File
+import java.io.IOException
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -48,6 +52,7 @@ import java.util.concurrent.Executors
  */
 object TrafficCenter {
     const val KEY_ENABLED = "volt_traffic_enabled"
+    private const val TAG = "VoltTraffic"
 
     private const val REFRESH_MS = 6 * FreshnessPolicy.MINUTE
     private const val NATIONAL_REFRESH_MS = 5 * FreshnessPolicy.MINUTE
@@ -85,6 +90,7 @@ object TrafficCenter {
             placed = null
             RoadEventsBoard.publish(emptyList())
             clearMarks()
+            removeClosures()
             return
         }
         startListening()
@@ -142,6 +148,7 @@ object TrafficCenter {
 
     private fun onNationalUpdate(context: Context, now: Long, secondsLeft: Int) {
         val live = VoltLiveData.traffic ?: return
+        updateClosures(live)
         drawMarks(context, live, now)
         val file = live.file
         if (routeChanged) {
@@ -218,6 +225,79 @@ object TrafficCenter {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         if (!prefs.contains(KEY_ENABLED)) prefs.edit { putBoolean(KEY_ENABLED, VoltLiveData.enabled()) }
     }
+
+    @Volatile private var closuresFor: VoltLiveData.Traffic? = null
+
+    /**
+     * At start: fetches the national file once, so a route planned before any guidance already avoids the certain
+     * closures (the file is small and asked without position). Nothing when traffic is off or without a server.
+     */
+    @JvmStatic
+    fun warmUp(context: Context) {
+        val app = context.applicationContext
+        if (!VoltLiveData.enabled() || !isEnabled(app)) {
+            removeClosures()
+            return
+        }
+        executor.execute {
+            VoltLiveData.refresh(app, VoltLiveData.Feed.TRAFFIC)
+            VoltLiveData.traffic?.let { main.post { updateClosures(it) } }
+        }
+    }
+
+    /**
+     * Writes the closures the router avoids ([ClosureAvoidance]) for a new national file. The router reads them at
+     * each route; past the file's validity it ignores them and routes as without traffic.
+     */
+    private fun updateClosures(live: VoltLiveData.Traffic) {
+        if (closuresFor === live) return
+        closuresFor = live
+        executor.execute {
+            val nowS = System.currentTimeMillis() / MS_PER_S
+            val segments = runCatching {
+                ClosureAvoidance.closedSegments(live.file.events, nowS, live.validUntilS) { a, b ->
+                    Framework.nativeVoltCarRoadsAround(a.lat, a.lon, b.lat, b.lon, ClosureAvoidance.ROADS_MARGIN_M)
+                        .mapNotNull(RoadPolyline::parse)
+                }
+            }.getOrDefault(emptyList())
+            val target = closuresFile()
+            val tmp = File(target.path + ".tmp")
+            try {
+                tmp.writeText(ClosureAvoidance.format(live.file.producedS, live.validUntilS, segments))
+                if (!tmp.renameTo(target)) throw IOException("rename to ${target.name}")
+            } catch (e: IOException) {
+                // Unwritable folder or full disk: no avoidance rather than a crash, and no older closures left behind.
+                Logger.w(TAG, "Closures not written", e)
+                tmp.delete()
+                target.delete()
+            }
+        }
+    }
+
+    /**
+     * The sentence telling why the current route leaves the obvious way: the closures it was rebuilt to avoid (null
+     * when none), with their roads and the time of the source data.
+     */
+    @JvmStatic
+    fun avoidedClosuresText(context: Context): String? {
+        val ids = Framework.nativeGetVoltAvoidedClosures()?.toSet().orEmpty()
+        if (ids.isEmpty()) return null
+        val live = VoltLiveData.traffic
+        val events = live?.file?.events.orEmpty().filter { it.id in ids }
+        val roads = events.map { RoadEventRules.roadName(it.road) }.filter { it.isNotEmpty() }.distinct()
+        val seenS = events.mapNotNull { it.observedS }.maxOrNull() ?: live?.file?.producedS
+        val time = seenS?.let { DateFormat.getTimeFormat(context).format(Date(it * MS_PER_S)) }.orEmpty()
+        val detail = (roads + "Bison Futé" + time).filter { it.isNotEmpty() }.joinToString(", ")
+        return context.getString(R.string.volt_traffic_route_avoids_closure, detail)
+    }
+
+    private fun removeClosures() {
+        if (closuresFor == null && !closuresFile().exists()) return
+        closuresFor = null
+        executor.execute { closuresFile().delete() }
+    }
+
+    private fun closuresFile() = File(Framework.nativeGetWritableDir(), ClosureAvoidance.FILE_NAME)
 
     private fun startListening() {
         if (listening) return

@@ -149,7 +149,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **3.3** Utiliser le VPS comme relais et cache des données.
   - État : **En service**. Preuve : Relais en service depuis le 22/12, contrôlé le 23/12. À savoir : État non recontrôlé le 25/12. Suite : rien. Modules : delivery.
 - [ ] **3.4** Prendre en compte les routes fermées.
-  - État : **En développement**. Preuve : Fermetures affichées, avec leur niveau de certitude (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficModel.kt`). Constat : Un secteur à éviter ne convient pas : il bloquerait aussi l'autre sens et les routes voisines. Reste : Associer chaque fermeture certaine aux bons tronçons et mesurer la fiabilité, avant de la contourner. Suite : développement. Modules : routing.
+  - État : **En développement**. Preuve : Fermetures affichées, avec leur niveau de certitude (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficModel.kt`). Constat : Association aux tronçons mesurée le 25/12 : 2 fermetures sur 2 et 71 événements sur 78 reconnus de façon sûre (PR 204). Reste : La brancher sur le moteur d'itinéraires, pour les fermetures en tronçon, sûres et récentes. Les cols fermés, signalés par un point, restent affichés seulement. Suite : développement. Modules : routing.
 - [ ] **3.5** Prendre en compte les travaux.
   - État : **En développement**. Constat : Travaux affichés. Reste : L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4. Suite : développement. Modules : routing.
 - [ ] **3.6** Prendre en compte les incidents et perturbations.
@@ -581,7 +581,7 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 - [x] **15.1** Créer une identité visuelle propre à VoltNav.
   - État : **Validé sur émulateur**. Preuve : `docs/volt/MAP_THEMES.md`, couleurs et formes propres. À savoir : Avis de Guillaume sur le S26. Suite : essai téléphone. Modules : map.
 - [ ] **15.2** Moderniser profondément le rendu cartographique.
-  - État : **Validé sur émulateur**. Preuve : PR 141 et 163, rendu refait. À savoir : Lumière et profondeur ajoutées après cette validation (PR 203), rendu sur ordinateur dans les trois thèmes (`docs/volt/reviews/CARTE_61.md`). Démarrage impossible avec Vulkan après la PR 203 : corrigé et intégré (PR 206), à revoir sur émulateur. Reste : « Effet WOW » : à juger par Guillaume sur le S26. Suite : essai téléphone. Modules : map.
+  - État : **Validé sur émulateur**. Preuve : PR 141 et 163, rendu refait. À savoir : Lumière et profondeur ajoutées après cette validation (PR 203), rendu sur ordinateur dans les trois thèmes (`docs/volt/reviews/CARTE_61.md`). Démarrage avec Vulkan corrigé après la PR 203 et revu sur émulateur (PR 206). Reste : « Effet WOW » : à juger par Guillaume sur le S26. Suite : essai téléphone. Modules : map.
 - [x] **15.3** Améliorer les couleurs des routes.
   - État : **Validé sur émulateur**. Preuve : Vu dans les trois thèmes. Suite : essai téléphone. Modules : map.
 - [x] **15.4** Améliorer la hiérarchie visuelle des axes routiers.
@@ -589,7 +589,7 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 - [x] **15.5** Améliorer les contrastes.
   - État : **Validé sur émulateur**. Preuve : Contrôle automatique des couleurs. À savoir : Bâtiments de nuit encore peu contrastés. Suite : essai téléphone. Modules : map.
 - [ ] **15.6** Améliorer le rendu des bâtiments.
-  - État : **Validé sur émulateur**. Constat : Bâtiments distincts de nuit dans les 3 thèmes. À savoir : Arêtes et volumes plus nets ajoutés après cette validation (PR 203). Démarrage impossible avec Vulkan après la PR 203 : corrigé et intégré (PR 206), à revoir sur émulateur. Reste : Hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs. Suite : dépendance externe. Modules : map.
+  - État : **Validé sur émulateur**. Constat : Bâtiments distincts de nuit dans les 3 thèmes. À savoir : Arêtes et volumes plus nets ajoutés après cette validation (PR 203). Démarrage avec Vulkan corrigé après la PR 203 et revu sur émulateur (PR 206). Reste : Hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs. Suite : dépendance externe. Modules : map.
 - [ ] **15.7** Améliorer la carte 3D.
   - État : **Testé automatiquement**. Preuve : `libs/drape_frontend/building_light.hpp`, lumière et lointain (PR 203). Reste : En guidage, l'émulateur retire la 3D : à voir sur le S26. Suite : essai téléphone. Modules : map.
 - [ ] **15.8** Améliorer la perspective pendant la navigation.
@@ -627,7 +627,7 @@ C'est l'un des points sur lesquels tu avais particulièrement insisté pour la 6
 - [ ] **15.24** Conserver de bonnes performances graphiques.
   - État : **Testé automatiquement**. Preuve : Repli automatique (`libs/drape_frontend/follow_frame_rate.hpp`). Reste : Aucune mesure sur téléphone. Suite : essai téléphone. Modules : map.
 - [ ] **15.25** Vérifier la stabilité du rendu Vulkan.
-  - État : **Compilé**. Preuve : Plantage de caméra corrigé (PR 154). Reste : Plantage au démarrage avec Vulkan (PR 203) corrigé et intégré (PR 206). Vulkan jamais éprouvé sur le S26 avec la 6.1. Suite : essai téléphone. Modules : map.
+  - État : **Compilé**. Preuve : Plantage de caméra corrigé (PR 154). Reste : Plantage au démarrage avec Vulkan (PR 203) corrigé (PR 206), démarrage revu sur émulateur sans plantage. Vulkan jamais éprouvé sur le S26 avec la 6.1. Suite : essai téléphone. Modules : map.
 
 ## 16. Thèmes graphiques
 

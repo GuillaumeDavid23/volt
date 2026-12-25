@@ -34,15 +34,13 @@ P0 : fait perdre ou trompe gravement. P1 : à régler avant les proches. P2 : g�
 
 ### P0
 
-- L'application se ferme au démarrage avec Vulkan : apparu le 25/12 avec la PR 203, trouvé par les contrôles GitHub, corrigé et intégré (PR 206) ; démarrage à confirmer sur émulateur (15.25). Aucune APK livrée ne le contient.
-
-Un autre point empêche de déclarer le P0 clos : le plantage natif vu en roulant avec l'Alpha 5. Sa cause probable est corrigée (PR 154), son déclencheur n'a jamais été reproduit (O9). Il se juge sur le téléphone puis en voiture.
+Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, apparu le 25/12 avec la PR 203, est corrigé (PR 206) et le démarrage a été revu sur émulateur. Un point empêche de déclarer le P0 clos : le plantage natif vu en roulant avec l'Alpha 5. Sa cause probable est corrigée (PR 154), son déclencheur n'a jamais été reproduit (O9). Il se juge sur le téléphone puis en voiture.
 
 ### P1
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
-| Tourner le téléphone sur l'accueil fermait l'application : corrigé et intégré avec un test (PR 200) | 17.2, 32.10 | Application | émulateur |
+| « Plus tard », à l'écran des cartes du premier lancement, peut fermer l'application si un fichier est resté illisible après une réinstallation | 26.5, 32.10 | Navigation | code |
 | Trois itinéraires raisonnés et leur comparaison : intégrés, pas encore vus à l'écran | 2.1 à 2.4, 2.12, 2.13, M11 | Navigation, Application | émulateur |
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
 | Pseudo obligatoire intégré, à voir à l'écran ; serveur pas encore mis à jour | 25.3 | Testeurs, Application, Guillaume | émulateur, puis serveur sur accord |
@@ -70,7 +68,7 @@ Un autre point empêche de déclarer le P0 clos : le plantage natif vu en roulan
 | Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
-| Fermetures et travaux affichés, pas évités par l'itinéraire : association aux tronçons à mesurer d'abord | 3.4 à 3.6, T9 | Maps | code, après la PR 195 |
+| Fermetures et travaux affichés, pas évités par l'itinéraire : association aux tronçons mesurée et sûre (PR 204), à brancher sur le moteur | 3.4 à 3.6, T9 | Maps | code |
 | À l'étranger : ni borne, ni péage, ni prix, ni recherche détaillée ; cartes à refaire | 14.13, 14.14, 32.17 | Maps, Énergie | cartes sur accord ; données étrangères après la 6.1, à confirmer par Guillaume |
 | « Éviter Paris », « grandes villes » et « petites routes » : intégrés, pas encore vus à l'écran | 2.10, 2.11 | Navigation, Application | émulateur |
 | Choix des cartes dans l'invitation : intégré, à voir à l'écran | 14.9, 26.5 | Testeurs, Application | émulateur |
@@ -85,7 +83,7 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 <!-- cahier:code -->
 
 - **1.17** Exploiter les données serveur pour enrichir la navigation lorsque Internet est disponible. Le trafic n'influence pas l'itinéraire.
-- **3.4** Prendre en compte les routes fermées. Associer chaque fermeture certaine aux bons tronçons et mesurer la fiabilité, avant de la contourner.
+- **3.4** Prendre en compte les routes fermées. La brancher sur le moteur d'itinéraires, pour les fermetures en tronçon, sûres et récentes. Les cols fermés, signalés par un point, restent affichés seulement.
 - **3.5** Prendre en compte les travaux. L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4.
 - **3.6** Prendre en compte les incidents et perturbations. L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4.
 - **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.

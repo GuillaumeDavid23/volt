@@ -96,7 +96,7 @@
     android:layout_marginTop="@dimen/volt_space_s"
     android:clipToPadding="false"
     android:scrollbars="none"
-    android:visibility="@integer/volt_home_chips_visibility">
+    android:visibility="gone">
     <LinearLayout
       android:id="@+id/volt_home_chips"
       android:layout_width="wrap_content"

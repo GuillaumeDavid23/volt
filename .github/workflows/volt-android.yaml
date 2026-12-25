@@ -11,6 +11,10 @@ on:
         description: Also run the end-to-end trips on an emulator (about 40 min)
         type: boolean
         default: false
+      bundle:
+        description: Also build and check the Google Play bundle (unsigned)
+        type: boolean
+        default: false
   # integration/** (e.g. integration/alpha-2) collects validated PRs before main, release/** carries
   # fixes for a published alpha (e.g. release/alpha-1): same rules as main.
   # The 6.1 candidate receives merges by push: the merged result is checked there, once per batch (concurrency below).
@@ -171,6 +175,11 @@ jobs:
           ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck
           :app:ktlintCheck :app:detektCheck
 
+      # Fewer tests than the minimum means that a folder or a filter broke, not that all is well.
+      - name: What ran, what skipped itself
+        if: always()
+        run: python3 tools/volt/test_report.py ev=android/libs/ev/build/test-results --min ev=1500
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -209,6 +218,12 @@ jobs:
             -Drobolectric.dependency.repo.id=gcs-maven-central
         run: ./gradlew -Parm64 :libs:car:testDebugUnitTest :sdk:testDebugUnitTest app:testGoogleDebugUnitTest
 
+      - name: What ran, what skipped itself
+        if: always()
+        run: >
+          python3 tools/volt/test_report.py car=android/libs/car/build/test-results sdk=android/sdk/build/test-results
+          app=android/app/build/test-results --min app=400
+
       - name: Save Robolectric SDK JARs
         if: env.WRITE_CACHES == 'true'
         uses: ./.github/actions/robolectric-cache
@@ -227,6 +242,74 @@ jobs:
             android/app/build/reports/tests
           retention-days: 14
 
+  # The critical screens, drawn as on a phone, against those of the base branch. Shows what a change moves, on purpose or
+  # not; it does not refuse while the screens of the 6.1 still change (compare_screens.py --strict afterwards).
+  screens:
+    name: Screens against the base
+    needs: plan
+    if: >-
+      needs.plan.outputs.checks == 'true' && ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/'))
+      || contains(github.event.pull_request.labels.*.name, 'screens'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update -y && sudo apt-get install -y --no-install-recommends python3-pil
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
+          cache-build-outputs: true
+
+      - name: Restore Robolectric SDK JARs
+        uses: ./.github/actions/robolectric-cache
+        with:
+          mode: restore
+
+      - name: Draw the screens
+        working-directory: android
+        env:
+          VOLT_SCREENSHOTS_DIR: ${{ github.workspace }}/screens
+          JAVA_TOOL_OPTIONS: >-
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+            -Drobolectric.dependency.repo.id=gcs-maven-central
+        # --rerun: Gradle does not know that the folder above is a result, and would take the tests from its cache.
+        run: |
+          ./gradlew -Parm64 app:testGoogleDebugUnitTest --rerun --tests 'fr.hexoria.volt.app.ui.VoltA45P2SweepScreenshots'
+          [ "$(find "$VOLT_SCREENSHOTS_DIR" -name '*.png' | wc -l)" -ge 200 ] || { echo "::error::Screens are missing"; exit 1; }
+
+      - name: Screens of the last merge
+        uses: actions/cache/restore@v6
+        with:
+          path: screens-before
+          key: volt-screens-none
+          restore-keys: volt-screens-
+
+      - name: Compare
+        run: |
+          [ -d screens-before ] || { echo "No screens of the base branch yet" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          python3 tools/volt/compare_screens.py screens-before screens --out screens-changed
+
+      - name: Upload the screens and what changed
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-screens-${{ github.sha }}
+          path: |
+            screens
+            screens-changed
+          retention-days: 30
+
+      - name: Keep them for the next pull requests
+        if: env.WRITE_CACHES == 'true'
+        run: rm -rf screens-before && cp -r screens screens-before
+      - if: env.WRITE_CACHES == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: screens-before
+          key: volt-screens-${{ github.sha }}
+
   # The servers (testers, telemetry, search, traffic) and the delivery scripts. Seconds each: always all of them.
   tools:
     name: Server and tool tests
@@ -235,7 +318,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get install -y --no-install-recommends restic # the backup tests skip themselves without it
+      - run: sudo apt-get install -y --no-install-recommends restic python3-pil # tests skip themselves without them
       - run: python3 tools/volt/run_python_tests.py
 
   # The C++ engine on Linux: unit tests of every library that the change can reach, all of them after a merge.
@@ -271,6 +354,10 @@ jobs:
         env:
           SUITES: ${{ needs.plan.outputs.cpp }}
         run: tools/volt/engine_tests.sh $SUITES
+
+      - name: What ran, what skipped itself
+        if: always()
+        run: python3 tools/volt/test_report.py engine=build/engine-tests/junit.xml
 
   # Before any delivery: the APK must install over every APK already delivered (versionCode above all of them)
   # and contain the stable APKs its branch sits on. Register and procedure: docs/volt/RELEASES.md.
@@ -438,7 +525,9 @@ jobs:
       - name: Smoke test
         env:
           VOLT_OUT: ${{ github.workspace }}/smoke
-        run: tools/volt-e2e/smoke.sh apk/*.apk
+          VOLT_BG_S: 5
+        # Turning the phone and coming back too: a crash there passed every quick check on 25/12/2026.
+        run: tools/volt-e2e/smoke.sh apk/*.apk --lifecycle
 
       # VoltNav instrumented tests (fr.hexoria.volt) on the same emulator: what the JVM unit tests cannot
       # see, such as Android's ICU regex. The app installed by the smoke test stays in place.
@@ -482,6 +571,68 @@ jobs:
             smoke
             ~/voltnav-test/logs/emulator-*.log
           retention-days: 14
+
+  # What Google Play receives: another build type (R8, no debug tools) that no other job compiles. Unsigned: only
+  # Guillaume's computer holds the upload key. After each merge into the candidate, or on a manual run (bundle).
+  bundle:
+    name: Google Play bundle (unsigned)
+    needs: plan
+    if: >-
+      needs.plan.outputs.checks == 'true' && ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/'))
+      || inputs.bundle || contains(github.event.pull_request.labels.*.name, 'bundle'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - run: sudo apt-get update -y && sudo apt-get install -y ninja-build
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 200
+          ref: ${{ github.event.pull_request.head.sha || github.sha }} # the commit written in the bundle
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
+          cache-build-outputs: true
+
+      - name: Submodules
+        run: git submodule update --depth 1 --init --recursive --jobs=20
+
+      - name: Configure ccache
+        uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: volt-google-playtest-arm64
+          save: ${{ env.WRITE_CACHES == 'true' }}
+
+      - name: Build
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: ./gradlew -Parm64 -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ :app:bundleGooglePlaytest
+
+      - name: Checks before Google Play, size
+        run: |
+          status=0
+          python3 tools/volt/play_bundle.py android/app/build/outputs/bundle/googlePlaytest/*.aab --unsigned \
+            --report bundle.json || status=1
+          python3 tools/volt/budgets.py bundle.json | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${PIPESTATUS[0]}" = 0 ] || status=1
+          exit $status
+
+      - name: Upload the bundle and its report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-google-playtest-unsigned-${{ github.sha }}
+          path: |
+            android/app/build/outputs/bundle/googlePlaytest/*.aab
+            bundle.json
+          retention-days: 30
 
   # Level 2 of E2E_TESTS.md: search, charging plan, guidance, reroute, GPS and network cuts, resume. After each merge into
   # the candidate, on a manual run (e2e) or on a pull request with the label "e2e". Not required to merge: it is long.
@@ -548,6 +699,8 @@ jobs:
           status=0
           tools/volt-e2e/e2e.sh android/app/build/outputs/apk/google/debug/*.apk || status=$?
           { echo '### Trips on emulator'; echo '```'; cat e2e/summary.txt e2e/timings.tsv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/volt/budgets.py e2e/timings.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${PIPESTATUS[0]}" = 0 ] || status=1
           exit $status
 
       - name: Upload screenshots, logs and reports

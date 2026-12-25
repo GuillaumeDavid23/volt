@@ -6,7 +6,7 @@ tags: [reroute]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
+- runFlow: sub/vehicle.yaml
 - runFlow: sub/locate.yaml
 - runFlow:
     file: sub/search.yaml

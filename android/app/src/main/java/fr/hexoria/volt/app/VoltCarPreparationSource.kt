@@ -53,7 +53,7 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
         val c = RoutingController.get()
         val comparable = c.isVehicleRouterType && !c.isFollowingTrack
         if (!c.isPlanning || !c.isBuilt || !comparable) return emptyList()
-        val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+        val variants = VoltRouteAlternatives.offered()
         return plainRoutes(context, variants) { ordinal ->
             val segments = Framework.nativeGetRouteVariantEnergyProfile(ordinal)?.let { RouteCorridor.fromFlat(it) }
             VoltFuel.outlook(context, segments?.segments)?.cost
@@ -182,7 +182,7 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                     i,
                     title(context, v.facts.totalTimeS, v.facts.distanceKm),
                     listOfNotNull(
-                        VoltRouteCards.tollCard(context, VoltRouteAlternatives.tollOf(v)),
+                        VoltRouteCards.tollCard(context, v.toll),
                         (cost(i) as? Money.Known)?.let { VoltRouteCards.cost(context, it) },
                     ).joinToString(SEPARATOR),
                     null,

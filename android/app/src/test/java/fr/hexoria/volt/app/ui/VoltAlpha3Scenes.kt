@@ -135,14 +135,7 @@ object VoltAlpha3Scenes {
         cost.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
         cost.findViewById<TextView>(R.id.volt_route_cost_compare).apply {
             isVisible = true
-            text = a.getString(
-                R.string.volt_compare_line,
-                listOf(
-                    a.getString(R.string.volt_compare_faster, SAMPLE_MINUTES),
-                    a.getString(R.string.volt_compare_more, VoltRouteCost.euros(a, SAMPLE_EXTRA_EUR)),
-                    a.getString(R.string.volt_compare_adds_toll),
-                ).joinToString(", "),
-            )
+            text = a.getString(R.string.volt_drive_routes_compare, 3)
         }
         listOf(vehicle, battery, cost).forEach(column::addView)
         return sheet(a, column)
@@ -167,8 +160,6 @@ object VoltAlpha3Scenes {
     private const val SAMPLE_ARRIVAL = 31
     private const val SAMPLE_EUR = 4.10
     private const val SAMPLE_TOLL_KM = 85
-    private const val SAMPLE_MINUTES = 20
-    private const val SAMPLE_EXTRA_EUR = 0.60
     private const val SAMPLE_TRIP_MIN = 48
     private const val SAMPLE_TRIP_KM = 61
 }

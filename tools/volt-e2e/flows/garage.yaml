@@ -1,41 +1,22 @@
-# Alpha 3 (J1, J2): first-launch vehicle offer when still due, catalogue search, garage. Emulator in English.
-# No clearState: e2e.sh copies the maps into the app data. When another flow already answered the offer
-# (sub/welcome.yaml), the vehicle is added from Settings > My garage > My vehicles instead.
+# Garage: add a vehicle from the catalogue (Settings > My garage > My vehicles). Emulator in English.
+# No clearState: e2e.sh copies the maps into the app data.
 appId: fr.hexoria.volt.debug
 name: Garage and vehicle catalogue
 tags: [e2e, alpha3]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- extendedWaitUntil:
-    visible:
-      id: volt_welcome_choose
-    timeout: 4000
-    optional: true
-- runFlow:
-    when:
-      visible:
-        id: volt_welcome_choose
-    commands:
-      - takeScreenshot: garage-welcome
-      - tapOn:
-          id: volt_welcome_choose
-- runFlow:
-    when:
-      notVisible:
-        id: volt_picker_query
-    commands:
-      - tapOn:
-          id: menu_button
-      - tapOn: Settings
-      - tapOn: ^My garage$
-      - tapOn: My vehicles
-      # Below the fold from three vehicles on.
-      - scrollUntilVisible:
-          element:
-            id: volt_garage_add
-      - tapOn:
-          id: volt_garage_add
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- tapOn: ^My garage$
+- tapOn: My vehicles
+# Below the fold from three vehicles on.
+- scrollUntilVisible:
+    element:
+      id: volt_garage_add
+- tapOn:
+    id: volt_garage_add
 - extendedWaitUntil:
     visible:
       id: volt_picker_query
@@ -51,16 +32,6 @@ tags: [e2e, alpha3]
 - takeScreenshot: garage-picker-results
 - tapOn: "Hyundai Kona Electric \\(2024\\)"
 # The garage lists the vehicle with the provenance of its figures.
-- runFlow:
-    when:
-      visible:
-        id: volt_home_search
-    commands:
-      - tapOn:
-          id: menu_button
-      - tapOn: Settings
-      - tapOn: ^My garage$
-      - tapOn: My vehicles
 - assertVisible: "Hyundai Kona Electric \\(2024\\)"
 - assertVisible: ".*data source.*"
 - takeScreenshot: garage-list

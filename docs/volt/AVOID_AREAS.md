@@ -12,6 +12,7 @@ Fichier `volt_avoid_areas.json` dans le répertoire inscriptible de l'applicatio
 
 - `mode` : `strict` (interdit : facteur 10 000 sur le coût de sélection) ou `prefer` (à éviter si possible : facteur 3). Absent = `strict`.
 - `enabled` : absent = `true`. `expiresAtMs` : epoch en millisecondes ; absent = permanente.
+- `skipWhenInside` : absent = `false`. `true` = zone ignorée (et non assouplie) quand le départ, une étape ou l'arrivée est dedans. Utilisé par les zones prêtes « Éviter Paris » et « Éviter les grandes villes » (`AvoidPreset`, ids `preset:paris:` et `preset:cities:`, rayons estimés, pas des limites mesurées) : elles servent aux trajets qui passent à côté, pas à ceux qui partent ou arrivent en ville.
 - `circle` (rayon en mètres, 100 m à 50 km côté app) ou `polygon` (liste de `[lat, lon]`, au moins 3 points). L'app Android n'édite que les cercles et conserve tels quels les polygones écrits par un autre client.
 - Clés inconnues ignorées ; fichier illisible = aucune zone (journalisé) ; zone désactivée, expirée ou invalide ignorée.
 - Une zone qui contient le départ, une étape ou l'arrivée devient « à éviter si possible » pour ce calcul : un itinéraire existe toujours.

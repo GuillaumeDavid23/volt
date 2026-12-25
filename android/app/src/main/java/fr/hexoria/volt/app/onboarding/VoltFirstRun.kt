@@ -16,6 +16,7 @@ import app.organicmaps.sdk.location.LocationUtils
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltTripResume
+import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.testers.VoltTesters
@@ -43,8 +44,11 @@ object VoltFirstRun {
         } ?: false
     }
 
-    /** At least one map, wherever it is. Replaced in tests too. */
-    internal var anyMap: () -> Boolean = { MapManager.nativeGetDownloadedCount() > 0 }
+    /**
+     * At least one map, wherever it is. The count of the core is never 0: it has the two world files of the app.
+     * Replaced in tests too.
+     */
+    internal var anyMap: () -> Boolean = { VoltDataManager.mapRegions().isNotEmpty() }
 
     /**
      * A download was asked for: the maps screen has its answer, though the maps are not there yet. What is left of it

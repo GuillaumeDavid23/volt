@@ -121,6 +121,7 @@ import app.organicmaps.widget.placepage.PlacePageController;
 import app.organicmaps.widget.placepage.PlacePageViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import fr.hexoria.volt.app.VoltRouteAvoids;
 import java.util.ArrayList;
 import java.util.Objects;
 
@@ -652,7 +653,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private void updateDrivingOptionCount()
   {
     mRoutingPlanViewModel.setDrivingOptionsCount(
-        RoutingOptions.getActiveRoadTypes(RoutingController.get().getLastRouterType()).size());
+        VoltRouteAvoids.countWithRoads(RoutingController.get().getLastRouterType()));
   }
 
   private void initPositionChooser()

@@ -478,7 +478,8 @@ object VoltTripResume {
 
     private fun offer(activity: Activity, s: TripSnapshot) {
         val ctx = activity.applicationContext
-        val charging = s.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(ctx), s)
+        val ofThisTrip = s.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(ctx), s)
+        val charge = VoltChargeStore.active(ctx)?.takeIf { ofThisTrip }
         VoltResumeSheet.show(
             activity,
             object : VoltResumeSheet.Trip {
@@ -487,7 +488,7 @@ object VoltTripResume {
                 override fun card(): ResumeCard {
                     // The level shown last is the one the preparation gets: a reading may arrive while the sheet waits.
                     hold = levelDecision(activity, s)
-                    return ResumeCard.of(s, hold.level, charging)
+                    return ResumeCard.of(s, hold.level, charge)
                 }
 
                 override fun resume() = resume(activity, s, hold)

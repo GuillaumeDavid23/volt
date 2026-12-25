@@ -11,10 +11,16 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingOptions
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VoltRouteAvoids.Avoid
+import fr.hexoria.volt.ev.routing.AvoidAreasFile
+import fr.hexoria.volt.ev.routing.VehicleSize
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Paths
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -101,5 +107,27 @@ class VoltRouteAvoidsTest {
     fun onFootTheyAreNotOffered() {
         VoltRouteAvoids.bind(root, Router.Pedestrian)
         Avoid.entries.forEach { assertEquals(View.GONE, (switch(it).parent as View).visibility) }
+    }
+
+    /** The badge of the route panel is read when the app starts: it closed at once on such a phone. */
+    @Test
+    fun anUnreadableFileNeverStopsTheApp() {
+        val file = File(RuntimeEnvironment.getApplication().filesDir, AvoidAreasFile.FILE_NAME)
+        Files.createSymbolicLink(file.toPath(), Paths.get("/proc/self/mem"))
+        assertEquals(0, VoltRouteAvoids.countWithRoads(Router.Vehicle))
+        assertEquals(VehicleSize(), VoltVehicleSize.loadLegacy())
+        VoltRouteAvoids.set(Avoid.PARIS, true)
+        assertEquals(setOf(Avoid.PARIS), VoltRouteAvoids.current())
+    }
+
+    @Test
+    fun aSwitchThatCannotBeSavedGoesBack() {
+        val dir = RuntimeEnvironment.getApplication().filesDir
+        dir.deleteRecursively()
+        VoltRouteAvoids.bind(root, Router.Vehicle)
+        switch(Avoid.PARIS).isChecked = true
+        assertFalse(switch(Avoid.PARIS).isChecked)
+        assertNull(VoltAvoidAreas.addCircle(48.0, 2.0, 1000.0, "Travaux", strict = true, expiresAtMs = null))
+        assertFalse(VoltRouteAvoids.takeChanged())
     }
 }

@@ -249,11 +249,10 @@ bool AsyncRouter::SwapAltRouteToActive(uint64_t routesId, size_t idx)
 {
   lock_guard ul(m_guard);
   // Requests invalidate the generation before the worker can touch its caches. Only a successful
-  // completion republishes it together with the idle state.
-  if (!m_router || routesId == 0 || routesId != m_cachedRoutesId)
+  // completion republishes it. The deferred alternatives of that result still own the caches until they are done.
+  if (!m_router || m_isCalculating || routesId == 0 || routesId != m_cachedRoutesId)
     return false;
 
-  ASSERT(!m_isCalculating, ());
   m_router->SwapAltRouteToActive(idx);
   return true;
 }
@@ -362,12 +361,15 @@ void AsyncRouter::CalculateRoute()
     m_isCalculating = true;
   }
 
-  // Idle once the alternatives below are done too: until then the router's variants may change.
-  SCOPE_GUARD(routerNotCalculating, [this]
+  auto const setIdle = [this]
   {
     lock_guard ul(m_guard);
+    m_alternativesRouteId = 0;
     m_isCalculating = false;
-  });
+  };
+  SCOPE_GUARD(routerNotCalculating, setIdle);
+  // The router stays busy after the active route while it has alternatives to compute.
+  bool hasDeferred = false;
   auto result = std::make_shared<RoutesResult>(router->GetName(), routeId);
   RouterResultCode code = RouterResultCode::NoError;
 
@@ -377,14 +379,19 @@ void AsyncRouter::CalculateRoute()
   try
   {
     bool completed = false;
-    // Publish the cache generation together with the idle state. A failed or superseded request
-    // cannot safely associate the old displayed alternatives with the router's current caches.
+    // Publish the cache generation together with the idle state, unless alternatives are left to compute. A failed or
+    // superseded request cannot safely associate the old displayed alternatives with the router's current caches.
     SCOPE_GUARD(routerIdle, [&]
     {
       lock_guard ul(m_guard);
       bool const cacheIsValid = completed && code == RouterResultCode::NoError && result->IsValid() &&
                                 m_delegateProxy == delegateProxy && !m_clearState;
       m_cachedRoutesId = cacheIsValid ? routeId : 0;
+      hasDeferred = cacheIsValid && needAlternatives && m_alternativesCallback && router->HasDeferredAlternatives();
+      if (hasDeferred)
+        return;
+      router->DropAlternatives();
+      m_isCalculating = false;
     });
 
     LOG(LINFO, ("Calculating the route of direct length", checkpoints.GetSummaryLengthBetweenPointsMeters(),
@@ -440,21 +447,17 @@ void AsyncRouter::CalculateRoute()
 
   // VoltNav: the other routes, once the active one is shown and its maps are there (see SetAlternativesCallback).
   AlternativesCallback alternativesCallback;
+  if (hasDeferred)
   {
     lock_guard ul(m_guard);
-    if (code == RouterResultCode::NoError && needAlternatives && m_delegateProxy == delegateProxy)
+    if (code == RouterResultCode::NoError && m_delegateProxy == delegateProxy)
     {
       alternativesCallback = m_alternativesCallback;
-      m_alternativesRouteId = alternativesCallback ? routeId : 0;
+      m_alternativesRouteId = routeId;
     }
   }
   if (alternativesCallback)
   {
-    SCOPE_GUARD(alternativesDone, [&]
-    {
-      lock_guard ul(m_guard);
-      m_alternativesRouteId = 0;
-    });
     base::Timer altTimer;
     auto alternatives = std::make_shared<RoutesResult>(routerName, routeId);
     RouterResultCode altCode = RouterResultCode::InternalError;
@@ -469,12 +472,15 @@ void AsyncRouter::CalculateRoute()
     }
     LOG(LINFO, ("VoltNav alternatives:", alternatives->m_routes.size(), DebugPrint(altCode), "in",
                 altTimer.ElapsedSeconds(), "s"));
+    // Before the delivery: the driver, or the app, may pick one of them at once.
+    setIdle();
     GetPlatform().RunTask(Platform::Thread::Gui, [delegateProxy, alternativesCallback, alternatives]()
     { delegateProxy->OnAlternatives(alternativesCallback, alternatives); });
   }
-  else
+  else if (hasDeferred)
   {
     router->DropAlternatives();
+    setIdle();
   }
 
   elapsedSec = timer.ElapsedSeconds();  // routing time + absents fetch time

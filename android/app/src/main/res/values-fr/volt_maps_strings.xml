@@ -9,6 +9,8 @@
   <string name="volt_nearby_searching">Recherche des régions…</string>
   <string name="volt_nearby_no_location">VoltNav a besoin de votre position pour trouver les cartes autour de vous.</string>
   <string name="volt_nearby_locate">Activer la localisation</string>
+  <string name="volt_nearby_allow_location">Autoriser la localisation</string>
+  <string name="volt_nearby_last_position">Dernière position connue, il y a %1$s.</string>
   <string name="volt_nearby_none">Aucune région à moins de %1$d km.</string>
   <string name="volt_nearby_all_present">Les %1$d régions à moins de %2$d km sont déjà sur ce téléphone.</string>
   <string name="volt_nearby_coming">%1$d régions à moins de %2$d km, dont %3$d en téléchargement.</string>

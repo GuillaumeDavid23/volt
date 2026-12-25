@@ -44,7 +44,7 @@
       android:id="@+id/volt_garage_manual_consumption"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:hint="@string/volt_garage_consumption_ev_hint"
+      android:hint="@string/volt_garage_consumption_kwh_hint"
       android:importantForAutofill="no"
       android:inputType="numberDecimal" />
 

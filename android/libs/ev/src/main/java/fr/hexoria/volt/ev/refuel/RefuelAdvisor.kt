@@ -20,6 +20,7 @@ data class PumpPrice(val eurPerLiter: Double, val atS: Long, val fresh: Boolean 
  * in [prices]: unknown is never cheap.
  * @param oldPrices declared too long ago to be compared: shown with their date only.
  * @param open at the time the car gets there; null when its hours are unknown.
+ * @param hours the station's declared hours that day ([OpeningHours.dayRanges]), null when unknown.
  * @param brand never a certainty; [brandTrust] says how sure, null when unknown.
  * @param supermarket null when unknown.
  * @param cardPump24h fuel by card at any hour: [open] then holds whatever the shop's hours, which may be over.
@@ -44,6 +45,7 @@ data class FuelStop(
     val brandTrust: BrandConfidence? = BrandConfidence.HIGH,
     val supermarket: Boolean? = null,
     val cardPump24h: Boolean = false,
+    val hours: List<Pair<Int, Int>>? = null,
 ) {
     /** Sure enough for a preference to follow it. */
     val brandSure: Boolean get() = brandTrust != null && brandTrust >= BrandConfidence.MEDIUM

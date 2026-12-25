@@ -20,6 +20,7 @@ import app.organicmaps.sdk.search.SearchEngine
 import app.organicmaps.sdk.search.SearchListener
 import app.organicmaps.sdk.search.SearchResult
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.app.ui.VoltTurnedForm
 import fr.hexoria.volt.app.ui.home.VoltHomeActions
 import fr.hexoria.volt.ev.fuel.FuelCode
@@ -294,6 +295,7 @@ internal object VoltNearest {
 
     private fun fuel(context: Context, snap: Snapshot, prices: FuelPrices, type: FuelType): List<Row> {
         val fix = snap.fix
+        val now = VoltStationClock.now(prices)
         val choices = NearestStops.fuel(prices, type, fix.lat, fix.lon, fix.heading, count = Int.MAX_VALUE)
         return choices.sortedBy { it.distanceKm }.take(NearestStops.COUNT).map { n ->
             val c = n.stop
@@ -302,7 +304,10 @@ internal object VoltNearest {
             val parts = mutableListOf(distance(context, n))
             parts += c.price?.let { p -> price(context, p.perLitre, c.code, p.updatedEpochS) }
                 ?: context.getString(R.string.volt_nearest_no_price)
-            Row(name, parts.joinToString(" · "), null, c.station.lat, c.station.lon)
+            parts += VoltFuelText.hoursAt(context, c.station, now)
+            val shut = VoltFuelText.isShut(c.station, now)
+            val warning = if (shut) context.getString(R.string.volt_fuel_closed_now) else null
+            Row(name, parts.joinToString(" · "), warning, c.station.lat, c.station.lon)
         }
     }
 
@@ -326,7 +331,7 @@ internal object VoltNearest {
         return context.getString(R.string.volt_fuel_price, perLitre, context.getString(fuelName(code)), age)
     }
 
-    private fun fuelName(code: FuelCode): Int = fr.hexoria.volt.app.ui.VoltFuelText.name(
+    private fun fuelName(code: FuelCode): Int = VoltFuelText.name(
         when (code) {
             FuelCode.B7 -> FuelType.DIESEL
             FuelCode.E5_95 -> FuelType.SP95

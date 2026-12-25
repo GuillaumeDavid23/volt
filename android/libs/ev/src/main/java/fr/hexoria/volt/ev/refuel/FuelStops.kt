@@ -97,6 +97,7 @@ object FuelStops {
             brandTrust = s.brandConfidence,
             supermarket = s.supermarket,
             cardPump24h = s.payAtPump24h,
+            hours = s.openingHours?.let { OpeningHours.dayRanges(it, arrival(km)) },
             lat = s.lat,
             lon = s.lon,
             // The position is given to 100 m at best: the side of a motorway cannot be read from it.
@@ -141,6 +142,7 @@ object OpeningHours {
     private val DAYS = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
     private const val ALWAYS = "24/7"
     private const val MIN_PER_H = 60
+    private const val LAST_MINUTE = 24 * MIN_PER_H
 
     /** Null when the text says nothing sure about that moment: an unread rule is not a closed station. */
     @JvmStatic
@@ -170,6 +172,35 @@ object OpeningHours {
         }
         return if (known) false else null
     }
+
+    /**
+     * The hours in force at that moment, in minutes of the day, « 18:00-02:00 » ending before it starts; empty when
+     * closed that day, null when the text says nothing sure.
+     */
+    @JvmStatic
+    fun dayRanges(hours: String, at: LocalTime): List<Pair<Int, Int>>? {
+        if (hours.trim() == ALWAYS) return listOf(0 to LAST_MINUTE)
+        val rules = hours.split(';').map { it.trim() }.filter { it.isNotEmpty() }.map { rule ->
+            val days = days(rule.substringBefore(' ')) ?: return null
+            days to (ranges(rule.substringAfter(' ', "")) ?: return null)
+        }
+        val yesterday = (at.weekday + DAYS.size - 2) % DAYS.size + 1
+        val sinceYesterday = rules.filter { yesterday in it.first }.flatMap { it.second }
+            .filter { it.first > it.second && at.minute < it.second }
+        if (sinceYesterday.isNotEmpty()) return sinceYesterday
+        return rules.filter { at.weekday in it.first }.ifEmpty { return null }.flatMap { it.second }
+    }
+
+    /** « 06:00-12:00, 14:00-19:30 »; null for all day long, and when there is nothing to write. */
+    @JvmStatic
+    fun text(ranges: List<Pair<Int, Int>>): String? = ranges.takeUnless { it.isEmpty() || isAllDay(it) }
+        ?.sortedBy { it.first }?.joinToString(", ") { (from, to) -> "${clock(from)}-${clock(to)}" }
+
+    @JvmStatic
+    fun isAllDay(ranges: List<Pair<Int, Int>>): Boolean = ranges.any { it.first == 0 && it.second >= LAST_MINUTE - 1 }
+
+    private fun clock(minute: Int): String =
+        "${minute / MIN_PER_H}".padStart(2, '0') + ":" + "${minute % MIN_PER_H}".padStart(2, '0')
 
     private fun days(text: String): Set<Int>? {
         val out = HashSet<Int>()

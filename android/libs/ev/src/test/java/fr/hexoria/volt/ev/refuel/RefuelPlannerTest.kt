@@ -104,6 +104,21 @@ class RefuelPlannerTest {
     }
 
     @Test
+    fun `the hours of the day are written as the file gives them`() {
+        val h = "Mo-Fr 14:00-19:30,06:00-12:00; Sa 08:00-12:00; Su off"
+        fun hours(day: Int, hour: Int, text: String = h) = OpeningHours.dayRanges(text, LocalTime(day, hour * 60))
+        assertEquals("06:00-12:00, 14:00-19:30", OpeningHours.text(hours(1, 13)!!))
+        assertEquals("08:00-12:00", OpeningHours.text(hours(6, 9)!!))
+        assertEquals("closed all day is known", emptyList<Pair<Int, Int>>(), hours(7, 9))
+        assertNull(OpeningHours.text(hours(7, 9)!!))
+        assertTrue(OpeningHours.isAllDay(hours(7, 3, "24/7")!!))
+        assertTrue(OpeningHours.isAllDay(hours(7, 3, "Mo-Su 00:00-24:00")!!))
+        assertEquals("yesterday's night", "18:00-02:00", OpeningHours.text(hours(6, 1, "Fr 18:00-02:00")!!))
+        assertNull("another day only", hours(2, 10, "Fr 18:00-20:00"))
+        assertNull("an unread rule", hours(2, 10, "Mo-Su 08:00-20:00; PH off"))
+    }
+
+    @Test
     fun `opening hours of the price file`() {
         val h = "Mo-Fr 06:00-12:00,14:00-19:30; Sa 08:00-12:00; Su off"
         fun open(day: Int, hour: Int, min: Int = 0, text: String = h) =

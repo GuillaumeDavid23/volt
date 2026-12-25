@@ -39,6 +39,10 @@
   <string name="volt_fuel_tank_unknown">Taille du réservoir inconnue : la suite du trajet n’est pas vérifiée. Indiquez-la dans votre garage.</string>
   <string name="volt_fuel_supermarkets">Privilégier les stations de supermarché</string>
   <string name="volt_fuel_hours_unknown">horaires inconnus</string>
+  <string name="volt_fuel_type_title">Carburant utilisé</string>
+  <string name="volt_fuel_hours">horaires annoncés : %1$s</string>
+  <string name="volt_fuel_hours_always">horaires annoncés : 24 h/24</string>
+  <string name="volt_fuel_closed_now">Fermée en ce moment d’après ses horaires annoncés</string>
   <string name="volt_fuel_no_station">Aucune station connue ne permet d’arriver avec une réserve. Faites le plein avant de partir.</string>
   <string name="volt_fuel_no_list">Le fichier des prix n’est pas encore sur ce téléphone : VoltNav ne peut pas désigner de station sur cet itinéraire. Cherchez-en une sur la carte.</string>
   <string name="volt_fuel_no_list_yet">Pas encore de station conseillée : le fichier des prix n’est pas sur ce téléphone. « Station la plus proche » montre celles de la carte, sans prix.</string>

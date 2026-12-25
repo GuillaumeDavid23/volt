@@ -793,6 +793,11 @@ using Observers = NSHashTable<Observer>;
     // Nothing of ours is being spoken any more, so a preview held back by the instruction can go.
     if (self.previewUtterance)
       [self.speechSynthesizer speakUtterance:self.previewUtterance];
+    // Gives the sound back at once: the next position, which also does it, may not come in a tunnel.
+    else if (!_audioPlayer.isPlaying)
+      [[AVAudioSession sharedInstance] setActive:NO
+                                     withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
+                                           error:nil];
     return;
   }
 

@@ -22,12 +22,35 @@ inline size_t GetWallShade(m2::PointD const & outerNormal)
   return static_cast<size_t>(std::lround(std::clamp(light, 0.0, 1.0) * (kWallShadesCount - 1)));
 }
 
-// Relative to the roof. The shader alone darkens a wall by 20% at most, and light buildings lose their volume.
-inline float GetWallBrightness(size_t shade)
+// Relative to the color of the style. A dark map has about the same color for the ground and the buildings, which
+// fits flat outlines but hides a volume.
+inline float GetRoofBrightness(bool isDarkMap)
+{
+  return isDarkMap ? 1.4f : 1.0f;
+}
+
+// Relative to the color of the style. The shader alone darkens a wall by 20% at most, and buildings lose their volume.
+inline float GetWallBrightness(size_t shade, bool isDarkMap)
 {
   float constexpr kDark = 0.70f;
   float constexpr kLight = 0.94f;
-  return kDark + (kLight - kDark) * static_cast<float>(shade) / (kWallShadesCount - 1);
+  return GetRoofBrightness(isDarkMap) * (kDark + (kLight - kDark) * static_cast<float>(shade) / (kWallShadesCount - 1));
+}
+
+// Opacity of the layer of buildings. Fainter around a route, to see the streets behind them. The colors of a dark map
+// are so close to each other that faint buildings disappear.
+inline float GetBuildingsOpacity(bool hasRoute, bool isDarkMap)
+{
+  if (isDarkMap)
+    return hasRoute ? 0.75f : 0.85f;
+  return hasRoute ? 0.45f : 0.7f;
+}
+
+// |growth| is the height of the buildings when the map comes closer, from 0 to 1.
+inline float GetShadowsOpacity(float growth)
+{
+  float constexpr kFirstGrowth = 0.7f;
+  return std::clamp((growth - kFirstGrowth) / (1.0f - kFirstGrowth), 0.0f, 1.0f);
 }
 
 // Shift of the shadow of a point at |height|, which is in the units of the result.

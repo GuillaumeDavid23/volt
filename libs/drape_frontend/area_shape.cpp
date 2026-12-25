@@ -4,6 +4,8 @@
 #include "shaders/programs.hpp"
 
 #include "indexer/drawing_rule_def.hpp"
+#include "indexer/map_style.hpp"
+#include "indexer/map_style_reader.hpp"
 
 #include "drape/attribute_provider.hpp"
 #include "drape/batcher.hpp"
@@ -60,7 +62,9 @@ void AreaShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> 
                      ref_ptr<dp::TextureManager> textures) const
 {
   dp::TextureManager::ColorRegion region;
-  textures->GetColorRegion(m_params.m_color, region);
+  bool const isDarkMap = m_params.m_is3D && MapStyleIsDark(GetStyleReader().GetCurrentStyle());
+  textures->GetColorRegion(m_params.m_is3D ? m_params.m_color * GetRoofBrightness(isDarkMap) : m_params.m_color,
+                           region);
   m2::PointD const colorUv(region.GetTexRect().Center());
   m2::PointD outlineUv(0.0, 0.0);
   if (m_buildingOutline.m_generateOutline)
@@ -79,7 +83,7 @@ void AreaShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> 
     for (size_t shade = 0; shade < kWallShadesCount; ++shade)
     {
       dp::TextureManager::ColorRegion wallRegion;
-      textures->GetColorRegion(m_params.m_color * GetWallBrightness(shade), wallRegion);
+      textures->GetColorRegion(m_params.m_color * GetWallBrightness(shade, isDarkMap), wallRegion);
       ASSERT_EQUAL(region.GetTexture(), wallRegion.GetTexture(), ());
       wallUvs[shade] = m2::PointD(wallRegion.GetTexRect().Center());
     }

@@ -1,0 +1,181 @@
+package fr.hexoria.volt.app
+
+import android.content.DialogInterface
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltTariffsDialog
+import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.garage.FuelSpec
+import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.range.LearnedConsumption
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+
+/** « Modifier » in the garage: what the driver did not touch keeps its value, its source and what was learned. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
+class VoltGarageFormTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+    private val catalogue = Sourced(46.32, Provenance.PROVIDER, "catalogue")
+    private val car = GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020).let {
+        it.copy(
+            battery = it.battery!!.copy(
+                usableKwh = catalogue,
+                consumptionWhKm = Sourced(163.7, Provenance.PROVIDER, "catalogue"),
+            ),
+        )
+    }
+    private val learned = LearnedConsumption(1.12, 3, 180.0)
+
+    @Before
+    fun clean() {
+        VoltGarage.resetForTests()
+        VoltSetup.manual.clear()
+    }
+
+    @After
+    fun forget() = VoltGarage.resetForTests()
+
+    private fun edit(vehicle: GarageVehicle): AlertDialog {
+        VoltGarage.update(app) { it.put(vehicle) }
+        val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
+        controller.get().setTheme(R.style.MwmTheme)
+        val activity = controller.setup().get()
+        val container = FrameLayout(activity).apply { id = View.generateViewId() }
+        activity.setContentView(container)
+        activity.supportFragmentManager.beginTransaction().add(container.id, VoltGarageFragment()).commitNow()
+        container.findViewById<Button>(R.id.volt_garage_edit).performClick()
+        return ShadowDialog.getLatestDialog() as AlertDialog
+    }
+
+    private fun ok(dialog: AlertDialog) {
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun views(root: View): Sequence<View> = sequence {
+        yield(root)
+        if (root is ViewGroup) for (i in 0 until root.childCount) yieldAll(views(root.getChildAt(i)))
+    }
+
+    /** The field under the label that starts with [label]. */
+    private fun field(dialog: AlertDialog, label: Int): EditText {
+        val all = views(dialog.window!!.decorView).toList()
+        val at = all.indexOfFirst { it is TextView && it.text.startsWith(app.getString(label)) }
+        return all.drop(at + 1).first { it is EditText } as EditText
+    }
+
+    @Test
+    fun anUntouchedFormChangesNothing() {
+        ok(edit(car))
+        assertEquals(car.battery, VoltGarage.selected(app)!!.battery)
+    }
+
+    @Test
+    fun anUntouchedFuelFormChangesNothing() {
+        val spec = FuelSpec(
+            FuelType.DIESEL,
+            consumptionL100km = Sourced(5.24, Provenance.PROVIDER, "catalogue"),
+            tankLiters = Sourced(48.25, Provenance.PROVIDER, "catalogue"),
+        )
+        ok(edit(GarageVehicle(id = "d", name = "Diesel", powertrain = Powertrain.DIESEL, fuel = spec)))
+        assertEquals(spec, VoltGarage.selected(app)!!.fuel)
+    }
+
+    @Test
+    fun onlyTheFieldTheDriverChangedBecomesTheirs() {
+        val dialog = edit(car)
+        field(dialog, R.string.volt_garage_edit_battery).setText("44,5")
+        ok(dialog)
+        val after = VoltGarage.selected(app)!!.battery!!
+        assertEquals(44.5, after.usableKwh!!.value, 0.0)
+        assertEquals(Provenance.MANUAL, after.usableKwh!!.provenance)
+        assertEquals(car.battery!!.consumptionWhKm, after.consumptionWhKm)
+    }
+
+    @Test
+    fun whatIsLearnedOrResetWhileTheFormIsOpenIsKept() {
+        val dialog = edit(car)
+        VoltGarage.recordLearning(app, car.id, learned)
+        ok(dialog)
+        assertEquals(learned, VoltGarage.selected(app)!!.learned)
+    }
+
+    @Test
+    fun thePricesKeepWhatWasLearnedMeanwhile() {
+        val dialog = edit(car)
+        VoltTariffsDialog.show(dialog.context, VoltGarage.selected(app)!!) {}
+        VoltGarage.recordLearning(app, car.id, learned)
+        ok(ShadowDialog.getLatestDialog() as AlertDialog)
+        assertEquals(learned, VoltGarage.selected(app)!!.learned)
+    }
+
+    @Test
+    fun aTypedBatteryHealthCountsAtOnce() {
+        VoltGarage.update(app) { it.put(car) }
+        VoltSetup.enterManual(app, 80.0)
+        val dialog = edit(car)
+        field(dialog, R.string.volt_a6_garage_health).setText("80")
+        ok(dialog)
+        VoltSetup.enterManual(app, 80.0)
+        assertEquals(46.32 * 0.8, VoltVehicle.capacity().effectiveKwh, 0.01)
+    }
+
+    @Test
+    fun moreFuelThanTheTankHoldsIsAFullTank() {
+        val dialog = edit(
+            GarageVehicle(
+                id = "d",
+                name = "Diesel",
+                powertrain = Powertrain.DIESEL,
+                fuel = FuelSpec(FuelType.DIESEL, tankLiters = Sourced.manual(45.0)),
+            ),
+        )
+        field(dialog, R.string.volt_fuel_level).setText("90")
+        ok(dialog)
+        assertEquals(45.0, VoltFuel.level(app)!!.value, 0.0)
+    }
+
+    @Test
+    fun aMissingCapacityKeepsTheFormOpen() {
+        edit(car)
+        val list = Robolectric.buildActivity(AppCompatActivity::class.java)
+        list.get().setTheme(R.style.MwmTheme)
+        val activity = list.setup().get()
+        val fragment = VoltGarageFragment()
+        val container = FrameLayout(activity).apply { id = View.generateViewId() }
+        activity.setContentView(container)
+        activity.supportFragmentManager.beginTransaction().add(container.id, fragment).commitNow()
+        fragment.askManual()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_name)!!.setText("Ma voiture")
+        ok(dialog)
+        assertTrue("still open, with what was typed", dialog.isShowing)
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_battery)!!.setText("50")
+        ok(dialog)
+        assertTrue(VoltGarage.get(app).vehicles.any { it.name == "Ma voiture" })
+    }
+}

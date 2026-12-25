@@ -21,6 +21,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.obd.ObdDevicePicker
 import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.obd.ObdStatusUi
@@ -105,6 +106,7 @@ class VoltVehicleFragment : Fragment() {
     private lateinit var tempTile: Tile
     private lateinit var batteryTiles: View
     private lateinit var note: TextView
+    private lateinit var explain: View
     private lateinit var obdTitle: TextView
     private lateinit var obdSummary: TextView
     private lateinit var reconnectRow: View
@@ -157,6 +159,7 @@ class VoltVehicleFragment : Fragment() {
         tempTile = Tile(view.findViewById(R.id.volt_tile_temp))
         batteryTiles = view.findViewById(R.id.volt_tiles_battery)
         note = view.findViewById(R.id.volt_dash_note)
+        explain = view.findViewById(R.id.volt_dash_explain)
         obdTitle = view.findViewById(R.id.volt_obd_title)
         obdSummary = view.findViewById(R.id.volt_obd_summary)
         simulation = view.findViewById(R.id.volt_simulation)
@@ -191,7 +194,7 @@ class VoltVehicleFragment : Fragment() {
             }
         }
         charge = view.findViewById(R.id.volt_start_charge)
-        charge.setOnClickListener { startActivity(VoltChargeActivity.intent(requireContext())) }
+        charge.setOnClickListener { startActivity(VoltChargeOffer.screen(requireContext())) }
         // OBD2 lab, energy lab and simulator: development tools, absent from builds that may reach testers.
         view.findViewById<View>(R.id.volt_dev_tools).visibility = if (VoltDevTools.enabled) View.VISIBLE else View.GONE
         simulation.isChecked = VoltSetup.isSimulation(requireContext())
@@ -266,6 +269,7 @@ class VoltVehicleFragment : Fragment() {
         energyTile.root.visibility = View.GONE
         batteryTiles.visibility = View.GONE
         note.visibility = View.GONE
+        explain.visibility = View.GONE
         charge.visibility = View.GONE
         (manual as TextView).setText(R.string.volt_a6_fuel_button)
         renderConnection(ctx)
@@ -280,6 +284,7 @@ class VoltVehicleFragment : Fragment() {
                 null,
             )
             energyTile.hide()
+            explain.visibility = View.GONE
             note.text = energyCheckLine()
             note.visibility = if (note.text.isNullOrEmpty()) View.GONE else View.VISIBLE
             return
@@ -313,19 +318,27 @@ class VoltVehicleFragment : Fragment() {
         rangeTile.show(
             getString(R.string.volt_dash_range),
             getString(R.string.volt_dash_range_value, range.km.roundToInt()),
-            listOfNotNull(basis, motorway, band).joinToString("\n"),
+            listOfNotNull(basis, motorway).joinToString("\n"),
         )
         energyTile.show(
             getString(R.string.volt_dash_energy),
             getString(R.string.volt_dash_energy_value, range.energyKwh),
             getString(energyBasisText(range.energyBasis)),
         )
+        // The spread stays in sight; how the figures are made opens on request.
         note.visibility = View.VISIBLE
-        note.text = listOfNotNull(
-            getString(R.string.volt_dash_note),
-            getString(R.string.volt_dash_range_planner_note),
-            energyCheckLine(),
-        ).joinToString("\n")
+        note.text = listOfNotNull(band.replaceFirstChar(Char::titlecase), energyCheckLine()).joinToString("\n")
+        explain.visibility = View.VISIBLE
+        explain.setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
+                .setTitle(R.string.volt_dash_explain)
+                .setMessage(
+                    listOf(R.string.volt_dash_note, R.string.volt_dash_range_planner_note)
+                        .joinToString("\n\n") { getString(it) },
+                )
+                .setPositiveButton(R.string.ok, null)
+                .show()
+        }
     }
 
     private fun energyBasisText(basis: EnergyBasis): Int = when (basis) {
@@ -426,7 +439,7 @@ class VoltVehicleFragment : Fragment() {
             getString(if (auto) R.string.volt_obd_manage_auto_off else R.string.volt_obd_manage_auto_on),
             getString(R.string.volt_obd_manage_forget),
         )
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_obd_manage)
             .setItems(items) { _, which ->
                 when (which) {
@@ -440,7 +453,7 @@ class VoltVehicleFragment : Fragment() {
     }
 
     private fun confirmForget(ctx: Context) {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_obd_manage_forget)
             .setMessage(getString(R.string.volt_obd_forget_confirm, VoltSetup.obdName(ctx) ?: "OBD2"))
             .setNegativeButton(android.R.string.cancel, null)

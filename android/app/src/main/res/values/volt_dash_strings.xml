@@ -31,6 +31,7 @@
   <string name="volt_dash_soh_value">%1$.1f %%</string>
   <string name="volt_dash_temp">Battery temperature</string>
   <string name="volt_dash_temp_value">%1$d °C</string>
+  <string name="volt_dash_explain">About these figures</string>
   <string name="volt_dash_note">Range calculated by VoltNav, not the one shown by the car.</string>
   <string name="volt_dash_energy_check">VoltNav is still checking the energy read by the OBD2 adapter (%1$d of 3 readings). Until then it estimates it from the battery level.</string>
   <string name="volt_dash_energy_check_throughput">VoltNav has read the energy at enough levels and now compares it with the energy measured by voltage × current while driving. Until then it estimates it from the battery level.</string>

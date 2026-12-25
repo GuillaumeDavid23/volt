@@ -9,6 +9,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import app.organicmaps.downloader.ErrorCodeHelper
 import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.routing.ResultCodesHelper
 import app.organicmaps.sdk.Framework
@@ -16,6 +17,7 @@ import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.util.StringUtils
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -46,12 +48,16 @@ class VoltMapsDownload private constructor(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var slot = 0
     private var state = State.ASK
+    private var denied = false
     private var finished = false
 
     private enum class State { ASK, RUNNING, STOPPED, FAILED }
 
     private fun show() {
         dialog.setContentView(view)
+        // Fully open: at half height the actions are off the screen in landscape.
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
         val size = MapManager.nativeGetRemainingDownloadSize(ids, true)
         val names = ids.map { CountryItem.fill(it).name }
         view.findViewById<TextView>(R.id.volt_maps_dl_what).text = activity.resources.getQuantityString(
@@ -94,8 +100,10 @@ class VoltMapsDownload private constructor(
         if (slot != 0) return
         slot = MapManager.nativeSubscribe(object : MapManager.StorageCallback {
             override fun onStatusChanged(data: List<MapManager.StorageCallbackData>) {
-                if (data.any { it.countryId in ids && it.newStatus == CountryItem.STATUS_FAILED }) {
+                val failed = data.filter { it.countryId in ids && it.newStatus == CountryItem.STATUS_FAILED }
+                if (failed.isNotEmpty()) {
                     state = State.FAILED
+                    denied = failed.any { it.errorCode == CountryItem.ERROR_ACCESS_DENIED }
                 }
                 // Never unsubscribe inside the storage notification: Storage::NotifyStatusChanged is still walking
                 // its observers (native crash at the end of the download, 17/12 replays). Finish on the next loop.
@@ -155,6 +163,10 @@ class VoltMapsDownload private constructor(
         val ready = ids.count { MapManager.nativeHasLatestVersion(it) }
         val text = when {
             state == State.STOPPED -> activity.getString(R.string.volt_maps_dl_stopped)
+
+            state == State.FAILED && denied -> activity.getString(
+                ErrorCodeHelper.getErrorCodeStrRes(CountryItem.ERROR_ACCESS_DENIED),
+            )
 
             state == State.FAILED -> activity.getString(R.string.volt_maps_dl_failed)
 

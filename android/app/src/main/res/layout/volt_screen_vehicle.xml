@@ -106,7 +106,18 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:textAppearance="@style/Volt.TextAppearance.Label"
-        tools:text="Range calculated by VoltNav. The car's own range is not read." />
+        tools:text="Range 191 to 287 km · VoltNav model, learning" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_dash_explain"
+        style="@style/Volt.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="start|center_vertical"
+        android:paddingStart="0dp"
+        android:paddingEnd="@dimen/volt_space_m"
+        android:text="@string/volt_dash_explain"
+        android:visibility="gone" />
 
       <!-- Only when nothing is read automatically: typed level, never shown as measured. -->
       <com.google.android.material.button.MaterialButton
@@ -182,7 +193,7 @@
 
         <ImageView
           style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_code" />
+          android:src="@drawable/ic_volt_set_connectivity" />
 
         <LinearLayout style="@style/Volt.Row.Texts">
 
@@ -209,7 +220,7 @@
 
         <ImageView
           style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_code" />
+          android:src="@drawable/ic_volt_set_connectivity" />
 
         <LinearLayout style="@style/Volt.Row.Texts">
 

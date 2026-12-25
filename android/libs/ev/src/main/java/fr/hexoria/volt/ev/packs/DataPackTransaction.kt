@@ -34,7 +34,10 @@ class DataPackTransaction(
 
     /** Bytes the update of [entries] needs on the volume before it starts. */
     fun neededBytes(entries: List<DataPackEntry>): Long =
-        entries.sumOf { installer.remainingDownload(it) + it.installedSize }
+        entries.sumOf { if (installer.isStaged(it)) 0L else installer.remainingDownload(it) + it.installedSize }
+
+    /** Bytes of [entries] still to receive. */
+    fun remainingDownload(entries: List<DataPackEntry>): Long = entries.sumOf { installer.remainingDownload(it) }
 
     /** Downloads, checks and switches in [entries] together. Returns the installed files. */
     @Throws(IOException::class)
@@ -74,7 +77,10 @@ class DataPackTransaction(
         return targets
     }
 
-    /** Checks the space, then downloads and checks every file aside. Leaves only resumable `.part` files on failure. */
+    /**
+     * Checks the space, then downloads and checks every file aside. A failure, a pause or a killed app leaves what was
+     * received, `.part` and staged files, for the next try.
+     */
     private fun stage(
         entries: List<DataPackEntry>,
         opener: DataPackInstaller.Opener,
@@ -83,12 +89,7 @@ class DataPackTransaction(
         val needed = neededBytes(entries)
         val free = freeBytes()
         if (needed > free) throw NotEnoughSpace(needed, free)
-        var staged: List<File>? = null
-        try {
-            staged = entries.map { installer.prepare(it, opener, isCancelled) }
-        } finally {
-            if (staged == null || isCancelled()) entries.forEach { installer.stagedFile(it).delete() }
-        }
+        val staged = entries.map { installer.prepare(it, opener, isCancelled) }
         if (isCancelled()) throw IOException("Cancelled")
         return staged
     }
@@ -108,8 +109,8 @@ class DataPackTransaction(
     private fun recoverLocked(): Boolean {
         val journal = journalFile()
         File(dir, "$JOURNAL.tmp").delete()
+        dropForgotten()
         if (!journal.exists()) {
-            dir.listFiles { f -> f.name.endsWith(DataPackInstaller.STAGED) }?.forEach { it.delete() }
             return false
         }
         val lines = journal.readLines().filter { it.isNotBlank() }
@@ -131,9 +132,15 @@ class DataPackTransaction(
             }
             File(dir, name + DataPackInstaller.STAGED).delete()
         }
-        dir.listFiles { f -> f.name.endsWith(DataPackInstaller.STAGED) }?.forEach { it.delete() }
         journal.delete()
         return true
+    }
+
+    /** Staged files of a download nobody went on with. */
+    private fun dropForgotten() {
+        val before = System.currentTimeMillis() - KEEP_STAGED_MS
+        dir.listFiles { f -> f.name.endsWith(DataPackInstaller.STAGED) && f.lastModified() < before }
+            ?.forEach { it.delete() }
     }
 
     private fun prevOf(target: File) = File(dir, target.name + PREV)
@@ -153,6 +160,7 @@ class DataPackTransaction(
     companion object {
         const val JOURNAL = "packs-update.journal"
         const val PREV = ".prev"
+        private const val KEEP_STAGED_MS = 7 * 24 * 3600_000L
         private const val SWITCHING = "switching"
         private const val SWITCHED = "switched"
         private const val VALIDATED = "validated"

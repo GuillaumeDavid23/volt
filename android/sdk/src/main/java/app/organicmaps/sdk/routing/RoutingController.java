@@ -16,6 +16,7 @@ import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
+import java.util.function.BooleanSupplier;
 import org.chromium.base.ObserverList;
 
 /**
@@ -292,6 +293,9 @@ public class RoutingController
 
   private boolean isDrivingOptionsBuildError()
   {
+    // VoltNav: the roads to avoid have nothing to do with an internal error (a point without any map).
+    if (mLastResultCode == ResultCodes.INTERNAL_ERROR)
+      return false;
     return mLastResultCode != ResultCodes.NEED_MORE_MAPS && RoutingOptions.hasAnyOptions(mLastRouterType);
   }
 
@@ -496,13 +500,17 @@ public class RoutingController
 
   /**
    * Restores saved route points synchronously and starts an asynchronous build when restoration succeeds.
+   *
+   * @return whether the points were restored.
    */
-  public void restoreRoute()
+  public boolean restoreRoute()
   {
     checkMapsReady();
     // Recovery preserves the user's last-used router.
-    if (Framework.nativeLoadRoutePoints())
-      rebuildLastRoute();
+    if (!Framework.nativeLoadRoutePoints())
+      return false;
+    rebuildLastRoute();
+    return true;
   }
 
   public boolean hasSavedRoute()
@@ -653,6 +661,9 @@ public class RoutingController
     // Phone and car actions can outlive the built route they were created for.
     if (!isPlanning() || !isBuilt())
       return;
+    final BooleanSupplier guard = sStartGuard;
+    if (guard != null && !guard.getAsBoolean())
+      return;
     Logger.d(TAG, "start");
     final boolean followsTrack = isFollowingTrack();
     if (followsTrack)
@@ -672,6 +683,15 @@ public class RoutingController
     enterNavigation();
     if (!followsTrack)
       Framework.nativeFollowRoute();
+  }
+
+  @Nullable
+  private static volatile BooleanSupplier sStartGuard;
+
+  /** VoltNav hook: every start, from the phone or the car, is given up when the guard returns false. */
+  public static void setStartGuard(@Nullable BooleanSupplier guard)
+  {
+    sStartGuard = guard;
   }
 
   @VisibleForTesting

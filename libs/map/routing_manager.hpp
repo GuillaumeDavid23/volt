@@ -186,6 +186,8 @@ public:
   bool HaveRoutePlanningOptionsChanged() const;
   void SetUserCurrentPosition(m2::PointD const & position);
   void ResetRoutingSession();
+  /// Volt: while set, a built route (not a followed track) leaves the camera to the platform, which knows its panels.
+  void SetRouteFramedByPlatform(bool framed) { m_routeFramedByPlatform = framed; }
   // FollowRoute has a bug where the router follows the route even if the method hads't been called.
   // This method was added because we do not want to break the behaviour that is familiar to our
   // users.
@@ -544,6 +546,7 @@ private:
 
   // Volt: energy bands and the route (result id, active index) they were made for.
   std::vector<volt::EnergyBand> m_voltEnergyBands;
+  bool m_routeFramedByPlatform = false;
   uint64_t m_voltEnergyRoutesId = 0;
   size_t m_voltEnergyActiveIdx = 0;
 

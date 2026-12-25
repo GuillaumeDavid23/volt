@@ -10,29 +10,53 @@ import kotlin.math.min
 import kotlin.math.tan
 
 /**
- * Overview of the route still to drive during guidance (Alpha 4.5): the box of the route ahead and the car, grown so
- * that it lies in the part of the screen the banner and the panel leave free. North up; the map engine fits it.
+ * Fits a route in the part of the map its panels leave free, north up: the whole trip while planning
+ * ([PlanningCamera]), the route still to drive during guidance. The result is a box with the proportions of the map
+ * view, which the map engine then fits to the whole view: the free part and the zoom come from the route itself.
  */
 object RouteOverview {
     /** WGS84 box. */
     data class Bounds(val minLat: Double, val minLon: Double, val maxLat: Double, val maxLon: Double)
 
-    /** Share of the screen (0..1) covered at each edge. */
-    data class Insets(val top: Double, val bottom: Double, val left: Double, val right: Double) {
-        companion object {
-            val NONE = Insets(0.0, 0.0, 0.0, 0.0)
-        }
+    /** A part of the map view, in pixels. */
+    data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        val width get() = right - left
+        val height get() = bottom - top
+
+        internal fun overlaps(o: Box) = left < o.right && o.left < right && top < o.bottom && o.top < bottom
     }
 
-    /** A view over the map, in screen pixels. */
-    data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int)
+    /**
+     * What a fit depends on: the map view's size, the [screen] left by the system bars, the [panels] and [buttons]
+     * over the map, all in the map view's pixels; [density] is pixels per dp.
+     */
+    data class Area(
+        val width: Int,
+        val height: Int,
+        val screen: Box,
+        val panels: List<Box>,
+        val buttons: List<Box>,
+        val density: Double,
+    )
 
     private const val STRIDE = 5
-    private const val WIDE_SHARE = 0.6
-    private const val MAX_INSET = 0.45
 
-    /** Room around the route inside the free part, on each side. */
-    private const val MARGIN = 0.08
+    /** Room around the route for its end marks and line width, at most [MARGIN_SHARE] of the free part per side. */
+    private const val MARGIN_DP = 40
+    private const val MARGIN_SHARE = 0.15
+
+    /** The arrival's flag stands above its point (route-point-finish.svg), however small the free part. */
+    private const val FLAG_DP = 44
+
+    /** The same with a duration bubble on each route: it stands above or below the route's middle. */
+    private const val BUBBLE_MARGIN_DP = 76
+    private const val BUBBLE_MARGIN_SHARE = 0.25
+
+    /** How much smaller the route may be drawn to lie in a larger free part. */
+    private const val ROOMY_SCALE = 1.4
+
+    /** A smaller free part shows nothing useful. */
+    private const val MIN_FREE_DP = 120
 
     /** Never closer than this span: near the arrival the box shrinks to a point. */
     private const val MIN_SPAN_M = 1500.0
@@ -66,53 +90,69 @@ object RouteOverview {
     }
 
     /**
-     * Which edges the views over the map cover: a wide view at the top or the bottom takes that edge, a narrow one
-     * at a side (landscape panel) takes that side.
+     * The box to show so that [route] lies in the part of the map [area] leaves free, large and with room around it.
+     * Buttons are ignored when they would leave no room. Null when the panels cover nearly everything: the
+     * camera then stays where it is. [bubbles]: several routes are drawn, each with its duration.
      */
     @JvmStatic
-    fun insets(width: Int, height: Int, views: List<Box>): Insets {
-        if (width <= 0 || height <= 0) return Insets.NONE
-        var top = 0.0
-        var bottom = 0.0
-        var left = 0.0
-        var right = 0.0
-        for (v in views) {
-            if (v.right <= v.left || v.bottom <= v.top) continue
-            val wide = (v.right - v.left) >= width * WIDE_SHARE
-            val centerY = (v.top + v.bottom) / 2.0
-            val centerX = (v.left + v.right) / 2.0
-            when {
-                wide && centerY < height / 2.0 -> top = max(top, v.bottom.toDouble() / height)
-                wide -> bottom = max(bottom, (height - v.top).toDouble() / height)
-                centerX < width / 2.0 -> left = max(left, v.right.toDouble() / width)
-                else -> right = max(right, (width - v.left).toDouble() / width)
-            }
+    @JvmOverloads
+    fun fitted(route: Bounds, area: Area, bubbles: Boolean = false): Bounds? {
+        if (area.width <= 0 || area.height <= 0) return null
+        val b = atLeast(route)
+        val spanX = b.maxLon - b.minLon
+        val spanY = mercY(b.maxLat) - mercY(b.minLat)
+
+        // Degrees per pixel of the route in a free part: the smaller, the larger the route is drawn.
+        fun scale(free: Box): Double {
+            val innerX = free.width - 2 * margin(free.width, area.density, bubbles)
+            val bottom = margin(free.height, area.density, bubbles)
+            val innerY = free.height - topMargin(free, area.density, bubbles) - bottom
+            return max(spanX / innerX, spanY / innerY)
         }
-        // A view taller than the screen share left to the map is ignored rather than leaving no room at all.
-        fun clamp(v: Double) = v.coerceIn(0.0, MAX_INSET)
-        return Insets(clamp(top), clamp(bottom), clamp(left), clamp(right))
+
+        val minPx = MIN_FREE_DP * area.density
+
+        // Beside, above and below what covers the map.
+        fun parts(free: Box, covers: List<Box>): List<Box> {
+            if (free.width < minPx || free.height < minPx) return emptyList()
+            val cover = covers.firstOrNull { it.overlaps(free) } ?: return listOf(free)
+            return listOf(
+                free.copy(bottom = cover.top),
+                free.copy(top = cover.bottom),
+                free.copy(right = cover.left),
+                free.copy(left = cover.right),
+            ).flatMap { parts(it, covers) }
+        }
+
+        // The largest part among those which show the route nearly as large as the best one: a narrow strip above the
+        // panel would squeeze a flat route against the edge while the rest of the map stays empty.
+        fun best(covers: List<Box>): Box? {
+            val parts = parts(area.screen, covers).distinct()
+            val closest = parts.minOfOrNull(::scale) ?: return null
+            return parts.filter { scale(it) <= closest * ROOMY_SCALE }.maxBy { it.width.toLong() * it.height }
+        }
+
+        val free = best(area.panels + area.buttons) ?: best(area.panels) ?: return null
+        val s = scale(free)
+        // The top margin may be the larger one: the route is centered in what the margins leave.
+        val top = free.top + topMargin(free, area.density, bubbles)
+        val bottom = free.bottom - margin(free.height, area.density, bubbles)
+        val centerX = (b.minLon + b.maxLon) / 2 + (area.width / 2.0 - (free.left + free.right) / 2.0) * s
+        val centerY = (mercY(b.minLat) + mercY(b.maxLat)) / 2 - (area.height / 2.0 - (top + bottom) / 2.0) * s
+        return Bounds(
+            latOf(centerY - area.height / 2.0 * s),
+            centerX - area.width / 2.0 * s,
+            latOf(centerY + area.height / 2.0 * s),
+            centerX + area.width / 2.0 * s,
+        )
     }
 
-    /**
-     * [bounds] grown in Mercator projection so that, fitted to the whole screen, it lies in the part [insets] leave
-     * free with a small margin. At least [MIN_SPAN_M] across.
-     */
-    @JvmStatic
-    fun framed(bounds: Bounds, insets: Insets): Bounds {
-        val b = atLeast(bounds)
-        val x0 = b.minLon
-        val x1 = b.maxLon
-        val y0 = mercY(b.minLat)
-        val y1 = mercY(b.maxLat)
-        val freeX = 1.0 - insets.left - insets.right
-        val freeY = 1.0 - insets.top - insets.bottom
-        val width = (x1 - x0) / (freeX * (1 - 2 * MARGIN))
-        val height = (y1 - y0) / (freeY * (1 - 2 * MARGIN))
-        val minX = x0 - width * (insets.left + freeX * MARGIN)
-        val maxX = x1 + width * (insets.right + freeX * MARGIN)
-        val minY = y0 - height * (insets.bottom + freeY * MARGIN)
-        val maxY = y1 + height * (insets.top + freeY * MARGIN)
-        return Bounds(latOf(minY), minX, latOf(maxY), maxX)
+    private fun topMargin(free: Box, density: Double, bubbles: Boolean) =
+        max(margin(free.height, density, bubbles), FLAG_DP * density)
+
+    private fun margin(size: Int, density: Double, bubbles: Boolean): Double {
+        val dp = if (bubbles) BUBBLE_MARGIN_DP else MARGIN_DP
+        return min(dp * density, size * if (bubbles) BUBBLE_MARGIN_SHARE else MARGIN_SHARE)
     }
 
     private fun atLeast(b: Bounds): Bounds {

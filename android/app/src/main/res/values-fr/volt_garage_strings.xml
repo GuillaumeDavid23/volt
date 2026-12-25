@@ -53,11 +53,9 @@
   <string name="volt_picker_dc">recharge rapide %1$s kW</string>
   <string name="volt_picker_liters">%1$s l/100 km</string>
   <string name="volt_picker_detailed">profil détaillé avec courbe de recharge</string>
-  <string name="volt_welcome_vehicle_title">Quel véhicule conduisez-vous ?</string>
-  <string name="volt_welcome_vehicle_text">Ajoutez-le pour voir l\'autonomie, les recharges et le coût de vos trajets. Électrique ou non, cela prend dix secondes. Vous pourrez aussi le faire plus tard dans Réglages, Mes véhicules.</string>
+  <string name="volt_welcome_vehicle_title">Quel est votre véhicule ?</string>
   <string name="volt_welcome_vehicle_choose">Choisir mon véhicule</string>
   <string name="volt_welcome_vehicle_later">Plus tard</string>
-  <string name="volt_welcome_vehicle_done">%1$s est votre véhicule actif. Ses valeurs se corrigent dans Mes véhicules.</string>
   <string name="volt_garage_edit">Modifier</string>
   <string name="volt_garage_edit_name">Nom</string>
   <string name="volt_garage_edit_battery">Capacité utile de la batterie (kWh)</string>
@@ -71,6 +69,7 @@
   <string name="volt_battery_picker_plus">Un pour cent de plus</string>
   <string name="volt_battery_picker_ok">Valider</string>
   <string name="volt_route_departure_missing">Niveau de batterie au départ ? Touchez pour l\'indiquer</string>
+  <string name="volt_route_no_vehicle">Aucun véhicule choisi : les recharges ne sont pas prévues. Touchez pour choisir le vôtre.</string>
   <string name="volt_route_departure">Départ : %1$s · touchez pour corriger</string>
   <string name="volt_charge_title">Arrêt recharge</string>
   <string name="volt_charge_target_description">Niveau auquel vous prévoyez de repartir</string>
@@ -99,6 +98,7 @@
   <string name="volt_cost_hint_estimated">Prix indicatifs · touchez pour mettre les vôtres</string>
   <string name="volt_cost_hint_own">Vos prix · touchez pour les modifier</string>
   <string name="volt_cost_hint_missing">Touchez pour indiquer vos prix</string>
+  <string name="volt_cost_hint_vehicle">Touchez pour compléter votre véhicule</string>
   <string name="volt_tariff_title">Prix de l\'énergie, %1$s</string>
   <string name="volt_tariff_home">Électricité à la maison (€/⁠kWh)</string>
   <string name="volt_tariff_off_peak">Heures creuses à la maison (€/⁠kWh, facultatif)</string>

@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.annotation.OptIn;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -86,6 +87,7 @@ public class MapButtonsController extends Fragment
   {
     updateMenuBadge(enable);
     showButton(enable, MapButtons.trackRecordingStatus);
+    updateButtonsVisibility();
   };
   private final Observer<Integer> mTopButtonMarginObserver = this::updateTopButtonsMargin;
 
@@ -418,11 +420,22 @@ public class MapButtonsController extends Fragment
         {
         case zoomIn:
         case zoomOut:
-        case zoom: toleranceOffset = -140; break;
+        case zoom: toleranceOffset = zoomTopLimit(mTrackRecordingStatusButton, parent); break;
         }
         showButton(getViewTopOffset(translation, button) >= toleranceOffset, entry.getKey());
       }
     }
+  }
+
+  // VoltNav: the zoom buttons hide before leaving the screen, or before reaching the recording button at the top of
+  // the same side.
+  @VisibleForTesting
+  static int zoomTopLimit(@Nullable View recording, View parent)
+  {
+    if (recording != null && UiUtils.isVisible(recording))
+      return recording.getBottom() - parent.getTop();
+    final int margin = parent.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp ? lp.topMargin : 0;
+    return margin > 0 ? Math.max(-140, -margin) : -140;
   }
 
   private float getBottomButtonsHeight()

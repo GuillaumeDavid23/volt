@@ -1,12 +1,13 @@
 package fr.hexoria.volt.app
 
 import android.os.SystemClock
-import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.MwmApplication
@@ -43,6 +44,8 @@ object VoltQuestionCard {
         val card = root.findViewById<View>(R.id.volt_nav_question) ?: return
         val question = DriverQuestions.board.current
         card.visibility = if (question == null) View.GONE else View.VISIBLE
+        // The same question once: the usual form of the planned trip comes back when this one is gone.
+        root.findViewById<View>(R.id.volt_trip_ask_slot)?.isVisible = question !is DriverQuestion.ConfirmLevel
         if (question == null) return
         val title = root.findViewById<TextView>(R.id.volt_nav_question_title)
         val text = VoltQuestionText.title(activity, question)
@@ -64,8 +67,9 @@ object VoltQuestionCard {
         row.tag = key
         row.removeAllViews()
         choices.forEach { choice ->
-            val style = if (choice == choices.first()) R.style.Volt_Button else R.style.Volt_Button_Text
-            val button = MaterialButton(ContextThemeWrapper(activity, style), null, 0)
+            // From a layout: a style given as the theme of the view loses to the library's own button colours.
+            val layout = if (choice == choices.first()) R.layout.volt_question_main else R.layout.volt_question_other
+            val button = LayoutInflater.from(row.context).inflate(layout, row, false) as MaterialButton
             button.text = VoltQuestionText.button(activity, question, choice)
             button.setOnClickListener { choose(activity, question.id, choice) }
             row.addView(button)

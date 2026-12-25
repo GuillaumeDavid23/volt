@@ -13,6 +13,7 @@
   tools:showIn="@layout/routing_bottom_sheet">
 
   <LinearLayout
+    android:layout_marginTop="@dimen/volt_space_s"
     android:paddingStart="@dimen/routing_plan_horizontal_padding"
     android:paddingEnd="@dimen/routing_plan_horizontal_padding"
     android:orientation="horizontal"
@@ -25,8 +26,17 @@
       android:layout_width="0dp"
       android:layout_height="wrap_content">
 
-      <!-- VoltNav: headline of an electric trip (destination, total time with charging). -->
-      <include layout="@layout/volt_trip_header" />
+      <!-- VoltNav: energy cost and toll of an electric trip; a tap sets one's own prices. -->
+      <TextView
+        android:id="@+id/volt_trip_energy"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/volt_touch_min"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        android:visibility="gone"
+        tools:text="≈ 70 € d'énergie · péages inconnus" />
 
       <TextView
         android:id="@+id/time_vehicle"

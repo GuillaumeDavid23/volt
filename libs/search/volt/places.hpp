@@ -56,13 +56,26 @@ double TownFit(std::vector<std::string> const & queryTokens, std::vector<std::ve
 // True if two folded names designate the same place (equal, close spelling, inclusion or shared words).
 bool NamesMatch(std::string const & foldedA, std::string const & foldedB);
 
+/// The app's language, two letters ("en"), for the texts shown with pack results.
+std::string AppLanguage();
+
+enum class UiText
+{
+  Unverified,  // "to be checked"
+  Commune,
+  Address,
+};
+/// |id| in |lang|; empty when not translated (the pack's own text is shown then).
+std::string_view Translate(UiText id, std::string const & lang);
+
 struct Place
 {
   int64_t m_id = 0;
   std::string m_stableId;  // "ov:<Overture GERS id>" or "sirene:<SIRET>".
   std::string m_name;
-  std::string m_group;  // Navigation group (restauration, alimentation...).
-  std::string m_label;  // Display category, in the pack language.
+  std::string m_group;         // Navigation group (restauration, alimentation...).
+  std::string m_label;         // Category, in the pack language: matched by the query.
+  std::string m_displayLabel;  // The category shown: in the app's language when the pack has it, else m_label.
   std::string m_address;
   std::string m_city;
   std::string m_sources;  // Provider names, e.g. "Overture (meta) + SIRENE".
@@ -94,8 +107,36 @@ struct ScoredPlace
   double m_distanceM = -1.0;
   std::string m_region;
   std::string m_unverifiedLabel;  // Pack text ("to be checked") for a place SIRENE does not confirm, else empty.
+  std::string m_packLanguage;     // Language of the pack's texts ("fr").
   std::string m_openingHours;     // OSM opening_hours of the place (places-osm layer), empty when unknown.
+  // How well the name supports the category the place was found by (CategoryNameFactor), 1 if fully.
+  double m_categoryFactor = 1.0;
+  // Unconfirmed place whose name names another commune, far from where the source puts it: likely misplaced.
+  bool m_doubtfulPosition = false;
+  // Found in the town the query names ("parking <town>"), the thing asked being there.
+  bool m_inNamedTown = false;
+  bool m_categoryAsked = false;  // Of the category asked for in a town, and nothing else ("parking lyon").
 };
+
+// Score factors of a weak category answer and of a doubtful position: still found, below the sound ones.
+double constexpr kWeakCategoryFactor = 0.35;
+// A service named after the category but not the place itself ("Day Hospital Psychiatrie", "Unité de soins").
+double constexpr kSecondaryCategoryFactor = 0.6;
+double constexpr kDoubtfulPositionFactor = 0.2;
+double constexpr kDoubtfulPositionKm = 5.0;
+// In a typed town, a place named only by its kind (« Parking ») is ordered as if this much farther: a named one
+// within about 1 km goes before such a place 100 m away (scores at kTownReadingHalfScoreKm).
+double constexpr kNamedOnlyByCategoryInTownFactor = 0.8;
+
+// Whether the folded words of a place's own names support its pack category. Only categories that sources fill
+// too broadly are checked (a hospital category holding care homes, surgeries and insurers); others always are.
+// « Parking » and nothing else: one of many the list cannot tell apart.
+bool NamedOnlyByItsCategory(Place const & p);
+
+// 1 when the main name starts with the category ("Centre Hospitalier…", "Clinique…"), kSecondaryCategoryFactor when
+// it only contains it, kWeakCategoryFactor when only another name (the legal entity of a service) or none does.
+double CategoryNameFactor(std::string const & category, std::vector<std::string> const & mainTokens,
+                          std::vector<std::string> const & allTokens);
 
 // A commune of a pack (schema 2), to read "parking Houdain" as a category around a town.
 struct Commune
@@ -161,6 +202,9 @@ private:
   std::string m_version;
   std::string m_sourceDate;
   bool m_hasAttributes = false;
+  std::string m_language = "fr";  // meta.lang; packs up to q3g are French.
+  // Category id -> language -> label (schema 2).
+  std::map<std::string, std::map<std::string, std::string>> m_categoryLabels;
   std::string m_generated;
   std::string m_attribution;
   std::string m_unverifiedLabel;

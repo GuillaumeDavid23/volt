@@ -87,6 +87,8 @@ class TesterServerTest {
         val b = TesterClient.access((enroll(moved["code"] as String) as TesterReply.Ok).value)!!
         assertEquals(TesterReply.Refused(401, "no_access"), client.sync(a.device, a.key, 1))
         assertEquals(1, SentReport.list((client.reports(b.device, b.key) as TesterReply.Ok).value).size)
+        assertTrue(client.eraseReport(b.device, b.key, sent.id) is TesterReply.Ok)
+        assertEquals(0, SentReport.list((client.reports(b.device, b.key) as TesterReply.Ok).value).size)
         assertTrue(client.export(b.device, b.key) is TesterReply.Ok)
         assertTrue(client.erase(b.device, b.key) is TesterReply.Ok)
         assertEquals(TesterReply.Refused(401, "no_access"), client.sync(b.device, b.key, 1))

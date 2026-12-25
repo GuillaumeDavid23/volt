@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First run (VoltFirstRunActivity): one question per screen, buttons under the thumb, same background as the splash. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_first_run_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@color/volt_splash_bg"
+  android:orientation="vertical">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="56dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/volt_space_xs"
+    android:paddingEnd="@dimen/volt_space_xs">
+
+    <ImageButton
+      android:id="@+id/volt_first_run_back"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?selectableItemBackgroundBorderless"
+      android:contentDescription="@string/volt_first_run_back"
+      app:srcCompat="?homeAsUpIndicator"
+      app:tint="@color/volt_icon" />
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+      android:id="@+id/volt_first_run_progress"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginHorizontal="@dimen/volt_space_xl"
+      android:layout_weight="1"
+      app:indicatorColor="@color/volt_brand"
+      app:trackColor="@color/volt_surface_3"
+      app:trackCornerRadius="2dp"
+      app:trackThickness="4dp" />
+
+    <Space
+      android:layout_width="48dp"
+      android:layout_height="48dp" />
+  </LinearLayout>
+
+  <ScrollView
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:fillViewport="true">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:paddingHorizontal="@dimen/volt_first_run_side"
+      android:paddingVertical="@dimen/volt_space_l">
+
+      <!-- A render of VoltNav's own map (demonstration route in Paris), with its credit. -->
+      <FrameLayout
+        android:id="@+id/volt_first_run_preview"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="200dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.imageview.ShapeableImageView
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:contentDescription="@string/volt_first_run_preview"
+          android:scaleType="centerCrop"
+          app:shapeAppearanceOverlay="@style/Volt.FirstRun.Preview"
+          app:srcCompat="@drawable/volt_first_run_map" />
+
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_gravity="top|end"
+          android:layout_margin="@dimen/volt_space_s"
+          android:background="@drawable/bg_volt_first_run_credit"
+          android:paddingHorizontal="@dimen/volt_space_s"
+          android:paddingVertical="@dimen/volt_space_xxs"
+          android:text="@string/volt_a451_map_attribution_short"
+          android:textAppearance="@style/Volt.TextAppearance.Label" />
+      </FrameLayout>
+
+      <ImageView
+        android:id="@+id/volt_first_run_mark"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_marginTop="-40dp"
+        android:background="@drawable/bg_volt_first_run_mark"
+        android:elevation="2dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/volt_splash_mark" />
+
+      <ImageView
+        android:id="@+id/volt_first_run_icon"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:background="@drawable/bg_volt_icon_tile"
+        android:importantForAccessibility="no"
+        android:padding="22dp"
+        android:visibility="gone"
+        app:tint="@color/volt_brand"
+        tools:srcCompat="@drawable/ic_volt_car" />
+
+      <TextView
+        android:id="@+id/volt_first_run_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xl"
+        android:accessibilityHeading="true"
+        android:gravity="center"
+        android:hyphenationFrequency="normal"
+        android:textAppearance="@style/Volt.TextAppearance.Headline"
+        tools:targetApi="p"
+        tools:text="@string/volt_first_run_title" />
+
+      <TextView
+        android:id="@+id/volt_first_run_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:gravity="center"
+        android:lineSpacingMultiplier="1.15"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        android:textSize="17sp"
+        tools:text="@string/volt_first_run_text" />
+    </LinearLayout>
+  </ScrollView>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/volt_first_run_side"
+    android:paddingBottom="@dimen/volt_space_l">
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_first_run_main"
+      style="@style/Volt.Button"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      tools:text="@string/volt_first_run_no_account" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_first_run_second"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_m"
+      tools:text="@string/volt_first_run_invited" />
+
+    <TextView
+      android:id="@+id/volt_first_run_note"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_m"
+      android:gravity="center"
+      android:textAppearance="@style/Volt.TextAppearance.Label"
+      tools:text="@string/volt_first_run_privacy" />
+  </LinearLayout>
+</LinearLayout>

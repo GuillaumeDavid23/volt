@@ -25,7 +25,6 @@ import fr.hexoria.volt.ev.feedback.TripTopic
  */
 object VoltAlpha3Scenes {
     fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
-        "40-a3-vehicle-welcome" to { a -> sheet(a, inflate(a, R.layout.volt_vehicle_welcome)) },
         "41-a3-battery-picker" to ::batteryPicker,
         "42-a3-route-cost" to ::routeCost,
         "43-a3-charge" to { a -> VoltScreenshots.fragmentScreen(a, R.string.volt_charge_title, VoltChargeFragment()) },

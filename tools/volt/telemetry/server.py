@@ -99,11 +99,11 @@ class Api:
         if method == "POST" and parts == ["ingest"]:
             if role != "device":
                 return 403, {"error": "device token required"}, None
-            return 200, self.store.ingest(client["id"], body), None
+            return 200, self.store.ingest(client["id"], body, authenticated=True), None
         if method == "POST" and parts == ["crash-reports"]:
             if role != "device":
                 return 403, {"error": "device token required"}, None
-            return 200, self.store.add_crash_reports(client["id"], body), None
+            return 200, self.store.add_crash_reports(client["id"], body, authenticated=True), None
         if method == "DELETE" and parts == ["me", "data"]:
             if role != "device":
                 return 403, {"error": "device token required"}, None
@@ -151,12 +151,37 @@ class Api:
                 raise BadRequest("label must be a device id")
             cid, token = self.store.add_client(label, "device", made_by=client["id"])
             return 200, {"id": cid, "token": token}, None
+        if method == "POST" and len(parts) == 3 and parts[0] == "clients" and parts[2] == "programme-end":
+            since = body.get("since") if isinstance(body, dict) else None
+            if isinstance(since, bool) or not isinstance(since, int):
+                raise BadRequest("since must be an integer")
+            if self.store.made_by(parts[1]) != client["id"]:
+                return 404, {"error": "unknown client"}, None
+            self.store.end_programme(parts[1], since)
+            return 200, {"ended": True}, None
         if method == "DELETE" and len(parts) == 2 and parts[0] == "clients":
             if self.store.made_by(parts[1]) != client["id"]:
                 return 404, {"error": "unknown client"}, None
             self.store.revoke_client(parts[1])
             erased = self.store.forget_device(parts[1]) if (query.get("erase") or [""])[0] == "1" else 0
             return 200, {"revoked": True, "deleted_events": erased}, None
+        # By phone: every client it ever had here, those already withdrawn included. This is what an erasure uses.
+        if method == "GET" and parts == ["clients"]:
+            return 200, {"clients": self.store.provisioned()}, None
+        if len(parts) >= 2 and parts[0] == "phones" and SID_RE.match(parts[1]):
+            mine = [c["id"] for c in self.store.provisioned(parts[1])]
+            if method == "DELETE" and len(parts) == 2:
+                for cid in mine:
+                    self.store.revoke_client(cid)
+                erase = (query.get("erase") or [""])[0] == "1"
+                return 200, {"clients": len(mine), "deleted_events": sum(self.store.forget_device(c) for c in mine) if erase else 0}, None
+            if method == "POST" and parts[2:] == ["programme-end"]:
+                since = body.get("since") if isinstance(body, dict) else None
+                if isinstance(since, bool) or not isinstance(since, int):
+                    raise BadRequest("since must be an integer")
+                for cid in mine:
+                    self.store.end_programme(cid, since)
+                return 200, {"clients": len(mine)}, None
         return 403, {"error": "not allowed for a provisioner"}, None
 
     def get(self, parts, q):

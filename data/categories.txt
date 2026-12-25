@@ -6617,7 +6617,7 @@ vi:Phòng khám|bịnh viện|dưỡng đường|Bệnh viện|BV
 zh-Hans:诊所|医院
 zh-Hant:診所|醫院
 
-amenity-doctors|@category_hospital
+amenity-doctors
 en:4Doctor|clinic|U+1F489|U+1F3E5|U+1F691
 ar:طبيب|عيادة|مستشفى
 bg:4Доктор|болница|клиника|поликлиника|лекар
@@ -6631,7 +6631,7 @@ et:Arsti vastuvõtt|kliinik|haigla|arst
 eu:Medikua|klinika|ospitalea|kontsulta medikoa
 fa:کلینیک|مطب دکتر
 fi:Lääkärin vastaanotto|Klinikka|sairaala
-fr:Cabinet médical|docteur|hôpital
+fr:Cabinet médical|docteur|médecin
 hi:3चिकित्सक
 hu:Rendelő|Klinika|orvosi rendelő|kórház
 id:Praktik dokter|Klinik|rumah sakit
@@ -15386,7 +15386,7 @@ et:4Jalgrattaparkla
 eu:Bizikleta aparkalekua
 fa:پارکینگ دوچرخه
 fi:Polkupyöräpysäköinti
-fr:Parking à vélo
+fr:Stationnement vélo|garage à vélo|arceau vélo
 hi:4साइकिल पार्किंग
 hu:Kerékpártároló
 id:Parkir Sepeda
@@ -18583,7 +18583,7 @@ et:Tuletõrjehüdrant
 eu:Suteen hidrantea
 fa:شیر آتش‌نشانی
 fi:5Paloposti
-fr:Bouche d’incendie|borne d'incendie
+fr:Bouche d’incendie|poteau d'incendie
 hi:फ़ायर हाइड्रेंट
 hu:Tűzcsap
 id:Keran Kebakaran

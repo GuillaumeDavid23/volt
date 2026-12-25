@@ -1,6 +1,8 @@
 package fr.hexoria.volt.app.ui
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Rect
 import android.view.View
 import android.widget.ProgressBar
@@ -11,7 +13,9 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
@@ -25,10 +29,12 @@ import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
+import fr.hexoria.volt.app.VoltRouteFailure
 import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
+import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
@@ -61,33 +67,64 @@ object VoltTripPanel {
     /** [anchor] is any view of the planning panel; returns true when the panel replaced the plain time line. */
     @JvmStatic
     fun bind(anchor: View, info: RoutingInfo?): Boolean {
-        val root = anchor.rootView
-        val header = root.findViewById<View>(R.id.volt_trip_header) ?: return false
-        val details = root.findViewById<View>(R.id.volt_trip_details)
-        val show = info != null && VoltTripPrep.applies()
-        header.isVisible = show
-        VoltTripSheetView.summaryOf(header).isVisible = show
-        details?.isVisible = show
-        if (!show) return false
+        // The panel is a row of the sheet's list: it may not be attached to the window, unlike the compact part.
+        val panel = generateSequence(anchor) { it.parent as? View }.first { it.id == R.id.altitude_chart_panel }
+        val compact = panel.rootView.findViewById<View>(R.id.volt_trip_compact)
+            ?: anchor.activity()?.findViewById(R.id.volt_trip_compact) ?: return false
+        val electric = VoltTripPrep.applies()
+        val show = info != null && electric
+        panel.findViewById<View>(R.id.volt_trip_summary).isVisible = show
+        panel.findViewById<View>(R.id.volt_trip_details).isVisible = show
+        if (!show) panel.findViewById<View>(R.id.volt_trip_energy).isVisible = false
+        // Kept while a route is built again (a charging stop added): the sheet does not jump.
+        compact.isVisible = electric && RoutingController.get().endPoint != null
+        if (!compact.isVisible) return false
         val state = VoltTripPrep.state()
-        VoltTripSheetView.bind(header, details, input(header.context, info!!, state), Actions(header))
-        // Status, rescue button and level question are in the full-width summary below the headline.
-        val summary = VoltTripSheetView.summaryOf(header)
-        bindStatus(summary, state)
-        bindAsk(summary, state)
-        return true
+        if (info != null) {
+            VoltTripSheetView.bind(compact, panel, input(panel.context, info, state), Actions(panel))
+        } else {
+            bindBuilding(compact)
+        }
+        if (info == null && VoltRouteFailure.isShownOnPlan()) bindFailed(compact) else bindStatus(compact, state)
+        bindAsk(compact, state)
+        return show
     }
 
-    /**
-     * Bottom of the summary in the chart panel: the collapsed sheet ends there, so the routes, the timeline and the
-     * details are one drag away instead of covering the map (and its buttons) at once. The whole panel otherwise.
-     */
-    @JvmStatic
-    fun peekHeight(chartPanel: View): Int {
-        val details = chartPanel.findViewById<View>(R.id.volt_trip_details)
-        if (details == null || !details.isVisible || details.height == 0) return chartPanel.height
-        return details.top + chartPanel.paddingTop
+    /** No route yet, or not any more: where to, without the figures of another route. */
+    private fun bindBuilding(compact: View) {
+        compact.findViewById<TextView>(R.id.volt_trip_destination).apply {
+            val name = VoltNavTrip.destinationName()
+            isVisible = name != null
+            text = name?.let { context.getString(R.string.volt_trip_destination, it) }
+        }
+        compact.findViewById<TextView>(R.id.volt_trip_total).text = "…"
+        compact.findViewById<View>(R.id.volt_trip_arrival).isVisible = false
     }
+
+    /** No route was found: said, with the way out, never « … » without an end. */
+    internal fun bindFailed(compact: View) {
+        val ctx = compact.context
+        compact.findViewById<TextView>(R.id.volt_trip_total).text = ctx.getString(R.string.volt_resume_failed_title)
+        val reason = VoltNoMap.message(ctx, ResultCodes.INTERNAL_ERROR)?.second
+        compact.findViewById<TextView>(R.id.volt_trip_status_text).text = reason
+        compact.findViewById<View>(R.id.volt_trip_progress).isVisible = false
+        showNotice(compact.findViewById(R.id.volt_trip_status), shown = reason != null, warn = true)
+        compact.findViewById<MaterialButton>(R.id.volt_trip_first_charger).apply {
+            isVisible = true
+            text = ctx.getString(R.string.volt_setup_retry)
+            setOnClickListener { VoltRouteFailure.retry(ctx) }
+        }
+    }
+
+    private fun showNotice(box: View, shown: Boolean, warn: Boolean) {
+        box.isVisible = shown
+        if (warn) box.setBackgroundResource(R.drawable.bg_volt_notice_warning) else box.background = null
+        val pad = if (warn) box.resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
+        box.setPaddingRelative(pad, box.paddingTop, pad, box.paddingBottom)
+    }
+
+    private fun View.activity(): Activity? =
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }.firstNotNullOfOrNull { it as? Activity }
 
     private fun input(ctx: Context, info: RoutingInfo, state: PrepState): VoltTripSheetView.Input {
         val ready = state as? PrepState.Ready
@@ -107,6 +144,7 @@ object VoltTripPanel {
             routerDriveS = info.totalTimeInSeconds.toLong(),
             routerKm = VoltNavBattery.remainingKm(info) ?: 0.0,
             destination = VoltNavTrip.destinationName(),
+            destinationDetail = VoltNavTrip.destinationDetail(),
             nowMs = System.currentTimeMillis(),
             assumingFull = VoltTripPrep.isAssumingFull(),
             departureNote = VoltVehicle.freshBattery()?.let { VoltBatteryUi.shortProvenance(ctx) },
@@ -198,7 +236,7 @@ object VoltTripPanel {
      * and « Compare » lead somewhere visible instead of needing a drag.
      */
     private fun reveal(panel: View, id: Int) {
-        val target = panel.rootView.findViewById<View>(id)?.takeIf { it.isVisible } ?: return
+        val target = panel.findViewById<View>(id)?.takeIf { it.isVisible } ?: return
         val parents = generateSequence(target.parent as? View) { it.parent as? View }.toList()
         parents.firstNotNullOfOrNull { (it.layoutParams as? CoordinatorLayout.LayoutParams)?.behavior }
             .let { it as? BottomSheetBehavior<*> }
@@ -249,14 +287,10 @@ object VoltTripPanel {
         // The route the driver chose and the preparation could not validate: told until another choice or trip.
         val notice = VoltRouteChoice.notKept?.let { notKept(ctx, it) }
         val shown = listOfNotNull(notice, message).joinToString("\n").ifEmpty { null }
-        box.isVisible = shown != null
         text.text = shown
         progress.isVisible = busy
         // Work in progress is a plain line with a spinner; only a real problem gets the warning container.
-        val warn = alert || notice != null
-        if (warn) box.setBackgroundResource(R.drawable.bg_volt_notice_warning) else box.background = null
-        val pad = if (warn) ctx.resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
-        box.setPaddingRelative(pad, box.paddingTop, pad, box.paddingBottom)
+        showNotice(box, shown != null, warn = alert || notice != null)
         bindAction(header, state)
     }
 

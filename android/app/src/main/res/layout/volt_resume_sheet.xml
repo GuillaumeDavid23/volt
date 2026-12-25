@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Interrupted trip (VoltResumeSheet): what is left and one main action; giving the trip up is confirmed in place. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content">
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/volt_space_xl"
+    android:paddingTop="@dimen/volt_space_l"
+    android:paddingEnd="@dimen/volt_space_xl"
+    android:paddingBottom="@dimen/volt_space_l">
+
+    <LinearLayout
+      android:id="@+id/volt_resume_offer"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_resume_label"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+      <TextView
+        android:id="@+id/volt_resume_destination"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textAppearance="@style/Volt.TextAppearance.Headline"
+        tools:text="Gare de Dijon" />
+
+      <TextView
+        android:id="@+id/volt_resume_detail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        tools:text="Gare" />
+
+      <TextView
+        android:id="@+id/volt_resume_left"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Strong"
+        tools:text="142 km · 2 h 10" />
+
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+          android:id="@+id/volt_resume_battery"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:drawablePadding="@dimen/volt_space_xs"
+          android:gravity="center_vertical"
+          android:textAppearance="@style/Volt.TextAppearance.Strong"
+          app:drawableStartCompat="@drawable/ic_volt_battery"
+          app:drawableTint="@color/volt_energy"
+          tools:text="72 %" />
+
+        <TextView
+          android:id="@+id/volt_resume_vehicle"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_m"
+          android:layout_weight="1"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+          tools:text="Peugeot e-208" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/volt_resume_charging"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:text="@string/volt_resume_charging"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_resume_yes"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_resume_yes" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_resume_new"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_resume_new" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/volt_resume_confirm"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:visibility="gone">
+
+      <TextView
+        android:id="@+id/volt_resume_confirm_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/Volt.TextAppearance.Headline"
+        tools:text="Abandonner le trajet vers Gare de Dijon ?" />
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:text="@string/volt_resume_confirm_text"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_resume_abandon"
+        style="@style/Volt.Button.Danger"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_resume_abandon" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_resume_keep"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_resume_keep" />
+    </LinearLayout>
+  </FrameLayout>
+</androidx.core.widget.NestedScrollView>

@@ -78,7 +78,7 @@
   <string name="volt_manual_title">Niveau de batterie</string>
   <string name="volt_manual_message">Niveau affiché au tableau de bord, en %. Utilisé 30 minutes, puis VoltNav le redemande.</string>
   <string name="volt_battery_nav_manual">Niveau saisi (moins de 30 min) : utilisé par la navigation comme estimation.</string>
-  <string name="volt_battery_obd_not_approved">L’adaptateur répond mais son niveau de batterie n’est pas encore validé : voir le laboratoire OBD2.</string>
+  <string name="volt_battery_obd_not_approved">L’adaptateur répond, mais son niveau de batterie n’est pas encore validé pour cette voiture : saisissez le niveau affiché au tableau de bord.</string>
   <string name="volt_age_seconds">%1$d s</string>
   <string name="volt_age_minutes">%1$d min</string>
   <string name="volt_obd_lab_profile_choose">Choisir votre véhicule…</string>

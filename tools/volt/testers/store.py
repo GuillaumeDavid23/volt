@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS tickets(hash TEXT PRIMARY KEY, version_code INTEGER N
 CREATE TABLE IF NOT EXISTS reports(
   id TEXT NOT NULL, device TEXT NOT NULL, tester TEXT NOT NULL, t INTEGER NOT NULL, received_ms INTEGER NOT NULL,
   category TEXT NOT NULL, source TEXT NOT NULL, comment TEXT NOT NULL, context TEXT NOT NULL, version_code INTEGER,
-  screenshot BLOB, status TEXT NOT NULL DEFAULT 'new', topic TEXT, fixed_in INTEGER, answer TEXT, closed_ms INTEGER,
+  screenshot BLOB, status TEXT NOT NULL DEFAULT 'new', topic TEXT, fixed_in INTEGER, answer TEXT, closed_ms INTEGER, consent INTEGER,
   PRIMARY KEY(device, id));
 CREATE INDEX IF NOT EXISTS reports_received ON reports(received_ms);
 CREATE TABLE IF NOT EXISTS releases(
@@ -146,6 +146,10 @@ class Store:
             db.executescript(SCHEMA)
             if not {"username", "suspended_ms"} <= {r["name"] for r in db.execute("PRAGMA table_info(testers)")}:
                 raise RuntimeError("database made before the profiles (IDENTITY.md): never deployed, start from an empty one")
+            if "consent" not in {r["name"] for r in db.execute("PRAGMA table_info(reports)")}:
+                db.execute("ALTER TABLE reports ADD COLUMN consent INTEGER")  # installed on 23/12 without it, still empty
+            # Created when a personal invitation could still open a second phone.
+            db.execute("UPDATE invitations SET max_uses=1 WHERE kind!='group' AND max_uses>1")
         self.erasures = Erasures(path)
         with self.tx() as db:
             for e in self.erasures.read():
@@ -197,10 +201,16 @@ class Store:
             return db.execute("UPDATE %s SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL" % table, (t, key)).rowcount > 0
         if act == "forget_email":
             return db.execute("UPDATE testers SET email=NULL WHERE id=?", (key,)).rowcount > 0
-        db.execute("DELETE FROM mission_answers WHERE device IN (SELECT id FROM devices WHERE tester=?)", (key,))
-        if act == "leave":
+        if act == "report":
+            return db.execute("DELETE FROM reports WHERE tester=? AND id=?", (key, e["report"])).rowcount > 0
+        if act == "leave":  # what was sent after a later return stays: this runs again on every start
+            db.execute("DELETE FROM mission_answers WHERE t<=? AND device IN (SELECT id FROM devices WHERE tester=?)", (t, key))
+            db.execute("DELETE FROM reports WHERE tester=? AND received_ms<=?", (key, t))
+            for i in e["invitations"]:  # its label may be a name
+                db.execute("DELETE FROM invitations WHERE id=?", (i,))
             return db.execute("UPDATE testers SET tester_ms=NULL, grp='public', channel=? WHERE id=? AND tester_ms<=?",
                               (PLAY, key, t)).rowcount > 0
+        db.execute("DELETE FROM mission_answers WHERE device IN (SELECT id FROM devices WHERE tester=?)", (key,))
         db.execute("DELETE FROM reports WHERE tester=?", (key,))
         db.execute("DELETE FROM devices WHERE tester=?", (key,))
         db.execute("DELETE FROM invitations WHERE tester=?", (key,))
@@ -209,15 +219,20 @@ class Store:
         return db.execute("DELETE FROM testers WHERE id=?", (key,)).rowcount > 0
 
     # ---- invitations ---------------------------------------------------------------------------------------------
-    def create_invitation(self, label, grp="proches", channel="alpha", max_uses=2, days=30, tester=None,
+    def create_invitation(self, label, grp="proches", channel="alpha", max_uses=1, days=30, tester=None,
                           kind="invitation", from_device=None, ttl_ms=None):
-        """Returns (invitation, code). The code is shown once: only its hash is stored."""
+        """Returns (invitation, code). The code is shown once: only its hash is stored.
+
+        Only a group invitation has several uses, each one a different person. A personal link that is passed on, or opened
+        by someone else, must not open the first person's profile: another phone needs its owner (transfer, recovery code)
+        or a new invitation made for that tester.
+        """
         label = text(label, 60, required=True)
         if not GROUP_RE.match(grp or ""):
             raise Refused("bad_request")
         one_of(channel, CHANNELS + (PLAY,))
         one_of(kind, ("invitation", "group", "transfer"))
-        number(max_uses, 1, 100)
+        max_uses = number(max_uses, 1, 100) if kind == "group" else 1
         number(days, 1, 365)
         if tester and not self.one("SELECT id FROM testers WHERE id=?", tester):
             raise Refused("unknown_tester", 404)
@@ -277,11 +292,8 @@ class Store:
                 db.execute("INSERT INTO testers(id,name,email,grp,channel,created_ms,age_ms,tester_ms) VALUES(?,?,?,?,?,?,?,?)",
                            (tester, name or inv["label"], email, inv["grp"], inv["channel"], now, now, now))
                 if inv["kind"] == "invitation":
-                    # A personal invitation keeps leading to the same person: reinstalling, or a second phone.
+                    # Kept for the answer lost on the way, and for the erasure of the invitation with its owner.
                     db.execute("UPDATE invitations SET tester=? WHERE id=?", (tester, inv["id"]))
-            else:
-                db.execute("UPDATE testers SET name=coalesce(nullif(?,''),name), email=coalesce(?,email) WHERE id=?",
-                           (name, email, tester))
             if inv["kind"] == "transfer":
                 db.execute("UPDATE devices SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL", (now, inv["from_device"]))
             did = self._add_device(db, tester, inv["id"], install, key, version_code, platform and one_of(platform, PLATFORMS))
@@ -399,8 +411,14 @@ class Store:
         return self.device(device["id"])
 
     def leave(self, user):
-        """Out of the tester programme; the profile, its telemetry and its reports stay."""
-        return self._erase("leave", id=user)
+        """Out of the tester programme, reports, answers and invitations erased; the profile stays."""
+        with self.tx():
+            done = self._erase("leave", id=user, invitations=self._invitations_of(user))
+        self._truncate_log()
+        return done
+
+    def _invitations_of(self, user):
+        return [r["id"] for r in self.all("SELECT id FROM invitations WHERE tester=?", user)]
 
     @staticmethod
     def _age(declared):
@@ -510,11 +528,22 @@ class Store:
 
     def erase_tester(self, tid):
         """Right to erasure: the person, the devices, the reports and answers. The audit keeps ids, never names."""
-        with self.tx() as db:
-            own = db.execute("SELECT id FROM invitations WHERE tester=?", (tid,)).fetchall()
-            done = self._erase("erase", id=tid, invitations=[r["id"] for r in own])
+        with self.tx():
+            done = self._erase("erase", id=tid, invitations=self._invitations_of(tid), devices=[d["id"] for d in self.tester_devices(tid)])
         self._truncate_log()
         return done
+
+    def was_erased(self, device):
+        """The person of this phone was erased here, in the last 60 days. The id is random: it says nothing else."""
+        return device in self.erased_devices()
+
+    def erased_devices(self):
+        return {d for e in self.erasures.read() for d in e.get("devices", ())}
+
+    def find(self, who):
+        """The people behind an e-mail address or a user name, for a request that comes without a phone."""
+        return self.all("""SELECT id,username,name,email,created_ms,tester_ms,(SELECT count(*) FROM devices WHERE tester=testers.id) AS phones
+                           FROM testers WHERE lower(email)=lower(?) OR username_key=? ORDER BY created_ms""", who, codes.username_key(who))
 
     def export_tester(self, tid):
         t = self.one("SELECT id,username,name,email,grp,channel,created_ms,age_ms,tester_ms FROM testers WHERE id=?", tid)
@@ -523,7 +552,7 @@ class Store:
             "suspension": self.suspension(tid),
             "devices": self.all("SELECT id,platform,version_code,created_ms,last_seen_ms,revoked_ms FROM devices WHERE tester=?", tid),
             "reports": [self._report(r) for r in self.all("""SELECT id,t,category,source,comment,context,version_code,status,
-                         answer,fixed_in,screenshot IS NOT NULL AS has_screenshot FROM reports WHERE tester=?""", tid)],
+                         answer,fixed_in,consent,screenshot IS NOT NULL AS has_screenshot FROM reports WHERE tester=?""", tid)],
             "missions": self.all("""SELECT a.mission,a.result,a.comment,a.t FROM mission_answers a JOIN devices d
                          ON d.id=a.device WHERE d.tester=?""", tid),
         }
@@ -628,6 +657,9 @@ class Store:
         context = {} if body.get("context") is None else body["context"]
         if not isinstance(context, dict):
             raise Refused("bad_request")
+        consent = body.get("consent")  # version of the text agreed to for this very report, its picture included
+        if isinstance(consent, bool) or not isinstance(consent, int) or consent < 1:
+            raise Refused("consent_required")
         packed = json.dumps(context, ensure_ascii=False, separators=(",", ":"))
         if len(packed) > MAX_CONTEXT:
             raise Refused("too_large", 413)
@@ -635,7 +667,7 @@ class Store:
             raise Refused("bad_screenshot")
         row = (rid, device["id"], device["tester"], t, now, one_of(body.get("category"), CATEGORIES),
                one_of(body.get("source"), SOURCES, "form"), text(body.get("comment"), MAX_COMMENT), packed,
-               body.get("version_code") if isinstance(body.get("version_code"), int) else device["version_code"], screenshot)
+               body.get("version_code") if isinstance(body.get("version_code"), int) else device["version_code"], screenshot, consent)
         with self.tx() as db:
             if self.one("SELECT id FROM reports WHERE device=? AND id=?", device["id"], rid):
                 return False
@@ -643,7 +675,7 @@ class Store:
             if n >= MAX_REPORTS_PER_DAY:
                 raise Refused("too_many", 429)
             db.execute("""INSERT INTO reports(id,device,tester,t,received_ms,category,source,comment,context,version_code,
-                          screenshot) VALUES(?,?,?,?,?,?,?,?,?,?,?)""", row)
+                          screenshot,consent) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""", row)
         return True
 
     @staticmethod
@@ -651,6 +683,14 @@ class Store:
         r = dict(r)
         r["context"] = json.loads(r["context"])
         return r
+
+    def erase_report(self, user, rid):
+        if not self.one("SELECT id FROM reports WHERE tester=? AND id=?", user, rid):
+            return False
+        with self.tx():
+            done = self._erase("report", id=user, report=rid)
+        self._truncate_log()
+        return done
 
     def my_reports(self, device):
         """What the tester sees of their own reports: their words and what became of them."""
@@ -782,13 +822,18 @@ class Store:
         return self.all("""SELECT id,hint,kind,label,tester,grp,channel,max_uses,uses,created_ms,expires_ms,revoked_ms
                            FROM invitations WHERE kind!='transfer' ORDER BY created_ms DESC""")
 
-    def purge(self):
+    def purge(self, forget=lambda device: True):
         """Screenshots go 90 days after a report is closed, reports after a year, dead invitations after 90 days.
 
         An access unused for a year is withdrawn; withdrawn accesses go after 30 days, once the telemetry has cut its side
-        (server.clean_revoked), and a tester with no access left goes with the last one.
+        (server.clean_revoked) and [forget] says it holds nothing more of that phone: this row is the only link between a
+        person and what the phone had sent. A tester with no access left goes with the last one.
         """
-        now = self.clock()
+        now, gone = self.clock(), []
+        for d in self.all("SELECT * FROM devices WHERE revoked_ms<? AND telemetry_client IS NULL", now - REVOKED_DAYS * DAY_MS):
+            if not forget(d):
+                break  # the telemetry is away: next time
+            gone.append(d)
         with self.tx() as db:
             db.execute("UPDATE reports SET screenshot=NULL WHERE closed_ms<?", (now - 90 * DAY_MS,))
             n = db.execute("DELETE FROM reports WHERE received_ms<?", (now - 365 * DAY_MS,)).rowcount
@@ -798,8 +843,6 @@ class Store:
             db.execute("DELETE FROM audit WHERE t<?", (now - 365 * DAY_MS,))
             db.execute("UPDATE devices SET revoked_ms=? WHERE revoked_ms IS NULL AND coalesce(last_seen_ms,created_ms)<?",
                        (now, now - INACTIVE_DAYS * DAY_MS))
-            gone = db.execute("SELECT id,tester FROM devices WHERE revoked_ms<? AND telemetry_client IS NULL",
-                              (now - REVOKED_DAYS * DAY_MS,)).fetchall()
             for d in gone:
                 db.execute("DELETE FROM mission_answers WHERE device=?", (d["id"],))
                 db.execute("DELETE FROM devices WHERE id=?", (d["id"],))

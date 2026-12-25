@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
+  <!-- Only the places the person keeps. Not settings.ini: the core writes there the last searches, addresses included,
+       and the part of the map last shown. -->
   <include domain="file" path="bookmarks/"/>
-  <include domain="file" path="settings.ini"/>
 </full-backup-content>

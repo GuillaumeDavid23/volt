@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import app.organicmaps.BuildConfig
+import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
 import fr.hexoria.volt.app.update.VoltUpdates
@@ -84,9 +85,8 @@ object VoltTesters {
         adopt(context, client.enroll(code, name, email, age15, installation(context)))
 
     /** The same invitation, for a phone that already has a profile: nothing else changes. Blocking. */
-    fun join(context: Context, code: String): TesterReply = call(context) { login, key -> join(login, key, code) }
-        .also { reply ->
-            val m = (reply as? TesterReply.Ok)?.value as? Map<*, *> ?: return@also
+    fun join(context: Context, code: String): TesterReply =
+        call(context, request = { login, key -> join(login, key, code) }) { m ->
             keep(context, m)
             openFiles(context)
             start(context)
@@ -103,12 +103,14 @@ object VoltTesters {
     private fun start(context: Context) = main.post {
         VoltTelemetryHost.apply()
         VoltUpdates.applyMapsCredentials(context.applicationContext)
+        // The access opens the search files of the maps already on the phone.
+        VoltOfflineDownload.accessGranted(context)
         VoltUpdates.schedule(context.applicationContext)
         schedule(context.applicationContext)
     }
 
     /** Keeps the access, encrypted, with nothing shared yet. */
-    internal fun save(context: Context, access: TesterAccess) {
+    internal fun save(context: Context, access: TesterAccess) = synchronized(identity) {
         TelemetryPrefs(context).run {
             deviceToken = "" // asked for with the first level chosen, see [openTelemetry]
             // A choice made for another access, or by hand before, is not a choice for this one.
@@ -118,6 +120,7 @@ object VoltTesters {
             device = access.device
             key = access.key
             accessEnded = false
+            closeWithdrawals()
         }
         // A profile alone opens no private file: an access typed by hand before must keep working.
         if (access.user?.tester != false) openFiles(context)
@@ -142,12 +145,22 @@ object VoltTesters {
         UpdateChannel.of(profile.channel)?.takeIf { profile.channel != store.profile?.channel }
             ?.let { VoltUpdates.prefs(context).channel = it }
         store.profile = profile
+        val before = store.user?.tester
         store.user = user
+        if (user?.tester == true && before == false) TelemetryPrefs(context).joinedProgramme()
+        if (user?.tester == false && before == true) stopTestSharing(context) // here, or on another phone
         store.lastSyncMs = System.currentTimeMillis()
         VoltSuspension.tell(context, user?.suspension)
     }
 
     // ---- consent ---------------------------------------------------------------------------------------------------
+
+    /** Out of the programme: the sharing chosen for it stops, the one chosen before it goes on (IDENTITY.md §6). */
+    private fun stopTestSharing(context: Context) {
+        TelemetryPrefs(context).leftProgramme(System.currentTimeMillis())
+        main.post { VoltTelemetryHost.apply() }
+        send(context)
+    }
 
     fun levels(context: Context): Set<ConsentLevel> = TelemetryPrefs(context).levels.orEmpty()
 
@@ -156,6 +169,7 @@ object VoltTesters {
      * then tells the server as soon as it can be reached. [erase]: also delete there what the withdrawn levels sent.
      */
     fun setLevels(context: Context, levels: Set<ConsentLevel>, erase: Boolean) {
+        if (leaving(context)) return
         TelemetryPrefs(context).setLevels(levels, System.currentTimeMillis(), erase)
         VoltTelemetryHost.apply()
         send(context)
@@ -170,17 +184,45 @@ object VoltTesters {
         return true
     }
 
+    /** Takes back one report and its screenshot, erased from the server. Blocking. */
+    fun eraseReport(context: Context, id: String): Boolean =
+        call(context) { login, key -> eraseReport(login, key, id) } is TesterReply.Ok
+
     fun waitingReports(context: Context): Int = outbox(context).pending().size
 
     // ---- exchanges with the server ---------------------------------------------------------------------------------
 
-    /** One call with this phone's access. A refused access ends the participation until a new invitation. Blocking. */
-    fun <T : Any> call(context: Context, request: TesterClient.(login: String, key: String) -> T): T {
-        val store = TesterStore(context)
-        val reply = client.request(store.device, store.key)
-        if (reply is TesterReply.Refused && reply.status == HttpURLConnection.HTTP_UNAUTHORIZED) end(context)
+    /** The access of this phone at one moment: an answer only counts for the access that asked. */
+    internal data class Access(val device: String, val key: String)
+
+    /** Held while the access is made, replaced or forgotten, and while an answer is applied; never during a request. */
+    private val identity = Any()
+
+    internal fun access(context: Context) = TesterStore(context).run { Access(device, key) }
+
+    /**
+     * One call with this phone's access. A refused access ends the participation until a new invitation. [apply] gets
+     * the object the server answers. An answer that comes once the access was replaced or forgotten changes nothing
+     * here, and reads as no answer. Blocking.
+     */
+    internal fun call(
+        context: Context,
+        access: Access = access(context),
+        request: TesterClient.(login: String, key: String) -> TesterReply,
+        apply: (Map<*, *>) -> Unit = {},
+    ): TesterReply {
+        if (access(context) != access) return TesterReply.Unreachable
+        val reply = client.request(access.device, access.key)
+        synchronized(identity) {
+            if (access(context) != access) return TesterReply.Unreachable
+            if (reply is TesterReply.Refused && reply.status == HttpURLConnection.HTTP_UNAUTHORIZED) end(context)
+            ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.let(apply)
+        }
         return reply
     }
+
+    fun call(context: Context, request: TesterClient.(login: String, key: String) -> TesterReply): TesterReply =
+        call(context, access(context), request)
 
     /** Revoked: collection stops and nothing waiting is kept. Navigation, places and settings stay as they are. */
     private fun end(context: Context) {
@@ -194,25 +236,36 @@ object VoltTesters {
     /** Reads the profile (held versions, missions) and sends what waits. Blocking; false when something remains. */
     fun sync(context: Context): Boolean {
         if (!active(context)) return true
-        val reply = call(context) { login, key -> sync(login, key, BuildConfig.VERSION_CODE) }
-        if (reply is TesterReply.Ok) {
-            val m = reply.value as? Map<*, *> ?: return false
+        val leaving = leaving(context)
+        val settled = settle(context)
+        if (leaving || !settled) return settled
+        var kept = false
+        call(context, request = { login, key -> sync(login, key, BuildConfig.VERSION_CODE) }) { m ->
             keep(context, m)
+            kept = true
             // Erased from another phone of the same user: nothing more leaves this one either.
             if (m["telemetry"] == false && TelemetryPrefs(context).deviceToken.isNotEmpty()) telemetryErased(context)
         }
-        return reply is TesterReply.Ok && flush(context)
+        return kept && flush(context)
     }
 
     /** Contests the suspension of this user. Blocking. */
     fun appeal(context: Context, message: String): TesterReply =
-        call(context) { login, key -> appeal(login, key, message) }
-            .also { reply -> ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.let { keep(context, it) } }
+        call(context, request = { login, key -> appeal(login, key, message) }) { keep(context, it) }
 
     private fun flush(context: Context): Boolean {
+        if (leaving(context)) return settle(context)
+        if (!settle(context)) {
+            VoltTelemetryHost.sendChoice(context) // the levels kept go on: the server must know the others stopped
+            return false
+        }
         // Suspended: the reports wait on the phone, and a withdrawal still reaches the telemetry.
         if (TesterStore(context).user?.suspension != null) return VoltTelemetryHost.sendChoice(context)
-        val reports = outbox(context).flush { body -> call(context) { login, key -> report(login, key, body) } }
+        // What this access wrote leaves with it only.
+        val access = access(context)
+        val reports = outbox(context).flush { body ->
+            call(context, access, request = { login, key -> report(login, key, body) })
+        }
         return openTelemetry(context) && VoltTelemetryHost.sendChoice(context) && reports
     }
 
@@ -220,10 +273,14 @@ object VoltTesters {
     private fun openTelemetry(context: Context): Boolean {
         val prefs = TelemetryPrefs(context)
         if (prefs.levels.isNullOrEmpty() || prefs.deviceToken.isNotEmpty()) return true
-        val reply = call(context) { login, key -> openTelemetry(login, key) }
-        val token = ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.get("telemetry_token") as? String
-        token?.let { prefs.deviceToken = it }
-        return token != null
+        var opened = false
+        call(context, request = { login, key -> openTelemetry(login, key) }) { m ->
+            (m["telemetry_token"] as? String)?.let {
+                prefs.deviceToken = it
+                opened = true
+            }
+        }
+        return opened
     }
 
     private fun telemetryErased(context: Context) {
@@ -235,26 +292,91 @@ object VoltTesters {
         main.post { VoltTelemetryHost.apply() }
     }
 
-    /** Deletes the measurements of all this user's phones and stops the sharing; the rest stays. See [eraseAll]. */
-    fun eraseTelemetry(context: Context, done: (Boolean) -> Unit) {
-        val app = context.applicationContext
-        background({
-            (call(app) { login, key -> eraseTelemetry(login, key) } is TesterReply.Ok)
-                .also { if (it) telemetryErased(app) }
-        }, done)
-    }
+    // ---- taking back -----------------------------------------------------------------------------------------------
+
+    /**
+     * Deletes the measurements of all this user's phones; the rest stays. This phone stops sharing at once, whatever
+     * the server answers. [done], on the main thread: false when the server did not confirm; it is then asked again
+     * by itself, see [TesterStore.withdrawals].
+     */
+    fun eraseTelemetry(context: Context, done: (Boolean) -> Unit) = withdraw(context, Withdrawal.TELEMETRY, done)
 
     /**
      * Leaves the programme and keeps the profile. Only for a user who has a name: for anyone else the server erases
-     * everything, which is what [eraseAll] says it does.
+     * everything, which is what [eraseAll] says it does. Same [done] as [eraseTelemetry].
      */
-    fun leaveProgramme(context: Context, done: (Boolean) -> Unit) {
+    fun leaveProgramme(context: Context, done: (Boolean) -> Unit) = withdraw(context, Withdrawal.PROGRAMME, done)
+
+    /**
+     * Deletes everything the servers hold about this tester, telemetry included, then leaves the programme here.
+     * The access is kept until the server confirms: nothing else could ask again. Same [done] as [eraseTelemetry].
+     */
+    fun eraseAll(context: Context, done: (Boolean) -> Unit) = withdraw(context, Withdrawal.ALL, done)
+
+    /** The deletion of everything was asked for and the server did not confirm it yet: nothing else may start. */
+    fun leaving(context: Context): Boolean = Withdrawal.ALL in TesterStore(context).withdrawals
+
+    private fun withdraw(context: Context, what: Withdrawal, done: (Boolean) -> Unit) {
         val app = context.applicationContext
+        TesterStore(app).run { withdrawals += what }
+        TelemetryPrefs(app).run {
+            val now = System.currentTimeMillis()
+            if (what == Withdrawal.PROGRAMME) {
+                stopTestLevels(now)
+            } else {
+                setLevels(emptySet(), now, erase = false)
+                // Without its token this phone cannot send, even if a level is chosen before the server confirms.
+                deviceToken = ""
+                resetSalt()
+            }
+        }
+        VoltTelemetryHost.apply()
         background({
-            val m = (call(app) { login, key -> leaveProgramme(login, key) } as? TesterReply.Ok)?.value as? Map<*, *>
-            m?.let { left(app, it) }
-            m != null
-        }, done)
+            if (what != Withdrawal.TELEMETRY) outbox(app).clear()
+            settle(app)
+        }) { confirmed ->
+            if (!confirmed && active(app)) send(app)
+            done(confirmed)
+        }
+    }
+
+    /** Asks the server for what was withdrawn and is not confirmed yet. Blocking; true when nothing waits. */
+    internal fun settle(context: Context): Boolean {
+        val access = access(context)
+        val waiting = TesterStore(context).withdrawals
+        return if (Withdrawal.ALL in waiting) {
+            ask(context, access, Withdrawal.ALL)
+        } else {
+            waiting.all { ask(context, access, it) }
+        }
+    }
+
+    private fun ask(context: Context, access: Access, what: Withdrawal): Boolean {
+        var confirmed = false
+        val request: TesterClient.(String, String) -> TesterReply = { login, key ->
+            when (what) {
+                Withdrawal.TELEMETRY -> eraseTelemetry(login, key)
+                Withdrawal.PROGRAMME -> leaveProgramme(login, key)
+                Withdrawal.ALL -> erase(login, key)
+            }
+        }
+        call(context, access, request) { answer ->
+            confirmed = true
+            if (what == Withdrawal.ALL || (what == Withdrawal.PROGRAMME && answer["erased"] == true)) {
+                main.post { erased(context, access) }
+            } else {
+                TesterStore(context).run { withdrawals -= what }
+                if (what == Withdrawal.PROGRAMME) left(context, answer)
+            }
+        }
+        return confirmed
+    }
+
+    /** The server confirmed that [access] and all it held are gone: only that access is forgotten here. */
+    private fun erased(context: Context, access: Access) = synchronized(identity) {
+        if (access(context) != access) return
+        TesterStore(context).withdrawals = emptySet() // confirmed
+        leave(context)
     }
 
     internal fun left(context: Context, answer: Map<*, *>) {
@@ -266,20 +388,8 @@ object VoltTesters {
         }
     }
 
-    /**
-     * Deletes everything the servers hold about this tester, telemetry included, then leaves the programme here.
-     * [done], on the main thread: false when a server did not confirm, and then nothing changed.
-     */
-    fun eraseAll(context: Context, done: (Boolean) -> Unit) {
-        val app = context.applicationContext
-        background({ call(app) { login, key -> erase(login, key) } is TesterReply.Ok }) { erased ->
-            if (erased) leave(app)
-            done(erased)
-        }
-    }
-
     /** Leaves the programme on this phone: the access, the sharing and what waits are deleted. Main thread. */
-    fun leave(context: Context) {
+    fun leave(context: Context) = synchronized(identity) {
         val app = context.applicationContext
         TelemetryPrefs(app).forgetTester()
         VoltUpdates.prefs(app).run {

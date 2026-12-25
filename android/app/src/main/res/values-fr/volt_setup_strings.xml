@@ -46,5 +46,5 @@
   <string name="volt_setup_no_vehicle">Ajoutez d’abord votre voiture dans Mes véhicules : VoltNav doit connaître le modèle pour lire sa batterie.</string>
   <string name="volt_setup_no_profile">VoltNav ne sait pas encore lire la batterie de ce modèle en OBD2. L’application fonctionne sans : saisissez le niveau affiché au tableau de bord.</string>
   <string name="volt_setup_open_garage">Ouvrir Mes véhicules</string>
-  <string name="volt_setup_advanced">Configuration avancée (adaptateurs génériques, laboratoire OBD2)</string>
+  <string name="volt_setup_advanced">Un autre adaptateur</string>
 </resources>

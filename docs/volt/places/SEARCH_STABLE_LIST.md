@@ -39,17 +39,27 @@ Model in `libs/ev` (pure Kotlin, shared with iOS): `fr.hexoria.volt.ev.search.St
 - a batch of an older search is ignored, local or online;
 - the first batch waits at most 120 ms for the next one (the packs answer first, the maps a few tens of ms
   later), then is shown; the last batch is shown at once;
-- once a row has been in the first 3 places for 300 ms, it keeps its place for this search; better results found
-  later go below it;
 - online rows go after the local ones, without what the list already has (`SearchDedup`), and never move a local
   row;
+- until the engine's last batch, nothing shown moves or goes: shown rows keep their order (with their newest data)
+  and new rows come below; the last batch applies the engine's order once (an empty or partial batch blanked the
+  list on the emulator on 23/12, and rows were reordered three times while typing). No row is pinned against the
+  last batch: pinning the first 3 rows after 300 ms put the town « abbeville » 4th on the phone (23/12), behind
+  shops from the packs that answered before the maps, while the engine ranks it first;
+- rows of the shorter text that the new search does not give go below what it found at its first batch with rows
+  (« AB Pêche » for « abbe » stayed first until the end, emulator 23/12);
+- before the end, a shown row stays in place when the engine gives the same place under another row: same key, else
+  `SearchDedup.same`, else the only row of the same name within 1 km (a Places commune and the map's town lie a few
+  hundred metres apart); with two namesakes nearby, none stands for it;
+- the skeleton stays until rows are shown, since the first batch may be held (an empty screen of 133 ms appeared
+  between them);
 - while the finger is on the list, nothing changes; the latest state is applied on release;
 - `rowAt(index)` gives the row shown, so a touch selects what the user saw.
 
-Six JVM tests (`StableResultsTest`): late online answer, answers of a replaced query, duplicates across sources and
+JVM tests (`StableResultsTest`): late online answer, answers of a replaced query, duplicates across sources and
 batches (same place, same and different house numbers), the row under the finger during an update, the first hold
-and settled rows, offline and narrowing. The three timings (120 ms, 3 rows, 300 ms) are starting values, to be
-checked on the phone, not measured yet.
+and the engine's last order, offline and narrowing, empty and partial batches, the town arriving with the maps after
+the packs' shops (« abbeville », phone 23/12). The 120 ms first hold is a starting value, not measured yet.
 
 Wiring in the app (`fr.hexoria.volt.app.search.VoltSearchList`, hooks in `SearchFragment.java` and
 `SearchAdapter.java`; compiled and style-checked, not yet run on an emulator or a phone):
@@ -59,8 +69,9 @@ Wiring in the app (`fr.hexoria.volt.app.search.VoltSearchList`, hooks in `Search
    120 ms main-thread timer calls `tick`. A new search starts a new generation and keeps the rows still shown
    after `narrowTo`. Row key: the Java `SearchResult` carries no feature id, so type, folded name, folded
    suggestion and position rounded to about 10 m.
-2. `SearchAdapter.submit` applies `DiffUtil` on that key instead of `notifyDataSetChanged`; change animations are
-   off, so a row whose data was refreshed in place does not fade.
+2. `SearchAdapter.submit` applies `DiffUtil` on that key instead of `notifyDataSetChanged`. The list has no item
+   animator: the default one fades removed rows out before the new ones fade in, which showed an empty list for
+   about 120 ms when rows were replaced (emulator, 23/12).
 3. An `OnItemTouchListener` holds the list from ACTION_DOWN and releases it after the click that UP may start;
    dragging and flinging hold it too. A click takes the row's current position: an online row goes to
    `VoltOnlineSearch.show`, a local one to `selectShownResult` with its index in the engine's latest results,

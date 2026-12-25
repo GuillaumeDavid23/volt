@@ -164,8 +164,10 @@
     <item name="backgroundTint">?cardBackground</item>
   </style>
 
-  <style name="MwmWidget.ToolbarStyle" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar">
-    <item name="android:background">?colorPrimary</item>
+  <!-- Volt: the app bar takes the colors of the screen (light by day, night blue at night), not a dark band. -->
+  <style name="MwmWidget.ToolbarStyle" parent="ThemeOverlay.MaterialComponents.ActionBar">
+    <item name="android:background">?windowBackgroundForced</item>
+    <item name="android:elevation">0dp</item>
     <item name="android:displayOptions">homeAsUp|showTitle</item>
     <item name="contentInsetStart">0dp</item>
     <item name="android:titleTextAppearance">@style/Volt.TextAppearance.Toolbar</item>
@@ -185,10 +187,11 @@
     <item name="android:elevation">0dp</item>
   </style>
 
-  <style name="MwmWidget.ToolbarTheme" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar">
+  <style name="MwmWidget.ToolbarTheme" parent="ThemeOverlay.MaterialComponents.ActionBar">
     <item name="android:gravity">center_vertical</item>
-    <item name="colorAccent">@android:color/white</item>
-    <item name="iconTint">@color/white_primary</item>
+    <item name="colorControlNormal">?android:textColorPrimary</item>
+    <item name="iconTint">?android:textColorPrimary</item>
+    <item name="actionMenuTextColor">?android:textColorPrimary</item>
     <item name="actionButtonStyle">@style/AppTheme.Widget.ActionButton</item>
     <item name="actionMenuTextAppearance">@style/MwmTextAppearance.Body1</item>
   </style>
@@ -207,9 +210,9 @@
 
   <style
     name="MwmWidget.ToolbarTheme.DownButton"
-    parent="ThemeOverlay.MaterialComponents.Dark.ActionBar">
+    parent="ThemeOverlay.MaterialComponents.ActionBar">
     <item name="android:gravity">center_vertical</item>
-    <item name="colorAccent">@android:color/white</item>
+    <item name="colorControlNormal">?android:textColorPrimary</item>
     <item name="android:homeAsUpIndicator">@drawable/ic_down</item>
   </style>
 

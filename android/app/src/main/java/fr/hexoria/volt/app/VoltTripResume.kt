@@ -2,22 +2,36 @@ package fr.hexoria.volt.app
 
 import android.app.Activity
 import android.content.Context
+import android.location.Location
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.widget.Toast
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.Map
+import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.location.LocationListener
+import app.organicmaps.sdk.location.LocationState
+import app.organicmaps.sdk.location.LocationState.NOT_FOLLOW_NO_POSITION
+import app.organicmaps.sdk.location.LocationState.PENDING_POSITION
+import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.maps.VoltNoMap
+import fr.hexoria.volt.app.ui.VoltResumeSheet
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.ChargeSessions
 import fr.hexoria.volt.ev.trip.OpenSession
+import fr.hexoria.volt.ev.trip.RestoredRoute
+import fr.hexoria.volt.ev.trip.ResumeCard
 import fr.hexoria.volt.ev.trip.ResumeLevel
 import fr.hexoria.volt.ev.trip.ResumeLevelHold
+import fr.hexoria.volt.ev.trip.ResumeOrigin
 import fr.hexoria.volt.ev.trip.ResumePlan
 import fr.hexoria.volt.ev.trip.ResumePolicy
 import fr.hexoria.volt.ev.trip.RouteState
@@ -25,20 +39,19 @@ import fr.hexoria.volt.ev.trip.SavedRoutePoints
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.SnapshotStore
 import fr.hexoria.volt.ev.trip.StartupAction
+import fr.hexoria.volt.ev.trip.TripIds
 import fr.hexoria.volt.ev.trip.TripKeeper
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import fr.hexoria.volt.ev.trip.supersededBy
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 
 /**
  * Smart resume of an interrupted trip (Waze-like). While guiding, the trip is saved every minute and at each event
  * (start, charge, end) in a neutral JSON ([TripSnapshot]), next to the route points Organic Maps already saves.
  * At the next start, [TripKeeper.startup] decides: a trip still running (the process survived) is simply shown; a
  * finished, expired or obviously different one is forgotten; a kept one comes back in planning; otherwise a card
- * offers « Reprendre votre trajet vers … ? ». Nothing ever starts the guidance at launch: after a
- * system kill or a crash, only « Reprendre » does, and only if the guidance was running at the kill ([ResumePlan]).
+ * offers « Reprendre votre trajet vers … ? ». « Reprendre » only brings the trip back in planning: the guidance
+ * starts when the driver taps « Démarrer » on the plan then shown, never by itself nor later for an earlier tap.
  *
  * Every transition goes through [TripKeeper] (pure, `libs/ev`): the snapshot is written again after each one and
  * deleted only by an explicit end; Organic Maps' route points are written again after each restore (loading consumes
@@ -61,23 +74,20 @@ object VoltTripResume {
     private val periodic = object : Runnable {
         override fun run() {
             touch()
-            // A charge of this trip opened during the guidance stays a charge: a resume never restarts the guidance.
-            val charging = keeper.snapshot()?.takeIf { it.status == TripSnapshot.Status.CHARGING }
-            save(charging?.status ?: TripSnapshot.Status.DRIVING, keepFlags = charging)
+            appContext?.let { save(guidedStatus(it)) }
             main.postDelayed(this, SAVE_EVERY_MS)
         }
     }
 
     private val store = object : SnapshotStore {
-        override fun read(): String? = prefs()?.getString(KEY, null)
+        override fun read(): String? = appContext?.let { VoltSavedState.string(it, KEY) }
 
-        // commit(): the next line of code may be a crash, the save must be on disk.
         override fun write(json: String) {
-            prefs()?.edit()?.putString(KEY, json)?.commit()
+            appContext?.let { VoltSavedState.put(it, KEY to json) }
         }
 
         override fun clear() {
-            prefs()?.edit()?.remove(KEY)?.commit()
+            appContext?.let { VoltSavedState.put(it, KEY to null) }
         }
     }
 
@@ -88,15 +98,21 @@ object VoltTripResume {
 
         override fun saveAsOrganicMaps() = RoutingController.get().saveRoute()
 
-        override fun restore() = RoutingController.get().restoreRoute()
+        override fun restore(): RestoredRoute? {
+            val end = if (RoutingController.get().restoreRoute()) routeFinish() else null
+            return end?.let { RestoredRoute(it, savedStops().filterNot { s -> s.passed }.map { s -> s.lat to s.lon }) }
+        }
 
         override fun delete() = RoutingController.get().deleteSavedRoute()
     }
 
-    private val keeper = TripKeeper(store, points)
+    private var keeper = TripKeeper(store, points)
 
     /** `Framework.nativeSaveRoutePoints`, replaced by JVM tests (a native method cannot be mocked). */
     internal var saveRoutePointsNow: () -> Unit = { Framework.nativeSaveRoutePoints() }
+
+    /** `Framework.nativeGetRoutePoints`, replaced by JVM tests. */
+    internal var routePoints: () -> Array<RouteMarkData> = { Framework.nativeGetRoutePoints() }
 
     private const val KEY_ALIVE = "volt_alive_ms"
     private const val ALIVE_EVERY_MS = 60_000L
@@ -106,8 +122,13 @@ object VoltTripResume {
     private var processStartMs = 0L
     private var lastTouchMs = 0L
 
-    /** Robolectric: the stores without the routing listeners (each test has its own application). */
+    /** Robolectric: a new process, with the stores but without the routing listeners. */
     internal fun useContextForTests(context: Context?) {
+        keeper = TripKeeper(store, points)
+        levelHold = null
+        waiting = null
+        fromPosition = null
+        resumed = false
         appContext = context?.applicationContext
     }
 
@@ -119,7 +140,12 @@ object VoltTripResume {
         previousAliveMs = prefs()?.getLong(KEY_ALIVE, 0L)?.takeIf { it > 0 }
         touch()
         RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }
-        RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
+        RoutingController.get().addRouteBuiltListener(
+            object : RoutingController.RouteBuiltListener {
+                override fun onRouteBuilt() = this@VoltTripResume.onRouteBuilt()
+            },
+        )
+        RoutingController.setStartGuard { mayStart() }
     }
 
     /**
@@ -128,7 +154,10 @@ object VoltTripResume {
      * ([StartupAction.RestorePlanning]).
      */
     @JvmStatic
-    fun onKeepRoute() = keeper.keepRoute()
+    fun onKeepRoute() {
+        resumed = false
+        keeper.keepRoute(savedStops())
+    }
 
     /** Replaces Organic Maps' save of the route points in MwmActivity.onSaveInstanceState. */
     @JvmStatic
@@ -140,8 +169,14 @@ object VoltTripResume {
      */
     @JvmStatic
     fun onPlanningClosed() {
-        if (!keeper.planningClosed()) return
+        val live = keeper.tripRoute
+        // « Votre trajet reste enregistré » was told: closing the plan without a route does not erase it.
+        val ended = keeper.planningClosed(keep = VoltRouteFailure.toldSaved)
+        if (!live) return
+        VoltRouteFailure.forget()
+        stopWaiting()
         levelHold = null
+        if (!ended) return
         appContext?.let { VoltDriverChoices.clear(it) }
     }
 
@@ -168,20 +203,92 @@ object VoltTripResume {
 
     /** A built planning is written at once; a route planned to another destination replaces the interrupted trip. */
     private fun onRouteBuilt() {
-        val finish = Framework.nativeGetRoutePoints().lastOrNull { it.mPointType == RouteMarkType.Finish }
-        keeper.routeBuilt(routeState(), finish?.let { it.mLat to it.mLon })
+        VoltRouteFailure.onRouteBuilt()
+        keeper.routeBuilt(routeState(), routeFinish(), savedStops())
     }
+
+    /** « Réessayer »: from the present position when it is known, else from the same start. */
+    internal fun retry(context: Context) {
+        if (resumedTripId() == null) return
+        startFromHere(context)
+        val c = RoutingController.get()
+        if (!c.isPlanning || c.isBuilding || routeBuilding()) return
+        val here = MwmApplication.from(context).locationHelper.savedLocation
+        if (here != null && origin(here) == ResumeOrigin.Step.REBUILD) {
+            val title = context.getString(app.organicmaps.sdk.R.string.core_my_position)
+            replaceStart(title, here.latitude, here.longitude)
+        }
+        c.checkAndBuildRoute()
+    }
+
+    /** The trip whose route is planned after « Reprendre » (or restored at start); null once it is guided or over. */
+    internal fun resumedTripId(): String? = if (resumed && keeper.tripRoute) keeper.snapshot()?.tripId else null
+
+    private var resumed = false
+
+    /** A resumed trip whose route does not start from the car, or not surely: its position is old or unknown. */
+    @JvmStatic
+    fun waitsForPosition(): Boolean = resumedTripId() != null && !routeStartsHere()
+
+    /**
+     * « Start » on the phone or in the car. Refused while the plan is still being worked out, and for a resumed trip
+     * until its route starts from the car: the driver taps again on the plan then shown. A tap is never kept for later.
+     */
+    internal fun mayStart(): Boolean {
+        val ctx = appContext ?: return true
+        val refused = when {
+            VoltTripPrep.isWorking() -> R.string.volt_start_preparing
+
+            waitsForPosition() -> {
+                startFromHere(ctx)
+                R.string.volt_resume_waiting
+            }
+
+            else -> return true
+        }
+        Toast.makeText(ctx, refused, Toast.LENGTH_LONG).show()
+        return false
+    }
+
+    /**
+     * The guidance of [tripId] starts with a session open. The car left the charger while the route was prepared: the
+     * charge is over. It is still there: it charges, for this trip from now on. Another trip's (or none's) with
+     * nothing known of the car is over, the car is driving (N3).
+     */
+    private fun settleCharge(ctx: Context, tripId: String) {
+        val session = VoltChargeStore.openSession(ctx) ?: return
+        val otherTrip = ChargeSessions.closeAtGuidanceStart(session, tripId)
+        when {
+            VoltLevelQuestions.closeIfLeft(ctx, sameTrip = !otherTrip) -> Unit
+            !otherTrip -> Unit
+            VoltLevelQuestions.stillAtCharger(ctx) -> VoltChargeStore.adopt(ctx, tripId)
+            else -> VoltChargeStore.end(ctx, null)
+        }
+    }
+
+    /** At start: a trip saved as driving while its charge is open (written apart by older versions) charges. */
+    internal fun reconcileCharge(ctx: Context) {
+        val trip = keeper.snapshot() ?: return
+        val session = VoltChargeStore.openSession(ctx) ?: return
+        if (session.tripId == trip.tripId && !trip.charging) keeper.charging(true, session, now())
+    }
+
+    /** While guiding: a charge of this trip stays one as long as it is open, so a resume never starts by itself. */
+    private fun guidedStatus(ctx: Context): TripSnapshot.Status =
+        if (ChargeSessions.belongsTo(VoltChargeStore.openSession(ctx), keeper.snapshot())) {
+            TripSnapshot.Status.CHARGING
+        } else {
+            TripSnapshot.Status.DRIVING
+        }
 
     private fun onNavigation(active: Boolean) {
         main.removeCallbacks(periodic)
         val ctx = appContext ?: return
         if (active) {
-            save(TripSnapshot.Status.DRIVING, started = true)?.let { trip ->
-                // A session left open by another trip (or by none) is over: the car is driving (N3).
-                val tripId = trip.tripId
-                if (tripId != null && ChargeSessions.closeAtGuidanceStart(VoltChargeStore.openSession(ctx), tripId)) {
-                    VoltChargeStore.end(ctx, null)
-                }
+            // Written together: a death in between never leaves the trip driving with a charge open.
+            VoltSavedState.together(ctx) {
+                save(guidedStatus(ctx), started = true)?.tripId?.let { settleCharge(ctx, it) }
+                guidedStatus(ctx).takeIf { it != keeper.snapshot()?.status }?.let { save(it) }
             }
             main.postDelayed(periodic, SAVE_EVERY_MS)
             return
@@ -203,9 +310,14 @@ object VoltTripResume {
     @JvmStatic
     fun liveTripId(): String? = keeper.liveTripId()
 
+    /** A trip is under way, or waits to be offered again. */
+    internal fun hasTrip(): Boolean = keeper.snapshot() != null
+
     /** Called by the charging screen when a session of [tripId] starts or ends. */
     @JvmStatic
-    fun onCharging(started: Boolean, tripId: String?) = keeper.charging(started, OpenSession(tripId), now())
+    fun onCharging(started: Boolean, tripId: String?) {
+        keeper.charging(started, OpenSession(tripId), now())
+    }
 
     /**
      * Something the trip depends on changed (stops replaced or taken off, vehicle, charging choices, level): the
@@ -215,7 +327,7 @@ object VoltTripResume {
     fun onTripChanged() {
         val last = keeper.snapshot() ?: return
         if (last.status != TripSnapshot.Status.DRIVING && last.status != TripSnapshot.Status.CHARGING) return
-        val finish = Framework.nativeGetRoutePoints().lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return
+        val finish = routePoints().lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return
         if (last.supersededBy(finish.mLat, finish.mLon)) return
         save(last.status, keepFlags = last)
     }
@@ -236,26 +348,34 @@ object VoltTripResume {
     @JvmStatic
     fun closedSince(minGapMs: Long): Long? = previousAliveMs?.takeIf { processStartMs - it > minGapMs }
 
+    private fun savedStops(points: Array<RouteMarkData> = routePoints()): List<SavedStop> =
+        points.filter { it.mPointType == RouteMarkType.Intermediate }.map {
+            SavedStop(it.mLat, it.mLon, it.mTitle.orEmpty(), VoltAutoStops.entry(it)?.stationId, it.mIsPassed)
+        }
+
     private fun save(
         status: TripSnapshot.Status,
         started: Boolean = false,
         keepFlags: TripSnapshot? = null,
     ): TripSnapshot? {
         val ctx = appContext ?: return null
-        val points = Framework.nativeGetRoutePoints()
+        val points = routePoints()
         val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return null
         // Organic Maps' own copy of the route points, so a crash keeps them too (it saves them only when paused).
         if (RoutingController.get().isNavigating) RoutingController.get().saveRoute()
         val position = MwmApplication.from(ctx).locationHelper.savedLocation
         val battery = VoltVehicle.snapshot().battery
         val info = RoutingController.get().cachedRoutingInfo
-        val (pinned, excluded) = VoltDriverChoices.forSnapshot(VoltTripPrep.finishKey())
+        val (pinned, excluded) = VoltDriverChoices.forSnapshot(TripKey.place(finish.mLat, finish.mLon))
         val snapshot = TripSnapshot(
             status = status,
-            destination = SavedStop(finish.mLat, finish.mLon, finish.mTitle.orEmpty()),
-            stops = points.filter { it.mPointType == RouteMarkType.Intermediate }.map {
-                SavedStop(it.mLat, it.mLon, it.mTitle.orEmpty(), VoltAutoStops.entry(it)?.stationId, it.mIsPassed)
-            },
+            destination = SavedStop(
+                finish.mLat,
+                finish.mLon,
+                finish.mTitle.orEmpty(),
+                detail = finish.mSubtitle?.takeIf { it.isNotBlank() },
+            ),
+            stops = savedStops(points),
             vehicleId = VoltGarage.selected(ctx)?.id,
             routing = "car",
             lastLat = position?.latitude,
@@ -282,16 +402,43 @@ object VoltTripResume {
      * saved; restores directly a route VoltNav did not save (walking, cycling).
      */
     @JvmStatic
-    fun onStartup(activity: Activity) {
+    fun onStartup(activity: Activity) = startup(activity) { offer(activity, it) }
+
+    /** What [restoreInCar] found. */
+    enum class CarRestore { NOTHING, PLANNING, GUIDING }
+
+    /**
+     * The same start without any screen of the phone (Android Auto alone after a kill): an interrupted trip comes back
+     * in planning, as « Reprendre » would bring it, without the card. The guidance is never started.
+     */
+    @JvmStatic
+    fun restoreInCar(context: Context): CarRestore {
+        val controller = RoutingController.get()
+        if (!controller.isNavigating && !controller.isPlanning) {
+            startup(context) { resume(context, it, levelDecision(context, it)) }
+        }
+        return when {
+            controller.isNavigating -> CarRestore.GUIDING
+            controller.isPlanning || fromPosition != null -> CarRestore.PLANNING
+            else -> CarRestore.NOTHING
+        }
+    }
+
+    private fun startup(context: Context, offer: (TripSnapshot) -> Unit) {
+        // The screen turned while a trip already taken up waits for its first position.
+        if (fromPosition != null) return
+        reconcileCharge(context)
         val controller = RoutingController.get()
         if (!controller.hasSavedRoute() && keeper.snapshot() == null) {
             // Organic Maps' own fallback, unchanged when there is nothing saved.
             controller.restoreRoute()
             return
         }
-        val here = MwmApplication.from(activity).locationHelper.savedLocation
-        val at = here?.let { it.latitude to it.longitude }
-        when (val action = keeper.startup(now(), controller.isNavigating, at) { rebuildFrom(activity, it) }) {
+        // An old or vague position never decides that the trip is over: it would be erased.
+        val here = MwmApplication.from(context).locationHelper.savedLocation
+        val at = here?.takeIf { fixOf(it).isFresh && it.hasAccuracy() && it.accuracy <= ResumeOrigin.PRECISE_M }
+            ?.let { it.latitude to it.longitude }
+        when (val action = keeper.startup(now(), controller.isNavigating, at) { rebuildFrom(context, it) }) {
             // Organic Maps' own fallback, unchanged when there is nothing saved.
             StartupAction.Nothing -> controller.restoreRoute()
 
@@ -300,49 +447,53 @@ object VoltTripResume {
             // Restored (or rebuilt from the snapshot) and written again by the keeper; the kept route's charging stops
             // stay VoltNav's, so a new plan may replace them, and its chargers stay the driver's, when the restored
             // route is that trip's.
-            is StartupAction.RestorePlanning -> action.kept?.let { kept ->
-                val finish = Framework.nativeGetRoutePoints().lastOrNull { it.mPointType == RouteMarkType.Finish }
-                if (finish != null && !kept.supersededBy(finish.mLat, finish.mLon)) {
-                    VoltAutoStops.restore(ResumePlan.of(kept, emptyList(), null).chargeStops)
-                    VoltDriverChoices.keep(activity, kept)
-                }
-            }
+            is StartupAction.RestorePlanning -> action.kept?.let { restoreKept(context, it) }
 
-            is StartupAction.Offer -> offer(activity, action.snapshot)
+            is StartupAction.Offer -> offer(action.snapshot)
 
             // The keeper deleted the trip and Organic Maps' points.
             is StartupAction.Forget -> Unit
         }
     }
 
+    /** A kept route is back in planning, or will be at the first position; another trip's route is left alone. */
+    private fun restoreKept(context: Context, kept: TripSnapshot) {
+        val sameTrip = routeFinish()?.let { !kept.supersededBy(it.first, it.second) } ?: false
+        if (sameTrip || fromPosition != null) {
+            resumed = true
+            VoltAutoStops.restore(ResumePlan.of(kept, emptyList(), null).chargeStops)
+            VoltDriverChoices.keep(context, kept)
+        }
+        if (fromPosition != null) startFromHere(context)
+    }
+
     private fun offer(activity: Activity, s: TripSnapshot) {
         val ctx = activity.applicationContext
         val charging = s.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(ctx), s)
-        val hold = levelDecision(activity, s)
-        val lines = listOfNotNull(
-            VoltGarage.get(activity).vehicles.firstOrNull { it.id == s.vehicleId }?.name,
-            remaining(activity, s),
-            s.chargeStopsLeft.takeIf { it > 0 }?.let {
-                activity.resources.getQuantityString(R.plurals.volt_resume_charges_left, it, it)
+        VoltResumeSheet.show(
+            activity,
+            object : VoltResumeSheet.Trip {
+                private var hold = levelDecision(activity, s)
+
+                override fun card(): ResumeCard {
+                    // The level shown last is the one the preparation gets: a reading may arrive while the sheet waits.
+                    hold = levelDecision(activity, s)
+                    return ResumeCard.of(s, hold.level, charging)
+                }
+
+                override fun resume() = resume(activity, s, hold)
+
+                override fun abandon() {
+                    keeper.end()
+                    VoltDriverChoices.clear(ctx)
+                }
             },
-            levelText(activity, hold.level),
-            activity.getString(R.string.volt_resume_charging).takeIf { charging },
         )
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(activity.getString(R.string.volt_resume_title, s.destination.title.ifBlank { "…" }))
-            .setMessage(lines.joinToString("\n"))
-            .setCancelable(false)
-            .setPositiveButton(R.string.volt_resume_yes) { _, _ -> resume(activity, s, hold) }
-            .setNegativeButton(R.string.volt_resume_new) { _, _ ->
-                keeper.end()
-                VoltDriverChoices.clear(ctx)
-            }
-            .show()
     }
 
     /**
-     * The level decision of the card, made once now with the preparation's rule (B5) and held for it (N2): the trip's
-     * vehicle's when it is the active one, else « asked » would be a guess, so the line says the level is checked.
+     * The level decision of the card, made now with the preparation's rule (B5) and held for it (N2): the trip's
+     * vehicle's when it is the active one, else the level is checked by the preparation and the card says nothing.
      */
     private fun levelDecision(ctx: Context, s: TripSnapshot): ResumeLevelHold {
         val sameVehicle = s.vehicleId == null || s.vehicleId == VoltGarage.selected(ctx)?.id
@@ -354,86 +505,165 @@ object VoltTripResume {
         }
     }
 
-    internal fun levelText(ctx: Context, level: ResumeLevel): String = when (level) {
-        is ResumeLevel.Used -> level.uncertaintyPoints?.let {
-            // An estimate is told by its uncertainty: its age is the last update's, seconds (N2).
-            ctx.getString(R.string.volt_resume_level_estimate, level.socPercent.roundToInt(), it.roundToInt())
-        } ?: run {
-            val now = System.currentTimeMillis()
-            val state = ctx.getString(
-                R.string.volt_finhome_state_when,
-                ctx.getString(VoltBatteryUi.originLabel(level.origin)),
-                VoltBatteryUi.whenText(ctx, now - level.ageMs, now),
-            )
-            ctx.getString(
-                R.string.volt_finhome_resume_used,
-                ctx.getString(R.string.volt_finhome_level_line, level.socPercent.roundToInt(), state),
-            )
-        }
-
-        is ResumeLevel.Asked -> {
-            val last = level.lastSocPercent
-            val age = level.ageMs
-            val uncertainty = level.uncertaintyPoints
-            if (last != null && uncertainty != null) {
-                ctx.getString(R.string.volt_resume_level_asked_uncertain, last.roundToInt(), uncertainty.roundToInt())
-            } else if (last != null && age != null) {
-                val now = System.currentTimeMillis()
-                ctx.getString(
-                    R.string.volt_finhome_resume_old,
-                    last.roundToInt(),
-                    VoltBatteryUi.whenText(ctx, now - age, now),
-                )
-            } else {
-                ctx.getString(R.string.volt_resume_level_asked)
-            }
-        }
-    }
-
-    private fun resume(activity: Activity, s: TripSnapshot, hold: ResumeLevelHold) {
+    private fun resume(context: Context, s: TripSnapshot, hold: ResumeLevelHold) {
         // The preparation uses the level the card just announced (one decision, N2).
         levelHold = TripKey.place(s.destination.lat, s.destination.lon) to hold
-        val garage = VoltGarage.get(activity)
+        val garage = VoltGarage.get(context)
         val plan = ResumePlan.of(s, garage.vehicles.map { it.id }, garage.selectedId)
         // The trip's vehicle first: the plan, the level and the OBD2 profile are its own.
-        plan.selectVehicleId?.let { id -> VoltGarage.update(activity) { it.select(id) } }
+        plan.selectVehicleId?.let { id -> VoltGarage.update(context) { it.select(id) } }
         // VoltNav's stops come back as VoltNav's: a new plan may replace them, never the driver's own stops.
         VoltAutoStops.restore(plan.chargeStops)
         // The chargers chosen with « Remplacer » or taken off stay so, and the stops are checked, not planned again.
         VoltTripPrep.resumeFrom(s)
-        // Guidance comes back by itself only if it was running at the kill; after a pause the driver starts.
-        if (plan.startGuidance) VoltTripPrep.startWhenReady()
+        if (plan.vehicleGone) Toast.makeText(context, R.string.volt_resume_vehicle_gone, Toast.LENGTH_LONG).show()
         // Organic Maps' points (or the snapshot when they are gone), written again at once; the snapshot stays (N2).
-        val resumed = keeper.resume(s, now()) { rebuildFrom(activity, it) }
-        if (resumed.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(activity), resumed)) {
-            activity.startActivity(VoltChargeActivity.intent(activity))
+        val trip = keeper.resume(s, now()) { rebuildFrom(context, it) }
+        resumed = true
+        startFromHere(context)
+        val charging = trip.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(context), trip)
+        if (charging && context is Activity) {
+            context.startActivity(VoltChargeActivity.intent(context))
         }
     }
 
+    /**
+     * Right after a restart the first position is often still to come, or is the last known one: Organic Maps then
+     * restores the route from the trip's origin. The resumed route starts from the car as soon as its position is
+     * known ([ResumeOrigin]), however late; « Démarrer » waits for it ([mayStart]).
+     */
+    private fun startFromHere(context: Context) {
+        val unplanned = fromPosition
+        stopWaiting()
+        fromPosition = unplanned
+        val helper = MwmApplication.from(context).locationHelper
+        val title = context.getString(app.organicmaps.sdk.R.string.core_my_position)
+        val wait = object : LocationListener, Runnable {
+            /** No route was found from the car: a start that is a place is then the driver's own choice. */
+            private var failedFromCar = false
+
+            override fun onLocationUpdated(location: Location) = run()
+
+            override fun run() {
+                main.removeCallbacks(this)
+                val c = RoutingController.get()
+                val planned = c.isPlanning || fromPosition != null
+                if (!keeper.tripRoute || c.isNavigating || !planned) return stopWaiting()
+                val here = helper.savedLocation ?: return
+                fromPosition?.let { trip ->
+                    // The driver may plan something else meanwhile.
+                    if (!c.isPlanning && !fixOf(here).isFresh) return
+                    fromPosition = null
+                    if (!c.isPlanning) planFrom(here, title, trip)
+                    return
+                }
+                val start = c.startPoint
+                if (failedFromCar && start != null && !start.isMyPosition) return stopWaiting()
+                failedFromCar = failedFromCar || (c.isErrorEncountered && start?.isMyPosition == true)
+                when (nextStep(here, start)) {
+                    // The map gets the position a moment after this listener: no need to wait for the next one.
+                    ResumeOrigin.Step.WAIT -> if (!mapHasPosition()) main.postDelayed(this, MAP_POSITION_MS)
+
+                    ResumeOrigin.Step.REBUILD -> {
+                        replaceStart(title, here.latitude, here.longitude)
+                        c.checkAndBuildRoute()
+                    }
+
+                    // Without a route yet, the wait goes on: it may still fail.
+                    ResumeOrigin.Step.READY -> if (c.isBuilt) stopWaiting()
+                }
+            }
+        }
+        waiting = wait
+        helper.addListener(wait)
+    }
+
+    /** A resumed trip without any place to start from is planned at the first position. */
+    private fun planFrom(here: Location, title: String, trip: TripSnapshot) =
+        plan(title, trip, here.latitude to here.longitude, true)
+
+    private var waiting: LocationListener? = null
+
+    private fun stopWaiting() {
+        fromPosition = null
+        val listener = waiting ?: return
+        waiting = null
+        (listener as? Runnable)?.let(main::removeCallbacks)
+        appContext?.let { MwmApplication.from(it).locationHelper.removeListener(listener) }
+    }
+
+    /** The planned route starts from the car's present position: its guidance may start. */
+    internal fun routeStartsHere(): Boolean {
+        val here = appContext?.let { MwmApplication.from(it).locationHelper.savedLocation } ?: return false
+        return origin(here) == ResumeOrigin.Step.READY
+    }
+
+    private fun nextStep(here: Location, start: MapObject?): ResumeOrigin.Step {
+        val step = origin(here)
+        if (step == ResumeOrigin.Step.WAIT || !RoutingController.get().isErrorEncountered) return step
+        val startHasMap = start == null || VoltNoMap.covers(start.lat, start.lon)
+        return ResumeOrigin.afterFailure(step, startHasMap, VoltNoMap.covers(here.latitude, here.longitude))
+    }
+
+    private fun origin(here: Location): ResumeOrigin.Step {
+        val c = RoutingController.get()
+        return ResumeOrigin.step(
+            fixOf(here),
+            c.startPoint?.let { ResumeOrigin.Start(it.lat, it.lon, it.isMyPosition) },
+            mapHasPosition(),
+            c.isBuilding || routeBuilding(),
+        )
+    }
+
+    private fun fixOf(l: Location): ResumeOrigin.Fix {
+        val ageMs = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / NANOS_PER_MS
+        return ResumeOrigin.Fix(l.latitude, l.longitude, ageMs)
+    }
+
+    private const val MAP_POSITION_MS = 300L
+    private const val NANOS_PER_MS = 1_000_000L
+
+    /** Engine calls, replaced by JVM tests. */
+    internal var mapHasPosition: () -> Boolean = {
+        Map.isEngineCreated() &&
+            LocationState.getMode().let { it != PENDING_POSITION && it != NOT_FOLLOW_NO_POSITION }
+    }
+    internal var routeBuilding: () -> Boolean = { Framework.nativeIsRouteBuilding() }
+    internal var routeFinish: () -> Pair<Double, Double>? = {
+        val finish = Framework.nativeGetRoutePoints().lastOrNull { it.mPointType == RouteMarkType.Finish }
+        finish?.let { it.mLat to it.mLon }
+    }
+
+    /** `Framework.nativeReplaceRoutePoint` for the start, replaced by JVM tests. */
+    internal var replaceStart: (String, Double, Double) -> Unit = { title, lat, lon ->
+        Framework.nativeReplaceRoutePoint(title, "", RouteMarkType.Start, 0, true, lat, lon)
+    }
+
+    /** The trip to plan at the first position: nothing tells where it starts. */
+    private var fromPosition: TripSnapshot? = null
+
     /** Organic Maps' points are gone: the route comes back from the snapshot, from here, in planning. */
-    private fun rebuildFrom(activity: Activity, s: TripSnapshot) {
-        val here = MwmApplication.from(activity).locationHelper.savedLocation
-        val lat = here?.latitude ?: s.lastLat ?: return
-        val lon = here?.longitude ?: s.lastLon ?: return
+    private fun rebuildFrom(context: Context, s: TripSnapshot) {
+        val here = MwmApplication.from(context).locationHelper.savedLocation?.let { it.latitude to it.longitude }
+        val from = here ?: s.lastLat?.let { lat -> s.lastLon?.let { lat to it } }
+        if (from == null) {
+            fromPosition = s
+            Toast.makeText(context, R.string.volt_resume_waiting, Toast.LENGTH_LONG).show()
+            return
+        }
+        plan(context.getString(app.organicmaps.sdk.R.string.core_my_position), s, from, here != null)
+    }
+
+    /** Puts the trip's points on the map and builds its route, replaced by JVM tests. */
+    internal var plan: (String, TripSnapshot, Pair<Double, Double>, Boolean) -> Unit = { title, s, from, isPosition ->
         Framework.nativeRemoveRoutePoints()
-        val title = activity.getString(app.organicmaps.sdk.R.string.core_my_position)
-        Framework.nativeAddRoutePoint(title, "", RouteMarkType.Start, here != null, lat, lon, false)
+        Framework.nativeAddRoutePoint(title, "", RouteMarkType.Start, isPosition, from.first, from.second, false)
         s.stopsLeft.forEach {
             Framework.nativeAddRoutePoint(it.title, "", RouteMarkType.Intermediate, false, it.lat, it.lon, false)
         }
         val d = s.destination
-        Framework.nativeAddRoutePoint(d.title, "", RouteMarkType.Finish, false, d.lat, d.lon, false)
+        Framework.nativeAddRoutePoint(d.title, d.detail.orEmpty(), RouteMarkType.Finish, false, d.lat, d.lon, false)
         RoutingController.get().rebuildLastRoute()
-    }
-
-    internal fun remaining(ctx: Context, s: TripSnapshot): String? {
-        val km = s.remainingKm ?: return null
-        val time = s.remainingS?.let { VoltNavTrip.duration(ctx, it.roundToLong()) }
-        return if (time != null) {
-            ctx.getString(R.string.volt_resume_remaining, km.roundToInt(), time)
-        } else {
-            ctx.getString(R.string.volt_resume_remaining_km, km.roundToInt())
-        }
     }
 
     private fun arrived(s: TripSnapshot): Boolean {

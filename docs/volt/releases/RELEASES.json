@@ -9,7 +9,10 @@
     "alpha-4": {"branch": "integration/alpha-4", "base": "alpha-3"},
     "play-internal": {"branch": "claude/project-thread-gm7j0x", "base": null}
   },
+  "play_upload_certificate": "B2:43:51:54:3E:EF:10:EE:93:A2:CE:08:15:4A:52:1C:BD:CE:14:08:B4:59:23:D8:68:4D:C8:C8:30:31:C6:C8",
   "apks": [
+    {"name": "Google Play 30514048, retirée avant tout envoi", "line": "play-internal", "kind": "experimental", "state": "obsolete",
+     "version_code": 30514048, "commit": "e4f7c0c130ccdc7e7aabb2c0b78f22bd7738d409", "file": null},
     {
       "name": "Alpha 3 finale",
       "line": "alpha-3",

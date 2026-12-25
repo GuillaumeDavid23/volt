@@ -57,7 +57,7 @@
 
 ## Limites connues
 
-- **Rien n'a été testé sur la voiture ni sur un adaptateur réel.** Le transport Bluetooth, les PID et l'affichage Android Auto sont vérifiés par des tests unitaires et la compilation seulement.
+- Mise à jour du 23/12 : l'Alpha 5 a roulé avec le S26, l'adaptateur OBD2 et Android Auto. L'Alpha 6 n'a encore roulé ni en voiture ni dans Android Auto. (Texte d'origine, 16/12 : rien n'avait été testé sur la voiture ni sur un adaptateur réel.)
 - OBD2 : transport BLE, laboratoire et profils Kona écrits et testés en JVM seulement ; premier essai réel prévu le 17/12 avec un Vgate iCar Pro BLE (voir `OBD2_FIRST_TEST.md`).
 - Batterie lisible uniquement voiture allumée (READY). Pendant une recharge voiture éteinte, Volt n'a pas de données.
 - L'insertion automatique des arrêts n'a été vérifiée que par les tests et la compilation, jamais sur un vrai trajet ni dans Android Auto.

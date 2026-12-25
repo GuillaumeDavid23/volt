@@ -2239,6 +2239,34 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeStopLocationFollow(JNIEn
   frm()->StopLocationFollow();
 }
 
+// Volt: the preparation panel frames the route in the part of the map it leaves free (libs/ev, PlanningCamera).
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteFramedByApp(JNIEnv *, jclass, jboolean framedByApp)
+{
+  frm()->GetRoutingManager().SetRouteFramedByPlatform(framedByApp == JNI_TRUE);
+}
+
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteRect(JNIEnv * env, jclass)
+{
+  m2::RectD rect;
+  size_t count = 0;
+  frm()->GetRoutingManager().RoutingSession().RouteCall([&](routing::RoutesResult const & result)
+  {
+    count = result.m_routes.size();
+    for (auto const & route : result.m_routes)
+      if (route.IsValid())
+        rect.Add(route.GetLimitRect());
+  });
+  if (!rect.IsValid())
+    return nullptr;
+  auto const min = mercator::ToLatLon(rect.LeftBottom());
+  auto const max = mercator::ToLatLon(rect.RightTop());
+  jdouble const values[] = {min.m_lat, min.m_lon, max.m_lat, max.m_lon, static_cast<jdouble>(count)};
+  jdoubleArray result = env->NewDoubleArray(std::size(values));
+  CHECK(result, ());
+  env->SetDoubleArrayRegion(result, 0, std::size(values), values);
+  return result;
+}
+
 // Volt: route overview. Converts only; the box and its margins are computed in libs/ev (RouteOverview).
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeShowLatLonRect(JNIEnv *, jclass, jdouble minLat, jdouble minLon,
                                                                        jdouble maxLat, jdouble maxLon)

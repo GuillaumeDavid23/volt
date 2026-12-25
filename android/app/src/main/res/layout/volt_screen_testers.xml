@@ -4,9 +4,36 @@
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:id="@+id/volt_testers_scroll"
   style="@style/Volt.Screen">
-  <FrameLayout
+  <LinearLayout
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <LinearLayout
+      android:id="@+id/volt_old_request"
+      style="@style/Volt.Card"
+      android:layout_marginStart="@dimen/volt_card_inset"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_card_inset"
+      android:visibility="gone">
+      <TextView
+        android:id="@+id/volt_old_request_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_old_request_write"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:text="@string/volt_delete_data_mail" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_old_request_done"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_old_request_done" />
+    </LinearLayout>
     <LinearLayout
       android:id="@+id/volt_testers_join"
       style="@style/Volt.Screen.Content"
@@ -22,6 +49,13 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_join_intro"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <TextView
+        android:id="@+id/volt_testers_join_what"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_testers_join_what"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <LinearLayout
         style="@style/Volt.Card"
@@ -117,20 +151,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_notice" />
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_testers_skip"
-        style="@style/Volt.Button.Text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/volt_testers_skip"
-        android:visibility="gone" />
-      <TextView
-        android:id="@+id/volt_testers_skip_note"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/volt_testers_skip_note"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-        android:visibility="gone" />
     </LinearLayout>
     <LinearLayout
       android:id="@+id/volt_testers_share"
@@ -346,10 +366,10 @@
         android:layout_marginTop="@dimen/volt_space_l"
         android:visibility="gone">
         <TextView
+          android:id="@+id/volt_home_ended_text"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:layout_marginTop="@dimen/volt_space_xxs"
-          android:text="@string/volt_testers_ended"
           android:textAppearance="@style/Volt.TextAppearance.Body" />
         <com.google.android.material.button.MaterialButton
           android:id="@+id/volt_home_rejoin"
@@ -467,5 +487,5 @@
           layout="@layout/volt_preference" />
       </LinearLayout>
     </LinearLayout>
-  </FrameLayout>
+  </LinearLayout>
 </ScrollView>

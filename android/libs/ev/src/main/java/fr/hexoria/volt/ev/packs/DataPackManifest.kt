@@ -262,6 +262,27 @@ object DataPackPlan {
         return covering.filter { f -> f.requires.all { it in ids } }
     }
 
+    /**
+     * An installed places pack is known by the time it was generated, an address pack by the day of its data: each is
+     * compared with the same field of the manifest (a pack rebuilt the same day, `2026-12-21.2`, is newer).
+     */
+    private fun order(installed: InstalledDataPack, e: DataPackEntry): Int =
+        installed.version.compareTo(if ('T' in installed.version && 'T' in e.generated) e.generated else e.version)
+
+    /** The server has addresses or places for at least one of [regions]; the national index alone is not a search. */
+    fun hasSearch(manifests: List<DataPackManifest>, regions: Set<String>): Boolean =
+        wanted(manifests, regions).any { it.kind != DataPackKind.PLACES_INDEX }
+
+    /** Files [regions] need and the phone does not have, or has in another version, whatever network or space allow. */
+    fun missing(
+        manifests: List<DataPackManifest>,
+        regions: Set<String>,
+        installed: List<InstalledDataPack>,
+    ): List<DataPackEntry> = wanted(manifests, regions).filter { e ->
+        val current = installed.firstOrNull { it.id == e.id }
+        e.schema in e.kind.schemas && (current == null || order(current, e) < 0)
+    }
+
     fun plan(
         manifests: List<DataPackManifest>,
         regions: Set<String>,
@@ -276,9 +297,9 @@ object DataPackPlan {
             when {
                 e.schema !in e.kind.schemas || e.minApp > device.appVersionCode -> DataPackAction.NeedsAppUpdate(e)
 
-                current != null && current.version == e.version -> DataPackAction.UpToDate(e)
+                current != null && order(current, e) == 0 -> DataPackAction.UpToDate(e)
 
-                current != null && current.version > e.version -> DataPackAction.OlderThanInstalled(e)
+                current != null && order(current, e) > 0 -> DataPackAction.OlderThanInstalled(e)
 
                 device.metered && device.wifiOnly -> DataPackAction.WaitingForWifi(e)
 

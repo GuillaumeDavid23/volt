@@ -44,7 +44,7 @@ import org.robolectric.annotation.Implements
 @RunWith(RobolectricTestRunner::class)
 @Config(
     sdk = [34],
-    application = VoltTesterWelcomeTest.ReadyApplication::class,
+    application = VoltTesterScreenTest.ReadyApplication::class,
     shadows = [VoltProfileTest.NoMaps::class],
     instrumentedPackages = ["app.organicmaps.sdk.downloader"],
 )

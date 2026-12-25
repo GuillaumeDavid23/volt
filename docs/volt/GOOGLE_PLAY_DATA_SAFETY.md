@@ -70,7 +70,7 @@ Une position arrondie à 0,01° reste « précise » pour Google : la surface es
 |---|---|
 | Historique de recherche | Reste sur le téléphone. Le complément de recherche en ligne (`VoltOnlineSearch.kt`) est éteint et **n'a aucune adresse** hors version de développement : rien ne peut partir. S'il est ouvert un jour, déclarer « Historique de recherche dans l'application » et la position |
 | Voix, audio | La dictée est faite par l'application vocale du téléphone, qui rend un texte. Aucune permission de micro dans les versions Google Play (`RECORD_AUDIO` est réservée à `debug` et refusée ailleurs, PR 79) |
-| Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris et des réglages dans le compte Google de la personne, sans passer par Hexoria |
+| Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris dans le compte Google de la personne, sans passer par Hexoria. Elle ne copie plus `settings.ini` depuis la 6.1 : le moteur y écrit les dernières recherches, adresses comprises, et la dernière zone affichée |
 | Adaptateur OBD2 | Bluetooth local. Rien ne part sans le niveau « Énergie » ; ni VIN ni adresse Bluetooth |
 | Partage d'un lieu, d'un rapport, d'une trace | Geste de l'utilisateur vers l'application de son choix : cas exclu par Google |
 | Adresse IP | Reçue par tout serveur contacté. Ni exploitée ni reliée à une personne par VoltNav |
@@ -107,13 +107,16 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 | Accès sans connexion depuis 12 mois | Retiré, puis effacé 30 jours après | Même état |
 | Données effacées, dans le fichier de la base | Écrasées aussitôt, et au plus une heure après dans le journal d'écriture | Même état (`secure_delete`, `wal_checkpoint`) |
 | Liste des suppressions, rejouée à chaque démarrage | 60 jours. Identifiants tirés au sort et dates, sans nom | Même état ; testé en restaurant une vraie copie de base (`erasures.py`) |
-| Signalements 12 mois, captures 90 jours après clôture | — | Code seulement, serveur non déployé |
-| Copies de secours des testeurs | 14 jours | Code seulement (`testers/deploy/backup.sh`) |
-| Copies de secours de la télémétrie | Aucune copie régulière | Choix : ces mesures ne vivent que 30 jours |
+| Signalements | 12 mois au plus, au départ du programme, ou quand le testeur supprime le sien ; captures : 90 jours après clôture | Corrigé le 23/12 (quitter le programme les gardait) ; durées testées à un jour près (`test_the_durations_announced`) ; **pas déployé** |
+| Invitation jamais utilisée (son libellé peut être un prénom) | 90 jours après son expiration | Même état |
+| Journal d'administration (identifiants tirés au sort, sans nom) | 12 mois | Code |
+| Copies de secours des testeurs | 14 jours au plus. Avant le 23/12, la commande gardait une copie un quinzième jour et plus | Corrigé, testé nuit après nuit avec le script réel (`DeployBackup`) ; **pas déployé** |
+| Copies de secours de la télémétrie sur le VPS | Aucune copie régulière | Choix : ces mesures ne vivent que 30 jours |
+| Sauvegarde chiffrée des deux bases sur le NAS de Guillaume, en France | 14 jours au plus, purge chaque nuit depuis le 23/12 | Relevé du VPS le 23/12 : sauvegarde, restauration identique et retrait d'une fausse vieille copie réussis. Première vraie copie à retirer vers le 4 janvier : à contrôler ce jour-là. Une mesure peut donc exister 44 jours, un signalement 12 mois et 14 jours |
 | Ancienne copie de la télémétrie (18/12) | — | Absente du relevé du 22/12, qui ne montre que la base en service |
 | Erreurs du Caddy commun (peuvent contenir une adresse IP) | 30 jours, 40 fichiers au plus | Réglage lu sur le serveur le 22/12. Aucun journal des accès réussis dans la configuration relevée |
 | Journaux Docker du site, des mises à jour et de la télémétrie | **Sans limite aujourd'hui** (800 Ko au plus au 22/12) | Relevé du 22/12. Télémétrie : 4 Mo au plus et plus aucun identifiant de trajet, de session ou d'appareil, corrigé dans le code, **pas déployé**. Site et mises à jour : à limiter |
-| Instantanés IONOS | **Inconnue** | Visibles seulement dans la console IONOS de Guillaume |
+| Instantanés et pack de sauvegarde IONOS | Aucun | Relevé par Guillaume dans le Cloud Panel le 23/12. VPS en Espagne, ville non communiquée |
 
 **Limite.** Un instantané complet du disque ramènerait aussi l'ancienne liste des suppressions. Après une telle restauration, il faut remettre la liste la plus récente avant de démarrer les services ; si elle est perdue, les suppressions faites depuis l'instantané sont à refaire à la main.
 
@@ -139,6 +142,20 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 
 4. Publier la page de suppression, puis passer les réponses à « Oui » (§5).
 5. Capture réseau sur un téléphone, version réellement distribuée : démarrage, trajet avec et sans météo, téléchargement, inscription, signalement.
+
+   Sur l'émulateur, une capture par ligne, app fraîchement installée, puis `tools/volt-e2e/netflow.py capture.pcap --base sans-app.pcap`
+   (`adb emu network capture start|stop`). **Pas encore faite.** Attendu d'après le code :
+
+   | Séance | Hôtes attendus | Ne doit pas apparaître |
+   |---|---|---|
+   | Appareil sans VoltNav, 2 min | (référence) | |
+   | Premier lancement, « Continuer sans code », 5 min | `volt.hexoria.fr`, pour le catalogue des cartes et des fichiers | tout autre hôte |
+   | Trajet, météo coupée, aucun accord | `volt.hexoria.fr` (prix, trafic, bornes) | `api.met.no` ; octets envoyés au-delà des demandes |
+   | Même trajet, météo active | les mêmes, plus `api.met.no` | tout autre hôte |
+   | Inscription, puis aucun accord | `volt.hexoria.fr` | `/telemetrie/` dans le journal du serveur |
+   | Chaque accord seul, même trajet | `volt.hexoria.fr` | un champ d'un autre accord dans la télémétrie reçue |
+
+   L'outil ne déchiffre rien : il donne l'hôte et les octets. Ce qui part vers `/telemetrie/` se lit donc du côté du serveur.
 6. Relevé des journaux et des sauvegardes du serveur (§6).
 
 ## 9. Mettre à jour la déclaration

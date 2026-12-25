@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
@@ -50,7 +51,8 @@ class VoltReportActivity : VoltToolbarActivity() {
 
 /**
  * The form exists only while the car is stopped. It shows, before sending, every value that leaves; the place is a
- * separate switch, off by default, and a screenshot is only ever one the tester picked.
+ * separate switch, off by default, and a screenshot is only ever one the tester picked. Nothing leaves without the
+ * agreement asked for each report, never ticked beforehand.
  */
 @Suppress("TooManyFunctions")
 class VoltReportFragment : Fragment() {
@@ -83,6 +85,11 @@ class VoltReportFragment : Fragment() {
                     id = View.generateViewId()
                     setText(label(c))
                     isCheckable = true
+                    setChipBackgroundColorResource(R.color.volt_choice_chip_bg)
+                    setChipStrokeColorResource(R.color.volt_p2sweep_segment_stroke)
+                    setChipStrokeWidthResource(R.dimen.volt_stroke)
+                    setTextColor(ContextCompat.getColor(ctx, R.color.volt_on_surface))
+                    setCheckedIconTintResource(R.color.volt_brand)
                     minHeight = resources.getDimensionPixelSize(R.dimen.volt_row_height)
                     tag = c
                 },
@@ -131,7 +138,13 @@ class VoltReportFragment : Fragment() {
         return (if (context) moment.context else emptyMap()) + if (place) moment.place else emptyMap()
     }
 
+    /** The agreement is for what was shown when it was given. */
+    private fun askAgain(view: View) {
+        view.findViewById<CompoundButton>(R.id.volt_report_consent).isChecked = false
+    }
+
     private fun preview(view: View) {
+        askAgain(view)
         view.findViewById<TextView>(R.id.volt_report_preview).text =
             ReportContext.preview(view.context, moment.timeMs, fields(view))
     }
@@ -141,6 +154,10 @@ class VoltReportFragment : Fragment() {
         val category = group.findViewById<Chip>(group.checkedChipId)?.tag as? ReportCategory
         if (category == null) {
             Toast.makeText(context, R.string.volt_testers_report_pick, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!view.findViewById<CompoundButton>(R.id.volt_report_consent).isChecked) {
+            Toast.makeText(context, R.string.volt_testers_report_consent_missing, Toast.LENGTH_LONG).show()
             return
         }
         val report = TesterReport(
@@ -180,6 +197,7 @@ class VoltReportFragment : Fragment() {
     private fun show(bytes: ByteArray?, picture: Bitmap?) {
         val v = view ?: return
         screenshot = bytes
+        askAgain(v)
         v.findViewById<ImageView>(R.id.volt_report_shot_view).run {
             setImageBitmap(picture)
             isVisible = picture != null

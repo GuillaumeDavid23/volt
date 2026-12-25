@@ -1497,6 +1497,86 @@ UNIT_TEST(StorageTest_RollbackIsANewerVersion)
              "maps/261223/Wonderland.mwm", ());
   storage.DeleteCountry("Wonderland", MapFileType::Map);
 }
+// The private test build moves from the list of the Alpha 5 (261110 of Organic Maps, 261220 of our server) to the
+// France list 261223 it now ships: nothing is lost on the phone, old maps stay usable and are offered as updates.
+UNIT_TEST(StorageTest_UpgradeToTheFranceList)
+{
+  WritableDirChanger const dir("upgrade-to-the-france-list", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  std::string const list = "volt-france/countries.json";
+  std::string france;
+  GetPlatform().GetReader(list)->ReadAsString(france);
+
+  {
+    // The list 261220 taken from the catalog by an older app does not hide the newer one of the APK.
+    ScopedDir const sub("volt-france");
+    ScopedFile const older(list, R"({"id":"Countries","v":261220,"g":[{"id":"Belgium_Hainaut","s":1024}]})");
+    CountryTree tree;
+    CountriesInfo info;
+    TEST_EQUAL(LoadCountriesFromFile(list, tree, info), 261223, ());
+  }
+
+  Storage storage(france, make_unique<TestMapFilesDownloader>());
+  storage.Init(&OnCountryDownloaded, [](CountryId const &, LocalFilePtr const) { return false; });
+  auto const size = [&](std::string const & id) { return storage.GetCountryFile(id).GetRemoteSize(); };
+  std::string const kOld = "France_Picardy_Somme";                      // 261110, another size
+  std::string const kSame = "France_Nord-Pas-de-Calais_Pas-de-Calais";  // 261220, the very file of 261223
+  std::string const kAbroad = "Belgium_Hainaut";                        // 261110, not in the France list
+  std::string const kNew = "France_Picardy_Oise";                       // not on the phone
+  auto const old = CreateDummyMapFile(CountryFile(kOld), 261110, 2048);
+  auto const same = CreateDummyMapFile(CountryFile(kSame), 261220, size(kSame));
+  auto const abroad = CreateDummyMapFile(CountryFile(kAbroad), 261110, 1024);
+  storage.RegisterAllLocalMaps();
+
+  for (auto const & file : {old, same, abroad})
+    TEST(Platform::IsFileExistsByFullPath(file->GetPath(MapFileType::Map)), (*file));
+  TEST_EQUAL(storage.CountryStatusEx(kOld), Status::OnDiskOutOfDate, ());
+  TEST_EQUAL(storage.CountryStatusEx(kSame), Status::OnDiskOutOfDate, ());
+  TEST_EQUAL(storage.CountryStatusEx(kNew), Status::NotDownloaded, ());
+  std::vector<LocalFilePtr> maps;
+  storage.GetLocalMaps(maps);
+  TEST(base::IsExistIf(maps, [&](auto const & f) { return f->GetCountryName() == kAbroad; }), ());
+  // The app names it: kept, shown, but outside the list (no route ends there, no update).
+  auto const outside = storage.GetLocalMapsOutsideTheList();
+  TEST_EQUAL(outside.size(), 1, (outside));
+  TEST_EQUAL(outside[0].GetName(), kAbroad, ());
+
+  // Both regions of the list are offered as one update; the one abroad is not, our server does not have it.
+  // World is left out: the tests have the one of data/, the APK has the one of the list (release_content.py).
+  Storage::UpdateInfo update;
+  TEST(storage.GetUpdateInfo("France", update), ());
+  TEST_EQUAL(update.m_numberOfMwmFilesToUpdate, 2, ());
+
+  for (auto const & file : {old, same, abroad})
+    file->DeleteFromDisk(MapFileType::Map);
+}
+
+// A map the server refuses (401, 403) is not told as a missing connection.
+UNIT_CLASS_TEST(StorageTest, RefusedMapIsNotAConnectionProblem)
+{
+  WritableDirChanger const dir("refused-map", WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  auto const countries = R"({"id":"Countries","v":261223,"g":[{"id":"Wonderland","s":1024}]})";
+  TaskRunner runner;
+  Storage storage(countries, make_unique<TestMapFilesDownloader>());
+  storage.Init(&OnCountryDownloaded, [](CountryId const &, LocalFilePtr const) { return false; });
+  storage.SetDownloaderForTesting(make_unique<FakeMapFilesDownloader>(
+      runner, std::vector{downloader::DownloadStatus::AccessDenied, downloader::DownloadStatus::Failed,
+                          downloader::DownloadStatus::Completed}));
+  storage.SetEnabledIntegrityValidationForTesting(false);
+  auto const attempt = [&]
+  {
+    storage.DownloadNode("Wonderland");
+    runner.Run();
+    NodeStatuses statuses;
+    storage.GetNodeStatuses("Wonderland", statuses);
+    return StatusAndError(statuses.m_status, statuses.m_error);
+  };
+
+  TEST_EQUAL(attempt(), StatusAndError(NodeStatus::Error, NodeErrorCode::AccessDenied), ());
+  TEST_EQUAL(attempt(), StatusAndError(NodeStatus::Error, NodeErrorCode::NoInetConnection), ());
+  TEST_EQUAL(attempt(), StatusAndError(NodeStatus::OnDisk, NodeErrorCode::NoError), ());
+  storage.DeleteCountry("Wonderland", MapFileType::Map);
+}
+
 // A map version that adds a country ships its own borders: stored together for the next start, never applied
 // to the lists in use.
 UNIT_TEST(StorageTest_StoreCountriesWithTheirBorders)

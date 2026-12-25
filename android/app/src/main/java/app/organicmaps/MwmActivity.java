@@ -128,7 +128,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     implements PlacePageActivationListener, MapRenderingListener, RoutingController.Container, LocationListener,
                SensorListener, LocationState.ModeChangeListener, BookmarkManager.BookmarksLoadingListener,
                MenuBottomSheetFragment.MenuBottomSheetInterfaceWithHeader, PlacePageController.PlacePageListener,
-               MapButtonsController.MapButtonClickListener, DisplayChangedListener, RoutingPlanController
+               MapButtonsController.MapButtonClickListener, DisplayChangedListener, RoutingPlanController,
+               fr.hexoria.volt.app.VoltRouteFailure.Screen
 {
   private static final String TAG = MwmActivity.class.getSimpleName();
 
@@ -159,6 +160,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private TextView mPointChooserTitle;
   private TextView mPointChooserHint;
 
+  private static final String VOLT_NAV_PANEL_OPEN = "volt_nav_panel_open";
   private NavigationController mNavigationController;
   @Nullable
   private OnmapDownloader mOnmapDownloader;
@@ -225,6 +227,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
 
     Framework.nativeRestoreDownloadQueue();
+    fr.hexoria.volt.app.maps.VoltOfflineDownload.resumeAtStart();
 
     if (RoutingController.get().isPlanning())
       restoreRoutingUI(MapButtonsController.LayoutMode.planning);
@@ -588,10 +591,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void refreshLightStatusBar()
   {
-    // Volt: planning shows the map under the status bar (bottom sheet, side panel in landscape), not a dark
-    // toolbar, so white icons were lost in the light map's labels (V3).
-    final boolean darkBehind = ThemeUtils.isDarkTheme(this) || ChoosePositionMode.get() != ChoosePositionMode.None;
-    UiUtils.setLightStatusBar(this, !darkBehind);
+    // Volt: planning shows the map under the status bar (bottom sheet, side panel in landscape), and
+    // the app bar of the point chooser follows the theme: white icons were lost by day (V3).
+    UiUtils.setLightStatusBar(this, !ThemeUtils.isDarkTheme(this));
   }
 
   private void updateViewsInsets()
@@ -610,6 +612,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       if (mCurrentWindowInsets == null)
         updateCompassOffset(trackRecorderOffset + systemBars.top, systemBars.right);
       refreshLightStatusBar();
+      fr.hexoria.volt.app.VoltMapArea.statusScrim(this, systemBars.top);
       updateBottomWidgetsOffset(systemBars.left);
       mCurrentWindowInsets = windowInsets;
       return windowInsets;
@@ -799,6 +802,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onMapButtonClick(MapButtonsController.MapButtons button)
   {
+    // VoltNav: the driver's own view replaces the framing of the planned trip.
+    if (button == MapButtonsController.MapButtons.zoomIn || button == MapButtonsController.MapButtons.zoomOut
+        || button == MapButtonsController.MapButtons.myPosition)
+      fr.hexoria.volt.app.VoltPlanningCamera.onMapButton();
     switch (button)
     {
     case zoomIn -> Map.zoomIn();
@@ -932,6 +939,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
     outState.putBoolean(POWER_SAVE_DISCLAIMER_SHOWN, mPowerSaveDisclaimerShown);
     outState.putBoolean(TRACK_RECORDING_PP_OPENED, isTrackRecordingPPOpened());
     outState.putBoolean(EXTRA_CONSUMED, mIntentConsumed);
+    // VoltNav: day and night, or a rotation, keep the guidance panel open.
+    outState.putBoolean(VOLT_NAV_PANEL_OPEN, isChangingConfigurations() && RoutingController.get().isNavigating()
+                                                 && mNavigationController != null
+                                                 && mNavigationController.isNavMenuExpanded());
     super.onSaveInstanceState(outState);
   }
 
@@ -942,6 +953,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // The routing plan fragment is restored by the FragmentManager and re-applies its own saved sheet state,
     // so there is nothing routing-related to restore here.
     mPowerSaveDisclaimerShown = savedInstanceState.getBoolean(POWER_SAVE_DISCLAIMER_SHOWN, false);
+    if (savedInstanceState.getBoolean(VOLT_NAV_PANEL_OPEN, false))
+      mNavigationController.restoreExpanded();
     // Unlike a POI selection, the core doesn't replay the recording PP. On rotation the ViewModel still has it.
     if (savedInstanceState.getBoolean(TRACK_RECORDING_PP_OPENED, false) && TrackRecorder.nativeIsTrackRecordingEnabled()
         && !isTrackRecordingPPOpened())
@@ -1250,7 +1263,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
       offsetY = Math.max(offsetY, navBottomSheetLineFrame.getHeight() + navBottomSheetNavBar.getHeight());
     if (mDisplayManager.isDeviceDisplayUsed())
     {
-      mMapController.updateBottomWidgetsOffset(offsetX, offsetY);
+      // VoltNav: the scale sits above the attribution, not on it.
+      mMapController.updateBottomWidgetsOffset(offsetX, fr.hexoria.volt.app.VoltMapArea.rulerOffset(this, offsetY));
       mMapController.updateMyPositionRoutingOffset(offsetY);
     }
   }
@@ -1392,10 +1406,18 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   @Override
+  public void onRenderingRestored()
+  {
+    fr.hexoria.volt.app.VoltPlanningCamera.onMapResized();
+    fr.hexoria.volt.app.VoltNavOverview.onMapResized(this);
+  }
+
+  @Override
   public void onPlanningCancelled()
   {
     // VoltNav: closing the planning ends a kept or resumed trip.
     fr.hexoria.volt.app.VoltTripResume.onPlanningClosed();
+    fr.hexoria.volt.app.VoltPlanningCamera.onPlanningClosed();
     closeFloatingToolbarsAndPanels();
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);
     refreshLightStatusBar();
@@ -1461,16 +1483,38 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // VoltNav: missing maps are downloaded from one sheet with real progress, not two dialogs in a row.
     if (fr.hexoria.volt.app.maps.VoltMapsDownload.showIfMapsMissing(this, lastResultCode, lastMissingMaps))
       return;
+    // VoltNav: told once, when the preparation no longer builds another route.
+    if (!fr.hexoria.volt.app.VoltRouteFailure.holds(this, lastResultCode, lastMissingMaps, false))
+      showBuildError(lastResultCode, lastMissingMaps);
+  }
+
+  private void showBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
+  {
     RoutingErrorDialogFragment fragment = RoutingErrorDialogFragment.create(
         getSupportFragmentManager().getFragmentFactory(), getApplicationContext(), lastResultCode, lastMissingMaps);
-    fragment.show(getSupportFragmentManager(), RoutingErrorDialogFragment.class.getSimpleName());
+    // VoltNav: told a moment after the failure, the screen may have been left meanwhile.
+    getSupportFragmentManager()
+        .beginTransaction()
+        .add(fragment, RoutingErrorDialogFragment.class.getSimpleName())
+        .commitAllowingStateLoss();
   }
 
   @Override
   public void onDrivingOptionsBuildError()
   {
-    mRoutingPlanViewModel.triggerDrivingOptionsError();
+    if (!fr.hexoria.volt.app.VoltRouteFailure.holds(this, app.organicmaps.sdk.routing.ResultCodes.ROUTE_NOT_FOUND, new String[0], true))
+      mRoutingPlanViewModel.triggerDrivingOptionsError();
   }
+
+  @Override
+  public void showRouteFailure(@NonNull fr.hexoria.volt.app.VoltRouteFailure.Failure failure)
+  {
+    if (failure.getOptions())
+      mRoutingPlanViewModel.triggerDrivingOptionsError();
+    else
+      showBuildError(failure.getCode(), failure.getMaps());
+  }
+
   @Override
   public void onDrivingOptionsWarning()
   {
@@ -1513,6 +1557,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public boolean showStartPointNotice()
   {
     final RoutingController controller = RoutingController.get();
+    // VoltNav: a resumed trip gets its start from the car, once its position is known (RoutingController.start).
+    if (fr.hexoria.volt.app.VoltTripResume.waitsForPosition())
+      return true;
 
     // S - start, F - finish, L - my position
     // -S-F-L -> Start
@@ -1599,6 +1646,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
       Logger.w(LOCATION_TAG, "Permissions ACCESS_COARSE_LOCATION and ACCESS_FINE_LOCATION are not granted");
       // Calls onMyPositionModeChanged(NOT_FOLLOW_NO_POSITION).
       LocationState.nativeOnLocationError(LocationState.ERROR_DENIED);
+
+      // VoltNav: just answered "later" in the first run; the position button asks again.
+      if (fr.hexoria.volt.app.onboarding.VoltFirstRun.takeLocationLater())
+        return;
 
       Logger.i(LOCATION_TAG, "Requesting ACCESS_FINE_LOCATION + ACCESS_FINE_LOCATION permissions");
       dismissLocationErrorDialog();
@@ -1736,6 +1787,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
       return;
     }
 
+    // VoltNav: a refusal is not asked again at each guidance.
+    if (!fr.hexoria.volt.app.VoltNotificationAsk.allowed(this))
+      return;
+
     Logger.i(TAG, "Requesting POST_NOTIFICATIONS permission");
     mPostNotificationPermissionRequest.launch(POST_NOTIFICATIONS);
   }
@@ -1835,6 +1890,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @UiThread
   private void onPostNotificationPermissionResult(boolean granted)
   {
+    fr.hexoria.volt.app.VoltNotificationAsk.onAnswer(this, granted);
     if (granted)
       Logger.i(TAG, "Permission POST_NOTIFICATIONS has been granted");
     else
@@ -2184,7 +2240,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
                                             this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));
       items.add(new MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_route,
                                         () -> startActivity(fr.hexoria.volt.app.VoltAvoidAreasActivity.intent(this))));
-      items.add(new MenuBottomSheetItem(R.string.volt_menu_record, R.drawable.ic_track_recording_off, -1,
+      items.add(new MenuBottomSheetItem(R.string.volt_menu_record, R.drawable.ic_volt_p2ui_record, -1,
                                         this::onTrackRecordingOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.volt_menu_share, R.drawable.ic_share,
                                         this::onShareLocationOptionSelected));

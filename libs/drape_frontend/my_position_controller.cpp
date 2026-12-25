@@ -22,6 +22,8 @@ namespace df
 namespace
 {
 int const kPositionRoutingOffsetY = 104;
+// Least part of the visible area above the arrow in navigation.
+double constexpr kMinRoadAheadShare = 0.2;
 
 // https://t.me/OrganicMapsRu/88317
 double const kMinSpeedThresholdMps = 0.7;  // for the pedestrian mode 2.5 km/h
@@ -762,10 +764,11 @@ m2::PointD MyPositionController::GetRoutingRotationPixelCenter() const
 {
   // VoltNav: the follow animation projects this anchor through the 3D view. Above the top of the viewport it lies
   // beyond the horizon: the camera then jumps far away or out of the world (black map, then "Bad scale factor" in
-  // ScaleInto). An offset taller than the visible area (layouts of different surfaces or panels) keeps the anchor at
-  // its top.
+  // ScaleInto). An offset as tall as the visible area (layouts of different surfaces, panels in large text) keeps the
+  // arrow whole and some road ahead of it on screen.
   return {m_visiblePixelRect.Center().x,
-          std::max(m_visiblePixelRect.maxY() - m_positionRoutingOffsetY, m_visiblePixelRect.minY())};
+          std::max(m_visiblePixelRect.maxY() - m_positionRoutingOffsetY,
+                   m_visiblePixelRect.minY() + m_visiblePixelRect.SizeY() * kMinRoadAheadShare)};
 }
 
 void MyPositionController::WarnIfRoutingOffsetDoesNotFit() const

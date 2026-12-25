@@ -492,6 +492,8 @@ private:
     if (totalLength == 0)
       totalLength = 1;
 
+    // VoltNav: length of the words matched by the feature's type and by none of its names' words.
+    size_t typeOnlyLength = 0;
     if (m_params.IsCategorialRequest())
     {
       info.m_hasName = ft.HasName();
@@ -504,6 +506,7 @@ private:
     else
     {
       auto const scores = GetNameScores(ft, preInfo.InnermostTokenRange(), info.m_type);
+      typeOnlyLength = TypeOnlyLength(ft, featureTypes, preInfo.InnermostTokenRange());
 
       auto nameScore = scores.m_nameScore;
       auto errorsMade = scores.m_errorsMade;
@@ -630,10 +633,82 @@ private:
       ASSERT_LESS_OR_EQUAL(categoriesInfo.GetMatchedLength(), totalLength, (featureTypes));
       info.m_matchedFraction =
           std::max(info.m_matchedFraction, categoriesInfo.GetMatchedLength() / static_cast<float>(totalLength));
-      if (!info.m_errorsMade.IsValid())
+      // VoltNav: the whole query is category words, matched exactly. A misprint the name allows as well (prefix
+      // "hopital" for "Centre hospitalier") does not count: it ranked every hospital so named below the clinics.
+      if (!info.m_errorsMade.IsValid() || m_params.GetNumTokens() == preInfo.InnermostTokenRange().Size())
         info.m_errorsMade = ErrorsMade(0);
     }
+    else if (typeOnlyLength > 0)
+    {
+      // The name matched only by its town says where, not which: « Lyon 2 » is no better a « parking » than one
+      // nearer, matched by its category in the town.
+      if (TownTyped(preInfo.InnermostTokenRange(), center))
+        info.m_nameScore = std::min(info.m_nameScore, NameScore::SUBSTRING);
+      // VoltNav: "hopital vie": « hopital » is the hospital's type, « vie » its name. Counted as matched, like the
+      // pure category case above, or « Centre hospitalier de Vienne » ranked below the bus stop « Hôpital ».
+      info.m_matchedFraction =
+          std::min(1.0f, info.m_matchedFraction + typeOnlyLength / static_cast<float>(totalLength));
+    }
     info.m_falseCats = categoriesInfo.IsFalseCategories();
+
+    // Only when the result is none of the categories asked for: "eglise saint pierre" is a church, whatever
+    // « pierre » may also name.
+    if (Model::IsPoi(info.m_type) && !m_params.IsCategorialRequest() &&
+        CategoriesInfo(featureTypes, TokenSlice(m_params, TokenRange(0, m_params.GetNumTokens())),
+                       m_ranker.m_params.m_categoryLocales, m_ranker.m_categories)
+                .GetMatchedLength() == 0)
+    {
+      for (auto const type : {Model::TYPE_STREET, Model::TYPE_SUBURB, Model::TYPE_VILLAGE, Model::TYPE_CITY})
+      {
+        auto const & range = preInfo.m_tokenRanges[type];
+        if (!range.Empty() && CategoriesInfo(featureTypes, TokenSlice(m_params, range),
+                                             m_ranker.m_params.m_categoryLocales, m_ranker.m_categories)
+                                  .IsFalseCategories())
+        {
+          info.m_categoryOnStreet = true;
+        }
+      }
+    }
+  }
+
+  size_t TypeOnlyLength(FeatureType & ft, feature::TypesHolder const & types, TokenRange const & range) const
+  {
+    std::vector<strings::UniString> words;
+    ft.ForEachName([&](int8_t, std::string_view name)
+    {
+      for (auto & w : NormalizeAndTokenizeString(name))
+        words.push_back(std::move(w));
+    });
+    size_t length = 0;
+    for (size_t i = range.Begin(); i < range.End(); ++i)
+    {
+      auto const & token = m_params.GetToken(i).GetOriginal();
+      if (std::any_of(words.begin(), words.end(),
+                      [&](strings::UniString const & w) { return strings::StartsWith(w, token); }))
+        continue;
+      if (CategoriesInfo(types, TokenSlice(m_params, TokenRange(i, i + 1)), m_ranker.m_params.m_categoryLocales,
+                         m_ranker.m_categories)
+              .IsPureCategories())
+        length += token.size();
+    }
+    return length;
+  }
+
+  /// VoltNav: the whole name of the town around |center| is among the words of |range| ("parking lyon").
+  bool TownTyped(TokenRange const & range, m2::PointD const & center) const
+  {
+    LocalityItem const * town = m_ranker.m_localities.GetBestLocality(center);
+    std::string_view name;
+    if (!town || !town->GetName(StringUtf8Multilang::kDefaultCode, name))
+      return false;
+    auto const words = NormalizeAndTokenizeString(name);
+    return !words.empty() && std::all_of(words.begin(), words.end(), [&](strings::UniString const & w)
+    {
+      for (size_t i = range.Begin(); i < range.End(); ++i)
+        if (m_params.GetToken(i).GetOriginal() == w)
+          return true;
+      return false;
+    });
   }
 
   uint16_t NormalizeRank(uint16_t rank, Model::Type type, m2::PointD const & center, std::string const & country,
@@ -1025,7 +1100,11 @@ void Ranker::ProcessSuggestions(std::vector<RankerResult> const & vec)
 
     /// @todo Add suburb to suggestions?
     auto const types = r.GetTypes();
-    if (IsCountryOrCity(m_reverseGeocoder.m_isLocality.GetType(types)) || m_reverseGeocoder.m_isStreetOrSquare(types))
+    // Volt: after other words ("clinique ver"), a street completing the last one drops them ("clinique Rue de
+    // Verdun"): only a town is a useful completion there.
+    bool const streetOk = m_params.m_query.m_tokens.empty();
+    if (IsCountryOrCity(m_reverseGeocoder.m_isLocality.GetType(types)) ||
+        (streetOk && m_reverseGeocoder.m_isStreetOrSquare(types)))
     {
       std::string suggestion = GetSuggestion(r.GetName(), m_params.m_query);
       if (!suggestion.empty())

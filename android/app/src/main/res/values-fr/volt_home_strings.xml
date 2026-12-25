@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_home_where_to">Où allez-vous ?</string>
+  <string name="volt_home_where_to">Où va-t-on ?</string>
   <string name="volt_home_more">Plus</string>
   <string name="volt_home_expand">Afficher les raccourcis, les recherches récentes et mes lieux</string>
   <string name="volt_my_places">Mes lieux</string>
@@ -35,15 +35,21 @@
   <string name="volt_place_save_as">Enregistrer comme</string>
   <string name="volt_places_history">Historique</string>
   <string name="volt_nearby_summary">Télécharger les régions à moins de 25, 50 ou 100 km</string>
+  <string name="volt_home_level_enter">Saisir</string>
+  <string name="volt_home_range_and_state">≈ %1$d km · %2$s</string>
+  <string name="volt_home_maps">Vos cartes</string>
+  <string name="volt_home_maps_running">Téléchargement en cours</string>
+  <string name="volt_home_maps_left">À terminer</string>
+  <string name="volt_home_maps_search">Recherche à compléter</string>
   <string name="volt_home_nearby_offer">Suggéré</string>
   <string name="volt_place_route">Itinéraire</string>
   <string name="volt_place_avoid">Éviter ce secteur</string>
   <string name="volt_place_avoid_added">Secteur de 1 km autour de %1$s ajouté aux zones à éviter</string>
-  <string name="volt_place_avoid_engine_off">Il ne s’applique qu’avec le moteur d’itinéraires expérimental (Réglages, Navigation).</string>
+  <string name="volt_place_avoid_engine_off">Il ne s’applique qu’avec le nouveau calcul d’itinéraire (Paramètres, Navigation et voix, Réglages avancés).</string>
   <string name="volt_home_avoid_areas">Zones à éviter</string>
   <string name="volt_menu_offline_maps">Cartes hors ligne</string>
   <string name="volt_menu_garage">Mon garage</string>
-  <string name="volt_menu_record">Enregistrer</string>
+  <string name="volt_menu_record">Enregistrer une trace</string>
   <string name="volt_menu_record_stop">Arrêter l’enregistrement</string>
   <string name="volt_menu_share">Partager</string>
   <string name="volt_data_title">Mises à jour des données (test)</string>
@@ -52,6 +58,7 @@
   <string name="volt_data_check">Vérifier</string>
   <string name="volt_data_download">Télécharger (%1$s)</string>
   <string name="volt_data_stop">Arrêter</string>
+  <string name="volt_data_denied">Les données de recherche sont réservées aux testeurs invités. Si vous avez une invitation, saisissez votre code dans Réglages, Données et confidentialité, Programme de testeurs. Les données installées sont gardées.</string>
   <string name="volt_data_none">Aucun catalogue configuré.</string>
   <string name="volt_data_running">Vérification…</string>
   <string name="volt_data_downloading">Téléchargement de %1$s…</string>

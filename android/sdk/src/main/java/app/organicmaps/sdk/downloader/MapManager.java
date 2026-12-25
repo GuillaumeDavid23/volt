@@ -245,6 +245,12 @@ public final class MapManager
   public static native @NonNull String[] nativeFindCountries(@NonNull double[] lats, @NonNull double[] lons);
 
   /**
+   * Volt: localized names of the maps on the phone that the list no longer offers: still shown on the map, but no
+   * route ends there and they are never updated.
+   */
+  public static native @NonNull String[] nativeGetNamesOutsideTheList();
+
+  /**
    * Determines whether something is downloading now.
    */
   public static boolean isDownloading()
@@ -284,6 +290,9 @@ public final class MapManager
   }
 
   private static native void nativeCancel(String root, boolean withTerrain);
+
+  /** VoltNav: like {@link #cancel(String)}, but the received part stays: the next download goes on from it. */
+  public static native void nativePause(@NonNull String root);
 
   /**
    * Deletes given installed {@code root} node with its children.

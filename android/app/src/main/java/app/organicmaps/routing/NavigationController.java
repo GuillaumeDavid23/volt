@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 import app.organicmaps.MwmApplication;
@@ -68,6 +69,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   private final View mNextTurnContainer;
 
   private final NavMenu mNavMenu;
+  private boolean mRestoreExpanded;
   View.OnClickListener mOnSettingsClickListener;
   View.OnClickListener mOnVoiceSettingsClickListener;
 
@@ -231,11 +233,34 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mMapButtonsViewModel.setTopButtonsMarginTop(margin);
   }
 
+  /** VoltNav: the panel was open before the activity was recreated; {@link #show} may come before or after. */
+  public void restoreExpanded()
+  {
+    mRestoreExpanded = true;
+    if (UiUtils.isVisible(mFrame))
+      expandOnceLaidOut();
+  }
+
+  private void expandOnceLaidOut()
+  {
+    OneShotPreDrawListener.add(mFrame, () -> {
+      if (!mRestoreExpanded || !UiUtils.isVisible(mFrame))
+        return;
+      mRestoreExpanded = false;
+      mNavMenu.expandNavBottomSheet();
+    });
+  }
+
   public void show(boolean show)
   {
+    if (!show && !RoutingController.get().isNavigating())
+      mRestoreExpanded = false;
     if (show && !UiUtils.isVisible(mFrame))
     {
-      collapseNavMenu();
+      if (mRestoreExpanded)
+        expandOnceLaidOut();
+      else
+        collapseNavMenu();
       updateSpeedLimitSignType();
       // Seed the panel from the already-built route so it isn't empty until the first GPS fix arrives.
       update(RoutingController.get().getCachedRoutingInfo());
@@ -247,6 +272,11 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   public boolean isNavMenuCollapsed()
   {
     return mNavMenu.getBottomSheetState() == BottomSheetBehavior.STATE_COLLAPSED;
+  }
+
+  public boolean isNavMenuExpanded()
+  {
+    return mNavMenu.getBottomSheetState() == BottomSheetBehavior.STATE_EXPANDED;
   }
 
   public boolean isNavMenuHidden()

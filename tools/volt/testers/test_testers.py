@@ -1,17 +1,24 @@
 """python3 -m unittest discover -s tools/volt/testers. Real servers on local ports: tester programme and telemetry."""
 
 import base64
+import contextlib
 import http.client
 import importlib
+import io
 import json
 import os
+import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
+import urllib.error
 import uuid
 from http.server import ThreadingHTTPServer
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -117,18 +124,30 @@ class Invitations(Base):
         self.assertTrue(self.store.authenticate(d2["id"], k2))
         self.assertEqual(1, self.store.invitations()[0]["uses"])
 
-    def test_reinstall_is_the_same_person_and_group_link_is_not(self):
-        _, code = self.store.create_invitation("Camille", max_uses=3)
-        self.assertEqual(self.join(code)[0]["tester"], self.join(code)[0]["tester"])
+    def test_a_personal_link_opens_one_phone_and_a_group_link_makes_other_people(self):
+        for asked in (1, 2, 9):
+            _, code = self.store.create_invitation("Camille", max_uses=asked)
+            first = self.join(code)[0]
+            self.refused("used_up", self.store.enroll, code, str(uuid.uuid4()), "Someone else", "else@example.org", age_15=True)
+            self.assertEqual(("Camille", None), tuple(self.store.device(first["id"])[k] for k in ("name", "email")))
         _, code = self.store.create_invitation("Club e-208", max_uses=3, kind="group")
         self.assertNotEqual(self.join(code)[0]["tester"], self.join(code)[0]["tester"])
 
+    def test_links_made_when_they_opened_two_phones(self):
+        inv, code = self.store.create_invitation("Camille")
+        with self.store.tx() as db:
+            db.execute("UPDATE invitations SET max_uses=2 WHERE id=?", (inv["id"],))
+        self.store = Store(self.store.path, self.clock)
+        self.join(code)
+        self.refused("used_up", self.join, code)
+
     def test_three_phones_at_most(self):
-        _, code = self.store.create_invitation("Camille", max_uses=9)
-        first = [self.join(code) for _ in range(3)][0]
+        first = self.join()[0]
+        another = lambda: self.store.create_invitation("Camille", tester=first["tester"])[1]  # noqa: E731
+        self.assertEqual({first["tester"]}, {self.join(another())[0]["tester"] for _ in range(2)})
+        code = another()
         self.refused("too_many_devices", self.join, code)
-        self.assertEqual(3, self.store.invitations()[0]["uses"])
-        self.store.revoke_device(first[0]["id"])
+        self.store.revoke_device(first["id"])
         self.join(code)
 
     def test_transfer_moves_the_access(self):
@@ -253,7 +272,7 @@ class Releases(Base):
 
 class Reports(Base):
     def report(self, **k):
-        return {"id": str(uuid.uuid4()), "t": self.clock(), "category": "route", "comment": "Sortie ratée", **k}
+        return {"id": str(uuid.uuid4()), "t": self.clock(), "category": "route", "consent": 1, "comment": "Sortie ratée", **k}
 
     def test_stored_once_limited_and_followed(self):
         d, _, _ = self.join()
@@ -266,6 +285,8 @@ class Reports(Base):
         self.assertEqual(("fixed", 210, "Merci"), (mine["status"], mine["fixed_in"], mine["answer"]))
         for bad in ({"category": "x"}, {"id": "x"}, {"context": []}, {"t": "now"}):
             self.refused("bad_request", self.store.add_report, d, self.report(**bad))
+        for none in (None, 0, True, "yes"):
+            self.refused("consent_required", self.store.add_report, d, self.report(consent=none))
         self.refused("bad_screenshot", self.store.add_report, d, self.report(), b"<svg onload=alert(1)>")
         self.refused("too_large", self.store.add_report, d, self.report(context={"x": "y" * 20000}))
         for _ in range(39):
@@ -295,6 +316,52 @@ class Reports(Base):
         self.clock.ms += 300 * DAY_MS
         self.store.purge()
         self.assertEqual([], self.store.reports())
+
+
+    def test_the_durations_announced(self):
+        """The figures of the privacy pages, a day before and a day after. Copies: DeployBackup."""
+        d, key, _ = self.join()
+        open_one, closed = self.report(), self.report()
+        for r in (open_one, closed):
+            self.store.add_report(d, r, b"\xff\xd8\xff rest")
+        self.store.update_report(d["id"], closed["id"], {"status": "closed"})
+        self.store.create_invitation("Never used", days=30)
+
+        def after(days):
+            self.clock.ms = start + days * DAY_MS
+            self.store.purge()
+
+        start = self.clock.ms
+        self.store.audit("guillaume", "sheet_opened", d["tester"])
+        self.store.revoke_device(self.join()[0]["id"])
+
+        def journals():
+            return any(r["action"] == "sheet_opened" for r in self.store.all("SELECT * FROM audit")), any(e["act"] == "revoke_device" for e in self.store.erasures.read())
+
+        after(59)
+        self.assertEqual((True, True), journals())
+        after(61)
+        self.assertEqual((True, False), journals())
+        after(89)
+        self.assertIsNotNone(self.store.screenshot(d["id"], closed["id"]))
+        after(91)
+        self.assertIsNone(self.store.screenshot(d["id"], closed["id"]))
+        self.assertIsNotNone(self.store.screenshot(d["id"], open_one["id"]))
+        after(119)
+        self.assertIn("Never used", [i["label"] for i in self.store.invitations()])
+        after(121)
+        self.assertNotIn("Never used", [i["label"] for i in self.store.invitations()])
+        after(364)
+        self.assertEqual(2, len(self.store.reports()))
+        self.assertTrue(journals()[0])
+        after(366)
+        self.assertFalse(journals()[0])
+        self.assertEqual([], self.store.reports())
+        self.assertIsNone(self.store.authenticate(d["id"], key))  # unused for a year
+        after(395)
+        self.assertEqual(1, len(self.store.testers()))
+        after(397)
+        self.assertEqual([], self.store.testers())
 
 
 class HttpBase(Base):
@@ -367,7 +434,7 @@ class Http(HttpBase):
                                 "file": "VoltNav-200-a-arm64.apk", "size": 9, "sha256": "0" * 64})
         _, code = self.store.create_invitation("Camille")
         s, page = self.call("POST", "/api/v1/invitation", {"code": codes.show_code(code).lower()})
-        self.assertEqual((200, "Camille"), (s, page["label"]))
+        self.assertEqual((200, None), (s, page["label"]))  # the name typed by the inviter stays here
         uri = page["apk"]["url"].replace("https://volt.hexoria.fr", "")
         self.assertEqual(200, self.call("GET", "/internal/auth", headers={"X-Forwarded-Uri": uri})[0])
         self.assertEqual(403, self.call("GET", "/internal/auth", headers={"X-Forwarded-Uri": uri + "x"})[0])
@@ -456,6 +523,185 @@ class Http(HttpBase):
         self.assertEqual([], self.store.testers())
         self.assertNotIn("Camille", json.dumps(self.store.all("SELECT * FROM audit")))
 
+    # What an erasure has to reach (review of 24/12): every telemetry client a person ever had, not the last one only.
+    TABLES = ("events", "sessions", "trips", "corpus", "crash_reports", "consents")
+
+    def sharing(self, e, seq=1):
+        """This phone shares, and something of it is in every table of the telemetry. Returns the token."""
+        tok, sid = self.opened(e), "s-%s-%d" % (e["device"], seq)
+        self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["tech", "nav", "energy", "trace", "corpus"], "t": T0, "text_version": 2})
+        events = [{**self.event(kind, n, trip="t-" + sid), "id": "%s:%d" % (sid, n), "sid": sid}
+                  for n, kind in enumerate(("session_start", "error", "trip_start"))]
+        self.assertEqual(3, self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": events})[1]["accepted"])
+        with self.tel.writing() as db:
+            cid = self.store.device(e["device"])["telemetry_client"]
+            db.execute("INSERT INTO corpus VALUES(?,?,?,?,'{}')", (uuid.uuid4().hex, cid, sid, TEL_STORE.now_ms()))
+            db.execute("INSERT INTO crash_reports(device,id,sid,received_ms,report) VALUES(?,?,?,?,'{}')", (cid, sid, sid, TEL_STORE.now_ms()))
+        return tok
+
+    def held(self):
+        """Rows per table, clients included, as a service started again on the same file sees them."""
+        tel = TEL_STORE.Store(self.tel.path)
+        n = {t: tel.db().execute("SELECT count(*) FROM " + t).fetchone()[0] for t in self.TABLES}
+        return {**n, "clients": sum(c["role"] == "device" for c in tel.clients())}
+
+    NOTHING = {**dict.fromkeys(TABLES, 0), "clients": 0}
+
+    def transferred(self, e):
+        code = self.call("POST", "/api/v1/transfer", {}, self.basic(e))[1]["code"]
+        return self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": ""})[1]
+
+    def test_erasing_everything_directly(self):
+        e = self.enroll()
+        self.sharing(e)
+        self.assertTrue(all(self.held().values()))  # the test would prove nothing with an empty table
+        self.assertEqual((200, {"erased": True}), self.call("DELETE", "/api/v1/me", headers=self.basic(e)))
+        self.assertEqual(self.NOTHING, self.held())
+        self.assertEqual([], Store(self.store.path, self.clock).testers())
+
+    def test_erasing_everything_after_a_transfer(self):
+        e = self.enroll()
+        self.sharing(e)
+        new = self.transferred(e)
+        self.assertTrue(self.held()["events"])
+        self.assertEqual((200, {"erased": True}), self.call("DELETE", "/api/v1/me", headers=self.basic(new)))
+        self.assertEqual(self.NOTHING, self.held())
+        self.assertEqual([], Store(self.store.path, self.clock).testers())
+
+    def test_erasing_everything_after_the_token_was_renewed(self):
+        e = self.enroll()
+        for seq in (1, 2, 3):
+            self.sharing(e, seq)
+        self.assertEqual(3, self.held()["clients"])
+        self.assertEqual((200, {"erased": True}), self.call("DELETE", "/api/v1/me", headers=self.basic(e)))
+        self.assertEqual(self.NOTHING, self.held())
+
+    def test_erasing_the_telemetry_alone_after_a_transfer(self):
+        e = self.enroll()
+        self.sharing(e)
+        new = self.transferred(e)
+        self.sharing(new)
+        self.assertEqual((200, {"erased": True}), self.call("DELETE", "/api/v1/me/telemetry", headers=self.basic(new)))
+        self.assertEqual(self.NOTHING, self.held())
+        self.assertEqual(200, self.call("GET", "/api/v1/me", headers=self.basic(new))[0])  # the profile stays
+
+    def test_another_person_keeps_everything(self):
+        e, other = self.enroll(), self.enroll()
+        self.sharing(e)
+        tok = self.sharing(other)
+        self.call("DELETE", "/api/v1/me", headers=self.basic(e))
+        self.assertEqual({"clients": 1, "events": 3}, {k: self.held()[k] for k in ("clients", "events")})
+        self.assertEqual(200, self.tel_call("GET", "/v1/me", tok)[0])
+
+    def test_no_confirmation_while_the_telemetry_is_away_even_after_a_transfer(self):
+        e = self.enroll()
+        self.sharing(e)
+        new = self.transferred(e)
+        real = self.link.base
+        for path in ("me", "me/telemetry", "me/programme"):
+            self.link.base = "http://127.0.0.1:9"
+            self.assertEqual(503, self.call("DELETE", "/api/v1/" + path, headers=self.basic(new))[0])
+            self.link.base = real
+            self.assertTrue(self.held()["events"])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=self.basic(new))[0])
+        self.assertEqual(self.NOTHING, self.held())
+
+    def test_leaving_ends_the_tests_sharing_of_the_former_phone_too(self):
+        e = self.enroll()
+        self.sharing(e)
+        new = self.transferred(e)
+        self.assertEqual(200, self.call("POST", "/api/v1/me/profile", {"username": "camille80"}, self.basic(new))[0])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me/programme", headers=self.basic(new))[0])
+        self.assertEqual(0, self.held()["corpus"])
+
+    def test_what_an_older_version_left_is_erased_or_listed(self):
+        e = self.enroll()
+        self.sharing(e)
+        self.store.erase_tester(e["user_id"])  # as before 24/12: confirmed while the telemetry still had records
+        self.link.create("d-unknown")
+        api = server.Api(self.store, self.link)
+        self.assertEqual({e["device"]: True, "d-unknown": False}, {c["label"]: c["erased"] for c in api.orphans()})
+        api.settle()
+        self.assertEqual({**self.NOTHING, "clients": 1}, self.held())  # nobody is known behind the other one: listed, not guessed
+        with mock.patch.dict(os.environ, {"DB_PATH": self.store.path}), mock.patch.object(server, "telemetry_link", lambda: self.link), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            manage.main(["manage.py", "orphans"])
+            self.assertIn("d-unknown", out.getvalue())
+            with self.assertRaises(SystemExit):
+                manage.main(["manage.py", "orphans", "erase", self.enroll()["device"]])  # a known phone is not an orphan
+            manage.main(["manage.py", "orphans", "erase", "d-unknown"])
+        self.assertEqual(self.NOTHING, self.held())
+
+    def test_a_restored_telemetry_brings_nothing_back(self):
+        e = self.enroll()
+        self.sharing(e)
+        new = self.transferred(e)
+        copy = os.path.join(self.dir.name, "copy.db")
+        with contextlib.closing(sqlite3.connect(copy)) as dst:
+            self.tel.db().backup(dst)
+        self.call("DELETE", "/api/v1/me", headers=self.basic(new))
+        os.replace(self.tel.path + ".erasures", copy + ".erasures")  # never restored: the one of the day
+        self.tel = TEL_STORE.Store(copy)
+        self.assertEqual(self.NOTHING, self.held())
+
+    def test_a_phone_is_forgotten_only_once_the_telemetry_has_nothing_of_it(self):
+        e = self.enroll()
+        self.sharing(e)
+        new = self.transferred(e)
+        api = server.Api(self.store, self.link)
+        phones = lambda: {d["id"] for d in self.store.tester_devices(new["user_id"])}  # noqa: E731
+        self.clock.ms += 31 * DAY_MS
+        real, self.link.base = self.link.base, "http://127.0.0.1:9"
+        api.purge()
+        self.assertEqual({e["device"], new["device"]}, phones())
+        self.link.base = real
+        api.purge()
+        self.assertEqual({new["device"]}, phones())
+        self.assertEqual(self.NOTHING, self.held())
+
+    def test_nothing_arrives_after_the_erasure(self):
+        e = self.enroll()
+        tok = self.sharing(e)
+        client = self.tel.authenticate(tok)["id"]
+        self.call("DELETE", "/api/v1/me", headers=self.basic(e))
+        late = {"schema": 1, "events": [self.event("error", 9)]}  # let in just before, written just after
+        self.assertEqual(1, self.tel.ingest(client, late, authenticated=True)["rejected"])
+        self.tel.add_crash_reports(client, {"schema": 1, "reports": [{"id": "r"}]}, authenticated=True)
+        self.assertEqual(self.NOTHING, self.held())
+        d = {"id": e["device"], "tester": e["user_id"]}
+        self.refused("no_access", server.Api(self.store, self.link).open_telemetry, d)  # nor a new token
+
+    def test_an_erasure_whose_answer_was_lost_is_confirmed(self):
+        e, other = self.enroll(), self.enroll()
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=self.basic(e))[0])
+        for path in ("me", "me/telemetry", "me/programme"):
+            self.assertEqual((200, {"erased": True}), self.call("DELETE", "/api/v1/" + path, headers=self.basic(e))[:2])
+        self.assertEqual(401, self.call("GET", "/api/v1/me", headers=self.basic(e))[0])  # and nothing else is
+        self.store.revoke_device(other["device"])
+        self.assertEqual(401, self.call("DELETE", "/api/v1/me", headers=self.basic(other))[0])  # withdrawn is not erased
+
+    def test_a_request_by_email_erases_everything_from_the_shell(self):
+        _, code = self.store.create_invitation("Camille")
+        e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille",
+                                                 "email": "Camille@example.org", "age_15": True})[1]
+        tok = self.opened(e)
+        found = self.store.find("camille@EXAMPLE.org")
+        self.assertEqual([(e["user_id"], 1)], [(t["id"], t["phones"]) for t in found])
+        self.assertEqual([], self.store.find("someone@example.org"))
+        with mock.patch.dict(os.environ, {"DB_PATH": self.store.path}), mock.patch.object(server, "telemetry_link", lambda: self.link), \
+                contextlib.redirect_stdout(io.StringIO()):
+            manage.main(["manage.py", "erase", e["user_id"]])
+            with self.assertRaises(SystemExit):
+                manage.main(["manage.py", "erase", e["user_id"]])
+        self.assertEqual([], self.store.find("camille@example.org"))
+        self.assertFalse(self.tel.authenticate(tok))
+
+    def test_asking_the_shell_for_help_creates_no_invitation(self):
+        with mock.patch.dict(os.environ, {"DB_PATH": self.store.path}):
+            with self.assertRaises(SystemExit):
+                manage.main(["manage.py", "invite", "--help"])
+        self.assertEqual([], self.store.invitations())
+
     def test_admin_login_is_strict(self):
         admin, otp = self.login()
         again = {"login": "guillaume", "password": PASSWORD, "otp": otp}
@@ -479,7 +725,7 @@ class Http(HttpBase):
     def test_every_admin_page_answers(self):
         admin, _ = self.login()
         e = self.enroll()
-        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "comment": "Secret words",
+        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "consent": 1, "comment": "Secret words",
                                               "screenshot_b64": base64.b64encode(b"\xff\xd8\xff.").decode()}, self.basic(e))
         for page in ("overview", "testers", "reports", "releases", "issues", "equipment", "energy", "missions", "audit", "export"):
             s, r = self.call("GET", "/admin/api/" + page, headers=admin)
@@ -513,7 +759,7 @@ class Http(HttpBase):
         latest = self.call("GET", "/admin/api/overview", headers=admin)[1]["latest"]
         self.assertEqual((1.0, 900, 120, 1), (latest["crash_free"], latest["route_p50_ms"], latest["search_p50_ms"], latest["search_empty"]))
         self.assertEqual((1, 1, 1), (latest["search_first_rank"], latest["search_left"], latest["search_reworded"]))
-        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "display", "context": {"phone": "S26"}}, self.basic(e))
+        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "display", "consent": 1, "context": {"phone": "S26"}}, self.basic(e))
         phones = self.call("GET", "/admin/api/equipment", headers=admin)[1]["phones"]
         self.assertEqual([("S26", 1, 1)], [(p["name"], p["sessions"], p["reports"]) for p in phones])
 
@@ -619,6 +865,25 @@ class Profiles(HttpBase):
         self.assertFalse(self.call("POST", "/api/v1/me", {"version_code": 201}, self.basic(e))[1]["telemetry"])
         self.assertEqual([], self.store.testers())
 
+    def test_each_kind_of_access_opens_what_the_table_says(self):
+        """docs/volt/TESTERS.md §7, table of the rights. The maps are public: they do not come through this door."""
+        files = {"packs": "/packs/FR/addresses.sqlite.gz", "prices": "/packs/fuel/fuel-prices-FR.json", "traffic": "/traffic/traffic-FR.json",
+                 "apk": "/updates/v1/apk/VoltNav-200-abc-arm64.apk"}
+        def opens(e):
+            return {k: self.call("GET", "/internal/auth", headers={**(self.basic(e) if e else {}), "X-Forwarded-Uri": u})[0] for k, u in files.items()}
+        def all_(code, **but):
+            return {**dict.fromkeys(files, code), **but}
+        self.assertEqual(all_(401), opens(None))
+        self.assertEqual(all_(403), opens(self.make()[1]))
+        play, alpha = (self.call("POST", "/api/v1/enroll", {"code": self.store.create_invitation("x", channel=c)[1], "name": "x", "version_code": 200,
+                       "install_id": str(uuid.uuid4()), "platform": "android", "age_15": True})[1] for c in ("play", "alpha"))
+        self.assertEqual(all_(200, apk=403), opens(play))
+        self.assertEqual(all_(200), opens(alpha))
+        self.store.suspend(alpha["user_id"], "terms", "x")
+        self.assertEqual(all_(200, apk=403), opens(alpha))
+        self.store.revoke_device(play["device"])
+        self.assertEqual(all_(401), opens(play))
+
     def test_the_name_alone_opens_nothing(self):
         _, e = self.make()
         for login in ("Zoé", "zoe", e["user_id"], e["device"]):
@@ -694,6 +959,127 @@ class Profiles(HttpBase):
         self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=me)[0])
         self.assertEqual(401, self.call("GET", "/api/v1/me", headers=me)[0])
         self.assertIsNone(self.store.username_problem("Zoé"))
+
+    def test_leaving_the_programme_takes_the_reports_not_the_profile(self):
+        _, e = self.make()
+        me = self.basic(e)
+        inv, code = self.store.create_invitation("Zoé Martin")
+        self.call("POST", "/api/v1/me/join", {"code": code}, me)
+
+        def send(words):
+            self.assertEqual(200, self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "consent": 1, "comment": words}, me)[0])
+
+        send("before leaving")
+        copy = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(copy)
+        s, p = self.call("DELETE", "/api/v1/me/programme", headers=me)
+        self.assertEqual((200, False, "Zoé"), (s, p["tester"], p["username"]))
+        self.assertEqual([], self.call("GET", "/api/v1/me/export", headers=me)[1]["reports"])
+        s, r = self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice"}, me)  # another phone
+        self.assertEqual((409, "not_tester"), (s, r["error"]))
+        self.assertNotIn(inv["id"], [i["id"] for i in self.store.invitations()])
+        for f in os.listdir(self.dir.name):
+            if not f.startswith("copy.db"):
+                with open(os.path.join(self.dir.name, f), "rb") as h:
+                    self.assertNotIn(b"before leaving", h.read(), f)
+        # Back later: a restart applies the departure again, and must not touch what came after it.
+        self.clock.ms += DAY_MS
+        self.call("POST", "/api/v1/me/join", {"code": self.store.create_invitation("Zoé")[1]}, me)
+        send("after coming back")
+        self.assertEqual(["after coming back"], [r["comment"] for r in Store(self.store.path, self.clock).reports()])
+        shutil.copy(self.store.path + ".erasures", copy + ".erasures")
+        self.assertEqual([], Store(copy, self.clock).reports())
+
+    def test_leaving_stops_what_was_shared_for_the_tests_on_every_phone(self):
+        # The telemetry has the real clock here: so has the tester service.
+        self.store.clock = TEL_STORE.now_ms
+        _, e = self.make()
+        me = self.basic(e)
+        _, back = self.call("POST", "/api/v1/recover", {"recovery_code": e["recovery_code"], "install_id": str(uuid.uuid4())})
+        phones = [me, self.basic(back)]
+        toks = [self.call("POST", "/api/v1/me/telemetry", {}, p)[1]["telemetry_token"] for p in phones]
+        ids = [self.store.device(x["device"])["telemetry_client"] for x in (e, back)]
+
+        def choose(i, levels, t=None):
+            time.sleep(0.003)
+            t = t or TEL_STORE.now_ms()
+            self.assertEqual(200, self.tel_call("POST", "/v1/me/consents", toks[i], {"levels": levels, "t": t, "text_version": 2})[0])
+            time.sleep(0.003)
+
+        def join():
+            self.assertEqual(200, self.call("POST", "/api/v1/me/join", {"code": self.store.create_invitation("Zoé")[1]}, me)[0])
+
+        def leave():
+            time.sleep(0.003)
+            s, p = self.call("DELETE", "/api/v1/me/programme", headers=me)
+            self.assertEqual((200, False, "Zoé"), (s, p["tester"], p["username"]))
+            return [self.tel.levels(i) for i in ids]
+
+        # Shared as a plain profile before joining: goes on. Added for the tests: stops, the kept trips with it.
+        choose(0, ["tech", "nav"])
+        join()
+        choose(0, ["tech", "energy", "trace", "corpus"])
+        choose(1, ["tech", "nav", "energy"])
+        self.assertEqual([["tech"], []], leave())
+        self.assertEqual(TEL_STORE.PROGRAMME_END, self.tel.consents(ids[1])[-1]["text_version"])
+        # A choice made before the departure, by a phone without network, opens nothing; a new one does.
+        choose(1, ["energy"], t=TEL_STORE.now_ms() - DAY_MS)
+        self.assertEqual([], self.tel.levels(ids[1]))
+        choose(1, ["energy"])
+        self.assertEqual(["energy"], self.tel.levels(ids[1]))
+        # A restart applies the departure again without touching the choice made after it.
+        self.assertEqual(["energy"], TEL_STORE.Store(self.tel.path).levels(ids[1]))
+        join()
+        choose(1, ["energy", "nav"])
+        self.assertEqual([["tech"], ["energy"]], leave())
+
+    def test_leaving_waits_for_the_telemetry(self):
+        _, e = self.make()
+        me = self.basic(e)
+        self.call("POST", "/api/v1/me/telemetry", {}, me)
+        self.call("POST", "/api/v1/me/join", {"code": self.store.create_invitation("Zoé")[1]}, me)
+        base, self.link.base = self.link.base, "http://127.0.0.1:1"
+        self.assertEqual((503, {"error": "telemetry_unreachable"}), self.call("DELETE", "/api/v1/me/programme", headers=me))
+        self.assertTrue(self.call("GET", "/api/v1/me", headers=me)[1]["tester"])
+        self.link.base = base
+        self.assertFalse(self.call("DELETE", "/api/v1/me/programme", headers=me)[1]["tester"])
+
+    def test_only_its_own_provisioner_ends_a_programme(self):
+        _, t = self.call("POST", "/api/v1/me/telemetry", {}, self.basic(self.make()[1]))
+        cid = self.tel.authenticate(t["telemetry_token"])["id"]
+        other = self.tel.add_client("other", "provisioner")[1]
+        path = "/v1/clients/%s/programme-end" % cid
+        for token, since, status in ((other, 1, 404), (self.prov, "x", 400), (t["telemetry_token"], 1, 405), (self.prov, 1, 200)):
+            with self.subTest(status=status):
+                if status == 200:
+                    self.assertEqual({"ended": True}, self.link._call("POST", path, token, {"since": since}))
+                    continue
+                with self.assertRaises(urllib.error.HTTPError) as e:
+                    self.link._call("POST", path, token, {"since": since})
+                self.assertEqual(status, e.exception.code)
+                e.exception.close()
+        self.assertEqual(401, self.tel_call("POST", path, self.prov, {"since": 1})[0])  # never from outside
+
+    def test_one_report_is_taken_back_for_good(self):
+        a, b = self.enroll(), self.enroll()
+        ids = [str(uuid.uuid4()) for _ in range(2)]
+        for i in ids:
+            self.call("POST", "/api/v1/reports", {"id": i, "t": T0, "category": "voice", "consent": 1, "comment": "words of " + i}, self.basic(a))
+        copy = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(copy)
+        path = "/api/v1/reports/" + ids[0]
+        self.assertEqual(404, self.call("DELETE", path, headers=self.basic(b))[0])
+        self.store.suspend(a["user_id"], "fraud", "Essai")
+        self.assertEqual((200, {"erased": True}), self.call("DELETE", path, headers=self.basic(a)))
+        self.assertEqual(404, self.call("DELETE", path, headers=self.basic(a))[0])
+        self.assertEqual([ids[1]], [r["id"] for r in self.store.reports()])
+        for f in (os.path.basename(self.store.path), os.path.basename(self.store.path) + "-wal"):
+            full = os.path.join(self.dir.name, f)
+            if os.path.exists(full):
+                with open(full, "rb") as h:
+                    self.assertNotIn(("words of " + ids[0]).encode(), h.read(), f)
+        shutil.copy(self.store.path + ".erasures", copy + ".erasures")
+        self.assertEqual([ids[1]], [r["id"] for r in Store(copy, self.clock).reports()])
 
     def test_a_volunteer_without_profile(self):
         s, e = self.call("POST", "/api/v1/volunteer", {"install_id": str(uuid.uuid4()), "email": "kept@nowhere.fr", "age_15": True})
@@ -774,6 +1160,36 @@ class Backup(Base):
             f.write(b"\xff" * 4096)
         with self.assertRaises((SystemExit, sqlite3.DatabaseError)):
             manage.check(path)
+
+
+class DeployBackup(unittest.TestCase):
+    def test_no_copy_is_older_than_14_days(self):
+        """deploy/backup.sh as it is, night after night, with one night missed; only docker is replaced."""
+        here = os.path.dirname(os.path.abspath(__file__))
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copy(os.path.join(here, "deploy", "backup.sh"), d)
+            folder = os.path.join(d, "testers-data", "backup")
+            os.makedirs(folder)
+            fake = os.path.join(d, "docker")
+            with open(fake, "w", encoding="utf-8") as f:  # docker exec voltnav-testers python3 manage.py backup /data/backup/NAME
+                f.write('#!/bin/sh\n[ -z "$FAIL" ] && : > "%s/$(basename "$6")"\n' % folder)
+            os.chmod(fake, 0o755)
+            now = time.time()
+
+            def night(ages, **env):
+                for f in os.listdir(folder):
+                    os.remove(os.path.join(folder, f))
+                for days in ages:
+                    p = os.path.join(folder, "testers-%s.db" % days)
+                    with open(p, "w", encoding="utf-8"):
+                        pass
+                    os.utime(p, (now - days * 86400, now - days * 86400))
+                r = subprocess.run([os.path.join(d, "backup.sh")], env={**os.environ, "PATH": d + ":" + os.environ["PATH"], **env})
+                return r.returncode, sorted(f for f in os.listdir(folder) if f in ["testers-%s.db" % a for a in ages])
+
+            self.assertEqual((0, ["testers-1.db", "testers-12.db"]), night([1, 12, 13, 14, 15, 40]))
+            self.assertEqual((0, ["testers-1.db"]), night([1, 13.99]))  # a missed night: gone before the 14th day ends
+            self.assertEqual([], night([13, 14], FAIL="1")[1])  # a copy that fails does not keep the old ones
 
 
 class Totp(unittest.TestCase):

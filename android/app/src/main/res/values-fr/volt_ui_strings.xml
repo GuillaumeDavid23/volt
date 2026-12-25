@@ -58,7 +58,7 @@
   <string name="volt_vehicle_simulated_age">Simulé, il y a %1$d s</string>
   <string name="volt_vehicle_configure_obd">Choisir un adaptateur OBD2</string>
   <string name="volt_obd_paired">Adaptateurs appairés</string>
-  <string name="volt_obd_none_paired">Aucun appareil Bluetooth classique appairé. Les adaptateurs Bluetooth LE comme le Vgate iCar Pro ne s’appairent pas : trouvez-les avec la recherche du laboratoire OBD2.</string>
+  <string name="volt_obd_none_paired">Aucun appareil Bluetooth classique appairé. Les adaptateurs Bluetooth LE comme le Vgate iCar Pro ne s’appairent pas : utilisez « Connecter ma voiture ».</string>
   <string name="volt_obd_bluetooth_settings">Ouvrir les réglages Bluetooth</string>
   <string name="volt_obd_permission">VoltNav a besoin de l’autorisation Bluetooth pour lister vos adaptateurs appairés.</string>
   <string name="volt_obd_read_only">VoltNav lit seulement des données : il ne modifie jamais rien dans la voiture et n’efface aucun défaut.</string>
@@ -72,7 +72,7 @@
   <string name="volt_charging_update">Mettre à jour</string>
   <string name="volt_charging_update_hint">Télécharge environ 130 Mo : préférez le Wi‑Fi.</string>
   <string name="volt_about_version">Version %1$s</string>
-  <string name="volt_about_status">Version alpha : pas encore validée en voiture ni dans Android Auto.</string>
+  <string name="volt_about_status">Version d’essai : pas encore validée en voiture ni dans Android Auto.</string>
   <string name="volt_about_fork">VoltNav est construit sur Organic Maps, une application de cartes hors ligne open source (licence Apache 2.0). VoltNav est un projet indépendant, sans lien avec l’équipe d’Organic Maps.</string>
   <string name="volt_about_data">Données</string>
   <string name="volt_about_osm">Données cartographiques © contributeurs OpenStreetMap, licence ODbL.</string>
@@ -135,8 +135,8 @@
     <item quantity="many">%1$d arrêts de recharge sur le trajet</item>
     <item quantity="other">%1$d arrêts de recharge sur le trajet</item>
   </plurals>
-  <string name="volt_route_engine2_title">Moteur d\'itinéraires expérimental</string>
-  <string name="volt_route_engine2_summary">Éteint : le moteur de l\'Alpha 1. Allumé : le profil ci-dessous, encore en cours de validation sur route.</string>
+  <string name="volt_route_engine2_title">Nouveau calcul d’itinéraire</string>
+  <string name="volt_route_engine2_summary">Encore en cours de validation sur route. Éteint, VoltNav utilise son calcul habituel.</string>
   <string name="volt_route_profile_title">Profil d\'itinéraire</string>
   <string name="volt_route_profile_intelligent">Intelligent : évite les raccourcis par les petites rues</string>
   <string name="volt_route_profile_comfort">Confort : grands axes en priorité</string>
@@ -173,9 +173,9 @@
   <string name="volt_avoid_until">jusqu\'au %1$s</string>
   <string name="volt_avoid_expired">expirée</string>
   <string name="volt_avoid_added">Zone ajoutée : %1$s</string>
-  <string name="volt_avoid_engine_off">Ces zones ne s\'appliquent que si le moteur d\'itinéraires expérimental est allumé (Réglages > Navigation > Itinéraire).</string>
+  <string name="volt_avoid_engine_off">Ces zones ne s’appliquent qu’avec le nouveau calcul d’itinéraire (Paramètres, Navigation et voix, Réglages avancés).</string>
   <!-- Gabarit du véhicule (expérimental) -->
-  <string name="volt_size_title">Gabarit du véhicule (expérimental)</string>
+  <string name="volt_size_title">Gabarit du véhicule</string>
   <string name="volt_size_summary">Hauteur, largeur, longueur, poids et remorque, pour avertir seulement</string>
   <string name="volt_size_intro">Expérimental. VoltNav signale une restriction connue (pont bas, limite de poids, remorques interdites) seulement si les cartes la contiennent. L\'itinéraire n\'est pas modifié, et sa compatibilité avec votre véhicule n\'est jamais garantie.</string>
   <string name="volt_size_height">Hauteur (cm)</string>
@@ -209,9 +209,13 @@
   <string name="volt_cat_data_privacy_summary">Météo en ligne, historique, données mobiles, diagnostic</string>
   <string name="volt_cat_about_support">À propos et assistance</string>
   <string name="volt_cat_about_support_summary">Version, diagnostic à envoyer, licences</string>
-  <string name="volt_section_test_tools">Outils de test</string>
+  <string name="volt_section_test_tools">Votre profil et le test</string>
   <string name="volt_about_row_title">Version et licences</string>
   <string name="volt_data_dates_title">Dates des données</string>
   <string name="volt_data_dates">Cartes : version du %1$s\nAdresses (BAN) : lot du %2$s\nLieux : pack du %3$s\nBornes (IRVE) : fichier du %4$s</string>
   <string name="volt_data_date_none">absent</string>
+  <string name="volt_advanced_section">Pour aller plus loin</string>
+  <string name="volt_advanced_title">Réglages avancés</string>
+  <string name="volt_advanced_summary">Calcul d’itinéraire, gabarit, couleurs d’énergie</string>
+  <string name="volt_advanced_trying">En cours d’essai</string>
 </resources>

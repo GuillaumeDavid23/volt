@@ -124,8 +124,16 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // VoltNav: one list for the engine's batches and the online complement, which never moves the rows already read
   // nor the rows under the finger (docs/volt/places/SEARCH_STABLE_LIST.md).
   private final VoltSearchList mStableList = new VoltSearchList(rows -> {
+    // A list read from its top stays at its top: rows inserted above the first visible one would otherwise keep
+    // that row as the anchor and leave the list scrolled down, first results hidden (S26, 23/12).
+    final boolean atTop = mResults == null || !mResults.canScrollVertically(-1);
     if (this.mSearchAdapter != null)
       this.mSearchAdapter.submit(rows, mCoreResults);
+    if (atTop && mResults != null)
+      mResults.scrollToPosition(0);
+    // The skeleton stays until there are rows to show: the first batch may be held a moment (StableResults).
+    if (!rows.isEmpty())
+      hideShimmer();
     updateResultsPlaceholder();
     return kotlin.Unit.INSTANCE;
   });
@@ -238,6 +246,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // observer instance, so a fresh lambda would stack up another observer on each foreground.
   private final Observer<Integer> mMyPositionModeObserver = mode -> updatePickerRowsIfPicking();
   private boolean mSearchRunning;
+  /** VoltNav: the text of the last search that ended, null after a stop. */
+  @Nullable
+  private String mEndedQuery;
 
   private static boolean doShowDownloadSuggest()
   {
@@ -420,7 +431,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void updateResultsPlaceholder()
   {
-    final boolean show = !mSearchRunning && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
+    // VoltNav: "not found" only for the text whose search ended empty, not for a shorter one while typing goes on.
+    final boolean typedOn = mEndedQuery != null && !mEndedQuery.equals(getQuery());
+    final boolean show =
+        !mSearchRunning && !typedOn && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
 
     if (show)
       mResultsPlaceholder.bind(getQuery(), mapsDate());
@@ -509,9 +523,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     root.findViewById(R.id.choose_on_map).setOnClickListener(v -> mSearchFragmentListener.onChooseOnMapClicked());
     mResultsFrame = root.findViewById(R.id.results_frame);
     mResults = mResultsFrame.findViewById(R.id.recycler);
-    // VoltNav: rows are only inserted, moved or removed by the stable list; rebinding a row in place must not fade.
-    if (mResults.getItemAnimator() instanceof androidx.recyclerview.widget.SimpleItemAnimator animator)
-      animator.setSupportsChangeAnimations(false);
+    // VoltNav: no item animation. The default animator fades the removed rows out before the new ones fade in,
+    // so a list whose rows were replaced looked empty for about 120 ms (emulator, 23/12); rows now change at once.
+    mResults.setItemAnimator(null);
     mResults.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
       @Override
       public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull android.view.MotionEvent e)
@@ -854,12 +868,14 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     mRunningQuery = null;
+    mEndedQuery = null;
     SearchEngine.INSTANCE.cancel();
     updateSearchView();
   }
 
   private void runSearchDebounced()
   {
+    updateResultsPlaceholder();
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
     mSearchDebounceHandler.postDelayed(mDebouncedRunSearch,
                                        fr.hexoria.volt.ev.search.SearchRefine.debounceMs(getQuery()));
@@ -956,6 +972,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     if (timestamp != mRunningTimestamp)
       return;
     VoltSearchQuality.METER.ended();
+    mEndedQuery = mRunningQuery;
     onSearchEnd();
     // VoltNav: the last batch is shown now, even within the first hold.
     final boolean shown = mRunningQuery != null && mRunningQuery.equals(mShownQuery) && mCoreResults != null;
@@ -1023,7 +1040,6 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     VoltOnlineSearch.cancel();
     mCoreResults = results;
     mSearchRunning = true;
-    hideShimmer();
     updateFrames();
     mStableList.local(results, false);
     mToolbarController.showProgress(true);

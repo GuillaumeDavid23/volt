@@ -26,7 +26,7 @@
 
 /* 1.BASEMAP */
 
-@background: #ECEDEE;
+@background: #EEF0EE;
 
 /* 2.BOUNDARY */
 
@@ -38,7 +38,7 @@
 /* 3.1 Main natural */
 
 @glacier: #FAFCFE;
-@water: #8CCBEF;
+@water: #8FCDF0;
 @water_bad: #A8CAD8;
 @water_intermittent: #C3E1F2;
 @river: #58B0E2;
@@ -56,8 +56,8 @@
 @green2: #C7E3BC;
 @green3: #BADCAF;
 @green4: #B0D6A6;
-@green5: #99C894;
-@forest: #ABD3A0;
+@green5: #A8D19C;
+@forest: #A8D19C;
 @green6: #6FA36B;
 @flowers: #BADCAF;
 
@@ -77,7 +77,7 @@
 @parking: #E9EAEC;
 @military: #E53935;
 @prison: #727272;
-@farmland: #E7EEE0;
+@farmland: #E9F0DF;
 @farmyard: #ECE9DD;
 
 /*4.2 Aerodrome*/
@@ -96,21 +96,21 @@
 
 /* 4.4 Buildings */
 
-@building0: #DDDCDB;
-@building1: #D5D4D4;
-@building_border0: #C2C1C2;
-@building_border1: #BAB9BB;
+@building0: #E2E1DF;
+@building1: #DAD9D7;
+@building_border0: #CDCBC9;
+@building_border1: #C5C3C1;
 
 /* 5.ROADS */
 /* 5.1 All roads */
 
-@trunk0: #F2A65E;
-@trunk1: #F4B072;
-@primary0:  #F8CF8B;
-@primary1: #F9D597;
-@primary2: #FADBA5;
-@secondary0: #FCEBC6;
-@secondary1: #FDEFD0;
+@trunk0: #F29B4B;
+@trunk1: #F5AE68;
+@primary0:  #F7C36F;
+@primary1: #F9CD84;
+@primary2: #FAD798;
+@secondary0: #FBE0A3;
+@secondary1: #FCE7B8;
 @tertiary: #FFFFFF;
 @residential: #FFFFFF;
 @pedestrian: #FCFCFC;

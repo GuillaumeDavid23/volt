@@ -12,7 +12,7 @@ Relevé du 22/12/2026, 21 h UTC. Bundle `googlePlaytest` arm64 compilé dans le 
 |---|---|---|---|
 | A1 | Branche commune non compilable pour Android (`country_tree.cpp`, 1ad268d1) | **Levé** : corrigé en 8b5b3a82, fusionné avec la PR 89 | — |
 | A2 | Jamais lancée : R8 peut casser une version qui se compile | Aucun essai | Application, dès l'accord écrit de Guillaume pour la clé jetable |
-| A3 | Cartes inaccessibles : `/maps/` demande un mot de passe (401) et `261223` n'est pas publiée. L'application n'aurait que la carte du monde | Oui | Application, avec l'accord de Guillaume |
+| A3 | Cartes inaccessibles : `/maps/` demande un mot de passe (401) et `261223` n'est pas publiée. L'application n'aurait que la carte du monde. **Levé le 23/12** : `261223` publiée, accès sans mot de passe limité à `/maps/261223/` et `/maps/LICENSE.txt` | Oui | Application, avec l'accord de Guillaume |
 | A4 | Bundle définitif à refaire depuis la branche d'intégration figée. `30512389` est dépassé | Oui | Application |
 | A5 | Clé d'envoi K2, signature, application créée dans la Console | Pas fait | Guillaume |
 
@@ -21,7 +21,7 @@ Relevé du 22/12/2026, 21 h UTC. Bundle `googlePlaytest` arm64 compilé dans le 
 | N° | Blocage | Constaté | Qui |
 |---|---|---|---|
 | B1 | **La politique en ligne ne décrit pas cette version** (§3) | Oui | Site, puis accord de Guillaume |
-| B2 | Service des testeurs absent (`/testeurs/api/` : 404) : invitation, partage et suppression ne peuvent pas marcher | Oui | Application, avec l'accord de Guillaume |
+| B2 | Service des testeurs absent (`/testeurs/api/` : 404) : invitation, partage et suppression ne peuvent pas marcher Au 23/12 : service déployé (`dab0588d`) mais **fermé** au public, donc toujours bloquant pour une invitation ; ouverture = `switch.sh open` avec le site, accord de Guillaume | Oui | Application, avec l'accord de Guillaume |
 | B3 | Pages ouvertes par l'application absentes : `/testeurs-confidentialite`, `/suppression-donnees` (404) | Oui | Site, en même temps que B2 |
 | B4 | Essai de bout en bout : inscrire, partager, signaler, suspendre, effacer | Jamais fait | Testeurs + Application |
 | B5 | Essai sur le S26, puis en voiture avec Android Auto, depuis Google Play | Jamais fait | Guillaume |
@@ -100,7 +100,7 @@ Niveaux : C codé, I intégré dans `gm7j0x`, B compilé dans le bundle, S dépl
 | Permissions du bundle | `CAR_FUEL` et micro absents (b8db8ddf, version 30512466) | manifeste du bundle lu ; `play_bundle.py` refuse désormais les deux | refaire sur le commit figé |
 | Cinq partages éteints | Oui, application et serveur | `VoltTesterScreenshots` (écran réel, Robolectric) ; `rehearsal.py` : rien n'est accepté avant un choix | téléphone |
 | Suppression de bout en bout | Oui, avec les deux services, une sauvegarde restaurée comprise. Défaut corrigé : les données effacées restaient lisibles dans le journal SQLite jusqu'à une heure | `rehearsal.py`, 47 contrôles | VPS, puis téléphone |
-| Mise en service et retour arrière | Répétés depuis la télémétrie en service (e4ec4fa5), Caddy jamais redémarré. Relevé du VPS fait le 22/12 : trois journaux Docker sans limite, instantanés IONOS inconnus | `rehearsal.py`, `audit_retention.sh` | limites des journaux, console IONOS |
+| Mise en service et retour arrière | Répétés depuis la télémétrie en service (e4ec4fa5), Caddy jamais redémarré. Relevé du VPS fait le 22/12 : trois journaux Docker sans limite. Aucun instantané ni pack de sauvegarde IONOS (Guillaume, 23/12) | `rehearsal.py`, `audit_retention.sh` | limites des journaux, purge du NAS (TESTERS §9) |
 | Textes dans le site compilé | Dans la branche du site ; sa garde `check:release` refuse encore la mise en ligne | fil du site | passages à vérifier |
 
 **Bison Futé, licences Action B (v9) et Action C (vdef 3-3)**, lues clause par clause dans

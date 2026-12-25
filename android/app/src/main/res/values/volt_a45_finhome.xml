@@ -8,7 +8,7 @@
   <string name="volt_finhome_state_estimated">Estimated</string>
   <string name="volt_finhome_state_simulated">Simulated</string>
   <string name="volt_finhome_state_old">To confirm</string>
-  <string name="volt_finhome_state_unknown">Unknown</string>
+  <string name="volt_finhome_state_unknown">Level unknown</string>
 
   <!-- When a level was read (HumanTime), inside a line: "Entered manually · 15 min ago". -->
   <string name="volt_finhome_when_now">just now</string>
@@ -24,13 +24,9 @@
   <string name="volt_finhome_level_line">%1$d %% · %2$s</string>
   <!-- Level entry: the level VoltNav knows, before the driver types a new one. -->
   <string name="volt_finhome_picker_last">Last level: %1$s</string>
-  <!-- Trip resume card. -->
-  <string name="volt_finhome_resume_used">Battery: %1$s</string>
-  <string name="volt_finhome_resume_old">Battery to confirm: last level %1$d %%, %2$s</string>
 
   <!-- Home vehicle card: two tap zones. -->
   <string name="volt_finhome_vehicle_add">Add a vehicle</string>
-  <string name="volt_finhome_range">≈ %1$d km</string>
   <string name="volt_finhome_vehicle_choose_desc">%1$s. Change vehicle</string>
   <string name="volt_finhome_vehicle_garage_desc">%1$s. Open the garage</string>
   <string name="volt_finhome_battery_edit_desc">Battery %1$s. Change the level</string>

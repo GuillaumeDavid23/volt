@@ -134,6 +134,16 @@ DHU, dans la campagne Alpha 6 (fil Application) :
 10. Véhicule diesel avec niveau saisi : ligne « Carburant » identique aux chiffres du téléphone. Niveau trop bas pour le trajet : station proposée, « Ajouter l'arrêt » garde le guidage, puis question du plein après l'arrêt.
 11. Réglage trafic allumé et serveur en service : guidage simulé passant près d'un accident confirmé. Attendu : une alerte, sans voix, avec producteur et heure ; la même information dans Paramètres > « Événements sur l'itinéraire » ; rien après l'avoir dépassé.
 
+VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
+
+12. Destination hors d'autonomie directe, véhicule électrique, niveau connu : « Vérification de l'autonomie et des recharges… » sans bouton « Démarrer », puis le nombre de recharges et le bouton. Le guidage passe par les mêmes bornes que sur le téléphone. L'écran ne doit ni clignoter ni se fermer (limite de templates de l'hôte).
+13. Même trajet, niveau inconnu : bouton « Indiquer la batterie » à la place de « Démarrer » ; niveau enregistré, retour : la préparation reprend seule.
+14. Destination impossible (niveau très bas, aucune borne atteignable) : avertissement et « Partir quand même ». Changer le niveau sur le téléphone, puis appuyer aussitôt sur l'ancien bouton : « Le trajet vient de changer », aucun guidage.
+15. Localisation du téléphone coupée, choisir une destination : « En attente de votre position ». La rallumer : l'itinéraire se calcule sans autre geste.
+16. En guidage, couper la localisation : « Position perdue » (message et texte près de l'arrivée), panneau de vitesse masqué. Même chose après 30 secondes sans position. La rallumer : tout revient.
+17. Mode avion, départ vers une région absente ou calcul en échec : « Réessayer » relance le calcul.
+18. Reprise depuis la voiture seule (application arrêtée, téléphone non ouvert) : avec position, puis localisation coupée. Attendu : même trajet, même véhicule, mêmes arrêts, en préparation ; « Démarrer » seul lance le guidage, et seulement depuis la position actuelle. Refaire avec l'application tuée deux fois, une recharge ouverte, un trajet de plusieurs heures avec deux arrêts, puis un trajet fermé dans la voiture (il ne revient pas).
+
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 
 | Ligne d'Aide après l'étape 1 | Conclusion |

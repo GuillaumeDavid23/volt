@@ -22,6 +22,9 @@ struct TiltKey
 std::array<TiltKey, 5> constexpr kTilts = {
     {{0.10e-5, 40.0}, {0.30e-5, 50.0}, {0.70e-5, 45.0}, {1.60e-5, 30.0}, {3.00e-5, 0.0}}};
 
+// The projection of the 3D view is made again for a larger change of its tilt, radians.
+double constexpr kMinTiltChange = 1.0E-5;
+
 ScreenBase::ScreenBase()
   : m_Org(320, 240)
   , m_GlobalRect(m_Org, ang::AngleD(0), m2::RectD(-320, -240, 320, 240))
@@ -85,10 +88,9 @@ void ScreenBase::UpdateDependentParameters()
   m_GlobalRect = m2::AnyRectD(m_Org, m_Angle, m2::RectD(-szX, -szY, szX, szY));
   m_ClipRect = m_GlobalRect.GetGlobalRect();
 
-  double constexpr kEps = 1.0E-5;
   double const angle = CalculatePerspectiveAngle(m_Scale);
   m_isPerspective = angle > 0.0;
-  if (std::fabs(angle - m_3dAngleX) > kEps)
+  if (std::fabs(angle - m_3dAngleX) > kMinTiltChange)
   {
     m_3dMaxAngleX = angle;
     m_3dScale = CalculateScale3d(angle);
@@ -109,7 +111,10 @@ double ScreenBase::CalculateAutoPerspectiveAngle(double scale)
       continue;
     auto const & from = kTilts[i - 1];
     double const k = (scale - from.m_scale) / (to.m_scale - from.m_scale);
-    return math::DegToRad(from.m_degrees + k * (to.m_degrees - from.m_degrees));
+    double const angle = math::DegToRad(from.m_degrees + k * (to.m_degrees - from.m_degrees));
+    // Flat until the tilt is large enough for UpdateDependentParameters to make its projection: the one of a flat view
+    // has no inverse, and the camera went to NaN.
+    return angle > 2.0 * kMinTiltChange ? angle : 0.0;
   }
 
   return 0.0;

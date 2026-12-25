@@ -44,11 +44,19 @@ uint16_t MinutesUntil(time_t now, time_t transition)
 }
 
 double constexpr kTypedCommuneSameKm = 20.0;
-std::string_view constexpr kCommuneLabel = "Commune";
 
 std::vector<std::string> Tokens(std::string const & s)
 {
   return SplitTokens(FoldForSearch(s));
+}
+
+// Words of 3 letters or more two names have in common.
+size_t SharedWords(std::string const & a, std::string const & b)
+{
+  auto const ta = Tokens(FoldForSearch(a));
+  auto const tb = Tokens(FoldForSearch(b));
+  return static_cast<size_t>(std::count_if(ta.begin(), ta.end(), [&](std::string const & t)
+  { return t.size() >= 3 && std::find(tb.begin(), tb.end(), t) != tb.end(); }));
 }
 }  // namespace
 
@@ -58,16 +66,25 @@ Result MakeResult(ScoredPlace const & sp)
   Result r(mercator::FromLatLon(p.m_latLon), p.m_name);
   r.SetType(Result::Type::VoltPlace);
   std::string address = p.m_address;
-  if (!p.m_city.empty())
+  // The pack's address often ends with its town already ("38200 Vienne"): the town is not repeated.
+  if (!p.m_city.empty() && !FoldForSearch(address).ends_with(FoldForSearch(p.m_city)))
     address += (address.empty() ? "" : ", ") + p.m_city;
   r.SetAddress(std::move(address));
   // "Category • to be checked": a pack place is never shown as verified unless SIRENE confirms it. The sources are on
   // its card, not in the list (one line per result).
-  std::string desc = p.m_label;
+  auto const & category = p.m_displayLabel.empty() ? p.m_label : p.m_displayLabel;
+  std::string desc = category;
   if (!sp.m_unverifiedLabel.empty())
-    desc += (desc.empty() ? "" : " • ") + sp.m_unverifiedLabel;
+  {
+    // The pack's own text in its language, else ours.
+    auto const lang = AppLanguage();
+    auto const translated = Translate(UiText::Unverified, lang);
+    std::string const unverified =
+        lang == sp.m_packLanguage || translated.empty() ? sp.m_unverifiedLabel : std::string(translated);
+    desc += (desc.empty() ? "" : " • ") + unverified;
+  }
   r.SetVoltPlaceDescription(std::move(desc));
-  r.SetVoltPlaceCategory(std::string(p.m_label));
+  r.SetVoltPlaceCategory(std::string(category));
   // Open or closed only from real hours (OpenStreetMap layer); none, nothing is shown. Device time zone: the packs
   // cover the region the device is in.
   if (!sp.m_openingHours.empty())
@@ -159,8 +176,11 @@ Result CommuneResult(NamedArea const & a)
   Result r(mercator::FromLatLon(a.m_center), std::string(a.m_name));
   r.SetType(Result::Type::VoltPlace);
   r.SetAddress(a.m_dep.empty() ? std::string() : "(" + a.m_dep + ")");
-  r.SetVoltPlaceDescription(std::string(kCommuneLabel));
-  r.SetVoltPlaceCategory(std::string(kCommuneLabel));
+  auto label = std::string(Translate(UiText::Commune, AppLanguage()));
+  if (label.empty())
+    label = Translate(UiText::Commune, "fr");
+  r.SetVoltPlaceDescription(std::string(label));
+  r.SetVoltPlaceCategory(std::move(label));
   return r;
 }
 
@@ -389,25 +409,68 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
   size_t added = 0;
   for (auto const & sp : places)
   {
-    if (added >= kMaxPlacesInResults || sp.m_textScore < kMinPlaceTextScore)
+    if (sp.m_textScore < kMinPlaceTextScore)
+      continue;
+    // Past the usual rows, only the named places of the town typed.
+    bool const extra = added >= kMaxPlacesInResults;
+    if (extra && (added >= kMaxPlacesInNamedTown || !sp.m_inNamedTown || NamedOnlyByItsCategory(sp.m_place)))
       continue;
     auto const name = FoldForSearch(sp.m_place.m_name);
-    bool const duplicate = std::any_of(results.begin(), results.end(), [&](Result const & r)
+    auto const duplicate = std::find_if(results.begin(), results.end(), [&](Result const & r)
     {
       if (!r.HasPoint() || r.IsSuggest())
+        return false;
+      // A town is not one of its places: the point of « Lyon » 200 m from « Parking Lyon Halles » took it out of the
+      // list.
+      if (r.GetResultType() == Result::Type::Feature &&
+          ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None)
         return false;
       if (ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), sp.m_place.m_latLon) > kDuplicateDistanceM)
         return false;
       return NamesMatch(FoldForSearch(r.GetString()), name);
     });
-    if (duplicate)
-      continue;
+    size_t const known = static_cast<size_t>(std::distance(results.begin(), duplicate));
 
-    // Insert before the first native feature result that scores clearly lower; keep the native order.
+    // Insert before the first native feature result that scores clearly lower. For a category asked for in a town and
+    // nothing else, a place of that category also goes before one that scores as well but is farther from the user,
+    // unless one as good and nearer comes after it: "parking lyon" finds the map's car parks and the pack's as good,
+    // the nearest first. A name typed keeps the native order ("mairie de vienne").
+    double const placeDistance = pivot ? ms::DistanceOnEarth(mercator::ToLatLon(*pivot), sp.m_place.m_latLon) : 0.0;
+    // The distance of a native feature result scoring at least minScore.
+    auto const distanceAt = [&](size_t i, double minScore) -> std::optional<double>
+    {
+      if (!pivot || !results[i].HasPoint() || results[i].GetResultType() != Result::Type::Feature ||
+          nativeScores[i] < minScore)
+        return std::nullopt;
+      return ms::DistanceOnEarth(mercator::ToLatLon(*pivot), mercator::ToLatLon(results[i].GetFeatureCenter()));
+    };
+    auto const fartherAsGood = [&](size_t i)
+    {
+      if (!sp.m_categoryAsked || sp.m_score < nativeScores[i] - kInsertMargin)
+        return false;
+      if (auto const d = distanceAt(i, 0.0); !d || *d <= placeDistance)
+        return false;
+      // Not above a nearer one that is not clearly lower ("fast food" : the McDonald's 300 m away the engine put
+      // second).
+      // Only among the rows as good that follow without a break: past a clearly lower one, the engine's leftovers
+      // (« bucyclette », or an unnamed « Parking » 10 m away put after the named ones) count for nothing.
+      for (size_t j = i + 1; j < nativeScores.size(); ++j)
+      {
+        if (results[j].GetResultType() == Result::Type::Feature && nativeScores[j] < sp.m_score - kInsertMargin)
+          break;
+        // Its own row in the map is not a nearer one.
+        if (j == known)
+          continue;
+        if (auto const later = distanceAt(j, sp.m_score - kInsertMargin);
+            later && *later < placeDistance && !results[j].GetString().empty())
+          return false;
+      }
+      return true;
+    };
     size_t pos = nativeScores.size();
     for (size_t i = 0; i < nativeScores.size(); ++i)
     {
-      if (sp.m_score > nativeScores[i] + kInsertMargin)
+      if (sp.m_score > nativeScores[i] + kInsertMargin || fartherAsGood(i))
       {
         pos = i;
         break;
@@ -417,6 +480,25 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     for (size_t i = pos; i < nativeScores.size(); ++i)
       if (namedTown[i])
         pos = i + 1;
+    if (known < results.GetCount())
+    {
+      // The map already has it: its row takes the rank the pack gives the place ("parking amiens": « Parking Hôtel
+      // de Ville » 100 m away was 24th, below the pack's other car parks), never a lower one. Only a row named as the
+      // place, two words in common: the bus stop « Hôpital » is not the hospital next to it.
+      if (pos < known && SharedWords(results[known].GetString(), sp.m_place.m_name) >= 2)
+      {
+        std::vector<size_t> order(results.GetCount());
+        std::iota(order.begin(), order.end(), 0);
+        order.erase(order.begin() + known);
+        order.insert(order.begin() + pos, known);
+        results.Reorder(order);
+        nativeScores.erase(nativeScores.begin() + known);
+        nativeScores.insert(nativeScores.begin() + pos, sp.m_score);
+        namedTown.erase(namedTown.begin() + known);
+        namedTown.insert(namedTown.begin() + pos, false);
+      }
+      continue;
+    }
     // A place scoring lower than everything goes after the native results, still sorted by its own score.
     results.InsertResultAt(pos, MakeResult(sp));
     nativeScores.insert(nativeScores.begin() + pos, sp.m_score);

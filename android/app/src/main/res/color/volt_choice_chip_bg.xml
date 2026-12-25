@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Choice chip: the tint of the brand when chosen, the card color otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:color="@color/volt_a451_tonal_bg" android:state_checked="true" />
+  <item android:color="@color/volt_surface" />
+</selector>

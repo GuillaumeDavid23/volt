@@ -402,6 +402,14 @@ object VoltSetup {
     internal fun confirmLevel(context: Context, socPercent: Double) =
         estimate.agree { enterManual(context, socPercent) }
 
+    /** The level after a charge nobody confirmed: an estimate, which replaces the level typed before the charge. */
+    internal fun resumeEstimate(context: Context, level: BatteryState) {
+        manual.clear()
+        saveManual(context)
+        estimate.resume(level)
+        VoltTripResume.onTripChanged()
+    }
+
     /** Whether the driver ever typed a battery level (the garage migration keeps their vehicle then). */
     fun hasTypedLevel(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).contains(KEY_MANUAL_SOC)
@@ -444,17 +452,12 @@ object VoltSetup {
     /** Saves the typed level with its time and validity, so a restart never lengthens it. */
     private fun saveManual(context: Context) {
         val b = manual.lastBattery
-        PreferenceManager.getDefaultSharedPreferences(context).edit {
-            if (b == null) {
-                remove(KEY_MANUAL_SOC)
-                remove(KEY_MANUAL_TIME)
-                remove(KEY_MANUAL_UNTIL)
-            } else {
-                putFloat(KEY_MANUAL_SOC, b.socPercent.toFloat())
-                putLong(KEY_MANUAL_TIME, b.timestampMs)
-                b.validUntilMs?.let { putLong(KEY_MANUAL_UNTIL, it) } ?: remove(KEY_MANUAL_UNTIL)
-            }
-        }
+        VoltSavedState.put(
+            context,
+            KEY_MANUAL_SOC to b?.socPercent?.toFloat(),
+            KEY_MANUAL_TIME to b?.timestampMs,
+            KEY_MANUAL_UNTIL to b?.validUntilMs,
+        )
     }
 
     /** The saved approval for [profile], whatever it covers, or null. */
@@ -586,10 +589,11 @@ object VoltSetup {
                 // Monotonic time: a clock change cannot create or erase distance.
                 val t = location.elapsedRealtimeNanos / NANOS_PER_MS
                 estimate.onFix(location.speed.toDouble(), t)
-                VoltLevelQuestions.onFix(app, location)
                 VoltFuel.onFix(app, location.speed.toDouble(), t)
                 if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
             }
+            // Some positions come without a speed: a charger left with those only is still noticed.
+            VoltLevelQuestions.onFix(app, location)
         }
         RoutingController.get().addNavigationStateListener { active ->
             navigating = active

@@ -67,7 +67,7 @@ Reporté :
 | Routage | « Conserver cet itinéraire » strict face au trafic | attend l'influence du trafic | idem |
 | Trafic | Influence du trafic sur l'itinéraire | critères §4 de `ALPHA2_PLAN.md` non remplis | `reviews/GLOBAL_REVIEW_PR11.md` |
 | Trafic | Trafic dans Android Auto, annonces vocales trafic, couche trafic sur la carte | hors périmètre figé | `reviews/pr11-radars.md` |
-| Trafic | Relais mutualisé sur le VPS | conçu, non déployé (aucun déploiement sans accord) | `reviews/pr11-relais-vps.md` |
+| Trafic | Relais mutualisé sur le VPS | en service sur le VPS depuis le 22/12 (accord écrit de Guillaume) | `reviews/pr11-relais-vps.md` |
 | Trafic | Trafic communautaire | étude seulement, pas avant une base d'utilisateurs | `reviews/pr11-infos-routieres.md` |
 | Cartes | Couloir de 10 km autour de l'itinéraire | après l'Alpha 2 ; les cartes manquantes restent signalées par le dialogue d'origine | `reviews/GLOBAL_REVIEW_MAPS.md` |
 | Cartes | Infrastructure cartographique indépendante d'Organic Maps | étude faite (#36), rien déployé ni payé | `reviews/GLOBAL_REVIEW_MAPS_INFRA.md` |
@@ -216,8 +216,18 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 - 🟡 Caméra : zoom selon la vitesse et la prochaine manœuvre, inclinaison conservée sur autoroute (tests C++ ; jamais essayé sur téléphone)
 - 🟡 Pictogrammes VoltNav par famille de lieux, couleurs du trafic séparées de celles des routes
 - 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
+- 🟡 Carte 6.1 : flèche de manœuvre dans le tracé, bordure plus contrastée, grands axes plus lisibles, nuit de Nature sans violet, `showWholeTrip()` pour « Voir tout le trajet » ([rapport](reviews/CARTE_61.md) ; tests JVM, images et mesures sur PC ; ni émulateur ni téléphone)
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
+
+### Correctif Alpha 6 : retour de test sur téléphone (cadrage, reprise, préparation)
+
+| Point | État |
+|---|---|
+| Cadrage du trajet préparé : départ, arrivée et tracé dans la partie de la carte laissée libre par le panneau, les boutons et les barres système ; refait quand le panneau ou l'écran change ; un déplacement manuel gagne pour le même trajet | vu sur émulateur en portrait, en paysage et après rotation ; trajet à pied, retour en voiture et vue d'ensemble du guidage après rotation revus sur émulateur ; drapeau d'arrivée sous la carte de manœuvre en paysage corrigé ensuite, et itinéraire calculé pendant une rotation désormais cadré par le nouvel écran, testés en JVM, **à revoir sur émulateur ; non essayé sur téléphone** |
+| Reprise d'un trajet interrompu : feuille compacte (destination, reste à parcourir, batterie si elle est fiable, « Reprendre », « Nouveau trajet » avec confirmation) ; l'itinéraire repart de la position même quand le GPS arrive tard après un redémarrage | relance, rotation, abandon, arrêt pendant le recalcul et recharge en cours vus sur émulateur ; guidage figé après un recalcul raté corrigé et revu sur émulateur ; attente d'une position récente avant de relancer le guidage vue sur émulateur ; reprise de la position quand la localisation du téléphone est rallumée, reprise qui ne peut plus lancer un autre trajet, position ancienne qui n'efface plus le trajet et « Démarrer » qui attend la position : vus sur émulateur ; « Réessayer » n'y apparaissait pas après un calcul raté (le moteur restait « en calcul »), corrigé et testé en C++, progression comptée une seule fois testée en C++ : **à revoir sur émulateur ; non essayé sur téléphone** |
+| Candidate 6.1 : « Reprendre » restaure, seul « Démarrer » lance le guidage ; un trajet n'est plus confondu avec un autre de même arrivée ou d'arrivée voisine ; une réponse tardive ne touche plus le trajet suivant ; un seul message après un calcul raté | développé, testé sur PC (JVM, Robolectric) ; à revoir sur émulateur, téléphone et DHU |
+| Préparation compacte par défaut (destination, durée, distance, batterie à l'arrivée, « Démarrer »), le reste derrière « Détails » | développé, disposition testée en JVM, rendus contrôlés, panneau replié vu sur émulateur ; repli au trajet suivant et au changement de mode de transport vus sur émulateur ; **non essayé sur téléphone** |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 
@@ -371,6 +381,7 @@ Pistes :
 - 🟡 Android Auto : batterie dans les barres d'actions
 - 🟡 Android Auto : texte à côté de l'heure d'arrivée, « Arrivée ≈ 18 % » ou « ⚡ Recharge dans 85 km » (compilé, testé en JVM pour la distance ; affichage par l'hôte non vérifié)
 - 🟡 Android Auto : catégorie « Borne de recharge » en tête des catégories, à la place du carburant (compilé ; résultats OpenStreetMap, pas encore le pack IRVE)
+- 🟡 Android Auto 6.1 : « Démarrer » attend la vérification de l'autonomie et des recharges, position absente ou perdue signalée (tests JVM ; ni DHU, ni voiture)
 - ⬜ Android Auto : arrêts de recharge comme destinations du trajet (tableau de bord), bornes IRVE dans la recherche
 - 🟡 Direction visuelle Volt : jetons de couleur jour/nuit, typographie, composants, cartes de jour et de nuit harmonisées (palette ardoise et marine), carte nocturne contrastée (interface vue au démarrage sur le S26 Ultra ; finitions compilées, non essayées)
 - 🟡 Marqueur mini voiture 3D, couleur et halo réglables dans Paramètres > Apparence de navigation (compilé ; le premier APK plantait au lancement sous Vulkan, corrigé dans 3771137d, démarrage confirmé sur le S26 Ultra ; modèle crossover et halo réduit à essayer)
@@ -469,7 +480,7 @@ Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et
 
 | Point | État |
 |---|---|
-| Serveur des testeurs, back-office, niveaux de partage dans la télémétrie | développés, tests automatiques ; **non déployés** |
+| Serveur des testeurs, back-office, niveaux de partage dans la télémétrie | développés, tests automatiques ; **déployés et fermés** sur le VPS depuis le 23/12 (aucune inscription publique) |
 | Inscription, partages, signalements, missions, versions retenues dans l'application | développés, tests JVM et captures Robolectric ; **non essayés sur téléphone, en voiture ni dans Android Auto** |
 | Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
 | Bascule K1 et conservation des données entre versions | à faire sur le téléphone de Guillaume ; ne bloque plus les proches (Google Play) |
@@ -482,6 +493,6 @@ Préparation et actions de Guillaume : [`PLAY_INTERNAL_TEST_PREP.md`](PLAY_INTER
 |---|---|
 | Variante `googlePlaytest` (`fr.hexoria.volt`, non débogable) | développée ; bundle arm64 compilé **non signé** et contrôlé ; **jamais installé** |
 | Première ouverture sans invitation, pseudonyme facultatif, page Android et iPhone | développées, tests automatiques ; **non essayées sur téléphone ni émulateur** |
-| Télémétrie : preuve de la batterie, écran de voiture, santé par version, téléphone et véhicule | développée, tests automatiques ; **non déployée** |
+| Télémétrie : preuve de la batterie, écran de voiture, santé par version, téléphone et véhicule | développée, tests automatiques ; **déployée** sur le VPS le 23/12 (`dab0588d`) |
 | Compte Google Play, clé d'envoi, licence Organic Maps | **attendus de Guillaume** |
 | Android Auto en voiture depuis Google Play | **à valider sur matériel réel** |

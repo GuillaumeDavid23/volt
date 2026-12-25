@@ -65,6 +65,11 @@ DEFINE_string(locale, "fr", "Locale of the queries");
 DEFINE_int32(top, 5, "Number of results printed for every query");
 DEFINE_bool(ranking, false, "Print the ranking info of the printed results");
 DEFINE_double(viewport_km, 10.0, "Half side of the square viewport around the user, km");
+DEFINE_double(map_shift_km, 0.0,
+              "The map shows another place than the user: viewport centre this many km east of the user (the app keeps "
+              "the map where it was left), position unchanged");
+DEFINE_bool(suggests, false, "Ask for suggestions as the app's search bar does.");
+DEFINE_bool(details, false, "Print each top result on its own line: kind, type and distance from the user");
 DEFINE_string(taxonomy_dir, "",
               "VoltNav Places taxonomy (map_osm.tsv, categories.tsv): a categorie query then needs a result of the "
               "expected category, as voltplaces corpus.hit() does");
@@ -472,10 +477,16 @@ int main(int argc, char * argv[])
     params.m_query = query;
     params.m_inputLocale = FLAGS_locale;
     params.m_position = user;
-    params.m_viewport = mercator::RectByCenterXYAndSizeInMeters(user, FLAGS_viewport_km * 1000);
+    auto const mapCenter =
+        FLAGS_map_shift_km == 0
+            ? user
+            : mercator::FromLatLon(s.m_userLat,
+                                   s.m_userLon + FLAGS_map_shift_km / (111.32 * std::cos(s.m_userLat * M_PI / 180.0)));
+    params.m_viewport = mercator::RectByCenterXYAndSizeInMeters(mapCenter, FLAGS_viewport_km * 1000);
     params.m_mode = FLAGS_viewport_mode ? Mode::Viewport : Mode::Everywhere;
     params.m_maxNumResults =
         FLAGS_viewport_mode ? SearchParams::kDefaultNumResultsInViewport : SearchParams::kDefaultNumResultsEverywhere;
+    params.m_suggestsEnabled = FLAGS_suggests;  // The app's search bar asks for them.
     params.m_needAddress = true;  // As the app does (SearchAPI::SearchEverywhere): the merge compares towns too.
     return params;
   };
@@ -700,6 +711,31 @@ int main(int argc, char * argv[])
     for (size_t i = 0; i < results.size() && i < static_cast<size_t>(FLAGS_top); ++i)
       std::cout << (i ? " | " : "") << ResultName(results[i]);
     std::cout << '\n';
+    if (FLAGS_details)
+    {
+      auto const user = mercator::FromLatLon(s.m_userLat, s.m_userLon);
+      for (size_t i = 0; i < results.size() && i < static_cast<size_t>(FLAGS_top); ++i)
+      {
+        auto const & r = results[i];
+        std::string kind = r.IsSuggest() ? "suggest" : "?";
+        std::string type;
+        if (r.GetResultType() == Result::Type::Feature)
+        {
+          kind = "map";
+          type = classif().GetReadableObjectName(r.GetFeatureType());
+        }
+        else if (r.GetResultType() == Result::Type::VoltPlace)
+        {
+          kind = "pack";
+          type = r.GetLocalizedFeatureType();
+        }
+        std::cout << "    " << i + 1 << ". [" << kind << "] " << ResultName(r) << " {" << type << "}";
+        if (r.HasPoint())
+          std::cout << " " << std::setprecision(1) << std::fixed
+                    << mercator::DistanceOnEarth(user, r.GetFeatureCenter()) / 1000.0 << " km";
+        std::cout << '\n';
+      }
+    }
     if (FLAGS_ranking)
       for (size_t i = 0; i < results.size() && i < static_cast<size_t>(FLAGS_top); ++i)
         std::cout << "  " << ResultName(results[i]) << ": linear=" << results[i].GetRankingInfo().GetLinearModelRank()

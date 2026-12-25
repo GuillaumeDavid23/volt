@@ -7,6 +7,9 @@ import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.UserProfile
 import java.util.UUID
 
+/** What a user can take back (docs/volt/IDENTITY.md §6). [ALL] includes the two others. */
+enum class Withdrawal { TELEMETRY, PROGRAMME, ALL }
+
 /** What this phone knows of the tester programme and of the profile of its user. */
 class TesterStore(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -40,6 +43,16 @@ class TesterStore(context: Context) {
         get() = sp.getBoolean(KEY_ENDED, false)
         set(v) = sp.edit { putBoolean(KEY_ENDED, v) }
 
+    /** Asked by the user, already done on this phone, not confirmed by the server yet. */
+    var withdrawals: Set<Withdrawal>
+        get() = sp.getStringSet(KEY_WITHDRAWALS, null).orEmpty().map(Withdrawal::valueOf).toSet()
+        set(v) = sp.edit { putStringSet(KEY_WITHDRAWALS, v.map { it.name }.toSet()) }
+
+    /** A deletion never confirmed, asked for with an access this phone no longer has: only the team can say. */
+    var oldRequest: Boolean
+        get() = sp.getBoolean(KEY_OLD_REQUEST, false)
+        set(v) = sp.edit { putBoolean(KEY_OLD_REQUEST, v) }
+
     /** The last suspension, or answer to an appeal, already notified. */
     var suspensionTold: String
         get() = sp.getString(KEY_SUSPENSION, "").orEmpty()
@@ -62,8 +75,22 @@ class TesterStore(context: Context) {
         get() = ReportMarker.decode(sp.getString(KEY_MARKERS, null), System.currentTimeMillis())
         set(v) = sp.edit { putString(KEY_MARKERS, ReportMarker.encode(v)) }
 
-    /** Everything, the install id included: enrolling again later is a new phone for the server. */
-    fun clear() = sp.edit { clear() }
+    /** The access is about to be forgotten or replaced: what it could still ask becomes a reminder. */
+    fun closeWithdrawals() {
+        if (withdrawals.isNotEmpty()) oldRequest = true
+        withdrawals = emptySet()
+    }
+
+    /**
+     * Everything, the install id included: enrolling again later is a new phone for the server. Only the reminder of a
+     * deletion never confirmed stays.
+     */
+    fun clear() {
+        closeWithdrawals()
+        val old = oldRequest
+        sp.edit { clear() }
+        if (old) oldRequest = true
+    }
 
     private companion object {
         const val NAME = "volt_testers"
@@ -73,6 +100,8 @@ class TesterStore(context: Context) {
         const val KEY_PROFILE = "profile"
         const val KEY_USER = "user"
         const val KEY_ENDED = "access_ended"
+        const val KEY_WITHDRAWALS = "withdrawals_waiting"
+        const val KEY_OLD_REQUEST = "old_request"
         const val KEY_SUSPENSION = "suspension_told"
         const val KEY_WELCOMED = "welcomed"
         const val KEY_SYNC = "last_sync_ms"

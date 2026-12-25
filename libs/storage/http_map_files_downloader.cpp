@@ -13,9 +13,12 @@ namespace
 class ErrorHttpRequest : public downloader::HttpRequest
 {
 public:
-  explicit ErrorHttpRequest(std::string const & filePath) : HttpRequest(Callback(), Callback()), m_filePath(filePath)
+  explicit ErrorHttpRequest(std::string const & filePath,
+                            downloader::DownloadStatus status = downloader::DownloadStatus::Failed)
+    : HttpRequest(Callback(), Callback())
+    , m_filePath(filePath)
   {
-    m_status = downloader::DownloadStatus::Failed;
+    m_status = status;
   }
 
   virtual std::string const & GetFilePath() const { return m_filePath; }
@@ -68,6 +71,12 @@ void HttpMapFilesDownloader::Download()
         urls, path, size, std::bind(&HttpMapFilesDownloader::OnMapFileDownloaded, this, queuedCountry, _1),
         std::bind(&HttpMapFilesDownloader::OnMapFileDownloadingProgress, this, queuedCountry, _1),
         false /* doCleanOnCancel */));
+    // VoltNav: no request means the file could not be created; without an answer the map stayed "downloading".
+    if (!m_request)
+    {
+      ErrorHttpRequest error(path, downloader::DownloadStatus::FileWriteFailed);
+      OnMapFileDownloaded(queuedCountry, error);
+    }
   }
   else
   {

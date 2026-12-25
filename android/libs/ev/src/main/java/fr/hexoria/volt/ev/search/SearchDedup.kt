@@ -60,7 +60,7 @@ object SearchDedup {
         .replace(Regex("[^a-z0-9]+"), " ")
         .trim()
 
-    private fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val r = 6_371_000.0
         val p1 = Math.toRadians(lat1)
         val p2 = Math.toRadians(lat2)

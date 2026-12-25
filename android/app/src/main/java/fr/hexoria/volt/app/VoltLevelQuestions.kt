@@ -7,13 +7,18 @@ import androidx.preference.PreferenceManager
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
+import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.ask.DriverAnswer
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
+import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.places.ShortcutKind
+import fr.hexoria.volt.ev.trip.ChargeDeparture
 import fr.hexoria.volt.ev.trip.LevelWatch
+import fr.hexoria.volt.ev.trip.MissingSpeed
 import kotlin.math.roundToInt
 
 /**
@@ -23,6 +28,7 @@ import kotlin.math.roundToInt
  */
 object VoltLevelQuestions {
     private const val KEY = "volt_level_stop"
+    private const val KEY_LEFT = "volt_charge_left"
     private const val CONFIRM = "confirm-level"
     private const val AFTER_CHARGE = "level-after-charge"
 
@@ -30,6 +36,11 @@ object VoltLevelQuestions {
     private var savedStop: Long? = null
     private var asked: LevelWatch.Ask? = null
     private var askedAtMs = 0L
+    private var departure: ChargeDeparture? = null
+    private val missingSpeed = MissingSpeed()
+
+    /** The driver was asked for the level after a probable charge and has not answered yet. */
+    internal val awaitingCharge: Boolean get() = asked is LevelWatch.Ask.AfterCharge
 
     internal fun onFix(context: Context, location: Location) {
         val vehicle = VoltGarage.selected(context)
@@ -38,23 +49,141 @@ object VoltLevelQuestions {
         val level = VoltVehicle.provider?.lastBattery
         val measured = level?.origin == DataOrigin.MEASURED && level.usableAt(now)
         followAsked(measured, now)
+        val speed = speedOf(location) ?: return onUnclear(context, location, now)
         val watch = watch ?: LevelWatch.decode(prefs(context).getString(KEY, null)).also { watch = it }
-        val fix = LevelWatch.Fix(now, location.latitude, location.longitude, location.speed.toDouble())
+        val fix = LevelWatch.Fix(now, location.latitude, location.longitude, speed)
         val ask = watch.onFix(fix, level) { place(context, location) }
         // Written when a stop begins or ends, not at every fix.
         if (watch.stoppedSinceMs != savedStop || ask != null) {
             savedStop = watch.stoppedSinceMs
             prefs(context).edit { putString(KEY, watch.encode()) }
         }
-        if (ask != null && !measured && VoltChargeStore.active(context) == null) ask(context, ask, now)
+        val session = VoltChargeStore.active(context)
+        if (session == null) {
+            if (ask != null && !measured) ask(context, ask, now)
+            return
+        }
+        follow(context, session) { it.onFix(fix, VoltSetup.estimate.lastBattery?.socPercent) }
+        if (RoutingController.get().isNavigating) closeIfLeft(context, now)
+    }
+
+    /** Neither a speed nor an accuracy to make one from: it may only raise a doubt ([mayHaveLeft]). */
+    private fun onUnclear(context: Context, location: Location, now: Long) {
+        if (location.hasAccuracy()) return
+        val session = VoltChargeStore.active(context) ?: return
+        follow(context, session) { it.onUnclear(now, location.latitude, location.longitude) }
+    }
+
+    private fun follow(context: Context, session: ChargeSession, step: (ChargeDeparture) -> Unit) {
+        val departure = departure(context, session)
+        val saved = departure.encode()
+        step(departure)
+        departure.encode().takeIf { it != saved }?.let { VoltSavedState.put(context, KEY_LEFT to it) }
+    }
+
+    /** Its own speed, else the one from the distance driven; null while it is not clear. */
+    private fun speedOf(location: Location): Double? {
+        if (location.hasSpeed()) {
+            missingSpeed.reset()
+            return location.speed.toDouble()
+        }
+        if (!location.hasAccuracy()) return null
+        val atMs = location.elapsedRealtimeNanos / NANOS_PER_MS
+        return missingSpeed.onFix(atMs, location.latitude, location.longitude, location.accuracy.toDouble())
+    }
+
+    /**
+     * The guidance runs with a charge still open: the car may have left the charger before it started, while the route
+     * was being prepared. True when the session was closed for that. Not [sameTrip]: its cost is another trip's.
+     */
+    internal fun closeIfLeft(
+        context: Context,
+        now: Long = System.currentTimeMillis(),
+        sameTrip: Boolean = true,
+    ): Boolean {
+        val session = VoltChargeStore.active(context) ?: return false
+        if (departure(context, session).leftAtMs == null) return false
+        leaveCharger(context, session, now, sameTrip)
+        return true
+    }
+
+    /** The car of the open session was seen at the charger in the last minutes. */
+    internal fun stillAtCharger(context: Context, now: Long = System.currentTimeMillis()): Boolean =
+        VoltChargeStore.active(context)?.let { departure(context, it).stillThere(now) } ?: false
+
+    /** The last positions are far from the charger, but too poor to tell that the car drove there. */
+    internal fun mayHaveLeft(context: Context, session: ChargeSession): Boolean =
+        departure(context, session).awaySinceMs != null
+
+    /** When the car left the charger of the open [session], null while it charges. */
+    internal fun leftAtMs(context: Context, session: ChargeSession): Long? = departure(context, session).leftAtMs
+
+    private fun departure(context: Context, session: ChargeSession): ChargeDeparture =
+        departure?.takeIf { it.startMs == session.startMs }
+            ?: ChargeDeparture.decode(VoltSavedState.string(context, KEY_LEFT), session.startMs).also { departure = it }
+
+    /**
+     * The car drives on with the charge still open: nobody pressed « Repartir ». The trip goes on with the session's
+     * estimate, said to be one, instead of the level before the charge, and the driver is asked to confirm it.
+     */
+    internal fun leaveCharger(context: Context, session: ChargeSession, now: Long, record: Boolean = true) {
+        val level = VoltSavedState.together(context) { close(context, session, now, record) } ?: return
+        ask(context, LevelWatch.Ask.Confirm(level.socPercent), now)
+    }
+
+    /**
+     * Another vehicle is about to be selected: the charge of this one ends here, with its estimate kept as its level.
+     * Nothing is asked, the dashboard is not in front of the driver any more.
+     */
+    internal fun closeForAnotherVehicle(context: Context) {
+        val session = VoltChargeStore.active(context) ?: return
+        VoltSavedState.together(context) { close(context, session, System.currentTimeMillis(), record = true) }
+    }
+
+    /** Closes [session] and moves the level on. Returns the level to confirm, null when it is known. */
+    private fun close(context: Context, session: ChargeSession, now: Long, record: Boolean): BatteryState? {
+        // VoltNav closed during the charge: it may have stopped since, so only the part VoltNav saw is counted.
+        val reading = VoltVehicle.freshBattery(now)
+        val typedMs = reading?.takeIf { it.origin == DataOrigin.MANUAL }?.timestampMs ?: 0L
+        val departure = departure(context, session)
+        val leftMs = departure.leftAtMs
+        val closedMs = VoltTripResume.closedSince(CLOSED_GAP_MS)?.takeIf { it > session.startMs }
+        val seen = listOfNotNull(leftMs, closedMs).minOrNull()?.coerceAtLeast(typedMs) ?: now
+        val result = session.left(seen, reading)
+        VoltChargeStore.end(context, result.stop.takeIf { record })
+        // The car (or its simulator) tells the level itself, or the driver gave it since the car left.
+        val known = reading?.origin == DataOrigin.MEASURED || reading?.origin == DataOrigin.SIMULATED
+        if (known || (leftMs != null && typedMs >= leftMs)) {
+            VoltTripResume.onTripChanged()
+            return null
+        }
+        val used = departure.usedSince(VoltSetup.estimate.lastBattery?.socPercent)
+        val level = result.level.run {
+            copy(
+                socPercent = (socPercent - used).coerceAtLeast(0.0),
+                uncertaintyPoints = uncertaintyPoints?.plus(used * SocEstimator.MODEL_ERROR),
+            )
+        }
+        VoltSetup.resumeEstimate(context, level)
+        return level
     }
 
     /** Another vehicle is active: its own stop starts now. */
     internal fun reset(context: Context) {
         watch = LevelWatch()
         savedStop = null
-        prefs(context).edit { remove(KEY) }
+        departure = null
+        prefs(context).edit {
+            remove(KEY)
+            remove(KEY_LEFT)
+        }
         withdraw()
+    }
+
+    /** As after an app restart. */
+    internal fun forgetCacheForTests() {
+        watch = null
+        departure = null
     }
 
     private fun ask(context: Context, ask: LevelWatch.Ask, now: Long) {
@@ -123,6 +252,10 @@ object VoltLevelQuestions {
     private fun prefs(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
 
     private const val AROUND_PLACE_M = 200
+    private const val NANOS_PER_MS = 1_000_000L
+
+    /** VoltNav silent this long during a charge: it was closed, the charge may have stopped meanwhile. */
+    internal const val CLOSED_GAP_MS = 5 * 60_000L
 
     /** Published positions are often those of the car park, tens of metres from the plug. */
     private const val AT_STATION_KM = 0.08

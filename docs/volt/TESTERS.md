@@ -48,10 +48,16 @@ Application ── code ──► voltnav-testers ── crée un appareil ─�
 
 - Code de 12 caractères (60 bits) sans lettres ambiguës. Le serveur n'en garde qu'une empreinte : il s'affiche une fois.
 - Le code est après le `#` du lien : le navigateur ne l'envoie pas en ouvrant la page, il n'est dans aucun journal.
-- Réglables : durée (1 à 365 jours, 30 par défaut), nombre d'utilisations (2 par défaut : installation, puis
-  réinstallation), groupe, canal. Une invitation se révoque sans couper les téléphones déjà inscrits.
+- **Une invitation personnelle ouvre un seul premier téléphone**, quoi qu'on demande au serveur ; celles créées avant le 24/12
+  sont ramenées à une place au démarrage. Un lien transmis ou ouvert par quelqu'un d'autre ne mène donc jamais au profil de la
+  première personne. Une invitation de groupe a plusieurs places : chacune crée un profil différent.
+- Réglables : durée (1 à 365 jours, 30 par défaut), groupe, canal. Une invitation se révoque sans couper les téléphones déjà
+  inscrits. Le libellé, souvent un prénom, reste dans le back-office : la page d'invitation ne le reçoit pas.
+- **Lien ouvert alors que VoltNav est fermé** : l'écran de démarrage charge les cartes, puis rend la main à l'inscription avec
+  le lien et le code (`waitsBehindSplash`). Avant le 23/12 au soir, il ouvrait la carte et l'invitation était perdue.
 - **Lien perdu pendant l'installation** : c'est le cas normal, l'application ne reçoit pas le lien de la page. La page garde donc trois chemins : le bouton « Ouvrir VoltNav », rouvrir le lien, ou recopier le code.
-- Réinstallation : le même code tant qu'il lui reste une utilisation. Changement de téléphone : l'ancien affiche un code
+- Réponse perdue : la même installation redemande avec le même code, sans rien consommer. Après une désinstallation, le code
+  ne marche plus : code de récupération du profil, ou « Nouveau téléphone » dans le back-office. Changement de téléphone : l'ancien affiche un code
   valable 15 minutes, et son accès est coupé quand le nouveau s'en sert. Téléphone perdu : « Nouveau téléphone » dans le
   back-office, puis révocation de l'ancien.
 - Trois téléphones au plus par testeur. Une inscription envoyée deux fois donne un seul accès.
@@ -72,10 +78,12 @@ Cinq choix, tous éteints au départ, modifiables à tout moment. La table uniqu
 - L'autorisation de localisation d'Android sert à guider. Elle ne vaut jamais accord d'envoi, et l'écran le dit.
 - Le masquage est fait **sur le téléphone** : la fin d'un trajet attend d'être sortie de la zone avant de partir.
 - File locale bornée à 32 Mo, compressée, reprise au retour du réseau, sans doublon, « Wi-Fi seulement » en option.
+- Quitter le programme coupe les partages choisis depuis l'entrée ; ceux d'avant continuent ([IDENTITY.md](IDENTITY.md) §6).
 - Retrait d'un niveau : l'envoi s'arrête, ce qui attendait dans la file est effacé, et le testeur peut demander
   d'effacer aussi ce qui était déjà parti.
 - Le serveur refuse lui-même ce qu'un appareil n'a pas choisi, même si une application défectueuse l'envoyait.
-- Conservation : mesures 30 jours ; signalements 12 mois, captures 90 jours après clôture ; compte jusqu'au départ.
+- Conservation : mesures 30 jours ; signalements 12 mois au plus ou jusqu'au départ du
+  programme, captures 90 jours après clôture ; compte jusqu'à sa suppression.
 - **Rien de ce qu'un testeur partage n'est publié**, même sans nom, position ni date : une courbe d'énergie peut confirmer un
   trajet que quelqu'un soupçonne déjà, et ce qui est publié ne s'efface plus. Aucun fichier de testeur dans ce dépôt, ses
   commits, ses PR ou ses journaux de CI.
@@ -92,6 +100,10 @@ Cinq choix, tous éteints au départ, modifiables à tout moment. La table uniqu
 - En conduisant : un bouton « Marquer » dans les commandes du guidage, sans texte ni question. Au-dessus de 5 km/h, le
   formulaire est remplacé par ce seul bouton.
 - À l'arrêt : neuf sujets et « Autre », un commentaire facultatif, une capture choisie par le testeur.
+- **Accord explicite pour chaque signalement**, capture comprise (décision du 23/12) : une case jamais cochée d'avance, avec
+  l'éditeur, le but et les durées. Sans elle rien ne part, et le serveur refuse (`consent_required`). Joindre une capture ou
+  changer ce qui part décoche la case. Le serveur garde la version du texte accepté. Le retour après un trajet a son propre
+  accord, éteint. « Mes signalements » > « Supprimer » retire l'accord et efface.
 - « Ce qui sera envoyé » affiche exactement le contexte transmis. L'endroit et la destination sont à part, éteints.
 - Après un trajet, la question « Comment s'est passé votre trajet ? » reste espacée (`TripPromptPolicy`) : jamais
   systématique, et refusable définitivement.
@@ -125,7 +137,9 @@ jamais pendant un trajet : mécanisme de [UPDATES.md](UPDATES.md) §6.
 | identifiant de mise à jour et télémétrie en clair (Alpha 5) | toujours valides, désormais chiffrés |
 | 1 signalement et des mesures en attente hors réseau | envoyés une seule fois |
 
-Fait à ce jour : la reprise des secrets en clair est testée en JVM. Le reste ne l'est pas.
+Fait à ce jour, en JVM : la reprise des secrets en clair ; l'inscription sur une installation neuve ; l'inscription sur
+une ancienne Alpha (identifiant commun remplacé par l'accès du téléphone, cartes gardées, recherche détaillée reçue
+sans autre geste). Le reste ne l'est pas, et rien de ce tableau n'a encore été vérifié sur un téléphone.
 
 ## 6. Back-office
 
@@ -164,6 +178,29 @@ Connexion : mot de passe de 14 caractères au moins (scrypt), code à usage uniq
   et altitude relèvent de l'énergie. Toutes les combinaisons sont testées des deux côtés.
 - Les 500 derniers mètres sont masqués partout, borne comprise. Le journal joint à un plantage ne contient ni position, ni
   donnée d'énergie d'un testeur.
+
+### Ce que chaque accès ouvre
+
+Les fichiers déjà sur le téléphone restent utilisables dans tous les cas. Tableau essayé par
+`test_each_kind_of_access_opens_what_the_table_says`.
+
+| | Navigation, cartes 261223 | Packs de recherche, prix, trafic | APK privées | Signaler, missions | Partager des mesures |
+|---|---|---|---|---|---|
+| Sans invitation ni profil | oui | non | non | non | non |
+| Profil sans invitation | oui | non | non | non | oui, si choisi |
+| Testeur, Google Play | oui | oui | non, Google Play seul | oui | oui, si choisi |
+| Testeur, canal privé | oui | oui | oui, selon le déploiement | oui | oui, si choisi |
+| Suspendu | oui | oui | non | non | ce qui était choisi continue ; rien de nouveau |
+| Retiré, ou parti | oui | non | non | non | non |
+| Mot de passe commun historique | oui | oui | oui | non | non |
+
+Un accès suspendu garde les données de recherche : les conditions publiées ne citent pas leur arrêt. Le retrait de
+l'accès les ferme, si l'abus l'exige.
+
+**Mot de passe commun** : il ne sert plus qu'aux téléphones installés avant les invitations, dont l'Alpha 5. Personne ne
+le reçoit plus. Il ne se retire pas d'un coup : chaque téléphone concerné rejoint d'abord avec une invitation (l'app
+remplace alors elle-même l'ancien accès), puis Guillaume décide du retrait. Tant qu'il existe, un accès retiré peut être
+contourné par qui le connaît : c'est la raison de le fermer avant d'élargir le test.
 
 ### Limites connues
 
@@ -211,34 +248,124 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
    [à diffusion limitée](https://support.google.com/android-developer-console/answer/16561738) couvre 50 appareils ;
    au-delà, compte complet (25 $ une fois). Enregistrer `fr.hexoria.volt.debug` avec le certificat K1.
 3. **Textes** : §10, puis publication des trois pages du site.
-4. **Serveur, étape 1** : sauvegarder la base de télémétrie et les fichiers Caddy ; mettre à jour la télémétrie ;
+4. **Serveur, étape 1**, avec `deploy/switch.sh`, joué tel quel par la répétition. En root sur le VPS, depuis une archive du
+   commit retenu (`git archive <commit> tools/volt/telemetry tools/volt/testers`, dépliée dans un dossier neuf) :
    ```
-   # dans le conteneur de télémétrie ; chaque jeton va dans deploy/secrets/ (chmod 600)
-   python3 manage.py add-provisioner testers
-   python3 manage.py add-reader "back office"
-   # dans tools/volt/testers/deploy, .env rempli depuis env.example
-   docker compose up -d --build
-   docker exec -it voltnav-testers python3 manage.py set-admin <identifiant>
-   docker exec -it voltnav-testers python3 manage.py import-access <identifiant actuel> <nom>
+   S=<dossier>/tools/volt/testers/deploy/switch.sh
+   sh $S state       # état, lecture seule
+   sh $S telemetry   # copie de la télémétrie, puis nouvelle version sur les mêmes données
+   sh $S testers     # service, jetons, sauvegarde de nuit ; encore fermé au dehors
+   sh $S check       # un testeur fictif s'inscrit, partage, efface et part ; rien de lui ne doit rester sur le disque
+   sh $S open        # route /testeurs/, Caddy rechargé, jamais recréé
    ```
-   puis importer `voltnav-testers.inc`, `caddy validate`, `caddy reload`. Le mot de passe commun marche toujours.
-5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement.
-6. **Serveur, étape 2** : `voltnav-private-files.inc` à la place de `basic_auth`. Contrôler `/updates`, `/maps`, `/packs`.
+   **Mise à jour d'une version déjà installée** : mêmes étapes `telemetry`, `testers`, `check`, dans cet ordre (le service des
+   testeurs s'appuie sur la télémétrie). La copie d'avant les testeurs n'est ni refaite ni touchée. Une application plus
+   ancienne que l'accord par signalement voit ses signalements refusés : serveur et APK vont ensemble.
+   Chaque étape s'arrête d'elle-même au premier défaut (`STOP`). `close` retire la route ; `back` remet tout comme avant.
+   Aucun jeton n'est affiché. Guillaume crée ensuite l'accès à l'espace de suivi, lui seul connaissant le mot de passe :
+   `docker exec -it voltnav-testers python3 manage.py set-admin <identifiant>`. Le mot de passe commun marche toujours.
+   Tant que l'étape 6 n'est pas faite, ne pas entrer avec une invitation sur un téléphone qui télécharge avec ce mot de
+   passe : l'invitation le remplacerait. Un profil seul n'y touche pas.
+5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement (compte pilote,
+   plus bas).
+6. **Serveur, étape 2** : les fichiers privés s'ouvrent aux invités. Sans elle, une invitation donne les cartes (261223, publiques)
+   mais ni recherche détaillée (`/packs`, `/catalog.json`), ni prix et trafic, ni mises à jour. Après `open` :
+   `sh $S private`. Dans les deux fichiers (`/updates/*` et `voltnav-data.inc`), l'accès propre à chaque téléphone invité s'ajoute
+   au mot de passe commun, qui continue de marcher : aucun téléphone en service ne perd ses accès. La règle publique
+   (`/maps/261223/`) ne change pas. Le script refuse et ne touche à rien s'il ne trouve pas un seul `basic_auth {` par fichier.
+   `sh $S shared` revient au mot de passe seul. Contrôler : sans accès, 401 partout sauf 261223 ; mot de passe commun, 200 ;
+   accès d'un testeur, 200 ; le même après révocation, 401.
+   Plus tard, pour retirer le mot de passe commun : `manage.py import-access` pour chaque téléphone qui l'utilise encore.
 7. **Publication** : envoi du bundle dans le test interne, puis `manage.py release` avec le canal `play`.
 8. **Premières invitations** : 2 ou 3 personnes pendant une semaine, puis 10.
 
 **Répétition générale** : `python3 tools/volt/testers/deploy/rehearsal.py <version en service> <image du site>` rejoue sur un
 Docker vide les étapes 4 et 5, la vie complète d'un testeur, les trois effacements, une sauvegarde restaurée et le retour
 arrière, avec les vrais fichiers de déploiement et un vrai Caddy. Passée le 22/12 (47 contrôles) depuis la version en service
-e4ec4fa5. Elle ne remplace ni l'essai sur le VPS ni celui sur un téléphone.
+e4ec4fa5, puis le 23/12 avec les fichiers privés. Elle ne remplace ni l'essai sur le VPS ni celui sur un téléphone.
 
-**Retour arrière** : remettre le bloc `basic_auth` et recharger Caddy (étape 6) ; retirer l'import et arrêter
+**Compte pilote**, sur le vrai serveur, avant la première invitation. Guillaume tient le téléphone ; le fil des testeurs lit
+`manage.py find <e-mail>` et l'espace de suivi à chaque étape. Tout doit réussir sans aide technique :
+
+| # | Geste | Attendu |
+|---|---|---|
+| 1 | Invitation avec un e-mail à lui, application fermée, puis le même code saisi à la main | Inscrit une seule fois, cinq partages éteints |
+| 2 | Refuser tout partage | Cartes et recherche détaillée se téléchargent quand même |
+| 3 | Allumer « Stabilité », envoyer un signalement avec capture, retirer le signalement | Reçu, puis plus rien côté serveur |
+| 4 | Mode avion, « Supprimer mes données » > « Tout supprimer » | Partage arrêté aussitôt, message « pas encore confirmé » avec contact@hexoria.fr, carte sur l'écran des testeurs |
+| 5 | Forcer l'arrêt, rouvrir, remettre le réseau | La demande repart seule ; `find` ne rend plus rien, télémétrie vide |
+| 6 | S'inscrire de nouveau, puis révocation depuis l'espace de suivi | Plus rien n'est envoyé ; page et contact proposés, écran resté utilisable |
+| 7 | Écrire à contact@hexoria.fr depuis l'adresse de l'inscription | Message reçu ; `find`, puis `erase` ; réponse envoyée |
+| 8 | Restaurer la sauvegarde de la veille dans un dossier provisoire avec le `.erasures` du jour | Le compte pilote n'y revient pas |
+| 9 | Désinstaller, réinstaller, entrer avec une nouvelle invitation | Nouvel accès, rien de l'ancien |
+
+État : à faire. Les étapes 3 à 6 et 8 passent en essais automatiques avec des serveurs locaux, sauf l'arrêt forcé ; aucune n'a été jouée sur le
+serveur en service.
+
+**Ce qu'un effacement atteint** : chaque demande de jeton crée un nouvel accès de télémétrie. L'effacement ne suit donc pas le
+dernier, il nomme chaque téléphone du testeur, révoqués compris, et le serveur de télémétrie retrouve tous les accès que ce
+téléphone a eus (`/v1/phones/<téléphone>`). Rien n'est confirmé avant sa réponse. Un téléphone révoqué n'est oublié, au bout de
+30 jours, qu'une fois ses mesures effacées. Chaque heure, `settle` termine l'effacement d'une personne déjà effacée dont il resterait
+des mesures (version d'avant le 24/12, arrêt au mauvais moment, sauvegarde remise). Des mesures d'un téléphone inconnu, sans preuve
+d'effacement, ne sont ni devinées ni effacées seules : `manage.py orphans` les liste, `manage.py orphans erase <téléphone>` les efface.
+
+**Demande de suppression par e-mail** : elle vient de l'adresse donnée à l'inscription ou au profil, sinon voir
+[IDENTITY.md](IDENTITY.md) §6. `docker exec voltnav-testers python3 manage.py find <e-mail>` donne l'identifiant,
+`… manage.py erase <identifiant>` efface la personne et sa télémétrie. Deux personnes sous la même adresse, qui n'est pas
+vérifiée à l'inscription : demander une précision avant d'effacer.
+
+**Retour arrière** : `switch.sh shared` (étape 6) ; retirer l'import et arrêter
 `voltnav-testers` (étape 4). Les cartes et la navigation déjà sur les téléphones continuent sans serveur. La base de
 télémétrie n'a que des colonnes et tables ajoutées : l'ancienne image la lit.
 
 **Sauvegarde** : `deploy/backup.sh` chaque nuit, copie vérifiée, 14 jours. La restauration est testée automatiquement
-(`test_backup_restores_a_working_service`), pas encore sur le VPS. Les copies restent sur le VPS : une copie chiffrée
-sur le NAS est conseillée. La télémétrie n'a pas de copie régulière : ses mesures ne vivent que 30 jours.
+(`test_backup_restores_a_working_service`), pas encore sur le VPS.
+
+**Sauvegarde vers le NAS** : Guillaume a mis en place un dépôt Restic chiffré sur son NAS en France (Tailscale, SFTP) et
+restauré une fois les deux bases avec succès (23/12). La purge automatique tourne chaque nuit depuis le 23/12,
+essayée sur une fausse vieille copie ; la première vraie copie à retirer ne le sera que vers le 4 janvier. Règle décidée le 23/12 : 14 jours au plus pour VoltNav, sans toucher aux autres projets.
+- **Un dépôt réservé à VoltNav**, chaque sauvegarde étiquetée `voltnav-testers`. `prune` agit sur tout un dépôt : dans un
+  dépôt commun, il détruirait aussi ce que les autres projets ont oublié sans l'avoir encore purgé.
+- **Contenu** : `deploy/nas_backup.py save` prend une copie fraîche et contrôlée des deux bases, sans arrêter les services, et
+  leurs deux fichiers `.erasures`. Jamais `testers-data/backup/` ni `before-testers` : ces copies ont déjà jusqu'à
+  14 jours et en dureraient 28.
+- **Restauration** : `nas_backup.py verify` restaure la dernière sauvegarde dans un dossier provisoire, compare les
+  fichiers à ceux envoyés et contrôle les deux bases.
+- **Nettoyage** : `deploy/nas_retention.py apply` compte l'âge depuis aujourd'hui, retire à 12 jours, purge, puis contrôle.
+  `restic forget --keep-within` ne convient pas : il compte depuis la dernière sauvegarde, par machine et par dossier, et a
+  gardé une copie de 40 jours lors de l'essai.
+- **Mise en service**, avec l'accord de Guillaume du 23/12 pour ce dépôt. `RESTIC_REPOSITORY` et `RESTIC_PASSWORD_FILE` dans
+  `/root/.voltnav-restic.env`, lisible par root seul :
+  1. nouveau dossier à côté de l'ancien dépôt, mot de passe neuf, `restic init`. Guillaume garde le mot de passe ailleurs
+     que sur le VPS : sans lui, un VPS perdu rend les sauvegardes illisibles ;
+  2. `nas_backup.py save`, puis `verify` ;
+  3. `nas_retention.py plan` (essai à blanc, 0 à retirer), puis `trial`, qui n'ajoute et ne retire qu'une sauvegarde vide ;
+  4. résultats montrés à Guillaume, puis `/etc/cron.d/voltnav-nas`, à part car `switch.sh` réécrit `voltnav-testers` :
+     `50 3 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_backup.py nightly >> /var/log/voltnav-nas.log 2>&1`.
+     La première vraie purge tombe 12 jours plus tard : contrôler le journal ce jour-là.
+  5. alerte (préparée, pas encore installée : accord de Guillaume) : `deploy/nas_watch.py`, sur sa propre ligne, ne dépend
+     pas de la tâche de nuit. Il demande à restic l'âge de la dernière sauvegarde (moins de 26 h), vérifie que le journal a
+     été écrit dans les 26 h et que sa dernière nuit ne contient ni `FAILED`, ni `REFUSED`, ni `NOT COMPLIANT`. Il prévient
+     par un POST de texte à `VOLTNAV_ALERT_URL` (dans `/root/.voltnav-restic.env`, adresse choisie par Guillaume, par
+     exemple un sujet ntfy privé ou un webhook Home Assistant) : au premier problème, puis une fois par jour, puis au retour
+     à la normale. Il peut aussi prévenir par e-mail via Brevo, choisi par Guillaume le 24/12 : le VPS n'a pas de serveur de
+     courrier et son port 25 sortant est fermé. Pour cela, `VOLTNAV_ALERT_EMAIL` (destinataire), `VOLTNAV_ALERT_FROM`
+     (expéditeur vérifié dans Brevo) et `VOLTNAV_BREVO_KEY_FILE` (fichier root en 600 qui contient la clé, jamais la clé
+     elle-même dans l'environnement). Une clé API `xkeysib-` passe par l'API HTTPS de Brevo, une clé SMTP `xsmtpsib-` passe
+     par `smtp-relay.brevo.com:587` avec `VOLTNAV_BREVO_SMTP_LOGIN`. Un envoi réussi par l'une des voies suffit. Un échec
+     n'affiche que le type d'erreur, jamais la clé. Le texte ne contient ni chemin, ni mot de passe, ni donnée de testeur.
+     Sans aucune voie configurée, seul le code de sortie le dit. Ligne à ajouter dans `/etc/cron.d/voltnav-nas`, après la nuit :
+     `0 7 * * * root set -a; . /root/.voltnav-restic.env; set +a; /opt/voltnav/testers/deploy/nas_watch.py >> /var/log/voltnav-nas-watch.log 2>&1`.
+     Limite : le VPS éteint toute la matinée ne prévient personne ; seul un contrôle hors du VPS le verrait.
+- **Ancienne copie VoltNav du dépôt commun** : jamais le dépôt entier. Montrer à Guillaume `restic snapshots`,
+  `restic ls <id>` (rien d'autre que VoltNav dedans), `restic prune --dry-run --max-unused 0` (doit dire 0 : sinon une purge
+  toucherait un autre projet) et `restic forget --dry-run --prune <id>`. Retrait seulement après sa réponse.
+- **Hors de portée de Restic** : corbeille ou instantanés du NAS, et copie du NAS ailleurs, gardent les fichiers purgés.
+  À exclure pour ce dossier. NAS éteint : rien n'est retiré tant qu'il ne répond pas ; deux nuits de marge, puis alerte.
+
+**Restaurer depuis le NAS** : base voulue, mais fichier `.erasures` **le plus récent** (celui du VPS s'il existe encore, sinon
+celui de la dernière sauvegarde), sans `-wal` ni `-shm`, avant de démarrer. Essayé avec Restic sur la base des testeurs : sans lui, une personne
+effacée revient ; avec lui, non. VPS perdu : les effacements faits depuis la dernière sauvegarde sont à refaire à la main.
 
 **Suppressions et restauration** : chaque effacement, retrait d'accès ou changement de partage est noté dans
 `<base>.erasures`, à côté de la base (identifiants tirés au sort et dates, 60 jours), et rejoué à chaque démarrage. Une
@@ -248,8 +375,10 @@ complet du disque le ramène aussi en arrière : remettre alors la version la pl
 ## 10. À faire valider juridiquement
 
 1. Responsable, adresse de contact (contact@hexoria.fr) et exercice des droits.
-2. Base légale de chaque traitement : consentement pour les cinq partages, exécution du programme pour le compte.
-3. Durées : 30 jours, 12 mois, 90 jours, sauvegardes 14 jours, accès inutilisé effacé après 13 mois.
+2. Base légale : consentement individuel, facultatif et révocable pour les cinq partages ; exécution du contrat pour les
+   seuls traitements strictement nécessaires à l'accès au programme (Guillaume, 23/12). Signalements : à vérifier à part.
+3. Durées : 30 jours, 12 mois (validés par Guillaume le 23/12 pour les signalements), 90 jours, sauvegardes 14 jours au plus,
+   accès inutilisé retiré après 12 mois puis effacé 30 jours plus tard.
 4. Hébergeur, lieu des serveurs, contrat de sous-traitance IONOS.
 5. Âge minimum (15 ans, décidé le 22/12) et cas d'un véhicule conduit par plusieurs personnes.
 6. Besoin d'une analyse d'impact pour les traces détaillées.

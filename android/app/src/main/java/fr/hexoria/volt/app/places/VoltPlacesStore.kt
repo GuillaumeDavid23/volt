@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.sdk.search.PlacesPacks
 import app.organicmaps.sdk.util.log.Logger
+import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.packs.BundledPack
 import fr.hexoria.volt.ev.packs.DataPackInstaller
@@ -313,6 +314,7 @@ object VoltPlacesStore {
 
     @Synchronized
     fun delete(context: Context, pack: PlacesPackInfo) {
+        VoltDataManager.removed(context, pack.id)
         PlacesPacks.nativeClear()
         File(pack.path).delete()
         // requires: the OSM layer of a zone goes with its places core.

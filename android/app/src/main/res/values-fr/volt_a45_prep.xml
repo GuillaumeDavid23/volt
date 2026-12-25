@@ -10,6 +10,9 @@
   <string name="volt_prep_first_charge">Première recharge · %1$s</string>
   <string name="volt_prep_soc_range">%1$d → %2$d %%</string>
   <string name="volt_prep_direct">%1$d %% → %2$d %% à l\'arrivée</string>
+  <string name="volt_prep_open">Détails</string>
+  <string name="volt_prep_add_stop">Ajouter un arrêt</string>
+  <string name="volt_prep_save">Enregistrer ce trajet</string>
   <string name="volt_prep_direct_none">Aucune recharge nécessaire</string>
   <string name="volt_prep_timeline_link">Voir la chronologie complète</string>
   <!-- Comparaison -->

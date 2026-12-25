@@ -4,7 +4,9 @@
 
 #include "indexer/search_string_utils.hpp"
 
+#include "platform/localization.hpp"
 #include "platform/platform.hpp"
+#include "platform/preferred_languages.hpp"
 
 #include "geometry/distance_on_sphere.hpp"
 
@@ -13,9 +15,12 @@
 #include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <ctime>
+#include <limits>
+#include <map>
 #include <set>
 #include <unordered_map>
 
@@ -89,6 +94,33 @@ private:
   sqlite3_stmt * m_stmt = nullptr;
 };
 }  // namespace
+
+std::string AppLanguage()
+{
+  // The language of the app's texts, which Android lets the user choose apart from the system's: its strings name it.
+  // A client without that string (desktop, bench) has the system's.
+  static std::string const kKey = "volt_places_language";
+  auto lang = platform::GetLocalizedString(kKey);
+  if (lang.empty() || lang == kKey)
+    lang = languages::GetCurrentNorm();
+  if (auto const dash = lang.find_first_of("-_"); dash != std::string::npos)
+    lang.resize(dash);
+  return lang;
+}
+
+std::string_view Translate(UiText id, std::string const & lang)
+{
+  // The languages of the pack categories (schema 2); French is the packs' own text.
+  static std::map<std::string, std::array<std::string_view, 3>, std::less<>> const kTexts = {
+      {"fr", {"à vérifier", "Commune", "Adresse"}},        {"en", {"to be checked", "Municipality", "Address"}},
+      {"de", {"zu prüfen", "Gemeinde", "Adresse"}},        {"nl", {"te controleren", "Gemeente", "Adres"}},
+      {"es", {"por verificar", "Municipio", "Dirección"}}, {"it", {"da verificare", "Comune", "Indirizzo"}},
+  };
+  auto const it = kTexts.find(lang);
+  if (it == kTexts.end())
+    return {};
+  return it->second[static_cast<size_t>(id)];
+}
 
 std::string FoldForSearch(std::string_view s)
 {
@@ -169,6 +201,80 @@ double JaroWinkler(std::string_view a, std::string_view b)
   while (p < std::min({4, la, lb}) && a[p] == b[p])
     ++p;
   return sim + p * 0.1 * (1.0 - sim);
+}
+
+namespace
+{
+// "centre hospitalier de vienne": the name ends with "de <town>" (not "borne de recharge", where Borne is a town).
+bool MayEndWithOfTown(std::string const & foldedName)
+{
+  for (std::string_view const of : {" de ", " d ", " du "})
+    if (foldedName.find(of) != std::string::npos)
+      return true;
+  return false;
+}
+
+bool EndsWithOfTown(std::string const & foldedName, std::string const & town)
+{
+  for (std::string_view const of : {" de ", " d ", " du "})
+    if (foldedName.ends_with(std::string(of) + town))
+      return true;
+  return false;
+}
+
+// « Parking EFFIA Amiens Hôtel de ville » in Amiens: its name already says its town, so « de ville » is no other
+// commune (Ville, Oise) it would be put away from.
+bool NamesItsOwnTown(Place const & p)
+{
+  auto const city = SplitTokens(FoldForSearch(p.m_city));
+  auto const name = SplitTokens(FoldForSearch(p.m_name));
+  return !city.empty() && std::search(name.begin(), name.end(), city.begin(), city.end()) != name.end();
+}
+}  // namespace
+
+bool NamedOnlyByItsCategory(Place const & p)
+{
+  auto const label = SplitTokens(FoldForSearch(p.m_label));
+  auto const name = SplitTokens(FoldForSearch(p.m_name));
+  return !name.empty() && std::all_of(name.begin(), name.end(), [&](std::string const & t)
+  { return std::find(label.begin(), label.end(), t) != label.end() || kStopWords.count(t); });
+}
+
+namespace
+{
+// Folded words that name the category itself in French and in the sources' English.
+std::unordered_map<std::string, std::set<std::string>> const & CategoryEvidence()
+{
+  static std::unordered_map<std::string, std::set<std::string>> const kEvidence = {
+      {"services.hospital",
+       {"hopital", "hopitaux", "hospitalier", "hospitaliere", "hospital", "hospitalisation", "clinique", "polyclinique",
+        "clinic", "polyclinic", "chu", "chr", "ch", "maternite"}},
+      {"services.pharmacy", {"pharmacie", "pharmacies", "parapharmacie", "pharmacy", "pharma"}},
+  };
+  return kEvidence;
+}
+}  // namespace
+
+double CategoryNameFactor(std::string const & category, std::vector<std::string> const & mainTokens,
+                          std::vector<std::string> const & allTokens)
+{
+  auto const it = CategoryEvidence().find(category);
+  if (it == CategoryEvidence().end())
+    return 1.0;
+  // Words that may come before the category in the place's own name: "Centre Hospitalier", "Groupe Hospitalier".
+  static std::set<std::string> const kLead = {"centre", "center", "groupe", "groupement", "le", "la", "l", "les"};
+  for (auto const & t : mainTokens)
+  {
+    if (it->second.count(t))
+      return 1.0;
+    if (!kLead.count(t))
+      break;
+  }
+  auto const has = [&](std::vector<std::string> const & tokens)
+  { return std::any_of(tokens.begin(), tokens.end(), [&](std::string const & t) { return it->second.count(t); }); };
+  if (has(mainTokens))
+    return kSecondaryCategoryFactor;
+  return kWeakCategoryFactor;
 }
 
 double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & textTokens)
@@ -330,6 +436,8 @@ bool Pack::Load(std::string const & path)
         m_attribution = value;
       else if (key == "unverified_label")
         m_unverifiedLabel = value;
+      else if (key == "lang")
+        m_language = value;
       else if (key == "kind")
         kind = value;
       else if (key == "build")
@@ -374,6 +482,17 @@ bool Pack::Load(std::string const & path)
   {
     Statement st(m_db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'attr'");
     m_hasAttributes = st.Step();
+  }
+  {
+    // labels: {"fr": "Boulangerie", "en": "Bakery", ...} (schema 2). All kept: the app's language can change.
+    Statement exists(m_db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'category'");
+    if (exists.Step())
+    {
+      Statement st(m_db, "SELECT c.id, j.key, j.value FROM category c, json_each(c.labels) j");
+      while (st.Step())
+        if (auto label = ColumnText(st.Get(), 2); !label.empty())
+          m_categoryLabels[ColumnText(st.Get(), 0)][ColumnText(st.Get(), 1)] = std::move(label);
+    }
   }
   {
     Statement st(m_db, "SELECT variant, canonical FROM synonym");
@@ -458,9 +577,10 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     in += (in.empty() ? "" : ",") + std::to_string(id);
   Statement st(m_db,
                "SELECT p.id, p.sid, p.name, p.grp, p.label, p.address, p.city, p.sources, p.lat, p.lon, p.conf, "
-               "p.flags, p.updated, (SELECT group_concat(n.name, '\x1f') FROM name n WHERE n.place = p.id) "
+               "p.flags, p.updated, (SELECT group_concat(n.name, '\x1f') FROM name n WHERE n.place = p.id), p.cat "
                "FROM place p WHERE p.id IN (" +
                    in + ")");
+  auto const lang = AppLanguage();
   std::vector<ScoredPlace> res;
   while (st.Step())
   {
@@ -487,6 +607,29 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     std::string names = FoldForSearch(p.m_name);
     for (auto const & n : p.m_otherNames)
       names += " " + FoldForSearch(n);
+    auto const ownTokens = SplitTokens(names);
+    auto const category = ColumnText(s, 14);
+    p.m_displayLabel = p.m_label;
+    if (lang != m_language)
+    {
+      if (auto const labels = m_categoryLabels.find(category); labels != m_categoryLabels.end())
+        if (auto const shown = labels->second.find(lang); shown != labels->second.end())
+          p.m_displayLabel = shown->second;
+    }
+    sp.m_categoryFactor = CategoryNameFactor(category, SplitTokens(FoldForSearch(p.m_name)), ownTokens);
+    // "Centre Hospitalier de X" put by an unconfirmed source in another commune, km away from X (geocoded to a town
+    // hall): a person sent there would not find it.
+    // Only a name with « de », « d' » or « du » can end so: reading its town is most of the cost of a search.
+    if ((p.m_flags & kFlagConfirmedBySirene) == 0 && MayEndWithOfTown(FoldForSearch(p.m_name)))
+    {
+      if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(FoldForSearch(p.m_name)));
+          town && town->m_town != FoldForSearch(p.m_city) && !town->m_centers.empty() &&
+          EndsWithOfTown(FoldForSearch(p.m_name), town->m_town) && !NamesItsOwnTown(p))
+      {
+        sp.m_doubtfulPosition = std::none_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
+        { return ms::DistanceOnEarth(c, p.m_latLon) <= kDoubtfulPositionKm * 1000; });
+      }
+    }
     // The category is part of the name: "boulangerie" names a bakery as the map's type does.
     auto const nameTokens = SplitTokens(names + " " + FoldForSearch(p.m_label));
     auto const townTokens = SplitTokens(FoldForSearch(p.m_city));
@@ -508,6 +651,7 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
       sp.m_score /= 1.0 + sp.m_distanceM / 1000.0 / kDistanceHalfScoreKm;
     }
     sp.m_region = m_region;
+    sp.m_packLanguage = m_language;
     if ((p.m_flags & kFlagConfirmedBySirene) == 0)
       sp.m_unverifiedLabel = m_unverifiedLabel;
     res.push_back(std::move(sp));
@@ -645,7 +789,8 @@ std::vector<ScoredPlace> SearchGeneric(std::vector<std::shared_ptr<Pack>> const 
     if (center)
       whatSize = tokens.size() - k;
   }
-  if (!center)
+  // In the town typed, from the user rather than from its centre.
+  if (!center || (pivot && ms::DistanceOnEarth(*center, *pivot) <= kTownReadingRadiusKm * 1000))
     center = pivot;
   if (!center)
     return {};
@@ -807,6 +952,75 @@ std::vector<ScoredPlace> PlacesIndex::Search(std::string const & query, std::opt
   return res;
 }
 
+namespace
+{
+// A word typed for the place's own name ("cmp vienne"): neither its category word nor the start of its town.
+bool NameAsked(std::string const & folded, Place const & p)
+{
+  std::string names = FoldForSearch(p.m_name);
+  for (auto const & n : p.m_otherNames)
+    names += " " + FoldForSearch(n);
+  auto const own = SplitTokens(names);
+  auto const label = SplitTokens(FoldForSearch(p.m_label));
+  auto const town = SplitTokens(FoldForSearch(p.m_city));
+  auto const begins = [](std::vector<std::string> const & words, std::string const & q)
+  { return std::any_of(words.begin(), words.end(), [&](std::string const & w) { return w.starts_with(q); }); };
+  for (auto const & q : QueryTokens(folded))
+    if (q.size() >= 2 && begins(own, q) && !begins(label, q) && !begins(town, q))
+      return true;
+  return false;
+}
+
+// "hopital" finding "Mairie de L'Hôpital-Camfrout": every word typed matched only the town named in the place's name.
+// "Parking Lyon Terreaux" and "Parking EFFIA Lyon Terreaux" a few metres apart: one place told by two sources, the
+// longer name adding its operator. At least two words of its own, beyond the category, in the shorter name.
+bool SameNamedWithOperator(Place const & a, Place const & b)
+{
+  if (a.m_label != b.m_label)
+    return false;
+  auto const label = SplitTokens(FoldForSearch(a.m_label));
+  auto ta = SplitTokens(FoldForSearch(a.m_name));
+  auto tb = SplitTokens(FoldForSearch(b.m_name));
+  if (ta.size() > tb.size())
+    std::swap(ta, tb);
+  size_t own = 0;
+  for (auto const & t : ta)
+  {
+    if (std::find(tb.begin(), tb.end(), t) == tb.end())
+      return false;
+    if (std::find(label.begin(), label.end(), t) == label.end() && !kStopWords.count(t))
+      ++own;
+  }
+  return own >= 2 && ta.size() < tb.size();
+}
+
+bool OnlyTownMatched(std::string const & folded, Place const & p)
+{
+  auto const town = SplitTokens(FoldForSearch(p.m_city));
+  auto const label = SplitTokens(FoldForSearch(p.m_label));
+  std::string names = FoldForSearch(p.m_name);
+  for (auto const & n : p.m_otherNames)
+    names += " " + FoldForSearch(n);
+  std::vector<std::string> own;
+  std::vector<std::string> ownTown;
+  for (auto const & t : SplitTokens(names))
+    (std::find(town.begin(), town.end(), t) == town.end() ? own : ownTown).push_back(t);
+  auto const begins = [](std::vector<std::string> const & words, std::string const & q)
+  { return std::any_of(words.begin(), words.end(), [&](std::string const & w) { return w.starts_with(q); }); };
+  bool matched = false;
+  for (auto const & q : QueryTokens(folded))
+  {
+    if (q.size() < 2)
+      continue;
+    // A word found elsewhere, or nowhere (a typo the trigrams matched), keeps the place as it is.
+    if (begins(label, q) || begins(own, q) || !begins(ownTown, q))
+      return false;
+    matched = true;
+  }
+  return matched;
+}
+}  // namespace
+
 std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, std::optional<ms::LatLon> const & pivot,
                                                      size_t maxResults) const
 {
@@ -849,8 +1063,14 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
     auto r = p->Search(variants, pivot, maxResults);
     std::move(r.begin(), r.end(), std::back_inserter(all));
   }
+  // The places of the category asked for, by their category: « Parking de la mairie » is not a town hall.
+  std::set<std::pair<std::string, std::string>> ofCategoryAsked;
   for (auto & sp : SearchGeneric(packs, folded, pivot, maxResults))
+  {
+    ofCategoryAsked.emplace(sp.m_region, sp.m_place.m_stableId);
     all.push_back(std::move(sp));
+  }
+  bool townNamed = false;
 
   // A query naming a commune ("carrefour roye") is also read as its rest around that commune, scored with a short
   // distance from it: the better of the two readings counts for each place. The reading from the user is never
@@ -861,6 +1081,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
   if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(folded), pivot, regions);
       town && !town->m_rest.empty())
   {
+    townNamed = true;
     std::string const rest = strings::JoinStrings(town->m_rest, " ");
     std::vector<std::string> restVariants = {rest};
     for (auto const & [variant, canonical] : synonyms)
@@ -876,6 +1097,10 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
       }
     }
     bool foundInTown = false;
+    // In the town typed, its places are ordered from the user ("parking amiens" in Amiens: the one next to them).
+    bool const userInTown =
+        pivot && std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
+    { return ms::DistanceOnEarth(c, *pivot) <= kTownReadingRadiusKm * 1000; });
     for (auto const & center : town->m_centers)
     {
       for (auto const & p : packs)
@@ -885,9 +1110,9 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
           double const d = ms::DistanceOnEarth(center, sp.m_place.m_latLon);
           if (d > kTownReadingRadiusKm * 1000)
             continue;
-          sp.m_score = sp.m_textScore / (1.0 + d / 1000.0 / kTownReadingHalfScoreKm);
-          foundInTown = foundInTown || sp.m_textScore >= kMinPlaceTextScore;
           sp.m_distanceM = pivot ? ms::DistanceOnEarth(*pivot, sp.m_place.m_latLon) : -1.0;
+          sp.m_score = sp.m_textScore / (1.0 + (userInTown ? sp.m_distanceM : d) / 1000.0 / kTownReadingHalfScoreKm);
+          foundInTown = foundInTown || sp.m_textScore >= kMinPlaceTextScore;
           auto const same = std::find_if(all.begin(), all.end(), [&](ScoredPlace const & a)
           { return a.m_place.m_stableId == sp.m_place.m_stableId && a.m_region == sp.m_region; });
           if (same == all.end())
@@ -908,14 +1133,60 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
         bool const inTown = std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
         { return ms::DistanceOnEarth(c, sp.m_place.m_latLon) <= kTownReadingRadiusKm * 1000; });
         if (inTown)
+        {
+          sp.m_inNamedTown = true;
           continue;
+        }
         auto const nameWords = SplitTokens(FoldForSearch(sp.m_place.m_name));
         if (std::search(nameWords.begin(), nameWords.end(), townWords.begin(), townWords.end()) == nameWords.end())
           sp.m_score *= kOutOfNamedTownFactor;
       }
+      // "parking <town>": the town's named parkings take the places of its many named only « Parking », of the same
+      // kind. Only their order changes: the scores they hold among the other results stay the same.
+      std::map<std::string, std::vector<ScoredPlace *>> byKind;
+      // Only the places of the commune itself (or of no known commune, near its centre): a named parking of the next
+      // town is not closer to what was asked.
+      for (auto & sp : all)
+        if (sp.m_inNamedTown && (sp.m_place.m_city.empty() || FoldForSearch(sp.m_place.m_city) == town->m_town))
+          byKind[sp.m_place.m_label].push_back(&sp);
+      for (auto & [kind, group] : byKind)
+      {
+        // A named place goes before one named only « Parking » unless that one is much nearer, however many names
+        // the town has: a village's only named car park 2 km away does not pass the one next to the user.
+        std::vector<double> scores;
+        for (auto const * sp : group)
+          scores.push_back(sp->m_score);
+        std::sort(scores.begin(), scores.end(), std::greater<>());
+        // Ordered by the distance in the town, from the user there or else from its centre.
+        auto const rank = [&](ScoredPlace const * sp)
+        {
+          double d = userInTown ? sp->m_distanceM : std::numeric_limits<double>::max();
+          if (!userInTown)
+            for (auto const & c : town->m_centers)
+              d = std::min(d, ms::DistanceOnEarth(c, sp->m_place.m_latLon));
+          double const factor = NamedOnlyByItsCategory(sp->m_place) ? kNamedOnlyByCategoryInTownFactor : 1.0;
+          return sp->m_textScore * factor / (1.0 + d / 1000.0 / kTownReadingHalfScoreKm);
+        };
+        std::stable_sort(group.begin(), group.end(),
+                         [&](ScoredPlace const * a, ScoredPlace const * b) { return rank(a) > rank(b); });
+        for (size_t i = 0; i < group.size(); ++i)
+          group[i]->m_score = scores[i];
+      }
     }
   }
-  std::sort(all.begin(), all.end(), [](auto const & a, auto const & b) { return a.m_score > b.m_score; });
+  for (auto & sp : all)
+  {
+    // A category answer the name does not support is kept for its name ("cmp vienne") but not as the category.
+    if (!NameAsked(folded, sp.m_place))
+      sp.m_score *= sp.m_categoryFactor;
+    if (sp.m_doubtfulPosition)
+      sp.m_score *= kDoubtfulPositionFactor;
+    if (OnlyTownMatched(folded, sp.m_place))
+      sp.m_score *= kWeakCategoryFactor;
+  }
+  // Equal scores (the town's places of one kind share their scores out): the nearest first.
+  std::sort(all.begin(), all.end(), [](auto const & a, auto const & b)
+  { return a.m_score > b.m_score || (a.m_score == b.m_score && a.m_distanceM < b.m_distanceM); });
 
   // Packs of neighbouring regions may hold the same place near their border.
   std::vector<ScoredPlace> res;
@@ -927,7 +1198,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
     bool const dup = std::any_of(res.begin(), res.end(), [&](ScoredPlace const & r)
     {
       return ms::DistanceOnEarth(r.m_place.m_latLon, sp.m_place.m_latLon) <= 100.0 &&
-             NamesMatch(FoldForSearch(r.m_place.m_name), name);
+             (NamesMatch(FoldForSearch(r.m_place.m_name), name) || SameNamedWithOperator(r.m_place, sp.m_place));
     });
     if (!dup)
       res.push_back(std::move(sp));
@@ -935,6 +1206,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
   // Opening hours come from the OpenStreetMap layer of the place's region, for its own places and the core's.
   for (auto & sp : res)
   {
+    sp.m_categoryAsked = townNamed && ofCategoryAsked.count({sp.m_region, sp.m_place.m_stableId}) > 0;
     for (auto const & p : packs)
     {
       if (p->GetRegion() != sp.m_region)

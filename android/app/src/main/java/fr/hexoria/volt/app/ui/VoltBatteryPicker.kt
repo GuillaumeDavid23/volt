@@ -4,11 +4,14 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.slider.Slider
 import fr.hexoria.volt.app.VoltBatteryUi
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.ev.VoltVehicle
 import kotlin.math.roundToInt
@@ -27,14 +30,24 @@ object VoltBatteryPicker {
     fun show(context: Context, onDone: (Int) -> Unit = {}) = show(context, null, null, onDone)
 
     /**
+     * A level belongs to the vehicle on screen when the picker opened: with another one selected meanwhile, or when
+     * [accept] refuses it, nothing is recorded and [onDone] is not called.
+     *
      * [preset] starts the slider elsewhere than VoltNav's current level (a charging estimate), described by
      * [presetSource]. [onDone] receives the confirmed level, already recorded as typed by the driver.
      */
     @JvmStatic
-    fun show(context: Context, preset: Int?, presetSource: String?, onDone: (Int) -> Unit) {
+    fun show(context: Context, preset: Int?, presetSource: String?, onDone: (Int) -> Unit) =
+        show(context, preset, presetSource, { true }, onDone)
+
+    fun show(context: Context, preset: Int?, presetSource: String?, accept: () -> Boolean, onDone: (Int) -> Unit) {
+        val vehicleId = VoltGarage.selected(context)?.id
         val dialog = BottomSheetDialog(context)
         val view = LayoutInflater.from(context).inflate(R.layout.volt_battery_picker, null)
         dialog.setContentView(view)
+        // Fully open: at half height the actions are off the screen in landscape.
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
         val value = view.findViewById<TextView>(R.id.volt_battery_picker_value)
         val slider = view.findViewById<Slider>(R.id.volt_battery_picker_slider)
         val source = view.findViewById<TextView>(R.id.volt_battery_picker_source)
@@ -62,6 +75,11 @@ object VoltBatteryPicker {
         }
         view.findViewById<Button>(R.id.volt_battery_picker_ok).setOnClickListener {
             val level = slider.value.roundToInt()
+            if (VoltGarage.selected(context)?.id != vehicleId || !accept()) {
+                dialog.dismiss()
+                Toast.makeText(context, R.string.volt_battery_picker_outdated, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
             VoltSetup.enterManual(context, level.toDouble())
             dialog.dismiss()
             onDone(level)

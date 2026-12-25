@@ -1,5 +1,5 @@
 /* Written by tools/volt/ios_design.py from the Android app. */
-"volt_home_where_to" = "Où allez-vous ?";
+"volt_home_where_to" = "Où va-t-on ?";
 "volt_home_more" = "Plus";
 "volt_my_places" = "Mes lieux";
 "volt_cat_about" = "À propos de VoltNav";
@@ -32,7 +32,7 @@
 "volt_section_network" = "Réseau";
 "volt_cat_about_support" = "À propos et assistance";
 "volt_about_row_title" = "Version et licences";
-"volt_brand_tagline" = "Votre GPS électrique";
+"volt_brand_tagline" = "Le GPS qui connaît votre voiture";
 "volt_about_project" = "Projet";
 "volt_about_source" = "Code source";
 "volt_about_licenses" = "Licences open source";

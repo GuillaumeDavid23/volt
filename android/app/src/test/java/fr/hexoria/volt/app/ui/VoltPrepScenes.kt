@@ -3,7 +3,6 @@ package fr.hexoria.volt.app.ui
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -12,11 +11,15 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
+import app.organicmaps.routing.ChartHeaderAdapter
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 
 /**
  * Route preparation sheet (Alpha 4 UI review): the real layouts drawn by VoltTripSheetView from the sample trips of
- * VoltTripSamples, the sheet collapsed at the height RoutingPlanFragment gives it (VoltTripPanel.peekHeight) or
+ * VoltTripSamples, the sheet collapsed at the height RoutingPlanFragment gives it (VoltCompactPanel) or
  * expanded, the map buttons moved as MapButtonsController and VoltNavButtons move them. Not a capture of a drive.
  */
 object VoltPrepScenes {
@@ -49,74 +52,76 @@ object VoltPrepScenes {
         root.addView(buttons)
         // The home bar is hidden while a route is planned.
         buttons.findViewById<View>(R.id.map_buttons_bottom)?.isVisible = false
-        val sheet = LinearLayout(a).apply {
-            id = R.id.routing_sheet_frame
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_volt_sheet)
-        }
-        sheet.addView(inflater.inflate(R.layout.bottom_sheet_handle, sheet, false))
-        val header = inflater.inflate(R.layout.routing_plan_header, sheet, false)
-        sheet.addView(header)
-        val panel = inflater.inflate(R.layout.altitude_chart_panel, sheet, false)
-        fill(panel, input, openFirst)
-        val scroll = android.widget.ScrollView(a).apply { addView(panel) }
-        sheet.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
-        val bar = inflater.inflate(R.layout.routing_bottom_sheet, null)
-            .findViewById<ViewGroup>(R.id.routing_bottom_buttons)
-        (bar.parent as ViewGroup).removeView(bar)
-        bar.isVisible = true
-        sheet.addView(bar, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
-        // -1px (match parent) on phones in portrait, 380dp side panel in landscape and on tablets.
-        val width = a.resources.getDimensionPixelSize(R.dimen.bottom_sheet_widths)
-        root.addView(sheet, FrameLayout.LayoutParams(width, MATCH, Gravity.BOTTOM or Gravity.START))
+        // Only there while a track is recorded.
+        buttons.findViewById<View>(R.id.track_recording_status)?.isVisible = false
+        val planning = inflater.inflate(R.layout.routing_bottom_sheet, root, false)
+        root.addView(planning)
+        val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }
+        val bar = planning.findViewById<View>(R.id.routing_bottom_buttons).apply { isVisible = true }
+        val panel = inflater.inflate(R.layout.altitude_chart_panel, root, false) as ViewGroup
+        val list = planning.findViewById<RecyclerView>(R.id.manage_route_list)
+        list.layoutManager = LinearLayoutManager(a)
+        list.adapter = ChartHeaderAdapter(panel)
+        fill(planning, panel, input, openFirst)
+        val behavior = BottomSheetBehavior.from(sheet)
+        val controls = VoltCompactPanel(sheet, panel, bar, behavior)
         a.setContentView(root)
+        controls.update()
         VoltScreenshots.capture(a.window.decorView)
         val screenH = root.height
-        // Collapsed height as RoutingPlanFragment computes it, with the Volt hook.
-        val peek = header.height + VoltTripPanel.peekHeight(panel) + bar.height +
-            a.resources.getDimensionPixelSize(R.dimen.routing_margin_peek_height)
-        val side = width > 0
-        val height = if (expanded || side) screenH else peek.coerceAtMost(screenH)
-        (sheet.layoutParams as FrameLayout.LayoutParams).height = height
-        sheet.requestLayout()
+        behavior.maxHeight = screenH
+        behavior.peekHeight = controls.peekHeight(screenH)!!
+        if (expanded) behavior.state = BottomSheetBehavior.STATE_EXPANDED
         VoltScreenshots.capture(a.window.decorView)
+        controls.update()
+        behavior.peekHeight = controls.peekHeight(screenH)!!
+        VoltScreenshots.capture(a.window.decorView)
+        // There since the route was built, before the panel was opened.
+        fr.hexoria.volt.app.VoltNavButtons.wholeTrip(a.window.decorView, ready = input.sheet != null)
+        VoltScreenshots.capture(a.window.decorView)
+        val height = screenH - sheet.top
+        val side = sheet.width < root.width
         if (!side) {
             buttons.findViewById<View>(R.id.map_buttons_inner_right)?.let {
                 val t = (screenH - height) - it.bottom
                 it.translationY = if (t < 0) t.toFloat() else 0f
+                // As MapButtonsController.updateButtonsVisibility.
+                val margin = (it.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+                it.findViewById<View>(R.id.zoom_buttons_container).run { isVisible = top + minOf(t, 0) >= -margin }
             }
         }
         fr.hexoria.volt.app.VoltNavButtons.besidePlanningSheet(a.window.decorView, planning = true)
+        fr.hexoria.volt.app.VoltNavButtons.wholeTrip(a.window.decorView, ready = input.sheet != null)
         if (scrollToRoutes) {
             // The route cards (« Compare · 3 » opens the sheet there): the list from its title on.
             val title = panel.findViewById<View>(R.id.volt_trip_alternatives_title)
             val r = android.graphics.Rect()
             title.getDrawingRect(r)
             (panel as ViewGroup).offsetDescendantRectToMyCoords(title, r)
-            scroll.scrollTo(0, r.top)
+            list.scrollBy(0, r.top)
         }
         return VoltScreenshots.capture(a.window.decorView)
     }
 
-    private fun fill(p: View, input: VoltTripSheetView.Input, openFirst: Boolean) {
+    private fun fill(sheet: View, p: View, input: VoltTripSheetView.Input, openFirst: Boolean) {
         VoltTripSheetView.collapseAll()
-        p.findViewById<View>(R.id.volt_trip_header).isVisible = true
+        sheet.findViewById<View>(R.id.volt_trip_compact).isVisible = true
         p.findViewById<View>(R.id.volt_trip_summary).isVisible = true
         p.findViewById<View>(R.id.volt_trip_details).isVisible = true
         p.findViewById<View>(R.id.volt_route_vehicle).isVisible = true
         p.findViewById<TextView>(R.id.volt_route_vehicle_name).text = "Peugeot e-208 (2020)"
         p.findViewById<View>(R.id.time_elevation_line).isVisible = false
         VoltTripSheetView.bind(
-            p.findViewById(R.id.volt_trip_header),
-            p.findViewById(R.id.volt_trip_details),
+            sheet,
+            p,
             input,
             object : VoltTripSheetView.Actions {},
         )
         if (input.sheet == null) {
             // Same line as VoltTripPanel.bindStatus while chargers are searched.
-            p.findViewById<View>(R.id.volt_trip_status).isVisible = true
-            p.findViewById<TextView>(R.id.volt_trip_status_text).setText(R.string.volt_trip_searching)
-            p.findViewById<View>(R.id.volt_trip_status).apply {
+            sheet.findViewById<View>(R.id.volt_trip_status).isVisible = true
+            sheet.findViewById<TextView>(R.id.volt_trip_status_text).setText(R.string.volt_trip_searching)
+            sheet.findViewById<View>(R.id.volt_trip_status).apply {
                 background = null
                 setPaddingRelative(0, paddingTop, 0, paddingBottom)
             }
@@ -128,7 +133,6 @@ object VoltPrepScenes {
         }
     }
 
-    private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     private val MAP_LIGHT = Color.rgb(0xEC, 0xEF, 0xE6)
     private val MAP_DARK = Color.rgb(0x1E, 0x26, 0x30)
 }

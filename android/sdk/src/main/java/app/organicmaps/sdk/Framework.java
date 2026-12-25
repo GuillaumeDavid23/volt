@@ -612,6 +612,13 @@ public class Framework
    */
   public static native void nativeShowLatLonRect(double minLat, double minLon, double maxLat, double maxLon);
 
+  /** Volt: true while the application frames built routes itself, false for the engine's own framing (default). */
+  public static native void nativeSetRouteFramedByApp(boolean framedByApp);
+
+  /** Volt: [minLat, minLon, maxLat, maxLon, count] of the routes drawn (active and proposed), null without a route. */
+  @Nullable
+  public static native double[] nativeGetRouteRect();
+
   public static native void nativeSetSearchViewport(double lat, double lon, int zoom);
 
   /**

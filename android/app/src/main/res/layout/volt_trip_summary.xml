@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VoltNav trip preparation, summary below the headline (VoltTripPanel): the essentials, the state of the preparation
-     and, when needed, the departure level question. Full width of the sheet: beside the reverse and options buttons
-     it stopped at about three quarters of the screen (V1, Alpha 4 campaign). Shown with volt_trip_header. -->
+<!-- VoltNav trip preparation, first part of the opened panel (VoltTripSheetView): charges, comparison and the energy
+     line. The essentials and the state of the preparation are in volt_trip_compact, always visible. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
@@ -13,8 +12,6 @@
   android:paddingEnd="@dimen/routing_plan_horizontal_padding"
   android:visibility="gone"
   tools:visibility="visible">
-
-  <include layout="@layout/volt_question_card" />
 
   <!-- Charges and their time, with « Compare · 3 » when the router offers other routes. -->
   <fr.hexoria.volt.app.ui.VoltAdaptiveRow
@@ -41,23 +38,12 @@
       android:minHeight="@dimen/volt_touch_min"
       android:paddingStart="@dimen/volt_space_l"
       android:paddingEnd="@dimen/volt_space_l"
-      android:textColor="@color/volt_cyan"
+      android:textColor="@color/volt_brand"
       android:visibility="gone"
-      app:strokeColor="@color/volt_cyan"
+      app:strokeColor="@color/volt_brand"
       tools:text="Comparer · 3"
       tools:visibility="visible" />
   </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
-
-  <!-- Energy cost and toll; a tap sets one's own prices. -->
-  <TextView
-    android:id="@+id/volt_trip_energy"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="?selectableItemBackground"
-    android:minHeight="@dimen/volt_touch_min"
-    android:gravity="center_vertical"
-    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-    tools:text="≈ 70 € d'énergie · péages inconnus" />
 
   <!-- Alpha 4.5 energy line: strip, levels at both ends and first charge; or one line for a direct trip. -->
   <LinearLayout
@@ -256,85 +242,5 @@
         android:gravity="start|center_vertical"
         tools:text="Garder la recharge · +7 min · arrivée 17 %" />
     </LinearLayout>
-  </LinearLayout>
-
-  <LinearLayout
-    android:id="@+id/volt_trip_status"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_s"
-    android:background="@drawable/bg_volt_notice"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="@dimen/volt_space_m"
-    android:visibility="gone"
-    tools:visibility="visible">
-
-    <ProgressBar
-      android:id="@+id/volt_trip_progress"
-      style="?android:attr/progressBarStyleSmall"
-      android:layout_width="20dp"
-      android:layout_height="20dp"
-      android:layout_marginEnd="@dimen/volt_space_m"
-      android:indeterminate="true" />
-
-    <TextView
-      android:id="@+id/volt_trip_status_text"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:textAppearance="@style/Volt.TextAppearance.Body"
-      tools:text="Une recharge est nécessaire sur votre trajet. Nous recherchons les meilleures bornes." />
-  </LinearLayout>
-
-  <com.google.android.material.button.MaterialButton
-    android:id="@+id/volt_trip_first_charger"
-    style="@style/Volt.Button.Outlined"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_s"
-    android:visibility="gone"
-    tools:text="Recharger d'abord à Abbeville (environ 28 km)"
-    tools:visibility="visible" />
-
-  <LinearLayout
-    android:id="@+id/volt_trip_ask"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_s"
-    android:background="@drawable/bg_volt_card_accent"
-    android:orientation="vertical"
-    android:padding="@dimen/volt_space_l"
-    android:visibility="gone"
-    tools:visibility="visible">
-
-    <TextView
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:text="@string/volt_trip_ask_title"
-      android:textAppearance="@style/Volt.TextAppearance.Title" />
-
-    <TextView
-      android:id="@+id/volt_trip_ask_text"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/volt_space_xs"
-      android:text="@string/volt_trip_ask_text"
-      android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
-
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_trip_ask_level"
-      style="@style/Volt.Button"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/volt_space_m"
-      android:text="@string/volt_trip_ask_level" />
-
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_trip_ask_full"
-      style="@style/Volt.Button.Text"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:text="@string/volt_trip_ask_full" />
   </LinearLayout>
 </LinearLayout>

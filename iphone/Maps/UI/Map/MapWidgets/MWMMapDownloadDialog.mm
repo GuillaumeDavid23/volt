@@ -193,6 +193,7 @@ using namespace storage;
   {
   case NodeErrorCode::NoError: break;
   case NodeErrorCode::UnknownError:
+  case NodeErrorCode::AccessDenied:
     [avc presentDownloaderInternalErrorAlertWithOkBlock:retryBlock cancelBlock:cancelBlock];
     break;
   case NodeErrorCode::OutOfMemFailed: [avc presentDownloaderNotEnoughSpaceAlert]; break;

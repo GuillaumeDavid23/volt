@@ -1,6 +1,6 @@
 /* BASE */
 
-@background: #ECEDEE;
+@background: #EEF0EE;
 
 /* BOUNDARIES */
 @border_country: #63635C;
@@ -10,12 +10,12 @@
 
 /* ROADS */
 
-@trunk0: #F2A65E;
-@trunk1: #F4B072;
-@primary0:  #F8CF8B;
-@primary1: #F9D597;
-@primary2: #FADBA5;
-@secondary0: #FCEBC6;
+@trunk0: #F29B4B;
+@trunk1: #F5AE68;
+@primary0:  #F7C36F;
+@primary1: #F9CD84;
+@primary2: #FAD798;
+@secondary0: #FBE0A3;
 @residential: #FFFFFF;
 @unclassified: #FFFFFF;
 @pedestrian: #FCFCFC;
@@ -30,7 +30,7 @@
 /* bridges */
 @bridge_background: #ECECEC;
 @bridge_casing: #97989F;
-@casing_road:  #BDBDC2;
+@casing_road:  #A3A7B0;
 
 /* tunnels */
 
@@ -65,12 +65,12 @@
 
 /* NATURAL */
 @glacier: #FAFCFE;
-@water: #8CCBEF;
+@water: #8FCDF0;
 @water_bad: #A8CAD8;
 @water_intermittent: #C3E1F2;
 @river: #58B0E2;
 @wetland: #CDE5DE;
-@forest:  #ABD3A0;
+@forest:  #A8D19C;
 /*
 @park: #BADCAF;
 @natpark: #C7E3BC;
@@ -85,7 +85,7 @@
 @green2: #C7E3BC;
 @green3: #BADCAF;
 @green4: #B0D6A6;
-@green5: #99C894;
+@green5: #A8D19C;
 @green6: #6FA36B;
 
 @leisure: #E2EFDB;
@@ -93,9 +93,9 @@
 /* BUILDINGS */
 @housenumber: #65655E;
 @building_label: #4F545E;
-@building0: #DDDCDB;
-@building1: #D5D4D4;
-@building_border0: #C2C1C2;
+@building0: #E2E1DF;
+@building1: #DAD9D7;
+@building_border0: #CDCBC9;
 
 /* LANDUSE */
 
@@ -109,7 +109,7 @@
 @parking_l: #EDEEEF;
 @military: #E53935;
 @prison: #727272;
-@farmland: #E7EEE0;
+@farmland: #E9F0DF;
 @farmyard: #ECE9DD;
 
 /* BARRIERS */

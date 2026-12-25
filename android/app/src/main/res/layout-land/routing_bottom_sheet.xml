@@ -61,9 +61,24 @@
           android:orientation="horizontal"
           android:padding="@dimen/routing_bottom_buttons_padding">
 
-          <LinearLayout
+          <!-- VoltNav: opens the panel, in place of the three buttons below while it is folded. -->
+          <com.google.android.material.button.MaterialButton
+            android:id="@+id/volt_prep_open"
+            style="@style/Volt.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="@dimen/volt_space_xs"
+            android:layout_marginEnd="@dimen/volt_space_s"
+            android:text="@string/volt_prep_open"
+            android:visibility="gone" />
+
+          <LinearLayout
+            android:id="@+id/volt_prep_tools"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:gravity="center_vertical"
             android:layout_marginStart="@dimen/routing_bottom_buttons_padding"
             android:minHeight="@dimen/routing_bottom_button_size"
             android:orientation="horizontal">

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_vehicle_title">Electric vehicle</string>
+  <string name="volt_vehicle_title">Vehicle and energy</string>
   <string name="volt_vehicle_summary">OBD2 adapter, battery, simulation</string>
   <string name="volt_allow_bluetooth">Allow Bluetooth access</string>
   <string name="volt_simulation_mode">Simulation mode (fake data, for tests)</string>

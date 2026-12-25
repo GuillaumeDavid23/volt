@@ -1,6 +1,7 @@
 package app.organicmaps.routing;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -65,6 +66,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private int mPeekHeightMargins;
   private int mSheetInsetBottom;
   private View mButtonsLayout;
+  private fr.hexoria.volt.app.ui.VoltCompactPanel mVoltCompact;
   private int mTopInset;
   private boolean mRoutingContentActive = true;
   // The followed track whose built preview the panel shows: it stays on screen while that track rebuilds.
@@ -127,18 +129,21 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     // VoltNav: one preparation cycle for electric trips; Start and the panel follow its state.
     fr.hexoria.volt.app.VoltTripPrep.addListener(mVoltTripListener);
     fr.hexoria.volt.app.VoltQuestionCard.install((androidx.appcompat.app.AppCompatActivity) requireActivity(),
-                                                 getViewLifecycleOwner(), mChartPanel);
+                                                 getViewLifecycleOwner(), mFrame);
     // A question comes and goes on its own: the peek follows the height it gives the panel.
-    mChartPanel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+    final View.OnLayoutChangeListener peekFollows = (v, l, t, r, b, ol, ot, or, ob) ->
+    {
       if (b - t != ob - ot && getView() != null)
         v.post(this::updateSheetLayout);
-    });
+    };
+    mChartPanel.addOnLayoutChangeListener(peekFollows);
+    mFrame.findViewById(R.id.volt_trip_compact).addOnLayoutChangeListener(peekFollows);
 
     mTransitStepsView = mChartPanel.findViewById(R.id.transit_recycler_view);
     mDrivingOptionsBadge = mChartPanel.findViewById(R.id.driving_options_badge);
     mDrivingOptionsBtn = mChartPanel.findViewById(R.id.driving_options_btn_img);
     mDrivingOptionsContainer = mChartPanel.findViewById(R.id.driving_options_btn_container);
-    mDrivingOptionsBtn.setOnClickListener(v -> DrivingOptionsActivity.start(requireActivity()));
+    mDrivingOptionsBtn.setOnClickListener(v -> onOptionsClicked());
     mReverseRouteBtn = mChartPanel.findViewById(R.id.reverse_route_btn);
     mReverseRouteBtn.setOnClickListener(v -> onReverseClicked());
 
@@ -155,9 +160,14 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
     final View closeButton = mRoutingTypesContainer.findViewById(R.id.back);
     closeButton.setOnClickListener(v -> mRoutingPlanController.handleBackPress());
+    mFrame.findViewById(R.id.volt_trip_close).setOnClickListener(v -> mRoutingPlanController.handleBackPress());
 
     setInsets();
     setupBottomSheetBehavior();
+    mVoltCompact =
+        new fr.hexoria.volt.app.ui.VoltCompactPanel(mFrame, (ViewGroup) mChartPanel, mButtonsLayout, mSheetBehavior);
+    // VoltNav: the whole trip is framed in the part of the map this panel leaves free.
+    fr.hexoria.volt.app.VoltPlanningCamera.INSTANCE.attach(requireActivity(), this::getRestingPanel, this::foldPanel);
 
     mSheetVisible.addSource(mViewModel.getShowRoutingBottomSheet(), show -> updateSheetVisible());
     mSheetVisible.addSource(mViewModel.getIsPlacePageActive(), active -> updateSheetVisible());
@@ -218,6 +228,9 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
           mViewModel.setBottomSheetState(newState);
         if (newState == BottomSheetBehavior.STATE_HIDDEN)
           UiUtils.hide(mButtonsLayout);
+        if (mVoltCompact != null)
+          mVoltCompact.update();
+        fr.hexoria.volt.app.VoltPlanningCamera.onPanelChanged();
       }
 
       @Override
@@ -228,7 +241,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     });
   }
 
-  private final kotlin.jvm.functions.Function0<kotlin.Unit> mVoltTripListener = () -> {
+  private final kotlin.jvm.functions.Function0<kotlin.Unit> mVoltTripListener = () ->
+  {
     if (getView() != null && RoutingController.get().isBuilt())
     {
       updateProgressLabels();
@@ -243,6 +257,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   {
     super.onDestroyView();
     fr.hexoria.volt.app.VoltTripPrep.removeListener(mVoltTripListener);
+    fr.hexoria.volt.app.VoltPlanningCamera.detach(requireActivity());
     mRoutingContainer.removeOnLayoutChangeListener(this);
   }
 
@@ -317,12 +332,37 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   public void updateSheetLayout()
   {
+    if (mVoltCompact != null)
+      mVoltCompact.update();
     if (mFrame.getTop() == 0)
       return;
     updateSheetHeights();
     resettleOnInsetChange();
     final int newDistanceTop = mFrame.getTop();
     mViewModel.setRoutingBottomDistanceToTop(newDistanceTop);
+    fr.hexoria.volt.app.VoltPlanningCamera.onPanelChanged();
+  }
+
+  // VoltNav: where the panel covers the map, null while it moves or another panel replaces it.
+  @Nullable
+  private Rect getRestingPanel()
+  {
+    final int state = mSheetBehavior.getState();
+    if (!mFrame.isShown() || !Boolean.TRUE.equals(mSheetVisible.getValue())
+        || (state != BottomSheetBehavior.STATE_COLLAPSED && state != BottomSheetBehavior.STATE_EXPANDED))
+      return null;
+    final Rect panel = fr.hexoria.volt.app.VoltMapArea.INSTANCE.box(mFrame);
+    panel.bottom = Math.max(panel.bottom, mRoutingRoot.getRootView().getHeight());
+    return panel;
+  }
+
+  // VoltNav: another trip starts on its essentials, whatever was opened for the one before.
+  private kotlin.Unit foldPanel()
+  {
+    mViewModel.setBottomSheetState(BottomSheetBehavior.STATE_COLLAPSED);
+    if (Boolean.TRUE.equals(mSheetVisible.getValue()))
+      mSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
+    return kotlin.Unit.INSTANCE;
   }
 
   private void updateSheetHeights()
@@ -331,12 +371,17 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     final int parentHeight = parent == null ? 0 : parent.getHeight();
     if (parentHeight > 0)
       mSheetBehavior.setMaxHeight(parentHeight);
+    // VoltNav: an electric trip peeks at its essentials only; the rest is one drag away.
+    final Integer compact = mVoltCompact == null ? null : mVoltCompact.peekHeight(parentHeight);
+    if (compact != null)
+    {
+      mSheetBehavior.setPeekHeight(compact);
+      return;
+    }
     // Peek excludes the scrollable steps/list: it ends at the steps' top (or the full header when there are
     // none), while setMaxHeight caps a long list to scroll inside the sheet instead of covering the map.
     final boolean stepsVisible = mTransitStepsView.getVisibility() == View.VISIBLE;
-    // VoltNav: an electric trip peeks at its summary only; routes and timeline are one drag away.
-    final int chartHeader =
-        stepsVisible ? getTransitStepsTop() : fr.hexoria.volt.app.ui.VoltTripPanel.peekHeight(mChartPanel);
+    final int chartHeader = stepsVisible ? getTransitStepsTop() : mChartPanel.getHeight();
     final int peekHeight =
         mRoutingTypesContainer.getHeight() + chartHeader + mBottomButtonsMaxHeight + mPeekHeightMargins;
     mSheetBehavior.setPeekHeight(peekHeight);
@@ -373,6 +418,21 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     setRouterClick(R.id.ruler, Router.Ruler);
   }
 
+  // VoltNav: on a car trip, the other travel modes are in « Options ».
+  private void onOptionsClicked()
+  {
+    if (showsTravelModes(RoutingController.get().getLastRouterType()))
+      DrivingOptionsActivity.start(requireActivity());
+    else
+      fr.hexoria.volt.app.ui.VoltTravelModes.open(requireActivity(), mRouterTypes,
+                                                  () -> DrivingOptionsActivity.start(requireActivity()));
+  }
+
+  private static boolean showsTravelModes(@NonNull Router router)
+  {
+    return router != Router.Vehicle || RoutingController.get().isFollowingTrack();
+  }
+
   private void updateTrackFollowMode()
   {
     final RoutingController controller = RoutingController.get();
@@ -382,6 +442,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     if (followsTrack)
       mRouterTypes.check(routerToButtonId(controller.getLastRouterType()));
     mRoutingBottomMenuController.updateSaveButton();
+    if (mVoltCompact != null)
+      mVoltCompact.showModes(showsTravelModes(controller.getLastRouterType()));
   }
 
   private void setRouterClick(@IdRes int buttonId, @NonNull Router router)
@@ -437,6 +499,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private void updateProgressLabels()
   {
     mRoutingBottomMenuController.updateSaveButton();
+    if (mVoltCompact != null)
+      mVoltCompact.update();
     final RoutingController controller = RoutingController.get();
     rememberShownTrackPreview(controller);
     if (controller.getBuildState() != RoutingController.BuildState.BUILT)
@@ -487,6 +551,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mDrivingOptionsBtn.setEnabled(mRoutingContentActive && hasSettings);
     mDrivingOptionsContainer.setAlpha(hasSettings ? 1.0f : 0.5f);
     mViewModel.setDrivingOptionsCount(RoutingOptions.getActiveRoadTypes(router).size());
+    if (mVoltCompact != null)
+      mVoltCompact.showModes(showsTravelModes(router));
   }
 
   private void updateBuildProgress(int progress, @NonNull Router router)

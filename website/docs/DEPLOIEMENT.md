@@ -199,3 +199,7 @@ recours : §5 (retrait complet du site, la télémétrie n'est pas touchée).
 
 Si une nouvelle version ajoute des contrôles à `check-endpoints.sh` que la version en service ne passe pas encore, le
 contrôle « avant » échoue et rien n'est déployé : faire cette mise à jour-là à la main (§6).
+
+## Contrôle avant toute mise en ligne (depuis l'Alpha 6)
+
+Après `npm run build`, lancer `npm run check:release`. Il refuse la mise en ligne tant qu'une page juridique est en brouillon, qu'il reste un passage « à vérifier », qu'une page testeurs ou suppression manque, ou que l'ancienne adresse de contact apparaît. Le site Alpha 6 part en même temps que le service des testeurs, jamais seul (accord de Guillaume du 22/12).

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav: one nearest charger or fuel station: name, details, optional level warning. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  style="@style/Volt.Row"
+  android:gravity="start"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/volt_space_xl"
+  android:paddingEnd="@dimen/volt_space_xl">
+
+  <TextView
+    android:id="@+id/volt_nearest_row_title"
+    style="@style/Volt.Row.Title" />
+
+  <TextView
+    android:id="@+id/volt_nearest_row_detail"
+    style="@style/Volt.Row.Summary" />
+
+  <TextView
+    android:id="@+id/volt_nearest_row_warning"
+    style="@style/Volt.Row.Summary"
+    android:textColor="@color/volt_warning"
+    android:visibility="gone" />
+</LinearLayout>

@@ -473,7 +473,8 @@ void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResult
   // An overview helps plan a track even when it contains stops. When adding stops to a road
   // route, keep the local view so the user can continue editing.
   if (active.IsValid() && !keepViewport &&
-      (followsTrack || (active.GetSubrouteCount() < 2 && m_currentRouterType != routing::RouterType::Ruler)))
+      (followsTrack || (!m_routeFramedByPlatform && active.GetSubrouteCount() < 2 &&
+                        m_currentRouterType != routing::RouterType::Ruler)))
   {
     m2::RectD routeRect = active.GetLimitRect();
     routeRect.Scale(kRouteScaleMultiplier);

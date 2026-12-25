@@ -105,13 +105,40 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
   checkpoints.SetPointFrom(startPoint);
   // Traffic updates reuse the preview options. Rerouting during navigation uses current settings.
   auto const options = m_isFollowing ? std::nullopt : m_routePlanningOptions;
+  // Volt: the router reports failures apart from |readyCallback|. Left in RouteRebuilding, the session would never ask
+  // for another route: it goes on along the present one, and asks again further on. A first route that failed is no
+  // longer being built.
+  auto const onFailed = [this]
+  {
+    if (m_state == SessionState::RouteBuilding)
+    {
+      SetState(SessionState::NoValidRoute);
+      return;
+    }
+    if (m_state != SessionState::RouteRebuilding || !IsRouteValid())
+      return;
+    m_moveAwayCounter = 0;
+    SetState(SessionState::OnRoute);
+  };
+  auto const onNeedMoreMaps = [onFailed, needMoreMapsCallback](uint64_t routeId, auto const & absentCountries)
+  {
+    onFailed();
+    if (needMoreMapsCallback)
+      needMoreMapsCallback(routeId, absentCountries);
+  };
+  auto const onRemoveRoute = [onFailed, removeRouteCallback](RouterResultCode code)
+  {
+    onFailed();
+    if (removeRouteCallback)
+      removeRouteCallback(code);
+  };
   // RoutingManager::InsertRoute draws alternatives only outside navigation, don't pay for them.
   m_router->CalculateRoute(checkpoints, direction, adjustToPrevRoute, !m_isFollowing /* needAlternatives */,
                            [this, readyCallback](std::shared_ptr<RoutesResult> const & result, RouterResultCode code)
   {
     AssignRoute(result, code);
     readyCallback(result ? *result : RoutesResult{}, code);
-  }, needMoreMapsCallback, removeRouteCallback, m_progressCallback, timeoutSec, options);
+  }, onNeedMoreMaps, onRemoveRoute, m_progressCallback, timeoutSec, options);
 }
 
 void RoutingSession::RebuildThrough(Checkpoints const & checkpoints, ReadyCallback const & readyCallback)
@@ -400,9 +427,6 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
 
     if (m_moveAwayCounter > kOnRouteMissedCount)
     {
-      // A frozen track retains its prefix; adding it here would count that distance twice.
-      if (!IsTrackRoute())
-        m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
       if (m_reachedFollowedTrack)
       {
         if (m_isFollowing && m_turnNotificationsMgr.IsEnabled())
@@ -704,6 +728,11 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
   // A rebuild can finish after a rejoin; an off-track rebuild needs a fresh approach.
   if (m_isFollowing && m_reachedFollowedTrack && IsTrackRoute() && route->IsTrack())
     route->CopyTrackMatchingState(*m_route);
+
+  // Volt: counted once, when the route is replaced: a rebuild that fails keeps the route and its own progress.
+  // A frozen track retains its prefix; adding it here would count that distance twice.
+  if (m_isFollowing && IsRouteValid() && !IsTrackRoute())
+    m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
 
   RemoveRoute();
   SetState(SessionState::RouteNotStarted);

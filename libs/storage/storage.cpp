@@ -25,6 +25,7 @@
 #include "base/file_name_utils.hpp"
 #include "base/logging.hpp"
 #include "base/macros.hpp"
+#include "base/scope_guard.hpp"
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 #include "base/timer.hpp"
@@ -1102,6 +1103,8 @@ void Storage::Clear()
     DeleteDownloaderFilesForCountry(m_currentVersion, m_dataDir, GetCountryFile(countryId));
   m_justDownloaded.clear();
   m_failedCountries.clear();
+  m_deniedCountries.clear();
+  m_unwritableCountries.clear();
   m_localFiles.clear();
   m_localFilesForFakeCountries.clear();
   m_localTerrainFiles.clear();
@@ -1228,6 +1231,15 @@ void Storage::RegisterAllLocalMaps(bool enableDiffs /* = false */)
   FindAllDiffs(m_dataDir, m_notAppliedDiffs);
   // if (enableDiffs)
   //   LoadDiffScheme();
+}
+
+std::vector<platform::CountryFile> Storage::GetLocalMapsOutsideTheList() const
+{
+  std::vector<platform::CountryFile> files;
+  for (auto const & [file, local] : m_localFilesForFakeCountries)
+    if (!IsWorldCountryID(file.GetName()))
+      files.push_back(file);
+  return files;
 }
 
 void Storage::RegisterAllLocalTerrain()
@@ -1491,6 +1503,65 @@ void Storage::RestoreDownloadQueue()
   if (dropped)
     SaveDownloadQueue();
   SweepTerrainArtifacts();
+  KeepUnchangedMaps();
+}
+
+void Storage::KeepUnchangedMaps()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+
+  // The queue is restored each time the map surface is created again.
+  if (std::exchange(m_keptVersion, m_currentVersion) == m_currentVersion)
+    return;
+
+  for (auto const & [countryId, _] : m_localFiles)
+  {
+    auto const file = GetLatestLocalFile(countryId);
+    if (file->IsInBundle() || !file->OnDisk(MapFileType::Map) || file->GetVersion() >= m_currentVersion)
+      continue;
+    auto const & remote = GetCountryFile(countryId);
+    if (remote.GetHash().empty() || remote.GetRemoteSize() != file->GetSize(MapFileType::Map))
+      continue;
+
+    GetPlatform().RunTask(Platform::Thread::File,
+                          [this, countryId, from = file->GetPath(MapFileType::Map), hash = remote.GetHash(),
+                           version = m_currentVersion, lifetime = std::weak_ptr(m_keepLifetime)]
+    {
+      if (lifetime.expired())
+        return;
+      // A copy, one map at a time: the installed file stays in use until the new one is registered.
+      std::string const copy = from + EXTENSION_TMP;
+      SCOPE_GUARD(removeCopy, [&copy] { Platform::RemoveFileIfExists(copy); });
+      try
+      {
+        if (coding::Blake3::CalculateMwmBase64(from) != hash || !base::CopyFileX(from, copy))
+          return;
+      }
+      catch (Reader::Exception const & ex)
+      {
+        LOG(LWARNING, ("Can't check", from, ex.what()));
+        return;
+      }
+      removeCopy.release();
+
+      GetPlatform().RunTask(Platform::Thread::Gui, [this, countryId, copy, version, lifetime]
+      {
+        SCOPE_GUARD(removeCopy, [&copy] { Platform::RemoveFileIfExists(copy); });
+        // Deleted, updated or queued by the user in the meantime.
+        if (lifetime.expired() || version != m_currentVersion || IsCountryInQueue(countryId) ||
+            m_downloadingCountries.contains(countryId))
+          return;
+        auto const file = GetLatestLocalFile(countryId);
+        if (!file || file->GetVersion() >= version || file->GetPath(MapFileType::Map) + EXTENSION_TMP != copy)
+          return;
+        if (!PreparePlaceForCountryFiles(version, m_dataDir, GetCountryFile(countryId)) ||
+            !base::RenameFileX(copy, GetFileDownloadPath(countryId, MapFileType::Map)))
+          return;
+        LOG(LINFO, ("Unchanged in version", version, ":", countryId));
+        RegisterDownloadedFiles(countryId, MapFileType::Map);
+      });
+    });
+  }
 }
 
 void Storage::DownloadCountry(CountryId const & countryId, MapFileType type)
@@ -1934,6 +2005,15 @@ void Storage::OnMapDownloadFinished(CountryId const & countryId, DownloadStatus 
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(m_didDownload != nullptr, ("Storage::Init wasn't called"));
 
+  if (status == DownloadStatus::AccessDenied)
+    m_deniedCountries.insert(countryId);
+  else
+    m_deniedCountries.erase(countryId);
+  if (status == DownloadStatus::FileWriteFailed)
+    m_unwritableCountries.insert(countryId);
+  else
+    m_unwritableCountries.erase(countryId);
+
   if (status != DownloadStatus::Completed)
   {
     if (status == DownloadStatus::FileNotFound && type == MapFileType::Diff)
@@ -2096,7 +2176,7 @@ void Storage::DeleteCountryFiles(CountryId const & countryId, MapFileType type, 
     m_localFiles.erase(countryId);
 }
 
-bool Storage::DeleteCountryFilesFromDownloader(CountryId const & countryId)
+bool Storage::DeleteCountryFilesFromDownloader(CountryId const & countryId, bool keepReceived /* = false */)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
@@ -2105,7 +2185,8 @@ bool Storage::DeleteCountryFilesFromDownloader(CountryId const & countryId)
     m_diffsBeingApplied[countryId]->Cancel();
 
   m_downloader->Remove(countryId);
-  DeleteDownloaderFilesForCountry(m_currentVersion, m_dataDir, GetCountryFile(countryId));
+  if (!keepReceived)
+    DeleteDownloaderFilesForCountry(m_currentVersion, m_dataDir, GetCountryFile(countryId));
   SaveDownloadQueue();
 
   return true;
@@ -2733,7 +2814,13 @@ StatusAndError Storage::GetNodeStatusInfo(CountryTree::Node const & node,
   if (node.IsLeaf())
   {
     auto const & countryId = node.Value().Name();
-    StatusAndError const statusAndError = ParseStatus(CountryStatusEx(countryId));
+    auto const status = CountryStatusEx(countryId);
+    StatusAndError statusAndError = ParseStatus(status);
+    if (status == Status::DownloadFailed && m_deniedCountries.contains(countryId))
+      statusAndError.error = NodeErrorCode::AccessDenied;
+    // Not a connection problem: the user must free the phone's storage or reinstall, retrying will not help.
+    if (status == Status::DownloadFailed && m_unwritableCountries.contains(countryId))
+      statusAndError.error = NodeErrorCode::UnknownError;
     if (isDisputedTerritoriesCounted && IsDisputed(node))
       disputedTerritories.push_back(std::make_pair(countryId, statusAndError.status));
     return statusAndError;
@@ -3046,6 +3133,22 @@ void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /
   CancelTerrainOwners(owners);
   // The blocks that landed for a cancelled new map are left without an owner.
   DeleteUnwantedTerrain(countryId, {} /* excluded */);
+  FinishCancelledDownloads(wasInProgress);
+}
+
+void Storage::PauseDownloadNode(CountryId const & countryId)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+
+  bool const wasInProgress = IsDownloadInProgress();
+  auto const queued = GetQueuedCountries(m_downloader->GetQueue());
+  ForEachInSubtree(countryId, [&](CountryId const & id, bool /* groupNode */)
+  {
+    if (!queued.contains(id) && !m_downloadingCountries.contains(id))
+      return;
+    DeleteCountryFilesFromDownloader(id, true /* keepReceived */);
+    NotifyStatusChangedForHierarchy(id);
+  });
   FinishCancelledDownloads(wasInProgress);
 }
 

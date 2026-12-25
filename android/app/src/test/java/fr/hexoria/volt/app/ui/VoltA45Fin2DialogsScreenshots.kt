@@ -7,9 +7,12 @@ import android.graphics.Color
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -24,6 +27,7 @@ import fr.hexoria.volt.app.VoltNavBack
 import fr.hexoria.volt.app.ui.home.VoltMenuGrid
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.trip.ResumeCard
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -98,8 +102,10 @@ class VoltA45Fin2DialogsScreenshots {
         val scenes = listOf(
             "picker" to ::picker,
             "resume" to ::resume,
+            "resume-new" to { a -> resumeSheet(a, confirm = true) },
             "replace" to ::replace,
             "navback" to ::navBack,
+            "nearest" to ::nearest,
             "menu-plus" to ::menuGrid,
             "menu-rows" to ::menuRows,
             "snackbar" to ::snackbar,
@@ -136,15 +142,28 @@ class VoltA45Fin2DialogsScreenshots {
         return sheet(a, ShadowDialog.getLatestDialog())
     }
 
-    /** Same builder calls as VoltTripResume.ask, fixture lines. */
-    internal fun resume(a: AppCompatActivity): Bitmap {
-        val d = MaterialAlertDialogBuilder(a)
-            .setTitle(a.getString(R.string.volt_resume_title, "Lyon Part-Dieu"))
-            .setMessage("Peugeot e-208\n142 km\n82 %")
-            .setPositiveButton(R.string.volt_resume_yes, null)
-            .setNegativeButton(R.string.volt_resume_new, null)
-            .show()
-        return centered(a, d)
+    internal fun resume(a: AppCompatActivity): Bitmap = resumeSheet(a, confirm = false)
+
+    internal fun resumeSheet(a: AppCompatActivity, confirm: Boolean): Bitmap {
+        VoltResumeSheet.show(
+            a,
+            object : VoltResumeSheet.Trip {
+                private val battery = ResumeCard.Battery(72, estimated = false)
+
+                override fun card() = ResumeCard("Lyon Part-Dieu", "Gare", 142, 7_800L, 1, battery, false)
+
+                override fun resume() = Unit
+
+                override fun abandon() = Unit
+            },
+        )
+        val dialog = ShadowDialog.getLatestDialog()
+        dialog.findViewById<TextView>(R.id.volt_resume_vehicle).run {
+            text = "Peugeot e-208 (2020)"
+            isVisible = true
+        }
+        if (confirm) dialog.findViewById<View>(R.id.volt_resume_new).performClick()
+        return sheet(a, dialog)
     }
 
     /** Same builder calls as VoltReplaceDialog, fixture chargers. */
@@ -154,6 +173,34 @@ class VoltA45Fin2DialogsScreenshots {
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.volt_replace_auto, null)
             .setItems(arrayOf("Tesla Mâcon · 150 kW · +4 min", "Electra Tournus · 150 kW · +9 min"), null)
+            .show()
+        return centered(a, d)
+    }
+
+    /** Same builder calls as VoltNearest.present, fixture chargers. */
+    internal fun nearest(a: AppCompatActivity): Bitmap {
+        val list = a.layoutInflater.inflate(R.layout.volt_nearest_list, null) as LinearLayout
+        val access = a.getString(R.string.volt_nearest_access_unconfirmed)
+        val rows = listOf(
+            Triple("Ionity Mâcon", "2,1 km à vol d’oiseau · jusqu’à 350 kW · $access", null),
+            Triple("Electra Tournus", "4,8 km à vol d’oiseau · jusqu’à 150 kW · $access", null),
+            Triple("Freshmile", "9 km à vol d’oiseau · jusqu’à 22 kW · $access", R.string.volt_nearest_out_of_reach),
+        )
+        rows.forEach { (name, detail, warning) ->
+            val row = a.layoutInflater.inflate(R.layout.volt_nearest_row, list, false)
+            row.findViewById<TextView>(R.id.volt_nearest_row_title).text = name
+            row.findViewById<TextView>(R.id.volt_nearest_row_detail).text = detail
+            row.findViewById<TextView>(R.id.volt_nearest_row_warning).run {
+                isVisible = warning != null
+                warning?.let(::setText)
+            }
+            list.addView(row)
+        }
+        val d = MaterialAlertDialogBuilder(a)
+            .setTitle(a.resources.getQuantityString(R.plurals.volt_nearest_chargers_n, rows.size, rows.size))
+            .setView(ScrollView(a).apply { addView(list) })
+            .setNeutralButton(R.string.volt_nearest_more, null)
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
         return centered(a, d)
     }

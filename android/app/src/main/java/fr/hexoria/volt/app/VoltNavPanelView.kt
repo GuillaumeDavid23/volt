@@ -16,8 +16,8 @@ import fr.hexoria.volt.ev.nav.NavDisplay
 
 /**
  * Puts a [VoltNavTrip.Panel] in the navigation panel (layout_nav_bottom). Hidden parts stay hidden, never guessed.
- * Alpha 4.5 (A3 hybride): a direct trip shows one battery line; a trip with charging ahead shows the strip of what
- * is left to drive and the trio now / next charging stop / arrival.
+ * Alpha 4.5 (A3 hybride): a direct trip shows one battery line; a trip with charging ahead shows the trio
+ * now / next charging stop / arrival, and the strip of what is left to drive once opened.
  */
 object VoltNavPanelView {
     /**
@@ -84,6 +84,15 @@ object VoltNavPanelView {
         root.findViewById<View>(R.id.volt_nav_more)?.rotation = if (expanded) HALF_TURN else 0f
     }
 
+    /** The sheet is at rest, open or folded: an open one shortens its header for the commands (see [fit]). */
+    @JvmStatic
+    fun onSettled(root: View, expanded: Boolean) {
+        val header = root.findViewById<View>(R.id.line_frame) ?: return
+        if ((header.getTag(R.id.volt_nav_more) == true) == expanded) return
+        header.setTag(R.id.volt_nav_more, expanded)
+        header.requestLayout()
+    }
+
     @JvmStatic
     fun bind(root: View, panel: VoltNavTrip.Panel?) {
         root.findViewById<TextView>(R.id.volt_nav_duration_label)?.let { label ->
@@ -96,6 +105,7 @@ object VoltNavPanelView {
         }
         root.findViewById<View>(R.id.line_frame)?.setTag(R.id.volt_a451_nav_panel, panel)
         applyLevel(root, panel, level(root))
+        bindStrip(root, panel)
         val next = panel?.nextName
         root.findViewById<View>(R.id.volt_nav_next_stop).visibility = if (next != null) View.VISIBLE else View.GONE
         if (next != null) {
@@ -112,6 +122,9 @@ object VoltNavPanelView {
      * commands part) so the battery line keeps its place next to the arrival time. Only where the banner would still
      * be covered (none of the captured screens), the battery line goes too: the turn comes first.
      * The level now keeps its source and the later levels stay marked as planned at every step.
+     *
+     * Alpha 6.1: once the panel is open, the header aims at half of that room, down to the arrival time alone: in
+     * landscape at 200 % « Arrêter » could not be reached. The battery is back once the panel is folded.
      */
     @JvmStatic
     fun fit(root: View, maxHeight: Int) {
@@ -119,19 +132,24 @@ object VoltNavPanelView {
         val panel = header.getTag(R.id.volt_a451_nav_panel) as? VoltNavTrip.Panel
         val width = header.width
         if (width == 0 || panel == null || panel.energy == NavDisplay.EnergyLayout.NONE) return
-        val key = listOf(width, maxHeight, panel)
+        val open = header.getTag(R.id.volt_nav_more) == true
+        val key = listOf(width, maxHeight, panel, open)
         if (header.getTag(R.id.volt_a451_nav_fit_key) == key) return
         header.setTag(R.id.volt_a451_nav_fit_key, key)
         val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
         val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        var chosen = LEVEL_TIME
-        for (level in LEVEL_FULL until LEVEL_TIME) {
+        fun first(levels: IntRange, limit: Int): Int? = levels.firstOrNull { level ->
             applyLevel(root, panel, level)
             header.measure(widthSpec, heightSpec)
-            if (header.measuredHeight <= maxHeight) {
-                chosen = level
-                break
-            }
+            header.measuredHeight <= limit
+        }
+        val folded = first(LEVEL_FULL until LEVEL_TIME, maxHeight) ?: LEVEL_TIME
+        val chosen = if (open) {
+            first(folded..LEVEL_ENERGY, maxHeight / 2)
+                ?: first(LEVEL_ENERGY..LEVEL_ENERGY, maxHeight * 2 / 3) // the battery is worth a line of commands
+                ?: LEVEL_ARRIVAL
+        } else {
+            folded
         }
         header.setTag(R.id.volt_a451_nav_level, chosen)
         applyLevel(root, panel, chosen)
@@ -172,7 +190,7 @@ object VoltNavPanelView {
      * the commands part), then « à l'arrivée · prévu » becomes « prévu »; the level keeps its source.
      */
     private fun energyFirst(root: View, panel: VoltNavTrip.Panel?, level: Int) {
-        val energyFirst = level == LEVEL_ENERGY || level == LEVEL_ENERGY_SHORT
+        val energyFirst = level == LEVEL_ENERGY || level == LEVEL_ENERGY_SHORT || level == LEVEL_ARRIVAL
         root.findViewById<View>(R.id.volt_nav_figures)?.visibility = if (energyFirst) View.GONE else View.VISIBLE
         if (level == LEVEL_ENERGY_SHORT && panel?.socDest != null) {
             root.text(R.id.volt_nav_battery_dest_label, root.context.getString(R.string.volt_nav_planned))
@@ -202,16 +220,20 @@ object VoltNavPanelView {
         destColors(root, panel, R.id.volt_nav_battery_dest, R.id.volt_nav_battery_icon)
     }
 
-    private fun bindTrio(root: View, panel: VoltNavTrip.Panel?) {
-        root.findViewById<View>(R.id.volt_nav_energy_trio).visibility = if (panel != null) View.VISIBLE else View.GONE
-        if (panel == null) return
-        // The strip repeats the stops of the trio as a drawing; at large font sizes the room goes to the figures.
-        val roomy = root.resources.configuration.fontScale < STRIP_MAX_FONT_SCALE
-        val strip = panel.strip?.takeIf { roomy && root.resources.getBoolean(R.bool.volt_nav_show_strip) }
+    /** The drawing of what is left to drive, in the opened panel: the folded one keeps the map and the figures. */
+    private fun bindStrip(root: View, panel: VoltNavTrip.Panel?) {
+        val shown = panel?.energy == NavDisplay.EnergyLayout.TRIO &&
+            root.resources.getBoolean(R.bool.volt_nav_show_strip)
+        val strip = panel?.strip?.takeIf { shown }
         root.findViewById<VoltEnergyStripView>(R.id.volt_nav_strip).apply {
             this.strip = strip
             visibility = if (strip != null) View.VISIBLE else View.GONE
         }
+    }
+
+    private fun bindTrio(root: View, panel: VoltNavTrip.Panel?) {
+        root.findViewById<View>(R.id.volt_nav_energy_trio).visibility = if (panel != null) View.VISIBLE else View.GONE
+        if (panel == null) return
         cell(root, nowCell, panel.socNow, panel.trioNowLabel)
         cell(root, nextCell, panel.nextCellValue, panel.nextCellLabel)
         root.text(R.id.volt_nav_cell_next_detail, panel.nextCellDetail)
@@ -262,7 +284,6 @@ object VoltNavPanelView {
     private const val HALF_TURN = 180f
     private const val NO_LIMIT = -1
     private const val SMALL_ETA = 0.6f
-    private const val STRIP_MAX_FONT_SCALE = 1.5f
     private const val LEVEL_FULL = 0
     private const val LEVEL_SHORT = 1
     private const val LEVEL_LINE = 2
@@ -270,4 +291,7 @@ object VoltNavPanelView {
     private const val LEVEL_ENERGY = 4
     private const val LEVEL_ENERGY_SHORT = 5
     private const val LEVEL_TIME = 6
+
+    /** Open panel only: the arrival time, the rest of the room is for the commands. */
+    private const val LEVEL_ARRIVAL = 7
 }

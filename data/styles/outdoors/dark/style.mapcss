@@ -15,9 +15,9 @@ colors
   MyPositionAccuracy-opacity: 0.06;
   Selection-color: #22D3FF;
   Selection-opacity: 0.55;
-  Route-color: #22C7F5;
-  RouteOutline-color: #06324A;
-  RouteAlternative-color: #858C97;
+  Route-color: #2BC4FF;
+  RouteOutline-color: #041A29;
+  RouteAlternative-color: #7E8CA3;
   RouteAlternativeOutline-color: #0B1626;
   RouteEnergyNearReserve-color: #FBBF24;
   RouteEnergyBelowReserve-color: #F87171;

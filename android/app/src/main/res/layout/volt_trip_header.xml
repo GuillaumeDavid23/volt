@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VoltNav trip preparation, headline (VoltTripPanel): destination and total time with charging, beside the reverse
-     and options buttons. The rest of the summary is volt_trip_summary, full width below them (V1, Alpha 4 campaign).
-     Shown for electric trips only. -->
+<!-- VoltNav trip preparation, headline of volt_trip_compact: destination, total time with charging, battery. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:id="@+id/volt_trip_header"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:layout_marginTop="@dimen/volt_space_s"
-  android:orientation="vertical"
-  android:visibility="gone"
-  tools:visibility="visible">
+  android:orientation="vertical">
 
   <TextView
     android:id="@+id/volt_trip_destination"
@@ -18,7 +14,7 @@
     android:layout_height="wrap_content"
     android:ellipsize="end"
     android:maxLines="1"
-    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:textAppearance="@style/Volt.TextAppearance.Strong"
     android:visibility="gone"
     tools:text="Vers Royan"
     tools:visibility="visible" />
@@ -30,5 +26,20 @@
     android:layout_height="wrap_content"
     android:textAppearance="@style/Volt.TextAppearance.TripTotal"
     tools:text="9 h 42  681 km" />
+
+  <!-- Battery at arrival, and the charges it needs. -->
+  <TextView
+    android:id="@+id/volt_trip_arrival"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:drawablePadding="@dimen/volt_space_xs"
+    android:gravity="center_vertical"
+    android:textAppearance="@style/Volt.TextAppearance.Strong"
+    android:visibility="gone"
+    app:drawableStartCompat="@drawable/ic_volt_battery"
+    app:drawableTint="@color/volt_energy"
+    tools:text="16 % à l'arrivée · 2 recharges"
+    tools:visibility="visible" />
 
 </LinearLayout>

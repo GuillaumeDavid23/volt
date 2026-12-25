@@ -337,7 +337,9 @@ void Processor::SetQuery(std::string const & query, bool categorialRequest /* = 
 m2::PointD Processor::GetPivotPoint(bool viewportSearch) const
 {
   auto const & viewport = GetViewport();
-  if (viewportSearch || !m_position || !viewport.IsPointInside(*m_position))
+  // VoltNav: a search from the bar starts from the user, wherever the map was left; a town typed still wins (the
+  // geocoder's localities and the packs' town reading).
+  if (viewportSearch || !m_position)
     return viewport.Center();
 
   CHECK(m_position, ());
@@ -348,7 +350,7 @@ m2::RectD Processor::GetPivotRect(bool viewportSearch) const
 {
   auto const & viewport = GetViewport();
 
-  if (viewportSearch || !m_position || !viewport.IsPointInside(*m_position))
+  if (viewportSearch || !m_position)
     return viewport;
 
   CHECK(m_position, ());
@@ -559,6 +561,9 @@ Locales Processor::GetCategoryLocales() const
   result.Insert(static_cast<uint64_t>(CategoriesHolder::kEnglishCode));
   result.Insert(static_cast<uint64_t>(m_currentLocaleCode));
   result.Insert(static_cast<uint64_t>(m_inputLocaleCode));
+  // VoltNav covers France: « hôpital » or « borne » typed on an English or bilingual keyboard is still the category.
+  static int8_t const kFrenchCode = CategoriesHolder::MapLocaleToInteger("fr");
+  result.Insert(static_cast<uint64_t>(kFrenchCode));
 
   return result;
 }
@@ -631,7 +636,7 @@ void Processor::Search(SearchParams params)
       {
         if (!*places)
           *places =
-              volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 3 * volt::kMaxPlacesInResults);
+              volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 2 * volt::kMaxPlacesInNamedTown);
         volt::MergePlaces(query, **places, pivot, results, categoryWord);
       }
       if (hasAddresses)

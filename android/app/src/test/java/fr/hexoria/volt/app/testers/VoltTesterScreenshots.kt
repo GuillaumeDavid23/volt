@@ -205,6 +205,7 @@ class VoltTesterScreenshots {
         )
         val REPORTS = listOf(
             SentReport(
+                "r1",
                 1_797_000_000_000,
                 ReportCategory.EXIT,
                 "Sortie annoncée trop tard sur la rocade.",
@@ -213,6 +214,7 @@ class VoltTesterScreenshots {
                 30_513_100,
             ),
             SentReport(
+                "r2",
                 1_796_800_000_000,
                 ReportCategory.RANGE,
                 "Arrivée à 31 % au lieu de 24 %.",

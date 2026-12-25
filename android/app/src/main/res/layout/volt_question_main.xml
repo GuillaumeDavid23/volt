@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: an answer to the question of volt_question_card.xml, filled by VoltQuestionCard. -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+  style="@style/Volt.Button"
+  android:layout_width="wrap_content"
+  android:layout_height="wrap_content" />

@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `bd486323` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `566bfe86` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -40,8 +40,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | État | Demandes |
 | --- | --- |
 | Non commencé | 3 |
-| En développement | 19 |
-| Codé mais non intégré | 5 |
+| En développement | 16 |
+| Codé mais non intégré | 8 |
 | Intégré | 0 |
 | Compilé | 52 |
 | Testé automatiquement | 142 |
@@ -149,11 +149,11 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **3.3** Utiliser le VPS comme relais et cache des données.
   - État : **En service**. Preuve : Relais en service depuis le 22/12, contrôlé le 23/12. À savoir : État non recontrôlé le 25/12. Suite : rien. Modules : delivery.
 - [ ] **3.4** Prendre en compte les routes fermées.
-  - État : **En développement**. Preuve : Fermetures affichées, avec leur niveau de certitude (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficModel.kt`). Constat : Association aux tronçons mesurée le 25/12 : 2 fermetures sur 2 et 71 événements sur 78 reconnus de façon sûre (PR 204). Reste : La brancher sur le moteur d'itinéraires, pour les fermetures en tronçon, sûres et récentes. Les cols fermés, signalés par un point, restent affichés seulement. Suite : développement. Modules : routing.
+  - État : **Codé mais non intégré**. Preuve : Une route fermée de façon certaine, récente et bien située est contournée (PR 213, `docs/volt/traffic/CLOSURES.md`) ; sans fermeture, itinéraires identiques au banc. À savoir : Les cols fermés, signalés par un point, restent affichés seulement. Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
 - [ ] **3.5** Prendre en compte les travaux.
-  - État : **En développement**. Constat : Travaux affichés. Reste : L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4. Suite : développement. Modules : routing.
+  - État : **Codé mais non intégré**. Preuve : Travaux affichés ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
 - [ ] **3.6** Prendre en compte les incidents et perturbations.
-  - État : **En développement**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`), tests. Reste : L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4. Suite : développement. Modules : routing.
+  - État : **Codé mais non intégré**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`) ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
 - [ ] **3.7** Adapter les itinéraires en fonction des conditions réelles.
   - État : **En développement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt` prépare le lien, éteint. Reste : Aucune source libre de vitesses de circulation. Suite : dépendance externe. Modules : routing, trip.
 - [x] **3.8** Étudier la prévision du trafic selon l'heure de passage.

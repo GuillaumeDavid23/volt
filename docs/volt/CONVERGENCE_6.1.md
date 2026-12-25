@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `c4db2495`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `566bfe86`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -68,7 +68,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
-| Fermetures et travaux affichés, pas évités par l'itinéraire : association aux tronçons mesurée et sûre (PR 204), à brancher sur le moteur | 3.4 à 3.6, T9 | Maps | code |
+| Routes fermées contournées : codé (PR 213), à intégrer ; relais de trafic à mettre à jour sur le serveur | 3.4 à 3.6, T9 | Maps, Application, Guillaume | intégration, accord serveur, émulateur |
 | À l'étranger : ni borne, ni péage, ni prix, ni recherche détaillée ; cartes à refaire | 14.13, 14.14, 32.17 | Maps, Énergie | cartes sur accord ; données étrangères après la 6.1, à confirmer par Guillaume |
 | « Éviter Paris », « grandes villes » et « petites routes » : intégrés, pas encore vus à l'écran | 2.10, 2.11 | Navigation, Application | émulateur |
 | Choix des cartes dans l'invitation : intégré, à voir à l'écran | 14.9, 26.5 | Testeurs, Application | émulateur |
@@ -83,9 +83,9 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 <!-- cahier:code -->
 
 - **1.17** Exploiter les données serveur pour enrichir la navigation lorsque Internet est disponible. Le trafic n'influence pas l'itinéraire.
-- **3.4** Prendre en compte les routes fermées. La brancher sur le moteur d'itinéraires, pour les fermetures en tronçon, sûres et récentes. Les cols fermés, signalés par un point, restent affichés seulement.
-- **3.5** Prendre en compte les travaux. L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4.
-- **3.6** Prendre en compte les incidents et perturbations. L'itinéraire ne les évite pas ; dépend de l'association mesurée en 3.4.
+- **3.4** Prendre en compte les routes fermées. À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur.
+- **3.5** Prendre en compte les travaux. À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur.
+- **3.6** Prendre en compte les incidents et perturbations. À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur.
 - **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.

@@ -84,18 +84,8 @@ object VoltRouteCost {
         val panel = generateSequence(row) { it.parent as? View }.first { it.id == R.id.altitude_chart_panel }
         val block = panel.findViewById<View>(R.id.volt_drive_routes)
         VoltRouteCards.bindDrive(block, cards, System.currentTimeMillis(), VoltDriveRoutes::choose)
-        row.findViewById<TextView>(R.id.volt_route_cost_compare).apply {
-            val searching = cards.isEmpty() && VoltRouteSearch.isSearching()
-            isVisible = cards.isNotEmpty() || searching
-            isEnabled = !searching
-            text = if (searching) {
-                context.getString(R.string.volt_drive_routes_searching)
-            } else {
-                context.getString(R.string.volt_drive_routes_compare, cards.size)
-            }
-            val color = if (searching) R.color.volt_on_surface_secondary else R.color.volt_brand
-            setTextColor(ContextCompat.getColor(context, color))
-            setOnClickListener { VoltTripPanel.reveal(panel, R.id.volt_drive_routes) }
+        VoltCompareLine.bind(row.findViewById(R.id.volt_route_cost_compare), cards.size, VoltCompareLine.alone()) {
+            VoltTripPanel.reveal(panel, R.id.volt_drive_routes)
         }
     }
 

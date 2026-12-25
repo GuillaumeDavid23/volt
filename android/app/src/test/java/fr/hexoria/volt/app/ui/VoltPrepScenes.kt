@@ -38,7 +38,12 @@ object VoltPrepScenes {
         "73-prep-searching" to { a -> sheet(a, VoltTripSamples.searchingInput(), expanded = false) },
         "74-prep-hesdin-topup" to { a -> sheet(a, VoltTripSamples.hesdinInput(), expanded = true) },
         "76-prep-other-routes-coming" to { a ->
-            sheet(a, VoltTripSamples.hesdinInput().copy(searchingRoutes = true), expanded = true)
+            sheet(a, VoltTripSamples.hesdinInput().copy(alone = R.string.volt_drive_routes_searching), expanded = true)
+        },
+        "76b-prep-three-folded" to { a -> sheet(a, VoltTripSamples.threeRoutesInput(), expanded = false) },
+        "76c-prep-no-other" to { a ->
+            val alone = R.string.volt_drive_routes_none_options
+            sheet(a, VoltTripSamples.amiensInput().copy(alone = alone), expanded = false)
         },
         "75-prep-petrol-routes" to ::petrol,
     )

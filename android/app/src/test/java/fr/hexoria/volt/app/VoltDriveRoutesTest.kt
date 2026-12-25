@@ -128,6 +128,23 @@ class VoltDriveRoutesTest {
         assertFalse(VoltRouteSearch.isSearching())
     }
 
+    /** One route in the end: said once the search is over, and not left from the trip before. */
+    @Test
+    fun noOtherRouteIsSaid() {
+        framework.`when`<Array<RouteMarkData>> { Framework.nativeGetRoutePoints() }
+            .thenReturn(arrayOf(mock(RouteMarkData::class.java), mock(RouteMarkData::class.java)))
+        routes(97 to 80.0)
+        VoltRouteSearch.onRouteBuilt()
+        assertFalse(VoltRouteSearch.foundNone())
+        VoltRouteSearch.onRouteVariantsReady()
+        assertTrue(VoltRouteSearch.foundNone())
+        VoltRouteSearch.onRouteBuilt()
+        assertFalse("Searched again", VoltRouteSearch.foundNone())
+        routes(97 to 80.0, 100 to 0.0)
+        VoltRouteSearch.onRouteVariantsReady()
+        assertFalse(VoltRouteSearch.foundNone())
+    }
+
     @Test
     fun aTollWorthItAndASingleRouteStay() {
         routes(79 to 80.0, 100 to 0.0)

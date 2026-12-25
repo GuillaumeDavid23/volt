@@ -144,6 +144,8 @@
   <string name="volt_drive_routes_title">Itinéraires</string>
   <string name="volt_route_switched">Un itinéraire plus avantageux est affiché. L\'autre reste dans la comparaison.</string>
   <string name="volt_drive_routes_searching">Recherche d\'autres itinéraires…</string>
+  <string name="volt_drive_routes_none">Pas d\'autre itinéraire utile</string>
+  <string name="volt_drive_routes_none_options">Pas d\'autre itinéraire utile avec vos options d\'évitement</string>
   <string name="volt_drive_routes_compare">Comparer les %1$d itinéraires</string>
   <string name="volt_trip_routes_title">Itinéraires, recharges comprises</string>
   <string name="volt_trip_tag_fastest">Le plus rapide</string>

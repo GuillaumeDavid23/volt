@@ -6,6 +6,7 @@ import android.view.View
 import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.lang.ref.WeakReference
 
@@ -25,6 +26,18 @@ object VoltNavBack {
     fun onBack(activity: Activity): Boolean {
         if (!RoutingController.get().isNavigating) return false
         confirmStop(activity)
+        return true
+    }
+
+    /** Back on the opened planning panel folds it (the comparison was opened from there) before leaving the trip. */
+    @JvmStatic
+    fun foldPlanning(activity: Activity): Boolean {
+        if (!RoutingController.get().isPlanning) return false
+        val sheet = activity.findViewById<View>(R.id.routing_sheet_frame)?.takeIf { it.isShown } ?: return false
+        val behavior = BottomSheetBehavior.from(sheet)
+        // A panel no higher than when it is folded has nothing to fold.
+        if (behavior.state != BottomSheetBehavior.STATE_EXPANDED || sheet.height <= behavior.peekHeight) return false
+        behavior.state = BottomSheetBehavior.STATE_COLLAPSED
         return true
     }
 

@@ -183,8 +183,10 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
     // VoltNav: the direct route of the same trip comes with the trip's variants (see AssignRoute).
     bool const withTripVariants = std::exchange(m_tripVariantsRedrawn, false);
     readyCallback(withTripVariants ? *m_lastResult : (result ? *result : RoutesResult{}), code);
-    if (withTripVariants && m_alternativesCallback)
-      m_alternativesCallback(*m_tripVariants, true /* shown */);
+    // Known from an earlier build of this trip, said again even when the direct route is the only one.
+    if (m_alternativesCallback && m_tripVariants && m_lastResult && !m_isFollowing &&
+        code == RouterResultCode::NoError && m_checkpoints.GetPoints().size() == 2)
+      m_alternativesCallback(*m_tripVariants, withTripVariants /* shown */);
   }, onNeedMoreMaps, onRemoveRoute, m_progressCallback, timeoutSec, options);
 }
 

@@ -148,6 +148,8 @@
   <string name="volt_drive_routes_title">Routes</string>
   <string name="volt_route_switched">A better route overall is shown. The other one stays in the comparison.</string>
   <string name="volt_drive_routes_searching">Looking for other routes…</string>
+  <string name="volt_drive_routes_none">No other useful route</string>
+  <string name="volt_drive_routes_none_options">No other useful route with your avoid options</string>
   <string name="volt_drive_routes_compare">Compare the %1$d routes</string>
   <string name="volt_trip_routes_title">Routes, charging included</string>
   <string name="volt_trip_tag_fastest">Fastest</string>

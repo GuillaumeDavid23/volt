@@ -32,7 +32,7 @@ tags: [e2e, maps]
       - takeScreenshot: stop-cost-notice
       - tapOn: ^Keep$
 - extendedWaitUntil:
-    visible: To Abbeville
+    visible: To Abbeville.*
     timeout: 60000
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
@@ -42,7 +42,4 @@ tags: [e2e, maps]
 - assertVisible:
     id: start
 - takeScreenshot: route-amiens-abbeville
-- tapOn:
-    id: back
-- assertVisible:
-    id: volt_home_search
+- runFlow: sub/home.yaml

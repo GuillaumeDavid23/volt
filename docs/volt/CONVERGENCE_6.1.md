@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `bd486323`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `a3b5735d`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -40,7 +40,7 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
-| Le choix raisonné de trois itinéraires existe au banc, l'app montre encore les variantes d'origine | 2.1 à 2.4, 2.12, 2.13, M11 | Maps, Navigation | code |
+| Le choix raisonné de trois itinéraires est codé (PR 195), pas encore intégré ni vu dans l'application | 2.1 à 2.4, 2.12, M11 | Maps, Navigation, Application | intégration puis émulateur |
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
 | Le pseudo obligatoire est codé, pas encore intégré ni en service | 25.3 | Testeurs, Application | intégration, puis serveur sur accord |
 | Hybride rechargeable et stations avec vrais prix : codés, jamais vus à l'écran | 9.13 à 9.20, 10.1 à 10.10, 32.20 | Énergie, Application | émulateur |
@@ -65,7 +65,7 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
 | Fermetures et travaux affichés, pas évités par l'itinéraire | 3.4 à 3.6, T9 | Maps | faisabilité |
-| Pas de réglage « éviter Paris » ni « éviter les petites routes » | 2.10, 2.11 | Maps, Navigation | code |
+| « Éviter Paris », « grandes villes » et « petites routes » : moteur codé (PR 195), interrupteurs à ajouter | 2.10, 2.11 | Navigation | code |
 | Choix des cartes dans l'invitation codé, pas encore intégré | 14.9, 26.5 | Testeurs, Application | intégration |
 | Une nouvelle version des cartes fait tout retélécharger | 14.22, 33.9 | Maps | étude faite |
 | Textes VoltNav en anglais dans les langues autres que le français : pas dans la 6.1. Le français et l'anglais sont complets (2 063 textes) ; chaque autre langue demande environ 13 500 mots relus par quelqu'un qui la parle, et les premiers testeurs parlent français | E10 | Écrans | après la 6.1, à confirmer par Guillaume |
@@ -78,18 +78,18 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 <!-- cahier:code -->
 
 - **1.17** Exploiter les données serveur pour enrichir la navigation lorsque Internet est disponible. Le trafic n'influence pas l'itinéraire.
-- **2.1** Proposer jusqu'à trois itinéraires réellement différents. Le choix raisonné de 3 routes (`libs/routing/volt_route_choice.cpp`) n'est appelé que par le banc.
-- **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent. À brancher dans l'app.
-- **2.3** Proposer un itinéraire avec péage s'il présente un avantage. À brancher dans l'app.
-- **2.4** Autoriser un itinéraire avec péage de durée équivalente si la route est plus confortable. À brancher dans l'app.
+- **2.1** Proposer jusqu'à trois itinéraires réellement différents. À intégrer, puis à voir dans l'application.
+- **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent. À intégrer, puis à voir dans l'application.
+- **2.3** Proposer un itinéraire avec péage s'il présente un avantage. À intégrer, puis à voir dans l'application.
+- **2.4** Autoriser un itinéraire avec péage de durée équivalente si la route est plus confortable. À intégrer, puis à voir dans l'application.
 - **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite. Étude à faire.
-- **2.10** Permettre d'éviter Paris et les grandes agglomérations. Pas de choix « éviter Paris » ni « éviter les grandes villes » tout prêt.
-- **2.11** Permettre d'éviter les petites routes. Pas de réglage simple « éviter les petites routes ».
-- **2.12** Ne pas afficher plusieurs alternatives quasiment identiques. Non branché dans l'app.
+- **2.10** Permettre d'éviter Paris et les grandes agglomérations. Interrupteurs à ajouter ; rayons estimés, temps de calcul avec beaucoup de zones à mesurer.
+- **2.11** Permettre d'éviter les petites routes. Interrupteur à ajouter.
+- **2.12** Ne pas afficher plusieurs alternatives quasiment identiques. À intégrer, puis à voir dans l'application.
 - **3.4** Prendre en compte les routes fermées. L'itinéraire ne les évite pas : faisabilité pour les fermetures confirmées à établir.
 - **3.5** Prendre en compte les travaux. L'itinéraire ne les évite pas.
 - **3.6** Prendre en compte les incidents et perturbations. L'itinéraire ne les évite pas ; affichage à voir sur téléphone.
-- **14.7** Publier les cartes françaises actualisées. Elles n'ont pas les radars : régénération des 89 cartes décidée le 25/12, publication sur nouvel accord.
+- **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
 - **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs. Choix des cartes dans l'invitation codé dans la PR 190, à intégrer. Le serveur ne reçoit pas les départements choisis.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes non publiées, donc rien à utiliser pour un testeur.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.

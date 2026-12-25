@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `bd486323` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `a3b5735d` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -40,8 +40,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | État | Demandes |
 | --- | --- |
 | Non commencé | 4 |
-| En développement | 24 |
-| Codé mais non intégré | 8 |
+| En développement | 19 |
+| Codé mais non intégré | 13 |
 | Intégré | 0 |
 | Compilé | 61 |
 | Testé automatiquement | 132 |
@@ -79,7 +79,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
   - État : **Validé sur émulateur** (mesuré au banc). Preuve : Profils et zones dans `libs/routing/volt_weighting.cpp`, `libs/routing/volt_avoid.cpp` ; demi-tours corrigés ; 4 trajets de référence conformes au banc. À savoir : Le mode « Intelligent » reste expérimental, à comparer sur de vrais trajets. Suite : essai voiture. Modules : routing.
 - [ ] **1.2** Réduire significativement le temps de calcul des itinéraires.
-  - État : **Compilé**. Constat : Aucune mesure avant/après retenue. Reste : Mesurer le temps de calcul sur le S26, puis réduire. Aucun gain prouvé à ce jour. Suite : essai téléphone. Modules : routing.
+  - État : **Compilé**. Constat : La PR 195, pas encore intégrée, montre la première route tout de suite et ajoute les variantes ensuite. Au banc, première route en 1,3 à 5,2 s, comme avant ; toutes les variantes en 4 à 21 s. Reste : La première route n'est pas plus rapide ; à mesurer sur le S26. Suite : essai téléphone. Modules : routing.
 - [ ] **1.3** Accélérer le recalcul en cas de changement de route.
   - État : **Validé sur émulateur**. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. Reste : Vitesse du recalcul jamais mesurée. Suite : essai téléphone. Modules : routing.
 - [ ] **1.4** Proposer des itinéraires plus naturels et cohérents.
@@ -114,13 +114,13 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 ## 2. Itinéraires alternatifs
 
 - [ ] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
-  - État : **En développement**. Preuve : L'app montre les variantes d'Organic Maps (`android/app/src/main/java/fr/hexoria/volt/app/VoltRouteAlternatives.kt`). Reste : Le choix raisonné de 3 routes (`libs/routing/volt_route_choice.cpp`) n'est appelé que par le banc. Suite : développement. Modules : routing, trip.
+  - État : **Codé mais non intégré**. Preuve : PR 195, tests automatiques du moteur (`Volt_Choice_*`) ; au banc, trois routes sur 4 trajets de 60 à 120 km. Reste : À intégrer, puis à voir dans l'application. Suite : développement. Modules : routing, trip.
 - [ ] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
-  - État : **En développement** (mesuré au banc). Constat : Même code, au banc seulement. Reste : À brancher dans l'app. Suite : développement. Modules : routing, trip.
+  - État : **Codé mais non intégré**. Preuve : PR 195, tests automatiques du moteur (`Volt_Choice_*`) ; la seconde route sans péage est gardée à moins de 15 min et de 1,25 fois la première. Reste : À intégrer, puis à voir dans l'application. Suite : développement. Modules : routing, trip.
 - [ ] **2.3** Proposer un itinéraire avec péage s'il présente un avantage.
-  - État : **En développement** (mesuré au banc). Constat : Même code, au banc seulement. Reste : À brancher dans l'app. Suite : développement. Modules : routing, trip.
+  - État : **Codé mais non intégré**. Preuve : PR 195, tests automatiques du moteur (`Volt_Choice_*`). Reste : À intégrer, puis à voir dans l'application. Suite : développement. Modules : routing, trip.
 - [ ] **2.4** Autoriser un itinéraire avec péage de durée équivalente si la route est plus confortable.
-  - État : **En développement** (mesuré au banc). Constat : Même code, au banc seulement. Reste : À brancher dans l'app. Suite : développement. Modules : routing, trip.
+  - État : **Codé mais non intégré**. Preuve : PR 195, tests automatiques du moteur (`Volt_Choice_*`). Reste : À intégrer, puis à voir dans l'application. Suite : développement. Modules : routing, trip.
 - [x] **2.5** Afficher la durée, la distance, la consommation et le pourcentage de batterie à l'arrivée pour chaque proposition.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripOption.kt`, `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltRouteSummary.kt` : durée, distance, énergie et batterie à l'arrivée. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.6** Comparer le coût énergétique et les éventuels péages.
@@ -132,11 +132,11 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite.
   - État : **Non commencé**. Constat : Rien dans le code. Reste : Étude à faire. Suite : développement. Nature : exploratoire. Modules : routing, trip.
 - [ ] **2.10** Permettre d'éviter Paris et les grandes agglomérations.
-  - État : **En développement**. Preuve : On peut éviter un secteur dessiné en cercle (`android/app/src/main/java/fr/hexoria/volt/app/VoltAvoidAreasActivity.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/AvoidAreas.kt`), contourné sur émulateur. Reste : Pas de choix « éviter Paris » ni « éviter les grandes villes » tout prêt. Suite : développement. Modules : routing, trip, ui.
+  - État : **En développement**. Preuve : Un secteur dessiné en cercle est contourné sur émulateur (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/routing/AvoidAreas.kt`). Préréglages Paris et grandes villes codés dans la PR 195, ignorés si le départ ou l'arrivée est dedans. Reste : Interrupteurs à ajouter ; rayons estimés, temps de calcul avec beaucoup de zones à mesurer. Suite : développement. Modules : routing, trip, ui.
 - [ ] **2.11** Permettre d'éviter les petites routes.
-  - État : **En développement** (mesuré au banc). Constat : Profils expérimentaux. Reste : Pas de réglage simple « éviter les petites routes ». Suite : développement. Nature : redondante avec 1.6. Modules : routing, trip, ui.
+  - État : **En développement**. Preuve : Réglage du moteur codé dans la PR 195, routes identiques quand il est éteint (`Volt_Profiles_AvoidMinorRoads`). Reste : Interrupteur à ajouter. Suite : développement. Nature : redondante avec 1.6. Modules : routing, trip, ui.
 - [ ] **2.12** Ne pas afficher plusieurs alternatives quasiment identiques.
-  - État : **En développement** (mesuré au banc). Preuve : Recouvrement mesuré dans `libs/routing/volt_route_choice.cpp`. Reste : Non branché dans l'app. Suite : développement. Modules : routing, trip.
+  - État : **Codé mais non intégré**. Preuve : PR 195, une variante qui partage plus de 75 % d'une autre est écartée par le moteur. Reste : À intégrer, puis à voir dans l'application. Suite : développement. Modules : routing, trip.
 - [ ] **2.13** Revoir entièrement l'interface de sélection des itinéraires.
   - État : **Testé automatiquement**. Preuve : Raison de chaque itinéraire, routes empruntées et péage écrits sur la carte (PR 197), tests automatiques. Reste : À voir dans l'application. Suite : essai émulateur. Modules : routing, trip.
 
@@ -542,7 +542,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.6** Mettre en place un catalogue signé.
   - État : **Testé automatiquement** (partie serveur en service). Preuve : Ed25519 : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/Ed25519.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackManifest.kt`. Suite : essai téléphone. Modules : maps, delivery.
 - [ ] **14.7** Publier les cartes françaises actualisées.
-  - État : **En développement** (partie serveur en service). Constat : Cartes du 23/12 publiées. Reste : Elles n'ont pas les radars : régénération des 89 cartes décidée le 25/12, publication sur nouvel accord. Suite : développement. Modules : maps.
+  - État : **En développement** (partie serveur en service). Constat : Cartes du 23/12 publiées, sans les radars. Cause corrigée (PR 172) et contrôle ajouté avant publication ; carte du monde refaite. Reste : Refaire les 89 cartes sur le PC, puis publication sur nouvel accord. Suite : développement. Modules : maps.
 - [x] **14.8** Gérer les packs de cartes.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone. Modules : maps.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.

@@ -74,7 +74,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         val held = when {
             v.status != OfflineStatus.INTERRUPTED -> title
             VoltOfflineDownload.waitingForWifi -> R.string.volt_offline_waiting_wifi
-            v.regions.any { it.map == MapPart.NO_SPACE } -> R.string.volt_offline_no_space
+            v.noSpace -> R.string.volt_offline_no_space
             else -> title
         }
         this.title.text = if (v.notWritten) {
@@ -119,7 +119,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
             when {
                 invite -> R.string.volt_offline_invitation
                 running -> R.string.volt_offline_pause
-                v.notWritten -> R.string.volt_offline_retry
+                v.notWritten || v.noSpace -> R.string.volt_offline_retry
                 else -> R.string.volt_offline_resume
             },
         )

@@ -31,6 +31,10 @@ internal class MapsJob(
     var denied = false
         private set
 
+    /** The phone could not write a map (storage full, most often): not a lost connection. */
+    var notWritten = false
+        private set
+
     /**
      * Accepted on the Wi-Fi, which the phone left: [VoltOfflineDownload], which every map asked for joins, paused the
      * maps until the Wi-Fi is back or the driver accepts the mobile data.
@@ -118,6 +122,7 @@ internal class MapsJob(
                 if (failed.isNotEmpty()) {
                     state = State.FAILED
                     denied = failed.any { it.errorCode == CountryItem.ERROR_ACCESS_DENIED }
+                    notWritten = failed.any { it.errorCode == CountryItem.ERROR_UNKNOWN }
                     if (held()) state = State.RUNNING
                 } else if (goesOn()) {
                     eta.reset()

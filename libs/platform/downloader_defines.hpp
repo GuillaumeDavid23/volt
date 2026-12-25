@@ -16,7 +16,7 @@ enum class DownloadStatus
   FileNotFound,
   FailedIntegrityCheck,
   AccessDenied,     // VoltNav: 401 or 403, the server wants a login this phone does not have.
-  FileWriteFailed,  // VoltNav: the file to download into cannot be written (a leftover folder, a read-only dir).
+  FileWriteFailed,  // VoltNav: the file to download into cannot be written (disk full, leftover folder...).
 };
 
 inline std::string DebugPrint(DownloadStatus status)

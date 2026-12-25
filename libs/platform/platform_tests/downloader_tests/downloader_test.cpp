@@ -114,6 +114,13 @@ public:
       TEST_EQUAL(status, DownloadStatus::AccessDenied, ());
   }
 
+  void TestFileWriteFailed()
+  {
+    TEST_NOT_EQUAL(0, m_statuses.size(), ("Observer was not called."));
+    for (auto const & status : m_statuses)
+      TEST_EQUAL(status, DownloadStatus::FileWriteFailed, ());
+  }
+
   void OnDownloadProgress(HttpRequest & request)
   {
     m_progressWasCalled = true;
@@ -376,6 +383,43 @@ UNIT_TEST(HttpRequest_Refused_IsAccessDenied)
   QCoreApplication::exec();
   observer.TestAccessDenied();
   FinishDownloadFail(files.m_path);
+}
+
+// VoltNav: a full disk takes no new file, so the place of .resume is taken before the map is received, and kept.
+UNIT_TEST(HttpRequest_ResumeIsThereFromTheStart)
+{
+  ScopedDownloadArtifacts files{"http_resume_reserved_"};
+  DownloadObserver observer;
+  auto const request = MakeRequest(files.m_path, kBigFileSize, observer);
+  uint64_t reserved = 0;
+  TEST(base::GetFileSize(files.Resume(), reserved), ());
+  TEST_EQUAL(LoadResumeBytes(files.Resume(), kBigFileSize, 1024), 0, ());
+  observer.CancelDownloadOnGivenChunk(2);
+  QCoreApplication::exec();
+
+  ChunksDownloadStrategy strategy({});
+  strategy.InitChunks(kBigFileSize, 1024);
+  strategy.SaveChunks(kBigFileSize, files.Resume());
+  uint64_t size = 0;
+  TEST(base::GetFileSize(files.Resume(), size), ());
+  TEST_EQUAL(size, reserved, ("Saving again must not need more room"));
+  // A leftover of another size is replaced, not patched.
+  strategy.InitChunks(8, 4);
+  strategy.SaveChunks(8, files.Resume());
+  TEST_EQUAL(LoadResumeBytes(files.Resume(), 8, 4), 0, ());
+  TEST(base::GetFileSize(files.Resume(), size), ());
+  TEST_LESS(size, reserved, ());
+}
+
+// VoltNav: a map the phone cannot write is not a lost connection.
+UNIT_TEST(HttpRequest_UnwritableChunk_IsFileWriteFailed)
+{
+  ScopedDownloadArtifacts files{"http_unwritable_"};
+  DownloadObserver observer;
+  auto const request = MakeRequest(files.m_path, kBigFileSize, observer);
+  TEST(base::DeleteFileX(files.Downloading()), ());
+  QCoreApplication::exec();
+  observer.TestFileWriteFailed();
 }
 
 UNIT_TEST(HttpRequest_EmptyUrls_Fails)

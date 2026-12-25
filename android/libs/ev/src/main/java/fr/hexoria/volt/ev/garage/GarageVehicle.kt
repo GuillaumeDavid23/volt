@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.FuelModel
 import fr.hexoria.volt.ev.energy.GaugeBehaviour
 import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.LearnedConsumption
@@ -192,6 +193,21 @@ data class GarageVehicle(
             )
         }
         return copy(battery = b, fuel = f)
+    }
+
+    /**
+     * The fuel the driver puts in. A litre of E85 or LPG holds less energy: a catalogue consumption follows, the
+     * driver's own figure stays as given, and what was learned with the other fuel is dropped.
+     */
+    fun runningOn(type: FuelType): GarageVehicle {
+        val spec = fuel?.takeIf { it.fuel != type } ?: return this
+        val ratio = FuelModel.mjPerLiter(spec.fuel) / FuelModel.mjPerLiter(type)
+        if (ratio == 1.0) return copy(fuel = spec.copy(fuel = type))
+        val own = spec.consumptionL100km?.provenance.let { it == Provenance.MANUAL || it == Provenance.MEASURED }
+        val liters = spec.consumptionL100km?.let {
+            if (own) it else Sourced.estimated(it.value * ratio, "${it.source ?: "catalogue"}, energy of a litre")
+        }
+        return copy(fuel = spec.copy(fuel = type, consumptionL100km = liters), learnedFuel = LearnedFuel())
     }
 
     /**

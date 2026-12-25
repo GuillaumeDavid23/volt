@@ -565,7 +565,7 @@ object VoltTripSheetView {
         }
     }
 
-    private fun tollCard(ctx: Context, toll: TollInfo): String = ctx.getString(
+    internal fun tollCard(ctx: Context, toll: TollInfo): String = ctx.getString(
         when (toll) {
             TollInfo.None -> R.string.volt_trip_alt_no_toll
             is TollInfo.Tolled -> R.string.volt_trip_alt_toll
@@ -573,14 +573,14 @@ object VoltTripSheetView {
         },
     )
 
-    private fun tagText(tag: TripSheet.Tag): Int = when (tag) {
+    internal fun tagText(tag: TripSheet.Tag): Int = when (tag) {
         TripSheet.Tag.FASTEST -> R.string.volt_trip_tag_fastest
         TripSheet.Tag.NO_TOLL -> R.string.volt_trip_tag_no_toll
         TripSheet.Tag.CHEAPEST -> R.string.volt_trip_tag_cheapest
         TripSheet.Tag.FEWEST_STOPS -> R.string.volt_trip_tag_fewest
     }
 
-    private fun cost(ctx: Context, m: Money): String = when (m) {
+    internal fun cost(ctx: Context, m: Money): String = when (m) {
         is Money.Known -> ctx.getString(R.string.volt_trip_card_cost, VoltRouteCost.euros(ctx, m.eur))
         is Money.Unknown -> ctx.getString(R.string.volt_trip_card_cost_unknown)
     }

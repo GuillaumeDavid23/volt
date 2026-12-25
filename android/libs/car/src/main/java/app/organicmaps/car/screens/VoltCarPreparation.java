@@ -2,6 +2,7 @@ package app.organicmaps.car.screens;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import java.util.List;
 
 /// Volt: where the phone's preparation of an electric trip stands, for the car's Start button. The router has a route
 /// long before its charging stops are known: without this the car could leave on it. The app sets the source.
@@ -16,10 +17,41 @@ public final class VoltCarPreparation
     static final State NOTHING_TO_CHECK = new State(0, true, false, false, null);
   }
 
+  /// One proposed route, in the phone's words.
+  /// @param generation with variant, tells which route of which preparation this is.
+  /// @param road what sets it apart: tag, toll, cost.
+  /// @param energy charges and arrival level, or why it is not a safe choice; null without a battery to follow.
+  /// @param warning it does not keep the driver's reserve.
+  public record Route(int generation, int variant, @NonNull String title, @NonNull String road, @Nullable String energy,
+                      boolean shown, boolean warning)
+  {
+  }
+
+  /// A planned charge: its charger, then its distance, levels and time.
+  public record Stop(@NonNull String name, @NonNull String detail)
+  {
+  }
+
+  /// @param routes empty when there is only one.
+  public record Trip(@NonNull List<Route> routes, @NonNull List<Stop> stops)
+  {
+    public boolean isEmpty()
+    {
+      return routes.isEmpty() && stops.isEmpty();
+    }
+  }
+
   public interface Source
   {
     @NonNull
     State state();
+
+    /// The routes and charges behind the state, null while they are being prepared.
+    @Nullable
+    Trip trip();
+
+    /// Shows another route, as a tap on the phone does. @return false when the trip changed since it was listed.
+    boolean choose(@NonNull Route route);
 
     /// Whether a start the driver asked for is kept until the car's position is known.
     boolean waitsForPosition();
@@ -54,5 +86,12 @@ public final class VoltCarPreparation
   {
     final Source source = sSource;
     return source == null ? State.NOTHING_TO_CHECK : source.state();
+  }
+
+  static boolean hasDetails()
+  {
+    final Source source = sSource;
+    final Trip trip = source == null ? null : source.trip();
+    return trip != null && !trip.isEmpty();
   }
 }

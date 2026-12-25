@@ -198,6 +198,8 @@
   <string name="volt_car_prep_unchecked">⚠ Range not checked: no charger list</string>
   <string name="volt_car_prep_route_failed">⚠ No route through the chargers was found</string>
   <string name="volt_car_prep_no_charge">No charge needed</string>
+  <string name="volt_car_prep_arrival">arrival ≈ %1$d %%</string>
+  <string name="volt_car_prep_not_kept">⚠ the route you chose was not kept</string>
   <string name="volt_car_prep_tight">⚠ tight margins</string>
   <string name="volt_car_prep_assumed_full">battery assumed full</string>
   <plurals name="volt_car_prep_charges">

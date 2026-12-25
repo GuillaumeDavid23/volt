@@ -60,18 +60,32 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         return build(context, content ?: NavigationNotificationFormatter.initial(labels), turnIcon, carExtender)
     }
 
+    // Driving alerts share the navigation tick, whether notifications are allowed or not (no-op when disabled).
+    override fun onNavigationUpdate(context: Context, info: RoutingInfo) {
+        DrivingAlertCenter.onNavigationUpdate(context, info)
+        VoltEnRouteCharge.onNavigationUpdate(context, info)
+        VoltEnRouteFuel.onNavigationUpdate(context, info)
+        SpeedAssistCenter.onNavigationUpdate(context, info)
+        TrafficCenter.onNavigationUpdate(context, info.totalTimeInSeconds)
+    }
+
+    override fun buildPositionLost(context: Context, carExtender: NotificationCompat.Extender?): Notification {
+        // The next position must replace this at once.
+        gate.reset()
+        val labels = AndroidLabels(context)
+        val content = NavigationNotificationFormatter.initial(labels).copy(
+            title = context.getString(R.string.volt_notif_position_lost),
+            text = context.getString(R.string.volt_notif_position_lost_text),
+        )
+        return build(context, content, null, carExtender)
+    }
+
     override fun buildUpdate(
         context: Context,
         info: RoutingInfo,
         carExtender: NotificationCompat.Extender?,
         force: Boolean,
     ): Notification? {
-        // Driving alerts share this tick so they follow the same navigation lifecycle (no-op when disabled).
-        DrivingAlertCenter.onNavigationUpdate(context, info)
-        VoltEnRouteCharge.onNavigationUpdate(context, info)
-        VoltEnRouteFuel.onNavigationUpdate(context, info)
-        SpeedAssistCenter.onNavigationUpdate(context, info)
-        TrafficCenter.onNavigationUpdate(context, info.totalTimeInSeconds)
         val labels = AndroidLabels(context)
         val content = NavigationNotificationFormatter.format(info.toSnapshot(context), labels)
         val voice = VoiceAction.current()

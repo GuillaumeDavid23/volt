@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="volt_notif_navigating">Navigation en cours</string>
+  <string name="volt_notif_position_lost">Position perdue</string>
+  <string name="volt_notif_position_lost_text">Le guidage reprend avec le signal GPS</string>
   <string name="volt_notif_action_open">Ouvrir</string>
   <string name="volt_notif_action_mute">Couper la voix</string>
   <string name="volt_notif_action_unmute">Activer la voix</string>

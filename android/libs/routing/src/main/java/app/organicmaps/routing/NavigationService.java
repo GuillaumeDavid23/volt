@@ -82,6 +82,16 @@ public class NavigationService extends Service implements LocationListener
     Notification buildUpdate(@NonNull Context context, @NonNull RoutingInfo info,
                              @Nullable NotificationCompat.Extender carExtender, boolean force);
 
+    /** Every position while navigating, whether notifications are allowed or not. */
+    default void onNavigationUpdate(@NonNull Context context, @NonNull RoutingInfo info) {}
+
+    /** No position any more: the shown manoeuvre and arrival are no longer current. */
+    @Nullable
+    default Notification buildPositionLost(@NonNull Context context, @Nullable NotificationCompat.Extender carExtender)
+    {
+      return null;
+    }
+
     void reset();
 
     /** The router reported the end of the route, just before navigation is cancelled. */
@@ -352,13 +362,13 @@ public class NavigationService extends Service implements LocationListener
   @Override
   public void onLocationUpdateTimeout()
   {
-    WearBridge.invalidateDetails();
+    onPositionLost();
   }
 
   @Override
   public void onLocationDisabled()
   {
-    WearBridge.invalidateDetails();
+    onPositionLost();
   }
 
   @Override
@@ -411,9 +421,12 @@ public class NavigationService extends Service implements LocationListener
     if (routingInfo.shouldPlayWarningSignal())
       mPlayer.playback(R.raw.speed_cams_beep);
 
+    // Volt: driving alerts must not depend on the notification permission.
+    if (sNotificationRenderer != null)
+      sNotificationRenderer.onNavigationUpdate(this, routingInfo);
+
     // Don't spend time on updating RemoteView if notifications are not allowed.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
+    if (!canNotify())
       return;
 
     if (sNotificationRenderer != null)
@@ -461,12 +474,25 @@ public class NavigationService extends Service implements LocationListener
       postRendered(routingInfo, true);
   }
 
+  private boolean canNotify()
+  {
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+ || ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) == PERMISSION_GRANTED;
+  }
+
+  private void onPositionLost()
+  {
+    WearBridge.invalidateDetails();
+    if (sNotificationRenderer == null || !canNotify() || !RoutingController.get().isNavigating())
+      return;
+    final Notification notification = sNotificationRenderer.buildPositionLost(this, sCarNotificationExtender);
+    if (notification != null)
+      NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification);
+  }
+
   private void postRendered(@NonNull RoutingInfo routingInfo, boolean force)
   {
-    if (sNotificationRenderer == null)
-      return;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
+    if (sNotificationRenderer == null || !canNotify())
       return;
     final Notification notification =
         sNotificationRenderer.buildUpdate(this, routingInfo, sCarNotificationExtender, force);

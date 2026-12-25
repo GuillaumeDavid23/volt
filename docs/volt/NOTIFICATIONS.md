@@ -55,6 +55,8 @@ Les actions passent par `NavigationService` (`ACTION_TOGGLE_VOICE`, `ACTION_STOP
 
 Le pictogramme n'est recalculé que lorsqu'il change. Pas de son : canal à importance basse, `setSilent(true)`, `setOnlyAlertOnce(true)`. `FOREGROUND_SERVICE_IMMEDIATE` affiche la notification dès le démarrage du service (Android 12+ peut sinon la différer de 10 s).
 
+Position perdue (30 s sans position, ou localisation coupée) : la notification le dit et retire la manœuvre, l'heure d'arrivée et la progression, jusqu'à la position suivante (6.1, testé en JVM seulement).
+
 ### Android 16 : Live Updates et Samsung One UI
 
 Sur Android 16 (API 36) et plus, la notification demande la promotion en Live Update (`setRequestPromotedOngoing`, `setShortCriticalText`, `ProgressStyle`, permission normale `POST_PROMOTED_NOTIFICATIONS`). Conditions d'Android respectées : notification continue, titre présent, pas de `RemoteViews`, **pas de colorisation**, canal au-dessus de MIN. C'est pour cela que le fond vert colorisé d'Organic Maps disparaît : il empêche la promotion. Sources : [Live updates](https://developer.android.com/develop/ui/views/notifications/live-update), [Progress-centric notifications](https://developer.android.com/about/versions/16/features/progress-centric-notifications).
@@ -133,7 +135,7 @@ Non testé : aucun essai sur téléphone, émulateur, Android Auto (DHU ou voitu
 ### Une seule source de vérité
 
 ```
-navigation (1 mise à jour/s) ─► VoltNavigationNotification.buildUpdate ─► DrivingAlertCenter.onNavigationUpdate
+navigation (1 mise à jour/s) ─► NotificationRenderer.onNavigationUpdate ─► DrivingAlertCenter.onNavigationUpdate
 tic de 10 s pendant la navigation (sans GPS : tunnel, arrêt) ──────────────► DrivingAlertCenter (évaluation toutes les 5 s au plus)
 fin d'itinéraire du routeur (nativeIsRouteFinished) ─► NotificationRenderer.onRouteFinished ─► arrivée
 fin de navigation (NavigationStateListener) ─► retrait des alertes du trajet (sauf l'arrivée), remise à zéro
@@ -192,6 +194,8 @@ Règles communes : une seule alerte par évaluation, la plus urgente ; au moins 
 | `volt_alerts_info` | basse | silencieux |
 
 Un emplacement de notification par priorité : une information ne remplace jamais une alerte critique encore valable. `DrivingAlertBoard` garde de même une entrée par priorité et donne la plus urgente à Android Auto. Les alertes sont retirées quand leur condition cesse, à la fin de la navigation (sauf l'arrivée), et dès que le conducteur désactive les alertes. L'ancien canal `volt_alerts_urgent` du premier build de la PR #10 est supprimé.
+
+Depuis la 6.1, ce signal est donné avant le contrôle de l'autorisation des notifications : la refuser n'éteint plus les alertes à l'écran et à la voix, la vitesse, les événements routiers ni les propositions d'arrêt.
 
 ### Voix
 

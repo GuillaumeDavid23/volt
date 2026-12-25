@@ -2,6 +2,8 @@
 <!-- Volt: navigation notification. Kept apart from volt_strings.xml to avoid merge conflicts. -->
 <resources>
   <string name="volt_notif_navigating">Navigation in progress</string>
+  <string name="volt_notif_position_lost">Position lost</string>
+  <string name="volt_notif_position_lost_text">Guidance resumes with the GPS signal</string>
   <string name="volt_notif_action_open">Open</string>
   <string name="volt_notif_action_mute">Mute voice</string>
   <string name="volt_notif_action_unmute">Voice on</string>

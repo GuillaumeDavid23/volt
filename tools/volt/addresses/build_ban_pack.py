@@ -44,12 +44,15 @@ POSITION = {"entrée": 1, "délivrance postale": 2, "bâtiment": 3, "cage d'esca
 # One house number: number, index in the `rep` table (0 = none), position type, lat and lon in micro-degrees.
 NUMBER = struct.Struct("<IHBii")
 
+# Letters without a decomposition, as NormalizeAndSimplifyString writes them on the phone.
+LETTERS = str.maketrans({"œ": "oe", "æ": "ae", "ß": "ss", "ø": "o", "ł": "l", "đ": "d", "ı": "i"})
+
 
 def fold(s: str) -> str:
     """Same folding as the Places packs (tools/volt/places/build_pack.py), plus street type abbreviations."""
     s = unicodedata.normalize("NFKD", s or "")
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
-    s = s.replace("œ", "oe").replace("æ", "ae").replace("'", " ").replace("’", " ")
+    s = s.translate(LETTERS)
     s = re.sub(r"[^a-z0-9]+", " ", s).strip()
     return " ".join(ABBREV.get(t, t) for t in s.split())
 

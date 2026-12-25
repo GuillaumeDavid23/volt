@@ -112,6 +112,14 @@ UNIT_TEST(VoltPlaces_Fold)
   TEST_EQUAL(FoldForSearch("St Riquier"), "saint riquier", ());
   TEST_EQUAL(FoldForSearch("  McDonald’s  "), "mcdonald s", ());
   TEST_EQUAL(FoldForSearch("Œuf & Cie"), "oeuf cie", ());
+  // tools/volt/packs/pack_contract_test.py gives the same cases to the pack builders.
+  TEST_EQUAL(FoldForSearch("Place de l'Église n°5"), "place de l eglise n 5", ());
+  TEST_EQUAL(FoldForSearch("L’Haÿ-les-Roses"), "l hay les roses", ());
+  TEST_EQUAL(FoldForSearch("Ste-Geneviève-des-Bois (91)"), "sainte genevieve des bois 91", ());
+  TEST_EQUAL(FoldForSearch("RUE DU 8 MAI 1945"), "rue du 8 mai 1945", ());
+  TEST_EQUAL(FoldForSearch("Café Læticia / Bar"), "cafe laeticia bar", ());
+  TEST_EQUAL(FoldForSearch("Hauptstraße"), "hauptstrasse", ());
+  TEST_EQUAL(FoldForSearch("Smørrebrød Łódź"), "smorrebrod lodz", ());
 }
 
 UNIT_TEST(VoltPlaces_Scores)

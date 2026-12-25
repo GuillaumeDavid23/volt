@@ -36,9 +36,10 @@ Pas de découpage en nouveaux modules Gradle : le gain serait faible et tous les
 | Testeurs, télémétrie | vrai serveur des testeurs | rien pour la télémétrie | test avec le vrai serveur |
 | Énergie | cinq trajets enregistrés, rejoués | trajets essence, diesel et hybrides réels | dépend d'essais réels |
 | OBD2 | journaux réels rejoués, pertes de lien simulées | autres voitures que la e-208 | dépend d'essais réels |
-| Guidage | recalcul sur émulateur | GPS perdu, réseau perdu, application tuée en route | scripts écrits, premier passage en cours |
+| Guidage | recalcul sur émulateur | GPS perdu, réseau perdu, application tuée en route | vérifiés sur émulateur : position perdue puis revenue, réseau coupé, trajet repris (run 51860156279) |
 | Version Google Play | contrôle du fichier à la main | jamais construite en CI | tâche ajoutée |
 | Mise à jour | données gardées depuis les APK en service | formats de fichiers des anciennes versions | 18 formats écrits par la 6.1 relus à chaque test (`SavedDataTest`) |
+| Paquets d'adresses et de lieux | tests du moteur sur des tables recopiées à la main | rien ne reliait le générateur, le moteur et l'application | `pack_contract_test.py` ; un paquet d'adresses 6.1 reste relu par le moteur ; un exemple de chaque paquet de lieux est demandé au fil Places |
 | Écrans | 28 écrans en clair et en sombre, produits sans être comparés | comparaison automatique | après la fin des changements d'écrans |
 | Performances | délais du démarrage sur émulateur | taille, plafonds, mesures sur téléphone | plafonds en CI ; téléphone à la campagne |
 

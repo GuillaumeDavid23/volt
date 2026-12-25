@@ -22,12 +22,15 @@ SCHEMA_VERSION = 1
 SMALL = {"de", "du", "des", "la", "le", "les", "et", "a", "au", "aux", "en", "l", "d", "sur", "sous"}
 LEGAL = re.compile(r"\b(SARL|SAS|SASU|EURL|SA|SNC|SELARL|SCI|SCM|EARL|ETS)\b\.?", re.I)
 
+# Letters without a decomposition, as NormalizeAndSimplifyString writes them on the phone.
+LETTERS = str.maketrans({"œ": "oe", "æ": "ae", "ß": "ss", "ø": "o", "ł": "l", "đ": "d", "ı": "i"})
+
 
 def fold(s: str) -> str:
     """Search folding: lower case, no diacritics, punctuation to spaces. Same function on device (Kotlin)."""
     s = unicodedata.normalize("NFKD", s or "")
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
-    s = s.replace("œ", "oe").replace("æ", "ae").replace("'", " ").replace("’", " ")
+    s = s.translate(LETTERS)
     s = re.sub(r"[^a-z0-9]+", " ", s).strip()
     return " ".join({"st": "saint", "ste": "sainte"}.get(t, t) for t in s.split())
 

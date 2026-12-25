@@ -1,0 +1,676 @@
+{
+  "modules": [
+    {
+      "id": "common",
+      "title": "Outils communs sans métier",
+      "paths": [
+        "ev:Geo*",
+        "ev:PackedAsset*",
+        "ev:CsvReader*",
+        "ev:voice/natural/MiniJson*",
+        "ev:telemetry/Json*",
+        "ev:garage/Provenance*"
+      ],
+      "uses": [
+        "vehicle"
+      ]
+    },
+    {
+      "id": "vehicle",
+      "title": "Véhicules, garage et niveau de batterie",
+      "paths": [
+        "ev:garage/**",
+        "ev:Battery*",
+        "ev:CarReportedEnergy*",
+        "ev:Driving*",
+        "ev:Manual*",
+        "ev:Priority*",
+        "ev:SocEstimator*",
+        "ev:VehicleDataProvider*",
+        "ev:VehicleProfile*",
+        "ev:VehicleTelemetry*",
+        "ev:VoltVehicle*",
+        "ev:TelemetryContract*",
+        "ev:lifecycle/**",
+        "app:VoltGarage*",
+        "app:VoltVehicleActivity*",
+        "app:VoltBattery*",
+        "app:VoltCatalog*",
+        "app:VoltSetup*",
+        "app:VoltLevelQuestions*",
+        "app:VoltFormNumbers*",
+        "app:VoltLifecycle*",
+        "app:VoltNavBattery*",
+        "app:VoltVehicleSize*",
+        "app:ui/VoltVehicle*",
+        "app:ui/VoltBatteryPicker*",
+        "app:ui/VoltA45Garage*",
+        "tools/volt/vehicle_catalog.py",
+        "android/app/src/main/assets/volt/vehicle_catalog*",
+        "tools/volt-e2e/flows/garage.yaml"
+      ],
+      "uses": [
+        "charge",
+        "common",
+        "cost",
+        "energy",
+        "fuel",
+        "map",
+        "obd",
+        "routing",
+        "search",
+        "telemetry",
+        "trip",
+        "ui",
+        "voice"
+      ]
+    },
+    {
+      "id": "energy",
+      "title": "Énergie, consommation et autonomie",
+      "paths": [
+        "ev:energy/**",
+        "ev:range/**",
+        "ev:EnergyConsumption*",
+        "ev:ArrivalEstimate*",
+        "ev:TripEnergyMonitor*",
+        "app:VoltWeather*",
+        "app:VoltEnergyColoring*",
+        "app:VoltArrival*",
+        "app:ui/VoltEnergyStrip*",
+        "app:obd/ArrivalCheck*",
+        "app:obd/EnergyLab*",
+        "libs/map/volt_energy_route_style*",
+        "libs/map/map_tests/volt_energy_route_style_tests.cpp",
+        "android/libs/ev/src/test/resources/energy/**",
+        "android/libs/ev/src/test/resources/energy-replay/**",
+        "tools/volt/energy_bench/**"
+      ],
+      "by_hand": "Écart entre arrivée annoncée et arrivée réelle sur un trajet, seulement si le modèle a changé.",
+      "uses": [
+        "alerts",
+        "charge",
+        "common",
+        "cost",
+        "navigation",
+        "obd",
+        "routing",
+        "trip",
+        "ui",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "fuel",
+      "title": "Carburants, thermiques et hybrides",
+      "paths": [
+        "ev:fuel/**",
+        "ev:refuel/**",
+        "app:VoltFuel*",
+        "app:VoltEnRouteFuel*",
+        "app:VoltCarFuel*",
+        "app:ui/VoltFuel*",
+        "android/libs/ev/src/test/resources/fuel-prices*"
+      ],
+      "consumers": [
+        "charge"
+      ],
+      "uses": [
+        "charge",
+        "common",
+        "cost",
+        "energy",
+        "maps",
+        "navigation",
+        "obd",
+        "trip",
+        "ui",
+        "vehicle",
+        "voice"
+      ]
+    },
+    {
+      "id": "charge",
+      "title": "Bornes et planification des recharges",
+      "paths": [
+        "ev:charge/**",
+        "ev:nearest/**",
+        "ev:Charg*",
+        "ev:EVRoutePlanner*",
+        "ev:Irve*",
+        "ev:StationAccess*",
+        "ev:RouteCharging*",
+        "ev:RouteCorridor*",
+        "ev:Planner*",
+        "app:VoltCharg*",
+        "app:VoltAutoStops*",
+        "app:VoltDestinationCharge*",
+        "app:VoltEnRouteCharge*",
+        "app:VoltNearest*",
+        "app:VoltRouteCharging*",
+        "app:VoltStation*",
+        "app:VoltStop*",
+        "app:VoltTopUp*",
+        "app:VoltUsualCharge*",
+        "app:IrvePackStore*",
+        "app:ui/VoltCharg*",
+        "app:ui/VoltReplaceDialog*",
+        "app:ui/VoltTariffs*",
+        "app:ui/VoltA451Charge*",
+        "tools/volt/irve_pack.py",
+        "tools/volt/charge_tariffs.py",
+        "android/app/src/main/assets/volt/charge_*",
+        "android/app/src/main/assets/volt/irve*",
+        "android/libs/ev/src/test/resources/irve*",
+        "tools/volt-e2e/flows/charge.yaml",
+        "tools/volt-e2e/flows/ev-plan.yaml"
+      ],
+      "uses": [
+        "common",
+        "cost",
+        "energy",
+        "fuel",
+        "navigation",
+        "routing",
+        "search",
+        "trip",
+        "ui",
+        "vehicle",
+        "voice"
+      ]
+    },
+    {
+      "id": "trip",
+      "title": "Préparation, suivi et reprise du trajet",
+      "paths": [
+        "ev:trip/**",
+        "ev:RemainingDistance*",
+        "ev:RouteProfileCache*",
+        "ev:feedback/**",
+        "ev:ask/**",
+        "app:VoltTrip*",
+        "app:VoltPrep*",
+        "app:VoltPlanning*",
+        "app:VoltPreferredRoute*",
+        "app:VoltDriverChoices*",
+        "app:VoltKeptRoute*",
+        "app:VoltSavedState*",
+        "app:VoltRouteFailure*",
+        "app:VoltUnknownArea*",
+        "app:VoltMapArea*",
+        "app:VoltQuestion*",
+        "app:VoltCampagne*",
+        "app:ui/VoltTrip*",
+        "app:ui/VoltResume*",
+        "app:ui/VoltRoute*",
+        "app:ui/VoltPrep*",
+        "app:ui/VoltPlanning*",
+        "app:ui/VoltCompactPanel*",
+        "app:ui/VoltStayDialog*",
+        "app:ui/VoltA6Choice*",
+        "android/sdk/src/*/java/app/organicmaps/sdk/routing/**",
+        "android/app/src/main/java/app/organicmaps/routing/**"
+      ],
+      "uses": [
+        "charge",
+        "common",
+        "cost",
+        "energy",
+        "fuel",
+        "maps",
+        "navigation",
+        "routing",
+        "telemetry",
+        "testers",
+        "ui",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "cost",
+      "title": "Coûts et péages",
+      "paths": [
+        "ev:cost/**",
+        "ev:toll/**",
+        "app:VoltTolls*",
+        "libs/map/volt_toll_booths*",
+        "tools/volt/toll_tariffs.py",
+        "android/app/src/main/assets/volt/toll_*"
+      ],
+      "uses": [
+        "common",
+        "routing",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "routing",
+      "title": "Calcul d'itinéraire et alternatives",
+      "paths": [
+        "ev:routing/**",
+        "app:VoltRouteAlternatives*",
+        "app:VoltRouteChoice*",
+        "app:VoltEconomyRoute*",
+        "app:VoltAvoid*",
+        "app:VoltNavRoutes*",
+        "libs/routing/**",
+        "libs/routing_common/**",
+        "libs/traffic/**",
+        "libs/transit/**",
+        "tools/volt/routing_bench/**",
+        "tools/volt/maps_pipeline/regression/**",
+        "tools/volt-e2e/routing*",
+        "tools/volt-e2e/flows/route.yaml",
+        "tools/volt-e2e/flows/experimental.yaml"
+      ],
+      "consumers": [
+        "trip",
+        "navigation",
+        "charge",
+        "auto"
+      ],
+      "uses": [
+        "charge",
+        "cost",
+        "energy",
+        "fuel",
+        "trip",
+        "ui",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "navigation",
+      "title": "Guidage",
+      "paths": [
+        "ev:nav/**",
+        "app:VoltNav*",
+        "app:VoltGuidance*",
+        "app:VoltManeuver*",
+        "app:VoltLocationReturn*",
+        "app:VoltRouteChanges*",
+        "app:VoltWholeTrip*",
+        "app:ui/VoltNav*",
+        "app:ui/VoltHeading*",
+        "app:ui/VoltA451Nav*",
+        "tools/volt/maneuver_icons.py",
+        "tools/volt-e2e/flows/nav-*.yaml",
+        "tools/volt-e2e/gps.sh",
+        "android/libs/routing/**",
+        "libs/map/extrapolation/**",
+        "android/sdk/src/*/java/app/organicmaps/sdk/location/**"
+      ],
+      "by_hand": "Un trajet réel : consignes, vitesse affichée, sortie de route.",
+      "uses": [
+        "charge",
+        "energy",
+        "map",
+        "routing",
+        "testers",
+        "trip",
+        "ui",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "search",
+      "title": "Recherche, lieux et adresses",
+      "paths": [
+        "ev:search/**",
+        "ev:places/**",
+        "app:search/**",
+        "app:places/**",
+        "app:ui/VoltA45Fin2Place*",
+        "app:ui/VoltA45Place*",
+        "libs/search/**",
+        "android/app/src/main/java/app/organicmaps/search/**",
+        "tools/volt/places/**",
+        "tools/volt/addresses/**",
+        "tools/volt/search/**",
+        "tools/volt/search_bench/**",
+        "tools/volt/search_server/**",
+        "tools/volt/alpha5/**",
+        "android/app/src/main/assets/volt/places*",
+        "tools/volt-e2e/flows/search*.yaml",
+        "tools/volt-e2e/flows/places.yaml",
+        "tools/volt-e2e/flows/sub/search.yaml"
+      ],
+      "consumers": [
+        "ui",
+        "auto",
+        "charge"
+      ],
+      "uses": [
+        "common",
+        "maps",
+        "navigation",
+        "ui"
+      ]
+    },
+    {
+      "id": "map",
+      "title": "Carte et rendu",
+      "paths": [
+        "app:VehicleAppearance*",
+        "app:VehicleMarker*",
+        "app:VoltMapChrome*",
+        "app:ui/VoltMap*",
+        "app:ui/FakeMapTheme*",
+        "app:ui/VoltA45FinCarto*",
+        "ev:ui/VehicleAppearance*",
+        "libs/drape/**",
+        "libs/drape_frontend/**",
+        "libs/shaders/**",
+        "libs/map/map_context*",
+        "data/styles/**",
+        "tools/volt/map_style/**",
+        "tools/volt/perf/**",
+        "tools/volt/vehicle_marker.py",
+        "tools/kothic"
+      ],
+      "consumers": [
+        "navigation",
+        "auto"
+      ],
+      "by_hand": "Fluidité et lisibilité sur le téléphone, de jour et de nuit.",
+      "uses": [
+        "trip",
+        "ui"
+      ]
+    },
+    {
+      "id": "maps",
+      "title": "Cartes hors ligne et téléchargements",
+      "paths": [
+        "ev:maps/**",
+        "ev:packs/**",
+        "app:maps/**",
+        "app:data/**",
+        "libs/storage/**",
+        "libs/terrain/**",
+        "android/app/src/main/java/app/organicmaps/downloader/**",
+        "android/libs/downloader/**",
+        "android/app/src/main/assets/volt/data-keys/**",
+        "tools/volt/packs/**",
+        "tools/volt/maps_server/**",
+        "tools/volt/independence/**"
+      ],
+      "consumers": [
+        "search",
+        "fuel",
+        "charge"
+      ],
+      "uses": [
+        "alerts",
+        "charge",
+        "common",
+        "fuel",
+        "search",
+        "telemetry",
+        "testers",
+        "trip",
+        "ui",
+        "updates",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "obd",
+      "title": "OBD2",
+      "paths": [
+        "ev:obd/**",
+        "app:obd/**",
+        "app:BleObd*",
+        "app:BluetoothSpp*",
+        "android/libs/ev/src/test/resources/obd/**",
+        "tools/volt-e2e/flows/obd-sim.yaml"
+      ],
+      "by_hand": "Vrai boîtier et vraie voiture : connexion, niveau lu, perte et retour du lien.",
+      "uses": [
+        "energy",
+        "ui",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "auto",
+      "title": "Android Auto",
+      "paths": [
+        "ev:CarTrip*",
+        "app:VoltCar*",
+        "android/libs/car/**",
+        "android/sdk/car/**",
+        "tools/volt-e2e/dhu.sh"
+      ],
+      "by_hand": "Écran de la voiture ou Desktop Head Unit : démarrage, recherche vocale, guidage.",
+      "uses": [
+        "alerts",
+        "charge",
+        "common",
+        "cost",
+        "energy",
+        "fuel",
+        "navigation",
+        "search",
+        "trip",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "voice",
+      "title": "Voix et annonces",
+      "paths": [
+        "ev:voice/**",
+        "ev:announce/**",
+        "app:voice/**",
+        "app:VoltNavVoice*",
+        "app:VoltSpoken*",
+        "android/libs/ev/src/test/resources/natural/**",
+        "android/app/src/androidTest/**",
+        "tools/volt/voice/**",
+        "tools/volt-e2e/flows/voice.yaml"
+      ],
+      "by_hand": "Écouter une annonce : le son n'est jugé par aucun test.",
+      "uses": [
+        "charge",
+        "common",
+        "ui",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "alerts",
+      "title": "Alertes, trafic et notifications",
+      "paths": [
+        "ev:alerts/**",
+        "ev:radar/**",
+        "ev:traffic/**",
+        "ev:notification/**",
+        "app:alerts/**",
+        "app:radar/**",
+        "app:traffic/**",
+        "app:notification/**",
+        "app:VoltNotification*",
+        "app:VoltRoadEvent*",
+        "app:VoltSpeedAssist*",
+        "android/libs/ev/src/test/resources/datex2*",
+        "android/libs/ev/src/test/resources/dir_sites*",
+        "tools/volt/traffic/**",
+        "tools/volt/notification_icon.py"
+      ],
+      "uses": [
+        "auto",
+        "charge",
+        "energy",
+        "fuel",
+        "maps",
+        "navigation",
+        "trip",
+        "ui",
+        "vehicle",
+        "voice"
+      ]
+    },
+    {
+      "id": "testers",
+      "title": "Inscription, profils et testeurs",
+      "paths": [
+        "ev:testers/**",
+        "app:testers/**",
+        "app:onboarding/**",
+        "ev:onboarding/**",
+        "tools/volt/testers/**"
+      ],
+      "consumers": [
+        "telemetry",
+        "updates"
+      ],
+      "uses": [
+        "common",
+        "maps",
+        "telemetry",
+        "trip",
+        "ui",
+        "updates",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "telemetry",
+      "title": "Télémétrie et diagnostics",
+      "paths": [
+        "ev:telemetry/**",
+        "ev:diagnostics/**",
+        "app:telemetry/**",
+        "app:diagnostics/**",
+        "app:VoltEnergyTelemetry*",
+        "tools/volt/telemetry/**",
+        "tools/volt/trip_privacy_check*"
+      ],
+      "consumers": [
+        "testers"
+      ],
+      "uses": [
+        "alerts",
+        "charge",
+        "common",
+        "energy",
+        "fuel",
+        "obd",
+        "search",
+        "testers",
+        "trip",
+        "ui",
+        "vehicle"
+      ]
+    },
+    {
+      "id": "updates",
+      "title": "Mises à jour privées",
+      "paths": [
+        "ev:update/**",
+        "app:update/**",
+        "android/libs/ev/src/test/resources/update/**",
+        "tools/volt/update_manifest.py",
+        "tools/volt/updates_invite.py",
+        "tools/volt/sign_*.sh"
+      ],
+      "consumers": [
+        "testers"
+      ],
+      "uses": [
+        "common",
+        "telemetry",
+        "testers",
+        "ui"
+      ]
+    },
+    {
+      "id": "ui",
+      "title": "Accueil, réglages et socle d'interface",
+      "paths": [
+        "ev:ui/**",
+        "app:Volt*",
+        "app:ui/**",
+        "android/app/src/**"
+      ],
+      "uses": [
+        "alerts",
+        "charge",
+        "energy",
+        "fuel",
+        "map",
+        "maps",
+        "navigation",
+        "routing",
+        "search",
+        "telemetry",
+        "testers",
+        "trip",
+        "updates",
+        "vehicle",
+        "voice"
+      ]
+    },
+    {
+      "id": "engine",
+      "title": "Moteur de carte commun",
+      "paths": [
+        "libs/**",
+        "3party/**",
+        "data/**",
+        "generator/**",
+        "android/sdk/**",
+        "cmake/**",
+        "CMakeLists.txt",
+        "CMakePresets.json"
+      ],
+      "consumers": [
+        "routing",
+        "navigation",
+        "search",
+        "map",
+        "maps"
+      ]
+    },
+    {
+      "id": "site",
+      "title": "Site officiel",
+      "paths": [
+        "website/**",
+        ".github/workflows/website*.yaml"
+      ]
+    },
+    {
+      "id": "ios",
+      "title": "iPhone et CarPlay",
+      "paths": [
+        "iphone/**",
+        "xcode/**",
+        "android/libs/ev-kmp-poc/**",
+        "tools/volt/compare_model_traces.py",
+        "tools/volt/xcode_sources_check.py",
+        ".github/workflows/volt-ios.yaml"
+      ]
+    },
+    {
+      "id": "delivery",
+      "title": "Construction, livraison et contrôles",
+      "paths": [
+        "android/**",
+        ".github/**",
+        "tools/**",
+        ".gitmodules",
+        ".clang-format",
+        "app:PublicBuildSeparation*",
+        "app:BackupRules*",
+        "android/app/build.gradle",
+        "android/app/proguard*",
+        "android/app/src/main/AndroidManifest.xml"
+      ],
+      "consumers": [
+        "ui"
+      ]
+    }
+  ]
+}

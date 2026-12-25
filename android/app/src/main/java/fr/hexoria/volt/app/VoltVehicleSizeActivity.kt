@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.EditText
 import androidx.fragment.app.Fragment
 import app.organicmaps.MwmApplication
@@ -89,7 +89,7 @@ class VoltVehicleSizeFragment : Fragment() {
     private lateinit var width: EditText
     private lateinit var length: EditText
     private lateinit var weight: EditText
-    private lateinit var trailer: CheckBox
+    private lateinit var trailer: CompoundButton
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_vehicle_size, container, false)

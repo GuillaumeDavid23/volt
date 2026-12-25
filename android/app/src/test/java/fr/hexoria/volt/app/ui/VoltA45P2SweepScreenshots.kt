@@ -44,8 +44,19 @@ class VoltA45P2SweepScreenshots {
 
     /** VOLT_SWEEP_EXTRA=1 adds 600 and 800 dp and font × 1.5 to the grid. */
     private val extra = System.getenv("VOLT_SWEEP_EXTRA") == "1"
-    private val sizes = if (extra) SIZES + EXTRA_SIZES else SIZES
-    private val fonts = if (extra) (FONTS + EXTRA_FONT).sorted() else FONTS
+
+    /** VOLT_SWEEP_QUICK=1: one phone at the normal text size, to look at a change while it is written. */
+    private val quick = System.getenv("VOLT_SWEEP_QUICK") == "1"
+    private val sizes = when {
+        quick -> SIZES.takeLast(1)
+        extra -> SIZES + EXTRA_SIZES
+        else -> SIZES
+    }
+    private val fonts = when {
+        quick -> FONTS.take(1)
+        extra -> (FONTS + EXTRA_FONT).sorted()
+        else -> FONTS
+    }
 
     @After
     fun tearDown() {
@@ -201,7 +212,7 @@ class VoltA45P2SweepScreenshots {
             },
             "s27-retour-nav" to dialogs::navBack,
             "s28-reprise" to dialogs::resume,
-        )
+        ) + VoltA61FormScenes.scenes()
     }
 
     private companion object {

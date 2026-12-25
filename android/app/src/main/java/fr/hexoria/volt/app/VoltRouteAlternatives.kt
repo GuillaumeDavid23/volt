@@ -18,6 +18,7 @@ import fr.hexoria.volt.ev.routing.EconomyCandidate
 import fr.hexoria.volt.ev.routing.RouteShape
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.RouteValidation
+import fr.hexoria.volt.ev.trip.RouteWay
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import java.util.concurrent.Executors
@@ -45,10 +46,15 @@ object VoltRouteAlternatives {
     /** Their shapes, in the same order; read only for the economic profile. */
     private var shapes: List<RouteShape?> = emptyList()
 
+    /** Which way each of them goes, in the same order, for the cards. */
+    internal var ways: List<RouteWay> = emptyList()
+        private set
+
     /** A new destination: the alternatives of the previous one are meaningless. */
     fun forget() {
         cached = emptyList()
         shapes = emptyList()
+        ways = emptyList()
     }
 
     /** [option] for the economic choice, charging included; null when its geometry is not known. */
@@ -70,6 +76,16 @@ object VoltRouteAlternatives {
     /** Index of the shown route among the router's variants (0 when it offers one route). */
     fun activeVariant(): Int = cached.indexOfFirst { it.first.active }.coerceAtLeast(0)
 
+    /** Reads the geometry on the main thread, where the routing session lives; the plans are made off it. */
+    private fun readVariants() {
+        val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+        val profiles = variants.indices.map { Framework.nativeGetRouteVariantEnergyProfile(it) }
+        cached = variants.indices.map { i -> variants[i] to profiles[i]?.let { RouteCorridor.fromFlat(it) } }
+        val roads = if (variants.size > 1) Framework.nativeGetRouteVariantRoads() else null
+        ways = variants.mapIndexed { i, v -> RouteWay(roads?.getOrNull(i)?.toList().orEmpty(), v.motorwayKm) }
+        shapes = profiles.mapIndexed { i, profile -> VoltEconomyRoute.shape(i, profile) }
+    }
+
     /**
      * Plans every variant for request [generation]. Nothing when the router offers a single route. [routeIsTheTrip]
      * false while the route goes through VoltNav's charging stops: its variants all pass by those chargers (Amiens
@@ -85,13 +101,7 @@ object VoltRouteAlternatives {
         routeIsTheTrip: Boolean,
     ) {
         latest.set(generation)
-        val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
-        if (routeIsTheTrip) {
-            // Read the geometry on the main thread, where the routing session lives; plan off it.
-            val profiles = variants.indices.map { Framework.nativeGetRouteVariantEnergyProfile(it) }
-            cached = variants.indices.map { i -> variants[i] to profiles[i]?.let { RouteCorridor.fromFlat(it) } }
-            shapes = profiles.mapIndexed { i, profile -> VoltEconomyRoute.shape(i, profile) }
-        }
+        if (routeIsTheTrip) readVariants()
         val routes = cached.takeIf { it.size >= 2 }
         if (routes == null) {
             VoltTripPrep.trace.timeline.variantsReady(cached.size)

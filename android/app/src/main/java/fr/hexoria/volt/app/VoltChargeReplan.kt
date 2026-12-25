@@ -28,8 +28,9 @@ import kotlin.math.roundToInt
 
 /**
  * After a charge, once the driver confirmed the level (typed, or preset from an OBD2 measure): re-plans the rest of the
- * route (A3-4). The car is stopped, so a dialog is fine. The driver's route is kept unless they accept a change;
- * changing stops during guidance returns to the route preview, as any stop change does in VoltNav.
+ * route (A3-4). The car is stopped, so a dialog is fine. The driver's route is kept unless they accept a change.
+ * Changing stops during guidance goes through the route preview, as any stop change does in VoltNav: the guidance they
+ * did not ask to leave starts again by itself once the new route is ready ([VoltGuidanceReturn]).
  */
 object VoltChargeReplan {
     private val worker = Executors.newSingleThreadExecutor()
@@ -205,7 +206,7 @@ object VoltChargeReplan {
             }
 
             is Replan.FewerStops -> {
-                val skipped = result.skipped.joinToString(", ") { name(it) }
+                val skipped = result.skipped.joinToString(", ") { name(activity, it) }
                 val text = activity.getString(R.string.volt_replan_fewer, soc, skipped, arrival)
                 dialog.setMessage(withWayBack(activity, text, result.forWayBack, result, context))
                     .setPositiveButton(R.string.volt_replan_remove) { _, _ ->
@@ -219,7 +220,7 @@ object VoltChargeReplan {
             is Replan.NewStops -> {
                 val plannedIds = context.planned.map { it.station.id }.toSet()
                 val added = result.plan.stops.filter { it.stationOnRoute.station.id !in plannedIds }
-                val stops = result.plan.stops.joinToString(", ") { name(it.stationOnRoute) }
+                val stops = result.plan.stops.joinToString(", ") { name(activity, it.stationOnRoute) }
                 val text = activity.getString(R.string.volt_replan_new, soc, stops, arrival)
                 val message = withWayBack(activity, text, false, result, context)
                 dialog.setMessage(message).setPositiveButton(R.string.volt_replan_update) { _, _ ->
@@ -244,7 +245,7 @@ object VoltChargeReplan {
         return activity.getString(
             R.string.volt_replan_next,
             soc,
-            name(next.stationOnRoute),
+            name(activity, next.stationOnRoute),
             next.arrivalSocPercent.roundToInt(),
             next.departureSocPercent.roundToInt(),
             arrival,
@@ -267,12 +268,14 @@ object VoltChargeReplan {
         ).joinToString("\n\n")
     }
 
-    private fun name(s: StationOnRoute) = ChargerNames.readable(s.station) ?: s.station.name
+    private fun name(activity: Activity, s: StationOnRoute): String =
+        ChargerNames.readable(s.station) ?: activity.getString(R.string.volt_charger_generic_name)
 
     /** Takes [remove] off the route and adds [add], with one rebuild at the end. */
     private fun change(activity: Activity, trip: Trip, remove: List<StationOnRoute>, add: List<ChargeStop>) {
         if (tripNow(activity) != trip) return
         val controller = RoutingController.get()
+        val guided = controller.isNavigating
         val indexes = Framework.nativeGetRoutePoints()
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
             .filter { p -> remove.any { ChargeReplanner.isAt(p.mLat, p.mLon, it) } }
@@ -302,7 +305,9 @@ object VoltChargeReplan {
             }
             controller.addStop(objects.last())
         }
-        Toast.makeText(activity, R.string.volt_replan_applied, Toast.LENGTH_LONG).show()
+        if (guided) VoltGuidanceReturn.whenReady(activity.applicationContext)
+        val told = if (guided) R.string.volt_replan_resuming else R.string.volt_replan_applied
+        Toast.makeText(activity, told, Toast.LENGTH_LONG).show()
     }
 
     private const val M_PER_KM = 1000.0

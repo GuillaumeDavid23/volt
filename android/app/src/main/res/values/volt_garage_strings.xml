@@ -180,6 +180,8 @@
   <string name="volt_replan_charge_more">Keep charging</string>
   <string name="volt_replan_close">Close</string>
   <string name="volt_replan_applied">Route updated. Press Start to resume guidance.</string>
+  <string name="volt_replan_resuming">Stops updated. Guidance resumes by itself once the route is ready.</string>
+  <string name="volt_replan_check_trip">Guidance has not resumed: check the trip, then press Start.</string>
   <string name="volt_charge_measured_line">%1$d %% read by the OBD2 adapter</string>
   <string name="volt_toll_class">Toll class (motorway)</string>
   <string-array name="volt_toll_classes">

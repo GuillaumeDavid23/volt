@@ -174,6 +174,8 @@
   <string name="volt_replan_charge_more">Continuer la recharge</string>
   <string name="volt_replan_close">Fermer</string>
   <string name="volt_replan_applied">Itinéraire mis à jour. Appuyez sur Démarrer pour reprendre le guidage.</string>
+  <string name="volt_replan_resuming">Arrêts mis à jour. Le guidage reprend tout seul dès que l\'itinéraire est prêt.</string>
+  <string name="volt_replan_check_trip">Le guidage n\'a pas repris : vérifiez le trajet, puis appuyez sur Démarrer.</string>
   <string name="volt_charge_measured_line">%1$d %% lu par l’adaptateur OBD2</string>
   <string name="volt_toll_class">Classe de péage (autoroute)</string>
   <string-array name="volt_toll_classes">

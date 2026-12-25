@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <unordered_set>
 #include <utility>
 
 class DataSource;
@@ -75,10 +76,10 @@ public:
   double GetTransitAltBoardingPenaltyS() const { return m_transitAltBoardingPenaltyS; }
 
   /// VoltNav: car weight preferences (Purpose::Weight only, see volt_weighting.hpp). Fast = upstream.
-  void SetNavigationProfile(volt::NavigationProfile profile)
+  void SetNavigationProfile(volt::NavigationProfile profile, bool avoidMinorRoads = false)
   {
     m_navigationProfile = profile;
-    m_voltWeights = &volt::GetCarWeightProfile(profile);
+    m_voltWeights = &volt::GetCarWeightProfile(profile, avoidMinorRoads);
   }
   volt::NavigationProfile GetNavigationProfile() const { return m_navigationProfile; }
   volt::CarWeightProfile const & GetVoltWeights() const { return *m_voltWeights; }
@@ -90,6 +91,27 @@ public:
   /// VoltNav: areas to avoid, applied by the car estimator to Purpose::Weight only (see volt_avoid.hpp).
   void SetVoltAvoidAreas(volt::AvoidAreas areas) { m_voltAvoidAreas = std::move(areas); }
   volt::AvoidAreas const & GetVoltAvoidAreas() const { return m_voltAvoidAreas; }
+  /// VoltNav: weight factor (>= 1, Purpose::Weight only, car) of the road pieces of an already found route, so the
+  /// next search finds a really different one (penalty method). Empty = none.
+  void SetVoltPenalizedSegments(std::unordered_set<uint64_t> segments, double factor)
+  {
+    ASSERT_GREATER_OR_EQUAL(factor, 1.0, ());
+    m_voltPenalizedSegments = std::move(segments);
+    m_voltPenaltyFactor = factor;
+  }
+  static uint64_t VoltSegmentKey(NumMwmId mwmId, uint32_t featureId, uint32_t segmentIdx)
+  {
+    return (static_cast<uint64_t>(mwmId) << 48) ^ (static_cast<uint64_t>(featureId) << 16) ^ segmentIdx;
+  }
+  double GetVoltPenaltyFactor(Segment const & segment) const
+  {
+    if (m_voltPenalizedSegments.empty())
+      return 1.0;
+    return m_voltPenalizedSegments.contains(
+               VoltSegmentKey(segment.GetMwmId(), segment.GetFeatureId(), segment.GetSegmentIdx()))
+             ? m_voltPenaltyFactor
+             : 1.0;
+  }
 
   /// A* heuristic: straight-line time at the maximum possible speed. Under RoadRoutingStrategy::DistanceBiased
   /// every estimator weight is >= distance / cap, so when the caller guarantees the search sees no
@@ -149,6 +171,8 @@ private:
   volt::NavigationProfile m_navigationProfile = volt::NavigationProfile::Fast;
   volt::CarWeightProfile const * m_voltWeights = &volt::GetCarWeightProfile(volt::NavigationProfile::Fast);
   volt::AvoidAreas m_voltAvoidAreas;
+  std::unordered_set<uint64_t> m_voltPenalizedSegments;
+  double m_voltPenaltyFactor = 1.0;
   ServiceEndings m_serviceEndings;
 
   // DataSource * m_dataSourcePtr;

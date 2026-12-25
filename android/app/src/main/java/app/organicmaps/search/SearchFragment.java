@@ -532,7 +532,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       {
         final int action = e.getActionMasked();
         if (action == android.view.MotionEvent.ACTION_DOWN)
+        {
+          mStableList.seen(lastVisibleRow());
           mStableList.touch(true);
+        }
         else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL)
           mStableList.touch(false);
         return false;
@@ -543,6 +546,13 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState)
       {
         mStableList.scroll(newState != RecyclerView.SCROLL_STATE_IDLE);
+      }
+
+      @Override
+      public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy)
+      {
+        // VoltNav: rows the user could see stay in place when the list was touched, not those below.
+        mStableList.seen(lastVisibleRow());
       }
     });
     mMissingMap = mResultsFrame.findViewById(R.id.volt_missing_map);
@@ -745,6 +755,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
     super.onDestroyView();
+  }
+
+  private int lastVisibleRow()
+  {
+    return mResults.getLayoutManager() instanceof LinearLayoutManager lm ? lm.findLastVisibleItemPosition()
+                                                                       : RecyclerView.NO_POSITION;
   }
 
   private String getQuery()

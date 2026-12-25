@@ -48,6 +48,18 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     var touched = false
         private set
 
+    /** The last row index the user could see while touching the list; -1 when not told (all shown rows count). */
+    var seen = -1
+        private set
+
+    /**
+     * The list shows rows up to [lastVisible] (index in [shown]) while touched or scrolled. Only the rows the user
+     * could see, and [SEEN_MARGIN] more, stay in place; the rows below follow the engine's order.
+     */
+    fun seen(lastVisible: Int) {
+        if (lastVisible >= 0) seen = maxOf(seen, lastVisible)
+    }
+
     /** The words typed: every row found shares them, so they never tell that two rows are one place. */
     private var queryWords = emptySet<String>()
     private var narrow: ((ResultRow<T>) -> Boolean)? = null
@@ -68,6 +80,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         firstBatchAtMs = -1
         finished = false
         touched = held
+        if (!held) seen = -1
         if (held) {
             val before = narrow
             narrow = if (before == null) keep else { r -> before(r) && keep(r) }
@@ -139,15 +152,19 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     private fun publishFinal(found: List<ResultRow<T>>): Boolean = show(found)
 
     /**
-     * Any batch of a list the user touched: every row shown stays where it is, with its newest data when the
-     * engine still gives it, or as the map's row that replaces a pack place (« Parking Saint-Leu » in the place of
-     * « Parking EFFIA … St Leu »). A row the engine dropped with no replacement stays too; the new rows come below.
-     * Nothing moves.
+     * Any batch of a list the user touched: every row the user could see ([seen]) stays where it is, with its newest
+     * data when the engine still gives it, or as the map's row that replaces a pack place (« Parking Saint-Leu » in
+     * the place of « Parking EFFIA … St Leu »). A seen row the engine dropped with no replacement stays too. Below,
+     * the engine's order: a car park 500 m away that comes in a later batch is not buried under rows 1 km away
+     * nobody saw. Before the last batch, unseen rows the engine does not give (yet) stay at the end.
      */
     private fun publishKeepingShown(found: List<ResultRow<T>>): Boolean {
+        val limit = if (seen < 0) shown.size else minOf(shown.size, seen + 1 + SEEN_MARGIN)
         val used = HashSet<String>()
-        val kept = shown.map { r -> counterpart(r, found, used) ?: r.also { used += it.key } }
-        return show(kept + found.filter { it.key !in used })
+        val kept = shown.take(limit).map { r -> counterpart(r, found, used) ?: r.also { used += it.key } }
+        val below = found.filter { it.key !in used }
+        val waiting = if (finished) emptyList() else shown.drop(limit).filter { r -> found.none { it.key == r.key } }
+        return show(distinct(kept + below + waiting))
     }
 
     /**
@@ -234,5 +251,6 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     companion object {
         const val FIRST_HOLD_MS = 120L
         const val NAMESAKE_M = 1_000.0
+        const val SEEN_MARGIN = 1
     }
 }

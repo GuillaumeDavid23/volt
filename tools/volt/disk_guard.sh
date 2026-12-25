@@ -10,10 +10,11 @@
 # (installed by `disk_guard.sh install`), so every build and campaign checks it.
 set -uo pipefail
 
-CAP_GB="${VOLT_DISK_CAP_GB:-60}"
+# Measured 25/12: SDK 12 GB + two AVDs 21 + objects clone 7.5 + OSM extracts 7.5 + one build copy 12 = ~60 GB.
+CAP_GB="${VOLT_DISK_CAP_GB:-80}"
 MIN_FREE_GB="${VOLT_MIN_FREE_GB:-40}"
-# APKs to keep whatever their age: the candidate, the reference APKs, rotation test keys and tools.
-KEEP_RE="${VOLT_KEEP:-alpha5-reference|f399f2ac|rotation-|/tools/}"
+# APKs to keep whatever their age: delivered builds, the candidate, the reference APKs, rotation test keys and tools.
+KEEP_RE="${VOLT_KEEP:-alpha5-reference|f399f2ac|e4f7c0c1|c45e0730|1eaee4c3|rotation-|/tools/}"
 APK_MAX_AGE_DAYS="${VOLT_APK_MAX_AGE_DAYS:-2}"
 LOG_GZIP_AGE_DAYS="${VOLT_LOG_GZIP_AGE_DAYS:-3}"
 CLONE_IDLE_DAYS="${VOLT_CLONE_IDLE_DAYS:-2}"
@@ -93,6 +94,12 @@ clean() {
     rm -f -- "$f" && echo "removed $f"
   done < <(find "$HOME/voltnav-nuit" "$HOME/voltnav-test" -type f \( -name '*.apk' -o -name '*.aab' \) \
              -mtime +"$APK_MAX_AGE_DAYS" -print0 2>/dev/null)
+  # 2b. Unstripped native libraries kept next to delivered APKs (265 MB each): only the kept builds keep theirs,
+  # compressed; the others are rebuilt from their pushed commit if ever needed.
+  while IFS= read -r -d '' f; do
+    if echo "$f" | grep -Eq "$KEEP_RE"; then gzip -9 -- "$f" && echo "compressed $f"; else rm -f -- "$f" && echo "removed $f"; fi
+  done < <(find "$HOME/voltnav-nuit" "$HOME/voltnav-test" -path '*/apk-*' -type f -name '*.so' \
+             -mtime +"$APK_MAX_AGE_DAYS" -print0 2>/dev/null)
   # 3. Old logs and logcats compressed, never deleted: they are the proofs of a campaign.
   find "$HOME/voltnav-nuit" "$HOME/voltnav-test" -type f \( -name '*.logcat' -o -name '*.log' -o -name 'logcat*.txt' \) \
     -mtime +"$LOG_GZIP_AGE_DAYS" -size +1M -exec gzip -9 {} \; 2>/dev/null
@@ -109,7 +116,9 @@ install() {
   cat > "$dir/volt-disk-guard.gradle" <<EOF
 // Installed by tools/volt/disk_guard.sh install: every Gradle build checks VoltNav's disk cap first,
 // and Gradle drops unused cache entries after 7 days instead of 30.
+// Only VoltNav builds are checked: other projects on this PC are never blocked.
 beforeSettings { settings ->
+  if (!(settings.rootDir.absolutePath =~ /(?i)voltnav/)) return
   settings.caches {
     releasedWrappers.removeUnusedEntriesAfterDays = 7
     snapshotWrappers.removeUnusedEntriesAfterDays = 7

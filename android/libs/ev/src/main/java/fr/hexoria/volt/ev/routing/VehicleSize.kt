@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.routing
 
 import java.io.File
+import java.io.IOException
 
 /**
  * Size of the driver's vehicle, entered by hand (experimental). Every field is optional: a missing value is never
@@ -69,16 +70,12 @@ object VehicleSizeCheck {
 object VehicleSizeFile {
     const val FILE_NAME = "volt_vehicle_size.json"
 
-    fun read(file: File): VehicleSize = if (file.isFile) parse(file.readText()) else VehicleSize()
+    /** Unknown size when the file is absent, damaged or cannot be read. */
+    fun read(file: File, onUnreadable: (IOException) -> Unit = {}): VehicleSize =
+        SharedSettingFile.read(file, onUnreadable)?.let(::parse) ?: VehicleSize()
 
-    fun write(file: File, size: VehicleSize) {
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(toJson(size))
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            check(tmp.renameTo(file)) { "Cannot replace $file" }
-        }
-    }
+    @Throws(IOException::class)
+    fun write(file: File, size: VehicleSize) = SharedSettingFile.write(file, toJson(size))
 
     fun parse(json: String): VehicleSize {
         val root = runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return VehicleSize()

@@ -9,7 +9,7 @@
   <string name="volt_nearest_behind">behind you, %1$s</string>
   <string name="volt_nearest_kw">up to %1$d kW</string>
   <string name="volt_nearest_out_of_reach">estimated level not enough to get there</string>
-  <string name="volt_nearest_access_unconfirmed">Access to confirm</string>
+  <string name="volt_nearest_access_unconfirmed">Check on site that you can reach the charger.</string>
   <string name="volt_nearest_arrival">about %1$d%% on arrival (estimate)</string>
   <string name="volt_nearest_plug_unchecked">plug to check</string>
   <string name="volt_nearest_kw_car">%1$d kW for your vehicle</string>

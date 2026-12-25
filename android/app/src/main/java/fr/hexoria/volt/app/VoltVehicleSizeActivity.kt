@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.util.log.Logger
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.routing.SizeCheck
@@ -20,6 +21,7 @@ import fr.hexoria.volt.ev.routing.VehicleSize
 import fr.hexoria.volt.ev.routing.VehicleSizeCheck
 import fr.hexoria.volt.ev.routing.VehicleSizeFile
 import java.io.File
+import java.io.IOException
 
 /**
  * Experimental vehicle size: stored on the phone, checked after each new car route against the restrictions the
@@ -27,6 +29,8 @@ import java.io.File
  * (docs/volt/VEHICLE_RESTRICTIONS.md).
  */
 object VoltVehicleSize {
+    private const val TAG = "VoltVehicleSize"
+
     private val file: File
         get() = File(Framework.nativeGetWritableDir(), VehicleSizeFile.FILE_NAME)
 
@@ -36,11 +40,17 @@ object VoltVehicleSize {
 
     /** The single-vehicle file of Alpha 2, still written so the size is never lost. */
     @JvmStatic
-    fun loadLegacy(): VehicleSize = VehicleSizeFile.read(file)
+    fun loadLegacy(): VehicleSize =
+        VehicleSizeFile.read(file) { Logger.w(TAG, "Vehicle size ignored, the file is unreadable", it) }
 
     @JvmStatic
     fun save(context: Context, size: VehicleSize) {
-        VehicleSizeFile.write(file, size)
+        try {
+            VehicleSizeFile.write(file, size)
+        } catch (e: IOException) {
+            // The garage below is what the app reads.
+            Logger.w(TAG, "Old vehicle size file not written", e)
+        }
         val vehicle = VoltGarage.selected(context) ?: return
         VoltGarage.update(context) { it.put(vehicle.copy(size = size)) }
     }

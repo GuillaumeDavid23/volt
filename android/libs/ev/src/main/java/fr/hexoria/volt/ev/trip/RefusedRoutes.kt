@@ -18,5 +18,8 @@ data class RefusedRoutes(private val routes: Set<Set<String>> = emptySet()) {
     /** The chargers of a refused route [plan] goes by, null when it goes by none. */
     fun of(plan: ChargePlan): Set<String>? = ids(plan).let { ids -> routes.firstOrNull { ids.containsAll(it) } }
 
+    /** How many refused routes went through the charger [id]. */
+    fun through(id: String): Int = routes.count { id in it }
+
     private fun ids(plan: ChargePlan) = plan.stops.map { it.stationOnRoute.station.id }.toSet()
 }

@@ -28,6 +28,7 @@ import fr.hexoria.volt.ev.cost.RouteFacts
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.energy.MissingFigure
 import fr.hexoria.volt.ev.energy.RefuelNeed
+import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
@@ -67,7 +68,7 @@ object VoltRouteCost {
         row.findViewById<TextView>(R.id.volt_route_cost_hint).text =
             ctx.getString(if (noConsumption) R.string.volt_cost_hint_vehicle else hint(cost.energy))
         bindRoutes(row, VoltDriveRoutes.cards(ctx))
-        bindFuelStop(row, anchor, outlook?.fuel?.refuel == RefuelNeed.NEEDED)
+        bindFuelStop(row, anchor, outlook)
         row.setOnClickListener {
             // A price is of no use without the consumption: that one is given in the garage.
             if (noConsumption) {
@@ -99,12 +100,14 @@ object VoltRouteCost {
     }
 
     /** The fuel stops advised on the way, or why there is none; a tap shows the other stations. */
-    private fun bindFuelStop(row: View, anchor: View, needed: Boolean) {
+    private fun bindFuelStop(row: View, anchor: View, outlook: TripEnergyOutlook?) {
         val ctx = anchor.context
+        val needed = outlook?.fuel?.refuel == RefuelNeed.NEEDED
         // The search ends after the panel may be gone.
         val again = { if (row.isAttachedToWindow && row.isVisible) bind(anchor, true) }
         val shown = VoltFuelPlan.current(ctx) { again() }
         row.findViewById<TextView>(R.id.volt_route_cost_fuel).apply {
+            if (askFuel(this, outlook, again)) return
             // The nearest stations are shown from the map: without this line VoltNav seems to know none.
             val noList = needed && VoltFuelPrices.missing
             isVisible = shown != null || noList
@@ -118,6 +121,16 @@ object VoltRouteCost {
             text = (stops + listOfNotNull(VoltFuelText.coverage(ctx, shown.plan))).joinToString("\n")
             setOnClickListener { if (stops.isNotEmpty()) VoltFuelStopsDialog.show(ctx, shown) { again() } }
         }
+    }
+
+    /** Nothing can be said about refuelling before the driver gives the level: asked for here, as a battery's is. */
+    internal fun askFuel(line: TextView, outlook: TripEnergyOutlook?, onGiven: () -> Unit): Boolean {
+        val asked = outlook != null && !outlook.fuelFree && MissingFigure.FUEL_LEVEL in outlook.missing
+        if (!asked) return false
+        line.isVisible = true
+        line.setText(R.string.volt_fuel_missing_level)
+        line.setOnClickListener { VoltFuelLevel.ask(line.context, onGiven) }
+        return true
     }
 
     /**

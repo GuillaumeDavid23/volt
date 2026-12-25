@@ -497,31 +497,34 @@ object VoltTripPanel {
      * Charger sheet of a planned stop (A3 hybrid « fiche borne »): power the car can take, charge time and levels in →
      * out, cost, then the availability with the age of its report (never shown as certain), then the rest.
      */
-    private fun showDetails(ctx: Context, step: TripSheet.Step.Charge) {
+    internal fun showDetails(ctx: Context, step: TripSheet.Step.Charge) {
         val stop: ChargeStop = step.stop.charge
         val s = stop.stationOnRoute.station
         val carMax = VoltVehicle.profile.dcCurve.peakKw.roundToInt()
         val km = stop.stationOnRoute.routeKm.roundToInt()
-        val lines = listOfNotNull(
-            listOfNotNull(
-                ctx.getString(R.string.volt_trip_station_power, s.maxPowerKw.roundToInt()),
-                carMax.takeIf { it < s.maxPowerKw }?.let { ctx.getString(R.string.volt_trip_stop_car_max, it) },
-            ).joinToString(" · "),
-            ctx.getString(R.string.volt_trip_charge_time, VoltTripSheetView.duration(ctx, stop.chargeTimeS))
-                .takeIf { step.useful },
+        val time = ctx.getString(R.string.volt_trip_charge_time, VoltTripSheetView.duration(ctx, stop.chargeTimeS))
+        val levels = listOfNotNull(
             ctx.getString(
                 R.string.volt_prep_soc_range,
                 stop.arrivalSocPercent.roundToInt().coerceAtLeast(0),
                 stop.departureSocPercent.roundToInt(),
-            ).takeIf { step.useful },
+            ),
             stopCost(ctx, step),
-            // Dated report (QualiCharge) or « unknown »: the same wording as the timeline.
-            availability(ctx, s.id, km),
+        ).joinToString(" · ")
+        val before = listOfNotNull(
+            // Dated report (QualiCharge) in the words of the timeline, else what to do without one.
+            availability(ctx, s.id, km).takeIf { it != ctx.getString(R.string.volt_trip_availability_unknown) }
+                ?: ctx.getString(R.string.volt_charger_availability_unknown),
             access(ctx, stop.stationOnRoute),
-            detour(ctx, stop),
             VoltChargerHoursText.atStop(ctx, stop) ?: ctx.getString(R.string.volt_charger_hours_unknown)
                 .takeIf { s.hours == null },
-            ctx.getString(R.string.volt_charger_availability_unknown),
+            detour(ctx, stop),
+        )
+        val charger = listOfNotNull(
+            listOfNotNull(
+                ctx.getString(R.string.volt_trip_station_power, s.maxPowerKw.roundToInt()),
+                carMax.takeIf { it < s.maxPowerKw }?.let { ctx.getString(R.string.volt_trip_stop_car_max, it) },
+            ).joinToString(" · "),
             ChargerNames.operator(s.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
             s.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },
             s.cardPayment?.let {
@@ -530,9 +533,14 @@ object VoltTripPanel {
             s.pricing,
             ctx.getString(R.string.volt_charger_source),
         )
+        val sheet = listOf(
+            null to if (step.useful) listOf(time, levels) else emptyList(),
+            ctx.getString(R.string.volt_charger_section_before) to before,
+            ctx.getString(R.string.volt_charger_section_charger) to charger,
+        )
         MaterialAlertDialogBuilder(ctx)
             .setTitle(step.name ?: ctx.getString(R.string.volt_charger_generic_name))
-            .setMessage(lines.joinToString("\n"))
+            .setMessage(VoltStyledText.sections(ctx, sheet))
             .setPositiveButton(android.R.string.ok, null)
             .show()
     }

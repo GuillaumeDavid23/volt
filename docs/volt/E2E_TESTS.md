@@ -134,7 +134,13 @@ Référence du 16/12/2026 (émulateur x86-64 de Guigui-pc, APK de debug) : de 0,
 
 Résultat du 16/12/2026 : 8 flows hors ligne, mesure et recalcul passés, puis le flow voix en ligne (`e2e.sh`, APK x86-64 707b321f).
 
+### Interruptions du guidage (`interruptions.sh`)
+
+Pendant un guidage Amiens → Abbeville : GPS coupé (l'app doit dire « Position lost ») puis rendu, réseau coupé puis rendu, app mise en arrière-plan, puis processus tué net. Au redémarrage, l'app doit proposer de reprendre le trajet, et le guidage doit repartir. Écrit le 25/12/2026.
+
 ## CI GitHub Actions
+
+Trajets complets (niveau 2) : job « Trips on emulator », après chaque fusion dans la candidate 6.1, à la main (`e2e`) ou sur une PR qui porte l'étiquette `e2e`.
 
 Job « Start on emulator (smoke) » dans `.github/workflows/volt-android.yaml` :
 

@@ -1,5 +1,16 @@
 # CI VoltNav (GitHub Actions)
 
+## Depuis le 25/12/2026 : protection du socle 6.1
+
+Méthode et niveaux de contrôle : [METHODE.md](METHODE.md) §3. Ce qui a changé dans le workflow :
+
+- La candidate `claude/voltnav-61-candidate` est vérifiée en entier après chaque fusion : une exécution va au bout, puis seule la tête la plus récente repart. Elle écrit aussi les caches lus par ses PR.
+- Le job « Plan » choisit les suites C++ que la modification peut atteindre (`tools/volt/modules.py ci`) ; après une fusion, toutes.
+- Tâches ajoutées et exigées par « Ready to merge » : « App and Android Auto tests » (avec le SDK), « Server and tool tests », « Engine tests (C++) ».
+- Tâches ajoutées, non exigées, lancées après une fusion dans la candidate, à la main, ou par étiquette sur une PR : « Trips on emulator » (étiquette `e2e`) et « Google Play bundle » (étiquette `bundle`).
+- Chaque tâche de tests affiche ce qui a tourné, échoué, et ce qui s'est ignoré tout seul (`tools/volt/test_report.py`). Une suite vide est un échec : le premier passage des tests C++ était vert sans avoir rien lancé.
+- Plafonds de taille et de durée : `tools/volt/budgets.json`.
+
 Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main`, des branches d'intégration `integration/**` (par exemple `integration/alpha-2`) et des branches de correctifs d'une alpha publiée `release/**` (par exemple `release/alpha-1`), avec les mêmes règles ; les PR vers ces branches sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
 
 Alpha 6 : les PR des fils vers la branche d'intégration `claude/project-thread-gm7j0x` passent par le même job « Plan » : compilation native complète (NDK) dès que `libs/`, `data/` ou la construction changent, contrôles rapides sinon. La tête figée de cette branche est compilée par un seul lancement manuel avant chaque campagne ; le commit, la version et l'empreinte de l'APK essayée vont dans le rapport de campagne.

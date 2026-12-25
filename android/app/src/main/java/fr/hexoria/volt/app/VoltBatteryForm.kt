@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.BatterySpec
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.garage.TypedLimits
 import fr.hexoria.volt.ev.range.DashboardFigures
 
 /** The battery's fields of the garage form: its figures, and what the driver may copy from the dashboard, optional. */
@@ -31,6 +32,16 @@ internal class VoltBatteryForm(
         field(form, ctx.getString(R.string.volt_a6_garage_health), battery.healthPercent?.value, false)
     private val dc = field(form, label(R.string.volt_garage_edit_dc, battery.maxDcKw), battery.maxDcKw?.value, false)
     private val ac = field(form, label(R.string.volt_garage_edit_ac, battery.maxAcKw), battery.maxAcKw?.value, false)
+
+    /** Every field is looked at, so that each wrong one says it. */
+    fun isPlausible(): Boolean = listOf(
+        capacity.isPlausible(TypedLimits.USABLE_KWH),
+        consumption.isPlausible(TypedLimits.KWH_PER_100KM),
+        range.isPlausible(TypedLimits.RANGE_KM),
+        health.isPlausible(TypedLimits.HEALTH_PERCENT),
+        dc.isPlausible(TypedLimits.DC_KW),
+        ac.isPlausible(TypedLimits.AC_KW),
+    ).all { it }
 
     fun applyTo(vehicle: GarageVehicle): GarageVehicle = vehicle.corrected(
         usableKwh = capacity.typedNumber(),

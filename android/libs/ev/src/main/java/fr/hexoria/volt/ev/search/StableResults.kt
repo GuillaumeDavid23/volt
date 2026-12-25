@@ -28,7 +28,8 @@ data class ResultRow<T>(
  * - The first batch is held at most [firstHoldMs] for the engine's next one, then shown.
  * - Until the engine's last batch, shown rows do not move nor go: new rows come below them. The last batch gives
  *   the engine's order, once: the place asked for comes first even when it arrives after other rows (the town
- *   « abbeville » comes with the maps, after the packs' shops; pinning the first rows put it 4th, 23/12).
+ *   « abbeville » comes with the maps, after the packs' shops; pinning the first rows put it 4th, 23/12). Once the
+ *   user touched or scrolled the list during the search, the last batch only adds below: rows being read stay.
  * - Online results go after the local ones (their scores are not comparable), without the ones the list
  *   already has (SearchDedup), and only fill the list: they never move a local row.
  * - While the finger is on the list ([hold]), nothing changes; the latest state is applied on release.
@@ -42,6 +43,9 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     private var held = false
     private var pending = false
     private var finished = false
+
+    /** The user touched or scrolled the list during this search: its last batch no longer reorders it. */
+    private var touched = false
     private var narrow: ((ResultRow<T>) -> Boolean)? = null
 
     /** Rows as shown now. */
@@ -58,6 +62,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         online = emptyList()
         firstBatchAtMs = -1
         finished = false
+        touched = held
         if (held) {
             val before = narrow
             narrow = if (before == null) keep else { r -> before(r) && keep(r) }
@@ -95,6 +100,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     /** The finger is on the list (true) or left it (false). */
     fun hold(down: Boolean): Boolean {
         held = down
+        if (down) touched = true
         return if (!down && pending) publish() else false
     }
 
@@ -116,7 +122,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
             local.none { it.key == o.key } && known.none { SearchDedup.same(LocalPoint(o.name, o.lat, o.lon), it) }
         }
         val found = distinct(local + extra)
-        val published = if (finished) publishFinal(found) else publishAppending(found)
+        val published = if (finished && !touched) publishFinal(found) else publishAppending(found)
         return published || narrowed
     }
 

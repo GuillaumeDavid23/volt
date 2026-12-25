@@ -1166,7 +1166,7 @@ extension CarPlayServiceTests {
 
       carPlayService.onLocationError(.noError)
       XCTAssertFalse(speed.isHidden)
-      carPlayService.onLocationError(.gpsIsOff)
+      carPlayService.onLocationError(.denied)
       XCTAssertTrue(speed.isHidden)
 
       carPlayService.onLocationUpdate(location())

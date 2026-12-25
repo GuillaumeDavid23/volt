@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `566bfe86` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `a529a085` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -43,8 +43,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | En développement | 16 |
 | Codé mais non intégré | 8 |
 | Intégré | 0 |
-| Compilé | 49 |
-| Testé automatiquement | 145 |
+| Compilé | 46 |
+| Testé automatiquement | 148 |
 | Validé sur émulateur | 211 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -234,15 +234,15 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **6.3** Fiabiliser le Vgate iCar Pro.
   - État : **Compilé** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Constat : Lecture réelle avec l'Alpha 5. Reste : À refaire avec la 6.1 (`docs/volt/OBD2_RECONNECT_TEST_S26.md`). Suite : essai voiture. Modules : obd.
 - [ ] **6.4** Corriger les problèmes de connexion Bluetooth.
-  - État : **Compilé**. Preuve : 8 défauts corrigés, PR 73 (`docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`). Tests ajoutés dans la PR 201, à intégrer. Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
+  - État : **Testé automatiquement**. Preuve : 8 défauts corrigés, PR 73 (`docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`). Tests ajoutés (PR 201). Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
 - [ ] **6.5** Permettre la reconnexion automatique.
   - État : **Testé automatiquement**. Preuve : Nouvel essai à 2, 5, 10, 20 puis 30 s (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleDataProvider.kt`). Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
 - [ ] **6.6** Éviter de devoir dissocier et réappairer l'adaptateur à chaque utilisation.
-  - État : **Compilé**. Preuve : Une seule connexion gardée (`android/app/src/main/java/fr/hexoria/volt/app/BluetoothSppTransport.kt`). Tests ajoutés dans la PR 201, à intégrer. Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
+  - État : **Testé automatiquement**. Preuve : Une seule connexion gardée (`android/app/src/main/java/fr/hexoria/volt/app/BluetoothSppTransport.kt`). Tests ajoutés (PR 201). Reste : Jamais prouvé sur le S26. Suite : essai voiture. Modules : obd.
 - [ ] **6.7** Gérer les pertes de connexion pendant un trajet.
   - État : **Validé sur émulateur**. Constat : Coupure puis retour vus avec le simulateur, réponse abîmée comprise. Reste : À faire avec le vrai boîtier. Suite : essai voiture. Modules : obd.
 - [ ] **6.8** Gérer la mise en veille du véhicule.
-  - État : **Compilé**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdWatchdog.kt`. Tests de mise en veille et de réveil dans la PR 201, à intégrer. Reste : À voir en voiture. Suite : essai voiture. Modules : obd.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdWatchdog.kt`. Tests de mise en veille et de réveil (PR 201). Reste : À voir en voiture. Suite : essai voiture. Modules : obd.
 - [x] **6.9** Détecter les données invalides ou obsolètes.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdModel.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/LinkQuality.kt` ; réponses abîmées vues sur émulateur (PR 158). Suite : essai voiture. Modules : obd.
 - [ ] **6.10** Récupérer le SOC réel.
@@ -341,7 +341,7 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 - [ ] **9.6** Estimer le coût du trajet.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/TripCostEngine.kt`. Reste : Pas relevé dans les essais. Suite : essai émulateur. Modules : fuel, cost.
 - [x] **9.7** Estimer l'autonomie restante.
-  - État : **Validé sur émulateur**. Preuve : Risque de panne sèche dit, sans inventer de station. Niveau inconnu : la préparation le demande (PR 201, à intégrer). À savoir : Justesse à mesurer sur un vrai véhicule. Suite : essai téléphone. Modules : fuel.
+  - État : **Validé sur émulateur**. Preuve : Risque de panne sèche dit, sans inventer de station. Niveau inconnu : la préparation le demande (PR 201). À savoir : Justesse à mesurer sur un vrai véhicule. Suite : essai téléphone. Modules : fuel.
 - [ ] **9.8** Proposer des itinéraires économes en carburant.
   - État : **Compilé**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltEconomyRoute.kt`. Reste : Jamais vu à l'écran. Suite : essai émulateur. Modules : fuel, routing.
 - [ ] **9.9** Prendre en compte le dénivelé, la météo et la vitesse.
@@ -363,7 +363,7 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 - [ ] **9.17** Ne jamais déclarer une station ouverte sans information suffisante.
   - État : **Testé automatiquement**. Preuve : Inconnu reste inconnu (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelText.kt`), jamais « ouvert » ; règle vérifiée par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : fuel.
 - [ ] **9.18** Proposer les stations les plus intéressantes selon le trajet.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Niveau inconnu : la préparation le demande (PR 201, à intégrer). Reste : Pas vu sur émulateur avec de vrais prix. Suite : essai émulateur. Modules : fuel, trip.
+  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Niveau inconnu : la préparation le demande (PR 201). Reste : Pas vu sur émulateur avec de vrais prix. Suite : essai émulateur. Modules : fuel, trip.
 - [ ] **9.19** Calculer le coût réel du détour jusqu'à une station.
   - État : **Testé automatiquement**. Preuve : Temps, distance et économie nette du détour (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`). Reste : Pas vu à l'écran. Suite : essai émulateur. Modules : fuel, trip.
 - [ ] **9.20** Permettre le fonctionnement hors connexion avec les dernières données disponibles.
@@ -380,11 +380,11 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 - [ ] **10.3** Distinguer les consommations électriques et thermiques.
   - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Aucun vrai véhicule. Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.4** Gérer simultanément le carburant et la batterie.
-  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : L'écran ne permettait pas de saisir le carburant d'une hybride rechargeable : codé dans la PR 201, à intégrer puis à voir.  Suite : essai émulateur. Modules : fuel, energy, vehicle.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : La saisie du carburant d'une hybride rechargeable, ajoutée par la PR 201, reste à voir sur émulateur.  Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.5** Estimer l'autonomie électrique.
-  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : L'écran ne permettait pas de saisir le carburant d'une hybride rechargeable : codé dans la PR 201, à intégrer puis à voir. Capacité estimée d'après l'ADEME quand elle manque. Suite : essai émulateur. Modules : fuel, energy, vehicle.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : La saisie du carburant d'une hybride rechargeable, ajoutée par la PR 201, reste à voir sur émulateur. Capacité estimée d'après l'ADEME quand elle manque. Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.6** Estimer l'autonomie totale.
-  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : L'écran ne permettait pas de saisir le carburant d'une hybride rechargeable : codé dans la PR 201, à intégrer puis à voir.  Suite : essai émulateur. Modules : fuel, energy, vehicle.
+  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : La saisie du carburant d'une hybride rechargeable, ajoutée par la PR 201, reste à voir sur émulateur.  Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.7** Adapter le calcul énergétique au type de motorisation.
   - État : **Testé automatiquement**. Preuve : Un calcul par motorisation (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/TripEnergyOutlook.kt`), vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.8** Corriger les incohérences de calcul des profils PHEV.
@@ -1573,15 +1573,15 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **D3** Seule la marge en défaut est relevée
   - Corrigé, à voir. 420 longs trajets calculés au banc, 390 aboutis contre 386 pour la 4.5.1. Reste : À voir sur émulateur.
 - [ ] **D4** Borne inatteignable écartée au lieu de déclarer le trajet impossible
-  - Corrigé, à voir. Au banc, quatre calculs de plus aboutissent. Reste : Les 30 échecs restants sont tous Annecy sans autoroute, défaut du routeur chez le fil Maps.
+  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211, à intégrer), 390 sans lui. Reste : Intégrer la PR 211, puis voir sur émulateur.
 - [ ] **D5** Réserve d'arrivée unique, dernière recharge gardée si utile
   - Corrigé, à voir. Au banc, aucune arrivée au-dessus de 20 % après une recharge. Reste : À voir sur émulateur.
 - [x] **D6** Écart d'un demi-point toléré, sans marge gonflée
   - Fait. Rejoué sur 60 cas.
 - [ ] **D7** Nouveau calcul sur la route réelle quand elle diffère
-  - Corrigé, à voir. Beauvais et Paris sans autoroute aboutissent au banc. Reste : Annecy sans autoroute, défaut du routeur chez le fil Maps.
+  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211, à intégrer), 390 sans lui. Reste : Intégrer la PR 211, puis voir sur émulateur.
 - [ ] **D8** Comparaison avant et après sur les longs trajets, surcoût de calcul, recharges inutiles
-  - Corrigé, à voir. Comparaison faite au banc : +1,5 min en moyenne, 19 trajets sur 386 gagnent un arrêt (PR 201). Reste : À intégrer.
+  - Corrigé, à voir. Comparaison faite au banc : +1,5 min en moyenne, 19 trajets sur 386 gagnent un arrêt (`docs/volt/reviews/PLANNER_AUDIT.md`). Reste : À voir sur émulateur.
 
 ### 20/12 au 21/12 : recherche, Places et destinations
 

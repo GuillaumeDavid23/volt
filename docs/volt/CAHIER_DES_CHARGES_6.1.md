@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `5e6747ea` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `0398e780` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -43,8 +43,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | En développement | 29 |
 | Codé mais non intégré | 9 |
 | Intégré | 0 |
-| Compilé | 62 |
-| Testé automatiquement | 128 |
+| Compilé | 60 |
+| Testé automatiquement | 130 |
 | Validé sur émulateur | 207 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -55,8 +55,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 50 |
-| essai émulateur | 74 |
+| développement | 47 |
+| essai émulateur | 77 |
 | essai téléphone | 213 |
 | essai voiture | 75 |
 | geste ou décision de Guillaume | 23 |
@@ -283,13 +283,13 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **7.10** Ne pas faire un détour disproportionné pour économiser quelques centimes.
   - État : **Testé automatiquement**. Preuve : 30 s, 2 min ou 4 min acceptées par euro selon le réglage (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt`), vérifié sur des plans de référence. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : charge, cost.
 - [ ] **7.11** Comparer le coût réel du détour.
-  - État : **Compilé**. Constat : Détour compté en temps et en énergie. Reste : Coût en euros du détour pas affiché pour une borne. Suite : développement. Modules : charge, cost.
+  - État : **Testé automatiquement**. Preuve : Détour compté en temps, en énergie et en euros dans le détail d'un arrêt (PR 196). Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : charge, cost.
 - [x] **7.12** Améliorer le calcul de l'accès routier aux bornes.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/StationAccess.kt`, `libs/routing/volt_access.cpp` ; Kona : 1 arrêt, 0 « à confirmer » (PR 178). Suite : essai téléphone. Modules : charge, routing.
 - [ ] **7.13** Éviter les bornes situées de l'autre côté d'une autoroute sans accès direct.
   - État : **Compilé**. Constat : Accès réel calculé par la route. Reste : Cas des aires opposées à revoir dans l'app sur les longs trajets de référence. Suite : essai émulateur. Modules : charge, routing.
 - [ ] **7.14** Prendre en compte les horaires et restrictions d'accès.
-  - État : **Testé automatiquement**. Preuve : Bornes en accès réservé retirées (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/IrveCsv.kt`). Reste : Les horaires des bornes ne sont pas utilisés. Suite : développement. Modules : charge.
+  - État : **Testé automatiquement**. Preuve : Bornes en accès réservé retirées ; borne déclarée fermée à l'heure du passage évitée ou signalée (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargerHours.kt`, PR 196). Reste : À voir dans l'application. Jours fériés inconnus des opérateurs. Suite : essai émulateur. Modules : charge.
 - [ ] **7.15** Afficher les informations de disponibilité lorsque fiables.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeAvailability.kt` : jamais « libre » sans source fraîche. Reste : Aucune disponibilité en direct généralisée. Suite : dépendance externe. Nature : exploratoire. Modules : charge.
 - [x] **7.16** Proposer des bornes alternatives.
@@ -318,7 +318,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **8.4** Permettre de déclarer les lieux où l'utilisateur peut recharger.
   - État : **Testé automatiquement**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltUsualCharge.kt` : recharge à domicile ou au travail et sa puissance. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Pas relevé dans les essais émulateur. Suite : essai émulateur. Modules : charge, vehicle.
 - [ ] **8.5** Identifier notamment le domicile, le travail et les lieux habituels.
-  - État : **Compilé**. Constat : Domicile et travail. Reste : Les autres lieux habituels ne sont pas reconnus. Suite : développement. Modules : charge, vehicle.
+  - État : **Testé automatiquement**. Preuve : Domicile, travail et tout lieu où le conducteur a dit pouvoir recharger (PR 196). Reste : À voir dans l'application. Suite : essai émulateur. Modules : charge, vehicle.
 - [ ] **8.6** Éviter de proposer une recharge intermédiaire inutile si la destination dispose d'une solution de recharge et reste atteignable.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/DestinationCharge.kt`. Reste : PR 183 en cours de rejeu. Suite : essai émulateur. Modules : charge, navigation.
 - [ ] **8.7** Respecter les marges de sécurité définies par l'utilisateur.

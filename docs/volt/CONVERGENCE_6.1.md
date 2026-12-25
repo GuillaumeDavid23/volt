@@ -16,7 +16,7 @@
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 26 | 37 | 4 | 0 | 0 | 24 | 42 | 0 |
 | OBD2 | 6 | 16 | 4 | 6 | 6 | 0 | 0 | 0 | 16 | 0 |
 | Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 3 | 10 | 3 | 36 | 0 |
-| Recharge | 7, 8 | 29 | 13 | 11 | 5 | 0 | 3 | 10 | 15 | 1 |
+| Recharge | 7, 8 | 29 | 13 | 13 | 3 | 0 | 0 | 13 | 15 | 1 |
 | Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 6 | 8 | 3 | 3 | 4 | 51 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 13 | 10 | 1 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 11 | 4 | 3 | 2 | 10 | 32 | 6 |
@@ -24,7 +24,7 @@
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 11 | 3 | 11 | 6 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 275 | 128 | 62 | 42 | 50 | 74 | 288 | 35 |
+| **Total** |  | 540 | 275 | 130 | 60 | 42 | 47 | 77 | 288 | 35 |
 
 <!-- /cahier:chantiers -->
 
@@ -93,9 +93,6 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **3.4** Prendre en compte les routes fermées. L'itinéraire ne les évite pas : faisabilité pour les fermetures confirmées à établir.
 - **3.5** Prendre en compte les travaux. L'itinéraire ne les évite pas.
 - **3.6** Prendre en compte les incidents et perturbations. L'itinéraire ne les évite pas ; affichage à voir sur téléphone.
-- **7.11** Comparer le coût réel du détour. Coût en euros du détour pas affiché pour une borne.
-- **7.14** Prendre en compte les horaires et restrictions d'accès. Les horaires des bornes ne sont pas utilisés.
-- **8.5** Identifier notamment le domicile, le travail et les lieux habituels. Les autres lieux habituels ne sont pas reconnus.
 - **12.3** Améliorer la recherche en ligne. Codée mais coupée : aucun service en ligne.
 - **12.4** Mettre en place une véritable recherche hybride. La partie Internet est coupée.
 - **12.13** Rechercher dans toute la France. Dernier lot vérifié ; publication autorisée par Guillaume le 25/12, à faire.

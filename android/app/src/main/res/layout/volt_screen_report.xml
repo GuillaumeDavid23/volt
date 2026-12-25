@@ -47,22 +47,26 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         app:singleSelection="true" />
-      <TextView
-        style="@style/Volt.Field.Label"
-        android:labelFor="@+id/volt_report_comment"
-        android:text="@string/volt_testers_report_comment" />
-      <com.google.android.material.textfield.TextInputLayout
-        style="@style/Volt.Field.Box">
-        <com.google.android.material.textfield.TextInputEditText
-          android:id="@+id/volt_report_comment"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:gravity="top"
-          android:inputType="textMultiLine|textCapSentences"
-          android:maxLength="2000"
-          android:minLines="3"
-          android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
-      </com.google.android.material.textfield.TextInputLayout>
+      <LinearLayout
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l">
+        <TextView
+          style="@style/Volt.Field.Label"
+          android:labelFor="@+id/volt_report_comment"
+          android:text="@string/volt_testers_report_comment" />
+        <com.google.android.material.textfield.TextInputLayout
+          style="@style/Volt.Field.Box">
+          <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/volt_report_comment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLength="2000"
+            android:minLines="3"
+            android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
+        </com.google.android.material.textfield.TextInputLayout>
+      </LinearLayout>
       <LinearLayout
         style="@style/Volt.Card"
         android:layout_marginTop="@dimen/volt_space_l">

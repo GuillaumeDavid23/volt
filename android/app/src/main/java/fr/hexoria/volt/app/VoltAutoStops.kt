@@ -39,6 +39,13 @@ object VoltAutoStops {
         driverChargers += lat to lon
     }
 
+    /** Forgets those no longer on the route: a later trip may charge there as VoltNav's own stop. */
+    fun dropDriverChargersOffRoute() {
+        if (driverChargers.isEmpty()) return
+        val stops = Framework.nativeGetRoutePoints().filter { it.mPointType == RouteMarkType.Intermediate }
+        driverChargers.retainAll { (lat, lon) -> stops.any { near(it.mLat, it.mLon, lat, lon) } }
+    }
+
     fun setDriverCharges(list: List<Triple<Double, Double, Entry>>) {
         driverEntries.clear()
         list.forEach { (lat, lon, e) -> driverEntries[place(lat, lon)] = e }

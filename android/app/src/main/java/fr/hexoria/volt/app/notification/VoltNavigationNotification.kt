@@ -23,10 +23,13 @@ import app.organicmaps.sdk.util.Graphics
 import fr.hexoria.volt.app.VoltArrival
 import fr.hexoria.volt.app.VoltEnRouteCharge
 import fr.hexoria.volt.app.VoltEnRouteFuel
+import fr.hexoria.volt.app.VoltGuidanceSignal
 import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.app.VoltStopAdder
 import fr.hexoria.volt.app.alerts.DrivingAlertCenter
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
 import fr.hexoria.volt.app.traffic.TrafficCenter
+import fr.hexoria.volt.ev.nav.GuidanceSignal
 import fr.hexoria.volt.ev.nav.NavDisplay
 import fr.hexoria.volt.ev.notification.Maneuver
 import fr.hexoria.volt.ev.notification.NavigationNotificationContent
@@ -55,9 +58,23 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         // Alpha 4: the guidance is often already running (app reopened, service restarted): show it at once rather
         // than a bare « Navigation en cours » until the next location fix.
         val info = if (RoutingController.get().isNavigating) Framework.nativeGetRouteFollowingInfo() else null
-        val content = info?.let { NavigationNotificationFormatter.format(it.toSnapshot(context), labels) }
-        val turnIcon = info?.let { turnBitmap(context, it.carDirection.getTurnRes(it.exitNum)) }
+        val content = info?.let { content(context, it) }
+        val turnIcon = info?.let { turnIcon(context, it) }
         return build(context, content ?: NavigationNotificationFormatter.initial(labels), turnIcon, carExtender)
+    }
+
+    /** Driving alerts share this tick so they follow the same navigation lifecycle (no-op when disabled). */
+    override fun onNavigationUpdate(context: Context, info: RoutingInfo) {
+        if (VoltGuidanceSignal.of(info) != GuidanceSignal.LIVE) {
+            // Off the route, what is left to drive is unknown: nothing about energy is judged on it.
+            VoltStopAdder.tick(context.applicationContext, SystemClock.elapsedRealtime())
+            return
+        }
+        DrivingAlertCenter.onNavigationUpdate(context, info)
+        VoltEnRouteCharge.onNavigationUpdate(context, info)
+        VoltEnRouteFuel.onNavigationUpdate(context, info)
+        SpeedAssistCenter.onNavigationUpdate(context, info)
+        TrafficCenter.onNavigationUpdate(context, info.totalTimeInSeconds)
     }
 
     override fun buildUpdate(
@@ -66,20 +83,32 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         carExtender: NotificationCompat.Extender?,
         force: Boolean,
     ): Notification? {
-        // Driving alerts share this tick so they follow the same navigation lifecycle (no-op when disabled).
-        DrivingAlertCenter.onNavigationUpdate(context, info)
-        VoltEnRouteCharge.onNavigationUpdate(context, info)
-        VoltEnRouteFuel.onNavigationUpdate(context, info)
-        SpeedAssistCenter.onNavigationUpdate(context, info)
-        TrafficCenter.onNavigationUpdate(context, info.totalTimeInSeconds)
-        val labels = AndroidLabels(context)
-        val content = NavigationNotificationFormatter.format(info.toSnapshot(context), labels)
+        val content = content(context, info)
         val voice = VoiceAction.current()
         // The voice state is part of what the user sees: include it so a toggle always refreshes.
         if (!gate.shouldPost(content to voice, content.title, SystemClock.elapsedRealtime(), force)) return null
-        val turnIcon = turnBitmap(context, info.carDirection.getTurnRes(info.exitNum))
-        return build(context, content, turnIcon, carExtender, voice)
+        return build(context, content, turnIcon(context, info), carExtender, voice)
     }
+
+    private fun content(context: Context, info: RoutingInfo): NavigationNotificationContent {
+        val signal = VoltGuidanceSignal.of(info)
+        val labels = AndroidLabels(context)
+        if (signal == GuidanceSignal.LIVE) {
+            return NavigationNotificationFormatter.format(info.toSnapshot(context), labels)
+        }
+        return NavigationNotificationFormatter.interrupted(
+            VoltGuidanceSignal.title(context, signal),
+            VoltGuidanceSignal.hint(context, signal, info),
+        )
+    }
+
+    /** No arrow while there is no instruction to follow. */
+    private fun turnIcon(context: Context, info: RoutingInfo): Bitmap? =
+        if (VoltGuidanceSignal.of(info) != GuidanceSignal.LIVE) {
+            null
+        } else {
+            turnBitmap(context, info.carDirection.getTurnRes(info.exitNum))
+        }
 
     override fun onRouteFinished(context: Context) {
         DrivingAlertCenter.onRouteFinished(context)

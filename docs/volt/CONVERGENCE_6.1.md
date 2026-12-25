@@ -19,12 +19,12 @@
 | Recharge | 7, 8 | 29 | 16 | 11 | 2 | 0 | 0 | 11 | 17 | 1 |
 | Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 8 | 8 | 1 | 0 | 9 | 49 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
-| Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 12 | 4 | 2 | 0 | 12 | 32 | 6 |
+| Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 15 | 1 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 7 | 4 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 279 | 142 | 52 | 27 | 18 | 96 | 289 | 44 |
+| **Total** |  | 540 | 279 | 145 | 49 | 27 | 18 | 96 | 289 | 44 |
 
 <!-- /cahier:chantiers -->
 

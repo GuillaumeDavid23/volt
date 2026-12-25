@@ -43,8 +43,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | En développement | 16 |
 | Codé mais non intégré | 8 |
 | Intégré | 0 |
-| Compilé | 52 |
-| Testé automatiquement | 142 |
+| Compilé | 49 |
+| Testé automatiquement | 145 |
 | Validé sur émulateur | 211 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -998,11 +998,11 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [ ] **27.8** Mesurer les performances de recherche.
   - État : **Testé automatiquement** (partie serveur en service). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/SearchQualityMeter.kt`. Reste : Mesuré avec des données d'essai seulement. Suite : essai téléphone. Modules : telemetry, search.
 - [ ] **27.9** Identifier les erreurs de téléchargement.
-  - État : **Compilé**. Constat : Erreurs notées sur le téléphone. Envoi au vrai code du serveur testé dans la PR 207, à intégrer. Reste : Envoi non vérifié. Suite : essai émulateur. Modules : telemetry, maps.
+  - État : **Testé automatiquement**. Constat : Erreurs notées sur le téléphone. Preuve : Envoi au vrai code du serveur, coupure comprise (`TelemetryServerTest`). Reste : Envoi non vérifié. Suite : essai émulateur. Modules : telemetry, maps.
 - [ ] **27.10** Identifier les erreurs de navigation.
-  - État : **Compilé**. Constat : Échecs de calcul notés. Envoi au vrai code du serveur testé dans la PR 207, à intégrer. Reste : Envoi réel non vérifié. Suite : essai émulateur. Modules : telemetry, navigation.
+  - État : **Testé automatiquement**. Constat : Échecs de calcul notés. Preuve : Envoi au vrai code du serveur, coupure comprise (`TelemetryServerTest`). Reste : Envoi réel non vérifié. Suite : essai émulateur. Modules : telemetry, navigation.
 - [ ] **27.11** Identifier les erreurs OBD2.
-  - État : **Compilé**. Constat : Journal du boîtier. Envoi au vrai code du serveur testé dans la PR 207, à intégrer. Reste : Envoi réel non vérifié. Suite : essai émulateur. Modules : telemetry, obd.
+  - État : **Testé automatiquement**. Constat : Journal du boîtier. Preuve : Envoi au vrai code du serveur, coupure comprise (`TelemetryServerTest`). Reste : Envoi réel non vérifié. Suite : essai émulateur. Modules : telemetry, obd.
 - [ ] **27.12** Identifier les écarts de consommation.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/ArrivalJournal.kt`. Reste : Attend de vrais trajets. Suite : essai voiture. Modules : telemetry, energy.
 - [x] **27.13** Identifier les crashs.

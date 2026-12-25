@@ -433,7 +433,8 @@ public:
   /// their unqueued missing terrain unless disabled. The work already in flight is not counted.
   MwmSize GetDownloadSize(CountriesVec const & countries, bool withTerrain = true) const;
   /// GetDownloadSize plus the rest of the work already in flight: the bytes left until the |countries|
-  /// leafs are ready, whichever flow requested them. Shared terrain blocks count once.
+  /// leafs are ready, whichever flow requested them. Shared terrain blocks count once. What a paused or
+  /// interrupted download left on disk is not counted: the next attempt goes on from it.
   MwmSize GetRemainingDownloadSize(CountriesVec const & countries, bool withTerrain) const;
 
   enum class TerrainStatus : uint8_t

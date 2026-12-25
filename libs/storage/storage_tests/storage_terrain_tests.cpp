@@ -9,6 +9,8 @@
 
 #include "terrain/terrain_serdes.hpp"
 
+#include "platform/chunks_download_strategy.hpp"
+#include "platform/local_country_file_utils.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
 #include "platform/platform_tests_support/scoped_file.hpp"
@@ -25,6 +27,7 @@
 #include "coding/url.hpp"
 
 #include "base/file_name_utils.hpp"
+#include "base/scope_guard.hpp"
 #include "base/string_utils.hpp"
 
 #include "std/target_os.hpp"
@@ -2107,6 +2110,56 @@ UNIT_TEST(Storage_RemainingDownloadSize)
   TEST_EQUAL(remaining({"West"}, true), 100, ());
   TEST_EQUAL(remaining({"West"}, false), 60, ());
   storage.CancelDownloadNode("West");
+}
+
+// A download cut before the end, the app closed or not: what is on disk is not announced as still to come.
+UNIT_TEST(Storage_RemainingDownloadSizeAfterACut)
+{
+  WritableDirChanger const writableDirChanger(kTerrainTestDir, WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  tests_support::ScopedFile countries("terrain_folder.json", kFolderCountries);
+  tests_support::ScopedFile grid(TERRAIN_GRID_FILE, kFolderTerrainGrid);
+  tests_support::ScopedDirCleanup const terrainDir(base::JoinPath(GetPlatform().WritableDir(), TERRAIN_DIR));
+  tests_support::ScopedDir mapsDir("260101");
+  auto const cut = [](std::string const & ready, int64_t size, int64_t received)
+  {
+    downloader::ChunksDownloadStrategy strategy({});
+    strategy.AddChunk({0, received - 1}, downloader::ChunksDownloadStrategy::CHUNK_COMPLETE);
+    strategy.AddChunk({received, size - 1}, downloader::ChunksDownloadStrategy::CHUNK_FREE);
+    strategy.SaveChunks(size, ready + RESUME_FILE_EXTENSION);
+    FileWriter(ready + DOWNLOADING_FILE_EXTENSION).Write(std::string(received, 'm').data(), received);
+  };
+  auto const west = platform::GetFileDownloadPath(260101, "West", MapFileType::Map);
+  SCOPE_GUARD(removeWest, [&west]()
+  {
+    Platform::RemoveFileIfExists(west + RESUME_FILE_EXTENSION);
+    Platform::RemoveFileIfExists(west + DOWNLOADING_FILE_EXTENSION);
+  });
+  cut(west, 100, 70);
+
+  Storage storage("terrain_folder.json");
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  storage.SetDownloaderForTesting(std::move(downloader));
+  auto const remaining = [&storage](CountriesVec const & ids, bool withTerrain)
+  { return storage.GetRemainingDownloadSize(ids, withTerrain); };
+  TEST_EQUAL(remaining({"West"}, false), 30, ());
+  TEST_EQUAL(remaining({"West"}, true), 70, ());
+  TEST_EQUAL(remaining({"West", "East"}, false), 230, ());
+
+  // Queued again, then going on from what is there: counted once.
+  storage.DownloadNode("West");
+  TEST_EQUAL(remaining({"West"}, false), 30, ());
+  pending.Start();
+  TEST_EQUAL(remaining({"West"}, false), 30, ());
+  pending.Progress(80);
+  TEST_EQUAL(remaining({"West"}, false), 20, ());
+  storage.CancelDownloadNode("West");
+  TEST_EQUAL(remaining({"West"}, false), 100, ());
+
+  // The list of chunks without its file: the download starts again from zero.
+  cut(west, 100, 70);
+  Platform::RemoveFileIfExists(west + DOWNLOADING_FILE_EXTENSION);
+  TEST_EQUAL(remaining({"West"}, false), 100, ());
 }
 
 UNIT_TEST(Storage_TerrainSplitSizes)

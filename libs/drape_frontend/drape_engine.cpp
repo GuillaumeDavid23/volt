@@ -614,9 +614,10 @@ void DrapeEngine::RemoveSubroute(dp::DrapeID subrouteId, bool deactivateFollowin
 
 void DrapeEngine::RemoveAlternativeSubroutes()
 {
-  // UberHighSingleton so this is processed before any pending High-priority UpdateMapStyle
-  // message. Otherwise UpdateContextDependentResources would iterate m_subroutes while it
-  // still has alternatives and re-issue AddSubroute for them — defeating the clear.
+  // The backend forgets the alternatives first, so that no later recache builds them again.
+  m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
+                                  make_unique_dp<RemoveAlternativeSubroutesMessage>(), MessagePriority::Normal);
+  // UberHighSingleton so that they disappear before any pending High-priority UpdateMapStyle message.
   m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<RemoveAlternativeSubroutesMessage>(),
                                   MessagePriority::UberHighSingleton);
 }

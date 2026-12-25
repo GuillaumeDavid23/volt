@@ -652,25 +652,30 @@ private:
 class AddSubrouteMessage : public Message
 {
 public:
-  AddSubrouteMessage(dp::DrapeID subrouteId, SubrouteConstPtr subroute)
-    : AddSubrouteMessage(subrouteId, subroute, -1 /* invalid recache id */)
-  {}
-
-  AddSubrouteMessage(dp::DrapeID subrouteId, SubrouteConstPtr subroute, int recacheId)
-    : m_subrouteId(subrouteId)
-    , m_subroute(subroute)
-    , m_recacheId(recacheId)
+  AddSubrouteMessage(dp::DrapeID subrouteId, SubrouteConstPtr subroute) : m_subrouteId(subrouteId), m_subroute(subroute)
   {}
 
   Type GetType() const override { return Type::AddSubroute; }
 
   dp::DrapeID GetSubrouteId() const { return m_subrouteId; }
   SubrouteConstPtr GetSubroute() const { return m_subroute; }
-  int GetRecacheId() const { return m_recacheId; }
 
 private:
   dp::DrapeID m_subrouteId;
   SubrouteConstPtr m_subroute;
+};
+
+// Builds again all subroutes requested so far, including those whose geometry never reached the frontend.
+class RecacheSubroutesMessage : public Message
+{
+public:
+  explicit RecacheSubroutesMessage(int recacheId) : m_recacheId(recacheId) {}
+
+  Type GetType() const override { return Type::RecacheSubroutes; }
+
+  int GetRecacheId() const { return m_recacheId; }
+
+private:
   int const m_recacheId;
 };
 

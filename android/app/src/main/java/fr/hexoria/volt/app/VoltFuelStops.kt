@@ -105,8 +105,10 @@ internal object VoltStationClock {
     private const val MIN = 60
 
     /** The hours of the French file are Paris time, wherever the phone is set. */
-    fun now(prices: FuelPrices): LocalTime {
-        val paris = TimeZone.getTimeZone("Europe/Paris").takeIf { prices.country == "FR" }
+    fun now(prices: FuelPrices): LocalTime = now(prices.country)
+
+    fun now(country: String?): LocalTime {
+        val paris = TimeZone.getTimeZone("Europe/Paris").takeIf { country == "FR" }
         val at = if (paris == null) Calendar.getInstance() else Calendar.getInstance(paris)
         return LocalTime(
             (at[Calendar.DAY_OF_WEEK] + SUNDAY_LAST) % DAYS + 1,

@@ -31,9 +31,9 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
     val segments: List<RouteSegment> get() = chunks
     val lengthKm: Double get() = marks.lastOrNull()?.km ?: 0.0
 
-    /** Whether the map gave altitudes: without them every climb is 0 and the prediction is wider. */
-    var hasAltitudes: Boolean = false
-        private set
+    /** Whether the map gave altitudes for nearly all of the route: a climb left out counts for 0. */
+    val hasAltitudes: Boolean get() = lengthKm > 0 && climbKnownKm >= lengthKm * ALTITUDES_SHARE
+    private var climbKnownKm = 0.0
 
     /** The segments still ahead with [remainingKm] to drive, the first one cut where the car is. */
     fun segmentsAhead(remainingKm: Double): List<RouteSegment> =
@@ -53,8 +53,9 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
             if (lengthKm > 0) {
                 val seconds = p.timeS - start.timeS
                 val speed = if (seconds > 0) lengthKm / seconds * S_PER_H else FALLBACK_SPEED_KMH
-                val climb = if (startAlt.isFinite() && p.altM.isFinite()) p.altM - startAlt else 0.0
-                if (p.altM.isFinite()) hasAltitudes = true
+                val known = startAlt.isFinite() && p.altM.isFinite()
+                val climb = if (known) p.altM - startAlt else 0.0
+                if (known) climbKnownKm += lengthKm
                 chunks.add(
                     RouteSegment(
                         lengthKm,
@@ -221,6 +222,8 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
     }
 
     companion object {
+        /** Borders and tunnels leave a few points without altitude; more than that is another prediction. */
+        private const val ALTITUDES_SHARE = 0.9
         private const val M_PER_KM = 1000.0
         private const val S_PER_H = 3600.0
         private const val FALLBACK_SPEED_KMH = 50.0

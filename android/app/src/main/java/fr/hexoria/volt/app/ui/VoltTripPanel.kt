@@ -40,6 +40,7 @@ import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
+import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargePricing
@@ -163,8 +164,11 @@ object VoltTripPanel {
                 availability(ctx, along.station.id, along.routeKm.roundToInt())
             },
             accessNote = { step ->
-                ctx.getString(R.string.volt_trip_access_to_confirm)
-                    .takeIf { step.stop.charge.stationOnRoute.accessToConfirm }
+                listOfNotNull(
+                    ctx.getString(R.string.volt_trip_access_to_confirm)
+                        .takeIf { step.stop.charge.stationOnRoute.accessToConfirm },
+                    VoltChargerHoursText.atStop(ctx, step.stop.charge),
+                ).joinToString(" · ").ifEmpty { null }
             },
         )
     }
@@ -441,6 +445,25 @@ object VoltTripPanel {
     private const val SECONDS_PER_MIN = 60.0
     private const val SECONDS_PER_KM_AT_100 = 36.0
 
+    /** What leaving the road for it takes, energy at the price of the charge; nothing under a kilometre. */
+    private fun detour(ctx: Context, stop: ChargeStop): String? {
+        val on = stop.stationOnRoute
+        val km = on.detourKm.roundToInt()
+        val speed = VoltTripPrep.prep.configured.detourSpeedKmh
+        val perKwh = eurPerKwh(ctx, stop.price)
+        if (km < 1 || perKwh == null) return null
+        val kwh = VoltVehicle.planningEstimator().segmentKwh(RouteSegment(on.detourKm, speed))
+        return ctx.getString(
+            R.string.volt_charger_detour_cost,
+            km,
+            VoltTripSheetView.duration(ctx, on.detourS(speed)),
+            VoltRouteCost.euros(ctx, kwh / ChargeStopEnergy.DC_EFFICIENCY * perKwh),
+        )
+    }
+
+    private fun eurPerKwh(ctx: Context, price: ChargePricing.Price?): Double? = price?.takeIf { it.known }?.eurPerKwh
+        ?: TariffDefaults.filled(VoltGarage.selected(ctx)?.tariffs ?: EnergyTariffs()).publicDcEurPerKwh?.value
+
     /** The station's published price when known, else the vehicle's fallback price, shown as an estimate. */
     private fun stopCost(ctx: Context, step: TripSheet.Step.Charge): String? {
         if (!step.useful) return null
@@ -492,6 +515,9 @@ object VoltTripPanel {
             // Dated report (QualiCharge) or « unknown »: the same wording as the timeline.
             availability(ctx, s.id, km),
             access(ctx, stop.stationOnRoute),
+            detour(ctx, stop),
+            VoltChargerHoursText.atStop(ctx, stop) ?: ctx.getString(R.string.volt_charger_hours_unknown)
+                .takeIf { s.hours == null },
             ctx.getString(R.string.volt_charger_availability_unknown),
             ChargerNames.operator(s.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
             s.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },

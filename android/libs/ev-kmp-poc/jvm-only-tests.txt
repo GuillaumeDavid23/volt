@@ -28,6 +28,7 @@ fr/hexoria/volt/ev/telemetry/EnergyTripTelemetryTest.kt
 fr/hexoria/volt/ev/telemetry/PersistentQueueTest.kt
 fr/hexoria/volt/ev/telemetry/TelemetryServerTest.kt
 fr/hexoria/volt/ev/telemetry/TelemetryUploaderTest.kt
+fr/hexoria/volt/ev/telemetry/TesterFailuresServerTest.kt
 fr/hexoria/volt/ev/telemetry/VoltTelemetryTest.kt
 fr/hexoria/volt/ev/testers/TesterServerTest.kt
 fr/hexoria/volt/ev/traffic/Datex2ParserTest.kt

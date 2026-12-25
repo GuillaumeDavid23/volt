@@ -68,13 +68,21 @@ tags: [e2e, maps]
     index: 1
 - tapOn: ^Route$
 - extendedWaitUntil:
-    visible: To Abbeville
+    visible: To Abbeville.*
     timeout: 60000
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
     timeout: 30000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
+# The folded sheet says how many stops; the open one, the charge itself.
+- extendedWaitUntil:
+    visible:
+      id: volt_trip_arrival
+      text: .*\d+.charging stops?.*
+    timeout: 60000
+- tapOn:
+    id: volt_prep_open
 - extendedWaitUntil:
     visible: \d+.charging stops?.* of charging
     timeout: 30000
@@ -85,5 +93,4 @@ tags: [e2e, maps]
     id: volt_prep_first_range
     text: \d+ → \d+.%
 - takeScreenshot: ev-plan-charging-stop
-- tapOn:
-    id: back
+- runFlow: sub/home.yaml

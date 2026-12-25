@@ -4,7 +4,7 @@ Serveur privé et collecte dans l'app pour analyser automatiquement les trajets 
 
 | Partie | Emplacement | Tests |
 |---|---|---|
-| Cœur Kotlin pur (file, lots, confidentialité, crash, rapports de plantage, journal) | `android/libs/ev/.../ev/telemetry` | JVM : `TelemetryPolicyTest`, `PersistentQueueTest`, `TelemetryUploaderTest`, `VoltTelemetryTest`, `FrameStatsAndExitFilesTest`, `CrashReportsAndJournalTest` (34 tests) |
+| Cœur Kotlin pur (file, lots, confidentialité, crash, rapports de plantage, journal) | `android/libs/ev/.../ev/telemetry` | JVM : `TelemetryPolicyTest`, `PersistentQueueTest`, `TelemetryUploaderTest`, `VoltTelemetryTest`, `FrameStatsAndExitFilesTest`, `CrashReportsAndJournalTest` (34 tests) ; `TesterFailuresServerTest` : du téléphone au vrai code du serveur, avec coupure et réponse perdue |
 | Intégration Android (consentement, envoi, collecteurs, état) | `android/app/.../app/telemetry` | compilation, ktlint, detekt ; **pas encore essayée sur téléphone ni sur émulateur** |
 | Serveur, analyses, tombstones, rapports, dashboard | `tools/volt/telemetry` | `python3 -m unittest discover -s tools/volt/telemetry` (24 tests) ; dashboard vérifié par captures sur données synthétiques |
 | Déploiement | `tools/volt/telemetry/deploy` | **en ligne** sur le VPS depuis le 17/12 21h07 (`https://volt.hexoria.fr/telemetrie/`, code de la PR 66) ; rapports de plantage et analyses du §7 à redéployer |

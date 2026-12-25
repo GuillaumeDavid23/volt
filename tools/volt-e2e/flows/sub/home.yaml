@@ -3,7 +3,7 @@ appId: fr.hexoria.volt.debug
 ---
 - extendedWaitUntil:
     visible:
-      id: (.*:id/)?(volt_home_search|back|nav_bottom_frame|button2|volt_resume_new)
+      id: (.*:id/)?(volt_home_search|back|volt_trip_close|nav_bottom_frame|button2|volt_resume_new)
     timeout: 60000
 - repeat:
     while:
@@ -31,7 +31,8 @@ appId: fr.hexoria.volt.debug
             # Dialog "Stop navigation?": End stops, Stop and keep the destination keeps it.
             - tapOn: ^End$
       - tapOn:
-          id: back
+          # The close button of a route without or with an electric vehicle.
+          id: (.*:id/)?(back|volt_trip_close)
           optional: true
       - waitForAnimationToEnd
 - assertVisible:

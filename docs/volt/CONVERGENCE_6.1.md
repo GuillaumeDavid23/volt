@@ -15,16 +15,16 @@
 | Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 39 | 19 | 14 | 10 | 14 | 12 | 51 | 4 |
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 26 | 37 | 4 | 0 | 0 | 24 | 42 | 0 |
 | OBD2 | 6 | 16 | 4 | 6 | 6 | 0 | 0 | 0 | 16 | 0 |
-| Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 2 | 8 | 35 | 4 |
+| Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
 | Recharge | 7, 8 | 29 | 13 | 13 | 3 | 0 | 0 | 13 | 15 | 1 |
 | Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 7 | 9 | 1 | 1 | 8 | 49 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 13 | 10 | 1 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 11 | 4 | 3 | 2 | 10 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 6 | 1 | 2 | 0 | 9 |
-| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 9 | 3 | 12 | 7 |
+| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 8 | 3 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 275 | 132 | 61 | 36 | 34 | 87 | 286 | 40 |
+| **Total** |  | 540 | 275 | 132 | 61 | 36 | 31 | 87 | 286 | 43 |
 
 <!-- /cahier:chantiers -->
 
@@ -69,7 +69,7 @@ Aucun P0 connu et ouvert dans le code. Un point empêche de déclarer le P0 clos
 | Choix des cartes dans l'invitation codé, pas encore intégré | 14.9, 26.5 | Testeurs, Application | intégration |
 | Une nouvelle version des cartes fait tout retélécharger | 14.22, 33.9 | Maps | étude faite |
 | Textes VoltNav en anglais dans les langues autres que le français | E10 | Écrans | à cadrer |
-| Mises à jour des lieux et des cartes lancées à la main | 13.1, 13.19, 29.12 | Recherche, Maps | code |
+| Mise à jour mensuelle des lieux écrite, jamais lancée en vrai ; cartes encore fabriquées à la main | 13.1, 13.19, 29.12 | Recherche, Guillaume | sources de janvier, puis accord |
 
 Les autres points ouverts des audits demandent surtout un essai : ils sont dans la dernière partie du cahier des charges.
 
@@ -89,8 +89,6 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **3.4** Prendre en compte les routes fermées. L'itinéraire ne les évite pas : faisabilité pour les fermetures confirmées à établir.
 - **3.5** Prendre en compte les travaux. L'itinéraire ne les évite pas.
 - **3.6** Prendre en compte les incidents et perturbations. L'itinéraire ne les évite pas ; affichage à voir sur téléphone.
-- **13.1** Disposer de points d'intérêt récents et régulièrement actualisés. Chaîne mensuelle de fabrication en cours d'écriture ; la publication restera manuelle.
-- **13.19** Mettre en place une actualisation indépendante des cartes lorsque possible. Même chaîne mensuelle que 13.1.
 - **14.7** Publier les cartes françaises actualisées. Elles n'ont pas les radars : régénération des 89 cartes décidée le 25/12, publication sur nouvel accord.
 - **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs. Choix des cartes dans l'invitation codé dans la PR 190, à intégrer. Le serveur ne reçoit pas les départements choisis.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes non publiées, donc rien à utiliser pour un testeur.
@@ -103,7 +101,6 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **25.3** Demander un pseudo unique obligatoire. À intégrer, puis serveur à mettre à jour avec l'accord de Guillaume.
 - **26.5** Permettre la sélection de packs de cartes. Choix dans l'invitation codé dans la PR 190, à intégrer.
 - **29.10** Optimiser les ressources du VPS. Pas de bilan de charge.
-- **29.12** Automatiser les actualisations. Chaîne mensuelle des lieux en cours d'écriture ; cartes fabriquées à la main.
 - **29.13** Surveiller la disponibilité des services. Aucune surveillance continue de disponibilité.
 - **29.14** Surveiller les erreurs. Aucune alerte d'erreur automatique.
 - **30.7** Présenter les captures de l'application. Captures de la 6.1 à mettre.

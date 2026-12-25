@@ -55,11 +55,11 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 34 |
+| développement | 31 |
 | essai émulateur | 87 |
 | essai téléphone | 211 |
 | essai voiture | 75 |
-| geste ou décision de Guillaume | 28 |
+| geste ou décision de Guillaume | 31 |
 | dépendance externe | 12 |
 | après la 6.1 | 9 |
 | rien | 84 |
@@ -487,7 +487,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 ## 13. Points d'intérêt (Places)
 
 - [ ] **13.1** Disposer de points d'intérêt récents et régulièrement actualisés.
-  - État : **En service**. Constat : Packs du 24/12. Reste : Chaîne mensuelle de fabrication en cours d'écriture ; la publication restera manuelle. Suite : développement. Modules : search.
+  - État : **En service**. Constat : Packs du 24/12. Chaîne mensuelle écrite et testée : reprise, comparaison avec les packs en service, arrêt si trop de lieux disparaissent. Reste : Première vraie génération avec les sources de janvier ; la programmer sur le serveur demande l'accord de Guillaume. Suite : geste ou décision de Guillaume. Modules : search.
 - [x] **13.2** Créer un index dédié aux points d'intérêt.
   - État : **Validé sur émulateur**. Preuve : `docs/volt/PLACES_PACK_FORMAT.md`, packs séparés des cartes. Suite : essai téléphone. Modules : search.
 - [x] **13.3** Améliorer la recherche des commerces.
@@ -523,7 +523,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [ ] **13.18** Enrichir les résultats avec les données serveur.
   - État : **En service**. Constat : Packs, prix et événements viennent du serveur. Reste : L'enrichissement en direct attend le service de 12.3. Suite : geste ou décision de Guillaume. Modules : search, delivery.
 - [ ] **13.19** Mettre en place une actualisation indépendante des cartes lorsque possible.
-  - État : **En service**. Constat : Packs publiés à part des cartes. Reste : Même chaîne mensuelle que 13.1. Suite : développement. Modules : search.
+  - État : **En service**. Constat : Packs publiés à part des cartes, chaîne mensuelle de 13.1. Reste : Première vraie génération en janvier. Suite : geste ou décision de Guillaume. Modules : search.
 - [x] **13.20** Valider les résultats sur des corpus indépendants des données de développement.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : Corpus gelés : 534 et 151 recherches, jamais utilisés pour régler. Suite : essai téléphone. Modules : search.
 
@@ -1080,7 +1080,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **29.11** Mettre en cache les données externes.
   - État : **En service**. Preuve : Trafic et prix gardés par le relais. Suite : rien. Modules : delivery.
 - [ ] **29.12** Automatiser les actualisations.
-  - État : **En service**. Constat : Prix chaque heure, trafic en continu. Reste : Chaîne mensuelle des lieux en cours d'écriture ; cartes fabriquées à la main. Suite : développement. Modules : delivery.
+  - État : **En service**. Constat : Prix chaque heure, trafic en continu ; lieux par la chaîne mensuelle de 13.1. Reste : Cartes fabriquées à la main ; programmation sur accord de Guillaume. Suite : geste ou décision de Guillaume. Modules : delivery.
 - [ ] **29.13** Surveiller la disponibilité des services.
   - État : **En développement**. Constat : Contrôle de la sauvegarde chaque jour. Reste : Aucune surveillance continue de disponibilité. Suite : développement. Modules : delivery.
 - [ ] **29.14** Surveiller les erreurs.

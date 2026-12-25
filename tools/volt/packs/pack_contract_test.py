@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The packs, their builders, the engine and the app agree: schemas, tables and search folding.
 
-A pack stays on the phones for months. data/test_data/volt/addresses-6.1.sqlite is a pack of the 6.1 format, which
-volt_addresses_tests.cpp reads: never write it again once 6.1 is delivered. When the format changes, keep it, raise the
-schema and add a file for the new format (`pack_contract_test.py write <file>`).
+A pack stays on the phones for months. data/test_data/volt/*-6.1.sqlite are packs of the 6.1 formats, written by their
+real builders and read by the volt_*_tests.cpp of the engine: never write them again once 6.1 is delivered. When a
+format changes, keep them, raise the schema and add a file (addresses: `pack_contract_test.py write <file>`).
 """
 import csv
 import gzip

@@ -136,4 +136,15 @@ class VoltUpdateInstallTest {
         assertTrue(download())
         assertEquals(emptyList<String?>(), ranges)
     }
+
+    @Test
+    fun theFilesOfAnInstalledVersionGo() {
+        val dir = File(app.filesDir, "updates").apply { mkdirs() }
+        val installed = VoltUpdates.installedVersionCode(app)
+        val old = listOf("$installed.apk", "0.apk.part").map { File(dir, it).apply { writeText("x") } }
+        val next = File(dir, "${installed + 1}.apk.part").apply { writeText("x") }
+        VoltUpdates.dropInstalled(app)
+        assertFalse(old.any { it.exists() })
+        assertTrue(next.exists())
+    }
 }

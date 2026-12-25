@@ -27,6 +27,7 @@ import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.PackImport
 import fr.hexoria.volt.ev.packs.PackLayers
+import fr.hexoria.volt.ev.places.PackRegions
 import java.util.concurrent.Executors
 
 /**
@@ -230,12 +231,7 @@ class VoltPlacesFragment : Fragment() {
         }
     }
 
-    private fun regionName(region: String): String = when (region) {
-        "FR-80" -> "Somme"
-        "FR-62" -> "Pas-de-Calais"
-        "FR-80-62", "FR-80+FR-62" -> "Somme et Pas-de-Calais"
-        else -> region
-    }
+    private fun regionName(region: String): String = PackRegions.name(region)
 
     private fun confirmDelete(pack: PlacesPackInfo) {
         MaterialAlertDialogBuilder(requireContext())

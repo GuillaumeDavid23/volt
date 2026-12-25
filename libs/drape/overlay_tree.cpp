@@ -214,15 +214,15 @@ void OverlayTree::Add(ref_ptr<OverlayHandle> handle)
 
 bool OverlayTree::IsOnObstacle(ref_ptr<OverlayHandle> const & handle) const
 {
-  if (m_lineTextObstacles.empty() || !handle->HasLinearFeatureShape())
+  if (m_obstacles.empty() || !handle->AvoidsObstacles())
     return false;
 
   ScreenBase const & modelView = GetModelView();
   m2::RectF const pixelRect(handle->GetExtendedPixelRect(modelView));
-  for (auto const & obstacle : m_lineTextObstacles)
+  for (auto const & obstacle : m_obstacles)
     if (obstacle.IsIntersect(pixelRect))
-      for (auto const & glyph : handle->GetExtendedPixelShape(modelView))
-        if (obstacle.IsIntersect(glyph))
+      for (auto const & part : handle->GetExtendedPixelShape(modelView))
+        if (obstacle.IsIntersect(part))
           return true;
   return false;
 }

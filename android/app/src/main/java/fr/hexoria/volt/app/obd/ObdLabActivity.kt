@@ -491,6 +491,8 @@ class ObdLabFragment : Fragment() {
                 saved.comparisonsSoc.joinToString(" · ") { "$it %" },
             )
 
+            VoltSetup.simulator != null -> getString(R.string.volt_obd_simulated_used)
+
             saved != null -> getString(R.string.volt_obd_approval_outdated)
 
             else -> getString(R.string.volt_obd_not_approved)

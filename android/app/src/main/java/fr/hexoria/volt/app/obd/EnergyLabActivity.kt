@@ -210,10 +210,10 @@ class EnergyLabFragment : Fragment() {
         val lines = mutableListOf<String>()
         val profile = p?.profile ?: VoltSetup.selectedProfile(ctx)
         lines += getString(
-            if (profile != null && VoltSetup.isApproved(ctx, profile)) {
-                R.string.volt_energy_lab_approved
-            } else {
-                R.string.volt_energy_lab_not_approved
+            when {
+                profile != null && VoltSetup.isApproved(ctx, profile) -> R.string.volt_energy_lab_approved
+                VoltSetup.simulator != null -> R.string.volt_obd_simulated_used
+                else -> R.string.volt_energy_lab_not_approved
             },
         )
         val check = p?.energyCheck

@@ -19,6 +19,8 @@
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
 
+#include <iterator>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
@@ -167,6 +169,7 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
   indexer::VoltTags tags;
   size_t tagsCount = 0;
   size_t skipped = 0;
+  size_t splitWays = 0;
 
   // Nodes come first in the extract: a first pass finds the nodes of this map's car roads.
   std::unordered_set<uint64_t> roadNodes;
@@ -245,6 +248,14 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
     auto const range = wayToFeatures.equal_range(e.m_id);
     if (range.first == range.second)
       return;
+    // feature_to_osm gives the id of a road split into several features to the first one only: every part
+    // carries it here, so a closure or a pack that names the way finds all of it.
+    if (std::next(range.first) != range.second)
+    {
+      for (auto it = range.first; it != range.second; ++it)
+        tags.AddFeatureTag(it->second, "osm_way", std::to_string(e.m_id));
+      ++splitWays;
+    }
     for (auto const & t : e.Tags())
     {
       if (!IsKeptKey(t.m_key, kWayKeys))
@@ -266,8 +277,9 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
   auto sink = container.GetWriter(indexer::kVoltTagsFileTag);
   auto const pos0 = sink->Pos();
   tags.Serialize(*sink);
-  LOG(LINFO, ("volt_tags:", tags.FeaturesCount(), "features,", tags.GetNodes().size(), "nodes,", tagsCount, "tags,",
-              skipped, "invalid values skipped,", sink->Pos() - pos0, "bytes"));
+  LOG(LINFO,
+      ("volt_tags:", tags.FeaturesCount(), "features,", tags.GetNodes().size(), "nodes,", tagsCount, "tags,", splitWays,
+       "roads in several features,", skipped, "invalid values skipped,", sink->Pos() - pos0, "bytes"));
   return true;
 }
 

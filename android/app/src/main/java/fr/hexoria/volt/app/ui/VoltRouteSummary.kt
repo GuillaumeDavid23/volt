@@ -62,7 +62,7 @@ object VoltRouteSummary {
     ) {
         val ctx = anchor.context
         val noVehicle = if (arrival != null && carPlanning) vehiclePrompt(ctx) else null
-        val line = noVehicle ?: arrival ?: departurePrompt(anchor, carPlanning)
+        val line = noVehicle ?: arrival ?: departure(ctx, carPlanning)
         row.isVisible = line != null
         if (line == null) return
         row.setOnClickListener {
@@ -98,14 +98,19 @@ object VoltRouteSummary {
         }
     }
 
-    /** A vehicle with a battery to plug in and no usable level: ask for it here rather than hide the battery. */
-    private fun departurePrompt(anchor: View, carPlanning: Boolean): VoltNavBattery.Line? {
-        val ctx = anchor.context
+    /**
+     * A vehicle with a battery to plug in and no arrival line: its level is asked for when it is missing. The known
+     * level of a plug-in hybrid, counted in the cost row, is said with where it comes from: a tap corrects it.
+     */
+    internal fun departure(ctx: Context, carPlanning: Boolean): VoltNavBattery.Line? {
         val profile = VoltGarage.selected(ctx)?.batteryProfile()
-        // A plug-in hybrid has no arrival line: its known level is counted in the cost row.
-        val known = profile?.plugInHybrid == true && VoltVehicle.freshBattery() != null
-        if (!carPlanning || profile == null || known) return null
-        return VoltNavBattery.Line(ctx.getString(R.string.volt_route_departure_missing), VoltNavBattery.Level.WARNING)
+        if (!carPlanning || profile == null) return null
+        if (VoltVehicle.freshBattery() == null) {
+            val asked = ctx.getString(R.string.volt_route_departure_missing)
+            return VoltNavBattery.Line(asked, VoltNavBattery.Level.WARNING)
+        }
+        val known = VoltBatteryUi.provenanceLines(ctx).firstOrNull()?.takeIf { profile.plugInHybrid } ?: return null
+        return VoltNavBattery.Line(ctx.getString(R.string.volt_route_departure, known), VoltNavBattery.Level.NORMAL)
     }
 
     /** « Départ : 62 % · saisie par vous · il y a 3 min · touchez pour corriger ». */

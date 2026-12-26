@@ -2,6 +2,8 @@
 
 #include <CoreApi/Framework.h>
 
+#include "storage/country_info_getter.hpp"
+
 #include "platform/http_client.hpp"
 
 #include "geometry/mercator.hpp"

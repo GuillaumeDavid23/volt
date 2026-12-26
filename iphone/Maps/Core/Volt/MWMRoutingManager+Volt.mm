@@ -10,6 +10,8 @@
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
 
+#include "storage/country_info_getter.hpp"
+
 #include "geometry/mercator.hpp"
 
 #include "platform/platform.hpp"

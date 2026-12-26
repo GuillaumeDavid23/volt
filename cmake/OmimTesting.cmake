@@ -95,6 +95,25 @@ function(omim_add_ctest name require_server boost_test gtest)
   else()
     set(test_command ${name})
   endif()
+  # Volt: the longest suites run in three parts at once. A test belongs to one part, by the length of its name.
+  if (name IN_LIST OMIM_TESTS_IN_PARTS)
+    foreach(part 0 1 2)
+      string(REPEAT "." ${part} rest)
+      set(dir ${CMAKE_BINARY_DIR}/test_writable/${name}_part${part})
+      file(MAKE_DIRECTORY ${dir})
+      add_test(
+        NAME ${name}_part${part}
+        COMMAND ${name} --data_path=${OMIM_DATA_DIR} --user_resource_path=${OMIM_USER_RESOURCES_DIR}
+                --writable_path=${dir} "--filter=^(...)*${rest}$"
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+      )
+      set_tests_properties(${name}_part${part} PROPERTIES LABELS "omim-test" ENVIRONMENT "TMPDIR=${dir}")
+      if (require_server)
+        set_tests_properties(${name}_part${part} PROPERTIES FIXTURES_REQUIRED TestServer)
+      endif()
+    endforeach()
+    return()
+  endif()
   add_test(
     NAME ${name}
     COMMAND ${test_command}

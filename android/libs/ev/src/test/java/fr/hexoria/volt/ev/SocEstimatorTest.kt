@@ -296,6 +296,31 @@ class SocEstimatorTest {
         assertEquals(typedAt, shown.sourceTimeMs)
     }
 
+    /** Typed, then VoltNav closed: the typed level is still valid, but nothing can follow it once it expires. */
+    @Test
+    fun aLevelAboutToLeaveTheGuidanceDoesNotCarryOn() {
+        fun reopenedAfter(minutes: Int): Pair<ManualVehicleDataProvider, SocEstimator> {
+            val typed = ManualVehicleDataProvider { now }.apply { enter(50.0) }
+            now += minutes * 60_000L
+            return typed to estimator().apply { anchor(typed.lastBattery!!) }
+        }
+        val (recent, follows) = reopenedAfter(5)
+        assertTrue(follows.carriesOn(recent.lastBattery!!))
+        recent.setDriving(10 * 60_000L)
+        follows.drive(25.0)
+        assertTrue(follows.lastBattery!!.usableAt(now))
+
+        val (old, lost) = reopenedAfter(25)
+        assertTrue(old.lastBattery!!.usableAt(now))
+        assertFalse(lost.carriesOn(old.lastBattery!!))
+        old.setDriving(10 * 60_000L)
+        lost.drive(25.0)
+        assertFalse(old.lastBattery!!.usableAt(now))
+        assertFalse(lost.lastBattery!!.usableAt(now))
+        // A reading of the car does not depend on the estimate.
+        assertTrue(lost.carriesOn(old.lastBattery!!.copy(origin = DataOrigin.MEASURED)))
+    }
+
     /** The time before the first fix is unseen once, and stays so when the position comes back. */
     @Test
     fun theTimeBeforeTheFirstFixIsCountedOnce() {

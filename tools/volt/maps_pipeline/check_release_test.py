@@ -111,6 +111,17 @@ class CheckReleaseTest(unittest.TestCase):
             ],
         )
 
+        # An allowed section may shrink, never vanish.
+        problems = check_release.check(self.rel, self.base, log=lambda *_: None, previous=old,
+                                       allow_shrink=["speedcams", "volt_tags"])
+        self.assertEqual(
+            problems,
+            [
+                "France_A: section metalines gone (was 300 bytes in the previous release)",
+                "France_A: section volt_tags gone (was 5000 bytes in the previous release)",
+            ],
+        )
+
     def test_expected_section_is_required(self):
         problems = check_release.check(self.rel, self.base, log=lambda *_: None, expect=["volt_tags"])
         self.assertEqual(problems, ["France_A: section volt_tags missing or empty"])

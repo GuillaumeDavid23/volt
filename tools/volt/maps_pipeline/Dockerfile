@@ -24,7 +24,7 @@ FROM ${BASE}
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 python3-venv time curl rsync openssh-client openssl util-linux ca-certificates libqt6core6t64 libqt6network6 zlib1g \
-      osmium-tool \
+      osmium-tool xz-utils \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /build/generator_tool /build/mwm_diff_tool /build/world_roads_builder_tool \
      /build/volt_routing_bench /build/volt_search_bench /opt/voltmaps/bin/

@@ -90,8 +90,11 @@ def cdn_size(version, name):
         return int(r.headers.get("Content-Range", "/0").rsplit("/", 1)[1])
 
 
-def compare_sections(rid, sec, old):
-    """Sections of the previous release that disappeared or shrank by more than SHRINK_LIMIT."""
+def compare_sections(rid, sec, old, allow_shrink=()):
+    """Sections of the previous release that disappeared or shrank by more than SHRINK_LIMIT.
+
+    allow_shrink names sections a known generator change makes smaller (cross_mwm after the leaps of tertiary or
+    better roads only, 75-81 % smaller): they may shrink, never vanish."""
     problems = []
     for tag, size in sorted(old.items()):
         if size < SHRINK_MIN_BYTES:
@@ -99,12 +102,12 @@ def compare_sections(rid, sec, old):
         now = sec.get(tag, 0)
         if now == 0:
             problems.append(f"{rid}: section {tag} gone (was {size} bytes in the previous release)")
-        elif now < size * SHRINK_LIMIT:
+        elif now < size * SHRINK_LIMIT and tag not in allow_shrink:
             problems.append(f"{rid}: section {tag} {now} bytes, {size} in the previous release")
     return problems
 
 
-def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=False, previous=None, expect=()):
+def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=False, previous=None, expect=(), allow_shrink=()):
     problems = []
     with open(os.path.join(release, "countries.json")) as f:
         countries = json.load(f)
@@ -157,7 +160,7 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
         old_path = os.path.join(previous, rid + ".mwm") if previous else None
         if old_path and os.path.exists(old_path):
             compared += 1
-            problems += compare_sections(rid, sec, mwm_sections(old_path))
+            problems += compare_sections(rid, sec, mwm_sections(old_path), allow_shrink)
         if rid in WORLD and sec.get("version"):
             # The app reads the version of the World it ships inside the file: another day than "v" shows it
             # out of date at first start (set_mwm_date.py moves it).
@@ -273,6 +276,11 @@ def main(argv=None):
         help="previous release directory: refuse a region whose section vanished or lost more than half its size",
     )
     ap.add_argument(
+        "--allow_shrink",
+        default="",
+        help="comma-separated sections allowed to shrink (never to vanish) after a documented generator change",
+    )
+    ap.add_argument(
         "--expect",
         default="",
         help="comma-separated extra sections every region must have (volt_tags,feature_to_osm)",
@@ -280,7 +288,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     expect = [t for t in args.expect.split(",") if t]
     problems = check(
-        args.release, args.base, args.pubkey, args.cdn, only_served=args.only_served, previous=args.previous, expect=expect
+        args.release, args.base, args.pubkey, args.cdn, only_served=args.only_served, previous=args.previous, expect=expect,
+        allow_shrink=[t for t in args.allow_shrink.split(",") if t],
     )
     for p in problems:
         print("ERROR", p)

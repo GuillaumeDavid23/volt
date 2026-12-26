@@ -628,7 +628,7 @@ void Processor::Search(SearchParams params)
     // A category word anywhere ("wc lillers"): the map results match it by their type.
     bool const categoryWord = !m_preferredTypes.empty();
     m_emitter.SetMerger([query = params.m_query, pivot, places, addresses, hasPlaces, hasAddresses, category,
-                         categoryWord](Results & results)
+                         categoryWord, categoryTypes = m_preferredTypes](Results & results)
     {
       volt::PromoteTownsNamedAsTyped(query, results, pivot);
       if (!category)
@@ -638,7 +638,7 @@ void Processor::Search(SearchParams params)
         if (!*places)
           *places =
               volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 2 * volt::kMaxPlacesInNamedTown);
-        volt::MergePlaces(query, **places, pivot, results, categoryWord);
+        volt::MergePlaces(query, **places, pivot, results, categoryWord, categoryTypes);
       }
       if (hasAddresses)
       {

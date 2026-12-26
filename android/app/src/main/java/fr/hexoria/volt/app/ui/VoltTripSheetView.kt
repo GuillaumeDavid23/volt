@@ -211,7 +211,7 @@ object VoltTripSheetView {
             )
         }
         energy.text = listOfNotNull(
-            VoltRouteCost.energyText(ctx, option.energyCost),
+            energyCost(ctx, option),
             input.tollPriced ?: tollShort(ctx, option.toll),
         ).joinToString(SEP)
         energy.setOnClickListener { actions.setPrices() }
@@ -222,6 +222,16 @@ object VoltTripSheetView {
             bindEnergy(block, PrepEnergy.of(sheet, departureSoc(input), input.nowMs), input, actions)
         }
         block?.let { bindTopUp(it, input, actions) }
+    }
+
+    /** With charges, what the drive uses is not what is paid at the chargers: the words tell them apart. */
+    private fun energyCost(ctx: Context, option: TripOption): String {
+        val known = option.energyCost as? Money.Known
+        return if (known == null || option.stopCount == 0) {
+            VoltRouteCost.energyText(ctx, option.energyCost)
+        } else {
+            ctx.getString(R.string.volt_trip_energy_used, VoltRouteCost.euros(ctx, known.eur))
+        }
     }
 
     private fun departureSoc(input: Input): Double? = if (input.assumingFull) {
@@ -457,15 +467,23 @@ object VoltTripSheetView {
             isVisible = lines.isNotEmpty()
             text = lines.joinToString("\n")
         }
-        details.findViewById<TextView>(R.id.volt_trip_prices).text = listOfNotNull(
-            input.tollDetail,
-            ctx.getString(if (input.pricesOwn) R.string.volt_trip_prices_own else R.string.volt_trip_prices_indicative),
-        ).joinToString(SEP)
+        details.findViewById<TextView>(R.id.volt_trip_prices).text = prices(ctx, input, option)
         details.findViewById<View>(R.id.volt_trip_set_prices).setOnClickListener { actions.setPrices() }
         details.findViewById<MaterialButton>(R.id.volt_trip_check_availability).apply {
             isVisible = option?.stops?.isNotEmpty() == true
             setOnClickListener { actions.checkAvailability(it) }
         }
+    }
+
+    /** What the amounts count, then where the prices come from. */
+    private fun prices(ctx: Context, input: Input, option: TripOption?): String {
+        val used = option?.takeIf { it.stopCount > 0 && it.energyCost is Money.Known }
+            ?.let { ctx.getString(R.string.volt_trip_energy_used_note) }
+        val source = listOfNotNull(
+            input.tollDetail,
+            ctx.getString(if (input.pricesOwn) R.string.volt_trip_prices_own else R.string.volt_trip_prices_indicative),
+        ).joinToString(SEP)
+        return listOfNotNull(used, source).joinToString("\n")
     }
 
     private fun bindTimeline(details: View, input: Input, actions: Actions) {

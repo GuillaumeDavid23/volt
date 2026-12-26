@@ -27,7 +27,8 @@ Result MakeResult(ScoredPlace const & place);
 
 // Score of a native result with the Places scoring (text match of name and address, distance penalty).
 double ScoreNativeResult(Result const & result, std::vector<std::string> const & queryTokens,
-                         std::optional<m2::PointD> const & pivot, std::optional<TownReading> const & town = {});
+                         std::optional<m2::PointD> const & pivot, std::optional<TownReading> const & town = {},
+                         std::vector<uint32_t> const & categoryTypes = {});
 
 // Towns whose whole name is the query go first, in the engine's order, when the query is a commune of the national
 // index: "Eu" is the town, not « European Netherlands », and "Ham" the Somme town before Hamburg. A name only
@@ -43,9 +44,11 @@ void PromoteTownsNamedAsTyped(std::string const & query, Results & results,
 size_t constexpr kMaxTypedCommunes = 2;
 void AddTypedCommunes(std::string const & query, std::optional<m2::PointD> const & pivot, Results & results);
 
-// category: the query names a category ("wc lillers"), whose map results match by their type, not their name.
+// category: the query names a category ("wc lillers"), whose map results match by their type, not their name;
+// categoryTypes: the types of that category, whose map results the category's words then name.
 void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,
-                 std::optional<m2::PointD> const & pivot, Results & results, bool category = false);
+                 std::optional<m2::PointD> const & pivot, Results & results, bool category = false,
+                 std::vector<uint32_t> const & categoryTypes = {});
 // Address pack results (docs/volt/ADDRESS_PACK_FORMAT.md): only a found house number whose street and commune
 // explain the query is merged, first, unless a native result already sits on that address. A street match without
 // its number is left to the native search, which knows the streets.

@@ -296,7 +296,8 @@ double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std:
         s = 1.0;
       else if (q.size() >= 2 && t.starts_with(q))
         s = 0.9;
-      else if (q.size() >= 4)
+      // A typing error changes a letter or two, it does not make another word: "gare" is no « garage ».
+      else if (q.size() >= 4 && (q.size() > t.size() ? q.size() - t.size() : t.size() - q.size()) <= 1)
       {
         s = JaroWinkler(q, t);
         if (s < kMinTokenSimilarity)
@@ -1072,9 +1073,11 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
   }
   // The places of the category asked for, by their category: « Parking de la mairie » is not a town hall.
   std::set<std::pair<std::string, std::string>> ofCategoryAsked;
+  std::set<std::string> askedLabels;
   for (auto & sp : SearchGeneric(packs, folded, pivot, maxResults))
   {
     ofCategoryAsked.emplace(sp.m_region, sp.m_place.m_stableId);
+    askedLabels.insert(sp.m_place.m_label);
     all.push_back(std::move(sp));
   }
   bool townNamed = false;
@@ -1195,6 +1198,10 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
     if (sp.m_doubtfulPosition)
       sp.m_score *= kDoubtfulPositionFactor;
     if (OnlyTownMatched(folded, sp.m_place))
+      sp.m_score *= kWeakCategoryFactor;
+    // Only a category asked ("gare vienne"): a place of another one is named after it, it is not one (« Pharmacie
+    // de la Gare »).
+    else if (!askedLabels.empty() && askedLabels.count(sp.m_place.m_label) == 0)
       sp.m_score *= kWeakCategoryFactor;
   }
   // Equal scores (the town's places of one kind share their scores out): the nearest first.

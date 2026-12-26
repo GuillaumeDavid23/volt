@@ -148,6 +148,7 @@ class VoltTesterScreenTest {
             assertEquals(CODE, code.text.toString())
             assertFalse(VoltTesters.enrolled(app))
         } finally {
+            finishTesterWork()
             VoltTesters.client = real
             http.stop(0)
         }

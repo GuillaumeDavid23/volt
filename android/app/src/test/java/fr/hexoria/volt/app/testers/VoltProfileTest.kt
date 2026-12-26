@@ -82,6 +82,7 @@ class VoltProfileTest {
 
     @After
     fun stop() {
+        finishTesterWork()
         server?.destroy()
         server?.waitFor(5, TimeUnit.SECONDS)
         VoltTesters.client = before

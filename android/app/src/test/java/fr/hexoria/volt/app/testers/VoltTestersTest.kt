@@ -36,6 +36,7 @@ import java.io.File
 import java.net.InetSocketAddress
 import java.util.Collections
 import javax.crypto.KeyGenerator
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -64,6 +65,11 @@ class VoltTestersTest {
         app,
         TesterAccess("d-1", "key-1", TesterProfile("Paul", channel, setOf(7L), emptyList()), user),
     )
+
+    @After
+    fun leaveNothingRunning() {
+        finishTesterWork()
+    }
 
     @Test
     fun joiningSharesNothingByItself() {
@@ -390,8 +396,7 @@ class VoltTestersTest {
         VoltUpdates.prefs(app).login = "phone"
         serving({ gone() }) { asked ->
             VoltTesters.verify(app)
-            VoltTesters.background({}) {}
-            shadowOf(Looper.getMainLooper()).idle()
+            waitForTesters()
             assertEquals(emptyList<String>(), asked)
         }
     }
@@ -468,6 +473,7 @@ class VoltTestersTest {
         try {
             block(asked)
         } finally {
+            finishTesterWork()
             VoltTesters.client = real
             http.stop(0)
         }
@@ -483,11 +489,7 @@ class VoltTestersTest {
     }
 
     /** All that the tester thread had to do is done, with what it posted to the main one. */
-    private fun waitForTesters() {
-        var done = false
-        VoltTesters.background({}) { done = true }
-        waitFor { done }
-    }
+    private fun waitForTesters() = assertTrue(finishTesterWork())
 
     private fun sharing(user: UserProfile? = null) {
         enrol(user = user)

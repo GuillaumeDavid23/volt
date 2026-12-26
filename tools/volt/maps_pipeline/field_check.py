@@ -6,7 +6,8 @@ Reads the extract with pyosmium, independently of the generator, and checks each
   in the map, through the region's .osm2ft;
 - volt_tags: a car road of the map that carries the key in OSM carries it in the volt_tags section;
 - road nodes: a signal, stop, crossing... of a car road of the map is in volt_tags, matched by position;
-- speedcams: speed cameras are not features but entries of the speedcams section (a camera off any road is dropped);
+- speedcams: speed cameras are not features but entries of the speedcams section; only cameras within 20 m of a car
+  road of the map are expected (the generator drops the others);
 - relations: lane connectivity, destination signs and conditional turn restrictions are kept on their from way.
 
 Usage: field_check.py --osm <region>.pbf --mwm <region>.mwm [--osm2ft <region>.mwm.osm2ft] [--out report.tsv]
@@ -18,6 +19,7 @@ the classificator does not know).
 
 import argparse
 import collections
+import math
 import struct
 import sys
 
@@ -176,6 +178,20 @@ class Field:
         return self.kept / self.osm if self.osm else 1.0
 
 
+CAMERA_MAX_M = 20.0
+
+
+def segment_distance_m(lat, lon, a, b):
+    """Distance in metres from a point to segment a-b (lat, lon), flat earth: fine at camera scale."""
+    kx, ky = math.cos(math.radians(lat)) * 111320.0, 110540.0
+    ax, ay = (a[1] - lon) * kx, (a[0] - lat) * ky
+    bx, by = (b[1] - lon) * kx, (b[0] - lat) * ky
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    t = 0.0 if length == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / length))
+    return math.hypot(ax + t * dx, ay + t * dy)
+
+
 def check(osm_path, mwm_path, osm2ft_path):
     import osmium
 
@@ -203,15 +219,39 @@ def check(osm_path, mwm_path, osm2ft_path):
             fields[name] = Field(name, kind)
         return fields[name]
 
-    # Pass 1: the nodes of the map's car roads (nodes come before ways in the extract, hence two passes).
+    # Pass 1: the nodes of the map's car roads (nodes come before ways in the extract, hence two passes), and how far
+    # each camera is from them: the generator keeps a camera only within CAMERA_MAX_M of a road of the map
+    # (CamerasInfoCollector::kMaxDistFromCameraToClosestSegmentMeters), so one farther away is not expected.
     road_nodes = set()
+    cameras = {}
+
+    class Cameras(osmium.SimpleHandler):
+        def node(self, n):
+            if n.tags.get('highway') == 'speed_camera':
+                cameras[n.id] = [n.location.lat, n.location.lon, float('inf')]
+
+    Cameras().apply_file(osm_path)
+    grid = collections.defaultdict(list)
+    for c in cameras.values():
+        grid[(int(c[0] * 100), int(c[1] * 100))].append(c)
 
     class Ways(osmium.SimpleHandler):
         def way(self, w):
-            if w.tags.get('highway') in CAR_ROADS and ('w', w.id) in present:
-                road_nodes.update(n.ref for n in w.nodes)
+            if w.tags.get('highway') not in CAR_ROADS or ('w', w.id) not in present:
+                return
+            road_nodes.update(n.ref for n in w.nodes)
+            if not cameras:
+                return
+            pts = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
+            for a, b in zip(pts, pts[1:]):
+                for gx in {int(a[0] * 100), int(b[0] * 100)}:
+                    for gy in {int(a[1] * 100), int(b[1] * 100)}:
+                        for dx in (-1, 0, 1):
+                            for dy in (-1, 0, 1):
+                                for c in grid.get((gx + dx, gy + dy), ()):
+                                    c[2] = min(c[2], segment_distance_m(c[0], c[1], a, b))
 
-    Ways().apply_file(osm_path)
+    Ways().apply_file(osm_path, locations=bool(cameras))
 
     class Fields(osmium.SimpleHandler):
         def presence(self, kind, obj):
@@ -221,7 +261,7 @@ def check(osm_path, mwm_path, osm2ft_path):
 
         def node(self, n):
             self.presence('n', n)
-            if n.tags.get('highway') == 'speed_camera':
+            if n.tags.get('highway') == 'speed_camera' and cameras[n.id][2] <= CAMERA_MAX_M:
                 cam_count[0] += 1
             if n.id in road_nodes:
                 for k, v in n.tags:

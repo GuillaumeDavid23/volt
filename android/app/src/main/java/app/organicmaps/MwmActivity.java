@@ -1273,7 +1273,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     {
       // VoltNav: the scale sits above the attribution, not on it.
       mMapController.updateBottomWidgetsOffset(offsetX, fr.hexoria.volt.app.VoltMapArea.rulerOffset(this, offsetY));
-      mMapController.updateMyPositionRoutingOffset(offsetY);
+      mMapController.updateMyPositionRoutingOffset(fr.hexoria.volt.app.VoltMapArea.carOffset(this, offsetY));
     }
   }
 

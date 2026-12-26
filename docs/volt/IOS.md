@@ -363,6 +363,14 @@ simulateur. Jamais essayé à une vraie borne.
 - Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas reconnue, et le coût d'une recharge
   n'est pas enregistré.
 
+Recharge proposée en roulant : mêmes réserves, et jamais essayée sur la route.
+
+- `PhoneEnRoute.kt` surveille l'arrivée avec `ChargeWatch` et cherche une borne avec `EnRouteChargePlanner`, comme Android :
+  rien tant que l'arrivée tient, une seule phrase dite, et « Continuer » respecté tant que rien n'empire.
+- La question s'affiche dans le panneau du guidage et, dans CarPlay, en alerte. « Ajouter l'arrêt » garde le guidage en
+  cours jusqu'à ce que l'itinéraire passant par la borne soit prêt (`AddVoltStopWhileFollowing`, déjà commun).
+- Pas repris : la même proposition pour le carburant, et le retour compté depuis la destination.
+
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 
 Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit

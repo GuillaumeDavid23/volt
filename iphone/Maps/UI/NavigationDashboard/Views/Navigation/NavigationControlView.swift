@@ -16,7 +16,11 @@ final class NavigationControlView: SolidTouchView {
   private let zoneLabel = UILabel()
   private let roadLabel = UILabel()
   private let chargeButton = UIButton(configuration: .tinted())
-  private lazy var notes = UIStackView(arrangedSubviews: [energyLabel, zoneLabel, roadLabel, chargeButton])
+  private lazy var notes = UIStackView(arrangedSubviews: [energyLabel, zoneLabel, roadLabel, chargeButton,
+                                                          proposalView])
+  /// The charge proposed when the battery falls short.
+  private let proposalView = TripAdviceView(identifier: "guidanceProposal")
+  private var proposalShown: [String]?
   private let moreButton = UIButton(type: .system)
   private let progressView = UIProgressView(progressViewStyle: .bar)
   private let commandsView = UIStackView()
@@ -124,6 +128,7 @@ final class NavigationControlView: SolidTouchView {
       label.accessibilityIdentifier = identifier
     }
     notes.setCustomSpacing(8, after: roadLabel)
+    notes.setCustomSpacing(8, after: chargeButton)
     chargeButton.configuration?.image = UIImage(systemName: "bolt.fill")
     chargeButton.configuration?.imagePadding = 8
     chargeButton.configuration?.baseForegroundColor = .linkBlue
@@ -335,6 +340,27 @@ final class NavigationControlView: SolidTouchView {
     let line = charge.isRunning ? VoltString("volt_prep_charging") : charge.offer.map(VoltTexts.offer)
     if chargeButton.configuration?.title != line { chargeButton.configuration?.title = line }
     if chargeButton.isHidden != (line == nil) { chargeButton.isHidden = line == nil }
+    updateProposal()
+  }
+
+  /// Only when its words change: a button must not go away under a finger.
+  private func updateProposal() {
+    let enRoute = VoltVehicles.shared.enRoute
+    let proposal = enRoute.proposal
+    let words = proposal.map { [VoltTexts.title($0), VoltTexts.detail($0), $0.station?.id ?? ""] }
+    guard words != proposalShown else { return }
+    proposalShown = words
+    guard let proposal, let words else { return proposalView.show(nil, status: nil, tone: .plain, choices: []) }
+    let add = TripAdviceView.Choice(title: VoltString("volt_a6_add_stop"), isMain: true) { [weak self] in
+      enRoute.add(proposal)
+      self?.updateProposal()
+    }
+    let goOn = TripAdviceView.Choice(title: VoltString("volt_a6_go_on")) { [weak self] in
+      enRoute.goOn()
+      self?.updateProposal()
+    }
+    proposalView.show(words[0], status: words[1], tone: proposal.isRisk ? .warning : .plain,
+                      choices: proposal.station == nil ? [goOn] : [add, goOn])
   }
 
   private func updateVoiceButton() {

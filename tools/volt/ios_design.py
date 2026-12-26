@@ -333,6 +333,10 @@ volt_prep_target volt_prep_time_hours volt_prep_time_left volt_prep_time_left_es
 volt_prep_update_level volt_replan_charge_more volt_replan_check_trip volt_replan_close volt_replan_direct
 volt_replan_fewer volt_replan_infeasible volt_replan_keep volt_replan_new volt_replan_next volt_replan_ok
 volt_replan_remove volt_replan_title volt_replan_update volt_resume_charge_started volt_resume_charge_target
+volt_a6_ask_backup volt_a6_ask_comfort volt_a6_ask_comfort_stop volt_a6_ask_no_station volt_a6_ask_risk
+volt_a6_ask_risk_stop volt_a6_ask_station volt_a6_ask_station_stop volt_a6_go_on volt_a6_say_comfort
+volt_a6_say_comfort_stop volt_a6_say_risk volt_a6_say_risk_none volt_a6_stop_added volt_a6_stop_adding
+volt_a6_stop_not_added volt_a6_stop_partly_added volt_nav_next_km
 """.split()
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",

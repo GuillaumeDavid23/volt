@@ -17,12 +17,14 @@ struct CarPlayNews {
   /// Asked once for each stop.
   private var hasAsked = false
   private var offered: String?
+  /// Whether the charge proposed was a real risk; nil without one.
+  private var proposedRisk: Bool?
   private var busyUntil = Date.distantPast
 
   /// Null most of the time.
   mutating func next(_ garage: VoltVehicles, now: Date = Date()) -> CPNavigationAlert? {
     guard now >= busyUntil,
-          let alert = arrival(garage) ?? stop(garage.charge) ?? driving(garage) ?? zone(garage) ?? event(garage)
+          let alert = charge(garage) ?? arrival(garage) ?? stop(garage.charge) ?? driving(garage) ?? zone(garage) ?? event(garage)
     else { return nil }
     busyUntil = now.addingTimeInterval(alert.duration)
     return alert
@@ -33,6 +35,24 @@ struct CarPlayNews {
     else { return nil }
     warnedArrival = arrival.kind
     return CarPlayEnergy.warning(arrival)
+  }
+
+  /// What became of the stop accepted, or a charge to add. Asked again only when the car may no longer arrive.
+  private mutating func charge(_ garage: VoltVehicles) -> CPNavigationAlert? {
+    if let notice = garage.enRoute.takeNoticeForCar() { return Self.alert(VoltTexts.notice(notice), nil) }
+    guard let proposal = garage.enRoute.proposal else {
+      proposedRisk = nil
+      return nil
+    }
+    guard proposedRisk == nil || proposal.isRisk && proposedRisk == false else { return nil }
+    proposedRisk = proposal.isRisk
+    // It says the arrival too.
+    if let kind = garage.arrival?.kind, kind.ordinal > warnedArrival.ordinal { warnedArrival = kind }
+    let goOn = CPAlertAction(title: VoltString("volt_a6_go_on"), style: .cancel) { _ in garage.enRoute.goOn() }
+    let add = CPAlertAction(title: VoltString("volt_a6_add_stop"), style: .default) { _ in garage.enRoute.add(proposal) }
+    return CPNavigationAlert(titleVariants: [VoltTexts.title(proposal)], subtitleVariants: [VoltTexts.detail(proposal)],
+                             image: nil, primaryAction: proposal.station == nil ? goOn : add,
+                             secondaryAction: proposal.station == nil ? nil : goOn, duration: Constants.question)
   }
 
   private mutating func stop(_ charge: VoltCharge) -> CPNavigationAlert? { question(charge) ?? offer(charge) }

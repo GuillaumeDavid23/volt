@@ -343,6 +343,9 @@ class PhoneCharge internal constructor(
 
     // At a stop of the route
 
+    /** The level known is the one before a charge: under way, about to begin, or whose end was not told yet. */
+    internal val isAtCharge: Boolean get() = isRunning || asked is LevelWatch.Ask.AfterCharge || reached() != null && !recorded
+
     /** The charger of the route the car has reached and not left yet, unless it has charged there. */
     val offer: PhoneChargeOffer?
         get() {

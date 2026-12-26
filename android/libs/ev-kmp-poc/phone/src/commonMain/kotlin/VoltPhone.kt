@@ -96,6 +96,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private var traffic: PhoneTraffic? = null
     private var assist: PhoneAssist? = null
     private var alerts: PhoneAlerts? = null
+    private var enRoute: PhoneEnRoute? = null
     private var announcer: PhoneAnnouncer? = null
     private var tripKm = 0.0
     private var estimateSavedAtMs = 0L
@@ -150,6 +151,10 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     fun alertsOn(map: PhoneMap, speaker: PhoneSpeaker): PhoneAlerts =
         PhoneAlerts(this, map, announcer(speaker), clock).also { alerts = it }
 
+    /** The charges proposed while driving, said by the same voice. */
+    fun enRouteOn(map: PhoneMap, charging: PhoneCharging, adder: PhoneStopAdder, speaker: PhoneSpeaker): PhoneEnRoute =
+        PhoneEnRoute(this, map, charging, adder, announcer(speaker), clock).also { enRoute = it }
+
     /** The reports of a tester. */
     fun reportsOn(map: PhoneMap, testers: PhoneTesters): PhoneTesterReports =
         PhoneTesterReports(this, testers, map, clock)
@@ -168,6 +173,8 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
 
     /** As the router displays it, null before it does. */
     internal fun remainingKm(): Double? = resume?.remainingKm
+
+    internal val isAtCharge: Boolean get() = charge?.isAtCharge == true
 
     internal fun liveTripId(): String? = resume?.liveTripId()
 
@@ -503,6 +510,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         corridor = flat?.let(RouteCorridor::fromFlat)
         traffic?.routeBuilt(flat)
         assist?.routeBuilt()
+        enRoute?.routeBuilt()
         VoltVehicle.routeChanged()
         if (!navigating) VoltVehicle.setDeparture(clock())
         if (corridor == null) charging?.closed(navigating)
@@ -524,6 +532,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         traffic?.stopped()
         assist?.stopped()
         alerts?.stopped()
+        enRoute?.stopped()
     }
 
     /** Energy of the route being prepared; null without a vehicle, a route or the figures it takes. */

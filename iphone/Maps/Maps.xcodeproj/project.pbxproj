@@ -771,6 +771,7 @@
 		F0170A7100000000000000AE /* VoltCharge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AD /* VoltCharge.swift */; };
 		F0170A7100000000000000B0 /* ChargeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AF /* ChargeView.swift */; };
 		F0170A7100000000000000B2 /* VoltChargeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000B1 /* VoltChargeTests.swift */; };
+		F0170A7100000000000000B4 /* VoltEnRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000B3 /* VoltEnRoute.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2028,6 +2029,7 @@
 		F0170A7100000000000000AD /* VoltCharge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltCharge.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000AF /* ChargeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeView.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000B1 /* VoltChargeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltChargeTests.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000B3 /* VoltEnRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltEnRoute.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4415,6 +4417,7 @@
 				F0170A710000000000000036 /* VoltRouteMap.swift */,
 				F0170A710000000000000034 /* VoltChargingTexts.swift */,
 				F0170A710000000000000032 /* VoltCharging.swift */,
+				F0170A7100000000000000B3 /* VoltEnRoute.swift */,
 				F0170A7100000000000000AD /* VoltCharge.swift */,
 				F0170A710000000000000048 /* VoltRefuelTexts.swift */,
 				F0170A710000000000000046 /* VoltRefuel.swift */,
@@ -5040,6 +5043,7 @@
 				F0170A710000000000000037 /* VoltRouteMap.swift in Sources */,
 				F0170A710000000000000035 /* VoltChargingTexts.swift in Sources */,
 				F0170A710000000000000033 /* VoltCharging.swift in Sources */,
+				F0170A7100000000000000B4 /* VoltEnRoute.swift in Sources */,
 				F0170A7100000000000000AE /* VoltCharge.swift in Sources */,
 				F0170A710000000000000029 /* CarPlayEnergy.swift in Sources */,
 				F0170A710000000000000026 /* VoltScreens.swift in Sources */,

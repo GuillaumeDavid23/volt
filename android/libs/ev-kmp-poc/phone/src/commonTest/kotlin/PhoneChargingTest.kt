@@ -441,6 +441,128 @@ class PhoneChargingTest {
         VoltVehicle.setNavigating(false)
     }
 
+    // A charge added while driving
+
+    private class Adder : PhoneStopAdder {
+        val asked = ArrayList<Pair<PhoneStop, Int>>()
+        var takes = true
+        var state = PhoneAdding.NONE
+
+        override fun addWhileDriving(stop: PhoneStop, place: Int): Boolean {
+            asked += stop to place
+            state = if (takes) PhoneAdding.BUILDING else PhoneAdding.FAILED
+            return takes
+        }
+
+        override fun adding() = state
+    }
+
+    private class Voice : PhoneSpeaker {
+        val said = ArrayList<String>()
+
+        override fun isOn() = true
+
+        override fun isSpeaking() = false
+
+        override fun metersToTurn() = 5_000.0
+
+        override fun speak(text: String) {
+            said += text
+        }
+    }
+
+    private lateinit var enRoute: PhoneEnRoute
+    private val adder = Adder()
+    private val voice = Voice()
+    private val notices = ArrayList<PhoneAddNotice>()
+
+    /** A trip of 200 km left with enough, whose driver then reads [level] on the dashboard. */
+    private fun shortOf(level: Int): Road = road(200, 100).apply {
+        settle()
+        assertEquals(PhonePlanState.READY, charging.plan.state)
+        assertEquals(emptyList(), stops)
+        phone.setNavigating(true)
+        enRoute = phone.enRouteOn(this, charging, adder, voice)
+        enRoute.words = { if (it.station == null) "none" else "in ${it.km}" }
+        enRoute.onNotice = { notices += it }
+        drive(1, from = 0.0)
+        assertNull(enRoute.proposal)
+        phone.enterLevel(level)
+    }
+
+    /** At 90 km/h, a position every five seconds. */
+    private fun Road.drive(minutes: Int, from: Double): Double {
+        var at = from
+        repeat(minutes * 12) {
+            now += 5_000
+            at += 0.125
+            enRoute.follow(km - at, (km - at) * 40, at / km * 100, 25.0)
+            settle()
+        }
+        return at
+    }
+
+    @Test
+    fun aChargeIsProposedOnceTheArrivalStaysShort() {
+        val road = shortOf(35)
+        val at = road.drive(5, from = 0.125 * 12)
+        val asked = assertNotNull(enRoute.proposal)
+        val station = assertNotNull(asked.station)
+        assertTrue(asked.isRisk && !asked.isAtStop)
+        assertTrue(asked.km + at <= 200 && asked.chargeS > 0 && asked.arrivalPercent > asked.percentWithout)
+        assertEquals(1, voice.said.size, "${voice.said}")
+        enRoute.add(assertNotNull(enRoute.proposal))
+        assertNull(enRoute.proposal)
+        assertTrue(enRoute.isAdding)
+        assertEquals(listOf(station.id to 0), adder.asked.map { (stop, place) -> stop.station.id to place })
+        road.drive(1, at)
+        assertEquals(listOf(PhoneAddNotice.ADDING), notices, "The present route goes on meanwhile")
+        road.addStop(adder.asked.single().first)
+        road.build()
+        road.settle()
+        adder.state = PhoneAdding.ADDED
+        road.drive(5, at)
+        assertEquals(listOf(PhoneAddNotice.ADDING, PhoneAddNotice.ADDED), notices)
+        assertEquals(1, road.charging.chargesAhead())
+        assertTrue(road.charging.chargeAheadS() > 0)
+        assertNull(enRoute.proposal, "The car reaches the stop")
+    }
+
+    @Test
+    fun goingOnIsRespectedUntilItGetsWorse() {
+        val road = shortOf(35)
+        val at = road.drive(5, from = 1.5)
+        enRoute.goOn()
+        val then = road.drive(5, at)
+        assertNull(enRoute.proposal)
+        road.phone.enterLevel(20)
+        road.drive(3, then)
+        assertNotNull(enRoute.proposal)
+    }
+
+    @Test
+    fun aChargerThatCannotBeAddedIsNotProposedAgain() {
+        val road = shortOf(60)
+        adder.takes = false
+        val at = road.drive(5, from = 1.5)
+        val first = assertNotNull(enRoute.proposal?.station).id
+        enRoute.add(assertNotNull(enRoute.proposal))
+        assertFalse(enRoute.isAdding)
+        assertEquals(listOf(PhoneAddNotice.ADDING, PhoneAddNotice.NOT_ADDED), notices)
+        road.drive(2, at)
+        assertTrue(assertNotNull(enRoute.proposal?.station).id != first)
+        road.phone.setNavigating(false)
+        assertNull(enRoute.proposal)
+    }
+
+    @Test
+    fun nothingIsProposedWithEnoughBattery() {
+        val road = shortOf(95)
+        road.drive(5, from = 1.5)
+        assertNull(enRoute.proposal)
+        assertEquals(emptyList(), voice.said)
+    }
+
     @Test
     fun theNearestChargersComeByDistanceWithWhatTheCarGetsThere() {
         val road = road(60, level = 30)

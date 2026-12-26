@@ -28,9 +28,22 @@
 static_assert(static_cast<int>(df::VehicleEnergy::Electric) == VoltVehicleEnergyElectric);
 static_assert(static_cast<int>(df::VehicleEnergy::Thermal) == VoltVehicleEnergyThermal);
 static_assert(static_cast<int>(df::VehicleEnergy::Hybrid) == VoltVehicleEnergyHybrid);
+static_assert(static_cast<int>(RoutingManager::VoltStopStatus::Building) == VoltStopStatusBuilding);
+static_assert(static_cast<int>(RoutingManager::VoltStopStatus::Added) == VoltStopStatusAdded);
+static_assert(static_cast<int>(RoutingManager::VoltStopStatus::Failed) == VoltStopStatusFailed);
 
 namespace
 {
+RouteMarkData MakeStop(CLLocationCoordinate2D coordinate, NSString * title, NSString * subtitle)
+{
+  RouteMarkData point;
+  point.m_pointType = RouteMarkType::Intermediate;
+  point.m_position = mercator::FromLatLon(coordinate.latitude, coordinate.longitude);
+  point.m_title = title.UTF8String;
+  point.m_subTitle = subtitle.UTF8String;
+  return point;
+}
+
 NSData * ToData(std::vector<double> const & values)
 {
   return [NSData dataWithBytes:values.data() length:values.size() * sizeof(double)];
@@ -214,13 +227,22 @@ NSArray<NSString *> * ToStrings(std::vector<std::string> const & values)
 
 - (void)addVoltStopAt:(CLLocationCoordinate2D)coordinate title:(NSString *)title subtitle:(NSString *)subtitle
 {
-  RouteMarkData point;
-  point.m_pointType = RouteMarkType::Intermediate;
-  point.m_position = mercator::FromLatLon(coordinate.latitude, coordinate.longitude);
-  point.m_title = title.UTF8String;
-  point.m_subTitle = subtitle.UTF8String;
-  GetFramework().GetRoutingManager().AddRoutePoint(std::move(point),
+  GetFramework().GetRoutingManager().AddRoutePoint(MakeStop(coordinate, title, subtitle),
                                                    routing::RoutingOptions::LoadRouteOptimizationFromSettings());
+}
+
+- (BOOL)addVoltStopWhileDrivingAt:(CLLocationCoordinate2D)coordinate
+                            title:(NSString *)title
+                         subtitle:(NSString *)subtitle
+                            place:(NSInteger)place
+{
+  return GetFramework().GetRoutingManager().AddVoltStopWhileFollowing(MakeStop(coordinate, title, subtitle),
+                                                                      static_cast<size_t>(place));
+}
+
+- (VoltStopStatus)voltStopStatus
+{
+  return static_cast<VoltStopStatus>(GetFramework().GetRoutingManager().GetVoltStopStatus());
 }
 
 + (MWMRoutePoint *)voltDestinationAt:(CLLocationCoordinate2D)coordinate title:(NSString *)title

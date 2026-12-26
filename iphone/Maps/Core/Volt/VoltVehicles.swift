@@ -40,6 +40,8 @@ final class VoltVehicles: NSObject, ObservableObject {
   let traffic: VoltTraffic
   /// The danger zones and the driving alerts.
   let driving: VoltDriving
+  /// The charges proposed while driving.
+  let enRoute: VoltEnRoute
   /// The profile and the tester programme.
   let testers: VoltTesters
   /// The reports of a tester, and the moments marked while driving.
@@ -88,6 +90,7 @@ final class VoltVehicles: NSObject, ObservableObject {
                           testers: testers)
     driving = VoltDriving(assist: core.assistOn(map: roads, speaker: speaker),
                           alerts: core.alertsOn(map: map, speaker: speaker), defaults: defaults)
+    enRoute = VoltEnRoute(core: core.enRouteOn(map: map, charging: charging, adder: map, speaker: speaker))
     firstRun = VoltFirstRun(facts: { [core, testers] in
       EvFirstRunFacts(hasVehicle: !core.vehicles.isEmpty, hasMaps: VoltMapStorage.hasMapHere(),
                       testersOpen: !testers.core.isEnrolled)
@@ -357,6 +360,7 @@ extension VoltVehicles: MWMLocationObserver {
       let left = RoutingManager.routingManager.voltRemaining
       traffic.follow(left)
       driving.follow(location, left)
+      enRoute.follow(left, speed: location.speed)
     }
     core.moved(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
                speedMps: location.speed, accuracyM: location.horizontalAccuracy,

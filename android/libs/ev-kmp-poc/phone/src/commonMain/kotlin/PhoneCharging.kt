@@ -189,7 +189,6 @@ class PhoneCharging internal constructor(
 
     /** The figures of the check on the route really built, once it is there. */
     private fun stops(plan: ChargePlan, check: PlanCheckResult?): List<PhoneStop> {
-        val now = clock()
         val tariffs = TariffDefaults.filled(phone.selected?.tariffs ?: EnergyTariffs())
         val isDrivers = driverStop()
         return plan.stops.map { stop ->
@@ -204,14 +203,17 @@ class PhoneCharging internal constructor(
                 leg?.chargeTimeS ?: stop.chargeTimeS,
                 profile().usableCapacityKwh,
                 tariffs.publicDcEurPerKwh?.value,
-                PhoneReport(
-                    AvailabilityPolicy.explain(reports?.stations?.get(id), reports != null, now, km * S_PER_KM),
-                    now,
-                ),
+                report(id, km),
                 leg?.let { reached -> check.legs.takeWhile { it !== reached }.sumOf { it.driveS + it.chargeTimeS } + reached.driveS },
                 isDrivers(stop),
             )
         }
+    }
+
+    /** What the last report says of a charger [km] ahead. */
+    internal fun report(id: String, km: Double): PhoneReport {
+        val now = clock()
+        return PhoneReport(AvailabilityPolicy.explain(reports?.stations?.get(id), reports != null, now, km * S_PER_KM), now)
     }
 
     // What the driver asks
@@ -350,6 +352,35 @@ class PhoneCharging internal constructor(
                 done(result.takeIf { isSame })
             }
         }
+    }
+
+    // A charge added while driving
+
+    /** Chargers taken off for this destination. */
+    internal val excluded: Set<String> get() = choices.excluded.toSet()
+
+    /** The chargers along a route with their last report, to call in the background. */
+    internal fun marked(now: Long): (RouteCorridor) -> List<StationOnRoute> {
+        val index = chargers
+        val known = reports
+        return { route ->
+            val along = index?.let { route.stationsAlong(it.index) }.orEmpty()
+            known?.mark(along, now) ?: along
+        }
+    }
+
+    /** The levels shown before leaving, when they were made for this route with the real level. */
+    internal fun seenBeforeLeaving(route: RouteCorridor): (Boolean) -> Double? {
+        val legs = lastCheck?.legs.orEmpty()
+        val isSame = legs.isNotEmpty() && TripPreparation.sameRoute(legs.last().endKm, route.lengthKm)
+        if (!isSame || assumeFullFor != null && assumeFullFor == finish()) return { null }
+        return { atStop -> (if (atStop) legs.first() else legs.last()).socArrival }
+    }
+
+    /** VoltNav's own stop about to be put on the route followed. */
+    internal fun planned(stop: ChargeStop) {
+        val station = stop.stationOnRoute.station
+        autos = autos.filterNot { it.id == station.id } + Auto(station.lat, station.lon, stop)
     }
 
     private fun follow(stops: List<ChargeStop>) {
@@ -651,7 +682,7 @@ class PhoneCharging internal constructor(
         )
     }
 
-    private fun priced(prefs: PlannerPreferences) =
+    internal fun priced(prefs: PlannerPreferences) =
         prefs.copy(pricing = pricing(phone.selected)).leavingAt(localTime(map.minuteOfWeek()))
 
     private fun start(corridor: RouteCorridor, hasOwnStops: Boolean) {
@@ -776,7 +807,7 @@ class PhoneCharging internal constructor(
     }
 
     /** Background: [along] with what the router says of [asked]; null when there is nothing to ask. */
-    private fun checked(along: List<StationOnRoute>, asked: List<StationOnRoute>): List<StationOnRoute>? {
+    internal fun checked(along: List<StationOnRoute>, asked: List<StationOnRoute>): List<StationOnRoute>? {
         if (asked.isEmpty()) return null
         val flat = map.access(StationAccess.encode(asked), StationAccess.BUDGET_S, StationAccess.BUDGET_S + WAIT_MARGIN_S)
         return StationAccess.apply(along, StationAccess.decode(asked, flat), asked.map { it.station.id }.toSet())
@@ -911,7 +942,7 @@ class PhoneCharging internal constructor(
         }
     }
 
-    private fun view(stop: ChargeStop) = PhoneStop(
+    internal fun view(stop: ChargeStop) = PhoneStop(
         stop,
         stop.stationOnRoute.routeKm.roundToInt(),
         stop.arrivalSocPercent.roundToInt(),

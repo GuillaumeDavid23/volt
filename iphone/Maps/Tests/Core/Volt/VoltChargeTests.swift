@@ -90,6 +90,7 @@ final class VoltChargeTests: XCTestCase {
   func testCarSaysNothingWithoutAQuestionNorACharger() {
     XCTAssertNil(charge.question)
     XCTAssertNil(charge.offer)
+    XCTAssertNil(garage.enRoute.proposal)
     var news = CarPlayNews()
     XCTAssertNil(news.next(garage))
   }

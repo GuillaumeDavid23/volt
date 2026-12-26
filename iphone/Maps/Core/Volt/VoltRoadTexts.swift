@@ -116,7 +116,7 @@ extension VoltTexts {
   }
 
   /// The voice reads French or, in any other language, the English texts of VoltNav.
-  private static var spokenLanguage: String {
+  static var spokenLanguage: String {
     MWMTextToSpeech.currentLanguage()?.code == "fr" ? "fr" : "en"
   }
 

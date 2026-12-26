@@ -61,17 +61,19 @@ Du 26/12/2026. « Machine de 4 cœurs » : 14 Go de mémoire, sans émulateur. �
 | `map_tests` et `generator_tests` ensemble | 175 s | 62 à 70 s |
 | Rejouer sans aucun changement | 5,8 s pour les tests de l'app et 24 s de style ; les suites C++ repartaient de zéro | 4,5 s, C++ compris |
 
+Toutes les suites C++ après une modification du moteur : 3 min 09 (`feature`), au-dessus de la cible de 3 min.
+
 `release` sans émulateur, sans aucun résultat acquis : 9 min (2 893 tests Kotlin et Java, 280 Python, 32 suites C++, 2 026 captures).
 
 ### CI
 
 | Tâche | Avant (médiane) | Après |
 |---|---|---|
-| Trajets sur émulateur, compilation comprise | 39,9 min | @E2E@ |
-| Démarrage et mise à jour sur émulateur | 6,9 min, l'un après l'autre | 5,9 min, en même temps |
-| Tests de l'app et d'Android Auto | 5,9 min | @APP@ |
-| Tests rapides et style | 3,1 min | 2,7 min |
-| Moteur C++, toutes les suites | 6,5 min | @CPP@ |
+| Trajets sur émulateur, compilation comprise | 39,9 min | 18,5 min : une compilation (4,1 min) puis quatre émulateurs en même temps, 8,5 à 14,3 min chacun |
+| Démarrage et mise à jour sur émulateur | 6,9 min, l'un après l'autre | 6,2 min, en même temps |
+| Tests de l'app et d'Android Auto | 5,9 min | 5,2 min, avec une centaine de tests de plus (montre, compteur de vitesse, assistant) |
+| Tests rapides et style | 3,1 min | 2,7 à 3,2 min : pas de gain |
+| Moteur C++, toutes les suites (`osm_auth_tests` échoue : le serveur d'essai d'OpenStreetMap coupe la connexion) | 6,5 min | 6,9 à 7,2 min : pas de gain, la compilation domine |
 
 ### Émulateur (PC, avant)
 

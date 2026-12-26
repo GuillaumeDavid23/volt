@@ -163,7 +163,10 @@ using namespace osm_auth_ios;
   [self enableTTSForTheFirstTime];
 
   if (![MapsAppDelegate isTestsEnvironment])
+  {
     [[iCloudSynchronizaionManager shared] start];
+    [[MWMVoltVehicles shared] start];
+  }
 
   // Launch URLs, user activities and quick actions arrive with the scene connection options in
   // MainSceneDelegate; launchOptions carries none of them for a scene-based app.

@@ -537,6 +537,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     self.type = routerType(rm.GetBestRouter(points.front().m_position, points.back().m_position));
 
   [[MWMMapViewControlsManager manager] onRouteRebuild];
+  [[MWMVoltVehicles shared] routeRequested];
   rm.BuildRoute();
 }
 

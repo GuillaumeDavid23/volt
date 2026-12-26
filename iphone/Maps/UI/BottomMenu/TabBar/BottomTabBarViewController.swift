@@ -52,10 +52,12 @@ class BottomTabBarViewController: UIViewController {
     if avaliableArea == .zero {
       return
     }
+    // The area only counts the search: the row of the vehicle is above it.
+    barView.vehicleRowHeight = traitCollection.verticalSizeClass == .compact ? 0 : HomeVehicleView.height
     let newFrame = CGRect(x: avaliableArea.minX,
-                          y: isHidden ? avaliableArea.minY + avaliableArea.height : avaliableArea.minY,
+                          y: isHidden ? avaliableArea.maxY : avaliableArea.minY - barView.vehicleRowHeight,
                           width: avaliableArea.width,
-                          height: avaliableArea.height)
+                          height: avaliableArea.height + barView.vehicleRowHeight)
     let alpha: CGFloat = isHidden ? 0 : 1
     if animated {
       UIView.animate(withDuration: AppConstants.defaultAnimationDuration,

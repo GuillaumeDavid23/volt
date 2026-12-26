@@ -44,6 +44,8 @@ final class SettingsBuilder: NSObject {
 
   @nonobjc static func build(_ screen: SettingsScreen) -> UIViewController {
     switch screen {
+    case .category(.garage, _):
+      return VoltScreens.garage()
     case .category(.about, _):
       return AboutController()
     case .category(let category, let highlight):

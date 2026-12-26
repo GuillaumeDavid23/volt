@@ -189,25 +189,43 @@ en restant cohérent avec Android.
 - Source unique : `volt_colors.xml` (jour et nuit) et les icônes `ic_volt_*` d'Android. `tools/volt/ios_design.py` les
   écrit dans l'app iPhone ; `--check` échoue dans `volt-ios.yaml` si l'iPhone a pris du retard.
 - Barre du bas (demande de Guillaume, 23/12) : celle d'Android, un champ « Où allez-vous ? » et un bouton de menu, dans une
-  carte. Les quatre icônes d'Organic Maps ont disparu ; « Mes lieux » et « À propos » sont dans le menu. Pas encore repris
-  d'Android : la ligne du véhicule et les raccourcis Domicile et Travail, car l'iPhone n'a ni garage ni adresses
-  enregistrées.
+  carte. Les quatre icônes d'Organic Maps ont disparu ; « Mes lieux » et « À propos » sont dans le menu. La ligne du
+  véhicule est arrivée avec le garage (26/12) ; pas encore les raccourcis Domicile et Travail.
 - Même organisation qu'Android sur tous les écrans déjà présents (demande de Guillaume, 23/12) :
   - fiche d'un lieu : un grand bouton Itinéraire à droite, deux ou trois actions avec leur nom, le reste derrière « Plus » ;
   - préparation d'un trajet : Rechercher et Plus à côté de Démarrer ;
   - guidage : bandeau de manœuvre en haut, vitesse dessous, panneau du bas avec l'arrivée, puis six commandes et Arrêter.
     Arrêter demande toujours une confirmation. « Arrêter et garder la destination » n'est proposé que sans étape ;
   - réglages : mêmes rubriques, même ordre et mêmes noms (`prefs_main.xml`). Une rubrique dont les fonctions n'existent pas
-    sur iPhone n'apparaît pas : garage, recharge, coûts.
+    sur iPhone n'apparaît pas : recharge, coûts.
   - À propos : version, code source, licences, crédits d'Organic Maps, d'OpenStreetMap et des lieux, pages légales. Les
     promesses d'Organic Maps et sa foire aux questions sont retirées. L'app porte la date et le numéro des versions Android.
-- Pas encore sur iPhone, donc absent de ces écrans : garage, énergie, recharge, trafic, profil. Décision du 23/12 : ces
-  fonctions attendent la validation d'Android sur le terrain.
+- Pas encore sur iPhone, donc absent de ces écrans : recharge, trafic, profil. Le report du 23/12 est levé
+  par Guillaume le 26/12 : l'iPhone et CarPlay reprennent toutes les fonctions d'Android, étape par étape (§7 quater).
 - Les textes propres à VoltNav (`VoltNav.strings`, lus par `VoltString()`) viennent aussi d'Android, en français et en
   anglais ; les autres langues affichent l'anglais.
 - Restent propres à iOS : panneaux coulissants, barres de navigation, interrupteurs, polices, tailles et gestes.
 - Contraste calculé des textes et icônes principaux : au moins 4,6 pour 1, en clair et en sombre.
 - Vérifié seulement dans le simulateur, avec les captures de `tools/volt/ios_screens.sh`.
+
+## 7 quater. Reprise des fonctions d'Android (26/12/2026)
+
+Étape 1, garage, batterie et énergie à l'arrivée : écrite, à compiler et à voir dans le simulateur. Jamais essayée sur un
+iPhone ni sur un écran CarPlay.
+
+- `android/libs/ev-kmp-poc/phone` est la seule porte entre Swift et `libs/ev` : elle ne montre que quelques classes
+  (`VoltPhone`, `PhoneVehicle`, `PhoneTrip`…) et garde le garage, les niveaux et l'apprentissage dans les fichiers d'Android.
+  `tools/volt/ios_core.sh` en fait `VoltEvCore.xcframework`, à lancer sur un Mac avant Xcode.
+- Kotlin 2.4.20 pour ce module, et non 2.5.0 : la 2.5.0 n'a plus de compilateur pour les Mac Intel, les seuls gratuits que
+  nous obtenons. Android garde sa version.
+- `Core/Volt/VoltVehicles.swift` donne à ce code la position, l'itinéraire et la météo, et ses résultats aux écrans. Tout se
+  passe sur le fil principal. MET Norway reçoit des points d'une grille d'environ 10 km, sans identifiant ; réglage dans
+  Données et confidentialité, comme sur Android.
+- Écrans dans `UI/Volt` : SwiftUI pour le garage, la recherche d'un modèle, la fiche et les niveaux ; UIKit pour les lignes
+  ajoutées à la barre d'accueil, à la préparation et au guidage. Un écran SwiftUI passe par `VoltHostController` : la
+  navigation de l'app refuse les autres contrôleurs.
+- CarPlay : un bouton à côté de l'aperçu donne la batterie à l'arrivée et ouvre dix niveaux à choisir ; une alerte prévient
+  une fois pendant le guidage si la destination sort de portée. Le véhicule se choisit sur l'iPhone.
 
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 

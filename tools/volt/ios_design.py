@@ -7,6 +7,7 @@ and volt_*_strings.xml, and writes the color sets, image sets and VoltNav.string
 """
 
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -58,6 +59,7 @@ COLOR_SETS = {
     "voltNavBannerNext": "volt_nav_banner_next",
     "voltOnNavBannerSecondary": "volt_on_nav_banner_secondary",
     "voltEta": "volt_eta",
+    "voltWarning": "volt_warning",
 }
 
 # Template icons, tinted by the app.
@@ -136,6 +138,46 @@ TEXTS = {
     "volt_offline_retry": "volt_maps_strings",
 }
 
+# Garage, battery and energy: each name is in a single file of Android, found there. A text with "%" is a format, read
+# by VoltString() with its values.
+FOUND_TEXTS = """
+volt_cat_garage volt_garage_title volt_garage_summary volt_garage_intro volt_garage_add volt_garage_empty
+volt_garage_active volt_garage_use volt_garage_delete volt_garage_delete_confirm volt_garage_add_title
+volt_garage_other volt_garage_name_hint volt_garage_default_name volt_garage_energy volt_garage_battery_hint
+volt_garage_battery_plugin_hint volt_garage_manual_fuel_note volt_garage_tank_hint volt_garage_consumption_kwh_hint
+volt_garage_consumption_fuel_hint volt_garage_consumption_plugin_hint volt_garage_dc_hint volt_garage_manual_note
+volt_garage_battery_required volt_garage_switch_title volt_garage_switch_text volt_garage_switch_confirm
+volt_garage_kind_electric volt_garage_kind_petrol volt_garage_kind_diesel volt_garage_kind_hybrid
+volt_garage_kind_plugin volt_garage_battery_line volt_garage_ev_consumption_line volt_garage_fuel_consumption_line
+volt_garage_no_figures volt_garage_edit volt_garage_implausible volt_garage_edit_name volt_garage_edit_battery
+volt_garage_edit_ev_consumption volt_garage_edit_dc volt_garage_edit_ac volt_garage_edit_fuel_consumption
+volt_a6_garage_health volt_garage_learning_title volt_garage_learning_none volt_garage_learning_state
+volt_garage_learning_low volt_garage_learning_medium volt_garage_learning_high volt_garage_learning_reset
+volt_garage_learning_reset_confirm volt_garage_heater_title volt_garage_heater_unknown volt_garage_heater_pump
+volt_garage_heater_resistive volt_provenance_measured volt_provenance_manufacturer volt_provenance_provider
+volt_provenance_manual volt_provenance_estimated volt_provenance_simulated volt_provenance_unknown volt_form_save
+volt_picker_hint volt_picker_loading volt_picker_suggestions volt_picker_none volt_picker_manual volt_picker_sources
+volt_picker_kwh volt_picker_dc volt_picker_liters volt_picker_detailed volt_battery_picker_hint
+volt_battery_picker_minus volt_battery_picker_plus volt_battery_picker_ok volt_finhome_picker_last
+volt_finhome_state_obd volt_finhome_state_car volt_finhome_state_simulated volt_finhome_state_old
+volt_finhome_when_now volt_finhome_when_min volt_finhome_when_today volt_finhome_when_yesterday
+volt_finhome_when_date volt_finhome_state_when volt_finhome_level_line volt_finhome_vehicle_add
+volt_finhome_vehicle_choose_desc volt_finhome_vehicle_garage_desc volt_finhome_battery_edit_desc
+volt_finhome_set_level volt_finhome_manual_when volt_finhome_estimated_when volt_battery_to_confirm_detail
+volt_battery_nav_manual volt_battery_nav_estimated volt_battery_uncertainty volt_percent volt_home_level_enter
+volt_home_range_and_state volt_home_vehicle_choose_title volt_route_vehicle_manage volt_a6_fuel_edit_desc
+volt_vehicle_battery volt_nav_fuel_liters volt_nav_fuel_range volt_nav_soc_unknown volt_nav_battery_arrival
+volt_nav_battery_low volt_nav_battery_insufficient volt_fuel_trip volt_fuel_range volt_fuel_refuel
+volt_fuel_refuel_now volt_fuel_missing_consumption volt_fuel_missing_level volt_fuel_tank volt_fuel_level
+volt_fuel_tank_left volt_fuel_hybrid_title volt_fuel_hybrid_unknown volt_fuel_hybrid_full volt_fuel_hybrid_mild
+volt_fuel_filled volt_fuel_filled_liters volt_fuel_filled_full volt_fuel_filled_missing volt_fuel_filled_odometer
+volt_fuel_plug_in_missing_consumption volt_fuel_plug_in_no_capacity volt_fuel_plug_in_no_level
+volt_fuel_plug_in_empty volt_fuel_plug_in_battery volt_fuel_plug_in_both volt_fuel_type_title
+volt_fuel_name_diesel volt_fuel_name_sp95 volt_fuel_name_e10 volt_fuel_name_sp98 volt_fuel_name_e85
+volt_fuel_name_lpg volt_weather_online_title volt_weather_online_summary volt_weather_source_forecast
+volt_weather_source_cached volt_weather_source_seasonal volt_weather_source_offline volt_car_prep_arrival
+""".split()
+
 # Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
 CAR_TEXTS = (
     "volt_aa_stop_title",
@@ -162,6 +204,25 @@ CARPLAY_TEXTS = {
 }
 
 
+def apple(text):
+    """An Android text as an Apple one: plain characters, and the marks of a format of Swift."""
+    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), text).replace("\\'", "'").replace('\\"', '"')
+    text = re.sub(r"%(\d)\$s", r"%\1$@", text)
+    text = re.sub(r"%(\d)\$d", r"%\1$ld", text)
+    left, marks = re.subn(r"%\d\$(@|ld)", "", text)
+    assert "\\" not in left and (not marks or "%" not in left.replace("%%", "")), text
+    return text.replace('"', '\\"')
+
+
+def found_texts(folder):
+    texts = {}
+    for path in sorted((RES / folder).glob("volt_*.xml")):
+        for string in ET.parse(path).getroot().iter("string"):
+            if string.get("name") in FOUND_TEXTS:
+                texts[string.get("name")] = string.text
+    return [f'"{name}" = "{apple(texts[name])}";' for name in FOUND_TEXTS]
+
+
 def strings_file(folder):
     lines = ["/* Written by tools/volt/ios_design.py from the Android app. */"]
     files = {name: RES / folder / f"{source}.xml" for name, source in TEXTS.items()}
@@ -171,6 +232,7 @@ def strings_file(folder):
         text = root.find(f"string[@name='{name}']").text
         assert not set(text) & set('\\"%'), name
         lines.append(f'"{name}" = "{text}";')
+    lines += found_texts(folder)
     for name, texts in CARPLAY_TEXTS.items():
         lines.append(f'"{name}" = "{texts[folder != "values"]}";')
     return "\n".join(lines) + "\n"

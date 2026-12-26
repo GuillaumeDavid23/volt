@@ -144,7 +144,8 @@ final class RootSettingsInteractor {
                       ttsEnabled: MWMTextToSpeech.isTTSEnabled(),
                       fileLoggingEnabled: settings.isFileLoggingEnabled(),
                       logFileSize: settings.logFileSize(),
-                      searchHistoryEnabled: settings.searchHistoryEnabled())
+                      searchHistoryEnabled: settings.searchHistoryEnabled(),
+                      weatherOnline: VoltVehicles.shared.isWeatherOnline)
   }
 
   private var isBuildings3DEditable: Bool {
@@ -178,6 +179,8 @@ final class RootSettingsInteractor {
       if !enabled {
         MWMSearchFrameworkHelper.clearSearchHistory()
       }
+    case .weatherOnline:
+      VoltVehicles.shared.isWeatherOnline = enabled
     case .category,
          .units,
          .mobileInternet,

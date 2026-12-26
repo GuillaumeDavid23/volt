@@ -1,5 +1,7 @@
 import CarPlay
+import Combine
 import Contacts
+import VoltEvCore
 
 private enum RoutingOwner {
   case device
@@ -66,6 +68,10 @@ final class CarPlayService: NSObject {
   private var isAlertOverPreview = false
   private var calculatingAlert: CPAlertTemplate?
   private var isNoMapAlertClosed = false
+  /// Keeps the energy beside the preview of a route up to date.
+  private var previewEnergy: AnyCancellable?
+  /// The worst arrival the driver has been told of since the guidance started.
+  private var warnedArrival = PhoneArrivalKind.ok
 
   private var currentPositionMode: MWMMyPositionMode {
     MapViewController.shared()?.currentPositionMode ?? .pendingPosition
@@ -1160,6 +1166,7 @@ extension CarPlayService: CPMapTemplateDelegate {
       return
     }
 
+    warnedArrival = .ok
     MapTemplateBuilder.configureNavigationUI(rootMapTemplate, positionMode: currentPositionMode)
 
     if interfaceController.templates.count > 1 {
@@ -1281,6 +1288,10 @@ extension CarPlayService: CarPlayRouterListener {
     router.updateEstimates(routeInfo)
     template.updateEstimates(routeInfo.tripTravelEstimates, for: trip)
     trip.routeChoices.first?.userInfo = routeInfo
+    if let arrival = VoltVehicles.shared.arrival, arrival.kind.ordinal > warnedArrival.ordinal {
+      warnedArrival = arrival.kind
+      template.present(navigationAlert: CarPlayEnergy.warning(arrival), animated: true)
+    }
   }
 
   func didFailureBuildRoute(forTrip trip: CPTrip, code: RouterResultCode, countries: [String]) {
@@ -1498,6 +1509,22 @@ extension CarPlayService {
                                                         additionalRoutesButtonTitle: nil,
                                                         overviewButtonTitle: nil)
     mapTemplate.showTripPreviews(trips, textConfiguration: tripTextConfig)
+    previewEnergy = VoltVehicles.shared.$trip.sink { [weak self, weak mapTemplate] trip in
+      guard let self, let mapTemplate else { return }
+      let button = CarPlayEnergy.button(trip: trip, vehicle: VoltVehicles.shared.activeVehicle) { [weak self, weak mapTemplate] in
+        mapTemplate.map { self?.showLevels(over: $0) }
+      }
+      mapTemplate.leadingNavigationBarButtons = button.map { [$0] } ?? []
+    }
+  }
+
+  private func showLevels(over preview: CPMapTemplate) {
+    guard let vehicle = VoltVehicles.shared.activeVehicle else { return }
+    // As the settings: the preview is covered, not closed.
+    preview.userInfo = MapInfo(type: CPConstants.TemplateType.previewSettings)
+    pushTemplate(CarPlayEnergy.levelTemplate(garage: .shared, vehicle: vehicle) { [weak self] in
+      self?.popTemplate(animated: true)
+    }, animated: true)
   }
 
   func handleListItemSelection(_ selectableItem: CPSelectableListItem, completionHandler: @escaping () -> Void) {

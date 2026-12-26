@@ -1,6 +1,7 @@
 /// VoltNav: the entries of the settings of Android, in the same order and with the same names (prefs_main.xml).
-/// An entry whose functions do not exist on iPhone yet is not shown: garage, charging and costs.
+/// An entry whose functions do not exist on iPhone yet is not shown: charging and costs.
 enum SettingsCategory: String, CaseIterable, Hashable {
+  case garage
   case navigation
   case display
   case privacy
@@ -8,6 +9,7 @@ enum SettingsCategory: String, CaseIterable, Hashable {
 
   var title: String {
     switch self {
+    case .garage: VoltString("volt_cat_garage")
     case .navigation: VoltString("volt_cat_navigation_voice")
     case .display: VoltString("volt_cat_maps_display")
     case .privacy: VoltString("volt_cat_data_privacy")
@@ -17,12 +19,16 @@ enum SettingsCategory: String, CaseIterable, Hashable {
 
   /// What the entry holds, from its own sections.
   var summary: String {
-    guard self != .about else { return VoltString("volt_about_row_title") }
-    return sections.compactMap(\.title).joined(separator: ", ")
+    switch self {
+    case .garage: VoltString("volt_garage_summary")
+    case .about: VoltString("volt_about_row_title")
+    default: sections.compactMap(\.title).joined(separator: ", ")
+    }
   }
 
   var symbolName: String {
     switch self {
+    case .garage: "car.fill"
     case .navigation: "location.north.fill"
     case .display: "map.fill"
     case .privacy: "hand.raised.fill"
@@ -35,7 +41,7 @@ enum SettingsCategory: String, CaseIterable, Hashable {
     case .navigation: [.route, .guidance, .screen, .voice]
     case .display: [.downloads, .appearance, .labels, .layers]
     case .privacy: [.policy, .data, .diagnostics, .network]
-    case .about: []
+    case .garage, .about: []
     }
   }
 }
@@ -80,6 +86,7 @@ enum RootSettings: Hashable {
   case mapTheme
   case manageMaps
   case privacyPolicy
+  case weatherOnline
 }
 
 extension RootSettingsSection {
@@ -131,6 +138,7 @@ extension RootSettings {
     case .mapTheme: return VoltString("volt_map_theme_title")
     case .manageMaps: return VoltString("volt_manage_maps_title")
     case .privacyPolicy: return VoltString("volt_privacy_policy_title")
+    case .weatherOnline: return VoltString("volt_weather_online_title")
     }
   }
 }
@@ -150,6 +158,7 @@ extension RootSettings {
     case .mapTiles: return .mapTiles
     case .routingOptions,
          .privacyPolicy,
+         .weatherOnline,
          .zoomButtons,
          .buildings3D,
          .autoDownload,
@@ -250,6 +259,7 @@ struct RootSettingsState {
   let fileLoggingEnabled: Bool
   let logFileSize: UInt64
   let searchHistoryEnabled: Bool
+  let weatherOnline: Bool
 }
 
 typealias RootSettingsViewController = SettingsViewController<RootSettingsSection, RootSettings>

@@ -12,6 +12,7 @@ final class NavigationControlView: SolidTouchView {
   private let headerView = UIView()
   private let arrivalLabel = UILabel()
   private let remainingLabel = UILabel()
+  private let energyLabel = UILabel()
   private let moreButton = UIButton(type: .system)
   private let progressView = UIProgressView(progressViewStyle: .bar)
   private let commandsView = UIStackView()
@@ -109,6 +110,10 @@ final class NavigationControlView: SolidTouchView {
       label.adjustsFontForContentSizeCategory = true
       label.configureSingleLineAutoScaling()
     }
+    energyLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
+    energyLabel.adjustsFontForContentSizeCategory = true
+    energyLabel.numberOfLines = 0
+    energyLabel.accessibilityIdentifier = "guidanceEnergy"
     arrivalLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
     arrivalLabel.setContentHuggingPriority(.required, for: .horizontal)
 
@@ -185,8 +190,9 @@ final class NavigationControlView: SolidTouchView {
 
   private func layout() {
     [backgroundView, headerView, progressView, commandsView].forEach(addSubview)
-    [arrivalLabel, remainingLabel, moreButton].forEach(headerView.addSubview)
-    [backgroundView, headerView, progressView, commandsView, arrivalLabel, remainingLabel, moreButton]
+    [arrivalLabel, remainingLabel, energyLabel, moreButton].forEach(headerView.addSubview)
+    [backgroundView, headerView, progressView, commandsView, arrivalLabel, remainingLabel, energyLabel,
+     moreButton]
       .forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
     let width = headerView.widthAnchor.constraint(equalTo: widthAnchor, constant: -2 * Constants.margin)
@@ -206,7 +212,10 @@ final class NavigationControlView: SolidTouchView {
 
       arrivalLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
       arrivalLabel.topAnchor.constraint(equalTo: headerView.topAnchor, constant: 14),
-      arrivalLabel.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -10),
+      energyLabel.topAnchor.constraint(equalTo: arrivalLabel.bottomAnchor),
+      energyLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+      energyLabel.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+      energyLabel.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -10),
       remainingLabel.leadingAnchor.constraint(equalTo: arrivalLabel.trailingAnchor, constant: 16),
       remainingLabel.centerYAnchor.constraint(equalTo: arrivalLabel.centerYAnchor),
       moreButton.leadingAnchor.constraint(greaterThanOrEqualTo: remainingLabel.trailingAnchor, constant: 8),
@@ -246,9 +255,9 @@ final class NavigationControlView: SolidTouchView {
     notExtendedConstraint.isActive = true
 
     updateVoiceButton()
-    #if DEBUG
-      if ProcessInfo.processInfo.environment["VOLT_GUIDE_COMMANDS"] != nil { unfold() }
-    #endif
+#if DEBUG
+    if ProcessInfo.processInfo.environment["VOLT_GUIDE_COMMANDS"] != nil { unfold() }
+#endif
   }
 
   private func removeView() {
@@ -291,6 +300,9 @@ final class NavigationControlView: SolidTouchView {
       .filter { !$0.isEmpty }
       .joined(separator: " · ")
     progressView.progress = Float(info.progress / 100)
+    let arrival = VoltVehicles.shared.arrival
+    energyLabel.text = arrival.map(VoltTexts.arrival)
+    energyLabel.textColor = arrival?.kind.voltColor
   }
 
   private func updateVoiceButton() {
@@ -329,9 +341,9 @@ final class NavigationControlView: SolidTouchView {
   private func restartFoldTimer() {
     foldTimer?.invalidate()
     guard isExtended else { return }
-    #if DEBUG
-      if ProcessInfo.processInfo.environment["VOLT_GUIDE_COMMANDS"] != nil { return }
-    #endif
+#if DEBUG
+    if ProcessInfo.processInfo.environment["VOLT_GUIDE_COMMANDS"] != nil { return }
+#endif
     foldTimer = Timer.scheduledTimer(withTimeInterval: Constants.foldDelay, repeats: false) { [weak self] _ in
       self?.fold()
     }

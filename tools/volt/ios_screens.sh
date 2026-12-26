@@ -33,6 +33,10 @@ shot() {  # name, link opened at start (may be empty), seconds to wait
   xcrun simctl io "$device" screenshot "$out/$1.png"
 }
 
+# Without a car first, then with this one in the garage: the home bar, the route and the guidance count on it.
+shot "light-0-sans-vehicule" ''
+export SIMCTL_CHILD_VOLT_GARAGE='e-208,52'
+
 lat=${here%,*} lon=${here#*,}
 there=$(python3 -c "print('%.5f,%.5f' % ($lat + 0.008, $lon + 0.012))")
 for look in light dark; do
@@ -45,16 +49,18 @@ for look in light dark; do
   shot "$look-6-reglages" 'om://settings'
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "$look-8-guidage" '' 60
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" SIMCTL_CHILD_VOLT_GUIDE_COMMANDS=1 shot "$look-9-guidage-commandes" '' 60
-  for screen in search maps places; do
+  for screen in search maps places picker vehicle level; do
     SIMCTL_CHILD_VOLT_OPEN_SCREEN=$screen shot "$look-10-$screen" '' 22
   done
   SIMCTL_CHILD_VOLT_OPEN_SETTINGS=about shot "$look-7-reglages-about" '' 20
 done
 # The categories of the settings share the cells of the first screen: one look is enough.
 xcrun simctl ui "$device" appearance light
-for screen in navigation display privacy theme; do
+for screen in garage navigation display privacy theme; do
   SIMCTL_CHILD_VOLT_OPEN_SETTINGS=$screen shot "light-7-reglages-$screen" '' 20
 done
+
+SIMCTL_CHILD_VOLT_GARAGE='e-208,3' SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "light-11-guidage-batterie-faible" '' 60
 
 # The other map themes of the settings. The app is stopped first: it owns this file.
 settings="$(dirname "$maps")/settings.ini"

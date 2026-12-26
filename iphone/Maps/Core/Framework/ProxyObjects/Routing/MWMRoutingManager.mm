@@ -203,6 +203,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
   if (wasFollowingTrack)
     [[MWMCarPlayService shared] phoneTrackSessionDidEnd];
   [MWMThemeManager invalidate];
+  [[MWMVoltVehicles shared] guidanceChanged];
 }
 
 - (void)deleteSavedRoutePoints
@@ -233,6 +234,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
 
   if (pointsCount > 1)
   {
+    [[MWMVoltVehicles shared] routeRequested];
     self.rm.BuildRoute();
   }
   else if (errorPtr)
@@ -261,6 +263,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
   [self saveRoute];
   self.rm.FollowRoute();
   [MWMThemeManager invalidate];
+  [[MWMVoltVehicles shared] guidanceChanged];
 }
 
 - (MWMSpeedCameraManagerMode)speedCameraMode

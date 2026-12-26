@@ -1,0 +1,221 @@
+import Combine
+import VoltEvCore
+
+/// The garage, the battery and the energy of the route, for the screens of the phone and CarPlay. The rules are in
+/// the Kotlin code shared with Android (android/libs/ev-kmp-poc/phone): here, only what comes from iOS and the map.
+/// Main thread only, as that code.
+@objc(MWMVoltVehicles)
+final class VoltVehicles: NSObject, ObservableObject {
+  private enum Constants {
+    static let weatherKey = "VoltWeatherOnline"
+    static let refreshPeriod: TimeInterval = 30
+    static let forecastTimeout: TimeInterval = 15
+    static let source = "github.com/GuillaumeDavid23/volt"
+  }
+
+  @objc static let shared = VoltVehicles(folder: defaultFolder)
+
+  @Published private(set) var vehicles: [PhoneVehicle]
+  @Published private(set) var level: PhoneLevel
+  /// Energy of the route shown, until the guidance starts.
+  @Published private(set) var trip: PhoneTrip?
+  /// Whether a route for a car is shown or followed.
+  @Published private(set) var hasRoute = false
+
+  private let core: VoltPhone
+  private let defaults: UserDefaults
+  private let session: URLSession
+  private var isNavigating = false
+  private var refreshTimer: Timer?
+
+  private static var defaultFolder: URL {
+    FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("volt")
+  }
+
+  init(folder: URL, defaults: UserDefaults = .standard, session: URLSession = .init(configuration: .ephemeral)) {
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    core = VoltPhone(folder: folder.path)
+    self.defaults = defaults
+    self.session = session
+    defaults.register(defaults: [Constants.weatherKey: true])
+    core.setWeatherOnline(on: defaults.bool(forKey: Constants.weatherKey))
+    vehicles = core.vehicles
+    level = core.level()
+    super.init()
+    core.onChange = { [weak self] in self?.refresh() }
+  }
+
+  /// Follows the position and the route of the app.
+  @objc func start() {
+    guard refreshTimer == nil else { return }
+    RoutingManager.routingManager.add(self)
+    MWMLocationManager.add(observer: self)
+    applyToMap()
+    // « Saisi il y a 5 min », and a level that gets too old.
+    refreshTimer = .scheduledTimer(withTimeInterval: Constants.refreshPeriod, repeats: true) { [weak self] _ in
+      self?.refresh()
+    }
+  }
+
+  var activeVehicle: PhoneVehicle? { vehicles.first { $0.active } }
+
+  func refresh() {
+    let changed = vehicles.first { $0.active }?.id != core.activeVehicle?.id
+    vehicles = core.vehicles
+    level = core.level()
+    trip = hasRoute && !isNavigating ? core.trip() : nil
+    if changed { applyToMap() }
+  }
+
+  // MARK: - Garage
+
+  func add(_ choice: PhoneChoice) {
+    core.add(choice: choice, id: UUID().uuidString)
+  }
+
+  func add(name: String, powertrain: EvPowertrain, fuel: EvFuelType, figures: PhoneFigures) {
+    core.addTyped(id: UUID().uuidString, name: name, powertrain: powertrain, fuel: fuel, figures: figures)
+  }
+
+  func edit(_ vehicle: PhoneVehicle, name: String, heater: EvHeaterKind?, fuel: EvFuelType?, hybrid: EvHybridKind?,
+            typed: PhoneFigures) {
+    core.edit(id: vehicle.id, name: name, heater: heater, fuel: fuel, hybrid: hybrid, typed: typed)
+  }
+
+  func remove(_ vehicle: PhoneVehicle) {
+    core.remove(id: vehicle.id)
+  }
+
+  func select(_ vehicle: PhoneVehicle) {
+    core.select(id: vehicle.id)
+  }
+
+  func forgetLearning(_ vehicle: PhoneVehicle) {
+    core.forgetLearning(id: vehicle.id)
+    refresh()
+  }
+
+  func enterLevel(_ percent: Int) {
+    core.enterLevel(percent: Int32(percent))
+  }
+
+  func enterFuel(_ liters: Double, in vehicle: PhoneVehicle) {
+    core.enterFuel(vehicleId: vehicle.id, liters: liters)
+  }
+
+  /// False when neither the litres nor the size of a full tank is known.
+  func filled(_ vehicle: PhoneVehicle, liters: Double?, toFull: Bool, odometerKm: Double?) -> Bool {
+    core.filled(vehicleId: vehicle.id, liters: liters ?? 0, toFull: toFull, odometerKm: odometerKm ?? 0)
+  }
+
+  /// The catalogue of Android, slow to read: made once, off the main thread.
+  lazy var catalog = Task.detached(priority: .userInitiated) { () -> PhoneCatalog? in
+    guard let url = Bundle.main.url(forResource: "vehicle_catalog", withExtension: "json"),
+          let json = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+    return PhoneCatalog(json: json)
+  }
+
+  // MARK: - Route
+
+  var isWeatherOnline: Bool {
+    get { defaults.bool(forKey: Constants.weatherKey) }
+    set {
+      defaults.set(newValue, forKey: Constants.weatherKey)
+      core.setWeatherOnline(on: newValue)
+      askForecasts()
+      refresh()
+    }
+  }
+
+  /// Battery left at the destination of the guidance.
+  var arrival: PhoneArrival? {
+    guard isNavigating else { return nil }
+    let left = RoutingManager.routingManager.voltRemaining
+    return core.arrival(remainingKm: left.km, remainingS: left.seconds, completionPercent: left.completionPercent)
+  }
+
+  /// [profile]: see voltEnergyProfile.
+  func routeChanged(_ profile: Data?) {
+    core.routeBuilt(flat: profile.map { data in
+      data.withUnsafeBytes { bytes in
+        let values = bytes.bindMemory(to: Double.self)
+        let array = KotlinDoubleArray(size: Int32(values.count))
+        for (index, value) in values.enumerated() {
+          array.set(index: Int32(index), value: value)
+        }
+        return array
+      }
+    })
+    hasRoute = profile != nil
+    askForecasts()
+    refresh()
+  }
+
+  /// The energy of the route before says nothing of the one being calculated.
+  @objc func routeRequested() {
+    if !isNavigating { trip = nil }
+  }
+
+  /// Called when the guidance starts or stops, from the phone or the car.
+  @objc func guidanceChanged() {
+    let manager = RoutingManager.routingManager
+    let navigating = manager.isOnRoute && manager.type == .vehicle
+    if navigating != isNavigating {
+      isNavigating = navigating
+      core.setNavigating(active: navigating)
+    }
+    if !manager.isRoutingActive, hasRoute {
+      routeChanged(nil)
+    } else {
+      refresh()
+    }
+  }
+
+  private func askForecasts() {
+    for address in core.forecastsToAsk() {
+      guard let url = URL(string: address) else { continue }
+      var request = URLRequest(url: url, timeoutInterval: Constants.forecastTimeout)
+      // MET Norway asks each app to say what it is, and refuses the others.
+      let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+      request.setValue("VoltNav/\(version) \(Constants.source)", forHTTPHeaderField: "User-Agent")
+      session.dataTask(with: request) { [weak self] data, response, _ in
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let json = data.flatMap({ String(data: $0, encoding: .utf8) }) else { return }
+        DispatchQueue.main.async {
+          self?.core.forecastReceived(address: address, json: json)
+          self?.refresh()
+        }
+      }.resume()
+    }
+  }
+
+  private func applyToMap() {
+    let energy: VoltVehicleEnergy = switch activeVehicle?.powertrain {
+    case nil: .unknown
+    case .electric?: .electric
+    case .plugInHybrid?: .hybrid
+    default: .thermal
+    }
+    RoutingManager.routingManager.setVoltVehicleEnergy(energy)
+  }
+}
+
+extension VoltVehicles: RoutingManagerListener {
+  func processRouteBuilderEvent(with code: RouterResultCode, countries _: [String]) {
+    // A newer calculation has replaced this one and will give its own answer.
+    guard code != .cancelled else { return }
+    routeChanged(RoutingManager.routingManager.voltEnergyProfile)
+  }
+
+  func didLocationUpdate() {}
+
+  func updateCameraInfo(isCameraOnRoute _: Bool, speedLimitMps _: Double) {}
+}
+
+extension VoltVehicles: MWMLocationObserver {
+  func onLocationUpdate(_ location: CLLocation) {
+    guard location.speed >= 0 else { return }
+    core.moved(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+               speedMps: location.speed, timeMs: Int64(ProcessInfo.processInfo.systemUptime * 1000))
+  }
+}

@@ -49,6 +49,7 @@
 #import "MWMRouterResultCode.h"
 #import "MWMRouterTransitStepInfo.h"
 #import "MWMRoutingManager.h"
+#import "MWMRoutingManager+Volt.h"
 #import "MWMRoutingOptions.h"
 #import "MWMSearch.h"
 #import "MWMSearchCommonCell.h"

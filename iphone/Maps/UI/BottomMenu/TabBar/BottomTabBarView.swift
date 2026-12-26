@@ -10,6 +10,8 @@ final class BottomTabBarView: SolidTouchView {
   }
 
   private let cardView = UIView()
+  private let vehicleView = HomeVehicleView()
+  private var vehicleHeight: NSLayoutConstraint!
   let searchButton = UIButton(type: .system)
   let menuButton = UIButton(type: .system)
   let downloadBadge = UIView()
@@ -23,6 +25,15 @@ final class BottomTabBarView: SolidTouchView {
   @available(*, unavailable)
   required init?(coder _: NSCoder) {
     fatalError("init(coder:) has not been implemented")
+  }
+
+  /// Room for the vehicle above the search, taken from the map: none when the screen is low.
+  var vehicleRowHeight: CGFloat {
+    get { vehicleHeight.constant }
+    set {
+      vehicleHeight.constant = newValue
+      vehicleView.isHidden = newValue == 0
+    }
   }
 
   private func setupView() {
@@ -65,21 +76,28 @@ final class BottomTabBarView: SolidTouchView {
 
   private func layout() {
     addSubview(cardView)
-    [searchButton, menuButton, downloadBadge].forEach(cardView.addSubview)
-    [cardView, searchButton, menuButton, downloadBadge].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+    [vehicleView, searchButton, menuButton, downloadBadge].forEach(cardView.addSubview)
+    [cardView, vehicleView, searchButton, menuButton, downloadBadge].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
     // Gives way to the maximum width, and to the empty frame of the bar before the first layout of the map.
     let leading = cardView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Constants.margin)
     leading.priority = .defaultHigh
     let menuTrailing = menuButton.trailingAnchor.constraint(equalTo: cardView.trailingAnchor, constant: -Constants.padding)
     menuTrailing.priority = .defaultHigh + 1
+    vehicleHeight = vehicleView.heightAnchor.constraint(equalToConstant: 0)
+    vehicleView.isHidden = true
     NSLayoutConstraint.activate([
       cardView.topAnchor.constraint(equalTo: topAnchor),
       cardView.centerXAnchor.constraint(equalTo: centerXAnchor),
       cardView.widthAnchor.constraint(lessThanOrEqualToConstant: Constants.maxWidth),
       leading,
 
-      searchButton.topAnchor.constraint(equalTo: cardView.topAnchor, constant: Constants.padding),
+      vehicleView.topAnchor.constraint(equalTo: cardView.topAnchor, constant: Constants.padding),
+      vehicleView.leadingAnchor.constraint(equalTo: searchButton.leadingAnchor),
+      vehicleView.trailingAnchor.constraint(equalTo: menuButton.trailingAnchor),
+      vehicleHeight,
+
+      searchButton.topAnchor.constraint(equalTo: vehicleView.bottomAnchor),
       searchButton.bottomAnchor.constraint(equalTo: cardView.bottomAnchor, constant: -Constants.padding),
       searchButton.leadingAnchor.constraint(equalTo: cardView.leadingAnchor, constant: Constants.padding),
       searchButton.heightAnchor.constraint(equalToConstant: Constants.height),

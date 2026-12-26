@@ -148,7 +148,8 @@ final class RootSettingsPresenter {
     case .diagnostics:
       return [switcher(.logging, detail: logFileDetail(state.logFileSize), isOn: state.fileLoggingEnabled)]
     case .network:
-      return [link(.mobileInternet, detail: MobileInternetSetting(permission: state.mobileInternetPermission).title)]
+      return [link(.mobileInternet, detail: MobileInternetSetting(permission: state.mobileInternetPermission).title),
+              switcher(.weatherOnline, detail: VoltString("volt_weather_online_summary"), isOn: state.weatherOnline)]
     }
   }
 

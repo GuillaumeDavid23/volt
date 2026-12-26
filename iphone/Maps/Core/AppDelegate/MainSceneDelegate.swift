@@ -102,6 +102,17 @@ private enum DebugScreens {
     if let url = environment["VOLT_OPEN_URL"].flatMap(URL.init(string:)) {
       DeepLinkHandler.shared.prepareForColdLaunch(url: url)
     }
+    // "model,battery level": a car of the catalogue, unless the garage already has one.
+    let car = environment["VOLT_GARAGE"]?.split(separator: ",").map(String.init) ?? []
+    if car.count == 2, let percent = Int(car[1]) {
+      Task { @MainActor in
+        let garage = VoltVehicles.shared
+        if garage.vehicles.isEmpty, let choice = await garage.catalog.value?.search(query: car[0]).first {
+          garage.add(choice)
+        }
+        garage.enterLevel(percent)
+      }
+    }
     // A category of the settings, or the choice of the map theme.
     let settings = environment["VOLT_OPEN_SETTINGS"]
     let settingsScreen: SettingsScreen? = settings == "theme" ? .mapTheme :
@@ -116,6 +127,9 @@ private enum DebugScreens {
       DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
         switch screen {
         case "search": MapViewController.shared()?.searchManager.startSearching(isRouting: false)
+        case "level": VoltScreens.openLevel()
+        case "picker": VoltScreens.openPicker()
+        case "vehicle": VoltVehicles.shared.activeVehicle.map(VoltScreens.openForm)
         case "places": MapViewController.shared()?.bookmarksCoordinator.open()
         default: MapsAppDelegate.theApp().mainNavigationController
           .pushViewController(SettingsBuilder.build(.manageMaps), animated: false)

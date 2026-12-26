@@ -10,6 +10,7 @@ Méthode et niveaux de contrôle : [METHODE.md](METHODE.md) §3. Ce qui a chang�
 - Tâches ajoutées, non exigées, lancées après une fusion dans la candidate, à la main, ou par étiquette sur une PR : « Trips on emulator » (étiquette `e2e`) et « Google Play bundle » (étiquette `bundle`).
 - Chaque tâche de tests affiche ce qui a tourné, échoué, et ce qui s'est ignoré tout seul (`tools/volt/test_report.py`). Une suite vide est un échec : le premier passage des tests C++ était vert sans avoir rien lancé.
 - Plafonds de taille et de durée : `tools/volt/budgets.json`.
+- Depuis le 26/12/2026, « Trips on emulator » se partage entre quatre émulateurs (deux groupes d'écrans, itinéraires, interruptions) avec une seule APK x86_64, et le démarrage et la mise à jour tournent en même temps. Les mêmes scénarios tournent, `check_test.py` vérifie qu'aucun n'est oublié et que chaque module Android qui a des tests est lancé. Mesures : [CHECKS.md](CHECKS.md).
 
 Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main`, des branches d'intégration `integration/**` (par exemple `integration/alpha-2`) et des branches de correctifs d'une alpha publiée `release/**` (par exemple `release/alpha-1`), avec les mêmes règles ; les PR vers ces branches sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
 

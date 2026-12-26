@@ -73,3 +73,5 @@ afterEvaluate {
     }
   }
 }
+
+apply from: "${rootProject.rootDir}/groovy/volt-checks.gradle"

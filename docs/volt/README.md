@@ -23,6 +23,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [ANDROID_AUTO.md](ANDROID_AUTO.md) : limites des templates, tests DHU, installation
 - [VOICE.md](VOICE.md) : VoltNav Voice, étude des voix hors ligne (Piper, Kokoro, moteurs Android installés à part, ML Kit), licences, architecture ; [VOICE_REVIEW_REPORT.md](VOICE_REVIEW_REPORT.md) : réponse à la contre-expertise
 - [BUILD.md](BUILD.md) : compilation, tests, fusion upstream
+- [CHECKS.md](CHECKS.md) : vérifier une modification en une commande (`quick`, `feature`, `release`), mesures avant et après
 - [CI.md](CI.md) : CI GitHub Actions, contrôles exigés avant fusion, mesures
 - [NOTIFICATIONS.md](NOTIFICATIONS.md) : notification de navigation, Live Updates, futures alertes électriques
 - [DECISIONS.md](DECISIONS.md) : décisions et limites connues

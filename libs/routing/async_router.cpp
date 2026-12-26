@@ -69,16 +69,28 @@ void AsyncRouter::RouterDelegateProxy::OnRemoveRoute(RouterResultCode resultCode
   m_onRemoveRoute(resultCode);
 }
 
-void AsyncRouter::RouterDelegateProxy::OnAlternatives(AlternativesCallback const & callback,
+bool AsyncRouter::RouterDelegateProxy::OnAlternatives(AlternativesCallback const & callback,
                                                       std::shared_ptr<RoutesResult> result)
 {
   {
     lock_guard l(m_guard);
     // A timeout still delivers what was found; a new request or the driver's start does not.
     if (m_delegate.GetCancellable().CancellationStatus() == base::Cancellable::Status::CancelCalled)
-      return;
+      return false;
   }
   callback(std::move(result));
+  return true;
+}
+
+// static
+void AsyncRouter::Deliver(std::shared_ptr<RouterDelegateProxy> const & delegateProxy,
+                          AlternativesCallback const & callback, std::shared_ptr<FoundAlternatives> const & found)
+{
+  GetPlatform().RunTask(Platform::Thread::Gui, [delegateProxy, callback, found]()
+  {
+    if (delegateProxy->OnAlternatives(callback, found->m_result))
+      found->m_delivered = true;
+  });
 }
 
 void AsyncRouter::RouterDelegateProxy::Cancel()
@@ -174,6 +186,7 @@ void AsyncRouter::SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<
 
   m_router = std::move(router);
   m_absentRegionsFinder = std::move(finder);
+  m_foundAlternatives.reset();
   m_cachedRoutesId = 0;
   if (m_router)
     m_router->SetDeferAlternatives(static_cast<bool>(m_alternativesCallback));
@@ -240,6 +253,7 @@ void AsyncRouter::ClearState()
 
   m_clearState = true;
   m_keepTrip = false;
+  m_foundAlternatives.reset();
   m_cachedRoutesId = 0;
   m_threadCondVar.notify_one();
 
@@ -444,6 +458,9 @@ void AsyncRouter::CalculateRoute()
     return;
   }
 
+  // Not read from |result| after OnReady: it belongs to the GUI thread.
+  uint64_t const tripId = result->m_voltTripId;
+
   // Draw route without waiting network latency.
   if (code == RouterResultCode::NoError)
   {
@@ -491,10 +508,15 @@ void AsyncRouter::CalculateRoute()
     }
     LOG(LINFO, ("VoltNav alternatives:", alternatives->m_routes.size(), DebugPrint(altCode), "in",
                 altTimer.ElapsedSeconds(), "s"));
+    auto const found = std::make_shared<FoundAlternatives>();
+    found->m_result = std::move(alternatives);
+    {
+      lock_guard ul(m_guard);
+      m_foundAlternatives = found->m_result->m_routes.empty() ? nullptr : found;
+    }
     // Before the delivery: the driver, or the app, may pick one of them at once.
     setIdle();
-    GetPlatform().RunTask(Platform::Thread::Gui, [delegateProxy, alternativesCallback, alternatives]()
-    { delegateProxy->OnAlternatives(alternativesCallback, alternatives); });
+    Deliver(delegateProxy, alternativesCallback, found);
   }
   else if (hasDeferred)
   {
@@ -504,6 +526,21 @@ void AsyncRouter::CalculateRoute()
     else
       router->DropAlternatives();
     setIdle();
+  }
+  else if (needAlternatives && code == RouterResultCode::NoError)
+  {
+    // The app asked for this route (a stop added) between the end of the last search and its delivery.
+    std::shared_ptr<FoundAlternatives> found;
+    {
+      lock_guard ul(m_guard);
+      if (m_foundAlternatives &&
+          (m_foundAlternatives->m_delivered || m_foundAlternatives->m_result->m_voltTripId != tripId))
+        m_foundAlternatives.reset();
+      found = m_foundAlternatives;
+      alternativesCallback = m_alternativesCallback;
+    }
+    if (found && alternativesCallback)
+      Deliver(delegateProxy, alternativesCallback, found);
   }
 
   elapsedSec = timer.ElapsedSeconds();  // routing time + absents fetch time

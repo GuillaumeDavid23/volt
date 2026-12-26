@@ -214,17 +214,21 @@ void OverlayTree::Add(ref_ptr<OverlayHandle> handle)
 
 bool OverlayTree::IsOnObstacle(ref_ptr<OverlayHandle> const & handle) const
 {
-  if (m_obstacles.empty() || !handle->AvoidsObstacles())
-    return false;
-
   ScreenBase const & modelView = GetModelView();
-  m2::RectF const pixelRect(handle->GetExtendedPixelRect(modelView));
-  for (auto const & obstacle : m_obstacles)
-    if (obstacle.IsIntersect(pixelRect))
-      for (auto const & part : handle->GetExtendedPixelShape(modelView))
-        if (obstacle.IsIntersect(part))
-          return true;
-  return false;
+  auto const isOn = [&](std::vector<m2::RectF> const & obstacles)
+  {
+    m2::RectF const pixelRect(handle->GetExtendedPixelRect(modelView));
+    for (auto const & obstacle : obstacles)
+      if (obstacle.IsIntersect(pixelRect))
+        for (auto const & part : handle->GetExtendedPixelShape(modelView))
+          if (obstacle.IsIntersect(part))
+            return true;
+    return false;
+  };
+
+  bool const isUserMark = handle->GetOverlayID().m_markId != kml::kInvalidMarkId;
+  return (!m_obstacles.empty() && handle->AvoidsObstacles() && isOn(m_obstacles)) ||
+         (!m_screenObstacles.empty() && !isUserMark && isOn(m_screenObstacles));
 }
 
 void OverlayTree::InsertHandle(ref_ptr<OverlayHandle> handle, int currentRank,

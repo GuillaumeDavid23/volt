@@ -65,6 +65,13 @@ public:
   // Volt: |pixelRects| are the parts of the screen where no overlay that avoids obstacles may be, until the next call.
   void SetObstacles(std::vector<m2::RectF> && pixelRects) { m_obstacles = std::move(pixelRects); }
 
+  // Volt: |pixelRects| are covered by the application's controls: only the user marks may be there.
+  void SetScreenObstacles(std::vector<m2::RectF> const & pixelRects)
+  {
+    m_screenObstacles = pixelRects;
+    InvalidateOnNextFrame();
+  }
+
   void StartOverlayPlacing(ScreenBase const & screen, uint8_t zoomLevel);
   void Add(ref_ptr<OverlayHandle> handle);
   //! \return true if tree completely invalidated and next call has no sense
@@ -130,6 +137,7 @@ private:
   FeatureID m_selectedFeatureID;
 
   std::vector<m2::RectF> m_obstacles;
+  std::vector<m2::RectF> m_screenObstacles;
 
   TDisplacementInfo m_displacementInfo;
   ref_ptr<DebugRenderer> m_debugRectRenderer;

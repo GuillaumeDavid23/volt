@@ -76,6 +76,7 @@ public:
     RequestSymbolsSize,
     RecoverContextDependentResources,
     SetVisibleViewport,
+    SetScreenObstacles,
     EnableTraffic,
     FlushTrafficGeometry,
     RegenerateTraffic,

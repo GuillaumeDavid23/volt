@@ -1367,6 +1367,15 @@ void Framework::SetVisibleViewport(m2::RectD const & rect)
   m_drapeEngine->SetVisibleViewport(rect);
 }
 
+void Framework::SetScreenObstacles(std::vector<m2::RectF> && rects)
+{
+  if (m_screenObstacles == rects)
+    return;
+  m_screenObstacles = std::move(rects);
+  if (m_drapeEngine != nullptr)
+    m_drapeEngine->SetScreenObstacles(m_screenObstacles);
+}
+
 void Framework::ShowRect(m2::RectD const & rect, bool animation, bool useVisibleViewport)
 {
   if (m_drapeEngine)
@@ -2101,6 +2110,8 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
   if (m_terrainLight)
     m_drapeEngine->SetTerrainLight(m_terrainLight->m_azimuthDeg, m_terrainLight->m_altitudeDeg,
                                    m_terrainLight->m_shadowGamma);
+  if (!m_screenObstacles.empty())
+    m_drapeEngine->SetScreenObstacles(m_screenObstacles);
 
   InvalidateUserMarks();
 

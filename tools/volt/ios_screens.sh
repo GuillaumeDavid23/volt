@@ -83,6 +83,7 @@ for look in light dark; do
   route="om://route?sll=$here&saddr=D%C3%A9part&dll=$far&daddr=Arriv%C3%A9e&type=vehicle"
   SIMCTL_CHILD_VOLT_GARAGE='e-208,12' shot "$look-12-itineraire-recharge" "$route" 45
   SIMCTL_CHILD_VOLT_GARAGE='e-208,12' SIMCTL_CHILD_VOLT_OPEN_SCREEN=trip shot "$look-13-recharges" "$route" 50
+  SIMCTL_CHILD_VOLT_GARAGE='e-208,12' SIMCTL_CHILD_VOLT_OPEN_SCREEN=stay shot "$look-17-a-destination" "$route" 50
   shot "$look-14-borne" 'om://map?ll=48.86029,2.34693&n=Borne&z=16'
 done
 xcrun simctl ui "$device" appearance light

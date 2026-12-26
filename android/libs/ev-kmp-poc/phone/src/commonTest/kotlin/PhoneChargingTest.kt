@@ -3,6 +3,7 @@ package fr.hexoria.volt.phone
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.places.ShortcutKind
 import java.io.File
 import java.util.zip.GZIPOutputStream
 import kotlin.math.roundToLong
@@ -439,6 +440,71 @@ class PhoneChargingTest {
         VoltVehicle.useLegacyEnergyModel()
         VoltVehicle.routeLengthKm = null
         VoltVehicle.setNavigating(false)
+    }
+
+    // The charge at the destination
+
+    /** Home is the departure: the car drives back there. */
+    private fun fromHome(km: Int, level: Int): Pair<Road, PhoneStay> {
+        val places = PhonePlaces(folder)
+        assertTrue(places.set(ShortcutKind.HOME, "Maison", 45.0, 2.0))
+        val road = road(km, level)
+        val stay = road.phone.stayOn(road, road.charging, places)
+        road.settle()
+        return road to stay
+    }
+
+    @Test
+    fun aChargerAtTheDestinationSparesAChargeOnTheWay() {
+        val (road, stay) = fromHome(160, 70)
+        val unsaid = assertNotNull(stay.view)
+        assertEquals(PhoneOnSite.UNSAID, unsaid.onSite)
+        assertTrue(unsaid.drivesBack)
+        assertEquals(PhoneWayBack.TO_CHECK, unsaid.wayBack)
+        stay.set(PhoneOnSite.NO, 0.0, 0.0, true)
+        road.settle()
+        val without = road.charging.plan
+        assertEquals(PhoneOnSite.NO, stay.view?.onSite)
+        assertNull(stay.view?.leavingPercent)
+        stay.set(PhoneOnSite.YES, 7.4, 10.0, true)
+        road.settle()
+        val with = road.charging.plan
+        val said = assertNotNull(stay.view)
+        assertFalse(said.asks)
+        assertEquals(10.0, said.hours)
+        assertEquals(PhoneWayBack.COVERED, said.wayBack)
+        assertTrue(assertNotNull(said.leavingPercent) in 60..80, "Never counted on more than 80 %")
+        assertTrue(with.reservePercent < without.reservePercent, "${with.reservePercent} / ${without.reservePercent}")
+    }
+
+    @Test
+    fun whatWasSaidOfADestinationIsKeptButNotTheTimeSpentThere() {
+        val (road, stay) = fromHome(200, 85)
+        stay.set(PhoneOnSite.YES, 11.0, 3.0, false)
+        road.settle()
+        now += 2 * 86_400_000L
+        val again = fromHome(200, 85).second
+        val said = assertNotNull(again.view)
+        assertEquals(PhoneOnSite.YES, said.onSite)
+        assertEquals(11.0, said.kw)
+        assertEquals(0.0, said.hours, "That was another visit")
+        assertFalse(said.drivesBack)
+        assertEquals(PhoneWayBack.NONE, said.wayBack)
+        assertEquals(PhoneOnSite.UNSAID, fromHome(160, 85).second.view?.onSite, "Said of another place")
+    }
+
+    @Test
+    fun theUsualChargeAtWorkIsSaidOnce() {
+        val places = PhonePlaces(folder)
+        places.set(ShortcutKind.WORK, "Bureau", 45.0 + 120 / KM, 2.0)
+        places.setCharge(ShortcutKind.WORK, 7.4)
+        val stay = fromHome(120, 80).second
+        assertEquals(PhoneOnSite.YES, stay.view?.onSite)
+        assertEquals(7.4, stay.view?.kw)
+        assertTrue(stay.chargesAt(45.0 + 120 / KM, 2.0, 0.2))
+        assertFalse(stay.chargesAt(45.0, 2.0, 0.2), "Nothing was said of Home")
+        places.clear(ShortcutKind.WORK)
+        assertEquals(0.0, places.chargeKw(ShortcutKind.WORK))
     }
 
     // A charge added while driving

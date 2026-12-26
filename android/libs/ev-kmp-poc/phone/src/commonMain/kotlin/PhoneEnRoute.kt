@@ -17,6 +17,7 @@ import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
 import fr.hexoria.volt.ev.charge.ChargeWatch
 import fr.hexoria.volt.ev.charge.EnRouteChargePlanner
+import fr.hexoria.volt.ev.trip.ReturnWatch
 import kotlin.math.roundToInt
 
 /** A charge advised while driving, with the figures of the present moment. */
@@ -80,6 +81,7 @@ class PhoneEnRoute internal constructor(
 
     private val voice = PendingAnnouncement()
     private var watch: ChargeWatch? = null
+    private var returnWatch: ReturnWatch? = null
     private var lookedAtMs: Long? = null
     private var search: Search? = null
     private var searching = false
@@ -123,7 +125,7 @@ class PhoneEnRoute internal constructor(
         queue.follow(this.remainingKm)
         if (isAdding) return
         val vehicle = phone.selected?.takeIf { it.toEnergyProfile() != null }
-        val prefs = vehicle?.let { charging.priced(PlannerPreferences.of(it.chargeChoice)) }
+        val prefs = vehicle?.let { charging.whileDriving(charging.priced(PlannerPreferences.of(it.chargeChoice))) }
         val job = prefs?.let { job(it, remainingS, now) }
         if (prefs == null || job == null) show(null) else decide(job, prefs, now)
     }
@@ -166,6 +168,7 @@ class PhoneEnRoute internal constructor(
             prefs.stationMinSocPercent,
             charging.seenBeforeLeaving(job.corridor),
         ).also { watch = it }
+        watchReturn(job.arrival)
         val found = search
         val driven = found?.let { it.remainingKm - job.arrival.remainingKm } ?: 0.0
         val lastStation = found?.lastStationKm?.minus(driven)?.takeIf { it > 0 }
@@ -185,6 +188,13 @@ class PhoneEnRoute internal constructor(
             else -> REFRESH_MS
         }
         if (wanted && searchedAtMs?.let { now - it <= every } != true) search(job, now, watch.need)
+    }
+
+    /** Said once, without a question: the car arrives, but the way back was counted on more. */
+    private fun watchReturn(arrival: ArrivalNow) {
+        val needed = charging.stay?.returnNeedsPercent()?.takeUnless { arrival.atStop } ?: return
+        val watch = returnWatch ?: ReturnWatch().also { returnWatch = it }
+        if (watch.update(arrival.atMs, arrival.percent, needed)) onNotice?.invoke(PhoneAddNotice.RETURN_TO_CHECK)
     }
 
     private fun propose(proposal: ChargeProposal, now: Long) {
@@ -291,6 +301,7 @@ class PhoneEnRoute internal constructor(
     internal fun stopped() {
         routeBuilt()
         watch = null
+        returnWatch = null
         lookedAtMs = null
         searchedAtMs = null
         spokenNeed = ChargeNeed.NONE

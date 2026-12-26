@@ -116,6 +116,13 @@ enum VoltScreens {
     presentSheet(host(plan, title: VoltString("volt_trip_timeline_title")))
   }
 
+  /// The charge at the destination, and the way back.
+  static func openStay() {
+    let charging = VoltVehicles.shared.charging
+    guard let stay = charging.stay else { return }
+    presentSheet(host(StayView(charging: charging, stay: stay, done: closeSheet), title: VoltString("volt_stay_title")))
+  }
+
   /// The interrupted trip, once nothing else is asked at the start of the app. It closes on an answer only.
   static func offerResume() {
     let trip = VoltVehicles.shared.resume
@@ -372,6 +379,23 @@ enum VoltScreens {
   static func save(_ kind: EvShortcutKind, name: String, at coordinate: CLLocationCoordinate2D) {
     guard VoltVehicles.shared.places.set(kind, name: name, at: coordinate) else { return }
     Toast.show(withText: VoltString("volt_place_saved", VoltTexts.title(kind)))
+    if VoltVehicles.shared.activeVehicle?.powertrain == .electric { askCharge(at: kind) }
+  }
+
+  /// « Rechargez-vous la voiture ici ? »: how fast, or not at all. The plans of the trips that end there count on it.
+  static func askCharge(at kind: EvShortcutKind) {
+    let places = VoltVehicles.shared.places
+    let alert = UIAlertController(title: VoltString("volt_place_charge_title", VoltTexts.title(kind)), message: nil,
+                                  preferredStyle: .alert)
+    // Household socket, reinforced socket, then the common wall boxes.
+    for kw in [0, 2.3, 3.7, 7.4, 11, 22] {
+      let title = kw > 0 ? VoltString("volt_place_charge_kw", VoltTexts.number(kw)) : VoltString("volt_place_charge_none")
+      let action = UIAlertAction(title: title, style: .default) { _ in places.setCharge(kind, kw: kw) }
+      alert.addAction(action)
+      if kw == places.chargeKw(kind) { alert.preferredAction = action }
+    }
+    alert.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
+    navigation?.present(alert, animated: true)
   }
 
   static func openFuel(_ vehicle: PhoneVehicle) {

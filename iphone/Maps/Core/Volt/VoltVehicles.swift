@@ -80,10 +80,12 @@ final class VoltVehicles: NSObject, ObservableObject {
     let refuel = core.refuelOn(map: map)
     nearest = VoltNearest(core: core.nearestOn(map: map, charging: charging, refuel: refuel))
     resume = VoltResume(core: core.resumeOn(map: map, charging: charging, trips: VoltTripMap()))
-    places = VoltPlaces(core: PhonePlaces(folder: folder.path))
+    let places = PhonePlaces(folder: folder.path)
+    self.places = VoltPlaces(core: places)
     routes = VoltRoutes(core: charging.routes)
     charge = VoltCharge(core: core.chargeOn(map: map, charging: charging))
-    self.charging = VoltCharging(core: charging, session: session)
+    self.charging = VoltCharging(core: charging, stay: core.stayOn(map: map, charging: charging, places: places),
+                                 session: session)
     self.refuel = VoltRefuel(core: refuel, session: session, defaults: defaults, testers: testers)
     let roads = VoltRoadMap(), speaker = VoltSpeaker()
     traffic = VoltTraffic(core: core.trafficOn(map: map, roads: roads), session: session, defaults: defaults,

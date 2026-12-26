@@ -152,7 +152,7 @@ extension VoltTexts {
   static func rest(_ replan: PhoneReplan) -> String {
     let (percent, arrival) = (Int(replan.percent), Int(replan.arrivalPercent))
     let names = replan.stations.map(name).joined(separator: ", ")
-    return switch replan.kind {
+    let text = switch replan.kind {
     case .direct: VoltString("volt_replan_direct", percent, arrival)
     case .next: VoltString("volt_replan_next", percent, names, Int(replan.nextArrivalPercent),
                            Int(replan.nextDeparturePercent), arrival)
@@ -160,5 +160,8 @@ extension VoltTexts {
     case .theNewStops: VoltString("volt_replan_new", percent, names, arrival)
     default: VoltString("volt_replan_infeasible", percent)
     }
+    return [text, replan.isForWayBack ? VoltString("volt_replan_way_back_kept") : nil,
+            replan.isShortForWayBack ? VoltString("volt_replan_way_back_short") : nil]
+      .compactMap { $0 }.joined(separator: "\n\n")
   }
 }

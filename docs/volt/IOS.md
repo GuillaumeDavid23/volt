@@ -360,8 +360,7 @@ simulateur. Jamais essayé à une vraie borne.
   conducteur ; ce choix n'est pas proposé pendant un guidage dans CarPlay.
 - Après un arrêt, une seule question sur le niveau, dans la voiture quand CarPlay guide, sinon sur l'iPhone.
 - CarPlay propose aussi de démarrer la recharge prévue, avec la puissance et l'objectif du plan.
-- Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas reconnue, et le coût d'une recharge
-  n'est pas enregistré.
+- Différence avec Android : le coût d'une recharge n'est pas enregistré.
 
 Recharge proposée en roulant : mêmes réserves, et jamais essayée sur la route.
 
@@ -369,7 +368,10 @@ Recharge proposée en roulant : mêmes réserves, et jamais essayée sur la rout
   rien tant que l'arrivée tient, une seule phrase dite, et « Continuer » respecté tant que rien n'empire.
 - La question s'affiche dans le panneau du guidage et, dans CarPlay, en alerte. « Ajouter l'arrêt » garde le guidage en
   cours jusqu'à ce que l'itinéraire passant par la borne soit prêt (`AddVoltStopWhileFollowing`, déjà commun).
-- Pas repris : le retour compté depuis la destination.
+- Recharge à destination et retour (`PhoneStay.kt` sur `DestinationCharge`, `StayView.swift`) : « Pouvez-vous recharger sur
+  place ? » n'est demandé que si la réponse change les recharges du trajet ; Domicile et Travail le disent une fois pour
+  toutes, avec leur puissance. Les réponses restent sur l'iPhone. En roulant, un retour qui n'est plus couvert est dit une
+  fois, et après une recharge le nouveau calcul en tient compte.
 - Voiture à réservoir : la même question pour le plein (`PhoneEnRouteFuel.kt`, `RefuelWatch` et `RefuelAdvisor` communs),
   à l'approche de la réserve ou de la dernière station utile. Après une station prévue, « Avez-vous fait le plein ? » : rien
   n'est proposé avant la réponse. Sans fichier de prix, seul un vrai risque est dit, sans station inventée.

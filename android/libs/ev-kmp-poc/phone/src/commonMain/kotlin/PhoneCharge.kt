@@ -85,10 +85,12 @@ class PhoneLevelQuestion internal constructor(internal val asked: DriverQuestion
     }
 }
 
+private const val ROUNDING_POINTS = 1.0
+
 enum class PhoneReplanKind { DIRECT, NEXT, FEWER_STOPS, NEW_STOPS, INFEASIBLE }
 
 /** What the rest of the guidance becomes with the level confirmed at the charger. */
-class PhoneReplan internal constructor(val percent: Int, result: Replan) {
+class PhoneReplan internal constructor(val percent: Int, result: Replan, wayBackPercent: Double?) {
     val kind: PhoneReplanKind = when (result) {
         is Replan.OnTrack -> if (result.stops.isEmpty()) PhoneReplanKind.DIRECT else PhoneReplanKind.NEXT
         is Replan.FewerStops -> PhoneReplanKind.FEWER_STOPS
@@ -108,6 +110,14 @@ class PhoneReplan internal constructor(val percent: Int, result: Replan) {
     private val next = (result as? Replan.OnTrack)?.stops?.firstOrNull()
     val nextArrivalPercent: Int = next?.arrivalSocPercent?.roundToInt() ?: 0
     val nextDeparturePercent: Int = next?.departureSocPercent?.roundToInt() ?: 0
+
+    /** A stop is kept for the way back. */
+    val isForWayBack: Boolean =
+        (result as? Replan.OnTrack)?.forWayBack == true || (result as? Replan.FewerStops)?.forWayBack == true
+
+    /** The way back will need a charge. */
+    val isShortForWayBack: Boolean = result !is Replan.Infeasible && wayBackPercent != null &&
+        (result.arrivalSocPercent ?: 0.0) < wayBackPercent - ROUNDING_POINTS
 
     /** The route has to be prepared again to follow this. */
     val changesStops: Boolean get() = kind == PhoneReplanKind.FEWER_STOPS || kind == PhoneReplanKind.NEW_STOPS
@@ -321,7 +331,9 @@ class PhoneCharge internal constructor(
         end()
         recorded = true
         phone.enterLevel(percent)
-        charging.afterCharge(percent.toDouble(), phone.remainingKm()) { result -> done(result?.let { PhoneReplan(percent, it) }) }
+        charging.afterCharge(percent.toDouble(), phone.remainingKm()) { result, wayBack ->
+            done(result?.let { PhoneReplan(percent, it, wayBack) })
+        }
         onChange?.invoke()
         return wasOpen
     }
@@ -419,6 +431,7 @@ class PhoneCharge internal constructor(
         val stations = charging.known?.index?.stationsNear(latitude, longitude, AT_STATION_KM).orEmpty()
         return when {
             phone.isNavigating && map.points().any { charging.isCharge(it) && near(it) } -> LevelWatch.Place.PLANNED_CHARGE
+            charging.stay?.chargesAt(latitude, longitude, AROUND_PLACE_KM) == true -> LevelWatch.Place.USUAL_CHARGE
             stations.isNotEmpty() -> LevelWatch.Place.NEAR_STATION
             else -> LevelWatch.Place.ORDINARY
         }

@@ -94,6 +94,9 @@ class PhoneCharging internal constructor(
     /** The routes to choose from. */
     val routes = PhoneRoutes(phone, map, this, clock)
 
+    /** What follows the arrival, once the app has given it. */
+    internal var stay: PhoneStay? = null
+
     internal val key: TripKey? get() = prep.key
     internal val isReady: Boolean get() = prep.state is PrepState.Ready
 
@@ -316,11 +319,13 @@ class PhoneCharging internal constructor(
      * What the rest of the guidance becomes with the level confirmed at the charger. The route stays as it is, and
      * the stops ahead get their new figures. Null without a guidance, or when the trip changed meanwhile.
      */
-    internal fun afterCharge(soc: Double, remainingKm: Double?, done: (Replan?) -> Unit) {
+    internal fun afterCharge(soc: Double, remainingKm: Double?, done: (Replan?, wayBackPercent: Double?) -> Unit) {
         val corridor = phone.route.takeIf { phone.isNavigating }
         val index = chargers
         val vehicle = phone.selected
-        if (corridor == null || index == null || vehicle?.toEnergyProfile() == null || remainingKm == null) return done(null)
+        if (corridor == null || index == null || vehicle?.toEnergyProfile() == null || remainingKm == null) {
+            return done(null, null)
+        }
         val trip = asked()
         val travelledKm = (corridor.lengthKm - remainingKm).coerceAtLeast(0.0)
         val stops = points().filter { !it.passed && isStop(it) }
@@ -329,6 +334,9 @@ class PhoneCharging internal constructor(
         val profile = VoltVehicle.planningProfile(now)
         val estimator = VoltVehicle.planningEstimator(now)
         val prefs = priced(PlannerPreferences.of(vehicle.chargeChoice))
+        val wished = stay?.onRoute(prefs) ?: prefs
+        val usual = whileDriving(prefs)
+        val wayBack = stay?.wayBackPercent(corridor, soc)
         val excluded = choices.excluded.toSet()
         val known = reports
         map.background {
@@ -336,7 +344,9 @@ class PhoneCharging internal constructor(
             val all = known?.mark(along, now) ?: along
             val planned = ChargeReplanner.matching(all, stops)
             val replanner = ChargeReplanner(EVRoutePlanner(profile, estimator))
-            var rest = ChargeReplanner.Trip(corridor.segments, travelledKm, soc, all, planned, excluded, prefs, prefs)
+            var rest = ChargeReplanner.Trip(
+                corridor.segments, travelledKm, soc, all, planned, excluded, wished, usual, wayBack,
+            )
             var result = replanner.replan(rest)
             repeat(MAX_ACCESS_CHECKS) {
                 val unknown = (result as? Replan.NewStops)?.plan?.stops?.map { it.stationOnRoute }.orEmpty()
@@ -349,12 +359,14 @@ class PhoneCharging internal constructor(
             map.main {
                 val isSame = phone.isNavigating && phone.route === corridor && asked() == trip
                 if (isSame) follow(kept)
-                done(result.takeIf { isSame })
+                done(result.takeIf { isSame }, wayBack)
             }
         }
     }
 
     // A charge added while driving
+
+    internal fun whileDriving(prefs: PlannerPreferences) = stay?.whileDriving(prefs) ?: prefs
 
     /** Chargers taken off for this destination. */
     internal val excluded: Set<String> get() = choices.excluded.toSet()
@@ -698,11 +710,13 @@ class PhoneCharging internal constructor(
         }
         val battery = battery(asked.finish)
         val use = battery as? BatteryInput.Use
+        if (use != null) stay?.prepare(corridor, use.socPercent)
         val key = TripKey(
             asked.start, asked.finish, asked.userStops, asked.vehicleId,
             VoltVehicle.profile.usableCapacityKwh, use?.socPercent?.roundToInt(), use?.origin, asked.routing, 0,
             PlannerPreferences.of(vehicle.chargeChoice)
-                .copy(keepLastTopUp = topUpAnswer?.takeIf { it.first == asked.finish }?.second),
+                .copy(keepLastTopUp = topUpAnswer?.takeIf { it.first == asked.finish }?.second)
+                .let { stay?.applied(it, asked.finish) ?: it },
             "${chargers?.date}/${chargers?.tariffs?.generated}/${reports?.readAtMs}",
         )
         if (key == prep.key && isSettled(corridor, hasOwnStops)) return

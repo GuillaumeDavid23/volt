@@ -135,6 +135,7 @@ extension VoltTexts {
     case .adding: VoltString("volt_a6_stop_adding")
     case .added: VoltString("volt_a6_stop_added")
     case .partlyAdded: VoltString("volt_a6_stop_partly_added")
+    case .returnToCheck: VoltString("volt_a6_return_to_check")
     default: VoltString("volt_a6_stop_not_added")
     }
   }

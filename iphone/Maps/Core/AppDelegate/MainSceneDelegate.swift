@@ -148,6 +148,7 @@ private enum DebugScreens {
         case "packs": VoltScreens.openSearchPacks()
         case "avoid": VoltScreens.openAvoidAreas()
         case "avoidform": VoltScreens.openAvoidForm()
+        case "stay": DispatchQueue.main.asyncAfter(deadline: .now() + 25) { VoltScreens.openStay() }
         case "charge": VoltScreens.openCharge()
         case "charging":
           _ = VoltVehicles.shared.charge.start(PhoneChargePower(isFast: true, kw: 100), target: 80)

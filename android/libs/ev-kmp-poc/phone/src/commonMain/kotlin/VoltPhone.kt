@@ -125,6 +125,10 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     /** The charges of the trips, on the route of [map]. */
     fun chargingOn(map: PhoneMap): PhoneCharging = PhoneCharging(this, map, folder, clock).also { charging = it }
 
+    /** What follows the arrival, for the plans of [charging]. */
+    fun stayOn(map: PhoneMap, charging: PhoneCharging, places: PhonePlaces): PhoneStay =
+        PhoneStay(this, map, charging, places, folder, clock).also { charging.stay = it }
+
     /** The charge under way, and the questions on the level after a stop. */
     fun chargeOn(map: PhoneMap, charging: PhoneCharging): PhoneCharge =
         PhoneCharge(this, map, charging, folder, clock).also { charge = it }

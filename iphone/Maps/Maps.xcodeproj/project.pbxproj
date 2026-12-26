@@ -772,6 +772,7 @@
 		F0170A7100000000000000B0 /* ChargeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AF /* ChargeView.swift */; };
 		F0170A7100000000000000B2 /* VoltChargeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000B1 /* VoltChargeTests.swift */; };
 		F0170A7100000000000000B4 /* VoltEnRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000B3 /* VoltEnRoute.swift */; };
+		F0170A7100000000000000B6 /* StayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000B5 /* StayView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2030,6 +2031,7 @@
 		F0170A7100000000000000AF /* ChargeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeView.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000B1 /* VoltChargeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltChargeTests.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000B3 /* VoltEnRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltEnRoute.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000B5 /* StayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StayView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4452,6 +4454,7 @@
 				F0170A710000000000000019 /* EnergyLevelViews.swift */,
 				F0170A71000000000000003C /* ChargerCardViewController.swift */,
 				F0170A71000000000000003A /* TripPlanView.swift */,
+				F0170A7100000000000000B5 /* StayView.swift */,
 				F0170A710000000000000038 /* TripChargesView.swift */,
 				F0170A71000000000000004E /* TripRefuelView.swift */,
 				F0170A710000000000000076 /* DrivingAlertsView.swift */,
@@ -5039,6 +5042,7 @@
 				F0170A710000000000000047 /* VoltRefuel.swift in Sources */,
 				F0170A71000000000000003D /* ChargerCardViewController.swift in Sources */,
 				F0170A71000000000000003B /* TripPlanView.swift in Sources */,
+				F0170A7100000000000000B6 /* StayView.swift in Sources */,
 				F0170A710000000000000039 /* TripChargesView.swift in Sources */,
 				F0170A710000000000000037 /* VoltRouteMap.swift in Sources */,
 				F0170A710000000000000035 /* VoltChargingTexts.swift in Sources */,

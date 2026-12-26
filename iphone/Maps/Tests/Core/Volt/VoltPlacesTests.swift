@@ -89,7 +89,10 @@ final class VoltPlacesTests: XCTestCase {
     items[0].handler?(items[0]) {}
     XCTAssertEqual(destination?.name, "1 rue du Test")
 
+    places.setCharge(.home, kw: 7.4)
+    XCTAssertEqual(places.chargeKw(.home), 7.4)
     places.clear(.home)
+    XCTAssertEqual(places.chargeKw(.home), 0)
     XCTAssertNil(places[.home])
   }
 

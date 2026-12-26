@@ -14,8 +14,8 @@ interface PhoneStopAdder {
     fun adding(): PhoneAdding
 }
 
-/** What becomes of the stops the driver accepted. */
-enum class PhoneAddNotice { ADDING, ADDED, PARTLY_ADDED, NOT_ADDED }
+/** What becomes of the stops the driver accepted, and a way back that was covered and may no longer be. */
+enum class PhoneAddNotice { ADDING, ADDED, PARTLY_ADDED, NOT_ADDED, RETURN_TO_CHECK }
 
 /** The stops accepted while driving, one after the other, as VoltStopAdder of Android. Main thread only. */
 internal class PhoneStopQueue(

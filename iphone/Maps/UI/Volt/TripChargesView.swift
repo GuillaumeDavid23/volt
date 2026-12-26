@@ -36,8 +36,14 @@ final class TripChargesView: TripAdviceView {
       return plan.firstCharger.map { first in
         [Choice(title: VoltTexts.firstCharger(first), isMain: true) { charging.goByFirstCharger() }]
       } ?? []
-    case .ready where !plan.stops.isEmpty || plan.offersTopUp:
-      return [Choice(title: VoltString("volt_prep_open")) { VoltScreens.openTripPlan() }]
+    case .ready:
+      let hasPlan = !plan.stops.isEmpty || plan.offersTopUp
+      let open = Choice(title: VoltString("volt_prep_open")) { VoltScreens.openTripPlan() }
+      guard let stay = charging.stay else { return hasPlan ? [open] : [] }
+      // Asked only when the answer changes the charges.
+      let title = VoltString(stay.asks ? "volt_a6_ask_charge_there_unnamed" : "volt_stay_title")
+      let say = Choice(title: title) { VoltScreens.openStay() }
+      return hasPlan ? [open] + (stay.asks ? [say] : []) : [say]
     default: return []
     }
   }

@@ -58,6 +58,7 @@ final class HomeShortcutsView: UIScrollView {
     let chip = chip(title, place.name, kind.symbol) { VoltScreens.route(to: place) }
     chip.menu = UIMenu(title: title, children: [
       UIAction(title: VoltString("volt_place_change")) { _ in VoltScreens.askPlace(kind) },
+      UIAction(title: VoltString("volt_place_charge")) { _ in VoltScreens.askCharge(at: kind) },
       UIAction(title: VoltString("volt_place_clear"), attributes: .destructive) { [garage] _ in garage.places.clear(kind) },
     ])
     return chip

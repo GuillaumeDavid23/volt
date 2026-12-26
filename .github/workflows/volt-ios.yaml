@@ -17,7 +17,9 @@ on:
       - xcode/**
       - tools/volt/compare_model_traces.py
       - tools/volt/independence/**
+      - tools/volt/ios_core.sh
       - tools/volt/ios_screens.sh
+      - android/app/src/main/assets/volt/vehicle_catalog.json
       - tools/volt/ios_design.py
       - tools/volt/release_content.*
       - tools/volt/places/make_test_pack.py
@@ -99,7 +101,7 @@ jobs:
           java-version: 21
       - name: Run the tests on Linux and compile for the iPhone
         working-directory: android/libs/ev-kmp-poc
-        run: ../../gradlew -p . :linuxX64Test :compileKotlinIosArm64
+        run: ../../gradlew -p . :linuxX64Test :phone:linuxX64Test :phone:compileKotlinIosArm64
 
   app:
     name: App (${{ matrix.name }})
@@ -138,6 +140,13 @@ jobs:
 
       - name: Fetch submodules
         run: git submodule update --depth 1 --init --recursive --jobs=20
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build the Kotlin code shared with Android
+        run: tools/volt/ios_core.sh ${{ matrix.arch == 'x86_64' && 'IosX64' || 'IosArm64' }}
 
       # Xcode keeps the result of each compilation. One copy a day and per branch: Android shares the 10 GB.
       - name: Choose the compilation cache of the day
@@ -323,4 +332,4 @@ jobs:
             build/test-results/iosSimulatorArm64Test/TEST-iosSimulatorArm64Test.fr.hexoria.volt.ev.PrintModelTrace.xml \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Link the framework for the iPhone
-        run: ../../gradlew -p . :linkReleaseFrameworkIosArm64
+        run: ../../gradlew -p . :phone:linkReleaseFrameworkIosArm64

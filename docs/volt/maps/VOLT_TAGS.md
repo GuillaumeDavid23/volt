@@ -23,6 +23,10 @@ Reader: `indexer::VoltTags::Load(FilesContainerR)` (`libs/indexer/volt_tags.hpp`
 - Relations `type=connectivity` and `type=destination_sign`: on each feature of the `from` way, key
   `connectivity:r<id>` or `destination_sign:r<id>`, value `to=w<id>;via=n<id>;connectivity=1:1|2:2` (members by
   OpenStreetMap id, then the relation tags).
+- Relations `type=restriction` with a `restriction:conditional`, `restriction:hgv`... key (the upstream
+  restrictions section reads the plain `restriction` only): key `restriction:r<id>`, same value.
+- Since 26/12 also: `maxweightrating`, `zone:maxspeed`, `priority`, reserved lanes and roads (`busway`, `bus`,
+  `psv`, `hov`, `oneway:bus`, `oneway:psv`).
 - Road nodes that are not features, only on car roads of the map: `motorway_junction`, `stop`, `give_way`,
   `traffic_signals`, `crossing`, `mini_roundabout`, level crossings, `traffic_calming`, fords. Position to 1e-7
   degree with `highway`, `ref`, `name`, `exit_to`, `direction`, `stop`, `crossing`, `traffic_signals:direction`,
@@ -50,3 +54,19 @@ features keeps its id on the first one only (the upstream map is one to one).
 
 A mwm_diff from the Somme map without the sections to the map with them is 840 054 bytes (made in 6 s, applied
 in 0.2 s, identical result).
+
+After the 26/12 additions: Somme volt_tags 374 346 B (24 622 features), Pas-de-Calais 1 159 168 B, Lille 1 062 885 B.
+
+## Field check
+
+`tools/volt/maps_pipeline/field_check.py` reads the region's extract with pyosmium, independently of the
+generator, and counts for each field the OpenStreetMap objects the map keeps: presence of entrances, rest areas,
+services, parkings, parking entrances, chargers and car roads (through the .osm2ft), speed cameras (speedcams
+section), volt_tags keys on the car roads of the map, road nodes matched by position, and the relations above.
+`voltmaps.py generate` runs it on every region after adding the sections (report in
+`sources-<version>/field_check/<region>.tsv`); `validate` refuses a region whose report is missing or has a
+field under 95 % with more than 2 objects missing.
+
+On the prototype of 26/12 every volt_tags key, road node and relation is kept at 100 % in the three regions.
+Not kept, on purpose or upstream: a speed camera off any road (1 or 2 per region), train station entrances
+(`railway=train_station_entrance`, 5 in Pas-de-Calais and Lille), 6 parkings of Lille.

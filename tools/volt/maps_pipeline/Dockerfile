@@ -24,6 +24,7 @@ FROM ${BASE}
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 python3-venv time curl rsync openssh-client openssl util-linux ca-certificates libqt6core6t64 libqt6network6 zlib1g \
+      osmium-tool \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /build/generator_tool /build/mwm_diff_tool /build/world_roads_builder_tool \
      /build/volt_routing_bench /build/volt_search_bench /opt/voltmaps/bin/
@@ -35,7 +36,8 @@ COPY tools/python /opt/omim/tools/python
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi \
     && python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir -r /opt/omim/tools/python/maps_generator/requirements.txt
+    && /opt/venv/bin/pip install --no-cache-dir -r /opt/omim/tools/python/maps_generator/requirements.txt \
+    && /opt/venv/bin/pip install --no-cache-dir osmium==4.0.2
 ENV PATH=/opt/venv/bin:$PATH
 COPY tools/volt/maps_pipeline /opt/voltmaps/pipeline
 COPY tools/volt/maps_pipeline/vps/voltmaps_vps.py /usr/local/bin/voltmaps-vps

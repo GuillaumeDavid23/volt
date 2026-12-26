@@ -41,6 +41,8 @@ REQUIRED_SECTIONS = [
     "header", "features", "geom0", "trg0", "idx", "sdx", "addr", "centers", "routing",
     "cross_mwm", "altitudes", "maxspeeds", "restrictions", "roadaccess", "city_roads",
 ]
+# Added by volt_sections after the generation (decided 26/12); check_release.py --expect asks for them too.
+VOLT_SECTIONS = ["volt_tags", "feature_to_osm"]
 
 
 # ----------------------------------------------------------------------------------------- utils
@@ -476,6 +478,11 @@ def cmd_generate(cfg, args, status):
         mwm_dir = [d for d in os.listdir(build) if d.isdigit()][0]
         for r in z["regions"]:
             shutil.copy2(os.path.join(build, mwm_dir, r + ".mwm"), stage_dir)
+            if cfg.get("volt_sections", True):
+                rc = volt_sections(cfg, build, zo5m, r, stage_dir, version, status)
+                if rc != 0:
+                    status.update(state="failed", failed_zone=z["id"], failed_region=r)
+                    return rc
         open(done_marker, "w").close()
         if not cfg.get("keep_intermediate", True):
             shutil.rmtree(os.path.join(build, "intermediate_data"), ignore_errors=True)
@@ -485,6 +492,64 @@ def cmd_generate(cfg, args, status):
     write_countries_json(cfg, stage_dir, version)
     status.update(state="generated")
     return 0
+
+
+def sources_dir(cfg, version):
+    """What a later section can be rebuilt from without a new generation: the regions' .osm2ft and borders.
+    The zone extracts stay in zones_dir; the archive copies both (see archive)."""
+    return os.path.join(cfg["staging_dir"], f"sources-{version}")
+
+
+def volt_sections(cfg, build, zo5m, region, stage_dir, version, status):
+    """Adds volt_tags and feature_to_osm to the staged map, keeps its sources, then checks its fields
+    against the extract (field_check.py). The map is changed in a work copy, then replaces the staged one."""
+    src = sources_dir(cfg, version)
+    os.makedirs(os.path.join(src, "field_check"), exist_ok=True)
+    osm2ft = os.path.join(build, "osm2ft", region + ".mwm.osm2ft")
+    poly = os.path.join(cfg["omim_path"], "data", "borders", region + ".poly")
+    shutil.copy2(osm2ft, src)
+    shutil.copy2(poly, src)
+    work = os.path.join(src, "work")
+    os.makedirs(work, exist_ok=True)
+    mwm = os.path.join(work, region + ".mwm")
+    shutil.copy2(os.path.join(stage_dir, region + ".mwm"), mwm)
+    shutil.copy2(osm2ft, mwm + ".osm2ft")
+    rc, sec, rss = run([os.path.join(cfg["build_path"], "generator_tool"), "--data_path=" + work,
+                        "--user_resource_path=" + os.path.join(cfg["omim_path"], "data"), "--output=" + region,
+                        "--volt_tags_o5m=" + zo5m, "--make_volt_osm_ids"], os.path.join(work, region + ".log"))
+    status.event("volt_sections", region=region, rc=rc, seconds=round(sec), rss_kb=rss)
+    if rc != 0:
+        return rc
+    clip = os.path.join(work, region + ".osm.pbf")
+    rc, _, _ = run(["osmium", "extract", "-s", "complete_ways", "-p", poly, zo5m, "-o", clip, "-O"],
+                   os.path.join(work, region + ".log"))
+    if rc != 0:
+        return rc
+    report = os.path.join(src, "field_check", region + ".tsv")
+    rc = subprocess.call([sys.executable, os.path.join(HERE, "field_check.py"), "--osm", clip, "--mwm", mwm,
+                          "--out", report], stdout=subprocess.DEVNULL)
+    status.event("field_check", region=region, rc=rc)
+    shutil.move(mwm, os.path.join(stage_dir, region + ".mwm"))
+    for f in (mwm + ".osm2ft", clip):
+        os.remove(f)
+    return 0  # a failed field check is a validation problem (field_check_problems), not a generation failure
+
+
+def field_check_problems(cfg, version, regions):
+    problems = []
+    for r in regions:
+        if r in ("World", "WorldCoasts"):
+            continue
+        report = os.path.join(sources_dir(cfg, version), "field_check", r + ".tsv")
+        if not os.path.exists(report):
+            problems.append(f"{r}: no field check (field_check.py)")
+            continue
+        with open(report) as f:
+            for line in f:
+                cols = line.rstrip("\n").split("\t")
+                if cols[-1] == "FAIL":
+                    problems.append(f"{r}: field {cols[1]} kept {cols[3]} of {cols[2]}")
+    return problems
 
 
 def write_countries_json(cfg, stage_dir, version):
@@ -500,7 +565,8 @@ def write_countries_json(cfg, stage_dir, version):
 
 
 # --------------------------------------------------------------------------------------- validate
-def validate_release(stage_dir, previous_dir, regions, max_change, min_cross_mwm=20000, cross_mwm_exempt=()):
+def validate_release(stage_dir, previous_dir, regions, max_change, min_cross_mwm=20000, cross_mwm_exempt=(),
+                     expect=()):
     """Returns a list of problems; empty list = publishable."""
     problems = []
     for r in regions:
@@ -515,7 +581,7 @@ def validate_release(stage_dir, previous_dir, regions, max_change, min_cross_mwm
             continue
         # World and WorldCoasts (ours since Alpha 6, build_world_fr.sh) have no routing graph of their own.
         world = r in ("World", "WorldCoasts")
-        for tag in ("features",) if world else REQUIRED_SECTIONS:
+        for tag in ("features",) if world else REQUIRED_SECTIONS + list(expect):
             if not sec.get(tag):
                 problems.append(f"{r}: section {tag} missing or empty")
         # A region cut at its own border has almost no transitions (see the Somme measurement).
@@ -562,7 +628,10 @@ def cmd_validate(cfg, args, status):
     # Never publish an incomplete version: every region of the regions file must be there.
     problems = [f"{r}: region not generated" for r in region_names(cfg) if r not in regions]
     problems += validate_release(stage_dir, prev, regions, cfg["max_size_change"],
-                                 cfg.get("min_cross_mwm_bytes", 20000), cfg.get("cross_mwm_exempt", []))
+                                 cfg.get("min_cross_mwm_bytes", 20000), cfg.get("cross_mwm_exempt", []),
+                                 VOLT_SECTIONS if cfg.get("volt_sections", True) else ())
+    if cfg.get("volt_sections", True):
+        problems += field_check_problems(cfg, version, regions)
     problems += run_benches(cfg, stage_dir)
     with open(os.path.join(stage_dir, "..", f"validation-{version}.json"), "w") as f:
         json.dump({"version": version, "problems": problems, "regions": len(regions)}, f, indent=1)

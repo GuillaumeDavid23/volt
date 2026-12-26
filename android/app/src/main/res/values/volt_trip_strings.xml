@@ -53,9 +53,9 @@
   <string name="volt_trip_availability_unknown">availability unknown</string>
   <string name="volt_trip_stop_no_charge">Arrive %1$d %% · no charge needed here</string>
   <string name="volt_trip_stop_levels">Arrive %1$d %% → leave %2$d %% · %3$s</string>
-  <string name="volt_trip_stop_cost">≈ %1$s at the charger (estimate)</string>
-  <string name="volt_trip_stop_cost_published">%1$s at the charger</string>
-  <string name="volt_trip_stop_cost_partial">%1$s at the charger + possible fees</string>
+  <string name="volt_trip_stop_cost">≈ %1$s at the charger (estimated price)</string>
+  <string name="volt_trip_stop_cost_published">≈ %1$s at the charger</string>
+  <string name="volt_trip_stop_cost_partial">≈ %1$s at the charger + possible fees</string>
   <string name="volt_trip_user_stop">Your stop</string>
   <string name="volt_trip_stop_details">Details</string>
   <string name="volt_trip_stop_remove">Remove</string>

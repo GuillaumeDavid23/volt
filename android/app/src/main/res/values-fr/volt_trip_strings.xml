@@ -52,9 +52,9 @@
   <string name="volt_trip_availability_unknown">disponibilité inconnue</string>
   <string name="volt_trip_stop_no_charge">Arrivée %1$d %% · pas de recharge nécessaire ici</string>
   <string name="volt_trip_stop_levels">Arrivée %1$d %% → départ %2$d %% · %3$s</string>
-  <string name="volt_trip_stop_cost">≈ %1$s à la borne (estimé)</string>
-  <string name="volt_trip_stop_cost_published">%1$s à la borne</string>
-  <string name="volt_trip_stop_cost_partial">%1$s à la borne + frais éventuels</string>
+  <string name="volt_trip_stop_cost">≈ %1$s à la borne (prix estimé)</string>
+  <string name="volt_trip_stop_cost_published">≈ %1$s à la borne</string>
+  <string name="volt_trip_stop_cost_partial">≈ %1$s à la borne + frais éventuels</string>
   <string name="volt_trip_user_stop">Votre étape</string>
   <string name="volt_trip_stop_details">Détails</string>
   <string name="volt_trip_stop_remove">Retirer</string>

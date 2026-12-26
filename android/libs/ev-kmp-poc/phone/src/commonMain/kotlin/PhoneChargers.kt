@@ -137,12 +137,15 @@ class PhoneStation internal constructor(station: ChargingStation) {
     val connectors: List<Connector> = station.connectors.sorted()
 }
 
+/** [ChargerSummary.PowerClass]: Swift does not see a type nested in one it is not given. */
+enum class PhonePowerClass { NORMAL, FAST, ULTRA_FAST, UNKNOWN }
+
 /** The card of a place where cars charge. The use of the points in real time is not known here. */
 class PhoneCharger internal constructor(summary: ChargerSummary, now: LocalTime) {
     val station = PhoneStation(summary.station)
     val isAtPlace: Boolean = summary.isAtPlace
     val meters: Int = metersOf(summary.distanceMeters)
-    val powerClass: ChargerSummary.PowerClass = summary.powerClass
+    val powerClass = PhonePowerClass.valueOf(summary.powerClass.name)
     val hours = PhoneHours(summary.station.hours, now)
 
     /** Null when the open data gives no connector. */

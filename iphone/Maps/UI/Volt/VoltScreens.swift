@@ -363,7 +363,6 @@ extension Color {
   static let voltSecondary = Color(UIColor.blackSecondaryText)
   static let voltSurface = Color(UIColor.whitePrimary)
   static let voltBackground = Color(UIColor.pressBackground)
-  static let voltWarning = Color(UIColor.voltWarning)
 }
 
 /// The main button of a screen, in the colors of Android.

@@ -66,6 +66,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Même revue : noms de lieux et mention d'OpenStreetMap recouverts ou coupés sur la carte : corrigés (PR 242), à intégrer et à revoir | 15.1, 17.23 | Carte, Application | émulateur |
 | Même revue : bouton « Itinéraires » du guidage, contrastes, titres pâles de la fiche du trajet et nom de borne coupé : corrigés (PR 240), à intégrer et à revoir | 17.18, 17.23 | Navigation, Application | émulateur |
 | Trajet qui traverse une carte absente : une carte n'était jamais demandée, puis l'itinéraire échouait ; cause trouvée dans le moteur et corrigée (PR 240), à intégrer et à voir | 14.10, 17.19 | Navigation, Application | émulateur |
+| Vue d'embranchement aux sorties d'autoroute, redemandée par Guillaume le 26/12 : pas codée, maquette en cours à côté de la candidate | R8 | Navigation | développement |
 | Même revue : deux prix de l'énergie sur la même fiche, sans dire ce qui les sépare | 17.18, 17.23 | Énergie | développement |
 | Téléchargement de carte hors ligne : message et fichiers restants après annulation ; corrigé et intégré (PR 236), à rejouer | 14.17, 29.23 | Application | émulateur |
 | Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |

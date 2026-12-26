@@ -1479,7 +1479,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **R7** Recherche vocale
   - Ouvert. Réécrite. Reste : Jamais prouvée sur téléphone ni en voiture.
 - [ ] **R8** Vue des sorties d'autoroute avec voies
-  - Ouvert. Panneau et voies affichés quand la carte les donne. Reste : Cas complexes à essayer sur route.
+  - Ouvert. Flèches de voies et destinations affichées à l'approche, quand la carte les donne. Reste : La vue d'embranchement elle-même n'est pas codée ; maquette en cours le 26/12.
 - [ ] **R9** Fin de guidage à l'arrivée, drapeau conservé, retour à la carte
   - Corrigé, à voir. Vu sur émulateur en Alpha 2. Reste : À revoir sur la 6.1.
 

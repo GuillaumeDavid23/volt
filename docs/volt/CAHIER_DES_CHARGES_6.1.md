@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `a529a085` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `09380f10` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -35,17 +35,17 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 274 cases cochées.
+540 demandes, 275 cases cochées.
 
 | État | Demandes |
 | --- | --- |
 | Non commencé | 3 |
 | En développement | 16 |
-| Codé mais non intégré | 8 |
+| Codé mais non intégré | 5 |
 | Intégré | 0 |
-| Compilé | 46 |
-| Testé automatiquement | 148 |
-| Validé sur émulateur | 211 |
+| Compilé | 45 |
+| Testé automatiquement | 151 |
+| Validé sur émulateur | 212 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
@@ -55,11 +55,11 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 18 |
-| essai émulateur | 96 |
-| essai téléphone | 211 |
+| développement | 15 |
+| essai émulateur | 94 |
+| essai téléphone | 213 |
 | essai voiture | 78 |
-| geste ou décision de Guillaume | 32 |
+| geste ou décision de Guillaume | 35 |
 | dépendance externe | 12 |
 | après la 6.1 | 9 |
 | rien | 84 |
@@ -149,11 +149,11 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **3.3** Utiliser le VPS comme relais et cache des données.
   - État : **En service**. Preuve : Relais en service depuis le 22/12, contrôlé le 23/12. À savoir : État non recontrôlé le 25/12. Suite : rien. Modules : delivery.
 - [ ] **3.4** Prendre en compte les routes fermées.
-  - État : **Codé mais non intégré**. Preuve : Une route fermée de façon certaine, récente et bien située est contournée (PR 213, `docs/volt/traffic/CLOSURES.md`) ; sans fermeture, itinéraires identiques au banc. À savoir : Les cols fermés, signalés par un point, restent affichés seulement. Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Une route fermée de façon certaine, récente et bien située est contournée (PR 213, `docs/volt/traffic/CLOSURES.md`) ; sans fermeture, itinéraires identiques au banc. À savoir : Les cols fermés, signalés par un point, restent affichés seulement. Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
 - [ ] **3.5** Prendre en compte les travaux.
-  - État : **Codé mais non intégré**. Preuve : Travaux affichés ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Travaux affichés ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
 - [ ] **3.6** Prendre en compte les incidents et perturbations.
-  - État : **Codé mais non intégré**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`) ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : À intégrer, correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : développement. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`) ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
 - [ ] **3.7** Adapter les itinéraires en fonction des conditions réelles.
   - État : **En développement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt` prépare le lien, éteint. Reste : Aucune source libre de vitesses de circulation. Suite : dépendance externe. Modules : routing, trip.
 - [x] **3.8** Étudier la prévision du trafic selon l'heure de passage.
@@ -655,8 +655,8 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 
 - [x] **17.1** Revoir l'ensemble des menus.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/home/VoltHomeSheet.kt`, réglages en rubriques. Suite : essai téléphone. Modules : ui.
-- [ ] **17.2** Supprimer progressivement l'apparence héritée d'Organic Maps.
-  - État : **Testé automatiquement**. Preuve : Options de trajet, stockage, favoris, liste des régions, téléchargement sur la carte et onglets de recherche refaits, rendus Robolectric en clair et en sombre. Reste : À voir dans l'application. Suite : essai émulateur. Modules : ui.
+- [x] **17.2** Supprimer progressivement l'apparence héritée d'Organic Maps.
+  - État : **Validé sur émulateur**. Preuve : Options de trajet, stockage, favoris, liste des régions et onglets de recherche refaits, vus en clair et en sombre (candidate 1d56f9b6). Suite : essai téléphone. Modules : ui.
 - [x] **17.3** Simplifier l'organisation des réglages.
   - État : **Validé sur émulateur**. Preuve : Réglages regroupés, recherche conservée. Suite : essai téléphone. Modules : ui.
 - [x] **17.4** Réduire le nombre de manipulations nécessaires.
@@ -674,7 +674,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.10** Moderniser les panneaux inférieurs.
   - État : **Validé sur émulateur**. Preuve : Accueil, trajet et bornes proches ; boutons atteignables en paysage (PR 153). Suite : essai téléphone. Modules : ui.
 - [x] **17.11** Moderniser les fenêtres modales.
-  - État : **Validé sur émulateur**. Preuve : Fenêtres du thème VoltNav. À savoir : Formulaires refaits en carte du bas après cette validation (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltForm.kt`), à revoir sur émulateur. Suite : essai émulateur. Modules : ui.
+  - État : **Validé sur émulateur**. Preuve : Formulaires en carte du bas (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltForm.kt`) vus en clair et en sombre, clavier ouvert compris (candidate 1d56f9b6). Reste : Virgule ignorée, formulaires du garage fermés à tort et plein sans effet : corrigés (PR 214), à rejouer. Suite : essai émulateur. Modules : ui.
 - [x] **17.12** Revoir les écrans de sélection des véhicules.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageActivity.kt`. Suite : essai téléphone. Modules : ui, vehicle.
 - [x] **17.13** Revoir les écrans de recherche.
@@ -686,13 +686,13 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [ ] **17.16** Revoir les fiches de stations-service.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelStopsDialog.kt`. Reste : Liste vue ; fiche avec prix à confirmer. Suite : essai téléphone. Modules : ui, fuel.
 - [x] **17.17** Revoir les écrans de téléchargement.
-  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineCard.kt`. À savoir : Liste des régions et carte de téléchargement refaites après cette validation, à revoir sur émulateur. Suite : essai émulateur. Modules : ui, maps.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineCard.kt` ; liste des régions en cartes et stockage vus en clair et en sombre (candidate 1d56f9b6). Suite : essai téléphone. Modules : ui, maps.
 - [x] **17.18** Revoir l'écran de préparation d'un itinéraire.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltTripSheetView.kt`. Suite : essai téléphone. Modules : ui, trip.
 - [x] **17.19** Revoir les écrans d'erreur.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltRouteFailure.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNoMap.kt`. Suite : essai téléphone. Modules : ui.
-- [ ] **17.20** Améliorer les animations et transitions.
-  - État : **Compilé**. Constat : Transitions entre écrans, entre pages de réglages et pour les formulaires, en 200 ms ; retirées si le téléphone supprime les animations. Reste : À voir en mouvement sur émulateur, fluidité à juger sur le S26. Suite : essai émulateur. Modules : ui.
+- [x] **17.20** Améliorer les animations et transitions.
+  - État : **Validé sur émulateur**. Preuve : Transitions de 200 ms entre écrans, pages de réglages et formulaires, vues sans aucun flash (candidate 1d56f9b6). Reste : Animations coupées dans Android, des images noires à l'ouverture du menu sur émulateur : à regarder sur le S26, comme la fluidité. Suite : essai téléphone. Modules : ui.
 - [x] **17.21** Adapter l'interface aux différentes tailles d'écran.
   - État : **Validé sur émulateur**. Preuve : Petit écran, paysage, texte à 200 %. À savoir : Tablette et pliable non essayés. Suite : essai téléphone. Modules : ui.
 - [x] **17.22** Remplacer l'ancien splash screen Organic Maps.
@@ -755,8 +755,8 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
   - État : **Validé sur émulateur**. Preuve : « Position perdue » au bandeau et en notification, puis retour. Suite : essai téléphone. Modules : map, navigation.
 - [x] **19.11** Gérer la rotation de l'écran.
   - État : **Validé sur émulateur**. Preuve : Rotation en préparation, échec, recharge et zones. Suite : essai téléphone. Modules : map, ui.
-- [x] **19.12** Améliorer la transition entre exploration libre et navigation.
-  - État : **Validé sur émulateur**. Preuve : Départ du guidage rejoué, sans écran blanc (PR 188). Suite : essai téléphone. Modules : map, navigation.
+- [ ] **19.12** Améliorer la transition entre exploration libre et navigation.
+  - État : **Testé automatiquement**. Preuve : Départ sans écran blanc vu sur émulateur (PR 188) ; tracé perdu un départ sur deux corrigé (PR 219), tests C++. Reste : Plusieurs départs à rejouer sur émulateur. Suite : essai émulateur. Modules : map, navigation.
 
 ## 20. Reprise de navigation et stabilité des trajets
 
@@ -1573,13 +1573,13 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **D3** Seule la marge en défaut est relevée
   - Corrigé, à voir. 420 longs trajets calculés au banc, 390 aboutis contre 386 pour la 4.5.1. Reste : À voir sur émulateur.
 - [ ] **D4** Borne inatteignable écartée au lieu de déclarer le trajet impossible
-  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211, à intégrer), 390 sans lui. Reste : Intégrer la PR 211, puis voir sur émulateur.
+  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211), 390 sans lui. Reste : À voir sur émulateur.
 - [ ] **D5** Réserve d'arrivée unique, dernière recharge gardée si utile
   - Corrigé, à voir. Au banc, aucune arrivée au-dessus de 20 % après une recharge. Reste : À voir sur émulateur.
 - [x] **D6** Écart d'un demi-point toléré, sans marge gonflée
   - Fait. Rejoué sur 60 cas.
 - [ ] **D7** Nouveau calcul sur la route réelle quand elle diffère
-  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211, à intégrer), 390 sans lui. Reste : Intégrer la PR 211, puis voir sur émulateur.
+  - Corrigé, à voir. Au banc, les 420 longs trajets aboutissent avec le correctif du routeur (PR 211), 390 sans lui. Reste : À voir sur émulateur.
 - [ ] **D8** Comparaison avant et après sur les longs trajets, surcoût de calcul, recharges inutiles
   - Corrigé, à voir. Comparaison faite au banc : +1,5 min en moyenne, 19 trajets sur 386 gagnent un arrêt (`docs/volt/reviews/PLANNER_AUDIT.md`). Reste : À voir sur émulateur.
 

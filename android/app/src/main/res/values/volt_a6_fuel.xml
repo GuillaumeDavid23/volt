@@ -16,6 +16,7 @@
   <string name="volt_fuel_filled">I refuelled</string>
   <string name="volt_fuel_filled_liters">Litres added</string>
   <string name="volt_fuel_filled_full">Full tank</string>
+  <string name="volt_fuel_filled_missing">Give the litres added</string>
   <string name="volt_fuel_filled_odometer">Odometer (km), optional: learns the real consumption</string>
   <string name="volt_fuel_station">Fuel station</string>
   <string name="volt_fuel_station_in">%1$s in %2$s</string>

@@ -16,6 +16,7 @@
   <string name="volt_fuel_filled">J\'ai pris du carburant</string>
   <string name="volt_fuel_filled_liters">Litres ajoutés</string>
   <string name="volt_fuel_filled_full">Plein complet</string>
+  <string name="volt_fuel_filled_missing">Indiquez les litres ajoutés</string>
   <string name="volt_fuel_filled_odometer">Compteur (km), facultatif : sert à apprendre la consommation réelle</string>
   <string name="volt_fuel_station">Station-service</string>
   <string name="volt_fuel_station_in">%1$s dans %2$s</string>

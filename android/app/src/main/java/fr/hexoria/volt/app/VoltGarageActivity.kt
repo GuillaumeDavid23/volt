@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.app.Activity
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
@@ -21,13 +22,16 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltForm
 import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.app.ui.VoltSelectors
+import fr.hexoria.volt.app.ui.VoltTariffsDialog
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.app.ui.VoltTurnedForm
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
 import fr.hexoria.volt.app.ui.VoltVehicleSwitch
 import fr.hexoria.volt.ev.VoltVehicle
@@ -221,7 +225,8 @@ class VoltGarageFragment : Fragment() {
         render()
     }
 
-    internal fun askManual() {
+    /** The form shown, as [askEdit]. */
+    internal fun askManual(): View {
         val ctx = requireContext()
         val form = LayoutInflater.from(ctx).inflate(R.layout.volt_garage_manual_dialog, null)
         val name = form.findViewById<EditText>(R.id.volt_garage_manual_name)
@@ -230,6 +235,7 @@ class VoltGarageFragment : Fragment() {
         val consumption = form.findViewById<EditText>(R.id.volt_garage_manual_consumption)
         val dc = form.findViewById<EditText>(R.id.volt_garage_manual_dc)
         val tank = form.findViewById<EditText>(R.id.volt_garage_manual_tank)
+        listOf(battery, consumption, tank).forEach(VoltForm::decimal)
         val fuels = form.findViewById<Spinner>(R.id.volt_garage_manual_fuel)
         fuels.adapter = VoltSelectors.adapter(ctx, FUELS.map { getString(VoltFuelText.name(it)) }.toTypedArray())
         energy.adapter = VoltSelectors.adapter(ctx, resources.getStringArray(R.array.volt_garage_energy_entries))
@@ -304,10 +310,18 @@ class VoltGarageFragment : Fragment() {
                 }
             }
         }
+        VoltTurnedForm.keep(dialog, form) { garageOf(it)?.askManual() }
+        return form
     }
 
+    /** The garage of the screen made again, for a form that was open on this one. */
+    private fun garageOf(screen: Activity): VoltGarageFragment? =
+        (screen as? FragmentActivity)?.supportFragmentManager?.fragments?.firstNotNullOfOrNull {
+            it as? VoltGarageFragment
+        }
+
     /** Name and figures in one form; a typed value becomes « saisie par vous », the others keep their source. */
-    private fun askEdit(vehicle: GarageVehicle) {
+    private fun askEdit(vehicle: GarageVehicle): View {
         val ctx = requireContext()
         val form = VoltForm.column(ctx)
         val name = field(form, getString(R.string.volt_garage_edit_name), vehicle.name, text = true)
@@ -327,11 +341,12 @@ class VoltGarageFragment : Fragment() {
             .setTitle(R.string.volt_garage_edit)
             .setPositiveButton(R.string.volt_form_save, null)
             .setNegativeButton(R.string.cancel, null)
-            .setNeutralButton(R.string.volt_garage_prices) { _, _ ->
-                VoltGarage.get(ctx).vehicles.firstOrNull { it.id == vehicle.id }
-                    ?.let { fr.hexoria.volt.app.ui.VoltTariffsDialog.show(ctx, it) { render() } }
-            }
+            .setNeutralButton(R.string.volt_garage_prices, null)
         val dialog = VoltForm.show(builder, form)
+        // Over this form, which waits below with what was typed.
+        dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
+            VoltGarage.get(ctx).vehicle(vehicle.id)?.let { VoltTariffsDialog.show(ctx, it) {} }
+        }
         // The form stays open on a mistyped figure, with the others as typed.
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
             val plausible = listOf(
@@ -354,6 +369,10 @@ class VoltGarageFragment : Fragment() {
             }
             render()
         }
+        VoltTurnedForm.keep(dialog, form) { screen ->
+            VoltGarage.get(screen).vehicle(vehicle.id)?.let { garageOf(screen)?.askEdit(it) }
+        }
+        return form
     }
 
     private fun GarageVehicle.withFuelOf(form: VoltFuelForm?) = form?.fuelOf(this) ?: this

@@ -64,8 +64,20 @@ object VoltMapArea {
         if (activity.findViewById<View>(R.id.navigation_frame)?.isShown == true) return offsetY
         val margin = activity.resources.getDimensionPixelSize(app.organicmaps.sdk.R.dimen.margin_ruler)
         val gap = activity.resources.getDimensionPixelSize(R.dimen.volt_space_xs)
-        return max(offsetY, box(map).bottom - pill(credit).top - margin + gap)
+        return max(offsetY, box(map).bottom - restingPill(credit).top - margin + gap)
     }
+
+    /** Offset from the bottom of the car in guidance: [offsetY], or more to stay above the attribution. */
+    @JvmStatic
+    fun carOffset(activity: Activity, offsetY: Int): Int {
+        val map = activity.findViewById<View>(R.id.map)?.takeIf { it.height > 0 } ?: return offsetY
+        val credit = activity.findViewById<View>(R.id.volt_map_attribution)
+            ?.takeIf { it.isShown && it.height > 0 } ?: return offsetY
+        return max(offsetY, box(map).bottom - restingPill(credit).top)
+    }
+
+    /** Without the way it goes to stay above a panel. */
+    private fun restingPill(credit: View): Rect = pill(credit).apply { offset(0, -credit.translationY.toInt()) }
 
     /** The visible part of the attribution [credit], in its window. */
     fun pill(credit: View): Rect =

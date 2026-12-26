@@ -9,6 +9,7 @@
 
 #include "base/thread.hpp"
 
+#include <atomic>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -66,7 +67,8 @@ public:
 
   /// VoltNav: with a callback, a build that needs alternatives returns the active route first, then computes the
   /// others and passes them to |callback| on the GUI thread (only them, to append; possibly none), unless a new
-  /// request or CancelAlternatives() stopped it. The router must support it (IRouter::SetDeferAlternatives).
+  /// request or CancelAlternatives() stopped it. Found but not passed yet when a new request came, they are passed
+  /// after the route of the next request of the same trip. The router must support it (IRouter::SetDeferAlternatives).
   using AlternativesCallback = std::function<void(std::shared_ptr<RoutesResult>)>;
   void SetAlternativesCallback(AlternativesCallback callback);
   /// Stops the alternatives of the last build if they are being computed (the driver started it).
@@ -98,7 +100,8 @@ private:
     void OnReady(std::shared_ptr<RoutesResult> result, RouterResultCode resultCode);
     void OnNeedMoreMaps(uint64_t routeId, std::set<std::string> const & absentCounties);
     void OnRemoveRoute(RouterResultCode resultCode);
-    void OnAlternatives(AlternativesCallback const & callback, std::shared_ptr<RoutesResult> result);
+    /// Returns false if the request was cancelled.
+    bool OnAlternatives(AlternativesCallback const & callback, std::shared_ptr<RoutesResult> result);
     void Cancel();
 
     RouterDelegate const & GetDelegate() const { return m_delegate; }
@@ -135,6 +138,15 @@ private:
   AlternativesCallback m_alternativesCallback;
   // Id of the build whose alternatives are being computed, 0 = none.
   uint64_t m_alternativesRouteId = 0;
+  /// Alternatives found, and whether the GUI thread passed them to the callback.
+  struct FoundAlternatives
+  {
+    std::shared_ptr<RoutesResult> m_result;
+    std::atomic<bool> m_delivered = false;
+  };
+  static void Deliver(std::shared_ptr<RouterDelegateProxy> const & delegateProxy, AlternativesCallback const & callback,
+                      std::shared_ptr<FoundAlternatives> const & found);
+  std::shared_ptr<FoundAlternatives> m_foundAlternatives;
   Checkpoints m_checkpoints;
   GuidesTracks m_guides;
 

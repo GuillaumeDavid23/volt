@@ -1,0 +1,57 @@
+From f20969f090f3ec669c61bda673224b89b967a22b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 15:55:08 +0000
+Subject: [PATCH 06/12] [generator] Check cross-mwm segments against the road
+ geometry
+
+Fail when a transition segment is past the end of its feature instead of
+reading out of bounds while building the leaps. Also group the includes
+added for the multi-threaded leaps.
+
+Signed-off-by: Claude <noreply@anthropic.com>
+(cherry picked from commit b0af054d752acae85d83500827727a465034c93c)
+(cherry picked from commit e4e3e2990070315b8836ebc46e12aa5e9d8ab281)
+---
+ generator/routing_index_generator.cpp | 13 ++++++++-----
+ 1 file changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/generator/routing_index_generator.cpp b/generator/routing_index_generator.cpp
+index 4b090bb0b..8f6ced38f 100644
+--- a/generator/routing_index_generator.cpp
++++ b/generator/routing_index_generator.cpp
+@@ -38,16 +38,15 @@
+ #include "base/file_name_utils.hpp"
+ #include "base/geo_object_id.hpp"
+ #include "base/logging.hpp"
+-
+-#include <atomic>
+-#include <cstdlib>
+-#include <mutex>
+-#include <thread>
+ #include "base/timer.hpp"
+ 
+ #include <algorithm>
++#include <atomic>
++#include <cstdlib>
+ #include <map>
+ #include <memory>
++#include <mutex>
++#include <thread>
+ #include <unordered_map>
+ #include <vector>
+ 
+@@ -279,7 +278,11 @@ void CalcCrossMwmTransitions(string const & mwmFile, string const & intermediate
+ 
+       VehicleMask const oneWayMask = maskMaker.CalcOneWayMask(f);
+       for (auto const & seg : crossMwmWayInfoIt->m_crossMwmSegments)
++      {
++        // Segments are counted on the OSM way: a feature that no longer matches it breaks the leaps.
++        CHECK_LESS(seg.m_segmentId + 1, f.GetPointsCount(), (osmId, featureId));
+         builder.AddTransition(osmId, featureId, seg.m_segmentId, roadMask, oneWayMask, seg.m_forwardIsEnter);
++      }
+     }
+   });
+ }
+-- 
+2.43.0
+

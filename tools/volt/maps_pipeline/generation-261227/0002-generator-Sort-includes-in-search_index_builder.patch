@@ -1,0 +1,29 @@
+From 73759d6b599456f62045b10820f3176d3a7daa52 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 14:54:39 +0000
+Subject: [PATCH 02/12] [generator] Sort includes in search_index_builder
+
+Signed-off-by: Claude <noreply@anthropic.com>
+(cherry picked from commit 3a5e0315ff45caaf11da260f98f0f54587487a17)
+(cherry picked from commit fb97496a54324b17f1f7d64efae0c55a18907534)
+---
+ generator/search_index_builder.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/generator/search_index_builder.cpp b/generator/search_index_builder.cpp
+index 947998e25..230a4b3bc 100644
+--- a/generator/search_index_builder.cpp
++++ b/generator/search_index_builder.cpp
+@@ -15,8 +15,8 @@
+ #include "indexer/data_source.hpp"
+ #include "indexer/feature_algo.hpp"
+ #include "indexer/feature_visibility.hpp"
+-#include "indexer/ftypes_matcher.hpp"
+ #include "indexer/features_vector.hpp"
++#include "indexer/ftypes_matcher.hpp"
+ #include "indexer/postcodes_matcher.hpp"
+ #include "indexer/road_shields_parser.hpp"
+ #include "indexer/scales_patch.hpp"
+-- 
+2.43.0
+

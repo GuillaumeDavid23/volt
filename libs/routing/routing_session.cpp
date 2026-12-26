@@ -19,6 +19,8 @@ namespace
 int constexpr kOnRouteMissedCount = 10;
 
 double constexpr kShowLanesMinDistInMeters = 500.0;
+// VoltNav: about 1 km on a motorway.
+double constexpr kShowJunctionViewSec = 30.0;
 
 // @TODO The distance may depend on the current speed.
 double constexpr kShowPedestrianTurnInMeters = 20.0;
@@ -631,6 +633,13 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
   info.m_lanes.clear();
   if (distanceToTurnMeters < kShowLanesMinDistInMeters || m_route->GetCurrentTimeToNearestTurnSec() < 60.0)
     info.m_lanes = turn.m_lanes;
+
+  // VoltNav: junction view of the next fork.
+  info.m_junctionView.reset();
+  if (distanceToTurnMeters < kShowLanesMinDistInMeters ||
+      m_route->GetCurrentTimeToNearestTurnSec() < kShowJunctionViewSec)
+    info.m_junctionView = turn.m_junctionView;
+  info.m_distToForkMeters = distanceToTurnMeters;
 
   // Pedestrian info.
   info.m_pedestrianTurn =

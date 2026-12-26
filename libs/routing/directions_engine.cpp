@@ -280,7 +280,68 @@ bool DirectionsEngine::Generate(IndexRoadGraph const & graph, RouteJunctions con
 
   CHECK_EQUAL(routeSegments.size(), routeEdges.size(), ());
 
+  if (m_vehicleType == VehicleType::Car)
+    FillJunctionViews(graph, path, cancellable, routeSegments);
+
   return true;
+}
+
+void DirectionsEngine::FillJunctionViews(IndexRoadGraph const & graph, RouteJunctions const & path,
+                                         base::Cancellable const & cancellable,
+                                         std::vector<RouteSegment> & routeSegments)
+{
+  class Source : public volt::JunctionSource
+  {
+  public:
+    Source(DirectionsEngine & engine, IndexRoadGraph const & graph) : m_engine(engine), m_graph(graph) {}
+
+    std::vector<Edge> GetOutgoing(Junction const & junction) const override
+    {
+      IRoadGraph::EdgeListT edges;
+      m_graph.GetOutgoingEdges(junction, edges);
+      return Convert(edges);
+    }
+
+    std::vector<Edge> GetIngoing(Junction const & junction) const override
+    {
+      IRoadGraph::EdgeListT edges;
+      m_graph.GetIngoingEdges(junction, edges);
+      return Convert(edges);
+    }
+
+    Road GetRoad(Edge const & edge) const override
+    {
+      LoadedPathSegment segment;
+      m_engine.LoadPathAttributes(edge.m_feature, segment, edge.m_forward);
+      Road road;
+      road.m_class = segment.m_highwayClass;
+      road.m_isLink = segment.m_isLink;
+      road.m_onRoundabout = segment.m_onRoundabout;
+      road.m_lanes = static_cast<uint8_t>(std::min<size_t>(segment.m_lanes.size(), 255));
+      road.m_ref = segment.m_roadNameInfo.m_ref;
+      road.m_destinationRef = segment.m_roadNameInfo.m_destination_ref;
+      road.m_destination = segment.m_roadNameInfo.m_destination;
+      return road;
+    }
+
+  private:
+    static std::vector<Edge> Convert(IRoadGraph::EdgeListT const & edges)
+    {
+      std::vector<Edge> res;
+      for (auto const & e : edges)
+        if (!e.IsFake())
+          res.push_back({e.GetFeatureId(), e.IsForward(), e.GetStartJunction(), e.GetEndJunction()});
+      return res;
+    }
+
+    DirectionsEngine & m_engine;
+    IndexRoadGraph const & m_graph;
+  };
+
+  Source const source(*this, graph);
+  for (size_t i = 0; i < routeSegments.size() && !cancellable.IsCancelled(); ++i)
+    if (IsGoStraightOrSlightTurn(routeSegments[i].GetTurn().m_turn) || IsHighwayExit(routeSegments[i].GetTurn().m_turn))
+      routeSegments[i].SetJunctionView(volt::BuildJunctionView(path, i + 1, source));
 }
 
 /*!

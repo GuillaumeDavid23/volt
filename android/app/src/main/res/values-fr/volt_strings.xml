@@ -162,4 +162,5 @@
   <string name="volt_natural_update">Mettre à jour la voix (%1$d Mo)</string>
   <string name="volt_nav_arrival_probable">Arrivé ? Vous pouvez terminer la navigation.</string>
   <string name="volt_nav_arrival_end">Terminer</string>
+    <string name="volt_junction_view">Vue de l’embranchement à venir. Touchez pour revoir la carte.</string>
 </resources>

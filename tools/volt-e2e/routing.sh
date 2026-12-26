@@ -70,6 +70,7 @@ for name in dict.fromkeys(r["route"] for r in rows):
 EOF
 # Reroute: navigation Amiens - Abbeville, then the GPS drives 3 km off the route to the south-east.
 # The core must compute a new route starting from the detour (latitude below 49.889).
+new_route() { adb logcat -d -s OMcore:I | grep -m1 -E "CalculateRoute\(\): Calculating.*Checkpoints\(ms::LatLon\(49\.(8[0-8])" || true; }
 MAESTRO=(maestro)
 [ -n "${ANDROID_SERIAL:-}" ] && MAESTRO+=(--device "$ANDROID_SERIAL")
 if [ "${VOLT_SKIP_REROUTE:-0}" != 1 ]; then
@@ -79,15 +80,16 @@ if [ "${VOLT_SKIP_REROUTE:-0}" != 1 ]; then
     adb logcat -c
     # One fix a second, 40 m apart (about 140 km/h): the core needs more than 10 fixes moving away from
     # the route before it rebuilds (routing_session.cpp, kOnRouteMissedCount).
+    rebuilt=""
     for i in $(seq 1 40); do
       "$DIR/gps.sh" set "$(awk -v i="$i" 'BEGIN { printf "%.5f %.5f", 49.8941 - i * 0.00029, 2.2957 + i * 0.00024 }')"
       sleep 1
+      rebuilt=$(new_route); [ -n "$rebuilt" ] && break
     done
-    rebuilt=""
     for _ in $(seq 1 60); do
-      rebuilt=$(adb logcat -d -s OMcore:I | grep -m1 -E "CalculateRoute\(\): Calculating.*Checkpoints\(ms::LatLon\(49\.(8[0-8])" || true)
       [ -n "$rebuilt" ] && break
       sleep 0.5
+      rebuilt=$(new_route)
     done
     if [ -n "$rebuilt" ]; then
       echo "PASS reroute: new route from the detour ($(sed -n 's/.*Checkpoints(ms::LatLon(\([^)]*\)).*/\1/p' <<< "$rebuilt"))" | tee -a "$VOLT_OUT/summary.txt"

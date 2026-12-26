@@ -172,7 +172,7 @@ jobs:
       - name: EV tests, ktlint, detekt
         working-directory: android
         run: >
-          ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck
+          ./gradlew -Pvolt.checks :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck
           :app:ktlintCheck :app:detektCheck
 
       # Fewer tests than the minimum means that a folder or a filter broke, not that all is well.
@@ -216,7 +216,7 @@ jobs:
           JAVA_TOOL_OPTIONS: >-
             -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
             -Drobolectric.dependency.repo.id=gcs-maven-central
-        run: ./gradlew -Parm64 :libs:car:testDebugUnitTest :sdk:testDebugUnitTest app:testGoogleDebugUnitTest
+        run: ./gradlew -Pvolt.checks -Parm64 :libs:car:testDebugUnitTest :sdk:testDebugUnitTest app:testGoogleDebugUnitTest
 
       - name: What ran, what skipped itself
         if: always()
@@ -276,7 +276,7 @@ jobs:
             -Drobolectric.dependency.repo.id=gcs-maven-central
         # --rerun: Gradle does not know that the folder above is a result, and would take the tests from its cache.
         run: |
-          ./gradlew -Parm64 app:testGoogleDebugUnitTest --rerun --tests 'fr.hexoria.volt.app.ui.VoltA45P2SweepScreenshots'
+          ./gradlew -Pvolt.checks -Parm64 app:testGoogleDebugUnitTest --rerun --tests 'fr.hexoria.volt.app.ui.VoltA45P2SweepScreenshots'
           [ "$(find "$VOLT_SCREENSHOTS_DIR" -name '*.png' | wc -l)" -ge 200 ] || { echo "::error::Screens are missing"; exit 1; }
 
       - name: Screens of the last merge
@@ -484,10 +484,14 @@ jobs:
   # An APK that builds but does not start is not ready: every APK the change needs is started on an
   # emulator (tools/volt-e2e/smoke.sh, the same script as on the PC). See docs/volt/E2E_TESTS.md.
   smoke:
-    name: Start on emulator (smoke)
+    name: Start on emulator (${{ matrix.check }})
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # fresh start, instrumented tests, then two updates in place
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [smoke, upgrade] # fresh start and instrumented tests; two updates in place. Both required (gate below)
     steps:
       - uses: actions/checkout@v6
         with:
@@ -502,6 +506,7 @@ jobs:
           path: apk
 
       - uses: actions/download-artifact@v8
+        if: matrix.check == 'smoke'
         with:
           name: VoltNav-androidTest-arm64-${{ needs.apk.outputs.sha }}
           path: apk-test
@@ -523,6 +528,7 @@ jobs:
         run: tools/volt-e2e/emulator.sh start --cold
 
       - name: Smoke test
+        if: matrix.check == 'smoke'
         env:
           VOLT_OUT: ${{ github.workspace }}/smoke
           VOLT_BG_S: 5
@@ -532,10 +538,12 @@ jobs:
       # VoltNav instrumented tests (fr.hexoria.volt) on the same emulator: what the JVM unit tests cannot
       # see, such as Android's ICU regex. The app installed by the smoke test stays in place.
       - name: Instrumented tests
+        if: matrix.check == 'smoke'
         run: tools/volt-e2e/instrumented.sh apk-test/*.apk
 
       # Update in place from the APKs in service (the one on the phone, then the fallback): no data lost.
       - name: Upgrade from the delivered APKs
+        if: matrix.check == 'upgrade'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -566,7 +574,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: VoltNav-smoke-${{ needs.apk.outputs.sha }}
+          name: VoltNav-${{ matrix.check }}-${{ needs.apk.outputs.sha }}
           path: |
             smoke
             ~/voltnav-test/logs/emulator-*.log
@@ -634,20 +642,16 @@ jobs:
             bundle.json
           retention-days: 30
 
-  # Level 2 of E2E_TESTS.md: search, charging plan, guidance, reroute, GPS and network cuts, resume. After each merge into
-  # the candidate, on a manual run (e2e) or on a pull request with the label "e2e". Not required to merge: it is long.
-  e2e:
-    name: Trips on emulator (end to end)
+  # The app for the emulators of the trips below, built once.
+  e2e-apk:
+    name: APK for the trips (x86_64)
     needs: plan
     if: >-
       needs.plan.outputs.checks == 'true' && ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/claude/'))
       || inputs.e2e || contains(github.event.pull_request.labels.*.name, 'e2e'))
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-
       - run: sudo apt-get update -y && sudo apt-get install -y ninja-build
 
       - uses: actions/checkout@v6
@@ -676,6 +680,42 @@ jobs:
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: ./gradlew -Px86_64 assembleGoogleDebug
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-e2e-apk-${{ github.sha }}
+          path: android/app/build/outputs/apk/google/debug/*.apk
+          retention-days: 3
+          compression-level: 1
+
+  # Level 2 of E2E_TESTS.md: search, charging plan, guidance, reroute, GPS and network cuts, resume. After each merge into
+  # the candidate, on a manual run (e2e) or on a pull request with the label "e2e". Not required to merge: it is long.
+  # Four emulators share the same checks: the longest share sets the wait.
+  e2e:
+    name: Trips on emulator (${{ matrix.name }})
+    needs: [plan, e2e-apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false # the other shares still say what works
+      matrix:
+        include:
+          - { part: flows-1/2, name: screens 1 }
+          - { part: flows-2/2, name: screens 2 }
+          - { part: routing, name: routes }
+          - { part: interruptions, name: interruptions }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/volt-e2e
+            tools/volt
+            data/volt-france
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-e2e-apk-${{ github.sha }}
+          path: apk
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -694,11 +734,11 @@ jobs:
         env:
           VOLT_OUT: ${{ github.workspace }}/e2e
           VOLT_BG_S: 5
-          VOLT_SKIP_VOICE: 1 # 120 MB of voice model at each run
+        # No voice share: 120 MB of voice model at each run.
         run: |
           status=0
-          tools/volt-e2e/e2e.sh android/app/build/outputs/apk/google/debug/*.apk || status=$?
-          { echo '### Trips on emulator'; echo '```'; cat e2e/summary.txt e2e/timings.tsv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          tools/volt-e2e/e2e.sh apk/*.apk --part ${{ matrix.part }} || status=$?
+          { echo '### Trips on emulator: ${{ matrix.name }}'; echo '```'; cat e2e/summary.txt e2e/timings.tsv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           python3 tools/volt/budgets.py e2e/timings.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           [ "${PIPESTATUS[0]}" = 0 ] || status=1
           exit $status
@@ -707,7 +747,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: VoltNav-e2e-${{ github.sha }}
+          name: VoltNav-e2e-${{ strategy.job-index }}-${{ github.sha }}
           path: e2e
           retention-days: 14
 

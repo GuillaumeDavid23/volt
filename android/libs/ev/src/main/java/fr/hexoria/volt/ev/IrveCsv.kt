@@ -95,7 +95,9 @@ object IrveCsv {
                 network = clean(row["nom_enseigne"].takeIf { b -> b.any { it.isLetter() } } ?: row["nom_operateur"]),
                 name = clean(row["nom_station"]),
                 pricing = takeCodePoints(clean(row["tarification"]), PRICING_MAX),
-                town = clean(row["consolidated_commune"]),
+                town = clean(row["consolidated_commune"]).ifEmpty {
+                    AddressTown.of(clean(row["adresse_station"])).orEmpty()
+                },
             )
         }
     }
@@ -140,7 +142,8 @@ object IrveCsv {
     }
 
     /** Python's `" ".join(text.split())`: any Unicode space, including no-break spaces, collapses to one. */
-    internal fun clean(text: String): String {
+    internal fun clean(raw: String): String {
+        val text = AddressTown.repaired(raw)
         val out = StringBuilder(text.length)
         var pendingSpace = false
         for (c in text) {

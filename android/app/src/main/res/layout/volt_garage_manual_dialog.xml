@@ -35,6 +35,16 @@
       style="@style/Volt.Field.Select" />
 
     <TextView
+      android:id="@+id/volt_garage_manual_fuel_label"
+      style="@style/Volt.Field.Label"
+      android:labelFor="@+id/volt_garage_manual_fuel"
+      android:text="@string/volt_fuel_type_title" />
+
+    <Spinner
+      android:id="@+id/volt_garage_manual_fuel"
+      style="@style/Volt.Field.Select" />
+
+    <TextView
       android:id="@+id/volt_garage_manual_battery_label"
       style="@style/Volt.Field.Label"
       android:labelFor="@+id/volt_garage_manual_battery"
@@ -59,6 +69,18 @@
       android:inputType="numberDecimal" />
 
     <TextView
+      android:id="@+id/volt_garage_manual_tank_label"
+      style="@style/Volt.Field.Label"
+      android:labelFor="@+id/volt_garage_manual_tank"
+      android:text="@string/volt_garage_tank_hint" />
+
+    <EditText
+      android:id="@+id/volt_garage_manual_tank"
+      style="@style/Volt.Field"
+      android:importantForAutofill="no"
+      android:inputType="numberDecimal" />
+
+    <TextView
       android:id="@+id/volt_garage_manual_dc_label"
       style="@style/Volt.Field.Label"
       android:labelFor="@+id/volt_garage_manual_dc"
@@ -71,6 +93,7 @@
       android:inputType="number" />
 
     <TextView
+      android:id="@+id/volt_garage_manual_note"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/volt_space_l"

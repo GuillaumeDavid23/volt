@@ -3,7 +3,7 @@
 <resources>
   <string name="volt_fuel_trip">≈ %1$s l · %2$s l/100 km</string>
   <string name="volt_fuel_range">Range ≈ %1$d km</string>
-  <string name="volt_fuel_refuel">Refuel within about %1$d km</string>
+  <string name="volt_fuel_refuel">Refuel within about %1$d km to keep %2$d km in reserve</string>
   <string name="volt_fuel_refuel_now">Refuel before you leave</string>
   <string name="volt_fuel_missing_consumption">Enter this vehicle\'s average consumption</string>
   <string name="volt_fuel_missing_level">Enter the fuel left to see the range</string>

@@ -10,6 +10,7 @@ import android.widget.CheckedTextView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RadioButton
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
@@ -40,6 +41,13 @@ internal object VoltA61FormScenes {
             shown(a)
         },
         "f08-vehicule-saisi" to { a -> garage(a) { it.askManual() } },
+        "f08b-hybride-rechargeable-saisi" to { a ->
+            garage(a) {
+                it.askManual()
+                val form = ShadowDialog.getLatestDialog()
+                form.findViewById<Spinner>(R.id.volt_garage_manual_energy).setSelection(PLUG_IN)
+            }
+        },
         "f09-vehicule-modifier" to { a ->
             garage(a) { it.requireView().findViewById<View>(R.id.volt_garage_edit).performClick() }
         },
@@ -194,4 +202,7 @@ internal object VoltA61FormScenes {
         open(fragment)
         return shown(a)
     }
+
+    /** Row of the plug-in hybrid in volt_garage_energy_entries. */
+    private const val PLUG_IN = 4
 }

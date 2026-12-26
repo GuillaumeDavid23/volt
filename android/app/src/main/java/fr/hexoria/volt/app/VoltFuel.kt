@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.energy.FuelModel
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
@@ -52,7 +53,7 @@ object VoltFuel {
         val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
         val route = segments?.takeIf { it.isNotEmpty() } ?: return null
         val percent = if (followed(vehicle)) VoltVehicle.freshBattery()?.socPercent else null
-        return planner(vehicle).outlook(route, level(context), percent)
+        return planner(context, vehicle).outlook(route, level(context), percent)
     }
 
     /** Range a plug-in hybrid has on its battery, on a flat road at [RANGE_SPEED_KMH]; null when unknown. */
@@ -60,14 +61,14 @@ object VoltFuel {
     fun electricKm(context: Context): Double? {
         val vehicle = VoltGarage.selected(context)?.takeIf(::followed) ?: return null
         val flat = List(MOST_ELECTRIC_KM) { RouteSegment(1.0, RANGE_SPEED_KMH) }
-        return planner(vehicle).electricKm(flat, VoltVehicle.freshBattery()?.socPercent)
+        return planner(context, vehicle).electricKm(flat, VoltVehicle.freshBattery()?.socPercent)
     }
 
     /** The plug-in hybrid whose battery level is the one VoltNav follows. */
     private fun followed(vehicle: GarageVehicle) =
         VoltVehicle.profile.plugInHybrid && VoltVehicle.profile.id == vehicle.id
 
-    private fun planner(vehicle: GarageVehicle): TripEnergyPlanner {
+    private fun planner(context: Context, vehicle: GarageVehicle): TripEnergyPlanner {
         val followed = followed(vehicle)
         return TripEnergyPlanner(
             vehicle,
@@ -75,8 +76,17 @@ object VoltFuel {
             VoltVehicle.estimator.takeIf { followed },
             VoltVehicle.capacity().effectiveKwh.takeIf { followed },
             // The electricity of a plug-in hybrid gets the indicative price an electric car has.
-            if (followed) TariffDefaults.filled(vehicle.tariffs) else vehicle.tariffs,
+            tariffs(context, vehicle).let { if (followed) TariffDefaults.filled(it) else it },
         )
+    }
+
+    /** The driver's prices; without theirs for the fuel, the usual official one around the car, as an estimate. */
+    fun tariffs(context: Context, vehicle: GarageVehicle): EnergyTariffs {
+        val own = vehicle.tariffs
+        val fuel = vehicle.fuel?.fuel ?: return own
+        if (own.fuelEurPerLiter != null) return own
+        val usual = VoltFuelPrices.usual(context, fuel) ?: return own
+        return own.copy(fuelEurPerLiter = Sourced.estimated(usual, "prix-carburants.gouv.fr"))
     }
 
     /** As [outlook] counts them: a plug-in hybrid drives on its battery while it knows it has some left. */

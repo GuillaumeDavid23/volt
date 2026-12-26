@@ -209,9 +209,23 @@ class FuelPrices(val info: FuelPricesInfo, val stations: List<FuelStation>) {
         return out.sortedBy { it.first }.map { it.second }
     }
 
+    /**
+     * What a litre of [code] costs around a point, to estimate a trip: the median of the nearest prices of the week.
+     * Never the price of one station, and null when too few are known.
+     */
+    fun typicalNear(lat: Double, lon: Double, code: FuelCode, nowEpochS: Long): Double? {
+        val around = stationsNear(lat, lon, TYPICAL_KM, setOf(code)).mapNotNull { it.prices[code] }
+            .filter { PriceAge.of(it, nowEpochS) <= PriceAge.RECENT }
+            .take(TYPICAL_MOST).map { it.perLitre }.sorted()
+        return if (around.size < TYPICAL_LEAST) null else around[around.size / 2]
+    }
+
     companion object {
         const val KIND = "fuel-prices"
         const val SCHEMA = 2
+        private const val TYPICAL_KM = 25.0
+        private const val TYPICAL_LEAST = 3
+        private const val TYPICAL_MOST = 15
         private const val CELL_DEG = 0.1
         private const val KM_PER_DEG = 111.32
         private const val MIN_COS = 0.01

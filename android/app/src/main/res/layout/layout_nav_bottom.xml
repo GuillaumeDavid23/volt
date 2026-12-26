@@ -167,7 +167,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/volt_space_m"
         android:layout_weight="1"
-        android:maxLines="2"
+        android:maxLines="3"
         android:ellipsize="end"
         android:textAppearance="@style/Volt.TextAppearance.Battery"
         android:accessibilityLiveRegion="polite"

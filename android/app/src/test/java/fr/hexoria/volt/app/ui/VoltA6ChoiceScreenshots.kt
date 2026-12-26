@@ -212,7 +212,7 @@ class VoltA6ChoiceScreenshots {
         val row = LayoutInflater.from(a).inflate(R.layout.volt_route_cost, root, false)
         row.isVisible = true
         row.findViewById<TextView>(R.id.volt_route_cost_text).text =
-            "≈ 23,4 l · 5,6 l/100 km\nPlein à prévoir d'ici 200 km environ"
+            "≈ 23,4 l · 5,6 l/100 km\nPlein à prévoir d'ici 200 km environ, pour garder 50 km de réserve"
         row.findViewById<TextView>(R.id.volt_route_cost_hint).text = "Prix indicatifs"
         row.findViewById<TextView>(R.id.volt_route_cost_fuel).apply {
             isVisible = true

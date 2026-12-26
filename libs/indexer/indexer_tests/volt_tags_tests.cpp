@@ -19,6 +19,9 @@ UNIT_TEST(VoltTags_RoundTrip)
   tags.AddFeatureTag(7, "destination:lanes", "Paris|Paris;Lille|Lille");
   tags.AddFeatureTag(7, "lanes", "4");  // A later element of a merged feature does not replace the first.
   tags.AddFeatureTag(120000, "maxheight", "3.5");
+  // Frequent values go to the dictionary.
+  tags.AddFeatureTag(8000, "lanes", "3");
+  tags.AddFeatureTag(9000, "turn:lanes", "3");
   tags.AddNode({50.123456789, 1.987654321}, {{"highway", "motorway_junction"}, {"ref", "12"}});
   tags.AddNode({49.9, 2.3}, {{"highway", "give_way"}});
 
@@ -32,11 +35,14 @@ UNIT_TEST(VoltTags_RoundTrip)
   MemReader reader(buffer.data(), buffer.size());
   read.Deserialize(reader);
 
-  TEST_EQUAL(read.FeaturesCount(), 2, ());
+  TEST_EQUAL(read.FeaturesCount(), 4, ());
+  TEST_EQUAL(read.GetFeatureTag(8000, "lanes"), std::string("3"), ());
+  TEST_EQUAL(read.GetFeatureTag(9000, "turn:lanes"), std::string("3"), ());
   TEST_EQUAL(read.GetFeatureTag(7, "lanes"), std::string("3"), ());
   TEST_EQUAL(read.GetFeatureTag(7, "destination:lanes"), std::string("Paris|Paris;Lille|Lille"), ());
   TEST_EQUAL(read.GetFeatureTag(120000, "maxheight"), std::string("3.5"), ());
   TEST(!read.GetFeatureTag(8, "lanes"), ());
+  TEST(!read.GetFeatureTag(8000, "turn:lanes"), ());
   TEST(!read.GetFeatureTag(7, "width"), ());
 
   auto const & nodes = read.GetNodes();

@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 #include <unordered_map>
 
 namespace indexer
@@ -82,10 +83,32 @@ void VoltTags::Serialize(Writer & writer) const
     for (auto const & t : n.m_tags)
       indexOf(t.m_key);
 
+  // Value dictionary: a value seen kMinRepeats times or more (asphalt, crossing, 2...) is written once.
+  size_t constexpr kMinRepeats = 3;
+  std::unordered_map<std::string, uint32_t> repeats;
+  for (auto const & [fid, tags] : m_features)
+    for (auto const & t : tags)
+      ++repeats[t.m_value];
+  for (auto const & n : m_nodes)
+    for (auto const & t : n.m_tags)
+      ++repeats[t.m_value];
+  std::vector<std::string> values;
+  for (auto const & [v, count] : repeats)
+    if (count >= kMinRepeats)
+      values.push_back(v);
+  std::sort(values.begin(), values.end(),
+            [&](auto const & l, auto const & r) { return std::tie(repeats[r], l) < std::tie(repeats[l], r); });
+  std::unordered_map<std::string, uint32_t> valueIndex;
+  for (uint32_t i = 0; i < values.size(); ++i)
+    valueIndex.emplace(values[i], i + 1);
+
   WriteToSink(writer, kVersion);
   WriteVarUint(writer, keys.size());
   for (auto const & k : keys)
     rw::Write(writer, k);
+  WriteVarUint(writer, values.size());
+  for (auto const & v : values)
+    rw::Write(writer, v);
 
   auto const writeTags = [&](std::vector<Tag> const & tags)
   {
@@ -93,7 +116,11 @@ void VoltTags::Serialize(Writer & writer) const
     for (auto const & t : tags)
     {
       WriteVarUint(writer, keyIndex.at(t.m_key));
-      rw::Write(writer, t.m_value);
+      // 0: the value follows; i > 0: value i - 1 of the dictionary.
+      auto const it = valueIndex.find(t.m_value);
+      WriteVarUint(writer, it == valueIndex.end() ? 0 : it->second);
+      if (it == valueIndex.end())
+        rw::Write(writer, t.m_value);
     }
   };
 
@@ -133,6 +160,9 @@ void VoltTags::Deserialize(Reader & reader)
   std::vector<std::string> keys(ReadVarUint<uint64_t>(src));
   for (auto & k : keys)
     rw::Read(src, k);
+  std::vector<std::string> values(ReadVarUint<uint64_t>(src));
+  for (auto & v : values)
+    rw::Read(src, v);
 
   auto const readTags = [&]()
   {
@@ -142,7 +172,12 @@ void VoltTags::Deserialize(Reader & reader)
       auto const keyIdx = ReadVarUint<uint32_t>(src);
       ASSERT_LESS(keyIdx, keys.size(), ());
       t.m_key = keys[keyIdx];
-      rw::Read(src, t.m_value);
+      auto const valueIdx = ReadVarUint<uint32_t>(src);
+      ASSERT_LESS_OR_EQUAL(valueIdx, values.size(), ());
+      if (valueIdx == 0)
+        rw::Read(src, t.m_value);
+      else
+        t.m_value = values[valueIdx - 1];
     }
     return tags;
   };

@@ -160,7 +160,8 @@ class ObdLinkLifecycleTest {
         try {
             waitFor(what = "the watchdog") { obd.lastFailure != null }
             assertEquals(ObdFailureCause.CONNECT_TIMEOUT, obd.lastFailure!!.cause)
-            assertEquals(ObdLinkState.CONNECT_TIMEOUT, obd.linkState)
+            // Shown until the next attempt, a few milliseconds here: it comes back after each one.
+            waitFor(what = "the timeout to be shown") { obd.linkState == ObdLinkState.CONNECT_TIMEOUT }
         } finally {
             obd.stop()
         }

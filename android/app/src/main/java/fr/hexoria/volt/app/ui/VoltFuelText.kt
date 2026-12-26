@@ -50,14 +50,14 @@ object VoltFuelText {
     }
 
     /**
-     * Why the trip does not use the figure of the vehicle's sheet; null when both are close, or for a plug-in hybrid,
-     * whose battery drives a part of it.
+     * Why the trip does not use the figure of the vehicle's sheet; null when both are close, or when a plug-in hybrid
+     * uses less: its battery drives a part of the way, which is said already.
      */
     fun why(ctx: Context, vehicle: GarageVehicle, outlook: TripEnergyOutlook): String? {
         val sheet = vehicle.fuel?.consumptionL100km ?: return null
-        val trip =
-            outlook.fuel?.averageL100km?.takeIf { outlook.powertrain != Powertrain.PLUG_IN_HYBRID } ?: return null
+        val trip = outlook.fuel?.averageL100km ?: return null
         if (abs(trip - sheet.value) < sheet.value * CLOSE_SHARE) return null
+        if (outlook.powertrain == Powertrain.PLUG_IN_HYBRID && trip < sheet.value) return null
         val own = sheet.provenance == Provenance.MANUAL || sheet.provenance == Provenance.MEASURED
         val text = if (own) R.string.volt_fuel_why_average else R.string.volt_fuel_why_catalogue
         return ctx.getString(text, number(ctx, sheet.value))

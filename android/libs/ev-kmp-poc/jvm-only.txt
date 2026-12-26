@@ -29,6 +29,7 @@ fr/hexoria/volt/ev/traffic/DirSiteTable.kt
 fr/hexoria/volt/ev/traffic/RouteTrafficSummary.kt
 fr/hexoria/volt/ev/traffic/TrafficAlongRoute.kt
 fr/hexoria/volt/ev/traffic/TrafficMatcher.kt
+fr/hexoria/volt/ev/traffic/ClosureAvoidance.kt
 fr/hexoria/volt/ev/traffic/TrafficOverlay.kt
 fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt
 fr/hexoria/volt/ev/ui/HumanTime.kt

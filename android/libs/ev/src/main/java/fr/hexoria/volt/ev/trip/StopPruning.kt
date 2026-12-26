@@ -94,6 +94,7 @@ object StopPruning {
             stops = left,
             driveTimeS = plan.driveTimeS - gone.sumOf { it.stationOnRoute.detourS(prefs.detourSpeedKmh) },
             chargeTimeS = left.sumOf { it.chargeTimeS },
+            topUp = plan.topUp?.takeUnless { it.kept && it.stop.stationOnRoute.station.id in ids },
         )
     }
 

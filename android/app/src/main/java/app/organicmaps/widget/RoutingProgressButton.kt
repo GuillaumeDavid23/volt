@@ -33,12 +33,21 @@ class RoutingProgressButton @JvmOverloads constructor(
             invalidate()
         }
 
-    /** VoltNav: a tap while disabled, which Android drops without a word. */
+    /** VoltNav: a tap that began or ended while disabled, which Android drops without a word. */
     var onDisabledTap: Runnable? = null
+    private var pressedDisabled = false
 
     @SuppressLint("ClickableViewAccessibility") // disabled: there is no click to perform
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!isEnabled && event.actionMasked == MotionEvent.ACTION_UP) onDisabledTap?.run()
+        when (event.actionMasked) {
+            // Answered at once: the route may be ready, and the button enabled, before the finger is lifted.
+            MotionEvent.ACTION_DOWN -> {
+                pressedDisabled = !isEnabled
+                if (pressedDisabled) onDisabledTap?.run()
+            }
+
+            MotionEvent.ACTION_UP -> if (!isEnabled && !pressedDisabled) onDisabledTap?.run()
+        }
         return super.onTouchEvent(event)
     }
 

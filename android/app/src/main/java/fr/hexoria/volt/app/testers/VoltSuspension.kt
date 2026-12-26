@@ -6,6 +6,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.text.InputFilter
 import android.text.InputType
 import android.view.LayoutInflater
@@ -45,12 +47,20 @@ internal object VoltSuspension {
         TesterStore(context).suspensionTold = ENDED
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val open = if (wasTester(context)) VoltTesterActivity.intent(context) else VoltProfileActivity.intent(context)
-        notify(context, nm, endedTitle(context), R.string.volt_access_ended_text, open)
+        val title = endedTitle(context)
+        notify(context, nm, title, R.string.volt_access_ended_text, open)
+        // Notifications refused: said on the screen in use, and the settings keep saying it.
+        if (!nm.areNotificationsEnabled()) {
+            Handler(Looper.getMainLooper()).post { Toast.makeText(context, title, Toast.LENGTH_LONG).show() }
+        }
     }
 
     /** What ended: a tester's access, or only a profile. */
     fun endedTitle(context: Context): Int =
         if (wasTester(context)) R.string.volt_access_ended_tester else R.string.volt_access_ended_profile
+
+    /** The row of the settings where the end of the access shows. */
+    fun endedRow(context: Context): String = if (wasTester(context)) "volt_testers" else "volt_profile"
 
     private fun wasTester(context: Context) = TesterStore(context).user?.tester != false
 

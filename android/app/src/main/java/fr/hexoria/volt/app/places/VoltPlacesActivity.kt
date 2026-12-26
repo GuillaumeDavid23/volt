@@ -144,6 +144,8 @@ class VoltPlacesFragment : Fragment() {
 
             s.lastError == VoltDataManager.ACCESS_DENIED -> getString(R.string.volt_data_denied)
 
+            s.lastError == VoltDataManager.NO_NETWORK -> getString(R.string.volt_data_offline)
+
             s.lastError != null -> getString(R.string.volt_data_failed, s.lastError)
 
             s.checkedAtMs == null -> ""

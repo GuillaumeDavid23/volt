@@ -356,11 +356,29 @@ class VoltTestersTest {
     }
 
     @Test
+    fun aPhoneThatRefusesNotificationsIsToldOnTheScreen() {
+        val told = app.getString(R.string.volt_access_ended_tester)
+        val nm = shadowOf(app.getSystemService(NotificationManager::class.java))
+        listOf(true to null, false to told).forEach { (allowed, toast) ->
+            nm.setNotificationsEnabled(allowed)
+            ShadowToast.reset()
+            enrol()
+            serving({ gone() }) {
+                VoltTesters.verify(app)
+                waitForTesters()
+            }
+            assertFalse(VoltTesters.active(app))
+            assertEquals(toast, ShadowToast.getTextOfLatestToast())
+        }
+    }
+
+    @Test
     fun aRefusedPrivateFileAsksWhetherTheAccessStillExists() {
         enrol()
         serving({ gone() }) {
             VoltTesters.verify(app)
-            waitFor { !VoltTesters.active(app) }
+            waitForTesters()
+            assertFalse(VoltTesters.active(app))
         }
         enrol()
         serving({ null }) { asked ->
@@ -462,6 +480,13 @@ class VoltTestersTest {
             Thread.sleep(10)
         }
         assertTrue(done())
+    }
+
+    /** All that the tester thread had to do is done, with what it posted to the main one. */
+    private fun waitForTesters() {
+        var done = false
+        VoltTesters.background({}) { done = true }
+        waitFor { done }
     }
 
     private fun sharing(user: UserProfile? = null) {

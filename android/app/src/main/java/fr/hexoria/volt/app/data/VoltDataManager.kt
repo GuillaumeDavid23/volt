@@ -26,6 +26,7 @@ import fr.hexoria.volt.ev.packs.DataPackPlan
 import fr.hexoria.volt.ev.packs.DataPackTransaction
 import fr.hexoria.volt.ev.packs.Ed25519
 import fr.hexoria.volt.ev.packs.InstalledDataPack
+import fr.hexoria.volt.ev.packs.Offline
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import java.io.File
@@ -58,6 +59,9 @@ object VoltDataManager {
     private const val TEST_HOST = "http://10.0.2.2:"
     const val NO_CATALOG = "no catalog"
     const val ACCESS_DENIED = "access denied"
+
+    /** The server could not be reached (no network, no DNS): the screen says so, not the exception's text. */
+    const val NO_NETWORK = "no network"
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
     private const val MAX_MANIFEST_BYTES = 4L * 1024 * 1024
@@ -320,7 +324,7 @@ object VoltDataManager {
                     mapOf("kind" to if (request.download) "pack" else "catalog", "reason" to e.javaClass.simpleName),
                 )
             }
-            result = state.copy(lastError = e.message ?: e.javaClass.simpleName, lastCancelled = cancelled)
+            result = state.copy(lastError = said(e), lastCancelled = cancelled)
         }
         finish(context, result)
     }
@@ -476,7 +480,7 @@ object VoltDataManager {
         }
     }
 
-    private fun said(e: Throwable): String = e.message ?: e.javaClass.simpleName
+    private fun said(e: Throwable): String = if (Offline.means(e)) NO_NETWORK else e.message ?: e.javaClass.simpleName
 
     private fun after(action: DataPackAction, installed: Set<String>, offWifi: Boolean) = when {
         action.entry.id in installed -> DataPackAction.UpToDate(action.entry)

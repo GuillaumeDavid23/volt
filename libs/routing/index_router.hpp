@@ -360,6 +360,8 @@ private:
     bool m_avoidMinorRoads = false;
     std::vector<volt::AvoidArea> m_areas;
     uint64_t m_id = 0;
+    /// Its variants were found, or are being looked for.
+    bool m_searched = false;
     bool SameAs(Trip const & other) const;
   };
   std::optional<Trip> m_trip;

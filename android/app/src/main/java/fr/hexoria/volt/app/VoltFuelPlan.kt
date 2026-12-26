@@ -89,6 +89,10 @@ internal object VoltFuelPlan {
         }
     }
 
+    /** The first station the preparation named, advised or picked: the guidance goes on with it. */
+    @MainThread
+    fun firstStation(): String? = shown?.plan?.stops?.firstOrNull()?.choice?.stop?.id
+
     /** The driver prefers [id] to the advised [instead]: the stops after it are planned again. */
     fun pick(id: String, instead: String) {
         chosen = chosen - instead + id

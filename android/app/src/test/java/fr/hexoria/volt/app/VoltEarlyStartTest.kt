@@ -35,11 +35,11 @@ class VoltEarlyStartTest {
         layout(0, 0, SIZE, SIZE)
     }
 
-    private fun tap() {
+    private fun tap(between: () -> Unit = {}) {
         val t = SystemClock.uptimeMillis()
-        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach {
-            button.dispatchTouchEvent(MotionEvent.obtain(t, t, it, SIZE / 2f, SIZE / 2f, 0))
-        }
+        button.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, SIZE / 2f, SIZE / 2f, 0))
+        between()
+        button.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_UP, SIZE / 2f, SIZE / 2f, 0))
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
     }
 
@@ -48,6 +48,22 @@ class VoltEarlyStartTest {
         button.isEnabled = false
         tap()
         assertEquals(activity.getString(R.string.volt_start_preparing), ShadowToast.getTextOfLatestToast())
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun aRouteReadyUnderTheFingerDoesNotSwallowTheTap() {
+        button.isEnabled = false
+        tap { button.isEnabled = true }
+        assertEquals(activity.getString(R.string.volt_start_preparing), ShadowToast.getTextOfLatestToast())
+        assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun aComputationStartedUnderTheFingerIsAnswered() {
+        tap { button.isEnabled = false }
+        assertEquals(1, ShadowToast.shownToastCount())
         assertEquals(0, clicks)
     }
 

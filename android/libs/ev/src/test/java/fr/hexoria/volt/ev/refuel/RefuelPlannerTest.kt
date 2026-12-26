@@ -134,4 +134,13 @@ class RefuelPlannerTest {
         assertNull("unread is not closed", open(2, 10, text = "PH off"))
         assertEquals(LocalTime(1, 30), LocalTime(7, 23 * 60).plusSeconds(5400.0))
     }
+
+    /** A plug-in hybrid starts on its battery: its range says more kilometres than its tank holds. */
+    @Test
+    fun `the litres of the first stop are counted from the tank`() {
+        val r = request.copy(rangeKm = 200.0, tank = RefuelAdvisor.TankNow(40.0, 5.6))
+        val near = listOf(station(10.0, 1.80, 0.0))
+        val stop = RefuelPlanner.plan(near, r, 300.0, RefuelPlanner.Tank(700.0, 50.0)).stops.first()
+        assertEquals(40.0 - 5.6 + 0.56, stop.choice.liters, 0.01)
+    }
 }

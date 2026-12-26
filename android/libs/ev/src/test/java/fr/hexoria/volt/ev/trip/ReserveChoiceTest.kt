@@ -16,9 +16,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A short top-up just before arriving (Hesdin, 18/12): the driver chooses between going on directly (arrival under
- * the reserve) and keeping it, with the time and the level of each; a strict reserve always keeps it. Limits of the
- * rule: 5 km before arriving, 5 points of charge, the 10 % margin at a charger. SYNTHETIC flat routes, e-208 2020
+ * A short last charge (Hesdin, 18/12): the driver chooses between going on directly (arrival under the reserve) and
+ * keeping it, with the time and the level of each; a strict reserve always keeps it. Limits of the rule: 5 points of
+ * charge within 5 km of arriving and 8 further back, the 10 % margin at a charger. SYNTHETIC flat routes, e-208 2020
  * physics at 2 °C.
  */
 class ReserveChoiceTest {
@@ -77,18 +77,34 @@ class ReserveChoiceTest {
         assertEquals(EnergyStatus.WithinReserve, validate(START, 15.0, strict).status)
     }
 
-    /** 5 km is the limit: at 5.0 km the choice is offered, at 5.1 km the destination reserve plans the charge. */
+    /** 5 km is the limit: at 5.0 km the charge is skipped, at 5.1 km it is kept; the driver can say otherwise. */
     @Test
     fun theFiveKilometreLimit() {
         val at = plan(START, 12.0)
         assertEquals(5.0, at.topUp!!.kmBeforeArrival, 1e-9)
         assertNotNull(at.relaxedArrivalPercent)
         val beyond = plan(START, 11.9)
-        assertNull(beyond.topUp)
+        assertTrue(beyond.topUp!!.kept)
+        assertEquals(1, beyond.stops.size)
         assertNull(beyond.relaxedArrivalPercent)
         val v = validate(START, 11.9, PlannerPreferences())
         assertEquals(EnergyStatus.WithinReserve, v.status)
         assertEquals(1, v.plan.stops.size)
+    }
+
+    /** A few points taken long before arriving: explained by the reserve, and the driver may go on without them. */
+    @Test
+    fun anEarlyTopUpCanBeSkipped() {
+        val choice = plan(START, 2.0).topUp!!
+        assertTrue(choice.kept)
+        assertEquals(15.0, choice.kmBeforeArrival, 1e-9)
+        val skip = PlannerPreferences(keepLastTopUp = false)
+        val v = validate(START, 2.0, skip)
+        assertTrue(v.plan.stops.isEmpty())
+        assertFalse(v.plan.topUp!!.kept)
+        assertEquals(choice.arrivalWithoutPercent, v.plan.arrivalSocPercent, 0.0)
+        assertTrue("${v.status}", v.status is EnergyStatus.BelowReserve)
+        assertNull(plan(START, 2.0, PlannerPreferences.of(ChargeChoicePrefs(strictReserve = true))).topUp)
     }
 
     /**

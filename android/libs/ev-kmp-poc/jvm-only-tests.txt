@@ -45,3 +45,4 @@ fr/hexoria/volt/ev/voice/natural/NaturalGeneratorTest.kt
 fr/hexoria/volt/ev/voice/natural/UnigramTokenizerTest.kt
 fr/hexoria/volt/ev/search/StreetOrTownTest.kt
 fr/hexoria/volt/ev/routing/AvoidAreasFileTest.kt
+fr/hexoria/volt/ev/traffic/ClosureAvoidanceTest.kt

@@ -55,6 +55,16 @@ class Checks(unittest.TestCase):
                 if not f.startswith((folder + "/src/test/", "data/")):
                     self.assertTrue(any(f == k or f.startswith(k + "/") for k in known), f"{name} opens {f}")
 
+    def test_every_test_is_played_somewhere(self):
+        """A module with tests that no command names: they would exist and never run."""
+        workflow = (check.ROOT / ".github/workflows/volt-android.yaml").read_text()
+        for f in self.plan.map.files:
+            c = modules.command(f) if f.startswith("android/") and modules.is_test(f) else None
+            if c and c[0].startswith("jvm ") and check.TEST.search(modules.read(f)):
+                self.assertIn(c[0][4:], check.PROJECTS, f)
+        for project, (_, task) in check.PROJECTS.items():
+            self.assertRegex(workflow, rf"(?<!\w)(:?){project[1:]}:{task}\b")
+
     def test_an_app_test_depends_on_every_screen(self):
         key = (":app", "VoltCompactPanelTest")
         self.assertTrue(self.moved(APP + "main/res/values/strings.xml", key))

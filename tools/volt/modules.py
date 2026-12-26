@@ -229,7 +229,7 @@ def command(path):
     """How a test file is run: (suite, name)."""
     p = PurePosixPath(path)
     if path.startswith("android/"):
-        project = {"android/app": ":app", "android/sdk": ":sdk"}.get("/".join(p.parts[:2])) or ":" + ":".join(p.parts[1:3])
+        project = ":" + ":".join(p.parts[1:p.parts.index("src")]) if "src" in p.parts else None
         return ("emulator" if "androidTest" in p.parts else f"jvm {project}", p.stem) if p.suffix in (".kt", ".java") else None
     if path.startswith("tools/volt-e2e/flows/"):
         return ("emulator", p.name)

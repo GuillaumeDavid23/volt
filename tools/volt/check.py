@@ -40,6 +40,10 @@ PROJECTS = {  # Gradle project: (folder, test task)
     ":libs:ev": ("android/libs/ev", "testDebugUnitTest"),
     ":libs:car": ("android/libs/car", "testDebugUnitTest"),
     ":sdk": ("android/sdk", "testDebugUnitTest"),
+    **{":" + f.replace("/", ":"): (f"android/{f}", "testDebugUnitTest") for f in (
+        "libs/googleassistant", "libs/wear-protocol-gms", "sdk/car", "sdk/location/gms/google", "sdk/wear/core",
+        "sdk/wear/gms", "sdk/widgets/speedlimit")},
+    ":wear": ("android/wear", "testGoogleDebugUnitTest"),
 }
 STYLED = (":app", ":libs:ev")
 BUILD_FILES = re.compile(r"^android/(.*\.gradle|gradle\.properties|gradle/.*|gradlew)$")
@@ -330,9 +334,15 @@ def engine(passed, clock, suites, fingerprint):
     clock.step("C++", time.time() - t0, r.returncode == 0, f"{len(suites)} suites")
     if r.returncode:
         print("\n".join(log.read_text(errors="replace").splitlines()[-30:]))
+    # The suites that passed stay proved when another one failed.
+    report = ENGINE / "junit.xml"
+    if not report.exists() or report.stat().st_mtime < t0:
         return
+    cases = [(re.sub(r"_part\d$", "", c.get("name")), c.get("status")) for c in ET.parse(report).getroot().iter("testcase")]
     for s in suites:
-        passed.add(f"c++ {s}", fingerprint, 0)
+        played = [status for name, status in cases if name == s]
+        if played and set(played) == {"run"}:
+            passed.add(f"c++ {s}", fingerprint, 0)
 
 
 def emulator(passed, clock, fingerprint):

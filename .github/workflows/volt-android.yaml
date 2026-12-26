@@ -217,13 +217,22 @@ jobs:
           JAVA_TOOL_OPTIONS: >-
             -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
             -Drobolectric.dependency.repo.id=gcs-maven-central
-        run: ./gradlew -Pvolt.checks -Parm64 :libs:car:testDebugUnitTest :sdk:testDebugUnitTest app:testGoogleDebugUnitTest
+        run: >
+          ./gradlew -Pvolt.checks -Parm64 :app:testGoogleDebugUnitTest :libs:car:testDebugUnitTest :sdk:testDebugUnitTest
+          :sdk:car:testDebugUnitTest :sdk:location:gms:google:testDebugUnitTest :sdk:wear:core:testDebugUnitTest
+          :sdk:wear:gms:testDebugUnitTest :sdk:widgets:speedlimit:testDebugUnitTest :wear:testGoogleDebugUnitTest
+          :libs:googleassistant:testDebugUnitTest :libs:wear-protocol-gms:testDebugUnitTest
 
       - name: What ran, what skipped itself
         if: always()
         run: >
           python3 tools/volt/test_report.py car=android/libs/car/build/test-results sdk=android/sdk/build/test-results
-          app=android/app/build/test-results --min app=400
+          app=android/app/build/test-results
+          car-sdk=android/sdk/car/build/test-results location=android/sdk/location/gms/google/build/test-results
+          wear-core=android/sdk/wear/core/build/test-results wear-gms=android/sdk/wear/gms/build/test-results
+          speed=android/sdk/widgets/speedlimit/build/test-results wear=android/wear/build/test-results
+          assistant=android/libs/googleassistant/build/test-results
+          wear-protocol=android/libs/wear-protocol-gms/build/test-results --min app=400
 
       - name: Save Robolectric SDK JARs
         if: env.WRITE_CACHES == 'true'
@@ -238,9 +247,7 @@ jobs:
         with:
           name: VoltNav-test-reports
           path: |
-            android/libs/car/build/reports/tests
-            android/sdk/build/reports/tests
-            android/app/build/reports/tests
+            android/**/build/reports/tests
           retention-days: 14
 
   # The critical screens, drawn as on a phone, against those of the base branch. Shows what a change moves, on purpose or

@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `95564574`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `09380f10`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -17,14 +17,14 @@
 | OBD2 | 6 | 16 | 4 | 9 | 3 | 0 | 0 | 0 | 16 | 0 |
 | Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
 | Recharge | 7, 8 | 29 | 16 | 11 | 2 | 0 | 0 | 11 | 17 | 1 |
-| Design, carte et écrans | 15, 16, 17, 23 | 60 | 43 | 8 | 8 | 1 | 0 | 9 | 49 | 2 |
+| Design, carte et écrans | 15, 16, 17, 23 | 60 | 45 | 7 | 7 | 1 | 0 | 6 | 52 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 15 | 1 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 7 | 4 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 278 | 152 | 46 | 24 | 15 | 97 | 288 | 47 |
+| **Total** |  | 540 | 280 | 151 | 45 | 24 | 15 | 94 | 291 | 47 |
 
 <!-- /cahier:chantiers -->
 
@@ -40,6 +40,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
+| Prix : la virgule du clavier ignorée, « 0,25 » enregistré 25 €. Corrigé pour tous les champs décimaux (PR 214) | 17.11, 9.13 | Écrans, Application | intégrer, puis émulateur |
 | Tracé absent et carte figée environ un départ sur deux, sur émulateur : corrigé et intégré (PR 219), à rejouer | 18.1, 19.12 | Carte, Application | émulateur |
 | Trois itinéraires raisonnés et leur comparaison : intégrés, pas encore vus à l'écran | 2.1 à 2.4, 2.12, 2.13, M11 | Navigation, Application | émulateur |
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
@@ -63,8 +64,8 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
 | Fiche de l'itinéraire : destination sans nom quand le garage est vide, départ en coordonnées brutes après un redémarrage, batterie absente après « Reprendre » : corrigé et intégré (PR 220) | 2.13, 20.3, 20.9 | Application | émulateur |
-| Écrans et formulaires refaits le 25/12, vus seulement en rendu Robolectric | 17.2, 17.11, 17.17, U6 | Écrans, Application | émulateur |
-| Transitions codées, à voir en mouvement ; fluidité à mesurer | 17.20, 15.21 à 15.24 | Écrans, Carte | émulateur puis téléphone |
+| Garage : « Prix » fermait aussi « Modifier », formulaires perdus au passage en sombre, plein sans effet ni message. Corrigé (PR 214) | 17.11, 9.3 | Écrans, Application | intégrer, puis émulateur |
+| Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
 | Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
@@ -217,7 +218,7 @@ Vu sur émulateur avec la 6.1, ou en service sur le serveur. Une case vide dans 
 
 <!-- cahier:integre -->
 
-278 demandes.
+280 demandes.
 
 ### Validé en voiture (0)
 
@@ -227,7 +228,7 @@ Aucune.
 
 Aucune.
 
-### Validé sur émulateur (210)
+### Validé sur émulateur (212)
 
 - **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
 - **1.3** Accélérer le recalcul en cas de changement de route.
@@ -336,6 +337,7 @@ Aucune.
 - **16.3** Carte privilégiant les espaces naturels et les couleurs douces.
 - **16.4** Les trois thèmes devaient rester accessibles dans les réglages, avec Clarté sélectionné par défaut et une gestion cohérente des modes jour et nuit.
 - **17.1** Revoir l'ensemble des menus.
+- **17.2** Supprimer progressivement l'apparence héritée d'Organic Maps.
 - **17.3** Simplifier l'organisation des réglages.
 - **17.4** Réduire le nombre de manipulations nécessaires.
 - **17.5** Moderniser les boutons.
@@ -353,6 +355,7 @@ Aucune.
 - **17.17** Revoir les écrans de téléchargement.
 - **17.18** Revoir l'écran de préparation d'un itinéraire.
 - **17.19** Revoir les écrans d'erreur.
+- **17.20** Améliorer les animations et transitions.
 - **17.21** Adapter l'interface aux différentes tailles d'écran.
 - **17.22** Remplacer l'ancien splash screen Organic Maps.
 - **18.1** Améliorer le panneau d'instructions.

@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `95564574` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `09380f10` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -35,7 +35,7 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 273 cases cochées.
+540 demandes, 275 cases cochées.
 
 | État | Demandes |
 | --- | --- |
@@ -43,9 +43,9 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | En développement | 16 |
 | Codé mais non intégré | 5 |
 | Intégré | 0 |
-| Compilé | 46 |
-| Testé automatiquement | 152 |
-| Validé sur émulateur | 210 |
+| Compilé | 45 |
+| Testé automatiquement | 151 |
+| Validé sur émulateur | 212 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
@@ -56,8 +56,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Suite | Demandes |
 | --- | --- |
 | développement | 15 |
-| essai émulateur | 97 |
-| essai téléphone | 210 |
+| essai émulateur | 94 |
+| essai téléphone | 213 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 35 |
 | dépendance externe | 12 |
@@ -655,8 +655,8 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 
 - [x] **17.1** Revoir l'ensemble des menus.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/home/VoltHomeSheet.kt`, réglages en rubriques. Suite : essai téléphone. Modules : ui.
-- [ ] **17.2** Supprimer progressivement l'apparence héritée d'Organic Maps.
-  - État : **Testé automatiquement**. Preuve : Options de trajet, stockage, favoris, liste des régions, téléchargement sur la carte et onglets de recherche refaits, rendus Robolectric en clair et en sombre. Reste : À voir dans l'application. Suite : essai émulateur. Modules : ui.
+- [x] **17.2** Supprimer progressivement l'apparence héritée d'Organic Maps.
+  - État : **Validé sur émulateur**. Preuve : Options de trajet, stockage, favoris, liste des régions et onglets de recherche refaits, vus en clair et en sombre (candidate 1d56f9b6). Suite : essai téléphone. Modules : ui.
 - [x] **17.3** Simplifier l'organisation des réglages.
   - État : **Validé sur émulateur**. Preuve : Réglages regroupés, recherche conservée. Suite : essai téléphone. Modules : ui.
 - [x] **17.4** Réduire le nombre de manipulations nécessaires.
@@ -674,7 +674,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.10** Moderniser les panneaux inférieurs.
   - État : **Validé sur émulateur**. Preuve : Accueil, trajet et bornes proches ; boutons atteignables en paysage (PR 153). Suite : essai téléphone. Modules : ui.
 - [x] **17.11** Moderniser les fenêtres modales.
-  - État : **Validé sur émulateur**. Preuve : Fenêtres du thème VoltNav. À savoir : Formulaires refaits en carte du bas après cette validation (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltForm.kt`), à revoir sur émulateur. Suite : essai émulateur. Modules : ui.
+  - État : **Validé sur émulateur**. Preuve : Formulaires en carte du bas (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltForm.kt`) vus en clair et en sombre, clavier ouvert compris (candidate 1d56f9b6). Reste : Virgule ignorée, formulaires du garage fermés à tort et plein sans effet : corrigés (PR 214), à rejouer. Suite : essai émulateur. Modules : ui.
 - [x] **17.12** Revoir les écrans de sélection des véhicules.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageActivity.kt`. Suite : essai téléphone. Modules : ui, vehicle.
 - [x] **17.13** Revoir les écrans de recherche.
@@ -686,13 +686,13 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [ ] **17.16** Revoir les fiches de stations-service.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelStopsDialog.kt`. Reste : Liste vue ; fiche avec prix à confirmer. Suite : essai téléphone. Modules : ui, fuel.
 - [x] **17.17** Revoir les écrans de téléchargement.
-  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineCard.kt`. À savoir : Liste des régions et carte de téléchargement refaites après cette validation, à revoir sur émulateur. Suite : essai émulateur. Modules : ui, maps.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineCard.kt` ; liste des régions en cartes et stockage vus en clair et en sombre (candidate 1d56f9b6). Suite : essai téléphone. Modules : ui, maps.
 - [x] **17.18** Revoir l'écran de préparation d'un itinéraire.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltTripSheetView.kt`. Suite : essai téléphone. Modules : ui, trip.
 - [x] **17.19** Revoir les écrans d'erreur.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltRouteFailure.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNoMap.kt`. Suite : essai téléphone. Modules : ui.
-- [ ] **17.20** Améliorer les animations et transitions.
-  - État : **Compilé**. Constat : Transitions entre écrans, entre pages de réglages et pour les formulaires, en 200 ms ; retirées si le téléphone supprime les animations. Reste : À voir en mouvement sur émulateur, fluidité à juger sur le S26. Suite : essai émulateur. Modules : ui.
+- [x] **17.20** Améliorer les animations et transitions.
+  - État : **Validé sur émulateur**. Preuve : Transitions de 200 ms entre écrans, pages de réglages et formulaires, vues sans aucun flash (candidate 1d56f9b6). Reste : Animations coupées dans Android, des images noires à l'ouverture du menu sur émulateur : à regarder sur le S26, comme la fluidité. Suite : essai téléphone. Modules : ui.
 - [x] **17.21** Adapter l'interface aux différentes tailles d'écran.
   - État : **Validé sur émulateur**. Preuve : Petit écran, paysage, texte à 200 %. À savoir : Tablette et pliable non essayés. Suite : essai téléphone. Modules : ui.
 - [x] **17.22** Remplacer l'ancien splash screen Organic Maps.

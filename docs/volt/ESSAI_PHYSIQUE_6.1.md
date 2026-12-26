@@ -24,7 +24,7 @@ En roulant, c'est le passager qui regarde et note. Seul : enregistrer l'écran, 
 | A2 | Aller dans l'espace testeur, ouvrir le lien d'invitation, créer le profil | pseudo exigé, doublon refusé, e-mail facultatif, tous les partages éteints | 25.2 à 25.15 |
 | A3 | Regarder la carte en ville, incliner, tourner, zoomer, une minute | mouvement fluide, bâtiments lisibles. Ton avis : effet WOW, oui ou non, et ce qui manque | 15.2, 15.6 à 15.9, 15.24 |
 | A4 | Passer Clarté, Graphite et Nature, de jour puis de nuit | une seule palette à la fois, rien d'illisible | 16.1 à 16.4 |
-| A5 | Ouvrir chaque ligne du menu et des réglages, puis revenir | même style partout, transitions douces. Noter tout écran qui paraît ancien | 17.1 à 17.23 |
+| A5 | Ouvrir chaque ligne du menu et des réglages, puis revenir | même style partout, transitions douces. Noter tout écran qui paraît ancien. Refaire une fois avec les animations d'Android coupées (Accessibilité) : aucune image noire | 17.1 à 17.23 |
 
 ### A. Chercher et préparer (15 min)
 

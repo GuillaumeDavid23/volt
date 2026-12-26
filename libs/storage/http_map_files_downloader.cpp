@@ -3,6 +3,9 @@
 #include "storage/downloader.hpp"
 
 #include "platform/downloader_defines.hpp"
+#include "platform/platform.hpp"
+
+#include "base/file_name_utils.hpp"
 
 #include <functional>
 
@@ -62,6 +65,10 @@ void HttpMapFilesDownloader::Download()
     // Subscribers can cancel or replace this attempt, even with the same country ID.
     if (generation != m_downloadGeneration)
       return;
+
+    // VoltNav: the folder made when the map was queued may be gone. While the servers are asked for, a registration of
+    // the local maps removes it, being empty: the first download of a new phone always failed.
+    Platform::MkDirRecursively(base::GetDirectory(path));
 
     using namespace std::placeholders;
     // doCleanOnCancel=false: keep .downloading and .resume on destruction so a graceful

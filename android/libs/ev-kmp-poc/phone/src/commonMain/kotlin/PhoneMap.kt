@@ -1,5 +1,15 @@
 package fr.hexoria.volt.phone
 
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+
+private const val KM_PER_DEGREE = 111.32
+
+/** For places close to each other. */
+internal fun kmBetween(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double =
+    hypot(lat2 - lat1, (lon2 - lon1) * cos(lat1 * PI / 180)) * KM_PER_DEGREE
+
 enum class PhonePointKind { START, STOP, FINISH }
 
 /** A point of the route being prepared or followed. [index] counts the stops, as the map does. */

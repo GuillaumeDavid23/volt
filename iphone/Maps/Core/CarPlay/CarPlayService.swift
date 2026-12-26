@@ -1584,6 +1584,15 @@ extension CarPlayService {
     }, animated: true)
   }
 
+  /// During a guidance: the level of the car, then [done].
+  func askLevel(then done: @escaping () -> Void = {}) {
+    guard let vehicle = VoltVehicles.shared.activeVehicle else { return }
+    pushTemplate(CarPlayEnergy.levelTemplate(garage: .shared, vehicle: vehicle) { [weak self] in
+      self?.popTemplate(animated: true)
+      done()
+    }, animated: true)
+  }
+
   func handleListItemSelection(_ selectableItem: CPSelectableListItem, completionHandler: @escaping () -> Void) {
     guard let item = selectableItem as? CPListItem,
           let userInfo = item.userInfo as? ListItemInfo else {

@@ -34,6 +34,7 @@ struct ResumeTripView: View {
       Text(VoltTexts.interrupted(card)).font(.subheadline).foregroundColor(.voltSecondary)
       Text(VoltTexts.destination(card)).font(.title2.weight(.bold)).foregroundColor(.voltText)
       if let left = VoltTexts.left(card) { Text(left).foregroundColor(.voltText) }
+      if let charge = VoltTexts.charge(card) { Text(charge).font(.subheadline).foregroundColor(.voltSecondary) }
     }
     .accessibilityElement(children: .combine)
     HStack {

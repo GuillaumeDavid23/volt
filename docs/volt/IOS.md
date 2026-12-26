@@ -242,7 +242,7 @@ mentions « à compiler et à voir » ci-dessous datent de l'écriture de chaque
 - La disponibilité des bornes (QualiCharge, environ 7 Mo) n'est demandée que sur appui, sans identifiant, et toujours datée.
 - La fiche d'un lieu montre la borne sur place ou la plus proche. L'occupation y est dite inconnue.
 - CarPlay : le bouton de l'aperçu ouvre la liste des recharges, et le départ attend la même préparation.
-- Pas encore repris d'Android : suivi d'une recharge en route, questions sur le niveau pendant le trajet.
+- Suivi d'une recharge et questions sur le niveau : voir la fin de cette partie.
 - Stations-service (`PhoneRefuel.kt`, `VoltRefuel.swift`) : pour une voiture à réservoir seulement, les arrêts conseillés,
   les autres stations par trois classements et les préférences, comme sur Android. Les prix officiels et les enseignes
   viennent du serveur de VoltNav, une fois par heure au plus, contrôlés par leur empreinte ; chaque prix garde sa date. Rien
@@ -282,7 +282,7 @@ dans le simulateur, avec les mêmes réserves.
   guidage ne démarre jamais seul.
 - CarPlay : sans question, le trajet revient dans l'aperçu.
 - Un itinéraire préparé revient aussi après une fermeture de l'app, comme sur Android.
-- Pas encore repris : « Arrêter et conserver l'itinéraire », et la recharge en cours, absente de l'iPhone.
+- Pas encore repris : « Arrêter et conserver l'itinéraire ».
 
 Étape 4, trafic, zones de danger et alertes : règles communes testées sous Linux, écrans à compiler et à voir dans le
 simulateur, avec les mêmes réserves.
@@ -347,6 +347,21 @@ simulateur.
 - Un changement recalcule l'itinéraire en préparation au retour sur la carte, jamais celui qui est suivi, sauf depuis les
   options de CarPlay, comme pour les péages. Une zone interdite traversée faute d'autre route est dite une fois par
   destination, sur l'iPhone seulement.
+
+Suivi d'une recharge et questions sur le niveau : règles communes testées sous Linux, écrans à compiler et à voir dans le
+simulateur. Jamais essayé à une vraie borne.
+
+- `PhoneCharge.kt` tient la recharge avec les règles d'Android (`libs/ev`) : niveau estimé avec sa marge, jamais présenté
+  comme mesuré, départ repéré par la position, recharge retrouvée après une fermeture de l'app. `VoltCharge.swift` la
+  donne aux écrans.
+- L'écran s'ouvre par le bouton du guidage à la borne prévue, par la rangée du véhicule à l'accueil pendant une recharge,
+  par « Mes véhicules » et à la reprise d'un trajet interrompu en charge.
+- Au départ, le niveau est confirmé et le reste du trajet recalculé. Les arrêts ne changent qu'avec l'accord du
+  conducteur ; ce choix n'est pas proposé pendant un guidage dans CarPlay.
+- Après un arrêt, une seule question sur le niveau, dans la voiture quand CarPlay guide, sinon sur l'iPhone.
+- CarPlay propose aussi de démarrer la recharge prévue, avec la puissance et l'objectif du plan.
+- Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas reconnue, et le coût d'une recharge
+  n'est pas enregistré.
 
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 

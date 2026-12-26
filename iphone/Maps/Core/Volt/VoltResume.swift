@@ -31,8 +31,10 @@ final class VoltResume: ObservableObject {
   func resume() {
     guard card != nil else { return }
     MWMRouter.setType(.vehicle)
+    let isCharging = (card?.chargeStartedAtMs ?? 0) > 0
     let hasItsCar = core.resume()
     refresh()
+    if isCharging { VoltScreens.openCharge() }
     if !hasItsCar { Toast.show(withText: VoltString("volt_resume_vehicle_gone")) }
   }
 
@@ -58,6 +60,8 @@ final class VoltResume: ObservableObject {
 
   func arrived() { core.arrived() }
 
+  func keepRoute() { core.keepRoute() }
+
   func follow(_ left: VoltRemaining) {
     // Zeros say that the router knows nothing yet, not that the trip is over.
     guard left.km > 0 else { return }
@@ -75,6 +79,14 @@ extension VoltTexts {
       card.charges > 0 ? VoltPlural("volt_trip_stops", Int(card.charges)) : nil,
     ])
     return left.isEmpty ? nil : VoltString("volt_resume_left", left)
+  }
+
+  /// The charge still open when the trip was interrupted; nil without one.
+  static func charge(_ card: PhoneResumeCard) -> String? {
+    guard card.chargeStartedAtMs > 0 else { return nil }
+    let started = when(Date(timeIntervalSince1970: Double(card.chargeStartedAtMs) / 1000))
+    return lines([VoltString("volt_resume_charge_started", started),
+                  VoltString("volt_resume_charge_target", Int(card.chargeTargetPercent))])
   }
 
   static func interrupted(_ card: PhoneResumeCard, now: Date = Date()) -> String {

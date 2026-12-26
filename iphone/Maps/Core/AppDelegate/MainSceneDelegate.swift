@@ -1,4 +1,5 @@
 import UIKit
+import VoltEvCore
 
 @objc(MainSceneDelegate)
 final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -147,6 +148,10 @@ private enum DebugScreens {
         case "packs": VoltScreens.openSearchPacks()
         case "avoid": VoltScreens.openAvoidAreas()
         case "avoidform": VoltScreens.openAvoidForm()
+        case "charge": VoltScreens.openCharge()
+        case "charging":
+          _ = VoltVehicles.shared.charge.start(PhoneChargePower(isFast: true, kw: 100), target: 80)
+          VoltScreens.openCharge()
         case "options": MapViewController.shared()?.openDrivingOptions()
         case "places": MapViewController.shared()?.bookmarksCoordinator.open()
         default: MapsAppDelegate.theApp().mainNavigationController

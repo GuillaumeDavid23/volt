@@ -1,6 +1,8 @@
 package fr.hexoria.volt.phone
 
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.Powertrain
 import java.io.File
 import java.util.zip.GZIPOutputStream
 import kotlin.math.roundToLong
@@ -196,6 +198,210 @@ class PhoneChargingTest {
 
     private fun fix(km: Int, ageMs: Long = 0) = PhoneFix(45.0 + km / KM, 2.0, 5.0, ageMs, -1.0, 0.0)
 
+    // A charge followed
+
+    private lateinit var charge: PhoneCharge
+
+    /** A guidance that has just reached its first charger. */
+    private fun atCharger(level: Int = 80): Road = killedGuidance(Disk(), level).apply {
+        charge = phone.chargeOn(this, charging)
+        charging.chargeAheadS()
+        val first = stops.first()
+        stops[0] = first.run { PhonePoint(latitude, longitude, title, kind, index, true) }
+        // What is left as the router tells it, at the place of this charger.
+        resume.follow(km - (first.latitude - 45.0) * KM, 1_000.0)
+        stand(1)
+    }
+
+    /** One position a second beside the first charger. */
+    private fun Road.stand(seconds: Int) = repeat(seconds) {
+        now += 1_000
+        phone.moved(stops[0].latitude, stops[0].longitude, 0.0, 5.0, now)
+    }
+
+    private fun Road.driveAway(seconds: Int) = repeat(seconds) {
+        now += 1_000
+        phone.moved(stops[0].latitude + (it + 1) * 25 / (KM * 1000), stops[0].longitude, 25.0, 5.0, now)
+    }
+
+    @Test
+    fun aChargeIsFollowedFromThePlugToTheDeparture() {
+        val road = atCharger()
+        val offer = assertNotNull(charge.offer)
+        assertEquals("Borne", offer.name.substringBefore(' '))
+        val power = assertNotNull(offer.power)
+        assertTrue(power.isFast && power.kw == 150.0)
+        val powers = charge.powers(power.kw)
+        assertEquals(power.kw, powers[charge.powerIndex(powers, power.kw)].kw)
+        val target = charge.target(assertNotNull(offer.targetPercent))
+        assertTrue(target >= offer.targetPercent!! && target % 5 == 0)
+        road.phone.enterLevel(20)
+        val before = charge.view(power, 80)
+        assertEquals(PhoneLevelBasis.TYPED, before.basis)
+        assertFalse(before.isRunning)
+        assertTrue(charge.start(power, 80))
+        now += 10 * 60_000L
+        val during = charge.view(power, 80)
+        assertTrue(during.isRunning)
+        assertEquals(PhoneLevelBasis.ESTIMATED, during.basis)
+        assertTrue(assertNotNull(during.percent) in 30..79, "${during.percent}")
+        assertTrue(assertNotNull(during.minutesLeft) < assertNotNull(before.minutesLeft))
+        assertTrue(during.points >= 2)
+        assertNull(road.phone.arrival(300.0, 12_000.0, 10.0), "The level is the one before the charge")
+        var told: PhoneReplan? = null
+        assertTrue(charge.leave(85) { told = it })
+        road.settle()
+        assertFalse(charge.isRunning)
+        assertEquals(85, road.phone.level().percent)
+        val rest = assertNotNull(told)
+        assertEquals(85, rest.percent)
+        assertTrue(rest.kind != PhoneReplanKind.INFEASIBLE)
+        road.stand(1)
+        assertNull(charge.offer, "It has charged here")
+    }
+
+    @Test
+    fun aLevelTooLowForTheRestAsksForMore() {
+        val road = atCharger()
+        road.phone.enterLevel(5)
+        assertTrue(charge.start(PhoneChargePower(true, 50.0), 80))
+        var told: PhoneReplan? = null
+        charge.leave(5) { told = it }
+        road.settle()
+        assertEquals(PhoneReplanKind.INFEASIBLE, told?.kind)
+        assertTrue(told!!.stations.isEmpty())
+    }
+
+    @Test
+    fun aChargeWithoutALevelAsksForItFirst() {
+        val road = road(400, level = null)
+        charge = road.phone.chargeOn(road, road.charging)
+        val power = PhoneChargePower(false, 7.4)
+        assertNull(charge.view(power, 80).percent)
+        assertFalse(charge.start(power, 80))
+        assertNull(charge.leaveLevel())
+        road.phone.enterLevel(85)
+        val reached = charge.view(power, 80)
+        assertTrue(reached.isReached)
+        assertEquals(90, reached.raiseTo)
+        assertTrue(charge.start(power, 90))
+        charge.changePower(PhoneChargePower(true, 50.0))
+        assertEquals(7.4, charge.view(power, 0).powerKw)
+        charge.changePower(PhoneChargePower(false, 3.7))
+        assertEquals(3.7, charge.view(power, 0).powerKw)
+        charge.cancel()
+        assertFalse(charge.isRunning)
+        assertEquals(85, road.phone.level().percent)
+    }
+
+    @Test
+    fun aCarThatLeavesWithItsChargeOpenKeepsAnEstimateToConfirm() {
+        val road = atCharger()
+        road.phone.enterLevel(20)
+        charge.start(PhoneChargePower(true, 150.0), 80)
+        repeat(10) {
+            now += 59_000
+            road.stand(1)
+        }
+        val charged = assertNotNull(charge.view(PhoneChargePower(true, 150.0), 80).percent)
+        road.driveAway(10)
+        assertFalse(charge.isRunning)
+        val left = road.phone.level()
+        assertEquals(charged.toDouble(), assertNotNull(left.percent).toDouble(), 2.0)
+        assertTrue(assertNotNull(left.uncertaintyPoints) >= 2, "Never told as a level read")
+        assertNull(charge.question, "Not on the move")
+        now += 4 * 60_000L
+        val far = road.stops[0].latitude + 0.05
+        road.phone.moved(far, 2.0, 0.0, 5.0, now)
+        val question = assertNotNull(charge.question)
+        assertFalse(question.isAfterCharge)
+        charge.yes(question)
+        assertNull(charge.question)
+        assertNull(road.phone.level().uncertaintyPoints)
+        assertEquals(question.percent, road.phone.level().percent)
+    }
+
+    @Test
+    fun aStopAtAPlannedChargerNobodyFollowedAsksForTheLevel() {
+        val road = atCharger()
+        road.stand(6 * 60)
+        road.driveAway(4)
+        now += 4 * 60_000L
+        road.phone.moved(road.stops[0].latitude + 0.05, 2.0, 0.0, 5.0, now)
+        val question = assertNotNull(charge.question)
+        assertTrue(question.isAfterCharge)
+        now += 11 * 60_000L
+        road.phone.moved(road.stops[0].latitude + 0.05, 2.0, 0.0, 5.0, now)
+        assertNull(road.phone.arrival(300.0, 12_000.0, 10.0)?.takeIf { it.kind == PhoneArrivalKind.OK })
+        road.phone.enterLevel(77)
+        assertNull(charge.question)
+        assertEquals(77, road.phone.level().percent)
+    }
+
+    @Test
+    fun aChargeOutlivesTheAppAndEndsWithItsCar() {
+        val road = atCharger()
+        road.phone.enterLevel(20)
+        val power = PhoneChargePower(true, 50.0)
+        charge.start(power, 80)
+        charge.changePower(PhoneChargePower(true, 100.0))
+        charge.changeTarget(90)
+        now += 8 * 60_000L
+        val phone = VoltPhone(folder) { now }
+        val again = Road(400).apply { this.phone = phone }
+        val back = phone.chargeOn(again, phone.chargingOn(again))
+        assertTrue(back.isRunning)
+        assertEquals(90, back.view(power, 0).targetPercent)
+        assertEquals(charge.view(power, 0).percent, back.view(power, 0).percent)
+        val level = assertNotNull(back.leaveLevel())
+        assertEquals(20, level.percent, "Nothing says that it went on while the app was closed")
+        assertTrue(assertNotNull(level.highest) > 30)
+        phone.addTyped("mine", "Zoe", Powertrain.ELECTRIC, FuelType.SP95, PhoneFigures().apply { set(PhoneField.USABLE_KWH, 41.0) })
+        phone.select("mine")
+        assertFalse(back.isRunning)
+        assertNull(back.question)
+        assertNull(phone.level().percent)
+        phone.select("e208")
+        assertEquals(20, phone.level().percent)
+    }
+
+    @Test
+    fun aGuidanceStoppedDuringItsChargeComesBackWithIt() {
+        val disk = Disk()
+        val road = killedGuidance(disk)
+        charge = road.phone.chargeOn(road, road.charging)
+        assertTrue(charge.start(PhoneChargePower(true, 50.0), 90))
+        road.phone.setNavigating(false)
+        val again = reopened(disk, 400, 0)
+        val back = again.first.phone.chargeOn(again.first, again.first.charging)
+        val card = assertNotNull(again.second.card)
+        assertEquals(90, card.chargeTargetPercent)
+        assertTrue(card.chargeStartedAtMs > 0)
+        // The same trip starts again elsewhere, hours later: the car drives.
+        again.second.resume()
+        again.first.settle()
+        back.cancel()
+        assertEquals(0L, again.second.card?.chargeStartedAtMs ?: 0L)
+    }
+
+    @Test
+    fun aChargeFromBeforeTheTripIsClosedWhenItStarts() {
+        val road = road(400)
+        charge = road.phone.chargeOn(road, road.charging)
+        road.trips = Trips(road, Disk(), fix(0))
+        road.resume = road.phone.resumeOn(road, road.charging, road.trips)
+        charge.start(PhoneChargePower(false, 7.4), 80)
+        road.settle()
+        road.phone.setNavigating(true)
+        assertFalse(charge.isRunning, "Nothing says that the car is still there")
+        road.phone.setNavigating(false)
+        charge.start(PhoneChargePower(false, 7.4), 80)
+        now += 1_000
+        road.phone.moved(45.0, 2.0, 0.0, 5.0, now)
+        road.phone.setNavigating(true)
+        assertTrue(charge.isRunning, "It is still plugged in")
+    }
+
     /** The app started again in the same phone, its car at [atKm] on the way to [km]. */
     private fun reopened(disk: Disk, km: Int, atKm: Int, here: PhoneFix? = fix(atKm)): Pair<Road, PhoneResume> {
         val road = Road(km, atKm)
@@ -209,7 +415,7 @@ class PhoneChargingTest {
     }
 
     /** A guidance under way, killed with the app. */
-    private fun killedGuidance(disk: Disk, km: Int = 400): Road = road(km).apply {
+    private fun killedGuidance(disk: Disk, level: Int = 80, km: Int = 400): Road = road(km, level).apply {
         trips = Trips(this, disk, fix(0))
         resume = phone.resumeOn(this, charging, trips)
         settle()

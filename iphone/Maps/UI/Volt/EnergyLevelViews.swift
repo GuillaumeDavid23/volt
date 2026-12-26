@@ -4,11 +4,19 @@ import VoltEvCore
 /// The level read on the dashboard: a slider, then − and + for the last points.
 struct BatteryLevelView: View {
   let garage: VoltVehicles
+  /// Where [preset] comes from.
+  private let source: String?
+  private let done: (Int) -> Void
   @State private var percent: Double
 
-  init(garage: VoltVehicles) {
+  init(garage: VoltVehicles, preset: Int? = nil, source: String? = nil, done: ((Int) -> Void)? = nil) {
     self.garage = garage
-    _percent = State(initialValue: garage.level.percent?.doubleValue ?? 50)
+    self.source = source
+    self.done = done ?? {
+      garage.enterLevel($0)
+      VoltScreens.closeSheet()
+    }
+    _percent = State(initialValue: preset.map(Double.init) ?? garage.level.percent?.doubleValue ?? 50)
   }
 
   var body: some View {
@@ -25,13 +33,10 @@ struct BatteryLevelView: View {
       }
       VStack(spacing: 6) {
         Text(VoltString("volt_battery_picker_hint"))
-        if let last { Text(last) }
+        if let last = source ?? last { Text(last) }
       }
       .font(.footnote).foregroundColor(.voltSecondary).multilineTextAlignment(.center)
-      VoltMainButton(title: VoltString("volt_battery_picker_ok")) {
-        garage.enterLevel(Int(percent))
-        VoltScreens.closeSheet()
-      }
+      VoltMainButton(title: VoltString("volt_battery_picker_ok")) { done(Int(percent)) }
       Spacer(minLength: 0)
     }
     .padding(20)

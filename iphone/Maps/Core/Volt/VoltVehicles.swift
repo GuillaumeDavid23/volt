@@ -24,6 +24,8 @@ final class VoltVehicles: NSObject, ObservableObject {
 
   /// The charging stops of the route.
   let charging: VoltCharging
+  /// The charge under way.
+  let charge: VoltCharge
   /// The other routes of the trip.
   let routes: VoltRoutes
   /// Its fuel stops, for a car with a tank.
@@ -78,6 +80,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     resume = VoltResume(core: core.resumeOn(map: map, charging: charging, trips: VoltTripMap()))
     places = VoltPlaces(core: PhonePlaces(folder: folder.path))
     routes = VoltRoutes(core: charging.routes)
+    charge = VoltCharge(core: core.chargeOn(map: map, charging: charging))
     self.charging = VoltCharging(core: charging, session: session)
     self.refuel = VoltRefuel(core: refuel, session: session, defaults: defaults, testers: testers)
     let roads = VoltRoadMap(), speaker = VoltSpeaker()
@@ -121,6 +124,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     refuel.load()
     traffic.start()
     driving.start()
+    VoltScreens.followQuestions(of: charge)
     // « Saisi il y a 5 min », and a level that gets too old.
     refreshTimer = .scheduledTimer(withTimeInterval: Constants.refreshPeriod, repeats: true) { [weak self] _ in
       self?.refresh()
@@ -277,6 +281,12 @@ final class VoltVehicles: NSObject, ObservableObject {
     driving.arrived()
   }
 
+  /// The guidance ends, and its route is prepared again from the car with the level it has now.
+  func prepareAgain() {
+    resume.keepRoute()
+    MWMRouter.prepareVoltRouteAgain()
+  }
+
   /// Whether the car route prepared was asked before a change of what it avoids.
   @objc var isRouteOutdated: Bool { avoids.isRouteOutdated }
 
@@ -348,8 +358,9 @@ extension VoltVehicles: MWMLocationObserver {
       traffic.follow(left)
       driving.follow(location, left)
     }
-    guard location.speed >= 0 else { return }
     core.moved(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
-               speedMps: location.speed, timeMs: Int64(ProcessInfo.processInfo.systemUptime * 1000))
+               speedMps: location.speed, accuracyM: location.horizontalAccuracy,
+               timeMs: Int64(ProcessInfo.processInfo.systemUptime * 1000))
+    charge.refresh()
   }
 }

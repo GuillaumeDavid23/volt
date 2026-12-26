@@ -318,6 +318,21 @@ volt_offline_search_space volt_offline_search_unreachable volt_offline_search_up
 volt_places_delete volt_places_delete_title volt_places_enabled volt_places_off volt_places_osm_row_title
 volt_places_row_summary volt_places_row_title volt_places_summary volt_places_title volt_addresses_row_summary
 volt_addresses_row_title
+volt_a451_charge_basis_estimated volt_a451_charge_basis_estimated_plain volt_a451_charge_basis_typed
+volt_a451_charge_detail volt_a451_charge_gauge volt_a451_charge_gauge_estimated volt_a451_charge_gauge_measured
+volt_a451_charge_gauge_typed volt_a451_charge_gauge_unknown volt_a451_charge_idle volt_a451_charge_leave_at
+volt_a451_charge_leave_now volt_a451_charge_preview_label volt_a451_charge_raise volt_a451_charge_reached_body
+volt_a451_charge_reached_check volt_a451_charge_reached_full volt_a451_charge_reached_title volt_a451_charge_set_level
+volt_a451_charge_station_power volt_a451_charge_vehicle volt_a6_ask_after_charge volt_a6_ask_level
+volt_a6_change_level volt_a6_enter_level volt_a6_not_charged volt_a6_yes volt_charge_cancel volt_charge_done
+volt_charge_done_late volt_charge_estimate_line volt_charge_leave volt_charge_left_line volt_charge_level_needed
+volt_charge_maybe_left volt_charge_offer volt_charge_power_ac volt_charge_power_dc volt_charge_resumed_line
+volt_charge_soc volt_charge_start volt_charge_target_description volt_charge_title volt_maps_dl_later
+volt_prep_basis_measured volt_prep_charging volt_prep_level_now volt_prep_reached_estimate volt_prep_reached_measured
+volt_prep_target volt_prep_time_hours volt_prep_time_left volt_prep_time_left_estimate volt_prep_time_min
+volt_prep_update_level volt_replan_charge_more volt_replan_check_trip volt_replan_close volt_replan_direct
+volt_replan_fewer volt_replan_infeasible volt_replan_keep volt_replan_new volt_replan_next volt_replan_ok
+volt_replan_remove volt_replan_title volt_replan_update volt_resume_charge_started volt_resume_charge_target
 """.split()
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",
@@ -409,8 +424,8 @@ def apple(text):
     # Android reads a line break of its file as a space.
     text = re.sub(r"\s*\n\s*", " ", text).strip()
     text = re.sub(r"%(\d)\$s", r"%\1$@", text)
-    text = re.sub(r"%(\d)\$d", r"%\1$ld", text)
-    left, marks = re.subn(r"%\d\$(@|ld|\.\df)", "", text)
+    text = re.sub(r"%(\d)\$(\d*)d", r"%\1$\2ld", text)
+    left, marks = re.subn(r"%\d\$(@|\d*ld|\.\df)", "", text)
     assert "\\" not in left.replace("\\n", "") and (not marks or "%" not in left.replace("%%", "")), text
     return text.replace('"', '\\"')
 

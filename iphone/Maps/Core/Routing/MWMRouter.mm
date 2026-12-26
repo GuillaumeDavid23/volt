@@ -136,6 +136,16 @@ using namespace routing;
   [self stop:YES];
 }
 
++ (void)prepareVoltRouteAgain
+{
+  MWMRoutePoint * here = [[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart intermediateIndex:0];
+  if (!here)
+    return;
+  [self stop:NO];
+  [[MWMMapViewControlsManager manager] onRoutePrepare];
+  [self buildFromPoint:here bestRouter:NO];
+}
+
 #pragma mark - Track navigation
 
 static MWMFollowTrackResult ToMWMFollowTrackResult(FollowTrackResult result)

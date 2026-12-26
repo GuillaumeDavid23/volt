@@ -53,6 +53,9 @@ struct GarageView: View {
           Button(VoltString("volt_garage_use")) { VoltScreens.select(vehicle) }
         }
         Button(VoltString("volt_garage_edit")) { VoltScreens.openForm(vehicle) }
+        if vehicle.active, garage.charge.canCharge {
+          Button(VoltString("volt_charge_title"), action: VoltScreens.openCharge)
+        }
       }
       .font(.subheadline.weight(.semibold))
       .foregroundColor(.voltBrand)

@@ -59,7 +59,7 @@ for look in light dark; do
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "$look-8-guidage" '' 60
   KEEP_TRIP=1 shot "$look-15-reprise" '' 25
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" SIMCTL_CHILD_VOLT_GUIDE_COMMANDS=1 shot "$look-9-guidage-commandes" '' 60
-  for screen in search maps places picker vehicle level nearest nearby packs profile testers report; do
+  for screen in search maps places picker vehicle level nearest nearby packs avoid avoidform options profile testers report; do
     SIMCTL_CHILD_VOLT_OPEN_SCREEN=$screen shot "$look-10-$screen" '' 22
   done
   SIMCTL_CHILD_VOLT_OPEN_SETTINGS=about shot "$look-7-reglages-about" '' 20

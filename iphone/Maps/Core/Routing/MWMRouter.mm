@@ -840,7 +840,8 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 + (void)updateRoute
 {
   auto const & rm = GetFramework().GetRoutingManager();
-  if (rm.GetRoutePointsCount() >= 2 && !rm.IsRoutingFollowing() && rm.HaveRoutePlanningOptionsChanged())
+  if (rm.GetRoutePointsCount() >= 2 && !rm.IsRoutingFollowing() &&
+      (rm.HaveRoutePlanningOptionsChanged() || [MWMVoltVehicles shared].isRouteOutdated))
     [self rebuildWithBestRouter:YES];
 }
 

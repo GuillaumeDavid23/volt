@@ -101,8 +101,11 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
 - (NSArray<NSString *> *)voltCarRoadsFrom:(CLLocationCoordinate2D)from
                                        to:(CLLocationCoordinate2D)to
                                    margin:(double)margin;
-/// Where the router reads the closures.
+/// Where the router reads the closures and the areas to avoid.
 @property(nonatomic, readonly) NSString * voltWritableFolder;
+/// Read by the router for each car route.
+@property(nonatomic) BOOL avoidsVoltMinorRoads;
+@property(nonatomic, readonly) CLLocationCoordinate2D voltMapCenter;
 
 @end
 

@@ -4,6 +4,12 @@ import VoltEvCore
 final class VoltRouteMap: NSObject, PhoneMap {
   private let queue = DispatchQueue(label: "volt.charging", qos: .userInitiated)
   private var nextBuild: DispatchWorkItem?
+  private let avoids: VoltAvoids
+
+  init(avoids: VoltAvoids) {
+    self.avoids = avoids
+    super.init()
+  }
 
   private var routing: RoutingManager { .routingManager }
 
@@ -24,7 +30,7 @@ final class VoltRouteMap: NSObject, PhoneMap {
   func roadChoice() -> String {
     let options = RoutingOptions(routerType: .vehicle)
     return [options.avoidToll, options.avoidMotorway, options.avoidFerry, options.avoidDirty]
-      .map { $0 ? "1" : "0" }.joined()
+      .map { $0 ? "1" : "0" }.joined() + avoids.key
   }
 
   func removeStop(index: Int32) {

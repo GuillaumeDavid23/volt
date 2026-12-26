@@ -180,6 +180,37 @@ enum VoltScreens {
     navigation?.popViewController(animated: true)
   }
 
+  // MARK: - Areas to avoid
+
+  static func openAvoidAreas() {
+    push(host(AvoidAreasView(avoids: VoltVehicles.shared.avoids), title: VoltString("volt_avoid_title")))
+  }
+
+  /// Around the centre the map has now.
+  static func openAvoidForm() {
+    let form = AvoidAreaForm(avoids: VoltVehicles.shared.avoids, center: RoutingManager.routingManager.voltMapCenter)
+    push(host(form, title: VoltString("volt_avoid_title")))
+  }
+
+  static func avoid(name: String, at coordinate: CLLocationCoordinate2D) {
+    guard VoltVehicles.shared.avoids.add(at: coordinate, name: name) else { return }
+    Toast.show(withText: VoltString("volt_place_avoid_added", name))
+    MWMRouter.updateRoute()
+  }
+
+  /// The router crosses a forbidden area only when no other route exists: never left silent.
+  static func tellAvoidCrossed() {
+    guard !CarPlayService.shared.isCarplayActivated, let navigation, navigation.view.window != nil,
+          navigation.presentedViewController == nil else { return }
+    let crossed = VoltVehicles.shared.avoids.crossedByRoute()
+    guard !crossed.isEmpty else { return }
+    let alert = UIAlertController(title: VoltString("volt_avoid_crossed_title"),
+                                  message: crossed.map(VoltTexts.crossed).joined(separator: "\n"),
+                                  preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: L("ok"), style: .default))
+    navigation.present(alert, animated: true)
+  }
+
   // MARK: - Routes
 
   /// The routes proposed for the trip, compared with their charges.

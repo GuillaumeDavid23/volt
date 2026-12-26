@@ -13,8 +13,9 @@ final class SettingsTemplateBuilder {
     let options = RoutingOptions(routerType: .vehicle)
     return [createUnpavedButton(options: options),
             createTollButton(options: options),
-            createFerryButton(options: options),
-            createEventsButton()]
+            createFerryButton(options: options)]
+      + VoltAvoids.Choice.allCases.map(createAvoidButton)
+      + [createEventsButton()]
   }
 
   // MARK: - CPGridButton builders
@@ -54,6 +55,18 @@ final class SettingsTemplateBuilder {
       let options = RoutingOptions(routerType: .vehicle)
       options.avoidFerry = avoidFerry
       options.save()
+      CarPlayService.shared.updateRouteAfterChangingSettings()
+      CarPlayService.shared.popTemplate(animated: true)
+    }
+  }
+
+  /// As on Android Auto: the small roads, Paris and the big cities.
+  private class func createAvoidButton(_ choice: VoltAvoids.Choice) -> CPGridButton {
+    let isOn = VoltVehicles.shared.avoids.isOn(choice)
+    var icon = UIImage(systemName: isOn ? choice.symbol + ".fill" : choice.symbol)!
+    if isOn { icon = icon.withTintColor(.linkBlue, renderingMode: .alwaysOriginal) }
+    return CPGridButton(titleVariants: [choice.title], image: icon) { _ in
+      VoltVehicles.shared.avoids.set(choice, on: !isOn)
       CarPlayService.shared.updateRouteAfterChangingSettings()
       CarPlayService.shared.popTemplate(animated: true)
     }

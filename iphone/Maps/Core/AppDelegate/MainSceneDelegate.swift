@@ -145,6 +145,9 @@ private enum DebugScreens {
         case "report": VoltScreens.openReport(nil)
         case "nearby": VoltScreens.openNearbyMaps()
         case "packs": VoltScreens.openSearchPacks()
+        case "avoid": VoltScreens.openAvoidAreas()
+        case "avoidform": VoltScreens.openAvoidForm()
+        case "options": MapViewController.shared()?.openDrivingOptions()
         case "places": MapViewController.shared()?.bookmarksCoordinator.open()
         default: MapsAppDelegate.theApp().mainNavigationController
           .pushViewController(SettingsBuilder.build(.manageMaps), animated: false)

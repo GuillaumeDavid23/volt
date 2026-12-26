@@ -43,6 +43,8 @@ final class VoltVehicles: NSObject, ObservableObject {
   /// The reports of a tester, and the moments marked while driving.
   let reports: PhoneTesterReports
   let firstRun: VoltFirstRun
+  /// The detailed search that comes with the maps.
+  let packs: VoltPacks
 
   private let core: VoltPhone
   private let map = VoltRouteMap()
@@ -64,6 +66,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     core = VoltPhone(folder: folder.path)
     testers = VoltTesters(folder: folder.appendingPathComponent("testers"),
                           store: testerStore ?? VoltTesterStore(defaults: defaults), net: testerNet)
+    packs = VoltPacks(testers: testers, defaults: defaults)
     reports = core.reportsOn(map: map, testers: testers.core)
     let charging = core.chargingOn(map: map)
     let refuel = core.refuelOn(map: map)
@@ -92,6 +95,9 @@ final class VoltVehicles: NSObject, ObservableObject {
     core.onChange = { [weak self] in self?.refresh() }
   }
 
+  /// Once, before any search.
+  @objc func loadSearchPacks() { packs.load() }
+
   /// Follows the position and the route of the app.
   @objc func start() {
     guard refreshTimer == nil else { return }
@@ -106,6 +112,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     testers.onAccessChange = { [weak self] in self?.accessChanged() }
     testers.start()
     openMapServer()
+    packs.start()
     charging.load()
     refuel.load()
     traffic.start()
@@ -140,6 +147,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     openMapServer()
     traffic.start()
     refuel.accessChanged()
+    packs.keepUpToDate()
   }
 
   func refresh() {

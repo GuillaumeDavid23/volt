@@ -9,11 +9,15 @@ NS_ASSUME_NONNULL_BEGIN
 /// Folder of the installed packs, in Application Support. Created when missing.
 + (NSURL *)directory;
 
-/// Loads every *.sqlite pack of the folder, off the main thread. Logs what is read and what is refused.
-+ (void)loadInBackground;
+/// Reads the packs of the folder again, or its national index alone. Off the main thread. Logs what is read.
++ (void)reloadAll:(BOOL)all;
 
-/// Whether the core can read this file as a pack: the check asked by DataPackInstaller.
-+ (BOOL)isReadablePackAtPath:(NSString *)path;
+/// What the core reads in this pack, as nativeInspect on Android: region, count, date, attribution, path and kind,
+/// separated by U+001F. Nil when it cannot.
++ (nullable NSString *)describePackAtPath:(NSString *)path;
+
+/// A value of the meta table of a pack, without the quotes of JSON.
++ (nullable NSString *)metaForKey:(NSString *)key ofPackAtPath:(NSString *)path;
 
 @end
 

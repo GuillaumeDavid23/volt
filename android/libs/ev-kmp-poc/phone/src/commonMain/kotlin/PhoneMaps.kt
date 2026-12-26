@@ -54,6 +54,9 @@ class PhoneNearbyMaps(private val storage: PhoneMapStorage, private val proposed
     /** Ticked or unticked by hand: kept with another radius, where the proposal is made again. */
     private val choices = LinkedHashMap<String, Boolean>()
 
+    /** What the detailed search of the maps chosen adds to their download. */
+    var searchBytes: Long = 0
+
     /** Null position: only the maps of the invitation. */
     fun search(here: PhoneSpot?, radiusKm: Int) {
         val found = here?.let {
@@ -96,7 +99,7 @@ class PhoneNearbyMaps(private val storage: PhoneMapStorage, private val proposed
     private val near get() = candidates.filter { it.distanceKm.isFinite() }
 
     val plan: MapBatchPlan
-        get() = MapBatchPlanner.plan(candidates, selected, storage.freeBytes(), storage.network())
+        get() = MapBatchPlanner.plan(candidates, selected, storage.freeBytes() - searchBytes, storage.network())
 
     companion object {
         val radii: List<Int> = NearbyRadius.entries.map { it.km }

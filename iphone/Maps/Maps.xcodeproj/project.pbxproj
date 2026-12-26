@@ -758,6 +758,13 @@
 		F0170A710000000000000094 /* ReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000093 /* ReportView.swift */; };
 		F0170A710000000000000096 /* VoltDataDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000095 /* VoltDataDeletion.swift */; };
 		F0170A710000000000000098 /* VoltTestersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000097 /* VoltTestersTests.swift */; };
+		F0170A71000000000000009A /* VoltPacks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000099 /* VoltPacks.swift */; };
+		F0170A71000000000000009C /* SearchPacksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000009B /* SearchPacksView.swift */; };
+		F0170A71000000000000009E /* places-index-FR.sqlite.gz in Resources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000009D /* places-index-FR.sqlite.gz */; };
+		F0170A7100000000000000A0 /* places-index-FR.version in Resources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000009F /* places-index-FR.version */; };
+		F0170A7100000000000000A2 /* places-index-FR_LICENSES.txt in Resources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A1 /* places-index-FR_LICENSES.txt */; };
+		F0170A7100000000000000A4 /* data-keys in Resources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A3 /* data-keys */; };
+		F0170A7100000000000000A6 /* VoltPacksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A5 /* VoltPacksTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2002,6 +2009,13 @@
 		F0170A710000000000000093 /* ReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportView.swift; sourceTree = "<group>"; };
 		F0170A710000000000000095 /* VoltDataDeletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltDataDeletion.swift; sourceTree = "<group>"; };
 		F0170A710000000000000097 /* VoltTestersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTestersTests.swift; sourceTree = "<group>"; };
+		F0170A710000000000000099 /* VoltPacks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPacks.swift; sourceTree = "<group>"; };
+		F0170A71000000000000009B /* SearchPacksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPacksView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000009D /* places-index-FR.sqlite.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = "places-index-FR.sqlite.gz"; path = "../../android/app/src/main/assets/volt/places-index-FR.sqlite.gz"; sourceTree = SOURCE_ROOT; };
+		F0170A71000000000000009F /* places-index-FR.version */ = {isa = PBXFileReference; lastKnownFileType = text; name = "places-index-FR.version"; path = "../../android/app/src/main/assets/volt/places-index-FR.version"; sourceTree = SOURCE_ROOT; };
+		F0170A7100000000000000A1 /* places-index-FR_LICENSES.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "places-index-FR_LICENSES.txt"; path = "../../android/app/src/main/assets/volt/places-index-FR_LICENSES.txt"; sourceTree = SOURCE_ROOT; };
+		F0170A7100000000000000A3 /* data-keys */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "data-keys"; path = "../../android/app/src/main/assets/volt/data-keys"; sourceTree = SOURCE_ROOT; };
+		F0170A7100000000000000A5 /* VoltPacksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPacksTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4334,6 +4348,10 @@
 				452FCA3A1B6A3DF7007019AB /* colors.txt */,
 				97A5967E19B9CD47007A963F /* copyright.html */,
 				FA46DA2B12D4166E00968C36 /* countries.json */,
+				F0170A7100000000000000A3 /* data-keys */,
+				F0170A7100000000000000A1 /* places-index-FR_LICENSES.txt */,
+				F0170A71000000000000009F /* places-index-FR.version */,
+				F0170A71000000000000009D /* places-index-FR.sqlite.gz */,
 				F0170A710000000000000042 /* charge_points.tsv.gz */,
 				F0170A710000000000000040 /* charge_tariffs.tsv.gz */,
 				F0170A71000000000000003E /* irve_stations.pack */,
@@ -4388,6 +4406,7 @@
 				F0170A710000000000000048 /* VoltRefuelTexts.swift */,
 				F0170A710000000000000046 /* VoltRefuel.swift */,
 				F0170A710000000000000072 /* VoltRoadTexts.swift */,
+				F0170A710000000000000099 /* VoltPacks.swift */,
 				F0170A710000000000000087 /* MWMStorage+Volt.mm */,
 				F0170A710000000000000086 /* MWMStorage+Volt.h */,
 				F0170A710000000000000084 /* VoltFirstRun.swift */,
@@ -4425,6 +4444,7 @@
 				F0170A71000000000000008F /* ProfileView.swift */,
 				F0170A71000000000000008D /* ProfileParts.swift */,
 				F0170A71000000000000008B /* NearbyMapsView.swift */,
+				F0170A71000000000000009B /* SearchPacksView.swift */,
 				F0170A710000000000000089 /* FirstRunView.swift */,
 				F0170A710000000000000074 /* TripClosureView.swift */,
 				F0170A71000000000000006C /* ResumeTripView.swift */,
@@ -4452,6 +4472,7 @@
 				F0170A71000000000000005E /* VoltPlacesTests.swift */,
 				F0170A71000000000000007A /* VoltRoadsTests.swift */,
 				F0170A710000000000000097 /* VoltTestersTests.swift */,
+				F0170A7100000000000000A5 /* VoltPacksTests.swift */,
 			);
 			path = Volt;
 			sourceTree = "<group>";
@@ -4667,6 +4688,10 @@
 				6741A9711BF340DE002C974C /* copyright.html in Resources */,
 				4A300ED51C6DCFD400140018 /* countries-strings in Resources */,
 				6741A9491BF340DE002C974C /* countries.json in Resources */,
+				F0170A7100000000000000A4 /* data-keys in Resources */,
+				F0170A7100000000000000A2 /* places-index-FR_LICENSES.txt in Resources */,
+				F0170A7100000000000000A0 /* places-index-FR.version in Resources */,
+				F0170A71000000000000009E /* places-index-FR.sqlite.gz in Resources */,
 				F0170A710000000000000043 /* charge_points.tsv.gz in Resources */,
 				F0170A710000000000000041 /* charge_tariffs.tsv.gz in Resources */,
 				F0170A71000000000000003F /* irve_stations.pack in Resources */,
@@ -4948,6 +4973,8 @@
 				ED82C74E2F90186300FA103D /* CarplayPlaceholderView.swift in Sources */,
 				A13418010000000000000002 /* CarPlayManeuverMapper.swift in Sources */,
 				ED82C74F2F90186300FA103D /* CarPlayRouter.swift in Sources */,
+				F0170A71000000000000009C /* SearchPacksView.swift in Sources */,
+				F0170A71000000000000009A /* VoltPacks.swift in Sources */,
 				F0170A710000000000000096 /* VoltDataDeletion.swift in Sources */,
 				F0170A710000000000000094 /* ReportView.swift in Sources */,
 				F0170A710000000000000092 /* TestersView.swift in Sources */,
@@ -5339,6 +5366,7 @@
 				A13418010000000000000004 /* CarPlayManeuverMapperTests.swift in Sources */,
 				F0170A710000000000000045 /* VoltChargingTests.swift in Sources */,
 				F0170A71000000000000005F /* VoltPlacesTests.swift in Sources */,
+				F0170A7100000000000000A6 /* VoltPacksTests.swift in Sources */,
 				F0170A710000000000000098 /* VoltTestersTests.swift in Sources */,
 				F0170A71000000000000007B /* VoltRoadsTests.swift in Sources */,
 				F0170A71000000000000002B /* VoltVehiclesTests.swift in Sources */,

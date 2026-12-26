@@ -89,6 +89,7 @@ enum RootSettings: Hashable {
   case mapTheme
   case manageMaps
   case nearbyMaps
+  case searchPacks
   case privacyPolicy
   case deleteData
   case profile
@@ -148,6 +149,7 @@ extension RootSettings {
     case .mapTheme: return VoltString("volt_map_theme_title")
     case .manageMaps: return VoltString("volt_manage_maps_title")
     case .nearbyMaps: return VoltString("volt_nearby_title")
+    case .searchPacks: return VoltString("volt_places_title")
     case .privacyPolicy: return VoltString("volt_privacy_policy_title")
     case .deleteData: return VoltString("volt_delete_data_title")
     case .profile: return VoltString("volt_profile_title")
@@ -173,6 +175,7 @@ extension RootSettings {
     case .drivingAlerts: return .drivingAlerts
     case .routingOptions,
          .nearbyMaps,
+         .searchPacks,
          .privacyPolicy,
          .deleteData,
          .profile,

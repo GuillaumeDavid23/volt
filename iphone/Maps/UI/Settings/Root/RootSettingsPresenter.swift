@@ -127,6 +127,7 @@ final class RootSettingsPresenter {
     case .downloads:
       return [link(.manageMaps),
               link(.nearbyMaps, detail: VoltString("volt_nearby_summary")),
+              link(.searchPacks, detail: VoltString("volt_places_summary")),
               switcher(.autoDownload, isOn: state.autoDownloadEnabled),
               switcher(.showDownloadedRegions, isOn: state.showDownloadedRegions)]
     case .appearance:

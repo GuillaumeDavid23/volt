@@ -20,6 +20,19 @@
   return GetFramework().GetStorage().IsNode(countryId.UTF8String);
 }
 
+- (NSArray<NSString *> *)voltInstalledMaps
+{
+  auto const & storage = GetFramework().GetStorage();
+  NSMutableArray<NSString *> * ids = [NSMutableArray array];
+  storage.ForEachCountry([&](platform::CountryFile const & file)
+  {
+    auto const & id = file.GetName();
+    if (storage.IsNode(id) && storage.IsNodeDownloaded(id))
+      [ids addObject:@(id.c_str())];
+  });
+  return ids;
+}
+
 - (NSArray<NSString *> *)voltNamesOutsideTheList
 {
   auto const & storage = GetFramework().GetStorage();

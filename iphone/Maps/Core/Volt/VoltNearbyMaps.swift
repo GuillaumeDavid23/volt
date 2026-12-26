@@ -22,11 +22,13 @@ final class VoltNearbyMaps: NSObject, ObservableObject {
   let position = VoltPosition()
   private let core: PhoneNearbyMaps
   private let testers: VoltTesters
+  let packs: VoltPacks
   private var searched: CLLocation?
-  private var subscription: AnyCancellable?
+  private var subscriptions: Set<AnyCancellable> = []
 
-  init(testers: VoltTesters, storage: PhoneMapStorage = VoltMapStorage()) {
+  init(testers: VoltTesters, packs: VoltPacks, storage: PhoneMapStorage = VoltMapStorage()) {
     self.testers = testers
+    self.packs = packs
     core = PhoneNearbyMaps(storage: storage, proposed: testers.core.departments)
     plan = core.plan
     let saved = UserDefaults.standard.integer(forKey: Self.radiusKey)
@@ -35,10 +37,14 @@ final class VoltNearbyMaps: NSObject, ObservableObject {
     search()
     Storage.shared().add(self)
     // The first position, then only one that is somewhere else.
-    subscription = position.$location.sink { [weak self] location in
+    position.$location.sink { [weak self] location in
       guard let self, let location, searched.map({ $0.distance(from: location) > 1000 }) ?? true else { return }
       search(at: location)
     }
+    .store(in: &subscriptions)
+    // The size of the detailed search comes from the server.
+    packs.$state.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.show() }
+      .store(in: &subscriptions)
   }
 
   private func search(at location: CLLocation? = nil) {
@@ -47,10 +53,13 @@ final class VoltNearbyMaps: NSObject, ObservableObject {
     core.search(here: location.map { PhoneSpot(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude) },
                 radiusKm: Int32(radius))
     show()
+    let offered = sections.filter { $0.kind == .toDownload }.flatMap(\.maps).map(\.id)
+    if !offered.isEmpty { packs.check(offered) }
   }
 
   private func show() {
     sections = core.sections
+    core.searchBytes = packs.missingBytes(core.plan.selected.map(\.id))
     plan = core.plan
   }
 
@@ -78,8 +87,12 @@ final class VoltNearbyMaps: NSObject, ObservableObject {
     return VoltTexts.lines([old, text]) ?? text
   }
 
-  /// Asks for the maps chosen: the storage still checks the space and the mobile data.
+  /// With the detailed search of the maps chosen.
+  var totalBytes: Int64 { plan.totalBytes + core.searchBytes }
+
+  /// Asks for the maps chosen and their detailed search: the storage still checks the space and the mobile data.
   func download() {
+    packs.bring(plan.selected.map(\.id), onMobile: plan.usesMobileData)
     let absent = plan.selected.filter { $0.state == .absent }.map(\.id)
     let outdated = plan.selected.filter { $0.state == .outdated }.map(\.id)
     if !absent.isEmpty { Storage.shared().downloadMaps(absent, onSuccess: nil) }

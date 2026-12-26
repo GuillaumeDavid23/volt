@@ -196,6 +196,7 @@ final class RootSettingsInteractor {
          .mapTheme,
          .manageMaps,
          .nearbyMaps,
+         .searchPacks,
          .privacyPolicy,
          .deleteData,
          .profile,
@@ -258,6 +259,7 @@ extension RootSettingsInteractor: SettingsViewControllerInteractor {
     }
     switch setting {
     case .nearbyMaps: return VoltScreens.openNearbyMaps()
+    case .searchPacks: return VoltScreens.openSearchPacks()
     case .deleteData: return VoltDataDeletion.ask(VoltVehicles.shared.testers)
     case .profile: return VoltScreens.openProfile()
     case .testers: return VoltScreens.openTesters()

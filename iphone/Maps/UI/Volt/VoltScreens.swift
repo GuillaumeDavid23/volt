@@ -105,8 +105,12 @@ enum VoltScreens {
   }
 
   static func openNearbyMaps() {
-    let view = NearbyMapsView(testers: VoltVehicles.shared.testers) { _ = backToFirstRun() }
+    let view = NearbyMapsView(testers: VoltVehicles.shared.testers, packs: VoltVehicles.shared.packs) { _ = backToFirstRun() }
     push(host(view, title: VoltString("volt_nearby_title")))
+  }
+
+  static func openSearchPacks() {
+    push(host(SearchPacksView(packs: VoltVehicles.shared.packs), title: VoltString("volt_places_title")))
   }
 
   static func openMapList() {

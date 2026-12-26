@@ -303,11 +303,20 @@ volt_testers_status_ended volt_testers_status_off volt_testers_telemetry_erased 
 volt_testers_transfer volt_testers_transfer_code volt_testers_transfer_text volt_testers_waiting volt_testers_yes
 volt_welcome_vehicle_choose volt_welcome_vehicle_later volt_welcome_vehicle_title volt_withdraw_status
 volt_withdraw_unknown volt_withdraw_waiting volt_withdraw_waiting_quit
+volt_offline_included volt_offline_invitation volt_offline_missing volt_offline_pause
+volt_offline_region_denied volt_offline_region_downloading volt_offline_region_left volt_offline_region_none
+volt_offline_region_ready volt_offline_region_space volt_offline_region_update volt_offline_region_wifi
+volt_offline_resume volt_offline_retry volt_offline_running volt_offline_search_checking volt_offline_search_denied
+volt_offline_search_downloading volt_offline_search_none volt_offline_search_partial volt_offline_search_ready
+volt_offline_search_space volt_offline_search_unreachable volt_offline_search_update volt_offline_search_wifi
+volt_places_delete volt_places_delete_title volt_places_enabled volt_places_off volt_places_osm_row_title
+volt_places_row_summary volt_places_row_title volt_places_summary volt_places_title volt_addresses_row_summary
+volt_addresses_row_title
 """.split()
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",
                  "volt_trip_delta_stops_less", "volt_a451_soc_more", "volt_a451_soc_less", "volt_nearby_download",
-                 "volt_nearby_outside"]
+                 "volt_nearby_outside", "volt_places_count"]
 
 # Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
 CAR_TEXTS = (
@@ -368,6 +377,22 @@ CARPLAY_TEXTS = {
         "Aucune donnée liée à ce téléphone n’est conservée sur un serveur d’Hexoria : il ne participe pas au programme "
         "de testeurs.\\n\\nVos lieux, véhicules et réglages sont seulement sur ce téléphone. Supprimer l’app efface "
         "tout, cartes comprises.",
+    ),
+    # The detailed search: the packs come with the maps, and are not imported from a file as on Android.
+    "volt_ios_packs_none": (
+        "No detailed search on this phone yet. It comes with the maps.",
+        "Pas encore de recherche détaillée sur ce téléphone. Elle vient avec les cartes.",
+    ),
+    "volt_ios_packs_hint": (
+        "Places come from Overture Maps and the SIRENE register; opening hours and some places come from a separate "
+        "OpenStreetMap layer (© OpenStreetMap contributors, ODbL) and from La Poste. A place already on the map does "
+        "not appear twice. Places not confirmed by SIRENE are marked “to check”. Addresses come from the Base Adresse "
+        "Nationale; the date shown is that of the BAN release, not a check on site.",
+        "Les lieux viennent d’Overture Maps et du répertoire SIRENE ; les horaires et certains lieux viennent d’une "
+        "couche OpenStreetMap séparée (© contributeurs OpenStreetMap, ODbL) et de La Poste. Un lieu déjà sur la carte "
+        "n’apparaît pas deux fois. Les lieux non confirmés par SIRENE sont marqués « à vérifier ». Les adresses "
+        "viennent de la Base Adresse Nationale ; la date affichée est celle du lot BAN, pas une vérification sur le "
+        "terrain.",
     ),
 }
 

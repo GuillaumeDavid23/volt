@@ -34,9 +34,9 @@ et `ObdStats` sont sortis de `ObdVehicleDataProvider.kt` vers `ObdTransport.kt`.
 Bornes IRVE, tarifs, péages, catalogue de véhicules et garage : lus par le même code et depuis les mêmes fichiers.
 
 Pas encore partagés (`jvm-only.txt`) : boucle OBD2 et ses verrous (threads), file de télémétrie, trafic, voix Natural,
-mises à jour privées (inutiles sur iPhone : TestFlight s'en charge). La signature du catalogue (Ed25519) sera vérifiée par
-CryptoKit. La règle « pas de couche OSM sans son cœur » est commune (`PackLayers`) ; l'app iPhone doit
-encore lire `build`, `version` et `source_date` des packs et l'appeler avant d'en installer.
+mises à jour privées (inutiles sur iPhone : TestFlight s'en charge). La signature du catalogue (Ed25519) est vérifiée par
+CryptoKit. La règle « pas de couche OSM sans son cœur » est commune (`PackLayers`), appelée sur iPhone aussi
+(`PhonePacks.kt`).
 
 Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle le module depuis un seul thread.
 
@@ -317,8 +317,21 @@ le simulateur, avec les mêmes réserves. Jamais essayé avec le vrai serveur de
 - Défaut corrigé : le trafic et les prix des carburants, réservés aux testeurs sur le serveur, étaient demandés sans leur
   accès ; les cartes le reçoivent aussi. L'accès n'est envoyé qu'au serveur de VoltNav.
 - Différences avec Android : l'iPhone n'envoie aucune mesure de trajet, donc pas d'écran de partage, et le dit ; pas de
-  canal de mise à jour privé ; pas de marquage depuis CarPlay. La recherche détaillée n'est pas encore téléchargée avec
-  les cartes.
+  canal de mise à jour privé ; pas de marquage depuis CarPlay.
+
+Recherche détaillée (packs d'adresses et de lieux) : règles testées sous Linux avec un faux serveur, écrans et réseau à
+compiler et à voir dans le simulateur. Jamais essayé avec le vrai serveur ni sur un vrai iPhone.
+
+- `PhonePacks.kt` : le catalogue signé, le plan et l'installation d'Android (`DataPackPlan`, `DataPackTransaction`). Les packs
+  viennent avec chaque carte demandée, en Wi-Fi seulement ; en données mobiles si l'utilisateur l'accepte avec leur taille,
+  ou s'il appuie sur « Reprendre ». Une coupure reprend où elle s'est arrêtée ; un pack supprimé ne revient pas tout seul.
+- `VoltPacks.swift` : réseau, clés publiques d'Android (`assets/volt/data-keys`), accès du testeur envoyé au seul serveur de
+  VoltNav. Une app mise de côté s'arrête après quelques dizaines de secondes et reprend à son retour.
+- « Cartes autour de vous » annonce la taille avec la recherche, l'état de chaque région et l'avancement ; Réglages >
+  Cartes > « Recherche hors ligne » liste les packs, les coupe ou les supprime.
+- L'index national des communes est dans l'app, comme dans l'APK.
+- Différences avec Android : pas d'import d'un fichier, pas de recherche en ligne, et une nouvelle version des cartes ne
+  vient pas du catalogue (seules les versions de test d'Android le font).
 
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 

@@ -10,8 +10,8 @@ struct NearbyMapsView: View {
   private let outside = Storage.shared().voltNamesOutsideTheList.sorted()
 
   /// [downloaded]: once the download is asked for.
-  init(testers: VoltTesters, downloaded: @escaping () -> Void) {
-    _maps = StateObject(wrappedValue: VoltNearbyMaps(testers: testers))
+  init(testers: VoltTesters, packs: VoltPacks, downloaded: @escaping () -> Void) {
+    _maps = StateObject(wrappedValue: VoltNearbyMaps(testers: testers, packs: packs))
     self.downloaded = downloaded
   }
 
@@ -38,6 +38,7 @@ struct NearbyMapsView: View {
         }
       }
       download
+      if maps.packs.hasMaps { SearchPacksStatus(packs: maps.packs) }
       if !outside.isEmpty {
         Section(header: Text(VoltString("volt_nearby_outside_title"))) {
           Text(outside.joined(separator: ", ")).foregroundColor(.voltText)
@@ -54,7 +55,7 @@ struct NearbyMapsView: View {
       Button(VoltString("volt_nearby_over_limit_confirm"), action: start)
       Button(L("cancel"), role: .cancel) {}
     } message: {
-      Text(VoltString("volt_nearby_over_limit_message", maps.plan.selected.count, Self.size(maps.plan.totalBytes),
+      Text(VoltString("volt_nearby_over_limit_message", maps.plan.selected.count, Self.size(maps.totalBytes),
                       Int(VoltNearbyMaps.maxMaps), Self.size(VoltNearbyMaps.maxBytes)))
     }
     .accessibilityIdentifier("nearbyMaps")
@@ -75,7 +76,7 @@ struct NearbyMapsView: View {
     let label = HStack {
       VStack(alignment: .leading, spacing: 2) {
         Text(map.name).foregroundColor(.voltText)
-        Text(VoltString("volt_garage_a45_maps_row", Self.place(map), Self.state(map)))
+        Text(VoltString("volt_garage_a45_maps_row", Self.place(map), state(map)))
           .font(.footnote).foregroundColor(.voltSecondary)
       }
       Spacer()
@@ -99,19 +100,19 @@ struct NearbyMapsView: View {
     return km == 0 ? VoltString("volt_nearby_here") : VoltString("volt_nearby_km", km)
   }
 
-  private static func state(_ map: PhoneNearbyMap) -> String {
+  private func state(_ map: PhoneNearbyMap) -> String {
     switch map.state {
-    case .absent: size(map.downloadBytes)
-    case .outdated: VoltString("volt_nearby_update", size(map.downloadBytes))
+    case .absent: Self.size(map.downloadBytes)
+    case .outdated: VoltString("volt_nearby_update", Self.size(map.downloadBytes))
     case .inQueue: VoltString("volt_nearby_queued")
-    default: VoltString("volt_nearby_installed")
+    default: maps.packs.text(ofMap: map.id) ?? VoltString("volt_nearby_installed")
     }
   }
 
   private var download: some View {
     let plan = maps.plan, count = plan.selected.count
     let title = count == 0 ? VoltString("volt_nearby_download_none")
-      : VoltPlural("volt_nearby_download", count, Self.size(plan.totalBytes))
+      : VoltPlural("volt_nearby_download", count, Self.size(maps.totalBytes))
     return Section {
       if count > 0 { Text(summary).foregroundColor(plan.canDownload ? .voltText : .voltWarning) }
       VoltMainButton(title: title) {
@@ -130,8 +131,9 @@ struct NearbyMapsView: View {
     case .offline?: return VoltString("volt_nearby_offline")
     default:
       let network = plan.usesMobileData ? "volt_nearby_summary_mobile" : "volt_nearby_summary_wifi"
-      let base = VoltString(network, Self.size(plan.totalBytes), Self.size(plan.freeBytesAfter))
-      return VoltTexts.lines([base, plan.overLimits.isEmpty ? nil : VoltString("volt_nearby_over_limit_hint")]) ?? base
+      let base = VoltString(network, Self.size(maps.totalBytes), Self.size(plan.freeBytesAfter))
+      return VoltTexts.lines([base, maps.packs.text(choosing: plan.selected.map(\.id)),
+                              plan.overLimits.isEmpty ? nil : VoltString("volt_nearby_over_limit_hint")]) ?? base
     }
   }
 

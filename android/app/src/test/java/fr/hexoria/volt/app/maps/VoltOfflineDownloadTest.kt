@@ -741,6 +741,57 @@ class VoltOfflineDownloadTest {
         assertEquals(listOf(SOMME), phone.asked)
     }
 
+    /** The user makes room: the map goes on without a press on « Try again ». */
+    @Test
+    fun aFullPhoneGoesOnOnceThereIsRoom() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        idle(60_000)
+        assertEquals(emptyList<String>(), phone.asked)
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        idle(11_000)
+        assertEquals(listOf(SOMME), phone.asked)
+        idle(60_000)
+        assertEquals("asked for once", listOf(SOMME), phone.asked)
+    }
+
+    /**
+     * The core puts the map back in its queue by itself when the map surface is created again (seen on an
+     * emulator): the detailed search said « not enough storage » until « Resume » was pressed.
+     */
+    @Test
+    fun theSearchFollowsAMapThatWentOnAloneOnceThereIsRoom() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        VoltDataManager.freeBytes = { 0L }
+        ask(SOMME)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        assertEquals(SearchPart.NO_SPACE, view?.search)
+        val reads = server.catalogReads
+        phone.set(SOMME, CountryItem.STATUS_ENQUEUED)
+        phone.set(SOMME, CountryItem.STATUS_DONE)
+        idle(60_000)
+        assertEquals(SearchPart.NO_SPACE, view?.search)
+        assertEquals("a full phone asks the server nothing", reads, server.catalogReads)
+        VoltDataManager.freeBytes = { Long.MAX_VALUE }
+        idle(11_000)
+        assertEquals(OfflineStatus.READY, view?.status)
+        assertEquals(SearchPart.READY, view?.search)
+    }
+
+    @Test
+    fun aPausedDownloadStaysPausedWhenThereIsRoomAgain() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        ask(SOMME)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        VoltOfflineDownload.pause()
+        phone.asked.clear()
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        idle(60_000)
+        assertEquals(emptyList<String>(), phone.asked)
+    }
+
     @Test
     fun aRefusalIsNotAskedAgain() {
         server.denied = true

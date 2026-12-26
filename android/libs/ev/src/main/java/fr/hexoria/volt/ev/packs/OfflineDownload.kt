@@ -211,6 +211,11 @@ data class OfflineView(
     val noSpace: Boolean
         get() = status == OfflineStatus.INTERRUPTED && going.any { it.map == MapPart.NO_SPACE }
 
+    /** Held up by the storage alone, map or search files: goes on once the user made room. */
+    val needsSpace: Boolean
+        get() = going.none { it.map == MapPart.ACTIVE || it.search == SearchPart.DOWNLOADING } &&
+            going.any { it.map == MapPart.NO_SPACE || it.search == SearchPart.NO_SPACE }
+
     val needsWifi: Boolean get() = going.any { it.search == SearchPart.WAITING_WIFI }
 
     /** 0 to 100, and 100 only when there is nothing left to receive. */

@@ -62,6 +62,8 @@ class PhoneCharging internal constructor(
     private val choicesFile = File(folder, "volt_driver_choices.txt")
     private var chargers: PhoneChargers? = null
     internal val known: PhoneChargers? get() = chargers
+    private var isLoading = false
+    private val waiting = ArrayList<() -> Unit>()
     private var data: StationData = StationData.Loading
     private var reports: PhoneReports? = null
 
@@ -105,9 +107,19 @@ class PhoneCharging internal constructor(
         chargers = loaded
         data = loaded?.let { StationData.loaded(it.count, it.date) } ?: StationData.Error("unreadable")
         if (applies() && prep.stationsChanged(data)) inputsChanged() else changed()
+        isLoading = false
+        val waited = waiting.toList()
+        waiting.clear()
+        waited.forEach { it() }
+    }
+
+    /** At once, unless the file is being read: a few seconds at the start of the app. */
+    internal fun afterLoading(then: () -> Unit) {
+        if (isLoading) waiting += then else then()
     }
 
     fun chargersLoading() {
+        isLoading = true
         data = StationData.Loading
         if (prep.stationsChanged(data)) inputsChanged() else changed()
     }

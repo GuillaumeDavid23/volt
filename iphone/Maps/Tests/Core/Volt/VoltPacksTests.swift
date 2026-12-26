@@ -17,13 +17,16 @@ final class VoltPacksTests: XCTestCase {
 
     override func startLoading() {
       Self.requests.append(request)
-      let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil, headerFields: nil)!
+      let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil,
+                                     // Without a type, URLSession keeps the first bytes to guess it.
+                                     headerFields: ["Content-Type": "application/octet-stream"])!
       client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
       client?.urlProtocol(self, didLoad: Self.body)
       if Self.isCut {
         // A failure right after the bytes makes URLSession drop them.
-        Thread.sleep(forTimeInterval: 0.5)
-        client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { [self] in
+          client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+        }
       } else {
         client?.urlProtocolDidFinishLoading(self)
       }

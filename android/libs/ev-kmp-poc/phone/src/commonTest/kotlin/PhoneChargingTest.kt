@@ -282,6 +282,30 @@ class PhoneChargingTest {
     }
 
     @Test
+    fun theNearestChargersWaitForTheFileBeingRead() {
+        val road = road(60, loaded = false)
+        val nearest = road.phone.nearestOn(road, road.charging, road.phone.refuelOn(road))
+        val north = PhoneFix(45.06, 2.0, 5.0, 1_000, 0.0, 25.0)
+        val answers = ArrayList<List<PhoneNear>?>()
+        road.charging.chargersLoading()
+        nearest.look(PhoneNearestKind.CHARGER, north) { error("A newer request replaced this one") }
+        nearest.look(PhoneNearestKind.CHARGER, north) { answers += it }
+        road.settle()
+        assertEquals(0, answers.size)
+        road.charging.chargersLoaded(chargers())
+        road.settle()
+        assertEquals("Borne lente", assertNotNull(answers.single()).first().name)
+
+        // A file that cannot be read: the search of the map takes over.
+        road.charging.chargersLoading()
+        nearest.look(PhoneNearestKind.CHARGER, north) { answers += it }
+        road.charging.chargersLoaded(null)
+        road.settle()
+        assertEquals(2, answers.size)
+        assertNull(answers.last())
+    }
+
+    @Test
     fun anInterruptedTripIsOfferedThenGoesThroughTheSameChargers() {
         val disk = Disk()
         val before = killedGuidance(disk)

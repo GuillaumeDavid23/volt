@@ -210,9 +210,9 @@ en restant cohérent avec Android.
 
 ## 7 quater. Reprise des fonctions d'Android (26/12/2026)
 
-État le 26/12 (be00173a) : les étapes 1 à 5 et la recherche détaillée sont compilées, l'app démarre et tient 60 s dans le
-simulateur, 438 tests sur 440 y passent, dont les 51 de CarPlay, et chaque écran a été photographié. Les deux échecs
-venaient des tests. Rien n'a été essayé sur un vrai iPhone, sur un écran CarPlay ni avec le vrai serveur des testeurs. Les
+État le 26/12 (ade3012a3) : les étapes 1 à 5 et la recherche détaillée sont compilées, l'app démarre et tient 60 s dans le
+simulateur, 438 tests sur 439 y passent, dont les 51 de CarPlay, et chaque écran a été photographié en clair et en sombre.
+L'échec venait du faux serveur d'un test (`VoltPacksTests`). Rien n'a été essayé sur un vrai iPhone, sur un écran CarPlay ni avec le vrai serveur des testeurs. Les
 mentions « à compiler et à voir » ci-dessous datent de l'écriture de chaque étape.
 
 Étape 1, garage, batterie et énergie à l'arrivée.

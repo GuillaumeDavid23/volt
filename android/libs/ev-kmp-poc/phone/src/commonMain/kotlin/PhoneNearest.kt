@@ -73,11 +73,16 @@ class PhoneNearest internal constructor(
         }
 
     /**
-     * The nearest first, at most [MOST]. Null when nothing can be said: the chargers or the prices are not loaded. Only
-     * the last request is answered.
+     * The nearest first, at most [MOST], once the chargers being read are there. Null when nothing can be said: the
+     * chargers or the prices are not known. Only the last request is answered.
      */
     fun look(kind: PhoneNearestKind, from: PhoneFix, done: (List<PhoneNear>?) -> Unit) {
         val mine = ++request
+        if (kind == PhoneNearestKind.FUEL) return answer(mine, kind, from, done)
+        charging.afterLoading { if (mine == request) answer(mine, kind, from, done) }
+    }
+
+    private fun answer(mine: Int, kind: PhoneNearestKind, from: PhoneFix, done: (List<PhoneNear>?) -> Unit) {
         val fix = from.fix
         val now = localTime(map.minuteOfWeek())
         val car = car()

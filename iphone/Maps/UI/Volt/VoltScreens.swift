@@ -60,6 +60,7 @@ enum VoltScreens {
     }
     let sheet = UIHostingController(rootView: view)
     sheet.view.backgroundColor = .whitePrimary
+    sheet.view.tintColor = .linkBlue
     sheet.isModalInPresentation = true
     presentation = sheet.sheetPresentationController
     if #available(iOS 16.0, *) {

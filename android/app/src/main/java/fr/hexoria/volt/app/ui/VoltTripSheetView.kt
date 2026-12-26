@@ -109,6 +109,9 @@ object VoltTripSheetView {
         /** Opens the sheet on the route comparison (« Compare · 3 »). */
         fun showRoutes() = Unit
 
+        /** Opens the sheet on the choice of the short top-up. */
+        fun showTopUp() = Unit
+
         /** Keep ([keep]) or skip the short top-up just before arriving. */
         fun chooseTopUp(keep: Boolean) = Unit
 
@@ -146,6 +149,7 @@ object VoltTripSheetView {
             input.alone?.takeIf { ready },
             actions::showRoutes,
         )
+        bindTopUpLine(compact.findViewById(R.id.volt_trip_topup), input.takeIf { ready }, actions)
         bindSummary(panel, input, actions)
         bindDetails(panel.findViewById(R.id.volt_trip_details), input, actions)
     }
@@ -276,28 +280,42 @@ object VoltTripSheetView {
         block.findViewById<View>(R.id.volt_prep_timeline_link).setOnClickListener { actions.showTimeline() }
     }
 
+    /** The choice of [bindTopUp] in one line of the folded sheet: nobody looks for it further down. */
+    private fun bindTopUpLine(line: TextView, input: Input?, actions: Actions) {
+        val choice = input?.let(::topUp)?.takeIf { it.optional }
+        line.isVisible = choice != null
+        if (choice == null) return
+        val ctx = line.context
+        line.text = if (choice.kept) {
+            ctx.getString(R.string.volt_topup_line_kept, duration(ctx, choice.extraS))
+        } else {
+            ctx.getString(R.string.volt_topup_line_skipped, choice.arrivalWithoutPercent.roundToInt().coerceAtLeast(0))
+        }
+        line.setOnClickListener { actions.showTopUp() }
+    }
+
+    /** Margins raised by the route check may ask for more than the reserve: nothing to choose then. */
+    private fun topUp(input: Input): TopUpChoice? =
+        input.topUp?.takeIf { it.arrivalWithoutPercent < input.reservePercent }
+
     /**
      * Arrival under the reserve unless a short charge is kept (Hesdin): both outcomes with their
      * extra time and arrival level, the one shown on the map marked as chosen. Hidden otherwise.
      */
     private fun bindTopUp(block: View, input: Input, actions: Actions) {
         val box = block.findViewById<View>(R.id.volt_prep_topup) ?: return
-        // Margins raised by the route check may ask for more than the reserve: nothing to choose then.
-        val choice = input.topUp?.takeIf { it.arrivalWithoutPercent < input.reservePercent }
+        val choice = topUp(input)
         box.isVisible = choice != null
         if (choice == null) {
             block.findViewById<View>(R.id.volt_prep_direct_note)?.isVisible = true
             return
         }
         val ctx = block.context
-        val reserve = input.reservePercent.roundToInt()
         val without = choice.arrivalWithoutPercent.roundToInt().coerceAtLeast(0)
         val with = choice.arrivalWithPercent.roundToInt()
-        val km = ahead(ctx, choice.kmBeforeArrival)
-        box.findViewById<TextView>(R.id.volt_prep_topup_title).text = if (choice.kept) {
-            ctx.getString(R.string.volt_topup_title_kept, km, reserve)
-        } else {
-            ctx.getString(R.string.volt_topup_title_below, without, reserve)
+        box.findViewById<TextView>(R.id.volt_prep_topup_title).text = topUpTitle(ctx, choice, input)
+        listOf(R.id.volt_prep_topup_direct, R.id.volt_prep_topup_keep).forEach {
+            box.findViewById<View>(it).isVisible = choice.optional
         }
         val name = ChargerNames.readable(choice.stop.stationOnRoute.station)
             ?: ctx.getString(R.string.volt_charger_generic_name)
@@ -311,10 +329,32 @@ object VoltTripSheetView {
             isAllCaps = false
             setOnClickListener { if (!choice.kept) actions.chooseTopUp(true) }
         }
+        markChosen(box, choice.kept)
+        // « No charging needed » would contradict the arrival under the reserve.
+        block.findViewById<View>(R.id.volt_prep_direct_note)?.isVisible = false
+    }
+
+    private fun topUpTitle(ctx: Context, choice: TopUpChoice, input: Input): String {
+        val reserve = input.reservePercent.roundToInt()
+        val without = choice.arrivalWithoutPercent.roundToInt()
+        return when {
+            !choice.optional && without > 0 -> ctx.getString(R.string.volt_topup_title_needed, without)
+
+            !choice.optional -> ctx.getString(R.string.volt_topup_title_needed_empty)
+
+            choice.kept ->
+                ctx.getString(R.string.volt_topup_title_kept, ahead(ctx, choice.kmBeforeArrival), reserve)
+
+            else -> ctx.getString(R.string.volt_topup_title_below, without.coerceAtLeast(0), reserve)
+        }
+    }
+
+    private fun markChosen(box: View, kept: Boolean) {
+        val ctx = box.context
         // The outcome shown on the map: check mark and accent outline; the other one stays a plain choice.
         listOf(
-            R.id.volt_prep_topup_direct to !choice.kept,
-            R.id.volt_prep_topup_keep to choice.kept,
+            R.id.volt_prep_topup_direct to !kept,
+            R.id.volt_prep_topup_keep to kept,
         ).forEach { (id, on) ->
             box.findViewById<MaterialButton>(id).let { b ->
                 b.icon = if (on) ContextCompat.getDrawable(ctx, R.drawable.ic_check) else null
@@ -327,8 +367,6 @@ object VoltTripSheetView {
                 }
             }
         }
-        // « No charging needed » would contradict the arrival under the reserve.
-        block.findViewById<View>(R.id.volt_prep_direct_note)?.isVisible = false
     }
 
     /** « 2,1 km », « 58 km ». */

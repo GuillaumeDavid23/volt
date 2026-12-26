@@ -52,6 +52,20 @@
     tools:text="Compare the 3 routes"
     tools:visibility="visible" />
 
+  <!-- A last charge the driver may skip: said here, chosen in the opened panel. -->
+  <TextView
+    android:id="@+id/volt_trip_topup"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/volt_touch_min"
+    android:textAppearance="@style/Volt.TextAppearance.Strong"
+    android:textColor="@color/volt_brand"
+    android:visibility="gone"
+    tools:text="Optional charge (+15 min) · Choose"
+    tools:visibility="visible" />
+
   <!-- State and questions: they scroll when a low screen has no room for them above Start. -->
   <androidx.core.widget.NestedScrollView
     android:id="@+id/volt_trip_attention"

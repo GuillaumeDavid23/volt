@@ -176,4 +176,21 @@ class VoltTripSheetViewTest {
         assertTrue(direct.text(R.id.volt_prep_direct_line).endsWith(" · départ estimé"))
         assertFalse("estimé" in panel(VoltTripSamples.amiensInput()).text(R.id.volt_prep_direct_line))
     }
+
+    /** Emulator, 26/12: the choice was only at the bottom of the details, and a needed stop was not explained. */
+    @Test
+    fun theOptionalChargeIsSaidOnTheFoldedSheet() {
+        val kept = panel(VoltTripSamples.hesdinInput(kept = true))
+        assertEquals("Recharge facultative (+7 min) · Choisir", kept.text(R.id.volt_trip_topup))
+        val skipped = panel(VoltTripSamples.hesdinInput())
+        assertEquals("Sans recharge, arrivée à 14 % · Modifier", skipped.text(R.id.volt_trip_topup))
+        val input = VoltTripSamples.hesdinInput(kept = true)
+        val needed = panel(input.copy(topUp = input.topUp!!.copy(optional = false, arrivalWithoutPercent = 7.0)))
+        assertEquals(View.GONE, needed.findViewById<View>(R.id.volt_trip_topup).visibility)
+        assertEquals(View.GONE, needed.findViewById<View>(R.id.volt_prep_topup_direct).visibility)
+        assertEquals(
+            "Cette recharge est nécessaire : sans elle, vous arriveriez à 7 %.",
+            needed.text(R.id.volt_prep_topup_title),
+        )
+    }
 }

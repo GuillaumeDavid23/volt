@@ -17,6 +17,7 @@ fr/hexoria/volt/ev/obd/ObdRealJournalTest.kt
 fr/hexoria/volt/ev/obd/ObdRobustnessTest.kt
 fr/hexoria/volt/ev/obd/StandardObdTest.kt
 fr/hexoria/volt/ev/packs/Ed25519Test.kt
+fr/hexoria/volt/ev/packs/OfflineTest.kt
 fr/hexoria/volt/ev/search/OnlineSearchTest.kt
 fr/hexoria/volt/ev/search/StableResultsTest.kt
 fr/hexoria/volt/ev/search/StableResultsReplayTest.kt

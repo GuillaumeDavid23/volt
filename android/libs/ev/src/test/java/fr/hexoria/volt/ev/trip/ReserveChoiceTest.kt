@@ -107,6 +107,24 @@ class ReserveChoiceTest {
         assertNull(plan(START, 2.0, PlannerPreferences.of(ChargeChoicePrefs(strictReserve = true))).topUp)
     }
 
+    /** Below the charger margin the same early stop is explained, never offered, whatever the driver said before. */
+    @Test
+    fun anEarlyStopThatIsNeededIsExplained() {
+        val skip = PlannerPreferences(keepLastTopUp = false)
+        var needed = 0
+        for (tenth in 140..220) {
+            val p = plan(tenth / 10.0, 2.0, skip)
+            val choice = p.topUp ?: continue
+            assertEquals("$tenth", choice.optional, p.stops.isEmpty())
+            assertEquals("$tenth", choice.optional, !choice.kept)
+            if (!choice.optional) {
+                needed++
+                assertTrue("$tenth: ${choice.arrivalWithoutPercent}", choice.arrivalWithoutPercent < 10.0)
+            }
+        }
+        assertTrue(needed > 0)
+    }
+
     /**
      * Over every start level, a skipped top-up always adds under 5 points and leaves at least the charger margin;
      * a larger need (5 points or more, or an arrival under the 10 % margin) keeps the stop, never offered as optional.

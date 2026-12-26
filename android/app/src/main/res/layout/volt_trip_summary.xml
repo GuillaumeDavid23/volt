@@ -39,6 +39,42 @@
     android:visibility="gone"
     tools:visibility="visible">
 
+    <!-- A short top-up just before arriving: going on directly or keeping it, each with its time and level. -->
+    <LinearLayout
+      android:id="@+id/volt_prep_topup"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginBottom="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_prep_tile"
+      android:orientation="vertical"
+      android:padding="@dimen/volt_space_l"
+      android:visibility="gone">
+
+      <TextView
+        android:id="@+id/volt_prep_topup_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        tools:text="Arrivée à 14 %, sous ta réserve de 15 %" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_prep_topup_direct"
+        style="@style/Volt.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:gravity="start|center_vertical"
+        tools:text="Continuer sans recharger · arrivée 14 %" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_prep_topup_keep"
+        style="@style/Volt.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="start|center_vertical"
+        tools:text="Garder la recharge · +7 min · arrivée 17 %" />
+    </LinearLayout>
+
     <fr.hexoria.volt.app.ui.VoltEnergyStripView
       android:id="@+id/volt_prep_strip"
       android:layout_width="match_parent"
@@ -190,42 +226,6 @@
           android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
           tools:text="Aucune recharge nécessaire" />
       </LinearLayout>
-    </LinearLayout>
-
-    <!-- A short top-up just before arriving: going on directly or keeping it, each with its time and level. -->
-    <LinearLayout
-      android:id="@+id/volt_prep_topup"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/volt_space_s"
-      android:background="@drawable/bg_volt_prep_tile"
-      android:orientation="vertical"
-      android:padding="@dimen/volt_space_l"
-      android:visibility="gone">
-
-      <TextView
-        android:id="@+id/volt_prep_topup_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textAppearance="@style/Volt.TextAppearance.Body"
-        tools:text="Arrivée à 14 %, sous ta réserve de 15 %" />
-
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_prep_topup_direct"
-        style="@style/Volt.Button.Outlined"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_s"
-        android:gravity="start|center_vertical"
-        tools:text="Continuer sans recharger · arrivée 14 %" />
-
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_prep_topup_keep"
-        style="@style/Volt.Button.Outlined"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="start|center_vertical"
-        tools:text="Garder la recharge · +7 min · arrivée 17 %" />
     </LinearLayout>
   </LinearLayout>
 </LinearLayout>

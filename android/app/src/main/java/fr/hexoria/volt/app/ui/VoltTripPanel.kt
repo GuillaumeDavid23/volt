@@ -45,6 +45,7 @@ import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
@@ -104,6 +105,7 @@ object VoltTripPanel {
         compact.findViewById<TextView>(R.id.volt_trip_total).text = "…"
         compact.findViewById<View>(R.id.volt_trip_arrival).isVisible = false
         compact.findViewById<View>(R.id.volt_trip_compare).isVisible = false
+        compact.findViewById<View>(R.id.volt_trip_topup).isVisible = false
     }
 
     /** No route was found: said, with the way out, never « … » without an end. */
@@ -130,6 +132,17 @@ object VoltTripPanel {
 
     private fun View.activity(): Activity? =
         generateSequence(context) { (it as? ContextWrapper)?.baseContext }.firstNotNullOfOrNull { it as? Activity }
+
+    /** The optional charge of the plan, with the time it adds on the routes really built. */
+    private fun topUp(info: RoutingInfo, state: PrepState, sheet: TripSheet?): TopUpChoice? {
+        val finish = VoltTripPrep.finishKey()
+        if (VoltAutoStops.ahead().isEmpty()) {
+            VoltTopUp.builtWithoutStops(finish, info.totalTimeInSeconds.toDouble())
+        }
+        val choice = (state as? PrepState.Ready)?.plan?.topUp ?: return null
+        val shown = sheet?.shown?.takeIf { it.checked && it.id.generation == state.generation }
+        return choice.copy(extraS = VoltTopUp.extraS(choice, finish, shown?.totalS, shown?.stopCount ?: 0))
+    }
 
     private fun input(ctx: Context, info: RoutingInfo, state: PrepState): VoltTripSheetView.Input {
         val ready = state as? PrepState.Ready
@@ -163,7 +176,7 @@ object VoltTripPanel {
             reasons = if (ready != null) VoltTripPrep.reasons.map { reason(ctx, it) } else emptyList(),
             weatherNote = if (ready != null) VoltWeather.sourceNote(ctx, VoltTripPrep.planCorridor) else null,
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),
-            topUp = ready?.plan?.topUp,
+            topUp = topUp(info, state, sheet),
             stay = VoltDestinationCharge.shown?.let { VoltStayDialog.line(ctx, it) },
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
@@ -187,6 +200,8 @@ object VoltTripPanel {
         override fun showTimeline() = reveal(panel, R.id.volt_trip_timeline_title)
 
         override fun showRoutes() = reveal(panel, R.id.volt_trip_alternatives_title)
+
+        override fun showTopUp() = reveal(panel, R.id.volt_prep_topup)
 
         override fun chooseTopUp(keep: Boolean) = VoltTopUp.choose(keep)
 

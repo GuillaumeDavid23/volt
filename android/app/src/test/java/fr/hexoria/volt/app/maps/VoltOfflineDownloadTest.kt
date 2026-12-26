@@ -735,6 +735,11 @@ class VoltOfflineDownloadTest {
         fun said(id: Int) = card.findViewById<TextView>(id).text.toString()
         assertEquals(app.getString(R.string.volt_offline_no_space, view!!.percent), said(R.id.volt_offline_title))
         assertEquals(app.getString(R.string.volt_offline_region_map_space), said(R.id.volt_offline_region_state))
+        // The bubble on the map says the same.
+        fun why(error: Int) = VoltOfflineDownload.whyFailed(SOMME, error)
+        assertEquals(R.string.volt_offline_region_map_space, why(CountryItem.ERROR_UNKNOWN))
+        assertEquals(R.string.volt_offline_region_map_missing, why(CountryItem.ERROR_NO_INTERNET))
+        assertEquals(R.string.volt_offline_region_map_denied, why(CountryItem.ERROR_ACCESS_DENIED))
         assertEquals(app.getString(R.string.volt_offline_retry), said(R.id.volt_offline_main))
         idle(20 * 60_000)
         assertEquals("nothing is downloaded again onto a full phone", emptyList<String>(), phone.asked)

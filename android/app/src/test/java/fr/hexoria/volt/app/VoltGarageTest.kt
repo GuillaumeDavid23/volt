@@ -175,8 +175,13 @@ class VoltGarageTest {
         VoltGarage.update(app) { it.put(hybrid).select(hybrid.id) }
         val unknown = VoltFuel.outlook(app, route)!!
         assertTrue(MissingFigure.BATTERY_LEVEL in unknown.missing)
+        assertEquals(VoltNavBattery.Level.WARNING, VoltRouteSummary.departure(app, true)!!.level)
 
         VoltSetup.enterManual(app, 90.0)
+        val departure = VoltRouteSummary.departure(app, true)!!
+        assertEquals(VoltNavBattery.Level.NORMAL, departure.level)
+        assertTrue(departure.text, departure.text.startsWith("Departure: 90"))
+        assertNull(VoltRouteSummary.departure(app, false))
         val telemetry = VoltVehicle.snapshot(100.0, 4500.0)
         assertEquals(90.0, telemetry.battery!!.socPercent, 0.0)
         assertNull(telemetry.arrival)

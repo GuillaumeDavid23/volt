@@ -9,6 +9,7 @@ Commands (see README.md):
   plan       split the regions into zones that fit the memory budget
   fetch      download or update the OSM extract (o5m)
   generate   build all zones, one zone, or a list of regions (resumable)
+  sections   rebuild volt_tags and feature_to_osm on the staged maps of a version (builder fix, no new generation)
   validate   check a staged release before publication
   manifest   write manifest.json of a validated version, to be signed outside the container
   publish    check (or make) the signature, upload, let the VPS verify and switch "current" atomically
@@ -494,6 +495,36 @@ def cmd_generate(cfg, args, status):
     return 0
 
 
+def cmd_sections(cfg, args, status):
+    """Rebuilds volt_tags and feature_to_osm (and their field check) on the staged maps of a version, from the
+    zone extracts and .osm2ft of its generation: a builder fix needs no new generation. The maps must be validated
+    again afterwards (validate)."""
+    zones = load_zones(cfg)
+    wanted = set(args.regions.split(",")) if args.regions else None
+    stage_dir = os.path.join(cfg["staging_dir"], args.version)
+    done = 0
+    for z in zones:
+        if args.zone and z["id"] not in [int(x) for x in args.zone.split(",")]:
+            continue
+        zo5m = os.path.join(cfg["zones_dir"], f"zone{z['id']}", "zone.o5m")
+        out = os.path.join(cfg["builds_dir"], f"zone{z['id']}")
+        regions = [r for r in z["regions"] if (wanted is None or r in wanted)
+                   and os.path.exists(os.path.join(stage_dir, r + ".mwm"))]
+        if not regions:
+            continue
+        builds = sorted(d for d in os.listdir(out) if d.startswith("20") and not d.endswith(".finished"))
+        if not builds or not os.path.exists(zo5m):
+            status.event("sections_no_sources", zone=z["id"])
+            return 2
+        for r in regions:
+            rc = volt_sections(cfg, os.path.join(out, builds[-1]), zo5m, r, stage_dir, args.version, status)
+            if rc != 0:
+                return rc
+            done += 1
+    status.event("sections_rebuilt", version=args.version, regions=done)
+    return 0
+
+
 def sources_dir(cfg, version):
     """What a later section can be rebuilt from without a new generation: the regions' .osm2ft (xz) and
     borders, with the field checks. The OSM source itself is osm_dir/source.o5m; archive copies both."""
@@ -898,7 +929,7 @@ def cmd_due(cfg, args, status):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=os.environ.get("VOLTMAPS_CONFIG", DEFAULT_CONFIG))
-    ap.add_argument("command", choices=["plan", "fetch", "generate", "validate", "manifest", "publish", "rollback", "run",
+    ap.add_argument("command", choices=["plan", "fetch", "generate", "sections", "validate", "manifest", "publish", "rollback", "run",
                                         "status", "resources", "due"])
     ap.add_argument("--zone", help="zone ids, comma separated")
     ap.add_argument("--regions", help="region names, comma separated (targeted build)")
@@ -923,7 +954,7 @@ def main(argv=None):
                           "cgroup": cgroup_limits()}))
         return 0
     with Lock(os.path.join(cfg["state_dir"], "voltmaps.lock")):
-        return {"fetch": cmd_fetch, "generate": cmd_generate, "validate": cmd_validate,
+        return {"fetch": cmd_fetch, "generate": cmd_generate, "sections": cmd_sections, "validate": cmd_validate,
                 "manifest": cmd_manifest, "publish": cmd_publish, "rollback": cmd_rollback, "run": cmd_run}[args.command](cfg, args, status)
 
 

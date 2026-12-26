@@ -25,7 +25,9 @@ class VoltTags
 {
 public:
   static constexpr uint8_t kVersion = 1;
-  static constexpr size_t kMaxValueLength = 255;
+  // A sanity bound, not a format limit (lengths are varints): a destination_sign relation with many sign and
+  // intersection members reaches 1.1 KB (Bas-Rhin, 26/12).
+  static constexpr size_t kMaxValueLength = 4096;
 
   struct Tag
   {

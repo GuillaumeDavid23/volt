@@ -273,7 +273,12 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
     }
   });
 
+  // Rebuilt on a published map (a fix, a restored archive): the old section is removed, not left as a gap.
+  // Asked to a reader: the writer's section list is in file order, and IsExist searches a sorted one.
+  bool const rebuilt = FilesContainerR(mwmPath).IsExist(indexer::kVoltTagsFileTag);
   FilesContainerW container(mwmPath, FileWriter::OP_WRITE_EXISTING);
+  if (rebuilt)
+    container.DeleteSection(indexer::kVoltTagsFileTag);
   auto sink = container.GetWriter(indexer::kVoltTagsFileTag);
   auto const pos0 = sink->Pos();
   tags.Serialize(*sink);
@@ -313,7 +318,10 @@ bool BuildVoltOsmIds(std::string const & mwmPath, std::string const & osmToFeatu
     return false;
   }
 
+  bool const rebuilt = FilesContainerR(mwmPath).IsExist(FEATURE_TO_OSM_FILE_TAG);
   FilesContainerW container(mwmPath, FileWriter::OP_WRITE_EXISTING);
+  if (rebuilt)
+    container.DeleteSection(FEATURE_TO_OSM_FILE_TAG);
   auto sink = container.GetWriter(FEATURE_TO_OSM_FILE_TAG);
   auto const pos0 = sink->Pos();
   indexer::FeatureIdToGeoObjectIdSerDes::Serialize(*sink, map);

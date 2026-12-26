@@ -61,6 +61,7 @@ fi
 # Country maps for the flows (route, local search): downloaded once from the Organic Maps CDN, cached
 # in ~/voltnav-test/maps/<data version>, pushed to the app storage. Default: the Somme (Places pack FR-80).
 MAPS_VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["v"])' "$DIR/../../data/countries.json")
+NEW_MAPS=0
 for m in ${VOLT_MAPS-France_Picardy_Somme}; do
   f="$HOME/voltnav-test/maps/$MAPS_VERSION/$m.mwm"
   if [ ! -s "$f" ]; then
@@ -71,10 +72,13 @@ for m in ${VOLT_MAPS-France_Picardy_Somme}; do
   d="/sdcard/Android/data/$VOLT_PKG/files/$MAPS_VERSION"
   [ "$(adb shell stat -c %s "$d/$m.mwm" 2> /dev/null | tr -d '\r')" = "$(stat -c %s "$f")" ] && continue
   adb shell mkdir -p "$d" && timeout 300 adb push "$f" "$d/" > /dev/null || { echo "FAIL map push $m"; exit 1; }
+  NEW_MAPS=1
 done
 # adb (root on the emulator) creates the folder as root: hand it to the app, or the core cannot list it.
 APP_UID=$(adb shell pm list packages -U "$VOLT_PKG" | tr -d '\r' | sed -n "s/^package:$VOLT_PKG uid://p")
 adb shell chown -R "$APP_UID:ext_data_rw" "/sdcard/Android/data/$VOLT_PKG/files/$MAPS_VERSION"
+# The core lists its maps when it starts: an app already open would not know the new ones.
+[ "$NEW_MAPS" = 0 ] || adb shell am force-stop "$VOLT_PKG"
 
 # Places pack for flows/places.yaml, imported through the file picker from Download. Not in the repo:
 # project library (places/places-FR-80.sqlite.gz) or tools/volt/places/build_pack.py.

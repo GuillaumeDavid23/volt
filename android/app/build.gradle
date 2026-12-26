@@ -83,7 +83,7 @@ android {
     // Volt: APK file name (the Gradle project name stays upstream's).
     base.archivesName = 'VoltNav-' + defaultConfig.versionCode
     // Volt: commit shown in About, so a test APK can be traced back to its exact source.
-    def voltCommit = providers.exec {
+    def voltCommit = findProperty('volt.checks') != null ? '00000000' : providers.exec {
       commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
       ignoreExitValue = true
     }.standardOutput.asText.getOrElse('').trim()
@@ -537,6 +537,9 @@ gradle.taskGraph.whenReady { graph ->
   def distributed = graph.allTasks.any { t ->
     t.project == project && (t.name ==~ /(assemble|bundle|package)\w*(Release|Playtest)/)
   }
+  def apk = graph.allTasks.any { it.project == project && it.name ==~ /(assemble|install)(?!.*UnitTest)\w+|packageGoogle(Debug|Release)/ }
+  if (apk && findProperty('volt.checks') != null)
+    throw new GradleException('-Pvolt.checks fixes the version: it is for tests, never for an APK.')
   if (distributed && !findProperty('volt.mapsBaseUrl'))
     throw new GradleException('Release and playtest builds need -Pvolt.mapsBaseUrl=<VoltNav map server>: ' +
                               'without it the app would download maps from Organic Maps servers.')

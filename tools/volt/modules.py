@@ -29,10 +29,12 @@ SHORT = {
     "app:": "android/app/src/*/java/fr/hexoria/volt/app/",
 }
 DOC = re.compile(r"^docs/|\.md$|^LICENSE|^NOTICE|^CONTRIBUTORS|^\.(agents|claude|gemini)/")
+NATIVE = re.compile(r"(libs|3party|cmake|data|generator|tools/kothic|CMake)")
 TYPE = re.compile(r"^(?:[\w@(][\w@()\".,= ]*\s)?(?:class|interface|object|enum|@interface|record|typealias)\s+([A-Z]\w*)", re.M)
 FUNCTION = re.compile(r"^(?:[a-z]+ )*(?:fun|val|var|const val)\s+(?:<[^>]*>\s*)?(?:[\w.<>?*, ]+\.)?(\w+)", re.M)
 IMPORT = re.compile(r"^import\s+(?:static\s+)?([\w.]+?)(\.\*)?(?:\s+as\s+\w+)?;?\s*$", re.M)
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+RESOURCE = re.compile(r"\bR\.([a-z]+)\.(\w+)|@(?:\+)?([a-z]+)/(\w+)")
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 # Not pass/fail unit tests: need the network, whole maps, a screen, or are benchmarks (same list as the upstream CI).
 NOT_IN_CI = {
@@ -90,8 +92,40 @@ def read(path):
         return ""
 
 
+def drawn_by(files, sources, used_by):
+    """Layouts, drawings and other resource files: the code that opens them, directly or through another resource."""
+    named = defaultdict(set)  # (layout, volt_home) -> its files, one per screen size, theme or language
+    for f in files:
+        kind = re.match(r"android/.*/res/([a-z]+)(?:-[^/]*)?/(\w+)\.\w+$", f)
+        if kind and kind[1] != "values":
+            named[kind[1], kind[2]].add(f)
+    binding = {"".join(w.title() for w in name.split("_")) + "Binding": key for key in named for kind, name in [key]
+               if kind == "layout"}
+    inside = defaultdict(set)
+    for f, text in [(f, read(f)) for fs in named.values() for f in fs if f.endswith(".xml")]:
+        for _, _, kind, name in RESOURCE.findall(text):
+            inside[kind, name].add(f)
+    opened = defaultdict(set)
+    for f, (_, text) in sources.items():
+        for kind, name, _, _ in RESOURCE.findall(text):
+            opened[kind, name].add(f)
+        for word in set(re.findall(r"\b[A-Z]\w+Binding\b", text)) & binding.keys():
+            opened[binding[word]].add(f)
+    key_of = {f: key for key, fs in named.items() for f in fs}
+    for key, fs in named.items():
+        seen, todo, code = {key}, [key], set()
+        while todo:
+            one = todo.pop()
+            code |= opened.get(one, set())
+            above = {key_of[f] for f in inside.get(one, ())} - seen
+            seen |= above
+            todo += above
+        for f in fs:
+            used_by[f] |= code
+
+
 def users(files):
-    """{file: files that name something it declares}, for Kotlin and Java, then for C++ includes."""
+    """{file: files that name something it declares}, for Kotlin and Java, their resources, then for C++ includes."""
     used_by = defaultdict(set)
     names, packages, sources = {}, defaultdict(dict), {}
     for f in files:
@@ -120,6 +154,7 @@ def users(files):
                 found.add(names[name])
         for g in found - {f}:
             used_by[g].add(f)
+    drawn_by(files, sources, used_by)
 
     cpp = {f for f in files if f.endswith((".hpp", ".cpp", ".h", ".mm", ".inl", ".cc"))}
     for f in cpp:
@@ -148,7 +183,7 @@ def cpp_suites(files, used_by, changed):
         return sorted(suites)
     if any(f in ("tools/volt/engine_tests.sh", ".github/workflows/volt-android.yaml", ".gitmodules") for f in changed):
         return sorted(suites)
-    native = [f for f in changed if re.match(r"(libs|3party|cmake|data|generator|tools/kothic|CMake)", f)]
+    native = [f for f in changed if NATIVE.match(f)]
     if not native:
         return []
     lib = lambda f: PurePosixPath(f).parts[1] if f.startswith("libs/") else PurePosixPath(f).parts[0]
@@ -245,6 +280,8 @@ def links(modules, used_by):
     """{module: {module it uses: an example}} in the code of the app and of libs/ev, tests aside."""
     found = defaultdict(dict)
     for g, fs in used_by.items():
+        if "/res/" in g:
+            continue
         for f in fs:
             a, b = modules.of(f), modules.of(g)
             volt = all("/fr/hexoria/volt/" in x or PurePosixPath(x).name.startswith(("Volt", "volt_")) for x in (f, g))

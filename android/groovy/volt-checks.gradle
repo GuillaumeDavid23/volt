@@ -1,0 +1,65 @@
+// Volt: fast and honest checks for every module (tools/volt/check.py, docs/volt/CI.md). Applied by common-config.gradle.
+
+// Several test programs at once: three cores out of four, and 4 GB of memory for each.
+def testForks = {
+  def asked = project.findProperty('volt.testForks')
+  if (asked != null)
+    return asked.toInteger()
+  def memory = java.lang.management.ManagementFactory.operatingSystemMXBean.totalMemorySize >> 30
+  return Math.max(1, Math.min((Runtime.runtime.availableProcessors() * 3).intdiv(4), (memory as int).intdiv(4)))
+}()
+
+// Files that tests read by their path. Gradle must know them, or it keeps an old result after they change.
+def repo = rootProject.rootDir.parentFile
+def readByTests = [
+    ':libs:ev': ['tools/volt/telemetry', 'tools/volt/testers', 'tools/volt/irve_pack.py',
+                 'docs/volt/OBD2_COMPATIBILITY.md', 'android/app/src/main/assets/volt', 'android/app/update-keys'],
+    ':app'    : ['android/app/src/main', 'android/app/src/debug', 'android/app/src/beta', 'android/app/src/playtest',
+                 'android/app/src/release', 'android/app/build.gradle', 'tools/volt/testers'],
+][project.path] ?: []
+
+tasks.withType(Test).configureEach {
+  maxParallelForks = testForks
+  // Short programs: the light compiler and collector leave the cores to the tests.
+  jvmArgs '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC'
+  if (readByTests) {
+    inputs.files(fileTree(repo) {
+      readByTests.each { include it, it + '/**' }
+      if (project.path == ':libs:ev')
+        include 'data/countries.json', 'data/volt-france/countries.json'
+      exclude '**/__pycache__/**'
+    }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('voltFilesReadByTests')
+  }
+}
+
+// A style check has no result file: without this one, Gradle checked every file again at each call.
+tasks.matching { it.name in ['ktlintCheck', 'detektCheck'] }.configureEach { task ->
+  def passed = layout.buildDirectory.file("volt-checks/${task.name}.ok")
+  task.outputs.file(passed)
+  task.outputs.cacheIf { true }
+  task.doLast { passed.get().asFile.text = 'ok\n' }
+}
+
+// tools/volt/check.py: only the test classes and the Kotlin files it chose. The choice is read when the tasks run, so
+// Gradle keeps its configuration from one choice to the next.
+if (project.hasProperty('volt.select')) {
+  def chosen = rootProject.file("build/volt-checks/select")
+  def named = project.path.substring(1).replace(':', '-')
+  def testList = new File(chosen, "${named}.tests")
+  def styleList = new File(chosen, "${named}.kt")
+
+  tasks.withType(Test).configureEach {
+    inputs.files(testList).withPropertyName('voltChosenTests')
+    onlyIf('test classes were chosen') { testList.length() > 0 }
+    doFirst { t -> t.filter.setIncludePatterns(testList.readLines() as String[]) }
+  }
+  tasks.matching { it.name in ['ktlintCheck', 'detektCheck'] }.configureEach {
+    inputs.files(styleList)
+    onlyIf('Kotlin files changed') { styleList.length() > 0 }
+    doFirst { t ->
+      def files = styleList.readLines()
+      if (files != ['*'])
+        t.args = t.args.collectMany { it == 'src/**/*.kt' ? files : it == 'src' ? [files.join(',')] : [it] }
+    }
+  }
+}

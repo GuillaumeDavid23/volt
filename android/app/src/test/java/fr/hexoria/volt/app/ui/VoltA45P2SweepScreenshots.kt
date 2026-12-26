@@ -39,7 +39,9 @@ import org.robolectric.shadows.ShadowDialog
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class, qualifiers = "fr-rFR-w412dp-h915dp-xhdpi")
 class VoltA45P2SweepScreenshots {
-    private val outDir: File? = System.getenv("VOLT_SCREENSHOTS_DIR")?.let { File(it, "sweep") }
+    /** VOLT_SWEEP_DIR: this sweep alone, without the older capture tests that VOLT_SCREENSHOTS_DIR also starts. */
+    private val outDir: File? =
+        (System.getenv("VOLT_SWEEP_DIR") ?: System.getenv("VOLT_SCREENSHOTS_DIR"))?.let { File(it, "sweep") }
     private val only: Set<String>? = System.getenv("VOLT_SWEEP_ONLY")?.split(',')?.map { it.trim() }?.toSet()
 
     /** VOLT_SWEEP_EXTRA=1 adds 600 and 800 dp and font × 1.5 to the grid. */

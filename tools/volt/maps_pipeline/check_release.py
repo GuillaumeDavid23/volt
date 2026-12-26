@@ -11,6 +11,8 @@ For every region the release serves (a .mwm next to countries.json):
 For the regions it does not serve (fallback to the base version, 302 to the Organic Maps CDN):
   - "s" and "h" are those of the base countries.json, so the app checks the CDN file against its own hash;
   - with --cdn, the CDN answers 206 to a Range request with the expected total size.
+With --previous, a section of a region that vanished or lost more than half its size since that release is refused
+(how the radars lost in 261223 would have been caught); with --expect, extra sections become required.
 Also: countries.json "v" equals the directory name, no file outside countries.json, and, with --pubkey,
 the Ed25519 signature of manifest.json and the size + SHA-256 of every file it lists (vps/voltmaps_vps.py).
 
@@ -38,6 +40,10 @@ WORLD = {"World", "WorldCoasts"}
 
 
 EMPTY_SPEEDCAMS = 8
+# Against the previous release, a section that loses more than half its size is a generator regression (radars
+# dropped in 261223 went from 473 to 8 bytes) unless explained; tiny sections vary too much to compare.
+SHRINK_LIMIT = 0.5
+SHRINK_MIN_BYTES = 256
 
 
 def region_hash(name):
@@ -84,7 +90,21 @@ def cdn_size(version, name):
         return int(r.headers.get("Content-Range", "/0").rsplit("/", 1)[1])
 
 
-def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=False):
+def compare_sections(rid, sec, old):
+    """Sections of the previous release that disappeared or shrank by more than SHRINK_LIMIT."""
+    problems = []
+    for tag, size in sorted(old.items()):
+        if size < SHRINK_MIN_BYTES:
+            continue
+        now = sec.get(tag, 0)
+        if now == 0:
+            problems.append(f"{rid}: section {tag} gone (was {size} bytes in the previous release)")
+        elif now < size * SHRINK_LIMIT:
+            problems.append(f"{rid}: section {tag} {now} bytes, {size} in the previous release")
+    return problems
+
+
+def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=False, previous=None, expect=()):
     problems = []
     with open(os.path.join(release, "countries.json")) as f:
         countries = json.load(f)
@@ -108,7 +128,7 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
             f"tree differs from the base: {len(set(by_id) ^ set(base_by_id))} leaves"
         )
     alt_shares = []
-    regions = with_cameras = 0
+    regions = with_cameras = compared = 0
     for rid in served:
         leaf = by_id.get(rid)
         path = os.path.join(release, rid + ".mwm")
@@ -129,9 +149,15 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
             if rid in WORLD
             else REQUIRED_SECTIONS + ["version"]
         )
+        if rid not in WORLD:
+            required = required + list(expect)
         problems += [
             f"{rid}: section {t} missing or empty" for t in required if not sec.get(t)
         ]
+        old_path = os.path.join(previous, rid + ".mwm") if previous else None
+        if old_path and os.path.exists(old_path):
+            compared += 1
+            problems += compare_sections(rid, sec, mwm_sections(old_path))
         if rid in WORLD and sec.get("version"):
             # The app reads the version of the World it ships inside the file: another day than "v" shows it
             # out of date at first start (set_mwm_date.py moves it).
@@ -207,6 +233,8 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
         f"v{version}: {len(served)} regions served, {len(by_id) - len(served)} from v{base['v']}"
     )
     log(f"speed cameras in {with_cameras}/{regions} served regions")
+    if previous:
+        log(f"sections compared with {previous} for {compared} regions")
     if alt_shares:
         lo, hi = alt_shares[0], alt_shares[-1]
         log(
@@ -240,8 +268,20 @@ def main(argv=None):
         action="store_true",
         help="also check every fallback file on the Organic Maps CDN",
     )
+    ap.add_argument(
+        "--previous",
+        help="previous release directory: refuse a region whose section vanished or lost more than half its size",
+    )
+    ap.add_argument(
+        "--expect",
+        default="",
+        help="comma-separated extra sections every region must have (volt_tags,feature_to_osm)",
+    )
     args = ap.parse_args(argv)
-    problems = check(args.release, args.base, args.pubkey, args.cdn, only_served=args.only_served)
+    expect = [t for t in args.expect.split(",") if t]
+    problems = check(
+        args.release, args.base, args.pubkey, args.cdn, only_served=args.only_served, previous=args.previous, expect=expect
+    )
     for p in problems:
         print("ERROR", p)
     print("OK" if not problems else f"{len(problems)} problem(s)")

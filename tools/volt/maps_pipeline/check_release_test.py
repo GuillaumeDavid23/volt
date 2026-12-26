@@ -95,6 +95,26 @@ class CheckReleaseTest(unittest.TestCase):
         save(out, os.path.join(self.rel, "countries.json"))
         self.assertEqual(self.check(), ["speedcams: empty in all 1 regions (camera nodes dropped by the generator)"])
 
+    def test_section_lost_since_previous_release_is_refused(self):
+        old = os.path.join(self.dir, "261110")
+        os.makedirs(old)
+        secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS}
+        secs.update({"version": 10, "speedcams": 1000, "volt_tags": 5000, "metalines": 300})
+        fake_mwm(os.path.join(old, "France_A.mwm"), secs)
+        problems = check_release.check(self.rel, self.base, log=lambda *_: None, previous=old)
+        self.assertEqual(
+            problems,
+            [
+                "France_A: section metalines gone (was 300 bytes in the previous release)",
+                "France_A: section speedcams 100 bytes, 1000 in the previous release",
+                "France_A: section volt_tags gone (was 5000 bytes in the previous release)",
+            ],
+        )
+
+    def test_expected_section_is_required(self):
+        problems = check_release.check(self.rel, self.base, log=lambda *_: None, expect=["volt_tags"])
+        self.assertEqual(problems, ["France_A: section volt_tags missing or empty"])
+
     def test_fallback_must_keep_base_hash(self):
         c = load(os.path.join(self.rel, "countries.json"))
         c["g"][1]["h"] = "cccc"

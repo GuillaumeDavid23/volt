@@ -20,6 +20,7 @@ import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.SplashActivity;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.app.ui.VoltButtonBar;
 import java.util.Objects;
 
 public abstract class BaseMwmFragmentActivity extends AppCompatActivity
@@ -53,6 +54,15 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
     }
 
     onSafeCreate(savedInstanceState);
+  }
+
+  @CallSuper
+  @Override
+  protected void onPostCreate(@Nullable Bundle savedInstanceState)
+  {
+    super.onPostCreate(savedInstanceState);
+    if (mSafeCreated)
+      VoltButtonBar.under(this);
   }
 
   /** Setup-only screens can run while maps load; feature screens require loaded maps. */

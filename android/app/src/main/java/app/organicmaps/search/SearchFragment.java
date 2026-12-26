@@ -95,6 +95,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   // Matches the zoom the deep-link handlers use when centering on a single place.
   private static final int PICKED_POINT_ZOOM = 16;
+  private static final String KEY_TYPING = "typing";
 
   // Debouncer for runSearch() — collapses bursts of keystrokes into a single engine invocation.
   // searchInteractive() fans out to both SearchInViewport + EverywhereSearch internally, so the
@@ -246,6 +247,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // observer instance, so a fresh lambda would stack up another observer on each foreground.
   private final Observer<Integer> mMyPositionModeObserver = mode -> updatePickerRowsIfPicking();
   private boolean mSearchRunning;
+  private boolean mTyping;
   /** VoltNav: the text of the last search that ended, null after a stop. */
   @Nullable
   private String mEndedQuery;
@@ -700,6 +702,16 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     // mean nothing is normally pending here, but the guard remains as a safety net.
     if (savedInstanceState != null && SearchEngine.INSTANCE.getCachedResults() != null)
       mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    // VoltNav: the driver was typing when the screen was made again (day/night).
+    if (savedInstanceState != null && savedInstanceState.getBoolean(KEY_TYPING))
+      requireView().post(mToolbarController::activate);
+  }
+
+  @Override
+  public void onSaveInstanceState(@NonNull Bundle outState)
+  {
+    super.onSaveInstanceState(outState);
+    outState.putBoolean(KEY_TYPING, mTyping);
   }
 
   @Override
@@ -736,6 +748,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     MwmApplication.from(requireContext()).getLocationHelper().removeListener(mLocationListener);
     hideShimmer();
+    mTyping = mToolbarController.hasFocus();
     super.onPause();
   }
 

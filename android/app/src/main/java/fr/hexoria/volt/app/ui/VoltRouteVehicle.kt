@@ -27,7 +27,7 @@ object VoltRouteVehicle {
         val vehicle = garage.selected
         row.isVisible = show && vehicle != null
         if (vehicle == null) return
-        row.findViewById<TextView>(R.id.volt_route_vehicle_name).text = vehicle.name
+        row.findViewById<TextView>(R.id.volt_route_vehicle_name).text = vehicle.nameOnScreen
         row.contentDescription = ctx.getString(R.string.volt_route_vehicle_content_description, vehicle.name)
         row.setOnClickListener { choose(ctx) { bind(anchor, true) } }
     }

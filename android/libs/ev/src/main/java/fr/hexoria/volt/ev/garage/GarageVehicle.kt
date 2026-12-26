@@ -157,6 +157,9 @@ data class GarageVehicle(
         require((fuel != null) == powertrain.burnsFuel) { "Fuel spec does not match $powertrain" }
     }
 
+    /** [name] for a line on screen: a capacity never breaks between its number and its unit (« 48 kWh »). */
+    val nameOnScreen: String get() = name.replace(CAPACITY, "$1\u00A0kWh")
+
     /**
      * The driver corrects figures in « Mes véhicules ». A given value that differs from the current one becomes
      * [Provenance.MANUAL]; null or unchanged values keep their value and provenance. Values that do not apply to the
@@ -281,6 +284,7 @@ data class GarageVehicle(
     }
 
     companion object {
+        private val CAPACITY = Regex("(\\d) kWh")
         private val MILD_NAMES = Regex("mild|mhev|48 ?v|etsi", RegexOption.IGNORE_CASE)
 
         /** Outside of it the driver typed something else. */

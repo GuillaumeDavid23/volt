@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings > Navigation > Vehicle size (experimental). -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/volt_screen_scroll"
   style="@style/Volt.Screen">
 
   <LinearLayout style="@style/Volt.Screen.Content">

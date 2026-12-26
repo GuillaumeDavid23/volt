@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `3ba8c690`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `8915b7a9`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -12,19 +12,19 @@
 
 | Chantier | Sections | Demandes | Vu fonctionner | Tests seuls | Compilé seulement | Code à finir ou à brancher | Suite : code | Suite : émulateur | Suite : téléphone ou voiture | Suite : Guillaume ou extérieur |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 39 | 30 | 10 | 2 | 2 | 20 | 51 | 8 |
-| Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 26 | 37 | 4 | 0 | 0 | 24 | 42 | 0 |
+| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 44 | 26 | 9 | 2 | 2 | 15 | 56 | 8 |
+| Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 29 | 34 | 4 | 0 | 0 | 22 | 44 | 0 |
 | OBD2 | 6 | 16 | 4 | 9 | 3 | 0 | 0 | 0 | 16 | 0 |
-| Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
+| Recherche et lieux | 12, 13 | 51 | 32 | 16 | 0 | 0 | 0 | 5 | 38 | 6 |
 | Recharge | 7, 8 | 29 | 16 | 11 | 2 | 0 | 0 | 11 | 17 | 1 |
 | Design, carte et écrans | 15, 16, 17, 23 | 60 | 45 | 7 | 7 | 1 | 0 | 5 | 53 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 15 | 1 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
-| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 7 | 4 | 12 | 8 |
+| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 0 | 8 | 8 | 4 | 11 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 280 | 151 | 45 | 24 | 15 | 93 | 292 | 47 |
+| **Total** |  | 540 | 290 | 142 | 43 | 25 | 16 | 83 | 301 | 47 |
 
 <!-- /cahier:chantiers -->
 
@@ -40,38 +40,42 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
-| Tracé absent et carte figée environ un départ sur deux, sur émulateur : corrigé et intégré (PR 219), à rejouer | 18.1, 19.12 | Carte, Application | émulateur |
-| Trois itinéraires raisonnés et leur comparaison : intégrés, pas encore vus à l'écran | 2.1 à 2.4, 2.12, 2.13, M11 | Navigation, Application | émulateur |
+| Trois itinéraires : comparaison vue sur émulateur ; choix d'une route à péage et variantes trop proches à relever | 2.3, 2.4, 2.12, 2.13, M11 | Navigation, Application | émulateur |
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
 | Pseudo obligatoire intégré, à voir à l'écran ; serveur pas encore mis à jour | 25.3 | Testeurs, Application, Guillaume | émulateur, puis serveur sur accord |
-| Hybride rechargeable et stations avec vrais prix : codés, jamais vus à l'écran | 9.13 à 9.20, 10.1 à 10.10, 32.20 | Énergie, Application | émulateur |
+| Hybride rechargeable et station conseillée vues sur émulateur ; horaires, prix hors ligne et autonomie totale à relever | 9.13 à 9.17, 9.20, 10.5, 10.6, 32.20 | Énergie, Application | émulateur |
 | Longs trajets sans autoroute : 420 calculs sur 420 aboutissent au banc (PR 211), à voir à l'écran | D4, D7 | Application | émulateur |
 | Longs trajets électriques recalculés au banc, pas encore vus à l'écran | D1, D3, D5, D8, M3, M10, 7.13 | Énergie, Application | émulateur |
-| Carburant d'une hybride rechargeable : saisie ajoutée et intégrée, à voir à l'écran | 10.4 à 10.6 | Application | émulateur |
-| Liste de recherche qui bouge pendant la frappe : dernier réglage à rejouer | 12.6, 12.7, A34 | Recherche, Application | émulateur |
 | Android Auto de la 6.1 jamais affiché, dictée comprise | section 21, A52 | Android Auto | simulateur puis voiture |
 | Android Auto pouvait fermer VoltNav au cinquième écran d'affilée : corrigé et intégré, à voir | 21.1, 21.7 | Android Auto, Application | simulateur |
-| Redémarrage complet du téléphone pendant un trajet et pendant une charge | 7.21, 20.3 | Application | émulateur |
+| Redémarrage pendant un trajet vu sur émulateur ; pendant une charge, pas encore joué | 7.21 | Application | émulateur |
 | Répétition complète de l'effacement avec le compte pilote | 26.18, 27.20, 32.33, C4, C6 | Testeurs, Application | émulateur et serveur |
 | Capture réseau avec et sans accord | 28.12, 28.13, 31.11, A45 | Testeurs, Application | PC |
-| Essai sur Android 8, 10 et 13 | 31.13, 32.9 | Application | émulateur |
+| Installation neuve : le premier téléchargement de carte échoue en parlant de place manquante, « Réessayer » suffit | 14.10 | Testeurs | développement |
+| Essai sur Android 8 et 10 ; Android 13 fait | 31.13, 32.9 | Application | émulateur |
 | Panne du serveur et alerte automatique | 29.13, 29.14, 29.23 | Application | code puis émulateur |
+| Recherche « gare amiens » : la gare n'est pas dans les premiers résultats avec la recherche détaillée installée, et l'ordre change d'un affichage à l'autre | 12.7, 12.11, 17.13 | Recherche | développement |
 | Ancien accès de test à remplacer | C5 | Guillaume | accord |
 
 ### P2
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
-| Fiche de l'itinéraire : destination sans nom quand le garage est vide, départ en coordonnées brutes après un redémarrage, batterie absente après « Reprendre » : corrigé et intégré (PR 220) | 2.13, 20.3, 20.9 | Application | émulateur |
-| Formulaires : un toucher à côté fermait la feuille et perdait la saisie ; corrigé, à intégrer | 17.11 | Écrans, Application | intégrer, puis émulateur |
+| Fiche de l'itinéraire sans véhicule : corrigée (PR 220), à rejouer ; la batterie après « Reprendre » est vue | 2.13, 20.9 | Application | émulateur |
+| Revue visuelle du 26/12 (33 écrans, jour et nuit, candidate c155733c). Menus, réglages, cartes, recherche et premier lancement : corrigés dans le code, à revoir à l'écran | 17.6, 17.7, 17.12, 17.13, 17.17, 17.23 | Écrans, Application | émulateur |
+| Même revue : noms de lieux et mention d'OpenStreetMap recouverts ou coupés sur la carte | 15.1, 17.23 | Carte | développement |
+| Même revue : bouton « Itinéraires » du guidage sans explication, contrastes du guidage et de la fiche du trajet, nom de borne coupé | 17.18, 17.23 | Navigation | développement |
+| Même revue : deux prix de l'énergie sur la même fiche, sans dire ce qui les sépare | 17.18, 17.23 | Énergie | développement |
+| Téléchargement de carte hors ligne : message et fichiers restants après annulation ; corrigé et intégré (PR 236), à rejouer | 14.17, 29.23 | Application | émulateur |
 | Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
 | Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |
+| Première recherche à froid : environ 10 s sur émulateur, dont 6 s de lecture des cartes | 12.1, 12.28 | Recherche, Maps | téléphone |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
 | Routes fermées contournées : intégré ; le relais de trafic doit être mis à jour sur le serveur pour que cela serve | 3.4 à 3.6, T9 | Application, Guillaume | accord serveur, puis émulateur |
 | À l'étranger : ni borne, ni péage, ni prix, ni recherche détaillée ; cartes à refaire | 14.13, 14.14, 32.17 | Maps, Énergie | cartes sur accord ; données étrangères après la 6.1, à confirmer par Guillaume |
-| « Éviter Paris », « grandes villes » et « petites routes » : intégrés, pas encore vus à l'écran | 2.10, 2.11 | Navigation, Application | émulateur |
+| « Éviter les petites routes » : intégré, pas encore vu à l'écran ; « Éviter Paris » et « grandes villes » vus | 2.11 | Navigation, Application | émulateur |
 | Choix des cartes dans l'invitation : intégré, à voir à l'écran | 14.9, 26.5 | Testeurs, Application | émulateur |
 | Une nouvelle version des cartes fait tout retélécharger | 14.22, 33.9 | Maps | étude faite |
 | Textes VoltNav en anglais dans les langues autres que le français : pas dans la 6.1. Le français et l'anglais sont complets (2 063 textes) ; chaque autre langue demande environ 13 500 mots relus par quelqu'un qui la parle, et les premiers testeurs parlent français | E10 | Écrans | après la 6.1, à confirmer par Guillaume |
@@ -85,6 +89,7 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 
 - **1.17** Exploiter les données serveur pour enrichir la navigation lorsque Internet est disponible. Le trafic n'influence pas l'itinéraire.
 - **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
+- **14.10** Simplifier le téléchargement initial. Défaut trouvé sur une installation neuve d'Android 13 : le tout premier téléchargement échoue en parlant de place manquante, « Réessayer » suffit.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
@@ -157,7 +162,6 @@ Elles restent dans la liste, mais un seul travail les règle.
 
 - **2.11** Permettre d'éviter les petites routes. Redondante avec 1.6.
 - **4.10** Prendre en compte le dénivelé. Redondante avec 1.11.
-- **12.7** Stabiliser l'ordre des résultats. Redondante avec 12.6.
 - **13.11** Gérer les fautes de frappe dans les enseignes. Redondante avec 12.19.
 - **14.4** Héberger les index de recherche. Redondante avec 12.13.
 - **14.5** Héberger les données BAN. Redondante avec 12.25.
@@ -217,7 +221,7 @@ Vu sur émulateur avec la 6.1, ou en service sur le serveur. Une case vide dans 
 
 <!-- cahier:integre -->
 
-280 demandes.
+290 demandes.
 
 ### Validé en voiture (0)
 
@@ -227,7 +231,7 @@ Aucune.
 
 Aucune.
 
-### Validé sur émulateur (212)
+### Validé sur émulateur (222)
 
 - **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
 - **1.3** Accélérer le recalcul en cas de changement de route.
@@ -235,8 +239,11 @@ Aucune.
 - **1.13** Prendre en compte la consommation énergétique.
 - **1.15** Assurer la continuité des itinéraires entre départements et pays.
 - **1.16** Conserver un moteur de navigation entièrement fonctionnel hors connexion.
+- **2.1** Proposer jusqu'à trois itinéraires réellement différents.
+- **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
 - **2.5** Afficher la durée, la distance, la consommation et le pourcentage de batterie à l'arrivée pour chaque proposition.
 - **2.8** Proposer un itinéraire rapide.
+- **2.10** Permettre d'éviter Paris et les grandes agglomérations.
 - **4.1** Améliorer le moteur de calcul énergétique.
 - **4.2** Fiabiliser le pourcentage de batterie estimé à l'arrivée.
 - **4.3** Corriger les estimations de consommation incohérentes.
@@ -276,6 +283,9 @@ Aucune.
 - **9.3** Configurer la capacité du réservoir.
 - **9.7** Estimer l'autonomie restante.
 - **9.12** Intégrer les stations-service.
+- **9.18** Proposer les stations les plus intéressantes selon le trajet.
+- **9.19** Calculer le coût réel du détour jusqu'à une station.
+- **10.4** Gérer simultanément le carburant et la batterie.
 - **11.1** Permettre d'enregistrer plusieurs véhicules.
 - **11.2** Passer facilement d'un véhicule à un autre.
 - **11.3** Disposer de paramètres propres à chaque véhicule.
@@ -285,6 +295,8 @@ Aucune.
 - **12.1** Accélérer fortement la recherche.
 - **12.2** Améliorer la recherche hors connexion.
 - **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
+- **12.6** Éviter que les résultats changent brutalement pendant la saisie.
+- **12.7** Stabiliser l'ordre des résultats.
 - **12.8** Fusionner intelligemment les résultats des différentes sources.
 - **12.9** Supprimer les doublons.
 - **12.10** Annuler les anciennes requêtes lorsqu'une nouvelle recherche est lancée.
@@ -308,7 +320,6 @@ Aucune.
 - **13.17** Conserver une base de points d'intérêt utilisable hors connexion.
 - **14.8** Gérer les packs de cartes.
 - **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
-- **14.10** Simplifier le téléchargement initial.
 - **14.11** Proposer les cartes des départements voisins.
 - **14.15** Télécharger conjointement les cartes et leurs données de recherche.
 - **14.16** Éviter les incompatibilités entre versions de cartes et d'index.
@@ -375,8 +386,10 @@ Aucune.
 - **19.5** Améliorer la vue d'ensemble du trajet.
 - **19.10** Gérer l'absence de position GPS.
 - **19.11** Gérer la rotation de l'écran.
+- **19.12** Améliorer la transition entre exploration libre et navigation.
 - **20.1** Restaurer correctement un trajet interrompu.
 - **20.2** Restaurer correctement un trajet après fermeture de l'application.
+- **20.3** Restaurer correctement un trajet après redémarrage du téléphone.
 - **20.4** Associer chaque reprise au bon itinéraire.
 - **20.6** Gérer un échec de calcul sans restaurer un ancien trajet incorrect.
 - **20.10** Restaurer les étapes intermédiaires.
@@ -420,6 +433,7 @@ Aucune.
 - **27.20** Mettre en place des mécanismes de suppression fiables.
 - **28.7** Permettre le retrait du consentement.
 - **28.8** Permettre la suppression des données.
+- **29.23** Tester les comportements en cas d'indisponibilité du VPS.
 - **31.16** Préserver les données et réglages lors d'une mise à jour.
 - **32.4** Vérifier les régressions après fusion.
 - **32.5** Compiler l'application Android complète.

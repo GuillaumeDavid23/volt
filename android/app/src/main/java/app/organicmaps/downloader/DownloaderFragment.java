@@ -160,6 +160,8 @@ public class DownloaderFragment
     getRecyclerView().addItemDecoration(new VoltCardRows(requireContext(), DownloaderAdapter.TYPE_HEADER));
     if (mAdapter != null)
     {
+      if (savedInstanceState != null)
+        mAdapter.restoreFolder(savedInstanceState);
       mAdapter.refreshData();
       mAdapter.attach();
     }
@@ -170,6 +172,14 @@ public class DownloaderFragment
                                                                mToolbarController.getBackPressedCallback());
 
     update();
+  }
+
+  @Override
+  public void onSaveInstanceState(@NonNull Bundle outState)
+  {
+    super.onSaveInstanceState(outState);
+    if (mAdapter != null)
+      mAdapter.saveFolder(outState);
   }
 
   @Override

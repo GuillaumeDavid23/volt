@@ -134,7 +134,7 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
         val chosen = VoltGarage.selected(this)
         page(
             R.drawable.ic_volt_car,
-            chosen?.name ?: getString(R.string.volt_welcome_vehicle_title),
+            chosen?.nameOnScreen ?: getString(R.string.volt_welcome_vehicle_title),
             getString(
                 if (chosen ==
                     null

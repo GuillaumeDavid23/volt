@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `09380f10`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `3ba8c690`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -17,14 +17,14 @@
 | OBD2 | 6 | 16 | 4 | 9 | 3 | 0 | 0 | 0 | 16 | 0 |
 | Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
 | Recharge | 7, 8 | 29 | 16 | 11 | 2 | 0 | 0 | 11 | 17 | 1 |
-| Design, carte et écrans | 15, 16, 17, 23 | 60 | 45 | 7 | 7 | 1 | 0 | 6 | 52 | 2 |
+| Design, carte et écrans | 15, 16, 17, 23 | 60 | 45 | 7 | 7 | 1 | 0 | 5 | 53 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 15 | 1 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 7 | 4 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 280 | 151 | 45 | 24 | 15 | 94 | 291 | 47 |
+| **Total** |  | 540 | 280 | 151 | 45 | 24 | 15 | 93 | 292 | 47 |
 
 <!-- /cahier:chantiers -->
 
@@ -40,7 +40,6 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
-| Prix : la virgule du clavier ignorée, « 0,25 » enregistré 25 €. Corrigé pour tous les champs décimaux (PR 214) | 17.11, 9.13 | Écrans, Application | intégrer, puis émulateur |
 | Tracé absent et carte figée environ un départ sur deux, sur émulateur : corrigé et intégré (PR 219), à rejouer | 18.1, 19.12 | Carte, Application | émulateur |
 | Trois itinéraires raisonnés et leur comparaison : intégrés, pas encore vus à l'écran | 2.1 à 2.4, 2.12, 2.13, M11 | Navigation, Application | émulateur |
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
@@ -64,7 +63,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
 | Fiche de l'itinéraire : destination sans nom quand le garage est vide, départ en coordonnées brutes après un redémarrage, batterie absente après « Reprendre » : corrigé et intégré (PR 220) | 2.13, 20.3, 20.9 | Application | émulateur |
-| Garage : « Prix » fermait aussi « Modifier », formulaires perdus au passage en sombre, plein sans effet ni message. Corrigé (PR 214) | 17.11, 9.3 | Écrans, Application | intégrer, puis émulateur |
+| Formulaires : un toucher à côté fermait la feuille et perdait la saisie ; corrigé, à intégrer | 17.11 | Écrans, Application | intégrer, puis émulateur |
 | Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
 | Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |

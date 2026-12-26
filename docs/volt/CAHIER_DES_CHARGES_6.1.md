@@ -698,7 +698,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.22** Remplacer l'ancien splash screen Organic Maps.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltSplash.kt`. Suite : essai téléphone. Modules : ui.
 - [ ] **17.23** Donner une impression d'application commerciale aboutie.
-  - État : **En développement**. Constat : Captures avant et après sur émulateur ; revue de 33 écrans, jour et nuit, le 26/12 (candidate c155733c), défauts relevés dans le tableau de convergence. Reste : Correction de ces défauts et nouvelle revue, puis avis de Guillaume et des testeurs. Suite : essai téléphone. Modules : ui.
+  - État : **En développement**. Constat : Captures avant et après sur émulateur ; revue de 33 écrans, jour et nuit, le 26/12 (candidate c155733c), puis défauts corrigés et revus en grande partie (candidate 37b02fac). Reste : Derniers défauts de la carte et de la recherche, puis avis de Guillaume et des testeurs. Suite : essai téléphone. Modules : ui.
 
 ## 18. Interface pendant la navigation
 

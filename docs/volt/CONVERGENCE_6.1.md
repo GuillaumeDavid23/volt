@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `c155733c`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `8915b7a9`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -21,10 +21,10 @@
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 15 | 1 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
-| Serveurs, cartes et site | 14, 29, 30 | 60 | 47 | 5 | 0 | 7 | 7 | 4 | 12 | 8 |
+| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 0 | 8 | 8 | 4 | 11 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 291 | 142 | 43 | 24 | 15 | 83 | 302 | 47 |
+| **Total** |  | 540 | 290 | 142 | 43 | 25 | 16 | 83 | 301 | 47 |
 
 <!-- /cahier:chantiers -->
 
@@ -51,7 +51,8 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Redémarrage pendant un trajet vu sur émulateur ; pendant une charge, pas encore joué | 7.21 | Application | émulateur |
 | Répétition complète de l'effacement avec le compte pilote | 26.18, 27.20, 32.33, C4, C6 | Testeurs, Application | émulateur et serveur |
 | Capture réseau avec et sans accord | 28.12, 28.13, 31.11, A45 | Testeurs, Application | PC |
-| Essai sur Android 8, 10 et 13 | 31.13, 32.9 | Application | émulateur |
+| Installation neuve : le premier téléchargement de carte échoue en parlant de place manquante, « Réessayer » suffit | 14.10 | Testeurs | développement |
+| Essai sur Android 8 et 10 ; Android 13 fait | 31.13, 32.9 | Application | émulateur |
 | Panne du serveur et alerte automatique | 29.13, 29.14, 29.23 | Application | code puis émulateur |
 | Ancien accès de test à remplacer | C5 | Guillaume | accord |
 
@@ -60,7 +61,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
 | Fiche de l'itinéraire sans véhicule : corrigée (PR 220), à rejouer ; la batterie après « Reprendre » est vue | 2.13, 20.9 | Application | émulateur |
-| Téléchargement de carte hors ligne : message et fichiers restants après annulation ; corrigé (PR 236), pas encore intégré | 14.17, 29.23 | Testeurs, Application | intégrer, puis émulateur |
+| Téléchargement de carte hors ligne : message et fichiers restants après annulation ; corrigé et intégré (PR 236), à rejouer | 14.17, 29.23 | Application | émulateur |
 | Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
 | Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |
@@ -83,6 +84,7 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 
 - **1.17** Exploiter les données serveur pour enrichir la navigation lorsque Internet est disponible. Le trafic n'influence pas l'itinéraire.
 - **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
+- **14.10** Simplifier le téléchargement initial. Défaut trouvé sur une installation neuve d'Android 13 : le tout premier téléchargement échoue en parlant de place manquante, « Réessayer » suffit.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
@@ -214,7 +216,7 @@ Vu sur émulateur avec la 6.1, ou en service sur le serveur. Une case vide dans 
 
 <!-- cahier:integre -->
 
-291 demandes.
+290 demandes.
 
 ### Validé en voiture (0)
 
@@ -224,7 +226,7 @@ Aucune.
 
 Aucune.
 
-### Validé sur émulateur (223)
+### Validé sur émulateur (222)
 
 - **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
 - **1.3** Accélérer le recalcul en cas de changement de route.
@@ -313,7 +315,6 @@ Aucune.
 - **13.17** Conserver une base de points d'intérêt utilisable hors connexion.
 - **14.8** Gérer les packs de cartes.
 - **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
-- **14.10** Simplifier le téléchargement initial.
 - **14.11** Proposer les cartes des départements voisins.
 - **14.15** Télécharger conjointement les cartes et leurs données de recherche.
 - **14.16** Éviter les incompatibilités entre versions de cartes et d'index.

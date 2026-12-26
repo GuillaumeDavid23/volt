@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `c155733c` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `8915b7a9` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -35,17 +35,17 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 286 cases cochées.
+540 demandes, 285 cases cochées.
 
 | État | Demandes |
 | --- | --- |
-| Non commencé | 2 |
-| En développement | 17 |
+| Non commencé | 1 |
+| En développement | 19 |
 | Codé mais non intégré | 5 |
 | Intégré | 0 |
 | Compilé | 43 |
 | Testé automatiquement | 142 |
-| Validé sur émulateur | 223 |
+| Validé sur émulateur | 222 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
@@ -55,9 +55,9 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 15 |
+| développement | 16 |
 | essai émulateur | 83 |
-| essai téléphone | 224 |
+| essai téléphone | 223 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 35 |
 | dépendance externe | 12 |
@@ -547,8 +547,8 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone. Modules : maps.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
   - État : **Validé sur émulateur**. Constat : Cartes proposées au premier lancement, avec ou sans invitation. À savoir : Choix des cartes dans l'invitation intégré après cette validation (PR 190). Reste : À revoir sur émulateur. Le serveur ne reçoit pas les départements choisis. Suite : essai émulateur. Modules : maps, testers.
-- [x] **14.10** Simplifier le téléchargement initial.
-  - État : **Validé sur émulateur**. Preuve : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`). Suite : essai téléphone. Modules : maps, ui.
+- [ ] **14.10** Simplifier le téléchargement initial.
+  - État : **En développement**. Constat : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`), vu sur émulateur. Reste : Défaut trouvé sur une installation neuve d'Android 13 : le tout premier téléchargement échoue en parlant de place manquante, « Réessayer » suffit. Suite : développement. Modules : maps, ui.
 - [x] **14.11** Proposer les cartes des départements voisins.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/maps/NearbyMaps.kt` : 25, 50 ou 100 km. Suite : essai téléphone. Modules : maps.
 - [ ] **14.12** Améliorer la gestion des zones frontalières.
@@ -1102,7 +1102,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **29.22** Vérifier la possibilité de restauration.
   - État : **En service**. Preuve : Restauration réussie une fois le 23/12, contrôles compris. Suite : rien. Modules : delivery.
 - [x] **29.23** Tester les comportements en cas d'indisponibilité du VPS.
-  - État : **Validé sur émulateur**. Preuve : Serveur injoignable et mode avion joués : les dernières données connues restent, avec un message clair (candidate 95114c52). Reste : Deux écarts des téléchargements hors ligne, corrigés par la PR 236, à intégrer et à rejouer. Suite : essai émulateur. Modules : delivery.
+  - État : **Validé sur émulateur**. Preuve : Serveur injoignable et mode avion joués : les dernières données connues restent, avec un message clair (candidate 95114c52). Reste : Deux écarts des téléchargements hors ligne, corrigés (PR 236), à rejouer. Suite : essai émulateur. Modules : delivery.
 
 ## 30. Site Internet VoltNav
 
@@ -1164,7 +1164,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **31.12** Vérifier les autorisations Android.
   - État : **Compilé**. Preuve : `docs/volt/PLAY_INTERNAL_TEST_PREP.md`, contrôle automatique du bundle. Suite : rien. Modules : updates.
 - [ ] **31.13** Vérifier la compatibilité des versions Android prises en charge.
-  - État : **Compilé**. Constat : Android 6 et suivants déclarés. Tests rejoués en simulant Android 6 et 9, sans défaut de l'application. Reste : Essais sur Android 17 seulement. Suite : essai émulateur. Modules : updates.
+  - État : **Compilé**. Constat : Android 6 et suivants déclarés. Tests rejoués en simulant Android 6 et 9, sans défaut de l'application. Android 17 et Android 13 essayés sur émulateur. Reste : Android 8 et 10. Suite : essai émulateur. Modules : updates.
 - [ ] **31.14** Publier l'Alpha 6.1 sur le canal de test interne Google Play.
   - État : **Bloqué**. Constat : Rien de déposé. Reste : Dépôt par Guillaume. Suite : geste ou décision de Guillaume. Modules : updates.
 - [ ] **31.15** Permettre aux testeurs d'installer et de mettre à jour VoltNav simplement.
@@ -1193,7 +1193,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [ ] **32.8** Vérifier les bundles Google Play.
   - État : **En développement**. Constat : Contrôle automatique prêt. Reste : À refaire sur la version finale. Suite : geste ou décision de Guillaume. Nature : redondante avec 31.7. Modules : delivery.
 - [ ] **32.9** Tester les anciennes versions Android.
-  - État : **Non commencé**. Constat : Seul Android 17 a été essayé. Reste : Essayer au moins Android 8, 10 et 13. Suite : essai émulateur. Modules : delivery.
+  - État : **En développement**. Constat : Android 13, installation neuve sur émulateur : premier lancement, borne la plus proche, recherche, trajet avec un arrêt, guidage, notifications refusées et retour arrière fonctionnent (candidate c155733c). Reste : Premier téléchargement à corriger (14.10) ; Android 8 et 10 à essayer. Suite : essai émulateur. Modules : delivery.
 - [x] **32.10** Corriger les crashs.
   - État : **Validé sur émulateur**. Preuve : Plantages connus corrigés, aucun ouvert à la dernière campagne. À savoir : Téléphone à surveiller. Suite : rien. Modules : delivery.
 - [x] **32.11** Tester les installations neuves.

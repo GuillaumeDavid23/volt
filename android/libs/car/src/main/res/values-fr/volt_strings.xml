@@ -22,14 +22,14 @@
   <string name="volt_car_data_not_supported">non prise en charge par Android Auto</string>
   <string name="volt_car_used_on_the_phone_screen">Vous utilisez maintenant VoltNav sur le téléphone</string>
   <string name="volt_aa_location_permissions_request">VoltNav a besoin d\'accéder à la localisation. Lorsque c\'est sûr, vérifiez la notification sur votre téléphone.</string>
-  <string name="volt_car_error_storage_message">Le stockage est inaccessible. Vérifiez le stockage du téléphone, puis relancez VoltNav.</string>
+  <string name="volt_car_error_storage_message">Le stockage est inaccessible. Lorsque c\'est sûr, vérifiez le stockage du téléphone, puis relancez VoltNav.</string>
   <string name="volt_car_danger_zone">Zone de danger</string>
   <string name="volt_car_danger_zone_length">Sur %1$s</string>
   <string name="volt_car_danger_zone_remaining">⚠ Zone de danger · encore %1$s</string>
   <string name="volt_car_place_home">Domicile</string>
   <string name="volt_car_place_work">Travail</string>
   <string name="volt_car_place_not_set">À définir</string>
-  <string name="volt_car_place_set_on_phone">%1$s n\'est pas défini. Sur le téléphone, ouvrez un lieu dans VoltNav et choisissez « %1$s ».</string>
+  <string name="volt_car_place_set_on_phone">%1$s n\'est pas défini. Lorsque c\'est sûr, ouvrez un lieu dans VoltNav sur le téléphone et choisissez « %1$s ».</string>
   <string name="volt_aa_stop_title">Arrêter le guidage ?</string>
   <string name="volt_aa_stop_message">Le guidage continue tant que vous ne choisissez pas Terminer.</string>
   <string name="volt_aa_stop_continue">Continuer</string>
@@ -37,7 +37,7 @@
   <!-- Android Auto : recherche vocale et son diagnostic (écran Aide). -->
   <string name="volt_car_voice_test">Essai du micro (diagnostic)</string>
   <string name="volt_car_voice_test_text">Dites un lieu, voiture à l’arrêt</string>
-  <string name="volt_car_voice_permission">Autorisez le micro sur le téléphone, puis relancez l’essai</string>
+  <string name="volt_car_voice_permission">Lorsque c’est sûr, autorisez le micro sur le téléphone, puis relancez l’essai</string>
   <string name="volt_car_voice_not_understood">Je n’ai pas compris. Relancez l’essai.</string>
   <string name="volt_car_voice_no_microphone">Le micro de la voiture n’est pas disponible</string>
   <string name="volt_car_voice_network">La recherche vocale a besoin d’Internet pour cette langue</string>
@@ -54,7 +54,7 @@
   <string name="volt_car_vehicle_title">Véhicule et batterie</string>
   <string name="volt_car_vehicle_choose">Choisir le véhicule</string>
   <string name="volt_car_vehicle">Véhicule</string>
-  <string name="volt_car_vehicle_none">aucun, ajoutez-en un sur le téléphone</string>
+  <string name="volt_car_vehicle_none">aucun, ajoutez-en un sur le téléphone, à l’arrêt</string>
   <string name="volt_car_vehicle_selected">Utilisé pour le trajet</string>
   <string name="volt_car_vehicle_locked">Terminez le guidage ou la recharge pour changer de véhicule</string>
   <string name="volt_car_fuel">Carburant</string>
@@ -73,8 +73,10 @@
   <string name="volt_car_tile_eat">Restaurants</string>
   <string name="volt_car_big_font">Texte agrandi</string>
   <string name="volt_car_trip">Trajet</string>
+  <string name="volt_car_route_row">Itinéraire</string>
+  <string name="volt_car_route_computing">Calcul de l’itinéraire…</string>
   <string name="volt_car_position_waiting">En attente de votre position</string>
-  <string name="volt_car_position_check">Vérifiez que la localisation est activée sur le téléphone. L’itinéraire se calcule dès que la position arrive.</string>
+  <string name="volt_car_position_check">Lorsque c’est sûr, vérifiez que la localisation est activée sur le téléphone. L’itinéraire se calcule dès que la position arrive.</string>
   <string name="volt_car_start_waiting">En attente de votre position. Touchez à nouveau Démarrer quand l’itinéraire partira d’ici.</string>
   <string name="volt_car_trip_changed">Le trajet vient de changer. Vérifiez-le, puis démarrez.</string>
   <string name="volt_car_start_anyway">Partir quand même</string>
@@ -82,5 +84,21 @@
   <string name="volt_car_position_lost">⚠ Position perdue</string>
   <string name="volt_car_position_lost_toast">Position perdue. Le guidage reprendra dès son retour.</string>
   <string name="volt_car_options_next_route">Options enregistrées. Elles s’appliqueront au prochain calcul d’itinéraire.</string>
-  <string name="volt_car_destination_while_navigating">Terminez d’abord le guidage pour choisir une autre destination.</string>
+  <string name="volt_car_new_destination_title">Changer de destination ?</string>
+  <string name="volt_car_new_destination_message">Le guidage en cours s’arrêtera.</string>
+  <string name="volt_car_new_destination_change">Changer</string>
+  <string name="volt_car_voice_stop_unsupported">Une étape ne s’ajoute pas encore à la voix. Ajoutez-la sur le téléphone, à l’arrêt.</string>
+  <string name="volt_car_voice_action_unsupported">VoltNav ne sait pas encore faire cela à la voix.</string>
+  <!-- Android Auto: routes and charges of the trip. -->
+  <string name="volt_car_trip_details">Itinéraires et recharges</string>
+  <string name="volt_car_trip_no_details">Un seul itinéraire, aucune recharge prévue</string>
+  <string name="volt_car_routes">Itinéraires</string>
+  <string name="volt_car_planned_charges">Recharges prévues</string>
+  <plurals name="volt_car_more_charges">
+    <item quantity="one">et %1$d autre, sur le téléphone</item>
+    <item quantity="other">et %1$d autres, sur le téléphone</item>
+  </plurals>
+  <string name="volt_car_routes_changed">Les itinéraires viennent de changer. Rouvrez-les pour choisir.</string>
+  <string name="volt_car_next_charge">Prochaine recharge</string>
+  <string name="volt_car_next_charge_none">Aucune à venir</string>
 </resources>

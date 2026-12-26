@@ -12,7 +12,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.organicmaps.R
-import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.slider.Slider
 import fr.hexoria.volt.app.VoltChargeFragment
@@ -136,14 +135,7 @@ object VoltAlpha3Scenes {
         cost.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
         cost.findViewById<TextView>(R.id.volt_route_cost_compare).apply {
             isVisible = true
-            text = a.getString(
-                R.string.volt_compare_line,
-                listOf(
-                    a.getString(R.string.volt_compare_faster, SAMPLE_MINUTES),
-                    a.getString(R.string.volt_compare_more, VoltRouteCost.euros(a, SAMPLE_EXTRA_EUR)),
-                    a.getString(R.string.volt_compare_adds_toll),
-                ).joinToString(", "),
-            )
+            text = a.getString(R.string.volt_drive_routes_compare, 3)
         }
         listOf(vehicle, battery, cost).forEach(column::addView)
         return sheet(a, column)
@@ -156,9 +148,7 @@ object VoltAlpha3Scenes {
         val chips = v.findViewById<ChipGroup>(R.id.volt_feedback_topics)
         TripTopic.entries.forEach { t ->
             chips.addView(
-                Chip(a).apply {
-                    setText(VoltTripFeedback.topicLabel(t))
-                    isCheckable = true
+                VoltForm.chip(a, a.getString(VoltTripFeedback.topicLabel(t)), t).apply {
                     isChecked = t == TripTopic.CHARGING
                 },
             )
@@ -170,8 +160,6 @@ object VoltAlpha3Scenes {
     private const val SAMPLE_ARRIVAL = 31
     private const val SAMPLE_EUR = 4.10
     private const val SAMPLE_TOLL_KM = 85
-    private const val SAMPLE_MINUTES = 20
-    private const val SAMPLE_EXTRA_EUR = 0.60
     private const val SAMPLE_TRIP_MIN = 48
     private const val SAMPLE_TRIP_KM = 61
 }

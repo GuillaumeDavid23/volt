@@ -154,6 +154,10 @@
   <!-- Zones à éviter (Routing Engine 2.0) -->
   <string name="volt_avoid_crossed_title">Itinéraire dans une zone à éviter</string>
   <string name="volt_avoid_crossed">L\'itinéraire traverse « %1$s » sur %2$s km : aucun autre itinéraire ne l\'évite.</string>
+  <string name="volt_avoid_minor_roads">Éviter les petites routes</string>
+  <string name="volt_avoid_paris">Éviter Paris</string>
+  <string name="volt_avoid_cities">Éviter les grandes villes</string>
+  <string name="volt_avoid_cities_summary">Paris, Lyon, Marseille, Lille et huit autres. VoltNav les contourne si le détour reste raisonnable, sauf si vous y partez, y passez une étape ou y arrivez.</string>
   <string name="volt_avoid_title">Zones à éviter</string>
   <string name="volt_avoid_summary">Tenir les trajets en voiture à l\'écart d\'un centre-ville ou d\'un secteur</string>
   <string name="volt_avoid_intro">Une zone interdite n\'est traversée que s\'il n\'existe aucune autre route, ou si une étape ou la destination s\'y trouve. Une zone à éviter si possible est contournée quand le détour reste raisonnable. Chaque modification recalcule l\'itinéraire en préparation.</string>
@@ -175,6 +179,7 @@
   <string name="volt_avoid_until">jusqu\'au %1$s</string>
   <string name="volt_avoid_expired">expirée</string>
   <string name="volt_avoid_added">Zone ajoutée : %1$s</string>
+  <string name="volt_setting_not_saved">Réglage non enregistré : le téléphone refuse de l’écrire.</string>
   <string name="volt_avoid_deleted">Zone supprimée : %1$s</string>
   <string name="volt_avoid_put_back">Annuler</string>
   <!-- Gabarit du véhicule (expérimental) -->

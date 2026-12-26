@@ -15,8 +15,13 @@
   <string name="volt_garage_name_hint">Name (for example: My car)</string>
   <string name="volt_garage_default_name">My vehicle</string>
   <string name="volt_garage_energy">Energy</string>
-  <string name="volt_garage_battery_hint">Usable battery capacity (kWh), required for electric</string>
-  <string name="volt_garage_consumption_ev_hint">Consumption (kWh per 100 km or l per 100 km), optional</string>
+  <string name="volt_garage_battery_hint">Usable battery capacity (kWh), required</string>
+  <string name="volt_garage_battery_plugin_hint">Usable battery capacity (kWh), optional: without it the whole trip counts on fuel</string>
+  <string name="volt_garage_manual_fuel_note">Figures left empty stay unknown: VoltNav says what it cannot work out without them.</string>
+  <string name="volt_garage_tank_hint">Tank (l), optional: needed to plan where to refuel</string>
+  <string name="volt_garage_consumption_kwh_hint">Consumption (kWh per 100 km), optional</string>
+  <string name="volt_garage_consumption_fuel_hint">Consumption (l per 100 km), optional</string>
+  <string name="volt_garage_consumption_plugin_hint">Consumption with an empty battery (l per 100 km), optional</string>
   <string name="volt_garage_dc_hint">Maximum fast charging power (kW), optional</string>
   <string name="volt_garage_manual_note">Values left empty are replaced by cautious estimates, marked as such.</string>
   <string name="volt_garage_battery_required">Enter the usable battery capacity of an electric vehicle.</string>
@@ -48,6 +53,7 @@
     <item>@string/volt_garage_kind_petrol</item>
     <item>@string/volt_garage_kind_diesel</item>
     <item>@string/volt_garage_kind_hybrid</item>
+    <item>@string/volt_garage_kind_plugin</item>
   </string-array>
   <string name="volt_picker_hint">Make, model or year (e.g. e-208 2023)</string>
   <string name="volt_picker_loading">Loading the catalogue…</string>
@@ -114,26 +120,10 @@
   <string name="volt_tariff_public_ac">Public charging, slow AC (€/⁠kWh)</string>
   <string name="volt_tariff_public_dc">Public charging, fast DC (€/⁠kWh)</string>
   <string name="volt_tariff_fuel">Fuel (€/litre)</string>
-  <string name="volt_tariff_yours">your price</string>
-  <string name="volt_tariff_indicative">indicative: %1$s</string>
+  <string name="volt_tariff_yours">Your price</string>
+  <string name="volt_tariff_indicative">Indicative: %1$s</string>
   <string name="volt_tariff_note">Prices stay on this phone. An empty field is unknown, never free. Indicative values are only an order of magnitude: your subscription and the station\'s own price come first.</string>
   <string name="volt_garage_prices">Prices</string>
-  <string name="volt_compare_line">Against the other route: %1$s</string>
-  <string name="volt_compare_equivalent">The other route takes about the same time and costs about the same.</string>
-  <string name="volt_compare_faster">%1$d min faster</string>
-  <string name="volt_compare_slower">%1$d min slower</string>
-  <plurals name="volt_compare_more_stops">
-    <item quantity="one">one more charging stop</item>
-    <item quantity="other">%1$d more charging stops</item>
-  </plurals>
-  <plurals name="volt_compare_fewer_stops">
-    <item quantity="one">one charging stop less</item>
-    <item quantity="other">%1$d charging stops less</item>
-  </plurals>
-  <string name="volt_compare_more">%1$s more energy</string>
-  <string name="volt_compare_less">%1$s less energy</string>
-  <string name="volt_compare_adds_toll">with toll</string>
-  <string name="volt_compare_avoids_toll">without toll</string>
   <string name="volt_feedback_title">How did your trip go?</string>
   <string name="volt_feedback_trip">%1$d min guided</string>
   <string name="volt_feedback_trip_km">%1$d min guided · %2$d km</string>
@@ -168,6 +158,8 @@
   <string name="volt_replan_fewer">With %1$d %%, this stop is no longer needed: %2$s. Destination at about %3$d %% (estimate).</string>
   <string name="volt_replan_new">With %1$d %%, the planned charge is not enough. VoltNav suggests: %2$s. Destination at about %3$d %% (estimate). Charger availability is not known.</string>
   <string name="volt_replan_infeasible">With %1$d %%, no known charger lets you finish the trip. Charge more before leaving.</string>
+  <string name="volt_replan_way_back_kept">This stop also serves your way back.</string>
+  <string name="volt_replan_way_back_short">Allow for a charge on the way back.</string>
   <string name="volt_replan_ok">OK</string>
   <string name="volt_replan_remove">Remove the stop</string>
   <string name="volt_replan_update">Update the stops</string>
@@ -175,6 +167,8 @@
   <string name="volt_replan_charge_more">Keep charging</string>
   <string name="volt_replan_close">Close</string>
   <string name="volt_replan_applied">Route updated. Press Start to resume guidance.</string>
+  <string name="volt_replan_resuming">Stops updated. Guidance resumes by itself once the route is ready.</string>
+  <string name="volt_replan_check_trip">Guidance has not resumed: check the trip, then press Start.</string>
   <string name="volt_charge_measured_line">%1$d %% read by the OBD2 adapter</string>
   <string name="volt_toll_class">Toll class (motorway)</string>
   <string-array name="volt_toll_classes">

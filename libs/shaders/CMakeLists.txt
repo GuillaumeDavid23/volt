@@ -30,6 +30,7 @@ set(shader_files
     GL/hatching_area.fsh.glsl
     GL/hatching_area_dash.fsh.glsl
     GL/hatching_area.vsh.glsl
+    GL/horizon_haze.fsh.glsl
     GL/imgui.fsh.glsl
     GL/imgui.vsh.glsl
     GL/line.fsh.glsl

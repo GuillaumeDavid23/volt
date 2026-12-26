@@ -148,6 +148,7 @@ class TripKillCyclesTest {
                     validUntilMs = until.toLongOrNull(),
                 )
             }
+            if (typed?.usableAt(now) == true) return typed
             val id = garage().selectedId ?: return typed
             val estimate = ManualLevels.decode(disk.manualLevels).estimateAfterRestart(id, typed, now)
             return estimate ?: typed

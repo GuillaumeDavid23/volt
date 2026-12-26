@@ -71,6 +71,7 @@ fragment float4 fsRoute(const RouteFragment_T in [[stage_in]],
   constexpr float kAntialiasingThreshold = 0.92;
   constexpr float kOutlineThreshold1 = 0.81;
   constexpr float kOutlineThreshold2 = 0.71;
+  constexpr float kAxisLight = 0.18;
   
   float2 fb = uniforms.u_fakeBorders;
   float2 coefs = step(in.lengthParams.xx, fb);
@@ -82,6 +83,9 @@ fragment float4 fsRoute(const RouteFragment_T in [[stage_in]],
   
   float4 color = mix(mix(mainColor, float4(in.color.rgb, 1.0), in.color.a), mainColor,
                      step(uniforms.u_routeParams.w, 0.0));
+  // Volt: brighter along its axis, the route has some volume.
+  color.rgb = mix(color.rgb, float3(1.0),
+                  kAxisLight * (1.0 - smoothstep(0.0, kOutlineThreshold2, abs(in.lengthParams.y))));
   color = mix(color, mainOutlineColor, step(kOutlineThreshold1, abs(in.lengthParams.y)));
   color = mix(color, mainOutlineColor,
               smoothstep(kOutlineThreshold2, kOutlineThreshold1, abs(in.lengthParams.y)));

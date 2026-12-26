@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.downloader.MapManagerHelper
@@ -17,6 +18,7 @@ import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.data.VoltDataManager
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.MapPart
 import fr.hexoria.volt.ev.packs.OfflineJob
@@ -33,9 +35,10 @@ import java.util.concurrent.CopyOnWriteArraySet
  * to ask for. The maps never wait for the packs, nor for the tester server that opens them.
  *
  * Cut, the job goes on by itself: when the network is back, after a growing wait while the app is alive, and at the
- * next start. A region the user paused stays so until the user resumes it or asks for it again: another region asked
- * for, the network, an invitation or a new start do not wake it. Nothing goes on by itself with maps over mobile data
- * that the user did not accept: they wait for the Wi-Fi. Main thread only.
+ * next start. Stopped by a full phone, it goes on once there is room, maps and packs together. A region the user
+ * paused stays so until the user resumes it or asks for it again: another region asked for, the network, an invitation
+ * or a new start do not wake it. Nothing goes on by itself with maps over mobile data that the user did not accept:
+ * they wait for the Wi-Fi. Main thread only.
  */
 object VoltOfflineDownload {
     fun interface Listener {
@@ -47,6 +50,7 @@ object VoltOfflineDownload {
     private const val KEY_JOB = "volt_offline_job"
     private const val RENDER_EVERY_MS = 300L
     private const val FIRST_NETWORK_MS = 1000L
+    private const val SPACE_EVERY_MS = 10_000L
 
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArraySet<Listener>()
@@ -81,6 +85,15 @@ object VoltOfflineDownload {
     private val retry = Runnable {
         retryPosted = false
         goOn(alone = true)
+    }
+
+    private var spacePosted = false
+
+    /** Reads the free space only: nothing is asked of the server before there is room. */
+    private val space = Runnable {
+        spacePosted = false
+        if (lastView?.needsSpace != true) return@Runnable
+        if (roomAgain()) goOn(alone = true) else followSpace(lastView)
     }
 
     /** The download shown now, null when there is none. */
@@ -240,9 +253,11 @@ object VoltOfflineDownload {
             mapsKnown = true
             for (leaf in leaves) {
                 if (leaf.newStatus == CountryItem.STATUS_FAILED) {
-                    errors[leaf.countryId] = leaf.errorCode
+                    errors[leaf.countryId] = reason(leaf.countryId, leaf.errorCode)
+                    if (leaf.errorCode == CountryItem.ERROR_ACCESS_DENIED) app?.let(VoltTesters::verify)
                 } else {
                     errors -= leaf.countryId
+                    MapManagerHelper.closeError(leaf.countryId)
                 }
             }
             val before = job
@@ -258,6 +273,13 @@ object VoltOfflineDownload {
 
         override fun onProgress(countryId: String, progress: MapManager.Progress) = renderSoon()
     }
+
+    /** The core only knows that the file could not be written. */
+    private fun reason(id: String, error: Int): Int =
+        if (error == CountryItem.ERROR_UNKNOWN && !hasRoom(id)) CountryItem.ERROR_OOM else error
+
+    private fun hasRoom(id: String): Boolean =
+        MapManager.nativeHasSpaceToDownloadAmount(MapManager.nativeGetRemainingDownloadSize(arrayOf(id), true))
 
     /** A map in the queue that is new, or that the user had paused and asks for again from any screen. */
     private fun asked(id: String): Boolean {
@@ -358,11 +380,20 @@ object VoltOfflineDownload {
     private fun map(id: String): MapPart = when {
         MapManager.nativeHasLatestVersion(id) -> MapPart.INSTALLED
         MapManager.nativeGetStatus(id) in QUEUED -> MapPart.ACTIVE
-        errors[id] == CountryItem.ERROR_ACCESS_DENIED -> MapPart.REFUSED
-        errors[id] == CountryItem.ERROR_OOM -> MapPart.NO_SPACE
-        errors[id] == CountryItem.ERROR_UNKNOWN -> MapPart.NOT_WRITTEN
+        else -> partOf(errors[id])
+    }
+
+    private fun partOf(error: Int?): MapPart = when (error) {
+        CountryItem.ERROR_ACCESS_DENIED -> MapPart.REFUSED
+        CountryItem.ERROR_OOM -> MapPart.NO_SPACE
+        CountryItem.ERROR_UNKNOWN -> MapPart.NOT_WRITTEN
         else -> MapPart.MISSING
     }
+
+    /** Why the map [id] did not come, in the words of « My maps ». [error] is the one of the core. */
+    @JvmStatic
+    @StringRes
+    fun whyFailed(id: String, error: Int): Int = VoltOfflineCard.missingOf(partOf(reason(id, error)))
 
     /** Tries again by itself while something is missing that only the network or the server can give. */
     private fun follow(v: OfflineView?) {
@@ -374,12 +405,29 @@ object VoltOfflineDownload {
         } else {
             unwatchNetwork()
         }
+        followSpace(v)
         if (!serverMissing) {
             stopRetrying()
         } else if (!retryPosted) {
             retryPosted = true
             main.postDelayed(retry, OfflineView.retryDelayMs(failures++))
         }
+    }
+
+    private fun followSpace(v: OfflineView?) {
+        if (v?.needsSpace != true) {
+            main.removeCallbacks(space)
+            spacePosted = false
+        } else if (!spacePosted) {
+            spacePosted = true
+            main.postDelayed(space, SPACE_EVERY_MS)
+        }
+    }
+
+    private fun roomAgain(): Boolean {
+        val full = waiting(job?.active.orEmpty()).filter { map(it) == MapPart.NO_SPACE }
+        // The search files wait for the maps: both must not fight for the same room.
+        return if (full.isEmpty()) app?.let(VoltDataManager::hasRoomAgain) == true else full.any(::hasRoom)
     }
 
     /** Without a download, the packs of the maps already here can still wait for the server or the Wi-Fi. */
@@ -446,6 +494,7 @@ object VoltOfflineDownload {
         lastView = null
         renderPosted = false
         retryPosted = false
+        spacePosted = false
         mapsKnown = false
         resumed = false
         listeners.clear()

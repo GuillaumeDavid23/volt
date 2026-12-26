@@ -11,10 +11,12 @@ import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelPricesInfo
+import fr.hexoria.volt.ev.fuel.FuelStation
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
 import fr.hexoria.volt.ev.refuel.FuelStop
+import fr.hexoria.volt.ev.refuel.LocalTime
 import fr.hexoria.volt.ev.refuel.PumpPrice
 import fr.hexoria.volt.ev.refuel.RefuelAdvisor
 import fr.hexoria.volt.ev.refuel.RefuelPlanner
@@ -79,6 +81,35 @@ class VoltFuelQuestionTest {
     }
 
     @Test
+    fun theDeclaredHoursAreWritten() {
+        val open = stop("A", 10.0, 60.0, 1.95).copy(open = true, hours = listOf(360 to 720, 840 to 1170))
+        val text = clean(VoltQuestionText.detail(context, question(FuelNeed.COMFORT, open)))!!
+        assertTrue(text, text.endsWith("\nhoraires annoncés : 06:00-12:00, 14:00-19:30"))
+    }
+
+    @Test
+    fun theNearestStationsSayTheirHoursAndWhenTheyAreShut() {
+        fun station(hours: String?, pump: Boolean = false) = FuelStation(
+            "fr:1", 45.0, 0.0, 100, false, pump, emptyMap(), emptyMap(), hours, emptySet(), "00000", "Ville",
+        )
+        val night = LocalTime(1, 60)
+        val day = station("Mo-Su 08:00-20:00")
+        assertEquals(listOf("horaires annoncés : 08:00-20:00"), VoltFuelText.hoursAt(context, day, night))
+        assertTrue(VoltFuelText.isShut(day, night))
+        assertFalse(VoltFuelText.isShut(day, LocalTime(1, 600)))
+        assertEquals(listOf("horaires inconnus"), VoltFuelText.hoursAt(context, station(null), night))
+        assertFalse("unknown is not closed", VoltFuelText.isShut(station(null), night))
+        assertEquals(listOf("automate 24 h/24"), VoltFuelText.hoursAt(context, station(null, true), night))
+        assertFalse(VoltFuelText.isShut(station("Mo-Su 08:00-20:00", true), night))
+        assertEquals(
+            "closed today is not unknown",
+            emptyList<String>(),
+            VoltFuelText.hoursAt(context, station("Mo off"), night),
+        )
+        assertTrue(VoltFuelText.isShut(station("Mo off"), night))
+    }
+
+    @Test
     fun aCardPumpIsNotAnOpenStationAndADoubtfulBrandIsSaid() {
         val pump = stop(
             "A",
@@ -99,6 +130,14 @@ class VoltFuelQuestionTest {
         assertTrue(VoltQuestionText.detail(context, unknown)!!.contains("prix inconnu · détour"))
         val none = question(FuelNeed.BREAKDOWN)
         assertEquals(context.getString(R.string.volt_a6_ask_no_fuel), VoltQuestionText.detail(context, none))
+        // Without the price file nothing is known of the route: never said as « no station ».
+        val noList = FuelProposal.withoutStations(FuelNeed.BREAKDOWN, 30.0)!!
+        val text = VoltQuestionText.detail(context, DriverQuestion.AddFuel(noList))
+        assertEquals(context.getString(R.string.volt_fuel_no_list), text)
+        assertEquals(
+            context.getString(R.string.volt_a6_say_fuel_risk_no_list),
+            VoltQuestionText.spoken(context, noList),
+        )
     }
 
     @Test

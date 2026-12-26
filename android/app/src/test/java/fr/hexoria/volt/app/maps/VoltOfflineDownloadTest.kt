@@ -660,6 +660,7 @@ class VoltOfflineDownloadTest {
         assertNull(ShadowDialog.getLatestDialog())
         MapManagerHelper.showError(screen, failed(OISE), null)
         assertTrue("nothing brings this one back", sheet().isShowing)
+        sheet().dismiss()
     }
 
     @Test
@@ -710,6 +711,7 @@ class VoltOfflineDownloadTest {
     /** No network brings a map the phone cannot write: said at once, tried again only by the user. */
     @Test
     fun aMapThatCannotBeWrittenIsNotALostConnection() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
         ask(SOMME)
         phone.asked.clear()
         phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
@@ -719,6 +721,81 @@ class VoltOfflineDownloadTest {
         assertEquals(emptyList<String>(), phone.asked)
         VoltOfflineDownload.resume()
         assertEquals(listOf(SOMME), phone.asked)
+    }
+
+    /** Full while the map arrives: the storage is named, never the network. */
+    @Test
+    fun aFullPhoneIsNotALostConnection() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        assertEquals(MapPart.NO_SPACE, view?.regions?.single()?.map)
+        val card = VoltOfflineCard(ContextThemeWrapper(app, R.style.MwmTheme)).apply { show(view) }
+        fun said(id: Int) = card.findViewById<TextView>(id).text.toString()
+        assertEquals(app.getString(R.string.volt_offline_no_space, view!!.percent), said(R.id.volt_offline_title))
+        assertEquals(app.getString(R.string.volt_offline_region_map_space), said(R.id.volt_offline_region_state))
+        // The bubble on the map says the same.
+        fun why(error: Int) = VoltOfflineDownload.whyFailed(SOMME, error)
+        assertEquals(R.string.volt_offline_region_map_space, why(CountryItem.ERROR_UNKNOWN))
+        assertEquals(R.string.volt_offline_region_map_missing, why(CountryItem.ERROR_NO_INTERNET))
+        assertEquals(R.string.volt_offline_region_map_denied, why(CountryItem.ERROR_ACCESS_DENIED))
+        assertEquals(app.getString(R.string.volt_offline_retry), said(R.id.volt_offline_main))
+        idle(20 * 60_000)
+        assertEquals("nothing is downloaded again onto a full phone", emptyList<String>(), phone.asked)
+        VoltOfflineDownload.resume()
+        assertEquals(listOf(SOMME), phone.asked)
+    }
+
+    /** The user makes room: the map goes on without a press on « Try again ». */
+    @Test
+    fun aFullPhoneGoesOnOnceThereIsRoom() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        idle(60_000)
+        assertEquals(emptyList<String>(), phone.asked)
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        idle(11_000)
+        assertEquals(listOf(SOMME), phone.asked)
+        idle(60_000)
+        assertEquals("asked for once", listOf(SOMME), phone.asked)
+    }
+
+    /**
+     * The core puts the map back in its queue by itself when the map surface is created again (seen on an
+     * emulator): the detailed search said « not enough storage » until « Resume » was pressed.
+     */
+    @Test
+    fun theSearchFollowsAMapThatWentOnAloneOnceThereIsRoom() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        VoltDataManager.freeBytes = { 0L }
+        ask(SOMME)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        assertEquals(SearchPart.NO_SPACE, view?.search)
+        val reads = server.catalogReads
+        phone.set(SOMME, CountryItem.STATUS_ENQUEUED)
+        phone.set(SOMME, CountryItem.STATUS_DONE)
+        idle(60_000)
+        assertEquals(SearchPart.NO_SPACE, view?.search)
+        assertEquals("a full phone asks the server nothing", reads, server.catalogReads)
+        VoltDataManager.freeBytes = { Long.MAX_VALUE }
+        idle(11_000)
+        assertEquals(OfflineStatus.READY, view?.status)
+        assertEquals(SearchPart.READY, view?.search)
+    }
+
+    @Test
+    fun aPausedDownloadStaysPausedWhenThereIsRoomAgain() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        ask(SOMME)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        VoltOfflineDownload.pause()
+        phone.asked.clear()
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        idle(60_000)
+        assertEquals(emptyList<String>(), phone.asked)
     }
 
     @Test
@@ -846,18 +923,6 @@ class VoltOfflineDownloadTest {
         VoltDataManager.keepUpToDate(app)
         idle()
         assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
-    }
-
-    @Test
-    fun aFullPhoneIsNotALostConnection() {
-        val card = VoltOfflineCard(ContextThemeWrapper(app, R.style.MwmTheme))
-        VoltOfflineDownload.addListener { card.show(it) }
-        ask(SOMME)
-        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_OOM)
-        idle()
-        fun text(id: Int) = card.findViewById<TextView>(id).text.toString()
-        assertTrue(text(R.id.volt_offline_title).startsWith("Not enough storage"))
-        assertEquals(app.getString(R.string.volt_offline_region_map_space), text(R.id.volt_offline_region_state))
     }
 
     /** One line for each state, and a button on the paused ones only. */

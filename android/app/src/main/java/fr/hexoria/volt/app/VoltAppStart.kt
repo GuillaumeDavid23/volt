@@ -34,7 +34,9 @@ object VoltAppStart {
         VoltPlanningCamera.init()
         VoltGuidanceSignal.init(app)
         VoltRouteChanges.init(app)
+        VoltRouteSearch.init()
         VoltEconomyRoute.init(app)
+        VoltDriveRoutes.init(app)
         VoltRouteVehicle.init(app)
         fr.hexoria.volt.app.ui.VoltTripFeedback.init(app)
         VoltNavVoice.init(app)
@@ -56,5 +58,6 @@ object VoltAppStart {
         SpeedAssistCenter.disableCoreCameraWarnings(app)
         VoltTelemetryHost.onCoreReady(app)
         VoltFuelPrices.update(app)
+        fr.hexoria.volt.app.traffic.TrafficCenter.warmUp(app)
     }
 }

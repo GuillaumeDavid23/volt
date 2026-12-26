@@ -11,7 +11,7 @@
 "volt_nav_cmd_more" = "Plus de commandes";
 "volt_nav_back_title" = "Arrêter la navigation ?";
 "volt_nav_back_keep" = "Arrêter et garder la destination";
-"volt_nav_back_stop" = "Terminer";
+"volt_nav_back_stop" = "Terminer le trajet";
 "volt_nav_back_continue" = "Continuer";
 "volt_cat_navigation_voice" = "Navigation et voix";
 "volt_section_route" = "Itinéraire";

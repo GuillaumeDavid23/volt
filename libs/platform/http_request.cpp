@@ -174,6 +174,7 @@ class FileHttpRequest : public HttpRequest
     case 404: return DownloadStatus::FileNotFound;
     case 401:
     case 403: return DownloadStatus::AccessDenied;
+    case non_http_error_code::kWriteException: return DownloadStatus::FileWriteFailed;
     default: return DownloadStatus::Failed;
     }
   }
@@ -259,6 +260,8 @@ public:
       FileWriter writer(m_downloadingPath, openMode);
     }
     Platform::DisableBackupForFile(m_downloadingPath);
+    // Takes its place on the disk before the map does: once the disk is full, it could not be created any more.
+    SaveResumeChunks();
     auto const result = StartChunks();
     if (result == ChunksDownloadStrategy::EDownloadFailed)
       CompleteLater(DownloadStatus::Failed);

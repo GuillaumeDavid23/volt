@@ -35,5 +35,6 @@ Ces chiffres valent pour le paquet seul, sur ordinateur. La mesure qui compte, s
 ## Compatibilité et distribution
 
 - Un changement incompatible incrémente `schema` ; le moteur refuse un autre schéma et garde la recherche native seule.
+- `data/test_data/volt/addresses-6.1.sqlite` est un paquet d'essai (voies inventées) que le moteur doit toujours lire : ne jamais le réécrire après la livraison de la 6.1. Un nouveau format ajoute un fichier (`tools/volt/packs/pack_contract_test.py write <fichier>`).
 - Construction dans `<sortie>.tmp`, contrôlée (toutes les lignes importées), puis renommée : un import interrompu garde le paquet précédent.
 - Distribution prévue : manifeste et paquets statiques en HTTPS, indépendants des cartes (aucun déploiement sans l'accord de Guillaume).

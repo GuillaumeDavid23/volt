@@ -10,7 +10,6 @@ tags: [e2e, maps, places]
     visible:
       id: volt_home_search
     timeout: 60000
-- runFlow: sub/welcome.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
 # Before the import the shop is unknown (SIRENE only, not in OpenStreetMap): the result below comes from the pack.

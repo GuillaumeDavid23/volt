@@ -1,13 +1,9 @@
 package fr.hexoria.volt.app.testers
 
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.PersistableBundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,14 +15,10 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.DrawableRes
 import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputLayout
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.testers.RecoveryCode
 import fr.hexoria.volt.ev.testers.TesterReply
@@ -52,16 +44,10 @@ class VoltProfileFragment : Fragment() {
         HOME(R.id.volt_profile_home),
     }
 
-    /** Survives a rotation, never the end of the process: the recovery code must not reach the disk. */
-    class Shown : ViewModel() {
-        internal val given = MutableLiveData<String?>()
-        var code: String? by given::value
-    }
-
     private lateinit var store: TesterStore
-    private lateinit var shown: Shown
+    private lateinit var shown: RecoveryCodePage.Shown
     private lateinit var page: Page
-    private val check = Runnable { view?.let(::checkName) }
+    private lateinit var name: UsernameField
 
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -75,10 +61,10 @@ class VoltProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         store = TesterStore(requireContext())
-        shown = ViewModelProvider(this)[Shown::class.java]
+        shown = ViewModelProvider(this)[RecoveryCodePage.Shown::class.java]
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
         bindEdit(view)
-        bindCode(view)
+        RecoveryCodePage.bind(view, shown) { show(view, Page.HOME) }
         bindRecover(view)
         bindHome(view)
         val named = VoltProfiles.named(view.context)
@@ -93,11 +79,27 @@ class VoltProfileFragment : Fragment() {
                 else -> Page.EDIT
             },
         )
+        if (savedInstanceState == null && page == Page.HOME) refresh()
         // Asked before a rotation, the answer comes to the next screen: this code is given once.
         shown.given.observe(viewLifecycleOwner) { if (it != null && page != Page.CODE) show(view, Page.CODE) }
-        if (savedInstanceState == null && store.accessEnded && page == Page.RECOVER) {
-            error(view, R.id.volt_profile_recover_error, R.string.volt_profile_ended)
+        if (savedInstanceState == null) showEnded()
+    }
+
+    /** The phone only knows what the server said last: a profile erased since is not shown as if it were there. */
+    private fun refresh() {
+        val app = requireContext().applicationContext
+        VoltTesters.background({ VoltTesters.sync(app) }) {
+            showEnded()
+            if (page == Page.HOME) this.view?.let(::fillHome)
         }
+    }
+
+    private fun showEnded() {
+        val view = view ?: return
+        val gone = store.accessEnded && store.user?.username != null
+        if (!gone || page !in setOf(Page.HOME, Page.RECOVER)) return
+        show(view, Page.RECOVER)
+        error(view, R.id.volt_profile_recover_error, R.string.volt_profile_ended)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -111,7 +113,7 @@ class VoltProfileFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        view?.removeCallbacks(check)
+        name.settle()
         super.onDestroyView()
     }
 
@@ -123,13 +125,11 @@ class VoltProfileFragment : Fragment() {
         back.isEnabled = p != Page.HOME && VoltProfiles.named(view.context)
         when (p) {
             Page.EDIT -> fillEdit(view)
-            Page.CODE -> view.findViewById<TextView>(R.id.volt_profile_code).text = code()
+            Page.CODE -> RecoveryCodePage.fill(view, shown)
             Page.HOME -> fillHome(view).also { shown.code = null }
             Page.RECOVER -> Unit
         }
     }
-
-    private fun code(): String = shown.code?.let(RecoveryCode::show).orEmpty()
 
     private fun value(view: View, id: Int) = view.findViewById<TextView>(id).text.toString().trim()
 
@@ -159,6 +159,7 @@ class VoltProfileFragment : Fragment() {
         view.findViewById<View>(R.id.volt_profile_age).isVisible = !known
         view.findViewById<View>(R.id.volt_profile_known).isVisible = !known
         view.findViewById<TextView>(R.id.volt_profile_save).setText(saveLabel())
+        name.own = store.user?.username
         if (known) {
             view.findViewById<TextView>(R.id.volt_profile_email).text = store.user?.email
             if (named) view.findViewById<TextView>(R.id.volt_profile_name).text = store.user?.username
@@ -170,11 +171,11 @@ class VoltProfileFragment : Fragment() {
         if (VoltTesters.active(requireContext())) R.string.volt_profile_save else R.string.volt_profile_create
 
     private fun bindEdit(view: View) {
-        view.findViewById<TextView>(R.id.volt_profile_name).doAfterTextChanged {
-            nameState(view, null)
-            view.removeCallbacks(check)
-            view.postDelayed(check, TYPING_PAUSE_MS)
-        }
+        name = UsernameField(
+            view.findViewById(R.id.volt_profile_name_box),
+            view.findViewById(R.id.volt_profile_name),
+            R.string.volt_profile_name_help,
+        )
         view.findViewById<View>(R.id.volt_profile_save).setOnClickListener { save(view) }
         view.findViewById<View>(R.id.volt_profile_known).setOnClickListener { show(view, Page.RECOVER) }
         view.findViewById<View>(R.id.volt_profile_notice).setOnClickListener {
@@ -182,41 +183,23 @@ class VoltProfileFragment : Fragment() {
         }
     }
 
-    /** [why]: null when nothing is known, "" when the name is free, else the reason given by the server. */
-    private fun nameState(view: View, why: String?) =
-        view.findViewById<TextInputLayout>(R.id.volt_profile_name_box).run {
-            error = why?.ifEmpty { null }?.let { getString(refusal(it)) }
-            helperText = getString(if (why == "") R.string.volt_profile_name_free else R.string.volt_profile_name_help)
-        }
-
-    /** Asked after a pause in the typing. Without an answer nothing is said: saving decides. */
-    private fun checkName(view: View) {
-        val name = value(view, R.id.volt_profile_name)
-        if (name.isEmpty() || name == store.user?.username) return
-        if (!UsernameRules.wellFormed(name)) return nameState(view, "bad_username")
-        VoltTesters.background({ VoltProfiles.check(name) }) { why ->
-            val v = this.view ?: return@background
-            if (value(v, R.id.volt_profile_name) == name) nameState(v, why)
-        }
-    }
-
     private fun save(view: View) {
-        view.removeCallbacks(check)
+        name.settle()
         val app = requireContext().applicationContext
-        val name = value(view, R.id.volt_profile_name)
+        val typed = name.typed
         val email = value(view, R.id.volt_profile_email)
         val age15 = view.findViewById<CompoundButton>(R.id.volt_profile_age).isChecked
         error(view, R.id.volt_profile_error, null)
-        if (!UsernameRules.wellFormed(name)) return nameState(view, "bad_username")
+        if (!UsernameRules.wellFormed(typed)) return name.say("bad_username")
         if (!VoltTesters.active(app) && !age15) {
             return error(view, R.id.volt_profile_error, R.string.volt_profile_error_age)
         }
         busy(view, R.id.volt_profile_save, true, 0)
         VoltTesters.background({
             if (VoltProfiles.named(app)) {
-                VoltProfiles.Answer(VoltProfiles.change(app, name, email))
+                VoltProfiles.Answer(VoltProfiles.change(app, typed, email))
             } else {
-                VoltProfiles.create(app, name, email, age15)
+                VoltProfiles.create(app, typed, email, age15)
             }
         }) { answer ->
             answer.recoveryCode?.let { shown.code = it }
@@ -225,7 +208,7 @@ class VoltProfileFragment : Fragment() {
             val reply = answer.reply
             when {
                 answer.ok -> show(v, if (shown.code != null) Page.CODE else Page.HOME)
-                reply is TesterReply.Refused && reply.error in NAME_ERRORS -> nameState(v, reply.error)
+                reply is TesterReply.Refused && reply.error in UsernameField.ERRORS -> name.say(reply.error)
                 else -> error(v, R.id.volt_profile_error, message(reply))
             }
         }
@@ -235,31 +218,15 @@ class VoltProfileFragment : Fragment() {
         (reply as? TesterReply.Refused)?.let { refusal(it.error) } ?: R.string.volt_testers_error_network
 
     private fun refusal(error: String): Int = when (error) {
-        "taken" -> R.string.volt_profile_name_taken
-        "reserved" -> R.string.volt_profile_name_reserved
-        "bad_username" -> R.string.volt_profile_name_bad
         "bad_email" -> R.string.volt_testers_error_email
         "age_required" -> R.string.volt_profile_error_age
         "too_many" -> R.string.volt_testers_error_many
         "unknown_code" -> R.string.volt_profile_recover_unknown
         "no_access" -> R.string.volt_profile_ended
-        else -> R.string.volt_testers_failed
+        else -> R.string.volt_testers_refused
     }
 
     // ---- the recovery code -----------------------------------------------------------------------------------------
-
-    private fun bindCode(view: View) {
-        view.findViewById<View>(R.id.volt_profile_code_copy).setOnClickListener {
-            val clip = ClipData.newPlainText(getString(R.string.volt_profile_recover_code), code())
-            // Android 13 and later show what was copied: not this.
-            clip.description.extras = PersistableBundle().apply {
-                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-            }
-            it.context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-            toast(R.string.volt_profile_code_copied)
-        }
-        view.findViewById<View>(R.id.volt_profile_code_done).setOnClickListener { show(view, Page.HOME) }
-    }
 
     private fun bindRecover(view: View) {
         view.findViewById<View>(R.id.volt_profile_recover_back).setOnClickListener { show(view, Page.EDIT) }
@@ -306,17 +273,18 @@ class VoltProfileFragment : Fragment() {
         row(view, R.id.volt_profile_row_share, R.drawable.ic_volt_set_privacy, R.string.volt_testers_sharing) {
             startActivity(VoltTesterActivity.shareIntent(it))
         }
-        row(view, R.id.volt_profile_row_testers, R.drawable.ic_volt_set_link, R.string.volt_testers_title) {
+        row(view, R.id.volt_profile_row_testers, R.drawable.ic_volt_flag, R.string.volt_testers_title) {
             startActivity(VoltTesterActivity.intent(it))
         }
         row(view, R.id.volt_profile_row_export, R.drawable.ic_volt_set_offline, R.string.volt_testers_export) {
-            VoltDataExport.share(this)
+            VoltDataExport.share(this, ::showEnded)
         }
         summary(view, R.id.volt_profile_row_export, getString(R.string.volt_testers_export_text))
         row(view, R.id.volt_profile_row_delete, R.drawable.ic_volt_p2ui_close, R.string.volt_testers_delete_profile) {
             confirm(R.string.volt_testers_delete_profile, R.string.volt_testers_delete_profile_text) { delete() }
         }
         summary(view, R.id.volt_profile_row_delete, "")
+        erasing(view.findViewById(R.id.volt_profile_row_delete))
     }
 
     private fun fillHome(view: View) {
@@ -345,7 +313,7 @@ class VoltProfileFragment : Fragment() {
             when {
                 v == null -> Unit
                 answer.recoveryCode != null -> show(v, Page.CODE)
-                else -> toast(message(answer.reply))
+                else -> toast(message(answer.reply)).also { showEnded() }
             }
         }
     }
@@ -375,8 +343,6 @@ class VoltProfileFragment : Fragment() {
 
     private companion object {
         const val KEY_PAGE = "page"
-        const val TYPING_PAUSE_MS = 600L
         const val PRIVACY_URL = "https://volt.hexoria.fr/testeurs-confidentialite"
-        val NAME_ERRORS = setOf("taken", "reserved", "bad_username")
     }
 }

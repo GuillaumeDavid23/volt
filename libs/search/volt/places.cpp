@@ -205,12 +205,16 @@ double JaroWinkler(std::string_view a, std::string_view b)
 
 namespace
 {
-// "centre hospitalier de vienne": the name ends with "de <town>" (not "borne de recharge", where Borne is a town).
-bool MayEndWithOfTown(std::string const & foldedName)
+// "centre hospitalier de vienne": the name ends with « de », « d' » or « du » and a name of the national index, the
+// only names whose town is worth reading (EndsWithOfTown). A lookup per ending: reading the town of every « Chemin
+// de … » was most of the time of a search in the packs.
+bool EndsWithOfAreaName(std::string const & foldedName)
 {
+  auto const & index = NationalIndex::Instance();
   for (std::string_view const of : {" de ", " d ", " du "})
-    if (foldedName.find(of) != std::string::npos)
-      return true;
+    for (auto pos = foldedName.find(of); pos != std::string::npos; pos = foldedName.find(of, pos + 1))
+      if (index.IsAreaName(foldedName.substr(pos + of.size())))
+        return true;
   return false;
 }
 
@@ -292,7 +296,8 @@ double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std:
         s = 1.0;
       else if (q.size() >= 2 && t.starts_with(q))
         s = 0.9;
-      else if (q.size() >= 4)
+      // A typing error changes a letter or two, it does not make another word: "gare" is no « garage ».
+      else if (q.size() >= 4 && (q.size() > t.size() ? q.size() - t.size() : t.size() - q.size()) <= 1)
       {
         s = JaroWinkler(q, t);
         if (s < kMinTokenSimilarity)
@@ -413,6 +418,9 @@ bool Pack::Load(std::string const & path)
     LOG(LWARNING, ("Cannot open places pack", path));
     return false;
   }
+  // A connection per pack, a hundred for France: SQLite's default 2 MB page cache each held 200 MB of native memory.
+  // The file's pages stay in the system's cache.
+  sqlite3_exec(m_db, "PRAGMA cache_size = -256", nullptr, nullptr, nullptr);
   int schema = 0;
   std::string kind = "places";  // Places packs predate the key.
   {
@@ -620,7 +628,7 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     // "Centre Hospitalier de X" put by an unconfirmed source in another commune, km away from X (geocoded to a town
     // hall): a person sent there would not find it.
     // Only a name with « de », « d' » or « du » can end so: reading its town is most of the cost of a search.
-    if ((p.m_flags & kFlagConfirmedBySirene) == 0 && MayEndWithOfTown(FoldForSearch(p.m_name)))
+    if ((p.m_flags & kFlagConfirmedBySirene) == 0 && EndsWithOfAreaName(FoldForSearch(p.m_name)))
     {
       if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(FoldForSearch(p.m_name)));
           town && town->m_town != FoldForSearch(p.m_city) && !town->m_centers.empty() &&
@@ -1065,9 +1073,11 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
   }
   // The places of the category asked for, by their category: « Parking de la mairie » is not a town hall.
   std::set<std::pair<std::string, std::string>> ofCategoryAsked;
+  std::set<std::string> askedLabels;
   for (auto & sp : SearchGeneric(packs, folded, pivot, maxResults))
   {
     ofCategoryAsked.emplace(sp.m_region, sp.m_place.m_stableId);
+    askedLabels.insert(sp.m_place.m_label);
     all.push_back(std::move(sp));
   }
   bool townNamed = false;
@@ -1128,6 +1138,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
     if (foundInTown)
     {
       auto const townWords = SplitTokens(town->m_typed.empty() ? town->m_town : town->m_typed);
+      auto const queryWords = SplitTokens(folded);
       for (auto & sp : all)
       {
         bool const inTown = std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
@@ -1138,7 +1149,12 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
           continue;
         }
         auto const nameWords = SplitTokens(FoldForSearch(sp.m_place.m_name));
-        if (std::search(nameWords.begin(), nameWords.end(), townWords.begin(), townWords.end()) == nameWords.end())
+        // Named with every word typed, in order: the town is part of its name ("musee d orsay" from afar is
+        // « Musée d'Orsay » in Paris, not a museum of Orsay), as near as the town's own places.
+        if (!userInTown && town->m_typed.empty() &&
+            std::search(nameWords.begin(), nameWords.end(), queryWords.begin(), queryWords.end()) != nameWords.end())
+          sp.m_score = std::max(sp.m_score, sp.m_textScore);
+        else if (std::search(nameWords.begin(), nameWords.end(), townWords.begin(), townWords.end()) == nameWords.end())
           sp.m_score *= kOutOfNamedTownFactor;
       }
       // "parking <town>": the town's named parkings take the places of its many named only « Parking », of the same
@@ -1182,6 +1198,10 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
     if (sp.m_doubtfulPosition)
       sp.m_score *= kDoubtfulPositionFactor;
     if (OnlyTownMatched(folded, sp.m_place))
+      sp.m_score *= kWeakCategoryFactor;
+    // Only a category asked ("gare vienne"): a place of another one is named after it, it is not one (« Pharmacie
+    // de la Gare »).
+    else if (!askedLabels.empty() && askedLabels.count(sp.m_place.m_label) == 0)
       sp.m_score *= kWeakCategoryFactor;
   }
   // Equal scores (the town's places of one kind share their scores out): the nearest first.

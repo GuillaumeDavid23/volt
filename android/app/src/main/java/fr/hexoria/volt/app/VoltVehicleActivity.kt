@@ -27,6 +27,7 @@ import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.obd.ObdStatusUi
 import fr.hexoria.volt.app.ui.VoltFuelLevel
 import fr.hexoria.volt.app.ui.VoltHaptics
+import fr.hexoria.volt.app.ui.VoltPlugInTank
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
@@ -227,7 +228,7 @@ class VoltVehicleFragment : Fragment() {
         // One read (PR #9): level, colour, range and energy all come from the same reading.
         val telemetry = VoltVehicle.snapshot()
         val battery = telemetry.battery
-        vehicle.text = VoltGarage.selected(ctx)?.name ?: getString(R.string.volt_dash_no_vehicle)
+        vehicle.text = VoltGarage.selected(ctx)?.nameOnScreen ?: getString(R.string.volt_dash_no_vehicle)
         state.setText(dashboardState(ctx))
         if (battery == null) {
             soc.setText(R.string.volt_a451_coherence_level_unknown)
@@ -245,6 +246,7 @@ class VoltVehicleFragment : Fragment() {
             ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),
         )
         renderRange(telemetry.range)
+        VoltPlugInTank.bind(requireView()) { if (isAdded) render() }
         renderBatteryTiles(if (telemetry.usable) battery else null)
         renderActions(ctx, telemetry.measured)
         renderConnection(ctx)
@@ -252,7 +254,8 @@ class VoltVehicleFragment : Fragment() {
 
     /** A car without a traction battery: its tank and the adapter, no battery figure and no charge. */
     private fun renderFuel(ctx: Context, fuel: VoltFuelLevel) {
-        vehicle.text = VoltGarage.selected(ctx)?.name
+        VoltPlugInTank.bind(requireView()) {}
+        vehicle.text = VoltGarage.selected(ctx)?.nameOnScreen
         state.setText(dashboardState(ctx))
         soc.text = fuel.liters ?: getString(R.string.volt_a451_coherence_level_unknown)
         socBar.progress = fuel.percent ?: 0
@@ -671,7 +674,8 @@ class VoltChargingFragment : Fragment() {
         val message = when {
             state.running -> progressText(state)
             state.lastCancelled -> getString(R.string.volt_stations_cancelled)
-            state.lastError != null -> getString(R.string.volt_stations_failed, state.lastError)
+            state.lastFailure == IrvePackStore.Failure.NO_CONNECTION -> getString(R.string.volt_stations_offline)
+            state.lastFailure != null -> getString(R.string.volt_stations_failed)
             else -> null
         }
         progressText.text = message

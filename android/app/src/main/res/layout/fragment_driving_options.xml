@@ -1,87 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav 6.1: what a route avoids, by mode, in the cards of the settings. -->
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
-  xmlns:tools="http://schemas.android.com/tools"
-  android:background="?attr/cardBackground"
-  android:orientation="vertical"
   android:layout_width="match_parent"
-  android:layout_height="match_parent">
-  <androidx.appcompat.widget.Toolbar
-    android:id="@+id/toolbar"
-    style="@style/MwmWidget.ToolbarStyle"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:gravity="end|center_vertical"
-    android:theme="@style/MwmWidget.ToolbarTheme"
-    tools:ignore="UnusedAttribute">
-  </androidx.appcompat.widget.Toolbar>
+  android:layout_height="match_parent"
+  android:background="?windowBackgroundForced"
+  android:orientation="vertical">
+
+  <include layout="@layout/toolbar_default" />
+
   <androidx.core.widget.NestedScrollView
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:layout_weight="1">
+
     <LinearLayout
       android:id="@+id/content"
-      android:orientation="vertical"
       android:layout_width="match_parent"
-      android:layout_height="wrap_content">
-      <TextView
-        android:text="@string/routing_options_all_modes"
-        android:textAppearance="?android:attr/textAppearanceSmall"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="@dimen/margin_base"
-        android:paddingEnd="@dimen/margin_base"
-        android:paddingTop="@dimen/margin_half_double_plus"
-        android:textColor="?android:attr/textColorSecondary"/>
-      <LinearLayout
-        android:orientation="horizontal"
-        android:minHeight="@dimen/height_block_base"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingEnd="@dimen/margin_base"
-        android:paddingStart="@dimen/margin_base">
-        <LinearLayout
-          android:orientation="vertical"
-          android:layout_width="0dp"
-          android:layout_weight="1"
-          android:layout_height="wrap_content"
-          android:layout_gravity="center_vertical"
-          android:paddingTop="@dimen/margin_half"
-          android:paddingBottom="@dimen/margin_half">
-          <TextView
-            android:labelFor="@id/route_optimization_btn"
-            android:text="@string/route_optimization"
-            android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="?android:attr/textColorPrimary"/>
-          <TextView
-            android:text="@string/route_optimization_description"
-            android:textAppearance="?android:attr/textAppearanceSmall"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_quarter"
-            android:textColor="?android:attr/textColorSecondary"/>
-        </LinearLayout>
-        <androidx.appcompat.widget.SwitchCompat
-          android:id="@+id/route_optimization_btn"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_gravity="center_vertical"
-          android:padding="@dimen/margin_half_double_plus"/>
-      </LinearLayout>
-      <View
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/margin_base"
-        android:background="?windowBackgroundForced"/>
-      <RadioGroup
+      android:layout_height="wrap_content"
+      android:orientation="vertical">
+
+      <LinearLayout style="@style/Volt.Screen.Content">
+
+        <RadioGroup
         android:id="@+id/router_types"
         android:orientation="horizontal"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/margin_base"
-        android:layout_marginEnd="@dimen/margin_base"
-        android:layout_marginTop="@dimen/margin_base"
         android:background="@drawable/routing_toolbar_pill_bg"
         android:padding="@dimen/routing_toolbar_pill_padding">
         <app.organicmaps.widget.RoutingToolbarButton
@@ -100,144 +45,114 @@
           android:button="@drawable/ic_bike"
           android:contentDescription="@string/routing_options_cycling"/>
       </RadioGroup>
-      <LinearLayout
-        android:layout_marginTop="@dimen/margin_half_double_plus"
-        android:orientation="vertical"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:divider="?android:attr/listDivider"
-        android:showDividers="middle">
+
+        <TextView
+          style="@style/Volt.SectionHeader"
+          android:text="@string/volt_routing_avoid_title" />
+
         <LinearLayout
-          android:orientation="horizontal"
-          android:minHeight="@dimen/height_block_base"
+          style="@style/Volt.Card.Flush"
+          android:clipToOutline="true"
+          android:divider="@drawable/volt_row_divider"
+          android:showDividers="middle">
+        <FrameLayout
           android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:paddingEnd="@dimen/margin_base"
-          android:paddingStart="@dimen/margin_base">
-          <TextView
-            android:labelFor="@id/avoid_tolls_btn"
-            android:text="@string/avoid_tolls"
-            android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:textColor="?android:attr/textColorPrimary"/>
+          android:layout_height="wrap_content">
           <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/avoid_tolls_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:padding="@dimen/margin_half_double_plus"/>
-        </LinearLayout>
-        <LinearLayout
-          android:orientation="horizontal"
-          android:minHeight="@dimen/height_block_base"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/avoid_tolls" />
+        </FrameLayout>
+        <FrameLayout
           android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:paddingEnd="@dimen/margin_base"
-          android:paddingStart="@dimen/margin_base">
-          <TextView
-            android:labelFor="@id/avoid_dirty_roads_btn"
-            android:text="@string/avoid_unpaved"
-            android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:textColor="?android:attr/textColorPrimary"/>
-          <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/avoid_dirty_roads_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:padding="@dimen/margin_half_double_plus"/>
-        </LinearLayout>
-        <LinearLayout
-          android:orientation="horizontal"
-          android:minHeight="@dimen/height_block_base"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:paddingEnd="@dimen/margin_base"
-          android:paddingStart="@dimen/margin_base">
-          <TextView
-            android:labelFor="@id/avoid_ferries_btn"
-            android:text="@string/avoid_ferry"
-            android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:textColor="?android:attr/textColorPrimary"/>
-          <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/avoid_ferries_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:padding="@dimen/margin_half_double_plus"/>
-        </LinearLayout>
-        <LinearLayout
-          android:orientation="horizontal"
-          android:minHeight="@dimen/height_block_base"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:paddingEnd="@dimen/margin_base"
-          android:paddingStart="@dimen/margin_base">
-          <TextView
-            android:labelFor="@id/avoid_motorways_btn"
-            android:text="@string/avoid_motorways"
-            android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_gravity="center_vertical"
-            android:layout_height="wrap_content"
-            android:textColor="?android:attr/textColorPrimary"/>
+          android:layout_height="wrap_content">
           <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/avoid_motorways_btn"
-            android:layout_width="wrap_content"
-            android:padding="@dimen/margin_half_double_plus"
-            android:layout_height="match_parent"/>
-        </LinearLayout>
+            style="@style/Volt.Row.Switch"
+            android:text="@string/avoid_motorways" />
+        </FrameLayout>
+        <FrameLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/volt_avoid_minor_roads_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/volt_avoid_minor_roads" />
+        </FrameLayout>
+        <FrameLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/avoid_ferries_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/avoid_ferry" />
+        </FrameLayout>
+        <FrameLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/avoid_dirty_roads_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/avoid_unpaved" />
+        </FrameLayout>
+        <FrameLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/volt_avoid_paris_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/volt_avoid_paris" />
+        </FrameLayout>
         <LinearLayout
-          android:orientation="horizontal"
-          android:minHeight="@dimen/height_block_base"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:paddingEnd="@dimen/margin_base"
-          android:paddingStart="@dimen/margin_base">
+          android:orientation="vertical">
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/volt_avoid_cities_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/volt_avoid_cities" />
           <TextView
-            android:labelFor="@id/avoid_steps_btn"
-            android:text="@string/avoid_steps"
-            android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:textColor="?android:attr/textColorPrimary"/>
+            style="@style/Volt.Row.Summary"
+            android:layout_marginTop="0dp"
+            android:paddingStart="@dimen/volt_space_l"
+            android:paddingEnd="@dimen/volt_space_l"
+            android:paddingBottom="@dimen/volt_space_l"
+            android:text="@string/volt_avoid_cities_summary" />
+        </LinearLayout>
+        <FrameLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
           <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/avoid_steps_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:padding="@dimen/margin_half_double_plus"/>
-        </LinearLayout>
-        <LinearLayout
-          android:orientation="horizontal"
-          android:minHeight="@dimen/height_block_base"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/avoid_steps" />
+        </FrameLayout>
+        <FrameLayout
           android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:paddingEnd="@dimen/margin_base"
-          android:paddingStart="@dimen/margin_base">
-          <TextView
-            android:labelFor="@id/avoid_difficult_trails_btn"
-            android:text="@string/avoid_difficult_trails"
-            android:textAppearance="?android:attr/textAppearanceMedium"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:textColor="?android:attr/textColorPrimary"/>
+          android:layout_height="wrap_content">
           <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/avoid_difficult_trails_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:padding="@dimen/margin_half_double_plus"/>
+            style="@style/Volt.Row.Switch"
+            android:text="@string/avoid_difficult_trails" />
+        </FrameLayout>
+        </LinearLayout>
+
+        <TextView
+          style="@style/Volt.SectionHeader"
+          android:text="@string/routing_options_all_modes" />
+
+        <LinearLayout style="@style/Volt.Card.Flush">
+          <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/route_optimization_btn"
+            style="@style/Volt.Row.Switch"
+            android:text="@string/route_optimization" />
+          <TextView
+            style="@style/Volt.Row.Summary"
+            android:layout_marginTop="0dp"
+            android:paddingStart="@dimen/volt_space_l"
+            android:paddingEnd="@dimen/volt_space_l"
+            android:paddingBottom="@dimen/volt_space_l"
+            android:text="@string/route_optimization_description" />
         </LinearLayout>
       </LinearLayout>
     </LinearLayout>

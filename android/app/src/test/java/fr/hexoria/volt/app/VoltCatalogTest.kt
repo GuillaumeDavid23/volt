@@ -35,8 +35,8 @@ class VoltCatalogTest {
     fun catalogueShipsInTheApkWithItsAttributions() {
         val catalog = VoltCatalog.get(app)
         assertTrue(catalog.entries.size > 1000)
-        assertTrue(catalog.attributions.any { it.contains("CDLA-Permissive-2.0") })
-        assertTrue(catalog.attributions.any { it.contains("Licence Ouverte") })
+        assertTrue(catalog.sources.any { it.licence.contains("CDLA-Permissive-2.0") })
+        assertTrue(catalog.sources.any { it.licence.contains("Licence Ouverte") })
     }
 
     @Test

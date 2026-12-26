@@ -129,7 +129,11 @@ class OfflineDownloadTest {
         assertEquals(OfflineStatus.PAUSED, missing.status)
         assertTrue(missing.needsServer)
         assertTrue(with(MapPart.INSTALLED, SearchPart.WAITING_WIFI).needsWifi)
-        assertTrue(with(MapPart.NO_SPACE, SearchPart.READY).needsServer)
+        assertFalse(with(MapPart.NO_SPACE, SearchPart.READY).needsServer)
+        assertTrue(with(MapPart.NO_SPACE, SearchPart.READY).needsSpace)
+        assertTrue(with(MapPart.INSTALLED, SearchPart.NO_SPACE).needsSpace)
+        assertFalse(with(MapPart.ACTIVE, SearchPart.NO_SPACE).needsSpace)
+        assertFalse(with(MapPart.MISSING, SearchPart.READY).needsSpace)
         assertFalse(with(MapPart.REFUSED, SearchPart.DENIED).needsServer)
     }
 

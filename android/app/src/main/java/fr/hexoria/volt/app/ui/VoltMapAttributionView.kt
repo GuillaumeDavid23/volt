@@ -4,12 +4,16 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.TypedValue
+import android.view.View
 import androidx.appcompat.widget.AppCompatTextView
 import app.organicmaps.MwmActivity
 import app.organicmaps.R
 import fr.hexoria.volt.app.VoltMapArea
+import fr.hexoria.volt.app.VoltMapCovers
+import kotlin.math.min
 
 /**
  * Map data attribution kept on the map (ODbL): "© OpenStreetMap · Organic Maps".
@@ -58,6 +62,32 @@ constructor(context: Context, attrs: AttributeSet? = null) :
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
         if (changed) post { (activity() as? MwmActivity)?.updateBottomWidgetsOffset() }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // Only the real map screen has an engine.
+        if (activity() is MwmActivity) VoltMapCovers.attach(this)
+    }
+
+    override fun onDetachedFromWindow() {
+        VoltMapCovers.detach(this)
+        super.onDetachedFromWindow()
+    }
+
+    /** Whole above [sheet], which another window shows over the map, or back in place with null. */
+    fun keepAbove(sheet: View?) {
+        val place = onScreen(this).apply { offset(0, -translationY.toInt()) }
+        val over = sheet?.let { onScreen(it) }?.takeIf { it.left < place.right && it.right > place.left }
+        val shift = over?.let { min(0, it.top - place.bottom) } ?: 0
+        // A sheet as tall as the screen leaves no map to credit.
+        translationY = if (place.top + shift >= 0) shift.toFloat() else 0f
+    }
+
+    private fun onScreen(view: View): Rect {
+        val xy = IntArray(2)
+        view.getLocationOnScreen(xy)
+        return Rect(xy[0], xy[1], xy[0] + view.width, xy[1] + view.height)
     }
 
     private fun activity(): Context? =

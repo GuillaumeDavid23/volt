@@ -103,6 +103,7 @@ class VoltA45Fin2DialogsScreenshots {
             "picker" to ::picker,
             "resume" to ::resume,
             "resume-new" to { a -> resumeSheet(a, confirm = true) },
+            "resume-charge" to { a -> resumeSheet(a, confirm = false, charging = true) },
             "replace" to ::replace,
             "navback" to ::navBack,
             "nearest" to ::nearest,
@@ -144,13 +145,16 @@ class VoltA45Fin2DialogsScreenshots {
 
     internal fun resume(a: AppCompatActivity): Bitmap = resumeSheet(a, confirm = false)
 
-    internal fun resumeSheet(a: AppCompatActivity, confirm: Boolean): Bitmap {
+    internal fun resumeSheet(a: AppCompatActivity, confirm: Boolean, charging: Boolean = false): Bitmap {
+        val now = System.currentTimeMillis()
+        val charge = ResumeCard.Charge(now - 40 * MIN, 80).takeIf { charging }
         VoltResumeSheet.show(
             a,
             object : VoltResumeSheet.Trip {
-                private val battery = ResumeCard.Battery(72, estimated = false)
+                private val battery = ResumeCard.Battery(72, estimated = false).takeIf { !charging }
+                private val at = now - 25 * MIN
 
-                override fun card() = ResumeCard("Lyon Part-Dieu", "Gare", 142.0, 7_800L, 1, battery, false)
+                override fun card() = ResumeCard("Lyon Part-Dieu", "Gare", 142.0, 7_800L, 1, battery, charge, at)
 
                 override fun resume() = Unit
 
@@ -302,6 +306,7 @@ class VoltA45Fin2DialogsScreenshots {
     }
 
     private companion object {
+        const val MIN = 60_000L
         val SCRIM = Color.argb(0x66, 0, 0, 0)
         val SIZES = listOf(320 to 640, 360 to 780, 390 to 844, 412 to 915)
         val FONTS = listOf(1.0f, 2.0f)

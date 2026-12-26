@@ -236,9 +236,9 @@ class TripPreparationTest {
             ),
         )
         val stops = listOf(at("a", 0.4), at("b", 2.6), at("c", 2.6), at("d", 1.0))
-        assertEquals(2, UnreachableStop.suspect(stops) { false })
-        assertEquals(1, UnreachableStop.suspect(stops) { it.stationOnRoute.station.id == "c" })
-        assertEquals(null, UnreachableStop.suspect(stops) { true })
+        assertEquals(2, UnreachableStop.suspect(stops, RefusedRoutes()) { false })
+        assertEquals(1, UnreachableStop.suspect(stops, RefusedRoutes()) { it.stationOnRoute.station.id == "c" })
+        assertEquals(null, UnreachableStop.suspect(stops, RefusedRoutes()) { true })
     }
 
     @Test

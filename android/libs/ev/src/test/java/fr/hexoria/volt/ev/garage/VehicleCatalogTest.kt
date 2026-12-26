@@ -26,7 +26,10 @@ class VehicleCatalogTest {
     @Test
     fun brokenEntriesAreSkippedAndAttributionsKept() {
         assertEquals(2, catalog.entries.size)
-        assertEquals(listOf("OpenEV Data (CDLA-Permissive-2.0), https://example.org"), catalog.attributions)
+        assertEquals(
+            listOf(CatalogSource("OpenEV Data", "CDLA-Permissive-2.0", "https://example.org")),
+            catalog.sources,
+        )
     }
 
     @Test

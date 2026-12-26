@@ -16,6 +16,7 @@ layout (binding = 0) uniform UBO
 };
 
 const vec4 kNormalizedLightDir = vec4(0.3162, 0.0, 0.9486, 0.0);
+const float kFootShade = 1.3;
 
 void main()
 {
@@ -30,6 +31,9 @@ void main()
     v_intensity = max(0.0, -dot(kNormalizedLightDir, normalize(normDir)));
   else
     v_intensity = 0.0;
+  // Volt: the normal is shorter at the foot of a wall, which is darker than its top.
+  if (dot(a_normal, a_normal) < 0.5)
+    v_intensity -= kFootShade;
   gl_Position = u_pivotTransform * pos;
 #ifdef VULKAN
   gl_Position.y = -gl_Position.y;

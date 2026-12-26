@@ -8,6 +8,7 @@ set(SRC
   drive_camera_tests.cpp
   follow_frame_rate_tests.cpp
   frame_values_tests.cpp
+  horizon_haze_tests.cpp
   line_shape_helper_tests.cpp
   message_queue_tests.cpp
   my_position_controller_tests.cpp
@@ -16,11 +17,13 @@ set(SRC
   read_metaline_task_tests.cpp
   requested_tiles_tests.cpp
   route_arrow_names_tests.cpp
+  route_builder_tests.cpp
   screen_operations_tests.cpp
   search_mark_overlay_filter_tests.cpp
   selection_tracking_tests.cpp
   read_cancellation_tests.cpp
   shape_batch_tests.cpp
+  style_switch_tests.cpp
   stylist_tests.cpp
   terrain_shade_tests.cpp
   tile_background_coverage_tests.cpp

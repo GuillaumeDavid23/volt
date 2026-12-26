@@ -259,4 +259,50 @@ class ObdRobustnessTest {
         p.pollOnce()
         assertEquals(29.0, p.lastBattery!!.socPercent, 0.01)
     }
+
+    /** Answers [answer] to every request to the car while it is set, as the simulator otherwise. */
+    private class Forced(private val inner: SimulatedElm327) : ObdTransport by inner {
+        var answer: ((String) -> String)? = null
+        var opened = 0
+
+        override fun open() {
+            opened++
+            inner.open()
+        }
+
+        override fun exchange(command: String, timeoutMs: Long): String =
+            answer?.takeIf { !command.startsWith("AT") }?.invoke(command) ?: inner.exchange(command, timeoutMs)
+    }
+
+    /** The car refuses every reading, ignition off for instance: it answers, so the link is kept. */
+    @Test
+    fun refusalsNeverReopenTheLink() {
+        val profile = ObdProfiles.PEUGEOT_E208_2020
+        val adapter = Forced(sim(profile)).apply { answer = { "694037F2222\r\r" } }
+        val obd = provider(adapter, profile, DataOrigin.MEASURED)
+        repeat(20) {
+            obd.pollOnce()
+            now += 61_000
+        }
+        assertEquals(1, adapter.opened)
+        assertNull(obd.lastBattery)
+    }
+
+    /** Low voltage restarts the adapter: without its settings it would answer NO DATA and the car look asleep. */
+    @Test
+    fun anAdapterThatRestartedIsSetUpAgain() {
+        val profile = ObdProfiles.PEUGEOT_E208_2020
+        val adapter = Forced(sim(profile))
+        val obd = provider(adapter, profile, DataOrigin.MEASURED)
+        obd.pollOnce()
+        adapter.answer = { "$it\rNO DATA\r\r" }
+        now += 61_000
+        val lost = runCatching { obd.pollOnce() }.exceptionOrNull()
+        assertTrue("$lost", lost is ObdLinkLossException)
+        obd.onLinkLost(lost as IOException)
+        adapter.answer = null
+        obd.pollOnce()
+        assertEquals(2, adapter.opened)
+        assertEquals(ConnectionState.CONNECTED, obd.connectionState)
+    }
 }

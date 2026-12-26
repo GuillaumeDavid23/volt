@@ -45,6 +45,10 @@ public:
   bool Intersects(ms::LatLon const & a, ms::LatLon const & b) const;
   AvoidMode GetMode() const { return m_mode; }
   AvoidArea WithMode(AvoidMode mode) const;
+  // Dropped, not relaxed, when a checkpoint is inside: a ready-made area (« avoid Paris ») is meant for
+  // journeys passing by, not for one that starts, stops or ends there.
+  bool SkipsWhenInside() const { return m_skipWhenInside; }
+  AvoidArea WithSkipWhenInside(bool skip) const;
   // Lon as x, lat as y.
   m2::RectD const & GetLimitRect() const { return m_rect; }
 
@@ -56,6 +60,7 @@ private:
   double m_radiusM = 0.0;
   std::vector<ms::LatLon> m_polygon;
   m2::RectD m_rect;
+  bool m_skipWhenInside = false;
 };
 
 std::string DebugPrint(AvoidArea const & area);
@@ -75,7 +80,7 @@ public:
   // Index of the first area containing |p|.
   std::optional<size_t> FindArea(ms::LatLon const & p) const;
   // Strict areas that contain a checkpoint become Prefer: a route must be able to leave the start and
-  // reach the finish and stops.
+  // reach the finish and stops. Areas that skip when inside are dropped instead.
   AvoidAreas RelaxedFor(std::vector<ms::LatLon> const & checkpoints) const;
 
   bool operator==(AvoidAreas const & rhs) const { return m_areas == rhs.m_areas; }

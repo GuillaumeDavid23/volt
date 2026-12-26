@@ -33,7 +33,8 @@ std::vector<std::string> SplitTokens(std::string const & folded);
 double JaroWinkler(std::string_view a, std::string_view b);
 
 // Mean, over the query tokens, of the best similarity with a text token: 1 when equal, 0.9 when the
-// text token starts with the query token, Jaro-Winkler (>= 0.84) for query tokens of 4+ characters.
+// text token starts with the query token, Jaro-Winkler (>= 0.84) for query tokens of 4+ characters and a text token
+// at most one letter longer or shorter.
 double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & textTokens);
 
 // Text score of a place for the search and the merge with the map's results, the same on both sides:

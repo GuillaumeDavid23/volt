@@ -77,7 +77,8 @@
   <string name="volt_stations_checking">Checking the new stations…</string>
   <string name="volt_stations_installing">Installing the new stations…</string>
   <string name="volt_stations_cancelled">Update cancelled, previous stations kept.</string>
-  <string name="volt_stations_failed">Update failed, previous stations kept: %1$s</string>
+  <string name="volt_stations_failed">The update failed: the chargers already on this phone are kept. Try again later.</string>
+  <string name="volt_stations_offline">No connection: the chargers already on this phone are kept.</string>
   <string name="volt_voice_lab_title">Voice lab (experimental)</string>
   <string name="volt_voice_lab_intro">Experimental measuring tool. Uses the speech engines installed on this phone. Offline voices first; voices marked network need a connection. Choose the navigation voice in Settings › Navigation voice.</string>
   <string name="volt_voice_lab_engine">Engine</string>

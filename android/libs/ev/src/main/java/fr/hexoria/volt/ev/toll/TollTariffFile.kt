@@ -2,7 +2,7 @@ package fr.hexoria.volt.ev.toll
 
 import fr.hexoria.volt.ev.garage.TollClass
 import fr.hexoria.volt.ev.garage.VehicleCatalog
-import fr.hexoria.volt.ev.routing.MiniJson
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -15,7 +15,7 @@ object TollTariffFile {
     const val FILE_NAME = "toll_tariffs.json"
 
     fun parse(json: String): List<TollTariffTable> {
-        val root = runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return emptyList()
+        val root = runCatching { MiniJson.parseDoubles(json) }.getOrNull() as? Map<*, *> ?: return emptyList()
         val source = root["source"] as? String ?: return emptyList()
         return (root["tables"] as? List<*>).orEmpty().mapNotNull {
             runCatching { table(it as Map<*, *>, source) }.getOrNull()

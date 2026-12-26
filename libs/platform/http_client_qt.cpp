@@ -272,10 +272,11 @@ bool HttpClientReply::ValidateSegmentIfNeeded()
   // Open the existing target file without truncating and seek to the segment offset.
   m_outputFileStream = new QFile(QString::fromStdString(m_segment->m_path), this);
   // TODO(klahr): Keep only ExistingOnly when Qt 5 is dropped.
+  // Unbuffered: a full disk must fail the write, not the close, which reports nothing.
 #if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
-  if (!m_outputFileStream->open(QIODevice::ReadWrite | QIODevice::ExistingOnly))
+  if (!m_outputFileStream->open(QIODevice::ReadWrite | QIODevice::ExistingOnly | QIODevice::Unbuffered))
 #else
-  if (!m_outputFileStream->exists() || !m_outputFileStream->open(QIODevice::ReadWrite))
+  if (!m_outputFileStream->exists() || !m_outputFileStream->open(QIODevice::ReadWrite | QIODevice::Unbuffered))
 #endif
   {
     LOG(LWARNING, ("Can't open segment file for writing:", m_segment->m_path));

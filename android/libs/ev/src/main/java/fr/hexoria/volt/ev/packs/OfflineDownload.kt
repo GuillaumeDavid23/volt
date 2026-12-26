@@ -160,6 +160,8 @@ enum class MapPart {
 
     /** Neither here nor coming: cut, or paused. */
     MISSING,
+
+    /** The phone is full: only the user can make room. */
     NO_SPACE,
 
     /** The phone cannot write its file: only the user can do something, no network brings it. */
@@ -197,13 +199,22 @@ data class OfflineView(
     /** Something only the network or the server can give, to ask for again by itself. */
     val needsServer: Boolean
         get() = going.none { it.map == MapPart.ACTIVE || it.search == SearchPart.DOWNLOADING } && going.any {
-            it.map == MapPart.MISSING || it.map == MapPart.NO_SPACE ||
+            it.map == MapPart.MISSING ||
                 it.search == SearchPart.UNREACHABLE || it.search == SearchPart.AVAILABLE
         }
 
     /** A map of the download cannot be written on the phone, and nothing else is moving. */
     val notWritten: Boolean
         get() = status == OfflineStatus.INTERRUPTED && going.any { it.map == MapPart.NOT_WRITTEN }
+
+    /** The phone is too full for a map of the download, and nothing else is moving. */
+    val noSpace: Boolean
+        get() = status == OfflineStatus.INTERRUPTED && going.any { it.map == MapPart.NO_SPACE }
+
+    /** Held up by the storage alone, map or search files: goes on once the user made room. */
+    val needsSpace: Boolean
+        get() = going.none { it.map == MapPart.ACTIVE || it.search == SearchPart.DOWNLOADING } &&
+            going.any { it.map == MapPart.NO_SPACE || it.search == SearchPart.NO_SPACE }
 
     val needsWifi: Boolean get() = going.any { it.search == SearchPart.WAITING_WIFI }
 

@@ -372,9 +372,24 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteSummary();
 
-  // Volt: flat [active (0/1), distM, timeS, tollM] per variant of the latest route result, null without a route.
+  // Volt: ids of the reported closures the current route was built to avoid, null without a route.
+  @Nullable
+  public static native String[] nativeGetVoltAvoidedClosures();
+
+  // Volt: car roads near two points, one line each (format of routing::volt::ForEachCarRoadLine). Any thread.
+  @NonNull
+  public static native String[] nativeVoltCarRoadsAround(double lat1, double lon1, double lat2, double lon2,
+                                                         double marginM);
+
+  // Volt: flat [active (0/1), distM, timeS, tollM, motorwayM] per variant of the latest route result, null without a
+  // route.
   @Nullable
   public static native double[] nativeGetRouteVariants();
+
+  // Volt: per variant listed by nativeGetRouteVariants, at most two roads telling which way it goes; null without a
+  // route.
+  @Nullable
+  public static native String[][] nativeGetRouteVariantRoads();
 
   // Volt: energy profile of the ordinal-th variant listed by nativeGetRouteVariants, null when out of range.
   @Nullable
@@ -447,6 +462,9 @@ public class Framework
 
   // Called when a map tap moves the followed track entry and starts its rebuild.
   public static native void nativeSetTrackEntryTapListener(@NonNull Runnable listener);
+
+  // Volt: called once the search of the other routes of the last build ended, whether it found some or not.
+  public static native void nativeSetRouteVariantsListener(@NonNull Runnable listener);
 
   public static native void nativeShowCountry(String countryId, boolean zoomToDownloadButton);
 
@@ -578,6 +596,13 @@ public class Framework
   public static native String nativeGetActiveTransitRouteRef();
 
   public static native void nativeSetVisibleRect(int left, int top, int right, int bottom);
+
+  /**
+   * Volt: parts of the map covered by the controls of the screen, where no name and no icon of the map is drawn.
+   *
+   * @param sides left, top, right, bottom of each part, in pixels of the map.
+   */
+  public static native void nativeSetScreenObstacles(@NonNull int[] sides);
 
   // Navigation.
   public static native boolean nativeIsRouteFinished();

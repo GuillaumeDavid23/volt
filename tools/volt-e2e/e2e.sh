@@ -54,9 +54,13 @@ else
 fi
 MAESTRO=(maestro)
 [ -n "${ANDROID_SERIAL:-}" ] && MAESTRO+=(--device "$ANDROID_SERIAL")
+# The buffers of the phone keep a few minutes only, the flows last forty.
+adb logcat -c
+adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat-flows.txt" 2> /dev/null &
+LOGCAT=$!
 # All flows start from Amiens: the emulator's GPS is fed by gps.sh (Maestro's setLocation is not used).
 "$DIR/gps.sh" start 49.8941 2.2957
-trap '"$DIR/gps.sh" stop; adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1' EXIT
+trap 'kill $LOGCAT 2> /dev/null; "$DIR/gps.sh" stop; adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1' EXIT
 
 # Offline first: airplane mode for every flow that needs no network (all but the voice download).
 adb shell cmd connectivity airplane-mode enable
@@ -68,11 +72,19 @@ printf 'maestro-flows-offline\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$([ $flows =
 
 # Route calculation times and the reroute after a detour, still offline.
 if [ "${FLOWS[0]}" = "$DIR/flows" ]; then
-  t0=$(date +%s)
-  "$DIR/routing.sh" || flows=1
-  printf 'routing\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$([ $flows = 0 ] && echo pass || echo fail)" >> "$VOLT_OUT/timings.tsv"
+  t0=$(date +%s); routing=pass
+  "$DIR/routing.sh" || { flows=1; routing=fail; }
+  printf 'routing\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$routing" >> "$VOLT_OUT/timings.tsv"
 fi
 adb shell cmd connectivity airplane-mode disable
+
+# GPS and network cut, background and process killed in the middle of the guidance.
+if [ "${FLOWS[0]}" = "$DIR/flows" ]; then
+  t0=$(date +%s); interrupted=pass
+  "$DIR/interruptions.sh" || { flows=1; interrupted=fail; }
+  printf 'interruptions\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$interrupted" >> "$VOLT_OUT/timings.tsv"
+  "$DIR/gps.sh" start 49.8941 2.2957
+fi
 
 # Online: the voice flow downloads 120 MB from the project release. VOLT_SKIP_VOICE=1 skips it.
 if [ "${VOLT_SKIP_VOICE:-0}" != 1 ] && [ "${FLOWS[0]}" = "$DIR/flows" ]; then
@@ -87,6 +99,5 @@ if adb logcat -d -b crash | grep -q "$VOLT_PKG"; then
   echo "FAIL crash during the flows" | tee -a "$VOLT_OUT/summary.txt"; flows=1
   adb logcat -d -b crash > "$VOLT_OUT/crash-flows.txt"
 fi
-adb logcat -d -b all -v threadtime > "$VOLT_OUT/logcat-flows.txt"
 echo "E2E RESULT $([ $flows = 0 ] && echo PASS || echo FAIL)" | tee -a "$VOLT_OUT/summary.txt"
 exit "$flows"

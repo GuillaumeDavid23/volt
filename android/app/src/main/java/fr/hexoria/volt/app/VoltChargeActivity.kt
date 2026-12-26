@@ -263,7 +263,7 @@ class VoltChargeFragment : Fragment() {
         val target = v.findViewById<Slider>(R.id.volt_charge_target).value.roundToInt()
         v.findViewById<TextView>(R.id.volt_charge_target_label).text = getString(R.string.volt_percent, target)
         v.findViewById<View>(R.id.volt_charge_cancel).isVisible = session != null
-        v.findViewById<TextView>(R.id.volt_charge_vehicle).text = VoltGarage.selected(ctx)?.name
+        v.findViewById<TextView>(R.id.volt_charge_vehicle).text = VoltGarage.selected(ctx)?.nameOnScreen
             ?.let { getString(R.string.volt_a451_charge_vehicle, it) }
             ?: getString(R.string.volt_vehicle_unconfigured)
         if (session == null) renderIdle(v, target) else renderRunning(v, session)

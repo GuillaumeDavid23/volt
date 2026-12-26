@@ -62,6 +62,7 @@
   <string name="volt_data_running">Vérification…</string>
   <string name="volt_data_downloading">Téléchargement de %1$s…</string>
   <string name="volt_data_result">Cartes du catalogue : %1$s. %2$d à jour, %3$d à télécharger, %4$d en attente (Wi-Fi, place ou mise à jour de l’app).</string>
+  <string name="volt_data_offline">Pas de connexion : données de recherche non vérifiées. Les données installées sont gardées.</string>
   <string name="volt_data_failed">Échec : %1$s. Les données installées sont gardées.</string>
   <string name="volt_data_cancelled">Arrêté. Les données installées sont gardées.</string>
   <string name="volt_data_unsigned">Catalogue non signé : accepté seulement dans une version de test.</string>

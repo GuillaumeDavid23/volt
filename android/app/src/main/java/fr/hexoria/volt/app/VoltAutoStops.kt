@@ -15,7 +15,13 @@ import kotlin.math.cos
  * here, so a new plan replaces only VoltNav's own stops.
  */
 object VoltAutoStops {
-    data class Entry(val stationId: String, val stop: ChargeStop?, val generation: Int)
+    /** @param afterCharge [stop] was counted again from the level confirmed after a charge: it goes before the plan. */
+    data class Entry(
+        val stationId: String,
+        val stop: ChargeStop?,
+        val generation: Int,
+        val afterCharge: Boolean = false,
+    )
 
     private val entries = LinkedHashMap<String, Entry>()
 
@@ -114,6 +120,16 @@ object VoltAutoStops {
     fun put(lat: Double, lon: Double, entry: Entry) {
         entries[place(lat, lon)] = entry
         positions[place(lat, lon)] = lat to lon
+    }
+
+    /** New figures for the charge planned at [p], from the level confirmed after another one; a new plan ends them. */
+    fun afterCharge(p: RouteMarkData, stop: ChargeStop) {
+        val entry = Entry(stop.stationOnRoute.station.id, stop, 0, afterCharge = true)
+        if (entry(p) != null) {
+            entries.entries.first { it.value === entry(p) }.setValue(entry)
+        } else {
+            driverEntries.entries.firstOrNull { it.value === driverEntry(p) }?.setValue(entry)
+        }
     }
 
     fun replaceAll(key: TripKey?, list: List<Triple<Double, Double, Entry>>) {

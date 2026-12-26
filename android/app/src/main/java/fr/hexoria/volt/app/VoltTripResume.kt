@@ -6,6 +6,7 @@ import android.location.Location
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.widget.Toast
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
@@ -64,6 +65,7 @@ import fr.hexoria.volt.ev.trip.supersededBy
  * if they no longer fit, with the chargers the driver chose or took off kept so.
  */
 object VoltTripResume {
+    private const val TAG = "VoltTrip"
     private const val KEY = "volt_trip_snapshot"
     private const val SAVE_EVERY_MS = 60_000L
 
@@ -177,6 +179,7 @@ object VoltTripResume {
      */
     @JvmStatic
     fun onPlanningClosed() {
+        VoltNavRoutes.forgetPause()
         VoltTripPrep.forgetTrip()
         val live = keeper.tripRoute
         // « Votre trajet reste enregistré » was told: closing the plan without a route does not erase it.
@@ -260,6 +263,18 @@ object VoltTripResume {
     }
 
     /**
+     * « Start » tapped while it is disabled: the route is [building], or its charges are being worked out. Said, as in
+     * [mayStart]; any other reason is already on the panel.
+     */
+    @JvmStatic
+    fun onEarlyStart(context: Context, building: Boolean) {
+        val working = VoltTripPrep.isWorking()
+        Log.i(TAG, "Start tapped early: building=$building, working=$working")
+        if (!building && !working) return
+        Toast.makeText(context, R.string.volt_start_preparing, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
      * The guidance of [tripId] starts with a session open. The car left the charger while the route was prepared: the
      * charge is over. It is still there: it charges, for this trip from now on. Another trip's (or none's) with
      * nothing known of the car is over, the car is driving (N3).
@@ -294,6 +309,7 @@ object VoltTripResume {
         main.removeCallbacks(periodic)
         val ctx = appContext ?: return
         if (active) {
+            VoltNavRoutes.forgetPause()
             // Written together: a death in between never leaves the trip driving with a charge open.
             VoltSavedState.together(ctx) {
                 save(guidedStatus(ctx), started = true)?.tripId?.let { settleCharge(ctx, it) }
@@ -478,7 +494,8 @@ object VoltTripResume {
 
     private fun offer(activity: Activity, s: TripSnapshot) {
         val ctx = activity.applicationContext
-        val charging = s.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(ctx), s)
+        val ofThisTrip = s.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(ctx), s)
+        val charge = VoltChargeStore.active(ctx)?.takeIf { ofThisTrip }
         VoltResumeSheet.show(
             activity,
             object : VoltResumeSheet.Trip {
@@ -487,7 +504,7 @@ object VoltTripResume {
                 override fun card(): ResumeCard {
                     // The level shown last is the one the preparation gets: a reading may arrive while the sheet waits.
                     hold = levelDecision(activity, s)
-                    return ResumeCard.of(s, hold.level, charging)
+                    return ResumeCard.of(s, hold.level, charge)
                 }
 
                 override fun resume() = resume(activity, s, hold)

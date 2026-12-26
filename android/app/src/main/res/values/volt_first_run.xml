@@ -17,6 +17,8 @@
   <string name="volt_first_run_maps_text">Your location is used to find the maps around you. You see their size before anything is downloaded.</string>
   <string name="volt_first_run_maps_refused">Without your location, choose your maps from the list of regions.</string>
   <string name="volt_first_run_maps_other">There are maps on this phone already, but maybe not the ones of where you are.</string>
+  <string name="volt_first_run_maps_proposed">The person who invited you suggests: %1$s. You choose, and see the size before anything is downloaded.</string>
+  <string name="volt_first_run_maps_see">See my maps</string>
   <string name="volt_first_run_maps_find">Find my maps</string>
   <string name="volt_first_run_maps_list">Open the list of regions</string>
   <string name="volt_first_run_preview">Preview of the VoltNav map with a route</string>

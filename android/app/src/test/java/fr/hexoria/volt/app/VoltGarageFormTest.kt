@@ -9,11 +9,13 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
 import fr.hexoria.volt.app.ui.VoltTariffsDialog
+import fr.hexoria.volt.app.ui.VoltTurnedFormTest
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.FuelSpec
@@ -27,6 +29,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -165,7 +168,78 @@ class VoltGarageFormTest {
     }
 
     @Test
+    fun theFuelIsTheDriversChoice() {
+        val spec = FuelSpec(FuelType.SP95_E10, consumptionL100km = Sourced(6.0, Provenance.PROVIDER, "catalogue"))
+        val petrol = GarageVehicle(id = "p", name = "Essence", powertrain = Powertrain.PETROL, fuel = spec)
+        val dialog = edit(petrol)
+        val fuels = views(dialog.window!!.decorView).filterIsInstance<Spinner>().single()
+        fuels.setSelection((0 until fuels.count).first { fuels.getItemAtPosition(it) == "SP98" })
+        ok(dialog)
+        assertEquals(spec.copy(fuel = FuelType.SP98), VoltGarage.selected(app)!!.fuel)
+    }
+
+    @Test
+    fun aPlugInHybridCanBeTyped() {
+        val dialog = manualForm()
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_name)!!.setText("Ma PHEV")
+        val battery = dialog.findViewById<EditText>(R.id.volt_garage_manual_battery)!!
+        val energy = dialog.findViewById<Spinner>(R.id.volt_garage_manual_energy)!!
+        val shown = {
+            shadowOf(Looper.getMainLooper()).idle()
+            battery.visibility == View.VISIBLE
+        }
+        energy.setSelection(1)
+        assertFalse("a petrol car has no battery to describe", shown())
+        val plugIn = app.getString(R.string.volt_garage_kind_plugin)
+        energy.setSelection((0 until energy.count).first { energy.getItemAtPosition(it) == plugIn })
+        assertTrue(shown())
+        assertEquals(View.GONE, dialog.findViewById<EditText>(R.id.volt_garage_manual_dc)!!.visibility)
+        battery.setText("10,5")
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_consumption)!!.setText("6,8")
+        val label = dialog.findViewById<TextView>(R.id.volt_garage_manual_battery_label)!!
+        assertEquals(app.getString(R.string.volt_garage_battery_plugin_hint), label.text.toString())
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_tank)!!.setText("43")
+        val fuels = dialog.findViewById<Spinner>(R.id.volt_garage_manual_fuel)!!
+        fuels.setSelection((0 until fuels.count).first { fuels.getItemAtPosition(it) == "SP98" })
+        ok(dialog)
+        val added = VoltGarage.get(app).vehicles.single { it.name == "Ma PHEV" }
+        assertEquals(Powertrain.PLUG_IN_HYBRID, added.powertrain)
+        assertEquals(Sourced.manual(10.5), added.battery!!.usableKwh)
+        assertEquals(FuelSpec(FuelType.SP98, Sourced.manual(43.0), Sourced.manual(6.8)), added.fuel)
+    }
+
+    @Test
+    fun aDieselIsAskedItsTankNotItsFuel() {
+        val dialog = manualForm()
+        val tank = dialog.findViewById<EditText>(R.id.volt_garage_manual_tank)!!
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("an electric car has no tank", View.GONE, tank.visibility)
+        dialog.findViewById<Spinner>(R.id.volt_garage_manual_energy)!!.setSelection(2)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(View.VISIBLE, tank.visibility)
+        assertEquals(View.GONE, dialog.findViewById<Spinner>(R.id.volt_garage_manual_fuel)!!.visibility)
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_name)!!.setText("Mon diesel")
+        tank.setText("5000")
+        ok(dialog)
+        assertTrue("no car has such a tank", dialog.isShowing)
+        tank.setText("50")
+        ok(dialog)
+        val added = VoltGarage.get(app).vehicles.single { it.name == "Mon diesel" }
+        assertEquals(FuelSpec(FuelType.DIESEL, Sourced.manual(50.0)), added.fuel)
+    }
+
+    @Test
     fun aMissingCapacityKeepsTheFormOpen() {
+        val dialog = manualForm()
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_name)!!.setText("Ma voiture")
+        ok(dialog)
+        assertTrue("still open, with what was typed", dialog.isShowing)
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_battery)!!.setText("50")
+        ok(dialog)
+        assertTrue(VoltGarage.get(app).vehicles.any { it.name == "Ma voiture" })
+    }
+
+    private fun manualForm(): AlertDialog {
         edit(car)
         val list = Robolectric.buildActivity(AppCompatActivity::class.java)
         list.get().setTheme(R.style.MwmTheme)
@@ -175,13 +249,7 @@ class VoltGarageFormTest {
         activity.setContentView(container)
         activity.supportFragmentManager.beginTransaction().add(container.id, fragment).commitNow()
         fragment.askManual()
-        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-        dialog.findViewById<EditText>(R.id.volt_garage_manual_name)!!.setText("Ma voiture")
-        ok(dialog)
-        assertTrue("still open, with what was typed", dialog.isShowing)
-        dialog.findViewById<EditText>(R.id.volt_garage_manual_battery)!!.setText("50")
-        ok(dialog)
-        assertTrue(VoltGarage.get(app).vehicles.any { it.name == "Ma voiture" })
+        return ShadowDialog.getLatestDialog() as AlertDialog
     }
 
     @Test
@@ -199,6 +267,83 @@ class VoltGarageFormTest {
         ok(dialog)
         assertFalse(dialog.isShowing)
         assertEquals(45.0, VoltGarage.selected(app)!!.battery!!.usableKwh!!.value, 0.0)
+    }
+
+    private val diesel = GarageVehicle(
+        id = "d",
+        name = "Diesel",
+        powertrain = Powertrain.DIESEL,
+        fuel = FuelSpec(FuelType.DIESEL),
+    )
+
+    private fun refuel(form: AlertDialog, liters: String): AlertDialog {
+        val filled = app.getString(R.string.volt_fuel_filled)
+        views(form.window!!.decorView).first { it is Button && it.text == filled }.performClick()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        field(dialog, R.string.volt_fuel_filled_liters).setText(liters)
+        ok(dialog)
+        return dialog
+    }
+
+    @Test
+    fun aFullTankSetsTheLevelOfTheFormBelow() {
+        val form = edit(diesel)
+        field(form, R.string.volt_fuel_level).setText("8")
+        field(form, R.string.volt_fuel_tank).setText("50")
+        assertFalse(refuel(form, "").isShowing)
+        assertEquals("50", field(form, R.string.volt_fuel_level).text.toString())
+        ok(form)
+        assertEquals(50.0, VoltFuel.level(app)!!.value, 0.0)
+        assertEquals(50.0, VoltGarage.selected(app)!!.fuel!!.tankLiters!!.value, 0.0)
+    }
+
+    @Test
+    fun aFullTankWithNoFigureAtAllSaysWhatIsMissing() {
+        val form = edit(diesel)
+        val dialog = refuel(form, "")
+        assertTrue(dialog.isShowing)
+        assertNotNull(field(dialog, R.string.volt_fuel_filled_liters).error)
+        field(form, R.string.volt_fuel_level).setText("8")
+        field(dialog, R.string.volt_fuel_filled_liters).setText("30,5")
+        ok(dialog)
+        assertFalse(dialog.isShowing)
+        assertEquals(38.5, VoltFuel.level(app)!!.value, 0.0)
+    }
+
+    @Test
+    fun thePricesOpenOverTheFormAndLeaveItOpen() {
+        val form = edit(car)
+        field(form, R.string.volt_garage_edit_battery).setText("44,5")
+        form.getButton(DialogInterface.BUTTON_NEUTRAL).performClick()
+        val prices = ShadowDialog.getLatestDialog() as AlertDialog
+        assertNotSame(form, prices)
+        ok(prices)
+        assertTrue(form.isShowing)
+        assertEquals("44,5", field(form, R.string.volt_garage_edit_battery).text.toString())
+    }
+
+    @Test
+    fun theFormsComeBackWhenThePhoneGoesDark() {
+        VoltGarage.update(app) { it.put(car) }
+        val screen = Robolectric.buildActivity(VoltTurnedFormTest.Screen::class.java).setup()
+        screen.get().supportFragmentManager.beginTransaction()
+            .add(android.R.id.content, VoltGarageFragment()).commitNow()
+        val garage = { screen.get().supportFragmentManager.fragments.single() as VoltGarageFragment }
+        garage().askManual().findViewById<EditText>(R.id.volt_garage_manual_battery).setText("51,5")
+        screen.recreate()
+        var dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.isShowing)
+        assertEquals("51,5", dialog.findViewById<EditText>(R.id.volt_garage_manual_battery)!!.text.toString())
+        dialog.dismiss()
+
+        garage().requireView().findViewById<Button>(R.id.volt_garage_edit).performClick()
+        dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        field(dialog, R.string.volt_garage_edit_name).setText("La bleue")
+        screen.recreate()
+        val back = ShadowDialog.getLatestDialog() as AlertDialog
+        assertNotSame(dialog, back)
+        ok(back)
+        assertEquals("La bleue", VoltGarage.selected(app)!!.name)
     }
 
     /** The screen stays when the phone is turned, so its forms do too. */

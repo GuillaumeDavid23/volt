@@ -2,8 +2,6 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
-import android.widget.EditText
-import android.widget.FrameLayout
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltFuel
@@ -13,12 +11,19 @@ import fr.hexoria.volt.ev.garage.Provenance
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
-/** Fuel left in a car without a traction battery, where the others show their battery level. */
+/** Fuel left in the active car: in place of a battery level, or beside it for a plug-in hybrid. */
 data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: String, val rangeKm: Int?) {
     companion object {
         /** Null for a car with a battery, or without any vehicle: those keep the battery level. */
         fun of(context: Context): VoltFuelLevel? {
-            val vehicle = fuelOnly(context) ?: return null
+            return read(context, burning(context)?.takeIf { !it.powertrain.hasBattery } ?: return null)
+        }
+
+        /** The tank of a car that has a battery too; null for the others. */
+        fun besideBattery(context: Context): VoltFuelLevel? =
+            burning(context)?.takeIf { it.powertrain.hasBattery }?.let { read(context, it) }
+
+        private fun read(context: Context, vehicle: GarageVehicle): VoltFuelLevel {
             val level = VoltFuel.level(context)
                 ?: return VoltFuelLevel(null, null, context.getString(R.string.volt_a6_fuel_set), null)
             val number = NumberFormat.getNumberInstance(uiLocale(context))
@@ -36,7 +41,7 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
          * asked.
          */
         fun ask(context: Context, onDone: () -> Unit) {
-            val vehicle = fuelOnly(context) ?: return
+            val vehicle = burning(context) ?: return
             val size = vehicle.fuel?.tankLiters?.value ?: return askLiters(context, vehicle, onDone)
             MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.volt_a6_fuel_gauge)
@@ -50,18 +55,11 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
         }
 
         private fun askLiters(context: Context, vehicle: GarageVehicle, onDone: () -> Unit) {
-            val field = EditText(context).apply {
-                inputType = InputType.TYPE_CLASS_NUMBER
-                hint = context.getString(R.string.volt_fuel_level)
-            }
-            val pad = context.resources.getDimensionPixelSize(R.dimen.volt_space_l)
-            val box = FrameLayout(context).apply {
-                setPadding(pad, pad, pad, 0)
-                addView(field)
-            }
-            MaterialAlertDialogBuilder(context)
+            val form = VoltForm.column(context)
+            val field = VoltForm.bare(context, InputType.TYPE_CLASS_NUMBER, null)
+            form.addView(field)
+            val builder = MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.volt_fuel_level)
-                .setView(box)
                 .setPositiveButton(R.string.ok) { _, _ ->
                     val liters = field.text.toString().toDoubleOrNull() ?: return@setPositiveButton
                     val most = vehicle.fuel?.tankLiters?.value ?: MOST_LITERS
@@ -69,7 +67,7 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
                     onDone()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+            VoltForm.show(builder, form)
         }
 
         private fun originLabel(provenance: Provenance) = when (provenance) {
@@ -78,8 +76,8 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
             else -> R.string.volt_a6_fuel_estimated
         }
 
-        private fun fuelOnly(context: Context): GarageVehicle? =
-            VoltGarage.selected(context)?.takeIf { !it.powertrain.hasBattery }
+        private fun burning(context: Context): GarageVehicle? =
+            VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel }
 
         /** Same order as volt_a6_fuel_gauge_levels; « presque vide » counts a tenth. */
         private val SHARES = listOf(1.0, 0.75, 0.5, 0.25, 0.1)

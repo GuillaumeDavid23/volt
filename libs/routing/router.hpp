@@ -55,6 +55,9 @@ public:
 
   /// Clear all temporary buffers.
   virtual void ClearState() = 0;
+  /// VoltNav: the same before another build of what may be the same trip (stops added): its variants stay known, or
+  /// still to compute.
+  virtual void RetireRoute() { ClearState(); }
 
   virtual void SetGuides(GuidesTracks && guides) = 0;
 
@@ -82,10 +85,28 @@ public:
   virtual bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                            EdgeProj & proj) = 0;
 
-  /// Swap the saved last-route state with the alternative's saved state. Called when the user
+  /// Make the saved state of variant |idx| (index in the last RoutesResult) the active one. Called when the user
   /// picks an alternative variant so subsequent adjustments and full rebuilds (off-route rebuilds)
   /// keep the selected variant rather than the original primary. Default: no-op.
-  virtual void SwapAltRouteToActive() {}
+  virtual void SwapAltRouteToActive(size_t /* idx */) {}
+
+  /// VoltNav: with |defer|, CalculateRoute() returns the active route alone and CalculateAlternatives() then
+  /// computes the other routes of the same request, so the first one shows at once. Default: not supported.
+  virtual void SetDeferAlternatives(bool /* defer */) {}
+  /// True when the last CalculateRoute() left routes to CalculateAlternatives().
+  virtual bool HasDeferredAlternatives() const { return false; }
+  /// Fills |result| with the deferred routes only, to append after the ones CalculateRoute() returned (same
+  /// order, the active one unchanged). Nothing pending: no route, NoError.
+  virtual RouterResultCode CalculateAlternatives(RouterDelegate const & /* delegate */, RoutesResult & /* result */)
+  {
+    return RouterResultCode::NoError;
+  }
+  /// Forgets the deferred routes CalculateAlternatives() would compute (and what they hold).
+  virtual void DropAlternatives() {}
+  /// Frees what the deferred routes hold: another request comes first, they are still due if it is for their trip.
+  virtual void SuspendAlternatives() {}
+  /// Picks variant |idx| of trip |tripId| (CalculateAlternatives' result id) for the next builds, stops added or not.
+  virtual bool SelectTripVariant(uint64_t /* tripId */, size_t /* idx */) { return false; }
 };
 
 }  // namespace routing

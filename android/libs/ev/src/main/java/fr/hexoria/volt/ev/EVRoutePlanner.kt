@@ -2,8 +2,11 @@ package fr.hexoria.volt.ev
 
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
+import fr.hexoria.volt.ev.charge.ChargerHours
+import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.refuel.LocalTime
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import java.util.PriorityQueue
 import kotlin.math.ceil
@@ -30,6 +33,8 @@ data class PlannerPreferences(
     val pricing: ChargePricing? = null,
     /** Departure time as minutes of the day, for prices by hour; null prices every stop at its cheapest hour. */
     val departureMinuteOfDay: Int? = null,
+    /** Day of departure, 1 Monday to 7 Sunday; with the minute, the hours of the chargers are read when passing. */
+    val departureWeekday: Int? = null,
     /** Plug-in, payment, walking back to the car: real time, counted in the trip duration. */
     val stopOverheadS: Double = 5 * 60.0,
     /**
@@ -57,11 +62,14 @@ data class PlannerPreferences(
      */
     val strictArrivalReserve: Boolean = false,
     /**
-     * The driver chose, for this trip, to keep the short top-up just before arriving that VoltNav proposes to skip
-     * ([ChargePlan.topUp]).
+     * The driver's answer, for this trip, to a short last charge only the destination reserve asks for
+     * ([ChargePlan.topUp]); null: skipped just before arriving, kept further back.
      */
-    val keepLastTopUp: Boolean = false,
+    val keepLastTopUp: Boolean? = null,
 ) {
+    /** When the car leaves; null when unknown: the hours of the chargers are then left out of the choice. */
+    val departure: LocalTime? get() = departureWeekday?.let { d -> departureMinuteOfDay?.let { LocalTime(d, it) } }
+
     /**
      * Level to keep on arriving at a charger or at the destination, for a leg whose energy may be off by
      * [uncertaintyPercent] points (the model's spread: [EnergyConsumptionEstimator.planningMarginKwh], 0 for the
@@ -71,6 +79,10 @@ data class PlannerPreferences(
      */
     fun reservePercent(base: Double, uncertaintyPercent: Double): Double =
         max(base, UNCERTAINTY_FLOOR_PERCENT + marginRaisePercent + uncertaintyPercent.coerceAtLeast(0.0))
+
+    /** The same choices for what is left of the trip from [at] on. */
+    fun leavingAt(at: LocalTime?): PlannerPreferences =
+        if (at == null) this else copy(departureWeekday = at.weekday, departureMinuteOfDay = at.minute)
 
     /**
      * Margins raised after a route check found the plan short by [shortfallPercent] points: the two minimums and the
@@ -148,12 +160,19 @@ data class ChargeStop(
      * network, price and detour preferences, and money as time. Never part of a duration or an arrival time.
      */
     val penaltyS: Double = 0.0,
-)
+    /** When the car gets there, for the declared hours of the charger; null when the departure time is unknown. */
+    val arrivalAt: LocalTime? = null,
+) {
+    /** Declared closed while the car would charge there; false when open, or when the hours are unknown. */
+    val closedThen: Boolean
+        get() = arrivalAt?.let { ChargerHours.isOpen(stationOnRoute.station.hours, it, chargeTimeS) } == false
+}
 
 /**
  * The two outcomes of a short last top-up [stop] [kmBeforeArrival] km before the destination: going on directly
  * arrives at [arrivalWithoutPercent] (under the destination reserve), keeping it costs [extraS] seconds (charge,
  * plugging in and detour) and arrives at [arrivalWithPercent]. [kept]: the plan shown is the one with the stop.
+ * Not [optional]: going on directly would arrive under the margin kept at a charger. Said, never offered.
  */
 data class TopUpChoice(
     val stop: ChargeStop,
@@ -162,6 +181,7 @@ data class TopUpChoice(
     val arrivalWithPercent: Double,
     val arrivalWithoutPercent: Double,
     val kept: Boolean,
+    val optional: Boolean = true,
 )
 
 /** What one planning run did, for the logs and the performance report. Times in milliseconds. */
@@ -195,7 +215,7 @@ data class ChargePlan(
      */
     val relaxedArrivalPercent: Double? = null,
     /**
-     * A short top-up just before arriving that the destination reserve alone asks for: skipped ([TopUpChoice.kept]
+     * A short last charge that the destination reserve alone asks for: skipped ([TopUpChoice.kept]
      * false, the arrival is then under the reserve) or kept by the driver. The two outcomes, for the driver to choose.
      */
     val topUp: TopUpChoice? = null,
@@ -235,12 +255,43 @@ data class ChargePlan(
  * charging is the same as not stopping there. Arrival SoC is rounded down, so the plan is conservative.
  */
 class EVRoutePlanner(private val profile: VehicleProfile, private val estimator: EnergyConsumptionEstimator) {
+    /**
+     * A charger declared closed when the car would be there is left for another one. Declared hours can be wrong: when
+     * the trip is impossible without it, or loses one the driver chose, it stays and [ChargeStop.closedThen] says so.
+     */
     fun plan(
         route: List<RouteSegment>,
         startSocPercent: Double,
         candidates: List<StationOnRoute>,
         prefs: PlannerPreferences = PlannerPreferences(),
         conditions: TripConditions = TripConditions(),
+    ): ChargePlan {
+        var open = candidates
+        var plan = planAmong(route, startSocPercent, open, prefs, conditions)
+        fun timed(p: ChargePlan) = p.copy(stops = PassingTimes(route, p.stops, prefs).timed())
+        if (prefs.departure == null || !plan.feasible) return plan
+        plan = timed(plan)
+        repeat(MAX_CLOSED_PASSES) {
+            val times = PassingTimes(route, plan.stops, prefs)
+            val shut = plan.stops.filter { it.closedThen }.map { it.stationOnRoute.station.id } - prefs.pinnedStationIds
+            if (shut.isEmpty()) return plan
+            // The others closed at about that time too: they would only come back one after the other.
+            open = open.filter {
+                it.station.id in prefs.pinnedStationIds || (it.station.id !in shut && !times.closed(it))
+            }
+            val next = planAmong(route, startSocPercent, open, prefs, conditions)
+            if (!next.feasible || next.pinnedDropped != plan.pinnedDropped) return plan
+            plan = timed(next)
+        }
+        return plan
+    }
+
+    private fun planAmong(
+        route: List<RouteSegment>,
+        startSocPercent: Double,
+        candidates: List<StationOnRoute>,
+        prefs: PlannerPreferences,
+        conditions: TripConditions,
     ): ChargePlan {
         val t0 = System.nanoTime()
         val routeProfile = RouteProfile(route, estimator, conditions)
@@ -297,8 +348,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     /**
      * A last stop that only adds a few points to keep the full arrival margin (Rural start to Abbeville from 20 %:
      * 15 to 16 % two kilometres before arriving) is not worth stopping: it is dropped when the car still arrives
-     * with the margin required at a charger. Within [TOP_UP_NEAR_ARRIVAL_KM] of the destination, the plan says both
-     * outcomes ([ChargePlan.topUp]) and the driver may keep it; a strict reserve always keeps it.
+     * with the margin required at a charger. The plan says both outcomes ([ChargePlan.topUp]) for the driver to
+     * choose: skipped by default within [TOP_UP_NEAR_ARRIVAL_KM] of the destination, kept by default further back
+     * (Amiens to Beauvais at 40 %: 37 to 42 % 4 km after leaving). A strict reserve always keeps it. Further back,
+     * a stop needed for the charger margin too is explained the same way, without a choice.
      */
     private fun withoutLastTopUp(
         plan: ChargePlan,
@@ -308,7 +361,11 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     ): ChargePlan {
         val last = plan.stops.lastOrNull() ?: return plan
         if (last.stationOnRoute.station.id in prefs.pinnedStationIds) return plan
-        if (last.departureSocPercent - last.arrivalSocPercent >= TOP_UP_MAX_POINTS) return plan
+        if (prefs.strictArrivalReserve) return plan
+        val near = route.lengthKm - last.stationOnRoute.routeKm <= TOP_UP_NEAR_ARRIVAL_KM
+        val points = last.departureSocPercent - last.arrivalSocPercent
+        // Further back the detour and a longer way to go are charged too, for the same few points on arriving.
+        if (points >= if (near) TOP_UP_MAX_POINTS else TOP_UP_FAR_MAX_POINTS) return plan
         val previous = plan.stops.getOrNull(plan.stops.size - 2)
         val fromKm = previous?.stationOnRoute?.routeKm ?: 0.0
         val kwhPerKm = route.kwhAt(route.lengthKm) / route.lengthKm.coerceAtLeast(1.0)
@@ -316,11 +373,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val kwh = route.kwhBetween(fromKm, route.lengthKm) + detourKwh
         val arrival = (previous?.departureSocPercent ?: startSoc) - kwh / profile.usableCapacityKwh * 100
         val spread = route.marginBetween(fromKm, route.lengthKm) / profile.usableCapacityKwh * 100
-        if (arrival < prefs.reservePercent(prefs.stationMinSocPercent, spread)) return plan
-        val near = route.lengthKm - last.stationOnRoute.routeKm <= TOP_UP_NEAR_ARRIVAL_KM
-        // D5: further back, the destination reserve rules for the planner as for the route check. Dropping the stop
-        // there made the check raise every margin and bring back a longer one (Paris in winter: 7 min for 19 %).
-        if (!near) return plan
+        val optional = arrival >= prefs.reservePercent(prefs.stationMinSocPercent, spread)
+        if (!optional && near) return plan
         val detourS = last.stationOnRoute.detourS(prefs.detourSpeedKmh)
         val choice = TopUpChoice(
             stop = last,
@@ -329,18 +383,16 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             arrivalWithPercent = plan.arrivalSocPercent,
             arrivalWithoutPercent = floor(arrival),
             kept = true,
+            optional = optional,
         )
-        if (prefs.strictArrivalReserve || prefs.keepLastTopUp) {
-            // The strict reserve keeps it silently; the driver's choice keeps it and still shows the other outcome.
-            return if (prefs.strictArrivalReserve) plan else plan.copy(topUp = choice)
-        }
+        // D5: further back the destination reserve rules, unless the driver says otherwise.
+        if (!optional || prefs.keepLastTopUp ?: !near) return plan.copy(topUp = choice)
         return plan.copy(
             stops = plan.stops.dropLast(1),
             arrivalSocPercent = floor(arrival),
             driveTimeS = plan.driveTimeS - detourS,
             chargeTimeS = plan.chargeTimeS - last.chargeTimeS,
-            // Only a top-up just before arriving is not worth stopping. Further back, the plan keeps the charge the
-            // destination margin needs (campaign 4, A5 Amiens 30 %).
+            // Judged the same way by the route check, or it raises the margins and brings back a longer stop.
             relaxedArrivalPercent = minOf(prefs.stationMinSocPercent, prefs.arrivalMinSocPercent),
             topUp = choice.copy(kept = false),
         )
@@ -626,8 +678,14 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         /** Thin margin at the first charger when the usual one makes the trip impossible; above the hard floor. */
         const val LOW_FIRST_LEG = 6.0
 
+        /** Plans made again without the chargers closed when passing: the times move a little with each. */
+        const val MAX_CLOSED_PASSES = 3
+
         /** A last charge adding fewer points than this is a top-up for the margin only. */
         const val TOP_UP_MAX_POINTS = 5.0
+
+        /** Further back: above this the stop is a real charge, whose use nobody wonders about. */
+        const val TOP_UP_FAR_MAX_POINTS = 15.0
 
         /** A dropped top-up this close to the destination lets the car arrive with the charger margin (Hesdin). */
         const val TOP_UP_NEAR_ARRIVAL_KM = 5.0

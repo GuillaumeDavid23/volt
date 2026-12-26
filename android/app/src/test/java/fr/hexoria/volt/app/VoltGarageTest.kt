@@ -1,10 +1,14 @@
 package fr.hexoria.volt.app
 
+import android.view.ContextThemeWrapper
+import android.widget.TextView
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.ui.VoltFuelLevel
 import fr.hexoria.volt.app.ui.VoltFuelText
+import fr.hexoria.volt.app.ui.VoltRouteCost
 import fr.hexoria.volt.app.ui.VoltRouteSummary
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VehicleProfile
@@ -20,6 +24,7 @@ import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -170,8 +175,13 @@ class VoltGarageTest {
         VoltGarage.update(app) { it.put(hybrid).select(hybrid.id) }
         val unknown = VoltFuel.outlook(app, route)!!
         assertTrue(MissingFigure.BATTERY_LEVEL in unknown.missing)
+        assertEquals(VoltNavBattery.Level.WARNING, VoltRouteSummary.departure(app, true)!!.level)
 
         VoltSetup.enterManual(app, 90.0)
+        val departure = VoltRouteSummary.departure(app, true)!!
+        assertEquals(VoltNavBattery.Level.NORMAL, departure.level)
+        assertTrue(departure.text, departure.text.startsWith("Departure: 90"))
+        assertNull(VoltRouteSummary.departure(app, false))
         val telemetry = VoltVehicle.snapshot(100.0, 4500.0)
         assertEquals(90.0, telemetry.battery!!.socPercent, 0.0)
         assertNull(telemetry.arrival)
@@ -183,6 +193,18 @@ class VoltGarageTest {
         val text = VoltFuelText.trip(app, known)!!
         assertTrue(text, "Battery first" in text)
         assertTrue(VoltFuelText.trip(app, unknown)!!.contains("enter the battery level"))
+
+        // Both ranges are there for the vehicle screen, and the tank can be given beside the battery.
+        assertTrue(VoltFuel.electricKm(app)!! in 35.0..70.0)
+        assertNull(VoltFuelLevel.of(app))
+        assertNull(VoltFuelLevel.besideBattery(app)!!.liters)
+        val line = TextView(ContextThemeWrapper(app, R.style.MwmTheme))
+        assertTrue(VoltRouteCost.askFuel(line, VoltFuel.outlook(app, route)) {})
+        assertTrue(line.hasOnClickListeners())
+        VoltFuel.typed(app, hybrid.id, 20.0)
+        assertFalse(VoltRouteCost.askFuel(line, VoltFuel.outlook(app, route)) {})
+        assertEquals("20 l", VoltFuelLevel.besideBattery(app)!!.liters)
+        assertTrue(VoltFuelLevel.besideBattery(app)!!.rangeKm!! in 200..450)
 
         // From the catalogue: no consumption with an empty battery yet. Asked for, with the battery's part still said.
         VoltGarage.update(app) { it.put(hybrid.copy(fuel = FuelSpec(FuelType.SP95_E10))) }
@@ -196,6 +218,24 @@ class VoltGarageTest {
             it.put(GarageEntries.manualFuel("d", "Diesel", Powertrain.DIESEL, FuelType.DIESEL, 5.5)).select("d")
         }
         assertNull(VoltFuel.outlook(app, route)!!.battery)
+        VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
+    }
+
+    @Test
+    fun aTripFarFromTheSheetFigureSaysWhy() {
+        val petrol = GarageEntries.manualFuel("p", "Petrol", Powertrain.PETROL, FuelType.SP95_E10, 7.8)
+        VoltGarage.update(app) { it.put(petrol).select(petrol.id) }
+        val slow = VoltFuel.outlook(app, List(5) { RouteSegment(1.0, 20.0) })!!
+        assertTrue(slow.fuel!!.averageL100km > 8.7)
+        assertTrue(VoltFuelText.why(app, petrol, slow)!!.startsWith("Vehicle average: 7.8 l/100 km"))
+        val close = slow.copy(fuel = slow.fuel!!.copy(averageL100km = 8.0))
+        assertNull(VoltFuelText.why(app, petrol, close))
+        val sheet = petrol.fuel!!.copy(consumptionL100km = Sourced.estimated(7.8, "WLTP"))
+        val plugIn = petrol.copy(powertrain = Powertrain.PLUG_IN_HYBRID, battery = BatterySpec(Sourced.manual(10.0)))
+        assertTrue(
+            VoltFuelText.why(app, plugIn, slow.copy(powertrain = Powertrain.PLUG_IN_HYBRID))!!.startsWith("Vehicle"),
+        )
+        assertTrue(VoltFuelText.why(app, petrol.copy(fuel = sheet), slow)!!.startsWith("Catalogue figure: 7.8"))
         VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
     }
 }

@@ -126,6 +126,13 @@
     <item name="android:background">@null</item>
   </style>
 
+  <!-- Material tints its check box with colorPrimary, black at night. -->
+  <style name="Volt.CheckBox" parent="Widget.MaterialComponents.CompoundButton.CheckBox">
+    <item name="useMaterialThemeColors">false</item>
+    <item name="buttonTint">@color/volt_checkbox</item>
+    <item name="buttonIconTint">@color/volt_on_brand</item>
+  </style>
+
   <style name="Volt.Toolbar" parent="MwmWidget.ToolbarStyle">
     <item name="titleTextAppearance">@style/Volt.TextAppearance.Toolbar</item>
     <item name="android:titleTextAppearance">@style/Volt.TextAppearance.Toolbar</item>

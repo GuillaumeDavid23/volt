@@ -3,9 +3,9 @@
 <resources>
   <!-- Preparation -->
   <string name="volt_prep_km_arrival">%1$s km · arr. %2$s</string>
-  <string name="volt_prep_compare">Compare · %1$d</string>
   <string name="volt_prep_charge_time">%1$s of charging</string>
   <string name="volt_prep_departure">departure</string>
+  <string name="volt_prep_departure_origin">departure: %1$s</string>
   <string name="volt_prep_arrival">arrival</string>
   <string name="volt_prep_first_charge">First charge · %1$s</string>
   <string name="volt_prep_soc_range">%1$d → %2$d %%</string>

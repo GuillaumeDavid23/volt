@@ -4,7 +4,9 @@
 
 #include "coding/file_reader.hpp"
 #include "coding/file_writer.hpp"
+#include "coding/internal/file_data.hpp"
 #include "coding/varint.hpp"
+#include "coding/writer.hpp"
 
 #include "base/assert.hpp"
 #include "base/logging.hpp"
@@ -68,10 +70,17 @@ void ChunksDownloadStrategy::SaveChunks(int64_t fileSize, std::string const & fN
   {
     try
     {
-      FileWriter w(fName);
-      WriteVarInt(w, fileSize);
+      std::string data;
+      MemWriter<std::string> mem(data);
+      WriteVarInt(mem, fileSize);
+      mem.Write(&m_chunks[0], sizeof(ChunkT) * m_chunks.size());
 
-      w.Write(&m_chunks[0], sizeof(ChunkT) * m_chunks.size());
+      // Rewrite in place, never truncate a file of the right size: it must stay writable when the disk is full.
+      uint64_t size = 0;
+      bool const inPlace = base::GetFileSize(fName, size) && size == data.size();
+      FileWriter w(fName, inPlace ? FileWriter::OP_WRITE_EXISTING : FileWriter::OP_WRITE_TRUNCATE);
+      w.Write(data.data(), data.size());
+      w.Flush();
       return;
     }
     catch (FileWriter::Exception const & e)

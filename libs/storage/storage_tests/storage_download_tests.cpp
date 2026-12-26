@@ -347,6 +347,46 @@ UNIT_CLASS_TEST(StorageDownloadTest, PauseKeepsWhatIsReceived)
   TEST(!Platform::IsFileExistsByFullPath(partial), ());
 }
 
+// A new phone: the empty folder of the maps is cleaned up between the request and its start.
+UNIT_CLASS_TEST(StorageDownloadTest, FolderRemovedBeforeTheStartIsMadeAgain)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) {});
+  auto const dir = PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {});
+  bool removed = false;
+  storage.SetStartDownloadingCallback([&]()
+  {
+    std::vector<LocalCountryFile> files;
+    FindAllLocalMapsAndCleanup(storage.GetCurrentDataVersion(), files);
+    removed = !Platform::IsFileExistsByFullPath(dir);
+  });
+  storage.DownloadNode(kWest);
+  TEST(removed, ());
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::Downloading, ());
+  storage.CancelDownloadNode(kWest);
+}
+
+// Without a network the map fails and leaves the queue; giving it up then leaves nothing on the disk either.
+UNIT_CLASS_TEST(StorageDownloadTest, CancelAfterAFailureLeavesNoFile)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) { TEST(false, ("Nothing was downloaded")); });
+  TEST(!PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {}).empty(), ());
+  auto const blocked = DownloadPath(storage, kWest) + DOWNLOADING_FILE_EXTENSION;
+  TEST_EQUAL(Platform::MkDir(blocked), Platform::ERR_OK, ());
+  storage.DownloadNode(kWest);
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::DownloadFailed, ());
+  Platform::RmDir(blocked);
+
+  auto const resume = DownloadPath(storage, kWest) + RESUME_FILE_EXTENSION;
+  for (auto const & file : {blocked, resume})
+    FileWriter(file).Write("partial", 7);
+  storage.CancelDownloadNode(kWest);
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::NotDownloaded, ());
+  for (auto const & file : {blocked, resume})
+    TEST(!Platform::IsFileExistsByFullPath(file), (file));
+}
+
 // A leftover folder where the map is written: the download fails at once and says so, it does not stay "downloading".
 UNIT_CLASS_TEST(StorageDownloadTest, UnwritableMapFails)
 {

@@ -12,9 +12,12 @@
 
 #include "drape_frontend/visual_params.hpp"
 
+#include "routing/absent_regions_finder.hpp"
 #include "routing/router.hpp"
+#include "routing/router_delegate.hpp"
 #include "routing/ruler_router.hpp"
 
+#include "storage/country_info_getter.hpp"
 #include "storage/routing_helpers.hpp"
 
 #include "platform/gui_thread.hpp"
@@ -253,10 +256,11 @@ void TestSavedRouteOrder(bool myPositionStart, size_t passedStops, bool hasCurre
     m2::PointD const currentPosition(20.0, 20.0);
     bookmarks.MyPositionMark().SetUserPosition(currentPosition, hasCurrentPosition);
     bool const restoreMyPosition = myPositionStart && passedStops == 0;
+    if (restoreMyPosition)
+      expected.front().m_title = "My Position";
     if (restoreMyPosition && hasCurrentPosition)
     {
       expected.front().m_position = currentPosition;
-      expected.front().m_title = "My Position";
       expected.front().m_subTitle.clear();
     }
 
@@ -2934,8 +2938,12 @@ UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
     return track;
   };
 
+  // VoltNav: a car route shows first, its variants join it later.
+  bool variantsReady = false;
+  manager.SetTripVariantsListener([&](uint64_t, size_t count) { variantsReady = count == 2; });
   manager.BuildRoute();
   fixture.WaitForBuildResult();
+  TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return variantsReady; }, kAsyncBuildTimeout), ());
   auto const * primary = save();
   TEST_EQUAL(primary->GetData().m_properties.at("routing.road.strategy"), "normal", ());
   double const primaryLength = primary->GetLengthMeters();
@@ -2975,8 +2983,8 @@ UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
   TEST_EQUAL(paths.size(), 1, ());
   checkSelectedFile(paths.front());
 
-  // Rebuilding from further along the road now puts the distance-biased route first.
-  auto const advanced = mercator::FromLatLon(47.35, 8.525);
+  // Rebuilding from a little further along the road (same trip) keeps the variants and the distance-biased route.
+  auto const advanced = mercator::FromLatLon(47.35, 8.523);
   auto const ready = [&](routing::RoutesResult const & result, routing::RouterResultCode code)
   {
     TEST_EQUAL(result.m_routes.size(), 2, ());
@@ -2990,6 +2998,83 @@ UNIT_TEST(RoutingManager_SaveSelectedRoadRoutePreferences)
   TEST_EQUAL(rebuilt->GetData().m_properties.at("routing.avoid.motorway"), "false", ());
   TEST_ALMOST_EQUAL_ABS(rebuilt->GetLengthMeters(), mercator::DistanceOnEarth(advanced, manager.GetRouteEndPoint()),
                         2.0, ());
+}
+
+// VoltNav: the app adds its charging stops while the other routes of the trip are computed.
+UNIT_TEST(RoutingManager_StopAddedKeepsTripVariants)
+{
+  generator::tests_support::TestRawGenerator generator;
+  std::string const mwmName = "Switzerland_Zurich";
+  generator.BuildFB(GetPlatform().ReadPathForFile("test_data/osm/saved_route_preferences.osm"), mwmName);
+  generator.BuildFeatures(mwmName);
+  generator.BuildRouting(mwmName, "Switzerland");
+  generator.BuildCrossMwm(mwmName, "Switzerland");
+
+  AsyncBuildFixture fixture;
+  auto & framework = fixture.m_framework;
+  framework.DeregisterAllMaps();
+  auto const file = platform::LocalCountryFile::MakeTemporary(generator.GetMwmPath(mwmName));
+  TEST_EQUAL(framework.RegisterMap(file).second, MwmSet::RegResult::Success, ());
+  auto & manager = framework.GetRoutingManager();
+  auto const & session = manager.RoutingSession();
+  routing::RoutingOptionSetter carOptions(0);
+  manager.SetRouter(routing::RouterType::Vehicle);
+
+  auto const add = [&](RouteMarkType type, double lon)
+  {
+    RouteMarkData point;
+    point.m_pointType = type;
+    point.m_position = mercator::FromLatLon(47.35, lon);
+    TEST(manager.AddRoutePoint(std::move(point), false), ());
+  };
+  add(RouteMarkType::Start, 8.52);
+  add(RouteMarkType::Finish, 8.62);
+
+  size_t variants = 0;
+  manager.SetTripVariantsListener([&](uint64_t, size_t count) { variants = count; });
+  auto const build = [&]
+  {
+    fixture.m_buildCode.reset();
+    manager.BuildRoute();
+    fixture.WaitForBuildResult();
+  };
+  auto const waitVariants = [&]
+  { TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return variants != 0; }, kAsyncBuildTimeout), ()); };
+
+  // As on the phone: the stop comes with the first route, before the variants.
+  build();
+  add(RouteMarkType::Intermediate, 8.57);
+  variants = 0;
+  build();
+  waitVariants();
+  TEST_EQUAL(variants, 2, ());
+  TEST_EQUAL(session.GetLastResult()->m_routes.size(), 1, ("The route by the stop"));
+  TEST_EQUAL(manager.GetTripVariants()->m_routes.size(), 2, ());
+
+  // Picked while the stop is there, kept by the build that follows, then shown with the others without the stop.
+  TEST(manager.SelectTripVariant(1), ());
+  build();
+  TEST(manager.GetTripVariants(), ());
+  TEST_EQUAL(manager.GetTripVariants()->m_activeIdx, 1, ());
+  manager.RemoveRoutePoint(RouteMarkType::Intermediate, 0);
+  build();
+  TEST_EQUAL(session.GetLastResult()->m_routes.size(), 2, ());
+  TEST_EQUAL(session.GetLastResult()->m_activeIdx, 1, ());
+
+  // Back to the first one, on screen this time.
+  fixture.m_buildCode.reset();
+  TEST(manager.SelectTripVariant(0), ());
+  fixture.WaitForBuildResult();
+  TEST_EQUAL(manager.GetTripVariants()->m_activeIdx, 0, ());
+  TEST_EQUAL(session.GetLastResult()->m_activeIdx, 0, ());
+
+  // Closed by the driver: the same destination is a new trip, whose variants are computed again.
+  manager.CloseRouting(false /* removeRoutePoints */);
+  TEST(!manager.GetTripVariants(), ());
+  variants = 0;
+  build();
+  waitVariants();
+  TEST_EQUAL(variants, 2, ());
 }
 
 UNIT_TEST(RoutingManager_RecoveryOperationsCompleteBeforeReturning)
@@ -3386,5 +3471,26 @@ UNIT_TEST(RoutingManager_NavigateTrackDistinguishesShortRemainderFromLoopFinish)
   TEST(manager.GetFollowedTrackInfo()->m_canReverse, ());
   TEST_ALMOST_EQUAL_ABS(GetFollowedTrackLengthMeters(manager), length, 0.01, ());
   TEST_EQUAL(manager.GetFollowedTrackInfo()->m_entryDistanceM, length, ());
+}
+
+// VoltNav: from Amiens to Reims the road crosses the Aisne, whose borders on World.mwm roads all have their points in
+// the neighbour regions. Its map was never asked for, and the route then failed without a reason.
+UNIT_TEST(RoutingManager_MissingMapsNameTheRegionCrossed)
+{
+  using namespace routing;
+  Framework framework(FrameworkParams{});
+  auto const regionOf = [&](m2::PointD const & p) { return framework.GetCountryInfoGetter().GetRegionCountryId(p); };
+  AbsentRegionsFinder finder(regionOf, [](std::string const & name) {
+    return name != "France_Picardy_Aisne";
+  }, CreateNumMwmIds(framework.GetStorage()), const_cast<DataSource &>(framework.GetDataSource()));
+  RouterDelegate delegate;
+  auto const amiens = mercator::FromLatLon(49.894, 2.296);
+  auto const reims = mercator::FromLatLon(49.258, 4.031);
+  AbsentRegionsFinder::RegionsSetT const expected = {"France_Picardy_Aisne"};
+  for (auto const & trip : {Checkpoints(amiens, reims), Checkpoints(reims, amiens)})
+  {
+    TEST_EQUAL(finder.GenerateAbsentRegions(trip, delegate), RouterResultCode::NoError, ());
+    TEST_EQUAL(finder.GetAbsentRegions(), expected, (trip));
+  }
 }
 }  // namespace routing_manager_tests

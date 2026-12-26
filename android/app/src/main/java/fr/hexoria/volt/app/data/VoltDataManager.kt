@@ -13,6 +13,7 @@ import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.search.PlacesPacks
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.app.places.VoltPlacesStore
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.ev.packs.DataCatalog
 import fr.hexoria.volt.ev.packs.DataPackAction
@@ -25,6 +26,7 @@ import fr.hexoria.volt.ev.packs.DataPackPlan
 import fr.hexoria.volt.ev.packs.DataPackTransaction
 import fr.hexoria.volt.ev.packs.Ed25519
 import fr.hexoria.volt.ev.packs.InstalledDataPack
+import fr.hexoria.volt.ev.packs.Offline
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import java.io.File
@@ -57,6 +59,9 @@ object VoltDataManager {
     private const val TEST_HOST = "http://10.0.2.2:"
     const val NO_CATALOG = "no catalog"
     const val ACCESS_DENIED = "access denied"
+
+    /** The server could not be reached (no network, no DNS): the screen says so, not the exception's text. */
+    const val NO_NETWORK = "no network"
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
     private const val MAX_MANIFEST_BYTES = 4L * 1024 * 1024
@@ -109,6 +114,7 @@ object VoltDataManager {
     internal var worker: Executor = Executors.newSingleThreadExecutor()
     internal var openConnection: (String) -> HttpURLConnection = { URL(it).openConnection() as HttpURLConnection }
     internal var readKeys: (Context) -> List<ByteArray> = ::dataKeys
+    internal var freeBytes: (Context) -> Long = ::usableBytes
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArraySet<Listener>()
 
@@ -228,6 +234,14 @@ object VoltDataManager {
         cancelled = true
     }
 
+    /** A pack left out of the last plan for want of room now fits. */
+    fun hasRoomAgain(context: Context): Boolean {
+        val left = state.actions.filterIsInstance<DataPackAction.NotEnoughSpace>()
+        if (state.running || left.isEmpty()) return false
+        val free = freeBytes(context)
+        return left.any { DataPackPlan.fits(it.entry, free) }
+    }
+
     /** Bytes to download for the search of [regions], null while the server has not told what it has for them. */
     fun missingBytes(regions: Set<String>): Long? = state.takeIf { it.known.containsAll(regions) }
         ?.let { DataPackPlan.missing(it.manifests, regions, it.installed) }?.sumOf { it.size }
@@ -287,6 +301,7 @@ object VoltDataManager {
     private fun finish(context: Context, result: State) = main.post {
         state = result.copy(running = false, current = null)
         listeners.forEach { it.onChange(state) }
+        if (state.lastError == ACCESS_DENIED) VoltTesters.verify(context)
         next?.let {
             next = null
             start(context, it)
@@ -309,7 +324,7 @@ object VoltDataManager {
                     mapOf("kind" to if (request.download) "pack" else "catalog", "reason" to e.javaClass.simpleName),
                 )
             }
-            result = state.copy(lastError = e.message ?: e.javaClass.simpleName, lastCancelled = cancelled)
+            result = state.copy(lastError = said(e), lastCancelled = cancelled)
         }
         finish(context, result)
     }
@@ -338,7 +353,7 @@ object VoltDataManager {
         val manifests = read.values.mapNotNull { it.getOrNull() }
         val installed = installed(context)
         val device = DataPackDevice(
-            freeBytes = VoltPlacesStore.dir(context).usableSpace,
+            freeBytes = freeBytes(context),
             metered = metered(context),
             wifiOnly = request.wifiOnly,
             appVersionCode = BuildConfig.VERSION_CODE.toLong(),
@@ -465,7 +480,7 @@ object VoltDataManager {
         }
     }
 
-    private fun said(e: Throwable): String = e.message ?: e.javaClass.simpleName
+    private fun said(e: Throwable): String = if (Offline.means(e)) NO_NETWORK else e.message ?: e.javaClass.simpleName
 
     private fun after(action: DataPackAction, installed: Set<String>, offWifi: Boolean) = when {
         action.entry.id in installed -> DataPackAction.UpToDate(action.entry)
@@ -585,7 +600,10 @@ object VoltDataManager {
         checkedAtStart = false
         around = emptySet()
         state = State()
+        freeBytes = ::usableBytes
     }
+
+    private fun usableBytes(context: Context) = VoltPlacesStore.dir(context).usableSpace
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 }

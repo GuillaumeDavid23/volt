@@ -148,7 +148,9 @@
     <item name="materialButtonStyle">@style/Volt.Button</item>
     <item name="materialButtonOutlinedStyle">@style/Volt.Button.Outlined</item>
     <item name="borderlessButtonStyle">@style/Volt.Button.Text</item>
+    <item name="checkboxStyle">@style/Volt.CheckBox</item>
     <item name="switchStyle">@style/Volt.Switch</item>
     <item name="preferenceTheme">@style/Volt.PreferenceTheme</item>
+    <item name="android:windowAnimationStyle">@style/Volt.Motion.Screen</item>
   </style>
 </resources>

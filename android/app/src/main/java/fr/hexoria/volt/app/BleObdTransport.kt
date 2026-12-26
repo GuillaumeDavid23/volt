@@ -234,7 +234,8 @@ class BleObdTransport(
             if (left <= 0) throw ObdTimeoutException("No ELM327 prompt after $command")
             val packet = session.incoming.poll(left, TimeUnit.NANOSECONDS) ?: continue
             if (packet === LINK_DOWN) throw IOException("BLE link lost")
-            val text = String(packet, Charsets.US_ASCII)
+            // The ELM327 may insert null bytes, to be ignored (data sheet).
+            val text = String(packet, Charsets.US_ASCII).replace("\u0000", "")
             val prompt = text.indexOf('>')
             if (prompt >= 0) {
                 out.append(text, 0, prompt)

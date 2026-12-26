@@ -41,6 +41,7 @@ import fr.hexoria.volt.ev.testers.TesterCode
 import fr.hexoria.volt.ev.testers.TesterMission
 import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.TesterReply
+import fr.hexoria.volt.ev.testers.UsernameRules
 import java.text.DateFormat
 import java.util.Date
 
@@ -77,6 +78,7 @@ class VoltTesterActivity : VoltToolbarActivity() {
 class VoltTesterFragment : Fragment() {
     internal enum class Page(val id: Int) {
         JOIN(R.id.volt_testers_join),
+        CODE(R.id.volt_profile_code_page),
         SHARE(R.id.volt_testers_share),
         START(R.id.volt_testers_start),
         HOME(R.id.volt_testers_home),
@@ -89,7 +91,9 @@ class VoltTesterFragment : Fragment() {
 
     private lateinit var store: TesterStore
     private lateinit var page: Page
+    private lateinit var name: UsernameField
     private val transfer by lazy { ViewModelProvider(this)[Transfer::class.java] }
+    private val recovery by lazy { ViewModelProvider(this)[RecoveryCodePage.Shown::class.java] }
 
     /** « My sharing » opened from the tester's page goes back to it. */
     private val back = object : OnBackPressedCallback(false) {
@@ -110,22 +114,39 @@ class VoltTesterFragment : Fragment() {
         val ctx = requireContext()
         store = TesterStore(ctx)
         bindJoin(view)
+        RecoveryCodePage.bind(view, recovery) { show(view, afterName()) }
         bindShare(view)
         bindStart(view)
         bindHome(view)
-        page = when {
-            VoltTesters.leaving(ctx) -> Page.HOME
-            onlyShare && VoltTesters.active(ctx) -> Page.SHARE
-            store.user?.suspension != null -> Page.HOME
-            !store.accessEnded && !VoltTesters.tester(ctx) -> Page.JOIN
-            !store.welcomed || TelemetryPrefs(ctx).levelsOutdated -> Page.SHARE
-            else -> Page.HOME
-        }
-        savedInstanceState?.getString(KEY_PAGE)?.let { page = Page.valueOf(it) }
+        page = firstPage(ctx)
+        // The code does not outlive the process: there is then nothing to show.
+        savedInstanceState?.getString(KEY_PAGE)?.let(Page::valueOf)?.takeIf { it != Page.CODE }?.let { page = it }
+        if (recovery.code != null) page = Page.CODE
         if (savedInstanceState == null && !VoltTesters.leaving(ctx)) readLink(view)
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
         transfer.code.observe(viewLifecycleOwner) { it?.let(::showTransfer) }
         show(view, page)
+        // Asked before a rotation, the answer comes to the next screen: this code is given once.
+        recovery.given.observe(viewLifecycleOwner) { if (it != null && page != Page.CODE) show(view, Page.CODE) }
+    }
+
+    private fun firstPage(ctx: Context) = when {
+        VoltTesters.leaving(ctx) || store.accessEnded -> Page.HOME
+        onlyShare && VoltTesters.active(ctx) -> Page.SHARE
+        store.user?.suspension != null -> Page.HOME
+        !VoltTesters.tester(ctx) || VoltTesters.nameless(ctx) -> Page.JOIN
+        !store.welcomed || TelemetryPrefs(ctx).levelsOutdated -> Page.SHARE
+        else -> Page.HOME
+    }
+
+    /** Sharing first for whoever has just joined; a tester of an earlier version only had a name to choose. */
+    private fun afterName() = when {
+        !VoltTesters.tester(requireContext()) -> Page.JOIN
+
+        // the name was taken, the invitation refused
+        store.welcomed -> Page.HOME
+
+        else -> Page.SHARE
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -154,6 +175,8 @@ class VoltTesterFragment : Fragment() {
         fillOldRequest(view)
         when (p) {
             Page.JOIN -> fillJoin(view)
+
+            Page.CODE -> RecoveryCodePage.fill(view, recovery)
 
             Page.SHARE -> fillShare(view)
 
@@ -188,14 +211,21 @@ class VoltTesterFragment : Fragment() {
     private fun fillJoin(view: View) {
         // The profile already says who it is.
         val known = VoltTesters.active(view.context)
-        listOf(
-            R.id.volt_testers_name_box,
-            R.id.volt_testers_email_box,
-            R.id.volt_testers_age,
-            R.id.volt_testers_profile,
-        ).forEach { view.findViewById<View>(it).isVisible = !known }
+        fun show(shown: Boolean, vararg ids: Int) = ids.forEach { view.findViewById<View>(it).isVisible = shown }
+        show(!known, R.id.volt_testers_email_label, R.id.volt_testers_email_box)
+        show(!known, R.id.volt_testers_age, R.id.volt_testers_profile)
+        show(!VoltProfiles.named(view.context), R.id.volt_testers_name_label, R.id.volt_testers_name_box)
+        // A tester of a version that did not ask for a name: only the name is missing.
+        val naming = VoltTesters.nameless(view.context)
+        show(!naming, R.id.volt_testers_code_label, R.id.volt_testers_code_box)
+        view.findViewById<TextView>(R.id.volt_testers_join_title)
+            .setText(if (naming) R.string.volt_profile_name_title else R.string.volt_testers_join_title)
+        view.findViewById<TextView>(R.id.volt_testers_join_intro)
+            .setText(if (naming) R.string.volt_profile_name_intro else R.string.volt_testers_join_intro)
         // Whoever came by the link has the code: nothing to explain.
-        view.findViewById<View>(R.id.volt_testers_join_what).isVisible = value(view, R.id.volt_testers_code).isEmpty()
+        view.findViewById<View>(R.id.volt_testers_join_what).isVisible =
+            !naming && value(view, R.id.volt_testers_code).isEmpty()
+        if (view.findViewById<View>(R.id.volt_testers_enter).isEnabled) busy(view, false)
     }
 
     /** The invitation link opened the app: the code is filled in, joining stays the tester's decision. */
@@ -209,12 +239,9 @@ class VoltTesterFragment : Fragment() {
             return
         }
         // The page's button cannot put a fragment in its link: it gives the code beside it.
-        val code = TesterCode.fromLink(
-            link.scheme,
-            link.host,
-            link.path,
-            link.encodedFragment ?: a.intent.getStringExtra("code"),
-        )
+        val given = link.encodedFragment ?: a.intent.getStringExtra("code")
+        val code = TesterCode.fromLink(link.scheme, link.host, link.path, given)
+        if (code != null) store.departments = TesterCode.departments(given)
         if (code == null) error(view, R.string.volt_testers_error_code) else text(view, R.id.volt_testers_code, code)
         page = Page.JOIN
     }
@@ -224,6 +251,12 @@ class VoltTesterFragment : Fragment() {
     }
 
     private fun bindJoin(view: View) {
+        name = UsernameField(
+            view.findViewById(R.id.volt_testers_name_box),
+            view.findViewById(R.id.volt_testers_name),
+            R.string.volt_testers_name_help,
+            R.string.volt_testers_name_taken,
+        )
         view.findViewById<View>(R.id.volt_testers_enter).setOnClickListener { join(view) }
         view.findViewById<View>(R.id.volt_testers_profile).setOnClickListener {
             startActivity(VoltProfileActivity.intent(it.context))
@@ -238,36 +271,58 @@ class VoltTesterFragment : Fragment() {
     private fun value(view: View, id: Int) = view.findViewById<TextView>(id).text.toString().trim()
 
     private fun join(view: View) {
+        val app = requireContext().applicationContext
+        val naming = VoltTesters.nameless(app)
         val code = TesterCode.normalize(value(view, R.id.volt_testers_code))
-        val name = value(view, R.id.volt_testers_name)
+        // The whole link pasted in the field names the maps too.
+        TesterCode.departments(value(view, R.id.volt_testers_code)).ifEmpty { null }?.let { store.departments = it }
+        // Empty, the server says whether it is needed: a code for changing phones finds the name of its owner.
+        val typed = name.typed.takeIf { !VoltProfiles.named(app) }.orEmpty()
         val email = value(view, R.id.volt_testers_email)
-        fieldError(view, R.id.volt_testers_code_box, R.string.volt_testers_error_code.takeIf { code == null })
+        name.settle()
+        fieldError(
+            view,
+            R.id.volt_testers_code_box,
+            R.string.volt_testers_error_code.takeIf { code == null && !naming },
+        )
         error(view, null)
-        if (code == null) return
-        val known = VoltTesters.active(requireContext())
+        if (code == null && !naming) return
+        if ((typed.isNotEmpty() || naming) && !UsernameRules.wellFormed(typed)) return name.say("bad_username")
+        val known = VoltTesters.active(app)
         val age15 = view.findViewById<CompoundButton>(R.id.volt_testers_age).isChecked
         if (!known && !age15) {
             error(view, R.string.volt_testers_error_age)
             return
         }
-        val app = requireContext().applicationContext
         busy(view, true)
         VoltTesters.background({
-            if (known) VoltTesters.join(app, code) else VoltTesters.enroll(app, code, name, email, age15)
-        }) { reply ->
-            val v = this.view ?: return@background
-            busy(v, false)
-            when (reply) {
-                is TesterReply.Ok -> show(v, Page.SHARE)
-                is TesterReply.Refused -> error(v, refusal(reply.error))
-                TesterReply.Unreachable -> error(v, R.string.volt_testers_error_network)
-            }
+            if (known) VoltProfiles.enter(app, typed, code) else VoltProfiles.enroll(app, code!!, typed, email, age15)
+        }) { answer ->
+            answer.recoveryCode?.let { recovery.code = it }
+            this.view?.let { entered(it, answer.reply) }
+        }
+    }
+
+    private fun entered(view: View, reply: TesterReply) {
+        busy(view, false)
+        when {
+            reply is TesterReply.Refused && reply.error in UsernameField.ERRORS -> name.say(reply.error)
+
+            reply is TesterReply.Refused -> error(view, refusal(reply.error))
+
+            reply == TesterReply.Unreachable -> error(view, R.string.volt_testers_error_network)
+
+            // A server of an earlier version let someone in without a name.
+            VoltTesters.nameless(view.context) -> show(view, Page.JOIN)
+
+            else -> show(view, if (recovery.code != null) Page.CODE else afterName())
         }
     }
 
     private fun busy(view: View, busy: Boolean) = view.findViewById<TextView>(R.id.volt_testers_enter).run {
         isEnabled = !busy
-        setText(if (busy) R.string.volt_testers_joining else R.string.volt_testers_join)
+        val label = if (VoltTesters.nameless(context)) R.string.volt_profile_save else R.string.volt_testers_join
+        setText(if (busy) R.string.volt_testers_joining else label)
     }
 
     private fun fieldError(view: View, id: Int, text: Int?) {
@@ -310,6 +365,10 @@ class VoltTesterFragment : Fragment() {
     private fun bindShare(view: View) {
         SWITCHES.values.forEach { id ->
             view.findViewById<CompoundButton>(id).setOnCheckedChangeListener { _, _ -> saveLabel(view) }
+        }
+        view.findViewById<View>(R.id.volt_share_more).setOnClickListener {
+            it.isVisible = false
+            view.findViewById<View>(R.id.volt_share_detail).isVisible = true
         }
         // The kept trips come from the energy level: one cannot be on without the other.
         val energy = view.findViewById<CompoundButton>(R.id.volt_share_energy)
@@ -426,7 +485,7 @@ class VoltTesterFragment : Fragment() {
             R.drawable.ic_volt_set_privacy,
             R.string.volt_testers_export,
             R.string.volt_testers_export_text,
-        ) { VoltDataExport.share(this) }
+        ) { VoltDataExport.share(this, ::fillAgain) }
         row(
             view.findViewById(R.id.volt_home_erase_telemetry),
             R.drawable.ic_volt_p2ui_close,
@@ -451,6 +510,8 @@ class VoltTesterFragment : Fragment() {
                 }
             }
         }
+        listOf(R.id.volt_home_erase_telemetry, R.id.volt_home_quit, R.id.volt_home_leave)
+            .forEach { erasing(view.findViewById(it)) }
     }
 
     /** Leaving alone exists only for who has a profile to keep; else the last row says that everything goes. */
@@ -461,7 +522,7 @@ class VoltTesterFragment : Fragment() {
         val title = if (named) R.string.volt_testers_delete_profile else R.string.volt_testers_leave
         val text = if (named) R.string.volt_testers_delete_profile_text else R.string.volt_testers_leave_text
         view.findViewById<View>(R.id.volt_home_leave).run {
-            fillRow(this, R.drawable.ic_volt_p2ui_close, getString(title), "")
+            findViewById<TextView>(android.R.id.title).setText(title)
             findViewById<View>(android.R.id.summary).isVisible = false
             setOnClickListener { confirm(title, text) { leave() } }
         }
@@ -542,6 +603,11 @@ class VoltTesterFragment : Fragment() {
         val waiting = store.withdrawals
         view.findViewById<View>(R.id.volt_home_ended).isVisible = ended || waiting.isNotEmpty()
         view.findViewById<View>(R.id.volt_home_rejoin).isVisible = ended
+        // Without an access the server gives nothing back: the last row leads to the page that asks for it.
+        listOf(R.id.volt_home_mine_title, R.id.volt_home_mine, R.id.volt_home_export).forEach {
+            view.findViewById<View>(it).isVisible = !ended
+        }
+        if (ended) view.findViewById<View>(R.id.volt_home_mine_empty).isVisible = false
         val text = when {
             ended && waiting.isNotEmpty() -> R.string.volt_withdraw_unknown
             ended -> R.string.volt_testers_ended
@@ -607,7 +673,7 @@ class VoltTesterFragment : Fragment() {
             if (ok) store.answeredMissions += m.id
             Toast.makeText(
                 app,
-                if (ok) R.string.volt_testers_mission_thanks else R.string.volt_testers_failed,
+                if (ok) R.string.volt_testers_mission_thanks else VoltTesters.failure(app, reply),
                 Toast.LENGTH_SHORT,
             ).show()
             this.view?.takeIf { page == Page.HOME }?.let(::fillHome)
@@ -631,7 +697,7 @@ class VoltTesterFragment : Fragment() {
     /** Null: the server did not answer. */
     internal fun fillReports(view: View, reports: List<SentReport>?) {
         view.findViewById<TextView>(R.id.volt_home_mine_empty).run {
-            isVisible = reports.isNullOrEmpty()
+            isVisible = reports.isNullOrEmpty() && !store.accessEnded
             setText(if (reports == null) R.string.volt_testers_mine_offline else R.string.volt_testers_mine_none)
         }
         val box = view.findViewById<LinearLayout>(R.id.volt_home_mine)
@@ -649,9 +715,10 @@ class VoltTesterFragment : Fragment() {
             }
             card.findViewById<View>(R.id.volt_mine_delete).setOnClickListener {
                 confirm(R.string.volt_testers_mine_delete_title, R.string.volt_testers_mine_delete_text) { app ->
-                    VoltTesters.background({ VoltTesters.eraseReport(app, r.id) }) { erased ->
+                    VoltTesters.background({ VoltTesters.eraseReport(app, r.id) }) { reply ->
+                        val erased = reply is TesterReply.Ok
                         // Unlike the data of the whole phone, one report is not asked for again by itself.
-                        finished(app, erased, R.string.volt_testers_mine_deleted, R.string.volt_testers_failed)
+                        finished(app, erased, R.string.volt_testers_mine_deleted, VoltTesters.failure(app, reply))
                         this.view?.takeIf { erased && page == Page.HOME }?.let(::refresh)
                     }
                 }
@@ -673,8 +740,15 @@ class VoltTesterFragment : Fragment() {
         val model = transfer // this screen may be another one when the answer comes
         VoltTesters.background({ VoltTesters.call(app) { login, key -> transfer(login, key) } }) { reply ->
             val code = ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.get("code") as? String
-            if (code != null) model.code.value = code else toast(R.string.volt_testers_failed)
+            if (code != null) return@background model.code.setValue(code)
+            toast(VoltTesters.failure(app, reply))
+            fillAgain()
         }
+    }
+
+    /** A refusal may have ended the access. */
+    private fun fillAgain() {
+        view?.takeIf { page == Page.HOME }?.let(::fillHome)
     }
 
     private fun showTransfer(code: String) {

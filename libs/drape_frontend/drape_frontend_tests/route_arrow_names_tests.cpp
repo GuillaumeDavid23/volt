@@ -16,9 +16,9 @@ namespace route_arrow_names_tests
 class TestHandle : public dp::OverlayHandle
 {
 public:
-  TestHandle(uint32_t id, m2::RectD const & rect, bool isLineText)
-    : OverlayHandle(dp::OverlayID(FeatureID({}, id)), dp::Center, id /* priority */, 1 /* minVisibleScale */,
-                    false /* isBillboard */)
+  TestHandle(uint32_t id, m2::RectD const & rect, bool isLineText, kml::MarkId markId = kml::kInvalidMarkId)
+    : OverlayHandle(dp::OverlayID(FeatureID({}, id), markId, {}, 0 /* index */), dp::Center, id /* priority */,
+                    1 /* minVisibleScale */, false /* isBillboard */)
     , m_rect(rect)
     , m_isLineText(isLineText)
   {}
@@ -42,13 +42,14 @@ private:
   bool const m_isLineText;
 };
 
-bool IsShown(TestHandle & handle, std::vector<m2::RectF> obstacles)
+bool IsShown(TestHandle & handle, std::vector<m2::RectF> obstacles, std::vector<m2::RectF> const & controls = {})
 {
   ScreenBase screen;
   screen.OnSize(0, 0, 1000, 1000);
 
   dp::OverlayTree tree(1.0 /* visualScale */);
   tree.SetObstacles(std::move(obstacles));
+  tree.SetScreenObstacles(controls);
   tree.StartOverlayPlacing(screen, 17);
   tree.Add(make_ref(&handle));
   tree.EndOverlayPlacing();
@@ -71,6 +72,23 @@ UNIT_TEST(RouteArrow_IsNotCoveredByStreetName)
   icon.SetAvoidsObstacles(true);
   TEST(!IsShown(icon, {m2::RectF(190, 190, 210, 210)}), ("Traffic lights leave the arrow"));
   TEST(IsShown(icon, {m2::RectF(500, 500, 520, 520)}), ("Traffic lights stay beside the arrow"));
+}
+
+UNIT_TEST(ScreenObstacles_OnlyUserMarksUnderTheControls)
+{
+  m2::RectD const rect(100, 100, 300, 300);
+  std::vector<m2::RectF> const button = {m2::RectF(190, 190, 210, 210)};
+  std::vector<m2::RectF> const farButton = {m2::RectF(500, 500, 520, 520)};
+
+  TestHandle street(1, rect, true /* isLineText */);
+  TestHandle town(2, rect, false /* isLineText */);
+  TestHandle flag(3, rect, false /* isLineText */, 7 /* markId */);
+  TEST(!IsShown(street, {}, button), ());
+  TEST(!IsShown(town, {}, button), ());
+  TEST(IsShown(flag, {}, button), ("The destination and the search results stay"));
+  TEST(IsShown(street, {}, farButton), ());
+  TEST(IsShown(town, {}, farButton), ());
+  TEST(IsShown(town, button, farButton), ("The maneuver arrow does not hide the names of places"));
 }
 
 UNIT_TEST(RouteArrow_PixelRectsFollowTheArrow)

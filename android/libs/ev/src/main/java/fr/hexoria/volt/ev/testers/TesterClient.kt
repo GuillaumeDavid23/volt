@@ -8,12 +8,20 @@ import java.net.URL
 
 /** Calls to the tester server (tools/volt/testers). Blocking: background thread only. */
 class TesterClient(private val base: String = BASE, private val basic: (String) -> String) {
-    /** [age15]: the person ticked that they are at least fifteen. Without it a new user is refused, `age_required`. */
-    fun enroll(code: String, name: String, email: String?, age15: Boolean, phone: Installation) = call(
+    /**
+     * [age15]: the person ticked that they are at least fifteen. Without it a new user is refused, `age_required`; and
+     * without a [username] nobody has, `username_required` or `taken`. A code for changing phones needs neither.
+     */
+    fun enroll(code: String, username: String, email: String?, age15: Boolean, phone: Installation) = call(
         "POST",
         "enroll",
         null,
-        phone.json("code" to code, "name" to name, "email" to email?.ifBlank { null }, "age_15" to age15),
+        phone.json(
+            "code" to code,
+            "username" to username.ifBlank { null },
+            "email" to email?.ifBlank { null },
+            "age_15" to age15,
+        ),
     )
 
     /** Says which version runs and reads the profile. */

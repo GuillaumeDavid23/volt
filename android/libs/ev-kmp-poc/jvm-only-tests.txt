@@ -1,5 +1,6 @@
 fr/hexoria/volt/ev/IrveCsvTest.kt
 fr/hexoria/volt/ev/IrvePackUpdateTest.kt
+fr/hexoria/volt/ev/SavedDataTest.kt
 fr/hexoria/volt/ev/TelemetryContractTest.kt
 fr/hexoria/volt/ev/diagnostics/ExitRecordsTest.kt
 fr/hexoria/volt/ev/diagnostics/NativeDiagnosticsTest.kt
@@ -16,6 +17,7 @@ fr/hexoria/volt/ev/obd/ObdRealJournalTest.kt
 fr/hexoria/volt/ev/obd/ObdRobustnessTest.kt
 fr/hexoria/volt/ev/obd/StandardObdTest.kt
 fr/hexoria/volt/ev/packs/Ed25519Test.kt
+fr/hexoria/volt/ev/packs/OfflineTest.kt
 fr/hexoria/volt/ev/search/OnlineSearchTest.kt
 fr/hexoria/volt/ev/telemetry/ConsentLevelsTest.kt
 fr/hexoria/volt/ev/telemetry/CrashReportSenderTest.kt
@@ -23,7 +25,9 @@ fr/hexoria/volt/ev/telemetry/CrashReportsAndJournalTest.kt
 fr/hexoria/volt/ev/telemetry/CrashSendOutcomeTest.kt
 fr/hexoria/volt/ev/telemetry/EnergyTripTelemetryTest.kt
 fr/hexoria/volt/ev/telemetry/PersistentQueueTest.kt
+fr/hexoria/volt/ev/telemetry/TelemetryServerTest.kt
 fr/hexoria/volt/ev/telemetry/TelemetryUploaderTest.kt
+fr/hexoria/volt/ev/telemetry/TesterFailuresServerTest.kt
 fr/hexoria/volt/ev/telemetry/VoltTelemetryTest.kt
 fr/hexoria/volt/ev/testers/TesterServerTest.kt
 fr/hexoria/volt/ev/traffic/Datex2ParserTest.kt
@@ -38,3 +42,6 @@ fr/hexoria/volt/ev/update/UpdateInviteTest.kt
 fr/hexoria/volt/ev/voice/VoiceTest.kt
 fr/hexoria/volt/ev/voice/natural/NaturalGeneratorTest.kt
 fr/hexoria/volt/ev/voice/natural/UnigramTokenizerTest.kt
+fr/hexoria/volt/ev/search/StreetOrTownTest.kt
+fr/hexoria/volt/ev/routing/AvoidAreasFileTest.kt
+fr/hexoria/volt/ev/traffic/ClosureAvoidanceTest.kt

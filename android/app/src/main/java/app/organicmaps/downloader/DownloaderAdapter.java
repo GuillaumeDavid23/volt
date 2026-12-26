@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.location.Location;
+import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -16,6 +17,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.os.BundleCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.MwmActivity;
@@ -40,7 +42,13 @@ import java.util.Stack;
 class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolderWrapper>
 {
   private static final int TYPE_COUNTRY = 0;
-  private static final int TYPE_HEADER = 1;
+  static final int TYPE_HEADER = 1;
+
+  private static final String KEY_PATH = "path";
+  private static final String KEY_ID = "id";
+  private static final String KEY_MY_MAPS = "my_maps";
+  private static final String KEY_POSITION = "position";
+  private static final String KEY_OFFSET = "offset";
 
   private static final String DOWNLOADER_MENU_ID = "DOWNLOADER_BOTTOM_SHEET";
 
@@ -702,6 +710,36 @@ class DownloaderAdapter extends RecyclerView.Adapter<DownloaderAdapter.ViewHolde
     else
       refreshData();
     mFragment.update();
+  }
+
+  /** The open folder, for the same screen made again (day/night, rotation). */
+  void saveFolder(@NonNull Bundle state)
+  {
+    final ArrayList<Bundle> path = new ArrayList<>();
+    for (PathEntry entry : mPath)
+    {
+      final Bundle level = new Bundle();
+      level.putString(KEY_ID, entry.item.id);
+      level.putBoolean(KEY_MY_MAPS, entry.myMapsMode);
+      level.putInt(KEY_POSITION, entry.topPosition);
+      level.putInt(KEY_OFFSET, entry.topOffset);
+      path.add(level);
+    }
+    state.putParcelableArrayList(KEY_PATH, path);
+    state.putBoolean(KEY_MY_MAPS, mMyMapsMode);
+  }
+
+  void restoreFolder(@NonNull Bundle state)
+  {
+    final ArrayList<Bundle> path = BundleCompat.getParcelableArrayList(state, KEY_PATH, Bundle.class);
+    if (path == null)
+      return;
+    mPath.clear();
+    for (Bundle level : path)
+      mPath.push(new PathEntry(CountryItem.fill(level.getString(KEY_ID)), level.getBoolean(KEY_MY_MAPS),
+                               level.getInt(KEY_POSITION), level.getInt(KEY_OFFSET)));
+    mMyMapsMode = state.getBoolean(KEY_MY_MAPS);
+    mBackPressedCallback.setEnabled(canGoUpwards());
   }
 
   boolean canGoUpwards()

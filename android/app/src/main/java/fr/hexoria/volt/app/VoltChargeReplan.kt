@@ -28,15 +28,16 @@ import kotlin.math.roundToInt
 
 /**
  * After a charge, once the driver confirmed the level (typed, or preset from an OBD2 measure): re-plans the rest of the
- * route (A3-4). The car is stopped, so a dialog is fine. The driver's route is kept unless they accept a change;
- * changing stops during guidance returns to the route preview, as any stop change does in VoltNav.
+ * route (A3-4). The car is stopped, so a dialog is fine. The driver's route is kept unless they accept a change.
+ * Changing stops during guidance goes through the route preview, as any stop change does in VoltNav: the guidance they
+ * did not ask to leave starts again by itself once the new route is ready ([VoltGuidanceReturn]).
  */
 object VoltChargeReplan {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
     /** Planned charging stops still ahead, as found on the route. */
-    private class Context(val trip: Trip, val planned: List<StationOnRoute>)
+    private class Context(val trip: Trip, val planned: List<StationOnRoute>, val wayBackPercent: Double?)
 
     /** What an answer is about: the vehicle and the points of the route, in their order. */
     private data class Trip(val vehicleId: String?, val points: List<Triple<RouteMarkType, Double, Double>>)
@@ -51,6 +52,7 @@ object VoltChargeReplan {
     private class Pending(val soc: Int, val trip: Trip) {
         var result: Replan? = null
         var planned: List<StationOnRoute> = emptyList()
+        var wayBackPercent: Double? = null
         var screen: Screen? = null
     }
 
@@ -92,7 +94,7 @@ object VoltChargeReplan {
         }
         // Another trip, other stops or another vehicle meanwhile: the answer is not about this one.
         if (tripNow(screen.activity) != check.trip) return answered(screen.onDone)()
-        val context = Context(check.trip, check.planned)
+        val context = Context(check.trip, check.planned, check.wayBackPercent)
         screen.dialog =
             show(screen.activity, check.soc, result, context, answered(screen.onDone), answered(screen.onChargeMore))
     }
@@ -113,14 +115,16 @@ object VoltChargeReplan {
         val stops = Framework.nativeGetRoutePoints()
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
             .filter { VoltAutoStops.isChargingStop(it) }
-            .map { it.mLat to it.mLon }
+            .map { ChargeReplanner.RouteStop(it.mLat, it.mLon, VoltAutoStops.chargeEntry(it)?.stationId) }
         val profile = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.planningEstimator()
         val prefs = VoltChargeTariffs.plannerPrefs(activity)
         val wished = VoltDestinationCharge.onRoute(prefs)
         val usual = VoltDestinationCharge.whileDriving(prefs)
         val excluded = VoltDriverChoices.choices.excluded.toSet()
+        val wayBack = VoltDestinationCharge.wayBackPercent(activity, corridor, socPercent)
         val check = Pending(socPercent.roundToInt(), tripNow(activity))
+        check.wayBackPercent = wayBack
         pending = check
         attach(check, Screen(activity, onDone, onChargeMore))
         worker.execute {
@@ -135,15 +139,34 @@ object VoltChargeReplan {
                 excluded,
                 wished,
                 usual,
+                wayBack,
             )
             val result = checked(ChargeReplanner(EVRoutePlanner(profile, estimator)), trip)
+            // The route stays as it is until the driver says otherwise: its levels are those of the new start.
+            val kept = if (result is Replan.OnTrack) {
+                ChargeReplanner.Kept(result.stops, result.arrivalSocPercent)
+            } else {
+                ChargeReplanner.kept(trip, profile, estimator)
+            }
             main.post {
                 if (pending !== check) return@post
+                if (tripNow(activity) == check.trip) follow(kept.stops, kept.arrivalSocPercent)
                 check.planned = planned
                 check.result = result
                 deliver(check)
             }
         }
+    }
+
+    /** The panel and the charging screen go on with [stops] and [arrivalPercent]. */
+    private fun follow(stops: List<ChargeStop>, arrivalPercent: Double) {
+        val marks = Framework.nativeGetRoutePoints()
+            .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
+        for (stop in stops) {
+            marks.firstOrNull { ChargeReplanner.isAt(it.mLat, it.mLon, stop.stationOnRoute) }
+                ?.let { VoltAutoStops.afterCharge(it, stop) }
+        }
+        VoltEnRouteCharge.afterCharge(arrivalPercent)
     }
 
     /** Worker: the new stops with the router's answer on how to reach them, chosen again when one cannot be. */
@@ -177,37 +200,31 @@ object VoltChargeReplan {
             is Replan.OnTrack -> {
                 // New targets for the stops ahead: the charging screen and the trip cost use them.
                 result.stops.forEach { VoltStopObjects.of(activity, it) }
-                dialog.setMessage(onTrack(activity, soc, result))
+                val text = onTrack(activity, soc, result)
+                dialog.setMessage(withWayBack(activity, text, result.forWayBack, result, context))
                     .setPositiveButton(R.string.volt_replan_ok) { _, _ -> onDone() }
             }
 
-            is Replan.FewerStops ->
-                dialog
-                    .setMessage(
-                        activity.getString(
-                            R.string.volt_replan_fewer,
-                            soc,
-                            result.skipped.joinToString(", ") { name(it) },
-                            arrival,
-                        ),
-                    )
+            is Replan.FewerStops -> {
+                val skipped = result.skipped.joinToString(", ") { name(activity, it) }
+                val text = activity.getString(R.string.volt_replan_fewer, soc, skipped, arrival)
+                dialog.setMessage(withWayBack(activity, text, result.forWayBack, result, context))
                     .setPositiveButton(R.string.volt_replan_remove) { _, _ ->
+                        follow(result.kept, result.arrivalSocPercent)
                         change(activity, context.trip, result.skipped, emptyList())
                         onDone()
                     }
                     .setNegativeButton(R.string.volt_replan_keep) { _, _ -> onDone() }
+            }
 
             is Replan.NewStops -> {
                 val plannedIds = context.planned.map { it.station.id }.toSet()
                 val added = result.plan.stops.filter { it.stationOnRoute.station.id !in plannedIds }
-                dialog.setMessage(
-                    activity.getString(
-                        R.string.volt_replan_new,
-                        soc,
-                        result.plan.stops.joinToString(", ") { name(it.stationOnRoute) },
-                        arrival,
-                    ),
-                ).setPositiveButton(R.string.volt_replan_update) { _, _ ->
+                val stops = result.plan.stops.joinToString(", ") { name(activity, it.stationOnRoute) }
+                val text = activity.getString(R.string.volt_replan_new, soc, stops, arrival)
+                val message = withWayBack(activity, text, false, result, context)
+                dialog.setMessage(message).setPositiveButton(R.string.volt_replan_update) { _, _ ->
+                    follow(result.plan.stops, result.arrivalSocPercent)
                     change(activity, context.trip, result.replaced, added)
                     onDone()
                 }.setNegativeButton(R.string.volt_replan_keep) { _, _ -> onDone() }
@@ -228,19 +245,37 @@ object VoltChargeReplan {
         return activity.getString(
             R.string.volt_replan_next,
             soc,
-            name(next.stationOnRoute),
+            name(activity, next.stationOnRoute),
             next.arrivalSocPercent.roundToInt(),
             next.departureSocPercent.roundToInt(),
             arrival,
         )
     }
 
-    private fun name(s: StationOnRoute) = ChargerNames.readable(s.station) ?: s.station.name
+    /** [text], then why a stop is kept for the way back, or that the way back will need a charge. */
+    private fun withWayBack(
+        activity: Activity,
+        text: String,
+        kept: Boolean,
+        result: Replan,
+        context: Context,
+    ): String {
+        val short = context.wayBackPercent?.let { (result.arrivalSocPercent ?: 0.0) < it - ROUNDING_POINTS } == true
+        return listOfNotNull(
+            text,
+            activity.getString(R.string.volt_replan_way_back_kept).takeIf { kept },
+            activity.getString(R.string.volt_replan_way_back_short).takeIf { short },
+        ).joinToString("\n\n")
+    }
+
+    private fun name(activity: Activity, s: StationOnRoute): String =
+        ChargerNames.readable(s.station) ?: activity.getString(R.string.volt_charger_generic_name)
 
     /** Takes [remove] off the route and adds [add], with one rebuild at the end. */
     private fun change(activity: Activity, trip: Trip, remove: List<StationOnRoute>, add: List<ChargeStop>) {
         if (tripNow(activity) != trip) return
         val controller = RoutingController.get()
+        val guided = controller.isNavigating
         val indexes = Framework.nativeGetRoutePoints()
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
             .filter { p -> remove.any { ChargeReplanner.isAt(p.mLat, p.mLon, it) } }
@@ -270,9 +305,12 @@ object VoltChargeReplan {
             }
             controller.addStop(objects.last())
         }
-        Toast.makeText(activity, R.string.volt_replan_applied, Toast.LENGTH_LONG).show()
+        if (guided) VoltGuidanceReturn.whenReady(activity.applicationContext)
+        val told = if (guided) R.string.volt_replan_resuming else R.string.volt_replan_applied
+        Toast.makeText(activity, told, Toast.LENGTH_LONG).show()
     }
 
     private const val M_PER_KM = 1000.0
     private const val MAX_ACCESS_CHECKS = 3
+    private const val ROUNDING_POINTS = 1.0
 }

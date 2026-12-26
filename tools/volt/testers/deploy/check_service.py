@@ -49,7 +49,7 @@ def me(method, path, body=None):
 invite = os.environ.get("INVITE")
 install = str(uuid.uuid4())
 who = {"install_id": install, "email": MAIL, "platform": "android", "version_code": 1}
-who.update({"code": invite, "name": MARK} if invite else {"username": MARK})
+who.update({"username": MARK, **({"code": invite} if invite else {})})
 door = TESTERS + ("/enroll" if invite else "/profile")
 s, r = call("POST", door, who)
 ok("refused without the age box", r.get("error") == "age_required", (s, r.get("error")))
@@ -62,9 +62,7 @@ key = "Basic " + base64.b64encode(("%s:%s" % (e["device"], e["key"])).encode()).
 try:
     recovery = e.get("recovery_code")
     if invite:
-        s, p = me("POST", "/profile", {"username": MARK})
-        recovery = p.get("recovery_code")
-        ok("an invited tester takes a user name", s == 200 and p["username"] == MARK, (s, p.get("error")))
+        ok("an invited tester has a user name", e["username"] == MARK, e.get("username"))
         note = {"id": str(uuid.uuid4()), "category": "suggestion", "comment": NOTE, "t": int(time.time() * 1000)}
         s, r = call("POST", TESTERS + "/reports", note, key)
         ok("report refused without its own agreement", r.get("error") == "consent_required", (s, r.get("error")))

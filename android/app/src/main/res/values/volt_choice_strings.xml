@@ -10,7 +10,7 @@
   </string-array>
   <string name="volt_choice_preferred">Preferred networks</string>
   <string name="volt_choice_avoided">Networks to avoid</string>
-  <string name="volt_choice_none">none</string>
+  <string name="volt_choice_none">None</string>
   <string name="volt_choice_network_prices">Your prices by network (subscription or negotiated price, €/⁠kWh)</string>
   <string name="volt_choice_network_prices_hint">Ionity : 0.35</string>
   <string name="volt_choice_max_price">Highest price wanted (€/⁠kWh, optional)</string>

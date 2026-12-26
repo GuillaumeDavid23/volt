@@ -66,6 +66,8 @@ struct ChoiceParams
   double m_maxOverlap = 0.75;
   // A toll-free alternative slower than this ratio of the best toll-free route is not shown.
   double m_maxAltEtaRatio = 1.25;
+  // ...or more than this extra time: a second proposal must stay worth reading (a few minutes for other roads).
+  double m_maxAltExtraS = 15 * 60;
   // A toll route is shown when it saves at least this time...
   double m_minTollGainS = 5 * 60;
   // ...and this share of the toll-free time.

@@ -1,5 +1,8 @@
 package fr.hexoria.volt.ev.telemetry
 
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,6 +80,33 @@ class VoltTelemetryTest {
         VoltTelemetry.crash("main", IllegalStateException("boom"))
         val crash = records(q).single { it.contains("\"type\":\"crash\"") }
         assertTrue(crash.contains("IllegalStateException") && crash.contains("boom"))
+        assertTrue(crash, crash.contains("route_recalc reason=off_route"))
+    }
+
+    /** The writer has taken the last record but not written it yet: the crash waits for it. */
+    @Test
+    fun crashKeepsTheRecordBeingWritten() {
+        val taken = CountDownLatch(1)
+        val written = CountDownLatch(1)
+        val reason = mapOf<String, Any?>("reason" to "off_route")
+        val slow = object : Map<String, Any?> by reason {
+            override val entries: Set<Map.Entry<String, Any?>>
+                get() {
+                    taken.countDown()
+                    written.await(5, TimeUnit.SECONDS)
+                    return reason.entries
+                }
+        }
+        val q = PersistentQueue(tmp.newFolder())
+        VoltTelemetry.start(q, TelemetryConsent(enabled = true), "c", emptyMap()) { now }
+        VoltTelemetry.emit(TelemetryTypes.ROUTE_RECALC, slow)
+        assertTrue(taken.await(5, TimeUnit.SECONDS))
+        thread {
+            Thread.sleep(300)
+            written.countDown()
+        }
+        VoltTelemetry.crash("main", IllegalStateException("boom"))
+        val crash = records(q).single { it.contains("\"type\":\"crash\"") }
         assertTrue(crash, crash.contains("route_recalc reason=off_route"))
     }
 }

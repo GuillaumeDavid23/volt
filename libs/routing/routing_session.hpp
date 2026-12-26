@@ -77,7 +77,8 @@ public:
   bool IsNoFollowing() const;
   bool IsOnRoute() const;
   bool IsFollowing() const;
-  void Reset();
+  /// @param keepTrip VoltNav: another build follows, the variants of the trip stay known if it is for the same one.
+  void Reset(bool keepTrip = false);
 
   void SetState(SessionState state);
 
@@ -127,6 +128,20 @@ public:
                            RemoveRouteCallback const & removeRouteCallback);
   void SetProgressCallback(ProgressCallback const & progressCallback);
   void SetCheckpointCallback(CheckpointCallback const & checkpointCallback);
+  /// VoltNav: once the variants of the car trip (start, destination) are computed, after the ready callback of its
+  /// direct route or of a route through stops the app added: the trip's variants, its direct route first, indices
+  /// stable for the trip. |shown|: they were also appended to the direct route on screen (same indices). Never
+  /// during guidance.
+  using AlternativesReadyCallback = std::function<void(RoutesResult const & tripVariants, bool shown)>;
+  void SetAlternativesReadyCallback(AlternativesReadyCallback callback)
+  {
+    m_alternativesCallback = std::move(callback);
+  }
+  /// The last trip variants (m_activeIdx = the picked one), null before any.
+  std::shared_ptr<RoutesResult const> GetTripVariants() const { return m_tripVariants; }
+  /// Picks a trip variant for the next builds (stops added or not), without building. On the direct route drawn
+  /// with its variants, the same as SwapActiveAlternative.
+  bool SelectTripVariant(size_t idx);
   /// \brief Sets a callback which is called every time when RoutingSession::m_state is changed.
   void SetChangeSessionStateCallback(ChangeSessionStateCallback const & changeSessionStateCallback);
   void SetOnNewTurnCallback(OnNewTurn const & onNewTurn);
@@ -183,6 +198,7 @@ public:
 
 private:
   void AssignRoute(std::shared_ptr<RoutesResult> const & result, RouterResultCode e);
+  void OnAlternatives(std::shared_ptr<RoutesResult> const & alternatives);
   /// Removes route geometry and resets position metrics (m_lastDistance, m_moveAwayCounter).
   /// Retains track reach observations and pending speech across rebuilds.
   void RemoveRoute();
@@ -241,6 +257,9 @@ private:
 
   ReadyCallback m_buildReadyCallback;
   ReadyCallback m_rebuildReadyCallback;
+  AlternativesReadyCallback m_alternativesCallback;
+  std::shared_ptr<RoutesResult> m_tripVariants;
+  bool m_tripVariantsRedrawn = false;
   NeedMoreMapsCallback m_needMoreMapsCallback;
   RemoveRouteCallback m_removeRouteCallback;
   ProgressCallback m_progressCallback;

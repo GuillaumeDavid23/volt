@@ -66,11 +66,26 @@ enum class Outcome
 class TestRouter final : public IRouter
 {
 public:
-  explicit TestRouter(vector<Outcome> outcomes) : m_outcomes(std::move(outcomes)) {}
+  explicit TestRouter(vector<Outcome> outcomes, bool hasDeferred = false)
+    : m_outcomes(std::move(outcomes))
+    , m_hasDeferred(hasDeferred)
+  {}
   string GetName() const override { return "async test"; }
   void ClearState() override {}
   void SetGuides(GuidesTracks &&) override {}
-  void SwapAltRouteToActive() override { ++m_swaps; }
+  void SwapAltRouteToActive(size_t) override { ++m_swaps; }
+  bool HasDeferredAlternatives() const override { return m_hasDeferred; }
+  bool SelectTripVariant(uint64_t, size_t) override { return true; }
+
+  // Blocks until Release().
+  RouterResultCode CalculateAlternatives(RouterDelegate const &, RoutesResult &) override
+  {
+    unique_lock lock(m_mutex);
+    m_started = true;
+    m_cv.notify_all();
+    m_cv.wait(lock, [this] { return m_release; });
+    return RouterResultCode::NoError;
+  }
 
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const &, bool, bool,
                                   RouterDelegate const & delegate, RoutesResult & result) override
@@ -138,6 +153,7 @@ public:
 
 private:
   vector<Outcome> const m_outcomes;
+  bool const m_hasDeferred;
   size_t m_calculations = 0;
   mutex m_mutex;
   condition_variable m_cv;
@@ -183,11 +199,11 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, RouterCallsWhileCalculating)
 
   auto first = Calculate(async);
   auto const oldId = WaitReady(first);
-  TEST(async.SwapAltRouteToActive(oldId), ("Warm the cache with a promotable result."));
+  TEST(async.SwapAltRouteToActive(oldId, 1), ("Warm the cache with a promotable result."));
   auto second = Calculate(async);
   TEST(raw->WaitStarted(), ("Rebuild did not start."));
 
-  TEST(!async.SwapAltRouteToActive(oldId), ("Rebuilding must invalidate an existing cache generation."));
+  TEST(!async.SwapAltRouteToActive(oldId, 1), ("Rebuilding must invalidate an existing cache generation."));
   TEST_EQUAL(raw->m_swaps, 1, ());
   EdgeProj proj;
   TEST(!async.FindClosestProjectionToRoad({1, 2}, {0, 1}, 50, proj), ());
@@ -195,11 +211,41 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, RouterCallsWhileCalculating)
 
   raw->Release();
   auto const newId = WaitReady(second);
-  TEST(!async.SwapAltRouteToActive(oldId), ("The previously delivered result is stale."));
-  TEST(async.SwapAltRouteToActive(newId), ());
+  TEST(!async.SwapAltRouteToActive(oldId, 1), ("The previously delivered result is stale."));
+  TEST(async.SwapAltRouteToActive(newId, 1), ());
   TEST_EQUAL(raw->m_swaps, 2, ());
   async.FindClosestProjectionToRoad({1, 2}, {0, 1}, 50, proj);
   TEST_EQUAL(raw->m_projections, 1, ());
+}
+
+UNIT_CLASS_TEST(AsyncGuiThreadTest, RouterCallsWhileCalculatingAlternatives)
+{
+  auto router = make_unique<TestRouter>(vector{Outcome::Success}, true /* hasDeferred */);
+  auto * raw = router.get();
+  AsyncRouter async(nullptr);
+  auto selected = make_shared<promise<bool>>();
+  auto selectedFuture = selected->get_future();
+  // The app may pick a variant as soon as it receives them.
+  async.SetAlternativesCallback([&async, selected](shared_ptr<RoutesResult> const & result)
+  { selected->set_value(async.SelectTripVariant(result->m_routesId, 1)); });
+  async.SetRouter(std::move(router), nullptr);
+  SCOPE_GUARD(releaseRouter, [raw] { raw->Release(); });
+
+  auto first = Calculate(async);
+  auto const id = WaitReady(first);
+  TEST(raw->WaitStarted(), ("The alternatives did not start."));
+  TEST(!async.SwapAltRouteToActive(id, 1), ("The router still computes the alternatives of this result."));
+  TEST(!async.SelectTripVariant(id, 1), ());
+  EdgeProj proj;
+  TEST(!async.FindClosestProjectionToRoad({1, 2}, {0, 1}, 50, proj), ());
+  TEST_EQUAL(raw->m_swaps, 0, ());
+  TEST_EQUAL(raw->m_projections, 0, ());
+
+  raw->Release();
+  TEST(selectedFuture.wait_for(30s) == future_status::ready, ("The alternatives were not delivered."));
+  TEST(selectedFuture.get(), ("The router must be idle before the delivery."));
+  TEST(async.SwapAltRouteToActive(id, 1), ());
+  TEST_EQUAL(raw->m_swaps, 1, ());
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterFailedCalculation)
@@ -216,10 +262,10 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterFailedCalculation)
   TEST(failure.wait_for(30s) == future_status::ready, ());
   auto const code = failure.get();
   TEST_EQUAL(code, RouterResultCode::RouteNotFound, ());
-  TEST(!async.SwapAltRouteToActive(oldId), ());
+  TEST(!async.SwapAltRouteToActive(oldId, 1), ());
 
   auto recovered = Calculate(async);
-  TEST(async.SwapAltRouteToActive(WaitReady(recovered)), ("A successful build restores promotion."));
+  TEST(async.SwapAltRouteToActive(WaitReady(recovered), 1), ("A successful build restores promotion."));
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterExceptionalCalculation)
@@ -235,11 +281,11 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterExceptionalCalculation)
   TEST(exception.m_future.wait_for(30s) == future_status::ready, ());
   auto const [failedId, code] = exception.m_future.get();
   TEST_EQUAL(code, RouterResultCode::InternalError, ());
-  TEST(!async.SwapAltRouteToActive(oldId), ());
-  TEST(!async.SwapAltRouteToActive(failedId), ("A partially constructed result cannot validate caches."));
+  TEST(!async.SwapAltRouteToActive(oldId, 1), ());
+  TEST(!async.SwapAltRouteToActive(failedId, 1), ("A partially constructed result cannot validate caches."));
   TEST(raw->WaitIdle(async), ());
   auto recovered = Calculate(async);
-  TEST(async.SwapAltRouteToActive(WaitReady(recovered)), ());
+  TEST(async.SwapAltRouteToActive(WaitReady(recovered), 1), ());
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterClearState)
@@ -256,7 +302,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterClearState)
   async.ClearState();
   raw->Release();
   TEST(raw->WaitIdle(async), ());
-  TEST(!async.SwapAltRouteToActive(oldId), ());
+  TEST(!async.SwapAltRouteToActive(oldId, 1), ());
   TEST(cancelled.m_future.wait_for(0s) != future_status::ready, ());
 }
 
@@ -275,8 +321,8 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterSupersededCalculation)
   raw->Release();
   auto const newId = WaitReady(replacement);
   TEST(superseded.m_future.wait_for(0s) != future_status::ready, ());
-  TEST(!async.SwapAltRouteToActive(oldId), ());
-  TEST(async.SwapAltRouteToActive(newId), ());
+  TEST(!async.SwapAltRouteToActive(oldId, 1), ());
+  TEST(async.SwapAltRouteToActive(newId, 1), ());
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTest, QueuedProgressIsDiscardedAfterCancellation)

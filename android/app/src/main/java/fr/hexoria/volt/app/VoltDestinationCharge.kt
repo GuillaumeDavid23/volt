@@ -34,6 +34,7 @@ object VoltDestinationCharge {
     private const val KEY = "stays"
     private const val MAX_STAYS = 60
     private const val SAME_PLACE_KM = 0.3
+    private const val SAME_STAY_KM = 0.05
     private const val SAME_START_KM = 2.0
     private const val ROAD_FACTOR = 1.35
     private const val PUBLIC_RADIUS_KM = 40.0
@@ -112,6 +113,18 @@ object VoltDestinationCharge {
         return shown?.takeIf { it.finish == TripKey.place(end.mLat, end.mLon) }?.advice?.returnNeedsPercent
     }
 
+    /** Level on arriving that spares a charge on the way back from the destination of [corridor]; null without one. */
+    internal fun wayBackPercent(context: Context, corridor: RouteCorridor, socPercent: Double): Double? {
+        val points = Framework.nativeGetRoutePoints()
+        val start = points.firstOrNull() ?: return null
+        val end = points.last()
+        val vehicle = VoltGarage.selected(context) ?: return null
+        val stay = stay(context, TripKey.place(end.mLat, end.mLon), end)
+        if (!stay.returnPlanned) return null
+        val prefs = PlannerPreferences.of(vehicle.chargeChoice)
+        return DestinationCharge.wayBackPercent(stay, trip(context, corridor, socPercent, start to end, prefs))
+    }
+
     /** The driver said more about the destination on screen. */
     fun set(context: Context, stay: DestinationStay) {
         val finish = shown?.finish ?: return
@@ -124,10 +137,27 @@ object VoltDestinationCharge {
     private fun stay(context: Context, finish: String, end: RouteMarkData): DestinationStay {
         val home = VoltPlaceStore.get(context, ShortcutKind.HOME)
         val kind = ShortcutKind.entries.firstOrNull { VoltPlaceStore.get(context, it)?.isAt(end) == true }
-        val said = stays(context).firstOrNull { it.first == finish }?.let { decode(it.second) }
+        // The same place picked by its address one day and by its name the next is a few metres away.
+        val kept = stays(context)
+        val said = (kept.firstOrNull { it.first == finish } ?: kept.lastOrNull { near(end, it.first, SAME_STAY_KM) })
+            ?.let { decode(it.second) }
             ?: DestinationStay(returnPlanned = home != null && kind != ShortcutKind.HOME)
         val usualKw = kind?.let { VoltUsualCharge.kw(context, it) } ?: return said
         return said.copy(charge = said.charge ?: OnSiteCharge.YES, kw = said.kw ?: usualKw)
+    }
+
+    /** The driver said once that the car can charge at the place [isHere] tells. */
+    internal fun saidToCharge(context: Context, isHere: (Double, Double) -> Boolean): Boolean =
+        stays(context).any { (key, said) ->
+            decode(said)?.charge == OnSiteCharge.YES && position(key)?.let { isHere(it.first, it.second) } == true
+        }
+
+    private fun near(end: RouteMarkData, key: String, km: Double): Boolean =
+        position(key)?.let { straightKm(end, it.first, it.second) <= km } == true
+
+    private fun position(key: String): Pair<Double, Double>? {
+        val (lat, lon) = key.split(',').map { it.toDoubleOrNull() }.takeIf { it.size == 2 } ?: return null
+        return if (lat == null || lon == null) null else lat to lon
     }
 
     /** « stay|when »; without a date it was said by an older version, for another visit. */

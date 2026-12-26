@@ -117,7 +117,8 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       iconId = iconArray.getResourceId(stopIndex, R.drawable.route_point_20);
       iconArray.recycle();
       break;
-    case Finish: iconId = R.drawable.route_point_finish; break;
+    // VoltNav: the checkered flag of Organic Maps is black, lost on the night sheet.
+    case Finish: iconId = R.drawable.ic_volt_flag_tile; break;
     default: iconId = R.drawable.warning_icon; break;
     }
     pointHolder.mImageViewIcon.setImageDrawable(AppCompatResources.getDrawable(mContext, iconId));
@@ -155,7 +156,7 @@ public class ManageRouteAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
   {
     final RouteMarkType slotType = (position == 0) ? RouteMarkType.Start : RouteMarkType.Finish;
     final boolean isPlaceholder = isPlaceholderAt(position);
-    final int iconId = (slotType == RouteMarkType.Start) ? R.drawable.route_point_start : R.drawable.route_point_finish;
+    final int iconId = (slotType == RouteMarkType.Start) ? R.drawable.route_point_start : R.drawable.ic_volt_flag_tile;
     pointHolder.mImageViewIcon.setImageDrawable(AppCompatResources.getDrawable(mContext, iconId));
 
     final String title;

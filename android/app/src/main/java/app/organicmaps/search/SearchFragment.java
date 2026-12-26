@@ -95,6 +95,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   // Matches the zoom the deep-link handlers use when centering on a single place.
   private static final int PICKED_POINT_ZOOM = 16;
+  private static final String KEY_TYPING = "typing";
 
   // Debouncer for runSearch() — collapses bursts of keystrokes into a single engine invocation.
   // searchInteractive() fans out to both SearchInViewport + EverywhereSearch internally, so the
@@ -246,6 +247,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   // observer instance, so a fresh lambda would stack up another observer on each foreground.
   private final Observer<Integer> mMyPositionModeObserver = mode -> updatePickerRowsIfPicking();
   private boolean mSearchRunning;
+  private boolean mTyping;
   /** VoltNav: the text of the last search that ended, null after a stop. */
   @Nullable
   private String mEndedQuery;
@@ -532,7 +534,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       {
         final int action = e.getActionMasked();
         if (action == android.view.MotionEvent.ACTION_DOWN)
+        {
+          mStableList.seen(lastVisibleRow());
           mStableList.touch(true);
+        }
         else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL)
           mStableList.touch(false);
         return false;
@@ -543,6 +548,13 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState)
       {
         mStableList.scroll(newState != RecyclerView.SCROLL_STATE_IDLE);
+      }
+
+      @Override
+      public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy)
+      {
+        // VoltNav: rows the user could see stay in place when the list was touched, not those below.
+        mStableList.seen(lastVisibleRow());
       }
     });
     mMissingMap = mResultsFrame.findViewById(R.id.volt_missing_map);
@@ -618,7 +630,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mSearchRunning = true;
       mRunningTimestamp = ADOPT_RUNNING_SEARCH;
       mRunningQuery = cachedQuery;
-      mStableList.start(mSearchAdapter.shownKeys());
+      mStableList.start(mSearchAdapter.shownKeys(), cachedQuery);
       updateFrames();
       updateResultsPlaceholder();
       mSearchViewModel.clearPendingRequest();
@@ -690,6 +702,16 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     // mean nothing is normally pending here, but the guard remains as a safety net.
     if (savedInstanceState != null && SearchEngine.INSTANCE.getCachedResults() != null)
       mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    // VoltNav: the driver was typing when the screen was made again (day/night).
+    if (savedInstanceState != null && savedInstanceState.getBoolean(KEY_TYPING))
+      requireView().post(mToolbarController::activate);
+  }
+
+  @Override
+  public void onSaveInstanceState(@NonNull Bundle outState)
+  {
+    super.onSaveInstanceState(outState);
+    outState.putBoolean(KEY_TYPING, mTyping);
   }
 
   @Override
@@ -726,6 +748,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     MwmApplication.from(requireContext()).getLocationHelper().removeListener(mLocationListener);
     hideShimmer();
+    mTyping = mToolbarController.hasFocus();
     super.onPause();
   }
 
@@ -745,6 +768,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
     super.onDestroyView();
+  }
+
+  private int lastVisibleRow()
+  {
+    return mResults.getLayoutManager() instanceof LinearLayoutManager lm ? lm.findLastVisibleItemPosition()
+                                                                       : RecyclerView.NO_POSITION;
   }
 
   private String getQuery()
@@ -937,7 +966,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mRunningTimestamp = timestamp;
     mRunningQuery = query;
     // VoltNav: rows still shown after narrowing keep their place when the new results confirm them.
-    mStableList.start(mSearchAdapter.shownKeys());
+    mStableList.start(mSearchAdapter.shownKeys(), query);
     mSearchThrottle.onSearchStarted(SystemClock.uptimeMillis());
     mToolbarController.showProgress(true);
     updateResultsPlaceholder();

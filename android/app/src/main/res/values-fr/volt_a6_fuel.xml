@@ -3,7 +3,7 @@
 <resources>
   <string name="volt_fuel_trip">≈ %1$s l · %2$s l/100 km</string>
   <string name="volt_fuel_range">Autonomie ≈ %1$d km</string>
-  <string name="volt_fuel_refuel">Plein à prévoir d\'ici %1$d km environ</string>
+  <string name="volt_fuel_refuel">Plein à prévoir d\'ici %1$d km environ, pour garder %2$d km de réserve</string>
   <string name="volt_fuel_refuel_now">Plein à faire avant de partir</string>
   <string name="volt_fuel_missing_consumption">Indiquez la consommation moyenne du véhicule</string>
   <string name="volt_fuel_missing_level">Indiquez le carburant restant pour voir l\'autonomie</string>
@@ -16,6 +16,7 @@
   <string name="volt_fuel_filled">J\'ai pris du carburant</string>
   <string name="volt_fuel_filled_liters">Litres ajoutés</string>
   <string name="volt_fuel_filled_full">Plein complet</string>
+  <string name="volt_fuel_filled_missing">Indiquez les litres ajoutés</string>
   <string name="volt_fuel_filled_odometer">Compteur (km), facultatif : sert à apprendre la consommation réelle</string>
   <string name="volt_fuel_station">Station-service</string>
   <string name="volt_fuel_station_in">%1$s dans %2$s</string>
@@ -39,7 +40,15 @@
   <string name="volt_fuel_tank_unknown">Taille du réservoir inconnue : la suite du trajet n’est pas vérifiée. Indiquez-la dans votre garage.</string>
   <string name="volt_fuel_supermarkets">Privilégier les stations de supermarché</string>
   <string name="volt_fuel_hours_unknown">horaires inconnus</string>
+  <string name="volt_fuel_type_title">Carburant utilisé</string>
+  <string name="volt_fuel_hours">horaires annoncés : %1$s</string>
+  <string name="volt_fuel_hours_always">horaires annoncés : 24 h/24</string>
+  <string name="volt_fuel_closed_now">Fermée en ce moment d’après ses horaires annoncés</string>
   <string name="volt_fuel_no_station">Aucune station connue ne permet d’arriver avec une réserve. Faites le plein avant de partir.</string>
+  <string name="volt_fuel_no_list">Le fichier des prix n’est pas encore sur ce téléphone : VoltNav ne peut pas désigner de station sur cet itinéraire. Cherchez-en une sur la carte.</string>
+  <string name="volt_fuel_no_list_yet">Pas encore de station conseillée : le fichier des prix n’est pas sur ce téléphone. « Station la plus proche » montre celles de la carte, sans prix.</string>
+  <string name="volt_fuel_why_average">Moyenne du véhicule : %1$s l/100 km. Ce trajet tient compte des vitesses, de la météo, de la température du moteur et de vos pleins.</string>
+  <string name="volt_fuel_why_catalogue">Chiffre du catalogue : %1$s l/100 km, bas pour une conduite réelle. Ce trajet tient compte des vitesses, de la météo, de la température du moteur et de vos pleins.</string>
   <string name="volt_fuel_file">Fichier des prix du %1$s · %2$s</string>
   <string name="volt_fuel_file_old">Fichier des prix ancien, du %1$s : à vérifier sur place · %2$s</string>
   <string name="volt_fuel_other_stations">Autres stations</string>
@@ -68,4 +77,8 @@
     <item quantity="one">Arrêt carburant</item>
     <item quantity="other">%1$d arrêts carburant</item>
   </plurals>
+  <string name="volt_fuel_tank_left">Carburant</string>
+  <string name="volt_fuel_electric_range">Autonomie électrique</string>
+  <string name="volt_fuel_total_range">Autonomie totale</string>
+  <string name="volt_fuel_total_range_note">estimée : batterie, puis carburant</string>
 </resources>

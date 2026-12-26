@@ -12,6 +12,25 @@
   android:paddingBottom="@dimen/margin_half_plus"
   tools:showIn="@layout/routing_bottom_sheet">
 
+  <!-- VoltNav: why the route leaves the obvious way (VoltRouteClosures). -->
+  <TextView
+    android:id="@+id/volt_route_closure"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/routing_plan_horizontal_padding"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:background="@drawable/bg_volt_notice"
+    android:drawablePadding="@dimen/volt_space_m"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/volt_touch_min"
+    android:paddingHorizontal="@dimen/volt_space_m"
+    android:paddingVertical="@dimen/volt_space_s"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    android:visibility="gone"
+    app:drawableStartCompat="@drawable/ic_volt_warning"
+    app:drawableTint="@color/volt_warning"
+    tools:text="Route changed to avoid a reported closure (N22, Bison Futé, 22:40)." />
+
   <LinearLayout
     android:layout_marginTop="@dimen/volt_space_s"
     android:paddingStart="@dimen/routing_plan_horizontal_padding"
@@ -167,6 +186,9 @@
 
   <!-- VoltNav: routes compared, timeline of the trip, technical details; full width below the summary. -->
   <include layout="@layout/volt_trip_details" />
+
+  <!-- VoltNav: the same route cards for a car without any charge to plan (VoltDriveRoutes). -->
+  <include layout="@layout/volt_drive_routes" />
 
   <!-- Transit summary tile (see @layout/transit_summary_tile). Full-width and self-contained. -->
   <include

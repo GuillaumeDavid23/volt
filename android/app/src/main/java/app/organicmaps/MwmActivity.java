@@ -121,6 +121,7 @@ import app.organicmaps.widget.placepage.PlacePageController;
 import app.organicmaps.widget.placepage.PlacePageViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import fr.hexoria.volt.app.VoltRouteAvoids;
 import java.util.ArrayList;
 import java.util.Objects;
 
@@ -636,6 +637,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     mMapController = new MapController(findViewById(R.id.map), MwmApplication.from(this).getLocationHelper(), this,
                                        this::reportUnsupported, isLaunchByDeeplink);
+    // VoltNav: VoltMapAttributionView is always on the map, the engine's own credit was drawn over it.
+    mMapController.setHostShowsAttribution(true);
     getLifecycle().addObserver(mMapController);
 
     initNavigationButtons();
@@ -650,7 +653,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private void updateDrivingOptionCount()
   {
     mRoutingPlanViewModel.setDrivingOptionsCount(
-        RoutingOptions.getActiveRoadTypes(RoutingController.get().getLastRouterType()).size());
+        VoltRouteAvoids.countWithRoads(RoutingController.get().getLastRouterType()));
   }
 
   private void initPositionChooser()
@@ -1115,7 +1118,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onBackPressed()
   {
-    if (!handleBackPress())
+    // VoltNav: the opened planning panel folds first; its close button leaves the trip at once.
+    if (!fr.hexoria.volt.app.VoltNavBack.foldPlanning(this) && !handleBackPress())
     {
       try
       {

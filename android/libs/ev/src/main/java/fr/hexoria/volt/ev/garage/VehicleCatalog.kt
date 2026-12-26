@@ -3,8 +3,8 @@ package fr.hexoria.volt.ev.garage
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
-import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.VehicleSize
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.text.Normalizer
 import kotlin.math.roundToInt
 
@@ -68,6 +68,9 @@ sealed interface CatalogChoice {
     }
 }
 
+/** Where figures of the catalogue come from, and under which licence. */
+data class CatalogSource(val name: String, val licence: String, val url: String)
+
 /**
  * The catalogue the driver picks a vehicle from. VoltNav's own profiles ([VehicleProfile.ALL], with charging curves)
  * come first; the open catalogue covers the rest. Its figures are third-party data ([Provenance.PROVIDER]) of uneven
@@ -76,8 +79,8 @@ sealed interface CatalogChoice {
 class VehicleCatalog(
     val entries: List<CatalogEntry>,
     private val curated: List<VehicleProfile> = VehicleProfile.ALL,
-    /** Attribution lines required by the source licences, shown in the add screen and the about page. */
-    val attributions: List<String> = emptyList(),
+    /** The sources to credit, as their licences require, shown in the add screen. */
+    val sources: List<CatalogSource> = emptyList(),
 ) {
     private val keys = entries.map { normalize("${it.make} ${it.model} ${it.year ?: ""} ${it.variant ?: ""}") }
     private val curatedKeys = curated.map { normalize(it.displayName) }
@@ -110,15 +113,16 @@ class VehicleCatalog(
         @JvmStatic
         fun parse(json: String): VehicleCatalog {
             val root =
-                runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return VehicleCatalog(emptyList())
+                runCatching { MiniJson.parseDoubles(json) }.getOrNull() as? Map<*, *>
+                    ?: return VehicleCatalog(emptyList())
             if ((root["version"] as? Double)?.toInt() != VERSION) return VehicleCatalog(emptyList())
             val entries = (root["entries"] as? List<*>).orEmpty().mapNotNull { e ->
                 (e as? Map<*, *>)?.let { runCatching { entry(it) }.getOrNull() }
             }
-            val attributions = (root["sources"] as? List<*>).orEmpty().mapNotNull { s ->
-                (s as? Map<*, *>)?.let { "${it["name"]} (${it["licence"]}), ${it["url"]}" }
+            val sources = (root["sources"] as? List<*>).orEmpty().mapNotNull { s ->
+                (s as? Map<*, *>)?.let { CatalogSource("${it["name"]}", "${it["licence"]}", "${it["url"]}") }
             }
-            return VehicleCatalog(entries, attributions = attributions)
+            return VehicleCatalog(entries, sources = sources)
         }
 
         private fun entry(m: Map<*, *>): CatalogEntry {

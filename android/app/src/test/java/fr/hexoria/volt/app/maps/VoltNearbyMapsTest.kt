@@ -1,12 +1,18 @@
 package fr.hexoria.volt.app.maps
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.CheckBox
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
@@ -15,6 +21,7 @@ import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.data.VoltDataManager
+import fr.hexoria.volt.app.testers.TesterStore
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,6 +39,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 /** The screen « Maps around you » with a fake core: what the user chose, and the way to a position. */
@@ -98,6 +106,28 @@ class VoltNearbyMapsTest {
         assertFalse(screen().findViewById<View>(R.id.volt_nearby_download).isEnabled)
     }
 
+    /** Without any position, the maps named by the invitation are there, ticked, and only the button asks for them. */
+    @Test
+    fun theInvitationProposesItsMaps() {
+        TesterStore(app).departments = listOf("80", "59")
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        val screen = VoltNearbyMapsFragment()
+        a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
+        val list = screen.requireView().findViewById<ViewGroup>(R.id.volt_nearby_list)
+        assertEquals("a title and three maps", 4, list.childCount)
+        val row = list.getChildAt(1)
+        assertTrue(row.findViewById<CheckBox>(R.id.volt_nearby_row_check).isChecked)
+        val detail = row.findViewById<TextView>(R.id.volt_nearby_row_detail).text
+        assertTrue("$detail", app.getString(R.string.volt_nearby_proposed) in detail)
+        assertEquals(
+            app.getString(R.string.volt_nearby_no_location),
+            screen.requireView().findViewById<TextView>(R.id.volt_nearby_status).text,
+        )
+        assertTrue(screen.requireView().findViewById<View>(R.id.volt_nearby_locate).isEnabled)
+        a.pause().stop().destroy() // its listeners would outlive the fake core
+    }
+
     @Test
     fun withoutLocationOneButtonTurnsItOn() {
         val a = Robolectric.buildActivity(AppCompatActivity::class.java)
@@ -106,13 +136,81 @@ class VoltNearbyMapsTest {
         a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
         val locate = screen.requireView().findViewById<View>(R.id.volt_nearby_locate)
         assertEquals(View.VISIBLE, locate.visibility)
+        assertEquals(app.getString(R.string.volt_nearby_allow_location), (locate as Button).text)
         locate.performClick()
         val asked = shadowOf(a.get()).lastRequestedPermission.requestedPermissions
-        assertTrue(android.Manifest.permission.ACCESS_FINE_LOCATION in asked)
+        assertTrue(ACCESS_FINE_LOCATION in asked)
         shadowOf(app).grantPermissions(*asked)
         shadowOf(app.getSystemService(LocationManager::class.java)).setLocationEnabled(true)
         a.pause().stop().start().resume()
         assertEquals("the position is being looked for", View.GONE, locate.visibility)
         verify(app.locationHelper).start()
+    }
+
+    /** A position from [hours] ago, the screen opened on it, and its status text once the regions are there. */
+    private fun openHoursLater(hours: Int): Pair<ActivityController<AppCompatActivity>, Fragment> {
+        idle(Duration.ofHours(hours + 1L).toMillis())
+        `when`(app.locationHelper.savedLocation).thenReturn(
+            Location("test").apply {
+                latitude = 49.89
+                longitude = 2.29
+                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos() - Duration.ofHours(hours.toLong()).toNanos()
+            },
+        )
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        val screen = VoltNearbyMapsFragment()
+        a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
+        val list = screen.requireView().findViewById<ViewGroup>(R.id.volt_nearby_list)
+        val until = System.currentTimeMillis() + 10_000
+        do idle(10) while (list.childCount == 0 && System.currentTimeMillis() < until)
+        val said = screen.requireView().findViewById<TextView>(R.id.volt_nearby_status).text.lines()
+        val age = app.getString(R.string.volt_age_h, hours)
+        assertEquals(app.getString(R.string.volt_nearby_last_position, age), said[0])
+        return a to screen
+    }
+
+    /** Location refused, then off: the maps stay offered around the last position, said to be old. */
+    @Test
+    @Config(shadows = [VoltOfflineDownloadTest.Regions::class])
+    fun anOldPositionIsSaidWithWhatIsMissing() {
+        shadowOf(app.getSystemService(LocationManager::class.java)).setLocationEnabled(false)
+        val (a, screen) = openHoursLater(3)
+        val locate = screen.requireView().findViewById<Button>(R.id.volt_nearby_locate)
+        assertEquals(View.VISIBLE, locate.visibility)
+        assertEquals(app.getString(R.string.volt_nearby_allow_location), locate.text)
+
+        locate.performClick()
+        shadowOf(app).grantPermissions(*shadowOf(a.get()).lastRequestedPermission.requestedPermissions)
+        a.pause().stop().start().resume()
+        assertEquals(View.VISIBLE, locate.visibility)
+        assertEquals(app.getString(R.string.volt_nearby_locate), locate.text)
+    }
+
+    @Test
+    @Config(shadows = [VoltOfflineDownloadTest.Regions::class])
+    fun anOldPositionIsAskedAgainWhenItCanBe() {
+        shadowOf(app).grantPermissions(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+        shadowOf(app.getSystemService(LocationManager::class.java)).setLocationEnabled(true)
+        val (_, screen) = openHoursLater(3)
+        assertEquals(View.GONE, screen.requireView().findViewById<View>(R.id.volt_nearby_locate).visibility)
+        verify(app.locationHelper).start()
+    }
+
+    /** Campaign of 25/12: « 6 s ago » was still shown a minute later. */
+    @Test
+    @Config(shadows = [VoltOfflineDownloadTest.Regions::class])
+    fun theAgeOfThePositionGrowsWhileTheScreenIsOpen() {
+        val (a, screen) = openHoursLater(3)
+        val list = screen.requireView().findViewById<ViewGroup>(R.id.volt_nearby_list)
+        val row = list.getChildAt(1)
+        idle(Duration.ofHours(1).toMillis())
+        val status = screen.requireView().findViewById<TextView>(R.id.volt_nearby_status)
+        val said = app.getString(R.string.volt_nearby_last_position, app.getString(R.string.volt_age_h, 4))
+        assertEquals(said, status.text.lines()[0])
+        assertTrue("the list is left as it is", list.getChildAt(1) === row)
+        a.pause().stop()
+        idle(Duration.ofHours(1).toMillis())
+        assertEquals("nothing runs behind", said, status.text.lines()[0])
     }
 }

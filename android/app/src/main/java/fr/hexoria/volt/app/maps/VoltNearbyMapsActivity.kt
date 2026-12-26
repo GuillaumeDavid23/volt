@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
@@ -36,9 +37,12 @@ import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.data.VoltDataManager
+import fr.hexoria.volt.app.testers.TesterStore
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.ev.maps.DepartmentMaps
 import fr.hexoria.volt.ev.maps.GeoPoint
 import fr.hexoria.volt.ev.maps.MapBatchPlan
 import fr.hexoria.volt.ev.maps.MapBatchPlanner
@@ -110,8 +114,19 @@ class VoltNearbyMapsFragment : Fragment() {
 
     private val firstFix = object : LocationListener {
         override fun onLocationUpdated(location: Location) {
+            if (isLastKnown(location)) return // Handed over at once: still not where the car is now.
             MwmApplication.from(requireContext()).locationHelper.removeListener(this)
             search(savedRadius())
+        }
+    }
+
+    /** The age of a last known position is said: it grows while the screen stays open. */
+    private val tellAge = object : Runnable {
+        override fun run() {
+            if (candidates.isNotEmpty()) {
+                status.text = statusText(savedRadius(), candidates)
+            }
+            main.postDelayed(this, AGE_REFRESH_MS)
         }
     }
 
@@ -222,11 +237,12 @@ class VoltNearbyMapsFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         waitForFix() // Also the return from the location settings.
+        main.postDelayed(tellAge, AGE_REFRESH_MS)
     }
 
     private fun waitForFix() {
         val helper = MwmApplication.from(requireContext()).locationHelper
-        if (helper.savedLocation != null) return
+        if (helper.savedLocation?.let(::isLastKnown) == false) return
         if (locating()) helper.start()
         search(savedRadius())
         helper.removeListener(firstFix)
@@ -242,6 +258,18 @@ class VoltNearbyMapsFragment : Fragment() {
 
     private fun locating() = LocationUtils.checkLocationPermission(requireContext()) &&
         LocationUtils.areLocationServicesTurnedOn(requireContext())
+
+    /** Not followed any more, or not for a while: the car may be elsewhere, which the screen says. */
+    private fun isLastKnown(location: Location) = !locating() || ageMs(location) > LAST_KNOWN_MS
+
+    private fun ageMs(location: Location) =
+        (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / NANOS_PER_MS
+
+    private fun showLocate() {
+        locate.isVisible = !locating()
+        val permitted = LocationUtils.checkLocationPermission(requireContext())
+        locate.setText(if (permitted) R.string.volt_nearby_locate else R.string.volt_nearby_allow_location)
+    }
 
     private fun turnOnLocation() {
         if (!LocationUtils.checkLocationPermission(requireContext())) {
@@ -260,6 +288,7 @@ class VoltNearbyMapsFragment : Fragment() {
     }
 
     override fun onStop() {
+        main.removeCallbacks(tellAge)
         MwmApplication.from(requireContext()).locationHelper.removeListener(firstFix)
         super.onStop()
     }
@@ -271,17 +300,18 @@ class VoltNearbyMapsFragment : Fragment() {
 
     private fun search(radius: NearbyRadius) {
         val location = MwmApplication.from(requireContext()).locationHelper.savedLocation
+        showLocate()
         if (location == null) {
             // On a new phone the first fix takes a few seconds: said, then the search starts by itself.
-            val locating = locating()
-            locate.isVisible = !locating
+            val proposed = withProposed(emptyList())
+            select(proposed)
             show(
-                getString(if (locating) R.string.volt_nearby_locating else R.string.volt_nearby_no_location),
-                emptyList(),
+                getString(if (locating()) R.string.volt_nearby_locating else R.string.volt_nearby_no_location),
+                proposed,
             )
+            checkPacks(proposed)
             return
         }
-        locate.isVisible = false
         val center = GeoPoint(location.latitude, location.longitude)
         val token = ++generation
         show(getString(R.string.volt_nearby_searching), emptyList())
@@ -294,19 +324,34 @@ class VoltNearbyMapsFragment : Fragment() {
             val regions = NearbyRegions.rank(center, points, ids.toList())
             main.post {
                 if (token != generation || !isAdded) return@post
-                val found = regions.map { candidate(it.id, it.distanceKm) }
-                val offered = MapBatchPlanner.offer(found)
-                selected.clear()
-                // What the user paused only comes back when chosen again.
-                selected += MapBatchPlanner.defaultSelection(offered.filterNot { paused(it.id) })
-                for (c in offered) {
-                    val ticked = choices[c.id] ?: continue
-                    if (ticked) selected += c.id else selected -= c.id
-                }
-                show(statusText(radius, found, offered), found)
-                val ids = found.map { it.id }.toSet()
-                if (VoltDataManager.missingBytes(ids) == null) VoltDataManager.check(requireContext(), ids)
+                val found = withProposed(regions.map { candidate(it.id, it.distanceKm) })
+                select(found)
+                show(statusText(radius, found), found)
+                checkPacks(found)
             }
+        }
+    }
+
+    /** The maps named by the invitation, wherever the phone is: proposed like the others, never downloaded alone. */
+    private fun withProposed(found: List<RegionCandidate>): List<RegionCandidate> =
+        found + (TesterStore(requireContext()).departments.flatMap(DepartmentMaps::of) - found.map { it.id }.toSet())
+            .distinct().map { candidate(it, Double.POSITIVE_INFINITY) }
+
+    private fun select(found: List<RegionCandidate>) {
+        val offered = MapBatchPlanner.offer(found)
+        selected.clear()
+        // What the user paused only comes back when chosen again.
+        selected += MapBatchPlanner.defaultSelection(offered.filterNot { paused(it.id) })
+        for (c in offered) {
+            val ticked = choices[c.id] ?: continue
+            if (ticked) selected += c.id else selected -= c.id
+        }
+    }
+
+    private fun checkPacks(found: List<RegionCandidate>) {
+        val ids = found.map { it.id }.toSet()
+        if (ids.isNotEmpty() && VoltDataManager.missingBytes(ids) == null) {
+            VoltDataManager.check(requireContext(), ids)
         }
     }
 
@@ -314,9 +359,8 @@ class VoltNearbyMapsFragment : Fragment() {
     private fun refreshRows() {
         if (candidates.isEmpty()) return
         val found = candidates.map { candidate(it.id, it.distanceKm) }
-        val offered = MapBatchPlanner.offer(found)
-        selected.retainAll(offered.map { it.id }.toSet())
-        show(statusText(savedRadius(), found, offered), found)
+        selected.retainAll(MapBatchPlanner.offer(found).map { it.id }.toSet())
+        show(statusText(savedRadius(), found), found)
     }
 
     /** Reads the region's state from the map storage; this runs on the main thread like the downloader. */
@@ -343,7 +387,17 @@ class VoltNearbyMapsFragment : Fragment() {
         return RegionCandidate(id, item.name ?: id, distanceKm, state, bytes)
     }
 
-    private fun statusText(radius: NearbyRadius, found: List<RegionCandidate>, offered: List<RegionCandidate>): String =
+    private fun statusText(radius: NearbyRadius, all: List<RegionCandidate>): String {
+        val location = MwmApplication.from(requireContext()).locationHelper.savedLocation
+            ?: return status.text.toString()
+        val found = all.filter { it.distanceKm.isFinite() }
+        val old = location.takeIf(::isLastKnown)?.let {
+            getString(R.string.volt_nearby_last_position, VoltBatteryUi.age(requireContext(), ageMs(it)))
+        }
+        return listOfNotNull(old, foundText(radius, found, MapBatchPlanner.offer(found))).joinToString("\n")
+    }
+
+    private fun foundText(radius: NearbyRadius, found: List<RegionCandidate>, offered: List<RegionCandidate>): String =
         when {
             found.isEmpty() -> getString(R.string.volt_nearby_none, radius.km)
 
@@ -387,10 +441,15 @@ class VoltNearbyMapsFragment : Fragment() {
         NearbySection.TO_DOWNLOAD -> R.string.volt_garage_a45_maps_offered
     }
 
+    private fun where(km: Double): String = when {
+        km.isInfinite() -> getString(R.string.volt_nearby_proposed)
+        km.roundToInt() == 0 -> getString(R.string.volt_nearby_here)
+        else -> getString(R.string.volt_nearby_km, km.roundToInt())
+    }
+
     private fun row(c: RegionCandidate): View {
         val view = LayoutInflater.from(requireContext()).inflate(R.layout.volt_nearby_map_row, list, false)
-        val km = c.distanceKm.roundToInt()
-        val where = if (km == 0) getString(R.string.volt_nearby_here) else getString(R.string.volt_nearby_km, km)
+        val where = where(c.distanceKm)
         val detail = when (c.state) {
             RegionState.ABSENT ->
                 size(c.downloadBytes).let { if (paused(c.id)) getString(R.string.volt_nearby_paused, it) else it }
@@ -523,6 +582,7 @@ class VoltNearbyMapsFragment : Fragment() {
                 if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, true)
                 outdated.forEach { MapManagerHelper.startUpdate(context, it) }
                 choices.clear()
+                TesterStore(context).departments = emptyList() // asked for: the queue remembers them now
                 if (activity?.intent?.getBooleanExtra(VoltNearbyMapsActivity.EXTRA_FIRST_RUN, false) == true) {
                     activity?.finish()
                 } else {
@@ -560,5 +620,8 @@ class VoltNearbyMapsFragment : Fragment() {
         const val KEY_RADIUS = "volt_nearby_radius_km"
         const val KEY_TICKED = "ticked"
         const val KEY_UNTICKED = "unticked"
+        const val LAST_KNOWN_MS = 10 * 60_000L
+        const val AGE_REFRESH_MS = 10_000L
+        const val NANOS_PER_MS = 1_000_000L
     }
 }

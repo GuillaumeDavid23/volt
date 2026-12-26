@@ -1,4 +1,4 @@
-# Electric route plan: a low battery level typed by hand (12 %, Peugeot e-208 profile by default),
+# Electric route plan: a low battery level typed by hand (12 %),
 # then Amiens - Abbeville (50 km) from the simulated position: VoltNav must plan a charging stop and
 # say the battery at arrival is an estimate. Charger availability is never claimed.
 appId: fr.hexoria.volt.debug
@@ -7,7 +7,7 @@ tags: [e2e, maps]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
+- runFlow: sub/vehicle.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
 - tapOn:
@@ -68,13 +68,21 @@ tags: [e2e, maps]
     index: 1
 - tapOn: ^Route$
 - extendedWaitUntil:
-    visible: To Abbeville
+    visible: To Abbeville.*
     timeout: 60000
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
     timeout: 30000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
+# The folded sheet says how many stops; the open one, the charge itself.
+- extendedWaitUntil:
+    visible:
+      id: volt_trip_arrival
+      text: .*\d+.charging stops?.*
+    timeout: 60000
+- tapOn:
+    id: volt_prep_open
 - extendedWaitUntil:
     visible: \d+.charging stops?.* of charging
     timeout: 30000
@@ -85,5 +93,4 @@ tags: [e2e, maps]
     id: volt_prep_first_range
     text: \d+ → \d+.%
 - takeScreenshot: ev-plan-charging-stop
-- tapOn:
-    id: back
+- runFlow: sub/home.yaml

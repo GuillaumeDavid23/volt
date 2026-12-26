@@ -12,6 +12,7 @@ import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import fr.hexoria.volt.app.VoltBatteryUi
+import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
@@ -21,6 +22,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.ui.HomeLayout
 import fr.hexoria.volt.ev.ui.HomeVehicleSummary
 import fr.hexoria.volt.ev.ui.LevelState
+import kotlin.math.roundToInt
 
 /**
  * Active vehicle of the home sheet: one line with two tap zones. The vehicle, with its range and the state and time of
@@ -47,7 +49,7 @@ internal object VoltHomeVehicle {
             layout(card, stack = false)
             return
         }
-        name.text = vehicle.name
+        name.text = vehicle.nameOnScreen
         vehicleRow.contentDescription = activity.getString(
             if (several) R.string.volt_finhome_vehicle_choose_desc else R.string.volt_finhome_vehicle_garage_desc,
             vehicle.name,
@@ -131,7 +133,9 @@ internal object VoltHomeVehicle {
         showLevel(card, level)
         bar.isVisible = percent != null
         bar.progress = percent ?: 0
-        detail.text = withRange(activity, summary.rangeKm, stateLine)
+        val range = summary.rangeKm ?: VoltFuel.electricKm(activity)?.roundToInt()
+        val tank = VoltFuelLevel.besideBattery(activity)?.liters
+        detail.text = withRange(activity, range, listOfNotNull(tank, stateLine).joinToString(" · "))
         val warn = summary.state.warn && summary.state != LevelState.UNKNOWN
         detail.setTextColor(
             ContextCompat.getColor(

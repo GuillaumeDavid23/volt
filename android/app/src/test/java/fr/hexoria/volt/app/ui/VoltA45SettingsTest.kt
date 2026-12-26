@@ -92,6 +92,10 @@ class VoltA45SettingsTest {
         TesterStore(ctx).device = "d-1"
         val joined = open("volt_cat_privacy").findPreference<Preference>("volt_testers")!!
         assertEquals(ctx.getString(R.string.volt_testers_entry), joined.summary)
+        // Withdrawn by the server: said here too, for a phone that refuses notifications.
+        TesterStore(ctx).accessEnded = true
+        val ended = open("volt_cat_privacy").findPreference<Preference>("volt_testers")!!
+        assertEquals(ctx.getString(R.string.volt_access_ended_tester), ended.summary)
     }
 
     @Test

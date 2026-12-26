@@ -27,6 +27,7 @@ import fr.hexoria.volt.app.VoltNavPanelView;
 import fr.hexoria.volt.app.VoltNavTrip;
 import fr.hexoria.volt.app.radar.SpeedAssistCenter;
 import fr.hexoria.volt.app.traffic.TrafficCenter;
+import fr.hexoria.volt.app.traffic.VoltRouteClosures;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
@@ -139,13 +140,13 @@ public class NavMenu implements DefaultLifecycleObserver
     fr.hexoria.volt.app.VoltQuestionCard.install(mActivity, bottomFrame);
 
     // Bottom frame buttons
-    ImageView mSettings = bottomFrame.findViewById(R.id.settings);
-    mSettings.setOnClickListener(v -> onSettingsClicked());
+    // Volt: the icon and its label are one button.
+    bottomFrame.findViewById(R.id.volt_nav_cmd_settings).setOnClickListener(v -> onSettingsClicked());
     mTts = bottomFrame.findViewById(R.id.tts_volume);
-    mTts.setOnClickListener(v -> onTtsClicked());
+    bottomFrame.findViewById(R.id.volt_nav_cmd_voice).setOnClickListener(v -> onTtsClicked());
     Button stop = bottomFrame.findViewById(R.id.stop);
     stop.setOnClickListener(v -> onStopClicked());
-    UiUtils.updateRedButton(stop);
+    // Volt: the colours of Volt.Button.Stop; UiUtils.updateRedButton writes in white, unreadable on the night red.
 
     TtsPlayer.addStateChangedListener(mTtsStateListener);
     mActivity.getLifecycle().addObserver(this);
@@ -338,7 +339,8 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void updateTraffic()
   {
-    final String banner = TrafficCenter.banner(mActivity);
+    final String ahead = TrafficCenter.banner(mActivity);
+    final String banner = ahead != null ? ahead : VoltRouteClosures.whileDriving(mActivity);
     if (banner == null)
     {
       UiUtils.hide(mTrafficRow);

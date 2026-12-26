@@ -115,4 +115,16 @@ class DestinationChargeTest {
         assertEquals(listOf(5.0, -30.0), back.map { it.elevationDeltaM })
         assertEquals(190.0, back[1].headingDeg, 0.0)
     }
+
+    @Test
+    fun `the way back needs a level on arriving unless the site gives it`() {
+        fun need(s: DestinationStay, t: DestinationCharge.Trip = trip) = DestinationCharge.wayBackPercent(s, t)
+        assertEquals(75.0, need(no)!!, 0.0)
+        assertEquals("a straight line is not a road", 80.0, need(no, trip.copy(returnRough = true))!!, 0.0)
+        assertEquals("no answer is no charger", 75.0, need(DestinationStay(returnPlanned = true))!!, 0.0)
+        assertEquals("a night there", 0.0, need(yes.copy(kw = 7.4, minutes = 600))!!, 0.0)
+        assertNull("nobody knows how much", need(yes))
+        assertNull(need(no.copy(returnPlanned = false)))
+        assertNull(need(no, trip.copy(returnPercent = null)))
+    }
 }

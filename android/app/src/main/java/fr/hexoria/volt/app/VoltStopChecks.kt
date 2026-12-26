@@ -66,7 +66,8 @@ internal object VoltStopChecks {
      * ([fr.hexoria.volt.ev.trip.RefusedRoutes]). True when [gen] is being planned again.
      */
     fun leaveOut(gen: Int, plan: ChargePlan): Boolean {
-        val i = UnreachableStop.suspect(plan.stops, VoltDriverChoices.keptStops()) ?: return false
+        val i = UnreachableStop.suspect(plan.stops, trip.prep.refused, VoltDriverChoices.keptStops())
+            ?: return false
         if (!canPlanAgain()) return false
         if (!trip.prep.leaveOutUnreachable(gen)) return false
         val ids = plan.stops.map { it.stationOnRoute.station.id }

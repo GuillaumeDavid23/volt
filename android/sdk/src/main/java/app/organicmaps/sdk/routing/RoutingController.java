@@ -136,6 +136,12 @@ public class RoutingController
 
     /** Any other result (cancelled, not found, maps missing), with its {@link ResultCodes} value. */
     default void onRouteFailed(int resultCode) {}
+
+    /**
+     * VoltNav: the search of the other routes of the built one ended, maybe without any. Never comes when another build
+     * or the navigation started meanwhile.
+     */
+    default void onRouteVariantsReady() {}
   }
 
   private static final RoutingController sInstance = new RoutingController();
@@ -223,6 +229,13 @@ public class RoutingController
       mContainer.onBuiltRoute();
     for (final RouteBuiltListener listener : mRouteBuiltListeners)
       listener.onRouteBuilt();
+  }
+
+  private void onRouteVariantsReady()
+  {
+    for (final RouteBuiltListener listener : mRouteBuiltListeners)
+      listener.onRouteVariantsReady();
+    updatePlan();
   }
 
   private final RoutingProgressListener mRoutingProgressListener = progress ->
@@ -400,6 +413,7 @@ public class RoutingController
         setStartPoint(locationHelper.getMyPosition());
     }));
     Framework.nativeSetTrackEntryTapListener(() -> UiThread.run(this::onCoreStartedTrackBuild));
+    Framework.nativeSetRouteVariantsListener(() -> UiThread.run(this::onRouteVariantsReady));
     BookmarkManager.INSTANCE.addCategoriesUpdatesListener(mBookmarksListener);
     mInitialized = true;
   }

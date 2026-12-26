@@ -3,10 +3,18 @@
 #include "geometry/distance_on_sphere.hpp"
 
 #include "routing/volt_avoid.hpp"
+#include "routing/volt_closures.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_weighting.hpp"
 
+#include "routing_common/num_mwm_id.hpp"
+
+#include "platform/country_file.hpp"
+
+#include <algorithm>
 #include <optional>
+#include <set>
+#include <string>
 #include <vector>
 
 namespace volt_routing_tests
@@ -57,6 +65,35 @@ UNIT_TEST(Volt_Profiles_FastIsUpstream)
   TEST_EQUAL(CalcCarWeightFactor(fast, HighwayType::HighwayResidential, true, dirty), 1.0, ());
   TEST_EQUAL(CalcCarEnergyCostS(fast, 1000, 30), 0.0, ());
   TEST_EQUAL(fast.m_turnCostS, 0.0, ());
+}
+
+UNIT_TEST(Volt_Profiles_AvoidMinorRoads)
+{
+  auto const & comfort = GetCarWeightProfile(NavigationProfile::Comfort);
+  for (auto const p : {NavigationProfile::Fast, NavigationProfile::Intelligent, NavigationProfile::Economic,
+                       NavigationProfile::Comfort})
+  {
+    auto const & own = GetCarWeightProfile(p);
+    auto const & avoiding = GetCarWeightProfile(p, true /* avoidMinorRoads */);
+    // Off: the very same weights.
+    TEST_EQUAL(&GetCarWeightProfile(p, false), &own, (p));
+    for (auto const type : {HighwayType::HighwayMotorway, HighwayType::HighwayPrimary, HighwayType::HighwayResidential,
+                            HighwayType::HighwayService, HighwayType::HighwayTrack, HighwayType::HighwayUnclassified})
+    {
+      for (bool const inCity : {false, true})
+      {
+        double const factor = CalcCarWeightFactor(avoiding, type, inCity, RoutingOptions());
+        // Comfort's multipliers are the largest of every profile, so the product is Comfort's.
+        TEST_ALMOST_EQUAL_ABS(factor,
+                              std::max(CalcCarWeightFactor(own, type, inCity, RoutingOptions()),
+                                       CalcCarWeightFactor(comfort, type, inCity, RoutingOptions())),
+                              1e-12, (p, type, inCity));
+      }
+    }
+    // The rest of the profile is kept: turns and energy stay the driver's choice.
+    TEST_EQUAL(avoiding.m_turnCostS, own.m_turnCostS, (p));
+    TEST_EQUAL(avoiding.m_energyValueSPerKwh, own.m_energyValueSPerKwh, (p));
+  }
 }
 
 UNIT_TEST(Volt_Profiles_StructuringRoadsUntouched)
@@ -131,6 +168,15 @@ UNIT_TEST(Volt_Choice_SlowAlternativeDropped)
 {
   std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2}), MakeRoute(3600 * 1.3, {3, 4})};
   TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 1, ());
+}
+
+UNIT_TEST(Volt_Choice_LongExtraTimeDropped)
+{
+  // 3 h trip: +20 min is within 1.25x but too much for a second proposal; +10 min is kept.
+  std::vector<RouteCandidate> tollFree = {MakeRoute(3 * 3600, {1, 2}), MakeRoute(3 * 3600 + 20 * 60, {3, 4})};
+  TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 1, ());
+  tollFree[1] = MakeRoute(3 * 3600 + 10 * 60, {3, 4});
+  TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 2, ());
 }
 
 UNIT_TEST(Volt_Choice_TollNotWorthIt)
@@ -291,6 +337,11 @@ UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
   TEST_EQUAL(relaxed.Get()[1].GetMode(), AvoidMode::Strict, ());
   TEST(areas.RelaxedFor({kStation}) == areas, ());
   TEST(relaxed != areas, ());
+
+  // A ready-made area is dropped for a journey that starts, stops or ends inside it, kept for one passing by.
+  AvoidAreas const preset({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Prefer).WithSkipWhenInside(true)});
+  TEST(preset.RelaxedFor({kStation, kCathedral}).IsEmpty(), ());
+  TEST(preset.RelaxedFor({kStation, kLongueau}) == preset, ());
 }
 UNIT_TEST(Volt_Avoid_ParseFile)
 {
@@ -319,6 +370,15 @@ UNIT_TEST(Volt_Avoid_ParseFile)
   TEST_EQUAL(appAreas.size(), 1, ());
   TEST_EQUAL(appAreas[0].GetMode(), AvoidMode::Prefer, ());
   TEST(appAreas[0].Contains({49.894, 2.2957}), ());
+  TEST(!appAreas[0].SkipsWhenInside(), ());
+
+  // A ready-made area (AvoidPresetsTest.presetsAreWrittenSkippingWhenInside).
+  std::string_view constexpr preset =
+      R"({"version":1,"areas":[{"id":"preset:paris:0","name":"Paris","enabled":true,"mode":"prefer",)"
+      R"("skipWhenInside":true,"circle":{"lat":48.8566,"lon":2.3522,"radiusM":12000}}]})";
+  auto const presetAreas = ParseAvoidAreasJson(preset, 0);
+  TEST_EQUAL(presetAreas.size(), 1, ());
+  TEST(presetAreas[0].SkipsWhenInside(), ());
 }
 UNIT_TEST(Volt_DetourBound)
 {
@@ -344,4 +404,56 @@ UNIT_TEST(Volt_DetourBound)
   TEST(!KeepSmootherRoute(fast, {5389.0, 464.0, 182.0, 0.74, 14, 1}), ());
   TEST(KeepSmootherRoute(fast, {5389.0, 464.0, 182.0, 0.74, 14, 0}), ());
 }
+UNIT_TEST(VoltClosures_FileRoundTrip)
+{
+  ClosuresFile file;
+  file.m_producedS = 1000;
+  file.m_validUntilS = 2800;
+  file.m_segments = {{"bf:1", "A13", "France_Ile-de-France_Paris", 261223, 42, 3, true},
+                     {"bf:1", "A13", "France_Ile-de-France_Paris", 261223, 42, 4, false}};
+  auto const parsed = ParseClosures(FormatClosures(file));
+  TEST(parsed, ());
+  TEST_EQUAL(parsed->m_producedS, 1000, ());
+  TEST_EQUAL(parsed->m_validUntilS, 2800, ());
+  TEST(parsed->m_segments == file.m_segments, ());
+}
+
+UNIT_TEST(VoltClosures_RejectsOtherFormatsAndSkipsBadLines)
+{
+  TEST(!ParseClosures(""), ());
+  TEST(!ParseClosures("#volt-traffic-1\tvalid_until_s=5\n"), ());
+  TEST(!ParseClosures("#volt-closures-1\tproduced_s=1\n"), ("no validity"));
+  std::string const columns = "event_id\troad\tmwm\tversion\tfeature\tsegment\tforward\n";
+  auto const parsed = ParseClosures("#volt-closures-1\tvalid_until_s=5\n" + columns +
+                                    "e\tA1\tm\t1\t2\t3\t1\n"
+                                    "e\tA1\tm\tx\t2\t3\t1\n"
+                                    "e\tA1\tm\t1\t2\t3\t2\n"
+                                    "\tA1\tm\t1\t2\t3\t1\n"
+                                    "e\tA1\tm\t1\t2\n");
+  TEST(parsed, ());
+  TEST_EQUAL(parsed->m_segments.size(), 1, ());
+}
+
+UNIT_TEST(VoltClosures_OnlyTheMapVersionRoutedOn)
+{
+  NumMwmIds ids;
+  ids.RegisterFile(platform::CountryFile("A"));
+  ids.RegisterFile(platform::CountryFile("B"));
+  auto const a = ids.GetId(platform::CountryFile("A"));
+  auto const b = ids.GetId(platform::CountryFile("B"));
+  std::vector<ClosedSegment> const closed = {{"e1", "A1", "A", 7, 10, 0, true},
+                                             {"e1", "A1", "A", 7, 10, 1, true},
+                                             {"e2", "N2", "B", 6, 20, 0, false},  // matched on an older map
+                                             {"e3", "N3", "C", 7, 30, 0, true}};  // map not known
+  Closures const closures(closed, ids, [](NumMwmId) { return std::optional<int64_t>(7); });
+  TEST_EQUAL(closures.GetSize(), 2, ());
+  TEST(closures.IsClosed(Segment(a, 10, 1, true)), ());
+  TEST(!closures.IsClosed(Segment(a, 10, 1, false)), ("the other way is open"));
+  TEST(!closures.IsClosed(Segment(b, 20, 0, false)), ());
+  std::vector<Segment> const path = {Segment(kFakeNumMwmId, 10, 0, true), Segment(a, 9, 0, true),
+                                     Segment(a, 10, 0, true)};
+  TEST_EQUAL(closures.ClosuresOn(path), std::set<std::string>{"e1"}, ());
+  TEST(Closures().ClosuresOn(path).empty(), ());
+}
+
 }  // namespace volt_routing_tests

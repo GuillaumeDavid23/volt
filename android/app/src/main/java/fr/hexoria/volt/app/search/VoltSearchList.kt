@@ -27,11 +27,11 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
     var generation = 0L
         private set
 
-    /** A new search starts; the rows whose keys are in [keep] (still shown after narrowing) may stay. */
-    fun start(keep: Set<String>) {
+    /** A new search of [query] starts; the rows whose keys are in [keep] (still shown after narrowing) may stay. */
+    fun start(keep: Set<String>, query: String) {
         main.removeCallbacks(tick)
         batch = 0
-        stable.start(++generation) { it.key in keep }
+        stable.start(++generation, query) { it.key in keep }
     }
 
     /** The engine's current results for the running search; [last] when it ended. */
@@ -42,10 +42,8 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
             // One line a batch, to tell a batch that came before a touch from one that came after (debug builds).
             Log.d(
                 TAG,
-                "search $generation batch ${++batch} last=$last touched=${stable.touched} changed=$changed " +
-                    "got=${rows.take(LOGGED).joinToString {
-                        it.key
-                    }} shown=${stable.shown.take(LOGGED).joinToString { it.key }}",
+                "search $generation batch ${++batch} last=$last touched=${stable.touched} seen=${stable.seen} " +
+                    "changed=$changed got=${keys(rows)} shown=${keys(stable.shown)}",
             )
         }
         if (changed) {
@@ -67,6 +65,9 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
         touching = down
         if (down) stable.hold(true) else main.post { release() }
     }
+
+    /** The last row index on screen, told while the list is touched or scrolled. */
+    fun seen(lastVisible: Int) = stable.seen(lastVisible)
 
     /** The list is dragged or still flinging. */
     fun scroll(moving: Boolean) {
@@ -91,7 +92,9 @@ class VoltSearchList(private val onShown: (List<ResultRow<SearchResult>>) -> Uni
 
         private const val KEY_PRECISION = 10_000.0
         private const val TAG = "VoltSearchList"
-        private const val LOGGED = 8
+        private const val LOGGED = 40
+
+        private fun keys(rows: List<ResultRow<SearchResult>>) = rows.take(LOGGED).joinToString { it.key }
 
         private fun rows(results: Array<SearchResult>, source: ResultSource) = results.map {
             ResultRow(key(it), it.name.orEmpty(), it.lat, it.lon, source, it)

@@ -2,7 +2,7 @@ package fr.hexoria.volt.ev.energy
 
 import fr.hexoria.volt.ev.Geo
 import fr.hexoria.volt.ev.RouteSegment
-import fr.hexoria.volt.ev.routing.MiniJson
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.Locale
@@ -66,7 +66,7 @@ object MetNoForecast {
     /** Forecast hours of [json], or an empty list when it is not a readable compact forecast. */
     @JvmStatic
     fun parse(json: String, fetchedMs: Long): List<WeatherPoint> {
-        val root = runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return emptyList()
+        val root = runCatching { MiniJson.parseDoubles(json) }.getOrNull() as? Map<*, *> ?: return emptyList()
         val coords = ((root["geometry"] as? Map<*, *>)?.get("coordinates") as? List<*>) ?: return emptyList()
         val lon = coords.getOrNull(0) as? Double ?: return emptyList()
         val lat = coords.getOrNull(1) as? Double ?: return emptyList()

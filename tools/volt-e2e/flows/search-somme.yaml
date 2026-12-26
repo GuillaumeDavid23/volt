@@ -5,11 +5,7 @@ name: Search addresses, shops and chargers in the Somme
 tags: [e2e, maps]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
-- runFlow: sub/welcome.yaml
+- runFlow: sub/home.yaml
 - runFlow:
     file: sub/search.yaml
     env:
@@ -64,11 +60,19 @@ tags: [e2e, maps]
 - extendedWaitUntil:
     visible: IRVE station .*
     timeout: 10000
-# The place page is a bottom sheet: swipe it up from the card, a screen-centre scroll moves the map.
-- swipe:
-    from: IRVE station .*
-    direction: UP
-- waitForAnimationToEnd
+# The place page is a bottom sheet: swipe it up from its title (the card starts behind the buttons), a
+# screen-centre scroll moves the map.
+# A swipe while the page still settles is lost: do it again.
+- repeat:
+    times: 3
+    while:
+      notVisible: Real-time availability unknown.*
+    commands:
+      - swipe:
+          from:
+            id: tv__title
+          direction: UP
+      - waitForAnimationToEnd
 - scrollUntilVisible:
     element: Real-time availability unknown.*
     direction: DOWN

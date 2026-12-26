@@ -69,6 +69,18 @@ void AsyncRouter::RouterDelegateProxy::OnRemoveRoute(RouterResultCode resultCode
   m_onRemoveRoute(resultCode);
 }
 
+void AsyncRouter::RouterDelegateProxy::OnAlternatives(AlternativesCallback const & callback,
+                                                      std::shared_ptr<RoutesResult> result)
+{
+  {
+    lock_guard l(m_guard);
+    // A timeout still delivers what was found; a new request or the driver's start does not.
+    if (m_delegate.GetCancellable().CancellationStatus() == base::Cancellable::Status::CancelCalled)
+      return;
+  }
+  callback(std::move(result));
+}
+
 void AsyncRouter::RouterDelegateProxy::Cancel()
 {
   lock_guard l(m_guard);
@@ -163,6 +175,32 @@ void AsyncRouter::SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<
   m_router = std::move(router);
   m_absentRegionsFinder = std::move(finder);
   m_cachedRoutesId = 0;
+  if (m_router)
+    m_router->SetDeferAlternatives(static_cast<bool>(m_alternativesCallback));
+}
+
+void AsyncRouter::SetAlternativesCallback(AlternativesCallback callback)
+{
+  lock_guard ul(m_guard);
+  ASSERT(!m_isCalculating, ());
+  m_alternativesCallback = std::move(callback);
+  if (m_router)
+    m_router->SetDeferAlternatives(static_cast<bool>(m_alternativesCallback));
+}
+
+bool AsyncRouter::SelectTripVariant(uint64_t tripId, size_t idx)
+{
+  lock_guard ul(m_guard);
+  if (!m_router || m_isCalculating || m_hasRequest)
+    return false;
+  return m_router->SelectTripVariant(tripId, idx);
+}
+
+void AsyncRouter::CancelAlternatives()
+{
+  lock_guard ul(m_guard);
+  if (m_alternativesRouteId != 0 && m_delegateProxy)
+    m_delegateProxy->Cancel();
 }
 
 void AsyncRouter::CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & direction, bool adjustToPrevRoute,
@@ -201,22 +239,36 @@ void AsyncRouter::ClearState()
   lock_guard ul(m_guard);
 
   m_clearState = true;
+  m_keepTrip = false;
   m_cachedRoutesId = 0;
   m_threadCondVar.notify_one();
 
   ResetDelegate();
 }
 
-bool AsyncRouter::SwapAltRouteToActive(uint64_t routesId)
+void AsyncRouter::RetireRoute()
+{
+  lock_guard ul(m_guard);
+
+  // A full clear still to do wins.
+  if (!m_clearState)
+    m_keepTrip = true;
+  m_clearState = true;
+  m_cachedRoutesId = 0;
+  m_threadCondVar.notify_one();
+
+  ResetDelegate();
+}
+
+bool AsyncRouter::SwapAltRouteToActive(uint64_t routesId, size_t idx)
 {
   lock_guard ul(m_guard);
   // Requests invalidate the generation before the worker can touch its caches. Only a successful
-  // completion republishes it together with the idle state.
-  if (!m_router || routesId == 0 || routesId != m_cachedRoutesId)
+  // completion republishes it. The deferred alternatives of that result still own the caches until they are done.
+  if (!m_router || m_isCalculating || routesId == 0 || routesId != m_cachedRoutesId)
     return false;
 
-  ASSERT(!m_isCalculating, ());
-  m_router->SwapAltRouteToActive();
+  m_router->SwapAltRouteToActive(idx);
   return true;
 }
 
@@ -271,8 +323,12 @@ void AsyncRouter::ThreadFunc()
 
       if (m_clearState && m_router)
       {
-        m_router->ClearState();
+        if (m_keepTrip)
+          m_router->RetireRoute();
+        else
+          m_router->ClearState();
         m_clearState = false;
+        m_keepTrip = false;
       }
 
       if (m_threadExit)
@@ -324,6 +380,15 @@ void AsyncRouter::CalculateRoute()
     m_isCalculating = true;
   }
 
+  auto const setIdle = [this]
+  {
+    lock_guard ul(m_guard);
+    m_alternativesRouteId = 0;
+    m_isCalculating = false;
+  };
+  SCOPE_GUARD(routerNotCalculating, setIdle);
+  // The router stays busy after the active route while it has alternatives to compute.
+  bool hasDeferred = false;
   auto result = std::make_shared<RoutesResult>(router->GetName(), routeId);
   RouterResultCode code = RouterResultCode::NoError;
 
@@ -333,14 +398,18 @@ void AsyncRouter::CalculateRoute()
   try
   {
     bool completed = false;
-    // Publish the cache generation together with the idle state. A failed or superseded request
-    // cannot safely associate the old displayed alternatives with the router's current caches.
+    // Publish the cache generation together with the idle state, unless alternatives are left to compute. A failed or
+    // superseded request cannot safely associate the old displayed alternatives with the router's current caches.
     SCOPE_GUARD(routerIdle, [&]
     {
       lock_guard ul(m_guard);
       bool const cacheIsValid = completed && code == RouterResultCode::NoError && result->IsValid() &&
                                 m_delegateProxy == delegateProxy && !m_clearState;
       m_cachedRoutesId = cacheIsValid ? routeId : 0;
+      hasDeferred = cacheIsValid && needAlternatives && m_alternativesCallback && router->HasDeferredAlternatives();
+      if (hasDeferred)
+        return;
+      router->SuspendAlternatives();
       m_isCalculating = false;
     });
 
@@ -393,6 +462,48 @@ void AsyncRouter::CalculateRoute()
       code = RouterResultCode::NeedMoreMaps;
       LOG(LDEBUG, ("Absent regions:", absent));
     }
+  }
+
+  // VoltNav: the other routes, once the active one is shown and its maps are there (see SetAlternativesCallback).
+  AlternativesCallback alternativesCallback;
+  if (hasDeferred)
+  {
+    lock_guard ul(m_guard);
+    if (code == RouterResultCode::NoError && m_delegateProxy == delegateProxy)
+    {
+      alternativesCallback = m_alternativesCallback;
+      m_alternativesRouteId = routeId;
+    }
+  }
+  if (alternativesCallback)
+  {
+    base::Timer altTimer;
+    auto alternatives = std::make_shared<RoutesResult>(routerName, routeId);
+    RouterResultCode altCode = RouterResultCode::InternalError;
+    try
+    {
+      altCode = router->CalculateAlternatives(delegateProxy->GetDelegate(), *alternatives);
+    }
+    catch (RootException const & e)
+    {
+      LOG(LERROR, ("Exception happened while calculating alternatives:", e.Msg()));
+      alternatives->m_routes.clear();
+    }
+    LOG(LINFO, ("VoltNav alternatives:", alternatives->m_routes.size(), DebugPrint(altCode), "in",
+                altTimer.ElapsedSeconds(), "s"));
+    // Before the delivery: the driver, or the app, may pick one of them at once.
+    setIdle();
+    GetPlatform().RunTask(Platform::Thread::Gui, [delegateProxy, alternativesCallback, alternatives]()
+    { delegateProxy->OnAlternatives(alternativesCallback, alternatives); });
+  }
+  else if (hasDeferred)
+  {
+    // Superseded, or missing maps: the route would not be the same with them.
+    if (code == RouterResultCode::NoError)
+      router->SuspendAlternatives();
+    else
+      router->DropAlternatives();
+    setIdle();
   }
 
   elapsedSec = timer.ElapsedSeconds();  // routing time + absents fetch time

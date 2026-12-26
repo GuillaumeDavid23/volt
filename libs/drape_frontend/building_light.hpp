@@ -1,10 +1,13 @@
 #pragma once
 
+#include "drape/color.hpp"
+
 #include "geometry/point2d.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 namespace df
 {
@@ -26,7 +29,13 @@ inline size_t GetWallShade(m2::PointD const & outerNormal)
 // fits flat outlines but hides a volume.
 inline float GetRoofBrightness(bool isDarkMap)
 {
-  return isDarkMap ? 1.4f : 1.0f;
+  return isDarkMap ? 1.4f : 1.07f;
+}
+
+// Relative to the outline color of the style. A bright edge draws the volumes at night, a dark one in the daylight.
+inline float GetRoofEdgeBrightness(bool isDarkMap)
+{
+  return isDarkMap ? 1.65f : 0.92f;
 }
 
 // Relative to the color of the style. The shader alone darkens a wall by 20% at most, and buildings lose their volume.
@@ -37,13 +46,25 @@ inline float GetWallBrightness(size_t shade, bool isDarkMap)
   return GetRoofBrightness(isDarkMap) * (kDark + (kLight - kDark) * static_cast<float>(shade) / (kWallShadesCount - 1));
 }
 
+// The sun is warm and the shadow is blue, as on a photo: two walls of the same grey look flat.
+inline dp::Color GetWallColor(dp::Color const & color, size_t shade, bool isDarkMap)
+{
+  float constexpr kTint = 0.035f;
+  float const warmth = kTint * (2.0f * static_cast<float>(shade) / (kWallShadesCount - 1) - 1.0f);
+  float const brightness = GetWallBrightness(shade, isDarkMap);
+  auto const channel = [](uint8_t value, float factor)
+  { return static_cast<uint8_t>(std::min(255.0f, value * factor)); };
+  return {channel(color.GetRed(), brightness * (1.0f + warmth)), channel(color.GetGreen(), brightness),
+          channel(color.GetBlue(), brightness * (1.0f - warmth)), color.GetAlpha()};
+}
+
 // Opacity of the layer of buildings. Fainter around a route, to see the streets behind them. The colors of a dark map
 // are so close to each other that faint buildings disappear.
 inline float GetBuildingsOpacity(bool hasRoute, bool isDarkMap)
 {
   if (isDarkMap)
-    return hasRoute ? 0.75f : 0.85f;
-  return hasRoute ? 0.45f : 0.7f;
+    return hasRoute ? 0.8f : 0.85f;
+  return hasRoute ? 0.75f : 0.88f;
 }
 
 // |growth| is the height of the buildings when the map comes closer, from 0 to 1.

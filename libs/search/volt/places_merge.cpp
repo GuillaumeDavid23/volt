@@ -2,6 +2,7 @@
 
 #include "search/volt/national_index.hpp"
 
+#include "indexer/classificator.hpp"
 #include "indexer/ftypes_matcher.hpp"
 
 #include "opening_hours/opening_hours.hpp"
@@ -44,6 +45,8 @@ uint16_t MinutesUntil(time_t now, time_t transition)
 }
 
 double constexpr kTypedCommuneSameKm = 20.0;
+// A typed town farther than NationalIndex::kNearTownKm goes first only from this population on.
+int64_t constexpr kFarTownFirstPopulation = 50000;
 
 std::vector<std::string> Tokens(std::string const & s)
 {
@@ -102,7 +105,8 @@ Result MakeResult(ScoredPlace const & sp)
 }
 
 double ScoreNativeResult(Result const & result, std::vector<std::string> const & queryTokens,
-                         std::optional<m2::PointD> const & pivot, std::optional<TownReading> const & town)
+                         std::optional<m2::PointD> const & pivot, std::optional<TownReading> const & town,
+                         std::vector<uint32_t> const & categoryTypes)
 {
   // The type counts as a name, as a pack place's category does: "boulangerie" finds the bakery "Au Bon Pain" as well
   // as the pack's "Boulangerie La Pépite", and distance then orders them. The address names the town.
@@ -110,6 +114,17 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
   for (auto const & t : Tokens(result.GetLocalizedFeatureType()))
     nameTokens.push_back(t);
   auto const townTokens = Tokens(result.GetAddress());
+  // Of a category typed ("gare" → railway station): its words name it, whatever the type's translation, as a pack
+  // place's category does. The station « Vienne » is the "gare" of "gare vienne".
+  bool const ofCategory = result.GetResultType() == Result::Type::Feature &&
+                          std::any_of(categoryTypes.begin(), categoryTypes.end(), [&](uint32_t t)
+  { return ftype::Trunc(result.GetFeatureType(), ftype::GetLevel(t)) == t; });
+  if (ofCategory)
+  {
+    for (auto const & q : town && !town->m_rest.empty() ? town->m_rest : queryTokens)
+      if (std::find(townTokens.begin(), townTokens.end(), q) == townTokens.end())
+        nameTokens.push_back(q);
+  }
   // A town named as asked stays above the pack: "Amiens" is the city, not the « Hôtel d'Amiens » 2 km away. Its name
   // starts with a typed word, whole or of 3 letters at least: "bk" names neither « Shegaon Bk » nor « Bkrashislung ».
   auto const ownTokens = Tokens(result.GetString());
@@ -145,30 +160,72 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
     // « Eurotunnel » only looks like "euromaster".
     if (double const text = PlaceTextScore(town->m_rest, nameTokens, townTokens, {});
         text >= kMinPlaceTextScore && nearest <= kTownReadingRadiusKm * 1000)
-      score = std::max(score, text / (1.0 + nearest / 1000.0 / kTownReadingHalfScoreKm));
+    {
+      // Of the category asked, as the packs' places of that category around the town are (SearchGeneric): the
+      // station of Vienne is not below the packs' stations of the suburbs.
+      double const halfKm = ofCategory ? kDistanceHalfScoreKm : kTownReadingHalfScoreKm;
+      score = std::max(score, text / (1.0 + nearest / 1000.0 / halfKm));
+    }
   }
   return score;
 }
 
-void PromoteTownsNamedAsTyped(std::string const & query, Results & results)
+void PromoteTownsNamedAsTyped(std::string const & query, Results & results, std::optional<m2::PointD> const & pivot)
 {
   // Only a commune of the national index: « Manhattan », « Izmir » are the kebab nearby, not the far city.
   auto const queryTokens = Tokens(query);
   auto const & index = NationalIndex::Instance();
   if (queryTokens.empty() || index.IsEmpty() || !index.IsAreaName(strings::JoinStrings(queryTokens, " ")))
     return;
+  std::optional<ms::LatLon> const user = pivot ? std::optional<ms::LatLon>(mercator::ToLatLon(*pivot)) : std::nullopt;
+  auto const distanceM = [&](Result const & r)
+  { return ms::DistanceOnEarth(*user, mercator::ToLatLon(r.GetFeatureCenter())); };
+  // A hamlet away from the user is not what a name typed near its namesake street means: "saint gilles" near « Rue
+  // Saint-Gilles » is not the hamlet 110 km away. A commune of that name ("gap", "dax") still goes first.
+  auto const farAndSmall = [&](Result const & r)
+  {
+    if (!user || !r.HasPoint() || distanceM(r) <= kTypedCommuneSameKm * 1000)
+      return false;
+    auto const at = mercator::ToLatLon(r.GetFeatureCenter());
+    auto const communes = index.CommunesStartingWith(strings::JoinStrings(queryTokens, " "), 50);
+    return std::none_of(communes.begin(), communes.end(), [&](NamedArea const & a)
+    { return Tokens(a.m_name) == queryTokens && ms::DistanceOnEarth(at, a.m_center) <= kTypedCommuneSameKm * 1000; });
+  };
   std::vector<size_t> towns;
+  std::vector<size_t> others;
+  std::vector<bool> farSmall(results.GetCount(), false);
   for (size_t i = 0; i < results.GetCount(); ++i)
   {
     auto const & r = results[i];
-    if (r.GetResultType() == Result::Type::Feature &&
-        ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None &&
-        Tokens(r.GetString()) == queryTokens)
-      towns.push_back(i);
+    bool const town = r.GetResultType() == Result::Type::Feature &&
+                      ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None &&
+                      Tokens(r.GetString()) == queryTokens;
+    farSmall[i] = town && farAndSmall(r);
+    (town && !farSmall[i] ? towns : others).push_back(i);
   }
-  // Moved last first, each one shifted by the towns already moved in front of it: the engine's order is kept.
-  for (size_t k = towns.size(); k > 0; --k)
-    results.MoveResultToFront(towns[k - 1] + (towns.size() - k));
+  if (towns.empty() && std::find(farSmall.begin(), farSmall.end(), true) == farSmall.end())
+    return;
+  // The towns first, in the engine's order.
+  std::vector<size_t> order = towns;
+  order.insert(order.end(), others.begin(), others.end());
+  // A far small one comes after the places near the user named with every word typed, at most fourth.
+  auto const nearNamed = [&](size_t i)
+  {
+    auto const & r = results[i];
+    if (farSmall[i] || !r.HasPoint() || r.IsSuggest() || distanceM(r) > NationalIndex::kNearTownKm * 1000)
+      return false;
+    auto const t = Tokens(r.GetString());
+    return std::all_of(queryTokens.begin(), queryTokens.end(),
+                       [&](std::string const & w) { return std::find(t.begin(), t.end(), w) != t.end(); });
+  };
+  for (size_t p = 0; p < std::min<size_t>(3, order.size()); ++p)
+  {
+    if (!farSmall[order[p]])
+      continue;
+    for (size_t q = p; q < 3 && q + 1 < order.size() && nearNamed(order[q + 1]); ++q)
+      std::swap(order[q], order[q + 1]);
+  }
+  results.Reorder(order);
 }
 
 Result CommuneResult(NamedArea const & a)
@@ -252,6 +309,26 @@ void AddTypedCommunes(std::string const & query, std::optional<m2::PointD> const
         if (t.size() > queryTokens.size() && std::equal(queryTokens.begin(), queryTokens.end(), t.begin()))
           pos = i + 1;
       }
+      // A town far away that is not a big city comes after the places near the user named with every word typed:
+      // "saint gilles" in a town with its « Rue Saint-Gilles » 400 m away is that street before the town of the Gard
+      // 700 km away, still offered fourth. "paris" or "lille" stay first from anywhere.
+      if (pivot && a.m_population < kFarTownFirstPopulation &&
+          ms::DistanceOnEarth(mercator::ToLatLon(*pivot), a.m_center) > NationalIndex::kNearTownKm * 1000)
+      {
+        auto const user = mercator::ToLatLon(*pivot);
+        while (pos < std::min<size_t>(3, results.GetCount()))
+        {
+          auto const & r = results[pos];
+          if (!r.HasPoint() || r.IsSuggest() ||
+              ms::DistanceOnEarth(user, mercator::ToLatLon(r.GetFeatureCenter())) > NationalIndex::kNearTownKm * 1000)
+            break;
+          auto const t = Tokens(r.GetString());
+          if (!std::all_of(queryTokens.begin(), queryTokens.end(),
+                           [&](std::string const & w) { return std::find(t.begin(), t.end(), w) != t.end(); }))
+            break;
+          ++pos;
+        }
+      }
     }
     results.InsertResultAt(pos, std::move(r));
     ++added;
@@ -259,7 +336,8 @@ void AddTypedCommunes(std::string const & query, std::optional<m2::PointD> const
 }
 
 void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,
-                 std::optional<m2::PointD> const & pivot, Results & results, bool category)
+                 std::optional<m2::PointD> const & pivot, Results & results, bool category,
+                 std::vector<uint32_t> const & categoryTypes)
 {
   if (places.empty())
     return;
@@ -281,13 +359,18 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
       town.reset();
   }
 
+  // The engine's types of the category only when the packs read the query as that category too ("gare vienne"), not
+  // for a brand of its categories ("totalenergies").
+  bool const categoryAsked =
+      std::any_of(places.begin(), places.end(), [](ScoredPlace const & p) { return p.m_categoryAsked; });
+  auto const & typesAsked = categoryAsked ? categoryTypes : std::vector<uint32_t>{};
   std::vector<double> nativeScores;
   nativeScores.reserve(results.GetCount());
   std::vector<bool> namedTown;
   for (auto const & r : results)
   {
     bool const feature = r.GetResultType() == Result::Type::Feature;
-    nativeScores.push_back(feature ? ScoreNativeResult(r, queryTokens, pivot, town) : kPinnedScore);
+    nativeScores.push_back(feature ? ScoreNativeResult(r, queryTokens, pivot, town, typesAsked) : kPinnedScore);
     namedTown.push_back(feature && nativeScores.back() == kPinnedScore);
   }
   // A query naming a commune: the engine's results in that commune, or naming it, before the others, each group in
@@ -320,7 +403,13 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
       bool const locality =
           r.GetResultType() == Result::Type::Feature &&
           ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None;
-      return locality ? 1 : 0;
+      if (locality)
+        return 1;
+      // Those the map puts in the town itself first: the station of Vienne before the halt of Estressin.
+      auto const address = strings::Tokenize(r.GetAddress(), ",");
+      bool const ofTheTown = r.GetResultType() == Result::Type::Feature && !address.empty() &&
+                             Tokens(std::string(address.front())) == Tokens(town->m_town);
+      return ofTheTown ? -1 : 0;
     };
     std::vector<size_t> order(results.GetCount());
     std::iota(order.begin(), order.end(), 0);
@@ -333,7 +422,7 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
              std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
       { return ms::DistanceOnEarth(p.m_place.m_latLon, c) <= kTownReadingRadiusKm * 1000; });
     });
-    if (std::none_of(groups.begin(), groups.end(), [](int g) { return g == 0; }))
+    if (std::none_of(groups.begin(), groups.end(), [](int g) { return g <= 0; }))
     {
       // Nothing asked found in the town, by the maps nor the packs, whose map may be missing ("gare angers" with the
       // Somme alone): the town first, not the « Station Hangest » of the maps, so the map can be offered. Not for a
@@ -526,12 +615,22 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     if (!r.GetString().empty())
       slots.push_back(i);
   }
-  auto byDistance = slots;
-  std::stable_sort(byDistance.begin(), byDistance.end(), [&](size_t a, size_t b)
+  // From the user in the town typed, else from the town: "gare vienne" typed 40 km away is the station of Vienne,
+  // not the halt of a suburb nearer the user.
+  std::vector<ms::LatLon> from = {user};
+  if (town && !town->m_centers.empty() &&
+      std::none_of(town->m_centers.begin(), town->m_centers.end(),
+                   [&](ms::LatLon const & c) { return ms::DistanceOnEarth(c, user) <= kTownReadingRadiusKm * 1000; }))
+    from = town->m_centers;
+  auto const distance = [&](size_t i)
   {
-    return ms::DistanceOnEarth(user, mercator::ToLatLon(results[a].GetFeatureCenter())) <
-           ms::DistanceOnEarth(user, mercator::ToLatLon(results[b].GetFeatureCenter()));
-  });
+    double d = std::numeric_limits<double>::max();
+    for (auto const & f : from)
+      d = std::min(d, ms::DistanceOnEarth(f, mercator::ToLatLon(results[i].GetFeatureCenter())));
+    return d;
+  };
+  auto byDistance = slots;
+  std::stable_sort(byDistance.begin(), byDistance.end(), [&](size_t a, size_t b) { return distance(a) < distance(b); });
   if (byDistance == slots)
     return;
   std::vector<size_t> order(results.GetCount());

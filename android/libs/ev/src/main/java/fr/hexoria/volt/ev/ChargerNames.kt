@@ -16,9 +16,17 @@ object ChargerNames {
     private val OPERATOR_REF = Regex("^[\\p{L}][\\p{L} .&'-]*/[A-Za-z0-9*_\\-]*\\d{3,}[A-Za-z0-9*_\\-]*$")
 
     /**
+     * The other references after an operator and a slash: one word of capitals and digits (« Freshmile
+     * France/LMKDW1I5H1PVCJ », « Freshmile France/DXDFXN ») or a long key with a digit (« SDE2A/6a39420a7c69… »).
+     * « Chapelle - Nord/INTERMARCHE » is a place: no operator is written with a dash between spaces.
+     */
+    private val OPERATOR_KEY = Regex("^(?!.* - )[^/]+/(?:[A-Z0-9*_\\-]{6,}|(?=[^/]*\\d)[A-Za-z0-9*_\\-]{10,})$")
+
+    /**
      * The name to show. A real station name first, without a trailing country (« Le Mans, France »: Tesla rows name
      * the town only, so the operator goes before it, « Tesla — Le Mans »). A name that is an identifier becomes
      * « operator — town » when the [town] is known, else the operator alone ([operator]: « Lidl France » → « Lidl »).
+     * Without a [network], the operator is the one written before the reference.
      */
     @JvmStatic
     @JvmOverloads
@@ -26,23 +34,27 @@ object ChargerNames {
         var n = name?.trim().orEmpty()
         val country = COUNTRY_SUFFIX.find(n)
         if (country != null) n = n.substring(0, country.range.first).trim()
-        val op = operator(network)
+        val op = operator(network) ?: operatorBefore(n)
         val place = town?.trim()?.ifEmpty { null }?.let(::tidy)
         return when {
-            n.isEmpty() || isIdentifier(n) -> op?.let { o -> place?.let { "$o$DASH$it" } ?: o }
+            n.isEmpty() || isIdentifier(n, network) -> op?.let { o -> place?.let { "$o$DASH$it" } ?: o }
             country != null && op != null && !n.contains(op, ignoreCase = true) -> "$op$DASH${tidy(n)}"
             else -> tidy(n)
         }
     }
 
+    /** « Freshmile » of « Freshmile France/DXDFXN »; null when the name is no such reference. */
+    private fun operatorBefore(name: String): String? =
+        name.substringBefore('/', "").takeIf { isIdentifier(name) }?.let(::operator)
+
     /**
-     * The operator as a driver reads it: none for a numeric reference (« 692 », IZIVIA rows), without the country
+     * The operator as a driver reads it: none for a reference (« 692 », IZIVIA rows; « FR*Y55 »), without the country
      * or the company form (« Lidl France » → « Lidl », « IONITY GMBH » → « Ionity »).
      */
     @JvmStatic
     fun operator(network: String?): String? {
         var n = network?.trim().orEmpty()
-        if (n.isEmpty() || n.none { it.isLetter() } || isIdentifier(n)) return null
+        if (n.none { it.isLetter() } || OPERATOR_CODE.matches(n) || isIdentifier(n)) return null
         while (true) {
             val stripped = OPERATOR_SUFFIX.replace(n, "").trim()
             if (stripped == n || stripped.none { it.isLetter() }) break
@@ -65,6 +77,7 @@ object ChargerNames {
 
     private const val DASH = " — "
     private val COUNTRY_SUFFIX = Regex(",\\s*France$", RegexOption.IGNORE_CASE)
+    private val OPERATOR_CODE = Regex("^[A-Z]{2}\\*[A-Z0-9]{3}$")
     private val OPERATOR_SUFFIX = Regex(
         "\\s+(France|GmbH|SAS|SASU|SA|SARL|SNC|S\\.A\\.S\\.?|S\\.A\\.?)$",
         RegexOption.IGNORE_CASE,
@@ -115,9 +128,16 @@ object ChargerNames {
     @JvmStatic
     fun readable(station: ChargingStation): String? = readable(station.name, station.network, station.town)
 
+    /** Also « operator/word » when the row says who the [network] is: the word is its own reference, whatever it is. */
+    private fun isIdentifier(name: String, network: String?): Boolean {
+        val op = network?.trim()?.ifEmpty { null }
+        val ref = op?.takeIf { name.startsWith("$it/", ignoreCase = true) }?.let { name.drop(it.length + 1) }
+        return (ref != null && ref.none { it == ' ' }) || isIdentifier(name)
+    }
+
     internal fun isIdentifier(name: String): Boolean {
         if (UUID_PART.containsMatchIn(name)) return true
-        if (OPERATOR_REF.matches(name)) return true
+        if (OPERATOR_REF.matches(name) || OPERATOR_KEY.matches(name)) return true
         // A single token made of capitals and digits, with at least three digits: an EVSE or station code.
         return CODE.matches(name) && name.count { it.isDigit() } >= MIN_DIGITS
     }
@@ -140,12 +160,12 @@ object ChargerNames {
         val named = HashMap<Pair<Pair<Long, Long>, String>, String>()
         for (s in stations) {
             val n = s.name.trim()
-            if (n.isNotEmpty() && !isIdentifier(n)) named.putIfAbsent(site(s) to Networks.key(s.network), n)
+            if (n.isNotEmpty() && !isIdentifier(n, s.network)) named.putIfAbsent(site(s) to Networks.key(s.network), n)
         }
         if (named.isEmpty()) return stations
         return stations.map { s ->
             val n = s.name.trim()
-            if (n.isNotEmpty() && !isIdentifier(n)) return@map s
+            if (n.isNotEmpty() && !isIdentifier(n, s.network)) return@map s
             named[site(s) to Networks.key(s.network)]?.let { s.copy(name = it) } ?: s
         }
     }

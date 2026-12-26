@@ -3,6 +3,8 @@ package fr.hexoria.volt.app
 import android.content.ComponentCallbacks2
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.location.LocationHelper
+import fr.hexoria.volt.app.testers.VoltTesters
+import fr.hexoria.volt.ev.testers.TesterClient
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,7 +28,10 @@ class VoltAppStartTest {
     open class NoCoreApplication : MwmApplication() {
         private val location = mock(LocationHelper::class.java)
 
-        override fun onCreate() = Unit // the real one loads the native library
+        /** Not the real one, which loads the native library. No test may ask the server in service. */
+        override fun onCreate() {
+            VoltTesters.client = TesterClient("http://127.0.0.1:1") { it }
+        }
 
         override fun getLocationHelper(): LocationHelper = location
     }

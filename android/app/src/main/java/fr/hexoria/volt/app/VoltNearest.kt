@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.location.Location
@@ -8,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -20,6 +22,8 @@ import app.organicmaps.sdk.search.SearchEngine
 import app.organicmaps.sdk.search.SearchListener
 import app.organicmaps.sdk.search.SearchResult
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltFuelText
+import fr.hexoria.volt.app.ui.VoltStyledText
 import fr.hexoria.volt.app.ui.VoltTurnedForm
 import fr.hexoria.volt.app.ui.home.VoltHomeActions
 import fr.hexoria.volt.ev.fuel.FuelCode
@@ -57,7 +61,7 @@ internal object VoltNearest {
     internal class Row(val title: String, val detail: String, val warning: String?, val lat: Double, val lon: Double)
 
     /** What a request is computed from, taken once on the main thread: a later fix or vehicle cannot mix in. */
-    internal class Snapshot(
+    internal data class Snapshot(
         val kind: Kind,
         val fix: NearestFix,
         val car: ChargerChoice.Car?,
@@ -215,25 +219,58 @@ internal object VoltNearest {
             builder.setNeutralButton(R.string.volt_nearest_more, it)
         }
         val dialog = builder.create()
-        rows.forEach { row ->
+        val lines = rows.map { row ->
             val v = LayoutInflater.from(activity).inflate(R.layout.volt_nearest_row, list, false)
             v.findViewById<TextView>(R.id.volt_nearest_row_title).text = row.title
-            v.findViewById<TextView>(R.id.volt_nearest_row_detail).text = row.detail
-            v.findViewById<TextView>(R.id.volt_nearest_row_warning).apply {
-                text = row.warning
-                isVisible = row.warning != null
-            }
+            write(v, row)
             v.setOnClickListener {
                 dialog.dismiss()
                 routeTo(activity, row)
             }
             list.addView(v)
+            row to v
+        }
+        // Said once for the whole list: no source proves the way in to a charger.
+        list.findViewById<TextView>(R.id.volt_nearest_note).apply {
+            isVisible = snapshot.kind == Kind.CHARGER
+            bringToFront()
         }
         dialog.show()
+        if (snapshot.kind == Kind.FUEL && snapshot.prices == null) {
+            val fill = { prices: FuelPrices -> priceLines(activity, snapshot.copy(prices = prices), dialog, lines) }
+            VoltFuelPrices.current(activity) { VoltFuelPrices.loaded?.let(fill) }?.let(fill)
+        }
         // Turned: the same stops, worked out from the same position, on the new screen.
         VoltTurnedForm.keep(dialog, list) { turned ->
             present(turned, snapshot, all, expanded)
             null
+        }
+    }
+
+    /**
+     * The prices came while the list was open (the first look, just after they were asked for): written on the same
+     * lines, which stay where they are under the finger.
+     */
+    private fun priceLines(activity: Activity, priced: Snapshot, dialog: Dialog, lines: List<Pair<Row, View>>) {
+        if (!dialog.isShowing) return
+        worker.execute {
+            val found = rows(activity, priced).orEmpty()
+            main.post {
+                if (!dialog.isShowing) return@post
+                for ((row, view) in lines) {
+                    val same = NearestStops.pick(found, row.lat, row.lon, null, 1) { it.lat to it.lon }
+                        .firstOrNull { it.distanceKm < SAME_STATION_KM }?.stop
+                    if (same != null) write(view, same)
+                }
+            }
+        }
+    }
+
+    private fun write(view: View, row: Row) {
+        view.findViewById<TextView>(R.id.volt_nearest_row_detail).text = VoltStyledText.unbroken(row.detail)
+        view.findViewById<TextView>(R.id.volt_nearest_row_warning).apply {
+            text = row.warning
+            isVisible = row.warning != null
         }
     }
 
@@ -281,7 +318,6 @@ internal object VoltNearest {
                     parts += context.getString(R.string.volt_nearest_arrival, it.roundToInt())
                 }
             }
-            parts += context.getString(R.string.volt_nearest_access_unconfirmed)
             val warning = when (reach) {
                 NearestLabels.Reach.NONE -> null
                 NearestLabels.Reach.UNDER_RESERVE -> context.getString(R.string.volt_nearest_under_reserve)
@@ -294,6 +330,7 @@ internal object VoltNearest {
 
     private fun fuel(context: Context, snap: Snapshot, prices: FuelPrices, type: FuelType): List<Row> {
         val fix = snap.fix
+        val now = VoltStationClock.now(prices)
         val choices = NearestStops.fuel(prices, type, fix.lat, fix.lon, fix.heading, count = Int.MAX_VALUE)
         return choices.sortedBy { it.distanceKm }.take(NearestStops.COUNT).map { n ->
             val c = n.stop
@@ -302,7 +339,10 @@ internal object VoltNearest {
             val parts = mutableListOf(distance(context, n))
             parts += c.price?.let { p -> price(context, p.perLitre, c.code, p.updatedEpochS) }
                 ?: context.getString(R.string.volt_nearest_no_price)
-            Row(name, parts.joinToString(" · "), null, c.station.lat, c.station.lon)
+            parts += VoltFuelText.hoursAt(context, c.station, now)
+            val shut = VoltFuelText.isShut(c.station, now)
+            val warning = if (shut) context.getString(R.string.volt_fuel_closed_now) else null
+            Row(name, parts.joinToString(" · "), warning, c.station.lat, c.station.lon)
         }
     }
 
@@ -326,7 +366,7 @@ internal object VoltNearest {
         return context.getString(R.string.volt_fuel_price, perLitre, context.getString(fuelName(code)), age)
     }
 
-    private fun fuelName(code: FuelCode): Int = fr.hexoria.volt.app.ui.VoltFuelText.name(
+    private fun fuelName(code: FuelCode): Int = VoltFuelText.name(
         when (code) {
             FuelCode.B7 -> FuelType.DIESEL
             FuelCode.E5_95 -> FuelType.SP95
@@ -355,4 +395,7 @@ internal object VoltNearest {
     private const val MS_PER_S = 1000L
     private const val S_PER_DAY = 86_400L
     private const val PUMP_DIGITS = 3
+
+    /** The map and the official file do not place a station at the same point. */
+    private const val SAME_STATION_KM = 0.15
 }

@@ -53,14 +53,16 @@
   <string name="volt_trip_availability_unknown">availability unknown</string>
   <string name="volt_trip_stop_no_charge">Arrive %1$d %% · no charge needed here</string>
   <string name="volt_trip_stop_levels">Arrive %1$d %% → leave %2$d %% · %3$s</string>
-  <string name="volt_trip_stop_cost">≈ %1$s (estimate)</string>
-  <string name="volt_trip_stop_cost_published">%1$s</string>
-  <string name="volt_trip_stop_cost_partial">%1$s + possible fees</string>
+  <string name="volt_trip_stop_cost">≈ %1$s at the charger (estimated price)</string>
+  <string name="volt_trip_stop_cost_published">≈ %1$s at the charger</string>
+  <string name="volt_trip_stop_cost_partial">≈ %1$s at the charger + possible fees</string>
   <string name="volt_trip_user_stop">Your stop</string>
   <string name="volt_trip_stop_details">Details</string>
   <string name="volt_trip_stop_remove">Remove</string>
   <string name="volt_charger_generic_name">Charger</string>
   <string name="volt_energy_cost">≈ %1$s of energy</string>
+  <string name="volt_trip_energy_used">≈ %1$s of energy used</string>
+  <string name="volt_trip_energy_used_note">Energy used: what the drive takes, from departure to arrival. At the charger: what you pay there, including what is left in the battery on arrival.</string>
   <string name="volt_energy_cost_unknown">energy cost unknown</string>
   <string name="volt_route_departure_full">100 % (simulated full battery)</string>
   <!-- Resume of an interrupted trip (VoltTripResume). -->
@@ -76,7 +78,10 @@
   <string name="volt_resume_abandon">Give up this trip</string>
   <string name="volt_resume_keep">Keep this trip</string>
   <string name="volt_resume_left">%1$s left</string>
-  <string name="volt_resume_charging">A charging session was in progress</string>
+  <!-- %1$s: "25 min ago", "today at 10:06". -->
+  <string name="volt_resume_label_when">Trip interrupted %1$s</string>
+  <string name="volt_resume_charge_started">Charge started %1$s</string>
+  <string name="volt_resume_charge_target">Target %1$d\u00A0%%. You will confirm the level before leaving.</string>
   <string name="volt_resume_waiting">Waiting for your position. Tap Start again once the route starts from here.</string>
   <string name="volt_resume_vehicle_gone">This trip\'s car is no longer in your garage. The trip is planned with the selected car.</string>
   <string name="volt_start_preparing">Your trip is still being prepared.</string>
@@ -134,6 +139,8 @@
   <string name="volt_trip_availability_failed">Charger status could not be downloaded.</string>
   <string name="volt_maps_dl_more">Downloading the map of %1$s (%2$s) for the chosen charger…</string>
   <string name="volt_trip_destination">To %1$s</string>
+  <string name="volt_trip_destination_paused">Navigation paused · to %1$s</string>
+  <string name="volt_trip_resume_guidance">Resume</string>
   <string name="volt_trip_facts_line">Arrival %1$s · %2$s</string>
   <plurals name="volt_trip_charges_time">
     <item quantity="one">%1$d charge (%2$s)</item>
@@ -142,6 +149,12 @@
   <string name="volt_trip_toll_priced">toll ≈ %1$s</string>
   <string name="volt_trip_toll_price_unknown">toll, price unknown</string>
   <string name="volt_trip_toll_unchecked">toll unknown</string>
+  <string name="volt_drive_routes_title">Routes</string>
+  <string name="volt_route_switched">A better route overall is shown. The other one stays in the comparison.</string>
+  <string name="volt_drive_routes_searching">Looking for other routes…</string>
+  <string name="volt_drive_routes_none">No other useful route</string>
+  <string name="volt_drive_routes_none_options">No other useful route with your avoid options</string>
+  <string name="volt_drive_routes_compare">Compare the %1$d routes</string>
   <string name="volt_trip_routes_title">Routes, charging included</string>
   <string name="volt_trip_tag_fastest">Fastest</string>
   <string name="volt_trip_tag_no_toll">No toll</string>
@@ -154,6 +167,13 @@
   <string name="volt_trip_delta_eur_less">−%1$s</string>
   <string name="volt_trip_delta_same">about the same</string>
   <string name="volt_trip_card_shown">Shown</string>
+  <string name="volt_trip_tag_fastest_no_toll">Fastest without toll</string>
+  <string name="volt_trip_tag_toll">With tolls</string>
+  <string name="volt_trip_card_other">Another route</string>
+  <string name="volt_trip_way_one">Via %1$s</string>
+  <string name="volt_trip_way_two">Via %1$s and %2$s</string>
+  <string name="volt_trip_way_no_motorway">no motorway</string>
+  <string name="volt_trip_way_motorway">mostly motorway</string>
   <string name="volt_trip_card_infeasible">Not reachable at this level</string>
   <string name="volt_trip_departure_unknown">Departure · level to give</string>
   <string name="volt_trip_charge_line">%1$d km · arr. %2$s · %3$d %% → %4$d %%</string>
@@ -187,6 +207,7 @@
   <string name="volt_replace_more_time">+%1$s</string>
   <string name="volt_replace_less_time">−%1$s</string>
   <string name="volt_replace_cost">≈ %1$s</string>
+  <string name="volt_replace_tesla">declared open to all makes, with the Tesla app</string>
   <string name="volt_replace_detour">detour %1$d km</string>
   <string name="volt_replace_replans">the stops after it are planned again</string>
   <string name="volt_replace_failed">The trip changed meanwhile: try again.</string>
@@ -197,6 +218,8 @@
   <string name="volt_car_prep_unchecked">⚠ Range not checked: no charger list</string>
   <string name="volt_car_prep_route_failed">⚠ No route through the chargers was found</string>
   <string name="volt_car_prep_no_charge">No charge needed</string>
+  <string name="volt_car_prep_arrival">arrival ≈ %1$d %%</string>
+  <string name="volt_car_prep_not_kept">⚠ the route you chose was not kept</string>
   <string name="volt_car_prep_tight">⚠ tight margins</string>
   <string name="volt_car_prep_assumed_full">battery assumed full</string>
   <plurals name="volt_car_prep_charges">

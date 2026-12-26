@@ -1,13 +1,16 @@
 package fr.hexoria.volt.app
 
+import android.app.Activity
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -17,11 +20,18 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltForm
+import fr.hexoria.volt.app.ui.VoltFuelText
+import fr.hexoria.volt.app.ui.VoltSelectors
+import fr.hexoria.volt.app.ui.VoltTariffsDialog
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.app.ui.VoltTurnedForm
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
 import fr.hexoria.volt.app.ui.VoltVehicleSwitch
 import fr.hexoria.volt.ev.VoltVehicle
@@ -109,7 +119,7 @@ class VoltGarageFragment : Fragment() {
                     ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.volt_cta_icon))
                 renderLevel(item, vehicle)
             }
-            item.findViewById<TextView>(R.id.volt_garage_name).text = vehicle.name
+            item.findViewById<TextView>(R.id.volt_garage_name).text = vehicle.nameOnScreen
             item.findViewById<View>(R.id.volt_garage_active).visibility = if (active) View.VISIBLE else View.GONE
             item.findViewById<TextView>(R.id.volt_garage_detail).text = describe(vehicle)
             item.findViewById<Button>(R.id.volt_garage_use).apply {
@@ -215,7 +225,8 @@ class VoltGarageFragment : Fragment() {
         render()
     }
 
-    internal fun askManual() {
+    /** The form shown, as [askEdit]. */
+    internal fun askManual(): View {
         val ctx = requireContext()
         val form = LayoutInflater.from(ctx).inflate(R.layout.volt_garage_manual_dialog, null)
         val name = form.findViewById<EditText>(R.id.volt_garage_manual_name)
@@ -223,12 +234,46 @@ class VoltGarageFragment : Fragment() {
         val battery = form.findViewById<EditText>(R.id.volt_garage_manual_battery)
         val consumption = form.findViewById<EditText>(R.id.volt_garage_manual_consumption)
         val dc = form.findViewById<EditText>(R.id.volt_garage_manual_dc)
-        val dialog = MaterialAlertDialogBuilder(ctx)
+        val tank = form.findViewById<EditText>(R.id.volt_garage_manual_tank)
+        listOf(battery, consumption, tank).forEach(VoltForm::decimal)
+        val fuels = form.findViewById<Spinner>(R.id.volt_garage_manual_fuel)
+        fuels.adapter = VoltSelectors.adapter(ctx, FUELS.map { getString(VoltFuelText.name(it)) }.toTypedArray())
+        energy.adapter = VoltSelectors.adapter(ctx, resources.getStringArray(R.array.volt_garage_energy_entries))
+        energy.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val kind = ENERGIES[position]
+                val batteryLabel = form.findViewById<TextView>(R.id.volt_garage_manual_battery_label)
+                val shown = mapOf(
+                    battery to kind.hasBattery,
+                    batteryLabel to kind.hasBattery,
+                    dc to (kind == Powertrain.ELECTRIC),
+                    form.findViewById<View>(R.id.volt_garage_manual_dc_label) to (kind == Powertrain.ELECTRIC),
+                    tank to kind.burnsFuel,
+                    form.findViewById<View>(R.id.volt_garage_manual_tank_label) to kind.burnsFuel,
+                    fuels to kind.choosesFuel,
+                    form.findViewById<View>(R.id.volt_garage_manual_fuel_label) to kind.choosesFuel,
+                )
+                for ((view, visible) in shown) view.isVisible = visible
+                form.findViewById<TextView>(R.id.volt_garage_manual_note).setText(
+                    if (kind.burnsFuel) R.string.volt_garage_manual_fuel_note else R.string.volt_garage_manual_note,
+                )
+                batteryLabel.setText(
+                    if (kind == Powertrain.ELECTRIC) {
+                        R.string.volt_garage_battery_hint
+                    } else {
+                        R.string.volt_garage_battery_plugin_hint
+                    },
+                )
+                form.findViewById<TextView>(R.id.volt_garage_manual_consumption_label).setText(consumptionHint(kind))
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        val builder = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_other)
-            .setView(form)
-            .setPositiveButton(R.string.ok, null)
+            .setPositiveButton(R.string.volt_form_save, null)
             .setNegativeButton(R.string.cancel, null)
-            .show()
+        val dialog = VoltForm.show(builder, form)
         // Not the dialog's own listener: it would close the form, and lose what was typed, when a figure is missing.
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
             val label = name.text.toString().trim().ifEmpty { getString(R.string.volt_garage_default_name) }
@@ -244,31 +289,41 @@ class VoltGarageFragment : Fragment() {
                 if (kind == Powertrain.ELECTRIC) TypedLimits.KWH_PER_100KM else TypedLimits.LITERS_PER_100KM
             val plausible = listOf(
                 consumption.isPlausible(perHundredLimits),
-                kind != Powertrain.ELECTRIC || battery.isPlausible(TypedLimits.USABLE_KWH),
+                !kind.hasBattery || battery.isPlausible(TypedLimits.USABLE_KWH),
                 kind != Powertrain.ELECTRIC || dc.isPlausible(TypedLimits.DC_KW),
+                !kind.burnsFuel || tank.isPlausible(TypedLimits.TANK_LITERS),
             )
             if (false in plausible) return@setOnClickListener
             dialog.dismiss()
             add {
+                val id = VoltGarage.newId()
+                val fuel = if (kind.choosesFuel) FUELS[fuels.selectedItemPosition] else FuelType.DIESEL
                 if (kind == Powertrain.ELECTRIC && kwh != null) {
                     val whKm = perHundred?.let { it * WH_KM_PER_KWH_100KM }
-                    GarageEntries.manualElectric(VoltGarage.newId(), label, kwh, whKm, dc.typedNumber())
+                    GarageEntries.manualElectric(id, label, kwh, whKm, dc.typedNumber())
+                } else if (kind == Powertrain.PLUG_IN_HYBRID) {
+                    GarageEntries.manualPlugIn(id, label, fuel, kwh, perHundred)
+                        .corrected(tankLiters = tank.typedNumber())
                 } else {
-                    val fuel = if (kind == Powertrain.DIESEL) FuelType.DIESEL else FuelType.SP95_E10
-                    GarageEntries.manualFuel(VoltGarage.newId(), label, kind, fuel, perHundred)
+                    GarageEntries.manualFuel(id, label, kind, fuel, perHundred)
+                        .corrected(tankLiters = tank.typedNumber())
                 }
             }
         }
+        VoltTurnedForm.keep(dialog, form) { garageOf(it)?.askManual() }
+        return form
     }
 
-    /** Name and figures in one form; a typed value becomes « saisie par vous », the others keep their source. */
-    private fun askEdit(vehicle: GarageVehicle) {
-        val ctx = requireContext()
-        val form = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = resources.getDimensionPixelSize(R.dimen.volt_space_l)
-            setPadding(pad, pad, pad, 0)
+    /** The garage of the screen made again, for a form that was open on this one. */
+    private fun garageOf(screen: Activity): VoltGarageFragment? =
+        (screen as? FragmentActivity)?.supportFragmentManager?.fragments?.firstNotNullOfOrNull {
+            it as? VoltGarageFragment
         }
+
+    /** Name and figures in one form; a typed value becomes « saisie par vous », the others keep their source. */
+    private fun askEdit(vehicle: GarageVehicle): View {
+        val ctx = requireContext()
+        val form = VoltForm.column(ctx)
         val name = field(form, getString(R.string.volt_garage_edit_name), vehicle.name, text = true)
         val b = vehicle.battery
         val battery = b?.let { VoltBatteryForm(form, it, vehicle.id, ::label, ::field) }
@@ -282,16 +337,16 @@ class VoltGarageFragment : Fragment() {
             )
         }
         val fuel = vehicle.fuel?.let { VoltFuelForm(form, vehicle, ::field) }
-        val dialog = MaterialAlertDialogBuilder(ctx)
+        val builder = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_edit)
-            .setView(android.widget.ScrollView(ctx).apply { addView(form) })
-            .setPositiveButton(R.string.ok, null)
+            .setPositiveButton(R.string.volt_form_save, null)
             .setNegativeButton(R.string.cancel, null)
-            .setNeutralButton(R.string.volt_garage_prices) { _, _ ->
-                VoltGarage.get(ctx).vehicles.firstOrNull { it.id == vehicle.id }
-                    ?.let { fr.hexoria.volt.app.ui.VoltTariffsDialog.show(ctx, it) { render() } }
-            }
-            .show()
+            .setNeutralButton(R.string.volt_garage_prices, null)
+        val dialog = VoltForm.show(builder, form)
+        // Over this form, which waits below with what was typed.
+        dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
+            VoltGarage.get(ctx).vehicle(vehicle.id)?.let { VoltTariffsDialog.show(ctx, it) {} }
+        }
         // The form stays open on a mistyped figure, with the others as typed.
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
             val plausible = listOf(
@@ -306,36 +361,29 @@ class VoltGarageFragment : Fragment() {
                 // On the vehicle as it is now: what it learned, or forgot, while the form was open stays so.
                 garage.edit(vehicle.id) { now ->
                     val heating = if (heater == null) now.heater else HEATER_CHOICES[heater.selectedItemPosition]
-                    val fixed = now.copy(name = label, heater = heating).corrected(liters100km = liters?.typedNumber())
+                    val fixed = now.copy(name = label, heater = heating).withFuelOf(fuel)
+                        .corrected(liters100km = liters?.typedNumber())
                     val charged = battery?.applyTo(fixed) ?: fixed
                     fuel?.applyTo(charged) ?: charged
                 }
             }
             render()
         }
+        VoltTurnedForm.keep(dialog, form) { screen ->
+            VoltGarage.get(screen).vehicle(vehicle.id)?.let { garageOf(screen)?.askEdit(it) }
+        }
+        return form
     }
 
+    private fun GarageVehicle.withFuelOf(form: VoltFuelForm?) = form?.fuelOf(this) ?: this
+
     /** Heat pump or not: the driver's answer replaces the catalogue (UNKNOWN for the e-208, sold with or without). */
-    private fun heater(form: LinearLayout, vehicle: GarageVehicle): Spinner {
-        val ctx = form.context
-        form.addView(
-            TextView(ctx).apply {
-                text = getString(R.string.volt_garage_heater_title)
-                setTextAppearance(R.style.Volt_TextAppearance_Label)
-                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_l), 0, 0)
-            },
-        )
-        val spinner = Spinner(ctx).apply {
-            adapter = android.widget.ArrayAdapter.createFromResource(
-                ctx,
-                R.array.volt_garage_heater_entries,
-                android.R.layout.simple_spinner_dropdown_item,
-            )
-            setSelection(HEATER_CHOICES.indexOf(vehicle.heater).coerceAtLeast(0))
-        }
-        form.addView(spinner)
-        return spinner
-    }
+    private fun heater(form: LinearLayout, vehicle: GarageVehicle): Spinner = VoltForm.select(
+        form,
+        getString(R.string.volt_garage_heater_title),
+        resources.getStringArray(R.array.volt_garage_heater_entries).toList(),
+        HEATER_CHOICES.indexOf(vehicle.heater),
+    )
 
     /**
      * What VoltNav learned on this vehicle's trips, with its confidence, and the reset (never automatic: a wrong level
@@ -344,13 +392,6 @@ class VoltGarageFragment : Fragment() {
     private fun learning(form: LinearLayout, vehicle: GarageVehicle) {
         val ctx = form.context
         val l = vehicle.learned
-        form.addView(
-            TextView(ctx).apply {
-                text = getString(R.string.volt_garage_learning_title)
-                setTextAppearance(R.style.Volt_TextAppearance_Label)
-                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_l), 0, 0)
-            },
-        )
         val state = if (l.confidence == LearningConfidence.NONE) {
             getString(R.string.volt_garage_learning_none)
         } else {
@@ -363,7 +404,8 @@ class VoltGarageFragment : Fragment() {
                 getString(confidenceLabel(l.confidence)),
             )
         }
-        form.addView(TextView(ctx).apply { text = state })
+        VoltForm.note(form, getString(R.string.volt_garage_learning_title))
+        VoltForm.note(form, state)
         if (l.trips == 0) return
         form.addView(
             Button(ctx, null, android.R.attr.borderlessButtonStyle).apply {
@@ -388,31 +430,11 @@ class VoltGarageFragment : Fragment() {
         getString(res) + (value?.let { ", " + origin(it) } ?: ", " + getString(R.string.volt_provenance_unknown))
 
     private fun field(parent: LinearLayout, label: String, value: Any?, text: Boolean = false): EditText {
-        val ctx = parent.context
-        parent.addView(
-            TextView(ctx).apply {
-                this.text = label
-                setTextAppearance(R.style.Volt_TextAppearance_Label)
-                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_m), 0, 0)
-            },
-        )
-        val edit = EditText(ctx).apply {
-            inputType = if (text) {
-                android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            } else {
-                android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-            }
-            setText(
-                when (value) {
-                    is Double -> number(value)
-                    null -> ""
-                    else -> value.toString()
-                },
-            )
-            rememberShown()
-        }
-        parent.addView(edit)
-        return edit
+        val shown = if (value is Double) number(value) else value?.toString()
+        val sentences = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        val edit =
+            if (text) VoltForm.field(parent, label, shown, sentences) else VoltForm.number(parent, label, shown)
+        return edit.apply { rememberShown() }
     }
 
     private fun askDelete(vehicle: GarageVehicle) {
@@ -438,7 +460,25 @@ class VoltGarageFragment : Fragment() {
         internal const val WH_KM_PER_KWH_100KM = 10.0
 
         /** Order of volt_garage_energy_entries. */
-        private val ENERGIES = listOf(Powertrain.ELECTRIC, Powertrain.PETROL, Powertrain.DIESEL, Powertrain.HYBRID)
+        private val ENERGIES = listOf(
+            Powertrain.ELECTRIC,
+            Powertrain.PETROL,
+            Powertrain.DIESEL,
+            Powertrain.HYBRID,
+            Powertrain.PLUG_IN_HYBRID,
+        )
+
+        /** What a petrol car or a hybrid may run on; some plug-in hybrids are diesels. */
+        private val FUELS = VoltFuelForm.PETROLS + FuelType.DIESEL
+
+        /** A diesel car says its fuel already. */
+        private val Powertrain.choosesFuel get() = burnsFuel && this != Powertrain.DIESEL
+
+        private fun consumptionHint(kind: Powertrain): Int = when (kind) {
+            Powertrain.ELECTRIC -> R.string.volt_garage_consumption_kwh_hint
+            Powertrain.PLUG_IN_HYBRID -> R.string.volt_garage_consumption_plugin_hint
+            else -> R.string.volt_garage_consumption_fuel_hint
+        }
 
         private const val PERCENT = 100
 

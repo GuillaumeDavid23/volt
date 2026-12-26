@@ -10,7 +10,8 @@ The pack is gzip-compressed TSV. It is not named .gz because aapt would unpack a
 
 One row per station (id_station_itinerance), points of charge aggregated:
 id, lat, lon, max_kw, connectors (C=CCS, T=Type 2, H=CHAdeMO), points, network, name, card (1/0/empty), pricing,
-town (consolidated_commune; packs built before Alpha 4 campaign 3 have no town column)
+town (consolidated_commune, else read in adresse_station; packs built before Alpha 4 campaign 3 have no town column),
+hours (horaires as published, empty when the points of the station disagree; packs built before 6.1 have none)
 Stations with "Accès réservé" are dropped: they are not open to the public.
 
 The app converts the same CSV on the phone with IrveCsv.kt (android/libs/ev): keep both in sync.
@@ -18,14 +19,47 @@ The app converts the same CSV on the phone with IrveCsv.kt (android/libs/ev): ke
 
 import csv
 import gzip
+import re
 import sys
 from datetime import date
 
 PRICING_MAX = 80
+# Longer hours are left out rather than cut.
+HOURS_MAX = 400
+
+
+# The town in adresse_station, since the file has no consolidated_commune any more: same rules as AddressTown.kt.
+AFTER_POSTCODE = re.compile(r"(?:^|[^0-9])[0-9]{5}[ ,]+([^ ,(0-9][^,(0-9]*)")
+BEFORE_POSTCODE = re.compile(r"(?:^|,)([^,(0-9]+)[ ,]+[0-9]{5}(?:[ ,]+France)?$", re.I)
+TAIL = re.compile(r"[ -]+(?:cedex|france)$", re.I)
+TOWN = re.compile(r"[^\W\d_](?:[^\W\d_]|[ '’./-]){1,44}")
+NOT_A_TOWN = re.compile(
+    r"(?:france|fr|cedex|(?:rue|route|rte|avenue|av\.?|boulevard|bd|chemin|chem\.?|place|pl\.?|parking|"
+    r"all[ée]e|impasse|quai|zone|za|zi|zac)(?: .*)?)", re.I)
+
+
+def repaired(text):
+    """UTF-8 read as Latin-1, sometimes twice, before it was published."""
+    if "Ã" not in text:
+        return text
+    try:
+        return repaired(text.encode("latin-1").decode("utf-8"))
+    except UnicodeError:
+        return text
 
 
 def clean(text):
-    return " ".join(text.replace("\t", " ").split())
+    return " ".join(repaired(text).replace("\t", " ").split())
+
+
+def town(address):
+    for pattern in (AFTER_POSTCODE, BEFORE_POSTCODE):
+        found = pattern.findall(address)
+        if found:
+            name = TAIL.sub("", found[-1].strip(" -."))
+            if TOWN.fullmatch(name) and not NOT_A_TOWN.fullmatch(name):
+                return name
+    return ""
 
 
 def power_kw(raw):
@@ -59,7 +93,8 @@ def main(src, dst):
                 "network": clean(row["nom_enseigne"] if any(c.isalpha() for c in row["nom_enseigne"])
                                  else row["nom_operateur"]),
                 "name": clean(row["nom_station"]), "card": None, "pricing": clean(row["tarification"])[:PRICING_MAX],
-                "town": clean(row.get("consolidated_commune", "")),
+                "town": clean(row.get("consolidated_commune", "")) or town(clean(row.get("adresse_station", ""))),
+                "hours": None,
             })
             kw = power_kw(row["puissance_nominale"])
             if kw:
@@ -68,6 +103,9 @@ def main(src, dst):
                 if row[col].strip().lower() == "true":
                     s["conn"].add(letter)
             s["pdc"].add(row["id_pdc_itinerance"].strip() or str(len(s["pdc"])))
+            hours = clean(row.get("horaires", ""))
+            hours = hours if len(hours) <= HOURS_MAX else ""
+            s["hours"] = hours if s["hours"] in (None, hours) else ""
             card = row["paiement_cb"].strip().lower()
             if card in ("true", "false"):
                 s["card"] = (s["card"] or False) or card == "true"
@@ -84,7 +122,8 @@ def main(src, dst):
             card = "" if s["card"] is None else ("1" if s["card"] else "0")
             conn = "".join(sorted(s["conn"]))
             out.write(f"{sid}\t{s['lat']:.5f}\t{s['lon']:.5f}\t{s['kw']:g}\t{conn}\t{len(s['pdc'])}\t"
-                      f"{s['network']}\t{s['name']}\t{card}\t{s['pricing']}\t{s['town']}\n")
+                      f"{s['network']}\t{s['name']}\t{card}\t{s['pricing']}\t{s['town']}\t"
+                      f"{s['hours']}\n")
 
 
 if __name__ == "__main__":

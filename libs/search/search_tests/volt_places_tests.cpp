@@ -112,6 +112,14 @@ UNIT_TEST(VoltPlaces_Fold)
   TEST_EQUAL(FoldForSearch("St Riquier"), "saint riquier", ());
   TEST_EQUAL(FoldForSearch("  McDonald’s  "), "mcdonald s", ());
   TEST_EQUAL(FoldForSearch("Œuf & Cie"), "oeuf cie", ());
+  // tools/volt/packs/pack_contract_test.py gives the same cases to the pack builders.
+  TEST_EQUAL(FoldForSearch("Place de l'Église n°5"), "place de l eglise n 5", ());
+  TEST_EQUAL(FoldForSearch("L’Haÿ-les-Roses"), "l hay les roses", ());
+  TEST_EQUAL(FoldForSearch("Ste-Geneviève-des-Bois (91)"), "sainte genevieve des bois 91", ());
+  TEST_EQUAL(FoldForSearch("RUE DU 8 MAI 1945"), "rue du 8 mai 1945", ());
+  TEST_EQUAL(FoldForSearch("Café Læticia / Bar"), "cafe laeticia bar", ());
+  TEST_EQUAL(FoldForSearch("Hauptstraße"), "hauptstrasse", ());
+  TEST_EQUAL(FoldForSearch("Smørrebrød Łódź"), "smorrebrod lodz", ());
 }
 
 UNIT_TEST(VoltPlaces_Scores)
@@ -120,6 +128,10 @@ UNIT_TEST(VoltPlaces_Scores)
   TEST_ALMOST_EQUAL_ABS(TokenScore({"keb"}, {"kebab"}), 0.9, 1e-9, ());
   TEST_GREATER(TokenScore({"kebap"}, {"kebab"}), 0.84, ());
   TEST_ALMOST_EQUAL_ABS(TokenScore({"pizza"}, {"kebab"}), 0.0, 1e-9, ());
+  // A typing error is not another word: "gare vienne" is no « Garage » of Vienne.
+  TEST_ALMOST_EQUAL_ABS(TokenScore({"gare"}, {"garage"}), 0.0, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(TokenScore({"gare", "vienne"}, {"garage", "vienne"}), 0.5, 1e-9, ());
+  TEST_GREATER(TokenScore({"garre"}, {"gare"}), 0.84, ());
   TEST(NamesMatch("le royal kebab", "royal kebab"), ());
   TEST(!NamesMatch("le royal kebab", "my kebab house"), ());
 }
@@ -492,6 +504,71 @@ UNIT_TEST(VoltPlaces_TownNamedAsTypedGoesFirst)
     TEST_EQUAL(results[i].GetPositionInResults(), static_cast<int32_t>(i), ());
 }
 
+// A hamlet named as typed, 110 km away, comes after the street named so next to the user; one near them, or a big
+// town far away, still goes first.
+UNIT_TEST(VoltPlaces_FarHamletNamedAsTypedAfterTheNearStreet)
+{
+  classificator::Load();
+  MwmSet::MwmId const mwm(std::make_shared<RegisteredMwmInfo>());
+  auto const hamlet = classif().GetTypeByPath({"place", "hamlet"});
+  auto const city = classif().GetTypeByPath({"place", "city"});
+  auto const street = classif().GetTypeByPath({"highway", "residential"});
+  ms::LatLon const lyon(45.7600, 4.8400);
+  auto make = [&](std::vector<std::tuple<std::string, uint32_t, ms::LatLon>> const & rows)
+  {
+    Results results;
+    for (auto const & [name, type, at] : rows)
+    {
+      Result r(mercator::FromLatLon(at), name);
+      r.FromFeature(FeatureID(mwm, static_cast<uint32_t>(results.GetCount())), type, type, {});
+      results.AddResultNoChecks(std::move(r));
+    }
+    return results;
+  };
+  auto const path = base::JoinPath(GetPlatform().TmpDir(), "volt_far_hamlet_index.sqlite");
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  Exec(db,
+       "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);"
+       "INSERT INTO meta VALUES ('kind','places-index'),('schema','1'),('country','FR');"
+       "CREATE TABLE area(code TEXT PRIMARY KEY, level TEXT, name TEXT, dep TEXT, lat REAL, lon REAL, population "
+       "INTEGER);"
+       "CREATE TABLE area_name(code TEXT, folded TEXT);"
+       "INSERT INTO area VALUES ('38544','commune','Vienne','38',45.52,4.87,30000),"
+       "('75056','commune','Paris','75',48.86,2.35,2100000);"
+       "INSERT INTO area_name VALUES ('38544','vienne'),('75056','paris');");
+  sqlite3_close(db);
+  SCOPE_GUARD(cleanIndex, [&path]
+  {
+    NationalIndex::Instance().Clear();
+    std::remove(path.c_str());
+  });
+  TEST(NationalIndex::Instance().Add(path), ());
+  auto const names = [](Results const & results)
+  {
+    std::vector<std::string> v;
+    for (auto const & r : results)
+      v.push_back(r.GetString());
+    return v;
+  };
+
+  auto far = make({{"Vienne", hamlet, ms::LatLon(46.75, 4.84)},
+                   {"Rue de Vienne", street, ms::LatLon(45.7630, 4.8400)},
+                   {"Place Vienne", street, ms::LatLon(45.7650, 4.8400)}});
+  PromoteTownsNamedAsTyped("vienne", far, mercator::FromLatLon(lyon));
+  TEST_EQUAL(names(far), (std::vector<std::string>{"Rue de Vienne", "Place Vienne", "Vienne"}), ());
+
+  auto near =
+      make({{"Rue de Vienne", street, ms::LatLon(46.7530, 4.8400)}, {"Vienne", hamlet, ms::LatLon(46.75, 4.84)}});
+  PromoteTownsNamedAsTyped("vienne", near, mercator::FromLatLon(ms::LatLon(46.7500, 4.8500)));
+  TEST_EQUAL(names(near), (std::vector<std::string>{"Vienne", "Rue de Vienne"}), ());
+
+  auto big = make({{"Rue de Paris", street, ms::LatLon(45.7630, 4.8400)}, {"Paris", city, ms::LatLon(48.86, 2.35)}});
+  PromoteTownsNamedAsTyped("paris", big, mercator::FromLatLon(lyon));
+  TEST_EQUAL(names(big), (std::vector<std::string>{"Paris", "Rue de Paris"}), ());
+}
+
 namespace
 {
 // A national index of a few communes, cleared at the end of the test.
@@ -534,10 +611,12 @@ UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
       "('80004','commune','Amiens','80',49.89,2.30,133000),('80005','commune','Amy','80',49.65,2.83,200),"
       "('76255','commune','Eu','76',50.05,1.42,4600),('75056','commune','Paris','75',48.86,2.35,2100000),"
       "('75118','arrondissement_municipal','Paris 18e Arrondissement','75',48.89,2.35,190000),"
-      "('80006','commune','Abbevillers','80',47.4,6.9,900);"
+      "('80006','commune','Abbevillers','80',47.4,6.9,900),('62193','commune','Calais','62',50.95,1.86,67000),"
+      "('13019','commune','Cabriès','13',43.44,5.38,10500),"
+      "('69091','commune','Givors','69',45.59,4.77,20000);"
       "INSERT INTO area_name VALUES ('80001','abbeville'),('80002','roye'),('85003','roye'),('80004','amiens'),"
       "('80005','amy'),('76255','eu'),('75056','paris'),('75118','paris 18e arrondissement'),('75118','paris'),"
-      "('80006','abbevillers');");
+      "('80006','abbevillers'),('62193','calais'),('13019','cabries'),('13019','calas'),('69091','givors');");
   SCOPE_GUARD(cleanIndex, [&path]
   {
     NationalIndex::Instance().Clear();
@@ -564,6 +643,16 @@ UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
   TEST(town && town->m_centers.size() == 1, ());
   TEST(index.ReadTown({"gare", "paris"}, amiens), ());
   TEST(!index.ReadTown({"leclerc", "abeville"}, ms::LatLon(43.3, 5.4)), ());  // A typo only near the user.
+  // A big town far away has the name typed, a big one near the user is one letter off: the near one is meant.
+  town = index.ReadTown({"subway", "calas"}, amiens);
+  TEST(town && town->m_town == "calais" && town->m_typed == "calas", ());
+  town = index.ReadTown({"subway", "calas"}, ms::LatLon(43.3, 5.4));
+  TEST(town && town->m_town == "calas" && town->m_typed.empty(), ());
+  town = index.ReadTown({"subway", "calas"});
+  TEST(town && town->m_town == "calas", ());
+  // Five letters are enough for one typing error.
+  town = index.ReadTown({"carrefour", "givor"});
+  TEST(town && town->m_town == "givors" && town->m_typed == "givor", ());
   // With the installed packs' regions: a typo is corrected towards their communes only, and a commune elsewhere names
   // the town only at the end of the query ("eu ..." first is not Eu, Seine-Maritime, without its pack).
   std::vector<std::string> const somme = {"FR-80"};
@@ -584,6 +673,23 @@ UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
   AddTypedCommunes("paris", {}, paris);
   TEST_EQUAL(paris.GetCount(), 1, ());
   TEST_EQUAL(paris[0].GetString(), "Paris", ());
+  // A small town far away after the places near the user named with every word: « Rue Cabriès » in Lyon first.
+  ms::LatLon const lyon(45.76, 4.83);
+  Results street;
+  street.AddResultNoChecks(Result(mercator::FromLatLon(45.761, 4.831), "Rue Cabriès"));
+  street.AddResultNoChecks(Result(mercator::FromLatLon(45.70, 4.80), "Boulangerie"));
+  AddTypedCommunes("cabries", mercator::FromLatLon(lyon), street);
+  TEST_EQUAL(street[0].GetString(), "Rue Cabriès", ());
+  TEST_EQUAL(street[1].GetString(), "Cabriès", ());
+  // Near it, or for a big city, the town first.
+  Results nearby;
+  nearby.AddResultNoChecks(Result(mercator::FromLatLon(43.44, 5.381), "Rue Cabriès"));
+  AddTypedCommunes("cabries", mercator::FromLatLon(43.3, 5.4), nearby);
+  TEST_EQUAL(nearby[0].GetString(), "Cabriès", ());
+  Results city;
+  city.AddResultNoChecks(Result(mercator::FromLatLon(45.761, 4.831), "Rue de Paris"));
+  AddTypedCommunes("paris", mercator::FromLatLon(lyon), city);
+  TEST_EQUAL(city[0].GetString(), "Paris", ());
   // Two letters only for a whole name.
   Results am;
   AddTypedCommunes("am", {}, am);
@@ -686,6 +792,28 @@ std::string LyonIndex()
 // About 78 m of longitude at Lyon.
 double constexpr kLon78m = 0.001;
 }  // namespace
+
+// A name holding every word typed, the town included, is that place wherever it is: "musee givors" from afar is
+// « Musée Givors » in Lyon, not a museum of Givors. From Givors, its own museum stays first.
+UNIT_TEST(VoltPlaces_WholeNameNamingATownIsThatPlace)
+{
+  auto const index = MakeNationalIndex("volt_whole_name_index.sqlite",
+                                       "INSERT INTO area VALUES ('69091','commune','Givors','69',45.5900,4.7700,20000);"
+                                       "INSERT INTO area_name VALUES ('69091','givors');");
+  auto const pack = MakeLyonPack("volt_whole_name.sqlite",
+                                 {{"Musée Givors", 45.7600, 4.8400, "Lyon", "culture.museum", "Musée"},
+                                  {"Musée Gallo-Romain", 45.5910, 4.7710, "Givors", "culture.museum", "Musée"}});
+  auto res = PlacesIndex::Instance().Search("musee givors", ms::LatLon(48.85, 2.35), 5);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_place.m_name, "Musée Givors", ());
+  res = PlacesIndex::Instance().Search("musee givors", ms::LatLon(45.5900, 4.7700), 5);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_place.m_name, "Musée Gallo-Romain", ());
+  PlacesIndex::Instance().Clear();
+  std::remove(pack.c_str());
+  NationalIndex::Instance().Clear();
+  std::remove(index.c_str());
+}
 
 // "parking <town>" replayed with 1 to 6 named car parks (audit 6.1): no jump at a count of names. A named one a few
 // hundred metres away goes before a « Parking » next to the user, one 2.5 km away does not, whatever their number.
@@ -860,4 +988,53 @@ UNIT_TEST(VoltPlaces_UiTextsInTheAppLanguage)
   // Not translated: the caller keeps the pack's own text.
   TEST(Translate(UiText::Unverified, "ja").empty(), ());
 }
+// The packs as the generator of Places writes them (tools/volt/places/voltplaces/sample.py, invented places in Lyon):
+// a change of the generator the phone could not read fails here.
+UNIT_TEST(VoltPlaces_SamplePacksOfTheGenerator)
+{
+  PlacesIndex::Instance().Clear();
+  NationalIndex::Instance().Clear();
+  SCOPE_GUARD(clean, []
+  {
+    PlacesIndex::Instance().Clear();
+    NationalIndex::Instance().Clear();
+  });
+  auto const path = [](char const * f)
+  { return GetPlatform().TestsDataPathForFile(std::string("test_data/volt/") + f); };
+  TEST(PlacesIndex::Instance().AddPack(path("places-6.1.sqlite")), ());
+  TEST(PlacesIndex::Instance().AddPack(path("places-osm-6.1.sqlite")), ());
+  TEST_EQUAL(PlacesIndex::Instance().GetRegions(), std::vector<std::string>{"FR-69"}, ());
+  TEST(NationalIndex::Instance().Add(path("places-index-6.1.sqlite")), ());
+
+  ms::LatLon const lyon(45.7640, 4.8357);
+  // A place by its name, with the hours of the OpenStreetMap layer.
+  auto const bakery = PlacesIndex::Instance().Search("boulangerie des exemples", lyon, 5);
+  TEST(!bakery.empty(), ());
+  TEST_EQUAL(bakery[0].m_place.m_name, "Boulangerie des Exemples", ());
+  TEST_EQUAL(bakery[0].m_openingHours, "Mo-Sa 07:00-19:00", ());
+  // A category in a commune.
+  auto const pharmacy = PlacesIndex::Instance().Search("pharmacie lyon", lyon, 5);
+  TEST(!pharmacy.empty(), ());
+  TEST_EQUAL(pharmacy[0].m_place.m_name, "Pharmacie de l'Essai", ());
+  // Folded as the phone folds the query.
+  auto const imbiss = PlacesIndex::Instance().Search("hauptstrasse", lyon, 5);
+  TEST(!imbiss.empty(), ());
+  TEST_EQUAL(imbiss[0].m_place.m_name, "Hauptstraße Imbiss", ());
+  // The communes of the index.
+  auto const communes = NationalIndex::Instance().CommunesStartingWith("villeur", 5);
+  TEST(!communes.empty(), ());
+  TEST_EQUAL(communes[0].m_name, "Villeurbanne", ());
+  auto const town = NationalIndex::Instance().ReadTown({"boulangerie", "villeurbanne"});
+  TEST(town && town->m_town == "villeurbanne", ());
+}
+
+UNIT_TEST(VoltPlaces_FoldsLettersWithoutDecomposition)
+{
+  TEST_EQUAL(FoldForSearch("Hauptstraße"), "hauptstrasse", ());
+  TEST_EQUAL(FoldForSearch("Søndergade"), "sondergade", ());
+  TEST_EQUAL(FoldForSearch("Łódź"), "lodz", ());
+  TEST_EQUAL(FoldForSearch("Đakovo"), "dakovo", ());
+  TEST_EQUAL(FoldForSearch("Kırşehir"), "kirsehir", ());
+}
+
 }  // namespace volt_places_tests

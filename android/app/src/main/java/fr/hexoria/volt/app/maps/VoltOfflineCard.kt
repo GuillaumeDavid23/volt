@@ -74,7 +74,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         val held = when {
             v.status != OfflineStatus.INTERRUPTED -> title
             VoltOfflineDownload.waitingForWifi -> R.string.volt_offline_waiting_wifi
-            v.regions.any { it.map == MapPart.NO_SPACE } -> R.string.volt_offline_no_space
+            v.noSpace -> R.string.volt_offline_no_space
             else -> title
         }
         this.title.text = if (v.notWritten) {
@@ -119,7 +119,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
             when {
                 invite -> R.string.volt_offline_invitation
                 running -> R.string.volt_offline_pause
-                v.notWritten -> R.string.volt_offline_retry
+                v.notWritten || v.noSpace -> R.string.volt_offline_retry
                 else -> R.string.volt_offline_resume
             },
         )
@@ -184,12 +184,18 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         @StringRes
         fun stateOf(r: OfflineRegion): Int = when {
             r.paused && !r.done -> R.string.volt_offline_region_paused
-            r.map == MapPart.ACTIVE -> R.string.volt_offline_region_map_active
-            r.map == MapPart.MISSING -> R.string.volt_offline_region_map_missing
-            r.map == MapPart.NO_SPACE -> R.string.volt_offline_region_map_space
-            r.map == MapPart.NOT_WRITTEN -> R.string.volt_offline_region_map_write
-            r.map == MapPart.REFUSED -> R.string.volt_offline_region_map_denied
-            else -> installedOf(r.search)
+            r.map == MapPart.INSTALLED -> installedOf(r.search)
+            else -> missingOf(r.map)
+        }
+
+        /** The map is not on the phone: why. */
+        @StringRes
+        fun missingOf(part: MapPart): Int = when (part) {
+            MapPart.ACTIVE -> R.string.volt_offline_region_map_active
+            MapPart.NO_SPACE -> R.string.volt_offline_region_map_space
+            MapPart.NOT_WRITTEN -> R.string.volt_offline_region_map_write
+            MapPart.REFUSED -> R.string.volt_offline_region_map_denied
+            else -> R.string.volt_offline_region_map_missing
         }
 
         /** The map is on the phone: what its detailed search is. */

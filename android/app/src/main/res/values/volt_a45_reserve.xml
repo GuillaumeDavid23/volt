@@ -7,5 +7,9 @@
   <string name="volt_choice_reserve">Battery wanted on arrival (%)</string>
   <string name="volt_choice_reserve_hint">VoltNav default: %1$d</string>
   <string name="volt_choice_reserve_strict">Strict reserve: always charge rather than arrive under it</string>
-  <string name="volt_choice_reserve_strict_note">Otherwise, when only a short charge a few kilometres before arriving would keep it, VoltNav asks you.</string>
+  <string name="volt_choice_reserve_strict_note">Otherwise, when only a few points are missing to keep it, VoltNav lets you choose between a short charge and going on.</string>
+  <string name="volt_topup_title_needed">This charge is needed: without it you would arrive at %1$d %%.</string>
+  <string name="volt_topup_title_needed_empty">This charge is needed: without it you would not arrive.</string>
+  <string name="volt_topup_line_kept">Optional charge (+%1$s) · Choose</string>
+  <string name="volt_topup_line_skipped">No charge, arrival at %1$d %% · Change</string>
 </resources>

@@ -28,6 +28,7 @@ import fr.hexoria.volt.app.telemetry.VoltTelemetryActivity
 import fr.hexoria.volt.app.testers.TesterStore
 import fr.hexoria.volt.app.testers.VoltDataDeletion
 import fr.hexoria.volt.app.testers.VoltProfileActivity
+import fr.hexoria.volt.app.testers.VoltSuspension
 import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdatesActivity
@@ -115,19 +116,29 @@ object VoltSettings {
         }
         // The raw telemetry screen (server, token) is a development tool: only debug builds declare it.
         if (!BuildConfig.VOLT_DEV_TOOLS) remove(fragment, "volt_test_telemetry")
-        if (!VoltTesters.allowed) listOf("volt_profile", "volt_testers").forEach { remove(fragment, it) }
-        if (!VoltTesters.tester(context)) {
-            fragment.findPreference<Preference>("volt_testers")?.setSummary(R.string.volt_testers_entry_join)
-        }
-        TesterStore(context).user?.username?.let {
-            fragment.findPreference<Preference>("volt_profile")?.summary =
-                context.getString(R.string.volt_profile_entry_named, it)
-        }
+        bindAccess(fragment)
         // An enrolled tester chooses what is shared, level by level, on the programme's own screen.
         if (VoltTesters.enrolled(context)) remove(fragment, "volt_test_telemetry")
         // Private updates likewise: a public build is updated by its store only.
         if (!BuildConfig.VOLT_UPDATES_ALLOWED) remove(fragment, "volt_updates")
         addAttribution(fragment)
+    }
+
+    /** « My profile » and the testers' programme: who is known here, or what became of the access. */
+    private fun bindAccess(fragment: PreferenceFragmentCompat) {
+        val context = fragment.requireContext()
+        if (!VoltTesters.allowed) listOf("volt_profile", "volt_testers").forEach { remove(fragment, it) }
+        if (!VoltTesters.tester(context)) {
+            fragment.findPreference<Preference>("volt_testers")?.setSummary(R.string.volt_testers_entry_join)
+        }
+        if (TesterStore(context).run { accessEnded && withdrawals.isEmpty() }) {
+            fragment.findPreference<Preference>(VoltSuspension.endedRow(context))
+                ?.setSummary(VoltSuspension.endedTitle(context))
+        }
+        TesterStore(context).user?.username?.takeIf { VoltTesters.active(context) }?.let {
+            fragment.findPreference<Preference>("volt_profile")?.summary =
+                context.getString(R.string.volt_profile_entry_named, it)
+        }
     }
 
     /** Section of the test builds only (test telemetry, private updates). */

@@ -70,7 +70,9 @@ void AreaShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> 
   if (m_buildingOutline.m_generateOutline)
   {
     dp::TextureManager::ColorRegion outlineRegion;
-    textures->GetColorRegion(m_params.m_outlineColor, outlineRegion);
+    textures->GetColorRegion(
+        m_params.m_is3D ? m_params.m_outlineColor * GetRoofEdgeBrightness(isDarkMap) : m_params.m_outlineColor,
+        outlineRegion);
     ASSERT_EQUAL(region.GetTexture(), outlineRegion.GetTexture(), ());
     outlineUv = outlineRegion.GetTexRect().Center();
   }
@@ -83,7 +85,7 @@ void AreaShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> 
     for (size_t shade = 0; shade < kWallShadesCount; ++shade)
     {
       dp::TextureManager::ColorRegion wallRegion;
-      textures->GetColorRegion(m_params.m_color * GetWallBrightness(shade, isDarkMap), wallRegion);
+      textures->GetColorRegion(GetWallColor(m_params.m_color, shade, isDarkMap), wallRegion);
       ASSERT_EQUAL(region.GetTexture(), wallRegion.GetTexture(), ());
       wallUvs[shade] = m2::PointD(wallRegion.GetTexRect().Center());
     }
@@ -224,13 +226,15 @@ void AreaShape::DrawArea3D(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Bat
     glsl::vec2 const endPt = ToShapeVertex2(m_buildingOutline.m_vertices[endIndex]);
 
     glsl::vec3 normal(glsl::ToVec2(m_buildingOutline.m_normals[i]), 0.0f);
+    // See area3d.vsh.glsl.
+    glsl::vec3 const footNormal = normal * 0.5f;
     glsl::vec2 const wuv = glsl::ToVec2(wallUvs[GetWallShade(m_buildingOutline.m_normals[i])]);
-    vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_minPosZ), normal, wuv);
-    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), normal, wuv);
+    vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_minPosZ), footNormal, wuv);
+    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), footNormal, wuv);
     vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_posZ), normal, wuv);
 
     vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_posZ), normal, wuv);
-    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), normal, wuv);
+    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), footNormal, wuv);
     vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_posZ), normal, wuv);
   }
 

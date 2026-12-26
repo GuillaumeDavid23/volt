@@ -19,6 +19,7 @@ PY
 )
 maps="$(xcrun simctl get_app_container "$device" "$id" data)/Documents/$version"
 mkdir -p "$maps"
+trip="${maps%/Documents/*}/Library/Application Support/volt/volt_trip_snapshot.json"
 curl -fsS --retry 5 --retry-all-errors -o "$maps/$region.mwm" "https://volt.hexoria.fr/maps/$version/$region.mwm"
 [ "$(wc -c < "$maps/$region.mwm" | tr -d ' ')" = "$size" ] || { echo "::error::$region: not the size of the list"; exit 1; }
 xcrun simctl location "$device" set "$here"
@@ -26,7 +27,8 @@ xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --
 
 shot() {  # name, link opened at start (may be empty), seconds to wait
   xcrun simctl terminate "$device" "$id" 2>/dev/null || true
-  rm -f "$(dirname "$maps")/route_points.dat"  # The app would open the route of the screen before.
+  # The app would open the route of the screen before, or offer its trip again.
+  [ -n "${KEEP_TRIP:-}" ] || rm -f "$(dirname "$maps")/route_points.dat" "$trip"
   SIMCTL_CHILD_VOLT_OPEN_URL="$2" xcrun simctl launch --terminate-running-process "$device" "$id" \
     -AppleLanguages '(fr)' -AppleLocale fr_FR >/dev/null
   sleep "${3:-35}"
@@ -48,6 +50,7 @@ for look in light dark; do
   shot "$look-5-menu" 'om://menu'
   shot "$look-6-reglages" 'om://settings'
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "$look-8-guidage" '' 60
+  KEEP_TRIP=1 shot "$look-15-reprise" '' 25
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" SIMCTL_CHILD_VOLT_GUIDE_COMMANDS=1 shot "$look-9-guidage-commandes" '' 60
   for screen in search maps places picker vehicle level nearest; do
     SIMCTL_CHILD_VOLT_OPEN_SCREEN=$screen shot "$look-10-$screen" '' 22

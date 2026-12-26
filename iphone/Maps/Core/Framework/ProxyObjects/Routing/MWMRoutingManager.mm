@@ -199,6 +199,8 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
 - (void)stopRoutingAndRemoveRoutePoints:(BOOL)flag
 {
   BOOL const wasFollowingTrack = self.rm.IsFollowingTrack();
+  if (self.rm.IsRouteFinished())
+    [[MWMVoltVehicles shared] arrived];
   self.rm.CloseRouting(flag);
   if (wasFollowingTrack)
     [[MWMCarPlayService shared] phoneTrackSessionDidEnd];

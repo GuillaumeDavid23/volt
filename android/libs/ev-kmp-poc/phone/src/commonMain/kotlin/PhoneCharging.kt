@@ -25,12 +25,15 @@ import fr.hexoria.volt.ev.trip.FirstCharger
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.ResumeLevelHold
+import fr.hexoria.volt.ev.trip.ResumedStops
 import fr.hexoria.volt.ev.trip.RoadDetours
 import fr.hexoria.volt.ev.trip.StopPruning
 import fr.hexoria.volt.ev.trip.StopReplacement
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripPreparation
 import fr.hexoria.volt.ev.trip.TripRequest
+import fr.hexoria.volt.ev.trip.TripSnapshot
 import fr.hexoria.volt.ev.trip.UnreachableStop
 import java.io.File
 import kotlin.math.PI
@@ -41,7 +44,7 @@ import kotlin.math.roundToInt
 /**
  * The charges of an electric trip on the iPhone and CarPlay: the cycle of VoltTripPrep on Android (route, level,
  * chargers, route through them, check leg by leg), over the same [TripPreparation], [EVRoutePlanner] and [PlanCheck].
- * Only what depends on the app goes through [PhoneMap]. Not here yet: the resumed trip.
+ * Only what depends on the app goes through [PhoneMap].
  *
  * Main thread only, but for what is given to [PhoneMap.background].
  */
@@ -79,6 +82,12 @@ class PhoneCharging internal constructor(
 
     /** A route chosen while the router could not take it: the trip, and the number of the route. */
     private var pendingVariant: Pair<TripRequest, Int>? = null
+
+    /** A trip taken up again: its stops are checked on the route rebuilt from here before anything is planned. */
+    private var resuming: TripSnapshot? = null
+
+    /** The level its card announced, for its destination. */
+    private var levelHold: Pair<String, ResumeLevelHold>? = null
 
     /** The routes to choose from. */
     val routes = PhoneRoutes(phone, map, this, clock)
@@ -277,6 +286,60 @@ class PhoneCharging internal constructor(
             ?: charge.stop.chargeTimeS
     }
 
+    // The trip taken up again
+
+    /** The chargers chosen or taken off come back, and the stops are checked instead of a new plan. */
+    internal fun resumeFrom(trip: TripSnapshot, level: ResumeLevelHold) {
+        keepChoices(trip)
+        routes.forget()
+        resuming = trip
+        levelHold = TripKey.place(trip.destination.lat, trip.destination.lon) to level
+    }
+
+    internal fun keepChoices(trip: TripSnapshot) {
+        choices.restore(TripKey.place(trip.destination.lat, trip.destination.lon), trip.pinnedIds, trip.excludedIds)
+        keepChoices()
+    }
+
+    internal fun forgetChoices() {
+        choices.forDestination(null, null, clock())
+        choicesFile.delete()
+        resuming = null
+        levelHold = null
+    }
+
+    /** Chargers kept and taken off for this destination. */
+    internal fun choicesFor(latitude: Double, longitude: Double): Pair<List<String>, List<String>> {
+        if (choices.destination != TripKey.place(latitude, longitude)) return emptyList<String>() to emptyList()
+        return choices.pinned.toList() to choices.excluded.toList()
+    }
+
+    /** The charger planned at a stop; from the kept trip as long as nothing is planned. */
+    internal fun stationAt(p: PhonePoint): String? = auto(p)?.id
+        ?: resuming?.stops?.firstOrNull { near(it.lat, it.lon, p.latitude, p.longitude) }?.chargeId
+
+    /** The stops of the trip all still on the route are checked from here; else it is planned again. */
+    private fun checkResumed(gen: Int, corridor: RouteCorridor, soc: Double, trip: TripSnapshot) {
+        val index = chargers ?: return
+        val driveS = corridor.segments.sumOf { if (it.speedKmh > 0) it.lengthKm / it.speedKmh * S_PER_H else 0.0 }
+        map.background {
+            val plan = ResumedStops.plan(trip, corridor.stationsAlong(index.index), driveS)
+            map.main {
+                if (stillAsked(gen)) {
+                    if (plan == null) {
+                        plan(gen, corridor, soc, prep.prefs)
+                    } else {
+                        autos = plan.stops.map { Auto(it.stationOnRoute.station.lat, it.stationOnRoute.station.lon, it) }
+                        lastPlan = plan
+                        lastCheck = null
+                        if (prep.planned(gen, plan)) check(gen, corridor)
+                    }
+                    changed()
+                }
+            }
+        }
+    }
+
     // Route points
 
     private fun points() = map.points()
@@ -370,7 +433,7 @@ class PhoneCharging internal constructor(
             selectPending() -> return
 
             // The chargers were chosen on the older roads, and hide the other routes.
-            own.isNotEmpty() && roadsChanged() -> apply(emptyList())
+            resuming == null && own.isNotEmpty() && roadsChanged() -> apply(emptyList())
 
             else -> start(corridor, own.isNotEmpty())
         }
@@ -495,7 +558,9 @@ class PhoneCharging internal constructor(
 
     private fun battery(finish: String?): BatteryInput {
         val now = VoltVehicle.snapshot(nowMs = clock())
-        return BatteryInput.choose(now.battery, now.usable, assumeFull = finish != null && finish == assumeFullFor)
+        val isFull = finish != null && finish == assumeFullFor
+        val held = levelHold?.takeIf { it.first == finish && !isFull }?.second?.input(now.battery, now.usable, clock())
+        return held ?: BatteryInput.choose(now.battery, now.usable, isFull)
     }
 
     private fun level(): Double? = (battery(finish()) as? BatteryInput.Use)?.socPercent
@@ -521,6 +586,7 @@ class PhoneCharging internal constructor(
         if (choices.forDestination(asked.finish, savedChoices(), clock(), from)) {
             replacement = null
             reverted = false
+            resuming = null
             routes.forget()
             if (assumeFullFor != asked.finish) assumeFullFor = null
         }
@@ -547,6 +613,9 @@ class PhoneCharging internal constructor(
         }
         prep.routeBuilt(gen, battery, reaches)
         if (use == null || !prep.stationsFor(gen, data)) return
+        val trip = resuming
+        resuming = null
+        if (trip != null && hasOwnStops) return checkResumed(gen, corridor, use.socPercent, trip)
         plan(gen, corridor, use.socPercent, prep.prefs)
         planRoutes(gen, use.socPercent, isDirect = !hasOwnStops)
     }
@@ -818,6 +887,7 @@ class PhoneCharging internal constructor(
 
     private fun keepChoices() {
         choicesFile.writeText(choices.encode(clock()).orEmpty())
+        phone.tripChanges()
     }
 
     companion object {
@@ -829,5 +899,6 @@ class PhoneCharging internal constructor(
 
         /** At 100 km/h, to tell a stop too far ahead for a report. */
         private const val S_PER_KM = 36.0
+        private const val S_PER_H = 3600.0
     }
 }

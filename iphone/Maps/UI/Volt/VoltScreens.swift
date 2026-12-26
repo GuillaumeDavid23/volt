@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import VoltEvCore
 
@@ -39,6 +40,22 @@ enum VoltScreens {
     let plan = TripPlanView(charging: VoltVehicles.shared.charging, garage: .shared)
     presentSheet(host(plan, title: VoltString("volt_trip_timeline_title")))
   }
+
+  /// The interrupted trip, once nothing else is asked at the start of the app. It closes on an answer only.
+  static func offerResume() {
+    let trip = VoltVehicles.shared.resume
+    guard let card = trip.card else { return }
+    guard let navigation, navigation.view.window != nil, navigation.presentedViewController == nil else {
+      return DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: offerResume)
+    }
+    let sheet = UIHostingController(rootView: ResumeTripView(trip: trip, garage: .shared, first: card))
+    sheet.isModalInPresentation = true
+    sheet.sheetPresentationController?.detents = [.medium(), .large()]
+    resumeAnswer = trip.$card.filter { $0 == nil }.first().sink { [weak sheet] _ in sheet?.dismiss(animated: true) }
+    navigation.present(sheet, animated: true)
+  }
+
+  private static var resumeAnswer: AnyCancellable?
 
   /// The routes proposed for the trip, compared with their charges.
   static func openRoutes() {

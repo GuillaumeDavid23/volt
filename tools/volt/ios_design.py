@@ -226,6 +226,9 @@ volt_trip_alt_toll_unknown volt_trip_km volt_trip_no_stop volt_trip_delta_min_mo
 volt_trip_delta_eur_more volt_trip_delta_eur_less volt_trip_delta_same volt_a451_vs volt_a451_arrival
 volt_a451_km_more volt_a451_km_less volt_trip_choice_title volt_trip_choice_below volt_trip_choice_below_charger
 volt_trip_choice_not_kept volt_trip_choice_plan_charge volt_trip_choice_try volt_trip_choice_keep
+volt_resume_yes volt_resume_new volt_resume_unnamed volt_resume_battery_about volt_resume_battery_cd
+volt_resume_battery_about_cd volt_resume_confirm_title volt_resume_confirm_text volt_resume_abandon volt_resume_keep
+volt_resume_left volt_resume_label_when volt_resume_vehicle_gone volt_resume_failed_text
 """.split()
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",

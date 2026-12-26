@@ -30,6 +30,8 @@ final class VoltVehicles: NSObject, ObservableObject {
   let refuel: VoltRefuel
   /// The nearest chargers and fuel stations.
   let nearest: VoltNearest
+  /// The trip interrupted when the app was closed.
+  let resume: VoltResume
   /// Home and Work.
   let places: VoltPlaces
 
@@ -52,6 +54,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     let charging = core.chargingOn(map: map)
     let refuel = core.refuelOn(map: map)
     nearest = VoltNearest(core: core.nearestOn(map: map, charging: charging, refuel: refuel))
+    resume = VoltResume(core: core.resumeOn(map: map, charging: charging, trips: VoltTripMap()))
     places = VoltPlaces(core: PhonePlaces(folder: folder.path))
     routes = VoltRoutes(core: charging.routes)
     self.charging = VoltCharging(core: charging, session: session)
@@ -83,12 +86,22 @@ final class VoltVehicles: NSObject, ObservableObject {
 
   var activeVehicle: PhoneVehicle? { vehicles.first { $0.active } }
 
+  /// Called once at start, when the map is there. False when the app does not follow the trips: its tests.
+  @objc func restoreTrip() -> Bool {
+    guard refreshTimer != nil else { return false }
+    resume.startup()
+    if resume.card != nil { VoltScreens.offerResume() }
+    return true
+  }
+
   func refresh() {
     let changed = vehicles.first { $0.active }?.id != core.activeVehicle?.id
     vehicles = core.vehicles
     level = core.level()
     trip = hasRoute && !isNavigating ? core.trip() : nil
     refuel.refresh()
+    resume.refresh()
+    if isNavigating { resume.follow(RoutingManager.routingManager.voltRemaining) }
     if changed { applyToMap() }
   }
 
@@ -177,7 +190,9 @@ final class VoltVehicles: NSObject, ObservableObject {
   @objc func guidanceChanged() {
     let manager = RoutingManager.routingManager
     let navigating = manager.isOnRoute && manager.type == .vehicle
+    if !manager.isRoutingActive, !isNavigating { resume.planningClosed() }
     if navigating != isNavigating {
+      if navigating { resume.follow(manager.voltRemaining) }
       isNavigating = navigating
       core.setNavigating(active: navigating)
     }
@@ -187,6 +202,11 @@ final class VoltVehicles: NSObject, ObservableObject {
     } else {
       refresh()
     }
+  }
+
+  /// Just before the guidance ends on arrival.
+  @objc func arrived() {
+    resume.arrived()
   }
 
   /// Time of the charges ahead, to add to the one of the router: zero without any.
@@ -238,7 +258,9 @@ extension VoltVehicles: RoutingManagerListener {
     // A newer calculation has replaced this one and will give its own answer.
     guard code != .cancelled, !tripGoesOn(afterFailure: code) else { return }
     routeChanged(RoutingManager.routingManager.voltEnergyProfile)
-    if [.noError, .hasWarnings].contains(code) { charging.routeBuilt() }
+    guard [.noError, .hasWarnings].contains(code) else { return resume.routeFailed() }
+    resume.routeBuilt()
+    charging.routeBuilt()
   }
 
   func didLocationUpdate() {}
@@ -248,6 +270,7 @@ extension VoltVehicles: RoutingManagerListener {
 
 extension VoltVehicles: MWMLocationObserver {
   func onLocationUpdate(_ location: CLLocation) {
+    resume.moved()
     guard location.speed >= 0 else { return }
     core.moved(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
                speedMps: location.speed, timeMs: Int64(ProcessInfo.processInfo.systemUptime * 1000))

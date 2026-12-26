@@ -86,6 +86,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private var corridor: RouteCorridor? = null
     private var navigating = false
     private var charging: PhoneCharging? = null
+    private var resume: PhoneResume? = null
     private var tripKm = 0.0
     private var estimateSavedAtMs = 0L
 
@@ -118,6 +119,15 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     /** The nearest chargers and fuel stations, from the files of both. */
     fun nearestOn(map: PhoneMap, charging: PhoneCharging, refuel: PhoneRefuel): PhoneNearest =
         PhoneNearest(this, map, charging, refuel)
+
+    /** The trip kept while the app is closed. */
+    fun resumeOn(map: PhoneMap, charging: PhoneCharging, trips: PhoneTripMap): PhoneResume =
+        PhoneResume(this, map, charging, trips, folder, clock).also { resume = it }
+
+    /** The chargers, the car or the level of the trip changed. */
+    internal fun tripChanges() {
+        resume?.changed()
+    }
 
     /** What the engine takes on the route, when the tank does not lead to its end with the reserve. */
     internal fun fuelToAdd(): FuelUse? {
@@ -241,6 +251,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
 
     private fun inputsChanged() {
         charging?.inputsChanged()
+        tripChanges()
         onChange?.invoke()
     }
 
@@ -432,6 +443,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         VoltVehicle.setNavigating(active, clock())
         updateDriving()
         if (active) charging?.closed(true)
+        resume?.guidance(active)
     }
 
     /** Energy of the route being prepared; null without a vehicle, a route or the figures it takes. */

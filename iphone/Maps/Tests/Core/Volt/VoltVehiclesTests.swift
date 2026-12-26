@@ -39,7 +39,10 @@ final class VoltVehiclesTests: XCTestCase {
 
   /// Due north and flat at 90 km/h, one point per kilometre: the layout of voltEnergyProfile.
   private func route(km: Int) -> Data {
-    let points = (0 ... km).flatMap { [45 + Double($0) / 111.2, 2, Double($0) * 1000, Double($0) * 40, 50] }
+    let points: [Double] = (0 ... km).flatMap { step -> [Double] in
+      let at = Double(step)
+      return [45 + at / 111.2, 2, at * 1000, at * 40, 50]
+    }
     return points.withUnsafeBytes { Data($0) }
   }
 
@@ -113,6 +116,28 @@ final class VoltVehiclesTests: XCTestCase {
     half.handler?(half) {}
     XCTAssertEqual(try XCTUnwrap(garage.level.fuelLiters?.value), 25, accuracy: 0.01)
     XCTAssertNil(garage.level.percent, "A diesel has no battery to show")
+  }
+
+  func testInterruptedTripIsOfferedAtTheNextStartUntilItIsGivenUp() throws {
+    let file = folder.appendingPathComponent("volt_trip_snapshot.json")
+    let anHourAgo = Int64(Date().timeIntervalSince1970 * 1000) - 3_600_000
+    let trip = """
+    {"version":4,"status":"DRIVING","destination":{"lat":46,"lon":2,"title":"Arrivée","passed":false},
+    "stops":[{"lat":45.5,"lon":2,"title":"⚡ Borne","chargeId":"A","passed":false}],"routing":"car",
+    "remainingKm":142.4,"remainingS":7800,"lastActivity":\(anHourAgo),"charging":false,"tripId":"trip-1"}
+    """
+    try trip.write(to: file, atomically: true, encoding: .utf8)
+    garage.resume.startup()
+    let card = try XCTUnwrap(garage.resume.card)
+    XCTAssertEqual(VoltTexts.destination(card), "Arrivée")
+    XCTAssertNil(card.batteryPercent, "Without a level, the preparation asks for it")
+    let left = VoltTexts.join([VoltString("volt_trip_km", "142"), VoltTexts.duration(7800),
+                               VoltPlural("volt_trip_stops", 1)])
+    XCTAssertEqual(VoltTexts.left(card), VoltString("volt_resume_left", left))
+
+    garage.resume.abandon()
+    XCTAssertNil(garage.resume.card)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
   }
 
   func testNoButtonInTheCarWithoutAVehicle() {

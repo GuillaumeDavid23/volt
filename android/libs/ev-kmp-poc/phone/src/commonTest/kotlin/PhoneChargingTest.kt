@@ -3,6 +3,7 @@ package fr.hexoria.volt.phone
 import fr.hexoria.volt.ev.VoltVehicle
 import java.io.File
 import java.util.zip.GZIPOutputStream
+import kotlin.math.roundToLong
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -22,19 +23,21 @@ class PhoneChargingTest {
     private class Way(val km: Int, val secondsPerKm: Int = 40, val tollKm: Int = 0, val road: String = "N 1")
 
     /** The map and the router: every answer comes later, as in the app. */
-    private inner class Road(val km: Int) : PhoneMap {
+    private inner class Road(val km: Int, val fromKm: Int = 0) : PhoneMap {
         val stops = ArrayList<PhonePoint>()
         val builds = ArrayList<List<String>>()
         var refused = emptySet<String>()
         var needsMaps = false
         var roads = "all"
         var failed = false
-        var ways = listOf(Way(km))
+        var ways = listOf(Way(km - fromKm))
         var active = 0
         lateinit var phone: VoltPhone
         lateinit var charging: PhoneCharging
+        lateinit var trips: Trips
+        lateinit var resume: PhoneResume
 
-        override fun points() = listOf(PhonePoint(45.0, 2.0, "", PhonePointKind.START, 0, false)) +
+        override fun points() = listOf(PhonePoint(45.0 + fromKm / KM, 2.0, "", PhonePointKind.START, 0, false)) +
             stops.mapIndexed { i, p -> PhonePoint(p.latitude, p.longitude, p.title, PhonePointKind.STOP, i, p.passed) } +
             PhonePoint(45.0 + km / KM, 2.0, "", PhonePointKind.FINISH, 0, false)
 
@@ -69,6 +72,7 @@ class PhoneChargingTest {
 
         private fun answer() {
             phone.routeBuilt(route(ways[active]))
+            if (::resume.isInitialized) resume.routeBuilt()
             charging.routeBuilt()
         }
 
@@ -102,7 +106,7 @@ class PhoneChargingTest {
         private fun route(way: Way) = DoubleArray((way.km + 1) * 5) { i ->
             val at = (i / 5).toDouble()
             when (i % 5) {
-                0 -> 45.0 + at / way.km * km / KM
+                0 -> 45.0 + (fromKm + at / way.km * (km - fromKm)) / KM
                 1 -> 2.0
                 2 -> at * 1000
                 3 -> at * way.secondsPerKm
@@ -143,6 +147,75 @@ class PhoneChargingTest {
         val tariffs = File(folder, "tariffs.gz")
         GZIPOutputStream(tariffs.outputStream()).use { it.write("S120\t0\t0\t0\t0-1440:0.4\n".encodeToByteArray()) }
         return PhoneChargers(file.path, tariffs.path)
+    }
+
+    /** The points on the disk of the phone outlive the app, as the folder does. */
+    private class Disk(var stops: List<PhonePoint>? = null)
+
+    private inner class Trips(private val road: Road, private val disk: Disk, var here: PhoneFix?) : PhoneTripMap {
+        var starts = 0
+        var isFromCar = true
+
+        override fun hasSavedRoute() = disk.stops != null
+
+        override fun saveRoute() {
+            disk.stops = road.stops.filterNot { it.passed }
+        }
+
+        override fun loadRoute(): Boolean {
+            road.stops.clear()
+            road.stops += disk.stops ?: return false
+            disk.stops = null
+            road.build()
+            return true
+        }
+
+        override fun deleteSavedRoute() {
+            disk.stops = null
+        }
+
+        override fun plan(from: PhoneTripPlace, isPosition: Boolean, stops: List<PhoneTripPlace>, finish: PhoneTripPlace) {
+            road.stops.clear()
+            stops.forEach { road.putStop(it.title, it.latitude, it.longitude) }
+            isFromCar = isPosition
+            road.build()
+        }
+
+        override fun startFromHere() {
+            starts++
+            isFromCar = true
+            road.build()
+        }
+
+        override fun position() = here
+
+        override fun isStartPosition() = isFromCar
+
+        override fun isBuilding() = false
+    }
+
+    private fun fix(km: Int, ageMs: Long = 0) = PhoneFix(45.0 + km / KM, 2.0, 5.0, ageMs, -1.0, 0.0)
+
+    /** The app started again in the same phone, its car at [atKm] on the way to [km]. */
+    private fun reopened(disk: Disk, km: Int, atKm: Int, here: PhoneFix? = fix(atKm)): Pair<Road, PhoneResume> {
+        val road = Road(km, atKm)
+        road.phone = VoltPhone(folder) { now }
+        road.charging = road.phone.chargingOn(road)
+        road.charging.chargersLoaded(chargers())
+        road.trips = Trips(road, disk, here)
+        road.resume = road.phone.resumeOn(road, road.charging, road.trips)
+        road.resume.startup()
+        return road to road.resume
+    }
+
+    /** A guidance under way, killed with the app. */
+    private fun killedGuidance(disk: Disk, km: Int = 400): Road = road(km).apply {
+        trips = Trips(this, disk, fix(0))
+        resume = phone.resumeOn(this, charging, trips)
+        settle()
+        phone.setNavigating(true)
+        now += 61_000
+        resume.follow(km.toDouble(), km * 40.0)
     }
 
     private fun road(km: Int, level: Int? = 80, loaded: Boolean = true) = Road(km).apply {
@@ -206,6 +279,173 @@ class PhoneChargingTest {
         assertFalse(PhoneFix(45.0, 2.0, 5.0, 600_000, -1.0, 0.0).isUsable)
         assertFalse(PhoneFix(45.0, 2.0, 5_000.0, 0, -1.0, 0.0).isUsable)
         assertEquals(1, PhoneFix(45.0, 2.0, 5.0, 60_000, -1.0, 0.0).staleMinutes)
+    }
+
+    @Test
+    fun anInterruptedTripIsOfferedThenGoesThroughTheSameChargers() {
+        val disk = Disk()
+        val before = killedGuidance(disk)
+        val chargers = before.stops.map { it.title }
+        assertTrue(chargers.isNotEmpty())
+        now += 60_000
+
+        val (road, resume) = reopened(disk, 400, 0)
+        val card = assertNotNull(resume.card)
+        assertEquals(400.0, card.remainingKm)
+        assertEquals((400 * 40 + before.charging.chargeAheadS()).roundToLong(), card.remainingS)
+        assertEquals(chargers.size, card.charges)
+        assertEquals(80, card.batteryPercent)
+        assertFalse(card.isEstimated)
+        assertTrue(road.builds.isEmpty(), "Nothing comes back before the driver asks")
+
+        assertTrue(resume.resume())
+        assertNull(resume.card)
+        road.settle()
+        assertEquals(PhonePlanState.READY, road.charging.plan.state)
+        assertEquals(chargers, road.stops.map { it.title })
+        assertEquals(1, road.builds.size, "The kept stops are checked, not planned again")
+        assertTrue(road.charging.chargeAheadS() > 0)
+        assertFalse(road.phone.isNavigating)
+
+        // Killed again before « Démarrer »: still there.
+        assertNotNull(reopened(disk, 400, 0).second.card)
+    }
+
+    @Test
+    fun aResumedTripFromFurtherOnLeavesThePassedChargers() {
+        val disk = Disk()
+        val before = killedGuidance(disk)
+        val first = before.stops[0]
+        before.stops[0] = PhonePoint(first.latitude, first.longitude, first.title, first.kind, 0, passed = true)
+        before.trips.here = fix(200)
+        now += 61_000
+        before.resume.follow(200.0, 8_000.0)
+        val left = before.stops.drop(1).map { it.title }
+        disk.stops = null
+
+        val (road, resume) = reopened(disk, 400, 200)
+        assertEquals(left.size, assertNotNull(resume.card).charges)
+        road.phone.enterLevel(60)
+        resume.resume()
+        assertEquals(left, road.stops.map { it.title }, "Without the points of the map, the trip itself comes back")
+        road.settle()
+        assertEquals(PhonePlanState.READY, road.charging.plan.state)
+        assertTrue(road.stops.none { it.title == first.title })
+    }
+
+    @Test
+    fun theChoicesOfTheDriverComeBackWithTheTrip() {
+        val disk = Disk()
+        val before = road(400)
+        before.trips = Trips(before, disk, fix(0))
+        before.resume = before.phone.resumeOn(before, before.charging, before.trips)
+        before.settle()
+        val gone = before.charging.plan.stops.first().station.id
+        before.charging.remove(gone)
+        before.settle()
+        before.phone.setNavigating(true)
+        File(folder, "volt_driver_choices.txt").delete()
+
+        val (road, resume) = reopened(disk, 400, 0)
+        resume.resume()
+        road.phone.enterLevel(70)
+        road.settle()
+        assertEquals(PhonePlanState.READY, road.charging.plan.state)
+        assertTrue(road.charging.plan.stops.none { it.station.id == gone })
+    }
+
+    @Test
+    fun aTripGivenUpFinishedOrStoppedNeverComesBack() {
+        val given = Disk()
+        killedGuidance(given)
+        val (road, resume) = reopened(given, 400, 0)
+        resume.abandon()
+        assertNull(resume.card)
+        assertTrue(road.stops.isEmpty() && given.stops == null)
+        assertNull(reopened(given, 400, 0).second.card)
+
+        val finished = Disk()
+        killedGuidance(finished).run {
+            this.resume.arrived()
+            phone.setNavigating(false)
+        }
+        assertNull(reopened(finished, 400, 0).second.card)
+
+        val stopped = Disk()
+        killedGuidance(stopped).run {
+            phone.setNavigating(false)
+            trips.deleteSavedRoute()
+        }
+        assertNull(reopened(stopped, 400, 0).second.card)
+    }
+
+    @Test
+    fun anOldTripIsForgottenAndAStopAtAChargerIsAPause() {
+        val disk = Disk()
+        val before = killedGuidance(disk)
+        val charger = before.stops.first()
+        before.trips.here = PhoneFix(charger.latitude, charger.longitude, 5.0, 0, -1.0, 0.0)
+        now += 61_000
+        before.resume.follow(300.0, 12_000.0)
+        before.phone.setNavigating(false)
+        assertNotNull(reopened(disk, 400, 0).second.card)
+        now += 25 * 3_600_000L
+        assertNull(reopened(disk, 400, 0).second.card)
+        assertNull(disk.stops)
+    }
+
+    @Test
+    fun theResumedRouteStartsFromTheCarOnceItsPositionIsKnown() {
+        val disk = Disk()
+        killedGuidance(disk)
+        val (road, resume) = reopened(disk, 400, 0, here = null)
+        resume.resume()
+        road.trips.isFromCar = false
+        road.settle()
+        resume.moved()
+        assertEquals(0, road.trips.starts)
+        road.trips.here = fix(0, ageMs = 60_000)
+        resume.moved()
+        assertEquals(0, road.trips.starts, "A position a minute old is the last known place")
+        road.trips.here = fix(0)
+        resume.moved()
+        assertEquals(1, road.trips.starts)
+        road.settle()
+        resume.moved()
+        road.trips.isFromCar = false
+        resume.moved()
+        assertEquals(1, road.trips.starts, "Then the start is the driver's own choice")
+        assertEquals(PhonePlanState.READY, road.charging.plan.state)
+    }
+
+    @Test
+    fun aResumedTripWithoutARouteStaysKept() {
+        val disk = Disk()
+        killedGuidance(disk)
+        val (road, resume) = reopened(disk, 400, 0)
+        assertFalse(resume.routeFailed(), "Another route says nothing of the kept trip")
+        resume.resume()
+        assertTrue(resume.routeFailed())
+        resume.planningClosed()
+        assertNotNull(reopened(disk, 400, 0).second.card)
+
+        val (_, again) = reopened(disk, 400, 0)
+        again.resume()
+        road.settle()
+        again.planningClosed()
+        assertNull(reopened(disk, 400, 0).second.card)
+    }
+
+    @Test
+    fun aRouteElsewhereEndsTheKeptTrip() {
+        val disk = Disk()
+        killedGuidance(disk)
+        val (road, resume) = reopened(disk, 60, 0)
+        assertNotNull(resume.card)
+        road.build()
+        road.settle()
+        assertNull(resume.card)
+        assertNull(reopened(Disk(), 60, 0).second.card)
     }
 
     @Test

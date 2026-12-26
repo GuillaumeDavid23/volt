@@ -22,7 +22,14 @@ enum class PhoneNearestKind { CHARGER, FUEL }
  *
  * @param accuracyM under 0 when unknown, as [bearingDeg] and [speedMps].
  */
-class PhoneFix(latitude: Double, longitude: Double, accuracyM: Double, ageMs: Long, bearingDeg: Double, speedMps: Double) {
+class PhoneFix(
+    internal val latitude: Double,
+    internal val longitude: Double,
+    internal val accuracyM: Double,
+    internal val ageMs: Long,
+    bearingDeg: Double,
+    speedMps: Double,
+) {
     internal val fix = NearestFix(
         latitude,
         longitude,

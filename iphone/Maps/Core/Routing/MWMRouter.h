@@ -118,7 +118,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)reverseRoute;
 + (void)removePoints;
 
-+ (void)buildFromPoint:(MWMRoutePoint *)start bestRouter:(BOOL)bestRouter;
++ (void)buildFromPoint:(MWMRoutePoint *)start bestRouter:(BOOL)bestRouter NS_SWIFT_NAME(build(from:bestRouter:));
 + (void)buildToPoint:(MWMRoutePoint *)finish bestRouter:(BOOL)bestRouter NS_SWIFT_NAME(build(to:bestRouter:));
 + (void)buildApiRouteWithType:(MWMRouterType)type
                    startPoint:(MWMRoutePoint *)startPoint

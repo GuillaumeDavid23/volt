@@ -59,6 +59,14 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
 /// Called on the main thread when the search of other routes is over.
 - (void)setOnVoltVariantsReady:(void (^)(void))callback;
 
+/// The points of the route on disk, whatever its state.
+- (void)saveVoltRoute;
+/// Puts them back, without building. No when there is nothing to put back.
+- (BOOL)loadVoltRoute;
+/// Whether the map knows the position, without which no route is built from it.
+@property(nonatomic, readonly) BOOL hasVoltPosition;
+@property(nonatomic, readonly) BOOL isVoltRouteBuilding;
+
 - (void)setVoltVehicleEnergy:(VoltVehicleEnergy)energy;
 
 @end

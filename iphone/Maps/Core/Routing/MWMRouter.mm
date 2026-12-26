@@ -816,7 +816,8 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   if ([MapsAppDelegate theApp].isDrapeEngineCreated)
   {
     auto & rm = GetFramework().GetRoutingManager();
-    if (rm.LoadRoutePoints())
+    // VoltNav: an interrupted trip is offered before anything comes back.
+    if (![[MWMVoltVehicles shared] restoreTrip] && rm.LoadRoutePoints())
       [self rebuildWithBestRouter:YES];
     self.router.isRestoreProcessCompleted = YES;
   }

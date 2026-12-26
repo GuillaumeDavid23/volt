@@ -734,6 +734,9 @@
 		F0170A710000000000000063 /* VoltRoutesTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000062 /* VoltRoutesTexts.swift */; };
 		F0170A710000000000000065 /* TripRoutesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000064 /* TripRoutesView.swift */; };
 		F0170A710000000000000067 /* CarPlayRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000066 /* CarPlayRoutes.swift */; };
+		F0170A710000000000000069 /* VoltResume.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000068 /* VoltResume.swift */; };
+		F0170A71000000000000006B /* VoltTripMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000006A /* VoltTripMap.swift */; };
+		F0170A71000000000000006D /* ResumeTripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000006C /* ResumeTripView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1953,6 +1956,9 @@
 		F0170A710000000000000062 /* VoltRoutesTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoutesTexts.swift; sourceTree = "<group>"; };
 		F0170A710000000000000064 /* TripRoutesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRoutesView.swift; sourceTree = "<group>"; };
 		F0170A710000000000000066 /* CarPlayRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayRoutes.swift; sourceTree = "<group>"; };
+		F0170A710000000000000068 /* VoltResume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltResume.swift; sourceTree = "<group>"; };
+		F0170A71000000000000006A /* VoltTripMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTripMap.swift; sourceTree = "<group>"; };
+		F0170A71000000000000006C /* ResumeTripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumeTripView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4337,6 +4343,8 @@
 				F0170A710000000000000032 /* VoltCharging.swift */,
 				F0170A710000000000000048 /* VoltRefuelTexts.swift */,
 				F0170A710000000000000046 /* VoltRefuel.swift */,
+				F0170A71000000000000006A /* VoltTripMap.swift */,
+				F0170A710000000000000068 /* VoltResume.swift */,
 				F0170A710000000000000062 /* VoltRoutesTexts.swift */,
 				F0170A710000000000000060 /* VoltRoutes.swift */,
 				F0170A710000000000000054 /* VoltPlacesTexts.swift */,
@@ -4356,6 +4364,7 @@
 				F0170A71000000000000003A /* TripPlanView.swift */,
 				F0170A710000000000000038 /* TripChargesView.swift */,
 				F0170A71000000000000004E /* TripRefuelView.swift */,
+				F0170A71000000000000006C /* ResumeTripView.swift */,
 				F0170A710000000000000064 /* TripRoutesView.swift */,
 				F0170A71000000000000005A /* PlaceShortcutsViewController.swift */,
 				F0170A710000000000000058 /* NearestStopsView.swift */,
@@ -4874,6 +4883,9 @@
 				ED82C74E2F90186300FA103D /* CarplayPlaceholderView.swift in Sources */,
 				A13418010000000000000002 /* CarPlayManeuverMapper.swift in Sources */,
 				ED82C74F2F90186300FA103D /* CarPlayRouter.swift in Sources */,
+				F0170A71000000000000006D /* ResumeTripView.swift in Sources */,
+				F0170A71000000000000006B /* VoltTripMap.swift in Sources */,
+				F0170A710000000000000069 /* VoltResume.swift in Sources */,
 				F0170A710000000000000067 /* CarPlayRoutes.swift in Sources */,
 				F0170A710000000000000065 /* TripRoutesView.swift in Sources */,
 				F0170A710000000000000063 /* VoltRoutesTexts.swift in Sources */,

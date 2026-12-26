@@ -214,6 +214,26 @@ std::optional<size_t> VariantIndex(routing::RoutesResult const & result, NSInteg
   return [NSData dataWithBytes:values.data() length:values.size() * sizeof(double)];
 }
 
+- (void)saveVoltRoute
+{
+  GetFramework().GetRoutingManager().SaveRoutePoints();
+}
+
+- (BOOL)loadVoltRoute
+{
+  return GetFramework().GetRoutingManager().LoadRoutePoints();
+}
+
+- (BOOL)hasVoltPosition
+{
+  return GetFramework().GetBookmarkManager().MyPositionMark().HasPosition();
+}
+
+- (BOOL)isVoltRouteBuilding
+{
+  return GetFramework().GetRoutingManager().IsRouteBuilding();
+}
+
 - (void)setVoltVehicleEnergy:(VoltVehicleEnergy)energy
 {
   GetFramework().GetRoutingManager().SetVehicleEnergy(static_cast<df::VehicleEnergy>(energy));

@@ -166,6 +166,8 @@ final class CarPlayRouter: NSObject {
       }
       return
     }
+    // No question in the car: an interrupted trip comes back in its preview, never followed by itself.
+    VoltVehicles.shared.resume.resume()
     let manager = RoutingManager.routingManager
     // The service retains phone ownership for geometric track sessions.
     if MWMRouter.hasTrackNavigationSession() {

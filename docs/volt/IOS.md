@@ -268,6 +268,19 @@ dans le simulateur, avec les mêmes réserves.
 - Différences avec Android : pas de profil économique, péages signalés mais sans prix, et coût d'une voiture à réservoir
   sans le prix habituel saisi par le conducteur.
 
+Étape 3, troisième partie, reprise d'un trajet interrompu : règles communes testées sous Linux, écrans à compiler et à voir
+dans le simulateur, avec les mêmes réserves.
+
+- `PhoneResume.kt` garde le trajet guidé dans `volt_trip_snapshot.json`, au format d'Android, au départ puis chaque minute.
+  Mêmes règles qu'Android (`TripKeeper`) : un trajet arrivé, arrêté ou vieux d'un jour ne revient pas ; un arrêt près d'une
+  borne prévue est une pause.
+- Au démarrage, une feuille propose « Reprendre » ou « Nouveau trajet », ce dernier après confirmation. Reprendre ramène
+  l'itinéraire en préparation, avec la voiture du trajet et les bornes choisies, vérifiées depuis la position actuelle. Le
+  guidage ne démarre jamais seul.
+- CarPlay : sans question, le trajet revient dans l'aperçu.
+- Un itinéraire préparé revient aussi après une fermeture de l'app, comme sur Android.
+- Pas encore repris : « Arrêter et conserver l'itinéraire », et la recharge en cours, absente de l'iPhone.
+
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 
 Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit

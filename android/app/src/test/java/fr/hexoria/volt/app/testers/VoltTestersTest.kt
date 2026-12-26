@@ -356,6 +356,23 @@ class VoltTestersTest {
     }
 
     @Test
+    fun aPhoneThatRefusesNotificationsIsToldOnTheScreen() {
+        val told = app.getString(R.string.volt_access_ended_tester)
+        val nm = shadowOf(app.getSystemService(NotificationManager::class.java))
+        listOf(true to null, false to told).forEach { (allowed, toast) ->
+            nm.setNotificationsEnabled(allowed)
+            ShadowToast.reset()
+            enrol()
+            serving({ gone() }) {
+                VoltTesters.verify(app)
+                waitFor { !VoltTesters.active(app) }
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            assertEquals(toast, ShadowToast.getTextOfLatestToast())
+        }
+    }
+
+    @Test
     fun aRefusedPrivateFileAsksWhetherTheAccessStillExists() {
         enrol()
         serving({ gone() }) {

@@ -1,5 +1,5 @@
 @testable import Chart
-@testable import Organic_Maps__Debug_
+@testable import VoltNav__Debug_
 import XCTest
 
 final class TrackNavigationFlowTests: XCTestCase {
@@ -556,14 +556,14 @@ final class TrackNavigationFlowTests: XCTestCase {
           controller.render(model)
           controller.view.layoutIfNeeded()
           let start = try XCTUnwrap(Mirror(reflecting: controller).children.first { $0.label == "startRouteButton" }?.value as? StartRouteButton)
-          XCTAssertEqual(start.bounds.height, 44, accuracy: 0.5)
+          XCTAssertEqual(start.bounds.height, 52, accuracy: 0.5)
           let reverse = try XCTUnwrap(Mirror(reflecting: controller).children
             .first { $0.label == "reverseRoutePointsButton" }?.value as? UIButton)
           XCTAssertFalse(reverse.isHidden)
           if mode == .navigateTrack {
             XCTAssertTrue(reverse.isEnabled)
           }
-          for name in ["searchButton", "bookmarksButton", "saveRouteAsTrackButton", "settingsButton"] {
+          for name in ["searchButton", "moreButton", "settingsButton"] {
             let button = try XCTUnwrap(Mirror(reflecting: controller).children.first { $0.label == name }?.value as? UIButton)
             XCTAssertEqual(button.isHidden, mode == .navigateTrack)
           }

@@ -34,7 +34,7 @@ final class StartRouteButton: UIView {
   }
 
   private func setupView() {
-    backgroundView.backgroundColor = .linkBlue
+    backgroundView.backgroundColor = .voltCta
     backgroundView.layer.cornerRadius = CornerRadius.buttonDefaultBig.value
     backgroundView.layer.cornerCurve = .continuous
     backgroundView.clipsToBounds = true
@@ -46,9 +46,9 @@ final class StartRouteButton: UIView {
     button.setTitle(Constants.buttonTitle, for: .normal)
     button.titleLabel?.font = UIFont.semibold16.dynamic
     button.titleLabel?.adjustsFontForContentSizeCategory = true
-    button.setTitleColor(.whitePrimaryText, for: .normal)
-    button.setTitleColor(.whitePrimaryText, for: .highlighted)
-    button.setTitleColor(.whitePrimaryText, for: .disabled)
+    button.setTitleColor(.voltOnCta, for: .normal)
+    button.setTitleColor(.voltOnCta, for: .highlighted)
+    button.setTitleColor(.blackSecondaryText, for: .disabled)
     button.titleLabel?.configureSingleLineAutoScaling()
     button.backgroundColor = .clear
     button.translatesAutoresizingMaskIntoConstraints = false
@@ -104,7 +104,7 @@ final class StartRouteButton: UIView {
                           switch newState {
                           case .enabled:
                             self.button.setTitle(Constants.buttonTitle, for: .normal)
-                            self.backgroundView.backgroundColor = .linkBlue
+                            self.backgroundView.backgroundColor = .voltCta
                             self.progressView.isHidden = true
                             self.setLoadingProgress(0, animated: false)
                             self.button.isEnabled = true
@@ -143,11 +143,11 @@ final class StartRouteButton: UIView {
 
   @objc private func highlightButton() {
     guard state == .enabled else { return }
-    backgroundView.backgroundColor = .linkBlueHighlighted
+    backgroundView.backgroundColor = .voltCta.withAlphaComponent(0.7)
   }
 
   @objc private func unhighlightButton() {
     guard state == .enabled else { return }
-    backgroundView.backgroundColor = .linkBlue
+    backgroundView.backgroundColor = .voltCta
   }
 }

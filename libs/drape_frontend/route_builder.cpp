@@ -50,6 +50,7 @@ void RouteBuilder::Build(ref_ptr<dp::GraphicsContext> context, dp::DrapeID subro
   RouteCacheData cacheData;
   cacheData.m_polyline = subroute->m_polyline;
   cacheData.m_baseDepthIndex = subroute->m_baseDepthIndex;
+  cacheData.m_forks = subroute->m_forks;
   m_routeCache[subrouteId] = std::move(cacheData);
 
   std::vector<drape_ptr<df::SubrouteData>> subrouteData;
@@ -87,8 +88,8 @@ void RouteBuilder::BuildArrows(ref_ptr<dp::GraphicsContext> context, dp::DrapeID
   routeArrowsData->m_subrouteId = subrouteId;
   routeArrowsData->m_pivot = it->second.m_polyline.GetLimitRect().Center();
   routeArrowsData->m_recacheId = recacheId;
-  RouteShape::CacheRouteArrows(context, textures, it->second.m_polyline, borders, it->second.m_baseDepthIndex,
-                               *routeArrowsData.get());
+  RouteShape::CacheRouteArrows(context, textures, it->second.m_polyline, it->second.m_forks, borders,
+                               it->second.m_baseDepthIndex, *routeArrowsData.get());
 
   // Flush route arrows geometry.
   context->Flush();

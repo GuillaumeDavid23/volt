@@ -27,6 +27,7 @@ extension NavigationDashboard {
     case updateNavigationInfoAvailableArea(CGRect)
     case updateSearchState(SearchOnMapState)
     case updateDrivingOptionsState(MWMDrivingOptionsState)
+    case updateTripReady(Bool)
 
     case didUpdatePresentationStep(NavigationDashboardModalPresentationStep)
     case setHidden(Bool)

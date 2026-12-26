@@ -158,6 +158,6 @@ final class CarPlayDashboardMapViewController: MWMViewController {
     placeholderView.backgroundColor = .carplayPlaceholderBackground
     placeholderDescriptionLabel.textColor = .blackSecondaryText
     placeholderActionView.backgroundColor = .linkBlue
-    placeholderActionLabel.textColor = .whitePrimaryText
+    placeholderActionLabel.textColor = .voltOnBrand
   }
 }

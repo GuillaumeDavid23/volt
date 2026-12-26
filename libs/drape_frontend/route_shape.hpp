@@ -123,6 +123,15 @@ struct SubrouteMarker
   float m_scale = 1.0f;
 };
 
+// Volt: where the route leaves the road it is on, see route_fork.hpp.
+struct RouteFork
+{
+  m2::PointD m_position = {};   // Mercator.
+  double m_distance = 0.0;      // Mercator, from the beginning of the subroute.
+  double m_returnLength = 0.0;  // Mercator, the route is back on its axis after it.
+  bool m_toLeft = false;
+};
+
 struct Subroute
 {
   void AddStyle(SubrouteStyle const & style);
@@ -133,6 +142,7 @@ struct Subroute
   df::RouteType m_routeType;
   m2::PolylineD m_polyline;
   std::vector<double> m_turns;
+  std::vector<RouteFork> m_forks;
   std::vector<traffic::SpeedGroup> m_traffic;
   double m_baseDistance = 0.0;
   double m_baseDepthIndex = 0.0;
@@ -199,7 +209,7 @@ class RouteShape
 public:
   using RV = gpu::RouteVertex;
   using GeometryBuffer = gpu::VBUnknownSizeT<RV>;
-  using AV = gpu::SolidTexturingVertex;
+  using AV = gpu::RouteArrowVertex;
   using ArrowGeometryBuffer = gpu::VBUnknownSizeT<AV>;
   using MV = gpu::RouteMarkerVertex;
   using MarkersGeometryBuffer = gpu::VBUnknownSizeT<MV>;
@@ -212,8 +222,9 @@ public:
                                                          ref_ptr<dp::TextureManager> textures);
 
   static void CacheRouteArrows(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManager> mng,
-                               m2::PolylineD const & polyline, std::vector<ArrowBorders> const & borders,
-                               double baseDepthIndex, SubrouteArrowsData & routeArrowsData);
+                               m2::PolylineD const & polyline, std::vector<RouteFork> const & forks,
+                               std::vector<ArrowBorders> const & borders, double baseDepthIndex,
+                               SubrouteArrowsData & routeArrowsData);
 
 private:
   template <typename GeometryBufferType>
@@ -226,10 +237,12 @@ private:
     m2::RectD m_boundingBox;
   };
   static void PrepareGeometry(std::vector<m2::PointD> const & path, m2::PointD const & pivot,
+                              std::vector<RouteFork> const & forks, double pathStart,
                               std::vector<glsl::vec4> const & segmentsColors, float baseDepth,
                               std::vector<GeometryBufferData<GeometryBuffer>> & geometryBufferData);
   static void PrepareArrowGeometry(std::vector<m2::PointD> const & path, m2::PointD const & pivot,
-                                   m2::RectF const & texRect, float depthStep, float depth,
+                                   std::vector<RouteFork> const & forks, double pathStart, m2::RectF const & texRect,
+                                   float depthStep, float depth,
                                    GeometryBufferData<ArrowGeometryBuffer> & geometryBufferData);
   static void PrepareMarkersGeometry(std::vector<SubrouteMarker> const & markers, m2::PointD const & pivot,
                                      float baseDepth, MarkersGeometryBuffer & geometry);

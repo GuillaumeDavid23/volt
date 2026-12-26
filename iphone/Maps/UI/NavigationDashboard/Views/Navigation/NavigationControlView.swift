@@ -1,54 +1,43 @@
+/// VoltNav: bottom panel of the guidance, as on Android: arrival, time and distance left, then the commands.
 final class NavigationControlView: SolidTouchView {
   private enum Constants {
-    static let buttonContentInset: CGFloat = 15
-    static var metricFont: UIFont { .bold22.dynamic(maxSize: 26) }
-    static var metricLegendFont: UIFont { .bold12.dynamic(maxSize: 16) }
+    static let maxWidth: CGFloat = 560
+    static let cornerRadius: CGFloat = 20
+    static let margin: CGFloat = 16
+    static let tileHeight: CGFloat = 64
+    static let foldDelay: TimeInterval = 8
   }
 
-  @IBOutlet private var distanceLabel: UILabel!
-  @IBOutlet private var distanceLegendLabel: UILabel!
-  @IBOutlet private var distanceWithLegendLabel: UILabel!
-  @IBOutlet private var progressView: UIView!
-  @IBOutlet private var routingProgress: NSLayoutConstraint!
-  @IBOutlet private var speedLabel: UILabel!
-  @IBOutlet private var speedBackground: UIView!
-  @IBOutlet private var speedLegendLabel: UILabel!
-  @IBOutlet private var speedWithLegendLabel: UILabel!
-  @IBOutlet private var timeLabel: UILabel!
-  @IBOutlet private var timePageControl: UIPageControl!
-  @IBOutlet private var extendedView: UIView!
-
-  @IBOutlet private var extendButton: UIButton! {
-    didSet {
-      setExtendButtonImage()
-    }
-  }
-
-  @IBOutlet private var settingsButton: MWMButton!
-  @IBOutlet private var stopButton: UIButton!
-
-  @IBOutlet private var ttsButton: MWMButton! {
-    didSet {
-      ttsButton.setImage(UIImage.icVoiceOff, for: .normal)
-      ttsButton.setImage(UIImage.icVoiceOn, for: .selected)
-      ttsButton.setImage(UIImage.icVoiceOn, for: [.selected, .highlighted])
-      onTTSStatusUpdated()
-    }
-  }
-
-  @IBOutlet private var trackRecordingButton: MWMButton!
+  private let backgroundView = UIView()
+  private let headerView = UIView()
+  private let arrivalLabel = UILabel()
+  private let remainingLabel = UILabel()
+  private let energyLabel = UILabel()
+  private let zoneLabel = UILabel()
+  private let roadLabel = UILabel()
+  private lazy var notes = UIStackView(arrangedSubviews: [energyLabel, zoneLabel, roadLabel])
+  private let moreButton = UIButton(type: .system)
+  private let progressView = UIProgressView(progressViewStyle: .bar)
+  private let commandsView = UIStackView()
+  private let voiceButton = UIButton()
+  private let trackRecordingButton = UIButton()
+  /// For the testers only.
+  private let markButton = UIButton()
+  private let stopButton = UIButton()
 
   private lazy var dimBackground: DimBackground = .init(mainView: self, tapAction: { [weak self] in
-    self?.diminish()
+    self?.fold()
   })
 
   weak var ownerView: UIView!
   weak var delegate: RouteNavigationControlsDelegate!
 
-  private weak var navigationInfo: MWMNavigationDashboardEntity?
   private var extendedConstraint: NSLayoutConstraint!
   private var notExtendedConstraint: NSLayoutConstraint!
-  private let diminishSelector = #selector(diminish)
+  private var commandsBottomConstraint: NSLayoutConstraint!
+  private var trackRecordingState: TrackRecordingState?
+  private var foldTimer: Timer?
+  private var viewportBottom: CGFloat = 0
 
   var isVisible = false {
     didSet {
@@ -62,118 +51,238 @@ final class NavigationControlView: SolidTouchView {
   }
 
   private var isExtended = false {
-    willSet {
-      guard isExtended != newValue else { return }
-      morphExtendButton()
-    }
     didSet {
-      guard isVisible, superview != nil, isExtended != oldValue else { return }
-
+      guard isVisible, let superview, isExtended != oldValue else { return }
       dimBackground.setVisible(isExtended, completion: nil)
-      extendedView.isHidden = !isExtended
-      superview!.animateConstraints(animations: { [weak self] in
+      updateMoreButton()
+      commandsView.isHidden = !isExtended
+      superview.animateConstraints(animations: { [weak self] in
         guard let self else { return }
-        if self.isExtended {
-          self.notExtendedConstraint.isActive = false
-          self.extendedConstraint.isActive = true
+        if isExtended {
+          notExtendedConstraint.isActive = false
+          extendedConstraint.isActive = true
         } else {
-          self.extendedConstraint.isActive = false
-          self.notExtendedConstraint.isActive = true
+          extendedConstraint.isActive = false
+          notExtendedConstraint.isActive = true
         }
       })
     }
   }
 
-  private var metricsLabels: [UILabel] {
-    [distanceLabel, distanceWithLegendLabel, speedLabel, speedWithLegendLabel, timeLabel]
-  }
-
-  private var metricsLegendLabels: [UILabel] {
-    [distanceLegendLabel, speedLegendLabel]
-  }
-
-  private var lastViewportHeight: CGFloat = 0
-
-  override func awakeFromNib() {
-    super.awakeFromNib()
-
-    for label in metricsLabels {
-      configureMetricLabel(label, font: Constants.metricFont)
-    }
-    for label in metricsLegendLabels {
-      configureMetricLabel(label, font: Constants.metricLegendFont)
-    }
-    updateLegendSize()
-
-    configureButton(settingsButton)
-    configureButton(ttsButton)
-    configureButton(trackRecordingButton)
-    configureStopButton(stopButton)
-
+  init() {
+    super.init(frame: .zero)
+    setupView()
+    layout()
     MWMTextToSpeech.add(self)
   }
 
-  private func configureMetricLabel(_ label: UILabel, font: UIFont) {
-    label.font = font
-    label.adjustsFontForContentSizeCategory = true
-    label.clipsToBounds = true
-    label.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-    label.configureSingleLineAutoScaling()
+  @available(*, unavailable)
+  required init?(coder _: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
   }
 
-  private func configureButton(_ button: UIButton) {
-    button.imageView?.contentMode = .scaleAspectFit
-    button.contentHorizontalAlignment = .fill
-    button.contentVerticalAlignment = .fill
-    button.contentEdgeInsets = UIEdgeInsets(top: Constants.buttonContentInset,
-                                            left: Constants.buttonContentInset,
-                                            bottom: Constants.buttonContentInset,
-                                            right: Constants.buttonContentInset)
+  deinit {
+    foldTimer?.invalidate()
   }
 
-  private func configureStopButton(_ button: UIButton) {
-    button.titleLabel?.adjustsFontForContentSizeCategory = true
-    button.titleLabel?.numberOfLines = 1
-    button.setContentCompressionResistancePriority(.required, for: .vertical)
-    button.contentEdgeInsets = UIEdgeInsets(top: 10, left: 22, bottom: 10, right: 22)
-  }
+  // MARK: - Setup
 
-  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-    super.traitCollectionDidChange(previousTraitCollection)
-    updateLegendSize()
-    if let navigationInfo {
-      onNavigationInfoUpdated(navigationInfo)
+  private func setupView() {
+    translatesAutoresizingMaskIntoConstraints = false
+    maximumContentSizeCategory = .accessibilityMedium
+
+    backgroundView.backgroundColor = .whitePrimary
+    backgroundView.layer.cornerRadius = Constants.cornerRadius
+    backgroundView.layer.cornerCurve = .continuous
+    backgroundView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+    backgroundView.layer.shadowColor = UIColor.black.cgColor
+    backgroundView.layer.shadowOpacity = 0.2
+    backgroundView.layer.shadowRadius = 6
+
+    headerView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(toggleCommands)))
+    let swipes: [(UISwipeGestureRecognizer.Direction, Selector)] = [(.up, #selector(unfold)), (.down, #selector(fold))]
+    for (direction, action) in swipes {
+      let swipe = UISwipeGestureRecognizer(target: self, action: action)
+      swipe.direction = direction
+      addGestureRecognizer(swipe)
     }
-    setNeedsLayout()
+
+    arrivalLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 32, weight: .bold).dynamic
+    arrivalLabel.textColor = .voltEta
+    remainingLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 17, weight: .semibold).dynamic
+    remainingLabel.textColor = .blackPrimaryText
+    for label in [arrivalLabel, remainingLabel] {
+      label.adjustsFontForContentSizeCategory = true
+      label.configureSingleLineAutoScaling()
+    }
+    notes.axis = .vertical
+    for (label, identifier) in [(energyLabel, "guidanceEnergy"), (zoneLabel, "guidanceZone"), (roadLabel, "guidanceRoad")] {
+      label.font = UIFont.preferredFont(forTextStyle: .subheadline)
+      label.adjustsFontForContentSizeCategory = true
+      label.numberOfLines = 0
+      label.accessibilityIdentifier = identifier
+    }
+    zoneLabel.textColor = .voltWarning
+    roadLabel.textColor = .blackSecondaryText
+    arrivalLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+    arrivalLabel.setContentHuggingPriority(.required, for: .horizontal)
+
+    var more = UIButton.Configuration.filled()
+    more.cornerStyle = .capsule
+    more.baseBackgroundColor = .pressBackground
+    more.baseForegroundColor = .blackPrimaryText
+    moreButton.configuration = more
+    moreButton.accessibilityLabel = VoltString("volt_nav_cmd_more")
+    moreButton.addTarget(self, action: #selector(toggleCommands), for: .touchUpInside)
+    updateMoreButton()
+
+    progressView.progressTintColor = .linkBlue
+    progressView.trackTintColor = .blackDividers
+
+    commandsView.axis = .vertical
+    commandsView.spacing = 8
+    commandsView.isHidden = true
+    let search = commandButton(title: L("search"), symbolName: "magnifyingglass") { _ in
+      MapViewController.shared()?.searchManager.startSearching(isRouting: true)
+    }
+    let places = commandButton(title: VoltString("volt_my_places"), symbolName: "star") { _ in
+      MapViewController.shared()?.bookmarksCoordinator.open()
+    }
+    let voiceSettings = commandButton(title: VoltString("volt_nav_cmd_voice_settings"), symbolName: "waveform") { view in
+      view.openVoiceSettings()
+    }
+    let settings = commandButton(title: VoltString("volt_nav_cmd_settings"), symbolName: "gearshape") { view in
+      view.delegate.settingsButtonDidTap()
+    }
+    addAction(to: voiceButton) { view in
+      if MWMTextToSpeech.isTTSEnabled() {
+        view.delegate.ttsButtonDidTap()
+      } else {
+        view.openVoiceSettings()
+      }
+    }
+    addAction(to: trackRecordingButton) { $0.delegate.trackRecordingButtonDidTap() }
+    for tiles in [[search, places, voiceButton], [voiceSettings, trackRecordingButton, settings]] {
+      let row = UIStackView(arrangedSubviews: tiles)
+      row.spacing = 8
+      row.distribution = .fillEqually
+      row.heightAnchor.constraint(equalToConstant: Constants.tileHeight).isActive = true
+      commandsView.addArrangedSubview(row)
+    }
+
+    stopButton.configuration = .voltMain(title: L("navigation_stop_button"), symbolName: "xmark",
+                                         background: .buttonRed, color: .white)
+    stopButton.heightAnchor.constraint(equalToConstant: 52).isActive = true
+    stopButton.addTarget(self, action: #selector(confirmStop), for: .touchUpInside)
+    markButton.configuration = .voltTile(title: VoltString("volt_testers_mark"), symbolName: "flag",
+                                         color: .blackPrimaryText)
+    markButton.heightAnchor.constraint(equalToConstant: Constants.tileHeight).isActive = true
+    addAction(to: markButton) { _ in VoltScreens.markMoment() }
+    commandsView.addArrangedSubview(markButton)
+    commandsView.addArrangedSubview(stopButton)
+
+    updateVoiceButton()
+    setTrackRecordingState(.inactive)
+  }
+
+  private func commandButton(title: String, symbolName: String,
+                             action: @escaping (NavigationControlView) -> Void) -> UIButton {
+    let button = UIButton(configuration: .voltTile(title: title, symbolName: symbolName))
+    addAction(to: button) { view in
+      view.fold()
+      action(view)
+    }
+    return button
+  }
+
+  private func addAction(to button: UIButton, _ action: @escaping (NavigationControlView) -> Void) {
+    button.addAction(UIAction { [weak self] _ in
+      guard let self else { return }
+      restartFoldTimer()
+      action(self)
+    }, for: .touchUpInside)
+  }
+
+  private func layout() {
+    [backgroundView, headerView, progressView, commandsView].forEach(addSubview)
+    [arrivalLabel, remainingLabel, notes, moreButton].forEach(headerView.addSubview)
+    [backgroundView, headerView, progressView, commandsView, arrivalLabel, remainingLabel, notes,
+     moreButton]
+      .forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+
+    let width = headerView.widthAnchor.constraint(equalTo: widthAnchor, constant: -2 * Constants.margin)
+    width.priority = .defaultHigh
+    commandsBottomConstraint = commandsView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Constants.margin)
+    NSLayoutConstraint.activate([
+      // The panel stays in the safe area at the sides, its background does not.
+      backgroundView.topAnchor.constraint(equalTo: topAnchor),
+      backgroundView.bottomAnchor.constraint(equalTo: bottomAnchor),
+      backgroundView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -100),
+      backgroundView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 100),
+
+      headerView.topAnchor.constraint(equalTo: topAnchor),
+      headerView.centerXAnchor.constraint(equalTo: centerXAnchor),
+      headerView.widthAnchor.constraint(lessThanOrEqualToConstant: Constants.maxWidth),
+      width,
+
+      arrivalLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+      arrivalLabel.topAnchor.constraint(equalTo: headerView.topAnchor, constant: 14),
+      notes.topAnchor.constraint(equalTo: arrivalLabel.bottomAnchor),
+      notes.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+      notes.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+      notes.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -10),
+      remainingLabel.leadingAnchor.constraint(equalTo: arrivalLabel.trailingAnchor, constant: 16),
+      remainingLabel.centerYAnchor.constraint(equalTo: arrivalLabel.centerYAnchor),
+      moreButton.leadingAnchor.constraint(greaterThanOrEqualTo: remainingLabel.trailingAnchor, constant: 8),
+      moreButton.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+      moreButton.centerYAnchor.constraint(equalTo: arrivalLabel.centerYAnchor),
+      moreButton.widthAnchor.constraint(equalToConstant: 44),
+      moreButton.heightAnchor.constraint(equalToConstant: 44),
+
+      progressView.topAnchor.constraint(equalTo: headerView.bottomAnchor),
+      progressView.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+      progressView.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+      progressView.heightAnchor.constraint(equalToConstant: 4),
+
+      commandsView.topAnchor.constraint(equalTo: progressView.bottomAnchor, constant: Constants.margin),
+      commandsView.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+      commandsView.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+      commandsBottomConstraint,
+    ])
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    guard isVisible, superview != nil, frame.height != lastViewportHeight else { return }
-    lastViewportHeight = frame.height
+    guard isVisible, superview != nil else { return }
+    commandsBottomConstraint.constant = -max(ownerView.safeAreaInsets.bottom, Constants.margin)
     updateVisibleViewportArea()
   }
 
   private func addView() {
-    guard superview != ownerView, !ownerView.subviews.contains(self) else { return }
+    guard superview != ownerView else { return }
     ownerView.addSubview(self)
 
-    let lg = ownerView.safeAreaLayoutGuide
-    leadingAnchor.constraint(equalTo: lg.leadingAnchor).isActive = true
-    trailingAnchor.constraint(equalTo: lg.trailingAnchor).isActive = true
-
+    let guide = ownerView.safeAreaLayoutGuide
+    leadingAnchor.constraint(equalTo: guide.leadingAnchor).isActive = true
+    trailingAnchor.constraint(equalTo: guide.trailingAnchor).isActive = true
     extendedConstraint = bottomAnchor.constraint(equalTo: ownerView.bottomAnchor)
-    extendedConstraint.isActive = false
-
-    notExtendedConstraint = progressView.bottomAnchor.constraint(equalTo: lg.bottomAnchor)
+    notExtendedConstraint = progressView.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -4)
     notExtendedConstraint.isActive = true
 
-    updateVisibleViewportArea()
+    updateVoiceButton()
+    let testers = VoltVehicles.shared.testers.core
+    markButton.isHidden = !testers.isTester || testers.suspension != nil
+#if DEBUG
+    if ProcessInfo.processInfo.environment["VOLT_GUIDE_COMMANDS"] != nil { unfold() }
+#endif
   }
 
   private func removeView() {
-    // Cancel diminish timer on remove, otherwise performSelector keeps the view alive ~5s after close, blocking deinit.
-    cancelDiminishTimer()
+    foldTimer?.invalidate()
+    // The next guidance starts folded.
+    isExtended = false
+    commandsView.isHidden = true
+    updateMoreButton()
     updateVisibleViewportArea(onClose: true)
     dimBackground.setVisible(false, completion: {
       self.removeFromSuperview()
@@ -181,181 +290,113 @@ final class NavigationControlView: SolidTouchView {
   }
 
   private func updateVisibleViewportArea(onClose: Bool = false) {
-    let bottom = frame.height / 2
-    let insets = UIEdgeInsets(top: 0, left: 0, bottom: onClose ? 0 : bottom, right: 0)
-    MapViewController.shared()?.updateVisibleAreaInsets(for: self, insets: insets, updatingViewport: true)
+    let bottom = onClose ? 0 : progressView.frame.maxY + ownerView.safeAreaInsets.bottom
+    guard bottom != viewportBottom else { return }
+    viewportBottom = bottom
+    MapViewController.shared()?.updateVisibleAreaInsets(for: self,
+                                                        insets: UIEdgeInsets(top: 0, left: 0, bottom: bottom, right: 0),
+                                                        updatingViewport: true)
   }
 
-  private func updateLegendSize() {
-    let isCompact = traitCollection.verticalSizeClass == .compact
-    distanceLabel.isHidden = isCompact
-    distanceLegendLabel.isHidden = isCompact
-    distanceWithLegendLabel.isHidden = !isCompact
-    speedLabel.isHidden = isCompact
-    speedLegendLabel.isHidden = isCompact
-    speedWithLegendLabel.isHidden = !isCompact
-
-    let pgScale: CGFloat = isCompact ? 0.7 : 1
-    timePageControl.transform = CGAffineTransform(scaleX: pgScale, y: pgScale)
-  }
+  // MARK: - State
 
   func setTrackRecordingState(_ state: TrackRecordingState) {
-    trackRecordingButton.coloring = state == .active ? .red : .black
+    guard state != trackRecordingState else { return }
+    trackRecordingState = state
+    let isActive = state == .active
+    trackRecordingButton.configuration = .voltTile(title: L(isActive ? "stop_track_recording" : "start_track_recording"),
+                                                   symbolName: isActive ? "stop.circle" : "record.circle",
+                                                   color: isActive ? .redPrimary : .blackPrimaryText)
   }
 
   func onNavigationInfoUpdated(_ info: MWMNavigationDashboardEntity) {
-    navigationInfo = info
     guard isVisible else { return }
-    let routingNumberAttributes: [NSAttributedString.Key: Any] =
-      [
-        NSAttributedString.Key.foregroundColor: UIColor.blackPrimaryText,
-        NSAttributedString.Key.font: Constants.metricFont,
-      ]
-    let routingLegendAttributes: [NSAttributedString.Key: Any] =
-      [
-        NSAttributedString.Key.foregroundColor: UIColor.blackSecondaryText,
-        NSAttributedString.Key.font: Constants.metricLegendFont,
-      ]
+    arrivalLabel.text = info.arrival
+    let distance = [info.targetDistance, info.targetUnits].compactMap { $0 }.joined(separator: "\u{00A0}")
+    remainingLabel.text = [DurationFormatter.routingDurationString(from: TimeInterval(info.timeToTarget)), distance]
+      .filter { !$0.isEmpty }
+      .joined(separator: " · ")
+    progressView.progress = Float(info.progress / 100)
+    let arrival = VoltVehicles.shared.arrival
+    energyLabel.text = arrival.map(VoltTexts.arrival)
+    energyLabel.textColor = arrival?.kind.voltColor
+    zoneLabel.text = VoltTexts.zone(VoltVehicles.shared.driving.assist.zoneLeftM?.doubleValue)
+    roadLabel.text = VoltVehicles.shared.traffic.guidance
+  }
 
-    if timePageControl.currentPage == 0 {
-      timeLabel.text = DurationFormatter.routingDurationString(from: TimeInterval(info.timeToTarget))
+  private func updateVoiceButton() {
+    let isOn = MWMTextToSpeech.isTTSEnabled() && MWMTextToSpeech.tts().active
+    voiceButton.configuration = .voltTile(title: VoltString("volt_nav_cmd_voice"),
+                                          symbolName: isOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
+                                          color: isOn ? .linkBlue : .blackPrimaryText)
+    voiceButton.accessibilityValue = L(isOn ? "on" : "off")
+  }
+
+  private func updateMoreButton() {
+    moreButton.configuration?.image = UIImage(systemName: isExtended ? "chevron.down" : "chevron.up",
+                                              withConfiguration: UIImage.SymbolConfiguration(weight: .semibold))
+  }
+
+  // MARK: - Actions
+
+  @objc private func toggleCommands() {
+    if isExtended {
+      fold()
     } else {
-      timeLabel.text = info.arrival
-    }
-
-    var distanceWithLegend: NSMutableAttributedString?
-    if let targetDistance = info.targetDistance {
-      distanceLabel.text = targetDistance
-      distanceWithLegend = NSMutableAttributedString(string: targetDistance, attributes: routingNumberAttributes)
-    }
-
-    if let targetUnits = info.targetUnits {
-      distanceLegendLabel.text = targetUnits
-      if let distanceWithLegend = distanceWithLegend {
-        distanceWithLegend.append(NSAttributedString(string: targetUnits, attributes: routingLegendAttributes))
-        distanceWithLegendLabel.attributedText = distanceWithLegend
-      }
-    }
-
-    var speedMps = 0.0
-    if let s = LocationManager.lastLocation()?.speed, s > 0 {
-      speedMps = s
-    }
-    let speedMeasure = Measure(asSpeed: speedMps)
-    var speed = speedMeasure.valueAsString
-
-    // @todo Draw speed limit sign similar to the CarPlay implemenation.
-    // speedLimitMps >= 0 means known limited speed.
-    if info.speedLimitMps >= 0 {
-      // A compact separator keeps the speed from overlapping durations of an hour or more.
-      let separator = info.timeToTarget < 60 * 60 ? " / " : "/"
-      let speedLimitMeasure = Measure(asSpeed: info.speedLimitMps)
-      // speedLimitMps == 0 means unlimited speed.
-      speed += separator + (info.speedLimitMps == 0 ? "∞" : speedLimitMeasure.valueAsString)
-    }
-
-    speedLabel.text = speed
-    speedLegendLabel.text = speedMeasure.unit
-    let speedWithLegend = NSMutableAttributedString(string: speed, attributes: routingNumberAttributes)
-    speedWithLegend.append(NSAttributedString(string: speedMeasure.unit, attributes: routingLegendAttributes))
-    speedWithLegendLabel.attributedText = speedWithLegend
-
-    if MWMRouter.isSpeedCamLimitExceeded() {
-      speedLabel.textColor = .whitePrimary
-      speedBackground.backgroundColor = .buttonRed
-    } else {
-      let isSpeedLimitExceeded = info.speedLimitMps > 0 && speedMps > info.speedLimitMps
-      speedLabel.textColor = isSpeedLimitExceeded ? .buttonRed : .blackPrimaryText
-      speedBackground.backgroundColor = UIColor.clear
-    }
-    speedLegendLabel.textColor = speedLabel.textColor
-    speedWithLegendLabel.textColor = speedLabel.textColor
-
-    routingProgress.constant = progressView.width * info.progress / 100
-  }
-
-  @IBAction
-  private func toggleInfoAction() {
-    if let navigationInfo = navigationInfo {
-      timePageControl.currentPage = (timePageControl.currentPage + 1) % timePageControl.numberOfPages
-      onNavigationInfoUpdated(navigationInfo)
-    }
-    refreshDiminishTimer()
-  }
-
-  @IBAction
-  private func extendAction() {
-    isExtended = !isExtended
-    refreshDiminishTimer()
-  }
-
-  @IBAction
-  private func ttsButtonAction(_: Any) {
-    delegate.ttsButtonDidTap()
-  }
-
-  @IBAction
-  private func settingsButtonAction(_: Any) {
-    delegate.settingsButtonDidTap()
-  }
-
-  @IBAction
-  private func stopRoutingButtonAction(_: Any) {
-    delegate.stopRoutingButtonDidTap()
-  }
-
-  @IBAction
-  private func trackRecordingButtonAction(_: Any) {
-    delegate.trackRecordingButtonDidTap()
-  }
-
-  private func morphExtendButton() {
-    guard let imageView = extendButton.imageView else { return }
-    let morphImagesCount = 6
-    let startValue = isExtended ? morphImagesCount : 1
-    let endValue = isExtended ? 0 : morphImagesCount + 1
-    let stepValue = isExtended ? -1 : 1
-    var morphImages: [UIImage] = []
-    for i in stride(from: startValue, to: endValue, by: stepValue) {
-      morphImages.append(UIImage(named: "ic_menu_\(i)")!)
-    }
-    imageView.animationImages = morphImages
-    imageView.animationRepeatCount = 1
-    imageView.image = morphImages.last
-    imageView.startAnimating()
-    setExtendButtonImage()
-  }
-
-  private func setExtendButtonImage() {
-    DispatchQueue.main.async {
-      guard let imageView = self.extendButton.imageView else { return }
-      if imageView.isAnimating {
-        self.setExtendButtonImage()
-      } else {
-        self.extendButton.setImage(UIImage(resource: self.isExtended ? .icMenuDown : .icMenu), for: .normal)
-      }
+      unfold()
     }
   }
 
-  private func refreshDiminishTimer() {
-    cancelDiminishTimer()
-    perform(diminishSelector, with: self, afterDelay: 5)
+  @objc private func unfold() {
+    isExtended = true
+    restartFoldTimer()
   }
 
-  private func cancelDiminishTimer() {
-    NSObject.cancelPreviousPerformRequests(withTarget: self, selector: diminishSelector, object: self)
-  }
-
-  @objc
-  private func diminish() {
+  @objc private func fold() {
+    foldTimer?.invalidate()
     isExtended = false
   }
 
-  override func applyTheme() {
-    super.applyTheme()
-    onTTSStatusUpdated()
-    setTrackRecordingState(TrackRecordingManager.shared.recordingState)
+  private func restartFoldTimer() {
+    foldTimer?.invalidate()
+    guard isExtended else { return }
+#if DEBUG
+    if ProcessInfo.processInfo.environment["VOLT_GUIDE_COMMANDS"] != nil { return }
+#endif
+    foldTimer = Timer.scheduledTimer(withTimeInterval: Constants.foldDelay, repeats: false) { [weak self] _ in
+      self?.fold()
+    }
   }
+
+  private func openVoiceSettings() {
+    fold()
+    MapViewController.shared()?.navigationController?
+      .pushViewController(SettingsBuilder.build(.voiceInstructions), animated: true)
+  }
+
+  /// As on Android, one tap never ends the guidance.
+  @objc private func confirmStop() {
+    foldTimer?.invalidate()
+    let alert = UIAlertController(title: VoltString("volt_nav_back_title"), message: nil, preferredStyle: .actionSheet)
+    // Only a trip without steps: the ones already passed are not told apart here.
+    if let finish = MWMRouter.finishPoint(), MWMRouter.pointsCount() == 2, !MWMRouter.hasTrackNavigationSession() {
+      alert.addAction(UIAlertAction(title: VoltString("volt_nav_back_keep"), style: .default) { [weak self] _ in
+        self?.delegate.stopRoutingButtonDidTap()
+        DispatchQueue.main.async { MWMRouter.build(to: finish, bestRouter: false) }
+      })
+    }
+    alert.addAction(UIAlertAction(title: VoltString("volt_nav_back_stop"), style: .destructive) { [weak self] _ in
+      self?.delegate.stopRoutingButtonDidTap()
+    })
+    alert.addAction(UIAlertAction(title: VoltString("volt_nav_back_continue"), style: .cancel) { [weak self] _ in
+      self?.fold()
+    })
+    alert.popoverPresentationController?.sourceView = stopButton
+    alert.popoverPresentationController?.sourceRect = stopButton.bounds
+    MapViewController.shared()?.present(alert, animated: true)
+  }
+
+  // MARK: - Areas
 
   override var sideButtonsAreaAffectDirections: MWMAvailableAreaAffectDirections {
     .bottom
@@ -372,11 +413,6 @@ final class NavigationControlView: SolidTouchView {
 
 extension NavigationControlView: MWMTextToSpeechObserver {
   func onTTSStatusUpdated() {
-    guard MWMRouter.isRoutingActive() else { return }
-    ttsButton.isHidden = !MWMTextToSpeech.isTTSEnabled()
-    if !ttsButton.isHidden {
-      ttsButton.isSelected = MWMTextToSpeech.tts().active
-    }
-    refreshDiminishTimer()
+    updateVoiceButton()
   }
 }

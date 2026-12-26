@@ -16,6 +16,7 @@
 		165953942CB44B5600CFED7C /* symbols in Resources */ = {isa = PBXBuildFile; fileRef = 165953932CB44B3B00CFED7C /* symbols */; };
 		16CDB3FB2F15B0C30040FC4F /* libtimezone.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 16CDB3FA2F15B0C30040FC4F /* libtimezone.a */; };
 		34F73F9C1E082FF800AC1FD6 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 34F73F5F1E082FF700AC1FD6 /* InfoPlist.strings */; };
+		F0170A700000000000000001 /* VoltNav.strings in Resources */ = {isa = PBXBuildFile; fileRef = F0170A700000000000000002 /* VoltNav.strings */; };
 		34F73F9F1E082FF800AC1FD6 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 34F73F611E082FF800AC1FD6 /* Localizable.strings */; };
 		34F73FA31E08300E00AC1FD6 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 34F73FA11E08300E00AC1FD6 /* Images.xcassets */; };
 		408645FC21495EB1000A4A1D /* categories_cuisines.txt in Resources */ = {isa = PBXBuildFile; fileRef = 408645FB21495EB1000A4A1D /* categories_cuisines.txt */; };
@@ -31,7 +32,6 @@
 		6741A9521BF340DE002C974C /* World.mwm in Resources */ = {isa = PBXBuildFile; fileRef = FAFF42291347F101009BBB14 /* World.mwm */; };
 		6741A95C1BF340DE002C974C /* categories.txt in Resources */ = {isa = PBXBuildFile; fileRef = FAAFD696139D9BE2000AE70C /* categories.txt */; };
 		6741A95D1BF340DE002C974C /* types.txt in Resources */ = {isa = PBXBuildFile; fileRef = FA64D9A813F975AD00350ECF /* types.txt */; };
-		6741A9681BF340DE002C974C /* faq.html in Resources */ = {isa = PBXBuildFile; fileRef = 978D4A30199A11E600D72CA7 /* faq.html */; };
 		6741A9711BF340DE002C974C /* copyright.html in Resources */ = {isa = PBXBuildFile; fileRef = 97A5967E19B9CD47007A963F /* copyright.html */; };
 		6741A9751BF340DE002C974C /* WorldCoasts.mwm in Resources */ = {isa = PBXBuildFile; fileRef = FA459EB314327AF700B5BB3C /* WorldCoasts.mwm */; };
 		6741A9761BF340DE002C974C /* packed_polygons.bin in Resources */ = {isa = PBXBuildFile; fileRef = FA85F632145DDDC20090E1A0 /* packed_polygons.bin */; };
@@ -217,16 +217,7 @@
 		ED82C55A2F90180300FA103D /* MWMEditorViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3762F90180300FA103D /* MWMEditorViewController.mm */; };
 		ED82C55B2F90180300FA103D /* MWMObjectsCategorySelectorController.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3782F90180300FA103D /* MWMObjectsCategorySelectorController.mm */; };
 		ED82C55C2F90180300FA103D /* MWMObjectsCategorySelectorDataSource.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C37A2F90180300FA103D /* MWMObjectsCategorySelectorDataSource.mm */; };
-		ED82C55D2F90180300FA103D /* AboutInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C37C2F90180300FA103D /* AboutInfo.swift */; };
-		ED82C55E2F90180300FA103D /* SocialMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C37D2F90180300FA103D /* SocialMedia.swift */; };
-		ED82C55F2F90180300FA103D /* ButtonsStackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C37F2F90180300FA103D /* ButtonsStackView.swift */; };
-		ED82C5602F90180300FA103D /* DonationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3802F90180300FA103D /* DonationView.swift */; };
-		ED82C5612F90180300FA103D /* InfoTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3812F90180300FA103D /* InfoTableViewCell.swift */; };
-		ED82C5622F90180300FA103D /* InfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3822F90180300FA103D /* InfoView.swift */; };
-		ED82C5632F90180300FA103D /* OSMView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3832F90180300FA103D /* OSMView.swift */; };
-		ED82C5642F90180300FA103D /* SocialMediaCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3842F90180300FA103D /* SocialMediaCollectionViewCell.swift */; };
 		ED82C5652F90180300FA103D /* AboutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3862F90180300FA103D /* AboutController.swift */; };
-		ED82C5662F90180300FA103D /* FaqController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3882F90180300FA103D /* FaqController.swift */; };
 		ED82C5672F90180300FA103D /* MailComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C38A2F90180300FA103D /* MailComposer.swift */; };
 		ED82C5682F90180300FA103D /* MWMSideButtons.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C38D2F90180300FA103D /* MWMSideButtons.mm */; };
 		ED82C5692F90180300FA103D /* MWMSideButtonsView.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C38F2F90180300FA103D /* MWMSideButtonsView.mm */; };
@@ -239,8 +230,8 @@
 		ED82C5702F90180300FA103D /* MapViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3A52F90180300FA103D /* MapViewController.mm */; };
 		ED82C5712F90180300FA103D /* MWMNavigationInfoView.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3A82F90180300FA103D /* MWMNavigationInfoView.mm */; };
 		ED82C5722F90180300FA103D /* NavigationControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AA2F90180300FA103D /* NavigationControlView.swift */; };
-		ED82C5732F90180300FA103D /* NavigationStreetNameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AC2F90180300FA103D /* NavigationStreetNameView.swift */; };
-		ED82C5742F90180300FA103D /* NavigationTurnsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AD2F90180300FA103D /* NavigationTurnsView.swift */; };
+		ED82C5732F90180300FA103D /* NavigationBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AC2F90180300FA103D /* NavigationBannerView.swift */; };
+		ED82C5742F90180300FA103D /* NavigationSpeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AD2F90180300FA103D /* NavigationSpeedView.swift */; };
 		ED82C5752F90180300FA103D /* RouteActionsBottomMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3AF2F90180300FA103D /* RouteActionsBottomMenuView.swift */; };
 		ED82C5762F90180300FA103D /* StartRouteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3B02F90180300FA103D /* StartRouteButton.swift */; };
 		ED82C5772F90180300FA103D /* RoutePointCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C3B22F90180300FA103D /* RoutePointCollectionViewCell.swift */; };
@@ -301,7 +292,7 @@
 		ED82C5B32F90180300FA103D /* PlacePageOSMContributionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4092F90180300FA103D /* PlacePageOSMContributionViewController.swift */; };
 		ED82C5B42F90180300FA103D /* PlacePagePreviewViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C40A2F90180300FA103D /* PlacePagePreviewViewController.swift */; };
 		ED82C5B52F90180300FA103D /* DirectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C40C2F90180300FA103D /* DirectionView.swift */; };
-		ED82C5B62F90180300FA103D /* MWMActionBarButton.m in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4102F90180300FA103D /* MWMActionBarButton.m */; };
+		ED82C5B62F90180300FA103D /* ActionBarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4102F90180300FA103D /* ActionBarButton.swift */; };
 		ED82C5B72F90180300FA103D /* MWMPlacePageOpeningHoursCell.mm in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4142F90180300FA103D /* MWMPlacePageOpeningHoursCell.mm */; };
 		ED82C5B82F90180300FA103D /* MWMPlacePageOpeningHoursDayView.m in Sources */ = {isa = PBXBuildFile; fileRef = ED82C4172F90180300FA103D /* MWMPlacePageOpeningHoursDayView.m */; };
 		ED82C5B92F90180300FA103D /* IPlacePageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED82C41B2F90180300FA103D /* IPlacePageLayout.swift */; };
@@ -402,7 +393,6 @@
 		ED82C6282F90180300FA103D /* BottomMenuItemCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2D52F90180300FA103D /* BottomMenuItemCell.xib */; };
 		ED82C6292F90180300FA103D /* BottomMenuLayersCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2D82F90180300FA103D /* BottomMenuLayersCell.xib */; };
 		ED82C62A2F90180300FA103D /* BottomMenuViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2DE2F90180300FA103D /* BottomMenuViewController.xib */; };
-		ED82C62B2F90180300FA103D /* BottomTabBarViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2EA2F90180300FA103D /* BottomTabBarViewController.xib */; };
 		ED82C62C2F90180300FA103D /* CarPlay.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2EE2F90180300FA103D /* CarPlay.storyboard */; };
 		ED82C62D2F90180300FA103D /* MWMMapDownloaderButtonTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2F82F90180300FA103D /* MWMMapDownloaderButtonTableViewCell.xib */; };
 		ED82C62E2F90180300FA103D /* MWMMapDownloaderLargeCountryTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C2FD2F90180300FA103D /* MWMMapDownloaderLargeCountryTableViewCell.xib */; };
@@ -435,14 +425,12 @@
 		ED82C64A2F90180300FA103D /* MWMTrafficButtonViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3942F90180300FA103D /* MWMTrafficButtonViewController.xib */; };
 		ED82C64B2F90180300FA103D /* MWMMapDownloadDialog.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C39E2F90180300FA103D /* MWMMapDownloadDialog.xib */; };
 		ED82C64C2F90180300FA103D /* MWMNavigationInfoView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3A92F90180300FA103D /* MWMNavigationInfoView.xib */; };
-		ED82C64D2F90180300FA103D /* NavigationControlView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3AB2F90180300FA103D /* NavigationControlView.xib */; };
 		ED82C64E2F90180300FA103D /* TransportRuler.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3B92F90180300FA103D /* TransportRuler.xib */; };
 		ED82C64F2F90180300FA103D /* TransportTransitIntermediatePoint.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3BD2F90180300FA103D /* TransportTransitIntermediatePoint.xib */; };
 		ED82C6502F90180300FA103D /* TransportTransitPedestrian.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3BF2F90180300FA103D /* TransportTransitPedestrian.xib */; };
 		ED82C6512F90180300FA103D /* TransportTransitTrain.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3C42F90180300FA103D /* TransportTransitTrain.xib */; };
 		ED82C6522F90180300FA103D /* Authorization.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = ED82C3DA2F90180300FA103D /* Authorization.storyboard */; };
 		ED82C6542F90180300FA103D /* DirectionView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C40D2F90180300FA103D /* DirectionView.xib */; };
-		ED82C6552F90180300FA103D /* MWMActionBarButton.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C4112F90180300FA103D /* MWMActionBarButton.xib */; };
 		ED82C6562F90180300FA103D /* MWMPlacePageOpeningHoursCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C4152F90180300FA103D /* MWMPlacePageOpeningHoursCell.xib */; };
 		ED82C6572F90180300FA103D /* MWMPlacePageOpeningHoursWeekDayView.xib in Resources */ = {isa = PBXBuildFile; fileRef = ED82C4182F90180300FA103D /* MWMPlacePageOpeningHoursWeekDayView.xib */; };
 		ED82C6582F90180300FA103D /* PlacePage.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = ED82C42D2F90180300FA103D /* PlacePage.storyboard */; };
@@ -704,6 +692,79 @@
 		5E4F00000000000000000002 /* libsperr.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E4F00000000000000000001 /* libsperr.a */; };
 		7E4A00000000000000000002 /* libterrain.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E4A00000000000000000001 /* libterrain.a */; };
 		E77A4B9FBB5DAFA82825C6A4 = {isa = PBXBuildFile; fileRef = BE8A233017BA499AC6C26F5F; };
+		F0170A710000000000000013 /* MWMRoutingManager+Volt.mm in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000012 /* MWMRoutingManager+Volt.mm */; };
+		F0170A710000000000000015 /* VoltTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000014 /* VoltTexts.swift */; };
+		F0170A710000000000000017 /* VoltVehicles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000016 /* VoltVehicles.swift */; };
+		F0170A71000000000000001A /* EnergyLevelViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000019 /* EnergyLevelViews.swift */; };
+		F0170A71000000000000001C /* GarageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000001B /* GarageView.swift */; };
+		F0170A71000000000000001E /* HomeVehicleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000001D /* HomeVehicleView.swift */; };
+		F0170A710000000000000020 /* TripEnergyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000001F /* TripEnergyView.swift */; };
+		F0170A710000000000000022 /* VehicleFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000021 /* VehicleFormView.swift */; };
+		F0170A710000000000000024 /* VehiclePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000023 /* VehiclePickerView.swift */; };
+		F0170A710000000000000026 /* VoltScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000025 /* VoltScreens.swift */; };
+		F0170A710000000000000029 /* CarPlayEnergy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000028 /* CarPlayEnergy.swift */; };
+		F0170A71000000000000002B /* VoltVehiclesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000002A /* VoltVehiclesTests.swift */; };
+		F0170A71000000000000002E /* vehicle_catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000002D /* vehicle_catalog.json */; };
+		F0170A710000000000000030 /* VoltEvCore.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000002F /* VoltEvCore.xcframework */; };
+		F0170A710000000000000031 /* VoltEvCore.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000002F /* VoltEvCore.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F0170A710000000000000033 /* VoltCharging.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000032 /* VoltCharging.swift */; };
+		F0170A710000000000000035 /* VoltChargingTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000034 /* VoltChargingTexts.swift */; };
+		F0170A710000000000000037 /* VoltRouteMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000036 /* VoltRouteMap.swift */; };
+		F0170A710000000000000039 /* TripChargesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000038 /* TripChargesView.swift */; };
+		F0170A71000000000000003B /* TripPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000003A /* TripPlanView.swift */; };
+		F0170A71000000000000003D /* ChargerCardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000003C /* ChargerCardViewController.swift */; };
+		F0170A71000000000000003F /* irve_stations.pack in Resources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000003E /* irve_stations.pack */; };
+		F0170A710000000000000041 /* charge_tariffs.tsv.gz in Resources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000040 /* charge_tariffs.tsv.gz */; };
+		F0170A710000000000000043 /* charge_points.tsv.gz in Resources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000042 /* charge_points.tsv.gz */; };
+		F0170A710000000000000045 /* VoltChargingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000044 /* VoltChargingTests.swift */; };
+		F0170A710000000000000047 /* VoltRefuel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000046 /* VoltRefuel.swift */; };
+		F0170A710000000000000049 /* VoltRefuelTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000048 /* VoltRefuelTexts.swift */; };
+		F0170A71000000000000004B /* TripAdviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000004A /* TripAdviceView.swift */; };
+		F0170A71000000000000004D /* TripFuelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000004C /* TripFuelView.swift */; };
+		F0170A71000000000000004F /* TripRefuelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000004E /* TripRefuelView.swift */; };
+		F0170A710000000000000051 /* VoltNearest.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000050 /* VoltNearest.swift */; };
+		F0170A710000000000000053 /* VoltPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000052 /* VoltPlaces.swift */; };
+		F0170A710000000000000055 /* VoltPlacesTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000054 /* VoltPlacesTexts.swift */; };
+		F0170A710000000000000057 /* HomeShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000056 /* HomeShortcutsView.swift */; };
+		F0170A710000000000000059 /* NearestStopsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000058 /* NearestStopsView.swift */; };
+		F0170A71000000000000005B /* PlaceShortcutsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000005A /* PlaceShortcutsViewController.swift */; };
+		F0170A71000000000000005D /* CarPlayPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000005C /* CarPlayPlaces.swift */; };
+		F0170A71000000000000005F /* VoltPlacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000005E /* VoltPlacesTests.swift */; };
+		F0170A710000000000000061 /* VoltRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000060 /* VoltRoutes.swift */; };
+		F0170A710000000000000063 /* VoltRoutesTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000062 /* VoltRoutesTexts.swift */; };
+		F0170A710000000000000065 /* TripRoutesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000064 /* TripRoutesView.swift */; };
+		F0170A710000000000000067 /* CarPlayRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000066 /* CarPlayRoutes.swift */; };
+		F0170A710000000000000069 /* VoltResume.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000068 /* VoltResume.swift */; };
+		F0170A71000000000000006B /* VoltTripMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000006A /* VoltTripMap.swift */; };
+		F0170A71000000000000006D /* ResumeTripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000006C /* ResumeTripView.swift */; };
+		F0170A71000000000000006F /* VoltTraffic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000006E /* VoltTraffic.swift */; };
+		F0170A710000000000000071 /* VoltDriving.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000070 /* VoltDriving.swift */; };
+		F0170A710000000000000073 /* VoltRoadTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000072 /* VoltRoadTexts.swift */; };
+		F0170A710000000000000075 /* TripClosureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000074 /* TripClosureView.swift */; };
+		F0170A710000000000000077 /* DrivingAlertsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000076 /* DrivingAlertsView.swift */; };
+		F0170A710000000000000079 /* CarPlayNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000078 /* CarPlayNews.swift */; };
+		F0170A71000000000000007B /* VoltRoadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000007A /* VoltRoadsTests.swift */; };
+		F0170A71000000000000007D /* VoltTesters.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000007C /* VoltTesters.swift */; };
+		F0170A71000000000000007F /* VoltTesterTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000007E /* VoltTesterTexts.swift */; };
+		F0170A710000000000000081 /* VoltPosition.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000080 /* VoltPosition.swift */; };
+		F0170A710000000000000083 /* VoltNearbyMaps.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000082 /* VoltNearbyMaps.swift */; };
+		F0170A710000000000000085 /* VoltFirstRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000084 /* VoltFirstRun.swift */; };
+		F0170A710000000000000088 /* MWMStorage+Volt.mm in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000087 /* MWMStorage+Volt.mm */; };
+		F0170A71000000000000008A /* FirstRunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000089 /* FirstRunView.swift */; };
+		F0170A71000000000000008C /* NearbyMapsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000008B /* NearbyMapsView.swift */; };
+		F0170A71000000000000008E /* ProfileParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000008D /* ProfileParts.swift */; };
+		F0170A710000000000000090 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000008F /* ProfileView.swift */; };
+		F0170A710000000000000092 /* TestersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000091 /* TestersView.swift */; };
+		F0170A710000000000000094 /* ReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000093 /* ReportView.swift */; };
+		F0170A710000000000000096 /* VoltDataDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000095 /* VoltDataDeletion.swift */; };
+		F0170A710000000000000098 /* VoltTestersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000097 /* VoltTestersTests.swift */; };
+		F0170A71000000000000009A /* VoltPacks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000099 /* VoltPacks.swift */; };
+		F0170A71000000000000009C /* SearchPacksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000009B /* SearchPacksView.swift */; };
+		F0170A71000000000000009E /* places-index-FR.sqlite.gz in Resources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000009D /* places-index-FR.sqlite.gz */; };
+		F0170A7100000000000000A0 /* places-index-FR.version in Resources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000009F /* places-index-FR.version */; };
+		F0170A7100000000000000A2 /* places-index-FR_LICENSES.txt in Resources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A1 /* places-index-FR_LICENSES.txt */; };
+		F0170A7100000000000000A4 /* data-keys in Resources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A3 /* data-keys */; };
+		F0170A7100000000000000A6 /* VoltPacksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A5 /* VoltPacksTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -760,6 +821,7 @@
 			files = (
 				FA456C3F26BDC6CF00B83C20 /* minizip.framework in Embed Frameworks */,
 				FA456C3D26BDC6BA00B83C20 /* Chart.framework in Embed Frameworks */,
+				F0170A710000000000000031 /* VoltEvCore.xcframework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -815,12 +877,14 @@
 		34F73F6C1E082FF800AC1FD6 /* en-GB */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-GB"; path = "en-GB.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		34F73F6D1E082FF800AC1FD6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F6E1E082FF800AC1FD6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F0170A700000000000000003 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/VoltNav.strings; sourceTree = "<group>"; };
 		34F73F6F1E082FF800AC1FD6 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F701E082FF800AC1FD6 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		34F73F711E082FF800AC1FD6 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F721E082FF800AC1FD6 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		34F73F731E082FF800AC1FD6 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F741E082FF800AC1FD6 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F0170A700000000000000004 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/VoltNav.strings; sourceTree = "<group>"; };
 		34F73F751E082FF800AC1FD6 /* hu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hu; path = hu.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		34F73F761E082FF800AC1FD6 /* hu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hu; path = hu.lproj/Localizable.strings; sourceTree = "<group>"; };
 		34F73F771E082FF800AC1FD6 /* id */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = id; path = id.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -876,7 +940,6 @@
 		6741AA5D1BF340DE002C974C /* VoltNav (Debug).app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "VoltNav (Debug).app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6B9978341C89A316003B8AA0 /* editor.config */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; name = editor.config; path = ../../data/editor.config; sourceTree = "<group>"; };
 		8D1107310486CEB800E47090 /* OMaps.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = OMaps.plist; plistStructureDefinitionIdentifier = "com.apple.xcode.plist.structure-definition.iphone.info-plist"; sourceTree = "<group>"; };
-		978D4A30199A11E600D72CA7 /* faq.html */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.html; name = faq.html; path = ../../data/faq.html; sourceTree = "<group>"; };
 		97A5967E19B9CD47007A963F /* copyright.html */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.html; name = copyright.html; path = ../../data/copyright.html; sourceTree = "<group>"; };
 		A10000000000000000000006 /* SettingsBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBuilder.swift; sourceTree = "<group>"; };
 		A10000000000000000000007 /* RootSettingsInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootSettingsInteractor.swift; sourceTree = "<group>"; };
@@ -1061,7 +1124,6 @@
 		ED82C2E72F90180300FA103D /* BottomTabBarPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomTabBarPresenter.swift; sourceTree = "<group>"; };
 		ED82C2E82F90180300FA103D /* BottomTabBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomTabBarView.swift; sourceTree = "<group>"; };
 		ED82C2E92F90180300FA103D /* BottomTabBarViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomTabBarViewController.swift; sourceTree = "<group>"; };
-		ED82C2EA2F90180300FA103D /* BottomTabBarViewController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = BottomTabBarViewController.xib; sourceTree = "<group>"; };
 		ED82C2EC2F90180300FA103D /* MWMBottomMenuState.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMBottomMenuState.h; sourceTree = "<group>"; };
 		ED82C2EE2F90180300FA103D /* CarPlay.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = CarPlay.storyboard; sourceTree = "<group>"; };
 		ED82C2EF2F90180300FA103D /* CarPlayMapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayMapViewController.swift; sourceTree = "<group>"; };
@@ -1185,16 +1247,7 @@
 		ED82C3782F90180300FA103D /* MWMObjectsCategorySelectorController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMObjectsCategorySelectorController.mm; sourceTree = "<group>"; };
 		ED82C3792F90180300FA103D /* MWMObjectsCategorySelectorDataSource.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMObjectsCategorySelectorDataSource.h; sourceTree = "<group>"; };
 		ED82C37A2F90180300FA103D /* MWMObjectsCategorySelectorDataSource.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMObjectsCategorySelectorDataSource.mm; sourceTree = "<group>"; };
-		ED82C37C2F90180300FA103D /* AboutInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutInfo.swift; sourceTree = "<group>"; };
-		ED82C37D2F90180300FA103D /* SocialMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialMedia.swift; sourceTree = "<group>"; };
-		ED82C37F2F90180300FA103D /* ButtonsStackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonsStackView.swift; sourceTree = "<group>"; };
-		ED82C3802F90180300FA103D /* DonationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationView.swift; sourceTree = "<group>"; };
-		ED82C3812F90180300FA103D /* InfoTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoTableViewCell.swift; sourceTree = "<group>"; };
-		ED82C3822F90180300FA103D /* InfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoView.swift; sourceTree = "<group>"; };
-		ED82C3832F90180300FA103D /* OSMView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSMView.swift; sourceTree = "<group>"; };
-		ED82C3842F90180300FA103D /* SocialMediaCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialMediaCollectionViewCell.swift; sourceTree = "<group>"; };
 		ED82C3862F90180300FA103D /* AboutController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutController.swift; sourceTree = "<group>"; };
-		ED82C3882F90180300FA103D /* FaqController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaqController.swift; sourceTree = "<group>"; };
 		ED82C38A2F90180300FA103D /* MailComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailComposer.swift; sourceTree = "<group>"; };
 		ED82C38C2F90180300FA103D /* MWMSideButtons.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMSideButtons.h; sourceTree = "<group>"; };
 		ED82C38D2F90180300FA103D /* MWMSideButtons.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMSideButtons.mm; sourceTree = "<group>"; };
@@ -1222,9 +1275,8 @@
 		ED82C3A82F90180300FA103D /* MWMNavigationInfoView.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMNavigationInfoView.mm; sourceTree = "<group>"; };
 		ED82C3A92F90180300FA103D /* MWMNavigationInfoView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MWMNavigationInfoView.xib; sourceTree = "<group>"; };
 		ED82C3AA2F90180300FA103D /* NavigationControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationControlView.swift; sourceTree = "<group>"; };
-		ED82C3AB2F90180300FA103D /* NavigationControlView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = NavigationControlView.xib; sourceTree = "<group>"; };
-		ED82C3AC2F90180300FA103D /* NavigationStreetNameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationStreetNameView.swift; sourceTree = "<group>"; };
-		ED82C3AD2F90180300FA103D /* NavigationTurnsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationTurnsView.swift; sourceTree = "<group>"; };
+		ED82C3AC2F90180300FA103D /* NavigationBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationBannerView.swift; sourceTree = "<group>"; };
+		ED82C3AD2F90180300FA103D /* NavigationSpeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationSpeedView.swift; sourceTree = "<group>"; };
 		ED82C3AF2F90180300FA103D /* RouteActionsBottomMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteActionsBottomMenuView.swift; sourceTree = "<group>"; };
 		ED82C3B02F90180300FA103D /* StartRouteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartRouteButton.swift; sourceTree = "<group>"; };
 		ED82C3B22F90180300FA103D /* RoutePointCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePointCollectionViewCell.swift; sourceTree = "<group>"; };
@@ -1299,9 +1351,7 @@
 		ED82C40A2F90180300FA103D /* PlacePagePreviewViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePagePreviewViewController.swift; sourceTree = "<group>"; };
 		ED82C40C2F90180300FA103D /* DirectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectionView.swift; sourceTree = "<group>"; };
 		ED82C40D2F90180300FA103D /* DirectionView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = DirectionView.xib; sourceTree = "<group>"; };
-		ED82C40F2F90180300FA103D /* MWMActionBarButton.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMActionBarButton.h; sourceTree = "<group>"; };
-		ED82C4102F90180300FA103D /* MWMActionBarButton.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MWMActionBarButton.m; sourceTree = "<group>"; };
-		ED82C4112F90180300FA103D /* MWMActionBarButton.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MWMActionBarButton.xib; sourceTree = "<group>"; };
+		ED82C4102F90180300FA103D /* ActionBarButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionBarButton.swift; sourceTree = "<group>"; };
 		ED82C4132F90180300FA103D /* MWMPlacePageOpeningHoursCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MWMPlacePageOpeningHoursCell.h; sourceTree = "<group>"; };
 		ED82C4142F90180300FA103D /* MWMPlacePageOpeningHoursCell.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = MWMPlacePageOpeningHoursCell.mm; sourceTree = "<group>"; };
 		ED82C4152F90180300FA103D /* MWMPlacePageOpeningHoursCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MWMPlacePageOpeningHoursCell.xib; sourceTree = "<group>"; };
@@ -1782,8 +1832,8 @@
 		FA3C4FE72D0DB7A700E6C03A /* sr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = sr; path = sr.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		FA456C3B26BDC6AD00B83C20 /* Chart.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = Chart.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FA456C4026BDCC8E00B83C20 /* shaders.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = shaders.xcodeproj; path = ../../xcode/shaders/shaders.xcodeproj; sourceTree = "<group>"; };
-		FA459EB314327AF700B5BB3C /* WorldCoasts.mwm */ = {isa = PBXFileReference; lastKnownFileType = file; name = WorldCoasts.mwm; path = ../../data/WorldCoasts.mwm; sourceTree = "<group>"; };
-		FA46DA2B12D4166E00968C36 /* countries.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = countries.json; path = ../../data/countries.json; sourceTree = SOURCE_ROOT; };
+		FA459EB314327AF700B5BB3C /* WorldCoasts.mwm */ = {isa = PBXFileReference; lastKnownFileType = file; name = WorldCoasts.mwm; path = "../../data/volt-france/WorldCoasts.mwm"; sourceTree = "<group>"; };
+		FA46DA2B12D4166E00968C36 /* countries.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = countries.json; path = "../../data/volt-france/countries.json"; sourceTree = SOURCE_ROOT; };
 		FA4F29DE28BC1B35001754FC /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		FA4F29DF28BC1B36001754FC /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/Localizable.strings; sourceTree = "<group>"; };
 		FA4F29E028BC1B36001754FC /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ca; path = ca.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
@@ -1820,7 +1870,7 @@
 		FA853BEC26BC5B9E0026D455 /* libmwm_diff.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libmwm_diff.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		FA853BEE26BC5BA40026D455 /* libdescriptions.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libdescriptions.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		FA853BF226BC5DE50026D455 /* libshaders.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libshaders.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		FA85F632145DDDC20090E1A0 /* packed_polygons.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = packed_polygons.bin; path = ../../data/packed_polygons.bin; sourceTree = SOURCE_ROOT; };
+		FA85F632145DDDC20090E1A0 /* packed_polygons.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = packed_polygons.bin; path = "../../data/volt-france/packed_polygons.bin"; sourceTree = SOURCE_ROOT; };
 		FA9730AB28049F5B008722AC /* eu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = eu; path = eu.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		EF08A25A7AB83AC0C2867A85 /* cy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = cy; path = cy.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		FA9730AC28049F5C008722AC /* eu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = eu; path = eu.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -1881,7 +1931,7 @@
 		FAF9A8A72CE0CEC000F6604D /* lv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = lv; path = lv.lproj/Localizable.strings; sourceTree = "<group>"; };
 		FAF9A8A82CE0CEC000F6604D /* lv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = lv; path = lv.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		FAF9DDA22A86DC54000D7037 /* libharfbuzz.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libharfbuzz.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		FAFF42291347F101009BBB14 /* World.mwm */ = {isa = PBXFileReference; lastKnownFileType = file; name = World.mwm; path = ../../data/World.mwm; sourceTree = "<group>"; };
+		FAFF42291347F101009BBB14 /* World.mwm */ = {isa = PBXFileReference; lastKnownFileType = file; name = World.mwm; path = "../../data/volt-france/World.mwm"; sourceTree = "<group>"; };
 		A13811000000000000000001 /* TransportTransitWrappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportTransitWrappingTests.swift; sourceTree = "<group>"; };
 		A13812000000000000000001 /* TransportTransitRTLTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportTransitRTLTests.swift; sourceTree = "<group>"; };
 		A13813000000000000000001 /* TransportRulerAppearanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportRulerAppearanceTests.swift; sourceTree = "<group>"; };
@@ -1892,6 +1942,80 @@
 		5E4F00000000000000000001 /* libsperr.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libsperr.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7E4A00000000000000000001 /* libterrain.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libterrain.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		BE8A233017BA499AC6C26F5F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackNavigationFlowTests.swift; sourceTree = "<group>"; };
+		F0170A710000000000000011 /* MWMRoutingManager+Volt.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MWMRoutingManager+Volt.h"; sourceTree = "<group>"; };
+		F0170A710000000000000012 /* MWMRoutingManager+Volt.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "MWMRoutingManager+Volt.mm"; sourceTree = "<group>"; };
+		F0170A710000000000000014 /* VoltTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTexts.swift; sourceTree = "<group>"; };
+		F0170A710000000000000016 /* VoltVehicles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltVehicles.swift; sourceTree = "<group>"; };
+		F0170A710000000000000019 /* EnergyLevelViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyLevelViews.swift; sourceTree = "<group>"; };
+		F0170A71000000000000001B /* GarageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarageView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000001D /* HomeVehicleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeVehicleView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000001F /* TripEnergyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripEnergyView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000021 /* VehicleFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleFormView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000023 /* VehiclePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehiclePickerView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000025 /* VoltScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltScreens.swift; sourceTree = "<group>"; };
+		F0170A710000000000000028 /* CarPlayEnergy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayEnergy.swift; sourceTree = "<group>"; };
+		F0170A71000000000000002A /* VoltVehiclesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltVehiclesTests.swift; sourceTree = "<group>"; };
+		F0170A71000000000000002D /* vehicle_catalog.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = vehicle_catalog.json; path = ../../android/app/src/main/assets/volt/vehicle_catalog.json; sourceTree = SOURCE_ROOT; };
+		F0170A71000000000000002F /* VoltEvCore.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = VoltEvCore.xcframework; path = ../VoltEvCore/VoltEvCore.xcframework; sourceTree = SOURCE_ROOT; };
+		F0170A710000000000000032 /* VoltCharging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltCharging.swift; sourceTree = "<group>"; };
+		F0170A710000000000000034 /* VoltChargingTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltChargingTexts.swift; sourceTree = "<group>"; };
+		F0170A710000000000000036 /* VoltRouteMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRouteMap.swift; sourceTree = "<group>"; };
+		F0170A710000000000000038 /* TripChargesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripChargesView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000003A /* TripPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPlanView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000003C /* ChargerCardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerCardViewController.swift; sourceTree = "<group>"; };
+		F0170A71000000000000003E /* irve_stations.pack */ = {isa = PBXFileReference; lastKnownFileType = file; name = irve_stations.pack; path = ../../android/app/src/main/assets/volt/irve_stations.pack; sourceTree = SOURCE_ROOT; };
+		F0170A710000000000000040 /* charge_tariffs.tsv.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = charge_tariffs.tsv.gz; path = ../../android/app/src/main/assets/volt/charge_tariffs.tsv.gz; sourceTree = SOURCE_ROOT; };
+		F0170A710000000000000042 /* charge_points.tsv.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = charge_points.tsv.gz; path = ../../android/app/src/main/assets/volt/charge_points.tsv.gz; sourceTree = SOURCE_ROOT; };
+		F0170A710000000000000044 /* VoltChargingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltChargingTests.swift; sourceTree = "<group>"; };
+		F0170A710000000000000046 /* VoltRefuel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRefuel.swift; sourceTree = "<group>"; };
+		F0170A710000000000000048 /* VoltRefuelTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRefuelTexts.swift; sourceTree = "<group>"; };
+		F0170A71000000000000004A /* TripAdviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripAdviceView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000004C /* TripFuelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripFuelView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000004E /* TripRefuelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRefuelView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000050 /* VoltNearest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltNearest.swift; sourceTree = "<group>"; };
+		F0170A710000000000000052 /* VoltPlaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPlaces.swift; sourceTree = "<group>"; };
+		F0170A710000000000000054 /* VoltPlacesTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPlacesTexts.swift; sourceTree = "<group>"; };
+		F0170A710000000000000056 /* HomeShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeShortcutsView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000058 /* NearestStopsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearestStopsView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000005A /* PlaceShortcutsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceShortcutsViewController.swift; sourceTree = "<group>"; };
+		F0170A71000000000000005C /* CarPlayPlaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayPlaces.swift; sourceTree = "<group>"; };
+		F0170A71000000000000005E /* VoltPlacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPlacesTests.swift; sourceTree = "<group>"; };
+		F0170A710000000000000060 /* VoltRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoutes.swift; sourceTree = "<group>"; };
+		F0170A710000000000000062 /* VoltRoutesTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoutesTexts.swift; sourceTree = "<group>"; };
+		F0170A710000000000000064 /* TripRoutesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRoutesView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000066 /* CarPlayRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayRoutes.swift; sourceTree = "<group>"; };
+		F0170A710000000000000068 /* VoltResume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltResume.swift; sourceTree = "<group>"; };
+		F0170A71000000000000006A /* VoltTripMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTripMap.swift; sourceTree = "<group>"; };
+		F0170A71000000000000006C /* ResumeTripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumeTripView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000006E /* VoltTraffic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTraffic.swift; sourceTree = "<group>"; };
+		F0170A710000000000000070 /* VoltDriving.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltDriving.swift; sourceTree = "<group>"; };
+		F0170A710000000000000072 /* VoltRoadTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoadTexts.swift; sourceTree = "<group>"; };
+		F0170A710000000000000074 /* TripClosureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripClosureView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000076 /* DrivingAlertsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrivingAlertsView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000078 /* CarPlayNews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayNews.swift; sourceTree = "<group>"; };
+		F0170A71000000000000007A /* VoltRoadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoadsTests.swift; sourceTree = "<group>"; };
+		F0170A71000000000000007C /* VoltTesters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTesters.swift; sourceTree = "<group>"; };
+		F0170A71000000000000007E /* VoltTesterTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTesterTexts.swift; sourceTree = "<group>"; };
+		F0170A710000000000000080 /* VoltPosition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPosition.swift; sourceTree = "<group>"; };
+		F0170A710000000000000082 /* VoltNearbyMaps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltNearbyMaps.swift; sourceTree = "<group>"; };
+		F0170A710000000000000084 /* VoltFirstRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltFirstRun.swift; sourceTree = "<group>"; };
+		F0170A710000000000000086 /* MWMStorage+Volt.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MWMStorage+Volt.h"; sourceTree = "<group>"; };
+		F0170A710000000000000087 /* MWMStorage+Volt.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "MWMStorage+Volt.mm"; sourceTree = "<group>"; };
+		F0170A710000000000000089 /* FirstRunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000008B /* NearbyMapsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyMapsView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000008D /* ProfileParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileParts.swift; sourceTree = "<group>"; };
+		F0170A71000000000000008F /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000091 /* TestersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestersView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000093 /* ReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000095 /* VoltDataDeletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltDataDeletion.swift; sourceTree = "<group>"; };
+		F0170A710000000000000097 /* VoltTestersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTestersTests.swift; sourceTree = "<group>"; };
+		F0170A710000000000000099 /* VoltPacks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPacks.swift; sourceTree = "<group>"; };
+		F0170A71000000000000009B /* SearchPacksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPacksView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000009D /* places-index-FR.sqlite.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = "places-index-FR.sqlite.gz"; path = "../../android/app/src/main/assets/volt/places-index-FR.sqlite.gz"; sourceTree = SOURCE_ROOT; };
+		F0170A71000000000000009F /* places-index-FR.version */ = {isa = PBXFileReference; lastKnownFileType = text; name = "places-index-FR.version"; path = "../../android/app/src/main/assets/volt/places-index-FR.version"; sourceTree = SOURCE_ROOT; };
+		F0170A7100000000000000A1 /* places-index-FR_LICENSES.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "places-index-FR_LICENSES.txt"; path = "../../android/app/src/main/assets/volt/places-index-FR_LICENSES.txt"; sourceTree = SOURCE_ROOT; };
+		F0170A7100000000000000A3 /* data-keys */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "data-keys"; path = "../../android/app/src/main/assets/volt/data-keys"; sourceTree = SOURCE_ROOT; };
+		F0170A7100000000000000A5 /* VoltPacksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPacksTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1902,6 +2026,7 @@
 				16CDB3FB2F15B0C30040FC4F /* libtimezone.a in Frameworks */,
 				FAF9DDA32A86DC54000D7037 /* libharfbuzz.a in Frameworks */,
 				FA456C3C26BDC6AD00B83C20 /* Chart.framework in Frameworks */,
+				F0170A710000000000000030 /* VoltEvCore.xcframework in Frameworks */,
 				FA853BF326BC5DE50026D455 /* libshaders.a in Frameworks */,
 				FA853BEF26BC5BA40026D455 /* libdescriptions.a in Frameworks */,
 				FA853BEB26BC5B9E0026D455 /* libbsdiff.a in Frameworks */,
@@ -1998,6 +2123,7 @@
 				16CDB3FA2F15B0C30040FC4F /* libtimezone.a */,
 				FAF9DDA22A86DC54000D7037 /* libharfbuzz.a */,
 				FA456C3B26BDC6AD00B83C20 /* Chart.framework */,
+				F0170A71000000000000002F /* VoltEvCore.xcframework */,
 				FA853BF226BC5DE50026D455 /* libshaders.a */,
 				FA853BEE26BC5BA40026D455 /* libdescriptions.a */,
 				FA853BEA26BC5B9E0026D455 /* libbsdiff.a */,
@@ -2045,6 +2171,7 @@
 			children = (
 				34F73F5F1E082FF700AC1FD6 /* InfoPlist.strings */,
 				34F73F611E082FF800AC1FD6 /* Localizable.strings */,
+				F0170A700000000000000002 /* VoltNav.strings */,
 				A630D1E8207CA95900976DEA /* Localizable.stringsdict */,
 				ED8A91DE2D759B50009E063B /* LocalizableTypes.strings */,
 			);
@@ -2056,6 +2183,7 @@
 			children = (
 				C50A71010000000000000002 /* MWMSearchSpotlightTests.mm */,
 				C50A71020000000000000002 /* MWMLocationManagerTests.mm */,
+				F0170A71000000000000002C /* Volt */,
 				ED91433C3001A0000081DF0B /* DeepLink */,
 				EDBAB6F12E980415007962B5 /* GeoNavigationToOMURLConverterTests */,
 				AA01B2C3D4E5F60718293A03 /* Routing */,
@@ -2487,7 +2615,6 @@
 				ED82C2E72F90180300FA103D /* BottomTabBarPresenter.swift */,
 				ED82C2E82F90180300FA103D /* BottomTabBarView.swift */,
 				ED82C2E92F90180300FA103D /* BottomTabBarViewController.swift */,
-				ED82C2EA2F90180300FA103D /* BottomTabBarViewController.xib */,
 			);
 			path = TabBar;
 			sourceTree = "<group>";
@@ -2743,33 +2870,9 @@
 			path = Editor;
 			sourceTree = "<group>";
 		};
-		ED82C37E2F90180300FA103D /* Models */ = {
-			isa = PBXGroup;
-			children = (
-				ED82C37C2F90180300FA103D /* AboutInfo.swift */,
-				ED82C37D2F90180300FA103D /* SocialMedia.swift */,
-			);
-			path = Models;
-			sourceTree = "<group>";
-		};
-		ED82C3852F90180300FA103D /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				ED82C37F2F90180300FA103D /* ButtonsStackView.swift */,
-				ED82C3802F90180300FA103D /* DonationView.swift */,
-				ED82C3812F90180300FA103D /* InfoTableViewCell.swift */,
-				ED82C3822F90180300FA103D /* InfoView.swift */,
-				ED82C3832F90180300FA103D /* OSMView.swift */,
-				ED82C3842F90180300FA103D /* SocialMediaCollectionViewCell.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
 		ED82C3872F90180300FA103D /* AboutController */ = {
 			isa = PBXGroup;
 			children = (
-				ED82C37E2F90180300FA103D /* Models */,
-				ED82C3852F90180300FA103D /* Views */,
 				ED82C3862F90180300FA103D /* AboutController.swift */,
 			);
 			path = AboutController;
@@ -2779,7 +2882,6 @@
 			isa = PBXGroup;
 			children = (
 				ED82C3872F90180300FA103D /* AboutController */,
-				ED82C3882F90180300FA103D /* FaqController.swift */,
 			);
 			path = Help;
 			sourceTree = "<group>";
@@ -2860,9 +2962,8 @@
 				ED82C3A82F90180300FA103D /* MWMNavigationInfoView.mm */,
 				ED82C3A92F90180300FA103D /* MWMNavigationInfoView.xib */,
 				ED82C3AA2F90180300FA103D /* NavigationControlView.swift */,
-				ED82C3AB2F90180300FA103D /* NavigationControlView.xib */,
-				ED82C3AC2F90180300FA103D /* NavigationStreetNameView.swift */,
-				ED82C3AD2F90180300FA103D /* NavigationTurnsView.swift */,
+				ED82C3AC2F90180300FA103D /* NavigationBannerView.swift */,
+				ED82C3AD2F90180300FA103D /* NavigationSpeedView.swift */,
 			);
 			path = Navigation;
 			sourceTree = "<group>";
@@ -3063,9 +3164,7 @@
 		ED82C4122F90180300FA103D /* ActionBar */ = {
 			isa = PBXGroup;
 			children = (
-				ED82C40F2F90180300FA103D /* MWMActionBarButton.h */,
-				ED82C4102F90180300FA103D /* MWMActionBarButton.m */,
-				ED82C4112F90180300FA103D /* MWMActionBarButton.xib */,
+				ED82C4102F90180300FA103D /* ActionBarButton.swift */,
 			);
 			path = ActionBar;
 			sourceTree = "<group>";
@@ -3562,6 +3661,7 @@
 				ED82C4EF2F90180300FA103D /* LaunchScreen.storyboard */,
 				ED82C4F02F90180300FA103D /* Main.storyboard */,
 				ED82C4EB2F90180300FA103D /* Storyboard.swift */,
+				F0170A710000000000000027 /* Volt */,
 				ED82C3A62F90180300FA103D /* Map */,
 				ED82C29A2F90180300FA103D /* Autoupdate */,
 				ED82C2A52F90180300FA103D /* AvailableArea */,
@@ -3647,6 +3747,10 @@
 				ED82C6862F90186300FA103D /* CarplayPlaceholderView.swift */,
 				AB1397300000000000000001 /* CarPlayBookmarkListObserver.swift */,
 				A13418010000000000000001 /* CarPlayManeuverMapper.swift */,
+				F0170A710000000000000028 /* CarPlayEnergy.swift */,
+				F0170A710000000000000078 /* CarPlayNews.swift */,
+				F0170A710000000000000066 /* CarPlayRoutes.swift */,
+				F0170A71000000000000005C /* CarPlayPlaces.swift */,
 				ED82C6872F90186300FA103D /* CarPlayRouter.swift */,
 				AB0CA7A50000000000000001 /* CarPlaySceneDelegate.swift */,
 				AB0DB0040000000000000001 /* CarPlayMapOwnershipState.swift */,
@@ -4006,6 +4110,7 @@
 				ED82C6EB2F90186300FA103D /* Settings */,
 				ED82C6EE2F90186300FA103D /* Storage */,
 				ED82C6F72F90186300FA103D /* TextToSpeech */,
+				F0170A710000000000000018 /* Volt */,
 				ED82C72D2F90186300FA103D /* Theme */,
 				ED82C7302F90186300FA103D /* TrackRecorder */,
 				ED82C73E2F90186300FA103D /* WebImage */,
@@ -4243,11 +4348,18 @@
 				452FCA3A1B6A3DF7007019AB /* colors.txt */,
 				97A5967E19B9CD47007A963F /* copyright.html */,
 				FA46DA2B12D4166E00968C36 /* countries.json */,
+				F0170A7100000000000000A3 /* data-keys */,
+				F0170A7100000000000000A1 /* places-index-FR_LICENSES.txt */,
+				F0170A71000000000000009F /* places-index-FR.version */,
+				F0170A71000000000000009D /* places-index-FR.sqlite.gz */,
+				F0170A710000000000000042 /* charge_points.tsv.gz */,
+				F0170A710000000000000040 /* charge_tariffs.tsv.gz */,
+				F0170A71000000000000003E /* irve_stations.pack */,
+				F0170A71000000000000002D /* vehicle_catalog.json */,
 				DB05F1BC1BF340DE002C974C /* drules_default.bin */,
 				DB05F1BD1BF340DE002C974C /* drules_outdoors.bin */,
 				DB05F1BE1BF340DE002C974C /* drules_vehicle.bin */,
 				6B9978341C89A316003B8AA0 /* editor.config */,
-				978D4A30199A11E600D72CA7 /* faq.html */,
 				BB7626B41E8559980031D71C /* icudt78l.dat */,
 				F623DA6A1C9C2731006A3436 /* opening_hours_how_to_edit.html */,
 				FA85F632145DDDC20090E1A0 /* packed_polygons.bin */,
@@ -4281,6 +4393,88 @@
 				1DD65EF6C59F429F900996F2 /* MWMDownloaderProgressTests.mm */,
 			);
 			path = DownloaderTests;
+			sourceTree = "<group>";
+		};
+		F0170A710000000000000018 /* Volt */ = {
+			isa = PBXGroup;
+			children = (
+				F0170A710000000000000011 /* MWMRoutingManager+Volt.h */,
+				F0170A710000000000000012 /* MWMRoutingManager+Volt.mm */,
+				F0170A710000000000000036 /* VoltRouteMap.swift */,
+				F0170A710000000000000034 /* VoltChargingTexts.swift */,
+				F0170A710000000000000032 /* VoltCharging.swift */,
+				F0170A710000000000000048 /* VoltRefuelTexts.swift */,
+				F0170A710000000000000046 /* VoltRefuel.swift */,
+				F0170A710000000000000072 /* VoltRoadTexts.swift */,
+				F0170A710000000000000099 /* VoltPacks.swift */,
+				F0170A710000000000000087 /* MWMStorage+Volt.mm */,
+				F0170A710000000000000086 /* MWMStorage+Volt.h */,
+				F0170A710000000000000084 /* VoltFirstRun.swift */,
+				F0170A710000000000000082 /* VoltNearbyMaps.swift */,
+				F0170A710000000000000080 /* VoltPosition.swift */,
+				F0170A71000000000000007E /* VoltTesterTexts.swift */,
+				F0170A71000000000000007C /* VoltTesters.swift */,
+				F0170A710000000000000070 /* VoltDriving.swift */,
+				F0170A71000000000000006E /* VoltTraffic.swift */,
+				F0170A71000000000000006A /* VoltTripMap.swift */,
+				F0170A710000000000000068 /* VoltResume.swift */,
+				F0170A710000000000000062 /* VoltRoutesTexts.swift */,
+				F0170A710000000000000060 /* VoltRoutes.swift */,
+				F0170A710000000000000054 /* VoltPlacesTexts.swift */,
+				F0170A710000000000000052 /* VoltPlaces.swift */,
+				F0170A710000000000000050 /* VoltNearest.swift */,
+				F0170A710000000000000014 /* VoltTexts.swift */,
+				F0170A710000000000000016 /* VoltVehicles.swift */,
+			);
+			path = Volt;
+			sourceTree = "<group>";
+		};
+		F0170A710000000000000027 /* Volt */ = {
+			isa = PBXGroup;
+			children = (
+				F0170A710000000000000019 /* EnergyLevelViews.swift */,
+				F0170A71000000000000003C /* ChargerCardViewController.swift */,
+				F0170A71000000000000003A /* TripPlanView.swift */,
+				F0170A710000000000000038 /* TripChargesView.swift */,
+				F0170A71000000000000004E /* TripRefuelView.swift */,
+				F0170A710000000000000076 /* DrivingAlertsView.swift */,
+				F0170A710000000000000095 /* VoltDataDeletion.swift */,
+				F0170A710000000000000093 /* ReportView.swift */,
+				F0170A710000000000000091 /* TestersView.swift */,
+				F0170A71000000000000008F /* ProfileView.swift */,
+				F0170A71000000000000008D /* ProfileParts.swift */,
+				F0170A71000000000000008B /* NearbyMapsView.swift */,
+				F0170A71000000000000009B /* SearchPacksView.swift */,
+				F0170A710000000000000089 /* FirstRunView.swift */,
+				F0170A710000000000000074 /* TripClosureView.swift */,
+				F0170A71000000000000006C /* ResumeTripView.swift */,
+				F0170A710000000000000064 /* TripRoutesView.swift */,
+				F0170A71000000000000005A /* PlaceShortcutsViewController.swift */,
+				F0170A710000000000000058 /* NearestStopsView.swift */,
+				F0170A710000000000000056 /* HomeShortcutsView.swift */,
+				F0170A71000000000000004C /* TripFuelView.swift */,
+				F0170A71000000000000004A /* TripAdviceView.swift */,
+				F0170A71000000000000001B /* GarageView.swift */,
+				F0170A71000000000000001D /* HomeVehicleView.swift */,
+				F0170A71000000000000001F /* TripEnergyView.swift */,
+				F0170A710000000000000021 /* VehicleFormView.swift */,
+				F0170A710000000000000023 /* VehiclePickerView.swift */,
+				F0170A710000000000000025 /* VoltScreens.swift */,
+			);
+			path = Volt;
+			sourceTree = "<group>";
+		};
+		F0170A71000000000000002C /* Volt */ = {
+			isa = PBXGroup;
+			children = (
+				F0170A71000000000000002A /* VoltVehiclesTests.swift */,
+				F0170A710000000000000044 /* VoltChargingTests.swift */,
+				F0170A71000000000000005E /* VoltPlacesTests.swift */,
+				F0170A71000000000000007A /* VoltRoadsTests.swift */,
+				F0170A710000000000000097 /* VoltTestersTests.swift */,
+				F0170A7100000000000000A5 /* VoltPacksTests.swift */,
+			);
+			path = Volt;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -4494,6 +4688,14 @@
 				6741A9711BF340DE002C974C /* copyright.html in Resources */,
 				4A300ED51C6DCFD400140018 /* countries-strings in Resources */,
 				6741A9491BF340DE002C974C /* countries.json in Resources */,
+				F0170A7100000000000000A4 /* data-keys in Resources */,
+				F0170A7100000000000000A2 /* places-index-FR_LICENSES.txt in Resources */,
+				F0170A7100000000000000A0 /* places-index-FR.version in Resources */,
+				F0170A71000000000000009E /* places-index-FR.sqlite.gz in Resources */,
+				F0170A710000000000000043 /* charge_points.tsv.gz in Resources */,
+				F0170A710000000000000041 /* charge_tariffs.tsv.gz in Resources */,
+				F0170A71000000000000003F /* irve_stations.pack in Resources */,
+				F0170A71000000000000002E /* vehicle_catalog.json in Resources */,
 				DB05F1CC1BF340DE002C974C /* drules_default.bin in Resources */,
 				DB05F1CD1BF340DE002C974C /* drules_outdoors.bin in Resources */,
 				DB05F1CE1BF340DE002C974C /* drules_vehicle.bin in Resources */,
@@ -4506,7 +4708,6 @@
 				ED82C6282F90180300FA103D /* BottomMenuItemCell.xib in Resources */,
 				ED82C6292F90180300FA103D /* BottomMenuLayersCell.xib in Resources */,
 				ED82C62A2F90180300FA103D /* BottomMenuViewController.xib in Resources */,
-				ED82C62B2F90180300FA103D /* BottomTabBarViewController.xib in Resources */,
 				ED82C62C2F90180300FA103D /* CarPlay.storyboard in Resources */,
 				ED82C62D2F90180300FA103D /* MWMMapDownloaderButtonTableViewCell.xib in Resources */,
 				ED82C62E2F90180300FA103D /* MWMMapDownloaderLargeCountryTableViewCell.xib in Resources */,
@@ -4539,14 +4740,12 @@
 				ED82C64A2F90180300FA103D /* MWMTrafficButtonViewController.xib in Resources */,
 				ED82C64B2F90180300FA103D /* MWMMapDownloadDialog.xib in Resources */,
 				ED82C64C2F90180300FA103D /* MWMNavigationInfoView.xib in Resources */,
-				ED82C64D2F90180300FA103D /* NavigationControlView.xib in Resources */,
 				ED82C64E2F90180300FA103D /* TransportRuler.xib in Resources */,
 				ED82C64F2F90180300FA103D /* TransportTransitIntermediatePoint.xib in Resources */,
 				ED82C6502F90180300FA103D /* TransportTransitPedestrian.xib in Resources */,
 				ED82C6512F90180300FA103D /* TransportTransitTrain.xib in Resources */,
 				ED82C6522F90180300FA103D /* Authorization.storyboard in Resources */,
 				ED82C6542F90180300FA103D /* DirectionView.xib in Resources */,
-				ED82C6552F90180300FA103D /* MWMActionBarButton.xib in Resources */,
 				ED82C6562F90180300FA103D /* MWMPlacePageOpeningHoursCell.xib in Resources */,
 				ED82C6572F90180300FA103D /* MWMPlacePageOpeningHoursWeekDayView.xib in Resources */,
 				ED82C6582F90180300FA103D /* PlacePage.storyboard in Resources */,
@@ -4571,10 +4770,10 @@
 				ED82C66F2F90180300FA103D /* LaunchScreen.storyboard in Resources */,
 				ED82C6702F90180300FA103D /* Main.storyboard in Resources */,
 				6B9978361C89A316003B8AA0 /* editor.config in Resources */,
-				6741A9681BF340DE002C974C /* faq.html in Resources */,
 				34F73FA31E08300E00AC1FD6 /* Images.xcassets in Resources */,
 				34F73F9C1E082FF800AC1FD6 /* InfoPlist.strings in Resources */,
 				34F73F9F1E082FF800AC1FD6 /* Localizable.strings in Resources */,
+				F0170A700000000000000001 /* VoltNav.strings in Resources */,
 				ED0B1C312BC2951F00FB8EDD /* PrivacyInfo.xcprivacy in Resources */,
 				A630D1EA207CA95900976DEA /* Localizable.stringsdict in Resources */,
 				ED8A91E02D759B50009E063B /* LocalizableTypes.strings in Resources */,
@@ -4721,16 +4920,7 @@
 				ED82C55A2F90180300FA103D /* MWMEditorViewController.mm in Sources */,
 				ED82C55B2F90180300FA103D /* MWMObjectsCategorySelectorController.mm in Sources */,
 				ED82C55C2F90180300FA103D /* MWMObjectsCategorySelectorDataSource.mm in Sources */,
-				ED82C55D2F90180300FA103D /* AboutInfo.swift in Sources */,
-				ED82C55E2F90180300FA103D /* SocialMedia.swift in Sources */,
-				ED82C55F2F90180300FA103D /* ButtonsStackView.swift in Sources */,
-				ED82C5602F90180300FA103D /* DonationView.swift in Sources */,
-				ED82C5612F90180300FA103D /* InfoTableViewCell.swift in Sources */,
-				ED82C5622F90180300FA103D /* InfoView.swift in Sources */,
-				ED82C5632F90180300FA103D /* OSMView.swift in Sources */,
-				ED82C5642F90180300FA103D /* SocialMediaCollectionViewCell.swift in Sources */,
 				ED82C5652F90180300FA103D /* AboutController.swift in Sources */,
-				ED82C5662F90180300FA103D /* FaqController.swift in Sources */,
 				ED82C5672F90180300FA103D /* MailComposer.swift in Sources */,
 				ED82C5682F90180300FA103D /* MWMSideButtons.mm in Sources */,
 				ED82C5692F90180300FA103D /* MWMSideButtonsView.mm in Sources */,
@@ -4743,8 +4933,8 @@
 				ED82C5702F90180300FA103D /* MapViewController.mm in Sources */,
 				ED82C5712F90180300FA103D /* MWMNavigationInfoView.mm in Sources */,
 				ED82C5722F90180300FA103D /* NavigationControlView.swift in Sources */,
-				ED82C5732F90180300FA103D /* NavigationStreetNameView.swift in Sources */,
-				ED82C5742F90180300FA103D /* NavigationTurnsView.swift in Sources */,
+				ED82C5732F90180300FA103D /* NavigationBannerView.swift in Sources */,
+				ED82C5742F90180300FA103D /* NavigationSpeedView.swift in Sources */,
 				ED82C5752F90180300FA103D /* RouteActionsBottomMenuView.swift in Sources */,
 				ED82C5762F90180300FA103D /* StartRouteButton.swift in Sources */,
 				ED82C5772F90180300FA103D /* RoutePointCollectionViewCell.swift in Sources */,
@@ -4783,6 +4973,63 @@
 				ED82C74E2F90186300FA103D /* CarplayPlaceholderView.swift in Sources */,
 				A13418010000000000000002 /* CarPlayManeuverMapper.swift in Sources */,
 				ED82C74F2F90186300FA103D /* CarPlayRouter.swift in Sources */,
+				F0170A71000000000000009C /* SearchPacksView.swift in Sources */,
+				F0170A71000000000000009A /* VoltPacks.swift in Sources */,
+				F0170A710000000000000096 /* VoltDataDeletion.swift in Sources */,
+				F0170A710000000000000094 /* ReportView.swift in Sources */,
+				F0170A710000000000000092 /* TestersView.swift in Sources */,
+				F0170A710000000000000090 /* ProfileView.swift in Sources */,
+				F0170A71000000000000008E /* ProfileParts.swift in Sources */,
+				F0170A71000000000000008C /* NearbyMapsView.swift in Sources */,
+				F0170A71000000000000008A /* FirstRunView.swift in Sources */,
+				F0170A710000000000000088 /* MWMStorage+Volt.mm in Sources */,
+				F0170A710000000000000085 /* VoltFirstRun.swift in Sources */,
+				F0170A710000000000000083 /* VoltNearbyMaps.swift in Sources */,
+				F0170A710000000000000081 /* VoltPosition.swift in Sources */,
+				F0170A71000000000000007F /* VoltTesterTexts.swift in Sources */,
+				F0170A71000000000000007D /* VoltTesters.swift in Sources */,
+				F0170A710000000000000079 /* CarPlayNews.swift in Sources */,
+				F0170A710000000000000077 /* DrivingAlertsView.swift in Sources */,
+				F0170A710000000000000075 /* TripClosureView.swift in Sources */,
+				F0170A710000000000000073 /* VoltRoadTexts.swift in Sources */,
+				F0170A710000000000000071 /* VoltDriving.swift in Sources */,
+				F0170A71000000000000006F /* VoltTraffic.swift in Sources */,
+				F0170A71000000000000006D /* ResumeTripView.swift in Sources */,
+				F0170A71000000000000006B /* VoltTripMap.swift in Sources */,
+				F0170A710000000000000069 /* VoltResume.swift in Sources */,
+				F0170A710000000000000067 /* CarPlayRoutes.swift in Sources */,
+				F0170A710000000000000065 /* TripRoutesView.swift in Sources */,
+				F0170A710000000000000063 /* VoltRoutesTexts.swift in Sources */,
+				F0170A710000000000000061 /* VoltRoutes.swift in Sources */,
+				F0170A71000000000000005D /* CarPlayPlaces.swift in Sources */,
+				F0170A71000000000000005B /* PlaceShortcutsViewController.swift in Sources */,
+				F0170A710000000000000059 /* NearestStopsView.swift in Sources */,
+				F0170A710000000000000057 /* HomeShortcutsView.swift in Sources */,
+				F0170A710000000000000055 /* VoltPlacesTexts.swift in Sources */,
+				F0170A710000000000000053 /* VoltPlaces.swift in Sources */,
+				F0170A710000000000000051 /* VoltNearest.swift in Sources */,
+				F0170A71000000000000004F /* TripRefuelView.swift in Sources */,
+				F0170A71000000000000004D /* TripFuelView.swift in Sources */,
+				F0170A71000000000000004B /* TripAdviceView.swift in Sources */,
+				F0170A710000000000000049 /* VoltRefuelTexts.swift in Sources */,
+				F0170A710000000000000047 /* VoltRefuel.swift in Sources */,
+				F0170A71000000000000003D /* ChargerCardViewController.swift in Sources */,
+				F0170A71000000000000003B /* TripPlanView.swift in Sources */,
+				F0170A710000000000000039 /* TripChargesView.swift in Sources */,
+				F0170A710000000000000037 /* VoltRouteMap.swift in Sources */,
+				F0170A710000000000000035 /* VoltChargingTexts.swift in Sources */,
+				F0170A710000000000000033 /* VoltCharging.swift in Sources */,
+				F0170A710000000000000029 /* CarPlayEnergy.swift in Sources */,
+				F0170A710000000000000026 /* VoltScreens.swift in Sources */,
+				F0170A710000000000000024 /* VehiclePickerView.swift in Sources */,
+				F0170A710000000000000022 /* VehicleFormView.swift in Sources */,
+				F0170A710000000000000020 /* TripEnergyView.swift in Sources */,
+				F0170A71000000000000001E /* HomeVehicleView.swift in Sources */,
+				F0170A71000000000000001C /* GarageView.swift in Sources */,
+				F0170A71000000000000001A /* EnergyLevelViews.swift in Sources */,
+				F0170A710000000000000017 /* VoltVehicles.swift in Sources */,
+				F0170A710000000000000015 /* VoltTexts.swift in Sources */,
+				F0170A710000000000000013 /* MWMRoutingManager+Volt.mm in Sources */,
 				AB0CA7A50000000000000002 /* CarPlaySceneDelegate.swift in Sources */,
 				AB0DB0010000000000000002 /* CarPlayDashboardMapViewController.swift in Sources */,
 				AB0DB0030000000000000002 /* CarPlaySpeedInfoView.swift in Sources */,
@@ -4930,7 +5177,7 @@
 				ED82C5B32F90180300FA103D /* PlacePageOSMContributionViewController.swift in Sources */,
 				ED82C5B42F90180300FA103D /* PlacePagePreviewViewController.swift in Sources */,
 				ED82C5B52F90180300FA103D /* DirectionView.swift in Sources */,
-				ED82C5B62F90180300FA103D /* MWMActionBarButton.m in Sources */,
+				ED82C5B62F90180300FA103D /* ActionBarButton.swift in Sources */,
 				ED82C5B72F90180300FA103D /* MWMPlacePageOpeningHoursCell.mm in Sources */,
 				ED82C5B82F90180300FA103D /* MWMPlacePageOpeningHoursDayView.m in Sources */,
 				ED82C5B92F90180300FA103D /* IPlacePageLayout.swift in Sources */,
@@ -5117,6 +5364,12 @@
 				D7C0B01F9B14471CA8813CD5 /* MapViewControllerTests.swift in Sources */,
 				5A07CF7460A24F6BBCA9F174 /* RoutePointCollectionViewCellTests.swift in Sources */,
 				A13418010000000000000004 /* CarPlayManeuverMapperTests.swift in Sources */,
+				F0170A710000000000000045 /* VoltChargingTests.swift in Sources */,
+				F0170A71000000000000005F /* VoltPlacesTests.swift in Sources */,
+				F0170A7100000000000000A6 /* VoltPacksTests.swift in Sources */,
+				F0170A710000000000000098 /* VoltTestersTests.swift in Sources */,
+				F0170A71000000000000007B /* VoltRoadsTests.swift in Sources */,
+				F0170A71000000000000002B /* VoltVehiclesTests.swift in Sources */,
 				B26883EF0814407A8B1D73AF /* PlacePageUserDescriptionWebViewTests.swift in Sources */,
 				554CA6533AAE428FB75EEB04 /* DownloadMapsViewControllerTests.swift in Sources */,
 				2F29C3908CB140F4A11BF405 /* MWMTrafficButtonViewControllerTests.mm in Sources */,
@@ -5259,6 +5512,15 @@
 				64F3DBF9E5A12B390D68C585 /* is */,
 			);
 			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		F0170A700000000000000002 /* VoltNav.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F0170A700000000000000003 /* en */,
+				F0170A700000000000000004 /* fr */,
+			);
+			name = VoltNav.strings;
 			sourceTree = "<group>";
 		};
 		34F73F611E082FF800AC1FD6 /* Localizable.strings */ = {

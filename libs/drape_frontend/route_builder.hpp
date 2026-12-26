@@ -56,6 +56,7 @@ private:
   {
     m2::PolylineD m_polyline;
     double m_baseDepthIndex = 0.0;
+    std::vector<RouteFork> m_forks;
   };
   std::unordered_map<dp::DrapeID, RouteCacheData> m_routeCache;
   std::map<dp::DrapeID, SubrouteConstPtr> m_subroutes;

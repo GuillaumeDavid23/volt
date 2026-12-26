@@ -136,10 +136,11 @@ object ChargerNames {
     }
 
     internal fun isIdentifier(name: String): Boolean {
-        if (UUID_PART.containsMatchIn(name)) return true
-        if (OPERATOR_REF.matches(name) || OPERATOR_KEY.matches(name)) return true
+        // Asked twice for each charger of France at the start of the app: the plain test goes before each pattern.
+        if ('-' in name && UUID_PART.containsMatchIn(name)) return true
+        if ('/' in name && (OPERATOR_REF.matches(name) || OPERATOR_KEY.matches(name))) return true
         // A single token made of capitals and digits, with at least three digits: an EVSE or station code.
-        return CODE.matches(name) && name.count { it.isDigit() } >= MIN_DIGITS
+        return name.count { it.isDigit() } >= MIN_DIGITS && CODE.matches(name)
     }
 
     private const val MIN_DIGITS = 3
@@ -157,16 +158,18 @@ object ChargerNames {
     @JvmStatic
     fun withSiteNames(stations: List<ChargingStation>): List<ChargingStation> {
         fun site(s: ChargingStation) = Math.round(s.lat * SITE_GRID) to Math.round(s.lon * SITE_GRID)
+        val keys = HashMap<String?, String>()
+        fun network(s: ChargingStation) = keys.getOrPut(s.network) { Networks.key(s.network) }
         val named = HashMap<Pair<Pair<Long, Long>, String>, String>()
         for (s in stations) {
             val n = s.name.trim()
-            if (n.isNotEmpty() && !isIdentifier(n, s.network)) named.putIfAbsent(site(s) to Networks.key(s.network), n)
+            if (n.isNotEmpty() && !isIdentifier(n, s.network)) named.putIfAbsent(site(s) to network(s), n)
         }
         if (named.isEmpty()) return stations
         return stations.map { s ->
             val n = s.name.trim()
             if (n.isNotEmpty() && !isIdentifier(n, s.network)) return@map s
-            named[site(s) to Networks.key(s.network)]?.let { s.copy(name = it) } ?: s
+            named[site(s) to network(s)]?.let { s.copy(name = it) } ?: s
         }
     }
 }

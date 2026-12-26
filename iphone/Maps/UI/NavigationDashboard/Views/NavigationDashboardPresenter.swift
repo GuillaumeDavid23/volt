@@ -133,6 +133,9 @@ extension NavigationDashboard {
           viewModel.presentationStep = step
         }
 
+      case .updateTripReady(let isReady):
+        viewModel.isTripReady = isReady
+
       case .setRouteAsTrackSaved:
         viewModel.canSaveRouteAsTrack = false
 

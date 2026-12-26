@@ -18,6 +18,7 @@ set(SRC
   requested_tiles_tests.cpp
   route_arrow_names_tests.cpp
   route_builder_tests.cpp
+  route_fork_tests.cpp
   screen_operations_tests.cpp
   search_mark_overlay_filter_tests.cpp
   selection_tracking_tests.cpp

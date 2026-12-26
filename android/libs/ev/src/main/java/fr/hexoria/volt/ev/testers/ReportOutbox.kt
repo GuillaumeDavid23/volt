@@ -32,16 +32,17 @@ class ReportOutbox(private val dir: File, private val max: Int = MAX) {
             } catch (@Suppress("SwallowedException") e: IOException) {
                 continue
             }
-            when (val r = send(body)) {
-                is TesterReply.Ok -> f.delete()
-
-                // Refused for good (malformed, too large). A lost access or a daily limit leaves it for later.
-                is TesterReply.Refused -> if (r.status in LATER) return false else f.delete()
-
-                TesterReply.Unreachable -> return false
-            }
+            if (!settle(f, send(body))) return false
         }
         return true
+    }
+
+    /** Drops [report] once the server has it or refuses it for good. False: the others would not go either. */
+    fun settle(report: File, reply: TesterReply): Boolean {
+        // Malformed or too large, it never will. A lost access or a daily limit leaves it for later.
+        val waits = reply == TesterReply.Unreachable || (reply is TesterReply.Refused && reply.status in LATER)
+        if (!waits) report.delete()
+        return !waits
     }
 
     @Synchronized

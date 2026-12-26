@@ -8,13 +8,17 @@ final class AppearanceSettingsInteractor {
   }
 
   func loadSettings() {
-    present(AppearanceSettingsState(theme: settings.theme().settingsTheme),
+    present(AppearanceSettingsState(theme: settings.theme().settingsTheme,
+                                    mapTheme: VoltMapTheme(rawValue: settings.mapTheme()) ?? .clarte),
             animatingDifferences: false)
   }
 
-  private func select(_ theme: MWMTheme) {
-    settings.setTheme(theme)
-    present(AppearanceSettingsState(theme: theme), animatingDifferences: false)
+  private func select(_ item: AppearanceSettingsItem) {
+    switch item {
+    case .theme(let theme): settings.setTheme(theme)
+    case .mapTheme(let mapTheme): settings.setMapTheme(mapTheme.rawValue)
+    }
+    loadSettings()
   }
 
   private func present(_ state: AppearanceSettingsState, animatingDifferences: Bool = true) {
@@ -24,9 +28,9 @@ final class AppearanceSettingsInteractor {
 
 extension AppearanceSettingsInteractor: SettingsViewControllerInteractor {
   typealias Section = AppearanceSettingsSection
-  typealias Item = MWMTheme
+  typealias Item = AppearanceSettingsItem
 
-  func handle(_ action: SettingsViewControllerAction<MWMTheme>) {
+  func handle(_ action: SettingsViewControllerAction<AppearanceSettingsItem>) {
     switch action {
     case .didLoad:
       loadSettings()

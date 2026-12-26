@@ -4,6 +4,7 @@
 #include "map/road_warning_spans.hpp"
 #include "map/routing_mark.hpp"
 #include "map/track.hpp"
+#include "map/volt_route_forks.hpp"
 
 #include "routing/absent_regions_finder.hpp"
 #include "routing/checkpoint_predictor.hpp"
@@ -925,6 +926,7 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
       {
         FillTrafficForRendering(segments, subroute->m_traffic);
         FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
+        subroute->m_forks = ::volt::GetRouteForks(segments, startPt, subroute->m_baseDistance);
         // Volt: traffic has priority, energy colors only a route without any traffic data.
         auto const noTraffic = [](RouteSegment const & s) { return s.GetTraffic() == traffic::SpeedGroup::Unknown; };
         if (!m_voltEnergyBands.empty() && base::AllOf(segments, noTraffic))

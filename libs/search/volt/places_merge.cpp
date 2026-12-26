@@ -47,6 +47,8 @@ uint16_t MinutesUntil(time_t now, time_t transition)
 double constexpr kTypedCommuneSameKm = 20.0;
 // A typed town farther than NationalIndex::kNearTownKm goes first only from this population on.
 int64_t constexpr kFarTownFirstPopulation = 50000;
+// Two rows of one name this close are one place mapped twice (a station and its building).
+double constexpr kSamePlaceTwiceM = 300.0;
 
 std::vector<std::string> Tokens(std::string const & s)
 {
@@ -695,12 +697,38 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
            std::any_of(typesAsked.begin(), typesAsked.end(),
                        [&](uint32_t t) { return ftype::Trunc(r.GetFeatureType(), ftype::GetLevel(t)) == t; });
   };
-  auto byDistance = slots;
-  std::stable_sort(byDistance.begin(), byDistance.end(), [&](size_t a, size_t b)
+  // Named as the town itself: the station « Vienne » is the station of "gare vienne", before the other ones of the
+  // town nearer the user.
+  auto const namedAsTown = [&](size_t i)
   {
+    return town && !town->m_town.empty() && results[i].GetResultType() == Result::Type::Feature &&
+           Tokens(results[i].GetString()) == Tokens(town->m_town);
+  };
+  // The same place twice (the station and its building): the second after the others.
+  std::vector<bool> twice(results.GetCount(), false);
+  for (size_t k = 0; k < slots.size(); ++k)
+  {
+    auto const & r = results[slots[k]];
+    for (size_t j = 0; j < k && !twice[slots[k]]; ++j)
+    {
+      auto const & o = results[slots[j]];
+      twice[slots[k]] = !twice[slots[j]] && r.GetString() == o.GetString() &&
+                        ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()),
+                                            mercator::ToLatLon(o.GetFeatureCenter())) <= kSamePlaceTwiceM;
+    }
+  }
+  auto byDistance = slots;
+  std::stable_sort(byDistance.begin(), byDistance.end(), [&](size_t a, size_t b) -> bool
+  {
+    if (twice[a] != twice[b])
+      return twice[b];
     bool const ca = ofCategory(a);
     bool const cb = ofCategory(b);
-    return ca != cb ? ca : distance(a) < distance(b);
+    if (ca != cb)
+      return ca;
+    bool const ta = ca && namedAsTown(a);
+    bool const tb = cb && namedAsTown(b);
+    return ta != tb ? ta : distance(a) < distance(b);
   });
   if (byDistance == slots)
     return;

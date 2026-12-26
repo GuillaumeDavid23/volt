@@ -16,6 +16,7 @@ layout (binding = 0) uniform UBO
   vec4 u_outlineColor;
   vec4 u_fakeColor;
   vec4 u_fakeOutlineColor;
+  vec4 u_forkParams;
   vec2 u_fakeBorders;
   vec2 u_pattern;
   vec2 u_angleCosSin;

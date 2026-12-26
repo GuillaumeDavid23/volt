@@ -1,3 +1,5 @@
+import Combine
+
 extension NavigationDashboard {
   final class Interactor: NSObject {
     private let presenter: Presenter
@@ -12,6 +14,7 @@ extension NavigationDashboard {
 
     private var presentationStep: NavigationDashboardModalPresentationStep = .hidden
     private var isValid = true
+    private var tripPlan: AnyCancellable?
 
     weak var delegate: MWMRoutePreviewDelegate?
 
@@ -24,11 +27,19 @@ extension NavigationDashboard {
       self.mapViewController = mapViewController
       self.searchManager = searchManager
       super.init()
+      tripPlan = VoltVehicles.shared.charging.$plan.dropFirst()
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] plan in
+          guard let self, isValid else { return }
+          process(.updateTripReady(plan.canStart))
+          self.router.refreshRouteInfo()
+        }
     }
 
     func invalidate() {
       guard isValid else { return }
       isValid = false
+      tripPlan = nil
       // Closing frame callbacks are ignored after retirement.
       mapViewController.updateVisibleAreaInsets(for: self, insets: .zero, updatingViewport: true)
     }
@@ -139,6 +150,9 @@ extension NavigationDashboard {
       case .updateDrivingOptionsState:
         let routingOptions = RoutingOptions(routerType: router.renderType())
         return .updateDrivingOptionsState(routingOptions)
+
+      case .updateTripReady(let isReady):
+        return .updateTripReady(isReady)
 
       case .moveRoutePoint(let from, let to):
         router.movePoint(at: from, to: to)

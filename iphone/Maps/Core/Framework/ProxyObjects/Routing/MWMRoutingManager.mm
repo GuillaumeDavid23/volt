@@ -199,10 +199,13 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
 - (void)stopRoutingAndRemoveRoutePoints:(BOOL)flag
 {
   BOOL const wasFollowingTrack = self.rm.IsFollowingTrack();
+  if (self.rm.IsRouteFinished())
+    [[MWMVoltVehicles shared] arrived];
   self.rm.CloseRouting(flag);
   if (wasFollowingTrack)
     [[MWMCarPlayService shared] phoneTrackSessionDidEnd];
   [MWMThemeManager invalidate];
+  [[MWMVoltVehicles shared] guidanceChanged];
 }
 
 - (void)deleteSavedRoutePoints
@@ -233,6 +236,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
 
   if (pointsCount > 1)
   {
+    [[MWMVoltVehicles shared] routeRequested];
     self.rm.BuildRoute();
   }
   else if (errorPtr)
@@ -261,6 +265,7 @@ bool IsLeftHandTraffic(storage::CountryId const & countryId)
   [self saveRoute];
   self.rm.FollowRoute();
   [MWMThemeManager invalidate];
+  [[MWMVoltVehicles shared] guidanceChanged];
 }
 
 - (MWMSpeedCameraManagerMode)speedCameraMode

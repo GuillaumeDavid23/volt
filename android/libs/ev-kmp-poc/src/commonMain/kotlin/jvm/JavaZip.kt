@@ -142,7 +142,7 @@ class GZIPOutputStream(private val out: OutputStream) : OutputStream() {
     }
 
     private fun push(flush: Int): Int {
-        val code: Int
+        var code = Z_OK
         val produced = compressed.usePinned { to ->
             z.next_out = to.addressOf(0).reinterpret()
             z.avail_out = compressed.size.convert()

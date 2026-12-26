@@ -1,5 +1,7 @@
 enum SettingsScreen {
-  case profile
+  case category(SettingsCategory, highlight: RootSettings? = nil)
+  case mapTheme
+  case manageMaps
   case units
   case mobileInternet
   case powerManagement
@@ -7,14 +9,19 @@ enum SettingsScreen {
   case appearance
   case voiceInstructions
   case mapTiles
+  case drivingAlerts
 }
 
 @objcMembers
 final class SettingsBuilder: NSObject {
   static func buildRoot() -> UIViewController {
+    buildRoot(category: nil, highlight: nil)
+  }
+
+  @nonobjc private static func buildRoot(category: SettingsCategory?, highlight: RootSettings?) -> UIViewController {
     let viewController = RootSettingsViewController()
-    let presenter = RootSettingsPresenter(viewController: viewController)
-    let interactor = RootSettingsInteractor()
+    let presenter = RootSettingsPresenter(viewController: viewController, category: category)
+    let interactor = RootSettingsInteractor(category: category, highlight: highlight)
     interactor.presenter = presenter
     presenter.interactor = interactor
     viewController.configure(interactor: interactor)
@@ -23,7 +30,7 @@ final class SettingsBuilder: NSObject {
 
   /// A link can open Settings while they are already in the stack: go back to them instead of pushing a duplicate.
   static func showRoot(in navigationController: UINavigationController) {
-    guard let root = navigationController.viewControllers.last(where: { $0 is RootSettingsViewController })
+    guard let root = navigationController.viewControllers.first(where: { $0 is RootSettingsViewController })
       as? RootSettingsViewController else {
       navigationController.pushViewController(buildRoot(), animated: true)
       return
@@ -38,9 +45,16 @@ final class SettingsBuilder: NSObject {
 
   @nonobjc static func build(_ screen: SettingsScreen) -> UIViewController {
     switch screen {
-    case .profile:
-      return UIStoryboard(name: "Authorization", bundle: nil)
-        .instantiateViewController(withIdentifier: StoryboardId.authorizationProfile)
+    case .category(.garage, _):
+      return VoltScreens.garage()
+    case .category(.about, _):
+      return AboutController()
+    case .category(let category, let highlight):
+      return buildRoot(category: category, highlight: highlight)
+    case .mapTheme:
+      return buildAppearance(section: .mapTheme)
+    case .manageMaps:
+      return buildMapDownloader()
     case .units:
       return buildUnits()
     case .mobileInternet:
@@ -50,12 +64,21 @@ final class SettingsBuilder: NSObject {
     case .bookmarksTextPlacement:
       return buildBookmarksTextPlacement()
     case .appearance:
-      return buildAppearance()
+      return buildAppearance(section: .options)
     case .voiceInstructions:
       return buildTTSSettings()
     case .mapTiles:
       return buildMapTiles()
+    case .drivingAlerts:
+      return VoltScreens.drivingAlerts()
     }
+  }
+
+  static func buildMapDownloader() -> UIViewController {
+    let viewController = UIStoryboard(name: "Main", bundle: nil)
+      .instantiateViewController(ofType: DownloadMapsViewController.self)
+    viewController.mode = .downloaded
+    return viewController
   }
 
   static func buildMapTiles() -> UIViewController {
@@ -112,9 +135,9 @@ final class SettingsBuilder: NSObject {
     return viewController
   }
 
-  static func buildAppearance() -> UIViewController {
+  @nonobjc static func buildAppearance(section: AppearanceSettingsSection) -> UIViewController {
     let viewController = AppearanceSettingsViewController()
-    let presenter = AppearanceSettingsPresenter(viewController: viewController)
+    let presenter = AppearanceSettingsPresenter(viewController: viewController, section: section)
     let interactor = AppearanceSettingsInteractor()
     interactor.presenter = presenter
     viewController.configure(interactor: interactor)
@@ -147,9 +170,4 @@ final class SettingsBuilder: NSObject {
     viewController.configure(interactor: interactor)
     return viewController
   }
-}
-
-// TODO: Remove when the OSMAuthorization view controllers will be rewritten on Swift.
-private enum StoryboardId {
-  static let authorizationProfile = "AuthorizationLoginViewController"
 }

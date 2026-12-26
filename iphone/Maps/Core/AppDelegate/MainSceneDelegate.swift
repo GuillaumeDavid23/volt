@@ -44,6 +44,9 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
         DeepLinkHandler.shared.prepareForColdLaunch(universalLink: url)
       }
     }
+#if DEBUG
+    DebugScreens.open()
+#endif
     // The launch-time invalidation runs before an app window exists, so refresh again to apply its style.
     ThemeManager.invalidate()
     sceneWindow.makeKeyAndVisible()
@@ -90,3 +93,76 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
     MapsAppDelegate.theApp().handleShortcutItem(shortcutItem, completionHandler: completionHandler)
   }
 }
+
+#if DEBUG
+/// Opens the screens photographed by the iOS workflow (tools/volt/ios_screens.sh), from variables of the environment.
+private enum DebugScreens {
+  static func open() {
+    let environment = ProcessInfo.processInfo.environment
+    // The screen of the first run to show, from 1; else the map.
+    let run = VoltVehicles.shared.firstRun
+    if let page = environment["VOLT_FIRST_RUN"].flatMap(Int.init) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) { (1 ..< page).forEach { _ in run.next() } }
+    } else {
+      run.finish()
+    }
+    if let url = environment["VOLT_OPEN_URL"].flatMap(URL.init(string:)) {
+      DeepLinkHandler.shared.prepareForColdLaunch(url: url)
+    }
+    // "model,battery level": a car of the catalogue, unless the garage already has one.
+    let car = environment["VOLT_GARAGE"]?.split(separator: ",").map(String.init) ?? []
+    if car.count == 2, let percent = Int(car[1]) {
+      Task { @MainActor in
+        let garage = VoltVehicles.shared
+        if garage.vehicles.isEmpty, let choice = await garage.catalog.value?.search(query: car[0]).first {
+          garage.add(choice)
+        }
+        garage.enterLevel(percent)
+      }
+    }
+    // A category of the settings, or the choice of the map theme.
+    let settings = environment["VOLT_OPEN_SETTINGS"]
+    let settingsScreen: SettingsScreen? = settings == "theme" ? .mapTheme : settings == "alerts" ? .drivingAlerts :
+      settings.flatMap(SettingsCategory.init(rawValue:)).map { SettingsScreen.category($0) }
+    if let settingsScreen {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+        MapsAppDelegate.theApp().mainNavigationController
+          .pushViewController(SettingsBuilder.build(settingsScreen), animated: false)
+      }
+    }
+    if let screen = environment["VOLT_OPEN_SCREEN"] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+        switch screen {
+        case "search": MapViewController.shared()?.searchManager.startSearching(isRouting: false)
+        case "level": VoltScreens.openLevel()
+        case "nearest": VoltScreens.openNearest(.charger)
+        case "picker": VoltScreens.openPicker()
+        // Once the route and its charges are there.
+        case "trip": DispatchQueue.main.asyncAfter(deadline: .now() + 25) { VoltScreens.openTripPlan() }
+        case "vehicle": VoltVehicles.shared.activeVehicle.map(VoltScreens.openForm)
+        case "profile": VoltScreens.openProfile()
+        case "testers": VoltScreens.openTesters()
+        case "report": VoltScreens.openReport(nil)
+        case "nearby": VoltScreens.openNearbyMaps()
+        case "packs": VoltScreens.openSearchPacks()
+        case "places": MapViewController.shared()?.bookmarksCoordinator.open()
+        default: MapsAppDelegate.theApp().mainNavigationController
+          .pushViewController(SettingsBuilder.build(.manageMaps), animated: false)
+        }
+      }
+    }
+    // "latitude,longitude": guidance from the simulated position.
+    let guideTo = environment["VOLT_GUIDE_TO"]?.split(separator: ",").compactMap { Double($0) } ?? []
+    if guideTo.count == 2 {
+      let mercatorY = log(tan(.pi / 4 + guideTo[0] * .pi / 360)) * 180 / .pi
+      DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
+        Settings.setRoutingDisclaimerApproved()
+        MWMRouter.build(to: MWMRoutePoint(cgPoint: CGPoint(x: guideTo[1], y: mercatorY),
+                                          title: "Destination", subtitle: nil, type: .finish, intermediateIndex: 0),
+                        bestRouter: false)
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 35) { MWMRouter.startRouting() }
+    }
+  }
+}
+#endif

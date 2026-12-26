@@ -365,9 +365,9 @@ class VoltTestersTest {
             enrol()
             serving({ gone() }) {
                 VoltTesters.verify(app)
-                waitFor { !VoltTesters.active(app) }
-                shadowOf(Looper.getMainLooper()).idle()
+                waitForTesters()
             }
+            assertFalse(VoltTesters.active(app))
             assertEquals(toast, ShadowToast.getTextOfLatestToast())
         }
     }
@@ -377,7 +377,8 @@ class VoltTestersTest {
         enrol()
         serving({ gone() }) {
             VoltTesters.verify(app)
-            waitFor { !VoltTesters.active(app) }
+            waitForTesters()
+            assertFalse(VoltTesters.active(app))
         }
         enrol()
         serving({ null }) { asked ->
@@ -479,6 +480,13 @@ class VoltTestersTest {
             Thread.sleep(10)
         }
         assertTrue(done())
+    }
+
+    /** All that the tester thread had to do is done, with what it posted to the main one. */
+    private fun waitForTesters() {
+        var done = false
+        VoltTesters.background({}) { done = true }
+        waitFor { done }
     }
 
     private fun sharing(user: UserProfile? = null) {

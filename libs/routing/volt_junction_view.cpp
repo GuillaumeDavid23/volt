@@ -19,11 +19,12 @@ using Edge = JunctionSource::Edge;
 using Junction = JunctionSource::Junction;
 using Road = JunctionSource::Road;
 
-double constexpr kBackM = 180.0;
+/// As far as the view opens (routing_session.cpp), so that the car always moves on a road of the map.
+double constexpr kBackM = 420.0;
 double constexpr kForwardM = 260.0;
 double constexpr kSideRoadM = 220.0;
 /// Other roads are looked for in this part of the route: the exit just before, the split just after.
-double constexpr kOthersBackM = 150.0;
+double constexpr kOthersBackM = 380.0;
 double constexpr kOthersForwardM = 180.0;
 /// A road of a fork leaves ahead. Beyond that angle it is a crossroads, not a fork.
 double constexpr kMaxForkAngleDeg = 55.0;

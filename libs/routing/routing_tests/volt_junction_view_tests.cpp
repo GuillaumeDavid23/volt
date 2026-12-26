@@ -129,7 +129,7 @@ UNIT_TEST(JunctionView_ExitToTheRight)
   // The frame: fork at the origin, the road behind it on the negative y axis, x to the right.
   auto const & route = view->m_route.m_points;
   TEST_ALMOST_EQUAL_ABS(route[view->m_forkIndex], m2::PointF(0, 0), 0.1f, ());
-  TEST_ALMOST_EQUAL_ABS(route.front(), m2::PointF(0, -180), 1.0f, ());
+  TEST_ALMOST_EQUAL_ABS(route.front(), m2::PointF(0, -400), 1.0f, ());
   TEST_ALMOST_EQUAL_ABS(route[view->m_forkIndex + 1], m2::PointF(8, 50), 0.5f, ());
 
   TEST_EQUAL(view->m_others.size(), 1, ());

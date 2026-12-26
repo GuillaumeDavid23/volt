@@ -177,6 +177,7 @@ class PhoneCharging internal constructor(
                     AvailabilityPolicy.explain(reports?.stations?.get(id), reports != null, now, km * S_PER_KM),
                     now,
                 ),
+                leg?.let { reached -> check.legs.takeWhile { it !== reached }.sumOf { it.driveS + it.chargeTimeS } + reached.driveS },
                 isDrivers(stop),
             )
         }
@@ -259,6 +260,12 @@ class PhoneCharging internal constructor(
     // Stops still ahead, for the guidance
 
     fun chargesAhead(): Int = points().count { !it.passed && isStop(it) }
+
+    /** Time planned at these stops, to add to the one of the router. */
+    fun chargeAheadS(): Double = points().filterNot { it.passed }.mapNotNull(::auto).sumOf { charge ->
+        lastCheck?.legs?.firstOrNull { it.stop?.stationOnRoute?.station?.id == charge.id }?.chargeTimeS
+            ?: charge.stop.chargeTimeS
+    }
 
     // Route points
 
@@ -670,6 +677,7 @@ class PhoneCharging internal constructor(
         profile().usableCapacityKwh,
         null,
         PhoneReport(StatusShown.NotChecked, clock()),
+        null,
         false,
     )
 

@@ -23,12 +23,12 @@ import kotlin.math.roundToInt
 
 /**
  * The chargers of the IRVE file and their published prices, the files of the Android app: made off the main thread,
- * then only read.
+ * then only read. Fails when the file of the chargers cannot be read.
  *
  * @param stations irve_stations.pack
  * @param tariffs charge_tariffs.tsv.gz: without it, prices are the ones the driver set, or the usual ones.
  */
-class PhoneChargers(stations: String, tariffs: String?) {
+class PhoneChargers @Throws(Exception::class) constructor(stations: String, tariffs: String?) {
     internal val index: GridStationIndex
     internal val tariffs: ChargeTariffPack
 
@@ -55,7 +55,7 @@ class PhoneChargers(stations: String, tariffs: String?) {
 }
 
 /** Reports of the charge points, downloaded when the driver asks. Made off the main thread. */
-class PhoneReports(csv: String, points: String, internal val readAtMs: Long) {
+class PhoneReports @Throws(Exception::class) constructor(csv: String, points: String, internal val readAtMs: Long) {
     internal val stations: Map<String, StationStatus> =
         GZIPInputStream(File(points).inputStream()).bufferedReader().use(ChargeAvailability::readPoints).let { known ->
             File(csv).bufferedReader().use { ChargeAvailability.parse(it) { point -> known[point] } }

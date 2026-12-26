@@ -48,6 +48,8 @@ class PhoneStop internal constructor(
     usableKwh: Double,
     fallbackEurPerKwh: Double?,
     val report: PhoneReport,
+    /** Time from the start, earlier charges included; null until the trip is checked. */
+    val reachS: Double?,
     /** The driver chose this stop: it is never taken off by itself. */
     val isDrivers: Boolean,
 ) {
@@ -82,6 +84,7 @@ class PhoneTopUp internal constructor(choice: TopUpChoice) {
     val name: String? = PhoneStation(choice.stop.stationOnRoute.station).name
     val kept: Boolean = choice.kept
     val optional: Boolean = choice.optional
+    val kmBeforeArrival: Double = choice.kmBeforeArrival
     val extraS: Double = choice.extraS
     val withPercent: Int = choice.arrivalWithPercent.roundToInt()
     val withoutPercent: Int = choice.arrivalWithoutPercent.roundToInt()

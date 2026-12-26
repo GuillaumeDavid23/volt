@@ -124,7 +124,8 @@ NSArray<MWMRouterTransitStepInfo *> * buildRouteTransitSteps(NSArray<MWMRoutePoi
   if (self)
   {
     BOOL const showEta = (type != MWMRouterTypeRuler);
-    _timeToTarget = info.m_time;
+    // VoltNav: the router does not count the time at the chargers of the trip.
+    _timeToTarget = info.m_time + static_cast<NSInteger>([MWMVoltVehicles shared].chargeSeconds);
     _targetDistance = @(info.m_distToTarget.GetDistanceString().c_str());
     _targetUnits = @(info.m_distToTarget.GetUnitsString().c_str());
     _progress = info.m_completionPercent;

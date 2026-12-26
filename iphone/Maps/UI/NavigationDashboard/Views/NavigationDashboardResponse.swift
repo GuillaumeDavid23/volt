@@ -14,6 +14,7 @@ extension NavigationDashboard {
     case updateSearchState(SearchOnMapState)
     case updateDrivingOptionsState(RoutingOptions)
     case setRouteAsTrackSaved
+    case updateTripReady(Bool)
 
     case showNavigationDashboard
     case setHidden(Bool)

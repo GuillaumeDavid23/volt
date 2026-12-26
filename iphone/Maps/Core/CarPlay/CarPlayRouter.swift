@@ -453,9 +453,7 @@ extension CarPlayRouter: RoutingManagerListener {
   }
 
   func processRouteBuilderEvent(with code: RouterResultCode, countries: [String]) {
-    guard isRoutingPresentationActive, let trip = previewTrip else {
-      return
-    }
+    guard isRoutingPresentationActive, let trip = previewTrip, !VoltVehicles.shared.tripGoesOn(afterFailure: code) else { return }
     switch code {
     case .noError, .hasWarnings:
       let manager = RoutingManager.routingManager

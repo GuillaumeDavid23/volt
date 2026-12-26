@@ -20,6 +20,8 @@ on:
       - tools/volt/ios_core.sh
       - tools/volt/ios_screens.sh
       - android/app/src/main/assets/volt/vehicle_catalog.json
+      - android/app/src/main/assets/volt/irve_stations.pack
+      - android/app/src/main/assets/volt/charge_*.tsv.gz
       - tools/volt/ios_design.py
       - tools/volt/release_content.*
       - tools/volt/places/make_test_pack.py

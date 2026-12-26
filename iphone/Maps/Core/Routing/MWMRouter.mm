@@ -541,6 +541,11 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
   rm.BuildRoute();
 }
 
++ (void)refreshRouteInfo
+{
+  [[MWMRouter router] updateFollowingInfo];
+}
+
 + (void)playGuidance
 {
   if (![self isOnRoute])
@@ -700,6 +705,10 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
                        countries:(storage::CountriesSet const &)absentCountries
 {
   MWMMapViewControlsManager * mapViewControlsManager = [MWMMapViewControlsManager manager];
+  // VoltNav: the trip is planned again without the charger that led nowhere. A missing map is still offered.
+  BOOL const tripGoesOn = [[MWMVoltVehicles shared] tripGoesOnAfterFailure:MWMRouterResultCode(code)];
+  if (tripGoesOn && code != routing::RouterResultCode::NeedMoreMaps)
+    return;
   switch (code)
   {
   case routing::RouterResultCode::NoError: [self onRouteReady:NO]; break;
@@ -708,7 +717,7 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
     [self presentDownloaderAlert:code countries:absentCountries];
     // NeedMoreMaps can arrive after a valid route is already built. In that case
     // the user may decline extra maps and still navigate along the current route.
-    if (![MWMRouter isRouteValid])
+    if (!tripGoesOn && ![MWMRouter isRouteValid])
       [[MWMNavigationDashboardManager sharedManager] onRouteError:L(@"routing_planning_error")];
     break;
   case routing::RouterResultCode::FileTooOld:

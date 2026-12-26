@@ -73,6 +73,14 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
     return vc
   }()
 
+  private var chargerViewController: UIViewController? {
+    let garage = VoltVehicles.shared
+    guard !placePageData.isMyPosition,
+          let charger = garage.charging.charger(at: placePageData.locationCoordinate) else { return nil }
+    let car = garage.activeVehicle.flatMap { $0.powertrain.hasBattery ? $0.name : nil }
+    return ChargerCardViewController(charger: charger, car: car, date: garage.charging.sourceDate)
+  }
+
   private func productsViewController() -> ProductsViewController? {
     let productsManager = FrameworkHelper.self
     guard let configuration = productsManager.getProductsConfiguration() else { return nil }
@@ -109,6 +117,10 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
     if let bookmarkData = placePageData.bookmarkData {
       editBookmarkViewController.view.isHidden = false
       editBookmarkInteractor?.data = .bookmark(bookmarkData)
+    }
+
+    if let chargerViewController {
+      viewControllers.append(chargerViewController)
     }
 
     if let openingHoursViewController {

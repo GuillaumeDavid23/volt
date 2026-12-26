@@ -34,6 +34,12 @@ enum VoltScreens {
     }
   }
 
+  /// The charges of the route being prepared.
+  static func openTripPlan() {
+    let plan = TripPlanView(charging: VoltVehicles.shared.charging, garage: .shared)
+    presentSheet(host(plan, title: VoltString("volt_trip_timeline_title")))
+  }
+
   static func openFuel(_ vehicle: PhoneVehicle) {
     let title = "\(VoltString("volt_fuel_tank_left")) · \(vehicle.name)"
     presentSheet(host(FuelLevelView(garage: .shared, vehicle: vehicle), title: title))
@@ -136,6 +142,7 @@ extension Color {
   static let voltSecondary = Color(UIColor.blackSecondaryText)
   static let voltSurface = Color(UIColor.whitePrimary)
   static let voltBackground = Color(UIColor.pressBackground)
+  static let voltWarning = Color(UIColor.voltWarning)
 }
 
 /// The main button of a screen, in the colors of Android.

@@ -62,6 +62,17 @@ done
 
 SIMCTL_CHILD_VOLT_GARAGE='e-208,3' SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "light-11-guidage-batterie-faible" '' 60
 
+# Nearly empty, for a place across the city: the trip needs a charge, and says where. Then a charger on its own.
+far=$(python3 -c "print('%.5f,%.5f' % ($lat + 0.035, $lon + 0.09))")
+for look in light dark; do
+  xcrun simctl ui "$device" appearance "$look"
+  route="om://route?sll=$here&saddr=D%C3%A9part&dll=$far&daddr=Arriv%C3%A9e&type=vehicle"
+  SIMCTL_CHILD_VOLT_GARAGE='e-208,12' shot "$look-12-itineraire-recharge" "$route" 45
+  SIMCTL_CHILD_VOLT_GARAGE='e-208,12' SIMCTL_CHILD_VOLT_OPEN_SCREEN=trip shot "$look-13-recharges" "$route" 50
+  shot "$look-14-borne" 'om://map?ll=48.85102,2.34107&n=Borne&z=16'
+done
+xcrun simctl ui "$device" appearance light
+
 # The other map themes of the settings. The app is stopped first: it owns this file.
 settings="$(dirname "$maps")/settings.ini"
 for theme in graphite nature; do

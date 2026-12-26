@@ -167,6 +167,8 @@ enum VoltTexts {
     switch arrival.kind {
     case .insufficient: VoltString("volt_nav_battery_insufficient", "")
     case .low: VoltString("volt_nav_battery_low", "", Int(arrival.percent))
+    // The level then depends on the charges: no figure.
+    case .chargesPlanned: VoltString("volt_nav_battery_charging_planned", "")
     default: VoltString("volt_nav_battery_arrival", "", Int(arrival.percent))
     }
   }

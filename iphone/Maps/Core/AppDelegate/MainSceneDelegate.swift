@@ -129,6 +129,8 @@ private enum DebugScreens {
         case "search": MapViewController.shared()?.searchManager.startSearching(isRouting: false)
         case "level": VoltScreens.openLevel()
         case "picker": VoltScreens.openPicker()
+        // Once the route and its charges are there.
+        case "trip": DispatchQueue.main.asyncAfter(deadline: .now() + 25) { VoltScreens.openTripPlan() }
         case "vehicle": VoltVehicles.shared.activeVehicle.map(VoltScreens.openForm)
         case "places": MapViewController.shared()?.bookmarksCoordinator.open()
         default: MapsAppDelegate.theApp().mainNavigationController

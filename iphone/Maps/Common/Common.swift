@@ -34,6 +34,11 @@ func VoltString(_ key: String, _ values: CVarArg...) -> String {
   return values.isEmpty ? text : String(format: text, locale: .current, arguments: values)
 }
 
+/// A text of Android that changes with a number, its first value: one, or more than one.
+func VoltPlural(_ key: String, _ number: Int) -> String {
+  VoltString("\(key).\(number == 1 ? "one" : "other")", number)
+}
+
 private func voltText(_ key: String) -> String {
   let text = NSLocalizedString(key, tableName: "VoltNav", comment: "")
   guard text == key, let path = Bundle.main.path(forResource: "en", ofType: "lproj") else { return text }

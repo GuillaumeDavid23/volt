@@ -227,6 +227,20 @@ iPhone ni sur un écran CarPlay.
 - CarPlay : un bouton à côté de l'aperçu donne la batterie à l'arrivée et ouvre dix niveaux à choisir ; une alerte prévient
   une fois pendant le guidage si la destination sort de portée. Le véhicule se choisit sur l'iPhone.
 
+Étape 2, bornes et arrêts de recharge : écrite, à compiler et à voir dans le simulateur, avec les mêmes réserves.
+
+- `PhoneCharging.kt` refait sur iPhone le cycle de préparation d'Android, avec le même planificateur et la même
+  vérification tronçon par tronçon. `VoltRouteMap.swift` lui donne les points, les accès routiers et le calcul du trajet.
+- L'app contient les fichiers d'Android `irve_stations.pack`, `charge_tariffs.tsv.gz` et `charge_points.tsv.gz`, sans copie.
+- Sous l'énergie du trajet : où en est la recherche, le niveau demandé, puis « Détails » vers le trajet recharge par
+  recharge, où une borne se remplace ou se retire. « Démarrer » attend la fin de la préparation. La durée affichée compte
+  les recharges.
+- La disponibilité des bornes (QualiCharge, environ 7 Mo) n'est demandée que sur appui, sans identifiant, et toujours datée.
+- La fiche d'un lieu montre la borne sur place ou la plus proche. L'occupation y est dite inconnue.
+- CarPlay : le bouton de l'aperçu ouvre la liste des recharges, et le départ attend la même préparation.
+- Pas encore repris d'Android : comparaison des itinéraires avec leurs recharges, suivi d'une recharge en route, questions
+  sur le niveau pendant le trajet, stations-service et prix des carburants.
+
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 
 Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit

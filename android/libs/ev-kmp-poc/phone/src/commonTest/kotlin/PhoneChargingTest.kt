@@ -147,6 +147,9 @@ class PhoneChargingTest {
         assertEquals(plan.stops.map { it.station.name }, road.builds.last())
         assertTrue(assertNotNull(plan.arrivalPercent) >= plan.reservePercent - 1)
         assertTrue(plan.chargeS > 600)
+        val reached = plan.stops.map { assertNotNull(it.reachS) }
+        assertEquals(reached.sorted(), reached)
+        assertTrue(reached.first() > plan.stops.first().km * 20, "The first charge is reached after the drive to it")
         assertTrue(plan.stops.all { it.departurePercent > it.arrivalPercent && it.arrivalPercent >= 5 })
         assertEquals(plan.stops.sortedBy { it.km }, plan.stops)
         assertTrue(plan.stops.all { it.euros > 0 && it.report.kind == PhoneReportKind.UNKNOWN })
@@ -156,6 +159,7 @@ class PhoneChargingTest {
         assertEquals(PhoneArrivalKind.CHARGES_PLANNED, road.phone.arrival(400.0, 16000.0, 0.0)?.kind)
         assertEquals(PhonePlanState.NONE, road.charging.plan.state)
         assertTrue(road.charging.plan.canStart)
+        assertEquals(plan.chargeS, road.charging.chargeAheadS(), 1.0)
     }
 
     @Test

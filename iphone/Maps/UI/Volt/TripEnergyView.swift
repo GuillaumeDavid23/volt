@@ -12,9 +12,10 @@ final class TripEnergyView: UIControl {
     super.init(frame: .zero)
     layout()
     addAction(UIAction { _ in VoltScreens.openLevel() }, for: .touchUpInside)
-    garage.$hasRoute.combineLatest(garage.$vehicles, garage.$trip)
-      .sink { [weak self, weak garage] hasRoute, vehicles, trip in
-        self?.show(trip, of: vehicles.first { $0.active }, hasRoute: hasRoute, online: garage?.isWeatherOnline ?? false)
+    garage.$hasRoute.combineLatest(garage.$vehicles, garage.$trip, garage.charging.$plan)
+      .sink { [weak self, weak garage] hasRoute, vehicles, trip, plan in
+        self?.show(trip, of: vehicles.first { $0.active }, hasRoute: hasRoute && !plan.replacesRouteEnergy,
+                   online: garage?.isWeatherOnline ?? false)
       }
       .store(in: &subscriptions)
   }
@@ -80,6 +81,8 @@ final class TripEnergyView: UIControl {
 }
 
 extension PhoneArrivalKind {
+  var isWarning: Bool { self == .low || self == .insufficient }
+
   /// Red only when the car cannot get there.
   var voltColor: UIColor {
     switch self {

@@ -1,5 +1,7 @@
 #import "MWMRoutingManager.h"
 
+#import <CoreLocation/CoreLocation.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 /// What is left of the guidance: kilometres as displayed, which the shared code refines with the share driven.
@@ -26,6 +28,20 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
 @property(nonatomic, readonly, nullable) NSData * voltEnergyProfile;
 /// Zeros without guidance.
 @property(nonatomic, readonly) VoltRemaining voltRemaining;
+
+/// Numbers of the intermediate points already passed.
+@property(nonatomic, readonly) NSIndexSet * voltPassedStops;
+
+- (void)removeVoltStopAtIndex:(NSInteger)index;
+/// Shown as any other stop, its name and its charge beside it.
+- (void)addVoltStopAt:(CLLocationCoordinate2D)coordinate title:(NSString *)title subtitle:(NSString *)subtitle;
+
+/// Real road access from the route to chargers: |points| are doubles, latitude, longitude and distance on the route (m)
+/// of each. Zero without a car route. The answer is taken with takeVoltAccess:.
+- (uint64_t)requestVoltAccess:(NSData *)points budget:(NSTimeInterval)seconds;
+/// Doubles: status, detour (s) and detour (m) of each charger. Nil when the router has not answered within |seconds|.
+/// Not on the main thread, which it would block.
+- (nullable NSData *)takeVoltAccess:(uint64_t)request wait:(NSTimeInterval)seconds;
 
 - (void)setVoltVehicleEnergy:(VoltVehicleEnergy)energy;
 

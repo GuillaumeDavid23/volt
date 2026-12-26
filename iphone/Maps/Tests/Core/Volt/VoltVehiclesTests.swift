@@ -116,6 +116,6 @@ final class VoltVehiclesTests: XCTestCase {
   }
 
   func testNoButtonInTheCarWithoutAVehicle() {
-    XCTAssertNil(CarPlayEnergy.button(trip: nil, vehicle: nil) {})
+    XCTAssertNil(CarPlayEnergy.button(trip: nil, plan: garage.charging.plan, vehicle: nil) {})
   }
 }

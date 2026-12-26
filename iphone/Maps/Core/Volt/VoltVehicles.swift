@@ -22,11 +22,17 @@ final class VoltVehicles: NSObject, ObservableObject {
   /// Whether a route for a car is shown or followed.
   @Published private(set) var hasRoute = false
 
+  /// The charging stops of the route.
+  let charging: VoltCharging
+
   private let core: VoltPhone
+  private let map = VoltRouteMap()
   private let defaults: UserDefaults
   private let session: URLSession
   private var isNavigating = false
   private var refreshTimer: Timer?
+  /// Whether the trip goes on after the failure being told to every listener of the router.
+  private var failureHandled: Bool?
 
   private static var defaultFolder: URL {
     FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("volt")
@@ -35,6 +41,7 @@ final class VoltVehicles: NSObject, ObservableObject {
   init(folder: URL, defaults: UserDefaults = .standard, session: URLSession = .init(configuration: .ephemeral)) {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     core = VoltPhone(folder: folder.path)
+    charging = VoltCharging(core: core.chargingOn(map: map), session: session)
     self.defaults = defaults
     self.session = session
     defaults.register(defaults: [Constants.weatherKey: true])
@@ -51,6 +58,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     RoutingManager.routingManager.add(self)
     MWMLocationManager.add(observer: self)
     applyToMap()
+    charging.load()
     // « Saisi il y a 5 min », and a level that gets too old.
     refreshTimer = .scheduledTimer(withTimeInterval: Constants.refreshPeriod, repeats: true) { [weak self] _ in
       self?.refresh()
@@ -136,16 +144,7 @@ final class VoltVehicles: NSObject, ObservableObject {
 
   /// [profile]: see voltEnergyProfile.
   func routeChanged(_ profile: Data?) {
-    core.routeBuilt(flat: profile.map { data in
-      data.withUnsafeBytes { bytes in
-        let values = bytes.bindMemory(to: Double.self)
-        let array = KotlinDoubleArray(size: Int32(values.count))
-        for (index, value) in values.enumerated() {
-          array.set(index: Int32(index), value: value)
-        }
-        return array
-      }
-    })
+    core.routeBuilt(flat: profile.map(KotlinDoubleArray.of))
     hasRoute = profile != nil
     askForecasts()
     refresh()
@@ -153,6 +152,7 @@ final class VoltVehicles: NSObject, ObservableObject {
 
   /// The energy of the route before says nothing of the one being calculated.
   @objc func routeRequested() {
+    map.cancelBuild()
     if !isNavigating { trip = nil }
   }
 
@@ -165,10 +165,26 @@ final class VoltVehicles: NSObject, ObservableObject {
       core.setNavigating(active: navigating)
     }
     if !manager.isRoutingActive, hasRoute {
+      map.cancelBuild()
       routeChanged(nil)
     } else {
       refresh()
     }
+  }
+
+  /// Time of the charges ahead, to add to the one of the router: zero without any.
+  @objc var chargeSeconds: TimeInterval { charging.chargeSeconds }
+
+  /// Whether another route follows this failure of the router, which nobody then tells the driver of. Every listener
+  /// asks it, in any order.
+  @objc(tripGoesOnAfterFailure:)
+  func tripGoesOn(afterFailure code: RouterResultCode) -> Bool {
+    guard ![.noError, .hasWarnings, .cancelled].contains(code) else { return false }
+    if let failureHandled { return failureHandled }
+    let handled = charging.routeFailed(needsMaps: code == .needMoreMaps)
+    failureHandled = handled
+    DispatchQueue.main.async { [weak self] in self?.failureHandled = nil }
+    return handled
   }
 
   private func askForecasts() {
@@ -203,8 +219,9 @@ final class VoltVehicles: NSObject, ObservableObject {
 extension VoltVehicles: RoutingManagerListener {
   func processRouteBuilderEvent(with code: RouterResultCode, countries _: [String]) {
     // A newer calculation has replaced this one and will give its own answer.
-    guard code != .cancelled else { return }
+    guard code != .cancelled, !tripGoesOn(afterFailure: code) else { return }
     routeChanged(RoutingManager.routingManager.voltEnergyProfile)
+    if [.noError, .hasWarnings].contains(code) { charging.routeBuilt() }
   }
 
   func didLocationUpdate() {}

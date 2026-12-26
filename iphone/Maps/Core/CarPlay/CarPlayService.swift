@@ -1146,7 +1146,13 @@ extension CarPlayService: CPMapTemplateDelegate {
 
   func mapTemplate(_ mapTemplate: CPMapTemplate, startedTrip trip: CPTrip, using routeChoice: CPRouteChoice) {
     guard isCarPlayRoutingActive, router?.previewTrip === trip else { return }
-    guard let info = routeChoice.userInfo as? RouteInfo else {
+    let plan = VoltVehicles.shared.charging.plan
+    if plan.state == .asksLevel {
+      // The charges cannot be planned without it.
+      showLevels(over: mapTemplate)
+      return
+    }
+    guard let info = routeChoice.userInfo as? RouteInfo, plan.canStart else {
       if let info = routeChoice.userInfo as? [String: Any],
          let code = info[CPConstants.Trip.errorCode] as? RouterResultCode,
          let countries = info[CPConstants.Trip.missedCountries] as? [String] {
@@ -1268,7 +1274,8 @@ extension CarPlayService: CPSearchTemplateDelegate {
 
 extension CarPlayService: CarPlayRouterListener {
   func didCreateRoute(routeInfo: RouteInfo, trip: CPTrip) {
-    hideCalculatingAlert()
+    // With charges to plan, other routes follow this one.
+    if VoltVehicles.shared.charging.plan.canStart { hideCalculatingAlert() }
     guard let currentTemplate = interfaceController?.topTemplate as? CPMapTemplate,
           let info = currentTemplate.userInfo as? MapInfo,
           info.type == CPConstants.TemplateType.preview
@@ -1288,7 +1295,8 @@ extension CarPlayService: CarPlayRouterListener {
     router.updateEstimates(routeInfo)
     template.updateEstimates(routeInfo.tripTravelEstimates, for: trip)
     trip.routeChoices.first?.userInfo = routeInfo
-    if let arrival = VoltVehicles.shared.arrival, arrival.kind.ordinal > warnedArrival.ordinal {
+    if let arrival = VoltVehicles.shared.arrival, arrival.kind.isWarning,
+       arrival.kind.ordinal > warnedArrival.ordinal {
       warnedArrival = arrival.kind
       template.present(navigationAlert: CarPlayEnergy.warning(arrival), animated: true)
     }
@@ -1509,13 +1517,35 @@ extension CarPlayService {
                                                         additionalRoutesButtonTitle: nil,
                                                         overviewButtonTitle: nil)
     mapTemplate.showTripPreviews(trips, textConfiguration: tripTextConfig)
-    previewEnergy = VoltVehicles.shared.$trip.sink { [weak self, weak mapTemplate] trip in
-      guard let self, let mapTemplate else { return }
-      let button = CarPlayEnergy.button(trip: trip, vehicle: VoltVehicles.shared.activeVehicle) { [weak self, weak mapTemplate] in
-        mapTemplate.map { self?.showLevels(over: $0) }
+    let garage = VoltVehicles.shared
+    // Both are published before they change.
+    previewEnergy = garage.$trip.combineLatest(garage.charging.$plan).receive(on: DispatchQueue.main)
+      .sink { [weak self, weak mapTemplate] trip, plan in
+        guard let self, let mapTemplate else { return }
+        showEnergy(trip, plan, on: mapTemplate)
       }
-      mapTemplate.leadingNavigationBarButtons = button.map { [$0] } ?? []
+  }
+
+  private func showEnergy(_ trip: PhoneTrip?, _ plan: PhonePlan, on preview: CPMapTemplate) {
+    let button = CarPlayEnergy.button(trip: trip, plan: plan, vehicle: VoltVehicles.shared.activeVehicle) { [weak self, weak preview] in
+      guard let self, let preview else { return }
+      plan.state == .ready && !plan.stops.isEmpty ? showCharges(plan, over: preview) : showLevels(over: preview)
     }
+    preview.leadingNavigationBarButtons = button.map { [$0] } ?? []
+    guard plan.state == .ready, let trip = router?.previewTrip, let info = trip.routeChoices.first?.userInfo as? RouteInfo
+    else { return }
+    hideCalculatingAlert()
+    // The time at the chargers has just been planned.
+    preview.updateEstimates(info.tripTravelEstimates, for: trip)
+  }
+
+  private func showCharges(_ plan: PhonePlan, over preview: CPMapTemplate) {
+    preview.userInfo = MapInfo(type: CPConstants.TemplateType.previewSettings)
+    pushTemplate(CarPlayEnergy.chargesTemplate(plan) { [weak self, weak preview] in
+      guard let self, let preview else { return }
+      popTemplate(animated: false)
+      showLevels(over: preview)
+    }, animated: true)
   }
 
   private func showLevels(over preview: CPMapTemplate) {
@@ -1605,7 +1635,7 @@ extension CarPlayService {
     let okAction = CPAlertAction(title: L("ok"), style: .cancel) { [unowned self] _ in
       hideCalculatingAlert()
     }
-    let alert = CPAlertTemplate(titleVariants: [VoltString("volt_carplay_calculating")], actions: [okAction])
+    let alert = CPAlertTemplate(titleVariants: [CarPlayEnergy.waiting(VoltVehicles.shared.charging.plan)], actions: [okAction])
     calculatingAlert = alert
     isAlertOverPreview = true
     presentAlert(alert, animated: true)

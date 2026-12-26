@@ -124,6 +124,8 @@ NS_ASSUME_NONNULL_BEGIN
                    startPoint:(MWMRoutePoint *)startPoint
                   finishPoint:(MWMRoutePoint *)finishPoint;
 + (void)rebuildWithBestRouter:(BOOL)bestRouter;
+/// VoltNav: shows the duration of the route again, with the charges just planned.
++ (void)refreshRouteInfo;
 
 + (BOOL)saveRouteAsTrack;
 + (nullable RouteElevationPreviewData *)routeElevationProfileData;

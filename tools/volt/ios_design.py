@@ -176,7 +176,33 @@ volt_fuel_plug_in_empty volt_fuel_plug_in_battery volt_fuel_plug_in_both volt_fu
 volt_fuel_name_diesel volt_fuel_name_sp95 volt_fuel_name_e10 volt_fuel_name_sp98 volt_fuel_name_e85
 volt_fuel_name_lpg volt_weather_online_title volt_weather_online_summary volt_weather_source_forecast
 volt_weather_source_cached volt_weather_source_seasonal volt_weather_source_offline volt_car_prep_arrival
+volt_nav_battery_charging_planned volt_nav_duration_charge volt_value_unknown volt_stop_subtitle volt_prep_open
+volt_trip_routing volt_trip_checking volt_trip_searching volt_trip_finalizing volt_trip_unreachable
+volt_trip_unreachable_hint volt_trip_route_failed volt_trip_start_anyway volt_trip_low_first_leg volt_trip_tight
+volt_trip_first_charger volt_trip_waiting_stations volt_trip_start_after_check volt_trip_stations_error
+volt_trip_stations_retry volt_trip_ask_title volt_trip_ask_text volt_trip_ask_level volt_trip_ask_full
+volt_trip_arrival_soc volt_trip_arrival_soc_assumed volt_trip_split volt_trip_access_to_confirm
+volt_trip_timeline_title volt_trip_start_line volt_trip_departure_unknown volt_trip_charge_line volt_trip_charge_time
+volt_trip_station_power volt_trip_arrival_title volt_trip_arrival_detail volt_trip_stop_no_charge volt_trip_stop_cost
+volt_trip_stop_cost_published volt_trip_stop_cost_partial volt_trip_stop_details volt_trip_stop_remove
+volt_trip_stop_replace volt_trip_prices_indicative volt_trip_availability_unknown volt_trip_availability_free
+volt_trip_availability_busy volt_trip_availability_out volt_trip_availability_too_old volt_trip_availability_too_far
+volt_trip_check_availability volt_trip_availability_failed volt_route_departure_full volt_prep_charge_time
+volt_prep_soc_range volt_prep_direct_none volt_topup_title_below volt_topup_title_kept volt_topup_title_needed
+volt_topup_title_needed_empty volt_topup_direct volt_topup_keep volt_replace_title volt_replace_searching
+volt_replace_none volt_replace_auto volt_replace_reverted volt_replace_same_time volt_replace_more_time
+volt_replace_less_time volt_replace_cost volt_replace_tesla volt_replace_detour volt_replace_replans
+volt_replace_failed volt_charger_hours volt_charger_hours_always volt_charger_hours_closed_today
+volt_charger_hours_unknown volt_charger_closed_then volt_charger_closed_that_day volt_charger_generic_name
+volt_charger_section_before volt_charger_section_charger volt_charger_here volt_charger_nearby
+volt_charger_network_unknown volt_charger_power_kw volt_charger_class_normal volt_charger_class_fast
+volt_charger_class_ultra volt_charger_class_unknown volt_charger_points_label volt_charger_compatible
+volt_charger_incompatible volt_charger_connectors_unknown volt_charger_card_yes volt_charger_card_no
+volt_charger_availability_unknown volt_charger_source volt_charger_source_dated volt_charger_vehicle_limit
+volt_charger_vehicle_limit_item volt_charger_other_line volt_connector_ccs volt_connector_type2
+volt_connector_chademo volt_assist_km
 """.split()
+FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others"]
 
 # Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
 CAR_TEXTS = (
@@ -216,11 +242,18 @@ def apple(text):
 
 def found_texts(folder):
     texts = {}
-    for path in sorted((RES / folder).glob("volt_*.xml")):
-        for string in ET.parse(path).getroot().iter("string"):
+    # What is not translated is only in the first folder.
+    for path in [path for name in ("values", folder) for path in sorted((RES / name).glob("volt_*.xml"))]:
+        root = ET.parse(path).getroot()
+        for string in root.iter("string"):
             if string.get("name") in FOUND_TEXTS:
                 texts[string.get("name")] = string.text
-    return [f'"{name}" = "{apple(texts[name])}";' for name in FOUND_TEXTS]
+        for plurals in root.iter("plurals"):
+            if plurals.get("name") in FOUND_PLURALS:
+                for item in plurals:
+                    texts[f"{plurals.get('name')}.{item.get('quantity')}"] = item.text.replace("%d", "%1$d")
+    names = FOUND_TEXTS + [f"{name}.{quantity}" for name in FOUND_PLURALS for quantity in ("one", "other")]
+    return [f'"{name}" = "{apple(texts[name])}";' for name in names]
 
 
 def strings_file(folder):

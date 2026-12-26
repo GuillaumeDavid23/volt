@@ -79,7 +79,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
   - État : **Validé sur émulateur** (mesuré au banc). Preuve : Profils et zones dans `libs/routing/volt_weighting.cpp`, `libs/routing/volt_avoid.cpp` ; demi-tours corrigés ; 4 trajets de référence conformes au banc. À savoir : Le mode « Intelligent » reste expérimental, à comparer sur de vrais trajets. Suite : essai voiture. Modules : routing.
 - [ ] **1.2** Réduire significativement le temps de calcul des itinéraires.
-  - État : **Compilé**. Constat : La PR 195, pas encore intégrée, montre la première route tout de suite et ajoute les variantes ensuite. Au banc, première route en 1,3 à 5,2 s, comme avant ; toutes les variantes en 4 à 21 s. Plus long autour de Paris : première route en 7 s et toutes en 26 s sur Beauvais-Évry. Reste : La première route n'est pas plus rapide ; à mesurer sur le S26. Suite : essai téléphone. Modules : routing.
+  - État : **Compilé**. Constat : L'app montre la première route tout de suite et ajoute les variantes ensuite. Au banc, première route en 1,3 à 5,2 s, comme avant ; toutes les variantes en 4 à 21 s. Plus long autour de Paris : première route en 7 s et toutes en 26 s sur Beauvais-Évry. Reste : La première route n'est pas plus rapide ; à mesurer sur le S26. Suite : essai téléphone. Modules : routing.
 - [ ] **1.3** Accélérer le recalcul en cas de changement de route.
   - État : **Validé sur émulateur**. Preuve : Recalcul après sortie de route vu sur émulateur ; `libs/routing/routing_session.cpp`. Reste : Vitesse du recalcul jamais mesurée. Suite : essai téléphone. Modules : routing.
 - [ ] **1.4** Proposer des itinéraires plus naturels et cohérents.
@@ -116,7 +116,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [ ] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
   - État : **Testé automatiquement**. Preuve : Trois routes au plus, la première montrée tout de suite (PR 202, moteur de la PR 195 compris), tests `Volt_Choice_*` et `VoltTripVariantsTest`. À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [ ] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
-  - État : **Testé automatiquement**. Preuve : Deux routes sans péage ; la seconde est gardée à moins de 15 min et de 1,25 fois la première (PR 202). Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
+  - État : **Testé automatiquement**. Preuve : Deux routes sans péage ; la seconde est gardée à moins de 15 min et de 1,25 fois la première (PR 202). Au banc sur ordinateur, 13 trajets avant et après, dont 10 calculables : alternatives sans péage sur 8 trajets au lieu de 3, première route inchangée. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [ ] **2.3** Proposer un itinéraire avec péage s'il présente un avantage.
   - État : **Testé automatiquement**. Preuve : Route à péage proposée quand elle vaut le coup (PR 202, `Volt_Choice_*`). Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [ ] **2.4** Autoriser un itinéraire avec péage de durée équivalente si la route est plus confortable.

@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `3ba8c690`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 25/12/2026, version candidate `c155733c`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -12,10 +12,10 @@
 
 | Chantier | Sections | Demandes | Vu fonctionner | Tests seuls | Compilé seulement | Code à finir ou à brancher | Suite : code | Suite : émulateur | Suite : téléphone ou voiture | Suite : Guillaume ou extérieur |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 39 | 30 | 10 | 2 | 2 | 20 | 51 | 8 |
+| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 41 | 28 | 10 | 2 | 2 | 18 | 53 | 8 |
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 26 | 37 | 4 | 0 | 0 | 24 | 42 | 0 |
 | OBD2 | 6 | 16 | 4 | 9 | 3 | 0 | 0 | 0 | 16 | 0 |
-| Recherche et lieux | 12, 13 | 51 | 30 | 18 | 0 | 0 | 0 | 8 | 35 | 6 |
+| Recherche et lieux | 12, 13 | 51 | 32 | 16 | 0 | 0 | 0 | 5 | 38 | 6 |
 | Recharge | 7, 8 | 29 | 16 | 11 | 2 | 0 | 0 | 11 | 17 | 1 |
 | Design, carte et écrans | 15, 16, 17, 23 | 60 | 45 | 7 | 7 | 1 | 0 | 5 | 53 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
@@ -24,7 +24,7 @@
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 1 | 7 | 7 | 4 | 12 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 280 | 151 | 45 | 24 | 15 | 93 | 292 | 47 |
+| **Total** |  | 540 | 284 | 147 | 45 | 24 | 15 | 88 | 297 | 47 |
 
 <!-- /cahier:chantiers -->
 
@@ -41,14 +41,13 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
 | Tracé absent et carte figée environ un départ sur deux, sur émulateur : corrigé et intégré (PR 219), à rejouer | 18.1, 19.12 | Carte, Application | émulateur |
-| Trois itinéraires raisonnés et leur comparaison : intégrés, pas encore vus à l'écran | 2.1 à 2.4, 2.12, 2.13, M11 | Navigation, Application | émulateur |
+| Trois itinéraires : comparaison vue sur émulateur ; choix avec péage, variantes proches et recherche perdue après un calcul annulé (PR 234) à rejouer | 2.3, 2.4, 2.12, 2.13, M11 | Navigation, Application | émulateur |
 | Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
 | Pseudo obligatoire intégré, à voir à l'écran ; serveur pas encore mis à jour | 25.3 | Testeurs, Application, Guillaume | émulateur, puis serveur sur accord |
 | Hybride rechargeable et stations avec vrais prix : codés, jamais vus à l'écran | 9.13 à 9.20, 10.1 à 10.10, 32.20 | Énergie, Application | émulateur |
 | Longs trajets sans autoroute : 420 calculs sur 420 aboutissent au banc (PR 211), à voir à l'écran | D4, D7 | Application | émulateur |
 | Longs trajets électriques recalculés au banc, pas encore vus à l'écran | D1, D3, D5, D8, M3, M10, 7.13 | Énergie, Application | émulateur |
 | Carburant d'une hybride rechargeable : saisie ajoutée et intégrée, à voir à l'écran | 10.4 à 10.6 | Application | émulateur |
-| Liste de recherche qui bouge pendant la frappe : dernier réglage à rejouer | 12.6, 12.7, A34 | Recherche, Application | émulateur |
 | Android Auto de la 6.1 jamais affiché, dictée comprise | section 21, A52 | Android Auto | simulateur puis voiture |
 | Android Auto pouvait fermer VoltNav au cinquième écran d'affilée : corrigé et intégré, à voir | 21.1, 21.7 | Android Auto, Application | simulateur |
 | Redémarrage complet du téléphone pendant un trajet et pendant une charge | 7.21, 20.3 | Application | émulateur |
@@ -63,10 +62,11 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
 | Fiche de l'itinéraire : destination sans nom quand le garage est vide, départ en coordonnées brutes après un redémarrage, batterie absente après « Reprendre » : corrigé et intégré (PR 220) | 2.13, 20.3, 20.9 | Application | émulateur |
-| Formulaires : un toucher à côté fermait la feuille et perdait la saisie ; corrigé, à intégrer | 17.11 | Écrans, Application | intégrer, puis émulateur |
+| Formulaires : un toucher à côté fermait la feuille et perdait la saisie ; corrigé et intégré (PR 229), à rejouer | 17.11 | Application | émulateur |
 | Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
 | Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |
+| Première recherche à froid : environ 10 s sur émulateur, dont 6 s de lecture des cartes | 12.1, 12.28 | Recherche, Maps | téléphone |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
 | Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
 | Routes fermées contournées : intégré ; le relais de trafic doit être mis à jour sur le serveur pour que cela serve | 3.4 à 3.6, T9 | Application, Guillaume | accord serveur, puis émulateur |
@@ -157,7 +157,6 @@ Elles restent dans la liste, mais un seul travail les règle.
 
 - **2.11** Permettre d'éviter les petites routes. Redondante avec 1.6.
 - **4.10** Prendre en compte le dénivelé. Redondante avec 1.11.
-- **12.7** Stabiliser l'ordre des résultats. Redondante avec 12.6.
 - **13.11** Gérer les fautes de frappe dans les enseignes. Redondante avec 12.19.
 - **14.4** Héberger les index de recherche. Redondante avec 12.13.
 - **14.5** Héberger les données BAN. Redondante avec 12.25.
@@ -217,7 +216,7 @@ Vu sur émulateur avec la 6.1, ou en service sur le serveur. Une case vide dans 
 
 <!-- cahier:integre -->
 
-280 demandes.
+284 demandes.
 
 ### Validé en voiture (0)
 
@@ -227,7 +226,7 @@ Aucune.
 
 Aucune.
 
-### Validé sur émulateur (212)
+### Validé sur émulateur (216)
 
 - **1.1** Moderniser et optimiser l'algorithme de navigation hérité d'Organic Maps.
 - **1.3** Accélérer le recalcul en cas de changement de route.
@@ -235,6 +234,8 @@ Aucune.
 - **1.13** Prendre en compte la consommation énergétique.
 - **1.15** Assurer la continuité des itinéraires entre départements et pays.
 - **1.16** Conserver un moteur de navigation entièrement fonctionnel hors connexion.
+- **2.1** Proposer jusqu'à trois itinéraires réellement différents.
+- **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
 - **2.5** Afficher la durée, la distance, la consommation et le pourcentage de batterie à l'arrivée pour chaque proposition.
 - **2.8** Proposer un itinéraire rapide.
 - **4.1** Améliorer le moteur de calcul énergétique.
@@ -285,6 +286,8 @@ Aucune.
 - **12.1** Accélérer fortement la recherche.
 - **12.2** Améliorer la recherche hors connexion.
 - **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
+- **12.6** Éviter que les résultats changent brutalement pendant la saisie.
+- **12.7** Stabiliser l'ordre des résultats.
 - **12.8** Fusionner intelligemment les résultats des différentes sources.
 - **12.9** Supprimer les doublons.
 - **12.10** Annuler les anciennes requêtes lorsqu'une nouvelle recherche est lancée.

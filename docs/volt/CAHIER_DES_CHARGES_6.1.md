@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `3ba8c690` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `c155733c` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -35,7 +35,7 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 275 cases cochées.
+540 demandes, 279 cases cochées.
 
 | État | Demandes |
 | --- | --- |
@@ -44,8 +44,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Codé mais non intégré | 5 |
 | Intégré | 0 |
 | Compilé | 45 |
-| Testé automatiquement | 151 |
-| Validé sur émulateur | 212 |
+| Testé automatiquement | 147 |
+| Validé sur émulateur | 216 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
@@ -56,8 +56,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Suite | Demandes |
 | --- | --- |
 | développement | 15 |
-| essai émulateur | 93 |
-| essai téléphone | 214 |
+| essai émulateur | 88 |
+| essai téléphone | 219 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 35 |
 | dépendance externe | 12 |
@@ -113,10 +113,10 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 
 ## 2. Itinéraires alternatifs
 
-- [ ] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
-  - État : **Testé automatiquement**. Preuve : Trois routes au plus, la première montrée tout de suite (PR 202, moteur de la PR 195 compris), tests `Volt_Choice_*` et `VoltTripVariantsTest`. À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
-- [ ] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
-  - État : **Testé automatiquement**. Preuve : Deux routes sans péage ; la seconde est gardée à moins de 15 min et de 1,25 fois la première (PR 202). Au banc sur ordinateur, 13 trajets avant et après, dont 10 calculables : alternatives sans péage sur 8 trajets au lieu de 3, première route inchangée. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
+- [x] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
+  - État : **Validé sur émulateur**. Preuve : Trois routes au plus, la première montrée tout de suite ; comparaison des trois vue sur émulateur, hybride rechargeable compris (candidate 052d7cbb). À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Sur émulateur, les autres routes arrivent après environ une minute. Reste : Recherche perdue après un calcul annulé, corrigée (PR 234), à rejouer. Suite : essai téléphone. Modules : routing, trip.
+- [x] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
+  - État : **Validé sur émulateur**. Preuve : Route sans péage proposée avec son écart de durée, vue sur émulateur (candidate 052d7cbb). Au banc sur ordinateur, 13 trajets avant et après, dont 10 calculables : alternatives sans péage sur 8 trajets au lieu de 3, première route inchangée. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.3** Proposer un itinéraire avec péage s'il présente un avantage.
   - État : **Testé automatiquement**. Preuve : Route à péage proposée quand elle vaut le coup (PR 202, `Volt_Choice_*`). Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip.
 - [ ] **2.4** Autoriser un itinéraire avec péage de durée équivalente si la route est plus confortable.
@@ -422,7 +422,7 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du mélange des résultats en ligne et hors ligne.
 
 - [ ] **12.1** Accélérer fortement la recherche.
-  - État : **Validé sur émulateur**. Constat : « parking amiens » : 7,2 → environ 2,2 s ; premiers résultats en 0,5 s sur émulateur. Reste : Objectif de 300 ms non atteint ; aucune mesure sur téléphone. Suite : essai téléphone. Modules : search.
+  - État : **Validé sur émulateur**. Constat : « parking amiens » : 7,2 → environ 2,2 s, premiers résultats en 0,5 s. À froid, première recherche en 10,2 s au lieu de 13,8 s, dont environ 6 s de lecture des cartes ; la rue cherchée est désormais trouvée (candidate c155733c). Reste : Objectif de 300 ms non atteint ; aucune mesure sur téléphone. Suite : essai téléphone. Modules : search.
 - [x] **12.2** Améliorer la recherche hors connexion.
   - État : **Validé sur émulateur**. Preuve : Packs de lieux et d'adresses, `android/app/src/main/java/fr/hexoria/volt/app/places/VoltPlacesStore.kt` ; banc : 293 bons premiers résultats sur 360. Suite : essai téléphone. Modules : search.
 - [ ] **12.3** Améliorer la recherche en ligne.
@@ -431,10 +431,10 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
   - État : **Bloqué**. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : La partie Internet attend le service de 12.3. Suite : geste ou décision de Guillaume. Modules : search.
 - [x] **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
   - État : **Validé sur émulateur**. Preuve : Une seule liste ; aucun résultat Internet mélangé, puisque la recherche en ligne est coupée. À savoir : À reprouver si elle est activée un jour. Suite : essai téléphone. Modules : search.
-- [ ] **12.6** Éviter que les résultats changent brutalement pendant la saisie.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer. Suite : essai émulateur. Modules : search.
-- [ ] **12.7** Stabiliser l'ordre des résultats.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt` ; les correctifs précédents ne suffisaient pas sur émulateur. Reste : Correctif 0024 vu OK sur émulateur ; dernier réglage (0025) intégré, à rejouer. Suite : essai émulateur. Nature : redondante avec 12.6. Modules : search.
+- [x] **12.6** Éviter que les résultats changent brutalement pendant la saisie.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt`, liste touchée gardée en place ; dernier réglage (0025) rejoué sur émulateur. Suite : essai téléphone. Modules : search.
+- [x] **12.7** Stabiliser l'ordre des résultats.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/StableResults.kt`, liste touchée gardée en place ; dernier réglage (0025) rejoué sur émulateur. Suite : essai téléphone. Modules : search.
 - [x] **12.8** Fusionner intelligemment les résultats des différentes sources.
   - État : **Validé sur émulateur**. Preuve : Fusion en C++ (`libs/search`), une ligne par lieu. Suite : essai téléphone. Modules : search.
 - [x] **12.9** Supprimer les doublons.
@@ -442,13 +442,13 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.10** Annuler les anciennes requêtes lorsqu'une nouvelle recherche est lancée.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/search/SearchThrottle.kt`, réponse d'une ancienne recherche ignorée. Suite : essai téléphone. Modules : search.
 - [x] **12.11** Améliorer la pertinence géographique.
-  - État : **Validé sur émulateur**. Preuve : Corpus gelé : 407 bons premiers résultats sur 534. Suite : essai téléphone. Modules : search.
+  - État : **Validé sur émulateur**. Preuve : Corpus gelé : 407 bons premiers résultats sur 534. Une rue proche passe avant un hameau et une commune lointains du même nom, un musée connu est trouvé depuis une autre région (candidate c155733c). Suite : essai téléphone. Modules : search.
 - [x] **12.12** Prioriser les résultats proches lorsque pertinent.
   - État : **Validé sur émulateur**. Preuve : Tri par distance à qualité égale (correctif 0017), vu sur émulateur. Suite : essai téléphone. Modules : search.
 - [x] **12.13** Rechercher dans toute la France.
   - État : **En service**. Preuve : Adresses et lieux détaillés de toute la métropole en service depuis le 24/12 : manifeste de 287 entrées, 116 fichiers du dernier lot contrôlés sans défaut. À savoir : Import d'un département du dernier lot à rejouer sur émulateur. Les départements d'outre-mer ne sont pas couverts. Suite : essai émulateur. Modules : search.
 - [x] **12.14** Permettre de trouver une commune dont la carte n'est pas encore téléchargée.
-  - État : **Validé sur émulateur**. Preuve : Index national des communes et proposition de télécharger la carte (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltMissingMapBar.kt`). À savoir : Un nom de rue ne propose plus la carte de la commune du même nom (`StreetOrTown`, tests), à revoir sur émulateur. Suite : essai émulateur. Modules : search.
+  - État : **Validé sur émulateur**. Preuve : Index national des communes et proposition de télécharger la carte (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltMissingMapBar.kt`) ; un nom de rue ne propose plus la carte de la commune du même nom, rejoué sur émulateur. Suite : essai téléphone. Modules : search.
 - [x] **12.15** Améliorer la recherche par code postal.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : 300 variantes saisies, code postal compris : 97 % en tête au banc (`docs/volt/reviews/RECHERCHE_ADRESSES_ALPHA5.md`). À savoir : Pas relevé séparément sur émulateur. Suite : essai téléphone. Modules : search.
 - [x] **12.16** Améliorer la recherche par adresse complète.
@@ -472,7 +472,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.25** Exploiter les données de la Base Adresse Nationale.
   - État : **En service**. Preuve : 94 fichiers d'adresses en service. Suite : rien. Modules : search.
 - [x] **12.26** Optimiser les index locaux.
-  - État : **Validé sur émulateur**. Preuve : Lecture des villes filtrée (correctifs 0009 et 0010). Suite : essai téléphone. Modules : search.
+  - État : **Validé sur émulateur**. Preuve : Lecture des villes filtrée et cache réduit : cinq recherches ajoutent 117 Mo au lieu de 225 Mo, les lieux répondent à froid en 3,7 s au lieu de 6,6 s (candidate c155733c). Suite : essai téléphone. Modules : search.
 - [ ] **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données.
   - État : **Bloqué**. Preuve : Prototype `tools/volt/search_server`, non déployé. Reste : Accord de Guillaume pour un nouveau service. Suite : geste ou décision de Guillaume. Modules : search, delivery.
 - [ ] **12.28** Réduire la latence perçue par l'utilisateur.

@@ -205,12 +205,16 @@ double JaroWinkler(std::string_view a, std::string_view b)
 
 namespace
 {
-// "centre hospitalier de vienne": the name ends with "de <town>" (not "borne de recharge", where Borne is a town).
-bool MayEndWithOfTown(std::string const & foldedName)
+// "centre hospitalier de vienne": the name ends with « de », « d' » or « du » and a name of the national index, the
+// only names whose town is worth reading (EndsWithOfTown). A lookup per ending: reading the town of every « Chemin
+// de … » was most of the time of a search in the packs.
+bool EndsWithOfAreaName(std::string const & foldedName)
 {
+  auto const & index = NationalIndex::Instance();
   for (std::string_view const of : {" de ", " d ", " du "})
-    if (foldedName.find(of) != std::string::npos)
-      return true;
+    for (auto pos = foldedName.find(of); pos != std::string::npos; pos = foldedName.find(of, pos + 1))
+      if (index.IsAreaName(foldedName.substr(pos + of.size())))
+        return true;
   return false;
 }
 
@@ -623,7 +627,7 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
     // "Centre Hospitalier de X" put by an unconfirmed source in another commune, km away from X (geocoded to a town
     // hall): a person sent there would not find it.
     // Only a name with « de », « d' » or « du » can end so: reading its town is most of the cost of a search.
-    if ((p.m_flags & kFlagConfirmedBySirene) == 0 && MayEndWithOfTown(FoldForSearch(p.m_name)))
+    if ((p.m_flags & kFlagConfirmedBySirene) == 0 && EndsWithOfAreaName(FoldForSearch(p.m_name)))
     {
       if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(FoldForSearch(p.m_name)));
           town && town->m_town != FoldForSearch(p.m_city) && !town->m_centers.empty() &&

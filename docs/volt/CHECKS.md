@@ -47,3 +47,39 @@ Les captures vont dans `android/build/volt-checks/screens`. Celles qui ont boug�
 
 ## Mesures
 
+Du 26/12/2026. « Machine de 4 cœurs » : 14 Go de mémoire, sans émulateur. À chaud : Gradle déjà ouvert, compilation incrémentale. Une mesure par ligne, sauf mention contraire.
+
+### Boucle de développement (machine de 4 cœurs)
+
+| Étape | Avant | Après |
+|---|---|---|
+| Un fichier de l'app modifié : tests qui le nomment, style, captures | 19,4 s pour les tests, 24 s de plus pour le style, choix des tests à la main | `quick` : 8 à 15 s, tout compris |
+| Un fichier du moteur C++ modifié, avec ses tests | 28 à 57 s | `quick` : 16 à 22 s |
+| Style, rien à refaire | 24 s | 0,9 s |
+| Module d'interface, le plus large (82 classes, 344 captures) | 5 min 44 : toute la suite (5 min 20) et le style (24 s), faute de choix automatique | `feature` : 2 min 33 |
+| Tous les tests de l'app, d'Android Auto et du SDK | 5 min 20 | 3 min 13 |
+| `map_tests` et `generator_tests` ensemble | 175 s | 62 à 70 s |
+| Rejouer sans aucun changement | 5,8 s pour les tests de l'app et 24 s de style ; les suites C++ repartaient de zéro | 4,5 s, C++ compris |
+
+`release` sans émulateur, sans aucun résultat acquis : 9 min (2 893 tests Kotlin et Java, 280 Python, 32 suites C++, 2 026 captures).
+
+### CI
+
+| Tâche | Avant (médiane) | Après |
+|---|---|---|
+| Trajets sur émulateur, compilation comprise | 39,9 min | @E2E@ |
+| Démarrage et mise à jour sur émulateur | 6,9 min, l'un après l'autre | 5,9 min, en même temps |
+| Tests de l'app et d'Android Auto | 5,9 min | @APP@ |
+| Tests rapides et style | 3,1 min | 2,7 min |
+| Moteur C++, toutes les suites | 6,5 min | @CPP@ |
+
+### Émulateur (PC, avant)
+
+Campagne complète, compilation comprise : 69 min. Démarrage à froid de l'émulateur 15 à 17 s, avec installation et données 28 s, ouverture de la carte 1,6 à 5 s, un itinéraire Amiens-Reims 41 à 170 s. Pendant la campagne, 110 lectures d'écran ont pris 309 s et 100 attentes fixes 158 s. Capture 0,48 s, geste 0,17 s. `campaign.sh` n'a pas encore été chronométré sur le PC.
+
+### Pièges
+
+- Les programmes de test démarrent avec le compilateur léger de Java, dont la réserve de code (48 Mo) est trop petite pour toute la suite : une fois pleine, la suite ne finit plus. `volt-checks.gradle` en demande 256.
+- Un programme de test de l'app prend jusqu'à 3,7 Go. Leur nombre suit la mémoire de la machine : 2 pour 14 à 16 Go, 3 pour 19 Go. `-Pvolt.testForks=1` le force.
+- Android ignore un lien identique à celui qui a ouvert l'app : un essai par liens démarre d'abord l'app par son icône.
+- Une app déjà ouverte ne voit pas une carte copiée après son démarrage.

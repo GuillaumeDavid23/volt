@@ -229,6 +229,8 @@ set(SRC
   unpack_mwm.hpp
   utils.cpp
   utils.hpp
+  volt_tags_builder.cpp
+  volt_tags_builder.hpp
   ways_merger.cpp
   ways_merger.hpp
   way_nodes_mapper.hpp

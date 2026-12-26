@@ -38,7 +38,8 @@
     <item name="android:layout_height">wrap_content</item>
     <item name="android:layout_marginTop">@dimen/volt_space_l</item>
     <item name="android:layout_marginBottom">@dimen/volt_space_xs</item>
-    <item name="android:textAppearance">@style/Volt.TextAppearance.Label</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Strong</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
     <item name="android:fontFamily">sans-serif-medium</item>
   </style>
 

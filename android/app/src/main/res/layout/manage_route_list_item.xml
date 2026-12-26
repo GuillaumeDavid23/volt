@@ -2,7 +2,8 @@
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
-  android:layout_height="50dp">
+  android:layout_height="wrap_content"
+  android:minHeight="50dp">
 
   <ImageView
     android:id="@+id/type_icon"
@@ -22,7 +23,8 @@
     android:layout_marginEnd="@dimen/margin_half"
     android:ellipsize="end"
     android:inputType="none"
-    android:maxLines="1"
+    android:maxLines="2"
+    android:paddingVertical="@dimen/volt_space_xxs"
     android:textAlignment="viewStart"
     android:textAppearance="@style/MwmTextAppearance.Body1"
     android:textStyle="bold"

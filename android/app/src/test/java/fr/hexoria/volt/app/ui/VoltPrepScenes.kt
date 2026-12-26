@@ -15,7 +15,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import app.organicmaps.routing.ChartHeaderAdapter
+import app.organicmaps.routing.ManageRouteAdapter
+import app.organicmaps.sdk.routing.RouteMarkData
+import app.organicmaps.sdk.routing.RouteMarkType
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import org.mockito.Mockito.mock
 
 /**
  * Route preparation sheet (Alpha 4 UI review): the real layouts drawn by VoltTripSheetView from the sample trips of
@@ -50,6 +54,11 @@ object VoltPrepScenes {
         },
         "75-prep-petrol-routes" to { a -> petrol(a) },
         "75b-prep-no-vehicle" to ::noVehicle,
+        "78-prep-guidance-paused" to { a ->
+            val paused = R.string.volt_trip_destination_paused
+            sheet(a, VoltTripSamples.amiensInput().copy(destinationText = paused), expanded = false)
+        },
+        "79-prep-stops" to ::stops,
         "77-prep-closure-avoided" to { a ->
             sheet(a, VoltTripSamples.hesdinInput(), expanded = true, closure = true)
         },
@@ -68,6 +77,21 @@ object VoltPrepScenes {
         row.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
         VoltRouteCost.bindRoutes(row, VoltTripSamples.driveRoutes())
         if (closure) showClosure(panel)
+        return VoltScreenshots.capture(a.window.decorView)
+    }
+
+    /** The stops of the trip, the charger's long name included. */
+    private fun stops(a: AppCompatActivity): Bitmap {
+        val list = RecyclerView(a).apply { setBackgroundResource(R.drawable.bg_volt_sheet) }
+        list.layoutManager = LinearLayoutManager(a)
+        fun point(title: String, type: RouteMarkType) = RouteMarkData(title, "", type, 0, true, false, false, 49.0, 2.0)
+        val points = arrayOf(
+            point("Amiens", RouteMarkType.Start),
+            point("Auchan - Villers-Bretonneux", RouteMarkType.Intermediate),
+            point("Reims", RouteMarkType.Finish),
+        )
+        list.adapter = ManageRouteAdapter(a, points, mock(ManageRouteAdapter.ManageRouteListener::class.java))
+        a.setContentView(list)
         return VoltScreenshots.capture(a.window.decorView)
     }
 
@@ -129,6 +153,10 @@ object VoltPrepScenes {
         list.adapter = ChartHeaderAdapter(panel)
         fill(planning, panel, input, openFirst)
         if (closure) showClosure(panel)
+        bar.findViewById<TextView>(R.id.start).run {
+            isEnabled = input.sheet != null
+            if (input.destinationText != R.string.volt_trip_destination) setText(R.string.volt_trip_resume_guidance)
+        }
         val behavior = BottomSheetBehavior.from(sheet)
         val controls = VoltCompactPanel(sheet, panel, bar, behavior) { null }
         a.setContentView(root)

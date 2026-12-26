@@ -26,6 +26,7 @@ import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltDestinationCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
+import fr.hexoria.volt.app.VoltNavRoutes
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.VoltRouteAlternatives
 import fr.hexoria.volt.app.VoltRouteCharging
@@ -100,7 +101,7 @@ object VoltTripPanel {
         compact.findViewById<TextView>(R.id.volt_trip_destination).apply {
             val name = VoltNavTrip.destinationName()
             isVisible = name != null
-            text = name?.let { context.getString(R.string.volt_trip_destination, it) }
+            text = name?.let { context.getString(VoltNavRoutes.destinationText(), it) }
         }
         compact.findViewById<TextView>(R.id.volt_trip_total).text = "…"
         compact.findViewById<View>(R.id.volt_trip_arrival).isVisible = false
@@ -163,6 +164,7 @@ object VoltTripPanel {
             routerKm = VoltNavBattery.remainingKm(info) ?: 0.0,
             destination = VoltNavTrip.destinationName(),
             destinationDetail = VoltNavTrip.destinationDetail(),
+            destinationText = VoltNavRoutes.destinationText(),
             nowMs = System.currentTimeMillis(),
             assumingFull = VoltTripPrep.isAssumingFull(),
             departureNote = VoltVehicle.freshBattery()?.let { VoltBatteryUi.shortProvenance(ctx) },

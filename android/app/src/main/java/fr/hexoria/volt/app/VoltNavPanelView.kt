@@ -41,7 +41,7 @@ object VoltNavPanelView {
         }
         root.findViewById<View>(R.id.volt_nav_cmd_routes).setOnClickListener {
             toggle.run()
-            VoltNavRoutes.reopen()
+            VoltNavRoutes.reopen(paused = true)
         }
         VoltTesterMarks.bind(root.findViewById(R.id.volt_nav_cmd_mark)) { toggle.run() }
         root.findViewById<View>(R.id.volt_nav_cmd_search).setOnClickListener {

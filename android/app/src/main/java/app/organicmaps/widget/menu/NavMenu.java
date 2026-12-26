@@ -146,7 +146,7 @@ public class NavMenu implements DefaultLifecycleObserver
     bottomFrame.findViewById(R.id.volt_nav_cmd_voice).setOnClickListener(v -> onTtsClicked());
     Button stop = bottomFrame.findViewById(R.id.stop);
     stop.setOnClickListener(v -> onStopClicked());
-    UiUtils.updateRedButton(stop);
+    // Volt: the colours of Volt.Button.Stop; UiUtils.updateRedButton writes in white, unreadable on the night red.
 
     TtsPlayer.addStateChangedListener(mTtsStateListener);
     mActivity.getLifecycle().addObserver(this);

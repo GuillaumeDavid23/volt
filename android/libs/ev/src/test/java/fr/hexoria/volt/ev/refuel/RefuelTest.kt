@@ -243,4 +243,19 @@ class RefuelTest {
     }
 
     private fun price(eur: Double) = mapOf(FuelType.DIESEL to PumpPrice(eur, 0))
+
+    @Test
+    fun `a station already named stays while it can be used`() {
+        val both = listOf(onRoad, cheap)
+        assertEquals("cheap", RefuelAdvisor.choose(both, request, null)!!.stop.id)
+        assertEquals("road", RefuelAdvisor.choose(both, request, "road")!!.stop.id)
+        assertEquals("passed", "cheap", RefuelAdvisor.choose(listOf(cheap), request, "road")!!.stop.id)
+        assertEquals(
+            "closed",
+            "cheap",
+            RefuelAdvisor.choose(listOf(onRoad.copy(open = false), cheap), request, "road")!!.stop.id,
+        )
+        val urgent = request.copy(need = FuelNeed.BREAKDOWN)
+        assertEquals("near empty", "road", RefuelAdvisor.choose(both, urgent, "cheap")!!.stop.id)
+    }
 }

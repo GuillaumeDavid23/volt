@@ -12,6 +12,8 @@ import app.organicmaps.R
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.nav.NavDisplay
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.StopAhead
@@ -167,5 +169,20 @@ class VoltNavTripTest {
         again.cancel()
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, chosen.size)
+    }
+
+    private fun fuel(level: Double, provenance: Provenance, km: Int?) =
+        VoltNavTrip.fuel(context, Sourced(level, provenance), km)
+
+    /** A plug-in hybrid has two tanks: the fuel one was nowhere in the guidance (emulator, 26/12). */
+    @Test
+    fun theFuelLeftIsShownWithWhereItComesFrom() {
+        val shown = fuel(9.6, Provenance.ESTIMATED, 120)!!
+        assertEquals("10\u00A0l", shown.liters)
+        assertEquals("estimé · ≈ 120 km de carburant", shown.detail)
+        assertFalse(shown.low)
+        assertTrue(fuel(3.0, Provenance.MANUAL, 40)!!.low)
+        assertEquals("manuel", fuel(10.0, Provenance.MANUAL, null)!!.detail)
+        assertNull(fuel(10.0, Provenance.UNKNOWN, 120))
     }
 }

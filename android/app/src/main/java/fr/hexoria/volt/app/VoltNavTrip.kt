@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.annotation.VisibleForTesting
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkData
@@ -16,6 +17,9 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteProfileCache
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.TripEnergyOutlook
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.nav.NavDisplay
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.NextStop
@@ -67,7 +71,14 @@ object VoltNavTrip {
         val trioNote: String? = null,
         /** The step line shared with the notification and Android Auto: « Next charge: Lidl · 155 km · 15 % ». */
         val stepLine: String? = null,
-    )
+        /** What is left in the tank of a car with an engine, beside its battery if it has one. */
+        val fuel: Fuel? = null,
+    ) {
+        val hasEnergy: Boolean get() = energy != NavDisplay.EnergyLayout.NONE || fuel != null
+    }
+
+    /** « 10 l », then « manuel · ≈ 120 km de carburant »; [low] under the reserve kept when advising a refuel. */
+    data class Fuel(val liters: String, val detail: String, val low: Boolean)
 
     private val profile = RouteProfileCache()
     private var generation = 0
@@ -97,6 +108,31 @@ object VoltNavTrip {
         val driving = battery?.takeIf { VoltChargeStore.active(context) == null }
         val summary = summary(context, info, now)?.believable(driving?.socPercent) ?: return null
         return panel(context, summary, battery, destination(info, summary), destinationName())
+            .copy(fuel = VoltFuel.level(context)?.let { fuel(context, it, VoltFuel.rangeKm(context)) })
+    }
+
+    /** Null for a level that nobody can vouch for: nothing is shown rather than a doubtful one. */
+    @VisibleForTesting
+    internal fun fuel(context: Context, level: Sourced<Double>, rangeKm: Int?): Fuel? {
+        if (!level.provenance.usableInCalculations) return null
+        // The words of the battery line just above.
+        val origin = when (level.provenance) {
+            Provenance.MEASURED -> R.string.volt_nav_soc_measured
+            Provenance.MANUAL -> R.string.volt_nav_soc_manual
+            Provenance.SIMULATED -> R.string.volt_nav_soc_simulated
+            else -> R.string.volt_nav_soc_estimated
+        }
+        return Fuel(
+            context.getString(R.string.volt_nav_fuel_liters, level.value.roundToInt()),
+            listOfNotNull(
+                context.getString(origin),
+                rangeKm?.let {
+                    context.getString(R.string.volt_nav_fuel_range, it)
+                },
+            )
+                .joinToString(NavDisplay.SEPARATOR),
+            low = rangeKm != null && rangeKm <= TripEnergyOutlook.RESERVE_KM,
+        )
     }
 
     /** Wording of [summary]; separate from the route reads so it can be tested without the map engine. */
@@ -338,7 +374,7 @@ object VoltNavTrip {
     private fun percent(context: Context, soc: Double) =
         context.getString(R.string.volt_nav_soc_value, soc.roundToInt().coerceIn(0, MAX_PERCENT))
 
-    private fun sourceLabel(battery: BatteryState): Int = when (battery.origin) {
+    internal fun sourceLabel(battery: BatteryState): Int = when (battery.origin) {
         DataOrigin.SIMULATED -> R.string.volt_nav_soc_simulated
         DataOrigin.MANUAL -> R.string.volt_nav_soc_manual
         DataOrigin.ESTIMATED -> R.string.volt_nav_soc_estimated

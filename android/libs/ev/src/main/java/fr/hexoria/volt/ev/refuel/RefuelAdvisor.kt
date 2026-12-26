@@ -159,6 +159,17 @@ object RefuelAdvisor {
     @JvmStatic
     fun choose(stops: List<FuelStop>, r: Request): RefuelChoice? = rank(stops, r).firstOrNull()
 
+    /**
+     * [choose], but [keep] stays the answer while the car can use it: a station already named to the driver does not
+     * change for a few cents from one screen or one search to the next. Not when the tank may run dry.
+     */
+    @JvmStatic
+    fun choose(stops: List<FuelStop>, r: Request, keep: String?): RefuelChoice? {
+        val ranked = rank(stops, r)
+        val kept = if (r.need == FuelNeed.BREAKDOWN) null else ranked.firstOrNull { it.stop.id == keep }
+        return kept ?: ranked.firstOrNull()
+    }
+
     /** Every station the car can use, best first by [by]. */
     @JvmStatic
     @JvmOverloads

@@ -20,10 +20,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "fr-rFR-w915dp-h412dp-land-xhdpi")
 class VoltNavPanelLandscapeTest {
-    private fun panel(expanded: Boolean): AppCompatActivity {
+    private fun panel(expanded: Boolean, fill: (View) -> Unit = { VoltNavScenes.fillRoyan(it) }): AppCompatActivity {
         val a = Robolectric.buildActivity(AppCompatActivity::class.java)
             .apply { get().setTheme(R.style.MwmTheme) }.setup().get()
-        VoltNavScenes.nav(a, expanded) { VoltNavScenes.fillRoyan(it) }
+        VoltNavScenes.nav(a, expanded, fill)
         return a
     }
 
@@ -55,5 +55,21 @@ class VoltNavPanelLandscapeTest {
     @Test
     fun foldedTheHeaderKeepsItsThreeLevels() {
         assertTrue(panel(expanded = false).shown(R.id.volt_nav_energy_trio))
+    }
+
+    /** The tank is in the folded panel or with the commands: always one of them, never both, battery or not. */
+    @Test
+    fun theFuelLeftAlwaysHasItsPlace() {
+        for (scale in listOf(1f, 2f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            for (battery in listOf(true, false)) {
+                for (open in listOf(true, false)) {
+                    val a = panel(open) { VoltNavScenes.fillPlugIn(it, battery) }
+                    val header = a.findViewById<View>(R.id.volt_nav_fuel).visibility == View.VISIBLE
+                    val commands = a.findViewById<View>(R.id.volt_nav_fuel_open).visibility == View.VISIBLE
+                    assertTrue("$scale $battery $open", header != commands)
+                }
+            }
+        }
     }
 }

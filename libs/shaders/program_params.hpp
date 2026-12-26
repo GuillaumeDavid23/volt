@@ -111,6 +111,7 @@ struct ALIGNMENT RouteProgramParams
   glsl::vec4 m_outlineColor;
   glsl::vec4 m_fakeColor;
   glsl::vec4 m_fakeOutlineColor;
+  glsl::vec4 m_forkParams = glsl::vec4(0.0f, 0.0f, 0.0f, 0.0f);
   glsl::vec2 m_fakeBorders;
   glsl::vec2 m_pattern;
   glsl::vec2 m_angleCosSin;

@@ -17,6 +17,7 @@ enum VertexType
   Line,
   DashedLine,
   Route,
+  RouteArrow,
   RouteMarker,
   ColoredSymbol,
   TerrainShade,
@@ -168,14 +169,31 @@ dp::BindingInfo DashedLineBindingInit()
 dp::BindingInfo RouteBindingInit()
 {
   static_assert(sizeof(RouteVertex) == sizeof(RouteVertex::TPosition) + sizeof(RouteVertex::TNormal) +
-                                           sizeof(RouteVertex::TLength) + sizeof(RouteVertex::TColor),
+                                           sizeof(RouteVertex::TLength) + sizeof(RouteVertex::TColor) +
+                                           sizeof(RouteVertex::TShift),
                 "");
 
-  dp::BindingFiller<RouteVertex> filler(4);
+  dp::BindingFiller<RouteVertex> filler(5);
   filler.FillDecl<RouteVertex::TPosition>("a_position");
   filler.FillDecl<RouteVertex::TNormal>("a_normal");
   filler.FillDecl<RouteVertex::TLength>("a_length");
   filler.FillDecl<RouteVertex::TColor>("a_color");
+  filler.FillDecl<RouteVertex::TShift>("a_shift");
+
+  return filler.m_info;
+}
+
+dp::BindingInfo RouteArrowBindingInit()
+{
+  static_assert(sizeof(RouteArrowVertex) == sizeof(RouteArrowVertex::TPosition3d) + sizeof(RouteArrowVertex::TNormal) +
+                                                sizeof(RouteArrowVertex::TTexCoord) + sizeof(RouteArrowVertex::TShift),
+                "");
+
+  dp::BindingFiller<RouteArrowVertex> filler(4);
+  filler.FillDecl<RouteArrowVertex::TPosition3d>("a_position");
+  filler.FillDecl<RouteArrowVertex::TNormal>("a_normal");
+  filler.FillDecl<RouteArrowVertex::TTexCoord>("a_colorTexCoords");
+  filler.FillDecl<RouteArrowVertex::TShift>("a_shift");
 
   return filler.m_info;
 }
@@ -232,6 +250,7 @@ TInitFunction g_initFunctions[TypeCount] = {&AreaBindingInit,
                                             &LineBindingInit,
                                             &DashedLineBindingInit,
                                             &RouteBindingInit,
+                                            &RouteArrowBindingInit,
                                             &RouteMarkerBindingInit,
                                             &ColoredSymbolBindingInit,
                                             &TerrainShadeBindingInit};
@@ -369,16 +388,30 @@ dp::BindingInfo const & DashedLineVertex::GetBindingInfo()
 }
 
 RouteVertex::RouteVertex(TPosition const & position, TNormal const & normal, TLength const & length,
-                         TColor const & color)
+                         TColor const & color, TShift const & shift)
   : m_position(position)
   , m_normal(normal)
   , m_length(length)
   , m_color(color)
+  , m_shift(shift)
 {}
 
 dp::BindingInfo const & RouteVertex::GetBindingInfo()
 {
   return GetBinding(Route);
+}
+
+RouteArrowVertex::RouteArrowVertex(TPosition3d const & position, TNormal const & normal,
+                                   TTexCoord const & colorTexCoord, TShift const & shift)
+  : m_position(position)
+  , m_normal(normal)
+  , m_colorTexCoord(colorTexCoord)
+  , m_shift(shift)
+{}
+
+dp::BindingInfo const & RouteArrowVertex::GetBindingInfo()
+{
+  return GetBinding(RouteArrow);
 }
 
 RouteMarkerVertex::RouteMarkerVertex(TPosition const & position, TNormal const & normal, TColor const & color)

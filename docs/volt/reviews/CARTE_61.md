@@ -145,6 +145,22 @@ captures sur PC seulement, à rejouer :
 - **Un nom revenait sous le zoom au passage en nuit** : l'app effaçait la place des boutons pendant que l'écran se recrée.
   Elle la garde. Cause probable : sur PC, le moteur dessine bien le nom pendant ce temps, puis le retire.
 
+## Sorties et fourches (26/12)
+
+Une sortie quitte souvent la route à 2 ou 3 degrés : le tracé glissait dessus et rien ne montrait l'endroit ni le côté. Le
+tracé fait maintenant un pas net du côté de la sortie, puis revient sur son axe en 200 m environ, ou avant la manœuvre
+suivante. La flèche de manœuvre et la place sans nom de rue suivent ce pas.
+
+- Marqués : sorties et virages légers du moteur, sous 35 degrés. Jamais un virage normal, un rond-point, ni une fourche à
+  moins de 60 m environ de la manœuvre suivante.
+- Seulement en guidage et de près : tracé droit en préparation et en vue d'ensemble. Le pas s'efface entre 50 et 10 m
+  avant la sortie, la voiture reste donc sur le tracé.
+- C'est une mise en valeur au vrai point de sortie, pas la voie exacte à prendre.
+
+Contrôlé sur PC en OpenGL : tests C++, six vraies sorties de jour, une de nuit, le passage de la voiture sur une sortie et
+un départ en ville. Shaders de Vulkan refaits mais jamais exécutés, Metal jamais compilé. À voir sur émulateur, téléphone
+et en voiture.
+
 ## Reste à faire
 
 - Passage en nuit pendant le guidage : 0,16 s d'image noire vue sur émulateur (0,6 s à l'origine), avant la carte de jour

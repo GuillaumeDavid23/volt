@@ -235,10 +235,16 @@ float GetCurrentHalfWidth(df::RouteRenderer::SubrouteInfo const & subrouteInfo)
 
   return std::min(subrouteInfo.m_baseHalfWidth, subrouteInfo.m_subroute->m_maxPixelWidth * 0.5f);
 }
+
+void SetForkFading(ForkFading const & fading, gpu::RouteProgramParams & params)
+{
+  params.m_forkParams = glsl::vec4(fading.m_strength, fading.m_start, fading.m_factor, 0.0f);
+}
 }  // namespace
 
 std::vector<m2::RectF> GetArrowPixelRects(m2::PolylineD const & polyline, std::vector<ArrowBorders> const & borders,
-                                          float halfWidth, ScreenBase const & screen)
+                                          float halfWidth, ScreenBase const & screen,
+                                          std::vector<RouteFork> const & forks, ForkFading const & fading)
 {
   std::vector<m2::RectF> rects;
   if (halfWidth <= 0.0f || polyline.GetSize() < 2)
@@ -258,7 +264,10 @@ std::vector<m2::RectF> GetArrowPixelRects(m2::PolylineD const & polyline, std::v
     double const end = arrow.m_endDistance + head;
     for (double distance = arrow.m_startDistance - tail; distance <= end; distance += step)
     {
-      m2::PointD pixel = screen.GtoP(pointByDist.GetPointByDistance(distance) + wrap);
+      m2::PointD point = pointByDist.GetPointByDistance(distance);
+      if (double const side = GetForkSide(forks, distance, fading); side != 0.0)
+        point += (pointByDist.GetPointByDistance(distance + step) - point).Normalize().Ort() * (side * step);
+      m2::PointD pixel = screen.GtoP(point + wrap);
       auto halfSize = halfWidth;
       if (screen.isPerspective())
       {
@@ -365,7 +374,8 @@ std::vector<m2::RectF> RouteRenderer::GetArrowPixelRects(ScreenBase const & scre
     if (info.m_arrowBorders.empty() || m_hiddenSubroutes.contains(info.m_subrouteId))
       continue;
     auto const arrows =
-        df::GetArrowPixelRects(info.m_subroute->m_polyline, info.m_arrowBorders, GetCurrentHalfWidth(info), screen);
+        df::GetArrowPixelRects(info.m_subroute->m_polyline, info.m_arrowBorders, GetCurrentHalfWidth(info), screen,
+                               info.m_subroute->m_forks, GetFading(screen, info.m_subroute->m_baseDistance));
     rects.insert(rects.end(), arrows.begin(), arrows.end());
   }
   return rects;
@@ -522,6 +532,11 @@ dp::Color RouteRenderer::GetArrowMaskColor(RouteType routeType, double baseDista
   return dp::Color::Transparent();
 }
 
+ForkFading RouteRenderer::GetFading(ScreenBase const & screen, double baseDistance) const
+{
+  return GetForkFading(m_followingEnabled, m_distanceFromBegin - baseDistance, GetZoomLevel(screen.GetScale()));
+}
+
 void RouteRenderer::RenderSubroute(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng,
                                    SubrouteInfo const & subrouteInfo, size_t subrouteDataIndex,
                                    ScreenBase const & screen, bool trafficShown, FrameValues const & frameValues)
@@ -560,6 +575,8 @@ void RouteRenderer::RenderSubroute(ref_ptr<dp::GraphicsContext> context, ref_ptr
   params.m_color = glsl::ToVec4(df::GetColorConstant(style.m_color));
   params.m_color.a *= subrouteInfo.m_subroute->m_alphaMul;
   params.m_routeParams = glsl::vec4(currentHalfWidth, screenHalfWidth, dist, trafficShown ? 1.0f : 0.0f);
+
+  SetForkFading(GetFading(screen, subrouteInfo.m_subroute->m_baseDistance), params);
 
   // Adjust line color depending on route type and subroute distance. After the first stop point
   // route color is adjusted according to RouteMaskCar, RouteMaskBicycle or RouteMaskPedestrian properties.
@@ -620,6 +637,7 @@ void RouteRenderer::RenderSubrouteArrows(ref_ptr<dp::GraphicsContext> context, r
   params.m_modelView = glsl::make_mat4(adjScreen.GetShapeModelView().m_data);
   auto const arrowHalfWidth = static_cast<float>(currentHalfWidth * kArrowHeightFactor);
   params.m_arrowHalfWidth = arrowHalfWidth;
+  SetForkFading(GetFading(screen, subrouteInfo.m_subroute->m_baseDistance), params);
 
   // Adjust arrow color depending on route type and subroute distance
   params.m_maskColor =

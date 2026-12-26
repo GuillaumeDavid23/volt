@@ -1,5 +1,7 @@
 package app.organicmaps.car.screens;
 
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
@@ -20,6 +22,7 @@ import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.car.screens.settings.SettingsScreen;
 import app.organicmaps.car.util.SuggestionsHelpers;
 import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.car.util.VoltCarIcons;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
@@ -31,6 +34,11 @@ import fr.hexoria.volt.ev.places.ShortcutKind;
 
 public class MapScreen extends BaseMapScreen
 {
+  private final Handler mHandler = new Handler(Looper.getMainLooper());
+  // Volt: what to open once the host shows this screen again, see VoltCarSteps.
+  @Nullable
+  private Runnable mOnceShown;
+
   public MapScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                    @NonNull Renderer surfaceRenderer)
   {
@@ -42,12 +50,28 @@ public class MapScreen extends BaseMapScreen
   protected Template onGetTemplateImpl()
   {
     SuggestionsHelpers.updateSuggestions(getCarContext());
+    if (mOnceShown != null)
+      mHandler.post(this::openNext);
 
     final MapWithContentTemplate.Builder builder = new MapWithContentTemplate.Builder();
     builder.setMapController(UiHelpers.createMapController(getCarContext(), getSurfaceRenderer(), getLocationHelper()));
     builder.setActionStrip(createActionStrip());
     builder.setContentTemplate(createGridTemplate());
     return builder.build();
+  }
+
+  void runOnceShown(@NonNull Runnable open)
+  {
+    mOnceShown = open;
+  }
+
+  private void openNext()
+  {
+    final Runnable open = mOnceShown;
+    mOnceShown = null;
+    // Another screen may have been opened meanwhile.
+    if (open != null && getScreenManager().getTop() == this)
+      open.run();
   }
 
   @NonNull
@@ -115,12 +139,9 @@ public class MapScreen extends BaseMapScreen
   @NonNull
   private Item createSearchItem()
   {
-    final CarIcon iconSearch =
-        new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_search)).build();
-
     final GridItem.Builder builder = new GridItem.Builder();
     builder.setTitle(getCarContext().getString(R.string.search));
-    builder.setImage(iconSearch);
+    VoltCarIcons.setTile(builder, getCarContext(), R.drawable.ic_volt_tile_search);
     builder.setOnClickListener(this::openSearch);
     return builder.build();
   }
@@ -128,11 +149,8 @@ public class MapScreen extends BaseMapScreen
   @NonNull
   private Item createCategoriesItem()
   {
-    final CarIcon iconCategories =
-        new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_address)).build();
-
     final GridItem.Builder builder = new GridItem.Builder();
-    builder.setImage(iconCategories);
+    VoltCarIcons.setTile(builder, getCarContext(), R.drawable.ic_volt_tile_categories);
     builder.setTitle(getCarContext().getString(R.string.categories));
     builder.setOnClickListener(this::openCategories);
     return builder.build();
@@ -141,11 +159,8 @@ public class MapScreen extends BaseMapScreen
   @NonNull
   private Item createBookmarksItem()
   {
-    final CarIcon iconBookmarks =
-        new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_bookmarks_and_tracks)).build();
-
     final GridItem.Builder builder = new GridItem.Builder();
-    builder.setImage(iconBookmarks);
+    VoltCarIcons.setTile(builder, getCarContext(), R.drawable.ic_volt_tile_bookmarks);
     builder.setTitle(getCarContext().getString(R.string.bookmarks));
     builder.setOnClickListener(this::openBookmarks);
     return builder.build();
@@ -154,11 +169,8 @@ public class MapScreen extends BaseMapScreen
   @NonNull
   private Item createSettingsItem()
   {
-    final CarIcon iconSettings =
-        new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_settings)).build();
-
     final GridItem.Builder builder = new GridItem.Builder();
-    builder.setImage(iconSettings);
+    VoltCarIcons.setTile(builder, getCarContext(), R.drawable.ic_volt_tile_settings);
     builder.setTitle(getCarContext().getString(R.string.settings));
     builder.setOnClickListener(this::openSettings);
     return builder.build();

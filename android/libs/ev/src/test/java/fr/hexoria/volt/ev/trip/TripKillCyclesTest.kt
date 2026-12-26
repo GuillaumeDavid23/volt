@@ -29,8 +29,7 @@ import org.junit.Test
  * is thrown away at each kill. Organic Maps' route points follow its real rules ([FakeOrganicMaps]): loading them
  * consumes the file, and its save on pause deletes it in planning before the route is built. Each scenario goes
  * through [CYCLES] consecutive deaths and checks, every time, the stops, the replaced and excluded chargers, the
- * vehicle and its charging choices, the battery level and its age, and that the guidance never starts by itself
- * except after a death during the guidance.
+ * vehicle and its charging choices, the battery level and its age, and that the guidance never starts by itself.
  */
 class TripKillCyclesTest {
     private val t0 = 1_800_000_000_000L
@@ -91,7 +90,7 @@ class TripKillCyclesTest {
         }
 
         // RoutingManager::LoadRoutePoints reads AND deletes the file, then the route is built in planning.
-        override fun restore(): Pair<Double, Double>? {
+        override fun restore(): RestoredRoute? {
             val saved = disk.omPoints ?: return null
             if (marks.isNotEmpty()) return null
             disk.omPoints = null
@@ -100,7 +99,8 @@ class TripKillCyclesTest {
             marks = saved
             planning = true
             built = false
-            return marks.last().let { it.lat to it.lon }
+            val stops = marks.filter { it.type == Mark.Type.STOP }.map { it.lat to it.lon }
+            return RestoredRoute(marks.last().let { it.lat to it.lon }, stops)
         }
 
         override fun delete() {
@@ -129,7 +129,6 @@ class TripKillCyclesTest {
         var pinned = listOf<String>()
         var excluded = listOf<String>()
         var chargingScreen = false
-        var startWhenReady = false
         var card: StartupAction.Offer? = null
         var cardLevel: ResumeLevel? = null
         var cardHold: ResumeLevelHold? = null
@@ -149,6 +148,7 @@ class TripKillCyclesTest {
                     validUntilMs = until.toLongOrNull(),
                 )
             }
+            if (typed?.usableAt(now) == true) return typed
             val id = garage().selectedId ?: return typed
             val estimate = ManualLevels.decode(disk.manualLevels).estimateAfterRestart(id, typed, now)
             return estimate ?: typed
@@ -193,7 +193,6 @@ class TripKillCyclesTest {
             plan.selectVehicleId?.let { disk.garage = GarageFile.toJson(g.select(it)) }
             restoreAutoStops(s)
             keepChoices(s)
-            startWhenReady = plan.startGuidance
             val resumed = keeper.resume(s, now) { rebuildFrom(it) }
             chargingScreen = resumed.charging && ChargeSessions.belongsTo(disk.session, resumed)
             return plan
@@ -245,11 +244,7 @@ class TripKillCyclesTest {
         /** The router answers. */
         fun routeBuilt() {
             om.built = true
-            keeper.routeBuilt(om.state, om.marks.last().let { it.lat to it.lon })
-            if (startWhenReady) {
-                startWhenReady = false
-                startGuidance()
-            }
+            keeper.routeBuilt(om.state, om.marks.last().let { it.lat to it.lon }, stops())
         }
 
         fun startGuidance() {
@@ -265,6 +260,10 @@ class TripKillCyclesTest {
             keeper.record(current(last.status).copy(charging = last.charging, guiding = om.navigating), now)
         }
 
+        private fun stops() = om.marks.filter { it.type == Mark.Type.STOP }.map {
+            SavedStop(it.lat, it.lon, it.title, autoStops[it.lat to it.lon], it.passed)
+        }
+
         fun current(status: TripSnapshot.Status): TripSnapshot {
             val finish = om.marks.last()
             val g = garage()
@@ -272,9 +271,7 @@ class TripKillCyclesTest {
             return TripSnapshot(
                 status = status,
                 destination = SavedStop(finish.lat, finish.lon, finish.title),
-                stops = om.marks.filter { it.type == Mark.Type.STOP }.map {
-                    SavedStop(it.lat, it.lon, it.title, autoStops[it.lat to it.lon], it.passed)
-                },
+                stops = stops(),
                 vehicleId = g.selectedId,
                 routing = "car",
                 lastLat = 48.0,
@@ -293,7 +290,7 @@ class TripKillCyclesTest {
         }
 
         fun stopGuidance(keep: Boolean = false, nearCharger: Boolean = false) {
-            if (keep) keeper.keepRoute()
+            if (keep) keeper.keepRoute(stops())
             om.navigating = false
             if (keep) {
                 om.planning = true
@@ -383,7 +380,7 @@ class TripKillCyclesTest {
     private fun kill(p: Process, after: Long = 3 * minute) = Process(p.disk, p.now + after)
 
     @Test
-    fun fiveDeathsWhileGuidingResumeTheGuidanceEachTime() {
+    fun fiveDeathsWhileGuidingBringTheTripBackEachTime() {
         var p = guidedTrip()
         val tripId = TripSnapshot.parse(p.disk.snapshot!!)!!.tripId
         assertNotNull(tripId)
@@ -396,14 +393,14 @@ class TripKillCyclesTest {
             val action = p.startup()
             assertTrue("cycle $cycle: $action", action is StartupAction.Offer)
             assertTripKept(p.card!!.snapshot, tripId)
-            assertTrue(p.card!!.snapshot.guiding)
-            val plan = p.tapResume()
-            assertTrue(plan.startGuidance)
+            p.tapResume()
             assertFalse(p.om.navigating)
             // A death before the rebuild loses nothing either.
             assertNotNull("cycle $cycle", p.disk.omPoints)
             p.routeBuilt()
-            assertTrue(p.om.navigating)
+            // Only the driver starts it, on the plan shown.
+            assertFalse(p.om.navigating)
+            p.startGuidance()
             assertPrefsKept(p.disk)
             assertTripKept(TripSnapshot.parse(p.disk.snapshot!!)!!, tripId)
         }
@@ -425,8 +422,7 @@ class TripKillCyclesTest {
             assertTrue(s.charging)
             assertTrue(ChargeSessions.belongsTo(p.disk.session, s))
             assertTripKept(s, tripId)
-            val plan = p.tapResume()
-            assertFalse(plan.startGuidance)
+            p.tapResume()
             assertTrue(p.chargingScreen)
             // The worst case of the campaign: Home before the rebuild ends (odd cycles), or after it.
             if (cycle % 2 == 1) p.routeBuilt()
@@ -500,6 +496,21 @@ class TripKillCyclesTest {
     }
 
     @Test
+    fun aResumedTripWhoseRouteWasNeverFoundIsOfferedAgain() {
+        var p = kill(guidedTrip())
+        p.startup()
+        p.tapResume()
+        assertFalse(p.keeper.planningClosed(keep = true))
+        assertFalse(p.keeper.tripRoute)
+        p.om.delete()
+        p = kill(p)
+        assertTrue(p.startup() is StartupAction.Offer)
+        // Given up on the card.
+        p.keeper.end()
+        assertEquals(StartupAction.Nothing, kill(p).startup())
+    }
+
+    @Test
     fun aStaleSessionNeverTurnsAKeptRouteIntoAChargeResume() {
         val sessionFromAmiens = OpenSession("trip-amiens")
         val royan = TripSnapshot.parse(guidedTrip().disk.snapshot!!)!!
@@ -547,7 +558,6 @@ class TripKillCyclesTest {
         p = kill(guidedTrip())
         p.startup()
         p.tapResume()
-        p.startWhenReady = false
         p.om.marks = listOf(royanMarks.first(), Mark(50.63, 3.06, "Lille", Mark.Type.FINISH, false))
         p.routeBuilt()
         assertNull(p.disk.snapshot)
@@ -571,7 +581,7 @@ class TripKillCyclesTest {
             val s = p.card!!.snapshot
             assertEquals(listOf("IZIVIA-MAZE", "TOTAL-NIORT"), s.pinnedIds)
             assertEquals(listOf("IONITY-LONGUE", "IZIVIA-MAZE-2"), s.excludedIds)
-            assertTrue(p.tapResume().startGuidance)
+            p.tapResume()
             assertEquals(s.pinnedIds, p.pinned)
             p.routeBuilt()
             p.save()
@@ -664,7 +674,8 @@ class TripKillCyclesTest {
                 assertTrue("cycle $cycle, $step: $action", action is StartupAction.Offer)
                 assertTripKept(p.card!!.snapshot, tripId)
                 assertTrue(p.card!!.snapshot.charging)
-                assertFalse(p.tapResume().startGuidance)
+                p.tapResume()
+                assertFalse(p.om.navigating)
                 assertTrue(p.chargingScreen)
                 assertEquals(setOf("IZIVIA-MAZE"), p.driverChoices.pinned)
                 assertEquals(listOf("Chez Paul", "⚡ Maze", "Royan"), p.om.marks.drop(1).map { it.title })

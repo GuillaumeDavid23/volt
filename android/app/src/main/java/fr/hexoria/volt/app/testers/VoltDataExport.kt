@@ -16,12 +16,18 @@ import java.util.zip.ZipOutputStream
 
 /** Everything the servers hold about this user, in one file handed to the app they choose. */
 object VoltDataExport {
-    fun share(fragment: Fragment) {
+    /** [file], or why there is none. */
+    internal class Copy(val file: File?, val reply: TesterReply)
+
+    /** [failed]: the access may have ended, the screen has to say it. Main thread. */
+    fun share(fragment: Fragment, failed: () -> Unit) {
         val app = fragment.requireContext().applicationContext
-        VoltTesters.background({ zip(app) }) { zip ->
+        VoltTesters.background({ zip(app) }) { copy ->
+            val zip = copy.file
             val a = fragment.activity ?: return@background
             if (zip == null) {
-                Toast.makeText(a, R.string.volt_testers_failed, Toast.LENGTH_LONG).show()
+                Toast.makeText(a, VoltTesters.failure(app, copy.reply), Toast.LENGTH_LONG).show()
+                failed()
                 return@background
             }
             val uri = FileProvider.getUriForFile(a, a.packageName + ".provider", zip)
@@ -31,12 +37,13 @@ object VoltDataExport {
         }
     }
 
-    /** Both servers' records, or null: half of someone's data would look like all of it. */
+    /** Both servers' records, or none: half of someone's data would look like all of it. */
     @Suppress("SwallowedException")
-    private fun zip(app: Context): File? = try {
-        val account = VoltTesters.call(app) { login, key -> export(login, key) } as? TesterReply.Ok
+    internal fun zip(app: Context): Copy = try {
+        val reply = VoltTesters.call(app) { login, key -> export(login, key) }
+        val account = reply as? TesterReply.Ok
         val t = TelemetryPrefs(app)
-        val zip = File(app.cacheDir, "voltnav-mes-donnees.zip")
+        val zip = file(app)
         val complete = account != null && ZipOutputStream(zip.outputStream().buffered()).use { out ->
             out.putNextEntry(ZipEntry("programme.json"))
             out.write(account.text.toByteArray())
@@ -44,8 +51,17 @@ object VoltDataExport {
             out.putNextEntry(ZipEntry("telemetrie.ndjson"))
             t.deviceToken.isEmpty() || TelemetryHttp.export(t.serverUrl, t.deviceToken, out)
         }
-        zip.takeIf { complete }
+        if (!complete) forget(app)
+        Copy(zip.takeIf { complete }, if (account == null) reply else TesterReply.Unreachable)
     } catch (e: IOException) {
-        null
+        forget(app)
+        Copy(null, TesterReply.Unreachable)
+    }
+
+    private fun file(app: Context) = File(app.cacheDir, "voltnav-mes-donnees.zip")
+
+    /** The copy goes with the data: nothing of the user stays on the phone after a deletion. */
+    internal fun forget(app: Context) {
+        file(app).delete()
     }
 }

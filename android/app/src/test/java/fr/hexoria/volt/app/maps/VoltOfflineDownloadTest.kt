@@ -2,26 +2,36 @@ package fr.hexoria.volt.app.maps
 
 import android.content.Context
 import android.location.Location
+import android.net.ConnectivityManager
+import android.net.NetworkInfo
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ContextThemeWrapper
+import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.routing.ResultCodes
+import app.organicmaps.sdk.routing.RouteMarkData
+import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.search.PlacesPacks
 import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.places.VoltPlacesStore
-import fr.hexoria.volt.app.testers.VoltTesterWelcome
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdates
+import fr.hexoria.volt.ev.packs.MapPart
 import fr.hexoria.volt.ev.packs.OfflineStatus
 import fr.hexoria.volt.ev.packs.SearchPart
 import fr.hexoria.volt.ev.testers.TesterReply
@@ -42,15 +52,20 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.MockedStatic
 import org.mockito.Mockito.atLeastOnce
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -59,10 +74,17 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowNetwork
+import org.robolectric.shadows.ShadowNetworkInfo
 
 private const val SOMME = "France_Picardy_Somme"
 private const val OISE = "France_Picardy_Oise"
+private const val NORD = "France_Nord-Pas-de-Calais_Pas-de-Calais"
 private const val BASE = "http://10.0.2.2:8788"
+private const val BRUGES = "Belgium_West Flanders"
+private val BELGIUM = """{"country": "BE", "mwm_roots": ["Belgium"], "url": "$BASE/be.json",
+    "sha256": "${"0".repeat(64)}", "size": 10},"""
 
 /** Maps and search files as one download, with a fake core and a fake server: no native code, no network. */
 @RunWith(RobolectricTestRunner::class)
@@ -73,6 +95,7 @@ private const val BASE = "http://10.0.2.2:8788"
     instrumentedPackages = ["app.organicmaps.sdk"],
     shadows = [VoltOfflineDownloadTest.Regions::class],
 )
+@Suppress("LargeClass") // One fake phone and server for every scenario.
 class VoltOfflineDownloadTest {
     private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
     private val mocks = mutableListOf<MockedStatic<*>>()
@@ -81,10 +104,18 @@ class VoltOfflineDownloadTest {
 
     /** The native storage, reduced to what the download asks it. */
     private class Phone {
-        val status = mutableMapOf(SOMME to CountryItem.STATUS_DOWNLOADABLE, OISE to CountryItem.STATUS_DOWNLOADABLE)
-        val left = mutableMapOf(SOMME to 1000L, OISE to 500L)
+        val status = listOf(SOMME, OISE, NORD).associateWith { CountryItem.STATUS_DOWNLOADABLE }.toMutableMap()
+        val left = mutableMapOf(SOMME to 1000L, OISE to 500L, NORD to 800L)
         val observers = mutableListOf<MapManager.StorageCallback>()
         val asked = mutableListOf<String>()
+        var outside = emptyArray<String>()
+
+        /** Stops one map; like the core, the queue then gives its turn to the next one. */
+        fun stop(id: String) {
+            set(id, CountryItem.STATUS_DOWNLOADABLE)
+            status.entries.firstOrNull { it.value == CountryItem.STATUS_ENQUEUED }
+                ?.let { set(it.key, CountryItem.STATUS_PROGRESS) }
+        }
 
         fun set(id: String, to: Int, error: Int = CountryItem.ERROR_NONE) {
             status[id] = to
@@ -110,6 +141,9 @@ class VoltOfflineDownloadTest {
         /** Another pack of the same region, which always fails. */
         var brokenToo = false
 
+        /** A second country, whose list is not the one the catalog tells. */
+        var badCountry = false
+
         /** The connection drops after this many bytes of the pack. */
         var cutAt: Int? = null
         val ranges = mutableListOf<String?>()
@@ -129,7 +163,7 @@ class VoltOfflineDownloadTest {
             ${if (brokenToo) file("places", "broken.gz") + "," else ""}
             ${file("addresses", "addresses.gz")}]}""".toByteArray()
         private val catalog get() = """{"schema": 2, "issued_at": "2026-12-21T09:00:00Z",
-            "packs": [{"country": "FR", "mwm_roots": ["France"], "url": "$BASE/manifest.json",
+            "packs": [${if (badCountry) BELGIUM else ""}{"country": "FR", "mwm_roots": ["France"], "url": "$BASE/manifest.json",
                        "sha256": "${sha(manifest)}", "size": ${manifest.size}}]}""".toByteArray()
 
         fun open(url: String): HttpURLConnection = object : HttpURLConnection(URL(url)) {
@@ -176,8 +210,22 @@ class VoltOfflineDownloadTest {
 
     private lateinit var maps: File
 
+    /** The network in use, told as Android does when it changes. */
+    @Suppress("DEPRECATION")
+    private fun network(type: Int) {
+        val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
+        manager.setActiveNetworkInfo(
+            ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, type, 0, true, true),
+        )
+        SystemClock.sleep(2000)
+        manager.networkCallbacks.toList().forEach { it.onAvailable(ShadowNetwork.newInstance(type)) }
+        idle()
+    }
+
     @Before
     fun start() {
+        // The local server is neither https nor signed: a build for Google Play refuses it, as it must.
+        assumeTrue(BuildConfig.DEBUG)
         maps = File(app.filesDir, "maps").apply { mkdirs() }
         mockStatic(Framework::class.java).also { mocks += it }
             .`when`<String> { Framework.nativeGetWritableDir() }.thenReturn(maps.path)
@@ -186,6 +234,8 @@ class VoltOfflineDownloadTest {
                 listOf("FR-80", "1", "2026-12-18", "BAN", call.getArgument<String>(0), "addresses")
                     .joinToString(PlacesPacks.FIELD_SEPARATOR)
             }
+        ConnectionState.INSTANCE.initialize(app)
+        network(ConnectivityManager.TYPE_WIFI)
         mockCore()
         VoltDataManager.worker = java.util.concurrent.Executor { it.run() }
         VoltDataManager.openConnection = server::open
@@ -209,7 +259,10 @@ class VoltOfflineDownloadTest {
         core.`when`<Long> { MapManager.nativeGetRemainingDownloadSize(any(), anyBoolean()) }
             .thenAnswer { call -> ids(call.getArgument(0)).sumOf { phone.left.getValue(it) } }
         core.`when`<Unit> { MapManager.nativeGetAttributes(any()) }.thenAnswer { call ->
-            call.getArgument<CountryItem>(0).run { status = phone.status.getValue(id) }
+            call.getArgument<CountryItem>(0).run {
+                status = phone.status.getValue(id)
+                name = id
+            }
         }
         core.`when`<Boolean> { MapManager.isDownloading() }.thenReturn(true)
         core.`when`<Unit> { MapManager.startDownload(any(), anyBoolean()) }.thenAnswer { call ->
@@ -220,13 +273,16 @@ class VoltOfflineDownloadTest {
         }
         core.`when`<String> { MapManager.nativeGetName(anyString()) }
             .thenAnswer { it.getArgument<String>(0).substringAfterLast('_') }
+        core.`when`<Array<String>> { MapManager.nativeGetNamesOutsideTheList() }.thenAnswer { phone.outside }
         for (stop in listOf({ MapManager.nativePause(anyString()) }, { MapManager.cancel(anyString()) })) {
-            core.`when`<Unit> { stop() }.thenAnswer { phone.set(it.getArgument(0), CountryItem.STATUS_DOWNLOADABLE) }
+            core.`when`<Unit> { stop() }.thenAnswer { phone.stop(it.getArgument(0)) }
         }
     }
 
     @After
     fun stop() {
+        if (mocks.isEmpty()) return // not run
+        VoltMapsDownload.resetForTests()
         VoltOfflineDownload.resetForTests()
         VoltDataManager.resetForTests()
         mocks.forEach { it.close() }
@@ -307,6 +363,30 @@ class VoltOfflineDownloadTest {
         assertEquals(OfflineStatus.READY, view?.status)
     }
 
+    /** A Belgian map of the Alpha 5 under the France-only list: named and explained, never silently stale. */
+    @Test
+    @Config(qualifiers = "fr-rFR")
+    fun aMapOutsideTheListIsExplained() {
+        fun outside(vararg names: String): View {
+            phone.outside = arrayOf(*names)
+            val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+            a.get().setTheme(R.style.MwmTheme)
+            val screen = VoltNearbyMapsFragment()
+            a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
+            return screen.requireView().findViewById(R.id.volt_nearby_outside)
+        }
+
+        fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
+        assertEquals(View.GONE, outside().visibility)
+        val one = outside("Hainaut")
+        assertEquals(View.VISIBLE, one.visibility)
+        assertEquals("Hainaut", one.text(R.id.volt_nearby_outside_names))
+        assertTrue(one.text(R.id.volt_nearby_outside_detail).startsWith("Cette carte n’est plus proposée"))
+        val two = outside("Hainaut", "Anvers")
+        assertEquals("Anvers, Hainaut", two.text(R.id.volt_nearby_outside_names))
+        assertTrue(two.text(R.id.volt_nearby_outside_detail).startsWith("Ces cartes ne sont plus proposées"))
+    }
+
     /** Emulator, 23/12: the screen and the download asked each other for the catalog again, every second. */
     @Test
     fun aMissingSearchServerIsAskedLessAndLessWithTheScreenOpen() {
@@ -381,6 +461,43 @@ class VoltOfflineDownloadTest {
         assertEquals(OfflineStatus.MAPS_READY to SearchPart.UNREACHABLE, view?.status to view?.search)
     }
 
+    /** The plan was made on Wi-Fi; the Wi-Fi goes before the second file: it does not come over mobile data. */
+    @Test
+    fun withoutTheWifiTheNextPackWaits() {
+        val manager = shadowOf(app.getSystemService(ConnectivityManager::class.java))
+        fun network(type: Int) = manager.setActiveNetworkInfo(
+            ShadowNetworkInfo.newInstance(NetworkInfo.DetailedState.CONNECTED, type, 0, true, true),
+        )
+        VoltDataManager.setWifiOnly(app, true)
+        network(ConnectivityManager.TYPE_WIFI)
+        server.brokenToo = true
+        VoltDataManager.openConnection = { url ->
+            server.open(url).also { if (url.endsWith("broken.gz")) network(ConnectivityManager.TYPE_MOBILE) }
+        }
+        mapArrives(SOMME)
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertEquals(emptyList<String?>(), server.ranges)
+        assertEquals(SearchPart.WAITING_WIFI, VoltOfflineDownload.search(SOMME))
+        server.brokenToo = false
+        network(ConnectivityManager.TYPE_WIFI)
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertTrue(pack.exists())
+    }
+
+    @Test
+    fun aCountryThatCannotBeReadLeavesTheOthers() {
+        server.badCountry = true
+        File(maps, "261223").apply { mkdirs() }.resolve("$BRUGES.mwm").writeText("map")
+        mapArrives(SOMME)
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertTrue(pack.exists())
+        assertEquals(SearchPart.READY, VoltOfflineDownload.search(SOMME))
+        assertEquals("not « nothing there »", SearchPart.UNREACHABLE, VoltOfflineDownload.search(BRUGES))
+    }
+
     @Test
     fun aCutMapIsAskedAgainWithoutTheUser() {
         ask(SOMME)
@@ -390,6 +507,295 @@ class VoltOfflineDownloadTest {
         idle(31_000)
         assertEquals(listOf(SOMME), phone.asked)
         assertEquals(OfflineStatus.RUNNING, view?.status)
+    }
+
+    /** Asked for on Wi-Fi: the maps left do not go through on mobile data without the user. */
+    @Test
+    fun leavingTheWifiHoldsTheMapsUntilItIsBackOrTheUserAccepts() {
+        ask(SOMME, OISE)
+        phone.asked.clear()
+        network(ConnectivityManager.TYPE_MOBILE)
+        idle(20 * 60_000)
+        assertEquals(emptyList<String>(), phone.asked)
+        assertFalse(phone.status.values.any { it == CountryItem.STATUS_ENQUEUED || it == CountryItem.STATUS_PROGRESS })
+        assertEquals("both regions stay in the download", 2, view?.maps)
+        assertEquals(OfflineStatus.INTERRUPTED to true, view?.status to VoltOfflineDownload.waitingForWifi)
+        network(ConnectivityManager.TYPE_WIFI)
+        assertEquals(setOf(SOMME, OISE), phone.asked.toSet())
+        assertEquals(OfflineStatus.RUNNING to false, view?.status to VoltOfflineDownload.waitingForWifi)
+    }
+
+    /** Hours without Wi-Fi: the list of packs is not read again and again over mobile data. */
+    @Test
+    fun waitingForTheWifiAsksTheServerNothing() {
+        VoltDataManager.setWifiOnly(app, true)
+        network(ConnectivityManager.TYPE_WIFI)
+        ask(SOMME, OISE)
+        val asked = mutableListOf<String>()
+        VoltDataManager.openConnection = { url -> server.open(url).also { asked += url } }
+        network(ConnectivityManager.TYPE_MOBILE)
+        idle(60 * 60_000)
+        assertTrue(VoltOfflineDownload.waitingForWifi)
+        assertEquals(emptyList<String>(), asked)
+        network(ConnectivityManager.TYPE_WIFI)
+        assertTrue("the search files come with the Wi-Fi", asked.isNotEmpty())
+        assertTrue(pack.exists())
+    }
+
+    @Test
+    fun aStartOnMobileDataWaitsForTheUser() {
+        ask(SOMME)
+        network(ConnectivityManager.TYPE_MOBILE)
+        restart()
+        assertEquals(emptyList<String>(), phone.asked)
+        assertTrue(VoltOfflineDownload.waitingForWifi)
+        VoltOfflineDownload.resume() // the caller asked about mobile data
+        assertEquals(listOf(SOMME), phone.asked)
+        assertFalse(VoltOfflineDownload.waitingForWifi)
+    }
+
+    @Test
+    fun acceptedMobileDataGoesOnAlone() {
+        mocks[2].`when`<Boolean> { MapManager.nativeIsDownloadOn3gEnabled() }.thenReturn(true)
+        ask(SOMME)
+        network(ConnectivityManager.TYPE_MOBILE)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        phone.asked.clear()
+        idle(31_000)
+        assertEquals(listOf(SOMME), phone.asked)
+    }
+
+    private fun planning(): RoutingController {
+        val routing = mock(RoutingController::class.java)
+        mockStatic(RoutingController::class.java).also { mocks += it }
+            .`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
+        `when`(routing.isPlanning).thenReturn(true)
+        val end = RouteMarkData("", "", RouteMarkType.Finish, 0, true, false, false, 47.0, 5.0)
+        `when`(Framework.nativeGetRoutePoints()).thenReturn(arrayOf(end))
+        `when`(MapManager.getOverallProgressBytes(any())).thenReturn(longArrayOf(0, 1000))
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        return routing
+    }
+
+    private fun screen() = Robolectric.buildActivity(AppCompatActivity::class.java)
+        .apply { get().setTheme(R.style.MwmTheme) }.setup().get()
+
+    private fun sheet() = ShadowDialog.getLatestDialog()
+    private fun press(id: Int) = sheet().findViewById<View>(id)!!.performClick().also { idle() }
+    private fun said() = sheet().findViewById<TextView>(R.id.volt_maps_dl_progress)!!.text.toString()
+
+    /** The cut comes first, as a failure of the map, then the phone goes to mobile data. */
+    @Test
+    fun aMapOfATripCutWithTheWifiSaysItWaitsForIt() {
+        planning()
+        assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+        press(R.id.volt_maps_dl_main)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        assertEquals(app.getString(R.string.volt_maps_dl_failed), said())
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+        // The failure told late.
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+        network(ConnectivityManager.TYPE_WIFI)
+        assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        assertTrue("its progress, no longer the failure", said().contains("0 of 1"))
+    }
+
+    /** No other network: it fails, then goes on alone and no longer says it failed. */
+    @Test
+    fun aMapOfATripThatGoesOnAloneShowsItsProgress() {
+        planning()
+        assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+        press(R.id.volt_maps_dl_main)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        idle(31_000)
+        assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        assertTrue("its progress, no longer the failure", said().contains("0 of 1"))
+    }
+
+    /** The app is killed while the maps of the trip wait: the trip is saved, and its maps are not asked for again. */
+    @Test
+    fun aTripWaitingForItsMapsOutlivesTheApp() {
+        val routing = planning()
+        var saved = 0
+        val native = VoltTripResume.saveRoutePointsNow
+        VoltTripResume.saveRoutePointsNow = { saved++ }
+        try {
+            assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+            assertEquals("not accepted yet", 0, saved)
+            press(R.id.volt_maps_dl_main)
+            assertEquals(1, saved)
+            VoltTripResume.saveRoute()
+            assertEquals(2, saved)
+            verify(routing, never()).saveRoute() // it deletes the points until a route is built
+            network(ConnectivityManager.TYPE_MOBILE)
+            VoltMapsDownload.resetForTests()
+            restart()
+            assertTrue(VoltMapsDownload.showIfMapsMissing(screen(), ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+            assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+            network(ConnectivityManager.TYPE_WIFI)
+            assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+            phone.set(SOMME, CountryItem.STATUS_DONE)
+            idle()
+            verify(routing).checkAndBuildRoute()
+        } finally {
+            VoltTripResume.saveRoutePointsNow = native
+        }
+    }
+
+    /** The card and the sheet say what a cut map waits for: no error box over them. */
+    @Test
+    fun aCutMapOpensNoErrorBox() {
+        `when`(MapManager.isAutoRetryFailed()).thenReturn(true)
+        ask(SOMME)
+        fun failed(id: String) = MapManager.StorageCallbackData(
+            id,
+            CountryItem.STATUS_FAILED,
+            CountryItem.ERROR_NO_INTERNET,
+            true,
+        )
+        val screen = screen()
+        MapManagerHelper.showError(screen, failed(SOMME), null)
+        assertNull(ShadowDialog.getLatestDialog())
+        MapManagerHelper.showError(screen, failed(OISE), null)
+        assertTrue("nothing brings this one back", sheet().isShowing)
+        sheet().dismiss()
+    }
+
+    @Test
+    fun aStartThatWaitsForTheWifiReadsNothing() {
+        VoltDataManager.setWifiOnly(app, true)
+        ask(SOMME)
+        network(ConnectivityManager.TYPE_MOBILE)
+        val before = server.catalogReads
+        restart()
+        idle(60 * 60_000)
+        assertEquals(before, server.catalogReads)
+        network(ConnectivityManager.TYPE_WIFI)
+        assertTrue(server.catalogReads > before)
+    }
+
+    /** The maps of a trip, asked for on the Wi-Fi, its sheet closed: the driver is told once that they wait. */
+    @Test
+    fun theMapsOfATripWaitForTheWifiAndSaySo() {
+        val routing = planning()
+        val screen = screen()
+        assertTrue(VoltMapsDownload.showIfMapsMissing(screen, ResultCodes.NEED_MORE_MAPS, arrayOf(SOMME)))
+        press(R.id.volt_maps_dl_main)
+        press(R.id.volt_maps_dl_second)
+        assertFalse(sheet().isShowing)
+
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertEquals(CountryItem.STATUS_DOWNLOADABLE, phone.status[SOMME])
+        assertTrue(sheet().isShowing)
+        assertEquals(app.getString(R.string.volt_maps_dl_wifi), said())
+        press(R.id.volt_maps_dl_second)
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertFalse("told once", sheet().isShowing)
+
+        network(ConnectivityManager.TYPE_WIFI)
+        assertEquals(CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        network(ConnectivityManager.TYPE_MOBILE)
+        assertTrue("another wait is told again", sheet().isShowing)
+        `when`(MapManager.nativeIsDownloadOn3gEnabled()).thenReturn(true)
+        press(R.id.volt_maps_dl_main)
+        assertEquals("the driver accepted the mobile data", CountryItem.STATUS_ENQUEUED, phone.status[SOMME])
+        verify(routing, never()).checkAndBuildRoute()
+        phone.set(SOMME, CountryItem.STATUS_DONE)
+        idle()
+        assertFalse(sheet().isShowing)
+        verify(routing).checkAndBuildRoute()
+    }
+
+    /** No network brings a map the phone cannot write: said at once, tried again only by the user. */
+    @Test
+    fun aMapThatCannotBeWrittenIsNotALostConnection() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        assertEquals(MapPart.NOT_WRITTEN, view?.regions?.single()?.map)
+        assertEquals(true, view?.notWritten)
+        idle(20 * 60_000)
+        assertEquals(emptyList<String>(), phone.asked)
+        VoltOfflineDownload.resume()
+        assertEquals(listOf(SOMME), phone.asked)
+    }
+
+    /** Full while the map arrives: the storage is named, never the network. */
+    @Test
+    fun aFullPhoneIsNotALostConnection() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        assertEquals(MapPart.NO_SPACE, view?.regions?.single()?.map)
+        val card = VoltOfflineCard(ContextThemeWrapper(app, R.style.MwmTheme)).apply { show(view) }
+        fun said(id: Int) = card.findViewById<TextView>(id).text.toString()
+        assertEquals(app.getString(R.string.volt_offline_no_space, view!!.percent), said(R.id.volt_offline_title))
+        assertEquals(app.getString(R.string.volt_offline_region_map_space), said(R.id.volt_offline_region_state))
+        // The bubble on the map says the same.
+        fun why(error: Int) = VoltOfflineDownload.whyFailed(SOMME, error)
+        assertEquals(R.string.volt_offline_region_map_space, why(CountryItem.ERROR_UNKNOWN))
+        assertEquals(R.string.volt_offline_region_map_missing, why(CountryItem.ERROR_NO_INTERNET))
+        assertEquals(R.string.volt_offline_region_map_denied, why(CountryItem.ERROR_ACCESS_DENIED))
+        assertEquals(app.getString(R.string.volt_offline_retry), said(R.id.volt_offline_main))
+        idle(20 * 60_000)
+        assertEquals("nothing is downloaded again onto a full phone", emptyList<String>(), phone.asked)
+        VoltOfflineDownload.resume()
+        assertEquals(listOf(SOMME), phone.asked)
+    }
+
+    /** The user makes room: the map goes on without a press on « Try again ». */
+    @Test
+    fun aFullPhoneGoesOnOnceThereIsRoom() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        ask(SOMME)
+        phone.asked.clear()
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        idle(60_000)
+        assertEquals(emptyList<String>(), phone.asked)
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        idle(11_000)
+        assertEquals(listOf(SOMME), phone.asked)
+        idle(60_000)
+        assertEquals("asked for once", listOf(SOMME), phone.asked)
+    }
+
+    /**
+     * The core puts the map back in its queue by itself when the map surface is created again (seen on an
+     * emulator): the detailed search said « not enough storage » until « Resume » was pressed.
+     */
+    @Test
+    fun theSearchFollowsAMapThatWentOnAloneOnceThereIsRoom() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        VoltDataManager.freeBytes = { 0L }
+        ask(SOMME)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        assertEquals(SearchPart.NO_SPACE, view?.search)
+        val reads = server.catalogReads
+        phone.set(SOMME, CountryItem.STATUS_ENQUEUED)
+        phone.set(SOMME, CountryItem.STATUS_DONE)
+        idle(60_000)
+        assertEquals(SearchPart.NO_SPACE, view?.search)
+        assertEquals("a full phone asks the server nothing", reads, server.catalogReads)
+        VoltDataManager.freeBytes = { Long.MAX_VALUE }
+        idle(11_000)
+        assertEquals(OfflineStatus.READY, view?.status)
+        assertEquals(SearchPart.READY, view?.search)
+    }
+
+    @Test
+    fun aPausedDownloadStaysPausedWhenThereIsRoomAgain() {
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(false)
+        ask(SOMME)
+        phone.set(SOMME, CountryItem.STATUS_FAILED, CountryItem.ERROR_UNKNOWN)
+        VoltOfflineDownload.pause()
+        phone.asked.clear()
+        `when`(MapManager.nativeHasSpaceToDownloadAmount(anyLong())).thenReturn(true)
+        idle(60_000)
+        assertEquals(emptyList<String>(), phone.asked)
     }
 
     @Test
@@ -453,6 +859,113 @@ class VoltOfflineDownloadTest {
         idle()
         assertTrue(pack.exists())
         assertEquals(OfflineStatus.READY, view?.status)
+    }
+
+    /** 6.1, audit: one more region asked for used to wake every paused one, maps and search files. */
+    @Test
+    fun aNewRegionDoesNotWakeThePausedOnes() {
+        server.down = true
+        ask(SOMME, OISE)
+        VoltOfflineDownload.pause()
+        server.down = false
+        idle()
+        phone.asked.clear()
+        ask(NORD)
+        idle(20 * 60_000)
+        fun check() {
+            assertEquals(listOf(NORD), phone.asked)
+            assertEquals(OfflineStatus.RUNNING, view?.status)
+            assertEquals(setOf(SOMME, OISE), view?.paused)
+            assertEquals(3, view?.maps)
+            assertFalse("no search file for a paused region", pack.exists())
+        }
+        check()
+        restart() // with the new region still in the queue
+        check()
+        phone.set(NORD, CountryItem.STATUS_FAILED, CountryItem.ERROR_NO_INTERNET)
+        idle(31_000)
+        assertEquals(listOf(NORD, NORD), phone.asked)
+        mapArrives(NORD)
+        assertEquals(OfflineStatus.PAUSED, view?.status)
+        VoltOfflineDownload.accessGranted(app) // an invitation accepted meanwhile
+        idle()
+        assertEquals(listOf(NORD, NORD), phone.asked)
+        assertFalse(pack.exists())
+        restart()
+        assertEquals(OfflineStatus.PAUSED to setOf(SOMME, OISE), view?.status to view?.paused)
+        VoltOfflineDownload.resume(setOf(SOMME))
+        idle()
+        assertEquals(listOf(SOMME), phone.asked)
+        assertTrue(pack.exists())
+        assertEquals(setOf(OISE), view?.paused)
+    }
+
+    @Test
+    fun aPausedRegionAskedForAgainGoesOn() {
+        ask(SOMME, OISE)
+        VoltOfflineDownload.pause()
+        ask(OISE)
+        assertEquals(OfflineStatus.RUNNING to setOf(SOMME), view?.status to view?.paused)
+    }
+
+    /** The maps are finished without an invitation; accepting one completes them, and it shows. */
+    @Test
+    fun aFinishedDownloadShowsTheSearchThatComesWithTheInvitation() {
+        server.denied = true
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.READY to SearchPart.DENIED, view?.status to view?.search)
+        acceptInvitation()
+        assertTrue(pack.exists())
+        assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
+        // And a server that no longer answers takes nothing back.
+        server.down = true
+        VoltDataManager.keepUpToDate(app)
+        idle()
+        assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
+    }
+
+    /** One line for each state, and a button on the paused ones only. */
+    @Test
+    fun theCardTellsEachRegionApart() {
+        val card = VoltOfflineCard(ContextThemeWrapper(app, R.style.MwmTheme))
+        VoltOfflineDownload.addListener { card.show(it) }
+        ask(OISE)
+        VoltOfflineDownload.pause()
+        ask(SOMME, NORD)
+        mapArrives(SOMME)
+        val rows = card.findViewById<ViewGroup>(R.id.volt_offline_regions)
+        fun row(i: Int, id: Int) = rows.getChildAt(i).findViewById<TextView>(id)
+        val said = (0 until rows.childCount).associate {
+            row(it, R.id.volt_offline_region_name).text.toString() to
+                row(it, R.id.volt_offline_region_state).text.toString()
+        }
+        val expected = mapOf(
+            "Oise" to app.getString(R.string.volt_offline_region_paused),
+            "Somme" to app.getString(R.string.volt_offline_region_ready),
+            "Pas-de-Calais" to app.getString(R.string.volt_offline_region_map_active),
+        )
+        assertEquals(expected, said)
+        val resume = (0 until rows.childCount).map { row(it, R.id.volt_offline_region_resume).visibility }
+        assertEquals(1, resume.count { it == View.VISIBLE })
+    }
+
+    /** The first check fails for lack of network and no download is going on: the next network completes the search. */
+    @Test
+    fun withoutADownloadTheSearchStillComesWithTheNetwork() {
+        ask(SOMME)
+        mapArrives(SOMME)
+        pack.delete()
+        server.down = true
+        restart()
+        assertNull(view)
+        server.down = false
+        idle(2000)
+        val callbacks = shadowOf(app.getSystemService(ConnectivityManager::class.java)).networkCallbacks
+        assertEquals(1, callbacks.size)
+        callbacks.forEach { it.onAvailable(ShadowNetwork.newInstance(7)) }
+        idle()
+        assertTrue(pack.exists())
     }
 
     /** Paused right after the request, before the packs were asked for. */
@@ -569,9 +1082,9 @@ class VoltOfflineDownloadTest {
     @Test
     fun aNewInstallationJoinsThenDownloadsInOneAction() {
         server.denied = true
-        assertTrue(VoltTesterWelcome.due(app))
+        assertFalse(VoltTesters.enrolled(app))
         acceptInvitation()
-        assertFalse(VoltTesterWelcome.due(app))
+        assertTrue(VoltTesters.enrolled(app))
         ask(SOMME)
         mapArrives(SOMME)
         assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
@@ -589,7 +1102,7 @@ class VoltOfflineDownloadTest {
         server.denied = true
         restart()
         assertNull("nothing starts by itself on the maps", view)
-        assertTrue(VoltTesterWelcome.due(app))
+        assertFalse(VoltTesters.enrolled(app))
         acceptInvitation()
         assertEquals("d-1" to "key-1", VoltUpdates.prefs(app).run { login to password })
         assertTrue(pack.exists())

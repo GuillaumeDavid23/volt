@@ -100,13 +100,41 @@
           layout="@layout/volt_dash_tile" />
       </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
+      <!-- Plug-in hybrid only (VoltPlugInTank). -->
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+        android:id="@+id/volt_tiles_fuel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <include
+          android:id="@+id/volt_tile_tank"
+          layout="@layout/volt_dash_tile" />
+
+        <include
+          android:id="@+id/volt_tile_total"
+          layout="@layout/volt_dash_tile" />
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
+
       <TextView
         android:id="@+id/volt_dash_note"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:textAppearance="@style/Volt.TextAppearance.Label"
-        tools:text="Range calculated by VoltNav. The car's own range is not read." />
+        tools:text="Range 191 to 287 km · VoltNav model, learning" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_dash_explain"
+        style="@style/Volt.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="start|center_vertical"
+        android:paddingStart="0dp"
+        android:paddingEnd="@dimen/volt_space_m"
+        android:text="@string/volt_dash_explain"
+        android:visibility="gone" />
 
       <!-- Only when nothing is read automatically: typed level, never shown as measured. -->
       <com.google.android.material.button.MaterialButton
@@ -124,6 +152,15 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_vehicle_charge" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_fuel_level_button"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_a6_fuel_button"
+        android:visibility="gone" />
     </LinearLayout>
 
     <TextView
@@ -182,7 +219,7 @@
 
         <ImageView
           style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_code" />
+          android:src="@drawable/ic_volt_set_connectivity" />
 
         <LinearLayout style="@style/Volt.Row.Texts">
 
@@ -209,7 +246,7 @@
 
         <ImageView
           style="@style/Volt.Row.Icon"
-          android:src="@drawable/ic_volt_set_code" />
+          android:src="@drawable/ic_volt_set_connectivity" />
 
         <LinearLayout style="@style/Volt.Row.Texts">
 

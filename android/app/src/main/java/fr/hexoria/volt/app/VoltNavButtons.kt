@@ -23,6 +23,7 @@ object VoltNavButtons {
         decor.viewTreeObserver.addOnGlobalLayoutListener {
             val routing = RoutingController.get()
             if (routing.isNavigating) follow(decor) else besidePlanningSheet(decor, routing.isPlanning)
+            wholeTrip(decor, routing.isPlanning && routing.isBuilt)
         }
     }
 
@@ -179,6 +180,24 @@ object VoltNavButtons {
             if (room && box.left < panel.right && box.right > panel.left) shift = (panel.right - box.left).toFloat()
         }
         if (top.translationX != shift) top.translationX = shift
+    }
+
+    /**
+     * « Voir tout le trajet », once the prepared trip has a route. The panel pushes the column up: without room left
+     * under the top of the map or the recording button, it hides but keeps its place.
+     */
+    internal fun wholeTrip(root: View, ready: Boolean) {
+        val button = root.findViewById<View>(R.id.volt_whole_trip) ?: return
+        if (!button.hasOnClickListeners()) button.setOnClickListener { VoltPlanningCamera.showWholeTrip() }
+        val frame = (button.parent as View).parent as View
+        val recording = root.findViewById<View>(R.id.track_recording_status)?.takeIf { it.isShown }
+        val limit = recording?.let { boxOf(it).bottom } ?: (boxOf(frame).top + frame.paddingTop)
+        val visibility = when {
+            !ready -> View.GONE
+            button.height > 0 && boxOf(button).top < limit -> View.INVISIBLE
+            else -> View.VISIBLE
+        }
+        if (button.visibility != visibility) button.visibility = visibility
     }
 
     private fun boxOf(view: View): Rect {

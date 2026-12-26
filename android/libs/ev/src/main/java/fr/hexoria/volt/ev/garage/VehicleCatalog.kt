@@ -3,8 +3,8 @@ package fr.hexoria.volt.ev.garage
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
-import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.VehicleSize
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.text.Normalizer
 import kotlin.math.roundToInt
 
@@ -110,7 +110,8 @@ class VehicleCatalog(
         @JvmStatic
         fun parse(json: String): VehicleCatalog {
             val root =
-                runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return VehicleCatalog(emptyList())
+                runCatching { MiniJson.parseDoubles(json) }.getOrNull() as? Map<*, *>
+                    ?: return VehicleCatalog(emptyList())
             if ((root["version"] as? Double)?.toInt() != VERSION) return VehicleCatalog(emptyList())
             val entries = (root["entries"] as? List<*>).orEmpty().mapNotNull { e ->
                 (e as? Map<*, *>)?.let { runCatching { entry(it) }.getOrNull() }

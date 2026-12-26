@@ -16,6 +16,7 @@ export const fr = {
   'nav.skip': 'Aller au contenu',
   'footer.legal': 'Informations légales',
   'footer.privacy': 'Confidentialité',
+  'footer.deletion': 'Supprimer vos données',
   'footer.terms': "Conditions d'utilisation",
   'footer.notice': 'Mentions légales',
   'footer.publisher': 'VoltNav est développé par Hexoria, à Boufflers (Somme).',

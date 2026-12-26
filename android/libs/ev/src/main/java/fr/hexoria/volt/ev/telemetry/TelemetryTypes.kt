@@ -11,7 +11,6 @@ object TelemetryTypes {
     // Lifecycle
     const val SESSION_START = "session_start"
     const val SESSION_END = "session_end"
-    const val CONSENT = "consent"
     const val TRIP_START = "trip_start"
     const val TRIP_END = "trip_end"
 

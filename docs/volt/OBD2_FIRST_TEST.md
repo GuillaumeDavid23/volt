@@ -1,5 +1,7 @@
 # Premier essai OBD2 : Vgate iCar Pro BLE sur la e-208, véhicule à l'arrêt
 
+> Protocole du tout premier essai, gardé pour référence. Pour la 6.1, suivre la partie B de l'essai physique regroupé (`ESSAI_PHYSIQUE_6.1.md`) : le boîtier y est déjà appairé.
+
 But : lire le vrai pourcentage de batterie de la voiture et le comparer au tableau de bord. Durée : 20 à 30 minutes. Rien ici ne demande de rouler.
 
 ## Sécurité

@@ -9,6 +9,7 @@ import fr.hexoria.volt.ev.StationAccess
 import fr.hexoria.volt.ev.StationOnRoute
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -38,24 +39,31 @@ internal object VoltStationAccess {
     }
 
     /**
-     * Planner thread: asks again, on the main thread where the router is reached, the stops of a plan whose access is
-     * still unknown, so the stops actually chosen get their check before the alternatives. Null when nothing to ask.
+     * Planner thread: [along] with the router's answer for the [stops] of a plan, asked on the main thread. Null when
+     * they could not be asked.
      */
-    fun askAgain(stops: List<StationOnRoute>): Ticket? = askFromWorker(StationAccess.toAskAgain(stops))
+    fun checked(along: List<StationOnRoute>, stops: List<StationOnRoute>): List<StationOnRoute>? =
+        askFromWorker(stops)?.let { applied(along, it, "access stops") }
 
     /** Planner thread: the router's answer for [stations], asked on the main thread. Null when nothing to ask. */
     fun askFromWorker(stations: List<StationOnRoute>): Ticket? {
         if (stations.isEmpty()) return null
         val ticket = AtomicReference<Ticket?>()
         val asked = CountDownLatch(1)
+        val started = AtomicBoolean(false)
         main.post {
             try {
-                ticket.set(askThese(stations))
+                // Given up by the planner: no request whose answer nobody would take.
+                if (started.compareAndSet(false, true)) ticket.set(askThese(stations))
             } finally {
                 asked.countDown()
             }
         }
-        return if (asked.await(MAIN_WAIT_S, TimeUnit.SECONDS)) ticket.get() else null
+        if (asked.await(MAIN_WAIT_S, TimeUnit.SECONDS)) return ticket.get()
+        if (started.compareAndSet(false, true)) return null
+        // The request is being made on the main thread: it takes no time, and its answer must be taken.
+        asked.await()
+        return ticket.get()
     }
 
     private fun askThese(asked: List<StationOnRoute>): Ticket? {

@@ -1276,6 +1276,38 @@ void Geocoder::ProcessStreets(BaseContext & ctx, CentersFilter const & centers, 
       return true;
     return count > kMaxFeaturesForSingleToken;
   });
+  // VoltNav: category words and exactly the name of a town this map does not hold ("parking amiens" read in the
+  // next map): not a street named after it there. Reading every « Rue d'Amiens » cost half a second a map.
+  if (!ctx.m_city && m_context && m_context->GetInfo()->GetType() != MwmInfo::WORLD)
+  {
+    auto const & mwm = m_context->GetInfo()->GetCountryName();
+    base::EraseIf(predictions, [&](PredictionT const & p)
+    {
+      // Only after category words: a name typed with the town may be on such a street.
+      bool other = false;
+      for (size_t i = 0; i < m_params.GetNumTokens(); ++i)
+      {
+        if (i >= p.m_tokenRange.Begin() && i < p.m_tokenRange.End())
+          continue;
+        if (m_params.GetTypeIndices(i).empty())
+          return false;
+        other = true;
+      }
+      if (!other)
+        return false;
+      auto const it = m_cities.find(p.m_tokenRange);
+      if (it == m_cities.end())
+        return false;
+      bool exact = false;
+      for (auto const & city : it->second)
+      {
+        if (m_infoGetter.GetRegionCountryId(city.m_rect.Center()) == mwm)
+          return false;
+        exact = exact || city.m_exactMatch;
+      }
+      return exact;
+    });
+  }
 
   // Iterating from best to worst predictions here. Make "Relaxed" results for the best probability.
   for (size_t i = 0; i < predictions.size(); ++i)

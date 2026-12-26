@@ -125,7 +125,7 @@ object DestinationCharge {
     fun advise(stay: DestinationStay, t: Trip): Advice {
         val back = t.returnPercent?.takeIf { stay.returnPlanned }
         val fallback = t.toPublicPercent?.let { it + FALLBACK_MARGIN_PERCENT } ?: t.wishPercent
-        val needed = back?.let { it + t.wishPercent + if (t.returnRough) ROUGH_RETURN_PERCENT else 0.0 }
+        val needed = back?.let { needed(it, t) }
         return when {
             stay.charge == OnSiteCharge.YES -> {
                 val base = if (t.imposed) t.wishPercent else min(max(MIN_ARRIVAL_PERCENT, fallback), fallbackCap(t))
@@ -137,6 +137,19 @@ object DestinationCharge {
             else -> withoutCharge(t, needed)
         }
     }
+
+    /**
+     * Level on arriving that spares a public charge on the way back. Null without a way back, when its length is not
+     * known, or when a charger on site gives nobody knows how much.
+     */
+    @JvmStatic
+    fun wayBackPercent(stay: DestinationStay, t: Trip): Double? {
+        val back = t.returnPercent?.takeIf { stay.returnPlanned } ?: return null
+        val onSite = if (stay.charge == OnSiteCharge.YES) onSitePercent(stay, t) ?: return null else 0.0
+        return max(0.0, needed(back, t) - onSite)
+    }
+
+    private fun needed(back: Double, t: Trip) = back + t.wishPercent + if (t.returnRough) ROUGH_RETURN_PERCENT else 0.0
 
     /** Nothing says what the site gives: the way back is covered only by what is left on arriving. */
     private fun unsure(stay: DestinationStay, t: Trip, arrival: Double, needed: Double?): Advice = when {

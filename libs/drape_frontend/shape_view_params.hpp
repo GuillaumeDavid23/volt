@@ -56,6 +56,7 @@ struct PoiSymbolViewParams : CommonOverlayViewParams
   float m_posZ = 0;
   bool m_hasArea = false;
   bool m_prioritized = false;
+  bool m_avoidsObstacles = false;
   std::string m_maskColor;
   dp::Anchor m_anchor = dp::Center;
   m2::PointF m_offset{0, 0};

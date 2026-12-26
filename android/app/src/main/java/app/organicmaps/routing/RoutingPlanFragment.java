@@ -33,6 +33,7 @@ import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import fr.hexoria.volt.app.VoltRouteAvoids;
 
 public class RoutingPlanFragment extends Fragment implements View.OnLayoutChangeListener, RoutingBottomMenuListener
 {
@@ -143,7 +144,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mDrivingOptionsBadge = mChartPanel.findViewById(R.id.driving_options_badge);
     mDrivingOptionsBtn = mChartPanel.findViewById(R.id.driving_options_btn_img);
     mDrivingOptionsContainer = mChartPanel.findViewById(R.id.driving_options_btn_container);
-    mDrivingOptionsBtn.setOnClickListener(v -> DrivingOptionsActivity.start(requireActivity()));
+    mDrivingOptionsBtn.setOnClickListener(v -> onOptionsClicked());
     mReverseRouteBtn = mChartPanel.findViewById(R.id.reverse_route_btn);
     mReverseRouteBtn.setOnClickListener(v -> onReverseClicked());
 
@@ -165,7 +166,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     setInsets();
     setupBottomSheetBehavior();
     mVoltCompact =
-        new fr.hexoria.volt.app.ui.VoltCompactPanel(mFrame, (ViewGroup) mChartPanel, mButtonsLayout, mSheetBehavior);
+        new fr.hexoria.volt.app.ui.VoltCompactPanel(mFrame, (ViewGroup) mChartPanel, mButtonsLayout, mSheetBehavior,
+                                                    fr.hexoria.volt.app.VoltNavTrip::destinationLine);
     // VoltNav: the whole trip is framed in the part of the map this panel leaves free.
     fr.hexoria.volt.app.VoltPlanningCamera.INSTANCE.attach(requireActivity(), this::getRestingPanel, this::foldPanel);
 
@@ -418,6 +420,21 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     setRouterClick(R.id.ruler, Router.Ruler);
   }
 
+  // VoltNav: on a car trip, the other travel modes are in « Options ».
+  private void onOptionsClicked()
+  {
+    if (showsTravelModes(RoutingController.get().getLastRouterType()))
+      DrivingOptionsActivity.start(requireActivity());
+    else
+      fr.hexoria.volt.app.ui.VoltTravelModes.open(requireActivity(), mRouterTypes,
+                                                  () -> DrivingOptionsActivity.start(requireActivity()));
+  }
+
+  private static boolean showsTravelModes(@NonNull Router router)
+  {
+    return router != Router.Vehicle || RoutingController.get().isFollowingTrack();
+  }
+
   private void updateTrackFollowMode()
   {
     final RoutingController controller = RoutingController.get();
@@ -427,6 +444,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     if (followsTrack)
       mRouterTypes.check(routerToButtonId(controller.getLastRouterType()));
     mRoutingBottomMenuController.updateSaveButton();
+    if (mVoltCompact != null)
+      mVoltCompact.showModes(showsTravelModes(controller.getLastRouterType()));
   }
 
   private void setRouterClick(@IdRes int buttonId, @NonNull Router router)
@@ -482,6 +501,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private void updateProgressLabels()
   {
     mRoutingBottomMenuController.updateSaveButton();
+    if (mVoltCompact != null)
+      mVoltCompact.update();
     final RoutingController controller = RoutingController.get();
     rememberShownTrackPreview(controller);
     if (controller.getBuildState() != RoutingController.BuildState.BUILT)
@@ -531,7 +552,9 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     final boolean hasSettings = RoutingOptions.hasSettings(router);
     mDrivingOptionsBtn.setEnabled(mRoutingContentActive && hasSettings);
     mDrivingOptionsContainer.setAlpha(hasSettings ? 1.0f : 0.5f);
-    mViewModel.setDrivingOptionsCount(RoutingOptions.getActiveRoadTypes(router).size());
+    mViewModel.setDrivingOptionsCount(VoltRouteAvoids.countWithRoads(router));
+    if (mVoltCompact != null)
+      mVoltCompact.showModes(showsTravelModes(router));
   }
 
   private void updateBuildProgress(int progress, @NonNull Router router)

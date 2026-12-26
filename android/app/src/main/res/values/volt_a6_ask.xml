@@ -40,6 +40,7 @@
   <string name="volt_a6_ask_filled">Did you fill the tank?</string>
   <string name="volt_a6_say_fuel_comfort">Refuel advised. Station in %1$d kilometres.</string>
   <string name="volt_a6_say_fuel_risk">Warning, you may run out of fuel. Station in %1$d kilometres.</string>
+  <string name="volt_a6_say_fuel_risk_no_list">Warning, you may run out of fuel. The list of stations is not on this phone yet.</string>
   <string name="volt_a6_say_fuel_risk_none">Warning, you may run out of fuel, and no suitable station is known on this route.</string>
   <string name="volt_a6_unknown_chargers">VoltNav does not know the chargers outside France yet (%1$d km of this trip). Pick one before you leave.</string>
   <string name="volt_a6_unknown_fuel">VoltNav does not know the fuel stations outside France yet (%1$d km of this trip). Fill up before the border.</string>

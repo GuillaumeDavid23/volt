@@ -1,14 +1,20 @@
 package fr.hexoria.volt.app.testers
 
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Looper
 import android.view.View
 import android.widget.CompoundButton
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
+import androidx.work.Configuration
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import com.google.android.material.chip.Chip
@@ -29,6 +35,8 @@ import fr.hexoria.volt.ev.update.UpdateChannel
 import java.io.File
 import java.net.InetSocketAddress
 import java.util.Collections
+import javax.crypto.KeyGenerator
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -57,6 +65,11 @@ class VoltTestersTest {
         app,
         TesterAccess("d-1", "key-1", TesterProfile("Paul", channel, setOf(7L), emptyList()), user),
     )
+
+    @After
+    fun leaveNothingRunning() {
+        finishTesterWork()
+    }
 
     @Test
     fun joiningSharesNothingByItself() {
@@ -172,6 +185,110 @@ class VoltTestersTest {
         a.pause().stop().destroy()
     }
 
+    /** What is sent is what was shown when the tester agreed, whatever way the phone is held. */
+    @Test
+    fun turningThePhoneKeepsTheReport() {
+        enrol()
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+        a.get().setTheme(R.style.MwmTheme)
+        a.setup().get().supportFragmentManager.beginTransaction()
+            .add(android.R.id.content, VoltReportFragment()).commitNow()
+        fun form() = a.get().supportFragmentManager.fragments.filterIsInstance<VoltReportFragment>().single()
+        fun preview() = form().requireView().findViewById<TextView>(R.id.volt_report_preview).text.toString()
+        val picture = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+        form().show(byteArrayOf(1, 2, 3), picture)
+        val before = form().requireView()
+        (before.findViewById<ChipGroup>(R.id.volt_report_categories).getChildAt(2) as Chip).isChecked = true
+        before.findViewById<CompoundButton>(R.id.volt_report_consent).isChecked = true
+        val shown = preview()
+        Thread.sleep(1_100) // the moment is shown to the second
+        a.get().setTheme(R.style.MwmTheme)
+        a.recreate()
+        val v = form().requireView()
+        assertFalse(v === before)
+        assertEquals(shown, preview())
+        assertTrue((v.findViewById<ChipGroup>(R.id.volt_report_categories).getChildAt(2) as Chip).isChecked)
+        assertTrue(v.findViewById<View>(R.id.volt_report_shot_view).isVisible)
+        assertTrue(v.findViewById<CompoundButton>(R.id.volt_report_consent).isChecked)
+        v.findViewById<View>(R.id.volt_report_send).performClick()
+        val outbox = File(app.filesDir, "testers/outbox")
+        waitFor { outbox.listFiles().orEmpty().any { it.name.endsWith(".json") } }
+        assertTrue("AQID" in outbox.listFiles()!!.single { it.name.endsWith(".json") }.readText())
+        a.pause().stop().destroy()
+    }
+
+    @Test
+    fun theExportedCopyGoesWithTheData() {
+        sharing()
+        val copy = File(app.cacheDir, "voltnav-mes-donnees.zip")
+        serving({ line ->
+            when (line) {
+                "GET /me/export" -> 200 to "{}"
+                "DELETE /me" -> 200 to "{\"erased\": true}"
+                else -> null
+            }
+        }) {
+            prefs.deviceToken = "" // nothing on the telemetry server
+            assertEquals(copy, VoltDataExport.zip(app).file)
+            assertTrue(copy.isFile)
+            VoltTesters.eraseAll(app) {}
+            waitFor { !VoltTesters.enrolled(app) }
+            waitFor { !copy.exists() }
+        }
+    }
+
+    @Test
+    fun aHalfExportIsNotLeftBehind() {
+        sharing()
+        prefs.serverUrl = "https://127.0.0.1:1"
+        serving({ 200 to "{}" }) {
+            assertNull(VoltDataExport.zip(app).file)
+            assertFalse(File(app.cacheDir, "voltnav-mes-donnees.zip").exists())
+        }
+    }
+
+    /** Behind one that failed, it would wait for the end of its back-off: hours. */
+    @Test
+    fun aNewReportDoesNotWaitBehindAFailedOne() {
+        WorkManager.initialize(app, Configuration.Builder().build())
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        repeat(2) { VoltTesters.setLevels(app, emptySet(), erase = false) }
+        val works = WorkManager.getInstance(app).getWorkInfosForUniqueWork("voltnav-testers-send").get()
+        assertEquals(listOf(WorkInfo.State.ENQUEUED), works.map { it.state })
+    }
+
+    /** A keystore that does not answer for a moment must not end the participation. */
+    @Test
+    fun aLockedKeyIsNotAnEndedAccess() {
+        val real = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        SecretBox.resetForTests()
+        SecretBox.key = { real }
+        try {
+            enrol()
+            SecretBox.resetForTests() // the next process
+            SecretBox.key = { null }
+            serving({ if (SecretBox.key() == null) 401 to "{\"error\": \"no_access\"}" else 200 to "{}" }) { asked ->
+                assertFalse(VoltTesters.sync(app))
+                assertTrue(VoltTesters.active(app))
+                assertEquals(emptyList<String>(), asked)
+                SecretBox.key = { real }
+                VoltTesters.sync(app)
+                assertTrue("POST /me" in asked)
+            }
+            // Another key: this one is lost for good, and only a new invitation helps.
+            val other = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+            SecretBox.resetForTests()
+            SecretBox.key = { other }
+            serving({ 401 to "{\"error\": \"no_access\"}" }) {
+                VoltTesters.sync(app)
+                assertFalse(VoltTesters.active(app))
+            }
+        } finally {
+            SecretBox.resetForTests()
+        }
+    }
+
     @Test
     fun joiningAsksForNoTelemetryToken() {
         prefs.deviceToken = "typed by hand"
@@ -217,6 +334,97 @@ class VoltTestersTest {
         assertTrue(prefs.levelsOutdated)
         assertEquals(emptySet<ConsentLevel>(), prefs.levels)
         assertFalse(prefs.consent.enabled)
+    }
+
+    private fun gone(): Pair<Int, String> = 401 to "{\"error\": \"no_access\"}"
+
+    private val notified get() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
+        .map { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
+
+    /** Erased by the team, seen on an emulator: the app kept the profile and said that the server did not answer. */
+    @Test
+    fun anAccessErasedOnTheServerIsToldAndThePhoneGoesBackToNormalUse() {
+        sharing(UserProfile("u-1", "Zoé", null, tester = true, telemetry = true))
+        serving({ gone() }) {
+            val copy = VoltDataExport.zip(app)
+            assertNull(copy.file)
+            assertEquals(R.string.volt_access_ended_tester, VoltTesters.failure(app, copy.reply))
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(listOf(app.getString(R.string.volt_access_ended_tester)), notified)
+        assertFalse(VoltProfiles.named(app))
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+        // A dead access would be refused even what is open to everyone.
+        assertEquals("", VoltUpdates.prefs(app).login)
+        enrol()
+        assertEquals("d-1", VoltUpdates.prefs(app).login)
+        assertEquals("a new access takes the news back", emptyList<String>(), notified)
+    }
+
+    @Test
+    fun aPhoneThatRefusesNotificationsIsToldOnTheScreen() {
+        val told = app.getString(R.string.volt_access_ended_tester)
+        val nm = shadowOf(app.getSystemService(NotificationManager::class.java))
+        listOf(true to null, false to told).forEach { (allowed, toast) ->
+            nm.setNotificationsEnabled(allowed)
+            ShadowToast.reset()
+            enrol()
+            serving({ gone() }) {
+                VoltTesters.verify(app)
+                waitForTesters()
+            }
+            assertFalse(VoltTesters.active(app))
+            assertEquals(toast, ShadowToast.getTextOfLatestToast())
+        }
+    }
+
+    @Test
+    fun aRefusedPrivateFileAsksWhetherTheAccessStillExists() {
+        enrol()
+        serving({ gone() }) {
+            VoltTesters.verify(app)
+            waitForTesters()
+            assertFalse(VoltTesters.active(app))
+        }
+        enrol()
+        serving({ null }) { asked ->
+            VoltTesters.verify(app)
+            waitFor { asked.isNotEmpty() }
+            assertTrue("a server away ends nothing", VoltTesters.active(app))
+        }
+        // The shared password, typed by hand: it says nothing of this access.
+        VoltUpdates.prefs(app).login = "phone"
+        serving({ gone() }) { asked ->
+            VoltTesters.verify(app)
+            waitForTesters()
+            assertEquals(emptyList<String>(), asked)
+        }
+    }
+
+    @Test
+    fun aRefusalIsNotASilentServer() {
+        enrol()
+        assertEquals(R.string.volt_testers_failed, VoltTesters.failure(app, TesterReply.Unreachable))
+        assertEquals(R.string.volt_testers_refused, VoltTesters.failure(app, TesterReply.Refused(400, "bad")))
+        assertEquals(R.string.volt_testers_error_many, VoltTesters.failure(app, TesterReply.Refused(429, "too_many")))
+    }
+
+    /** « My profile » is open while the server forgets it. */
+    @Test
+    @Config(application = VoltTesterScreenTest.ReadyApplication::class)
+    fun theProfileScreenSaysThatTheAccessIsGone() {
+        sharing(UserProfile("u-1", "Zoé", null, tester = true, telemetry = true))
+        serving({ gone() }) {
+            val a = Robolectric.buildActivity(VoltProfileActivity::class.java).setup()
+            fun text(id: Int) = a.get().findViewById<TextView>(id)
+            waitFor { text(R.id.volt_profile_recover_error).isShown }
+            assertEquals(
+                app.getString(R.string.volt_profile_ended),
+                text(R.id.volt_profile_recover_error).text.toString(),
+            )
+            assertFalse(text(R.id.volt_profile_hello).isShown)
+            a.pause().stop().destroy()
+        }
     }
 
     @Test
@@ -265,6 +473,7 @@ class VoltTestersTest {
         try {
             block(asked)
         } finally {
+            finishTesterWork()
             VoltTesters.client = real
             http.stop(0)
         }
@@ -278,6 +487,9 @@ class VoltTestersTest {
         }
         assertTrue(done())
     }
+
+    /** All that the tester thread had to do is done, with what it posted to the main one. */
+    private fun waitForTesters() = assertTrue(finishTesterWork())
 
     private fun sharing(user: UserProfile? = null) {
         enrol(user = user)
@@ -309,6 +521,51 @@ class VoltTestersTest {
             assertFalse("confirmed: nothing to remind", TesterStore(app).oldRequest)
             assertEquals(setOf("DELETE /me"), asked.toSet())
         }
+    }
+
+    /** 6.1, audit: whatever an old request ends up answering, the account made since is not concerned. */
+    @Test
+    fun aLateAnswerNeverTouchesTheNextAccount() {
+        val next = TesterAccess("d-2", "key-2", TesterProfile("Zoé", "beta", emptySet(), emptyList()), null)
+        val late = listOf(
+            200 to "{\"erased\": true}",
+            200 to "{\"device\": \"d-1\", \"name\": \"Paul\", \"telemetry\": false}",
+            401 to "{\"error\": \"no_access\"}",
+        )
+        for (answer in late) {
+            for (erasing in listOf(false, true)) {
+                sharing()
+                if (erasing) TesterStore(app).withdrawals = setOf(Withdrawal.ALL)
+                serving({
+                    // The new account is made while the server still thinks.
+                    VoltTesters.save(app, next)
+                    prefs.setLevels(setOf(ConsentLevel.NAV), 20L, erase = false)
+                    prefs.deviceToken = "tok-2"
+                    answer
+                }) {
+                    assertFalse(VoltTesters.sync(app))
+                    shadowOf(Looper.getMainLooper()).idle()
+                }
+                assertEquals(VoltTesters.Access("d-2", "key-2"), VoltTesters.access(app))
+                assertTrue(VoltTesters.active(app))
+                assertEquals("Zoé", TesterStore(app).profile?.name)
+                assertEquals(setOf(ConsentLevel.NAV) to "tok-2", prefs.levels to prefs.deviceToken)
+                assertEquals("d-2", VoltUpdates.prefs(app).login)
+            }
+        }
+    }
+
+    /** The confirmation waits for the main thread, where a new account can come first. */
+    @Test
+    fun aConfirmationReadAfterANewAccountForgetsNothingOfIt() {
+        sharing()
+        TesterStore(app).withdrawals = setOf(Withdrawal.ALL)
+        serving({ 200 to "{\"erased\": true}" }) { assertTrue(VoltTesters.settle(app)) }
+        val next = TesterAccess("d-2", "key-2", TesterProfile("Zoé", "beta", emptySet(), emptyList()), null)
+        VoltTesters.save(app, next)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(VoltTesters.active(app))
+        assertEquals("d-2", TesterStore(app).device)
     }
 
     @Test

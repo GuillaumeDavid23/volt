@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.ev.ChargeStop
@@ -14,7 +15,13 @@ import kotlin.math.cos
  * here, so a new plan replaces only VoltNav's own stops.
  */
 object VoltAutoStops {
-    data class Entry(val stationId: String, val stop: ChargeStop?, val generation: Int)
+    /** @param afterCharge [stop] was counted again from the level confirmed after a charge: it goes before the plan. */
+    data class Entry(
+        val stationId: String,
+        val stop: ChargeStop?,
+        val generation: Int,
+        val afterCharge: Boolean = false,
+    )
 
     private val entries = LinkedHashMap<String, Entry>()
 
@@ -36,6 +43,13 @@ object VoltAutoStops {
 
     fun addDriverCharger(lat: Double, lon: Double) {
         driverChargers += lat to lon
+    }
+
+    /** Forgets those no longer on the route: a later trip may charge there as VoltNav's own stop. */
+    fun dropDriverChargersOffRoute() {
+        if (driverChargers.isEmpty()) return
+        val stops = Framework.nativeGetRoutePoints().filter { it.mPointType == RouteMarkType.Intermediate }
+        driverChargers.retainAll { (lat, lon) -> stops.any { near(it.mLat, it.mLon, lat, lon) } }
     }
 
     fun setDriverCharges(list: List<Triple<Double, Double, Entry>>) {
@@ -95,9 +109,27 @@ object VoltAutoStops {
     fun userStops(): List<RouteMarkData> =
         Framework.nativeGetRoutePoints().filter { it.mPointType == RouteMarkType.Intermediate && !isAuto(it) }
 
+    /**
+     * Puts [stops] on the route, in this order; returns how many the core took. « Could add a point » is not asked
+     * first: it is no as long as the route has failed, and the repair then went on without the charger.
+     */
+    fun addToRoute(stops: List<MapObject>): Int = stops.count {
+        Framework.nativeAddRoutePoint(it.title, it.subtitle, RouteMarkType.Intermediate, false, it.lat, it.lon, true)
+    }
+
     fun put(lat: Double, lon: Double, entry: Entry) {
         entries[place(lat, lon)] = entry
         positions[place(lat, lon)] = lat to lon
+    }
+
+    /** New figures for the charge planned at [p], from the level confirmed after another one; a new plan ends them. */
+    fun afterCharge(p: RouteMarkData, stop: ChargeStop) {
+        val entry = Entry(stop.stationOnRoute.station.id, stop, 0, afterCharge = true)
+        if (entry(p) != null) {
+            entries.entries.first { it.value === entry(p) }.setValue(entry)
+        } else {
+            driverEntries.entries.firstOrNull { it.value === driverEntry(p) }?.setValue(entry)
+        }
     }
 
     fun replaceAll(key: TripKey?, list: List<Triple<Double, Double, Entry>>) {

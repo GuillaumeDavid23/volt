@@ -23,11 +23,14 @@ data class ChargingStation(
     val availabilityTimestampMs: Long? = null,
     /** Town of the station when the source gives it (IRVE `consolidated_commune`), for names that are codes. */
     val town: String? = null,
+    /** Declared opening hours, as the source writes them ([fr.hexoria.volt.ev.charge.ChargerHours]). */
+    val hours: String? = null,
 )
 
 /**
  * What the router said of a station's real road access ([StationAccess]). Only [VERIFIED] is a checked access; any
- * other state keeps the straight-line estimate, and the driver sees « Accès à confirmer » for a station by a fast road.
+ * other state keeps the straight-line estimate, and the driver sees « Accès routier à confirmer » for a station by a
+ * fast road. It says nothing of who may charge there: the pack only holds stations declared open to all.
  */
 enum class AccessCheck {
     /** Not by a fast road: not asked, the straight-line estimate holds. */

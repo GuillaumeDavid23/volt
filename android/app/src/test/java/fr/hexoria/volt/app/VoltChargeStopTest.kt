@@ -15,6 +15,8 @@ import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DrivingDetector
+import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
@@ -191,9 +193,21 @@ class VoltChargeStopTest {
             fixes(5, 10f)
         }
         assertEquals("recorded once", 1, VoltChargeStore.stops(app).size)
-        val question = DriverQuestions.board.current
-        assertTrue("$question", question is DriverQuestion.ConfirmLevel)
+        assertNull("nothing to type on the move", DriverQuestions.board.current)
+        val later = System.currentTimeMillis() + MIN
+        standing(later)
+        assertNull("a red light", DriverQuestions.board.current)
+        // As in the app: the estimate follows once no typed level is left.
+        VoltVehicle.use(PriorityVehicleDataProvider(listOf(VoltSetup.manual, VoltSetup.estimate)))
+        VoltSetup.estimate.resume(VoltSetup.estimate.lastBattery!!.copy(socPercent = 21.0))
+        standing(later + DrivingDetector.STOP_MS)
+        val asked = DriverQuestions.board.current
+        assertEquals("the level now, not the one on leaving", DriverQuestion.ConfirmLevel(21), asked)
+        fixes(1, 3f)
+        assertNull("creeping in the car park", DriverQuestions.board.current)
     }
+
+    private fun standing(atMs: Long) = VoltLevelQuestions.onFix(app, Location(left).also { it.speed = 0f }, atMs)
 
     @Test
     fun aRedLightRightAfterTheGuidanceStartsDoesNotHideTheDeparture() {

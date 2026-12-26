@@ -30,31 +30,48 @@ data class RegionDistance(val id: String, val distanceKm: Double)
  * holds each one. Sampling keeps the native side to a plain point lookup and the logic testable here.
  */
 object NearbyRegions {
-    /** Points per radius on the grid; at 25 km the step is 1 km, at 100 km it is 4 km. */
+    /** Points per radius on the grid: 1 km apart up to 25 km, then 2 km up to 50 km, then 4 km up to 100 km. */
     private const val GRID_STEPS_PER_RADIUS = 25
     private const val RING_POINTS = 72
     private const val MAX_LAT = 85.0
 
     fun samplePoints(center: GeoPoint, radiusKm: Double): List<GeoPoint> {
         require(radiusKm > 0) { "radius must be positive" }
-        val stepKm = radiusKm / GRID_STEPS_PER_RADIUS
         val kmPerDegLon = Geo.KM_PER_DEGREE_LAT * max(cos(Math.toRadians(center.lat)), 0.01)
         val points = ArrayList<GeoPoint>()
         points += center
+        // The points of a smaller radius belong to every larger one: a region is at the same distance in both.
+        val radii = NearbyRadius.entries.map { it.km.toDouble() }.filter { it < radiusKm } + radiusKm
+        var from = 0.0
+        for (to in radii) {
+            addRing(points, center, from, to, kmPerDegLon)
+            from = to
+        }
+        return points
+    }
+
+    /** The grid beyond [from] km and up to [to] km, then the circle at [to] km. */
+    private fun addRing(
+        points: MutableList<GeoPoint>,
+        center: GeoPoint,
+        from: Double,
+        to: Double,
+        kmPerDegLon: Double,
+    ) {
+        val stepKm = to / GRID_STEPS_PER_RADIUS
         for (i in -GRID_STEPS_PER_RADIUS..GRID_STEPS_PER_RADIUS) {
             for (j in -GRID_STEPS_PER_RADIUS..GRID_STEPS_PER_RADIUS) {
                 val dy = i * stepKm
                 val dx = j * stepKm
-                val inside = dx * dx + dy * dy <= radiusKm * radiusKm
-                if (inside && (i != 0 || j != 0)) points += offset(center, dx, dy, kmPerDegLon)
+                val squared = dx * dx + dy * dy
+                if (squared > from * from && squared <= to * to) points += offset(center, dx, dy, kmPerDegLon)
             }
         }
         // The ring catches regions that only touch the edge of the circle between grid points.
         for (k in 0 until RING_POINTS) {
             val a = 2 * Math.PI * k / RING_POINTS
-            points += offset(center, radiusKm * cos(a), radiusKm * sin(a), kmPerDegLon)
+            points += offset(center, to * cos(a), to * sin(a), kmPerDegLon)
         }
-        return points
     }
 
     /**

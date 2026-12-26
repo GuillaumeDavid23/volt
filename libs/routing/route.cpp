@@ -634,6 +634,11 @@ bool Route::MoveIterator(location::GpsInfo const & info)
   return m_poly.UpdateMatchingProjection(rect);
 }
 
+void Route::ResetIterator()
+{
+  m_poly.SetCurrentIter(m_poly.Begin());
+}
+
 void Route::CopyTrackMatchingState(Route const & previous)
 {
   ASSERT(IsTrack() && previous.IsTrack(), ());
@@ -688,6 +693,17 @@ bool Route::MatchLocationToRoute(location::GpsInfo & location, location::RouteMa
       if (m_routingSettings.m_matchRoute)
         location.m_bearing = location::AngleToBearing(GetPolySegAngle(iter.m_ind));
       return true;
+    }
+
+    // VoltNav: a car waiting beside the road, on the link to its route, has no bearing yet. Without one the vehicle is
+    // drawn as a plain dot: it takes the direction of the road where the route starts. A measured bearing is kept.
+    if (m_routingSettings.m_matchRoute && !location.HasBearing())
+    {
+      size_t ind = iter.m_ind;
+      while (ind + 1 < m_poly.GetPolyline().GetSize() && m_poly.IsFakeSegment(ind))
+        ++ind;
+      if (ind + 1 < m_poly.GetPolyline().GetSize())
+        location.m_bearing = location::AngleToBearing(GetPolySegAngle(ind));
     }
   }
   return false;

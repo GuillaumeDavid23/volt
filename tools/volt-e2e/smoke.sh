@@ -125,7 +125,47 @@ map_drawn() {
   [ -n "$p" ] && adb logcat -d -b main --pid="$p" 2>/dev/null | grep -q "support_manager.cpp.*Init(): Renderer"
 }
 gone() { [ -z "$(pid)" ]; }
-# The tester presentation opens once over the map of a new install (VoltTesterWelcome): Back must lead to the map.
+# Centre of the view with this id on the screen shown now, "x y"; nothing when it is not there.
+view_centre() {
+  adb exec-out uiautomator dump /dev/tty 2>/dev/null | python3 -c '
+import re, sys
+for node in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    if f"resource-id=\"{sys.argv[1]}\"" in node:
+        x1, y1, x2, y2 = map(int, re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node).groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "${2:-$VOLT_PKG}:id/$1"
+}
+# Under ARM translation the app often stops responding while it starts, and the system's dialog then takes every tap and
+# Back: "Wait" is pressed, as a person would. new_anr still finds the ANR in the log. The setting hide_error_dialogs is
+# no way out: without a dialog to show, Android kills the app.
+wait_on_anr_dialog() {
+  adb shell dumpsys window windows 2>/dev/null | grep -q "Application Not Responding: $VOLT_PKG" || return 0
+  local at; at=$(view_centre aerr_wait android)
+  [ -n "$at" ] || return 0
+  log "not responding dialog: Wait pressed"
+  adb shell input tap $at
+}
+# The first run comes before the map of a new install (VoltFirstRunActivity). Nothing is needed to navigate: the main
+# button leaves the first screen, which has no back button, and the second one passes the vehicle and the maps.
+FIRST_RUN_PRESSES=0
+pass_first_run() {
+  top | grep -q "$VOLT_PKG/.*VoltFirstRunActivity" || return 0
+  local button=volt_first_run_main at
+  [ -n "$(view_centre volt_first_run_back)" ] && button=volt_first_run_second
+  at=$(view_centre "$button")
+  [ -n "$at" ] || return 0
+  FIRST_RUN_PRESSES=$((FIRST_RUN_PRESSES + 1))
+  shot "first-run-$FIRST_RUN_PRESSES"
+  log "first run: $button pressed"
+  adb shell input tap $at
+  sleep 2 # the next screen, before its buttons are read
+}
+# APKs older than 6.1 have none.
+has_first_run() {
+  python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); sys.exit(not any(b"/VoltFirstRunActivity;" in z.read(n) for n in z.namelist() if n.endswith(".dex")))' "$APK"
+}
+# Before Alpha 6.1, the tester presentation opened once over the map of a new install: Back must lead to the map.
 # A slow emulator names it on top seconds before its window exists, and drops a Back sent meanwhile: up to 3, 10 s apart.
 WELCOMED=0
 WELCOME_BACK_MS=0
@@ -138,14 +178,15 @@ leave_welcome() {
   log "tester presentation shown, Back sent ($WELCOMED)"
   adb shell input keyevent KEYCODE_BACK
 }
-map_or_gone() { gone || { leave_welcome; on_map && map_drawn; }; }
+map_or_gone() { gone || { wait_on_anr_dialog; pass_first_run; leave_welcome; on_map && map_drawn; }; }
 not_on_top() { ! top | grep -q "$VOLT_PKG/"; }
 
-# Launches the app, waits for the map (or the death of the process), then checks it stays alive.
+# Launches the app as its icon does (without MAIN, a new install skips the first run), waits for the map (or the death
+# of the process), then checks it stays alive.
 start_app() {
   local what=$1 t t0 tmap
   t0=$(ms)
-  t=$(adb shell am start -W -n "$VOLT_PKG/$VOLT_LAUNCHER" 2>&1 | tr -d '\r' | grep -E '^TotalTime:' | tr -d ' ')
+  t=$(adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" 2>&1 | tr -d '\r' | grep -E '^TotalTime:' | tr -d ' ')
   wait_for "$MAIN_TIMEOUT_S" map_or_gone
   tmap=$(( $(ms) - t0 ))
   shot "$what"
@@ -254,6 +295,8 @@ if [ -n "$FROM" ]; then
 else
   step install install_apk "$APK" || exit
   step first-start start_app first-start || exit
+  # A new install that opens the map directly means that this test, or the app, went around the first run.
+  if [ "$FIRST_RUN_PRESSES" = 0 ] && has_first_run; then fail "first-start: the first run never showed"; exit; fi
 fi
 
 stop_app

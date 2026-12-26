@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Trip preparation: the « Options » dialog, which holds the travel modes other than the car. -->
+  <string name="volt_travel_options">Options</string>
+  <string name="volt_travel_transit">Transports en commun</string>
+  <string name="volt_travel_ruler">Distance à vol d’oiseau</string>
+</resources>

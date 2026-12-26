@@ -6,7 +6,7 @@ tags: [e2e, obd]
 ---
 - launchApp
 - runFlow: sub/home.yaml
-- runFlow: sub/welcome.yaml
+- runFlow: sub/vehicle.yaml
 - tapOn:
     id: menu_button
 - tapOn: ^My garage$

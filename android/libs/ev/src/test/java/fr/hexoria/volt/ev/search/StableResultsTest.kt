@@ -71,10 +71,10 @@ class StableResultsTest {
         assertFalse(s.onOnline(1, listOf(row("Office de tourisme", 50.104, 1.833, ResultSource.ONLINE))))
         assertEquals(touched, s.rowAt(1))
         assertEquals("Gare d'Abbeville", s.rowAt(1)!!.name)
-        // On release the latest state comes in, in the engine's order, the online row below.
+        // On release the latest state comes in: a list touched keeps its rows in place, the new ones below.
         assertTrue(s.hold(false))
         assertEquals(
-            listOf("Mairie d'Abbeville", "Abbeville", "E.Leclerc Abbeville", "Gare d'Abbeville", "Office de tourisme"),
+            listOf("Abbeville", "Gare d'Abbeville", "E.Leclerc Abbeville", "Mairie d'Abbeville", "Office de tourisme"),
             names(s),
         )
     }
@@ -171,6 +171,110 @@ class StableResultsTest {
         assertEquals("Auto Clean Abbeville", names(s).first())
         s.onLocal(1, listOf(abbeville, gare, autoClean, karting, aerodrome), 1_500, last = true)
         assertEquals(listOf("Abbeville", "Gare d'Abbeville"), names(s).take(2))
+    }
+
+    @Test
+    fun aListAlreadyTouchedKeepsItsOrderAtTheLastBatch() {
+        // The same « abbeville », but the user touched (or scrolled) the list before the maps answered: the rows read
+        // stay where they are, the town comes below them, nothing moves under the eyes of someone about to tap.
+        val s = StableResults<String>()
+        s.start(1)
+        val autoClean = row("Auto Clean Abbeville", 50.13, 1.88)
+        val karting = row("Abbeville Somme Karting", 50.14, 1.82)
+        s.onLocal(1, listOf(autoClean, karting), 0, last = false)
+        s.tick()
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, listOf(abbeville, gare, autoClean, karting), 1_500, last = true)
+        assertEquals(
+            listOf("Auto Clean Abbeville", "Abbeville Somme Karting", "Abbeville", "Gare d'Abbeville"),
+            names(s),
+        )
+        // The next search starts untouched: its last batch gives the engine's order again.
+        s.start(2)
+        s.onLocal(2, listOf(autoClean, karting), 0, last = false)
+        s.tick()
+        s.onLocal(2, listOf(abbeville, autoClean, karting), 1_500, last = true)
+        assertEquals("Abbeville", names(s).first())
+    }
+
+    // « parking lyon » with the list touched: the packs' rows first, then the map's rows of the same car parks under
+    // other names and keys (the emulator showed it, 25/12).
+    private val halles = row("Les Halles - Indigo", 45.7630, 4.8350)
+    private val effiaJean = row("Parking EFFIA Lyon St Jean Cathedrale", 45.7610, 4.8270)
+    private val effiaVille = row("Parking EFFIA Hôtel de ville", 45.7670, 4.8360)
+    private val bellecour = row("Place Bellecour", 45.7578, 4.8320)
+    private val perrache = row("Quai Perrache", 45.7490, 4.8260)
+    private val saintJean = row("Parking Saint-Jean", 45.7612, 4.8273)
+    private val indigoVille = row("Hôtel de Ville - Indigo", 45.7672, 4.8362)
+    private val jacobins = row("Parking Lyon Jacobins", 45.7660, 4.8380)
+
+    private fun touchedAfterTheFirstBatch(s: StableResults<String>) {
+        s.start(1, query = "parking lyon")
+        s.onLocal(1, listOf(halles, effiaJean, effiaVille, bellecour, perrache), 0, last = false)
+        s.tick()
+        s.hold(true)
+        s.hold(false)
+    }
+
+    @Test
+    fun aTouchedListShowsTheMapRowInThePlaceOfItsPackRow() {
+        // Each map row takes its pack row's place, the same car park is never shown twice, and « Parking Lyon
+        // Jacobins » 170 m away, which shares only the words typed, is a new row below.
+        val s = StableResults<String>()
+        touchedAfterTheFirstBatch(s)
+        s.onLocal(1, listOf(halles, saintJean, indigoVille, jacobins, bellecour, perrache), 1_000, last = false)
+        val expected = listOf(
+            "Les Halles - Indigo",
+            "Parking Saint-Jean",
+            "Hôtel de Ville - Indigo",
+            "Place Bellecour",
+            "Quai Perrache",
+            "Parking Lyon Jacobins",
+        )
+        assertEquals(expected, names(s))
+        s.onLocal(1, listOf(halles, jacobins, saintJean, indigoVille, perrache, bellecour), 2_000, last = true)
+        assertEquals(expected, names(s))
+    }
+
+    @Test
+    fun onlyTheRowsSeenStayInPlaceBelowTheEngineOrderComesBack() {
+        // Emulator, 25/12: the list touched with 6 rows on screen, a car park 500 m away came in the 2nd batch and was
+        // put 25th, under rows 1.4 km away nobody had seen. Rows seen and one more keep their place; below, the
+        // engine's order.
+        val s = StableResults<String>()
+        s.start(1, query = "parking lyon")
+        val rows = (1..8).map { row("Parking $it", 45.76 + it * 0.001, 4.83) }
+        s.onLocal(1, rows, 0, last = false)
+        s.tick()
+        s.seen(3)
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, rows.take(5) + jacobins + rows.drop(5), 1_000, last = false)
+        val expected = rows.take(5).map { it.name } + "Parking Lyon Jacobins" + rows.drop(5).map { it.name }
+        assertEquals(expected, names(s))
+        // A row past the seen part the engine drops at its last batch goes, as it was never seen.
+        s.onLocal(1, rows.take(5) + jacobins + rows.drop(6), 2_000, last = true)
+        assertEquals(expected - "Parking 6", names(s))
+    }
+
+    @Test
+    fun aTouchedListKeepsARowDroppedWithoutReplacementInPlace() {
+        // Before the last batch too: nothing below it comes up.
+        val s = StableResults<String>()
+        touchedAfterTheFirstBatch(s)
+        s.onLocal(1, listOf(halles, effiaJean, bellecour, perrache, jacobins), 1_000, last = false)
+        assertEquals(
+            listOf(
+                "Les Halles - Indigo",
+                "Parking EFFIA Lyon St Jean Cathedrale",
+                "Parking EFFIA Hôtel de ville",
+                "Place Bellecour",
+                "Quai Perrache",
+                "Parking Lyon Jacobins",
+            ),
+            names(s),
+        )
     }
 
     @Test

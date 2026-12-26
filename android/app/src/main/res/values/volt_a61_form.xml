@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 6.1: one look for every field, selector and choice a form asks for (VoltForm.kt), and the motion between
+     screens. Colors come from volt_colors.xml, so both themes follow. -->
+<resources>
+  <dimen name="volt_form_field_height">52dp</dimen>
+  <dimen name="volt_form_label_gap">6dp</dimen>
+  <dimen name="volt_form_arrow_side">40dp</dimen>
+  <dimen name="volt_form_side">24dp</dimen>
+  <dimen name="volt_form_max_width">600dp</dimen>
+
+  <string name="volt_form_save">Save</string>
+  <string name="volt_form_create">Create</string>
+  <string name="volt_routing_avoid_title">Avoid</string>
+
+  <!-- Filled field: the outline appears with the focus. -->
+  <style name="Volt.Field" parent="Widget.AppCompat.EditText">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:background">@drawable/bg_volt_field</item>
+    <item name="android:minHeight">@dimen/volt_form_field_height</item>
+    <item name="android:paddingStart">@dimen/volt_space_l</item>
+    <item name="android:paddingEnd">@dimen/volt_space_l</item>
+    <item name="android:paddingTop">@dimen/volt_space_m</item>
+    <item name="android:paddingBottom">@dimen/volt_space_m</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.RowTitle</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="android:textColorHint">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <!-- The same field inside a TextInputLayout, for one that says its help or its error under it. -->
+  <style name="Volt.Field.Box" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="hintEnabled">false</item>
+    <item name="boxBackgroundColor">@color/volt_surface_high</item>
+    <item name="boxCornerRadiusTopStart">@dimen/volt_radius_s</item>
+    <item name="boxCornerRadiusTopEnd">@dimen/volt_radius_s</item>
+    <item name="boxCornerRadiusBottomStart">@dimen/volt_radius_s</item>
+    <item name="boxCornerRadiusBottomEnd">@dimen/volt_radius_s</item>
+    <item name="boxStrokeColor">@color/volt_field_stroke</item>
+    <item name="boxStrokeErrorColor">@color/volt_danger</item>
+    <item name="boxStrokeWidth">@dimen/volt_stroke</item>
+    <item name="boxStrokeWidthFocused">2dp</item>
+    <item name="errorTextColor">@color/volt_danger</item>
+    <item name="errorIconTint">@color/volt_danger</item>
+    <item name="helperTextTextColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <!-- Drop-down selector with the outline of a field and its arrow. -->
+  <style name="Volt.Field.Select" parent="Widget.AppCompat.Spinner">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:background">@drawable/bg_volt_field_select</item>
+    <item name="android:minHeight">@dimen/volt_form_field_height</item>
+    <item name="android:paddingStart">@dimen/volt_space_s</item>
+    <item name="android:paddingEnd">@dimen/volt_form_arrow_side</item>
+    <item name="android:popupBackground">@drawable/volt_fin2dialogs_popup_bg</item>
+  </style>
+
+  <!-- Name of a field, above it. -->
+  <style name="Volt.Field.Label" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">@dimen/volt_space_l</item>
+    <item name="android:layout_marginBottom">@dimen/volt_form_label_gap</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Label</item>
+  </style>
+
+  <!-- Switch that fills its row, the text first. -->
+  <style name="Volt.Row.Switch" parent="Volt.Switch">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:background">?selectableItemBackground</item>
+    <item name="android:minHeight">@dimen/volt_row_height</item>
+    <item name="android:paddingStart">@dimen/volt_space_l</item>
+    <item name="android:paddingEnd">@dimen/volt_space_l</item>
+    <item name="android:paddingTop">@dimen/volt_space_s</item>
+    <item name="android:paddingBottom">@dimen/volt_space_s</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.RowTitle</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="switchPadding">@dimen/volt_space_l</item>
+  </style>
+
+  <!-- Two or three tabs in one pill, like the mode selector of a route. -->
+  <style name="Volt.Tabs" parent="MwmWidget.TabLayout">
+    <item name="android:background">@drawable/bg_volt_tabs</item>
+    <item name="android:padding">4dp</item>
+    <item name="tabIndicator">@drawable/volt_tab_indicator</item>
+    <item name="tabIndicatorColor">@color/volt_surface</item>
+    <item name="tabIndicatorGravity">stretch</item>
+    <item name="tabIndicatorFullWidth">true</item>
+    <item name="tabIndicatorAnimationMode">elastic</item>
+    <item name="tabSelectedTextColor">@color/volt_on_surface</item>
+  </style>
+
+  <!-- A screen comes from the end side over the one it leaves, and goes back there. The system scales these
+       animations, and drops them with « Remove animations ». -->
+  <integer name="volt_motion_ms">200</integer>
+
+  <style name="Volt.Motion.Screen" parent="@android:style/Animation.Activity">
+    <item name="android:activityOpenEnterAnimation">@anim/volt_screen_open</item>
+    <item name="android:activityOpenExitAnimation">@anim/volt_screen_stay</item>
+    <item name="android:activityCloseEnterAnimation">@anim/volt_screen_stay</item>
+    <item name="android:activityCloseExitAnimation">@anim/volt_screen_close</item>
+  </style>
+
+  <!-- The splash gives way to the map without moving. -->
+  <style name="Volt.Motion.Fade" parent="@android:style/Animation.Activity">
+    <item name="android:activityOpenEnterAnimation">@anim/fade_in</item>
+    <item name="android:activityOpenExitAnimation">@anim/volt_screen_stay</item>
+    <item name="android:activityCloseEnterAnimation">@anim/volt_screen_stay</item>
+    <item name="android:activityCloseExitAnimation">@anim/fade_out</item>
+  </style>
+
+  <!-- Forms rise from the bottom of the screen. -->
+  <style name="Volt.Motion.Form" parent="">
+    <item name="android:windowEnterAnimation">@anim/volt_form_enter</item>
+    <item name="android:windowExitAnimation">@anim/volt_form_exit</item>
+  </style>
+</resources>

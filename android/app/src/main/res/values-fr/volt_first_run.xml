@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_first_run_title">Bienvenue dans VoltNav</string>
+  <string name="volt_first_run_text">Un GPS qui marche sans réseau et connaît votre voiture : autonomie, recharges ou carburant sur le trajet.</string>
+  <string name="volt_first_run_privacy">Aucun partage de données n’est activé au départ.</string>
+  <string name="volt_first_run_start">Commencer</string>
+  <string name="volt_first_run_no_account">Continuer sans code</string>
+  <string name="volt_first_run_invited">J’ai une invitation</string>
+  <string name="volt_first_run_continue">Continuer</string>
+  <string name="volt_first_run_back">Retour</string>
+  <string name="volt_first_run_progress">Étape %1$d sur %2$d</string>
+  <string name="volt_first_run_vehicle_text">Électrique, hybride, essence ou diesel : l’autonomie, les arrêts et le coût du trajet sont calculés pour lui.</string>
+  <string name="volt_first_run_vehicle_chosen">Vos trajets sont calculés pour ce véhicule. Ses valeurs se corrigent dans Mes véhicules.</string>
+  <string name="volt_first_run_vehicle_other">En choisir un autre</string>
+  <string name="volt_first_run_maps_title">Vos cartes, même sans réseau</string>
+  <string name="volt_first_run_maps_text">Votre position sert à trouver les cartes autour de vous. Leur taille s’affiche avant tout téléchargement.</string>
+  <string name="volt_first_run_maps_refused">Sans votre position, choisissez vos cartes dans la liste des régions.</string>
+  <string name="volt_first_run_maps_other">Des cartes sont déjà sur ce téléphone, mais peut-être pas celles de l’endroit où vous êtes.</string>
+  <string name="volt_first_run_maps_proposed">La personne qui vous invite vous propose : %1$s. Vous choisissez, et la taille s’affiche avant tout téléchargement.</string>
+  <string name="volt_first_run_maps_see">Voir mes cartes</string>
+  <string name="volt_first_run_maps_find">Trouver mes cartes</string>
+  <string name="volt_first_run_maps_list">Ouvrir la liste des régions</string>
+  <string name="volt_first_run_preview">Aperçu de la carte VoltNav avec un itinéraire</string>
+  <string name="volt_prep_whole_trip">Voir tout le trajet</string>
+</resources>

@@ -43,7 +43,12 @@ object VoltChargeAvailability {
     var busy = false
         private set
 
+    /** Main thread: who asked during the running download; each one gets its answer. */
+    private val waiting = mutableListOf<(Boolean) -> Unit>()
+
+    /** Main thread. A call during a download waits for it instead of being dropped. */
     fun refresh(context: Context, done: (Boolean) -> Unit) {
+        waiting += done
         if (busy) return
         busy = true
         val app = context.applicationContext
@@ -53,7 +58,9 @@ object VoltChargeAvailability {
                 .isSuccess
             main.post {
                 busy = false
-                done(ok)
+                val answered = waiting.toList()
+                waiting.clear()
+                answered.forEach { it(ok) }
             }
         }
     }

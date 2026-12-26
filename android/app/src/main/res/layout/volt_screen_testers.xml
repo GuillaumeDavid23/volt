@@ -39,12 +39,14 @@
       style="@style/Volt.Screen.Content"
       android:visibility="gone">
       <TextView
+        android:id="@+id/volt_testers_join_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_join_title"
         android:textAppearance="@style/Volt.TextAppearance.Headline" />
       <TextView
+        android:id="@+id/volt_testers_join_intro"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
@@ -53,14 +55,14 @@
       <LinearLayout
         style="@style/Volt.Card"
         android:layout_marginTop="@dimen/volt_space_l">
+        <TextView
+          android:id="@+id/volt_testers_code_label"
+          style="@style/Volt.Field.Label"
+          android:labelFor="@+id/volt_testers_code"
+          android:text="@string/volt_testers_code" />
         <com.google.android.material.textfield.TextInputLayout
           android:id="@+id/volt_testers_code_box"
-          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_m"
-          android:hint="@string/volt_testers_code"
-          app:errorTextColor="@color/volt_danger"
+          style="@style/Volt.Field.Box"
           app:helperText="@string/volt_testers_code_help">
           <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/volt_testers_code"
@@ -69,33 +71,37 @@
             android:importantForAutofill="no"
             android:inputType="textCapCharacters|textNoSuggestions"
             android:maxLines="1"
-            android:textAppearance="@style/Volt.TextAppearance.Body" />
+            android:minHeight="@dimen/volt_form_field_height"
+            android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
         </com.google.android.material.textfield.TextInputLayout>
+        <TextView
+          android:id="@+id/volt_testers_name_label"
+          style="@style/Volt.Field.Label"
+          android:labelFor="@+id/volt_testers_name"
+          android:text="@string/volt_profile_name" />
         <com.google.android.material.textfield.TextInputLayout
           android:id="@+id/volt_testers_name_box"
-          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_m"
-          android:hint="@string/volt_testers_name"
-          app:errorTextColor="@color/volt_danger">
+          style="@style/Volt.Field.Box"
+          app:helperText="@string/volt_testers_name_help">
           <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/volt_testers_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:importantForAutofill="no"
-            android:inputType="textPersonName|textCapWords"
+            android:inputType="textNoSuggestions"
+            android:maxLength="20"
             android:maxLines="1"
-            android:textAppearance="@style/Volt.TextAppearance.Body" />
+            android:minHeight="@dimen/volt_form_field_height"
+            android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
         </com.google.android.material.textfield.TextInputLayout>
+        <TextView
+          android:id="@+id/volt_testers_email_label"
+          style="@style/Volt.Field.Label"
+          android:labelFor="@+id/volt_testers_email"
+          android:text="@string/volt_testers_email" />
         <com.google.android.material.textfield.TextInputLayout
           android:id="@+id/volt_testers_email_box"
-          style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_m"
-          android:hint="@string/volt_testers_email"
-          app:errorTextColor="@color/volt_danger"
+          style="@style/Volt.Field.Box"
           app:helperText="@string/volt_testers_email_help">
           <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/volt_testers_email"
@@ -104,7 +110,8 @@
             android:importantForAutofill="no"
             android:inputType="textEmailAddress"
             android:maxLines="1"
-            android:textAppearance="@style/Volt.TextAppearance.Body" />
+            android:minHeight="@dimen/volt_form_field_height"
+            android:textAppearance="@style/Volt.TextAppearance.RowTitle" />
         </com.google.android.material.textfield.TextInputLayout>
         <CheckBox
           android:id="@+id/volt_testers_age"
@@ -130,6 +137,13 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_l"
         android:text="@string/volt_testers_join" />
+      <TextView
+        android:id="@+id/volt_testers_join_what"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_testers_join_what"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_testers_profile"
         style="@style/Volt.Button.Text"
@@ -144,21 +158,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_notice" />
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_testers_skip"
-        style="@style/Volt.Button.Text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/volt_testers_skip"
-        android:visibility="gone" />
-      <TextView
-        android:id="@+id/volt_testers_skip_note"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/volt_testers_skip_note"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-        android:visibility="gone" />
     </LinearLayout>
+    <include layout="@layout/volt_part_recovery_code" />
     <LinearLayout
       android:id="@+id/volt_testers_share"
       style="@style/Volt.Screen.Content"
@@ -175,10 +176,19 @@
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_share_intro"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_share_more"
+        style="@style/Volt.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="0dp"
+        android:text="@string/volt_testers_share_more" />
       <TextView
+        android:id="@+id/volt_share_detail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
+        android:visibility="gone"
         android:text="@string/volt_testers_share_named"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <LinearLayout
@@ -464,6 +474,7 @@
           layout="@layout/volt_preference" />
       </LinearLayout>
       <TextView
+        android:id="@+id/volt_home_mine_title"
         style="@style/Volt.SectionHeader"
         android:text="@string/volt_testers_mine" />
       <TextView

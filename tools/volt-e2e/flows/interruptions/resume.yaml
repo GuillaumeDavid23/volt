@@ -1,0 +1,54 @@
+# The process was killed during the guidance: the trip is offered again, with its destination, and guides again.
+appId: fr.hexoria.volt.debug
+name: An interrupted trip is resumed
+tags: [reroute]
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: volt_resume_yes
+    timeout: 60000
+- assertVisible:
+    id: volt_resume_destination
+    text: .*Abbeville.*
+- takeScreenshot: resume-offer
+- evalScript: ${output.battery = false}
+- runFlow:
+    when:
+      visible:
+        id: volt_resume_battery
+    commands:
+      - evalScript: ${output.battery = true}
+- tapOn:
+    id: volt_resume_yes
+# Resuming shows the route again; Start is needed when the position came after the route.
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 6
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: (.*:id/)?(nav_bottom_frame|start)
+          timeout: 30000
+          optional: true
+      # A level typed more than 30 min ago is asked again.
+      - runFlow: ../sub/level.yaml
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: resume-guiding
+# The level offered with the trip stays in the guidance, typed or estimated.
+- runFlow:
+    when:
+      true: ${output.battery}
+    commands:
+      - assertVisible:
+          id: (.*:id/)?(volt_nav_battery_text|volt_nav_cell_now_value)
+          text: .*[0-9]+.%.*
+

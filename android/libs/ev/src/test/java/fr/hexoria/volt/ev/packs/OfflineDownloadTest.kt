@@ -19,32 +19,62 @@ class OfflineDownloadTest {
             installedSha256 = "", license = "x", attribution = "x",
         )
 
+    /** The two regions of [job]: [ready] of them have their map, the others are in [map]. */
     @Suppress("LongParameterList")
     private fun view(
         remaining: Long,
         ready: Int,
         search: SearchPart,
-        active: Int = 0,
-        paused: Boolean = false,
-        denied: Boolean = false,
+        map: MapPart = MapPart.MISSING,
+        paused: Set<String> = emptySet(),
         bytes: SearchBytes = SearchBytes(),
-    ) = OfflineView.of(job.copy(paused = paused), MapsPart(remaining, ready, active, denied), search, bytes)
+    ): OfflineView {
+        val regions = job.maps.keys.mapIndexed { i, id ->
+            OfflineRegion(id, if (i < ready) MapPart.INSTALLED else map, search, id in paused)
+        }
+        return OfflineView.of(job.copy(paused = paused), regions, remaining, bytes)
+    }
 
     @Test
     fun aJobSurvivesTheEndOfTheAppAndAForeignTextIsIgnored() {
-        assertEquals(job, OfflineJob.decode(job.encode()))
-        assertEquals(job.copy(paused = true), OfflineJob.decode(job.copy(paused = true).encode()))
-        val spaced = OfflineJob(mapOf("US_New York_East" to 5L))
-        assertEquals(spaced, OfflineJob.decode(spaced.encode()))
-        for (text in listOf(null, "", "offline-2\nfalse\n5 x", "offline-1\nmaybe\n5 x", "offline-1\nfalse\nx 5")) {
-            assertNull(OfflineJob.decode(text))
+        for (paused in listOf(emptySet(), setOf(oise), setOf(somme, oise))) {
+            assertEquals(job.copy(paused = paused), OfflineJob.decode(job.copy(paused = paused).encode()))
         }
+        val spaced = OfflineJob(mapOf("US_New York_East" to 5L), setOf("US_New York_East"))
+        assertEquals(spaced, OfflineJob.decode(spaced.encode()))
+        val foreign =
+            listOf(null, "", "offline-3\n5 active x", "offline-2\n5 maybe x", "offline-2\n5 x", "offline-2\nx active 5")
+        for (text in foreign) assertNull(text, OfflineJob.decode(text))
         assertNull(OfflineJob.decode(OfflineJob().encode()))
+    }
+
+    /** An update of the app must neither lose the download nor wake what was paused. */
+    @Test
+    fun aJobOfTheVersionsBeforeIsStillRead() {
+        assertEquals(job, OfflineJob.decode("offline-1\nfalse\n60 $somme\n30 $oise"))
+        val paused = OfflineJob.decode("offline-1\ntrue\n60 $somme\n30 $oise")
+        assertEquals(job.copy(paused = setOf(somme, oise)), paused)
+        for (text in listOf("offline-1", "offline-1\nmaybe\n5 x", "offline-1\nfalse\nx 5")) {
+            assertNull(text, OfflineJob.decode(text))
+        }
+    }
+
+    @Test
+    fun aNewRegionWakesOnlyItself() {
+        val held = job.copy(paused = setOf(somme, oise))
+        val more = held.change(mapOf("France_Nord" to 5L))
+        assertEquals(setOf("France_Nord"), more.active)
+        assertEquals(held.paused, more.paused)
+        // Asked for again, a paused region goes on, and keeps the size it joined with.
+        val again = more.change(mapOf(somme to 10L))
+        assertEquals(setOf("France_Nord", somme), again.active)
+        assertEquals(60L, again.maps[somme])
+        assertEquals(OfflineJob(mapOf(oise to 30L), setOf(oise)), held.change(emptyMap(), setOf(somme)))
     }
 
     @Test
     fun oneProgressCountsMapsAndSearchTogether() {
-        val v = view(45, 1, SearchPart.DOWNLOADING, active = 1, bytes = SearchBytes(5, 10))
+        val v = view(45, 1, SearchPart.DOWNLOADING, map = MapPart.ACTIVE, bytes = SearchBytes(5, 10))
         assertEquals(OfflineStatus.RUNNING, v.status)
         assertEquals(50, v.doneBytes)
         assertEquals(100, v.totalBytes)
@@ -53,7 +83,7 @@ class OfflineDownloadTest {
 
     @Test
     fun hundredPercentMeansThereIsNothingLeftToReceive() {
-        assertEquals(99, view(0, 1, SearchPart.READY, active = 1, bytes = SearchBytes(10, 10)).percent)
+        assertEquals(99, view(0, 1, SearchPart.READY, map = MapPart.ACTIVE, bytes = SearchBytes(10, 10)).percent)
         val done = view(0, 2, SearchPart.READY, bytes = SearchBytes(10, 10))
         assertEquals(OfflineStatus.READY to 100, done.status to done.percent)
     }
@@ -64,17 +94,47 @@ class OfflineDownloadTest {
         assertEquals(OfflineStatus.READY, view(0, 2, SearchPart.NONE).status)
         for (s in listOf(SearchPart.CHECKING, SearchPart.UNREACHABLE, SearchPart.WAITING_WIFI, SearchPart.NO_SPACE)) {
             assertEquals(OfflineStatus.MAPS_READY, view(0, 2, s).status)
-            assertEquals(OfflineStatus.RUNNING, view(50, 0, s, active = 1).status)
+            assertEquals(OfflineStatus.RUNNING, view(50, 0, s, map = MapPart.ACTIVE).status)
         }
         assertEquals(OfflineStatus.RUNNING, view(0, 2, SearchPart.DOWNLOADING).status)
     }
 
     @Test
     fun aCutAPauseAndARefusalAreToldApart() {
+        val both = setOf(somme, oise)
         assertEquals(OfflineStatus.INTERRUPTED, view(50, 0, SearchPart.READY).status)
-        assertEquals(OfflineStatus.PAUSED, view(50, 0, SearchPart.UNREACHABLE, paused = true).status)
-        assertEquals(OfflineStatus.REFUSED, view(50, 0, SearchPart.DENIED, denied = true).status)
-        assertEquals(OfflineStatus.READY, view(0, 2, SearchPart.READY, paused = true).status)
+        assertEquals(OfflineStatus.PAUSED, view(50, 0, SearchPart.UNREACHABLE, paused = both).status)
+        assertEquals(OfflineStatus.REFUSED, view(50, 0, SearchPart.DENIED, MapPart.REFUSED).status)
+        assertEquals(OfflineStatus.READY, view(0, 2, SearchPart.READY, paused = both).status)
+    }
+
+    /** What is paused neither stops the others, nor is forgotten once they are done. */
+    @Test
+    fun aPausedRegionIsToldApartFromTheOthers() {
+        fun with(map: MapPart, search: SearchPart) = OfflineView.of(
+            job.copy(paused = setOf(oise)),
+            listOf(OfflineRegion(somme, map, search), OfflineRegion(oise, MapPart.MISSING, SearchPart.CHECKING, true)),
+            30,
+            SearchBytes(),
+        )
+        val running = with(MapPart.ACTIVE, SearchPart.READY)
+        assertEquals(OfflineStatus.RUNNING to SearchPart.READY, running.status to running.search)
+        assertEquals(setOf(oise), running.paused)
+        val left = with(MapPart.INSTALLED, SearchPart.READY)
+        assertEquals(OfflineStatus.PAUSED, left.status)
+        assertFalse(left.needsServer)
+        assertTrue(left.percent < 100)
+        // The search of the first is missing, the map of the other too: neither « ready » nor given up.
+        val missing = with(MapPart.INSTALLED, SearchPart.UNREACHABLE)
+        assertEquals(OfflineStatus.PAUSED, missing.status)
+        assertTrue(missing.needsServer)
+        assertTrue(with(MapPart.INSTALLED, SearchPart.WAITING_WIFI).needsWifi)
+        assertFalse(with(MapPart.NO_SPACE, SearchPart.READY).needsServer)
+        assertTrue(with(MapPart.NO_SPACE, SearchPart.READY).needsSpace)
+        assertTrue(with(MapPart.INSTALLED, SearchPart.NO_SPACE).needsSpace)
+        assertFalse(with(MapPart.ACTIVE, SearchPart.NO_SPACE).needsSpace)
+        assertFalse(with(MapPart.MISSING, SearchPart.READY).needsSpace)
+        assertFalse(with(MapPart.REFUSED, SearchPart.DENIED).needsServer)
     }
 
     @Test
@@ -88,29 +148,44 @@ class OfflineDownloadTest {
     fun theNationalIndexAloneIsNotADetailedSearch() {
         val index = entry(DataPackKind.PLACES_INDEX, somme)
         val places = entry(DataPackKind.PLACES, somme)
-        assertEquals(SearchPart.NONE, SearchPart.of(listOf(DataPackAction.UpToDate(index)), setOf(somme)))
+        assertEquals(SearchPart.NONE, SearchPart.ofRegion(listOf(DataPackAction.UpToDate(index)), somme))
         val both = listOf(DataPackAction.UpToDate(index), DataPackAction.Download(places, null))
-        assertEquals(SearchPart.DOWNLOADING, SearchPart.of(both, setOf(somme)))
-        assertEquals(SearchPart.NONE, SearchPart.of(both, setOf(oise)))
+        assertEquals(SearchPart.DOWNLOADING, SearchPart.ofRegion(both, somme, running = true))
+        assertEquals(SearchPart.AVAILABLE, SearchPart.ofRegion(both, somme))
+        assertEquals(SearchPart.NONE, SearchPart.ofRegion(both, oise))
         assertFalse(DataPackPlan.hasSearch(listOf(manifest(index)), setOf(somme)))
         assertTrue(DataPackPlan.hasSearch(listOf(manifest(index, places)), setOf(somme)))
     }
 
+    /** Addresses without the places are not « available »: each file counts. */
     @Test
-    fun theSearchIsReadyOnlyWhenEachRegionHasIt() {
-        val here = DataPackAction.UpToDate(entry(DataPackKind.PLACES, somme))
-        val both = setOf(somme, oise)
-        assertEquals(SearchPart.READY, SearchPart.of(listOf(here), setOf(somme)))
-        assertEquals(SearchPart.PARTIAL, SearchPart.of(listOf(here), both))
-        assertEquals(setOf(oise), SearchPart.without(listOf(here), both, emptySet()))
-        val index = DataPackAction.UpToDate(entry(DataPackKind.PLACES_INDEX, oise))
-        assertEquals(SearchPart.PARTIAL, SearchPart.of(listOf(here, index), both))
-        val coming = DataPackAction.Download(entry(DataPackKind.ADDRESSES, oise), null)
-        assertEquals(SearchPart.DOWNLOADING, SearchPart.of(listOf(here, coming), both))
-        // Made for a newer app: only a pack already installed serves.
-        val newer = DataPackAction.NeedsAppUpdate(entry(DataPackKind.PLACES, oise, id = "oise"))
-        assertEquals(SearchPart.PARTIAL, SearchPart.of(listOf(here, newer), both))
-        assertEquals(SearchPart.READY, SearchPart.of(listOf(here, newer), both, setOf("oise")))
+    fun aRegionIsReadyOnlyWithEachOfItsFiles() {
+        val addresses = DataPackAction.UpToDate(entry(DataPackKind.ADDRESSES, somme))
+        val places = entry(DataPackKind.PLACES, somme)
+        fun of(other: DataPackAction, installed: Set<String> = emptySet()) =
+            SearchPart.ofRegion(listOf(addresses, other), somme, installed)
+        assertEquals(SearchPart.READY, of(DataPackAction.UpToDate(places)))
+        assertEquals(SearchPart.AVAILABLE, of(DataPackAction.Download(places, null)))
+        assertEquals(SearchPart.WAITING_WIFI, of(DataPackAction.WaitingForWifi(places)))
+        assertEquals(SearchPart.NO_SPACE, of(DataPackAction.NotEnoughSpace(places, 5)))
+        assertEquals(SearchPart.NEEDS_UPDATE, of(DataPackAction.NeedsAppUpdate(places)))
+        // An older pack on the phone still serves, whatever holds its update up.
+        for (held in listOf(DataPackAction.WaitingForWifi(places), DataPackAction.NeedsAppUpdate(places))) {
+            assertEquals(SearchPart.READY, of(held, setOf(places.id)))
+        }
+        // No pack of chargers exists: it must not hold a region for ever.
+        val chargers = DataPackAction.NeedsAppUpdate(places.copy(kind = DataPackKind.CHARGERS))
+        assertEquals(SearchPart.READY, SearchPart.ofRegion(listOf(addresses, chargers), somme))
+    }
+
+    @Test
+    fun severalRegionsAreReadyOnlyWhenEachIs() {
+        fun together(vararg p: SearchPart) = SearchPart.together(p.toList())
+        assertEquals(SearchPart.READY, together(SearchPart.READY, SearchPart.READY))
+        assertEquals(SearchPart.PARTIAL, together(SearchPart.READY, SearchPart.NONE))
+        assertEquals(SearchPart.DENIED, together(SearchPart.READY, SearchPart.DENIED, SearchPart.NONE))
+        assertEquals(SearchPart.DOWNLOADING, together(SearchPart.WAITING_WIFI, SearchPart.DOWNLOADING))
+        assertEquals(SearchPart.UNREACHABLE, together(SearchPart.READY, SearchPart.UNREACHABLE))
         assertEquals(OfflineStatus.READY, view(0, 2, SearchPart.PARTIAL).status)
     }
 

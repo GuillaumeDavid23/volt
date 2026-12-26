@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="volt_maps_access_denied">Le serveur a refusé cette carte : elle est réservée aux testeurs invités. Votre connexion n’est pas en cause. Si vous avez une invitation, saisissez votre code dans Réglages, Connectivité et OBD2, Programme de testeurs, puis réessayez.</string>
+  <string name="volt_maps_write_failed">Impossible d’écrire la carte sur le téléphone. Réessayez. Si l’échec se répète, vérifiez l’espace libre, puis redémarrez VoltNav.</string>
 </resources>

@@ -18,7 +18,7 @@
     <item name="android:colorBackgroundCacheHint">@null</item>
     <item name="android:windowActionBarOverlay">true</item>
     <item name="clickableBackground">?selectableItemBackground</item>
-    <item name="android:statusBarColor">?colorPrimary</item>
+    <item name="android:statusBarColor">?windowBackgroundForced</item>
     <item name="android:windowTranslucentNavigation">false</item>
 
     <item name="alertDialogTheme">@style/MwmTheme.AlertDialog</item>
@@ -28,7 +28,7 @@
     <item name="windowBackgroundForced">@color/bg_window</item>
     <item name="cardBackground">@color/bg_cards</item>
     <item name="searchToolbarTextAppearance">@style/MwmTextAppearance.Toolbar.Search</item>
-    <item name="searchToolbarEndIconTint">@android:color/white</item>
+    <item name="searchToolbarEndIconTint">?android:textColorSecondary</item>
     <item name="titleDialogTheme">@color/white_primary</item>
     <item name="textDialogTheme">@color/white_secondary</item>
     <item name="fullscreenDialogTheme">@style/MwmTheme.DialogFragment.Fullscreen</item>
@@ -145,5 +145,6 @@
     <item name="borderlessButtonStyle">@style/Volt.Button.Text</item>
     <item name="switchStyle">@style/Volt.Switch</item>
     <item name="preferenceTheme">@style/Volt.PreferenceTheme</item>
+    <item name="android:windowAnimationStyle">@style/Volt.Motion.Screen</item>
   </style>
 </resources>

@@ -35,7 +35,7 @@
   <string name="volt_profile_recover">Find my profile</string>
   <string name="volt_profile_recover_unknown">This code is not known. Only the last code given works.</string>
   <string name="volt_profile_recover_back">Create a new profile</string>
-  <string name="volt_profile_ended">This phone no longer opens your profile. Your recovery code finds it again.</string>
+  <string name="volt_profile_ended">This phone no longer opens your profile: its access was withdrawn. Nothing is sent any more. VoltNav, your places and your maps keep working. If the profile still exists, your recovery code finds it again.</string>
   <string name="volt_profile_status_tester">Profile and tester programme</string>
   <string name="volt_profile_status_plain">Profile, outside the tester programme</string>
   <string name="volt_profile_row_name">Change my user name or e-mail</string>
@@ -44,5 +44,5 @@
   <string name="volt_profile_row_code_text">The former one stops working</string>
   <string name="volt_profile_row_testers_join">I have an invitation</string>
   <string name="volt_profile_name_offer">Choose a user name</string>
-  <string name="volt_profile_without_code">No code? Create a profile</string>
+  <string name="volt_profile_without_code">Create or find a profile</string>
 </resources>

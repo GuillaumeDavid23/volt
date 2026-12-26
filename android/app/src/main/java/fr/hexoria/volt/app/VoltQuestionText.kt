@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltChargerHoursText
 import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.ChargeStop
@@ -43,7 +44,9 @@ object VoltQuestionText {
         is DriverQuestion.AddCharge -> detail(context, question.proposal)
 
         is DriverQuestion.AddFuel -> question.proposal.choice?.let { VoltFuelText.stop(context, it) }
-            ?: context.getString(R.string.volt_a6_ask_no_fuel)
+            ?: context.getString(
+                if (question.proposal.noList) R.string.volt_fuel_no_list else R.string.volt_a6_ask_no_fuel,
+            )
 
         else -> null
     }
@@ -85,6 +88,7 @@ object VoltQuestionText {
     fun spoken(context: Context, p: FuelProposal): String {
         val km = p.choice?.stop?.kmAhead?.roundToInt()?.coerceAtLeast(1)
         return when {
+            km == null && p.noList -> context.getString(R.string.volt_a6_say_fuel_risk_no_list)
             km == null -> context.getString(R.string.volt_a6_say_fuel_risk_none)
             p.need == FuelNeed.BREAKDOWN -> context.getString(R.string.volt_a6_say_fuel_risk, km)
             else -> context.getString(R.string.volt_a6_say_fuel_comfort, km)
@@ -116,6 +120,7 @@ object VoltQuestionText {
         val on = stop.stationOnRoute
         val doubts = listOfNotNull(
             context.getString(R.string.volt_trip_access_to_confirm).takeIf { on.accessToConfirm },
+            VoltChargerHoursText.atStop(context, stop),
             VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt()),
         )
         lines += doubts.joinToString(" · ")

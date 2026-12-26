@@ -1,13 +1,18 @@
 package fr.hexoria.volt.app.ui
 
 import android.app.Application
+import android.graphics.Rect
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import org.junit.Assert.assertEquals
@@ -37,7 +42,8 @@ class VoltCompactPanelTest {
         val modes: View = planning.findViewById(R.id.routing_types_frame)
         val modesHome = modes.parent
         val behavior: BottomSheetBehavior<View> = BottomSheetBehavior.from(sheet)
-        val controls = VoltCompactPanel(sheet, panel, bar, behavior)
+        var destination: String? = null
+        val controls = VoltCompactPanel(sheet, panel, bar, behavior) { destination }
 
         init {
             root.addView(planning)
@@ -94,12 +100,37 @@ class VoltCompactPanelTest {
         s.settle()
         assertEquals(BottomSheetBehavior.STATE_EXPANDED, s.behavior.state)
         s.settle()
-        assertTrue(s.tools())
+        // « Start » alone in the bar: what else the panel does is named in its list.
+        assertFalse(s.tools())
         assertFalse(s.open().isVisible)
         s.behavior.state = BottomSheetBehavior.STATE_COLLAPSED
         s.settle()
         s.settle()
-        assertFalse(s.tools())
+        assertTrue(s.open().isVisible)
+    }
+
+    @Test
+    fun theNamedActionsDoWhatTheUsualButtonsDo() {
+        val s = screen()
+        val clicked = mutableListOf<Int>()
+        val rows = listOf(
+            R.id.volt_prep_add_stop to R.id.routing_btn_search,
+            R.id.volt_prep_places to R.id.routing_btn_bookmarks,
+            R.id.volt_prep_save to R.id.btn__save,
+        )
+        rows.forEach { (_, button) ->
+            s.bar.findViewById<View>(button).setOnClickListener { clicked += it.id }
+        }
+        rows.forEach { (row, _) -> s.panel.findViewById<View>(row).performClick() }
+        assertEquals(rows.map { it.second }, clicked)
+        // The route is still being computed: nothing to save yet.
+        s.bar.findViewById<View>(R.id.btn__save).isEnabled = false
+        s.panel.findViewById<View>(R.id.volt_prep_save).performClick()
+        assertEquals(3, clicked.size)
+        // Following a track: no stop to add.
+        s.bar.findViewById<View>(R.id.routing_btn_search).isVisible = false
+        s.settle()
+        assertFalse(s.panel.findViewById<View>(R.id.volt_prep_add_stop).isVisible)
     }
 
     @Test
@@ -108,12 +139,67 @@ class VoltCompactPanelTest {
         s.compact.isVisible = false
         s.settle()
         assertNull(s.controls.peekHeight(s.root.height))
+        val list = s.sheet.findViewById<View>(R.id.manage_route_list)
+        assertEquals(0, (list.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin)
+        assertTrue(list.paddingBottom > 0)
         assertSame(s.modesHome, s.modes.parent)
         assertTrue(s.modes.findViewById<View>(R.id.back).isVisible)
         assertTrue(s.tools())
         s.compact.isVisible = true
         s.settle()
         assertSame(s.panel, s.modes.parent)
+    }
+
+    @Test
+    fun aCarTripKeepsTheOtherModesInOptions() {
+        val s = screen()
+        val track = s.modes.findViewById<View>(R.id.volt_mode_track)
+        assertFalse(s.modes.isVisible)
+        s.controls.showModes(true)
+        assertTrue(s.modes.isVisible && track.isVisible)
+        s.controls.showModes(false)
+        // Without the compact part, the row keeps the close button.
+        s.compact.isVisible = false
+        s.settle()
+        assertTrue(s.modes.isVisible && s.modes.findViewById<View>(R.id.back).isVisible)
+        assertFalse(track.isVisible)
+    }
+
+    /** Emulator run of 25/12: without a vehicle, an empty band and no destination above the time. */
+    @Test
+    fun aTripWithoutTheCompactPartSaysWhereTo() {
+        val s = screen()
+        s.destination = "Vers Abbeville · Ville"
+        val to = s.modes.findViewById<TextView>(R.id.volt_plan_destination)
+        s.settle()
+        assertFalse(to.isVisible) // the headline of the electric trip says it
+        s.compact.isVisible = false
+        s.settle()
+        assertTrue(to.isVisible)
+        assertEquals("Vers Abbeville · Ville", to.text.toString())
+        val close = s.modes.findViewById<View>(R.id.back)
+        assertTrue(to.width > 0 && to.right <= close.left)
+        assertTrue("the close button stays at the end", close.right >= s.modes.width - s.modes.paddingRight)
+        s.controls.showModes(true)
+        assertFalse(to.isVisible)
+        assertTrue(s.modes.findViewById<View>(R.id.volt_mode_track).isVisible)
+    }
+
+    @Test
+    fun optionsOpenTheSettingsOrPressTheButtonOfTheMode() {
+        val s = screen()
+        val modes = listOf(R.id.pedestrian, R.id.bicycle, R.id.transit, R.id.ruler)
+        val pressed = mutableListOf<Int>()
+        modes.forEach { id -> s.modes.findViewById<View>(id).setOnClickListener { pressed += id } }
+        var settings = 0
+        for (i in 0..modes.size) {
+            val dialog = VoltTravelModes.open(s.root.context as AppCompatActivity, s.modes) { settings++ }
+            assertEquals(modes.size + 1, dialog.listView.adapter.count)
+            shadowOf(dialog.listView).performItemClick(i)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(1, settings)
+        assertEquals(modes, pressed)
     }
 
     @Test
@@ -133,5 +219,80 @@ class VoltCompactPanelTest {
         s.settle()
         s.settle()
         assertEquals(attention.height, attention.getChildAt(0).height)
+    }
+
+    private fun Screen.top(v: View): Int = Rect().let {
+        v.getDrawingRect(it)
+        root.offsetDescendantRectToMyCoords(v, it)
+        it.top
+    }
+
+    /** The opened sheet, its list holding the panel as in the app. */
+    private fun opened(input: VoltTripSheetView.Input): Pair<Screen, RecyclerView> {
+        val s = screen(input)
+        val list = s.sheet.findViewById<RecyclerView>(R.id.manage_route_list)
+        list.layoutManager = LinearLayoutManager(list.context)
+        list.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun getItemCount() = 1
+
+            override fun onCreateViewHolder(parent: ViewGroup, type: Int) = object : RecyclerView.ViewHolder(s.panel) {}
+
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+        }
+        repeat(2) { s.settle() }
+        s.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        repeat(2) { s.settle() }
+        return s to list
+    }
+
+    /** Campaign of 25/12: « On site: no charging » opened exactly behind « Start », out of sight and of reach. */
+    @Test
+    fun openedNothingStaysBehindTheStartBar() {
+        val (s, list) = opened(VoltTripSamples.royanInput().copy(stay = "Sur place : pas de recharge"))
+        val stay = s.panel.findViewById<View>(R.id.volt_trip_stay)
+        assertTrue(stay.isVisible)
+        assertTrue("seen without scrolling", s.top(stay) + stay.height <= s.top(s.bar))
+        assertEquals("the list ends where the bar starts", s.top(s.bar), s.top(list) + list.height)
+        assertTrue(list.canScrollVertically(1))
+        list.scrollBy(0, s.panel.height)
+        val more = s.panel.findViewById<View>(R.id.volt_trip_more)
+        assertTrue("the last row clears the bar", s.top(more) + more.height <= s.top(s.bar))
+    }
+
+    @Test
+    fun inLandscapeTheLastRowsStillClearTheBar() {
+        RuntimeEnvironment.setQualifiers("fr-rFR-w800dp-h360dp-land-xxhdpi")
+        val (s, list) = opened(VoltTripSamples.royanInput().copy(stay = "Sur place : pas de recharge"))
+        assertEquals(s.top(s.bar), s.top(list) + list.height)
+        list.scrollBy(0, s.panel.height)
+        val more = s.panel.findViewById<View>(R.id.volt_trip_more)
+        assertTrue(s.top(more) + more.height <= s.top(s.bar))
+    }
+
+    private fun Screen.drag(x: Float, from: Float, to: Float) {
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int, y: Float, at: Long) = MotionEvent.obtain(start, start + at, action, x, y, 0).let {
+            root.dispatchTouchEvent(it)
+            it.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, from, 0)
+        for (i in 1..STEPS) send(MotionEvent.ACTION_MOVE, from + (to - from) * i / STEPS, i * STEP_MS)
+        send(MotionEvent.ACTION_UP, to, (STEPS + 1) * STEP_MS)
+    }
+
+    /** Emulator, 25/12: the trip was cut at « Charge 53 min », a finger could not bring the arrival up. */
+    @Test
+    fun aFingerScrollsTheOpenedTrip() {
+        val (s, list) = opened(VoltTripSamples.royanInput())
+        val x = s.root.width / 2f
+        s.drag(x, s.top(list) + list.height * 0.8f, s.top(list) + list.height * 0.2f)
+        assertTrue("the list follows the finger", list.canScrollVertically(-1))
+        s.settle()
+        assertEquals(BottomSheetBehavior.STATE_EXPANDED, s.behavior.state)
+    }
+
+    private companion object {
+        const val STEPS = 10
+        const val STEP_MS = 16L
     }
 }

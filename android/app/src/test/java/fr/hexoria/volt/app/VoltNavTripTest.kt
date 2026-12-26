@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
@@ -11,11 +12,14 @@ import app.organicmaps.R
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.nav.NavDisplay
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.StopAhead
 import java.util.Calendar
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,7 +68,7 @@ class VoltNavTripTest {
         assertEquals("15\u00A0%", panel.socDest)
         assertEquals("à l'arrivée · prévu", panel.socDestLabel)
         assertEquals("Ionity Poitiers Sud", panel.nextName)
-        assertEquals("180\u00A0km · 14 % prévus · arr. 18:53 · ⚡\u00A045\u00A0min", panel.nextDetail)
+        assertEquals("180\u00A0km · 14 % prévus · arr. 18:53 · 45\u00A0min de recharge", panel.nextDetail)
         assertEquals(NavDisplay.EnergyLayout.TRIO, panel.energy)
         // Alpha 4.5.1 trio: the source once beside « now », the stop's short name and distance, « planned » once.
         assertEquals("maintenant · OBD2", panel.trioNowLabel)
@@ -148,14 +152,16 @@ class VoltNavTripTest {
         val chosen = mutableListOf<VoltNavBack.Choice>()
         val dialog = VoltNavBack.ask(activity) { chosen += it }
         shadowOf(Looper.getMainLooper()).idle()
-        val list = dialog.listView
-        assertEquals(3, list.adapter.count)
-        assertEquals("Continuer", list.adapter.getItem(0))
-        assertEquals("Arrêter et garder la destination", list.adapter.getItem(1))
-        assertEquals("Terminer", list.adapter.getItem(2))
+        val buttons = listOf(R.id.volt_nav_stop_continue, R.id.volt_nav_stop_keep, R.id.volt_nav_stop_end)
+            .map { dialog.findViewById<Button>(it)!! }
+        assertEquals(
+            listOf("Continuer", "Arrêter et garder la destination", "Terminer le trajet"),
+            buttons.map { it.text.toString() },
+        )
         // Asking again while shown does not stack a second dialog.
         assertTrue(VoltNavBack.ask(activity) {} === dialog)
-        list.performItemClick(list.adapter.getView(1, null, list), 1, 1)
+        buttons[1].performClick()
+        assertFalse(dialog.isShowing)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf(VoltNavBack.Choice.STOP_KEEP_ROUTE), chosen)
         // Dismissed by back: nothing is chosen, guidance goes on.
@@ -163,5 +169,20 @@ class VoltNavTripTest {
         again.cancel()
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, chosen.size)
+    }
+
+    private fun fuel(level: Double, provenance: Provenance, km: Int?) =
+        VoltNavTrip.fuel(context, Sourced(level, provenance), km)
+
+    /** A plug-in hybrid has two tanks: the fuel one was nowhere in the guidance (emulator, 26/12). */
+    @Test
+    fun theFuelLeftIsShownWithWhereItComesFrom() {
+        val shown = fuel(9.6, Provenance.ESTIMATED, 120)!!
+        assertEquals("10\u00A0l", shown.liters)
+        assertEquals("estimé · ≈ 120 km de carburant", shown.detail)
+        assertFalse(shown.low)
+        assertTrue(fuel(3.0, Provenance.MANUAL, 40)!!.low)
+        assertEquals("manuel", fuel(10.0, Provenance.MANUAL, null)!!.detail)
+        assertNull(fuel(10.0, Provenance.UNKNOWN, 120))
     }
 }

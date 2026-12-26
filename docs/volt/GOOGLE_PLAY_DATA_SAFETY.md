@@ -48,7 +48,7 @@ Aucune n'est éphémère : elles sont enregistrées, ou peuvent l'être par le d
 |---|---|---|---|---|---|
 | Position approximative, **collectée et partagée** | Centre de zones de 0,1° (environ 80 km²) le long du trajet, vers MET Norway | Préparation d'un trajet, météo en ligne allumée (par défaut) | Fonctionnement | Fixée par MET Norway, inconnue | `VoltWeather.kt`, `Weather.kt` (`MetNoForecast.url`, `WeatherCell`) |
 | Position précise | Traces pendant le guidage ; position et destination d'un signalement | Niveau « Traces détaillées », ou case cochée dans le signalement | Analyse | 30 jours (traces), 12 mois (signalements) | `VoltTelemetryHost.kt`, `TraceGuard.kt`, `ReportContext.place` |
-| Nom | Prénom, ou pseudo du profil, facultatif | Inscription, profil | Gestion du compte | Jusqu'au départ | `TesterClient.enroll`, `register` |
+| Nom | Pseudo du profil. Demandé pour entrer dans le programme de testeurs ; facultatif pour l'application, puisque le programme l'est | Inscription, profil | Gestion du compte | Jusqu'au départ | `TesterClient.enroll`, `register` |
 | Adresse e-mail | Facultative | Inscription | Communications, gestion du compte | Jusqu'au départ | `TesterClient.enroll`, `register` |
 | Identifiants utilisateur | Identifiant du testeur et de l'accès du téléphone | Inscription, puis chaque échange | Fonctionnement, gestion du compte | Jusqu'au départ | `TesterClient.kt`, `testers/store.py` |
 | Identifiants de l'appareil ou autres | Identifiant d'installation tiré au sort. Ni IMEI, ni identifiant publicitaire | Inscription, télémétrie | Fonctionnement, analyse, gestion du compte | Jusqu'au départ ; 30 jours (télémétrie) | `TesterStore.installId`, `TelemetryPrefs.kt` |
@@ -70,7 +70,7 @@ Une position arrondie à 0,01° reste « précise » pour Google : la surface es
 |---|---|
 | Historique de recherche | Reste sur le téléphone. Le complément de recherche en ligne (`VoltOnlineSearch.kt`) est éteint et **n'a aucune adresse** hors version de développement : rien ne peut partir. S'il est ouvert un jour, déclarer « Historique de recherche dans l'application » et la position |
 | Voix, audio | La dictée est faite par l'application vocale du téléphone, qui rend un texte. Aucune permission de micro dans les versions Google Play (`RECORD_AUDIO` est réservée à `debug` et refusée ailleurs, PR 79) |
-| Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris et des réglages dans le compte Google de la personne, sans passer par Hexoria |
+| Favoris, Domicile, Travail, historiques, garage | Restent sur le téléphone. La sauvegarde Android copie les favoris dans le compte Google de la personne, sans passer par Hexoria. Elle ne copie plus `settings.ini` depuis la 6.1 : le moteur y écrit les dernières recherches, adresses comprises, et la dernière zone affichée |
 | Adaptateur OBD2 | Bluetooth local. Rien ne part sans le niveau « Énergie » ; ni VIN ni adresse Bluetooth |
 | Partage d'un lieu, d'un rapport, d'une trace | Geste de l'utilisateur vers l'application de son choix : cas exclu par Google |
 | Adresse IP | Reçue par tout serveur contacté. Ni exploitée ni reliée à une personne par VoltNav |
@@ -142,6 +142,20 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 
 4. Publier la page de suppression, puis passer les réponses à « Oui » (§5).
 5. Capture réseau sur un téléphone, version réellement distribuée : démarrage, trajet avec et sans météo, téléchargement, inscription, signalement.
+
+   Sur l'émulateur, une capture par ligne, app fraîchement installée, puis `tools/volt-e2e/netflow.py capture.pcap --base sans-app.pcap`
+   (`adb emu network capture start|stop`). **Pas encore faite.** Attendu d'après le code :
+
+   | Séance | Hôtes attendus | Ne doit pas apparaître |
+   |---|---|---|
+   | Appareil sans VoltNav, 2 min | (référence) | |
+   | Premier lancement, « Continuer sans code », 5 min | `volt.hexoria.fr`, pour le catalogue des cartes et des fichiers | tout autre hôte |
+   | Trajet, météo coupée, aucun accord | `volt.hexoria.fr` (prix, trafic, bornes) | `api.met.no` ; octets envoyés au-delà des demandes |
+   | Même trajet, météo active | les mêmes, plus `api.met.no` | tout autre hôte |
+   | Inscription, puis aucun accord | `volt.hexoria.fr` | `/telemetrie/` dans le journal du serveur |
+   | Chaque accord seul, même trajet | `volt.hexoria.fr` | un champ d'un autre accord dans la télémétrie reçue |
+
+   L'outil ne déchiffre rien : il donne l'hôte et les octets. Ce qui part vers `/telemetrie/` se lit donc du côté du serveur.
 6. Relevé des journaux et des sauvegardes du serveur (§6).
 
 ## 9. Mettre à jour la déclaration

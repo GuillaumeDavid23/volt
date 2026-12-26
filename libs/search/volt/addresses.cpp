@@ -206,6 +206,9 @@ bool AddressPack::Load(std::string const & path)
     LOG(LWARNING, ("Cannot open address pack", path));
     return false;
   }
+  // A connection per pack, a hundred for France: SQLite's default 2 MB page cache each held 200 MB of native memory.
+  // The file's pages stay in the system's cache.
+  sqlite3_exec(m_db, "PRAGMA cache_size = -256", nullptr, nullptr, nullptr);
   int schema = 0;
   std::string kind;
   {
@@ -360,7 +363,11 @@ std::vector<AddressMatch> AddressPack::Search(AddressQuery const & query, std::o
       ++words;
     }
     m.m_coverage = words ? explained / words : 0.0;
-    m.m_label = m_label.empty() ? m_attribution : m_label + " • " + m_attribution;
+    // The pack's label is French (BAN); ours in another app language. The source keeps its own name.
+    std::string label = m_label;
+    if (auto const shown = Translate(UiText::Address, AppLanguage()); !label.empty() && !shown.empty())
+      label = shown;
+    m.m_label = label.empty() ? m_attribution : label + " • " + m_attribution;
     // Street words the query does not mention cost a little; lieu-dit names are never required.
     for (auto const & w : streetWords)
     {

@@ -29,6 +29,9 @@ class TesterStore(context: Context) {
         get() = SecretBox.read(sp, KEY_KEY)
         set(v) = SecretBox.write(sp, KEY_KEY, v)
 
+    /** [key] is there, but the phone cannot open it now. */
+    val keyLocked: Boolean get() = SecretBox.locked(sp, KEY_KEY)
+
     var profile: TesterProfile?
         get() = TesterProfile.decode(sp.getString(KEY_PROFILE, null))
         set(v) = sp.edit { putString(KEY_PROFILE, v?.encode()) }
@@ -62,6 +65,11 @@ class TesterStore(context: Context) {
     var welcomed: Boolean
         get() = sp.getBoolean(KEY_WELCOMED, false)
         set(v) = sp.edit { putBoolean(KEY_WELCOMED, v) }
+
+    /** Departments whose maps the invitation proposes, until they are asked for. The server does not know them. */
+    var departments: List<String>
+        get() = sp.getString(KEY_DEPARTMENTS, null).orEmpty().split('.').filter { it.isNotEmpty() }
+        set(v) = sp.edit { putString(KEY_DEPARTMENTS, v.joinToString(".")) }
 
     var lastSyncMs: Long
         get() = sp.getLong(KEY_SYNC, 0L)
@@ -104,6 +112,7 @@ class TesterStore(context: Context) {
         const val KEY_OLD_REQUEST = "old_request"
         const val KEY_SUSPENSION = "suspension_told"
         const val KEY_WELCOMED = "welcomed"
+        const val KEY_DEPARTMENTS = "departments"
         const val KEY_SYNC = "last_sync_ms"
         const val KEY_MISSIONS = "answered_missions"
         const val KEY_MARKERS = "markers"

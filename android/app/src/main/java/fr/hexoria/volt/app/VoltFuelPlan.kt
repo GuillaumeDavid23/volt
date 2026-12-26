@@ -52,7 +52,10 @@ internal object VoltFuelPlan {
         key = wanted
         shown = null
         search(context, vehicle, prices, summary) { found ->
-            if (key == wanted) {
+            if (key != wanted) return@search
+            if (found == null) {
+                key = null // looked for again at the next look at the route
+            } else {
                 shown = Shown(found, prices)
                 onReady()
             }
@@ -65,9 +68,10 @@ internal object VoltFuelPlan {
         vehicle: GarageVehicle,
         prices: FuelPrices,
         summary: List<Double>,
-        onFound: (RefuelPlanner.Plan) -> Unit,
+        onFound: (RefuelPlanner.Plan?) -> Unit,
     ) {
-        val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return
+        val corridor =
+            Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return onFound(null)
         val use =
             VoltFuel.outlook(context, corridor.segments)?.fuel?.takeIf { it.refuel == RefuelNeed.NEEDED } ?: return
         val request = VoltFuelStops.request(context, vehicle, use, FuelNeed.COMFORT)
@@ -81,9 +85,13 @@ internal object VoltFuelPlan {
                     pick = { RefuelPlanner.plan(it, request, corridor.lengthKm, tank, picked) },
                     idsOf = { plan -> plan.stops.map { it.choice.stop.id }.toSet() },
                 )
-            }.onFailure { Log.e(TAG, "Fuel plan failed", it) }.onSuccess { main.post { onFound(it) } }
+            }.onFailure { Log.e(TAG, "Fuel plan failed", it) }.getOrNull().let { main.post { onFound(it) } }
         }
     }
+
+    /** The first station the preparation named, advised or picked: the guidance goes on with it. */
+    @MainThread
+    fun firstStation(): String? = shown?.plan?.stops?.firstOrNull()?.choice?.stop?.id
 
     /** The driver prefers [id] to the advised [instead]: the stops after it are planned again. */
     fun pick(id: String, instead: String) {

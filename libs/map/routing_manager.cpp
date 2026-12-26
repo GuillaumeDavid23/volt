@@ -383,6 +383,14 @@ RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   { OnRebuildRouteReady(result, code); }, [this](uint64_t routeId, storage::CountriesSet const & absentCountries)
   { OnNeedMoreMaps(routeId, absentCountries); }, [this](RouterResultCode code) { OnRemoveRoute(code); });
 
+  m_routingSession.SetAlternativesReadyCallback([this](RoutesResult const & trip, bool shown)
+  {
+    if (shown)
+      m_routingSession.RouteCall([this](RoutesResult const & r) { InsertRoute(r); });
+    if (m_tripVariantsCallback)
+      m_tripVariantsCallback(trip.m_routesId, trip.m_routes.size());
+  });
+
   m_routingSession.SetChangeSessionStateCallback([this](SessionState, SessionState state)
   {
     if (state == SessionState::RouteBuilding || state == SessionState::RouteRebuilding)
@@ -1126,6 +1134,19 @@ void RoutingManager::FollowRoute()
   CancelRecommendation(Recommendation::RebuildAfterPointsLoading);
 }
 
+bool RoutingManager::SelectTripVariant(size_t idx)
+{
+  auto const trip = m_routingSession.GetTripVariants();
+  if (!trip)
+    return false;
+  bool onScreen = false;
+  m_routingSession.RouteCall([&](RoutesResult const & r)
+  { onScreen = r.m_voltTripId == trip->m_routesId && r.m_routes.size() == trip->m_routes.size(); });
+  if (onScreen)
+    return idx == trip->m_activeIdx || SwapActiveAlternative(idx);
+  return m_routingSession.SelectTripVariant(idx);
+}
+
 bool RoutingManager::SwapActiveAlternative(size_t idx)
 {
   if (!m_routingSession.SwapActiveAlternative(idx))
@@ -1195,7 +1216,7 @@ void RoutingManager::ResetRoutingSession()
     m_routingSession.Reset();
 }
 
-void RoutingManager::CloseRouting(bool removeRoutePoints)
+void RoutingManager::CloseRouting(bool removeRoutePoints, bool keepTrip)
 {
   // Volt: the reset below cancels the build of a stop being added.
   if (m_voltStop)
@@ -1211,7 +1232,7 @@ void RoutingManager::CloseRouting(bool removeRoutePoints)
 
   if (m_routingSession.IsBuilt())
     m_routingSession.EmitCloseRoutingEvent();
-  m_routingSession.Reset();
+  m_routingSession.Reset(keepTrip);
   RemoveRoute(true /* deactivateFollowing */);
 
   if (!m_trackRouteMarks.empty())
@@ -1857,7 +1878,7 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
   CHECK(!IsFollowingTrack(), ("Select a regular routing mode before BuildRoute"));
 
   // Retire the previous build before notifying observers, including on validation failures.
-  CloseRouting(false /* remove route points */);
+  CloseRouting(false /* remove route points */, true /* keepTrip */);
   m_routingSession.SetRoutePlanningOptions(LoadRoutePlanningOptions(m_currentRouterType));
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::TRANSIT);
 
@@ -2376,6 +2397,9 @@ bool RoutingManager::LoadRoutePoints()
     }
     else
     {
+      // Android names My Position by its coordinates.
+      if (positionStart)
+        p.m_title = m_callbacks.m_stringsBundleGetter().GetString("core_my_position");
       AddRoutePoint(std::move(p), false /* optimize */);
     }
   }

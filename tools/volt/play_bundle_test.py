@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Tests of play_bundle.py on small bundles made here. Run: python3 tools/volt/play_bundle_test.py"""
 
+import argparse
 import io
+import json
 import struct
+import subprocess
+import tempfile
 import unittest
 import zipfile
 from pathlib import Path
@@ -51,6 +55,17 @@ def bundle(package="fr.hexoria.volt", code="200", extra=(TESTERS,), align=16384,
     return zipfile.ZipFile(raw)
 
 
+def signed(folder, alias="k", name="b.aab"):
+    """A small jar signed with a throwaway key: (path, keystore)."""
+    path, store = Path(folder) / name, Path(folder) / (alias + ".p12")
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("a.txt", "a" * 100)
+    subprocess.run(["keytool", "-genkeypair", "-storetype", "PKCS12", "-keystore", store, "-storepass", "throwaway", "-alias", alias, "-keyalg", "RSA",
+                    "-dname", "CN=Test"], check=True, capture_output=True)
+    subprocess.run(["jarsigner", "-keystore", store, "-storepass", "throwaway", path, alias], check=True, capture_output=True)
+    return path
+
+
 class PlayBundle(unittest.TestCase):
     def refused(self, text, production=False, previous=100, **kw):
         wrong, _ = play_bundle.problems(bundle(**kw), production, previous)
@@ -82,6 +97,32 @@ class PlayBundle(unittest.TestCase):
         self.refused("does not exceed", previous=200)
         self.refused("aligned on 4096", align=4096)
         self.refused("no arm64", engine="base/lib/arm64-v8a/libother.so")
+
+    def test_the_commit_is_the_one_asked_for(self):
+        self.assertEqual([], play_bundle.problems(bundle(), expected="c" * 40)[0])
+        self.assertIn("expected " + "d" * 40, play_bundle.problems(bundle(), expected="d" * 40)[0][0])
+
+    def test_a_number_already_handed_over_never_comes_back(self):
+        ledger = json.loads(play_bundle.LEDGER.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(play_bundle.last_sent(ledger), 30514048)
+        self.refused("does not exceed 30514048", previous=30514048, code="30514048")
+
+    def test_the_signature_is_valid_complete_and_by_the_expected_key(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = signed(d)
+            key = play_bundle.signer(path)
+            self.assertEqual([], play_bundle.signature_problems(path, key, key))
+            self.assertIn("expected the upload key", play_bundle.signature_problems(path, key, "0" * 64)[0])
+            self.assertIn("nothing to compare", play_bundle.signature_problems(path, key, None)[0])
+            self.assertIn("not signed", play_bundle.signature_problems(path, None, key)[0])
+            with zipfile.ZipFile(path, "a") as z:
+                z.writestr("added.txt", "after the signature")
+            self.assertIn("leaves files out", play_bundle.signature_problems(path, key, key)[0])
+
+    def test_a_fingerprint_is_read_as_the_console_writes_it(self):
+        self.assertEqual("ab" * 32, play_bundle.sha256(":".join(["AB"] * 32)))
+        self.assertIsNone(play_bundle.sha256(None))
+        self.assertRaises(argparse.ArgumentTypeError, play_bundle.sha256, "AB:CD")
 
     def test_the_content_is_checked_like_any_delivery(self):
         self.refused("06_code2000.ttf: origin", files=[("base/assets/fonts/06_code2000.ttf", b"x")])

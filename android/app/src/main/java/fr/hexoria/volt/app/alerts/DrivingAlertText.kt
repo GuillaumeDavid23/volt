@@ -2,11 +2,11 @@ package fr.hexoria.volt.app.alerts
 
 import android.content.Context
 import app.organicmaps.R
+import fr.hexoria.volt.app.voice.textLocale
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.alerts.AlertKind
 import fr.hexoria.volt.ev.alerts.DrivingAlert
 import fr.hexoria.volt.ev.notification.EvValueLabel
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Wording of driving alerts, shared by the notification and the voice so both say the same thing. */
@@ -54,7 +54,7 @@ object DrivingAlertText {
         AlertKind.TELEMETRY_LOST -> context.getString(R.string.volt_alert_telemetry_lost_text)
 
         AlertKind.CHARGER_AHEAD -> alert.stationName?.let { name ->
-            val km = alert.distanceKm?.let { String.format(Locale.getDefault(), "%.1f", it) }
+            val km = alert.distanceKm?.let { String.format(context.textLocale(), "%.1f", it) }
             if (km == null) name else context.getString(R.string.volt_alert_charger_ahead_text, name, km)
         }
     }

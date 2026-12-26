@@ -61,10 +61,11 @@ object VoltHomeBar {
                 bar.post { if (fragment.isAdded) refresh(bar, fragment) }
             }
         }
+        val placesListener = { refresh(bar, fragment) }
         fragment.viewLifecycleOwner.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onResume(owner: LifecycleOwner) {
-                    VoltPlaceStore.onChanged = { refresh(bar, fragment) }
+                    VoltPlaceStore.onChanged = placesListener
                     refresh(bar, fragment)
                     listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
                     VoltOfflineDownload.addListener(downloadListener)
@@ -77,7 +78,8 @@ object VoltHomeBar {
                 }
 
                 override fun onDestroy(owner: LifecycleOwner) {
-                    VoltPlaceStore.onChanged = null
+                    // The next bar may be there already, after a rotation.
+                    if (VoltPlaceStore.onChanged === placesListener) VoltPlaceStore.onChanged = null
                 }
             },
         )
@@ -106,7 +108,7 @@ object VoltHomeBar {
     }
 
     /**
-     * Idle bar (Alpha 5): « Où allez-vous ? », the menu and the vehicle line, plus compact Home and Work chips only
+     * Idle bar (Alpha 5): « Où va-t-on ? », the menu and the vehicle line, plus compact Home and Work chips only
      * once they are set (no distance: the sheet has room for it). Chargers, recents and setting a place are one swipe
      * up, in [VoltHomeSheet]. The fixed "My places" chip keeps its id for MapButtonsController but is hidden: My
      * places is in the menu.
@@ -186,7 +188,7 @@ object VoltHomeBar {
     private fun nearest(activity: Activity, kind: VoltNearest.Kind): HomeShortcut {
         val charger = kind == VoltNearest.Kind.CHARGER
         return HomeShortcut(
-            if (charger) R.drawable.ic_volt_charging else R.drawable.ic_category_fuel,
+            if (charger) R.drawable.ic_volt_charging else R.drawable.ic_volt_a451_fuel,
             activity.getString(if (charger) R.string.volt_nearest_charger_chip else R.string.volt_nearest_fuel_chip),
             activity.getString(R.string.volt_nearest_chip_hint),
             energy = charger,

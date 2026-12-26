@@ -2,15 +2,11 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
-import android.view.ViewGroup
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.Spinner
-import android.widget.TextView
+import androidx.appcompat.widget.SwitchCompat
 import app.organicmaps.R
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltRouteCharging
@@ -27,44 +23,30 @@ import kotlin.math.roundToInt
  */
 object VoltChargeChoiceDialog {
     @JvmStatic
-    fun show(ctx: Context, vehicle: GarageVehicle, onSaved: () -> Unit = {}) {
+    fun show(ctx: Context, vehicle: GarageVehicle, onSaved: () -> Unit = {}): View {
         val c = vehicle.chargeChoice
-        val form = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = resources.getDimensionPixelSize(R.dimen.volt_space_l)
-            setPadding(pad, pad, pad, 0)
-            // The form holds the first focus: no field is selected and no keyboard opens until the driver taps one.
-            isFocusableInTouchMode = true
-            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
-        }
-        form.addView(label(ctx, R.string.volt_choice_strategy))
+        val form = VoltForm.column(ctx)
         val strategies = ChargeStrategy.entries
-        val strategy = Spinner(ctx).apply {
-            adapter = VoltSelectors.adapter(ctx, ctx.resources.getStringArray(R.array.volt_choice_strategies))
-            setSelection(strategies.indexOf(c.strategy))
-        }
-        form.addView(strategy)
+        val strategy = VoltForm.select(
+            form,
+            ctx.getString(R.string.volt_choice_strategy),
+            ctx.resources.getStringArray(R.array.volt_choice_strategies).toList(),
+            strategies.indexOf(c.strategy),
+        )
         val preferred = c.preferredNetworks.toMutableSet()
         val avoided = c.avoidedNetworks.toMutableSet()
-        form.addView(networksButton(ctx, R.string.volt_choice_preferred, preferred))
-        form.addView(networksButton(ctx, R.string.volt_choice_avoided, avoided))
-        form.addView(label(ctx, R.string.volt_choice_network_prices))
-        val prices = EditText(ctx).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            hint = ctx.getString(R.string.volt_choice_network_prices_hint)
-            setText(c.subscriptions.entries.joinToString("\n") { "${it.key} : ${number(it.value)}" })
-        }
-        form.addView(prices)
+        networks(form, R.string.volt_choice_preferred, preferred)
+        networks(form, R.string.volt_choice_avoided, avoided)
+        val prices = pricesField(form, c)
         val maxPrice = numberField(form, R.string.volt_choice_max_price, c.maxEurPerKwh)
         val maxDetour = numberField(form, R.string.volt_choice_max_detour, c.maxDetourMin)
         val perEuro = numberField(form, R.string.volt_choice_seconds_per_euro, c.secondsPerEuro)
         perEuro.hint = ctx.getString(R.string.volt_choice_seconds_per_euro_hint, c.strategy.secondsPerEuro.roundToInt())
         val (reserve, strict) = reserveFields(form, c)
-        form.addView(TextView(ctx).apply { setText(R.string.volt_choice_note) })
-        MaterialAlertDialogBuilder(ctx)
+        VoltForm.note(form, ctx.getString(R.string.volt_choice_note))
+        val builder = MaterialAlertDialogBuilder(ctx)
             .setTitle(ctx.getString(R.string.volt_choice_title, vehicle.name))
-            .setView(ScrollView(ctx).apply { addView(form) })
-            .setPositiveButton(R.string.ok) { _, _ ->
+            .setPositiveButton(R.string.volt_form_save) { _, _ ->
                 val choice = ChargeChoicePrefs(
                     strategy = strategies[strategy.selectedItemPosition],
                     secondsPerEuro = perEuro.positive(),
@@ -76,32 +58,37 @@ object VoltChargeChoiceDialog {
                     arrivalReservePercent = reserve.positive()?.coerceAtMost(MAX_RESERVE_PERCENT),
                     strictReserve = strict.isChecked,
                 )
-                VoltGarage.update(ctx) { it.put(vehicle.copy(chargeChoice = choice)) }
+                VoltGarage.update(ctx) { garage ->
+                    garage.edit(vehicle.id) { it.copy(chargeChoice = choice) }
+                }
                 onSaved()
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+        val dialog = VoltForm.show(builder, form)
+        VoltTurnedForm.keep(dialog, form) { turned ->
+            VoltGarage.get(turned).vehicles.firstOrNull { it.id == vehicle.id }?.let { show(turned, it, onSaved) }
+        }
+        return form
     }
 
+    private fun pricesField(form: LinearLayout, c: ChargeChoicePrefs): EditText = VoltForm.field(
+        form,
+        form.context.getString(R.string.volt_choice_network_prices),
+        c.subscriptions.entries.joinToString("\n") { "${it.key} : ${number(it.value)}" },
+        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE,
+        form.context.getString(R.string.volt_choice_network_prices_hint),
+    )
+
     /** Battery wanted on arrival and whether it is strict (Hesdin: a short charge just before arriving). */
-    private fun reserveFields(form: LinearLayout, c: ChargeChoicePrefs): Pair<EditText, MaterialCheckBox> {
+    private fun reserveFields(form: LinearLayout, c: ChargeChoicePrefs): Pair<EditText, SwitchCompat> {
         val ctx = form.context
         val reserve = numberField(form, R.string.volt_choice_reserve, c.arrivalReservePercent)
         reserve.hint = ctx.getString(
             R.string.volt_choice_reserve_hint,
             PlannerPreferences().arrivalMinSocPercent.roundToInt(),
         )
-        val strict = MaterialCheckBox(ctx).apply {
-            setText(R.string.volt_choice_reserve_strict)
-            isChecked = c.strictReserve
-        }
-        form.addView(strict)
-        form.addView(
-            TextView(ctx).apply {
-                setText(R.string.volt_choice_reserve_strict_note)
-                setTextAppearance(R.style.Volt_TextAppearance_Body_Secondary)
-            },
-        )
+        val strict = VoltForm.toggle(form, ctx.getString(R.string.volt_choice_reserve_strict), c.strictReserve)
+        VoltForm.note(form, ctx.getString(R.string.volt_choice_reserve_strict_note))
         return reserve to strict
     }
 
@@ -114,14 +101,22 @@ object VoltChargeChoiceDialog {
         if (name.isEmpty() || price == null || price <= 0) null else name to price
     }.toMap()
 
-    private fun networksButton(ctx: Context, title: Int, chosen: MutableSet<String>): MaterialButton {
-        val button = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
+    private fun networks(form: LinearLayout, title: Int, chosen: MutableSet<String>) {
+        val ctx = form.context
+        val button = VoltForm.opener(form, ctx.getString(title))
         fun refresh() {
-            val names = chosen.sorted().joinToString(", ").ifEmpty { ctx.getString(R.string.volt_choice_none) }
-            button.text = ctx.getString(title) + " : " + names
-            button.isAllCaps = false
+            button.text = chosen.sorted().joinToString(", ").ifEmpty { ctx.getString(R.string.volt_choice_none) }
         }
         refresh()
+        button.tag = object : VoltTurnedForm.Held {
+            override var value: String
+                get() = chosen.joinToString("\n")
+                set(names) {
+                    chosen.clear()
+                    chosen += names.lines().filter { it.isNotEmpty() }
+                    refresh()
+                }
+        }
         button.setOnClickListener {
             val all = (VoltRouteCharging.networks + chosen).distinct()
             val checked = BooleanArray(all.size) { all[it] in chosen }
@@ -136,29 +131,15 @@ object VoltChargeChoiceDialog {
                 .setNegativeButton(R.string.cancel, null)
                 .show()
         }
-        return button
     }
 
-    private fun numberField(form: LinearLayout, label: Int, value: Double?): EditText {
-        form.addView(label(form.context, label))
-        return EditText(form.context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setText(value?.let(::number).orEmpty())
-            form.addView(this)
-        }
-    }
-
-    private fun label(ctx: Context, res: Int) = TextView(ctx).apply {
-        setText(res)
-        setTextAppearance(R.style.Volt_TextAppearance_Label)
-        setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_m), 0, 0)
-    }
+    private fun numberField(form: LinearLayout, label: Int, value: Double?): EditText =
+        VoltForm.number(form, form.context.getString(label), value)
 
     private fun number(v: Double) = String.format(Locale.ROOT, "%.3f", v).trimEnd('0').trimEnd('.')
 
     /** A reserve above half the battery would turn every trip into charging stops: a typing error. */
     private const val MAX_RESERVE_PERCENT = 50.0
 
-    private fun EditText.positive(): Double? =
-        text.toString().trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+    private fun EditText.positive(): Double? = VoltForm.value(this)?.takeIf { it > 0 }
 }

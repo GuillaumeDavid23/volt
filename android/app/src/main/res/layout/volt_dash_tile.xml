@@ -7,6 +7,7 @@
   android:layout_weight="1"
   android:orientation="vertical"
   android:paddingTop="@dimen/volt_space_s"
+  android:paddingEnd="@dimen/volt_space_m"
   android:paddingBottom="@dimen/volt_space_s">
 
   <TextView

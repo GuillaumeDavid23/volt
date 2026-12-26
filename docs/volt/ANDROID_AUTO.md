@@ -106,6 +106,19 @@ L'écran suit la motorisation du véhicule sélectionné (`Powertrain`). Essence
 
 Essence, diesel, hybrides : une ligne « Carburant » dit ce qui reste, d'où vient le chiffre (saisi, estimation), l'autonomie ou le plein à prévoir, puis les litres, la consommation et le coût du trajet (`VoltFuel`, `VoltFuelText`, fil énergie). Un chiffre manquant est demandé, un prix inconnu n'est pas affiché. Le niveau se saisit sur le téléphone. La station proposée en route (`AddFuel`, critique seulement si la panne sèche menace) et « Avez-vous fait le plein ? » (`FuelFilled`) passent par la même alerte et le même écran que les recharges.
 
+### Aspect des écrans (6.1)
+
+L'hôte dessine les écrans : VoltNav choisit les icônes, les couleurs proposées, les textes et leur ordre, rien d'autre.
+
+- Toute icône passe par `VoltCarIcons`. Une icône au trait est teintée par l'hôte (`IMAGE_TYPE_ICON`, `CarColor.DEFAULT`). Sans cela, nos traits blancs restent blancs et disparaissent sur un écran clair, de jour.
+- Les tuiles (`ic_volt_tile_*`, grille de 48) portent leur propre disque et ne sont jamais teintées. Bleu : partir quelque part (Domicile, Travail, Recherche). Ardoise : le reste. Vert : recharge, comme sur le téléphone.
+- Un seul bouton plein par écran, bleu VoltNav `#0A72E8` de jour comme de nuit : le blanc y reste lisible (4,6:1).
+- Jaune et triangle : à vérifier avant de partir. Rouge et triangle : le véhicule risque de ne pas arriver.
+- Une tuile a la place d'un mot : libellé court (« Recharge »), la recherche garde le nom complet de la catégorie.
+- Écran du trajet : titre fixe « Trajet » et ligne « Itinéraire » toujours là, pour que l'hôte compte un nouvel état comme un rafraîchissement.
+
+Vérifié sur des rendus dessinés par nos soins à partir des vrais templates, qui imitent l'hôte. À revoir sur DHU, de jour et de nuit, puis sur l'écran Peugeot.
+
 ### Événements routiers (Bison Futé)
 
 Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, puis `RoadEventsAhead` et `RoadEventsBoard`, `libs/ev`). `TrafficCenter` les publie pendant le guidage, si le réglage « Afficher les infos trafic » du téléphone est allumé et si l'app connaît un serveur VoltNav qui fournit le fichier national.
@@ -134,6 +147,32 @@ DHU, dans la campagne Alpha 6 (fil Application) :
 10. Véhicule diesel avec niveau saisi : ligne « Carburant » identique aux chiffres du téléphone. Niveau trop bas pour le trajet : station proposée, « Ajouter l'arrêt » garde le guidage, puis question du plein après l'arrêt.
 11. Réglage trafic allumé et serveur en service : guidage simulé passant près d'un accident confirmé. Attendu : une alerte, sans voix, avec producteur et heure ; la même information dans Paramètres > « Événements sur l'itinéraire » ; rien après l'avoir dépassé.
 
+VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
+
+12. Destination hors d'autonomie directe, véhicule électrique, niveau connu : « Vérification de l'autonomie et des recharges… » sans bouton « Démarrer », puis le nombre de recharges et le bouton. Le guidage passe par les mêmes bornes que sur le téléphone. L'écran ne doit ni clignoter ni se fermer (limite de templates de l'hôte).
+13. Même trajet, niveau inconnu : bouton « Indiquer la batterie » à la place de « Démarrer » ; niveau enregistré, retour : la préparation reprend seule.
+14. Destination impossible (niveau très bas, aucune borne atteignable) : avertissement et « Partir quand même ». Changer le niveau sur le téléphone, puis appuyer aussitôt sur l'ancien bouton : « Le trajet vient de changer », aucun guidage.
+15. Localisation du téléphone coupée, choisir une destination : « En attente de votre position ». La rallumer : l'itinéraire se calcule sans autre geste.
+16. En guidage, couper la localisation : « Position perdue » (message et texte près de l'arrivée), panneau de vitesse masqué. Même chose après 30 secondes sans position. La rallumer : tout revient.
+17. Mode avion, départ vers une région absente ou calcul en échec : « Réessayer » relance le calcul.
+18. Reprise depuis la voiture seule (application arrêtée, téléphone non ouvert) : avec position, puis localisation coupée. Attendu : même trajet, même véhicule, mêmes arrêts, en préparation ; « Démarrer » seul lance le guidage, et seulement depuis la position actuelle. Refaire avec l'application tuée deux fois, une recharge ouverte, un trajet de plusieurs heures avec deux arrêts, puis un trajet fermé dans la voiture (il ne revient pas).
+19. Catégorie « Recharge » : la liste arrive d'un coup, complète, sans « rien trouvé » passager.
+20. Trajet avec recharge : même durée dans la voiture et sur le téléphone avant de démarrer.
+21. Options de trajet changées en guidage : un message dit qu'elles s'appliquent au prochain calcul.
+22. Question de batterie affichée à l'entrée d'une zone de danger : la question reste, l'alerte de zone vient après.
+23. Destination envoyée à VoltNav pendant un guidage : « Changer de destination ? ». « Continuer » garde le guidage, « Changer » prépare le nouveau trajet.
+24. Arrivée : l'annonce est entendue en entier ; un guidage arrêté en route se tait tout de suite.
+25. Trajet préparé avec plusieurs itinéraires et une recharge : icône d'itinéraire en haut de l'écran « Trajet ». Attendu : mêmes itinéraires que sur le téléphone, le choisi coché, puis les recharges prévues. En choisir un autre : le téléphone change aussi, et inversement.
+26. En guidage avec recharge, écran Véhicule et batterie : ligne « Prochaine recharge », même borne et même niveau que sur le téléphone, distance qui baisse.
+27. Recherche à la voix : « Rentrer à la maison », puis « Trouve une borne près d'ici ». Attendu : Domicile en premier (ou l'invitation à le définir), puis des bornes.
+28. VoltNav fermé, demander à l'Assistant ou à Gemini « Navigue vers Chartres avec VoltNav ». Sans voix : `adb shell am start -a androidx.car.app.action.NAVIGATE -d "geo:0,0?q=Chartres"` n'essaie que le téléphone ; sur la DHU, passer par le micro. Attendu : la destination n'est pas perdue au démarrage.
+29. Même demande pendant un guidage : étape 23. « Ajoute une étape à… » : message clair, guidage inchangé.
+30. Le plus long parcours : Accueil, Catégories, Recharge, une borne, puis Options ; retour ; Itinéraires et recharges ; retour ; « Indiquer la batterie » et corriger le niveau. Recommencer depuis une liste de favoris. Attendu : jamais d'erreur ni de fermeture. L'accueil peut passer un instant.
+31. Écran « Trajet » ouvert par ce même parcours : changer cinq fois une option de trajet, puis toucher cinq lieux de suite sur la carte. Attendu : jamais d'erreur ni de fermeture.
+32. Voix, téléphone en français : consignes à 100, 250, 750 m et 1,5 km. Attendu : « Dans cent mètres », « Dans un kilomètre et demi », et « Prenez la sortie 12 » plutôt que « Sortie sur 12 ».
+33. Trajet, Options : « Éviter les petites routes », « Éviter Paris », « Éviter les grandes villes » à côté des péages et des autoroutes. En activer un, revenir : l'itinéraire est recalculé et le téléphone montre le même choix. L'hôte accepte souvent six lignes : « Éviter les routes non pavées » n'apparaît alors que si elle est active, le téléphone garde tout.
+34. Ouvrir Itinéraires et recharges dès la première route affichée : quand d'autres routes arrivent, la liste se ferme avec un message, et les montre toutes une fois rouverte.
+
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 
 | Ligne d'Aide après l'étape 1 | Conclusion |
@@ -143,6 +182,8 @@ Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, pu
 | texte reçu, résultats trouvés, mais écran vide | défaut d'affichage du template |
 
 Comparaison King Installer / Google Play : même commit, même téléphone, même voiture, étapes 1 et 2 seulement, une installation après l'autre. Google Play re-signe l'APK : l'installation précédente doit être désinstallée, donc exporter les données avant.
+
+Critères de Google un par un, et règle des cinq écrans : [ANDROID_AUTO_CONFORMITE.md](ANDROID_AUTO_CONFORMITE.md).
 
 ## Limites des templates (vérifiées dans `androidx.car.app` 1.8.0-alpha02)
 

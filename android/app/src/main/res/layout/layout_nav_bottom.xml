@@ -167,7 +167,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/volt_space_m"
         android:layout_weight="1"
-        android:maxLines="2"
+        android:maxLines="3"
         android:ellipsize="end"
         android:textAppearance="@style/Volt.TextAppearance.Battery"
         android:accessibilityLiveRegion="polite"
@@ -271,8 +271,56 @@
       </fr.hexoria.volt.app.ui.VoltFlowRow>
     </LinearLayout>
 
-    <!-- Volt (Alpha 4.5): charging stops ahead. The strip of what is left to drive (car, stops, destination) and the
-         trio now / next charging stop (framed) / arrival. Cells grow with their text, up to three label lines. -->
+    <!-- Volt (6.1): what is left in the tank, beside the battery of a plug-in hybrid. Without the room, or with
+         charging stops ahead, it is with the commands (volt_nav_fuel_open). Hidden without an engine or a level. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_fuel"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:layout_marginBottom="@dimen/volt_space_s"
+      android:background="@drawable/volt_nav_bg_cell"
+      android:foreground="?selectableItemBackground"
+      android:gravity="center_vertical"
+      android:minHeight="@dimen/volt_nav_line_height"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_m"
+      android:paddingTop="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_m"
+      android:paddingBottom="@dimen/volt_space_s"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <ImageView
+        android:id="@+id/volt_nav_fuel_icon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_volt_a451_fuel"
+        app:tint="@color/volt_on_surface_secondary" />
+
+      <TextView
+        android:id="@+id/volt_nav_fuel_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_s"
+        android:maxLines="1"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        tools:text="10 l" />
+
+      <TextView
+        android:id="@+id/volt_nav_fuel_detail"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_xs"
+        android:layout_weight="1"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="manuel · ≈ 120 km de carburant" />
+    </LinearLayout>
+
+    <!-- Volt (Alpha 4.5): charging stops ahead. The trio now / next charging stop /
+         arrival, one card (6.1). Cells grow with their text, up to three label lines. -->
     <LinearLayout
       android:id="@+id/volt_nav_energy_trio"
       android:layout_width="match_parent"
@@ -284,17 +332,11 @@
       android:visibility="gone"
       tools:visibility="visible">
 
-      <fr.hexoria.volt.app.ui.VoltEnergyStripView
-        android:id="@+id/volt_nav_strip"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/volt_energy_strip_height"
-        android:layout_marginBottom="@dimen/volt_space_s"
-        android:importantForAccessibility="no" />
-
       <!-- Alpha 4.5.1: side by side when the texts fit, one line per cell otherwise (VoltNavTrioRow). The source of
            the level now is said in its cell; that the next levels are planned, once under the trio. -->
       <fr.hexoria.volt.app.ui.VoltNavTrioRow
         android:id="@+id/volt_nav_trio_row"
+        android:background="@drawable/volt_nav_bg_cell"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="false"
@@ -343,8 +385,7 @@
 
         <LinearLayout
           android:id="@+id/volt_nav_cell_next"
-          style="@style/Volt.NavCell"
-          android:background="@drawable/volt_nav_bg_cell_next">
+          style="@style/Volt.NavCell">
 
           <LinearLayout
             android:layout_width="wrap_content"
@@ -465,6 +506,63 @@
       android:paddingBottom="@dimen/volt_space_s"
       tools:background="#300000FF">
 
+      <!-- Volt (6.1): what is left to drive as a drawing; the folded panel keeps the figures only. -->
+      <fr.hexoria.volt.app.ui.VoltEnergyStripView
+        android:id="@+id/volt_nav_strip"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/volt_energy_strip_height"
+        android:layout_marginStart="@dimen/volt_space_s"
+        android:layout_marginEnd="@dimen/volt_space_s"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:layout_marginBottom="@dimen/volt_space_s"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+      <LinearLayout
+        android:id="@+id/volt_nav_fuel_open"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:layout_marginBottom="@dimen/volt_space_s"
+        android:background="@drawable/volt_nav_bg_cell"
+        android:foreground="?selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/volt_nav_line_height"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/volt_space_m"
+        android:paddingTop="@dimen/volt_space_s"
+        android:paddingEnd="@dimen/volt_space_m"
+        android:paddingBottom="@dimen/volt_space_s"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+          android:id="@+id/volt_nav_fuel_open_icon"
+          android:layout_width="24dp"
+          android:layout_height="24dp"
+          android:importantForAccessibility="no"
+          app:srcCompat="@drawable/ic_volt_a451_fuel"
+          app:tint="@color/volt_on_surface_secondary" />
+
+        <TextView
+          android:id="@+id/volt_nav_fuel_open_text"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_s"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Battery"
+          tools:text="10 l" />
+
+        <TextView
+          android:id="@+id/volt_nav_fuel_open_detail"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_xs"
+          android:layout_weight="1"
+          android:textAppearance="@style/Volt.TextAppearance.Label"
+          tools:text="manuel · ≈ 120 km de carburant" />
+      </LinearLayout>
+
       <!-- Volt (Alpha 4): next charging stop with every known figure. Hidden without a stop ahead. -->
       <LinearLayout
         android:id="@+id/volt_nav_next_stop"
@@ -508,7 +606,7 @@
             android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
             android:textAppearance="@style/Volt.TextAppearance.Label"
-            tools:text="155 km · 15 % prévus · arr. 16:52 · ⚡ 30 min" />
+            tools:text="155 km · 15 % prévus · arr. 16:52 · 30 min charge" />
         </LinearLayout>
       </LinearLayout>
 
@@ -564,22 +662,26 @@
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
+          android:background="?selectableItemBackground"
+          android:contentDescription="@string/volt_nav_cmd_voice"
           android:gravity="center"
           android:minHeight="@dimen/volt_nav_command_min_height"
-          android:orientation="vertical">
+          android:orientation="vertical"
+          android:paddingTop="@dimen/volt_space_xs"
+          android:paddingBottom="@dimen/volt_space_xs">
 
           <ImageView
             android:id="@+id/tts_volume"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/nav_icon_size"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/volt_nav_cmd_voice"
+            android:layout_height="@dimen/volt_nav_command_icon"
+            android:importantForAccessibility="no"
             android:scaleType="center"
             app:srcCompat="@drawable/ic_voice_on" />
 
           <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_xxs"
             android:gravity="center"
             android:importantForAccessibility="no"
             android:maxLines="2"
@@ -595,26 +697,31 @@
           app:drawableTint="?iconTint" />
 
         <LinearLayout
+          android:id="@+id/volt_nav_cmd_settings"
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
+          android:background="?selectableItemBackground"
+          android:contentDescription="@string/volt_nav_cmd_settings"
           android:gravity="center"
           android:minHeight="@dimen/volt_nav_command_min_height"
-          android:orientation="vertical">
+          android:orientation="vertical"
+          android:paddingTop="@dimen/volt_space_xs"
+          android:paddingBottom="@dimen/volt_space_xs">
 
           <ImageView
             android:id="@+id/settings"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/nav_icon_size"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/volt_nav_cmd_settings"
+            android:layout_height="@dimen/volt_nav_command_icon"
+            android:importantForAccessibility="no"
             android:scaleType="center"
-            app:srcCompat="@drawable/ic_menu_settings"
+            app:srcCompat="@drawable/ic_settings"
             app:tint="?iconTint" />
 
           <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_xxs"
             android:gravity="center"
             android:importantForAccessibility="no"
             android:maxLines="2"

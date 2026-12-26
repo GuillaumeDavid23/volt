@@ -1,9 +1,11 @@
 package fr.hexoria.volt.app
 
 import android.util.Log
+import app.organicmaps.sdk.downloader.MapManager
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.trip.BatteryInput
+import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.RoadDetours
 import fr.hexoria.volt.ev.trip.TripPreparation
 import fr.hexoria.volt.ev.trip.UnreachableStop
@@ -21,6 +23,9 @@ internal object VoltStopChecks {
     private val choices get() = VoltDriverChoices.choices
 
     private fun hasLevel() = trip.batteryInput(trip.finishKey()) is BatteryInput.Use
+
+    /** There is a route and a level to plan again from. */
+    fun canPlanAgain(): Boolean = trip.planCorridor != null && hasLevel()
 
     /**
      * Road validation of the chosen chargers: a stop whose real detour is far beyond the planner's estimate (other
@@ -57,15 +62,45 @@ internal object VoltStopChecks {
      * reached only by roads the trip avoids, « sans autoroute »). The most suspect VoltNav charger is left out and the
      * trip planned again, a few times per request ([TripPreparation.leaveOutUnreachable]), before the trip is reported
      * unreachable. The driver's own stops stay; a charger left out comes back when no feasible plan can do without it
-     * ([fr.hexoria.volt.ev.trip.ExclusionRescue]). True when [gen] is being planned again.
+     * ([fr.hexoria.volt.ev.trip.ExclusionRescue]), never on a route already refused
+     * ([fr.hexoria.volt.ev.trip.RefusedRoutes]). True when [gen] is being planned again.
      */
     fun leaveOut(gen: Int, plan: ChargePlan): Boolean {
-        val i = UnreachableStop.suspect(plan.stops, VoltDriverChoices.keptStops()) ?: return false
-        if (trip.planCorridor == null || !hasLevel()) return false
+        val i = UnreachableStop.suspect(plan.stops, trip.prep.refused, VoltDriverChoices.keptStops())
+            ?: return false
+        if (!canPlanAgain()) return false
         if (!trip.prep.leaveOutUnreachable(gen)) return false
-        val id = plan.stops[i].stationOnRoute.station.id
+        val ids = plan.stops.map { it.stationOnRoute.station.id }
+        // One of them was already left out while the stops were put on the route (two points at one place).
+        val id = ids.firstOrNull { it in choices.excluded } ?: ids[i]
         Log.w(TAG, "Route through the chargers not built: leaving out $id and planning again")
         choices.exclude(id)
+        trip.appContext?.let { VoltDriverChoices.changed(it) }
+        trip.notifyChanged()
+        return trip.planAgain(gen)
+    }
+
+    /**
+     * The route through the chargers needs the maps [missing], and the driver does without them: the chargers in those
+     * regions are left out and the trip planned again. Without it the preparation waited for ever for maps nobody was
+     * downloading. False when no such route is being waited for (the trip's own road needs the maps).
+     */
+    fun withoutMaps(missing: Collection<String>): Boolean {
+        val waiting = trip.prep.state as? PrepState.Finalizing ?: return false
+        val gen = waiting.generation
+        if (!trip.stillAsked(gen)) return false
+        val there = waiting.plan.stops.map { it.stationOnRoute.station }
+            .filter { MapManager.nativeFindCountry(it.lat, it.lon) in missing }
+        if (there.isEmpty()) {
+            trip.leaveOutOrGiveUp(gen, waiting.plan)
+            return true
+        }
+        if (!canPlanAgain() || !trip.prep.leaveOutUnreachable(gen)) {
+            trip.giveUp(gen)
+            return true
+        }
+        Log.w(TAG, "Leaving out ${there.size} chargers in regions without a map, planning again")
+        there.forEach { choices.exclude(it.id) }
         trip.appContext?.let { VoltDriverChoices.changed(it) }
         trip.notifyChanged()
         return trip.planAgain(gen)

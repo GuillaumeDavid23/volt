@@ -61,6 +61,49 @@ void RoutingSession::Init(PointCheckCallback const & pointCheckCallback)
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   CHECK(!m_router, ());
   m_router = std::make_unique<AsyncRouter>(pointCheckCallback);
+  m_router->SetAlternativesCallback([this](std::shared_ptr<RoutesResult> const & alternatives)
+  { OnAlternatives(alternatives); });
+}
+
+void RoutingSession::OnAlternatives(std::shared_ptr<RoutesResult> const & alternatives)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  // Only for the trip of the route on screen, and never once the driver started it.
+  if (m_isFollowing || alternatives->m_routes.empty() || !m_lastResult ||
+      m_lastResult->m_voltTripId != alternatives->m_routesId)
+    return;
+  m_tripVariants = alternatives;
+  m_tripVariants->m_activeIdx = 0;
+  // The trip's direct route still on screen without its variants: draw them with it, same indices.
+  bool shown = false;
+  if (m_checkpoints.GetPoints().size() == 2 && m_state == SessionState::RouteNotStarted &&
+      m_lastResult->m_routes.size() == 1)
+  {
+    if (alternatives->m_voltActiveDiffMidpoint && alternatives->m_routes.size() > 1)
+      m_lastResult->m_routes.front().SetDiffMidpoint(*alternatives->m_voltActiveDiffMidpoint);
+    for (size_t i = 1; i < alternatives->m_routes.size(); ++i)
+      m_lastResult->m_routes.push_back(alternatives->m_routes[i]);
+    shown = alternatives->m_routes.size() > 1;
+  }
+  if (m_alternativesCallback)
+    m_alternativesCallback(*m_tripVariants, shown);
+}
+
+bool RoutingSession::SelectTripVariant(size_t idx)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!m_tripVariants || !m_lastResult || idx >= m_tripVariants->m_routes.size())
+    return false;
+  if (idx == m_tripVariants->m_activeIdx)
+    return true;
+  // The direct route drawn with its variants: the usual swap, which tells the router too.
+  if (m_lastResult->m_voltTripId == m_tripVariants->m_routesId &&
+      m_lastResult->m_routes.size() == m_tripVariants->m_routes.size())
+    return SwapActiveAlternative(idx);
+  if (!m_router->SelectTripVariant(m_tripVariants->m_routesId, idx))
+    return false;
+  m_tripVariants->m_activeIdx = idx;
+  return true;
 }
 
 void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeoutSec)
@@ -68,7 +111,7 @@ void RoutingSession::BuildRoute(Checkpoints const & checkpoints, uint32_t timeou
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   CHECK(m_router, ());
   m_checkpoints = checkpoints;
-  m_router->ClearState();
+  m_router->RetireRoute();
 
   m_isFollowing = false;
   m_routingRebuildCount = -1;  // -1 for the first rebuild.
@@ -137,7 +180,13 @@ void RoutingSession::RebuildRoute(m2::PointD const & startPoint, ReadyCallback c
                            [this, readyCallback](std::shared_ptr<RoutesResult> const & result, RouterResultCode code)
   {
     AssignRoute(result, code);
-    readyCallback(result ? *result : RoutesResult{}, code);
+    // VoltNav: the direct route of the same trip comes with the trip's variants (see AssignRoute).
+    bool const withTripVariants = std::exchange(m_tripVariantsRedrawn, false);
+    readyCallback(withTripVariants ? *m_lastResult : (result ? *result : RoutesResult{}), code);
+    // Known from an earlier build of this trip, said again even when the direct route is the only one.
+    if (m_alternativesCallback && m_tripVariants && m_lastResult && !m_isFollowing &&
+        code == RouterResultCode::NoError && m_checkpoints.GetPoints().size() == 2)
+      m_alternativesCallback(*m_tripVariants, withTripVariants /* shown */);
   }, onNeedMoreMaps, onRemoveRoute, m_progressCallback, timeoutSec, options);
 }
 
@@ -290,16 +339,21 @@ bool RoutingSession::IsFollowing() const
   return m_isFollowing;
 }
 
-void RoutingSession::Reset()
+void RoutingSession::Reset(bool keepTrip)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(m_router != nullptr, ());
 
   RemoveRoute();
+  if (!keepTrip)
+    m_tripVariants.reset();
   m_voltArrival.Reset();
   m_voltArrivalProbable = false;
   SetState(SessionState::NoValidRoute);
-  m_router->ClearState();
+  if (keepTrip)
+    m_router->RetireRoute();
+  else
+    m_router->ClearState();
   m_routePlanningOptions.reset();
 
   m_passedDistanceOnRouteMeters = 0.0;
@@ -383,7 +437,9 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
       m_pendingTrackNotification = TrackNotification::None;
     }
 
-    PassCheckpoints();
+    // VoltNav: a stop or the destination passed during the preview is still ahead when guidance starts.
+    if (m_isFollowing)
+      PassCheckpoints();
 
     if (m_checkpoints.IsFinished())
     {
@@ -746,6 +802,23 @@ void RoutingSession::AssignRoute(std::shared_ptr<RoutesResult> const & result, R
 
   m_lastResult = result;
 
+  // VoltNav: variants of another trip are not this route's. A direct route asked again for the same trip (stops
+  // removed, battery changed) is the picked variant: shown with the others, same indices.
+  if (m_tripVariants && result->m_voltTripId != m_tripVariants->m_routesId)
+  {
+    m_tripVariants.reset();
+  }
+  else if (m_tripVariants && !m_isFollowing && m_checkpoints.GetPoints().size() == 2 && result->m_routes.size() == 1 &&
+           m_tripVariants->m_routes.size() > 1)
+  {
+    auto merged = std::make_shared<RoutesResult>(*m_tripVariants);
+    merged->m_routesId = result->m_routesId;
+    merged->m_voltTripId = result->m_voltTripId;
+    merged->m_routes[merged->m_activeIdx] = result->m_routes.front();
+    m_lastResult = std::move(merged);
+    m_tripVariantsRedrawn = true;
+  }
+
   m_speedCameraManager.Reset();
   m_speedCameraManager.SetRoute(m_route);
 }
@@ -757,10 +830,12 @@ bool RoutingSession::SwapActiveAlternative(size_t idx)
     return false;
 
   // Validate the cache generation before changing the GUI-owned selection.
-  if (!m_router || !m_router->SwapAltRouteToActive(m_lastResult->m_routesId))
+  if (!m_router || !m_router->SwapAltRouteToActive(m_lastResult->m_routesId, idx))
     return false;
 
   m_lastResult->m_activeIdx = idx;
+  if (m_tripVariants && m_tripVariants->m_routesId == m_lastResult->m_voltTripId)
+    m_tripVariants->m_activeIdx = idx;
   // Promote the newly-active RouteBase to a followed Route, preserving the session's routing settings.
   auto route = std::make_shared<Route>(m_lastResult->GetActive());
   route->SetRoutingSettings(m_routingSettings);
@@ -886,6 +961,9 @@ bool RoutingSession::DisableFollowMode()
 bool RoutingSession::EnableFollowMode()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
+  // VoltNav: no variant arrives during guidance.
+  if (m_router)
+    m_router->CancelAlternatives();
   LOG(LINFO, ("Routing enables a following mode. SessionState: ", m_state));
   if (m_state == SessionState::RouteNotStarted || m_state == SessionState::OnRoute)
   {
@@ -899,7 +977,18 @@ bool RoutingSession::EnableFollowMode()
       else if (m_turnNotificationsMgr.IsEnabled())
         m_pendingTrackNotification = TrackNotification::Approach;
     }
+    // VoltNav: positions are matched during the preview too, and matching never goes back. One met near the
+    // destination would make guidance start there; the next position finds the real progress again.
+    if (!m_isFollowing && !IsTrackRoute() && IsRouteValid())
+      m_route->ResetIterator();
     SetState(SessionState::OnRoute);
+    m_isFollowing = true;
+  }
+  else if ((m_state == SessionState::RouteNeedRebuild || m_state == SessionState::RouteRebuilding) && IsRouteValid() &&
+           !IsTrackRoute() && !m_isFollowing)
+  {
+    // VoltNav: the car left the previewed route; guidance starts and goes on with the route being rebuilt.
+    m_route->ResetIterator();
     m_isFollowing = true;
   }
   return m_isFollowing;

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Active vehicle of the home sheet (A3 hybrid, finishing 4.5): one compact card with two tap zones.
-     Vehicle row: tap to change vehicle (two or more) or open the garage. Battery row: level, state and when it was
-     read; tap to change the level (or open the dashboard while the car measures it). Bound by VoltHomeVehicle;
-     nothing is shown that VoltNav has not read or computed. -->
+<!-- Active vehicle of the home sheet: one line with two tap zones. Left: the vehicle, its range and where the level
+     comes from; tap to change vehicle (two or more) or open the garage. Right: the level; tap to change it (or open the
+     dashboard while the car measures it). With a large font the level goes below. Bound by VoltHomeVehicle; nothing is
+     shown that VoltNav has not read or computed. -->
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -11,12 +11,14 @@
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
   android:background="@drawable/bg_volt_finhome_card"
-  android:orientation="vertical">
+  android:baselineAligned="false"
+  android:orientation="horizontal">
 
   <LinearLayout
     android:id="@+id/volt_home_vehicle_card"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
@@ -35,34 +37,32 @@
       android:padding="@dimen/volt_finhome_badge_pad"
       app:srcCompat="@drawable/ic_volt_car"
       app:tint="@color/volt_cta_icon" />
-    <TextView
-      android:id="@+id/volt_home_vehicle_name"
+    <LinearLayout
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_marginStart="@dimen/volt_space_m"
       android:layout_weight="1"
-      android:ellipsize="end"
-      android:fontFamily="sans-serif-medium"
-      android:maxLines="2"
-      android:textColor="@color/volt_on_surface"
-      android:textSize="@dimen/volt_finhome_name_text"
-      tools:text="Peugeot e-208" />
-    <TextView
-      android:id="@+id/volt_home_vehicle_range"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="@dimen/volt_space_s"
-      android:maxLines="1"
-      android:textColor="@color/volt_on_surface_secondary"
-      android:textSize="@dimen/volt_finhome_state_text"
-      tools:text="≈ 190 km" />
-    <ImageView
-      android:layout_width="@dimen/volt_finhome_icon"
-      android:layout_height="@dimen/volt_finhome_icon"
-      android:layout_marginStart="@dimen/volt_space_xs"
-      android:importantForAccessibility="no"
-      app:srcCompat="@drawable/ic_volt_chevron"
-      app:tint="@color/volt_on_surface_secondary" />
+      android:orientation="vertical">
+      <TextView
+        android:id="@+id/volt_home_vehicle_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="1"
+        android:textColor="@color/volt_on_surface"
+        android:textSize="@dimen/volt_finhome_name_text"
+        tools:text="Peugeot e-208" />
+      <TextView
+        android:id="@+id/volt_home_vehicle_detail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="@color/volt_on_surface_secondary"
+        android:textSize="@dimen/volt_finhome_state_text"
+        tools:text="≈ 190 km · Entered 15 min ago" />
+    </LinearLayout>
   </LinearLayout>
 
   <View
@@ -71,12 +71,13 @@
     android:layout_height="1dp"
     android:layout_marginStart="@dimen/volt_space_m"
     android:layout_marginEnd="@dimen/volt_space_m"
-    android:background="@color/volt_divider" />
+    android:background="@color/volt_divider"
+    android:visibility="gone" />
 
   <LinearLayout
     android:id="@+id/volt_home_vehicle_battery"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
@@ -114,17 +115,6 @@
         app:trackThickness="@dimen/volt_finhome_bar"
         tools:progress="82" />
     </LinearLayout>
-    <TextView
-      android:id="@+id/volt_home_vehicle_detail"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="@dimen/volt_space_m"
-      android:layout_weight="1"
-      android:ellipsize="end"
-      android:maxLines="2"
-      android:textColor="@color/volt_on_surface_secondary"
-      android:textSize="@dimen/volt_finhome_state_text"
-      tools:text="Entered manually · 15 min ago" />
     <ImageView
       android:id="@+id/volt_home_vehicle_edit"
       android:layout_width="@dimen/volt_finhome_icon"

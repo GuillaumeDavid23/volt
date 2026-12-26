@@ -3,15 +3,20 @@ package fr.hexoria.volt.app
 import android.app.Activity
 import android.graphics.Rect
 import android.view.View
+import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import app.organicmaps.R
 import fr.hexoria.volt.ev.nav.RouteOverview
 import fr.hexoria.volt.ev.nav.RouteOverview.Box
+import kotlin.math.max
 
 /** Measures what the views leave of the map, for the camera computed in `libs/ev` (RouteOverview). */
 object VoltMapArea {
-    private val BUTTONS = listOf(R.id.layers_button, R.id.zoom_buttons_container, R.id.my_position)
+    private const val SCRIM_SHARE = 1.25f
+    private val BUTTONS =
+        listOf(R.id.layers_button, R.id.zoom_buttons_container, R.id.volt_whole_trip, R.id.my_position)
 
     /** [panels] in window pixels. Null before the map is laid out. */
     fun of(activity: Activity, panels: List<Rect>): RouteOverview.Area? {
@@ -38,6 +43,31 @@ object VoltMapArea {
             buttons = buttons.map { relative(box(it)) },
             density = root.resources.displayMetrics.density.toDouble(),
         )
+    }
+
+    /** The band behind the system status bar: a little taller than it, where it fades. None when it is hidden. */
+    @JvmStatic
+    fun statusScrim(activity: Activity, statusBar: Int) {
+        val scrim = activity.findViewById<View>(R.id.volt_status_scrim) ?: return
+        val height = (statusBar * SCRIM_SHARE).toInt()
+        if (scrim.layoutParams.height != height) scrim.updateLayoutParams { this.height = height }
+    }
+
+    /**
+     * Offset from the bottom for the engine's scale and credit: [offsetY], or more when the attribution of the map
+     * (its text, not its touch area) stands there. Guidance has no scale and its own attribution place.
+     */
+    @JvmStatic
+    fun rulerOffset(activity: Activity, offsetY: Int): Int {
+        val map = activity.findViewById<View>(R.id.map)?.takeIf { it.height > 0 } ?: return offsetY
+        val credit = activity.findViewById<TextView>(R.id.volt_map_attribution)
+            ?.takeIf { it.isShown && it.height > 0 } ?: return offsetY
+        if (activity.findViewById<View>(R.id.navigation_frame)?.isShown == true) return offsetY
+        val textHeight = credit.layout?.height ?: return offsetY
+        val textTop = box(credit).top + (credit.height - textHeight) / 2
+        val margin = activity.resources.getDimensionPixelSize(app.organicmaps.sdk.R.dimen.margin_ruler)
+        val gap = activity.resources.getDimensionPixelSize(R.dimen.volt_space_xs)
+        return max(offsetY, box(map).bottom - textTop - margin + gap)
     }
 
     /** The view's place in its window, translations included. */

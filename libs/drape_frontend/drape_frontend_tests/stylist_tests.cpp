@@ -4,6 +4,7 @@
 
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
+#include "indexer/drawing_rules.hpp"
 #include "indexer/feature.hpp"
 #include "indexer/feature_visibility.hpp"
 #include "indexer/map_object.hpp"
@@ -120,6 +121,29 @@ UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_HouseNumbersOfDestinationStreet)
   TEST(df::Stylist(*feature, kZoom, StringUtf8Multilang::kEnglishCode, kStyle, context).m_houseNumberRule, ());
   context.m_houseNumbers = std::make_shared<std::vector<FeatureID> const>();
   TEST(!df::Stylist(*feature, kZoom, StringUtf8Multilang::kEnglishCode, kStyle, context).m_houseNumberRule, ());
+}
+
+// See TileInfo::ReadPlaceCandidates.
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_OnlyBigVillagesOnTripView)
+{
+  auto constexpr kStyle = MapStyleVehicleLight;
+  GetStyleReader().SetCurrentStyle(kStyle);
+  auto const type = classif().GetTypeByPath({"place", "village"});
+  TEST_EQUAL(feature::GetDrawableScaleRange(type).first, 10, ("The style names some villages"));
+
+  SampleFeature object(type, feature::GeomType::Point);
+  auto feature = FeatureType::CreateFromMapObject(object);
+  // The names themselves need a map, so look at the rules.
+  auto const hasName = [&](int zoom)
+  {
+    drule::KeysT keys;
+    classif().GetObject(type)->GetSuitable(zoom, feature::GeomType::Point, keys);
+    TEST(!keys.empty(), (zoom));
+    feature::FilterRulesByRuntimeSelector(*feature, zoom, drule::GetRules(kStyle), keys);
+    return !keys.empty();
+  };
+  TEST(!hasName(10), ("No population, so a small village"));
+  TEST(hasName(11), ());
 }
 
 UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_MapContext)

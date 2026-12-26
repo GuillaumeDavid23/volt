@@ -1,10 +1,12 @@
 #include "drape_frontend/frontend_renderer.hpp"
 #include "drape_frontend/animation/interpolation_holder.hpp"
+#include "drape_frontend/building_light.hpp"
 #include "drape_frontend/debug_rect_renderer.hpp"
 #include "drape_frontend/drape_measurer.hpp"
 #include "drape_frontend/drape_notifier.hpp"
 #include "drape_frontend/gui/drape_gui.hpp"
 #include "drape_frontend/gui/ruler_helper.hpp"
+#include "drape_frontend/horizon_haze.hpp"
 #include "drape_frontend/message_subclasses.hpp"
 #include "drape_frontend/postprocess_renderer.hpp"
 #include "drape_frontend/scenario_manager.hpp"
@@ -22,6 +24,8 @@
 #include "drape/utils/projection.hpp"
 
 #include "indexer/drawing_rules.hpp"
+#include "indexer/map_style.hpp"
+#include "indexer/map_style_reader.hpp"
 #include "indexer/scales.hpp"
 
 #include "geometry/mercator.hpp"
@@ -154,6 +158,15 @@ private:
   ref_ptr<dp::GraphicsContext> m_context;
 };
 #endif
+
+double constexpr kMaxPaletteSwitchSec = 3.0;
+double constexpr kPaletteSwitchMessagesTime = 0.05;
+
+ScenePalette GetCurrentPalette()
+{
+  auto const & reader = GetStyleReader();
+  return {reader.GetCurrentTheme(), MapStyleIsDark(reader.GetCurrentStyle())};
+}
 }  // namespace
 
 FrontendRenderer::FrontendRenderer(Params && params)
@@ -240,6 +253,10 @@ void FrontendRenderer::Teardown()
 
 void FrontendRenderer::UpdateCanBeDeletedStatus()
 {
+  // The old tiles leave all together.
+  if (m_paletteSwitch)
+    return;
+
   m2::RectD const & screenRect = m_userEventStream.GetCurrentScreen().ClipRect();
 
   std::vector<m2::RectD> notFinishedTileRects;
@@ -327,6 +344,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
 
     if (m_notFinishedTiles.empty())
     {
+      FinishPaletteSwitch();
 #if defined(DRAPE_MEASURER_BENCHMARK) && defined(GENERATING_STATISTIC)
       DrapeMeasurer::Instance().EndScenePreparing();
 #endif
@@ -599,8 +617,9 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     {
       CHECK(m_context != nullptr, ());
       m_routeRenderer->SetFollowingEnabled(false);
+      // m_lastRecacheRouteId stays: a recache already running may hold the next route, and nothing removed
+      // here can be flushed after this message.
       m_routeRenderer->Clear();
-      ++m_lastRecacheRouteId;
       m_myPositionController->DeactivateRouting();
       m_postprocessRenderer->OnChangedRouteFollowingMode(m_context, false /* active */);
       if (m_enablePerspectiveInNavigation)
@@ -685,7 +704,17 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
 
   case Message::Type::RecoverContextDependentResources: UpdateContextDependentResources(); break;
 
-  case Message::Type::UpdateMapStyle: UpdateAll<SwitchMapStyleMessage>(); break;
+  case Message::Type::UpdateMapStyle:
+  {
+    // Volt: with the same palette the drawn geometry stays until the new tiles are ready, otherwise the map
+    // goes blank at the start of the guidance. Another palette must not be mixed with the old one.
+    // Back to the drawn colors, or the first switch: new tiles of a previous switch are not needed any more.
+    m_paletteSwitch.reset();
+    if (m_scenePalette != GetCurrentPalette())
+      m_paletteSwitch.emplace();
+    UpdateAll<SwitchMapStyleMessage>(true /* keepGeometry */);
+    break;
+  }
 
   case Message::Type::VisualScaleChanged:
   {
@@ -695,7 +724,8 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     // Draw tile zoom depends on the visual scale, but ResolveZoomLevel runs only when the model view
     // changes, so re-resolve it here before all tiles are re-requested in UpdateAll.
     ResolveZoomLevel(m_userEventStream.GetCurrentScreen());
-    UpdateAll<VisualScaleChangedMessage>();
+    m_paletteSwitch.reset();
+    UpdateAll<VisualScaleChangedMessage>(false /* keepGeometry */);
     break;
   }
 
@@ -1121,18 +1151,46 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   }
 }
 
+void FrontendRenderer::FinishPaletteSwitch()
+{
+  if (!m_paletteSwitch)
+    return;
+
+  auto newBuckets = std::move(m_paletteSwitch->m_newBuckets);
+  m_paletteSwitch.reset();
+  m_scenePalette = GetCurrentPalette();
+
+  // Only geometry is left there, see UpdateAll(): the overlay trees do not know it.
+  for (RenderLayer & layer : m_layers)
+  {
+    layer.m_renderGroups.clear();
+    layer.m_isDirty = true;
+  }
+
+  for (auto & b : newBuckets)
+    if (b.m_tileKey.m_zoomLevel == GetCurrentZoom() && CheckTileGenerations(b.m_tileKey))
+      AddToRenderGroup(b.m_state, std::move(b.m_bucket), b.m_tileKey);
+  UpdateCanBeDeletedStatus();
+}
+
 template <class MessageT>
-void FrontendRenderer::UpdateAll()
+void FrontendRenderer::UpdateAll(bool keepGeometry)
 {
 #ifdef BUILD_DESIGNER
   classificator::Load();
 #endif  // BUILD_DESIGNER
 
+  if (!m_paletteSwitch)
+    m_scenePalette = GetCurrentPalette();
+
   // Clear all graphics.
   for (RenderLayer & layer : m_layers)
   {
-    layer.m_renderGroups.clear();
-    layer.m_isDirty = false;
+    if (keepGeometry)
+      std::erase_if(layer.m_renderGroups, [](auto const & group) { return !IsStyleSwitchSafe(group->GetState()); });
+    else
+      layer.m_renderGroups.clear();
+    layer.m_isDirty = !layer.m_renderGroups.empty();
   }
 
   // The render groups (and their owned OverlayHandles) just got destroyed; the overlay
@@ -1177,11 +1235,9 @@ void FrontendRenderer::UpdateContextDependentResources()
 {
   ++m_lastRecacheRouteId;
 
-  for (auto const & subroute : m_routeRenderer->GetSubroutes())
-  {
-    auto msg = make_unique_dp<AddSubrouteMessage>(subroute.m_subrouteId, subroute.m_subroute, m_lastRecacheRouteId);
-    m_commutator->PostMessage(ThreadsCommutator::ResourceUploadThread, std::move(msg), MessagePriority::Normal);
-  }
+  // The backend knows all requested subroutes, m_routeRenderer only those which have already been received.
+  m_commutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
+                            make_unique_dp<RecacheSubroutesMessage>(m_lastRecacheRouteId), MessagePriority::Normal);
 
   m_trafficRenderer->ClearContextDependentResources();
   m_tileBackgroundRenderer->ClearContextDependentResources(m_context);
@@ -1284,6 +1340,12 @@ void FrontendRenderer::OnResize(ScreenBase const & screen)
 void FrontendRenderer::AddToRenderGroup(dp::RenderState const & state, drape_ptr<dp::RenderBucket> && renderBucket,
                                         TileKey const & newTile)
 {
+  if (m_paletteSwitch)
+  {
+    m_paletteSwitch->m_newBuckets.push_back({state, std::move(renderBucket), newTile});
+    return;
+  }
+
   RenderLayer & layer = m_layers[static_cast<size_t>(GetDepthLayer(state))];
   for (auto const & g : layer.m_renderGroups)
   {
@@ -1460,7 +1522,10 @@ void FrontendRenderer::ProcessSelection(ref_ptr<SelectObjectMessage> msg)
 void FrontendRenderer::BeginUpdateOverlayTree(ScreenBase const & modelView)
 {
   if (m_overlayTree->Frame())
+  {
+    m_overlayTree->SetObstacles(m_routeRenderer->GetArrowPixelRects(modelView));
     m_overlayTree->StartOverlayPlacing(modelView, GetCurrentZoom());
+  }
 }
 
 void FrontendRenderer::UpdateOverlayTree(ScreenBase const & modelView, drape_ptr<RenderGroup> & renderGroup)
@@ -1501,8 +1566,9 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
   bool const fullFrame = m_postprocessRenderer->BeginFrame(m_context, modelView, activeFrame);
   if (fullFrame)
   {
-    auto const bgColor = drule::GetCurrentRules().GetBgColor(GetCurrentZoom());
-    m_context->SetClearColor(dp::Color(bgColor, 255));
+    if (m_scenePalette == GetCurrentPalette())
+      m_sceneBackground = dp::Color(drule::GetCurrentRules().GetBgColor(GetCurrentZoom()), 255);
+    m_context->SetClearColor(m_sceneBackground);
 
     uint32_t clearBits = dp::ClearBits::ColorBit | dp::ClearBits::DepthBit;
     if (m_apiVersion == dp::ApiVersion::OpenGLES3)
@@ -1539,6 +1605,13 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     {
       Render3dLayer(modelView);
       RenderTrafficLayer(modelView);
+    }
+    // The route goes above the haze: it stays vivid up to the horizon.
+    if (modelView.isPerspective())
+    {
+      m_horizonHazeRenderer->Render(
+          m_context, make_ref(m_gpuProgramManager),
+          GetHorizonHazeColor(m_sceneBackground, m_scenePalette.m_isDark, modelView.GetRotationAngle()));
     }
     if (!hasTransitRouteData)
       RenderRouteLayer(modelView);
@@ -1667,16 +1740,20 @@ float FrontendRenderer::GetBuildingsGrowth(ScreenBase const & modelView) const
 void FrontendRenderer::RenderBuildingShadows(ScreenBase const & modelView)
 {
   auto & layer = m_layers[static_cast<size_t>(DepthLayer::BuildingShadowLayer)];
-  // The shadows are as long as the buildings are high at the end of their growth.
-  if (layer.m_renderGroups.empty() || GetBuildingsGrowth(modelView) < 1.0f ||
-      (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasShadows()))
+  // The shadows are as long as the buildings are high at the end of their growth, so they appear then.
+  float const opacity =
+      GetShadowsOpacity(GetBuildingsGrowth(modelView)) * static_cast<float>(m_followFrameRate.GetShadowsVisibility());
+  if (layer.m_renderGroups.empty() || opacity == 0.0f)
     return;
 
   TRACE_SECTION("[drape] RenderBuildingShadows");
   DEBUG_LABEL(m_context, "Building Shadows");
   layer.Sort(nullptr);
   for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
+  {
+    group->SetOpacity(opacity);
     RenderSingleGroup(m_context, modelView, make_ref(group));
+  }
 }
 
 void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
@@ -1686,7 +1763,7 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
     return;
 
   RenderLayer & layer = m_layers[static_cast<size_t>(DepthLayer::Geometry3dLayer)];
-  if (layer.m_renderGroups.empty())
+  if (layer.m_renderGroups.empty() || m_followFrameRate.GetBuildingsVisibility() == 0.0)
     return;
 
   m_context->SetFramebuffer(make_ref(m_buildingsFramebuffer));
@@ -1701,11 +1778,9 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
 
 void FrontendRenderer::RenderBuildings(ScreenBase const & modelView, RenderLayer & layer)
 {
-  if (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasBuildings())
-    return;
-
   auto const zScale = m_frameValues.m_zScale;
-  m_frameValues.m_zScale *= GetBuildingsGrowth(modelView);
+  m_frameValues.m_zScale *=
+      GetBuildingsGrowth(modelView) * static_cast<float>(m_followFrameRate.GetBuildingsVisibility());
   // Volt: around a route, low blocks keep the shape of the streets without filling the view of the driver.
   if (HasRouteData())
     m_frameValues.m_zScale *= 0.6f;
@@ -1718,14 +1793,14 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
 {
   TRACE_SECTION("[drape] Render3dLayer");
   RenderLayer & layer = m_layers[static_cast<size_t>(DepthLayer::Geometry3dLayer)];
-  if (layer.m_renderGroups.empty())
+  if (layer.m_renderGroups.empty() || m_followFrameRate.GetBuildingsVisibility() == 0.0)
     return;
 
   DEBUG_LABEL(m_context, "3D Layer");
   if (m_buildingsFramebuffer->IsSupported())
   {
-    // Volt: fainter around a route, to see the streets behind them.
-    float const opacity = HasRouteData() ? 0.45f : 0.7f;
+    float const opacity = GetBuildingsOpacity(HasRouteData(), MapStyleIsDark(GetStyleReader().GetCurrentStyle())) *
+                          static_cast<float>(m_followFrameRate.GetBuildingsVisibility());
     m_screenQuadRenderer->RenderTexture(m_context, make_ref(m_gpuProgramManager), m_buildingsFramebuffer->GetTexture(),
                                         opacity);
   }
@@ -1896,6 +1971,10 @@ void FrontendRenderer::RenderFrame()
   DrapeMeasurerGuard drapeMeasurerGuard;
 
   CHECK(m_context != nullptr, ());
+
+  // A map which moves fast on a slow device may never have all its tiles.
+  if (m_paletteSwitch && m_paletteSwitch->m_timer.ElapsedSeconds() > kMaxPaletteSwitchSec)
+    FinishPaletteSwitch();
   if (!m_context->Validate())
   {
     m_frameData.m_forceFullRedrawNextFrame = true;
@@ -1953,6 +2032,8 @@ void FrontendRenderer::RenderFrame()
   auto & interpolations = InterpolationHolder::Instance();
   isActiveFrame |= interpolations.IsActive();
   interpolations.Advance(now);
+
+  isActiveFrame |= m_followFrameRate.AreEffectsChanging(m_myPositionController->IsRouteFollowingActive());
 
   bool const cameraMoving = m_animationSystem.IsCameraMoving();
   bool isActiveFrameForScene = isActiveFrame || m_frameData.m_forceFullRedrawNextFrame || cameraMoving;
@@ -2073,6 +2154,10 @@ void FrontendRenderer::RenderFrame()
                                                      m_frameData.m_timer.ElapsedSeconds() + kMinMessagesTime));
     }
 
+    // The new tiles are more urgent than another frame with the old ones.
+    if (m_paletteSwitch)
+      syncInverval = std::max(syncInverval, m_frameData.m_timer.ElapsedSeconds() + kPaletteSwitchMessagesTime);
+
     double availableTime;
     do
     {
@@ -2105,6 +2190,8 @@ void FrontendRenderer::RenderFrame()
   }
 
   m_frameData.m_frameTime = m_frameData.m_timer.ElapsedSeconds();
+  if (!m_myPositionController->IsRouteFollowingActive())
+    m_followFrameRate.OnFreeFrame(m_frameData.m_frameTime);
   scaleFpsHelper.SetFrameTime(m_frameData.m_frameTime,
                               m_frameData.m_inactiveFramesCounter + 1 < FrameData::kMaxInactiveFrames);
 
@@ -2488,6 +2575,9 @@ TTilesCollection FrontendRenderer::ResolveTileKeys(ScreenBase const & screen)
     }
   });
 
+  if (m_paletteSwitch)
+    std::erase_if(m_paletteSwitch->m_newBuckets, [&tiles](auto const & b) { return !tiles.contains(b.m_tileKey); });
+
   // Remove old tiles.
   auto removePredicate = [this, &result, &tilesToDelete](drape_ptr<RenderGroup> const & group)
   {
@@ -2546,6 +2636,8 @@ void FrontendRenderer::OnContextDestroy()
   m_selectionShape.reset();
   m_buildingsFramebuffer.reset();
   m_screenQuadRenderer.reset();
+  m_horizonHazeRenderer.reset();
+  m_paletteSwitch.reset();
 
   m_myPositionController->ResetRenderShape();
   m_routeRenderer->ClearContextDependentResources();
@@ -2577,6 +2669,7 @@ void FrontendRenderer::OnContextDestroy()
 void FrontendRenderer::OnContextCreate()
 {
   TRACE_SECTION("[drape] OnContextCreate (FrontendRenderer)");
+  m_scenePalette = GetCurrentPalette();
   LOG(LINFO, ("On context create."));
 
   m_context = make_ref(m_contextFactory->GetDrawContext());
@@ -2605,6 +2698,7 @@ void FrontendRenderer::OnContextCreate()
 
   // Resources recovering.
   m_screenQuadRenderer = make_unique_dp<ScreenQuadRenderer>(m_context);
+  m_horizonHazeRenderer = make_unique_dp<HorizonHazeRenderer>(m_context);
 
   m_postprocessRenderer->Init(m_context, [this]()
   {
@@ -2717,6 +2811,8 @@ void FrontendRenderer::ReleaseResources()
   m_routeRenderer.reset();
   m_buildingsFramebuffer.reset();
   m_screenQuadRenderer.reset();
+  m_horizonHazeRenderer.reset();
+  m_paletteSwitch.reset();
   m_tileBackgroundRenderer.reset();
   m_trafficRenderer.reset();
   m_transitSchemeRenderer.reset();

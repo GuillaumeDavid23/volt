@@ -9,6 +9,7 @@
 #include "base/logging.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <set>
 
 #include <sqlite3.h>
@@ -225,21 +226,9 @@ std::optional<TownReading> NationalIndex::ReadTown(std::vector<std::string> cons
         return true;
     return false;
   };
-  for (size_t k = std::min<size_t>(4, n - 1); k >= 1; --k)
+  // The single big town near the user, of one word one edit away from word.
+  auto const nearTypo = [&](std::string const & word) -> std::optional<std::string>
   {
-    if (auto const tail = join(n - k, n); !kSmallWords.count(tail) && asks(0, n - k))
-      if (auto c = communes(tail); !c.empty())
-        return TownReading{{tokens.begin(), tokens.end() - k}, tail, std::move(c)};
-    if (auto const head = join(0, k); !kSmallWords.count(head) && asks(k, n))
-      if (auto c = communes(head, true /* installedOnly */); !c.empty())
-        return TownReading{{tokens.begin() + k, tokens.end()}, head, std::move(c)};
-  }
-  // One typing error in the town ("leclerc abeville"): a single big town of one word one edit away.
-  for (bool const last : {true, false})
-  {
-    auto const & word = last ? tokens.back() : tokens.front();
-    if (word.size() < 6 || isCommune(word))
-      continue;
     std::string hit;
     size_t hits = 0;
     for (auto const & a : m_names)
@@ -252,14 +241,46 @@ std::optional<TownReading> NationalIndex::ReadTown(std::vector<std::string> cons
       hit = a.m_folded;
       ++hits;
     }
-    if (hits == 1)
-    {
-      std::vector<std::string> rest(tokens.begin() + (last ? 0 : 1), tokens.end() - (last ? 1 : 0));
-      auto centers = communes(hit);
-      std::erase_if(centers,
-                    [&](ms::LatLon const & c) { return user && ms::DistanceOnEarth(*user, c) > kNearTownKm * 1000; });
-      return TownReading{std::move(rest), hit, std::move(centers), word};
-    }
+    if (hits != 1)
+      return {};
+    return hit;
+  };
+  auto const typoReading = [&](std::vector<std::string> rest, std::string const & hit, std::string const & word)
+  {
+    auto centers = communes(hit);
+    std::erase_if(centers,
+                  [&](ms::LatLon const & c) { return user && ms::DistanceOnEarth(*user, c) > kNearTownKm * 1000; });
+    return TownReading{std::move(rest), hit, std::move(centers), word};
+  };
+  auto const allFar = [&](std::vector<ms::LatLon> const & centers)
+  {
+    return user && std::all_of(centers.begin(), centers.end(), [&](ms::LatLon const & c)
+    { return ms::DistanceOnEarth(*user, c) > kNearTownKm * 1000; });
+  };
+  for (size_t k = std::min<size_t>(4, n - 1); k >= 1; --k)
+  {
+    if (auto const tail = join(n - k, n); !kSmallWords.count(tail) && asks(0, n - k))
+      if (auto c = communes(tail); !c.empty())
+      {
+        // Only a big town far away has that name, and a big one near the user is one letter off: the near one is
+        // meant ("subway calas" from Lyon is Calais, not the Calas of Cabriès 800 km away).
+        if (k == 1 && tail.size() >= 5 && allFar(c))
+          if (auto const hit = nearTypo(tail))
+            return typoReading({tokens.begin(), tokens.end() - 1}, *hit, tail);
+        return TownReading{{tokens.begin(), tokens.end() - k}, tail, std::move(c)};
+      }
+    if (auto const head = join(0, k); !kSmallWords.count(head) && asks(k, n))
+      if (auto c = communes(head, true /* installedOnly */); !c.empty())
+        return TownReading{{tokens.begin() + k, tokens.end()}, head, std::move(c)};
+  }
+  // One typing error in the town ("leclerc abeville"): a single big town of one word one edit away.
+  for (bool const last : {true, false})
+  {
+    auto const & word = last ? tokens.back() : tokens.front();
+    if (word.size() < 5 || isCommune(word))
+      continue;
+    if (auto const hit = nearTypo(word))
+      return typoReading({tokens.begin() + (last ? 0 : 1), tokens.end() - (last ? 1 : 0)}, *hit, word);
   }
   return {};
 }

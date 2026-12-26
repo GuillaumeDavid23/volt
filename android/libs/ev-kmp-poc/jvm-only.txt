@@ -10,9 +10,12 @@ fr/hexoria/volt/ev/obd/ObdLink.kt
 fr/hexoria/volt/ev/obd/ObdVehicleDataProvider.kt
 fr/hexoria/volt/ev/obd/ObdWatchdog.kt
 fr/hexoria/volt/ev/packs/Ed25519.kt
+fr/hexoria/volt/ev/packs/Offline.kt
 fr/hexoria/volt/ev/search/OnlineSearch.kt
 fr/hexoria/volt/ev/search/StableResults.kt
+fr/hexoria/volt/ev/search/StreetOrTown.kt
 fr/hexoria/volt/ev/telemetry/CrashReportFiles.kt
+fr/hexoria/volt/ev/telemetry/CrashReportSender.kt
 fr/hexoria/volt/ev/telemetry/CrashSendOutcome.kt
 fr/hexoria/volt/ev/telemetry/PersistentQueue.kt
 fr/hexoria/volt/ev/telemetry/TelemetryUploader.kt
@@ -27,6 +30,7 @@ fr/hexoria/volt/ev/traffic/DirSiteTable.kt
 fr/hexoria/volt/ev/traffic/RouteTrafficSummary.kt
 fr/hexoria/volt/ev/traffic/TrafficAlongRoute.kt
 fr/hexoria/volt/ev/traffic/TrafficMatcher.kt
+fr/hexoria/volt/ev/traffic/ClosureAvoidance.kt
 fr/hexoria/volt/ev/traffic/TrafficOverlay.kt
 fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt
 fr/hexoria/volt/ev/ui/HumanTime.kt

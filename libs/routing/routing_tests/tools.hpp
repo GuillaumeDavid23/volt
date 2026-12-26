@@ -34,6 +34,18 @@ class AsyncGuiThreadTest
 class AsyncGuiThreadTestWithRoutingSession : public AsyncGuiThreadTest
 {
 public:
+  // On its own thread, as in the app: a late answer of the router could reach a session being destroyed.
+  ~AsyncGuiThreadTestWithRoutingSession()
+  {
+    std::promise<void> done;
+    GetPlatform().RunTask(Platform::Thread::Gui, [&]
+    {
+      m_session.reset();
+      done.set_value();
+    });
+    done.get_future().wait();
+  }
+
   void InitRoutingSession();
 
   std::unique_ptr<RoutingSession> m_session;

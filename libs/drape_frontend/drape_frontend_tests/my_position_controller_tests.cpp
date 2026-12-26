@@ -6,6 +6,7 @@
 #include "drape_frontend/screen_operations.hpp"
 #include "drape_frontend/user_event_stream.hpp"
 
+#include "geometry/angles.hpp"
 #include "geometry/mercator.hpp"
 
 #include "base/math.hpp"
@@ -174,7 +175,10 @@ UNIT_CLASS_TEST(VisualParamsFixture, RoutingAnchorStaysInTheVisibleViewport)
 {
   m2::RectD const viewport(0.0, 0.0, 1920.0, 720.0);
   auto const anchor = GetRoutingAnchor(viewport, 838);
-  TEST_EQUAL(anchor, m2::PointD(viewport.Center().x, viewport.minY()), ());
+  TEST_EQUAL(anchor.x, viewport.Center().x, ());
+  TEST_ALMOST_EQUAL_ABS(anchor.y, 0.2 * viewport.SizeY(), 1e-9, ());
+  // Large text in landscape: the arrow is not left at the very top either.
+  TEST_ALMOST_EQUAL_ABS(GetRoutingAnchor(viewport, 700).y, 0.2 * viewport.SizeY(), 1e-9, ());
 
   // The 3D navigation view keeps this anchor in the world through an auto zoom sweep.
   df::AnimationSystem animations;
@@ -246,6 +250,40 @@ UNIT_TEST(SmoothAutoScale_BadTimeCountsAsOneFix)
 {
   TEST_EQUAL(df::SmoothAutoScale(1.0, 2.0, 0.0), df::SmoothAutoScale(1.0, 2.0, 1.0), ());
   TEST_EQUAL(df::SmoothAutoScale(1.0, 2.0, 100.0), df::SmoothAutoScale(1.0, 2.0, 5.0), ());
+}
+
+UNIT_TEST(SmoothCompass_ShakingHandKeepsMapStill)
+{
+  double constexpr kStep = 0.05;
+  double const north = math::DegToRad(90.0);
+  double direction = north;
+  for (int i = 0; i < 200; ++i)
+  {
+    direction = df::SmoothCompass(direction, north + math::DegToRad(i % 2 == 0 ? 2.0 : -2.0), kStep);
+    TEST_LESS(std::abs(direction - north), math::DegToRad(0.3), (i));
+  }
+}
+
+UNIT_TEST(SmoothCompass_FollowsRealTurnByShortestWay)
+{
+  double constexpr kStep = 0.05;
+  double const target = math::DegToRad(80.0);
+  double direction = math::DegToRad(350.0);
+  for (int i = 0; i < 10; ++i)
+  {
+    direction = df::SmoothCompass(direction, target, kStep);
+    TEST(direction > math::DegToRad(349.0) || direction < target + 1e-9, ("Turns through the north", direction));
+  }
+  TEST_LESS(std::abs(ang::GetShortestDistance(direction, target)), math::DegToRad(9.0), ("Half a second for 90°"));
+  for (int i = 0; i < 40; ++i)
+    direction = df::SmoothCompass(direction, target, kStep);
+  TEST_LESS(std::abs(ang::GetShortestDistance(direction, target)), math::DegToRad(1.0), ());
+}
+
+UNIT_TEST(SmoothCompass_OldOrBadValues)
+{
+  TEST_ALMOST_EQUAL_ABS(df::SmoothCompass(1.0, 2.0, 5.0), 2.0, 1e-9, ("Compass back after a pause"));
+  TEST_EQUAL(df::SmoothCompass(1.0, std::numeric_limits<double>::quiet_NaN(), 0.05), 1.0, ());
 }
 
 // VoltNav (native crashes of 17/12 and 20/12): a camera animation that leaves the world, or turns NaN, must not reach

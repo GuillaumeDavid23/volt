@@ -108,4 +108,11 @@
     <item name="android:textColor">@color/volt_brand</item>
     <item name="android:fontFamily">sans-serif-medium</item>
   </style>
+
+  <!-- Named action of the opened preparation panel. -->
+  <style name="Volt.PrepAction" parent="Volt.Disclosure">
+    <item name="android:drawablePadding">@dimen/volt_space_m</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="drawableTint">@color/volt_brand</item>
+  </style>
 </resources>

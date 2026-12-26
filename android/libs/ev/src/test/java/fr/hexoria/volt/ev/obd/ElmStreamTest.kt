@@ -64,4 +64,10 @@ class ElmStreamTest {
         stream(closing).drain(10_000)
         assertTrue("drain spun on a closed stream", nanos - before < 1_000_000_000L)
     }
+
+    @Test
+    fun nullBytesOfTheAdapterAreIgnored() {
+        val s = stream(Timed("694\u00000562D4\u0000104B24\r\r>", perByteMs = 1))
+        assertEquals("6940562D4104B24\r\r", s.exchange("22D4101", 2_000))
+    }
 }

@@ -338,7 +338,15 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
   {
     ref_ptr<AddSubrouteMessage> msg = message;
     CHECK(m_context != nullptr, ());
-    m_routeBuilder->Build(m_context, msg->GetSubrouteId(), msg->GetSubroute(), m_texMng, msg->GetRecacheId());
+    m_routeBuilder->AddSubroute(m_context, msg->GetSubrouteId(), msg->GetSubroute(), m_texMng);
+    break;
+  }
+
+  case Message::Type::RecacheSubroutes:
+  {
+    ref_ptr<RecacheSubroutesMessage> msg = message;
+    CHECK(m_context != nullptr, ());
+    m_routeBuilder->Recache(m_context, m_texMng, msg->GetRecacheId());
     break;
   }
 
@@ -353,13 +361,25 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
   case Message::Type::RemoveSubroute:
   {
     ref_ptr<RemoveSubrouteMessage> msg = message;
-    m_routeBuilder->ClearRouteCache();
+    if (msg->NeedDeactivateFollowing())
+      m_routeBuilder->RemoveAllSubroutes();
+    else
+      m_routeBuilder->RemoveSubroute(msg->GetSegmentId());
     // We have to resend the message to FR, because it guaranties that
     // RemoveSubroute will be processed after FlushSubrouteMessage.
     m_commutator->PostMessage(
         ThreadsCommutator::RenderThread,
         make_unique_dp<RemoveSubrouteMessage>(msg->GetSegmentId(), msg->NeedDeactivateFollowing()),
         MessagePriority::Normal);
+    break;
+  }
+
+  case Message::Type::RemoveAlternativeSubroutes:
+  {
+    m_routeBuilder->RemoveAlternativeSubroutes();
+    // Resent for the same reason as RemoveSubroute.
+    m_commutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<RemoveAlternativeSubroutesMessage>(),
+                              MessagePriority::Normal);
     break;
   }
 

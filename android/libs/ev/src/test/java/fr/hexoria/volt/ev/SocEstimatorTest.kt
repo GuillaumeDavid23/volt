@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.garage.ManualLevels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -227,8 +228,8 @@ class SocEstimatorTest {
         assertEquals(now, late.timestampMs)
         assertEquals(readAt, late.sourceTimeMs)
         // Carried through a restart or a vehicle switch, saved and read back.
-        val saved = fr.hexoria.volt.ev.garage.ManualLevels.EMPTY.leave("e208", late.copy(validUntilMs = null))
-        val back = fr.hexoria.volt.ev.garage.ManualLevels.decode(saved.encode(now)).levelOf("e208", now)!!
+        val saved = ManualLevels.EMPTY.leave("e208", late.copy(validUntilMs = null))
+        val back = ManualLevels.decode(saved.encode(now)).levelOf("e208", now)!!
         assertEquals(readAt, back.asEstimate().sourceTimeMs)
         val again = estimator()
         now += 60_000L
@@ -251,5 +252,68 @@ class SocEstimatorTest {
         drive(60)
         assertEquals(15.0, e.lastBattery!!.socPercent, 1e-9)
         assertFalse(e.lastBattery!!.isStale(now))
+    }
+
+    /**
+     * Emulator run of 25/12: level typed, guidance, process killed 18 min later, « Reprendre », « Démarrer ». The typed
+     * level expired a minute after, and nothing took over: no battery in the guidance.
+     */
+    @Test
+    fun theBatteryStaysInTheGuidanceOfAResumedTrip() {
+        val typedAt = now
+        val typed = ManualVehicleDataProvider { now }.apply { enter(50.0) }
+        val e = estimator()
+        e.anchor(typed.lastBattery!!)
+        e.onFix(0.0, now)
+        repeat(9 * 60) {
+            // still, at home
+            now += 1000
+            e.onFix(0.0, now)
+        }
+        typed.setDriving(10 * 60_000L)
+        e.drive(12.0) // 8 min
+        val levels = ManualLevels.EMPTY.leave("kona", e.lastBattery)
+        val until = typed.lastBattery!!.validUntilMs
+        now += 15_000L // killed, then opened again
+
+        val back = ManualVehicleDataProvider { now }.apply { restore(50.0, typedAt, until) }
+        val again = estimator()
+        ManualLevels.decode(levels.encode(now)).estimateAfterRestart("kona", back.lastBattery, now)?.let(again::resume)
+        val hub = PriorityVehicleDataProvider(listOf(back, again)) { now }
+        hub.addListener { _, b -> b?.let(again::anchor) }
+        hub.start()
+        assertEquals(DataOrigin.MANUAL, hub.lastBattery!!.origin)
+        repeat(3 * 60) {
+            now += 1000
+            again.onFix(0.0, now)
+        }
+        hub.refresh()
+        val shown = hub.lastBattery!!
+        assertTrue(shown.usableAt(now))
+        // An estimate, with the way driven before the process was killed, never the typed 50 % again.
+        assertEquals(DataOrigin.ESTIMATED, shown.origin)
+        assertEquals(50.0 - 12 * 0.15 / 46 * 100, shown.socPercent, 0.1)
+        assertEquals(typedAt, shown.sourceTimeMs)
+    }
+
+    /** The time before the first fix is unseen once, and stays so when the position comes back. */
+    @Test
+    fun theTimeBeforeTheFirstFixIsCountedOnce() {
+        val typed = BatteryState(50.0, now, DataOrigin.MANUAL, source = TelemetrySource.MANUAL)
+        val estimate = typed.copy(
+            origin = DataOrigin.ESTIMATED,
+            source = TelemetrySource.ESTIMATE,
+            uncertaintyPoints = SocEstimator.TYPED_POINTS,
+        )
+        now += 6 * 60_000L
+        val expected = SocEstimator.TYPED_POINTS + 6 * SocEstimator.UNKNOWN_POINTS_PER_MIN + 0.05
+        listOf<(SocEstimator) -> Unit>({ it.anchor(typed) }, { it.resume(estimate) }).forEach { from ->
+            val e = estimator()
+            from(e)
+            assertEquals(expected, e.lastBattery!!.uncertaintyPoints!!, 0.01)
+            e.onFix(0.0, now)
+            e.refresh()
+            assertEquals(expected, e.lastBattery!!.uncertaintyPoints!!, 0.01)
+        }
     }
 }

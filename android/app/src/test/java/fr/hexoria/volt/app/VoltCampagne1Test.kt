@@ -19,6 +19,7 @@ import fr.hexoria.volt.ev.trip.StopReplacement
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -50,35 +51,36 @@ class VoltCampagne1Test {
     fun resumeCardShowsHoursAndMinutesLikeTheTripSheet() {
         // Campaign: « Reste 61 km et 57 min » from the router's drive alone, « 1:04 » style elsewhere.
         fun left(km: Double?, seconds: Double?) =
-            VoltResumeSheet.left(context, ResumeCard.of(snapshot(km, seconds), ResumeLevel.Asked(null, null), false))
+            VoltResumeSheet.left(context, ResumeCard.of(snapshot(km, seconds), ResumeLevel.Asked(null, null)))
         assertEquals("Reste 61 km · 1\u00A0h\u00A004", left(61.0, 3840.0))
         assertEquals("Reste 61 km · 57\u00A0min", left(61.0, 57 * 60.0))
         assertEquals("Reste 61 km", left(61.0, null))
         assertNull(left(null, null))
     }
 
-    private fun choice(keepsOthers: Boolean, extraS: Double, eur: Double?, detourKm: Double) = StopReplacement.Choice(
-        StationOnRoute(
-            ChargingStation(
-                "x",
-                "Aire de Longué",
-                0.0,
-                0.0,
-                350.0,
-                setOf(Connector.CCS),
-                network = "Ionity",
-                source = "t",
+    private fun choice(keepsOthers: Boolean, extraS: Double, eur: Double?, detourKm: Double, by: String = "Ionity") =
+        StopReplacement.Choice(
+            StationOnRoute(
+                ChargingStation(
+                    "x",
+                    "Aire de Longué",
+                    0.0,
+                    0.0,
+                    350.0,
+                    setOf(Connector.CCS),
+                    network = by,
+                    source = "t",
+                ),
+                120.0,
+                detourKm,
             ),
-            120.0,
-            detourKm,
-        ),
-        ChargePlan(true, emptyList(), 20.0, 0.0, 0.0),
-        keepsOthers,
-        0.0,
-        extraS,
-        eur?.let { Money.Known(it, Provenance.ESTIMATED) } ?: Money.unknown("price"),
-        0.0,
-    )
+            ChargePlan(true, emptyList(), 20.0, 0.0, 0.0),
+            keepsOthers,
+            0.0,
+            extraS,
+            eur?.let { Money.Known(it, Provenance.ESTIMATED) } ?: Money.unknown("price"),
+            0.0,
+        )
 
     @Test
     fun aReplacementLineSaysTimeCostDetourAndWhetherTheRestIsReplanned() {
@@ -92,5 +94,11 @@ class VoltCampagne1Test {
             "Aire de Longué · Ionity · 350 kW\nmême durée · les arrêts suivants sont replanifiés",
             VoltReplaceDialog.line(context, choice(false, 20.0, null, 0.3)),
         )
+    }
+
+    @Test
+    fun aTeslaChargerSaysWhatAnotherMakeNeeds() {
+        val open = "déclarée ouverte à toutes les marques, avec l’app Tesla"
+        assertTrue(VoltReplaceDialog.line(context, choice(true, 20.0, null, 0.0, "Tesla")).endsWith(open))
     }
 }

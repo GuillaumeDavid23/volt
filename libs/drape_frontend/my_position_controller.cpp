@@ -9,6 +9,7 @@
 #include "drape_frontend/user_event_stream.hpp"
 #include "drape_frontend/visual_params.hpp"
 
+#include "geometry/angles.hpp"
 #include "geometry/mercator.hpp"
 
 #include "base/math.hpp"
@@ -22,6 +23,8 @@ namespace df
 namespace
 {
 int const kPositionRoutingOffsetY = 104;
+// Least part of the visible area above the arrow in navigation.
+double constexpr kMinRoadAheadShare = 0.2;
 
 // https://t.me/OrganicMapsRu/88317
 double const kMinSpeedThresholdMps = 0.7;  // for the pedestrian mode 2.5 km/h
@@ -381,6 +384,25 @@ double SmoothAutoScale(double current, double target, double elapsedSec)
   return current * std::exp(alpha * logDelta);
 }
 
+double SmoothCompass(double current, double target, double elapsedSec)
+{
+  double constexpr kTauSec = 0.15;
+  // Differences from this one get the full speed.
+  double constexpr kRealTurn = math::DegToRad(10.0);
+  // The direction is too old to start from it.
+  double constexpr kMaxElapsedSec = 1.0;
+
+  if (!math::is_finite(target))
+    return current;
+  if (!math::is_finite(current) || elapsedSec > kMaxElapsedSec)
+    return target;
+
+  double const delta = ang::GetShortestDistance(current, target);
+  double const speed = std::min(1.0, std::abs(delta) / kRealTurn);
+  double const share = speed * (1.0 - std::exp(-std::max(0.0, elapsedSec) / kTauSec));
+  return ang::AngleIn2PI(current + share * delta);
+}
+
 void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool isNavigable, ScreenBase const & screen)
 {
   auto const oldPose = GetDrawablePose();
@@ -533,6 +555,8 @@ void MyPositionController::LoseLocation()
 void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, ScreenBase const & screen)
 {
   m_isCompassAvailable = true;
+  double const elapsedSec = m_lastCompassTimer.ElapsedSeconds();
+  m_lastCompassTimer.Reset();
 
   if (m_isArrowGluedInRouting && IsInRouting())
     return;
@@ -542,7 +566,7 @@ void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, S
 
   auto const oldPose = GetDrawablePose();
 
-  SetDirection(info.m_bearing);
+  SetDirection(m_isDirectionAssigned ? SmoothCompass(m_drawDirection, info.m_bearing, elapsedSec) : info.m_bearing);
 
   if (m_isPositionAssigned && m_mode == location::FollowAndRotate && !AlmostCurrentAzimut(oldPose.m_azimuth))
   {
@@ -762,10 +786,11 @@ m2::PointD MyPositionController::GetRoutingRotationPixelCenter() const
 {
   // VoltNav: the follow animation projects this anchor through the 3D view. Above the top of the viewport it lies
   // beyond the horizon: the camera then jumps far away or out of the world (black map, then "Bad scale factor" in
-  // ScaleInto). An offset taller than the visible area (layouts of different surfaces or panels) keeps the anchor at
-  // its top.
+  // ScaleInto). An offset as tall as the visible area (layouts of different surfaces, panels in large text) keeps the
+  // arrow whole and some road ahead of it on screen.
   return {m_visiblePixelRect.Center().x,
-          std::max(m_visiblePixelRect.maxY() - m_positionRoutingOffsetY, m_visiblePixelRect.minY())};
+          std::max(m_visiblePixelRect.maxY() - m_positionRoutingOffsetY,
+                   m_visiblePixelRect.minY() + m_visiblePixelRect.SizeY() * kMinRoadAheadShare)};
 }
 
 void MyPositionController::WarnIfRoutingOffsetDoesNotFit() const

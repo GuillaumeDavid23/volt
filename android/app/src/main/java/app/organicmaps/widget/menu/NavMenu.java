@@ -27,6 +27,7 @@ import fr.hexoria.volt.app.VoltNavPanelView;
 import fr.hexoria.volt.app.VoltNavTrip;
 import fr.hexoria.volt.app.radar.SpeedAssistCenter;
 import fr.hexoria.volt.app.traffic.TrafficCenter;
+import fr.hexoria.volt.app.traffic.VoltRouteClosures;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
@@ -94,6 +95,8 @@ public class NavMenu implements DefaultLifecycleObserver
       public void onStateChanged(@NonNull View bottomSheet, int newState)
       {
         VoltNavPanelView.onExpanded(bottomFrame, newState == BottomSheetBehavior.STATE_EXPANDED);
+        if (newState == BottomSheetBehavior.STATE_EXPANDED || newState == BottomSheetBehavior.STATE_COLLAPSED)
+          VoltNavPanelView.onSettled(bottomFrame, newState == BottomSheetBehavior.STATE_EXPANDED);
         if (newState == BottomSheetBehavior.STATE_COLLAPSED || newState == BottomSheetBehavior.STATE_HIDDEN)
         {
           mBottomSheetBackground.setVisibility(View.GONE);
@@ -137,10 +140,10 @@ public class NavMenu implements DefaultLifecycleObserver
     fr.hexoria.volt.app.VoltQuestionCard.install(mActivity, bottomFrame);
 
     // Bottom frame buttons
-    ImageView mSettings = bottomFrame.findViewById(R.id.settings);
-    mSettings.setOnClickListener(v -> onSettingsClicked());
+    // Volt: the icon and its label are one button.
+    bottomFrame.findViewById(R.id.volt_nav_cmd_settings).setOnClickListener(v -> onSettingsClicked());
     mTts = bottomFrame.findViewById(R.id.tts_volume);
-    mTts.setOnClickListener(v -> onTtsClicked());
+    bottomFrame.findViewById(R.id.volt_nav_cmd_voice).setOnClickListener(v -> onTtsClicked());
     Button stop = bottomFrame.findViewById(R.id.stop);
     stop.setOnClickListener(v -> onStopClicked());
     UiUtils.updateRedButton(stop);
@@ -223,7 +226,18 @@ public class NavMenu implements DefaultLifecycleObserver
 
   public void expandNavBottomSheet()
   {
+    // Volt: a sheet restored open with the activity tells no change of state, its arrow and the dimmed map follow.
+    if (getBottomSheetState() == BottomSheetBehavior.STATE_EXPANDED)
+      showExpanded();
     mNavBottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+  }
+
+  private void showExpanded()
+  {
+    VoltNavPanelView.onExpanded(mBottomFrame, true);
+    VoltNavPanelView.onSettled(mBottomFrame, true);
+    mBottomSheetBackground.setVisibility(View.VISIBLE);
+    mBottomSheetBackground.setAlpha(1);
   }
 
   public int getBottomSheetState()
@@ -302,6 +316,15 @@ public class NavMenu implements DefaultLifecycleObserver
     updateArrival();
   }
 
+  /** Volt: no position or no route to follow: the last figures are shown as such, nothing is judged on them. */
+  public void showOutdated()
+  {
+    mBatteryRow.removeCallbacks(mBatteryRefresh);
+    VoltNavPanelView.outdated(mBottomFrame, true);
+    UiUtils.hide(mDangerZoneRow);
+    updateArrival();
+  }
+
   private void updateDangerZone()
   {
     final String banner = SpeedAssistCenter.banner(mActivity);
@@ -316,7 +339,8 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void updateTraffic()
   {
-    final String banner = TrafficCenter.banner(mActivity);
+    final String ahead = TrafficCenter.banner(mActivity);
+    final String banner = ahead != null ? ahead : VoltRouteClosures.whileDriving(mActivity);
     if (banner == null)
     {
       UiUtils.hide(mTrafficRow);
@@ -328,8 +352,11 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void refreshBattery()
   {
-    if (mLastInfo != null && RoutingController.get().isNavigating())
-      updateBattery(mLastInfo, VoltNavTrip.panel(mActivity, mLastInfo));
+    if (mLastInfo == null || !RoutingController.get().isNavigating())
+      return;
+    updateBattery(mLastInfo, VoltNavTrip.panel(mActivity, mLastInfo));
+    // Without a position, the last distance in the zone is no longer true.
+    updateDangerZone();
   }
 
   private void updateBattery(@NonNull RoutingInfo info, @Nullable VoltNavTrip.Panel panel)
@@ -341,6 +368,7 @@ public class NavMenu implements DefaultLifecycleObserver
     mBatteryRow.removeCallbacks(mBatteryRefresh);
     mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
     VoltNavPanelView.bind(mBottomFrame, panel);
+    VoltNavPanelView.outdated(mBottomFrame, false);
   }
 
   public interface NavMenuListener

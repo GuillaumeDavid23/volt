@@ -18,12 +18,30 @@ import java.lang.ref.WeakReference;
 public class MapManagerHelper
 {
   private static WeakReference<AlertDialog> sCurrentErrorDialog;
+  // Volt: the map the dialog above is about.
+  private static String sCurrentErrorCountry;
+
+  /** Volt: the map of the error on the screen comes again or is there, so its « Download failed » is over. */
+  public static void closeError(@NonNull String countryId)
+  {
+    final AlertDialog dialog = sCurrentErrorDialog == null ? null : sCurrentErrorDialog.get();
+    if (dialog == null || !countryId.equals(sCurrentErrorCountry))
+      return;
+    sCurrentErrorDialog = null;
+    if (dialog.isShowing())
+      dialog.dismiss();
+  }
 
   public static void showError(final Context context, final MapManager.StorageCallbackData errorData,
                                @Nullable final Consumer<Boolean> dialogClickListener)
   {
-    // Volt: asking again does not open a private map, so a refusal is told at once.
-    if (errorData.errorCode != CountryItem.ERROR_ACCESS_DENIED && !MapManager.isAutoRetryFailed())
+    // Volt: asking again neither opens a private map nor makes a map file writable, so both are told at once.
+    if (errorData.errorCode != CountryItem.ERROR_ACCESS_DENIED && errorData.errorCode != CountryItem.ERROR_UNKNOWN
+        && !MapManager.isAutoRetryFailed())
+      return;
+    // Volt: a map cut by the network goes on by itself; its screens already say what it waits for.
+    if (errorData.errorCode == CountryItem.ERROR_NO_INTERNET
+        && fr.hexoria.volt.app.maps.VoltOfflineDownload.goesOnAlone(errorData.countryId))
       return;
 
     showErrorDialog(context, errorData, dialogClickListener);
@@ -58,6 +76,7 @@ public class MapManagerHelper
     dlg.setCanceledOnTouchOutside(false);
     dlg.show();
     sCurrentErrorDialog = new WeakReference<>(dlg);
+    sCurrentErrorCountry = errorData.countryId;
   }
 
   private static void notifyNoSpaceInternal(Context context)

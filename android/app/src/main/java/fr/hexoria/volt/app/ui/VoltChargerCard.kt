@@ -10,6 +10,7 @@ import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import fr.hexoria.volt.app.VoltRouteCharging
+import fr.hexoria.volt.app.VoltStationClock
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargerSummary
 import fr.hexoria.volt.ev.Connector
@@ -66,7 +67,8 @@ object VoltChargerCard {
         if (others.isEmpty()) return
         val ctx = view.context
         val lines = others.take(MAX_OTHERS).map {
-            val name = it.station.network?.trim()?.takeIf(String::isNotEmpty) ?: it.station.name
+            val name = ChargerNames.operator(it.station.network) ?: ChargerNames.readable(it.station)
+                ?: ctx.getString(R.string.volt_charger_generic_name)
             val kw = if (it.station.maxPowerKw >
                 0
             ) {
@@ -180,6 +182,7 @@ object VoltChargerCard {
             false -> ctx.getString(R.string.volt_charger_card_no)
             null -> null
         },
+        VoltChargerHoursText.today(ctx, summary.station.hours, VoltStationClock.now("FR")),
         summary.pricing,
     ).joinToString(" · ")
 }

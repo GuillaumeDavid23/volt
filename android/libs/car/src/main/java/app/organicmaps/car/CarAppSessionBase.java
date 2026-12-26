@@ -15,6 +15,7 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
+import app.organicmaps.car.screens.VoltCarSteps;
 import app.organicmaps.car.screens.download.DownloadMapsScreen;
 import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.car.util.CurrentCountryChangedListener;
@@ -66,7 +67,26 @@ public abstract class CarAppSessionBase
   protected CarSensorsManager mSensorsManager;
 
   @NonNull
-  private final LocationListener mSpeedLocationListener = this::updateSpeed;
+  private final LocationListener mSpeedLocationListener = new LocationListener() {
+    @Override
+    public void onLocationUpdated(@NonNull Location location)
+    {
+      updateSpeed(location);
+    }
+
+    // Volt: the last speed is not the current one any more. Also when no provider is left.
+    @Override
+    public void onLocationUpdateTimeout()
+    {
+      updateSpeed(null);
+    }
+
+    @Override
+    public void onLocationDisabled()
+    {
+      updateSpeed(null);
+    }
+  };
   private boolean mSpeedLimitSignTypeInitialized;
   @NonNull
   private final MapsReadiness mMapsReadiness;
@@ -124,6 +144,10 @@ public abstract class CarAppSessionBase
     Logger.i(TAG, "Supported templates: " + mSessionInfo.getSupportedTemplates(getCarContext().getCarAppApiLevel()));
     Logger.i(TAG, "Host info: " + getCarContext().getHostInfo());
     Logger.i(TAG, "Car configuration: " + getCarContext().getResources().getConfiguration());
+
+    // Volt: a destination said while the app was closed only comes here, onNewIntent() is for a running session.
+    if (intent.getData() != null)
+      mPendingIntents.add(intent);
 
     return prepareScreens();
   }
@@ -234,9 +258,9 @@ public abstract class CarAppSessionBase
           Framework.nativeGetSpeedLimitSignType(location.getLatitude(), location.getLongitude()));
       mSpeedLimitSignTypeInitialized = true;
     }
-    mSurfaceRenderer.setCurrentSpeed(
-        StringUtils.nativeFormatSpeed(location != null && location.hasSpeed() ? location.getSpeed() : 0),
-        StringUtils.nativeGetLocalizedSpeedUnits());
+    final int speed = location == null ? Renderer.UNKNOWN_SPEED
+                                       : StringUtils.nativeFormatSpeed(location.hasSpeed() ? location.getSpeed() : 0);
+    mSurfaceRenderer.setCurrentSpeed(speed, StringUtils.nativeGetLocalizedSpeedUnits());
   }
 
   @Override
@@ -279,8 +303,8 @@ public abstract class CarAppSessionBase
                                         .setDebugMode(mIsDebug)
                                         .setMapObject(mapObject)
                                         .build();
-    mScreenManager.popToRoot();
-    mScreenManager.push(placeScreen);
+    // Volt: a tap on the map can come from any depth, and the host would count this screen on top of it.
+    VoltCarSteps.fromHome(mScreenManager, () -> mScreenManager.push(placeScreen));
   }
 
   @Override
@@ -300,6 +324,11 @@ public abstract class CarAppSessionBase
     // PlaceScreen.onBackPressed(), which already calls RoutingController.cancel() explicitly.
     mScreenManager.popToRoot();
   }
+
+  /// Volt: brings an interrupted trip back in planning, never in guidance. The app does it with the phone's own rules
+  /// (validity, vehicle, charging stops); the saved route points alone know nothing of them.
+  /// @return whether there is a trip to show, maybe before its first route.
+  protected abstract boolean restoreSavedTrip();
 
   private void onRestoreRoute()
   {
@@ -326,7 +355,7 @@ public abstract class CarAppSessionBase
       return;
     }
 
-    if (routingController.isPlanning() || isNavigating || routingController.hasSavedRoute())
+    if (routingController.isPlanning() || isNavigating || restoreSavedTrip())
     {
       final PlaceScreen placeScreen = new PlaceScreen.Builder(getCarContext(), mOrganicMapsContext, mSurfaceRenderer)
                                           .setMapObject(routingController.getEndPoint())

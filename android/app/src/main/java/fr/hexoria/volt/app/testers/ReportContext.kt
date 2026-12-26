@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app.testers
 
 import android.content.Context
+import android.location.Location
 import android.os.Build
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
@@ -21,6 +22,7 @@ import kotlin.math.roundToInt
 object ReportContext {
     private const val STOPPED_MPS = 1.4
     private const val FRESH_MS = 10_000L
+    private const val HERE_MS = 2 * 60_000L
 
     private val LABELS = mapOf(
         "time" to R.string.volt_testers_ctx_time,
@@ -74,7 +76,7 @@ object ReportContext {
     }
 
     private fun place(context: Context): Map<String, Any?> {
-        val here = MwmApplication.from(context).locationHelper.savedLocation
+        val here = recent(MwmApplication.from(context).locationHelper.savedLocation, System.currentTimeMillis())
         val to = RoutingController.get().run { if (isNavigating) endPoint else null }
         return linkedMapOf(
             "lat" to here?.latitude,
@@ -83,6 +85,9 @@ object ReportContext {
             "destination_lon" to to?.lon,
         ).filterValues { it != null }
     }
+
+    /** The report says « here »: a position from before is not that. */
+    internal fun recent(l: Location?, nowMs: Long): Location? = l?.takeIf { nowMs - it.time < HERE_MS }
 
     /** Whether the car moves: a recent position faster than a walk. Unknown counts as stopped. */
     fun driving(context: Context): Boolean {

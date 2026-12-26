@@ -23,6 +23,7 @@ internal object VoltStopAdder {
     private var waiting: List<Stop> = emptyList()
     private var asked = 0
     private var sinceMs = 0L
+    private var saidLong = false
     private var onDone: (failedId: String?, addedCount: Int) -> Unit = { _, _ -> }
 
     val busy: Boolean get() = waiting.isNotEmpty()
@@ -51,7 +52,12 @@ internal object VoltStopAdder {
                 if (busy) addNext(context) else done(context, null)
             }
 
-            STOP_BUILDING -> if (now - sinceMs > TIMEOUT_MS) done(context, waiting.first().id)
+            // Still computed: a failure told now could be followed by the stop appearing on the route.
+            STOP_BUILDING -> if (!saidLong && now - sinceMs > LONG_MS) {
+                saidLong = true
+                Toast.makeText(context, R.string.volt_a6_stop_adding, Toast.LENGTH_LONG).show()
+                DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
+            }
 
             else -> done(context, waiting.first().id)
         }
@@ -60,6 +66,7 @@ internal object VoltStopAdder {
     private fun addNext(context: Context) {
         val stop = waiting.first()
         sinceMs = SystemClock.elapsedRealtime()
+        saidLong = false
         val mark = stop.mark()
         val place = place(stop.lat, stop.lon)
         val asked = Framework.nativeVoltAddStopWhileFollowing(mark.title, mark.subtitle, mark.lat, mark.lon, place)
@@ -96,8 +103,8 @@ internal object VoltStopAdder {
 
     private const val TAG = "VoltStopAdder"
 
-    /** The longest routes take the router over a minute; the car keeps its present guidance meanwhile. */
-    private const val TIMEOUT_MS = 150_000L
+    /** The longest routes take the router over a minute: past this, the driver is told once that it goes on. */
+    private const val LONG_MS = 150_000L
 
     // RoutingManager::VoltStopStatus.
     private const val STOP_BUILDING = 1

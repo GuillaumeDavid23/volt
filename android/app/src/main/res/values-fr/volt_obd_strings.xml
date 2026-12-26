@@ -71,6 +71,7 @@
   <string name="volt_obd_approve_no">Non, elle diffère</string>
   <string name="volt_obd_approve_need_reading">Attendez un niveau de batterie lu il y a moins de 30 s, puis comparez-le au tableau de bord.</string>
   <string name="volt_obd_approved_since">Niveau validé par vous le %1$s, avec cet adaptateur et cette version du décodage. Comparé à : %2$s. Validation provisoire : comparez à d’autres niveaux.</string>
+  <string name="volt_obd_simulated_used">Niveau simulé : la navigation l’utilise pour l’essai, marqué SIM, sans validation. Un niveau lu sur une voiture doit d’abord être validé.</string>
   <string name="volt_obd_not_approved">Niveau OBD2 non validé : il s’affiche ici seulement, la navigation ne l’utilise pas.</string>
   <string name="volt_obd_export_readings">Exporter les relevés horodatés (CSV)</string>
   <string name="volt_obd_export_none">Aucun relevé enregistré pour l’instant.</string>
@@ -78,7 +79,7 @@
   <string name="volt_manual_title">Niveau de batterie</string>
   <string name="volt_manual_message">Niveau affiché au tableau de bord, en %. Utilisé 30 minutes, puis VoltNav le redemande.</string>
   <string name="volt_battery_nav_manual">Niveau saisi (moins de 30 min) : utilisé par la navigation comme estimation.</string>
-  <string name="volt_battery_obd_not_approved">L’adaptateur répond mais son niveau de batterie n’est pas encore validé : voir le laboratoire OBD2.</string>
+  <string name="volt_battery_obd_not_approved">L’adaptateur répond, mais son niveau de batterie n’est pas encore validé pour cette voiture : saisissez le niveau affiché au tableau de bord.</string>
   <string name="volt_age_seconds">%1$d s</string>
   <string name="volt_age_minutes">%1$d min</string>
   <string name="volt_obd_lab_profile_choose">Choisir votre véhicule…</string>

@@ -207,7 +207,7 @@ algorithme d'énergie, de recharge, de réserve, de trafic ou d'OBD2 modifié.
 Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 
 - 🟡 Mouvement continu de la voiture, avec ou sans itinéraire (simulation C++ ; ni téléphone ni voiture)
-- 🟡 Suivi à 60 images par seconde ; en cas de retard, la carte retire d'abord les ombres, puis passe à 30, puis retire les bâtiments (tests C++ ; cadence réelle et chaleur à mesurer)
+- 🟡 Suivi à 60 images par seconde ; en cas de retard, la carte retire d'abord les ombres, puis passe à 30, puis efface les bâtiments en 0,6 s (tests C++ ; cadence réelle et chaleur à mesurer)
 - 🟡 Numéros de maison retirés de la carte, sauf dans la rue de destination à l'approche d'une adresse précise (images de rendu PC)
 - 🟡 Contenu de la carte selon la vitesse, le type de route, la proximité de la destination et la motorisation (tests C++, images de rendu PC)
 - 🟡 Événements routiers sur la carte : confirmés, non confirmés, prévus, périmés (tests C++, images de rendu PC ; JNI jamais compilé ni essayé sur téléphone)
@@ -215,7 +215,9 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 - 🟡 Itinéraire toujours dessiné au-dessus des bâtiments, qui sont plus bas et plus pâles autour d'un itinéraire (images de rendu PC)
 - 🟡 Caméra : zoom selon la vitesse et la prochaine manœuvre, inclinaison conservée sur autoroute (tests C++ ; jamais essayé sur téléphone)
 - 🟡 Pictogrammes VoltNav par famille de lieux, couleurs du trafic séparées de celles des routes
+- 🟡 Bâtiments lisibles la nuit dans les trois thèmes, aucun nom de rue sur la flèche de manœuvre (images de rendu PC et tests C++ ; à voir sur émulateur et téléphone)
 - 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
+- 🟡 Carte 6.1 : flèche de manœuvre dans le tracé, bordure plus contrastée, grands axes plus lisibles, nuit de Nature sans violet, bâtiments lisibles la nuit, villages nommés sur la vue d'un long trajet, numéros d'autoroute toujours sur leur fond, carte jamais vide au départ du guidage, façades en dégradé, brume à l'horizon, itinéraire en volume, boussole stable à pied, `showWholeTrip()` pour « Voir tout le trajet » ([rapport](reviews/CARTE_61.md) ; tests C++ et JVM, images et mesures sur PC ; ni émulateur ni téléphone)
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
 
@@ -225,6 +227,8 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 |---|---|
 | Cadrage du trajet préparé : départ, arrivée et tracé dans la partie de la carte laissée libre par le panneau, les boutons et les barres système ; refait quand le panneau ou l'écran change ; un déplacement manuel gagne pour le même trajet | vu sur émulateur en portrait, en paysage et après rotation ; trajet à pied, retour en voiture et vue d'ensemble du guidage après rotation revus sur émulateur ; drapeau d'arrivée sous la carte de manœuvre en paysage corrigé ensuite, et itinéraire calculé pendant une rotation désormais cadré par le nouvel écran, testés en JVM, **à revoir sur émulateur ; non essayé sur téléphone** |
 | Reprise d'un trajet interrompu : feuille compacte (destination, reste à parcourir, batterie si elle est fiable, « Reprendre », « Nouveau trajet » avec confirmation) ; l'itinéraire repart de la position même quand le GPS arrive tard après un redémarrage | relance, rotation, abandon, arrêt pendant le recalcul et recharge en cours vus sur émulateur ; guidage figé après un recalcul raté corrigé et revu sur émulateur ; attente d'une position récente avant de relancer le guidage vue sur émulateur ; reprise de la position quand la localisation du téléphone est rallumée, reprise qui ne peut plus lancer un autre trajet, position ancienne qui n'efface plus le trajet et « Démarrer » qui attend la position : vus sur émulateur ; « Réessayer » n'y apparaissait pas après un calcul raté (le moteur restait « en calcul »), corrigé et testé en C++, progression comptée une seule fois testée en C++ : **à revoir sur émulateur ; non essayé sur téléphone** |
+| Candidate 6.1 : « Reprendre » restaure, seul « Démarrer » lance le guidage ; un trajet n'est plus confondu avec un autre de même arrivée ou d'arrivée voisine ; une réponse tardive ne touche plus le trajet suivant ; un seul message après un calcul raté | développé, testé sur PC (JVM, Robolectric) ; à revoir sur émulateur, téléphone et DHU |
+| Candidate 6.1, guidage : position perdue, recalcul et sortie d'itinéraire dits dans le bandeau et la notification ; alertes et trafic même sans droit de notifier ; position approximative signalée au départ ; cartes d'un trajet téléchargées même feuille fermée ou écran tourné ; borne refusée ou sans carte remplacée au lieu d'une préparation sans fin | 🟡 tests JVM et Robolectric seulement ; **ni émulateur, ni téléphone, ni voiture** |
 | Préparation compacte par défaut (destination, durée, distance, batterie à l'arrivée, « Démarrer »), le reste derrière « Détails » | développé, disposition testée en JVM, rendus contrôlés, panneau replié vu sur émulateur ; repli au trajet suivant et au changement de mode de transport vus sur émulateur ; **non essayé sur téléphone** |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
@@ -379,6 +383,7 @@ Pistes :
 - 🟡 Android Auto : batterie dans les barres d'actions
 - 🟡 Android Auto : texte à côté de l'heure d'arrivée, « Arrivée ≈ 18 % » ou « ⚡ Recharge dans 85 km » (compilé, testé en JVM pour la distance ; affichage par l'hôte non vérifié)
 - 🟡 Android Auto : catégorie « Borne de recharge » en tête des catégories, à la place du carburant (compilé ; résultats OpenStreetMap, pas encore le pack IRVE)
+- 🟡 Android Auto 6.1 : « Démarrer » attend la vérification de l'autonomie et des recharges, position absente ou perdue signalée (tests JVM ; ni DHU, ni voiture)
 - ⬜ Android Auto : arrêts de recharge comme destinations du trajet (tableau de bord), bornes IRVE dans la recherche
 - 🟡 Direction visuelle Volt : jetons de couleur jour/nuit, typographie, composants, cartes de jour et de nuit harmonisées (palette ardoise et marine), carte nocturne contrastée (interface vue au démarrage sur le S26 Ultra ; finitions compilées, non essayées)
 - 🟡 Marqueur mini voiture 3D, couleur et halo réglables dans Paramètres > Apparence de navigation (compilé ; le premier APK plantait au lancement sous Vulkan, corrigé dans 3771137d, démarrage confirmé sur le S26 Ultra ; modèle crossover et halo réduit à essayer)
@@ -401,7 +406,8 @@ Pistes :
 - ⬜ Disponibilité temps réel (IRVE dynamique, indicative)
 - ⬜ Météo, tarifs, multi-véhicules
 - 🟡 Trafic temps réel : étude des flux ouverts Bison Futé / DIR et moteur Kotlin indépendant des fournisseurs, durci après la contre-expertise du 16/12 (testé en JVM sur extraits réels ; dans l'app, affichage seul derrière un interrupteur éteint par défaut, « Infos trafic (expérimental) » dans les alertes de conduite : prochain événement signalé à moins de 100 m de l'itinéraire dans les 30 km, bandeau du panneau de navigation, jamais essayé sur téléphone ; non branché dans le routage, fermetures automatiques interdites tant que l'appariement n'est pas validé sur la carte réelle ; aucune couverture des autoroutes Sanef, aucune vitesse plaçable dans la Somme et le Pas-de-Calais). Relais mutualisé sur le VPS conçu, non déployé. Voir `reviews/GLOBAL_REVIEW_PR11.md`
-- 🟡 Aide à la conduite (radars) : zones de danger en France sans position des radars, rien dans les pays dont la loi n'est pas vérifiée, avertissement vocal de dépassement en option ; alertes radars d'Organic Maps coupées (elles donnaient la position exacte, interdite en France). Testé en JVM et compilé, **pas essayé sur téléphone ni dans Android Auto** (alerte et texte de trajet ajoutés à Android Auto, non vus sur un écran réel). Voir `reviews/pr11-radars.md`
+- 🟡 Aide à la conduite (radars) : zones de danger en France sans position des radars, rien dans les pays dont la loi n'est pas vérifiée, avertissement vocal de dépassement en option ; alertes radars d'Organic Maps coupées (elles donnaient la position exacte, interdite en France). Testé en JVM et compilé, **pas essayé sur téléphone ni dans Android Auto** (alerte et texte de trajet ajoutés à Android Auto, non vus sur un écran réel). Défaut corrigé en 6.1 : le pays n'était jamais cherché, donc aucune zone n'avait pu s'afficher jusque-là. Voir `reviews/pr11-radars.md`
+- ⬜ Recevoir une adresse ou un lieu partagé en texte depuis une autre app (partage Android vers VoltNav) : n'existe pas aujourd'hui (aucune réception déclarée), relevé par la campagne émulateur 6.1 ; reporté après la 6.1 (fiabiliser l'existant d'abord). Les liens geo: s'ouvrent déjà.
 
 ## Notifications
 

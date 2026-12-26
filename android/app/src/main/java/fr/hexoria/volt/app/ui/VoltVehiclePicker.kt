@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app.ui
 
+import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -34,9 +35,15 @@ object VoltVehiclePicker {
 
     /**
      * Shows the picker. [onPicked] receives a builder for the new garage vehicle; [onManual] opens the manual form.
+     * [onTurned] shows it again on a screen made again when the phone is turned, with the words typed.
      */
     @JvmStatic
-    fun show(context: Context, onPicked: ((Garage) -> GarageVehicle) -> Unit, onManual: () -> Unit) {
+    fun show(
+        context: Context,
+        onPicked: ((Garage) -> GarageVehicle) -> Unit,
+        onManual: () -> Unit,
+        onTurned: ((Activity) -> View?)? = null,
+    ): View {
         val dialog = BottomSheetDialog(context)
         val view = LayoutInflater.from(context).inflate(R.layout.volt_vehicle_picker, null)
         dialog.setContentView(view)
@@ -63,6 +70,7 @@ object VoltVehiclePicker {
         }
         status.setText(R.string.volt_picker_loading)
         dialog.show()
+        onTurned?.let { VoltTurnedForm.keep(dialog, view, it) }
 
         val main = Handler(Looper.getMainLooper())
         val app = context.applicationContext
@@ -92,6 +100,7 @@ object VoltVehiclePicker {
                 refresh()
             }
         }
+        return view
     }
 
     private fun build(choice: CatalogChoice): GarageVehicle = when (choice) {

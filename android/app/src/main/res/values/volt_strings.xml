@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_vehicle_title">Electric vehicle</string>
+  <string name="volt_vehicle_title">Vehicle and energy</string>
   <string name="volt_vehicle_summary">OBD2 adapter, battery, simulation</string>
   <string name="volt_allow_bluetooth">Allow Bluetooth access</string>
   <string name="volt_simulation_mode">Simulation mode (fake data, for tests)</string>
@@ -65,7 +65,7 @@
   <string name="volt_maneuver_roundabout_exit">At the roundabout, take exit %1$d</string>
   <string name="volt_maneuver_leave_roundabout">Exit the roundabout</string>
   <string name="volt_maneuver_stay_roundabout">Stay on the roundabout</string>
-  <string name="volt_maneuver_arrived">Destination reached</string>
+  <string name="volt_maneuver_arrive">You will arrive at your destination</string>
   <string name="volt_maneuver_exit_left">Take the exit on the left</string>
   <string name="volt_maneuver_exit_right">Take the exit on the right</string>
   <string name="volt_maneuver_in">%1$s, in %2$s</string>
@@ -77,7 +77,8 @@
   <string name="volt_stations_checking">Checking the new stations…</string>
   <string name="volt_stations_installing">Installing the new stations…</string>
   <string name="volt_stations_cancelled">Update cancelled, previous stations kept.</string>
-  <string name="volt_stations_failed">Update failed, previous stations kept: %1$s</string>
+  <string name="volt_stations_failed">The update failed: the chargers already on this phone are kept. Try again later.</string>
+  <string name="volt_stations_offline">No connection: the chargers already on this phone are kept.</string>
   <string name="volt_voice_lab_title">Voice lab (experimental)</string>
   <string name="volt_voice_lab_intro">Experimental measuring tool. Uses the speech engines installed on this phone. Offline voices first; voices marked network need a connection. Choose the navigation voice in Settings › Navigation voice.</string>
   <string name="volt_voice_lab_engine">Engine</string>

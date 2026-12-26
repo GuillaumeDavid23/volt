@@ -1,9 +1,12 @@
 package fr.hexoria.volt.ev.charge
 
+import fr.hexoria.volt.ev.AccessCheck
+import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.EnergyConsumptionEstimator
+import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
@@ -109,9 +112,103 @@ class ChargeReplannerTest {
         val a = station("a", 10.0, 49.90, 2.30)
         val b = station("b", 20.0, 50.00, 2.40)
         // One stop on "b" (a few metres off), one stop far from any station.
-        val found = ChargeReplanner.matching(listOf(a, b), listOf(50.0005 to 2.4005, 48.0 to 2.0))
+        val stops = listOf(ChargeReplanner.RouteStop(50.0005, 2.4005), ChargeReplanner.RouteStop(48.0, 2.0))
+        val found = ChargeReplanner.matching(listOf(a, b), stops)
         assertEquals(listOf("b"), ids(found))
         assertTrue(ChargeReplanner.isAt(50.0005, 2.4005, b))
         assertTrue(!ChargeReplanner.isAt(48.0, 2.0, b))
+    }
+
+    private fun trip(soc: Double, stations: List<StationOnRoute>, excluded: Set<String> = emptySet()) =
+        ChargeReplanner.Trip(route, 120.0, soc, stations, listOf(second), excluded, usual, usual)
+
+    private val usual = PlannerPreferences()
+
+    private fun newStops(r: Replan): List<String> {
+        assertTrue("$r", r is Replan.NewStops)
+        return ids((r as Replan.NewStops).plan.stops.map { it.stationOnRoute })
+    }
+
+    @Test
+    fun aChargerTheDriverTookOffIsNotProposedAfterTheCharge() {
+        val other = station("near2", 165.0)
+        val r = replanner.replan(trip(30.0, all + other, excluded = setOf("near")))
+        assertEquals("near2", newStops(r).first())
+    }
+
+    @Test
+    fun aChargerWithoutAWayOrOutOfServiceIsNotProposed() {
+        val other = station("near2", 165.0)
+        val lost = near.copy(access = AccessCheck.UNREACHABLE)
+        assertEquals("near2", newStops(replanner.replan(trip(30.0, all - near + lost + other))).first())
+        val broken = near.copy(station = near.station.copy(availability = Availability.OUT_OF_SERVICE))
+        assertEquals("near2", newStops(replanner.replan(trip(30.0, all - near + broken + other))).first())
+        // Even as the only way out: better to charge more here.
+        assertTrue(replanner.replan(trip(30.0, all - near + lost)) is Replan.Infeasible)
+        assertTrue(replanner.replan(trip(30.0, all - near + broken)) is Replan.Infeasible)
+    }
+
+    @Test
+    fun aChargerTakenOffComesBackRatherThanAnImpossibleTrip() {
+        assertEquals("near", newStops(replanner.replan(trip(30.0, all, excluded = setOf("near")))).first())
+    }
+
+    @Test
+    fun theLevelWantedAtTheDestinationCountsAfterTheCharge() {
+        val end = trip(65.0, all).copy(travelledKm = 330.0, planned = emptyList())
+        val near = station("late", 370.0)
+        val wished = end.copy(stations = all + near, prefs = usual.copy(arrivalMinSocPercent = 60.0))
+        assertTrue("without the wish", replanner.replan(wished.copy(prefs = usual)) is Replan.OnTrack)
+        assertEquals(listOf("late"), newStops(replanner.replan(wished)))
+        // Out of reach, the wish gives way: the trip itself is possible.
+        val alone = end.copy(stations = emptyList(), prefs = usual.copy(arrivalMinSocPercent = 60.0))
+        assertTrue(replanner.replan(alone) is Replan.OnTrack)
+    }
+
+    @Test
+    fun aStopSharedByTwoOperatorsIsTheOnePlanned() {
+        val planned = station("planned", 20.0, 50.0, 2.4)
+        val closer = station("closer", 20.0, 50.0002, 2.4002)
+        val both = listOf(closer, planned)
+        fun at(id: String?) =
+            ids(ChargeReplanner.matching(both, listOf(ChargeReplanner.RouteStop(50.0002, 2.4002, id))))
+        assertEquals(listOf("planned"), at("planned"))
+        assertEquals("unknown: the nearest", listOf("closer"), at("gone"))
+        assertEquals(listOf("closer"), at(null))
+    }
+
+    /** 60 km left, a planned charger 10 km ahead: 45 % is plenty for the way out alone. */
+    private fun shortEnd(soc: Double, back: Double?) =
+        ChargeReplanner.Trip(route, 340.0, soc, all + last, listOf(last), emptySet(), usual, usual, back)
+
+    private val last = station("last", 350.0)
+
+    @Test
+    fun aStopTheWayBackDependsOnIsKept() {
+        val alone = replanner.replan(shortEnd(60.0, null))
+        assertTrue("$alone", alone is Replan.FewerStops)
+        val left = alone.arrivalSocPercent!!
+        assertTrue("enough for both ways", replanner.replan(shortEnd(60.0, left - 1)) is Replan.FewerStops)
+        for (need in listOf(left + 2, left + 15, 95.0)) {
+            val r = replanner.replan(shortEnd(60.0, need))
+            assertTrue("$need: $r", r is Replan.OnTrack)
+            r as Replan.OnTrack
+            assertTrue(r.forWayBack)
+            assertEquals(listOf("last"), ids(r.stops.map { it.stationOnRoute }))
+            assertTrue("$need: $r", r.arrivalSocPercent >= minOf(need, 50.0) - 0.5)
+        }
+    }
+
+    @Test
+    fun aRouteKeptIsCountedFromTheNewLevel() {
+        val trip = shortEnd(60.0, null)
+        val kept = ChargeReplanner.kept(trip, profile, EnergyConsumptionEstimator(profile))
+        val stop = kept.stops.single()
+        assertEquals("last", stop.stationOnRoute.station.id)
+        assertEquals(350.0, stop.stationOnRoute.routeKm, 1e-9)
+        assertTrue("$stop", stop.arrivalSocPercent in 45.0..59.0)
+        assertTrue(kept.arrivalSocPercent < stop.departureSocPercent)
+        val low = ChargeReplanner.kept(trip.copy(socPercent = 25.0), profile, EnergyConsumptionEstimator(profile))
+        assertTrue("$low", low.stops.single().run { arrivalSocPercent < 25.0 && departureSocPercent > 25.0 })
     }
 }

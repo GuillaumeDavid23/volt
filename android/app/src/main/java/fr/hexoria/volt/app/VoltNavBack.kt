@@ -1,9 +1,12 @@
 package fr.hexoria.volt.app
 
 import android.app.Activity
+import android.view.LayoutInflater
+import android.view.View
 import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.lang.ref.WeakReference
 
@@ -23,6 +26,18 @@ object VoltNavBack {
     fun onBack(activity: Activity): Boolean {
         if (!RoutingController.get().isNavigating) return false
         confirmStop(activity)
+        return true
+    }
+
+    /** Back on the opened planning panel folds it (the comparison was opened from there) before leaving the trip. */
+    @JvmStatic
+    fun foldPlanning(activity: Activity): Boolean {
+        if (!RoutingController.get().isPlanning) return false
+        val sheet = activity.findViewById<View>(R.id.routing_sheet_frame)?.takeIf { it.isShown } ?: return false
+        val behavior = BottomSheetBehavior.from(sheet)
+        // A panel no higher than when it is folded has nothing to fold.
+        if (behavior.state != BottomSheetBehavior.STATE_EXPANDED || sheet.height <= behavior.peekHeight) return false
+        behavior.state = BottomSheetBehavior.STATE_COLLAPSED
         return true
     }
 
@@ -51,17 +66,24 @@ object VoltNavBack {
     @JvmStatic
     fun ask(activity: Activity, onChoice: (Choice) -> Unit): AlertDialog {
         shown?.get()?.takeIf { it.isShowing }?.let { return it }
-        val choices = arrayOf(
-            activity.getString(R.string.volt_nav_back_continue),
-            activity.getString(R.string.volt_nav_back_keep),
-            activity.getString(R.string.volt_nav_back_stop),
-        )
-        val order = arrayOf(Choice.CONTINUE, Choice.STOP_KEEP_ROUTE, Choice.STOP)
-        return MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
-            .setTitle(R.string.volt_nav_back_title)
-            .setItems(choices) { _, which -> onChoice(order[which]) }
+        val view = LayoutInflater.from(activity).inflate(R.layout.volt_nav_stop_dialog, null)
+        val dialog = MaterialAlertDialogBuilder(activity, R.style.MwmTheme_AlertDialog)
+            .setView(view)
             .setOnDismissListener { shown = null }
             .show()
-            .also { shown = WeakReference(it) }
+        for ((id, choice) in buttons) {
+            view.findViewById<View>(id).setOnClickListener {
+                dialog.dismiss()
+                onChoice(choice)
+            }
+        }
+        shown = WeakReference(dialog)
+        return dialog
     }
+
+    private val buttons = listOf(
+        R.id.volt_nav_stop_continue to Choice.CONTINUE,
+        R.id.volt_nav_stop_keep to Choice.STOP_KEEP_ROUTE,
+        R.id.volt_nav_stop_end to Choice.STOP,
+    )
 }

@@ -50,7 +50,7 @@ Date : 18/12/2026. Concerne les brouillons `website/src/content/legal/confidenti
 
 31. **Alpha 1** : la demande la date du 16/12 ; le dépôt montre une préversion le 15/12 (`v0.1.0-alpha.1`) puis l'APK « Alpha privée » du 16/12. `versions.json` retient le 16/12 et mentionne la préversion du 15/12 : à confirmer.
 32. **Mode d'accès au test privé** : la FAQ dit qu'il n'y a pas d'inscription ouverte. À changer si un formulaire externe ou une adresse est prévu (le site, lui, n'a pas de formulaire).
-33. **Statuts `teste-reel`** de `features.json` : relire chaque ligne (ils reposent sur les comptes rendus des 15-17/12) et les mettre à jour après le prochain essai.
+33. **Statuts `teste-reel`** de `features.json` : relire chaque ligne (ils reposent sur les premiers comptes rendus d'essai) et les mettre à jour après le prochain essai.
 
 ## Sources réglementaires consultées (18/12/2026)
 

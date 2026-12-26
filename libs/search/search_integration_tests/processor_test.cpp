@@ -3913,4 +3913,56 @@ UNIT_CLASS_TEST(ProcessorTest, USAddress_WState_NY)
   }
 }
 
+// VoltNav: a category word with part of a name ("hopital vie") finds the hospital so typed before a bus stop
+// named « Hôpital » or a café on the « Rue de l'Hôpital »; "parking vienne" finds the car parks of the town before
+// a cinema « … Vienne » beside a way named « Parking ».
+UNIT_CLASS_TEST(ProcessorTest, CategoryWordWithNameOrTown)
+{
+  string const lang = "fr";
+  m2::PointD const sm(0.001, 0.001);
+  TestCity vienne({0.0, 0.0}, "Vienne", lang, 100 /* rank */);
+
+  TestPOI hospital(sm, "Centre hospitalier de Vienne", lang);
+  hospital.SetTypes({{"amenity", "hospital"}});
+  TestPOI busStop(sm * 2, "Hôpital", lang);
+  busStop.SetTypes({{"highway", "bus_stop"}});
+  TestStreet hospitalStreet({{0.01, 0.0}, {0.011, 0.0}}, "Rue de l'Hôpital", lang);
+  TestPOI cafe({0.0105, 0.0001}, "Café de la Vieille Ville", lang);
+  cafe.SetTypes({{"amenity", "cafe"}});
+
+  TestStreet parkingWay({{-0.003, 0.0}, {-0.004, 0.0}}, "Parking", lang);
+  TestPOI cinema({-0.0035, 0.0001}, "Cinéma Vienne", lang);
+  cinema.SetTypes({{"amenity", "cinema"}});
+  TestPOI carPark(sm * -0.5, "Parking Saint-Louis", lang);
+  carPark.SetTypes({{"amenity", "parking"}});
+
+  auto const worldId = BuildWorld([&](TestMwmBuilder & builder) { builder.Add(vienne); });
+  auto const countryId = BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    builder.Add(vienne);
+    for (auto const * f : {&hospital, &busStop, &cafe, &cinema, &carPark})
+      builder.Add(*f);
+    builder.Add(hospitalStreet);
+    builder.Add(parkingWay);
+  });
+  UNUSED_VALUE(worldId);
+
+  SetViewport(m2::RectD(-0.02, -0.02, 0.02, 0.02));
+
+  auto const rankOf = [&](string const & query, TestFeature const & feature) -> double
+  {
+    auto const request = MakeRequest(query, lang);
+    for (auto const & result : request->Results())
+      if (IsResultMatches(result, ExactMatch(countryId, feature)))
+        return result.GetRankingInfo().GetLinearModelRank();
+    return -1.0;
+  };
+
+  double const hospitalRank = rankOf("hopital vie", hospital);
+  TEST_GREATER(hospitalRank, rankOf("hopital vie", busStop), ());
+  TEST_GREATER(hospitalRank, rankOf("hopital vie", cafe), ());
+
+  TEST_GREATER(rankOf("parking vienne", carPark), rankOf("parking vienne", cinema), ());
+}
+
 }  // namespace processor_test

@@ -19,12 +19,7 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.maps.VoltNoMap
-import fr.hexoria.volt.ev.charge.ChargeSession
-import fr.hexoria.volt.ev.charge.ChargeStart
-import fr.hexoria.volt.ev.cost.ChargerKind
-import fr.hexoria.volt.ev.trip.ResumeStart
 import fr.hexoria.volt.ev.trip.SavedStop
-import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.util.concurrent.TimeUnit
 import org.junit.After
@@ -53,6 +48,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 
 /**
  * The app starts again after a kill during the guidance: the sheet is offered from the saved trip, and « Resume »
@@ -71,9 +67,11 @@ class VoltTripRestartTest {
     private val nativeBuilding = VoltTripResume.routeBuilding
     private val nativeFinish = VoltTripResume.routeFinish
     private val nativePlan = VoltTripResume.plan
-    private val nativePlanKey = VoltResumeStart.planKey
+    private val nativePoints = VoltTripResume.routePoints
+    private val nativeWorking = VoltRouteFailure.working
+    private var working = false
     private var finish: Pair<Double, Double>? = 47.32 to 5.04
-    private var stops = listOf<String>()
+    private var stops = listOf<Pair<Double, Double>>()
     private val planned = mutableListOf<Pair<Double, Double>>()
     private var mapHasPosition = true
     private val starts = mutableListOf<Pair<Double, Double>>()
@@ -106,9 +104,11 @@ class VoltTripRestartTest {
         VoltTripResume.routeBuilding = { false }
         VoltTripResume.routeFinish = { finish }
         VoltTripResume.plan = { _, _, from, _ -> planned += from }
-        VoltResumeStart.planKey = {
-            finish?.let { ResumeStart.planOf("car", stops, TripKey.place(it.first, it.second)) }
+        VoltTripResume.routePoints = {
+            stops.map { RouteMarkData("", "", RouteMarkType.Intermediate, 0, true, false, false, it.first, it.second) }
+                .toTypedArray()
         }
+        VoltRouteFailure.working = { working }
         singleton = mockStatic(RoutingController::class.java)
         singleton.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
         `when`(routing.hasSavedRoute()).thenReturn(true)
@@ -127,7 +127,11 @@ class VoltTripRestartTest {
         VoltTripResume.routeBuilding = nativeBuilding
         VoltTripResume.routeFinish = nativeFinish
         VoltTripResume.plan = nativePlan
-        VoltResumeStart.planKey = nativePlanKey
+        VoltTripResume.routePoints = nativePoints
+        VoltRouteFailure.working = nativeWorking
+        VoltRouteFailure.forgetForTests()
+        VoltNoMap.routePoints = nativeNoMapPoints
+        VoltNoMap.regions = nativeRegions
         `when`(app.locationHelper.savedLocation).thenReturn(null)
         VoltTripResume.useContextForTests(null)
         prefs.edit(commit = true) { clear() }
@@ -152,8 +156,9 @@ class VoltTripRestartTest {
         tap(R.id.volt_resume_yes)
         verify(routing).restoreRoute()
         assertEquals("trip-test", saved()?.tripId)
-        // Killed again while the route is prepared: offered again.
-        assertTrue(saved()!!.guiding)
+        // Killed again while the route is prepared: offered again, not guided.
+        assertEquals(TripSnapshot.Status.DRIVING, saved()!!.status)
+        assertFalse(saved()!!.guiding)
     }
 
     /** « Resume » is tapped; the route comes back in planning from [start]. */
@@ -226,81 +231,74 @@ class VoltTripRestartTest {
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
 
     @Test
-    fun theResumedGuidanceStartsFromTheCar() {
+    fun aResumedTripIsStartedByTheDriverOnly() {
         val listener = resumedFrom(fromCar)
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        idle()
-        verify(routing, times(1)).start()
-    }
-
-    @Test
-    fun aResumeAskedForOneTripNeverStartsAnother() {
-        val listener = resumedFrom(origin)
-        // No position yet: the driver closes the trip and prepares another one, then the position comes.
-        VoltTripResume.onPlanningClosed()
-        finish = 48.85 to 2.35
-        `when`(routing.startPoint).thenReturn(fromCar)
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        VoltResumeStart.tryStart()
+        repeat(3) { listener.onLocationUpdated(fix(47.1, 5.0)) }
         idle()
         verify(routing, never()).start()
+        assertTrue(VoltTripResume.mayStart())
     }
 
     @Test
-    fun aDestinationReplacedWithoutClosingNeverStarts() {
-        val listener = resumedFrom(fromCar)
-        finish = 48.85 to 2.35
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        idle()
-        // Nor when the first destination comes back.
-        finish = 47.32 to 5.04
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        idle()
-        verify(routing, never()).start()
-    }
-
-    @Test
-    fun aTripClosedJustBeforeTheStartRunsNeverStarts() {
-        val listener = resumedFrom(fromCar)
-        listener.onLocationUpdated(fix(47.1, 5.0)) // decided, not run yet
-        VoltTripResume.onPlanningClosed()
-        idle()
-        verify(routing, never()).start()
-    }
-
-    @Test
-    fun aChargeStartedMeanwhileKeepsTheGuidanceStopped() {
-        val listener = resumedFrom(fromCar)
-        VoltTripResume.onCharging(true, "trip-test")
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        idle()
-        verify(routing, never()).start()
-    }
-
-    @Test
-    fun aTapOnStartWaitsForThePosition() {
+    fun aTapOnStartBeforeThePositionIsNotKeptForLater() {
         val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 46.9, 4.8))
         fix(46.9, 4.8, ageMs = 60_000)
         assertTrue(VoltTripResume.waitsForPosition())
         assertFalse(VoltTripResume.mayStart())
-        // The position is there, the route is built again from it.
+        assertEquals(app.getString(R.string.volt_resume_waiting), ShadowToast.getTextOfLatestToast())
+        // The position is there, the route is built again from it: another result, the driver taps on it.
         `when`(routing.startPoint).thenReturn(fromCar)
         listener.onLocationUpdated(fix(47.1, 5.0))
-        assertTrue(VoltTripResume.mayStart())
         idle()
-        verify(routing, times(1)).start()
+        verify(routing, never()).start()
+        assertTrue(VoltTripResume.mayStart())
     }
 
     @Test
-    fun onFootOnlyATapStartsTheResumedTrip() {
-        `when`(routing.isVehicleRouterType).thenReturn(false)
-        val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 46.9, 4.8))
-        assertFalse(VoltTripResume.mayStart())
-        `when`(routing.startPoint).thenReturn(fromCar)
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        idle()
-        verify(routing, times(1)).start()
+    fun pointsOfAnotherTripToTheSamePlaceNeverPassForTheTripKilledTwice() {
+        stops = listOf(47.2 to 5.02)
+        repeat(2) {
+            VoltTripResume.useContextForTests(app)
+            planned.clear()
+            fix(47.1, 5.0)
+            start(screen())
+            tap(R.id.volt_resume_yes)
+            // The trip announced on the sheet, without any stop, not the points found.
+            assertEquals(listOf(47.1 to 5.0), planned)
+            assertEquals("trip-test", saved()?.tripId)
+        }
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun aVehicleNoLongerInTheGarageIsSaid() {
+        prefs.edit(commit = true) { putString(KEY, trip.copy(vehicleId = "sold").toJson()) }
+        start(screen())
+        tap(R.id.volt_resume_yes)
+        assertEquals(app.getString(R.string.volt_resume_vehicle_gone), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun inTheCarTheTripComesBackInPlanningWithoutAnyScreen() {
+        `when`(routing.restoreRoute()).thenAnswer {
+            `when`(routing.isPlanning).thenReturn(true)
+            true
+        }
+        assertEquals(VoltTripResume.CarRestore.PLANNING, VoltTripResume.restoreInCar(app))
+        assertEquals("trip-test", VoltTripResume.resumedTripId())
+        assertNull(ShadowDialog.getLatestDialog())
+        // Asked again by the next screen of the car: nothing more is restored.
+        assertEquals(VoltTripResume.CarRestore.PLANNING, VoltTripResume.restoreInCar(app))
+        verify(routing, times(1)).restoreRoute()
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun inTheCarAnExpiredTripIsForgotten() {
+        prefs.edit(commit = true) { putString(KEY, trip.copy(lastActivityMs = 1_000).toJson()) }
+        assertEquals(VoltTripResume.CarRestore.NOTHING, VoltTripResume.restoreInCar(app))
+        assertNull(saved())
+        verify(routing).deleteSavedRoute()
     }
 
     @Test
@@ -310,24 +308,131 @@ class VoltTripRestartTest {
     }
 
     @Test
-    fun aFailedRouteIsNotStartedLaterAndMayBeAskedAgain() {
+    fun aFailedRouteMayBeAskedAgain() {
         val a = screen()
-        start(a)
-        tap(R.id.volt_resume_yes)
-        `when`(routing.isPlanning).thenReturn(true)
-        `when`(routing.startPoint).thenReturn(fromCar)
-        fix(47.1, 5.0)
-        VoltTripResume.onRouteFailed(ResultCodes.ROUTE_NOT_FOUND)
-        assertTrue(VoltTripResume.tellsFailure(a))
+        failedOn(a)
         idle()
-        assertFalse(VoltResumeStart.tryStart())
-        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-        assertTrue(dialog.isShowing)
         assertNotNull(saved())
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        retryDialog()!!.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
         idle()
         verify(routing).checkAndBuildRoute()
-        assertTrue(VoltResumeStart.tryStart())
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun nothingIsToldWhileThePreparationStillLooksForAnotherWay() {
+        working = true
+        failedOn(screen())
+        repeat(5) { idle() }
+        assertNull(retryDialog())
+        // It found a route: nothing to tell.
+        working = false
+        `when`(routing.isBuilt).thenReturn(true)
+        idle()
+        assertNull(retryDialog())
+    }
+
+    @Test
+    fun severalFailuresOfOneRequestAreToldOnceAtTheEnd() {
+        val a = screen()
+        working = true
+        failedOn(a)
+        repeat(3) {
+            idle()
+            assertTrue(VoltRouteFailure.holds(a, ResultCodes.ROUTE_NOT_FOUND, emptyArray(), false))
+        }
+        assertNull(retryDialog())
+        working = false
+        idle()
+        assertNotNull(retryDialog())
+        retryDialog()!!.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+        repeat(3) { idle() }
+        assertNull(retryDialog())
+    }
+
+    /** A screen that shows Organic Maps' own message. */
+    class PlanActivity :
+        AppCompatActivity(),
+        VoltRouteFailure.Screen {
+        val told = mutableListOf<Int>()
+
+        override fun showRouteFailure(failure: VoltRouteFailure.Failure) {
+            told += failure.code
+        }
+    }
+
+    @Test
+    fun anyOtherTripIsToldItsFailureOnceToo() {
+        val a = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }.setup()
+            .get()
+        `when`(routing.isPlanning).thenReturn(true)
+        repeat(2) { assertTrue(VoltRouteFailure.holds(a, ResultCodes.ROUTE_NOT_FOUND, emptyArray(), false)) }
+        assertTrue(a.told.isEmpty())
+        repeat(3) { idle() }
+        assertEquals(listOf(ResultCodes.ROUTE_NOT_FOUND), a.told)
+    }
+
+    @Test
+    fun aFailureDuringARotationIsToldByTheNewScreen() {
+        val first = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
+            .setup()
+        `when`(routing.isPlanning).thenReturn(true)
+        assertTrue(VoltRouteFailure.holds(first.get(), ResultCodes.ROUTE_NOT_FOUND, emptyArray(), false))
+        // Its state is saved, it is not destroyed yet: a message shown now would be lost with it.
+        first.pause().stop()
+        repeat(3) { idle() }
+        assertTrue(first.get().told.isEmpty())
+        first.destroy()
+        val second = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
+            .create()
+        VoltRouteFailure.onPlanScreen(second.get())
+        idle()
+        assertTrue("not visible yet", second.get().told.isEmpty())
+        second.start().resume()
+        repeat(3) { idle() }
+        assertEquals(listOf(ResultCodes.ROUTE_NOT_FOUND), second.get().told)
+        assertTrue(first.get().told.isEmpty())
+    }
+
+    @Test
+    fun aFailureBehindAnotherAppIsToldOnTheWayBack() {
+        val a = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }.setup()
+        `when`(routing.isPlanning).thenReturn(true)
+        a.pause().stop()
+        assertTrue(VoltRouteFailure.holds(a.get(), ResultCodes.ROUTE_NOT_FOUND, emptyArray(), false))
+        repeat(3) { idle() }
+        assertTrue(a.get().told.isEmpty())
+        a.restart().start().resume()
+        repeat(3) { idle() }
+        assertEquals(listOf(ResultCodes.ROUTE_NOT_FOUND), a.get().told)
+    }
+
+    @Test
+    fun aSlowRepairShowsNoAlertOnThePlanNorTwoMessages() {
+        val a = Robolectric.buildActivity(PlanActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }.setup()
+            .get()
+        `when`(routing.isPlanning).thenReturn(true)
+        `when`(routing.isErrorEncountered).thenReturn(true)
+        // Refused through a charger, asked again as it is, refused again: another charger is looked for, slowly.
+        repeat(2) { assertTrue(VoltRouteFailure.holds(a, ResultCodes.INTERNAL_ERROR, emptyArray(), false)) }
+        assertFalse("before the preparation reacted", VoltRouteFailure.isShownOnPlan())
+        working = true
+        repeat(10) {
+            idle()
+            assertFalse(VoltRouteFailure.isShownOnPlan())
+        }
+        assertTrue(a.told.isEmpty())
+        // Nothing left to try.
+        working = false
+        repeat(3) { idle() }
+        assertTrue(VoltRouteFailure.isShownOnPlan())
+        assertEquals(listOf(ResultCodes.INTERNAL_ERROR), a.told)
+    }
+
+    @Test
+    fun whileGuidingAFailureIsNotHeld() {
+        `when`(routing.isNavigating).thenReturn(true)
+        assertFalse(VoltRouteFailure.holds(screen(), ResultCodes.ROUTE_NOT_FOUND, emptyArray(), false))
     }
 
     @Test
@@ -341,7 +446,6 @@ class VoltTripRestartTest {
         try {
             val a = screen()
             failedOn(a, ResultCodes.INTERNAL_ERROR)
-            VoltTripResume.tellsFailure(a)
             idle()
             val text = retryDialog()!!.findViewById<TextView>(android.R.id.message)!!.text.toString()
             assertTrue(text, text.startsWith(app.getString(R.string.volt_no_map_position_text)))
@@ -352,13 +456,104 @@ class VoltTripRestartTest {
         }
     }
 
+    /** The first position is on a place without any map; the driver closes the message. Returns the wait. */
+    private fun closedWithoutMap(covered: () -> Boolean): LocationListener {
+        VoltNoMap.routePoints = {
+            arrayOf(RouteMarkData("", "", RouteMarkType.Start, 0, true, true, false, 47.1, 5.0))
+        }
+        VoltNoMap.regions = { _, lons -> lons.map { if (covered() && it != 5.0) "Region" else "" }.toTypedArray() }
+        `when`(routing.isErrorEncountered).thenReturn(true)
+        failedOn(screen(), ResultCodes.INTERNAL_ERROR)
+        idle()
+        retryDialog()!!.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+        idle()
+        val listener = ArgumentCaptor.forClass(LocationListener::class.java)
+        verify(app.locationHelper, atLeastOnce()).addListener(listener.capture() ?: NO_LISTENER)
+        return listener.value
+    }
+
+    private val nativeNoMapPoints = VoltNoMap.routePoints
+    private val nativeRegions = VoltNoMap.regions
+
+    @Test
+    fun onceClosedTheRouteIsBuiltAsSoonAsAMapCoversTheCar() {
+        var covered = false
+        val listener = closedWithoutMap { covered }
+        assertTrue(VoltRouteFailure.isShownOnPlan())
+        repeat(3) { listener.onLocationUpdated(fix(47.1, 5.0)) }
+        listener.onLocationUpdated(fix(47.1, 5.3))
+        assertTrue(starts.isEmpty())
+        verify(routing, never()).checkAndBuildRoute()
+        // Back on the map, even a few hundred metres from where it failed.
+        covered = true
+        listener.onLocationUpdated(fix(47.1, 5.004))
+        assertEquals(listOf(47.1 to 5.004), starts)
+        verify(routing, times(1)).checkAndBuildRoute()
+        verify(routing, never()).start()
+    }
+
+    @Test
+    fun onceClosedTheSameFailureIsNotToldAgain() {
+        closedWithoutMap { false }
+        assertTrue(VoltRouteFailure.holds(screen(), ResultCodes.INTERNAL_ERROR, emptyArray(), false))
+        idle()
+        assertNull(retryDialog())
+        // Asked again by the driver: told.
+        VoltRouteFailure.retry(app)
+        assertTrue(VoltRouteFailure.holds(screen(), ResultCodes.INTERNAL_ERROR, emptyArray(), false))
+        idle()
+        assertNotNull(retryDialog())
+    }
+
+    @Test
+    fun anotherStartChosenByTheDriverIsLeftAlone() {
+        val listener = closedWithoutMap { true }
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        `when`(routing.startPoint).thenReturn(origin)
+        listener.onLocationUpdated(fix(47.1, 5.3))
+        assertTrue(starts.isEmpty())
+        verify(app.locationHelper, atLeastOnce()).removeListener(listener)
+    }
+
+    @Test
+    fun closingThePlanWithoutARouteKeepsTheTripAsTold() {
+        closedWithoutMap { false }
+        VoltTripResume.onPlanningClosed()
+        assertEquals("trip-test", saved()?.tripId)
+        assertNull(VoltTripResume.resumedTripId())
+        // The next start offers it again.
+        VoltTripResume.useContextForTests(app)
+        `when`(routing.isPlanning).thenReturn(false)
+        `when`(routing.hasSavedRoute()).thenReturn(false)
+        start(screen())
+        assertNotNull(ShadowDialog.getLatestDialog().findViewById<View>(R.id.volt_resume_yes))
+    }
+
+    @Test
+    fun closingThePlanOnceARouteWasFoundEndsTheTrip() {
+        closedWithoutMap { false }
+        VoltRouteFailure.onRouteBuilt()
+        VoltTripResume.onPlanningClosed()
+        assertNull(saved())
+    }
+
+    @Test
+    fun aRouteFoundMeanwhileClosesTheQuestion() {
+        failedOn(screen())
+        idle()
+        assertNotNull(retryDialog())
+        VoltRouteFailure.onRouteBuilt()
+        idle()
+        assertNull(retryDialog())
+    }
+
     private fun failedOn(a: AppCompatActivity, code: Int = ResultCodes.ROUTE_NOT_FOUND) {
         start(a)
         tap(R.id.volt_resume_yes)
         `when`(routing.isPlanning).thenReturn(true)
         `when`(routing.startPoint).thenReturn(fromCar)
         fix(47.1, 5.0)
-        VoltTripResume.onRouteFailed(code)
+        assertTrue(VoltRouteFailure.holds(a, code, emptyArray(), false))
     }
 
     private fun retryDialog() = (ShadowDialog.getLatestDialog() as? AlertDialog)?.takeIf { it.isShowing }
@@ -368,17 +563,16 @@ class VoltTripRestartTest {
         val first = Robolectric.buildActivity(AppCompatActivity::class.java)
             .apply { get().setTheme(R.style.MwmTheme) }.setup()
         failedOn(first.get())
-        assertTrue(VoltTripResume.tellsFailure(first.get()))
         first.pause().stop().destroy()
         idle()
         assertNull(retryDialog())
-        VoltTripResume.onPlanScreen(screen())
+        VoltRouteFailure.onPlanScreen(screen())
         idle()
         assertNotNull(retryDialog())
         // Closed by the driver: not told again.
         retryDialog()!!.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
         idle()
-        VoltTripResume.onPlanScreen(screen())
+        VoltRouteFailure.onPlanScreen(screen())
         idle()
         assertNull(retryDialog())
     }
@@ -388,92 +582,14 @@ class VoltTripRestartTest {
         val first = Robolectric.buildActivity(AppCompatActivity::class.java)
             .apply { get().setTheme(R.style.MwmTheme) }.setup()
         failedOn(first.get())
-        VoltTripResume.tellsFailure(first.get())
         idle()
         assertNotNull(retryDialog())
         first.pause().stop().destroy()
         idle()
         assertNull(retryDialog())
-        VoltTripResume.onPlanScreen(screen())
+        VoltRouteFailure.onPlanScreen(screen())
         idle()
         assertNotNull(retryDialog())
-    }
-
-    @Test
-    fun aFailureReceivedWithoutAnyScreenIsToldLater() {
-        failedOn(screen())
-        // Organic Maps still says « building » until a screen takes the result.
-        `when`(routing.isBuilding).thenReturn(true)
-        idle()
-        `when`(routing.isBuilding).thenReturn(false)
-        val next = screen()
-        VoltTripResume.onPlanScreen(next)
-        assertTrue(VoltTripResume.tellsFailure(next))
-        idle()
-        assertNotNull(retryDialog())
-    }
-
-    @Test
-    fun aTripChangedToTheSameDestinationNeverStartsByItself() {
-        val listener = resumedFrom(fromCar)
-        stops = listOf("47.2000,5.0200")
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        idle()
-        verify(routing, never()).start()
-        // The driver starts it.
-        assertTrue(VoltTripResume.mayStart())
-    }
-
-    @Test
-    fun anotherRouteChosenByTheDriverNeverStartsByItself() {
-        val listener = resumedFrom(fromCar)
-        VoltTripResume.onDriverChange()
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        idle()
-        verify(routing, never()).start()
-    }
-
-    @Test
-    fun aChangedTripIsNotArmedAgainByARetry() {
-        val a = screen()
-        failedOn(a)
-        VoltTripResume.tellsFailure(a)
-        idle()
-        stops = listOf("47.2000,5.0200")
-        retryDialog()!!.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        assertFalse(VoltResumeStart.tryStart())
-    }
-
-    private fun charge() {
-        val start = ChargeStart(20.0, 2.0, System.currentTimeMillis())
-        VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 120.0, start, 80.0))
-    }
-
-    @Test
-    fun aRetryDuringAChargeNeverStartsTheGuidance() {
-        val a = screen()
-        failedOn(a)
-        VoltTripResume.tellsFailure(a)
-        idle()
-        charge()
-        retryDialog()!!.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        `when`(routing.isBuilt).thenReturn(true)
-        assertFalse(VoltResumeStart.tryStart())
-        idle()
-        verify(routing, never()).start()
-    }
-
-    @Test
-    fun aChargeLeftOpenKeepsTheGuidanceForTheDriver() {
-        // Of no trip: the snapshot does not know it.
-        prefs.edit(commit = true) { remove(KEY) }
-        charge()
-        prefs.edit(commit = true) { putString(KEY, trip.toJson()) }
-        val listener = resumedFrom(fromCar)
-        listener.onLocationUpdated(fix(47.1, 5.0))
-        idle()
-        verify(routing, never()).start()
-        assertTrue(VoltTripResume.mayStart())
     }
 
     @Test
@@ -514,15 +630,10 @@ class VoltTripRestartTest {
 
     @Test
     fun aRouteBuiltAgainByThePreparationIsNotAFailure() {
-        val a = screen()
-        start(a)
-        tap(R.id.volt_resume_yes)
-        `when`(routing.isPlanning).thenReturn(true)
-        VoltTripResume.onRouteFailed(ResultCodes.ROUTE_NOT_FOUND)
-        VoltTripResume.tellsFailure(a)
+        failedOn(screen())
         VoltTripResume.routeBuilding = { true }
         idle()
-        assertTrue(VoltResumeStart.tryStart())
+        assertNull(retryDialog())
     }
 
     @Test

@@ -362,6 +362,17 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_downloader_MapManager_nativeFind
   return jni::ToJavaStringArray(env, ids);
 }
 
+// Volt: localized names of the maps on the phone that the list no longer offers.
+// static @NonNull String[] nativeGetNamesOutsideTheList();
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_downloader_MapManager_nativeGetNamesOutsideTheList(JNIEnv * env, jclass)
+{
+  auto const & storage = GetStorage();
+  std::vector<std::string> names;
+  for (auto const & file : storage.GetLocalMapsOutsideTheList())
+    names.push_back(storage.GetNodeLocalName(file.GetName()));
+  return jni::ToJavaStringArray(env, names);
+}
+
 // static boolean nativeIsDownloading();
 JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsDownloading(JNIEnv * env, jclass clazz)
 {

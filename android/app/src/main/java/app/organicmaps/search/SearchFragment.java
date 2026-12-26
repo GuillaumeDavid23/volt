@@ -532,7 +532,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       {
         final int action = e.getActionMasked();
         if (action == android.view.MotionEvent.ACTION_DOWN)
+        {
+          mStableList.seen(lastVisibleRow());
           mStableList.touch(true);
+        }
         else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL)
           mStableList.touch(false);
         return false;
@@ -544,12 +547,22 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       {
         mStableList.scroll(newState != RecyclerView.SCROLL_STATE_IDLE);
       }
+
+      @Override
+      public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy)
+      {
+        // VoltNav: rows the user could see stay in place when the list was touched, not those below.
+        mStableList.seen(lastVisibleRow());
+      }
     });
     mMissingMap = mResultsFrame.findViewById(R.id.volt_missing_map);
     mMissingMap.setOnShown(height -> {
+      // Read before the padding changes: with the new padding, a list at its top can scroll up and would be left
+      // there, its first rows under the bar or above it (« rue Saint-Gilles », 25/12).
+      final boolean atTop = !mResults.canScrollVertically(-1);
       mResults.setPadding(mResults.getPaddingLeft(), height, mResults.getPaddingRight(), mResults.getPaddingBottom());
       // The list keeps its first row where it was, under the bar (Caen, 22/12): bring it below when at the top.
-      if (!mResults.canScrollVertically(-1))
+      if (atTop)
         mResults.scrollToPosition(0);
       return kotlin.Unit.INSTANCE;
     });
@@ -615,7 +628,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mSearchRunning = true;
       mRunningTimestamp = ADOPT_RUNNING_SEARCH;
       mRunningQuery = cachedQuery;
-      mStableList.start(mSearchAdapter.shownKeys());
+      mStableList.start(mSearchAdapter.shownKeys(), cachedQuery);
       updateFrames();
       updateResultsPlaceholder();
       mSearchViewModel.clearPendingRequest();
@@ -742,6 +755,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     if (mPickerActionsAnimator != null)
       mPickerActionsAnimator.cancel();
     super.onDestroyView();
+  }
+
+  private int lastVisibleRow()
+  {
+    return mResults.getLayoutManager() instanceof LinearLayoutManager lm ? lm.findLastVisibleItemPosition()
+                                                                       : RecyclerView.NO_POSITION;
   }
 
   private String getQuery()
@@ -934,7 +953,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mRunningTimestamp = timestamp;
     mRunningQuery = query;
     // VoltNav: rows still shown after narrowing keep their place when the new results confirm them.
-    mStableList.start(mSearchAdapter.shownKeys());
+    mStableList.start(mSearchAdapter.shownKeys(), query);
     mSearchThrottle.onSearchStarted(SystemClock.uptimeMillis());
     mToolbarController.showProgress(true);
     updateResultsPlaceholder();

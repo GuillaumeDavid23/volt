@@ -203,10 +203,28 @@ void OverlayTree::Add(ref_ptr<OverlayHandle> handle)
     return;
   }
 
+  if (IsOnObstacle(handle))
+    return;
+
   ASSERT_GREATER_OR_EQUAL(handle->GetOverlayRank(), 0, ());
   size_t const rank = static_cast<size_t>(handle->GetOverlayRank());
   ASSERT_LESS(rank, m_handles.size(), ());
   m_handles[rank].emplace_back(std::move(handle));
+}
+
+bool OverlayTree::IsOnObstacle(ref_ptr<OverlayHandle> const & handle) const
+{
+  if (m_obstacles.empty() || !handle->AvoidsObstacles())
+    return false;
+
+  ScreenBase const & modelView = GetModelView();
+  m2::RectF const pixelRect(handle->GetExtendedPixelRect(modelView));
+  for (auto const & obstacle : m_obstacles)
+    if (obstacle.IsIntersect(pixelRect))
+      for (auto const & part : handle->GetExtendedPixelShape(modelView))
+        if (obstacle.IsIntersect(part))
+          return true;
+  return false;
 }
 
 void OverlayTree::InsertHandle(ref_ptr<OverlayHandle> handle, int currentRank,

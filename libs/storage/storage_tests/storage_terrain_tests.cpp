@@ -9,6 +9,8 @@
 
 #include "terrain/terrain_serdes.hpp"
 
+#include "platform/chunks_download_strategy.hpp"
+#include "platform/local_country_file_utils.hpp"
 #include "platform/platform.hpp"
 #include "platform/platform_tests_support/scoped_dir.hpp"
 #include "platform/platform_tests_support/scoped_file.hpp"
@@ -25,6 +27,7 @@
 #include "coding/url.hpp"
 
 #include "base/file_name_utils.hpp"
+#include "base/scope_guard.hpp"
 #include "base/string_utils.hpp"
 
 #include "std/target_os.hpp"
@@ -828,6 +831,75 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, MapAndTerrainFailuresShareTheRetry)
   TEST_EQUAL(pending.GetQueue().Count(), 2, ());
   TEST(pending.GetQueue().Contains("West"), ());
   TEST(pending.GetQueue().Contains("N45E008"), ());
+  storage.CancelDownloadNode(storage.GetRootId());
+}
+
+// VoltNav: nothing is asked again alone while the phone cannot write, and the user's own retry still works.
+UNIT_CLASS_TEST(StorageTerrainDownloadTest, FullPhoneIsNotRetriedAlone)
+{
+  class RetryPolicy : public DownloadingPolicy
+  {
+  public:
+    void ScheduleRetry(CountriesSet const & failed, TProcessFunc const & retry) override
+    {
+      m_failed = failed;
+      m_retry = retry;
+    }
+    void GiveUpRetry() override { ++m_givenUp; }
+    CountriesSet m_failed;
+    TProcessFunc m_retry;
+    size_t m_givenUp = 0;
+  } policy;
+  tests_support::ScopedFile countries("full_phone.json", R"({"id":"Countries","v":260101,
+    "g":[{"id":"East","s":100},{"id":"West","s":100}]})");
+  tests_support::ScopedFile grid(TERRAIN_GRID_FILE, R"({"v":1,"blocks":[
+    {"id":"N45E008","sx":3,"sy":2,"s":30,"h":"aA"}],"mwms":{"West":["N45E008"]}})");
+  tests_support::ScopedDirCleanup const mapsDir(base::JoinPath(GetPlatform().WritableDir(), "260101"));
+  tests_support::ScopedDirCleanup const terrainDir(base::JoinPath(GetPlatform().WritableDir(), TERRAIN_DIR));
+  Storage storage("full_phone.json");
+  size_t givenUpWhenTold = 0;
+  storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
+  storage.SetDownloadingPolicy(&policy);
+  storage.Subscribe([&](CountryId const & id)
+  {
+    NodeStatuses status;
+    storage.GetNodeStatuses(id, status);
+    if (id == "West" && status.m_status == NodeStatus::Error)
+      givenUpWhenTold = policy.m_givenUp;
+  }, [](CountryId const &, storage::Progress const &) {});
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  storage.SetDownloaderForTesting(std::move(downloader));
+
+  // The map and its terrain do not fit, whichever of the two hits the full disk.
+  for (auto const terrainStatus : {downloader::DownloadStatus::Failed, downloader::DownloadStatus::FileWriteFailed})
+  {
+    storage.DownloadNode("West");
+    pending.Fail(downloader::DownloadStatus::FileWriteFailed);
+    pending.Fail(terrainStatus);
+    TEST(policy.m_failed.empty(), (policy.m_failed));
+    TEST(pending.GetQueue().IsEmpty(), ());
+  }
+  // Already known when the screens hear of the failure.
+  TEST_EQUAL(givenUpWhenTold, policy.m_givenUp, ());
+  TEST_EQUAL(policy.m_givenUp, 2, ());
+
+  // The other map only lost the network: it is asked again, without the one that does not fit.
+  storage.DownloadNode("East");
+  pending.Fail(downloader::DownloadStatus::Failed);
+  TEST_EQUAL(policy.m_failed, CountriesSet{"East"}, ());
+  auto const retry = policy.m_retry;
+  retry(policy.m_failed);
+  TEST_EQUAL(pending.GetQueue().Count(), 1, ());
+  TEST(pending.GetQueue().Contains("East"), ());
+  storage.CancelDownloadNode("East");
+
+  // Room was made and the user asks: the map and its terrain start, and a network cut is retried alone again.
+  storage.RetryDownloadNode("West");
+  TEST_EQUAL(pending.GetQueue().Count(), 2, ());
+  pending.Fail(downloader::DownloadStatus::Failed);
+  pending.Fail(downloader::DownloadStatus::Failed);
+  TEST_EQUAL(policy.m_failed, CountriesSet{"West"}, ());
   storage.CancelDownloadNode(storage.GetRootId());
 }
 
@@ -2107,6 +2179,56 @@ UNIT_TEST(Storage_RemainingDownloadSize)
   TEST_EQUAL(remaining({"West"}, true), 100, ());
   TEST_EQUAL(remaining({"West"}, false), 60, ());
   storage.CancelDownloadNode("West");
+}
+
+// A download cut before the end, the app closed or not: what is on disk is not announced as still to come.
+UNIT_TEST(Storage_RemainingDownloadSizeAfterACut)
+{
+  WritableDirChanger const writableDirChanger(kTerrainTestDir, WritableDirChanger::SettingsDirPolicy::UseWritableDir);
+  tests_support::ScopedFile countries("terrain_folder.json", kFolderCountries);
+  tests_support::ScopedFile grid(TERRAIN_GRID_FILE, kFolderTerrainGrid);
+  tests_support::ScopedDirCleanup const terrainDir(base::JoinPath(GetPlatform().WritableDir(), TERRAIN_DIR));
+  tests_support::ScopedDir mapsDir("260101");
+  auto const cut = [](std::string const & ready, int64_t size, int64_t received)
+  {
+    downloader::ChunksDownloadStrategy strategy({});
+    strategy.AddChunk({0, received - 1}, downloader::ChunksDownloadStrategy::CHUNK_COMPLETE);
+    strategy.AddChunk({received, size - 1}, downloader::ChunksDownloadStrategy::CHUNK_FREE);
+    strategy.SaveChunks(size, ready + RESUME_FILE_EXTENSION);
+    FileWriter(ready + DOWNLOADING_FILE_EXTENSION).Write(std::string(received, 'm').data(), received);
+  };
+  auto const west = platform::GetFileDownloadPath(260101, "West", MapFileType::Map);
+  SCOPE_GUARD(removeWest, [&west]()
+  {
+    Platform::RemoveFileIfExists(west + RESUME_FILE_EXTENSION);
+    Platform::RemoveFileIfExists(west + DOWNLOADING_FILE_EXTENSION);
+  });
+  cut(west, 100, 70);
+
+  Storage storage("terrain_folder.json");
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  storage.SetDownloaderForTesting(std::move(downloader));
+  auto const remaining = [&storage](CountriesVec const & ids, bool withTerrain)
+  { return storage.GetRemainingDownloadSize(ids, withTerrain); };
+  TEST_EQUAL(remaining({"West"}, false), 30, ());
+  TEST_EQUAL(remaining({"West"}, true), 70, ());
+  TEST_EQUAL(remaining({"West", "East"}, false), 230, ());
+
+  // Queued again, then going on from what is there: counted once.
+  storage.DownloadNode("West");
+  TEST_EQUAL(remaining({"West"}, false), 30, ());
+  pending.Start();
+  TEST_EQUAL(remaining({"West"}, false), 30, ());
+  pending.Progress(80);
+  TEST_EQUAL(remaining({"West"}, false), 20, ());
+  storage.CancelDownloadNode("West");
+  TEST_EQUAL(remaining({"West"}, false), 100, ());
+
+  // The list of chunks without its file: the download starts again from zero.
+  cut(west, 100, 70);
+  Platform::RemoveFileIfExists(west + DOWNLOADING_FILE_EXTENSION);
+  TEST_EQUAL(remaining({"West"}, false), 100, ());
 }
 
 UNIT_TEST(Storage_TerrainSplitSizes)

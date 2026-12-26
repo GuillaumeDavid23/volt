@@ -15,6 +15,17 @@ class TesterCodeTest {
     }
 
     @Test
+    fun theLinkNamesTheMapsToo() {
+        val link = "https://volt.hexoria.fr/invitation#0123456789AB.80.2a.99.80.62.59.60.02"
+        assertEquals("0123456789AB", TesterCode.normalize(link))
+        assertEquals(listOf("80", "2A", "62", "59", "60"), TesterCode.departments(link))
+        assertEquals(listOf("80"), TesterCode.departments("0123456789AB.80"))
+        listOf(null, "", "0123-4567-89AB", "0123456789AB.").forEach {
+            assertEquals(emptyList<String>(), TesterCode.departments(it))
+        }
+    }
+
+    @Test
     fun anythingElseIsRefused() {
         listOf(null, "", "0123-4567-89A", "0123-4567-89AU", "0123-4567-89ABC").forEach {
             assertNull(TesterCode.normalize(it))

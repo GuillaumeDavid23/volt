@@ -91,6 +91,8 @@ set(SRC
   gui/shape.hpp
   gui/skin.cpp
   gui/skin.hpp
+  horizon_haze.cpp
+  horizon_haze.hpp
   kinetic_scroller.cpp
   kinetic_scroller.hpp
   line_shape.cpp

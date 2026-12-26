@@ -13,6 +13,7 @@ import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.search.PlacesPacks
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.app.places.VoltPlacesStore
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.ev.packs.DataCatalog
 import fr.hexoria.volt.ev.packs.DataPackAction
@@ -25,6 +26,7 @@ import fr.hexoria.volt.ev.packs.DataPackPlan
 import fr.hexoria.volt.ev.packs.DataPackTransaction
 import fr.hexoria.volt.ev.packs.Ed25519
 import fr.hexoria.volt.ev.packs.InstalledDataPack
+import fr.hexoria.volt.ev.packs.Offline
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import java.io.File
@@ -43,8 +45,8 @@ import java.util.concurrent.TimeUnit
  * manifests of the countries of the maps on the phone, plans the packs of those map regions (each file once) and
  * installs them. Maps stay with the Organic Maps storage, which already downloads, checks and updates them.
  *
- * No catalog is published yet and catalogs are not signed yet: the catalog address can only be set in a debug
- * build (Réglages > Recherche hors ligne). A release build has no address and does nothing.
+ * The catalog is the one of the server of the build, signed (docs/volt/DATA_KEYS.md); only a debug build can read
+ * another address (Réglages > Recherche hors ligne). A build without a server has no catalog and does nothing.
  */
 object VoltDataManager {
     private const val TAG = "VoltData"
@@ -57,6 +59,9 @@ object VoltDataManager {
     private const val TEST_HOST = "http://10.0.2.2:"
     const val NO_CATALOG = "no catalog"
     const val ACCESS_DENIED = "access denied"
+
+    /** The server could not be reached (no network, no DNS): the screen says so, not the exception's text. */
+    const val NO_NETWORK = "no network"
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
     private const val MAX_MANIFEST_BYTES = 4L * 1024 * 1024
@@ -99,6 +104,9 @@ object VoltDataManager {
 
         /** By the app itself: neither a pack the user deleted, nor mobile data unless the user allowed it for data. */
         KEEP_UP_TO_DATE,
+
+        /** The regions of the user's download: a pack deleted before comes back with its region, not the others. */
+        REGIONS,
         DOWNLOAD,
     }
 
@@ -106,6 +114,7 @@ object VoltDataManager {
     internal var worker: Executor = Executors.newSingleThreadExecutor()
     internal var openConnection: (String) -> HttpURLConnection = { URL(it).openConnection() as HttpURLConnection }
     internal var readKeys: (Context) -> List<ByteArray> = ::dataKeys
+    internal var freeBytes: (Context) -> Long = ::usableBytes
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArraySet<Listener>()
 
@@ -200,10 +209,12 @@ object VoltDataManager {
 
     /**
      * Main thread. Brings the packs of the maps on the phone, on Wi-Fi (or as the user set it): after an invitation,
-     * an update of the app or a new release of the packs, the search follows the maps without another action. Regions
-     * of a download the user paused wait for it to resume, their maps already here or not.
+     * an update of the app or a new release of the packs, the search follows the maps without another action.
      */
     fun keepUpToDate(context: Context) = start(context, Ask.KEEP_UP_TO_DATE)
+
+    /** Main thread. The packs of the download of the user ([VoltOfflineDownload]), its paused regions aside. */
+    fun downloadRegions(context: Context) = start(context, Ask.REGIONS)
 
     /** Main thread. Reads the catalog again and installs every planned pack. */
     fun downloadAll(context: Context) {
@@ -221,6 +232,14 @@ object VoltDataManager {
     fun cancel() {
         next = null
         cancelled = true
+    }
+
+    /** A pack left out of the last plan for want of room now fits. */
+    fun hasRoomAgain(context: Context): Boolean {
+        val left = state.actions.filterIsInstance<DataPackAction.NotEnoughSpace>()
+        if (state.running || left.isEmpty()) return false
+        val free = freeBytes(context)
+        return left.any { DataPackPlan.fits(it.entry, free) }
     }
 
     /** Bytes to download for the search of [regions], null while the server has not told what it has for them. */
@@ -249,12 +268,12 @@ object VoltDataManager {
         post(state)
         val job = VoltOfflineDownload.job(app)
         // A download accepted on mobile data brings its packs with it.
-        val metered = job?.paused == false && MapManager.nativeIsDownloadOn3gEnabled()
+        val metered = !job?.active.isNullOrEmpty() && MapManager.nativeIsDownloadOn3gEnabled()
         val request = Request(
             url,
             ask,
             coming = job?.maps?.keys.orEmpty(),
-            held = job?.takeIf { it.paused && ask == Ask.KEEP_UP_TO_DATE }?.maps?.keys.orEmpty(),
+            held = job?.paused.orEmpty(),
             around,
             wifiOnly = isWifiOnly(app) && !metered,
         )
@@ -267,17 +286,22 @@ object VoltDataManager {
         val ask: Ask,
         /** Maps being downloaded: their packs come with them, without waiting for the end. */
         val coming: Set<String>,
-        /** Regions of a paused download: the app brings them nothing by itself. */
+        /** Regions the user paused: nothing comes for them before the user resumes them, whatever else is asked. */
         val held: Set<String>,
         val around: Set<String>,
         val wifiOnly: Boolean,
     ) {
         val download get() = ask != Ask.CHECK
+
+        /** A pack the user deleted, asked for again. */
+        fun bringsBack(e: DataPackEntry) =
+            ask == Ask.DOWNLOAD || (ask == Ask.REGIONS && e.mwm.any { it in coming && it !in held })
     }
 
     private fun finish(context: Context, result: State) = main.post {
         state = result.copy(running = false, current = null)
         listeners.forEach { it.onChange(state) }
+        if (state.lastError == ACCESS_DENIED) VoltTesters.verify(context)
         next?.let {
             next = null
             start(context, it)
@@ -290,7 +314,7 @@ object VoltDataManager {
         try {
             result = plan(context, request)
             post(result.copy(running = true))
-            if (request.download) result = install(context, result)
+            if (request.download) result = install(context, result, request.wifiOnly)
         } catch (e: Throwable) {
             // Network, bad manifest, full disk: the run must end and the screen must know; installed packs stay.
             Log.w(TAG, "Data packs: ${e.message}", e)
@@ -300,7 +324,7 @@ object VoltDataManager {
                     mapOf("kind" to if (request.download) "pack" else "catalog", "reason" to e.javaClass.simpleName),
                 )
             }
-            result = state.copy(lastError = e.message ?: e.javaClass.simpleName, lastCancelled = cancelled)
+            result = state.copy(lastError = said(e), lastCancelled = cancelled)
         }
         finish(context, result)
     }
@@ -317,18 +341,20 @@ object VoltDataManager {
         if (!unsigned && maps != null && BuildConfig.DEBUG) {
             runCatching { applyMaps(maps) }.onFailure { e -> Log.w(TAG, "Maps: ${e.message}") }
         }
-        val wanted = mapRegions() + request.coming
+        val asked = mapRegions() + request.coming + request.around
+        val read = catalog.manifestsFor(asked).associateWith { runCatching { manifest(it, keys) } }
+        // One country that cannot be read leaves the others; nothing is said of its regions but that it failed.
+        val failed = read.filterValues { it.isFailure }.keys
+        val error = failed.firstNotNullOfOrNull { read.getValue(it).exceptionOrNull() }
+        if (error != null && (failed.size == read.size || error.message == ACCESS_DENIED)) throw error
+        val known = asked.filterNot { r -> failed.any { it.covers(r) } }.toSet()
+        val wanted = known intersect (mapRegions() + request.coming)
         val regions = wanted - request.held
-        val known = wanted + request.around
-        val manifests = catalog.manifestsFor(known).map {
-            val bytes = fetch(it.url, it.sha256)
-            checkSignature(bytes, it.url, keys)
-            DataPackManifest.parse(String(bytes, Charsets.UTF_8), BuildConfig.DEBUG)
-        }
+        val manifests = read.values.mapNotNull { it.getOrNull() }
         val installed = installed(context)
         val device = DataPackDevice(
-            freeBytes = VoltPlacesStore.dir(context).usableSpace,
-            metered = context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true,
+            freeBytes = freeBytes(context),
+            metered = metered(context),
             wifiOnly = request.wifiOnly,
             appVersionCode = BuildConfig.VERSION_CODE.toLong(),
         )
@@ -336,14 +362,21 @@ object VoltDataManager {
             checkedAtMs = System.currentTimeMillis(),
             mapsVersion = catalog.maps?.version,
             actions = DataPackPlan.plan(manifests, regions, installed, device)
-                .filterNot { request.ask != Ask.DOWNLOAD && it.entry.id in removed(context) },
+                .filterNot { it.entry.id in removed(context) && !request.bringsBack(it.entry) },
             regions = regions,
             known = known,
             manifests = manifests,
             installed = installed,
             unused = DataPackPlan.unused(manifests, wanted, installed),
             unsigned = unsigned,
+            lastError = error?.let(::said),
         )
+    }
+
+    private fun manifest(ref: DataCatalog.CountryManifestRef, keys: List<ByteArray>): DataPackManifest {
+        val bytes = fetch(ref.url, ref.sha256)
+        checkSignature(bytes, ref.url, keys)
+        return DataPackManifest.parse(String(bytes, Charsets.UTF_8), BuildConfig.DEBUG)
     }
 
     /**
@@ -393,14 +426,15 @@ object VoltDataManager {
     }
 
     /** Each group on its own: one that fails leaves the others, and is asked for again at the next run. */
-    private fun install(context: Context, planned: State): State {
+    private fun install(context: Context, planned: State, wifiOnly: Boolean): State {
         val transaction = VoltPlacesStore.transaction(context)
         val groups = DataPackGroups.of(planned.pending.map { it.entry })
         val total = groups.flatten().sumOf { it.size }
         val installed = mutableSetOf<String>()
         var error: IOException? = null
+        val opener = WifiOpener(context, wifiOnly)
         for (group in groups) {
-            if (cancelled || error?.message == ACCESS_DENIED) break
+            if (cancelled || opener.offWifi || error?.message == ACCESS_DENIED) break
             val before = groups.flatten().filter { it.id in installed }.sumOf { it.size }
             var last = 0L
             fun tell() {
@@ -412,32 +446,60 @@ object VoltDataManager {
             }
             tell()
             try {
-                installGroup(context, transaction, group, ::tell)
+                installGroup(context, transaction, group, opener, ::tell)
                 installed += group.map { it.id }
             } catch (e: IOException) {
                 if (!cancelled) Log.w(TAG, "Pack ${group.first().id}: ${e.message}")
                 error = e
             }
         }
-        if (installed.isNotEmpty()) VoltPlacesStore.reload(context)
+        if (installed.isNotEmpty()) {
+            VoltPlacesStore.reload(context)
+            // Back on the phone: its updates come again too.
+            prefs(context).edit { putStringSet(KEY_REMOVED, removed(context) - installed) }
+        }
         return planned.copy(
-            actions = planned.actions.map { a -> if (a.entry.id in installed) DataPackAction.UpToDate(a.entry) else a },
+            actions = planned.actions.map { after(it, installed, opener.offWifi) },
             installed = installed(context),
             doneBytes = groups.flatten().filter { it.id in installed }.sumOf { it.size },
             totalBytes = total,
             lastCancelled = cancelled,
-            lastError = error?.takeIf { !cancelled }?.let { it.message ?: it.javaClass.simpleName },
+            lastError = error?.takeIf { !cancelled && !opener.offWifi }?.let(::said) ?: planned.lastError,
         )
     }
+
+    /** The Wi-Fi can go between two files: the plan does not hold for the rest. */
+    private class WifiOpener(private val context: Context, private val wifiOnly: Boolean) : DataPackInstaller.Opener {
+        var offWifi = false
+            private set
+
+        override fun open(url: String, from: Long): DataPackInstaller.Download {
+            offWifi = wifiOnly && metered(context)
+            ensure(!offWifi) { "Wi-Fi only" }
+            return VoltDataManager.open(url, from)
+        }
+    }
+
+    private fun said(e: Throwable): String = if (Offline.means(e)) NO_NETWORK else e.message ?: e.javaClass.simpleName
+
+    private fun after(action: DataPackAction, installed: Set<String>, offWifi: Boolean) = when {
+        action.entry.id in installed -> DataPackAction.UpToDate(action.entry)
+        offWifi && action is DataPackAction.Download -> DataPackAction.WaitingForWifi(action.entry)
+        else -> action
+    }
+
+    private fun metered(context: Context): Boolean =
+        context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
 
     private fun installGroup(
         context: Context,
         transaction: DataPackTransaction,
         group: List<DataPackEntry>,
+        opener: DataPackInstaller.Opener,
         received: () -> Unit,
     ) {
         val dir = VoltPlacesStore.dir(context)
-        val files = transaction.install(group, ::open) {
+        val files = transaction.install(group, opener) {
             received()
             cancelled
         }
@@ -538,7 +600,10 @@ object VoltDataManager {
         checkedAtStart = false
         around = emptySet()
         state = State()
+        freeBytes = ::usableBytes
     }
+
+    private fun usableBytes(context: Context) = VoltPlacesStore.dir(context).usableSpace
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 }

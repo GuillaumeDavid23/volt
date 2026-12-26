@@ -114,7 +114,7 @@ public:
   string GetName() const override { return "alt routes"; }
   void ClearState() override {}
   void SetGuides(GuidesTracks && /* guides */) override {}
-  void SwapAltRouteToActive() override { ++m_swapCount; }
+  void SwapAltRouteToActive(size_t) override { ++m_swapCount; }
 
   RouterResultCode CalculateRoute(Checkpoints const & /* checkpoints */, m2::PointD const & /* startDirection */,
                                   bool /* adjust */, bool /* needAlternatives */, RouterDelegate const & /* delegate */,
@@ -142,6 +142,55 @@ private:
   size_t & m_swapCount;
   vector<double> m_times;
   vector<double> m_altTimes;
+};
+
+// VoltNav: router giving the active route first and the alternative from CalculateAlternatives().
+class DeferredAltRouter : public IRouter
+{
+public:
+  string GetName() const override { return "deferred alt"; }
+  void ClearState() override {}
+  void SetGuides(GuidesTracks && /* guides */) override {}
+  void SetDeferAlternatives(bool defer) override { m_defer = defer; }
+  bool HasDeferredAlternatives() const override { return m_pending; }
+  bool SelectTripVariant(uint64_t, size_t) override { return true; }
+
+  RouterResultCode CalculateRoute(Checkpoints const & /* checkpoints */, m2::PointD const & /* startDirection */,
+                                  bool /* adjust */, bool needAlternatives, RouterDelegate const & /* delegate */,
+                                  RoutesResult & result) override
+  {
+    Route active;
+    active.SetGeometry(kTestRoute.begin(), kTestRoute.end());
+    FillSubroutesInfo(active);
+    result.MakeFrom(GetName(), std::move(active));
+    result.m_voltTripId = result.m_routesId;
+    m_pending = needAlternatives && m_defer;
+    return RouterResultCode::NoError;
+  }
+
+  RouterResultCode CalculateAlternatives(RouterDelegate const & /* delegate */, RoutesResult & result) override
+  {
+    if (!std::exchange(m_pending, false))
+      return RouterResultCode::NoError;
+    Route active;
+    active.SetGeometry(kTestRoute.begin(), kTestRoute.end());
+    FillSubroutesInfo(active);
+    result.m_routes.emplace_back(std::move(static_cast<RouteBase &>(active)));
+    Route alt;
+    alt.SetGeometry(kTestAltRoute.begin(), kTestAltRoute.end());
+    FillSubroutesInfo(alt);
+    result.m_routes.emplace_back(std::move(static_cast<RouteBase &>(alt)));
+    return RouterResultCode::NoError;
+  }
+
+  bool FindClosestProjectionToRoad(m2::PointD const &, m2::PointD const &, double, EdgeProj &) override
+  {
+    return false;
+  }
+
+private:
+  bool m_defer = false;
+  bool m_pending = false;
 };
 
 // Router which every next call of CalculateRoute() method return different return codes.
@@ -712,6 +761,123 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalStopNearDes
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
 }
 
+// A position met during the preview (near the destination, before the car is back at the start) must not make guidance
+// start at the end of the route: progress never goes back, so only a rebuild would have ended it.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPreviewPositionDoesNotStartGuidanceAtTheEnd)
+{
+  TimedSignal alongTimedSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&alongTimedSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DummyRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) {
+      alongTimedSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(alongTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkTimedSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkTimedSignal, this]
+  {
+    m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(34.0), 0.0, 1000.0));
+    TEST(m_session->EnableFollowMode(), ());
+
+    double const total = m_session->GetRoute()->GetTotalDistanceMeters();
+    TEST_ALMOST_EQUAL_ABS(m_session->GetRoute()->GetCurrentDistanceToEndMeters(), total, 1.0, ());
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(kTestRoute.front(), 10.0, 1001.0)), SessionState::OnRoute,
+               ());
+    TEST_ALMOST_EQUAL_ABS(m_session->GetRoute()->GetCurrentDistanceToEndMeters(), total, 1.0, ());
+
+    // Once followed, enabling the mode again keeps the progress.
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(300.0), 10.0, 1002.0)), SessionState::OnRoute,
+               ());
+    TEST(m_session->EnableFollowMode(), ());
+    TEST_ALMOST_EQUAL_ABS(m_session->GetRoute()->GetCurrentDistanceToEndMeters(), 300.0, 1.0, ());
+    checkTimedSignal.Signal();
+  });
+  TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
+// Passing by the destination while the trip is only previewed must not finish it: "Start" would do nothing.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltPreviewDoesNotFinishTheRoute)
+{
+  TimedSignal alongTimedSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&alongTimedSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DummyRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) {
+      alongTimedSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(alongTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkTimedSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkTimedSignal, this]
+  {
+    size_t passed = 0;
+    m_session->SetCheckpointCallback([&passed](size_t) { ++passed; });
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(9.0), 10.0, 1000.0)), SessionState::OnRoute, ());
+    TEST_EQUAL(passed, 0, ());
+    TEST(m_session->EnableFollowMode(), ());
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(kTestRoute.front(), 10.0, 1001.0)), SessionState::OnRoute,
+               ());
+    TEST_ALMOST_EQUAL_ABS(m_session->GetRoute()->GetCurrentDistanceToEndMeters(),
+                          m_session->GetRoute()->GetTotalDistanceMeters(), 1.0, ());
+
+    // Followed, the same position ends the trip.
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(9.0), 10.0, 1002.0)), SessionState::RouteFinished,
+               ());
+    TEST_EQUAL(passed, 1, ());
+    m_session->SetCheckpointCallback(nullptr);
+    checkTimedSignal.Signal();
+  });
+  TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
+// The car left the previewed route: "Start" pressed before the new route is ready still starts guidance.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltStartWhileThePreviewIsRebuilt)
+{
+  TimedSignal alongTimedSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&alongTimedSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DummyRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) {
+      alongTimedSignal.Signal();
+    }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(alongTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkTimedSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkTimedSignal, this]
+  {
+    double t = 1000.0;
+    m_session->OnLocationPositionChanged(VoltFix(kTestRoute.front(), 10.0, t));
+    for (double d = 100.0; d < 400.0; d += 20.0)
+      m_session->OnLocationPositionChanged(VoltFix(mercator::GetSmPoint(kTestRoute.front(), d, 0.0), 10.0, ++t));
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(kTestRoute.front() + m2::PointD(0.01, 0.0), 10.0, ++t)),
+               SessionState::RouteNeedRebuild, ());
+    TEST(m_session->EnableFollowMode(), ());
+    TEST(m_session->IsFollowing(), ());
+
+    m_session->RebuildRoute(kTestRoute.front(), [&checkTimedSignal, this](RoutesResult const &, RouterResultCode)
+    {
+      TEST(m_session->IsFollowing(), ());
+      TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(kTestRoute.front(), 10.0, 2000.0)), SessionState::OnRoute,
+                 ());
+      checkTimedSignal.Signal();
+    }, nullptr, nullptr, RouterDelegate::kNoTimeout, SessionState::RouteRebuilding, false /* adjustToPrevRoute */);
+  });
+  TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
+}
+
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalNeedsRouteProgress)
 {
   TimedSignal alongTimedSignal;
@@ -816,6 +982,8 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingError)
   // Moving along route.
   {
     SessionStateTest sessionStateTest({SessionState::RouteNotStarted, SessionState::OnRoute}, *m_session);
+    // VoltNav: only a followed route can finish.
+    GetPlatform().RunTask(Platform::Thread::Gui, [this]() { TEST(m_session->EnableFollowMode(), ()); });
     vector<double> const latitudes = {0.001, 0.0015, 0.002};
     TestMovingByUpdatingLat(sessionStateTest, latitudes, info, *m_session);
   }
@@ -1169,6 +1337,89 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestSwapActiveAlternative)
     swappedSignal.Signal();
   });
   TEST(swappedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Alternative was not swapped."));
+}
+
+// VoltNav: the trip variants come after the ready callback, and are drawn with the direct route, same indices.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesAppended)
+{
+  TimedSignal altSignal;
+  uint64_t readyId = 0;
+  size_t readyRoutes = 0;
+  bool shown = false;
+  size_t tripRoutes = 0;
+  size_t routesAfter = 0;
+  size_t activeAfter = 1;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DeferredAltRouter>(), nullptr);
+    m_session->SetRoutingCallbacks([&](RoutesResult const & r, RouterResultCode)
+    {
+      readyId = r.m_routesId;
+      readyRoutes = r.m_routes.size();
+    }, nullptr, nullptr, nullptr);
+    m_session->SetAlternativesReadyCallback([&](RoutesResult const & trip, bool s)
+    {
+      TEST_EQUAL(trip.m_routesId, readyId, ());
+      shown = s;
+      tripRoutes = trip.m_routes.size();
+      m_session->RouteCall([&](RoutesResult const & r)
+      {
+        routesAfter = r.m_routes.size();
+        activeAfter = r.m_activeIdx;
+      });
+      altSignal.Signal();
+    });
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(altSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No alternatives event."));
+  TEST_EQUAL(readyRoutes, 1, ());
+  TEST(shown, ());
+  TEST_EQUAL(tripRoutes, 2, ());
+  TEST_EQUAL(routesAfter, 2, ());
+  TEST_EQUAL(activeAfter, 0, ());
+
+  TimedSignal selected;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    TEST(m_session->SelectTripVariant(1), ());
+    TEST_EQUAL(m_session->GetTripVariants()->m_activeIdx, 1, ());
+    TEST(!m_session->SelectTripVariant(2), ());
+    selected.Signal();
+  });
+  TEST(selected.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ());
+
+  // A route of another trip: the old variants are gone as soon as it is ready.
+  TimedSignal otherTrip;
+  bool variantsAtReady = true;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    m_session->SetRoutingCallbacks([&](RoutesResult const &, RouterResultCode)
+    {
+      variantsAtReady = m_session->GetTripVariants() != nullptr;
+      otherTrip.Signal();
+    }, nullptr, nullptr, nullptr);
+    m_session->SetAlternativesReadyCallback(nullptr);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(otherTrip.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ());
+  TEST(!variantsAtReady, ());
+}
+
+// VoltNav: once the driver started the route, late alternatives are not given.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesNotDuringGuidance)
+{
+  TimedSignal altSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DeferredAltRouter>(), nullptr);
+    m_session->SetRoutingCallbacks([this](RoutesResult const &, RouterResultCode) { m_session->EnableFollowMode(); },
+                                   nullptr, nullptr, nullptr);
+    m_session->SetAlternativesReadyCallback([&](RoutesResult const &, bool) { altSignal.Signal(); });
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(!altSignal.WaitUntil(steady_clock::now() + seconds(2)), ("Alternatives during guidance."));
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowingInfoPreservesSeconds)

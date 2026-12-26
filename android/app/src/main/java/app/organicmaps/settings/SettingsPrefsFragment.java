@@ -25,6 +25,7 @@ import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.search.SearchRecents;
 import app.organicmaps.sdk.settings.MapLanguageCode;
 import app.organicmaps.sdk.settings.UnitLocale;
+import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.NetworkPolicy;
 import app.organicmaps.sdk.util.PowerManagment;
@@ -78,7 +79,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   private void updateVoiceInstructionsPrefsSummary()
   {
     final Preference pref = getPreference(getString(R.string.pref_tts_screen));
-    pref.setSummary(Config.TTS.isEnabled() ? R.string.on : R.string.off);
+    pref.setSummary(TtsPlayer.isEnabled() ? R.string.on : R.string.off);
   }
 
   private void updateMapLanguageCodeSummary()
@@ -601,7 +602,6 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     if (parent != null)
       parent.removePreference(preference);
   }
-
 
   @Override
   public void onLanguageSelected(Language language)

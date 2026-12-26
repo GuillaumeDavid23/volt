@@ -26,6 +26,8 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.StopAhead
 import java.util.Calendar
@@ -41,6 +43,9 @@ object VoltNavScenes {
         "60-nav-royan" to { a -> nav(a) { p -> fillRoyan(p) } },
         "61-nav-short" to { a -> nav(a) { p -> fillShort(p) } },
         "62-nav-back" to ::back,
+        "63-nav-hybride" to { a -> nav(a) { p -> fillPlugIn(p) } },
+        "64-nav-hybride-ouvert" to { a -> nav(a, expanded = true) { p -> fillPlugIn(p) } },
+        "65-nav-essence" to { a -> nav(a) { p -> fillPlugIn(p, battery = false) } },
     )
 
     internal fun nav(a: AppCompatActivity, expanded: Boolean = false, fill: (View) -> Unit): Bitmap {
@@ -86,6 +91,8 @@ object VoltNavScenes {
             // than the screen, the header stays on it.
             val header = panel.findViewById<View>(R.id.line_frame).height
             sheet.translationY = if (expanded) 0f else (sheet.height - header).toFloat()
+            VoltNavPanelView.onExpanded(panel, expanded)
+            VoltNavPanelView.onSettled(panel, expanded)
             VoltNavButtons.follow(a.window.decorView)
             // As NavMenu with VoltNavPanelView.capSheet: the opened sheet stops under the banner.
             if (expanded) {
@@ -145,6 +152,15 @@ object VoltNavScenes {
             VoltNavTrip.Destination(19.0, planned = false, level = VoltNavBattery.Level.NORMAL),
         )
         show(p, panel, "82")
+    }
+
+    /** A plug-in hybrid, or a petrol car without [battery]: what is left in the tank. */
+    internal fun fillPlugIn(p: View, battery: Boolean = true) {
+        val summary = NavTripSummary.compute(at1643(), 1 * H + 50 * M, 171.0, emptyList())
+        val manual = BatteryState(50.0, System.currentTimeMillis(), DataOrigin.MANUAL, source = TelemetrySource.MANUAL)
+        val panel = VoltNavTrip.panel(p.context, summary, manual.takeIf { battery }, null)
+            .copy(fuel = VoltNavTrip.fuel(p.context, Sourced(10.0, Provenance.ESTIMATED), 120))
+        show(p, panel, "171")
     }
 
     private fun show(p: View, panel: VoltNavTrip.Panel, km: String) {

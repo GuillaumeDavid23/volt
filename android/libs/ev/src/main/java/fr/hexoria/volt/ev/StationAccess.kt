@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev
 
+import kotlin.math.abs
+
 /**
  * Real road access to charging stations (planner D1): the router drives from the route, on the carriageway being
  * driven, to the station and back onto the route. A service area of the other carriageway then costs its real
@@ -9,6 +11,8 @@ package fr.hexoria.volt.ev
  * answer ([StationOnRoute.access]) up to the planner and the screen.
  */
 object StationAccess {
+    private val UNANSWERED = setOf(AccessCheck.NOT_ASKED, AccessCheck.TIMEOUT, AccessCheck.NOT_CALCULATED)
+
     enum class Status { OK, TOO_FAR, UNREACHABLE, TIMEOUT }
 
     data class Result(val status: Status, val detourS: Double, val detourKm: Double)
@@ -56,10 +60,54 @@ object StationAccess {
     fun reachable(stations: List<StationOnRoute>, pinned: Set<String>): List<StationOnRoute> =
         stations.filter { it.access != AccessCheck.UNREACHABLE || it.station.id in pinned }
 
-    /** Stops of a plan worth asking again: by a fast road, asked but unanswered (out of time or no answer). */
+    /**
+     * Stops of a plan the router must still answer for: by a fast road, out of time, without an answer, or never asked
+     * (a long trip has more stations than [MAX_QUERIES]).
+     */
     @JvmStatic
     fun toAskAgain(stops: List<StationOnRoute>): List<StationOnRoute> = stops.filter {
-        it.nearFastRoad && (it.access == AccessCheck.TIMEOUT || it.access == AccessCheck.NOT_CALCULATED)
+        it.nearFastRoad && it.access in UNANSWERED
+    }
+
+    /**
+     * Checks the stops a [first] plan really chose, and plans again with the answers. The new plan may choose stops
+     * nobody asked about: those are checked too, each station once, in [SETTLE_ROUNDS] rounds at most. Stops as soon
+     * as a round brings no answer, so a router that does not reply costs one wait. [ask] returns the stations with
+     * the answers for the ones asked, null when it could not ask.
+     */
+    fun <P> settle(
+        along: List<StationOnRoute>,
+        first: P,
+        stopsOf: (P) -> List<StationOnRoute>,
+        ask: (along: List<StationOnRoute>, stops: List<StationOnRoute>) -> List<StationOnRoute>?,
+        plan: (List<StationOnRoute>) -> P,
+    ): Pair<List<StationOnRoute>, P> {
+        var stations = along
+        var current = first
+        val done = HashSet<String>()
+        repeat(SETTLE_ROUNDS) {
+            val stops = toAskAgain(stopsOf(current)).filter { it.station.id !in done }
+            if (stops.isEmpty()) return stations to current
+            val ids = stops.map { it.station.id }.toSet()
+            done += ids
+            val checked = ask(stations, stops) ?: return stations to current
+            if (checked != stations) current = plan(checked)
+            stations = checked
+            if (checked.none { it.station.id in ids && it.access !in UNANSWERED }) return stations to current
+        }
+        return stations to current
+    }
+
+    /**
+     * Stations whose access is to confirm while another one, checked by the router, stands within [NEIGHBOUR_KM] along
+     * the route: the planner prefers the checked one. Without such a neighbour the doubt decides nothing.
+     */
+    @JvmStatic
+    fun doubtful(stations: List<StationOnRoute>): Set<String> {
+        val verifiedKm = stations.filter { it.access == AccessCheck.VERIFIED }.map { it.routeKm }
+        return stations.filter { s -> s.accessToConfirm && verifiedKm.any { abs(it - s.routeKm) <= NEIGHBOUR_KM } }
+            .map { it.station.id }
+            .toSet()
     }
 
     private val Status.check: AccessCheck
@@ -95,6 +143,12 @@ object StationAccess {
 
     /** Time the router gets for one batch; what is left unanswered keeps its estimate. */
     const val BUDGET_S = 3.0
+
+    /** Times the stops of a plan are checked and planned again. */
+    const val SETTLE_ROUNDS = 3
+
+    /** A checked station this close along the route can replace a doubtful one. */
+    const val NEIGHBOUR_KM = 20.0
 
     private const val FIELDS = 3
     private const val M_PER_KM = 1000.0

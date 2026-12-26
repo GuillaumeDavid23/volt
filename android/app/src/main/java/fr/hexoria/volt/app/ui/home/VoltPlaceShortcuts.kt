@@ -228,10 +228,8 @@ object VoltPlaceShortcuts {
     }
 
     private fun avoid(context: Context, name: String, lat: Double, lon: Double) {
-        VoltAvoidAreas.addCircle(lat, lon, AVOID_RADIUS_M, name, strict = true, expiresAtMs = null)
-        var text = context.getString(R.string.volt_place_avoid_added, name)
-        if (!VoltAvoidAreas.isEngineOn()) text += "\n" + context.getString(R.string.volt_place_avoid_engine_off)
-        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        VoltAvoidAreas.addCircle(lat, lon, AVOID_RADIUS_M, name, strict = true, expiresAtMs = null) ?: return
+        Toast.makeText(context, context.getString(R.string.volt_place_avoid_added, name), Toast.LENGTH_LONG).show()
     }
 
     private const val AVOID_RADIUS_M = 1000.0

@@ -12,7 +12,7 @@ Donner à VoltNav une identité sonore (voix naturelle, formulations propres, si
 - `AudioFocusManager` demande un focus `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` avec `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` : la musique baisse, Bluetooth et Android Auto routent ce flux comme une consigne de navigation. Toute nouvelle voix doit **réutiliser exactement ces attributs**.
 - Les noms de rues sont annoncés si l'option « Annoncer les noms de rues » est active, en assemblant « distance + manœuvre + sur + rue ».
 - Le bouton « couper la voix » de la notification de navigation (PR #4) passe par `TtsPlayer.setEnabled` : toute autre voix doit lire le même réglage.
-- Tournures françaises maladroites dans `data/sound-strings/fr.json` (« Dans un virgule cinq kilomètre », « Dans cents mètres ») : à corriger dans `data/strings/sound.txt` puis régénération. En attendant, `SpeechNormalizer` corrige « virgule cinq ».
+- Tournures françaises maladroites (« Dans un virgule cinq kilomètre », « Dans cents mètres », « À droite toute », « Sortie sur ») corrigées le 25/12/2026 dans `data/strings/sound.txt`, pour la voix du système comme pour les autres. À écouter sur le S26.
 
 ## Voix naturelle en navigation (expérimental, option E)
 
@@ -259,10 +259,11 @@ Contre-expertises du 16/12 (PR #6, PR #10) : voix expérimentale allumée, toute
 
 - **API** : `VoltNavVoice.announce(Announcement(kind, text, id, validForMs), speedMps)` (fil principal), réponse `AnnouncementVerdict` : `QUEUED`, `TOO_CLOSE_TO_MANEUVER`, `VOICE_BUSY`, `DUPLICATE`, `MUTED`. `EvAnnouncements` produit déjà des `Announcement`. À utiliser par les alertes de conduite (PR #10) à la place de `TtsPlayer.speak`, et plus tard par VoltNav Natural.
 - **Priorités** : une consigne urgente (tourner maintenant, arrivée, batterie sous la réserve) n'est jamais coupée. Elle coupe une annonce secondaire en cours (aperçu de manœuvre abandonné, annonce VE redite une fois ensuite si encore valable).
-- **Politique** (`SecondaryAnnouncementPolicy`, remplace la garde fixe de 500 m) : une annonce secondaire ne démarre pas si une voix parle ou a parlé il y a moins de 8 s, ni à moins de 20 s de la prochaine manœuvre (au moins 150 m) quand la vitesse est connue, ni à moins de 500 m sinon. Une information seule (batterie à l'arrivée) n'est pas dite quand la musique joue (`MUSIC_PLAYING` : à afficher seulement). Les annonces urgentes sont toujours mises en file. Un même sujet (`id`) n'est pas redit avant 5 min (`RepeatGuard`).
+- **Politique** (`SecondaryAnnouncementPolicy`, remplace la garde fixe de 500 m) : une annonce secondaire ne démarre pas si une voix parle ou a parlé il y a moins de 8 s, ni à moins de 20 s de la prochaine manœuvre (au moins 150 m) quand la vitesse est connue, ni à moins de 500 m sinon. Une information seule (batterie à l'arrivée) n'est pas dite quand la musique joue (`MUSIC_PLAYING` : à afficher seulement) ; une alerte de conduite (`DRIVING_ALERT` : zone de danger, excès de vitesse, recharge ou carburant à prévoir) l'est (6.1). Les annonces urgentes sont toujours mises en file. Un même sujet (`id`) n'est pas redit avant 5 min (`RepeatGuard`).
 - **Musique** : chaque annonce prend un focus transitoire « baisser le volume » (`GAIN_TRANSIENT_MAY_DUCK`, comme Organic Maps) : la musique baisse puis reprend, elle n'est jamais mise en pause par VoltNav ; le focus est rendu dès que la file est vide.
-- **Voix système d'Organic Maps** : ses débuts et fins réels (événements `TextToSpeech`) mettent la file en attente. Aucune annonce VoltNav ne démarre par-dessus une consigne.
-- **Coupure** : le bouton « couper la voix » (menu, Android Auto, assistant) vide la file.
+- **Voix système d'Organic Maps** : ses débuts et fins réels (événements `TextToSpeech`) mettent la file en attente. Aucune annonce VoltNav ne démarre par-dessus une consigne. Depuis la 6.1, l'attente commence dès que la consigne est remise à la voix système, avant son premier son, et couvre la pause entre ses deux phrases (`GuidanceGate`).
+- **Coupure** : le bouton « couper la voix » (menu, Android Auto, assistant) vide la file et coupe la phrase en cours. Un moteur en échec ou une langue non téléchargée ne change plus le choix du conducteur : la voix revient dès que le moteur est réparé (6.1).
+- **Langue et arrivée** (6.1) : les annonces de recharge, de carburant et d'alerte sont dites dans la langue de la voix (`spokenContext`), même si le téléphone est dans une autre langue. L'annonce d'arrivée va jusqu'au bout ; un guidage arrêté en route se tait tout de suite. Testé sur PC seulement.
 
 ## Délais de secours et latence audible
 

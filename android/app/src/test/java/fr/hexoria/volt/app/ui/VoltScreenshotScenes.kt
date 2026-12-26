@@ -15,6 +15,7 @@ object VoltScreenshotScenes {
     fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
         "09-settings-garage" to category("volt_cat_garage", R.string.volt_cat_garage),
         "10-settings-navigation" to category("volt_cat_navigation", R.string.volt_cat_navigation_voice),
+        "10b-settings-advanced" to category("volt_cat_advanced", R.string.volt_advanced_title),
         "11-settings-display" to category("volt_cat_display", R.string.volt_cat_maps_display),
         "12-settings-privacy" to category("volt_cat_privacy", R.string.volt_cat_data_privacy),
         "13-settings-charging" to category("volt_cat_charging", R.string.volt_cat_charging_costs),

@@ -74,8 +74,12 @@
   <string name="volt_resume_abandon">Abandonner ce trajet</string>
   <string name="volt_resume_keep">Garder ce trajet</string>
   <string name="volt_resume_left">Reste %1$s</string>
-  <string name="volt_resume_charging">Une recharge était en cours</string>
-  <string name="volt_resume_waiting">En attente de votre position. Le guidage démarrera dès qu\'elle arrivera.</string>
+  <string name="volt_resume_label_when">Trajet interrompu %1$s</string>
+  <string name="volt_resume_charge_started">Recharge commencée %1$s</string>
+  <string name="volt_resume_charge_target">Objectif %1$d\u00A0%%. Vous confirmerez le niveau avant de repartir.</string>
+  <string name="volt_resume_waiting">En attente de votre position. Touchez à nouveau Démarrer quand l\'itinéraire partira d\'ici.</string>
+  <string name="volt_resume_vehicle_gone">La voiture de ce trajet n\'est plus dans votre garage. Le trajet est calculé avec la voiture sélectionnée.</string>
+  <string name="volt_start_preparing">Votre trajet est encore en préparation.</string>
   <string name="volt_resume_failed_title">Itinéraire introuvable</string>
   <string name="volt_resume_failed_text">Votre trajet reste enregistré. Vous pouvez réessayer.</string>
   <string name="volt_no_map_position">Pas de carte à votre position</string>
@@ -90,6 +94,12 @@
   <string name="volt_no_map_several_text">Aucune carte de VoltNav ne couvre plusieurs points de ce trajet. Choisissez d\'autres lieux.</string>
   <string name="volt_charge_resumed_line">Entre %1$d %% et %2$d %% : VoltNav était fermé et la recharge a pu s\'arrêter. Vérifiez sur le tableau de bord.</string>
   <string name="volt_charge_left_line">La voiture semble être partie à %1$s : la recharge est comptée jusque-là. Vérifiez le niveau sur le tableau de bord.</string>
+  <string name="volt_charge_done_late">Niveau %1$d %% enregistré. La recharge était déjà terminée : la voiture était repartie.</string>
+  <string name="volt_charge_maybe_left">VoltNav ne sait pas si la voiture est encore à la borne : la position n’est pas assez précise. Si vous êtes parti, terminez la recharge avec le bouton du bas.</string>
+  <string name="volt_charge_switch_title">Recharge en cours</string>
+  <string name="volt_charge_switch_text">%1$s est en recharge. Changer de véhicule termine cette recharge : son niveau sera une estimation.</string>
+  <string name="volt_charge_switch_confirm">Terminer et changer</string>
+  <string name="volt_battery_picker_outdated">Niveau non enregistré : le véhicule ou la recharge a changé entre-temps.</string>
   <string name="volt_maps_dl_title">Cartes nécessaires pour ce trajet</string>
   <plurals name="volt_maps_dl_regions">
     <item quantity="one">%1$d région · %2$s</item>
@@ -108,6 +118,10 @@
   <string name="volt_maps_dl_close">Fermer</string>
   <string name="volt_maps_dl_pending">Le trajet a besoin de %1$s (%2$s) avant de démarrer.</string>
   <string name="volt_maps_dl_pending_action">Télécharger</string>
+  <string name="volt_maps_dl_background">Le téléchargement continue. L’itinéraire est calculé dès que les cartes sont là.</string>
+  <string name="volt_maps_dl_wifi">En attente du Wi-Fi. « Reprendre » continue avec les données mobiles.</string>
+  <string name="volt_maps_dl_wifi_later">Le téléchargement reprendra avec le Wi-Fi, puis l’itinéraire sera calculé.</string>
+  <string name="volt_maps_dl_without">Sans ces cartes, VoltNav cherche d’autres bornes.</string>
   <string name="volt_trip_availability_free">signalée libre %1$s</string>
   <string name="volt_trip_availability_busy">signalée occupée %1$s</string>
   <string name="volt_trip_availability_out">signalée hors service %1$s</string>
@@ -127,6 +141,12 @@
   <string name="volt_trip_toll_priced">péage ≈ %1$s</string>
   <string name="volt_trip_toll_price_unknown">péage, prix inconnu</string>
   <string name="volt_trip_toll_unchecked">péage inconnu</string>
+  <string name="volt_drive_routes_title">Itinéraires</string>
+  <string name="volt_route_switched">Un itinéraire plus avantageux est affiché. L\'autre reste dans la comparaison.</string>
+  <string name="volt_drive_routes_searching">Recherche d\'autres itinéraires…</string>
+  <string name="volt_drive_routes_none">Pas d\'autre itinéraire utile</string>
+  <string name="volt_drive_routes_none_options">Pas d\'autre itinéraire utile avec vos options d\'évitement</string>
+  <string name="volt_drive_routes_compare">Comparer les %1$d itinéraires</string>
   <string name="volt_trip_routes_title">Itinéraires, recharges comprises</string>
   <string name="volt_trip_tag_fastest">Le plus rapide</string>
   <string name="volt_trip_tag_no_toll">Sans péage</string>
@@ -139,6 +159,13 @@
   <string name="volt_trip_delta_eur_less">−%1$s</string>
   <string name="volt_trip_delta_same">équivalent</string>
   <string name="volt_trip_card_shown">Affiché</string>
+  <string name="volt_trip_tag_fastest_no_toll">Le plus rapide sans péage</string>
+  <string name="volt_trip_tag_toll">Avec péage</string>
+  <string name="volt_trip_card_other">Autre itinéraire</string>
+  <string name="volt_trip_way_one">Par %1$s</string>
+  <string name="volt_trip_way_two">Par %1$s et %2$s</string>
+  <string name="volt_trip_way_no_motorway">sans autoroute</string>
+  <string name="volt_trip_way_motorway">surtout par autoroute</string>
   <string name="volt_trip_card_infeasible">Irréalisable avec ce niveau</string>
   <string name="volt_trip_departure_unknown">Départ · niveau à indiquer</string>
   <string name="volt_trip_charge_line">%1$d km · arr. %2$s · %3$d %% → %4$d %%</string>
@@ -152,7 +179,7 @@
   <string name="volt_trip_set_prices">Indiquer mes prix</string>
   <string name="volt_trip_prices_indicative">Prix indicatifs, non mesurés</string>
   <string name="volt_trip_prices_own">Vos prix</string>
-  <string name="volt_trip_km">%1$d km</string>
+  <string name="volt_trip_km">%1$s km</string>
   <string name="volt_trip_card_cost">≈ %1$s</string>
   <string name="volt_trip_card_cost_unknown">coût inconnu</string>
   <plurals name="volt_trip_delta_stops_more">
@@ -167,11 +194,28 @@
   <string name="volt_replace_searching">Recherche des bornes proches…</string>
   <string name="volt_replace_none">Aucune autre borne proche ne permet ce trajet.</string>
   <string name="volt_replace_auto">Laisser VoltNav choisir</string>
+  <string name="volt_replace_reverted">Aucun trajet possible par la borne choisie\u00A0: la précédente est de retour.</string>
   <string name="volt_replace_same_time">même durée</string>
   <string name="volt_replace_more_time">+%1$s</string>
   <string name="volt_replace_less_time">−%1$s</string>
   <string name="volt_replace_cost">≈ %1$s</string>
+  <string name="volt_replace_tesla">déclarée ouverte à toutes les marques, avec l’app Tesla</string>
   <string name="volt_replace_detour">détour %1$d km</string>
   <string name="volt_replace_replans">les arrêts suivants sont replanifiés</string>
   <string name="volt_replace_failed">Le trajet a changé entre-temps : réessayez.</string>
+  <!-- Android Auto: the preparation in a few words. -->
+  <string name="volt_car_prep_busy">Vérification de l\'autonomie et des recharges…</string>
+  <string name="volt_car_prep_level">Niveau de batterie inconnu : indiquez-le avant de partir</string>
+  <string name="volt_car_prep_unreachable">⚠ Destination hors d\'autonomie, aucune recharge prévue</string>
+  <string name="volt_car_prep_unchecked">⚠ Autonomie non vérifiée : liste des bornes absente</string>
+  <string name="volt_car_prep_route_failed">⚠ Aucun itinéraire trouvé par les bornes</string>
+  <string name="volt_car_prep_no_charge">Aucune recharge nécessaire</string>
+  <string name="volt_car_prep_arrival">arrivée ≈ %1$d %%</string>
+  <string name="volt_car_prep_not_kept">⚠ itinéraire choisi non retenu</string>
+  <string name="volt_car_prep_tight">⚠ marges serrées</string>
+  <string name="volt_car_prep_assumed_full">batterie supposée pleine</string>
+  <plurals name="volt_car_prep_charges">
+    <item quantity="one">⚡ %1$d recharge prévue</item>
+    <item quantity="other">⚡ %1$d recharges prévues</item>
+  </plurals>
 </resources>

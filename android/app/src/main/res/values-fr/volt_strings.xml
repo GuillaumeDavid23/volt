@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_vehicle_title">Véhicule électrique</string>
+  <string name="volt_vehicle_title">Véhicule et énergie</string>
   <string name="volt_vehicle_summary">Adaptateur OBD2, batterie, simulation</string>
   <string name="volt_allow_bluetooth">Autoriser l’accès Bluetooth</string>
   <string name="volt_simulation_mode">Mode simulation (données factices, pour les tests)</string>
@@ -65,7 +65,7 @@
   <string name="volt_maneuver_roundabout_exit">Au rond-point, prenez la sortie %1$d</string>
   <string name="volt_maneuver_leave_roundabout">Sortez du rond-point</string>
   <string name="volt_maneuver_stay_roundabout">Restez sur le rond-point</string>
-  <string name="volt_maneuver_arrived">Destination atteinte</string>
+  <string name="volt_maneuver_arrive">Vous arriverez à destination</string>
   <string name="volt_maneuver_exit_left">Prenez la sortie à gauche</string>
   <string name="volt_maneuver_exit_right">Prenez la sortie à droite</string>
   <string name="volt_maneuver_in">%1$s, dans %2$s</string>
@@ -77,7 +77,8 @@
   <string name="volt_stations_checking">Vérification des nouvelles bornes…</string>
   <string name="volt_stations_installing">Installation des nouvelles bornes…</string>
   <string name="volt_stations_cancelled">Mise à jour annulée, anciennes bornes conservées.</string>
-  <string name="volt_stations_failed">Échec de la mise à jour, anciennes bornes conservées : %1$s</string>
+  <string name="volt_stations_failed">La mise à jour a échoué : les bornes déjà sur ce téléphone sont gardées. Réessayez plus tard.</string>
+  <string name="volt_stations_offline">Pas de connexion : les bornes déjà sur ce téléphone sont gardées.</string>
   <string name="volt_voice_lab_title">Laboratoire vocal (expérimental)</string>
   <string name="volt_voice_lab_intro">Outil de mesure expérimental. Utilise les moteurs vocaux installés sur ce téléphone. Voix hors ligne en premier ; les voix marquées réseau demandent une connexion. Le choix de la voix de navigation se fait dans Paramètres › Voix de navigation.</string>
   <string name="volt_voice_lab_engine">Moteur</string>

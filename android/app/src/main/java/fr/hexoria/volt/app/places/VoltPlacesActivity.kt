@@ -27,6 +27,7 @@ import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.PackImport
 import fr.hexoria.volt.ev.packs.PackLayers
+import fr.hexoria.volt.ev.places.PackRegions
 import java.util.concurrent.Executors
 
 /**
@@ -143,6 +144,8 @@ class VoltPlacesFragment : Fragment() {
 
             s.lastError == VoltDataManager.ACCESS_DENIED -> getString(R.string.volt_data_denied)
 
+            s.lastError == VoltDataManager.NO_NETWORK -> getString(R.string.volt_data_offline)
+
             s.lastError != null -> getString(R.string.volt_data_failed, s.lastError)
 
             s.checkedAtMs == null -> ""
@@ -230,12 +233,7 @@ class VoltPlacesFragment : Fragment() {
         }
     }
 
-    private fun regionName(region: String): String = when (region) {
-        "FR-80" -> "Somme"
-        "FR-62" -> "Pas-de-Calais"
-        "FR-80-62", "FR-80+FR-62" -> "Somme et Pas-de-Calais"
-        else -> region
-    }
+    private fun regionName(region: String): String = PackRegions.name(region)
 
     private fun confirmDelete(pack: PlacesPackInfo) {
         MaterialAlertDialogBuilder(requireContext())
@@ -251,42 +249,58 @@ class VoltPlacesFragment : Fragment() {
             .show()
     }
 
+    /** The message of one imported file, whatever goes wrong: a message, never a crash. Worker thread. */
+    private fun importOne(app: Context, uri: Uri): String {
+        fun failed(e: Exception) =
+            app.getString(R.string.volt_places_import_failed, e.message ?: e.javaClass.simpleName)
+        return try {
+            importChecked(app, uri)
+        } catch (e: SecurityException) {
+            failed(e) // access to the file withdrawn
+        } catch (e: android.database.SQLException) {
+            failed(e) // a database the system refuses to open
+        } catch (e: IllegalArgumentException) {
+            failed(e) // a document its provider no longer knows
+        }
+    }
+
+    /** What was installed, or why the pack was refused. */
+    private fun importChecked(app: Context, uri: Uri): String = try {
+        val (info, outcome) = VoltPlacesStore.import(app, uri)
+        if (outcome == PackImport.Outcome.SAME) {
+            app.getString(R.string.volt_places_import_same, regionName(info.region))
+        } else {
+            app.getString(
+                if (info.isAddresses) R.string.volt_addresses_imported else R.string.volt_places_imported,
+                regionName(info.region),
+                info.places,
+            )
+        }
+    } catch (e: VoltPlacesStore.OlderThanInstalled) {
+        app.getString(R.string.volt_places_import_older, e.installed.take(DATE_LENGTH))
+    } catch (e: VoltPlacesStore.SameDateAsInstalled) {
+        app.getString(R.string.volt_places_import_same_date, e.installed.take(DATE_LENGTH))
+    } catch (_: VoltPlacesStore.Damaged) {
+        app.getString(R.string.volt_places_import_damaged)
+    } catch (e: VoltPlacesStore.LayerWithoutCore) {
+        app.getString(
+            if (e.problem == PackLayers.Problem.NO_CORE) {
+                R.string.volt_places_import_layer_no_core
+            } else {
+                R.string.volt_places_import_layer_other_build
+            },
+        )
+    } catch (_: VoltPlacesStore.NeedsAppUpdate) {
+        app.getString(R.string.volt_places_import_app_update)
+    } catch (e: java.io.IOException) {
+        app.getString(R.string.volt_places_import_failed, e.message ?: "")
+    }
+
     private fun import(uris: List<Uri>) {
         val app = requireContext().applicationContext
         status.setText(R.string.volt_places_importing)
         worker.execute {
-            val messages = uris.map { uri ->
-                try {
-                    val (info, outcome) = VoltPlacesStore.import(app, uri)
-                    if (outcome == PackImport.Outcome.SAME) {
-                        app.getString(R.string.volt_places_import_same, regionName(info.region))
-                    } else {
-                        app.getString(
-                            if (info.isAddresses) R.string.volt_addresses_imported else R.string.volt_places_imported,
-                            regionName(info.region),
-                            info.places,
-                        )
-                    }
-                } catch (e: VoltPlacesStore.OlderThanInstalled) {
-                    app.getString(R.string.volt_places_import_older, e.installed.take(DATE_LENGTH))
-                } catch (e: VoltPlacesStore.SameDateAsInstalled) {
-                    app.getString(R.string.volt_places_import_same_date, e.installed.take(DATE_LENGTH))
-                } catch (_: VoltPlacesStore.Damaged) {
-                    app.getString(R.string.volt_places_import_damaged)
-                } catch (e: VoltPlacesStore.LayerWithoutCore) {
-                    app.getString(
-                        if (e.problem == PackLayers.Problem.NO_CORE) {
-                            R.string.volt_places_import_layer_no_core
-                        } else {
-                            R.string.volt_places_import_layer_other_build
-                        },
-                    )
-                } catch (_: VoltPlacesStore.NeedsAppUpdate) {
-                    app.getString(R.string.volt_places_import_app_update)
-                } catch (e: java.io.IOException) {
-                    app.getString(R.string.volt_places_import_failed, e.message ?: "")
-                }
-            }
+            val messages = uris.map { uri -> importOne(app, uri) }
             main.post {
                 // A dialog, not a toast: a toast cut the longer messages of the campaign of 22/12.
                 if (isAdded) {

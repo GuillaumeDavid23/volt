@@ -6,10 +6,8 @@ import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
 import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
-import fr.hexoria.volt.app.testers.VoltTesterWelcome
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.ui.VoltRouteVehicle
-import fr.hexoria.volt.app.ui.VoltVehicleWelcome
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.app.voice.VoltNavVoice
 import fr.hexoria.volt.ev.places.PlaceShortcutProvider
@@ -34,16 +32,17 @@ object VoltAppStart {
         VoltTripPrep.init(app)
         VoltTripResume.init(app)
         VoltPlanningCamera.init()
+        VoltGuidanceSignal.init(app)
         VoltRouteChanges.init(app)
+        VoltRouteSearch.init()
         VoltEconomyRoute.init(app)
+        VoltDriveRoutes.init(app)
         VoltRouteVehicle.init(app)
-        VoltVehicleWelcome.init(app)
         fr.hexoria.volt.app.ui.VoltTripFeedback.init(app)
         VoltNavVoice.init(app)
         // Android Auto reads Home and Work through libs/ev, without depending on the app module.
         PlaceShortcutProvider.source = PlaceShortcutSource { VoltPlaceStore.get(app, it) }
         fr.hexoria.volt.app.traffic.TrafficCenter.applyDefault(app)
-        VoltTesterWelcome.init(app)
         VoltTesters.schedule(app)
         VoltTelemetryHost.init(app) // before the crash handler, so a crash can carry the last events
         VoltDiagnostics.install(app)
@@ -59,5 +58,6 @@ object VoltAppStart {
         SpeedAssistCenter.disableCoreCameraWarnings(app)
         VoltTelemetryHost.onCoreReady(app)
         VoltFuelPrices.update(app)
+        fr.hexoria.volt.app.traffic.TrafficCenter.warmUp(app)
     }
 }

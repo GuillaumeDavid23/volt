@@ -174,6 +174,7 @@ class FileHttpRequest : public HttpRequest
     case 404: return DownloadStatus::FileNotFound;
     case 401:
     case 403: return DownloadStatus::AccessDenied;
+    case non_http_error_code::kWriteException: return DownloadStatus::FileWriteFailed;
     default: return DownloadStatus::Failed;
     }
   }
@@ -259,6 +260,8 @@ public:
       FileWriter writer(m_downloadingPath, openMode);
     }
     Platform::DisableBackupForFile(m_downloadingPath);
+    // Takes its place on the disk before the map does: once the disk is full, it could not be created any more.
+    SaveResumeChunks();
     auto const result = StartChunks();
     if (result == ChunksDownloadStrategy::EDownloadFailed)
       CompleteLater(DownloadStatus::Failed);
@@ -324,5 +327,20 @@ HttpRequest * HttpRequest::GetFile(std::vector<string> const & urls, string cons
     LOG(LWARNING, ("Can't create file", filePath, "with size", fileSize, e.Msg()));
   }
   return nullptr;
+}
+int64_t GetSavedFileProgress(string const & filePath, int64_t fileSize)
+{
+  auto const resumePath = filePath + RESUME_FILE_EXTENSION;
+  uint64_t size = 0;
+  if (fileSize <= 0 || !Platform::IsFileExistsByFullPath(resumePath) ||
+      !base::GetFileSize(filePath + DOWNLOADING_FILE_EXTENSION, size))
+    return 0;
+
+  ChunksDownloadStrategy strategy({});
+  auto const saved = strategy.LoadOrInitChunks(resumePath, fileSize, fileSize);
+  // The same conditions as in FileHttpRequest, which otherwise starts again from zero.
+  bool const isUsable =
+      size <= static_cast<uint64_t>(fileSize) && static_cast<int64_t>(size) >= strategy.RequiredFileSize();
+  return isUsable ? saved : 0;
 }
 }  // namespace downloader

@@ -72,6 +72,29 @@ class VoltChargeStoreTest {
         assertTrue(VoltChargeStore.stops(app).isEmpty())
     }
 
+    /** The feedback counted the charges of every trip since it was last asked. */
+    @Test
+    fun theChargesOfAnotherTripAreNotCounted() {
+        charge(1L, "trip-1")
+        charge(2L, "trip-1")
+        assertEquals("a trip goes on after a charge", 2, VoltChargeStore.stopsOn(app, "trip-1"))
+        assertEquals("the next trip has none yet", 0, VoltChargeStore.stopsOn(app, "trip-2"))
+
+        charge(3L, "trip-2")
+        assertEquals(1, VoltChargeStore.stopsOn(app, "trip-2"))
+        assertEquals("one line per charge of the last trip", 1, VoltChargeStore.stops(app).size)
+
+        charge(4L, null)
+        assertEquals("a charge outside a trip is nobody's", 0, VoltChargeStore.stopsOn(app, null))
+    }
+
+    private fun charge(startMs: Long, tripId: String?) {
+        val start = ChargeStart(30.0, 5.0, startMs)
+        VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 100.0, start, 80.0))
+        tripId?.let { VoltChargeStore.adopt(app, it) }
+        VoltChargeStore.end(app, ChargeStopEnergy(12.5, 25.0, ChargerKind.DC))
+    }
+
     private companion object {
         const val MIN = 60_000L
     }

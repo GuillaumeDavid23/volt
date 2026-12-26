@@ -30,12 +30,15 @@
 #include "drape/overlay_tree.hpp"
 #include "drape/pointers.hpp"
 
+#include "indexer/map_style.hpp"
+
 #include "platform/location.hpp"
 
 #include "geometry/screenbase.hpp"
 #include "geometry/triangle2d.hpp"
 
 #include "base/thread.hpp"
+#include "base/timer.hpp"
 
 #include <array>
 #include <functional>
@@ -54,11 +57,20 @@ namespace df
 {
 class DebugRectRenderer;
 class DrapeNotifier;
+class HorizonHazeRenderer;
 class ScenarioManager;
 struct ScenarioViewportRequest;
 class ScreenQuadRenderer;
 class SelectionShape;
 class SelectObjectMessage;
+
+struct ScenePalette
+{
+  bool operator==(ScenePalette const &) const = default;
+
+  MapTheme m_theme{};
+  bool m_isDark = false;
+};
 
 struct TapInfo
 {
@@ -276,7 +288,8 @@ private:
   void UpdateContextDependentResources();
 
   template <class MessageT>
-  void UpdateAll();
+  void UpdateAll(bool keepGeometry);
+  void FinishPaletteSwitch();
 
   void BeginUpdateOverlayTree(ScreenBase const & modelView);
   void UpdateOverlayTree(ScreenBase const & modelView, drape_ptr<RenderGroup> & renderGroup);
@@ -320,6 +333,24 @@ private:
   drape_ptr<gpu::ProgramManager> m_gpuProgramManager;
 
   std::array<RenderLayer, static_cast<size_t>(DepthLayer::LayersCount)> m_layers;
+  /// Colors of the drawn tiles, may differ from the current ones until the next UpdateAll() or FinishPaletteSwitch().
+  ScenePalette m_scenePalette;
+  dp::Color m_sceneBackground;
+
+  /// The map with the old colors is drawn until the tiles with the new ones are ready: neither an empty map nor
+  /// a mix of two palettes.
+  struct PaletteSwitch
+  {
+    struct TileBucket
+    {
+      dp::RenderState m_state;
+      drape_ptr<dp::RenderBucket> m_bucket;
+      TileKey m_tileKey;
+    };
+    std::vector<TileBucket> m_newBuckets;
+    base::Timer m_timer;
+  };
+  std::optional<PaletteSwitch> m_paletteSwitch;
 
   drape_ptr<gui::LayerRenderer> m_guiRenderer;
   gui::TWidgetsLayoutInfo m_lastWidgetsLayout;
@@ -335,6 +366,7 @@ private:
   drape_ptr<TransitSchemeRenderer> m_transitSchemeRenderer;
   drape_ptr<dp::Framebuffer> m_buildingsFramebuffer;
   drape_ptr<ScreenQuadRenderer> m_screenQuadRenderer;
+  drape_ptr<HorizonHazeRenderer> m_horizonHazeRenderer;
   drape_ptr<GpsTrackRenderer> m_gpsTrackRenderer;
   drape_ptr<DrapeApiRenderer> m_drapeApiRenderer;
 

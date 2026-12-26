@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Simulated GPS through the emulator console, one fix per second:
-#   gps.sh start <lat> <lon> | set <lat> <lon> | stop
+#   gps.sh start <lat> <lon> | set <lat> <lon> | stop | silence
+# stop only stops moving: the emulator repeats its last fix for ever. silence is a tunnel: no fix at all until start.
 # An optional third value in the "pos" file is the speed in knots (geo fix altitude satellites velocity).
 # The fix goes through the emulator's GPS like a real receiver. Maestro's setLocation is not used: each
 # call re-creates its mock providers, the app sees the location switched off and refuses to navigate
@@ -9,11 +10,19 @@ set -euo pipefail
 . "$(dirname "$0")/env.sh"
 STATE="${VOLT_GPS_STATE:-$HOME/voltnav-test/gps-${ANDROID_SERIAL:-default}}"
 mkdir -p "$STATE"
+provider() { # as the shell user, the one allowed to pretend, even when adb runs as root
+  local as=; [ "$(adb shell id -u | tr -d '\r')" != 0 ] || as="su shell"
+  adb shell $as cmd location providers "$@"
+}
 
 case "${1:-}" in
   start)
     echo "$2 $3" > "$STATE/pos"
     "$0" stop
+    if [ -f "$STATE/silent" ]; then
+      for p in gps network; do provider remove-test-provider "$p" || true; done
+      rm -f "$STATE/silent"
+    fi
     # A mock location app left allowed would keep overriding the emulator's GPS.
     adb shell appops set dev.mobile.maestro android:mock_location deny 2> /dev/null || true
     setsid nohup bash -c "
@@ -29,5 +38,15 @@ case "${1:-}" in
     [ -f "$STATE/pid" ] && kill "$(cat "$STATE/pid")" 2> /dev/null || true
     rm -f "$STATE/pid"
     ;;
-  *) sed -n '2,3p' "$0"; exit 2 ;;
+  silence)
+    "$0" stop
+    # A test provider takes the place of the real one, and says nothing.
+    adb shell appops set 2000 android:mock_location allow
+    for p in gps network; do
+      provider add-test-provider "$p"
+      provider set-test-provider-enabled "$p" true
+    done
+    touch "$STATE/silent"
+    ;;
+  *) sed -n '2,5p' "$0"; exit 2 ;;
 esac

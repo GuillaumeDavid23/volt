@@ -14,11 +14,13 @@ Vérifié le 15/12/2026.
 
 ## Choix
 
-**V1, hors ligne (fait).** `tools/volt/irve_pack.py` lit l'IRVE statique consolidée, regroupe les lignes par `id_station_itinerance` et écrit `android/app/src/main/assets/volt/irve_stations.pack` (TSV compressé en gzip, extension `.pack` car `aapt` décompresse et renomme les assets `.gz` ; une station par ligne, en-tête avec source, licence et date) : position (`consolidated_latitude/longitude`), puissance max (valeurs ≥ 1000 lues comme des watts), prises (C = CCS, T = Type 2, H = CHAdeMO), nombre de points, enseigne ou opérateur, `paiement_cb`, `tarification` tronquée à 80 caractères. Les stations « Accès réservé » et celles sans puissance ou sans prise connue sont écartées. Les lignes `consolidated_is_lon_lat_correct=false` sont gardées : sur un échantillon, leurs coordonnées sont bonnes (le drapeau porte sur la cohérence avec la commune).
+**V1, hors ligne (fait).** `tools/volt/irve_pack.py` lit l'IRVE statique consolidée, regroupe les lignes par `id_station_itinerance` et écrit `android/app/src/main/assets/volt/irve_stations.pack` (TSV compressé en gzip, extension `.pack` car `aapt` décompresse et renomme les assets `.gz` ; une station par ligne, en-tête avec source, licence et date) : position (`consolidated_latitude/longitude`), puissance max (valeurs ≥ 1000 lues comme des watts), prises (C = CCS, T = Type 2, H = CHAdeMO), nombre de points, enseigne ou opérateur, `paiement_cb`, `tarification` tronquée à 80 caractères. La commune vient de `consolidated_commune` ou, depuis que le fichier national ne publie plus cette colonne (constaté le 25/12/2026 : aucune des 44 812 stations du pack n'en avait), de `adresse_station` (`AddressTown.kt`, 39 349 stations) ; sans code postal lisible, elle reste vide. Les stations « Accès réservé » et celles sans puissance ou sans prise connue sont écartées. Les lignes `consolidated_is_lon_lat_correct=false` sont gardées : sur un échantillon, leurs coordonnées sont bonnes (le drapeau porte sur la cohérence avec la commune).
 
-Pack du 15/12/2026 : 182 932 points de charge, 44 484 stations retenues, dont 10 506 en CCS à 40 kW ou plus ; 1,1 Mo.
+Colonne 12, `horaires` : le texte de l'opérateur, vide si les points d'une même station se contredisent. `ChargerHours` (`libs/ev`) le lit au moment de l'utiliser. Il reconnaît 24/7, les plages par jour en anglais ou en français et les heures après minuit. Un texte illisible ou absent donne « inconnu », jamais « ouvert » ni « fermé ». Le planificateur écarte une borne déclarée fermée à l'heure du passage s'il existe un autre plan ; sinon il la garde et l'écran le dit. Les jours fériés sont ignorés : l'opérateur ne les décrit presque jamais.
 
-Mise à jour :
+Pack du 25/12/2026 : 184 649 points de charge, 44 812 stations retenues ; environ 82 % déclarées 24/7, 18 % avec une autre écriture, 39 sans horaires ; 1,2 Mo.
+
+Mise à jour (si la première adresse est refusée, `https://proxy.transport.data.gouv.fr/resource/consolidation-transport-irve-statique` donne le même fichier) :
 
 ```bash
 curl -L -o irve.csv https://transport.data.gouv.fr/resources/84013/download

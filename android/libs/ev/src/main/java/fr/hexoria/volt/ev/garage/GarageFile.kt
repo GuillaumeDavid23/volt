@@ -14,9 +14,9 @@ import fr.hexoria.volt.ev.range.CalibrationSample
 import fr.hexoria.volt.ev.range.FuelSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.range.LearnedFuel
-import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.VehicleSize
 import fr.hexoria.volt.ev.routing.VehicleSizeFile
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.io.File
 
 /**
@@ -50,7 +50,7 @@ object GarageFile {
         Garage().put(GarageVehicle.fromProfile(profile).copy(size = size))
 
     fun parse(json: String): Garage {
-        val root = runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return Garage()
+        val root = runCatching { MiniJson.parseDoubles(json) }.getOrNull() as? Map<*, *> ?: return Garage()
         if ((root["version"] as? Double)?.toInt() != VERSION) return Garage()
         val vehicles = (root["vehicles"] as? List<*>).orEmpty().mapNotNull { v ->
             (v as? Map<*, *>)?.let { runCatching { vehicle(it) }.getOrNull() }

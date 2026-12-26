@@ -221,7 +221,7 @@ struct ALIGNMENT DebugRectProgramParams
 {
   glsl::vec4 m_color;
 
-  BIND_PROGRAMS(DebugRectProgramParams, Program::DebugRect)
+  BIND_PROGRAMS(DebugRectProgramParams, Program::DebugRect, Program::HorizonHaze)
 };
 
 struct ALIGNMENT ScreenQuadProgramParams

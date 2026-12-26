@@ -13,6 +13,7 @@
   android:paddingStart="@dimen/volt_space_l"
   android:paddingTop="@dimen/volt_space_s"
   android:paddingEnd="@dimen/volt_space_s"
+  android:paddingBottom="@dimen/volt_space_s"
   android:visibility="gone"
   tools:visibility="visible">
 
@@ -38,5 +39,6 @@
   <fr.hexoria.volt.app.ui.VoltFlowRow
     android:id="@+id/volt_nav_question_buttons"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content" />
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs" />
 </LinearLayout>

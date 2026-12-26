@@ -2,15 +2,17 @@
 <!-- Alpha 4.5 (A3 hybride) : préparation, comparaison, chronologie et recharge. -->
 <resources>
   <!-- Préparation -->
-  <string name="volt_prep_km_arrival">%1$d km · arr. %2$s</string>
-  <string name="volt_prep_compare">Comparer · %1$d</string>
+  <string name="volt_prep_km_arrival">%1$s km · arr. %2$s</string>
   <string name="volt_prep_charge_time">%1$s de charge</string>
   <string name="volt_prep_departure">départ</string>
+  <string name="volt_prep_departure_origin">départ %1$s</string>
   <string name="volt_prep_arrival">arrivée</string>
   <string name="volt_prep_first_charge">Première recharge · %1$s</string>
   <string name="volt_prep_soc_range">%1$d → %2$d %%</string>
   <string name="volt_prep_direct">%1$d %% → %2$d %% à l\'arrivée</string>
   <string name="volt_prep_open">Détails</string>
+  <string name="volt_prep_add_stop">Ajouter un arrêt</string>
+  <string name="volt_prep_save">Enregistrer ce trajet</string>
   <string name="volt_prep_direct_none">Aucune recharge nécessaire</string>
   <string name="volt_prep_timeline_link">Voir la chronologie complète</string>
   <!-- Comparaison -->

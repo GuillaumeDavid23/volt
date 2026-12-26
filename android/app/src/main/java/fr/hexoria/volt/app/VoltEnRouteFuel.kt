@@ -10,6 +10,7 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.app.voice.spokenContext
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.announce.AnnouncementUrgency
 import fr.hexoria.volt.ev.announce.DriverAnnouncement
@@ -28,7 +29,8 @@ import java.util.concurrent.Executors
 /**
  * Alpha 6: a refuel proposed while driving, the fuel side of [VoltEnRouteCharge]. [RefuelWatch] says when,
  * [RefuelAdvisor] where; asked once through [DriverQuestions] (phone banner, Android Auto). Silent without a known
- * fuel level or a prices file: nothing is made up. Main thread only, except the search.
+ * fuel level; without a prices file only a real risk of running dry is said, without a station:
+ * nothing is made up. Main thread only, except the search.
  */
 object VoltEnRouteFuel {
     private class Search(val remainingKm: Double, val proposal: FuelProposal, val lastStationKm: Double?)
@@ -152,8 +154,11 @@ object VoltEnRouteFuel {
         val lastStation = found?.lastStationKm?.minus(driven)?.takeIf { it > 0 }
         val verdict = watch.update(job.now, lastStation, chosenKm)
         val proposal = found?.proposal?.after(driven, watch.need, job.now.rangeKm)
-        // Without any station, only a real risk is worth a word.
-        val useful = proposal?.takeIf { it.choice != null || watch.need == FuelNeed.BREAKDOWN }
+        val useful = if (found == null && VoltFuelPrices.missing) {
+            FuelProposal.withoutStations(watch.need, job.now.rangeKm)
+        } else {
+            proposal?.worthSaying()
+        }
         if (verdict == RefuelWatch.Verdict.PROPOSE && useful != null) propose(context, useful, now) else withdraw()
         val stale = now - searchedAtMs > if (proposal?.choice == null) SEARCH_AGAIN_MS else REFRESH_MS
         // The need became urgent: the easiest station counts now, not the cheapest.
@@ -183,7 +188,7 @@ object VoltEnRouteFuel {
             } else {
                 AnnouncementUrgency.SECONDARY
             }
-            val text = VoltQuestionText.spoken(context, proposal)
+            val text = VoltQuestionText.spoken(spokenContext(context), proposal)
             voice.set(DriverAnnouncement(VOICE_ID, text, urgency, VOICE_VALIDITY_MS), now)
         }
     }
@@ -209,6 +214,7 @@ object VoltEnRouteFuel {
         val startedFor = generation
         val excluded = failed.toSet()
         val request = job.request.copy(need = watch.need)
+        val keep = search?.proposal?.choice?.stop?.id ?: VoltFuelPlan.firstStation()
         worker.execute {
             val found = runCatching {
                 val from = VoltFuelSearch(
@@ -223,9 +229,10 @@ object VoltEnRouteFuel {
                     pick = { all ->
                         val stops = all.filter { it.id !in excluded }
                         // The reserve is kept when a station allows it.
-                        val calm = job.now.toReserveKm?.let { RefuelAdvisor.choose(stops, request.copy(rangeKm = it)) }
+                        val calm = job.now.toReserveKm
+                            ?.let { RefuelAdvisor.choose(stops, request.copy(rangeKm = it), keep) }
                             ?.takeIf { request.need != FuelNeed.BREAKDOWN }
-                        val choice = calm ?: RefuelAdvisor.choose(stops, request)
+                        val choice = calm ?: RefuelAdvisor.choose(stops, request, keep)
                         Search(
                             job.now.remainingKm,
                             FuelProposal(request.need, choice, request.rangeKm),

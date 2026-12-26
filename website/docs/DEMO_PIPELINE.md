@@ -37,7 +37,7 @@ moteur, puis arrondir et alléger ce qu'il répond (sous-ensembles des points d'
   | Vacances | Royan | centre-ville | 45,6240 ; −1,0290 |
   | Vacances | Annecy | centre-ville, hôtel de ville | 45,8992 ; 6,1294 |
 
-  Aucune trace réelle, rien de la télémétrie. Le jeu **interne** `trips.internal.json` (Boufflers → Hesdin, Amiens,
+  Aucune trace réelle, rien de la télémétrie. Le jeu **interne** `trips.internal.json` (départ rural → Hesdin, Amiens,
   Royan : cas de référence des campagnes) reste dans le pipeline pour les tests de non-régression ; `run.sh` l'écrit
   dans `WORK/out-internal` et refuse de l'écrire dans `src/data/demo` : il n'est jamais publié.
 - **Variantes** : « autoroutes autorisées » = options de routage vides ; « éviter les autoroutes » =
@@ -178,7 +178,7 @@ Puis :
 
 ```bash
 website/tools/demo-pipeline/run.sh /home/user/engine WORK            # jeu public → website/src/data/demo/
-website/tools/demo-pipeline/run.sh /home/user/engine WORK internal   # jeu interne Boufflers → WORK/out-internal/
+website/tools/demo-pipeline/run.sh /home/user/engine WORK internal   # jeu interne « départ rural » → WORK/out-internal/
 ```
 
 Relance du 18/12 au soir avec `be8d2328` : les 194 itinéraires déjà en cache (routeur inchangé) plus 40 nouveaux
@@ -297,6 +297,6 @@ Contrôle de vraisemblance :
 | `website/tools/demo-pipeline/assemble.py`, `basemap.py`, `check.py` | mise en forme et contrôles |
 | `website/tools/demo-pipeline/stop_towns.py` | commune de chaque borne retenue (geo.api.gouv.fr, cache dans `WORK`) |
 | `website/tools/demo-pipeline/trips.public.json` | jeu public : départ (gare d'Amiens), catégories, destinations, variantes, niveaux, fonds de carte |
-| `website/tools/demo-pipeline/trips.internal.json` | jeu interne Boufflers (non-régression, jamais publié) |
+| `website/tools/demo-pipeline/trips.internal.json` | jeu interne « départ rural » (non-régression, jamais publié) |
 | `website/tools/demo-pipeline/run.sh` | enchaînement complet (`public` par défaut, `internal`) |
 | `website/src/data/demo/demo.json`, `basemap-{somme,nord,france}.json` | données publiées |

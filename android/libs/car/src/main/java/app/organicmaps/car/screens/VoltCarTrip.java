@@ -111,7 +111,7 @@ final class VoltCarTrip
   }
 
   /// Step line words for Android Auto; the order is NavDisplay's.
-  private static final class StepLabels implements NavDisplay.StepLabels
+  static final class StepLabels implements NavDisplay.StepLabels
   {
     @NonNull
     private final Context mContext;

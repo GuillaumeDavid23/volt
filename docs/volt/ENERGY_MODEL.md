@@ -81,7 +81,7 @@ Pour un tronçon de longueur L, vitesse v (routeur), dénivelé Δh, durée t = 
 - si W < 0 : batterie = W × η_r × d(T_batt) (η_r = 0,70, d = 1 − 2 %/°C sous 10 °C, ≥ 0,5), plafonné à P_regen_max × d × t ;
 - ralentissements (le routeur ne donne pas les carrefours) selon la vitesse : nombre par km et vitesses haute/basse relatives à la moyenne (ville < 35 km/h : 2/km de 1,4 v à l'arrêt ; village < 55 : 1/km de 1,3 v à 0,3 v ; route < 75 : 0,4/km de 1,2 v à 0,5 v ; voie rapide < 95 : 0,15/km de 1,15 v à 0,5 v ; autoroute : 0,05/km de 1,1 v à 0,7 v). Énergie cinétique ½·1,05·m·(v_h² − v_b²) / η, dont 75 % du freinage récupéré à η_r ;
 - auxiliaires : (0,25 kW + clim) × t ; chauffage sous 16 °C = min(P_max, 0,08 kW/°C × (21 − T)) / COP ; climatisation au-dessus de 24 °C = 0,12 kW/°C ; COP = 1 (résistif) ou 2,0 + 0,07·T borné à [1,3 ; 3] (pompe à chaleur) ; chauffage **inconnu** (2.1, e-208 : pompe à chaleur en option selon la finition) = moyenne des deux consommations électriques, COP = 2 / (1 + 1/COP_pac) ;
-- mise en température de l'habitacle au départ (premier tronçon d'un trajet, voiture garée) : 0,025 kWh/°C × (21 − T) / COP ;
+- mise en température de l'habitacle au départ (premier tronçon d'un trajet, voiture garée) : 0,025 kWh/°C × (21 − T) / COP ; en guidage, ce qui en reste est compté sur les 10 premières minutes (ordre de grandeur), pour que l'arrivée parte du chiffre de la préparation ;
 - température batterie inconnue : air + 5 °C (la température D877 n'est pas validée).
 
 ### 3.2 Contributions (`EnergyContributions`, Wh)

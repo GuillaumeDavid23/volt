@@ -12,6 +12,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.app.voice.spokenContext
 import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.ArrivalEstimate
 import fr.hexoria.volt.ev.PlannerPreferences
@@ -84,6 +85,12 @@ object VoltEnRouteCharge {
     /** Level at the destination planned with the stops added while driving; null without any. */
     var plannedArrivalPercent: Double? = null
         private set
+
+    /** The rest of the trip was worked out again after a charge: [arrivalPercent] with the stops then on the route. */
+    @MainThread
+    internal fun afterCharge(arrivalPercent: Double) {
+        if (RoutingController.get().isNavigating) plannedArrivalPercent = arrivalPercent
+    }
 
     @MainThread
     @JvmStatic
@@ -251,7 +258,7 @@ object VoltEnRouteCharge {
             } else {
                 AnnouncementUrgency.SECONDARY
             }
-            val text = VoltQuestionText.spoken(context, proposal)
+            val text = VoltQuestionText.spoken(spokenContext(context), proposal)
             voice.set(DriverAnnouncement(VOICE_ID, text, urgency, VOICE_VALIDITY_MS), now)
         }
     }

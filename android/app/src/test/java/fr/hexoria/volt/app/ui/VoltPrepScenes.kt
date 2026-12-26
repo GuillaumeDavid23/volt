@@ -32,17 +32,82 @@ object VoltPrepScenes {
         "72b-prep-compare-cards" to { a ->
             sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true, scrollToRoutes = true)
         },
+        "72c-prep-three-routes" to { a ->
+            sheet(a, VoltTripSamples.threeRoutesInput(), expanded = true, scrollToRoutes = true)
+        },
         "73-prep-searching" to { a -> sheet(a, VoltTripSamples.searchingInput(), expanded = false) },
+        "74b-prep-recharge-facultative" to { a ->
+            sheet(a, VoltTripSamples.hesdinInput(kept = true), expanded = false)
+        },
         "74-prep-hesdin-topup" to { a -> sheet(a, VoltTripSamples.hesdinInput(), expanded = true) },
+        "76-prep-other-routes-coming" to { a ->
+            sheet(a, VoltTripSamples.hesdinInput().copy(alone = R.string.volt_drive_routes_searching), expanded = true)
+        },
+        "76b-prep-three-folded" to { a -> sheet(a, VoltTripSamples.threeRoutesInput(), expanded = false) },
+        "76c-prep-no-other" to { a ->
+            val alone = R.string.volt_drive_routes_none_options
+            sheet(a, VoltTripSamples.amiensInput().copy(alone = alone), expanded = false)
+        },
+        "75-prep-petrol-routes" to { a -> petrol(a) },
+        "75b-prep-no-vehicle" to ::noVehicle,
+        "77-prep-closure-avoided" to { a ->
+            sheet(a, VoltTripSamples.hesdinInput(), expanded = true, closure = true)
+        },
+        "77b-prep-petrol-closure-avoided" to { a -> petrol(a, closure = true) },
     )
 
-    @Suppress("LongMethod")
+    /** The panel of a petrol car opened on its routes. */
+    private fun petrol(a: AppCompatActivity, closure: Boolean = false): Bitmap {
+        val root = FrameLayout(a).apply { setBackgroundResource(R.drawable.bg_volt_sheet) }
+        val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false)
+        root.addView(panel)
+        a.setContentView(root)
+        panel.findViewById<TextView>(R.id.time).text = "1 h 36 · 118 km"
+        val row = panel.findViewById<View>(R.id.volt_route_cost).apply { isVisible = true }
+        row.findViewById<TextView>(R.id.volt_route_cost_text).text = "≈ 11,80 € de carburant · sans péage"
+        row.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
+        VoltRouteCost.bindRoutes(row, VoltTripSamples.driveRoutes())
+        if (closure) showClosure(panel)
+        return VoltScreenshots.capture(a.window.decorView)
+    }
+
+    /** The top of the planning sheet without a vehicle in the garage. */
+    private fun noVehicle(a: AppCompatActivity): Bitmap {
+        val root = FrameLayout(a).apply { setBackgroundColor(MAP_LIGHT) }
+        val planning = LayoutInflater.from(a).inflate(R.layout.routing_bottom_sheet, root, false)
+        root.addView(planning)
+        val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }
+        val bar = planning.findViewById<View>(R.id.routing_bottom_buttons).apply { isVisible = true }
+        val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false) as ViewGroup
+        panel.findViewById<TextView>(R.id.time).text = "1 h 36 · 118 km"
+        val list = planning.findViewById<RecyclerView>(R.id.manage_route_list)
+        list.layoutManager = LinearLayoutManager(a)
+        list.adapter = ChartHeaderAdapter(panel)
+        val row = panel.findViewById<View>(R.id.volt_route_cost).apply { isVisible = true }
+        VoltRouteCost.bindRoutes(row, VoltTripSamples.driveRoutes())
+        a.setContentView(root)
+        val behavior = BottomSheetBehavior.from(sheet)
+        VoltCompactPanel(sheet, panel, bar, behavior) { it.getString(R.string.volt_trip_destination, "Abbeville") }
+            .update()
+        behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        VoltScreenshots.capture(a.window.decorView)
+        return VoltScreenshots.capture(a.window.decorView)
+    }
+
+    /** As VoltRouteClosures, which needs the engine; the road and the time are made up. */
+    private fun showClosure(panel: View) = panel.findViewById<TextView>(R.id.volt_route_closure).run {
+        text = context.getString(R.string.volt_traffic_route_avoids_closure, "N22, Bison Futé, 22:40")
+        isVisible = true
+    }
+
+    @Suppress("LongMethod", "LongParameterList")
     private fun sheet(
         a: AppCompatActivity,
         input: VoltTripSheetView.Input,
         expanded: Boolean,
         openFirst: Boolean = false,
         scrollToRoutes: Boolean = false,
+        closure: Boolean = false,
     ): Bitmap {
         val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
@@ -52,6 +117,8 @@ object VoltPrepScenes {
         root.addView(buttons)
         // The home bar is hidden while a route is planned.
         buttons.findViewById<View>(R.id.map_buttons_bottom)?.isVisible = false
+        // Only there while a track is recorded.
+        buttons.findViewById<View>(R.id.track_recording_status)?.isVisible = false
         val planning = inflater.inflate(R.layout.routing_bottom_sheet, root, false)
         root.addView(planning)
         val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }
@@ -61,8 +128,9 @@ object VoltPrepScenes {
         list.layoutManager = LinearLayoutManager(a)
         list.adapter = ChartHeaderAdapter(panel)
         fill(planning, panel, input, openFirst)
+        if (closure) showClosure(panel)
         val behavior = BottomSheetBehavior.from(sheet)
-        val controls = VoltCompactPanel(sheet, panel, bar, behavior)
+        val controls = VoltCompactPanel(sheet, panel, bar, behavior) { null }
         a.setContentView(root)
         controls.update()
         VoltScreenshots.capture(a.window.decorView)
@@ -74,15 +142,22 @@ object VoltPrepScenes {
         controls.update()
         behavior.peekHeight = controls.peekHeight(screenH)!!
         VoltScreenshots.capture(a.window.decorView)
+        // There since the route was built, before the panel was opened.
+        fr.hexoria.volt.app.VoltNavButtons.wholeTrip(a.window.decorView, ready = input.sheet != null)
+        VoltScreenshots.capture(a.window.decorView)
         val height = screenH - sheet.top
         val side = sheet.width < root.width
         if (!side) {
             buttons.findViewById<View>(R.id.map_buttons_inner_right)?.let {
                 val t = (screenH - height) - it.bottom
                 it.translationY = if (t < 0) t.toFloat() else 0f
+                // As MapButtonsController.updateButtonsVisibility.
+                val margin = (it.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+                it.findViewById<View>(R.id.zoom_buttons_container).run { isVisible = top + minOf(t, 0) >= -margin }
             }
         }
         fr.hexoria.volt.app.VoltNavButtons.besidePlanningSheet(a.window.decorView, planning = true)
+        fr.hexoria.volt.app.VoltNavButtons.wholeTrip(a.window.decorView, ready = input.sheet != null)
         if (scrollToRoutes) {
             // The route cards (« Compare · 3 » opens the sheet there): the list from its title on.
             val title = panel.findViewById<View>(R.id.volt_trip_alternatives_title)

@@ -129,6 +129,10 @@ class BleObdTransport(
         val g = device.connectGatt(context, false, session.callback, BluetoothDevice.TRANSPORT_LE)
             ?: throw IOException("connectGatt refused")
         session.gatt = g
+        if (this.session !== session) { // closed meanwhile, before it could release this connection
+            release(g)
+            throw IOException("Closed while connecting")
+        }
         try {
             val c = await<Event.Connection>(session, CONNECT_TIMEOUT_MS) ?: throw IOException("BLE connection timeout")
             if (!c.connected) throw IOException("BLE connection failed, status ${c.status}")
@@ -230,7 +234,8 @@ class BleObdTransport(
             if (left <= 0) throw ObdTimeoutException("No ELM327 prompt after $command")
             val packet = session.incoming.poll(left, TimeUnit.NANOSECONDS) ?: continue
             if (packet === LINK_DOWN) throw IOException("BLE link lost")
-            val text = String(packet, Charsets.US_ASCII)
+            // The ELM327 may insert null bytes, to be ignored (data sheet).
+            val text = String(packet, Charsets.US_ASCII).replace("\u0000", "")
             val prompt = text.indexOf('>')
             if (prompt >= 0) {
                 out.append(text, 0, prompt)
@@ -304,9 +309,15 @@ class BleObdTransport(
         channel = null
         writeChar = null
         s.connected = false
+        // Wakes whoever still waits on this session: a reader, or open() in another thread.
+        s.incoming.offer(LINK_DOWN)
+        s.events.offer(Event.Connection(false, BluetoothGatt.GATT_SUCCESS))
         val g = s.gatt ?: return
         s.gatt = null
-        s.incoming.offer(LINK_DOWN) // wakes a reader still waiting on this session
+        release(g)
+    }
+
+    private fun release(g: BluetoothGatt) {
         // SecurityException included: closing must never throw, even after the permission was revoked.
         runCatching { g.disconnect() }
         runCatching { g.close() }

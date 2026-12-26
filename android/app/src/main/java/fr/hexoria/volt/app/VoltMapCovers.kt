@@ -1,5 +1,7 @@
 package fr.hexoria.volt.app
 
+import android.app.Activity
+import android.content.ContextWrapper
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
@@ -8,6 +10,7 @@ import android.view.ViewTreeObserver
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import fr.hexoria.volt.app.ui.VoltMapAttributionView
 
 /**
  * Tells the map engine which parts of the map are under the attribution and the map buttons, so that no name and no
@@ -43,8 +46,13 @@ object VoltMapCovers {
         val gone = follower?.takeIf { it.credit === credit } ?: return
         gone.stop()
         follower = null
-        send(emptyList())
+        // Created again at once, at a day or night change for example: names would come under the buttons meanwhile.
+        if (!isChanging(credit)) send(emptyList())
     }
+
+    private fun isChanging(view: View): Boolean =
+        generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
+            .firstNotNullOfOrNull { it as? Activity }?.isChangingConfigurations == true
 
     /** In pixels of the map; none before the map is laid out. */
     internal fun of(root: View): List<Rect> {
@@ -78,6 +86,7 @@ object VoltMapCovers {
         }
 
         override fun onPreDraw(): Boolean {
+            (credit as? VoltMapAttributionView)?.settle()
             val covers = of(credit.rootView)
             if (covers != seen) {
                 seen = covers

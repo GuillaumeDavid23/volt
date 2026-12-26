@@ -13,7 +13,6 @@ import app.organicmaps.MwmActivity
 import app.organicmaps.R
 import fr.hexoria.volt.app.VoltMapArea
 import fr.hexoria.volt.app.VoltMapCovers
-import kotlin.math.min
 
 /**
  * Map data attribution kept on the map (ODbL): "© OpenStreetMap · Organic Maps".
@@ -36,6 +35,7 @@ constructor(context: Context, attrs: AttributeSet? = null) :
     private val full: CharSequence = context.getString(R.string.volt_fincarto_map_attribution)
     private val short: CharSequence = context.getString(R.string.volt_a451_map_attribution_short)
     private val minSizePx: Float = resources.getDimension(R.dimen.volt_a451_attribution_min_text)
+    private var dialog: View? = null
 
     init {
         val array = context.obtainStyledAttributes(attrs, R.styleable.VoltMapAttributionView)
@@ -77,12 +77,37 @@ constructor(context: Context, attrs: AttributeSet? = null) :
 
     /** Whole above [sheet], which another window shows over the map, or back in place with null. */
     fun keepAbove(sheet: View?) {
-        val place = onScreen(this).apply { offset(0, -translationY.toInt()) }
-        val over = sheet?.let { onScreen(it) }?.takeIf { it.left < place.right && it.right > place.left }
-        val shift = over?.let { min(0, it.top - place.bottom) } ?: 0
-        // A sheet as tall as the screen leaves no map to credit.
-        translationY = if (place.top + shift >= 0) shift.toFloat() else 0f
+        dialog = sheet
+        settle()
     }
+
+    /**
+     * Whole above or beside the panel that covers its place: the panels slide over the map and its buttons. Called
+     * before each drawing of the map screen.
+     */
+    fun settle() {
+        val place = onScreen(this).apply { offset(-translationX.toInt(), -translationY.toInt()) }
+        val panels = PANELS.mapNotNull(::boxOf) + listOfNotNull(dialog?.let(::onScreen))
+        val panel = panels.filter { Rect.intersects(it, place) }.minByOrNull { it.top }
+        val (x, y) = panel?.let { shift(place, it) } ?: (0 to 0)
+        if (translationX != x.toFloat()) translationX = x.toFloat()
+        if (translationY != y.toFloat()) translationY = y.toFloat()
+    }
+
+    private fun shift(place: Rect, panel: Rect): Pair<Int, Int> {
+        // A side panel, in landscape.
+        val beside = panel.right - place.left
+        val end = boxOf(R.id.map_buttons_inner_right)?.left ?: onScreen(rootView).right
+        if (place.right + beside <= end) return beside to 0
+        val up = panel.top - place.bottom
+        // A panel as tall as the screen leaves no map to credit.
+        if (place.top + up < onScreen(rootView).top) return 0 to 0
+        val moved = Rect(place).apply { offset(0, up) }
+        val layers = boxOf(R.id.layers_button)?.takeIf { Rect.intersects(it, moved) } ?: return 0 to up
+        return layers.right - place.left to up
+    }
+
+    private fun boxOf(id: Int): Rect? = rootView.findViewById<View>(id)?.takeIf { it.isShown }?.let(::onScreen)
 
     private fun onScreen(view: View): Rect {
         val xy = IntArray(2)
@@ -115,5 +140,8 @@ constructor(context: Context, attrs: AttributeSet? = null) :
     private companion object {
         const val FIT_MARGIN = 0.98f
         const val MAX_FONT_SCALE = 1.3f
+
+        /** The panels of the map screen that slide over the map buttons. */
+        val PANELS = listOf(R.id.routing_sheet_frame, R.id.placepage, R.id.search_page_container)
     }
 }

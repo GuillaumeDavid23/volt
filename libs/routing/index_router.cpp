@@ -563,9 +563,12 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         m_activePenalized.reset();
       }
     }
-    else
+    else if (m_pendingAlternatives)
     {
+      // Given up for the guidance: the same trip planned again looks for them again.
       m_pendingAlternatives.reset();
+      if (m_trip)
+        m_trip->m_searched = false;
     }
     if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions() || m_previousNavigationProfile != profile ||
         m_previousAvoidAreas != avoidAreas || m_previousAvoidMinorRoads != avoidMinorRoads)
@@ -663,14 +666,23 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
       bool const ok = code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings;
       bool const car = m_vehicleType == VehicleType::Car;
-      // Car: a new trip without stops gets its variants; the same trip keeps them (and the ones being computed).
-      if (needAlternatives && ok && !delegate.IsCancelled() && (!car || (newTrip && !withStops)))
+      // Car: a trip gets its variants from its first direct route found, and keeps them (and the ones being computed).
+      // Not from its first request: that one may have been cancelled by the next, have failed or go through stops.
+      if (needAlternatives && ok && !delegate.IsCancelled() && (!car || (!m_trip->m_searched && !withStops)))
       {
+        if (car)
+          m_trip->m_searched = true;
         m_variants.clear();
         m_activeVariant = 0;
         m_variants.push_back({m_activeStrategy, m_activeAvoidTolls, nullptr, nullptr, m_activePenalized});
-        AlternativesRequest request{checkpoints,     startDirection, *m_requestRoutingOptions, profile, avoidMinorRoads,
-                                    userAvoidsTolls, route,          result.m_routesId};
+        AlternativesRequest request{checkpoints,
+                                    startDirection,
+                                    *m_requestRoutingOptions,
+                                    profile,
+                                    avoidMinorRoads,
+                                    userAvoidsTolls,
+                                    route,
+                                    car ? m_trip->m_id : result.m_routesId};
         if (m_deferAlternatives && car)
           m_pendingAlternatives = std::move(request);
         else

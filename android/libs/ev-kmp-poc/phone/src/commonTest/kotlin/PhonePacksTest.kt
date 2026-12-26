@@ -145,12 +145,12 @@ class PhonePacksTest {
     fun the_packs_of_the_maps_on_the_phone_come_and_only_them() {
         publishAll()
         val packs = packs()
-        assertEquals(SearchPart.CHECKING, packs.state.search(SOMME))
+        assertEquals(PhoneSearchPart.CHECKING, packs.state.search(SOMME))
         packs.keepUpToDate()
         assertNull(packs.state.problem)
         assertFalse(packs.state.isRunning)
         assertEquals(somme, names())
-        assertEquals(SearchPart.READY, packs.state.search(SOMME))
+        assertEquals(PhoneSearchPart.READY, packs.state.search(SOMME))
         assertEquals(listOf("Somme", "Somme", "Somme"), packs.state.packs.map { it.name })
         assertEquals(1, packs.state.packs.count { it.isOsmLayer })
         assertEquals(listOf(true, true), host.reloads)
@@ -177,7 +177,7 @@ class PhonePacksTest {
         val packs = packs()
         packs.bring(listOf(AISNE), onMobile = false)
         assertTrue("places-FR-02.sqlite" in names())
-        assertEquals(SearchPart.READY, packs.state.together(listOf(SOMME, AISNE)))
+        assertEquals(PhoneSearchPart.READY, packs.state.together(listOf(SOMME, AISNE)))
     }
 
     @Test
@@ -214,7 +214,7 @@ class PhonePacksTest {
         val packs = packs()
         packs.keepUpToDate()
         assertEquals(PhonePackProblem.FAILED, packs.state.problem)
-        assertEquals(SearchPart.UNREACHABLE, packs.state.search(SOMME))
+        assertEquals(PhoneSearchPart.UNREACHABLE, packs.state.search(SOMME))
         host.signed = true
         host.served["FR.json"] = host.served.getValue("FR.json") + 32
         packs.keepUpToDate()
@@ -254,7 +254,7 @@ class PhonePacksTest {
         host.metered = true
         val packs = packs()
         packs.keepUpToDate()
-        assertEquals(SearchPart.WAITING_WIFI, packs.state.search(SOMME))
+        assertEquals(PhoneSearchPart.WAITING_WIFI, packs.state.search(SOMME))
         assertTrue(packs.isWaiting)
         assertEquals(emptyList(), names())
         packs.downloadNow()
@@ -262,10 +262,10 @@ class PhonePacksTest {
         // Accepted for that download, not for the next ones.
         maps += AISNE
         packs.keepUpToDate()
-        assertEquals(SearchPart.WAITING_WIFI, packs.state.search(AISNE))
+        assertEquals(PhoneSearchPart.WAITING_WIFI, packs.state.search(AISNE))
         packs.isWifiOnly = false
         packs.keepUpToDate()
-        assertEquals(SearchPart.READY, packs.state.search(AISNE))
+        assertEquals(PhoneSearchPart.READY, packs.state.search(AISNE))
     }
 
     @Test
@@ -274,7 +274,7 @@ class PhonePacksTest {
         host.free = 1000
         val packs = packs()
         packs.keepUpToDate()
-        assertEquals(SearchPart.NO_SPACE, packs.state.search(SOMME))
+        assertEquals(PhoneSearchPart.NO_SPACE, packs.state.search(SOMME))
         assertNull(packs.state.problem)
     }
 
@@ -284,7 +284,7 @@ class PhonePacksTest {
         val packs = packs()
         packs.keepUpToDate()
         assertEquals(PhonePackProblem.DENIED, packs.state.problem)
-        assertEquals(SearchPart.DENIED, packs.state.search(SOMME))
+        assertEquals(PhoneSearchPart.DENIED, packs.state.search(SOMME))
     }
 
     @Test
@@ -337,8 +337,8 @@ class PhonePacksTest {
         val first = host.works!!
         host.works = null
         first.forEach { it() }
-        assertEquals(SearchPart.READY, packs.state.search(AISNE))
-        assertEquals(SearchPart.READY, packs.state.search(SOMME))
+        assertEquals(PhoneSearchPart.READY, packs.state.search(AISNE))
+        assertEquals(PhoneSearchPart.READY, packs.state.search(SOMME))
     }
 
     @Test
@@ -355,5 +355,10 @@ class PhonePacksTest {
         assertEquals(emptyList(), names())
         packs.downloadNow()
         assertEquals(somme, names())
+    }
+
+    @Test
+    fun `Swift gets every state of the search`() {
+        assertEquals(SearchPart.entries.map { it.name }, PhoneSearchPart.entries.map { it.name })
     }
 }

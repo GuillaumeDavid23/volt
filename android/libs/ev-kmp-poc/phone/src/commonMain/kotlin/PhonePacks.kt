@@ -89,6 +89,21 @@ class PhonePack internal constructor(
 
 enum class PhonePackProblem { DENIED, NO_NETWORK, FAILED }
 
+/** [SearchPart], whose companion would show Swift the entries of the catalog, and `requires` is a word of C++. */
+enum class PhoneSearchPart {
+    CHECKING,
+    DOWNLOADING,
+    READY,
+    PARTIAL,
+    NONE,
+    AVAILABLE,
+    WAITING_WIFI,
+    NO_SPACE,
+    DENIED,
+    NEEDS_UPDATE,
+    UNREACHABLE,
+}
+
 /** Where the packs stand: one snapshot, whole. */
 class PhonePackState internal constructor(
     val isRunning: Boolean = false,
@@ -119,7 +134,9 @@ class PhonePackState internal constructor(
     )
 
     /** The detailed search of one region with its map: VoltOfflineDownload.search of Android. */
-    fun search(region: String): SearchPart {
+    fun search(region: String) = PhoneSearchPart.valueOf(part(region).name)
+
+    private fun part(region: String): SearchPart {
         val planned = region in regions
         val part = if (planned) {
             SearchPart.ofRegion(actions, region, packs.map { it.id }.toSet(), isRunning)
@@ -136,7 +153,7 @@ class PhonePackState internal constructor(
     }
 
     /** Of several regions at once. */
-    fun together(regions: List<String>): SearchPart = SearchPart.together(regions.map(::search))
+    fun together(regions: List<String>) = PhoneSearchPart.valueOf(SearchPart.together(regions.map(::part)).name)
 
     /** Bytes to download for the search of [regions]; -1 while the server has not told what it has for them. */
     fun missingBytes(regions: List<String>): Long =

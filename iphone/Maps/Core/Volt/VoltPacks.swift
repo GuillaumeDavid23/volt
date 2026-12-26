@@ -129,7 +129,7 @@ final class VoltPacks: NSObject, ObservableObject {
     case .checking, .unreachable: nil
     case .downloading: VoltString("volt_offline_region_downloading")
     case .ready: VoltString("volt_offline_region_ready")
-    case .partial, EvSearchPart.none: VoltString("volt_offline_region_none")
+    case .partial, PhoneSearchPart.none: VoltString("volt_offline_region_none")
     case .waitingWifi: VoltString("volt_offline_region_wifi")
     case .noSpace: VoltString("volt_offline_region_space")
     case .denied: VoltString("volt_offline_region_denied")
@@ -139,7 +139,7 @@ final class VoltPacks: NSObject, ObservableObject {
   }
 
   /// Of the maps on the phone and on their way.
-  var part: EvSearchPart { state.together(regions: Array(followed)) }
+  var part: PhoneSearchPart { state.together(regions: Array(followed)) }
 
   var hasMaps: Bool { !followed.isEmpty }
 
@@ -150,7 +150,7 @@ final class VoltPacks: NSObject, ObservableObject {
     case .ready: VoltString("volt_offline_search_ready")
     case .partial:
       VoltString("volt_offline_search_partial", Self.names(state.withoutSearch(regions: Array(followed)) ?? []))
-    case EvSearchPart.none: VoltString("volt_offline_search_none")
+    case PhoneSearchPart.none: VoltString("volt_offline_search_none")
     case .waitingWifi: VoltString("volt_offline_search_wifi")
     case .noSpace: VoltString("volt_offline_search_space")
     case .denied: VoltString("volt_offline_search_denied")

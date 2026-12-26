@@ -585,6 +585,7 @@ void Processor::Search(SearchParams params)
   /// @DebugNote
   // Comment this line to run search in a debugger.
   SetDeadline(std::chrono::steady_clock::now() + params.m_timeout);
+  auto const timeout = params.m_timeout;
 
   if (params.m_onStarted)
     params.m_onStarted();
@@ -648,6 +649,9 @@ void Processor::Search(SearchParams params)
       }
     });
     m_emitter.EmitMergedOnly();
+    // The first read of the packs (cold, 10 s on a slow phone) does not eat the maps' time: the deadline ended the
+    // search with no street from the maps.
+    SetDeadline(std::chrono::steady_clock::now() + timeout);
   }
 
   // Used to store the earliest available cancellation status:

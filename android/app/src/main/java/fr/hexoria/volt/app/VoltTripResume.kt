@@ -260,6 +260,16 @@ object VoltTripResume {
     }
 
     /**
+     * « Start » tapped while it is disabled: the route is [building], or its charges are being worked out. Said, as in
+     * [mayStart]; any other reason is already on the panel.
+     */
+    @JvmStatic
+    fun onEarlyStart(context: Context, building: Boolean) {
+        if (!building && !VoltTripPrep.isWorking()) return
+        Toast.makeText(context, R.string.volt_start_preparing, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
      * The guidance of [tripId] starts with a session open. The car left the charger while the route was prepared: the
      * charge is over. It is still there: it charges, for this trip from now on. Another trip's (or none's) with
      * nothing known of the car is over, the car is driving (N3).

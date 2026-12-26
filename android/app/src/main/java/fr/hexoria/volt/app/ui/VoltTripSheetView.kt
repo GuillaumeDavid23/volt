@@ -268,12 +268,13 @@ object VoltTripSheetView {
     }
 
     /**
-     * Arrival under the reserve unless a short charge just before arriving is kept (Hesdin): both outcomes with their
+     * Arrival under the reserve unless a short charge is kept (Hesdin): both outcomes with their
      * extra time and arrival level, the one shown on the map marked as chosen. Hidden otherwise.
      */
     private fun bindTopUp(block: View, input: Input, actions: Actions) {
         val box = block.findViewById<View>(R.id.volt_prep_topup) ?: return
-        val choice = input.topUp
+        // Margins raised by the route check may ask for more than the reserve: nothing to choose then.
+        val choice = input.topUp?.takeIf { it.arrivalWithoutPercent < input.reservePercent }
         box.isVisible = choice != null
         if (choice == null) {
             block.findViewById<View>(R.id.volt_prep_direct_note)?.isVisible = true
@@ -283,10 +284,7 @@ object VoltTripSheetView {
         val reserve = input.reservePercent.roundToInt()
         val without = choice.arrivalWithoutPercent.roundToInt().coerceAtLeast(0)
         val with = choice.arrivalWithPercent.roundToInt()
-        val km = ctx.getString(
-            R.string.volt_assist_km,
-            String.format(Locale.getDefault(), "%.1f", choice.kmBeforeArrival),
-        )
+        val km = ahead(ctx, choice.kmBeforeArrival)
         box.findViewById<TextView>(R.id.volt_prep_topup_title).text = if (choice.kept) {
             ctx.getString(R.string.volt_topup_title_kept, km, reserve)
         } else {
@@ -322,6 +320,12 @@ object VoltTripSheetView {
         }
         // « No charging needed » would contradict the arrival under the reserve.
         block.findViewById<View>(R.id.volt_prep_direct_note)?.isVisible = false
+    }
+
+    /** « 2,1 km », « 58 km ». */
+    private fun ahead(ctx: Context, km: Double): String {
+        val number = String.format(Locale.getDefault(), if (km < WHOLE_KM) "%.1f" else "%.0f", km)
+        return ctx.getString(R.string.volt_assist_km, number)
     }
 
     /** « 95 % » in the value size, then « départ » below; the word alone when the level is not known. */
@@ -563,4 +567,5 @@ object VoltTripSheetView {
     private const val FULL = 100.0
     private const val MS = 1000.0
     private const val MAX_PERCENT = 100
+    private const val WHOLE_KM = 10.0
 }

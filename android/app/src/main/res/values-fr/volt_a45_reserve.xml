@@ -7,5 +7,5 @@
   <string name="volt_choice_reserve">Batterie souhaitée à l’arrivée (%)</string>
   <string name="volt_choice_reserve_hint">Par défaut VoltNav : %1$d</string>
   <string name="volt_choice_reserve_strict">Réserve stricte : toujours recharger plutôt qu’arriver en dessous</string>
-  <string name="volt_choice_reserve_strict_note">Sinon, quand seule une courte recharge à quelques kilomètres de l’arrivée la garderait, VoltNav vous le demande.</string>
+  <string name="volt_choice_reserve_strict_note">Sinon, quand il ne manque que quelques points pour la garder, VoltNav vous laisse choisir entre une courte recharge et continuer.</string>
 </resources>

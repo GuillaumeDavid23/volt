@@ -193,7 +193,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
     final Location location = MwmApplication.from(mFrame.getContext()).getLocationHelper().getSavedLocation();
     mJunctionView.update(info, location == null ? 0f : location.getSpeed());
-    mLanesView.setLanes(mJunctionView.getShowsLanes() ? null : info.lanes);
+    mLanesView.setLanes(mJunctionView.showsLanes() ? null : info.lanes);
 
     updateSpeedLimit(info);
   }

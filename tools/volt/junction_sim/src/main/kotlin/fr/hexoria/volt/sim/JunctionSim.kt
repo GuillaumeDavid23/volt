@@ -1,7 +1,10 @@
 package fr.hexoria.volt.sim
 
+import fr.hexoria.volt.ev.nav.junction.JunctionArt
 import fr.hexoria.volt.ev.nav.junction.JunctionCanvas
+import fr.hexoria.volt.ev.nav.junction.JunctionImage
 import fr.hexoria.volt.ev.nav.junction.JunctionPainter
+import fr.hexoria.volt.ev.nav.junction.JunctionQuality
 import fr.hexoria.volt.ev.nav.junction.JunctionScenario
 import fr.hexoria.volt.ev.nav.junction.JunctionSceneBuilder
 import fr.hexoria.volt.ev.nav.junction.JunctionTheme
@@ -15,13 +18,20 @@ fun load(path: File): List<JunctionScenario> {
     return files.flatMap { f -> f.readLines().filter { it.isNotBlank() }.map(JunctionScenario::parse) }
 }
 
+private var quality = JunctionQuality.HIGH
+private val arts = HashMap<Boolean, JunctionArt>()
+
+private fun artOf(night: Boolean) = arts.getOrPut(night) { JunctionArt(themeOf(night), quality) }
+
+private fun themeOf(night: Boolean) = if (night) JunctionTheme.NIGHT else JunctionTheme.DAY
+
 class Frame(val width: Int, val height: Int, val night: Boolean, val distance: Float, val opening: Float, val phase: Float)
 
 fun render(painter: JunctionPainter, frame: Frame): BufferedImage {
     val image = BufferedImage(frame.width, frame.height, BufferedImage.TYPE_INT_RGB)
     painter.draw(
         AwtCanvas(image), frame.width.toFloat(), frame.height.toFloat(),
-        if (frame.night) JunctionTheme.NIGHT else JunctionTheme.DAY, frame.distance, frame.opening, frame.phase,
+        artOf(frame.night), frame.distance, frame.opening, frame.phase,
     )
     return image
 }
@@ -49,14 +59,14 @@ private fun bench(s: JunctionScenario) {
     var at = 150f
     val draw = millis(400) {
         at -= 0.6f
-        ready.draw(canvas, 1080f, 1600f, JunctionTheme.DAY, at, 1f, 0.3f)
+        ready.draw(canvas, 1080f, 1600f, artOf(false), at, 1f, 0.3f)
     }
     val bean = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
     canvas.shapes = 0
     val before = bean.getThreadAllocatedBytes(Thread.currentThread().threadId())
-    ready.draw(canvas, 1080f, 1600f, JunctionTheme.DAY, 60f, 1f, 0.3f)
+    ready.draw(canvas, 1080f, 1600f, artOf(false), 60f, 1f, 0.3f)
     val bytes = bean.getThreadAllocatedBytes(Thread.currentThread().threadId()) - before
-    println("%-36s build %.1f ms  frame %.2f ms  %d shapes  %d bytes per frame".format(s.id, build, draw, canvas.shapes, bytes))
+    println("%-36s build %.1f ms  frame %.2f ms  %d calls  %d bytes per frame".format(s.id, build, draw, canvas.shapes, bytes))
 }
 
 private fun millis(times: Int, block: () -> Unit): Double {
@@ -69,16 +79,25 @@ private fun millis(times: Int, block: () -> Unit): Double {
 /** Counts the shapes and draws nothing: only the time of the painter is left. */
 private class NoCanvas : JunctionCanvas {
     var shapes = 0
-    override fun polygon(xy: FloatArray, count: Int, color: Int) {
+    override fun add(xy: FloatArray, count: Int) = Unit
+    override fun fill(color: Int) {
         shapes++
     }
 
-    override fun verticalGradient(top: Float, bottom: Float, from: Int, to: Int) = Unit
-    override fun glow(x: Float, y: Float, radius: Float, color: Int) = Unit
-    override fun ellipse(x: Float, y: Float, rx: Float, ry: Float, color: Int) {
+    override fun texture(image: JunctionImage, toScreen: FloatArray, top: Float, bottom: Float, alpha: Float) {
         shapes++
     }
 
+    override fun clear() = Unit
+    override fun verticalGradient(top: Float, bottom: Float, from: Int, to: Int) {
+        shapes++
+    }
+
+    override fun sprite(image: JunctionImage, x: Float, y: Float, w: Float, h: Float, tint: Int, alpha: Float) {
+        shapes++
+    }
+
+    override fun layer(left: Float, top: Float, right: Float, bottom: Float, alpha: Float) = Unit
     override fun transform(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) = Unit
     override fun restore() = Unit
     override fun roundRect(x: Float, y: Float, w: Float, h: Float, radius: Float, stroke: Float, color: Int) = Unit
@@ -90,9 +109,14 @@ fun main(args: Array<String>) {
     val options = args.toList().windowed(2, 2, partialWindows = true).associate { it[0].removePrefix("--") to it.getOrElse(1) { "" } }
     val scenarios = load(File(options.getValue("scenarios")))
     val wanted = scenarios.filter { options["only"]?.let { only -> it.id in only.split(',') } ?: true }
+    quality = JunctionQuality.valueOf((options["quality"] ?: "high").uppercase())
     val out = File(options["out"] ?: "/tmp/junctions").apply { mkdirs() }
     val (w, h) = (options["size"] ?: "540x620").split('x').map { it.toInt() }
-    if ("bench" in options) return wanted.forEach(::bench)
+    if ("bench" in options) {
+        val made = millis(5) { JunctionArt(JunctionTheme.DAY, quality) }
+        println("$quality  materials %.0f ms  %d KB".format(made, JunctionArt(JunctionTheme.DAY, quality).bytes / 1024))
+        return wanted.forEach(::bench)
+    }
     for (s in wanted) {
         val scene = JunctionSceneBuilder.build(s.data)
         println("${s.id}\t${if (scene == null) "no scene" else "lanes ${scene.split}"}")

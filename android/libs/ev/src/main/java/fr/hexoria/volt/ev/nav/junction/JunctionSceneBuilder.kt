@@ -21,7 +21,6 @@ object JunctionSceneBuilder {
     private const val LEFT = 0.9f
     private const val RIGHT = 2.4f
     private const val INNER = 0.3f
-    private const val CORNER = 0.6f
 
     /** Null when the data cannot make a scene: the usual guidance stays alone. */
     fun build(data: JunctionData): JunctionScene? {
@@ -31,13 +30,15 @@ object JunctionSceneBuilder {
         val routeOnly = Axis.of(data.route.points, data.forkIndex, BEHIND, BEYOND)
         val otherOnly =
             Axis.of(points + sibling.points.copyOfRange(2, sibling.points.size), data.forkIndex, BEHIND, BEYOND)
-        val routeLine = routeOnly.joined(otherOnly)
-        val otherLine = otherOnly.joined(routeOnly)
-        val before = routeOnly.middle(otherOnly)
-
-        val apart = abs(sizes.routeOffset - sizes.otherOffset)
-        val route = routeLine.shifted { sizes.routeOffset * together(routeLine, otherLine, it, apart) }
-        val other = otherLine.shifted { sizes.otherOffset * together(otherLine, routeLine, it, apart) }
+        val toRoute = sizes.routeOffset + sizes.shift
+        val toOther = sizes.otherOffset + sizes.shift
+        val apart = abs(toRoute - toOther)
+        // The road that both branches follow until they part. Each one has its share of it by its own distance to the
+        // middle: that way none of them bends at the fork.
+        val road = routeOnly.middle(otherOnly, if (apart > 0f) abs(toOther) / apart else 0.5f)
+        val before = road.shifted { sizes.shift }
+        val route = routeOnly.leaving(road, otherOnly, toRoute, apart)
+        val other = otherOnly.leaving(road, routeOnly, toOther, apart)
 
         val right = data.side == ForkSide.RIGHT
         val approach = SceneRoad(before, sizes.half, before.start, 0.5f, LEFT, RIGHT, sizes.split?.total ?: 0)
@@ -59,7 +60,10 @@ object JunctionSceneBuilder {
             if (right) INNER else RIGHT,
             sizes.split?.other ?: 0,
         )
-        val others = data.others.filter { it !== sibling && it.points.size >= 4 }.map { sideRoad(it, route, sizes) }
+        val main = listOf(ours, theirs, approach)
+        val others = data.others.filter {
+            it !== sibling && it.points.size >= 4
+        }.map { sideRoad(it, route, sizes, main) }
         val roads = listOf(approach, ours, theirs) + others
         return JunctionScene(
             approach = approach,
@@ -68,12 +72,13 @@ object JunctionSceneBuilder {
             route = route,
             routeHalf = sizes.routeHalf - 0.22f,
             routeLanes = sizes.split?.route ?: 1,
+            carFirst = before.start + BEHIND,
             routeEnd = route.end - BEYOND + 30f,
             split = sizes.split,
             side = data.side,
             gore = gore(ours, theirs, right),
             laneMarks = laneMarks(data, sizes),
-            rails = rails(roads),
+            rails = rails(roads, setOf(ours, theirs)),
             trees = trees(roads),
             signs = signs(data, sibling, sizes),
             signAt = SIGN_AT,
@@ -90,6 +95,7 @@ object JunctionSceneBuilder {
     private fun startsAtFork(road: JunctionRoad) = hypot(road.points[0], road.points[1]) < 1f
 
     /** Widths, and the middle of each branch from the middle of the carriageway before the fork. */
+    @Suppress("LongParameterList")
     private class Sizes(
         val split: LaneSplit?,
         val half: Float,
@@ -97,6 +103,11 @@ object JunctionSceneBuilder {
         val otherHalf: Float,
         val routeOffset: Float,
         val otherOffset: Float,
+        /**
+         * The main road goes straight on through the map, and a slip road leaves it: the carriageway before the fork
+         * is moved to continue the main road, else both branches would bend at the fork.
+         */
+        val shift: Float,
     ) {
         companion object {
             fun of(data: JunctionData, sibling: JunctionRoad): Sizes {
@@ -105,14 +116,22 @@ object JunctionSceneBuilder {
                 val route = split?.route?.toFloat() ?: plainWidth(data.route, sibling)
                 val other = split?.other?.toFloat() ?: plainWidth(sibling, data.route)
                 val total = split?.total?.toFloat() ?: (route + other)
-                val sign = data.side.sign
+                val ours = data.side.sign * (total - route) * LANE / 2
+                val theirs = -data.side.sign * (total - other) * LANE / 2
                 return Sizes(
                     split,
                     total * LANE / 2,
                     route * LANE / 2,
                     other * LANE / 2,
-                    sign * (total - route) * LANE / 2,
-                    -sign * (total - other) * LANE / 2,
+                    ours,
+                    theirs,
+                    if (data.route.isLink == sibling.isLink) {
+                        0f
+                    } else if (sibling.isLink) {
+                        -ours
+                    } else {
+                        -theirs
+                    },
                 )
             }
 
@@ -124,22 +143,8 @@ object JunctionSceneBuilder {
         }
     }
 
-    /** 1 at the fork, 0 once the real roads are [apart] meters from each other: until then the branches touch. */
-    private fun together(line: Axis, from: Axis, at: Float, apart: Float): Float {
-        if (at <= 0f || apart <= 0f) return 1f
-        val p = line.at(at, Pose())
-        val real = from.distanceTo(p.x, p.z) / apart
-        // The largest of the real distance and of the one of the lanes, without a corner between the two.
-        val shown = when {
-            real < 1f - CORNER -> 1f
-            real > 1f + CORNER -> real
-            else -> 1f + (real - 1f + CORNER) * (real - 1f + CORNER) / (4 * CORNER)
-        }
-        return shown - real
-    }
-
     /** A road that leaves or joins somewhere else on the route: it starts from the edge of the road, not its middle. */
-    private fun sideRoad(road: JunctionRoad, route: Axis, sizes: Sizes): SceneRoad {
+    private fun sideRoad(road: JunctionRoad, route: Axis, sizes: Sizes, main: List<SceneRoad>): SceneRoad {
         val lanes = if (road.lanes in 1..6) road.lanes else 0
         val half = (
             if (lanes > 0) {
@@ -160,7 +165,28 @@ object JunctionSceneBuilder {
             val d = route.distanceTo(p.x, p.z)
             edge * (1f - d / max(1f, abs(edge))).coerceIn(0f, 1f)
         }
-        return SceneRoad(axis, half, axis.start, axis.end, 0.8f, 1.2f, 0)
+        val reach = beforeCrossing(axis, half, road.joins, main)
+        val from = if (road.joins) axis.end - reach else axis.start
+        return SceneRoad(axis, half, from, if (road.joins) axis.end else axis.start + reach, 0.8f, 1.2f, 0)
+    }
+
+    /**
+     * How far a side road can be shown. One that comes back over or under the roads of the fork stops beside them: the
+     * map does not say here which one is above, and a crossing on the level would be a junction that does not exist.
+     */
+    private fun beforeCrossing(axis: Axis, half: Float, backwards: Boolean, main: List<SceneRoad>): Float {
+        val p = Pose()
+        val length = axis.end - axis.start
+        var away = false
+        var s = 0f
+        while (s < length) {
+            axis.at(if (backwards) axis.end - s else axis.start + s, p)
+            val gap = main.minOf { it.axis.distanceTo(p.x, p.z) - it.half } - half
+            if (gap > AWAY) away = true
+            if (away && gap < BESIDE) return s
+            s += Axis.STEP
+        }
+        return length
     }
 
     private fun gore(ours: SceneRoad, theirs: SceneRoad, oursRight: Boolean): Gore? {
@@ -208,8 +234,8 @@ object JunctionSceneBuilder {
         }
     }
 
-    /** Guard rails along the outer edges, cut where another road passes. x, z pairs. */
-    private fun rails(roads: List<SceneRoad>): List<FloatArray> {
+    /** Guard rails along the edges, cut where another road passes and on the painted wedge. x, z pairs. */
+    private fun rails(roads: List<SceneRoad>, branches: Set<SceneRoad>): List<FloatArray> {
         val res = ArrayList<FloatArray>()
         val p = Pose()
         for (road in roads) {
@@ -220,14 +246,18 @@ object JunctionSceneBuilder {
                     road.axis.at(s, p)
                     val x = p.sideX(offset)
                     val z = p.sideZ(offset)
-                    if (roads.any { it !== road && onRoad(listOf(it), x, z, 0.35f) }) {
+                    val cut = roads.any {
+                        it !== road && onRoad(listOf(it), x, z, if (it in branches && road in branches) WEDGE else 0.2f)
+                    }
+                    if (cut) {
                         if (line.size >= 4) res += line.toFloatArray()
                         line.clear()
                     } else {
                         line += x
                         line += z
                     }
-                    s += 2 * Axis.STEP
+                    if (s == road.to) break
+                    s = min(road.to, s + 2 * Axis.STEP)
                 }
                 if (line.size >= 4) res += line.toFloatArray()
             }
@@ -235,21 +265,44 @@ object JunctionSceneBuilder {
         return res
     }
 
-    /** Always the same trees for the same place. They dress the view: no tree is presented as a landmark. */
+    /**
+     * Always the same plants for the same place, in groves with clear fields between them. They dress the view: no tree
+     * is presented as a landmark.
+     */
     private fun trees(roads: List<SceneRoad>): List<SceneTree> {
         val random = Random(7)
         val res = ArrayList<SceneTree>()
         repeat(TREE_TRIES) {
-            val x = (random.nextFloat() - 0.5f) * 240f
-            val z = random.nextFloat() * 520f - 190f
-            val height = 5f + random.nextFloat() * 5.5f
-            val seed = random.nextInt(1000)
-            if (!onRoad(roads, x, z, 5f + height * 0.35f)) res += SceneTree(x, z, height, seed)
+            val x = (random.nextFloat() - 0.5f) * 300f
+            val z = random.nextFloat() * 830f - 460f
+            val rank = random.nextFloat()
+            val pick = random.nextFloat()
+            val size = random.nextFloat()
+            val grove = JunctionArt.tile((x + 400f).toInt(), (z + 512f).toInt(), 1024, 23, 5)
+            val plant = when {
+                pick < 0.3f -> JunctionArt.Plant.BUSH
+                pick < 0.62f -> JunctionArt.Plant.OAK
+                pick < 0.92f -> JunctionArt.Plant.ASH
+                else -> JunctionArt.Plant.POPLAR
+            }
+            val height = when (plant) {
+                JunctionArt.Plant.BUSH -> 1.6f + 1.8f * size
+                JunctionArt.Plant.POPLAR -> 10f + 5f * size
+                else -> 6f + 5.5f * size
+            }
+            val margin = if (plant == JunctionArt.Plant.BUSH) 2.5f + height * 0.5f else 6f + height * 0.45f
+            if (grove > GROVE && !onRoad(roads, x, z, margin)) res += SceneTree(x, z, height, plant, rank)
         }
         return res
     }
 
-    private const val TREE_TRIES = 330
+    private const val WEDGE = 3.5f
+
+    /** A side road has left the fork, then is back beside it. */
+    private const val AWAY = 12f
+    private const val BESIDE = 6f
+    private const val TREE_TRIES = 2220
+    private const val GROVE = 0.47f
 
     private fun signs(data: JunctionData, sibling: JunctionRoad, sizes: Sizes): List<SignPanel> {
         fun panel(road: JunctionRoad, offset: Float, half: Float, ours: Boolean): SignPanel? {

@@ -18,7 +18,8 @@ class Gore(val left: FloatArray, val right: FloatArray) {
     val size: Int get() = left.size / 2
 }
 
-class SceneTree(val x: Float, val z: Float, val height: Float, val seed: Int)
+/** [rank] goes from 0 to 1: the lower levels of quality only draw the first ones. */
+internal class SceneTree(val x: Float, val z: Float, val height: Float, val plant: JunctionArt.Plant, val rank: Float)
 
 /** Arrows painted on a lane before the fork. */
 class LaneMark(val offset: Float, val ways: Set<LaneWay>)
@@ -38,7 +39,7 @@ class SignPanel(
 
 /** Everything the painter needs, computed once per junction: nothing here depends on the car or on the theme. */
 @Suppress("LongParameterList")
-class JunctionScene(
+class JunctionScene internal constructor(
     val approach: SceneRoad,
     val branches: List<SceneRoad>,
     val others: List<SceneRoad>,
@@ -46,16 +47,21 @@ class JunctionScene(
     val route: Axis,
     val routeHalf: Float,
     val routeLanes: Int,
+    /** Where the known road starts, on [approach]: the car is never shown before. */
+    val carFirst: Float,
     val routeEnd: Float,
     val split: LaneSplit?,
     val side: ForkSide,
     val gore: Gore?,
     val laneMarks: List<LaneMark>,
     val rails: List<FloatArray>,
-    val trees: List<SceneTree>,
+    internal val trees: List<SceneTree>,
     val signs: List<SignPanel>,
     val signAt: Float,
 ) {
     /** True when the lanes come from the map. Otherwise the view shows the roads only. */
     val hasLanes: Boolean get() = split != null
+
+    /** Where the car is drawn, from the middle of our lanes: in the middle of the one on the right. */
+    val markerOffset: Float get() = routeHalf * (routeLanes - 1) / routeLanes
 }

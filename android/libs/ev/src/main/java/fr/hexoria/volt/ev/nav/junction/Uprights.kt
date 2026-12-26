@@ -13,11 +13,17 @@ internal class Uprights private constructor(
 ) {
     val size: Int get() = x.size
 
+    /** Meters ahead of the camera from which it may show. A rail goes on after its first point. */
+    fun reach(i: Int): Float = if (kind[i] == RAIL) -6f * RAIL_PART else 1f
+
     companion object {
         const val TREE = 0
         const val RAIL = 1
         const val NOSE = 2
         const val GANTRY = 3
+
+        /** Pieces of a guard rail that are drawn at once. */
+        const val RAIL_PART = 4
 
         fun of(scene: JunctionScene): Uprights {
             val x = ArrayList<Float>()
@@ -30,7 +36,7 @@ internal class Uprights private constructor(
             }
             scene.trees.forEachIndexed { i, t -> add(t.x, t.z, TREE, i, 0) }
             scene.rails.forEachIndexed { i, line ->
-                for (k in 0 until line.size / 2 - 1) add(line[2 * k], line[2 * k + 1], RAIL, i, k)
+                for (k in 0 until line.size / 2 - 1 step RAIL_PART) add(line[2 * k], line[2 * k + 1], RAIL, i, k)
             }
             val g = scene.gore
             val last = if (g == null) 0 else 2 * (g.size - 1)

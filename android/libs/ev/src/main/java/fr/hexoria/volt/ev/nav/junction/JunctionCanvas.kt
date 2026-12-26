@@ -5,16 +5,31 @@ package fr.hexoria.volt.ev.nav.junction
  * image is the same everywhere. Colors are ARGB.
  */
 interface JunctionCanvas {
-    /** [xy] holds [count] points. */
-    fun polygon(xy: FloatArray, count: Int, color: Int)
+    /** Adds a polygon to the current path. [xy] holds [count] points. */
+    fun add(xy: FloatArray, count: Int)
+
+    /** Fills the current path, where the polygons may overlap. It stays there until [clear]. */
+    fun fill(color: Int)
+
+    /**
+     * Covers the current path with a repeated image, between two lines of the screen. [toScreen] holds the 9 numbers,
+     * row by row, that send a pixel of the image to the screen, in perspective.
+     */
+    @Suppress("LongParameterList")
+    fun texture(image: JunctionImage, toScreen: FloatArray, top: Float, bottom: Float, alpha: Float)
+
+    fun clear()
 
     /** A rectangle from [top] to [bottom], as wide as the view, going from one color to the other. */
     fun verticalGradient(top: Float, bottom: Float, from: Int, to: Int)
 
-    /** A soft light. */
-    fun glow(x: Float, y: Float, radius: Float, color: Int)
+    /** An image, with [tint] laid over its own colors as much as its alpha tells. */
+    @Suppress("LongParameterList")
+    fun sprite(image: JunctionImage, x: Float, y: Float, w: Float, h: Float, tint: Int, alpha: Float)
 
-    fun ellipse(x: Float, y: Float, rx: Float, ry: Float, color: Int)
+    /** Later calls are drawn together, then shown with this opacity. Ended by [restore]. */
+    @Suppress("LongParameterList")
+    fun layer(left: Float, top: Float, right: Float, bottom: Float, alpha: Float)
 
     /** Later calls use the plane of a sign: x' = a x + c y + e, y' = b x + d y + f. Ended by [restore]. */
     @Suppress("LongParameterList")

@@ -59,4 +59,29 @@ class JunctionMotionTest {
         m.close()
         assertTrue(m.closed)
     }
+
+    @Test
+    fun aSlowDeviceDrawsLess() {
+        val pace = JunctionPace(JunctionQuality.HIGH)
+        repeat(200) { assertFalse(pace.onFrame(0.0167f)) }
+        // A few late images do not count: a phone has other things to do.
+        repeat(200) { assertFalse(pace.onFrame(if (it % 10 == 0) 0.08f else 0.0167f)) }
+        assertEquals(1, (0 until 90).count { pace.onFrame(0.05f) })
+        assertEquals(JunctionQuality.MEDIUM, pace.quality)
+        repeat(200) { assertFalse(pace.onFrame(0.034f)) }
+        repeat(400) { pace.onFrame(0.2f) }
+        assertEquals(JunctionQuality.LOW, pace.quality)
+    }
+
+    @Test
+    fun farThingsUseSmallerCopies() {
+        val image = JunctionImage(64, 64, IntArray(64 * 64) { if (it % 2 == 0) -1 else 0 })
+        assertEquals(64, image.near(50f).height)
+        assertEquals(16, image.near(9f).height)
+        // Half transparent, but still white: the empty pixels have no color to give.
+        image.half?.shared {
+            assertEquals(0x7FFFFFFF, it[0])
+            it
+        }
+    }
 }

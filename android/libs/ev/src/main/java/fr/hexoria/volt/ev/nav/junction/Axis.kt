@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.nav.junction
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** A point of an [Axis] with its direction. Reused by the painter to avoid allocations. */
 class Pose {
@@ -45,10 +46,19 @@ class Axis private constructor(private val x: FloatArray, private val z: FloatAr
         return out
     }
 
-    /** Distance along the axis of its node nearest to a point. */
+    /** Distance along the axis of its place nearest to a point. */
     fun nearest(px: Float, pz: Float): Float {
-        val i = x.indices.minByOrNull { hypot(x[it] - px, z[it] - pz) } ?: 0
-        return start + i * STEP
+        var best = 0
+        var least = Float.MAX_VALUE
+        for (i in x.indices) {
+            val d = (x[i] - px) * (x[i] - px) + (z[i] - pz) * (z[i] - pz)
+            if (d < least) {
+                least = d
+                best = i
+            }
+        }
+        val beside = (px - x[best]) * tx[best] + (pz - z[best]) * tz[best]
+        return (start + best * STEP + beside.coerceIn(-STEP / 2, STEP / 2)).coerceIn(start, end)
     }
 
     /** Distance from a point to the axis. */
@@ -74,46 +84,48 @@ class Axis private constructor(private val x: FloatArray, private val z: FloatAr
     }
 
     /**
-     * The same line, but one with [other] until the fork: smoothing pulls each line to its own branch, a little before
-     * they part.
+     * A branch of a fork: beside [road] by [offset] meters until this line, the one of the map, is as far from [other]
+     * as the lanes are wide, then this line. [apart] is the distance between the middles of both branches at the fork.
      */
-    fun joined(other: Axis): Axis {
-        val mine = Pose()
-        val theirs = Pose()
-        at(0f, mine)
-        other.at(0f, theirs)
-        val dx = (theirs.x - mine.x) / 2
-        val dz = (theirs.z - mine.z) / 2
-        val nx = x.copyOf()
-        val nz = z.copyOf()
+    fun leaving(road: Axis, other: Axis, offset: Float, apart: Float): Axis {
+        val p = Pose()
+        val nx = FloatArray(x.size)
+        val nz = FloatArray(x.size)
+        var left = 0f
         for (i in x.indices) {
             val d = start + i * STEP
-            if (d <= 0f) {
-                other.at(d, theirs)
-                nx[i] = (x[i] + theirs.x) / 2
-                nz[i] = (z[i] + theirs.z) / 2
-            } else {
-                val k = max(0f, 1f - d / JOIN)
-                nx[i] += dx * k * k
-                nz[i] += dz * k * k
+            road.at(d, p)
+            if (d > 0f && left < 1f) {
+                val real = if (apart > 0f) other.distanceTo(x[i], z[i]) / apart else 2f
+                left = max(left, ease((real - PARTING) / (PARTED - PARTING)))
             }
+            nx[i] = p.sideX(offset) + (x[i] - p.sideX(offset)) * left
+            nz[i] = p.sideZ(offset) + (z[i] - p.sideZ(offset)) * left
         }
-        return Axis(nx, nz, start)
+        // A long curve, as the one of a real slip road. The fork itself does not move.
+        val fork = (-start / STEP).roundToInt()
+        return Axis(smoothed(nx, fork), smoothed(nz, fork), start)
     }
 
-    /** Halfway between both lines: the road before a fork goes on in no particular direction. */
-    fun middle(other: Axis): Axis {
+    private fun ease(k: Float): Float {
+        val c = k.coerceIn(0f, 1f)
+        return c * c * (3 - 2 * c)
+    }
+
+    /** Between both lines, with this share of this one. */
+    fun middle(other: Axis, mine: Float): Axis {
         val p = Pose()
         val n = min(x.size, other.x.size)
         return Axis(
-            FloatArray(n) { (x[it] + other.at(start + it * STEP, p).x) / 2 },
-            FloatArray(n) { (z[it] + other.at(start + it * STEP, p).z) / 2 },
+            FloatArray(n) { x[it] * mine + other.at(start + it * STEP, p).x * (1 - mine) },
+            FloatArray(n) { z[it] * mine + other.at(start + it * STEP, p).z * (1 - mine) },
             start,
         )
     }
 
     companion object {
-        private const val JOIN = 60f
+        private const val PARTING = 0.6f
+        private const val PARTED = 1.9f
         const val STEP = 3f
         private const val MIN_LENGTH = 1e-4f
         private const val SMOOTH = 4
@@ -163,15 +175,16 @@ class Axis private constructor(private val x: FloatArray, private val z: FloatAr
                 }
                 done += d
             }
-            return Axis(smoothed(xs), smoothed(zs), start)
+            return Axis(smoothed(xs.toFloatArray(), 0), smoothed(zs.toFloatArray(), 0), start)
         }
 
-        private fun smoothed(v: List<Float>): FloatArray {
-            var current = v.toFloatArray()
+        /** Nothing changes until the node [first]. */
+        private fun smoothed(v: FloatArray, first: Int): FloatArray {
+            var current = v
             repeat(2) {
                 val from = current
                 current = FloatArray(from.size) { i ->
-                    val reach = min(SMOOTH, min(i, from.size - 1 - i))
+                    val reach = min(SMOOTH, min(i - first, from.size - 1 - i)).coerceAtLeast(0)
                     var sum = 0f
                     for (j in i - reach..i + reach) sum += from[j]
                     sum / (2 * reach + 1)

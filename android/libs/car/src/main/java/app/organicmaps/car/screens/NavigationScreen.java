@@ -91,6 +91,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
   private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
   private final VoltCarQuestion mVoltQuestion;
+  private final VoltCarJunction mVoltJunction;
 
   // This value is used to decide whether to display the "trip finished" toast or not
   // False: trip is finished -> show toast
@@ -111,6 +112,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     setMarker(MARKER);
     mVoltQuestion = new VoltCarQuestion(
         getCarContext(), question -> VoltCarVehicleScreen.askLevel(this, getSurfaceRenderer(), question));
+    mVoltJunction = new VoltCarJunction(getCarContext(), this::invalidate);
   }
 
   @NonNull
@@ -357,6 +359,10 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     builder.setCurrentStep(steps.get(0), Objects.requireNonNull(stepsEstimates.get(0).getRemainingDistance()));
     if (steps.size() > 1)
       builder.setNextStep(steps.get(1));
+    // Volt: only near a fork, since the host may hide the lanes and the next step to make room for it.
+    final CarIcon junction = mVoltJunction.getImage();
+    if (junction != null)
+      builder.setJunctionImage(junction);
 
     return builder.build();
   }
@@ -476,6 +482,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     if (mHostNavigationActive)
       mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(mPositionLost ? null : info);
+    mVoltJunction.update(mPositionLost ? null : info);
     invalidate();
   }
 

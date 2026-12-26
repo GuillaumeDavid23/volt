@@ -1,24 +1,26 @@
 package fr.hexoria.volt.ev.nav.junction
 
-/** Colors of the view, as RGB. The route keeps the colors of the map: blue by day, cyan at night. */
+/** Colors of the view, as RGB. The route has the colors of the map, in data/styles/vehicle. */
 @Suppress("LongParameterList")
 class JunctionTheme private constructor(
     val night: Boolean,
     val skyTop: Int,
+    val skyMiddle: Int,
     val skyLow: Int,
     val haze: Int,
-    val hillFar: Int,
-    val hillNear: Int,
     val ground: Int,
-    val groundPatch: Int,
+    val groundDark: Int,
+    val groundLight: Int,
     val asphalt: Int,
     val shoulder: Int,
     val line: Int,
-    val rail: Int,
-    val post: Int,
-    val concrete: Int,
-    val tree: Int,
-    val treeLight: Int,
+    val steel: Int,
+    val steelDark: Int,
+    val steelLight: Int,
+    val leaf: Int,
+    val leafDark: Int,
+    val leafLight: Int,
+    val trunk: Int,
     val route: Int,
     val routeEdge: Int,
     val chevron: Int,
@@ -26,17 +28,21 @@ class JunctionTheme private constructor(
     companion object {
         val DAY = JunctionTheme(
             night = false,
-            skyTop = 0x4F93DB, skyLow = 0xDDEBF6, haze = 0xCEDEE9, hillFar = 0xA9C2CF, hillNear = 0x8FAEA9,
-            ground = 0x86A263, groundPatch = 0x7A9859, asphalt = 0x6B7079, shoulder = 0x757A82, line = 0xF7F9FA,
-            rail = 0xC3C9D0, post = 0x8A929C, concrete = 0xB9B9B3, tree = 0x3B6440, treeLight = 0x5D8850,
-            route = 0x1470F0, routeEdge = 0x0A3F96, chevron = 0xFFFFFF,
+            skyTop = 0x3E86D3, skyMiddle = 0x9CC6EC, skyLow = 0xEAF1F3, haze = 0xC4D3CE,
+            ground = 0x7D9656, groundDark = 0x47632F, groundLight = 0xBDBF7C,
+            asphalt = 0x5D6167, shoulder = 0x6A6E73, line = 0xF4F5F2,
+            steel = 0xB4BBC1, steelDark = 0x6D757D, steelLight = 0xEEF2F4,
+            leaf = 0x456833, leafDark = 0x17301C, leafLight = 0x93AC58, trunk = 0x5E5142,
+            route = 0x0B63E5, routeEdge = 0x062B66, chevron = 0xFFFFFF,
         )
         val NIGHT = JunctionTheme(
             night = true,
-            skyTop = 0x050A14, skyLow = 0x182C4E, haze = 0x14223C, hillFar = 0x0E1B34, hillNear = 0x0A1528,
-            ground = 0x101A22, groundPatch = 0x0D161D, asphalt = 0x2A313B, shoulder = 0x2F3641, line = 0xD8E1EC,
-            rail = 0x78869C, post = 0x546074, concrete = 0x465062, tree = 0x0D1D1F, treeLight = 0x16302F,
-            route = 0x1FB4DA, routeEdge = 0x9AF0FF, chevron = 0xF2FDFF,
+            skyTop = 0x040810, skyMiddle = 0x0B1629, skyLow = 0x22344F, haze = 0x17243A,
+            ground = 0x0F1A1C, groundDark = 0x060C0D, groundLight = 0x26372E,
+            asphalt = 0x20252D, shoulder = 0x262B34, line = 0xC9D3DE,
+            steel = 0x566172, steelDark = 0x252D39, steelLight = 0xA9B6C8,
+            leaf = 0x142621, leafDark = 0x060D10, leafLight = 0x2E4A3C, trunk = 0x1C2024,
+            route = 0x2BC4FF, routeEdge = 0x041A29, chevron = 0xF2FDFF,
         )
     }
 }

@@ -7,7 +7,7 @@
 | Critère | Demande de Google | État | Où | À montrer |
 |---|---|---|---|---|
 | NF-1 | Guidage pas à pas | Codé | `NavigationScreen` | capture de guidage |
-| NF-2 | Seule la carte est dessinée par l'app ; consignes, voies et arrivée dans le template | Codé ; la vitesse et les zones de danger, permises, sont dans la zone libre | `NavigationScreen`, `Renderer` | capture avec panneau de vitesse |
+| NF-2 | Seule la carte est dessinée par l'app ; consignes, voies, image d'embranchement et arrivée dans le template | Codé ; la vitesse et les zones de danger, permises, sont dans la zone libre | `NavigationScreen`, `Renderer` | capture avec panneau de vitesse |
 | NF-3 | Notifications de guidage | Codé : catégorie navigation, permanente, extension voiture | `VoltNavigationNotification`, `CarAppServiceBase` | autre app au premier plan, guidage visible |
 | NF-4 | Prochaine manœuvre envoyée au combiné | Codé | `NavigationScreen.updateTrip` | combiné de la voiture |
 | NF-5 | Se taire quand une autre app guide | Codé | `NavigationScreen.onStopNavigation` | lancer Waze ou Maps pendant un guidage |
@@ -22,7 +22,8 @@
 | EP-2 | Retrouver l'état après relance | Codé : trajet rendu en préparation, jamais en guidage | `VoltTripResume.restoreInCar` | couper et relancer |
 | DR-1 à DR-3 | Réponse en 2 s, démarrage et contenu en 10 s | Codé, jamais mesuré | | chronométrer sur le S26 |
 | DD-1 | Canal audio de navigation réservé aux consignes | Codé | `TtsPlayer`, `AudioFocusManager` | musique en cours |
-| SA-1, ST-1, IU-1, AD-1, NA-1 | Ni animation, ni texte défilant, ni image, ni publicité | Rien de tel dans les écrans voiture | | |
+| SA-1, ST-1, AD-1, NA-1 | Ni animation, ni texte défilant, ni publicité | Rien de tel dans les écrans voiture. La vue 3D des embranchements n'est animée que sur le téléphone | | |
+| IU-1 | Pas d'image, sauf pour les voies ou un embranchement | Codé : une image fixe par embranchement, dans le template de guidage, test `VoltCarJunctionTest` | `VoltCarJunction` | étape 35 |
 | IN-1 | Notifications utiles au conducteur | Codé : questions de recharge, événements confirmés sur la route | `VoltCarQuestion`, `VoltCarRoadEvents` | |
 | PA-1 | Achats simples | Sans objet, aucun achat | | |
 
@@ -48,6 +49,6 @@ Tests : `everyStateOfTheTripIsARefreshForTheHost`, `aDeepTripReopensFromHomeBefo
 
 ## Ce qui manque avant une demande à Google
 
-1. Captures sur le simulateur, de jour et de nuit (`ANDROID_AUTO.md`, étapes 1 à 34).
+1. Captures sur le simulateur, de jour et de nuit (`ANDROID_AUTO.md`, étapes 1 à 35).
 2. Un essai en voiture réussi avec la version installée par Google Play.
 3. Dans la Play Console : accepter les conditions Android Auto et choisir la catégorie navigation. Ce geste revient à Guillaume.

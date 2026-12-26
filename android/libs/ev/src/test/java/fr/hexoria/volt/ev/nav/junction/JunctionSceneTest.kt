@@ -97,6 +97,36 @@ class JunctionSceneTest {
     }
 
     @Test
+    fun theCarIsInTheMiddleOfALane() {
+        for (s in scenarios) {
+            val scene = requireNotNull(JunctionSceneBuilder.build(s.data))
+            val lane = 2 * scene.routeHalf / scene.routeLanes
+            val fromEdge = (scene.markerOffset + scene.routeHalf) / lane
+            assertEquals(s.id, scene.routeLanes - 0.5f, fromEdge, 0.01f)
+        }
+    }
+
+    @Test
+    fun theRouteHasTheColorsOfTheMap() {
+        for ((theme, style) in listOf(JunctionTheme.DAY to "light", JunctionTheme.NIGHT to "dark")) {
+            val css = File("../../../data/styles/vehicle/$style/style.mapcss").readText()
+            fun color(name: String) = Regex("$name-color: *#([0-9A-Fa-f]{6})").find(css)?.groupValues?.get(1)?.toInt(16)
+            assertEquals(style, color("Route"), theme.route)
+            assertEquals(style, color("RouteOutline"), theme.routeEdge)
+        }
+    }
+
+    @Test
+    fun aRoadThatPassesOverTheForkIsNotDrawnAsACrossing() {
+        val scene = requireNotNull(JunctionSceneBuilder.build(scenario("sortie-2-voies-sur-3").data))
+        val loop = scene.others.single()
+        val end = loop.axis.at(loop.to, Pose())
+        assertTrue(loop.to < loop.axis.end)
+        assertTrue(scene.approach.axis.distanceTo(end.x, end.z) > scene.approach.half + loop.half)
+        assertTrue(scene.route.distanceTo(end.x, end.z) > scene.routeHalf + loop.half)
+    }
+
+    @Test
     fun unknownLanesStayUnknown() {
         val scene = requireNotNull(JunctionSceneBuilder.build(scenario("voies-inconnues-gauche").data))
         assertFalse(scene.hasLanes)
@@ -125,16 +155,20 @@ class JunctionSceneTest {
         assertFalse(signs.single { it.ours }.motorway)
     }
 
+    private val arts = JunctionQuality.entries.flatMap {
+        listOf(JunctionArt(JunctionTheme.DAY, it), JunctionArt(JunctionTheme.NIGHT, it))
+    }
+
     /** Draws every scene, and checks what reaches the screen. */
     @Test
     fun theViewIsDrawnAtEveryDistance() {
         for (s in scenarios) {
             val painter = JunctionPainter(requireNotNull(JunctionSceneBuilder.build(s.data)))
-            for (theme in listOf(JunctionTheme.DAY, JunctionTheme.NIGHT)) {
+            for (art in arts) {
                 for (distance in listOf(500f, 150f, 60f, 0f, -90f, -400f)) {
                     val canvas = CountingCanvas()
-                    painter.draw(canvas, 800f, 1000f, theme, distance, 1f, 0.5f)
-                    assertTrue("${s.id} at $distance: ${canvas.calls}", canvas.calls in 200..MOST_CALLS)
+                    painter.draw(canvas, 800f, 1000f, art, distance, 1f, 0.5f)
+                    assertTrue("${s.id} at $distance: ${canvas.calls}", canvas.calls in 50..MOST_CALLS)
                     assertEquals(0, canvas.open)
                 }
             }
@@ -156,14 +190,34 @@ class JunctionSceneTest {
             assertTrue(v.all { it.isFinite() })
         }
 
-        override fun polygon(xy: FloatArray, count: Int, color: Int) {
+        private var path = 0
+
+        override fun add(xy: FloatArray, count: Int) {
             assertTrue(count >= 3)
-            seen(*xy.copyOf(2 * count))
+            path++
+            assertTrue(xy.copyOf(2 * count).all { it.isFinite() })
+        }
+
+        override fun fill(color: Int) = seen()
+
+        override fun texture(image: JunctionImage, toScreen: FloatArray, top: Float, bottom: Float, alpha: Float) {
+            assertTrue(bottom > top)
+            seen(*toScreen)
+        }
+
+        override fun clear() {
+            path = 0
         }
 
         override fun verticalGradient(top: Float, bottom: Float, from: Int, to: Int) = seen(top, bottom)
-        override fun glow(x: Float, y: Float, radius: Float, color: Int) = seen(x, y, radius)
-        override fun ellipse(x: Float, y: Float, rx: Float, ry: Float, color: Int) = seen(x, y, rx, ry)
+        override fun sprite(image: JunctionImage, x: Float, y: Float, w: Float, h: Float, tint: Int, alpha: Float) =
+            seen(x, y, w, h, alpha)
+
+        override fun layer(left: Float, top: Float, right: Float, bottom: Float, alpha: Float) {
+            open++
+            seen(left, top, right, bottom, alpha)
+        }
+
         override fun transform(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) {
             open++
             seen(a, b, c, d, e, f)
@@ -183,6 +237,6 @@ class JunctionSceneTest {
     private companion object {
         /** A shared lane belongs to both branches: they start over each other. */
         const val SHARED = 0.6f
-        const val MOST_CALLS = 9000
+        const val MOST_CALLS = 1500
     }
 }

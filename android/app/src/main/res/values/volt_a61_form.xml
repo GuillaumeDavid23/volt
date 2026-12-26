@@ -84,7 +84,7 @@
   <!-- Two or three tabs in one pill, like the mode selector of a route. -->
   <style name="Volt.Tabs" parent="MwmWidget.TabLayout">
     <item name="android:background">@drawable/bg_volt_tabs</item>
-    <item name="android:padding">4dp</item>
+    <item name="tabTextColor">@color/volt_on_surface_secondary</item>
     <item name="tabIndicator">@drawable/volt_tab_indicator</item>
     <item name="tabIndicatorColor">@color/volt_surface</item>
     <item name="tabIndicatorGravity">stretch</item>

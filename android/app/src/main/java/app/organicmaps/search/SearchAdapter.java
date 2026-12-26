@@ -200,7 +200,7 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
           final String string = resources.getString(R.string.opens_in, time);
 
           UiUtils.setTextAndShow(mOpen, string);
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_danger));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_warning));
         }
         else
         {

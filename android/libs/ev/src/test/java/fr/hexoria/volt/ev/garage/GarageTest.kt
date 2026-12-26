@@ -22,6 +22,12 @@ class GarageTest {
     )
 
     @Test
+    fun aCapacityStaysInOnePieceOnScreen() {
+        assertEquals("Kona Electric 48\u00A0kWh (2023+)", clio.copy(name = "Kona Electric 48 kWh (2023+)").nameOnScreen)
+        assertEquals("Clio", clio.nameOnScreen)
+    }
+
+    @Test
     fun appWorksWithoutAnyVehicle() {
         assertEquals(TripVehicle.None, Garage().forNextTrip())
     }

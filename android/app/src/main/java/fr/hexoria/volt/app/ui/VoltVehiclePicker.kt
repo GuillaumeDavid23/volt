@@ -5,12 +5,22 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextUtils
 import android.text.TextWatcher
+import android.text.method.LinkMovementMethod
+import android.text.style.URLSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
+import androidx.annotation.VisibleForTesting
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
@@ -20,6 +30,7 @@ import fr.hexoria.volt.app.VoltCatalog
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageFragment
 import fr.hexoria.volt.ev.garage.CatalogChoice
+import fr.hexoria.volt.ev.garage.CatalogSource
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.VehicleCatalog
@@ -48,10 +59,7 @@ object VoltVehiclePicker {
         val view = LayoutInflater.from(context).inflate(R.layout.volt_vehicle_picker, null)
         dialog.setContentView(view)
         dialog.setOnShowListener {
-            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let {
-                it.layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT
-                it.requestLayout()
-            }
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let(::belowStatusBar)
             dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
             dialog.behavior.skipCollapsed = true
         }
@@ -78,8 +86,10 @@ object VoltVehiclePicker {
             val catalog = VoltCatalog.get(app)
             main.post {
                 if (!dialog.isShowing) return@post
-                view.findViewById<TextView>(R.id.volt_picker_attribution).text =
-                    context.getString(R.string.volt_picker_sources, catalog.attributions.joinToString(" ; "))
+                view.findViewById<TextView>(R.id.volt_picker_attribution).run {
+                    text = credit(context, catalog.sources)
+                    movementMethod = LinkMovementMethod.getInstance()
+                }
                 fun refresh() {
                     val hits = catalog.search(query.text.toString())
                     adapter.submit(hits)
@@ -101,6 +111,27 @@ object VoltVehiclePicker {
             }
         }
         return view
+    }
+
+    /** As high as the screen allows, its rounded top and handle under the clock. */
+    private fun belowStatusBar(sheet: View) {
+        val screen = sheet.parent as View
+        screen.doOnLayout {
+            val bars = ViewCompat.getRootWindowInsets(it)?.getInsets(WindowInsetsCompat.Type.systemBars())
+            val gap = it.resources.getDimensionPixelSize(R.dimen.volt_space_s)
+            sheet.updateLayoutParams { height = it.height - (bars?.top ?: 0) - gap }
+        }
+    }
+
+    /** The names of the sources, each a link to its page: a raw address broke in the middle of a word. */
+    @VisibleForTesting
+    internal fun credit(context: Context, sources: List<CatalogSource>): CharSequence {
+        val names = SpannableStringBuilder()
+        sources.forEach {
+            if (names.isNotEmpty()) names.append(" ; ")
+            names.append("${it.name} (${it.licence})", URLSpan(it.url), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return TextUtils.expandTemplate(context.getString(R.string.volt_picker_sources, "^1"), names)
     }
 
     private fun build(choice: CatalogChoice): GarageVehicle = when (choice) {

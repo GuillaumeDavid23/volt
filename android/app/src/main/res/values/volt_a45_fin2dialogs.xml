@@ -107,6 +107,7 @@
     <item name="bottomSheetStyle">@style/Volt.Fin2.BottomSheet</item>
     <item name="colorSurface">@color/volt_surface</item>
     <item name="materialButtonStyle">@style/Volt.Button</item>
+    <item name="android:backgroundDimAmount">@dimen/volt_sheet_dim</item>
   </style>
 
   <style name="Volt.Fin2.BottomSheet" parent="MwmWidget.BottomSheetDialog">

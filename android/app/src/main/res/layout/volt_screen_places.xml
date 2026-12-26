@@ -2,6 +2,7 @@
 <!-- Offline shops: Places packs merged into the search results, imported from a local file. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_screen_scroll"
   style="@style/Volt.Screen">
 
   <LinearLayout style="@style/Volt.Screen.Content">

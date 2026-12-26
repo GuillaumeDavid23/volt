@@ -49,7 +49,7 @@ internal object VoltHomeVehicle {
             layout(card, stack = false)
             return
         }
-        name.text = vehicle.name
+        name.text = vehicle.nameOnScreen
         vehicleRow.contentDescription = activity.getString(
             if (several) R.string.volt_finhome_vehicle_choose_desc else R.string.volt_finhome_vehicle_garage_desc,
             vehicle.name,

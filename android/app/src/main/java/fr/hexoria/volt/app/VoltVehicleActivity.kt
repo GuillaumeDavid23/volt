@@ -228,7 +228,7 @@ class VoltVehicleFragment : Fragment() {
         // One read (PR #9): level, colour, range and energy all come from the same reading.
         val telemetry = VoltVehicle.snapshot()
         val battery = telemetry.battery
-        vehicle.text = VoltGarage.selected(ctx)?.name ?: getString(R.string.volt_dash_no_vehicle)
+        vehicle.text = VoltGarage.selected(ctx)?.nameOnScreen ?: getString(R.string.volt_dash_no_vehicle)
         state.setText(dashboardState(ctx))
         if (battery == null) {
             soc.setText(R.string.volt_a451_coherence_level_unknown)
@@ -255,7 +255,7 @@ class VoltVehicleFragment : Fragment() {
     /** A car without a traction battery: its tank and the adapter, no battery figure and no charge. */
     private fun renderFuel(ctx: Context, fuel: VoltFuelLevel) {
         VoltPlugInTank.bind(requireView()) {}
-        vehicle.text = VoltGarage.selected(ctx)?.name
+        vehicle.text = VoltGarage.selected(ctx)?.nameOnScreen
         state.setText(dashboardState(ctx))
         soc.text = fuel.liters ?: getString(R.string.volt_a451_coherence_level_unknown)
         socBar.progress = fuel.percent ?: 0

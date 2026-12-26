@@ -212,6 +212,11 @@ public class SearchToolbarController extends ToolbarController
     return !getQuery().isEmpty();
   }
 
+  public boolean hasFocus()
+  {
+    return mQuery.hasFocus();
+  }
+
   public void activate()
   {
     mQuery.requestFocus();

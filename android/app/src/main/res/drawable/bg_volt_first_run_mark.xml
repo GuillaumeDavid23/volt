@@ -2,4 +2,5 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
   android:shape="oval">
   <solid android:color="@color/volt_splash_bg" />
+  <stroke android:width="1dp" android:color="@color/volt_stroke_strong" />
 </shape>

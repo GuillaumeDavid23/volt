@@ -119,7 +119,7 @@ class VoltGarageFragment : Fragment() {
                     ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.volt_cta_icon))
                 renderLevel(item, vehicle)
             }
-            item.findViewById<TextView>(R.id.volt_garage_name).text = vehicle.name
+            item.findViewById<TextView>(R.id.volt_garage_name).text = vehicle.nameOnScreen
             item.findViewById<View>(R.id.volt_garage_active).visibility = if (active) View.VISIBLE else View.GONE
             item.findViewById<TextView>(R.id.volt_garage_detail).text = describe(vehicle)
             item.findViewById<Button>(R.id.volt_garage_use).apply {

@@ -21,7 +21,7 @@ Ce qui est fragile :
 | `vehicle` et `ui` servent à 16 modules, `trip` à 13 | ce sont les fichiers où une erreur coûte le plus cher | leurs fichiers centraux gagnent des tests avant toute modification |
 | `VoltVehicle` (55 fichiers s'en servent) et `VoltGarage` (52) sont des objets globaux modifiables | un état oublié change le résultat ailleurs | garder, passer la valeur lue en paramètre dans le code nouveau |
 | `VoltSetup` (919 lignes), `VoltTripPrep` (833) et `VoltTripResume` (688) mêlent écran, règles et moteur | défauts de reprise et de préparation, déjà rencontrés | sortir les règles vers `libs/ev` à chaque correction, sans réécriture |
-| Deux lecteurs JSON maison portent le même nom, l'un rangé dans la voix | le paquet de la voix sert à sept domaines sans rapport ; un défaut corrigé dans un seul des deux | n'en garder qu'un, dans un paquet commun |
+| Deux lecteurs JSON maison portent le même nom, l'un rangé dans la voix | le paquet de la voix sert à sept domaines sans rapport ; un défaut corrigé dans un seul des deux | fait : un seul lecteur, qui signale un fichier coupé comme les autres défauts |
 | Le format des enregistrements de télémétrie est écrit à trois endroits | 37 champs envoyés n'étaient pas décrits | corrigé, et un test refuse désormais tout écart |
 
 Pas de découpage en nouveaux modules Gradle : le gain serait faible et tous les fils seraient bloqués pendant le déplacement.

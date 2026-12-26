@@ -3,6 +3,7 @@
 
 import json
 import os
+import shutil
 import struct
 import sys
 import tempfile
@@ -191,6 +192,29 @@ class PublishTest(unittest.TestCase):
             os.utime(os.path.join(d, "staging", "validation-261220.json"))
             self.assertEqual(voltmaps.cmd_publish(cfg, args, status), 0)
             self.assertEqual(os.readlink(os.path.join(d, "pub", "current")), os.path.join("releases", "261220"))
+
+    @unittest.skipIf(shutil.which("rsync") is None, "rsync not installed (it is in the image)")
+    def test_archive_keeps_maps_and_their_sources(self):
+        with tempfile.TemporaryDirectory() as d:
+            cfg = {"staging_dir": os.path.join(d, "staging"), "state_dir": d, "osm_dir": os.path.join(d, "osm"),
+                   "archive_target": os.path.join(d, "nas")}
+            st = os.path.join(cfg["staging_dir"], "261226")
+            src = voltmaps.sources_dir(cfg, "261226")
+            for p in (st, os.path.join(src, "field_check"), os.path.join(src, "work"), cfg["osm_dir"]):
+                os.makedirs(p)
+            open(os.path.join(st, "A.mwm"), "w").write("map")
+            open(os.path.join(src, "A.mwm.osm2ft.xz"), "w").write("ids")
+            open(os.path.join(src, "A.poly"), "w").write("poly")
+            open(os.path.join(src, "field_check", "A.tsv"), "w").write("report")
+            open(os.path.join(src, "work", "A.mwm"), "w").write("work copy")
+            open(os.path.join(cfg["osm_dir"], "source.o5m"), "w").write("osm")
+            self.assertEqual(voltmaps.archive(cfg, st, "261226", voltmaps.Status(os.path.join(d, "s.json"))), 0)
+            nas = os.path.join(d, "nas", "261226")
+            self.assertEqual(open(os.path.join(nas, "A.mwm")).read(), "map")
+            self.assertEqual(sorted(os.listdir(os.path.join(nas, "sources"))),
+                             ["A.mwm.osm2ft.xz", "A.poly", "field_check", "source.o5m", "source.o5m.sha256"])
+            self.assertIn(voltmaps.sha256(os.path.join(cfg["osm_dir"], "source.o5m")),
+                          open(os.path.join(nas, "sources", "source.o5m.sha256")).read())
 
     def test_validated_needs_a_report_newer_than_the_maps(self):
         with tempfile.TemporaryDirectory() as d:

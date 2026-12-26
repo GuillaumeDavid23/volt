@@ -57,6 +57,8 @@ in 0.2 s, identical result).
 
 After the 26/12 additions: Somme volt_tags 374 346 B (24 622 features), Pas-de-Calais 1 159 168 B, Lille 1 062 885 B.
 
+Archives, restoring a section and OSM ways that change between versions: [ARCHIVES.md](ARCHIVES.md).
+
 ## Field check
 
 `tools/volt/maps_pipeline/field_check.py` reads the region's extract with pyosmium, independently of the

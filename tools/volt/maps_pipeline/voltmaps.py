@@ -495,8 +495,8 @@ def cmd_generate(cfg, args, status):
 
 
 def sources_dir(cfg, version):
-    """What a later section can be rebuilt from without a new generation: the regions' .osm2ft and borders.
-    The zone extracts stay in zones_dir; the archive copies both (see archive)."""
+    """What a later section can be rebuilt from without a new generation: the regions' .osm2ft (xz) and
+    borders, with the field checks. The OSM source itself is osm_dir/source.o5m; archive copies both."""
     return os.path.join(cfg["staging_dir"], f"sources-{version}")
 
 
@@ -507,7 +507,9 @@ def volt_sections(cfg, build, zo5m, region, stage_dir, version, status):
     os.makedirs(os.path.join(src, "field_check"), exist_ok=True)
     osm2ft = os.path.join(build, "osm2ft", region + ".mwm.osm2ft")
     poly = os.path.join(cfg["omim_path"], "data", "borders", region + ".poly")
-    shutil.copy2(osm2ft, src)
+    # .osm2ft is sorted ids: xz keeps a ninth of it (Somme 22.8 MB -> 2.5 MB).
+    with open(os.path.join(src, region + ".mwm.osm2ft.xz"), "wb") as f:
+        subprocess.check_call(["xz", "-6", "-T2", "-c", osm2ft], stdout=f)
     shutil.copy2(poly, src)
     work = os.path.join(src, "work")
     os.makedirs(work, exist_ok=True)
@@ -733,12 +735,24 @@ def publish_remote(cfg, stage_dir, version, status):
 
 
 def archive(cfg, stage_dir, version, status):
-    """Optional copy to the NAS (mounted path or rsync target). Never blocks the publication."""
+    """Optional copy to the NAS (mounted path or rsync target), the history the VPS does not keep:
+    <target>/<version>/ the maps as published, <target>/<version>/sources/ the OSM source (source.o5m and its
+    SHA-256), the .osm2ft.xz and borders of every region and the field checks. A section can be added to
+    these maps later from them alone (docs/volt/maps/ARCHIVES.md). Never blocks the publication."""
     target = cfg.get("archive_target")
     if not target:
         return 0
-    rc, sec, _ = run(["rsync", "-a", "--partial", stage_dir + "/", f"{target.rstrip('/')}/{version}/"],
-                     os.path.join(cfg["state_dir"], "archive.log"), nice=False)
+    dest = f"{target.rstrip('/')}/{version}"
+    log = os.path.join(cfg["state_dir"], "archive.log")
+    rc, sec, _ = run(["rsync", "-a", "--partial", "--mkpath", stage_dir + "/", dest + "/"], log, nice=False)
+    src = sources_dir(cfg, version)
+    o5m = os.path.join(cfg["osm_dir"], "source.o5m")
+    if rc == 0 and os.path.isdir(src):
+        with open(os.path.join(src, "source.o5m.sha256"), "w") as f:
+            f.write(f"{sha256(o5m)}  source.o5m\n")
+        rc, s2, _ = run(["rsync", "-a", "--partial", "--mkpath", "--exclude", "work/", src + "/", o5m, dest + "/sources/"],
+                        log, nice=False)
+        sec += s2
     status.event("archive", version=version, rc=rc, seconds=round(sec))
     return rc
 

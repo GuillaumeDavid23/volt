@@ -70,21 +70,11 @@ final class CarPlayService: NSObject {
   private var isNoMapAlertClosed = false
   /// Keeps the energy beside the preview of a route up to date.
   private var previewEnergy: AnyCancellable?
-  /// The worst arrival the driver has been told of since the guidance started.
-  private var warnedArrival = PhoneArrivalKind.ok
+  /// What is said over the map during the guidance.
+  private var news = CarPlayNews()
 
   private var currentPositionMode: MWMMyPositionMode {
     MapViewController.shared()?.currentPositionMode ?? .pendingPosition
-  }
-
-  var isSpeedCamActivated: Bool {
-    set {
-      router?.updateSpeedCameraMode(newValue ? .always : .never)
-    }
-    get {
-      let mode: SpeedCameraManagerMode = router?.speedCameraMode ?? .never
-      return mode == .always ? true : false
-    }
   }
 
   var isKeyboardLimited: Bool {
@@ -386,7 +376,6 @@ final class CarPlayService: NSObject {
       hideSpeedState()
       router.setRoutingPresentationActive(false)
       router.removeListener(self)
-      router.setupInitialSpeedCameraMode()
       MWMRouter.subscribeToEvents()
       router.cancelNavigationSession()
       needsCarPlayRoutingRestore = false
@@ -407,7 +396,6 @@ final class CarPlayService: NSObject {
       }
       router.addListener(self)
       router.setRoutingPresentationActive(true)
-      router.setupCarPlaySpeedCameraMode()
       MWMRouter.unsubscribeFromEvents()
       MWMRouter.hideNavigationMapControls()
       needsCarPlayRoutingRestore = routingOwner == .device
@@ -1172,7 +1160,7 @@ extension CarPlayService: CPMapTemplateDelegate {
       return
     }
 
-    warnedArrival = .ok
+    news = CarPlayNews()
     MapTemplateBuilder.configureNavigationUI(rootMapTemplate, positionMode: currentPositionMode)
 
     if interfaceController.templates.count > 1 {
@@ -1295,11 +1283,7 @@ extension CarPlayService: CarPlayRouterListener {
     router.updateEstimates(routeInfo)
     template.updateEstimates(routeInfo.tripTravelEstimates, for: trip)
     trip.routeChoices.first?.userInfo = routeInfo
-    if let arrival = VoltVehicles.shared.arrival, arrival.kind.isWarning,
-       arrival.kind.ordinal > warnedArrival.ordinal {
-      warnedArrival = arrival.kind
-      template.present(navigationAlert: CarPlayEnergy.warning(arrival), animated: true)
-    }
+    if let alert = news.next(.shared) { template.present(navigationAlert: alert, animated: true) }
   }
 
   func didFailureBuildRoute(forTrip trip: CPTrip, code: RouterResultCode, countries: [String]) {
@@ -1482,6 +1466,10 @@ extension CarPlayService {
   func preparePreview(forPlace place: PhonePlace) {
     let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
     preparePreview(to: RoutingManager.voltDestination(at: coordinate, title: place.name))
+  }
+
+  func showRoadEvents() {
+    pushTemplate(CarPlayNews.eventsTemplate(VoltVehicles.shared.traffic.ahead), animated: true)
   }
 
   /// The nearest chargers or fuel stations. The search of the map takes their place when nothing good can be said.

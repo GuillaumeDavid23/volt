@@ -31,9 +31,6 @@ final class TTSSettingsPresenter {
                                header: TTSSettingsSection.language.header,
                                footer: TTSSettingsSection.language.footer,
                                items: [item(.language, state: state)]),
-      SettingsSectionViewModel(section: .speedCameras,
-                               header: TTSSettingsSection.speedCameras.header,
-                               items: SpeedCameraManagerMode.settingsOptions.map { item(.speedCamera($0), state: state) }),
     ]
   }
 
@@ -73,8 +70,6 @@ final class TTSSettingsPresenter {
       .preview(isSelected: false,
                isPlaying: state.voice != nil && state.voice == state.playingVoice,
                showsDisclosure: true)
-    case .speedCamera(let mode):
-      .selectable(isSelected: mode == state.speedCameraMode)
     }
   }
 }

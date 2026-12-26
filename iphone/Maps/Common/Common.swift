@@ -34,6 +34,14 @@ func VoltString(_ key: String, _ values: CVarArg...) -> String {
   return values.isEmpty ? text : String(format: text, locale: .current, arguments: values)
 }
 
+/// The same in the "en" or "fr" that a voice reads, whatever the language of the screens (nil: theirs).
+func VoltString(_ key: String, language: String?, _ values: CVarArg...) -> String {
+  let bundle = language.flatMap { Bundle.main.path(forResource: $0, ofType: "lproj") }.flatMap(Bundle.init(path:))
+  let text = bundle?.localizedString(forKey: key, value: nil, table: "VoltNav") ?? voltText(key)
+  let locale = language.map(Locale.init(identifier:)) ?? .current
+  return values.isEmpty ? text : String(format: text, locale: locale, arguments: values)
+}
+
 /// A text of Android that changes with a number, its first value: one, or more than one.
 func VoltPlural(_ key: String, _ number: Int) -> String {
   VoltString("\(key).\(number == 1 ? "one" : "other")", number)

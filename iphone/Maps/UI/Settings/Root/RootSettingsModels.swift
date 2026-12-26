@@ -38,7 +38,7 @@ enum SettingsCategory: String, CaseIterable, Hashable {
 
   var sections: [RootSettingsSection] {
     switch self {
-    case .navigation: [.route, .guidance, .screen, .voice]
+    case .navigation: [.route, .guidance, .screen, .voice, .notifications]
     case .display: [.downloads, .appearance, .labels, .layers]
     case .privacy: [.policy, .data, .diagnostics, .network]
     case .garage, .about: []
@@ -52,6 +52,7 @@ enum RootSettingsSection: String, Hashable {
   case guidance
   case screen
   case voice
+  case notifications
   case downloads
   case appearance
   case labels
@@ -82,6 +83,7 @@ enum RootSettings: Hashable {
   case autoZoom
   case voiceInstructions
   case routingOptions
+  case drivingAlerts
   case searchHistory
   case mapTheme
   case manageMaps
@@ -97,6 +99,7 @@ extension RootSettingsSection {
     case .guidance: VoltString("volt_section_guidance")
     case .screen: VoltString("volt_section_screen")
     case .voice: VoltString("volt_cat_voice")
+    case .notifications: VoltString("volt_cat_notifications")
     case .downloads: VoltString("volt_section_downloads")
     case .appearance: VoltString("volt_section_appearance")
     case .labels: VoltString("volt_section_labels")
@@ -134,6 +137,7 @@ extension RootSettings {
     case .autoZoom: return L("pref_map_auto_zoom")
     case .voiceInstructions: return L("pref_tts_enable_title")
     case .routingOptions: return L("driving_options_title")
+    case .drivingAlerts: return VoltString("volt_alerts_title")
     case .searchHistory: return L("search_history_title")
     case .mapTheme: return VoltString("volt_map_theme_title")
     case .manageMaps: return VoltString("volt_manage_maps_title")
@@ -156,6 +160,7 @@ extension RootSettings {
     case .appearance: return .appearance
     case .voiceInstructions: return .voiceInstructions
     case .mapTiles: return .mapTiles
+    case .drivingAlerts: return .drivingAlerts
     case .routingOptions,
          .privacyPolicy,
          .weatherOnline,

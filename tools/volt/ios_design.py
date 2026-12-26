@@ -229,6 +229,23 @@ volt_trip_choice_not_kept volt_trip_choice_plan_charge volt_trip_choice_try volt
 volt_resume_yes volt_resume_new volt_resume_unnamed volt_resume_battery_about volt_resume_battery_cd
 volt_resume_battery_about_cd volt_resume_confirm_title volt_resume_confirm_text volt_resume_abandon volt_resume_keep
 volt_resume_left volt_resume_label_when volt_resume_vehicle_gone volt_resume_failed_text
+volt_a6_event_direction volt_a6_event_confirmed volt_a6_event_unconfirmed volt_a6_event_planned volt_a6_event_stale
+volt_a6_event_distance volt_a6_event_no_time volt_a6_event_other_way volt_alerts_title volt_alerts_intro
+volt_alerts_enabled volt_alerts_enabled_summary volt_alerts_kinds volt_alerts_battery volt_alerts_charge_needed
+volt_alerts_charge_needed_summary volt_alerts_charger_ahead volt_alerts_telemetry volt_alerts_arrival
+volt_alerts_voice volt_alerts_voice_summary volt_alert_battery_critical volt_alert_battery_low
+volt_alert_charge_needed volt_alert_telemetry_lost volt_alert_telemetry_lost_text volt_alert_charger_ahead
+volt_alert_charger_ahead_text volt_alert_arrived volt_alert_battery_now volt_alert_arrival_soc volt_alert_measured
+volt_alert_estimated volt_alerts_reserve volt_alert_charge_recommended volt_alert_charge_advised
+volt_alert_stop_out_of_reach volt_alert_stop_tight volt_alert_stop_soc volt_assist_category volt_assist_intro
+volt_assist_zones volt_assist_zones_summary volt_assist_zone_voice volt_assist_overspeed_voice
+volt_assist_overspeed_voice_summary volt_assist_tolerance volt_assist_banner volt_assist_spoken_zone
+volt_assist_spoken_overspeed volt_assist_m volt_assist_km_spoken volt_assist_m_spoken volt_traffic_category
+volt_traffic_intro volt_traffic_enabled volt_traffic_enabled_summary volt_traffic_banner_more volt_traffic_closure
+volt_traffic_route_avoids_closure volt_traffic_lanes volt_traffic_roadworks volt_traffic_accident
+volt_traffic_obstruction volt_traffic_speed volt_traffic_weather volt_traffic_other volt_traffic_banner_by
+volt_traffic_unconfirmed volt_traffic_planned volt_traffic_queue volt_traffic_winter volt_traffic_diversion
+volt_cat_notifications
 """.split()
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",
@@ -241,6 +258,8 @@ CAR_TEXTS = (
     "volt_aa_stop_end",
     "volt_car_position_waiting",
     "volt_car_position_lost",
+    "volt_car_events",
+    "volt_car_events_none",
 )
 
 # Texts of CarPlay alone, in English and French. They say what is wrong and never ask to take the iPhone: Apple
@@ -258,6 +277,10 @@ CARPLAY_TEXTS = {
     "volt_carplay_no_recents": ("No recent search", "Aucune recherche récente"),
     "volt_carplay_no_bookmarks": ("No saved place", "Aucun lieu enregistré"),
     "volt_carplay_no_results": ("No result", "Aucun résultat"),
+    "volt_ios_notifications_off": (
+        "Notifications are off for VoltNav in the settings of the iPhone",
+        "Les notifications de VoltNav sont désactivées dans les réglages de l’iPhone",
+    ),
 }
 
 

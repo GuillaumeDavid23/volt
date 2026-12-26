@@ -59,7 +59,7 @@ for look in light dark; do
 done
 # The categories of the settings share the cells of the first screen: one look is enough.
 xcrun simctl ui "$device" appearance light
-for screen in garage navigation display privacy theme; do
+for screen in garage navigation display privacy theme alerts; do
   SIMCTL_CHILD_VOLT_OPEN_SETTINGS=$screen shot "light-7-reglages-$screen" '' 20
 done
 

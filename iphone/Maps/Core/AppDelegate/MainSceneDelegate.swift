@@ -115,7 +115,7 @@ private enum DebugScreens {
     }
     // A category of the settings, or the choice of the map theme.
     let settings = environment["VOLT_OPEN_SETTINGS"]
-    let settingsScreen: SettingsScreen? = settings == "theme" ? .mapTheme :
+    let settingsScreen: SettingsScreen? = settings == "theme" ? .mapTheme : settings == "alerts" ? .drivingAlerts :
       settings.flatMap(SettingsCategory.init(rawValue:)).map { SettingsScreen.category($0) }
     if let settingsScreen {
       DispatchQueue.main.asyncAfter(deadline: .now() + 10) {

@@ -87,6 +87,10 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private var navigating = false
     private var charging: PhoneCharging? = null
     private var resume: PhoneResume? = null
+    private var traffic: PhoneTraffic? = null
+    private var assist: PhoneAssist? = null
+    private var alerts: PhoneAlerts? = null
+    private var announcer: PhoneAnnouncer? = null
     private var tripKm = 0.0
     private var estimateSavedAtMs = 0L
 
@@ -123,6 +127,21 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     /** The trip kept while the app is closed. */
     fun resumeOn(map: PhoneMap, charging: PhoneCharging, trips: PhoneTripMap): PhoneResume =
         PhoneResume(this, map, charging, trips, folder, clock).also { resume = it }
+
+    /** The events of the roads. */
+    fun trafficOn(map: PhoneMap, roads: PhoneTrafficMap): PhoneTraffic =
+        PhoneTraffic(map, roads, folder, clock).also { traffic = it }
+
+    /** The danger zones and the speed warnings of the guidance. */
+    fun assistOn(map: PhoneAssistMap, speaker: PhoneSpeaker): PhoneAssist =
+        PhoneAssist(map, announcer(speaker), clock).also { assist = it }
+
+    /** The alerts of the guidance, said by the same voice. */
+    fun alertsOn(map: PhoneMap, speaker: PhoneSpeaker): PhoneAlerts =
+        PhoneAlerts(this, map, announcer(speaker), clock).also { alerts = it }
+
+    private fun announcer(speaker: PhoneSpeaker) =
+        announcer ?: PhoneAnnouncer(speaker, clock).also { announcer = it }
 
     /** The chargers, the car or the level of the trip changed. */
     internal fun tripChanges() {
@@ -431,6 +450,8 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
      */
     fun routeBuilt(flat: DoubleArray?) {
         corridor = flat?.let(RouteCorridor::fromFlat)
+        traffic?.routeBuilt(flat)
+        assist?.routeBuilt()
         VoltVehicle.routeChanged()
         if (!navigating) VoltVehicle.setDeparture(clock())
         if (corridor == null) charging?.closed(navigating)
@@ -442,8 +463,14 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         tripChanged()
         VoltVehicle.setNavigating(active, clock())
         updateDriving()
-        if (active) charging?.closed(true)
+        if (active) charging?.closed(true) else stopped()
         resume?.guidance(active)
+    }
+
+    private fun stopped() {
+        traffic?.stopped()
+        assist?.stopped()
+        alerts?.stopped()
     }
 
     /** Energy of the route being prepared; null without a vehicle, a route or the figures it takes. */
@@ -481,6 +508,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     /** One position with a speed. [timeMs] on a clock that never jumps. */
     fun moved(latitude: Double, longitude: Double, speedMps: Double, timeMs: Long) {
         weather.at(latitude, longitude)
+        announcer?.listen()
         estimate.onFix(speedMps, timeMs)
         stretches.onFix(speedMps, timeMs)
         if (motion.onFix(speedMps, timeMs)) updateDriving()

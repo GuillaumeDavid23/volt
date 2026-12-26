@@ -737,6 +737,13 @@
 		F0170A710000000000000069 /* VoltResume.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000068 /* VoltResume.swift */; };
 		F0170A71000000000000006B /* VoltTripMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000006A /* VoltTripMap.swift */; };
 		F0170A71000000000000006D /* ResumeTripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000006C /* ResumeTripView.swift */; };
+		F0170A71000000000000006F /* VoltTraffic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000006E /* VoltTraffic.swift */; };
+		F0170A710000000000000071 /* VoltDriving.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000070 /* VoltDriving.swift */; };
+		F0170A710000000000000073 /* VoltRoadTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000072 /* VoltRoadTexts.swift */; };
+		F0170A710000000000000075 /* TripClosureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000074 /* TripClosureView.swift */; };
+		F0170A710000000000000077 /* DrivingAlertsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000076 /* DrivingAlertsView.swift */; };
+		F0170A710000000000000079 /* CarPlayNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000078 /* CarPlayNews.swift */; };
+		F0170A71000000000000007B /* VoltRoadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000007A /* VoltRoadsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1959,6 +1966,13 @@
 		F0170A710000000000000068 /* VoltResume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltResume.swift; sourceTree = "<group>"; };
 		F0170A71000000000000006A /* VoltTripMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTripMap.swift; sourceTree = "<group>"; };
 		F0170A71000000000000006C /* ResumeTripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumeTripView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000006E /* VoltTraffic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltTraffic.swift; sourceTree = "<group>"; };
+		F0170A710000000000000070 /* VoltDriving.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltDriving.swift; sourceTree = "<group>"; };
+		F0170A710000000000000072 /* VoltRoadTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoadTexts.swift; sourceTree = "<group>"; };
+		F0170A710000000000000074 /* TripClosureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripClosureView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000076 /* DrivingAlertsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrivingAlertsView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000078 /* CarPlayNews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayNews.swift; sourceTree = "<group>"; };
+		F0170A71000000000000007A /* VoltRoadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoadsTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -3691,6 +3705,7 @@
 				AB1397300000000000000001 /* CarPlayBookmarkListObserver.swift */,
 				A13418010000000000000001 /* CarPlayManeuverMapper.swift */,
 				F0170A710000000000000028 /* CarPlayEnergy.swift */,
+				F0170A710000000000000078 /* CarPlayNews.swift */,
 				F0170A710000000000000066 /* CarPlayRoutes.swift */,
 				F0170A71000000000000005C /* CarPlayPlaces.swift */,
 				ED82C6872F90186300FA103D /* CarPlayRouter.swift */,
@@ -4343,6 +4358,9 @@
 				F0170A710000000000000032 /* VoltCharging.swift */,
 				F0170A710000000000000048 /* VoltRefuelTexts.swift */,
 				F0170A710000000000000046 /* VoltRefuel.swift */,
+				F0170A710000000000000072 /* VoltRoadTexts.swift */,
+				F0170A710000000000000070 /* VoltDriving.swift */,
+				F0170A71000000000000006E /* VoltTraffic.swift */,
 				F0170A71000000000000006A /* VoltTripMap.swift */,
 				F0170A710000000000000068 /* VoltResume.swift */,
 				F0170A710000000000000062 /* VoltRoutesTexts.swift */,
@@ -4364,6 +4382,8 @@
 				F0170A71000000000000003A /* TripPlanView.swift */,
 				F0170A710000000000000038 /* TripChargesView.swift */,
 				F0170A71000000000000004E /* TripRefuelView.swift */,
+				F0170A710000000000000076 /* DrivingAlertsView.swift */,
+				F0170A710000000000000074 /* TripClosureView.swift */,
 				F0170A71000000000000006C /* ResumeTripView.swift */,
 				F0170A710000000000000064 /* TripRoutesView.swift */,
 				F0170A71000000000000005A /* PlaceShortcutsViewController.swift */,
@@ -4387,6 +4407,7 @@
 				F0170A71000000000000002A /* VoltVehiclesTests.swift */,
 				F0170A710000000000000044 /* VoltChargingTests.swift */,
 				F0170A71000000000000005E /* VoltPlacesTests.swift */,
+				F0170A71000000000000007A /* VoltRoadsTests.swift */,
 			);
 			path = Volt;
 			sourceTree = "<group>";
@@ -4883,6 +4904,12 @@
 				ED82C74E2F90186300FA103D /* CarplayPlaceholderView.swift in Sources */,
 				A13418010000000000000002 /* CarPlayManeuverMapper.swift in Sources */,
 				ED82C74F2F90186300FA103D /* CarPlayRouter.swift in Sources */,
+				F0170A710000000000000079 /* CarPlayNews.swift in Sources */,
+				F0170A710000000000000077 /* DrivingAlertsView.swift in Sources */,
+				F0170A710000000000000075 /* TripClosureView.swift in Sources */,
+				F0170A710000000000000073 /* VoltRoadTexts.swift in Sources */,
+				F0170A710000000000000071 /* VoltDriving.swift in Sources */,
+				F0170A71000000000000006F /* VoltTraffic.swift in Sources */,
 				F0170A71000000000000006D /* ResumeTripView.swift in Sources */,
 				F0170A71000000000000006B /* VoltTripMap.swift in Sources */,
 				F0170A710000000000000069 /* VoltResume.swift in Sources */,
@@ -5255,6 +5282,7 @@
 				A13418010000000000000004 /* CarPlayManeuverMapperTests.swift in Sources */,
 				F0170A710000000000000045 /* VoltChargingTests.swift in Sources */,
 				F0170A71000000000000005F /* VoltPlacesTests.swift in Sources */,
+				F0170A71000000000000007B /* VoltRoadsTests.swift in Sources */,
 				F0170A71000000000000002B /* VoltVehiclesTests.swift in Sources */,
 				B26883EF0814407A8B1D73AF /* PlacePageUserDescriptionWebViewTests.swift in Sources */,
 				554CA6533AAE428FB75EEB04 /* DownloadMapsViewControllerTests.swift in Sources */,

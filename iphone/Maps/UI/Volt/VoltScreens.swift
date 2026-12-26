@@ -8,6 +8,10 @@ enum VoltScreens {
     host(GarageView(garage: .shared), title: VoltString("volt_garage_title"))
   }
 
+  static func drivingAlerts() -> UIViewController {
+    host(DrivingAlertsView(garage: .shared), title: VoltString("volt_alerts_title"))
+  }
+
   static func openGarage() {
     push(garage())
   }

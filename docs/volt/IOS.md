@@ -281,6 +281,25 @@ dans le simulateur, avec les mêmes réserves.
 - Un itinéraire préparé revient aussi après une fermeture de l'app, comme sur Android.
 - Pas encore repris : « Arrêter et conserver l'itinéraire », et la recharge en cours, absente de l'iPhone.
 
+Étape 4, trafic, zones de danger et alertes : règles communes testées sous Linux, écrans à compiler et à voir dans le
+simulateur, avec les mêmes réserves.
+
+- `PhoneTraffic.kt`, `VoltTraffic.swift` : le fichier national du serveur de VoltNav, contrôlé par son empreinte, au départ
+  puis toutes les cinq minutes pendant le guidage. Ni position ni destination envoyées. Événements dessinés par le moteur,
+  annoncés sous l'énergie du guidage avec leur source et leur heure ; ceux périmés ou de l'autre sens ne le sont pas.
+- Les fermetures certaines sont écrites pour le moteur, qui les contourne ; l'itinéraire dit pourquoi il change.
+- `PhoneAssist.kt`, `VoltDriving.swift` : zones de danger en France, jamais l'emplacement d'un radar, et avertissement de
+  vitesse. Le mode radar d'Organic Maps, qui montre et annonce l'emplacement exact, interdit en France, est coupé au
+  démarrage et n'a plus de réglage. Il était encore actif sur iPhone et forcé dans CarPlay jusqu'au 26/12.
+- `PhoneAlerts.kt` : alertes de batterie, de recharge et d'arrivée, éteintes au départ comme sur Android, en notifications.
+  iOS demande l'autorisation quand le conducteur les active.
+- La voix de ces annonces est celle du guidage. Elle attend la fin d'une consigne et se tait près d'une manœuvre.
+- Réglages > Navigation et voix > Notifications > Alertes de conduite : le même écran que sur Android.
+- CarPlay : un message passager à la fois sur la carte (arrivée hors de portée, alerte, entrée dans une zone, événement), et
+  la liste des événements dans les réglages, à la place du bouton des radars.
+- Différences avec Android : un événement prévu après l'arrivée n'est pas annoncé, pas de repli sur le flux direct des DIR,
+  « Éviter ce secteur » toujours absent.
+
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 
 Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit

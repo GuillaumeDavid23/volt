@@ -190,7 +190,7 @@ object Datex2Parser {
                 .firstOrNull { it.firstChild("tpegOtherPointDescriptorType")?.text() == "linkName" }
                 ?.firstDescendant("value")?.text()
         val pointHeading = heading.takeIf { points.size == 1 && direction != EventDirection.BOTH }
-        return TrafficLocation(points, ref?.let(::normaliseRoadRef), direction, pointHeading)
+        return TrafficLocation(points, ref?.let(RoadRefs::normalise), direction, pointHeading)
     }
 
     /**
@@ -223,17 +223,6 @@ object Datex2Parser {
         return if (lat in -90.0..90.0 && lon in -180.0..180.0) GeoPoint(lat, lon) else null
     }
 
-    /** `A0016` → `A16`, `N0025` → `N25`, `D 8` → `D8`, `RN 25` → `N25`. Other strings are kept trimmed. */
-    fun normaliseRoadRef(raw: String): String? {
-        val compact = raw.replace(" ", "").uppercase()
-        if (compact.isEmpty()) return null
-        val match = ROAD_REF.matchEntire(compact) ?: return compact
-        val prefix = match.groupValues[1].removePrefix("R")
-        val number = match.groupValues[2].trimStart('0').ifEmpty { "0" }
-        return prefix + number + match.groupValues[3]
-    }
-
-    private val ROAD_REF = Regex("^(A|N|D|RN|RD|M|E)0*(\\d+)([A-Z]?)$")
     private const val XSI = "http://www.w3.org/2001/XMLSchema-instance"
 
     private fun checkInput(bytes: ByteArray) {

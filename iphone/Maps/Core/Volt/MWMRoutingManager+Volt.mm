@@ -2,15 +2,23 @@
 
 #include <CoreApi/Framework.h>
 
+#include "map/traffic_event_mark.hpp"
+
+#include "routing/route_speed_cameras.hpp"
 #include "routing/routing_options.hpp"
+#include "routing/volt_closures.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
 
 #include "geometry/mercator.hpp"
 
+#include "platform/platform.hpp"
+
+#include <ctime>
 #include <limits>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 static_assert(static_cast<int>(df::VehicleEnergy::Electric) == VoltVehicleEnergyElectric);
@@ -62,7 +70,44 @@ std::optional<size_t> VariantIndex(routing::RoutesResult const & result, NSInteg
       return i;
   return {};
 }
+
+NSArray<NSString *> * ToStrings(std::vector<std::string> const & values)
+{
+  NSMutableArray<NSString *> * strings = [NSMutableArray arrayWithCapacity:values.size()];
+  for (auto const & value : values)
+    if (NSString * string = @(value.c_str()))
+      [strings addObject:string];
+  return strings;
+}
 }  // namespace
+
+@implementation VoltTrafficMark
+{
+@public
+  TrafficEvent _event;
+}
+
+- (instancetype)initWithCoordinate:(CLLocationCoordinate2D)coordinate
+                              kind:(NSInteger)kind
+                             state:(NSInteger)state
+                         isOnRoute:(BOOL)isOnRoute
+                             title:(NSString *)title
+                          subtitle:(NSString *)subtitle
+{
+  self = [super init];
+  if (self)
+  {
+    _event = {mercator::FromLatLon(coordinate.latitude, coordinate.longitude),
+              static_cast<TrafficEvent::Kind>(kind),
+              static_cast<TrafficEvent::State>(state),
+              static_cast<bool>(isOnRoute),
+              title.UTF8String,
+              subtitle.UTF8String};
+  }
+  return self;
+}
+
+@end
 
 @implementation MWMRoutingManager (Volt)
 
@@ -237,6 +282,82 @@ std::optional<size_t> VariantIndex(routing::RoutesResult const & result, NSInteg
 - (void)setVoltVehicleEnergy:(VoltVehicleEnergy)energy
 {
   GetFramework().GetRoutingManager().SetVehicleEnergy(static_cast<df::VehicleEnergy>(energy));
+}
+
+- (double)voltPassedMeters
+{
+  auto const & session = GetFramework().GetRoutingManager().RoutingSession();
+  return session.IsRouteValid() ? session.GetRoute()->GetCurrentDistanceFromBeginMeters() : -1.0;
+}
+
+- (double)voltMetersToTurn
+{
+  routing::FollowingInfo info;
+  GetFramework().GetRoutingManager().GetRouteFollowingInfo(info);
+  return info.IsValid() ? info.m_distToTurn.To(platform::Distance::Units::Meters).GetDistance() : -1.0;
+}
+
+- (double)voltSpeedLimit
+{
+  routing::FollowingInfo info;
+  GetFramework().GetRoutingManager().GetRouteFollowingInfo(info);
+  return info.IsValid() ? info.m_speedLimitMps : -1.0;
+}
+
+- (NSData *)voltRouteCameras
+{
+  auto const & session = GetFramework().GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nil;
+  std::vector<double> values;
+  for (auto const & camera : routing::GetRouteSpeedCameras(*session.GetRoute(), std::time(nullptr)))
+  {
+    values.insert(values.end(),
+                  {camera.m_distFromBeginM, camera.m_latLon.m_lat, camera.m_latLon.m_lon, camera.m_motorway ? 1.0 : 0.0,
+                   camera.m_roadLimitKmH.value_or(std::numeric_limits<double>::quiet_NaN())});
+  }
+  return ToData(values);
+}
+
+- (NSString *)voltMapAt:(CLLocationCoordinate2D)coordinate
+{
+  auto const region = GetFramework().GetCountryInfoGetter().GetRegionCountryId(
+      mercator::FromLatLon(coordinate.latitude, coordinate.longitude));
+  return region.empty() ? nil : @(region.c_str());
+}
+
+- (void)showVoltTraffic:(NSArray<VoltTrafficMark *> *)marks
+{
+  std::vector<TrafficEvent> events;
+  events.reserve(marks.count);
+  for (VoltTrafficMark * mark in marks)
+    events.push_back(mark->_event);
+  GetFramework().SetTrafficEvents(std::move(events));
+}
+
+- (NSArray<NSString *> *)voltAvoidedClosures
+{
+  auto const & session = GetFramework().GetRoutingManager().RoutingSession();
+  return session.IsRouteValid() ? ToStrings(session.GetRoute()->GetVoltAvoidedClosures()) : @[];
+}
+
+- (NSArray<NSString *> *)voltCarRoadsFrom:(CLLocationCoordinate2D)from
+                                       to:(CLLocationCoordinate2D)to
+                                   margin:(double)margin
+{
+  m2::RectD rect;
+  rect.Add(mercator::FromLatLon(from.latitude, from.longitude));
+  rect.Add(mercator::FromLatLon(to.latitude, to.longitude));
+  rect.Inflate(mercator::MetersToMercator(margin), mercator::MetersToMercator(margin));
+  std::vector<std::string> lines;
+  routing::volt::ForEachCarRoadLine(GetFramework().GetDataSource(), rect,
+                                    [&lines](std::string const & line) { lines.push_back(line); });
+  return ToStrings(lines);
+}
+
+- (NSString *)voltWritableFolder
+{
+  return @(GetPlatform().WritableDir().c_str());
 }
 
 @end

@@ -17,20 +17,15 @@ final class CarPlayRouter: NSObject {
   private let listenerContainer: ListenerContainer<CarPlayRouterListener>
   private var routeSession: CPNavigationSession?
   private var registeredManeuvers = [CPManeuver]()
-  private var initialSpeedCamSettings: SpeedCameraManagerMode
   private var isRoutingPresentationActive = false
   var currentTrip: CPTrip? {
     routeSession?.trip
   }
 
   var previewTrip: CPTrip?
-  var speedCameraMode: SpeedCameraManagerMode {
-    RoutingManager.routingManager.speedCameraMode
-  }
 
   override init() {
     listenerContainer = ListenerContainer<CarPlayRouterListener>()
-    initialSpeedCamSettings = RoutingManager.routingManager.speedCameraMode
     super.init()
   }
 
@@ -142,21 +137,6 @@ final class CarPlayRouter: NSObject {
   func startRoute() {
     let manager = RoutingManager.routingManager
     manager.startRoute()
-  }
-
-  func setupCarPlaySpeedCameraMode() {
-    if case .auto = initialSpeedCamSettings {
-      RoutingManager.routingManager.speedCameraMode = .always
-    }
-  }
-
-  func setupInitialSpeedCameraMode() {
-    RoutingManager.routingManager.speedCameraMode = initialSpeedCamSettings
-  }
-
-  func updateSpeedCameraMode(_ mode: SpeedCameraManagerMode) {
-    initialSpeedCamSettings = mode
-    RoutingManager.routingManager.speedCameraMode = mode
   }
 
   func restoreTripPreviewOnCarplay(beforeRootTemplateDidAppear: Bool) {

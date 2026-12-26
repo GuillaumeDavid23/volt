@@ -9,6 +9,7 @@ enum SettingsScreen {
   case appearance
   case voiceInstructions
   case mapTiles
+  case drivingAlerts
 }
 
 @objcMembers
@@ -68,6 +69,8 @@ final class SettingsBuilder: NSObject {
       return buildTTSSettings()
     case .mapTiles:
       return buildMapTiles()
+    case .drivingAlerts:
+      return VoltScreens.drivingAlerts()
     }
   }
 

@@ -20,6 +20,18 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
   VoltVehicleEnergyHybrid
 };
 
+/// An event of the road to draw on the map. |kind| and |state|: the values of TrafficEvent in C++.
+@interface VoltTrafficMark : NSObject
+
+- (instancetype)initWithCoordinate:(CLLocationCoordinate2D)coordinate
+                              kind:(NSInteger)kind
+                             state:(NSInteger)state
+                         isOnRoute:(BOOL)isOnRoute
+                             title:(NSString *)title
+                          subtitle:(NSString *)subtitle;
+
+@end
+
 /// VoltNav: conversions only, as the JNI of Android.
 @interface MWMRoutingManager (Volt)
 
@@ -68,6 +80,29 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
 @property(nonatomic, readonly) BOOL isVoltRouteBuilding;
 
 - (void)setVoltVehicleEnergy:(VoltVehicleEnergy)energy;
+
+/// Metres driven on the route, negative without one.
+@property(nonatomic, readonly) double voltPassedMeters;
+/// Metres to the next manoeuvre and the speed limit there is here, in m/s: negative when unknown.
+@property(nonatomic, readonly) double voltMetersToTurn;
+@property(nonatomic, readonly) double voltSpeedLimit;
+/// Doubles: metres from the start, latitude, longitude, 1 on a motorway and limit (km/h, NaN when unknown) of each
+/// speed camera of the route. Only for the danger zones, which hide where they are. Nil without a route.
+@property(nonatomic, readonly, nullable) NSData * voltRouteCameras;
+/// Name of the map there, nil outside of all.
+- (nullable NSString *)voltMapAt:(CLLocationCoordinate2D)coordinate;
+
+/// Replaces the events drawn on the map.
+- (void)showVoltTraffic:(NSArray<VoltTrafficMark *> *)marks;
+/// Ids of the closures the route was built to avoid.
+@property(nonatomic, readonly) NSArray<NSString *> * voltAvoidedClosures;
+/// The car roads within |margin| metres of the box of two places, as routing::volt::ForEachCarRoadLine writes them.
+/// Any thread.
+- (NSArray<NSString *> *)voltCarRoadsFrom:(CLLocationCoordinate2D)from
+                                       to:(CLLocationCoordinate2D)to
+                                   margin:(double)margin;
+/// Where the router reads the closures.
+@property(nonatomic, readonly) NSString * voltWritableFolder;
 
 @end
 

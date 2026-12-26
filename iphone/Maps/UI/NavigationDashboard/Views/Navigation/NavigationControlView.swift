@@ -13,6 +13,9 @@ final class NavigationControlView: SolidTouchView {
   private let arrivalLabel = UILabel()
   private let remainingLabel = UILabel()
   private let energyLabel = UILabel()
+  private let zoneLabel = UILabel()
+  private let roadLabel = UILabel()
+  private lazy var notes = UIStackView(arrangedSubviews: [energyLabel, zoneLabel, roadLabel])
   private let moreButton = UIButton(type: .system)
   private let progressView = UIProgressView(progressViewStyle: .bar)
   private let commandsView = UIStackView()
@@ -110,10 +113,15 @@ final class NavigationControlView: SolidTouchView {
       label.adjustsFontForContentSizeCategory = true
       label.configureSingleLineAutoScaling()
     }
-    energyLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-    energyLabel.adjustsFontForContentSizeCategory = true
-    energyLabel.numberOfLines = 0
-    energyLabel.accessibilityIdentifier = "guidanceEnergy"
+    notes.axis = .vertical
+    for (label, identifier) in [(energyLabel, "guidanceEnergy"), (zoneLabel, "guidanceZone"), (roadLabel, "guidanceRoad")] {
+      label.font = UIFont.preferredFont(forTextStyle: .subheadline)
+      label.adjustsFontForContentSizeCategory = true
+      label.numberOfLines = 0
+      label.accessibilityIdentifier = identifier
+    }
+    zoneLabel.textColor = .voltWarning
+    roadLabel.textColor = .blackSecondaryText
     arrivalLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
     arrivalLabel.setContentHuggingPriority(.required, for: .horizontal)
 
@@ -190,8 +198,8 @@ final class NavigationControlView: SolidTouchView {
 
   private func layout() {
     [backgroundView, headerView, progressView, commandsView].forEach(addSubview)
-    [arrivalLabel, remainingLabel, energyLabel, moreButton].forEach(headerView.addSubview)
-    [backgroundView, headerView, progressView, commandsView, arrivalLabel, remainingLabel, energyLabel,
+    [arrivalLabel, remainingLabel, notes, moreButton].forEach(headerView.addSubview)
+    [backgroundView, headerView, progressView, commandsView, arrivalLabel, remainingLabel, notes,
      moreButton]
       .forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
@@ -212,10 +220,10 @@ final class NavigationControlView: SolidTouchView {
 
       arrivalLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
       arrivalLabel.topAnchor.constraint(equalTo: headerView.topAnchor, constant: 14),
-      energyLabel.topAnchor.constraint(equalTo: arrivalLabel.bottomAnchor),
-      energyLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
-      energyLabel.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
-      energyLabel.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -10),
+      notes.topAnchor.constraint(equalTo: arrivalLabel.bottomAnchor),
+      notes.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+      notes.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+      notes.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -10),
       remainingLabel.leadingAnchor.constraint(equalTo: arrivalLabel.trailingAnchor, constant: 16),
       remainingLabel.centerYAnchor.constraint(equalTo: arrivalLabel.centerYAnchor),
       moreButton.leadingAnchor.constraint(greaterThanOrEqualTo: remainingLabel.trailingAnchor, constant: 8),
@@ -303,6 +311,8 @@ final class NavigationControlView: SolidTouchView {
     let arrival = VoltVehicles.shared.arrival
     energyLabel.text = arrival.map(VoltTexts.arrival)
     energyLabel.textColor = arrival?.kind.voltColor
+    zoneLabel.text = VoltTexts.zone(VoltVehicles.shared.driving.assist.zoneLeftM?.doubleValue)
+    roadLabel.text = VoltVehicles.shared.traffic.guidance
   }
 
   private func updateVoiceButton() {

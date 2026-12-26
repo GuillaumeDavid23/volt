@@ -190,6 +190,7 @@ final class RootSettingsInteractor {
          .mapTiles,
          .voiceInstructions,
          .routingOptions,
+         .drivingAlerts,
          .mapTheme,
          .manageMaps,
          .privacyPolicy:

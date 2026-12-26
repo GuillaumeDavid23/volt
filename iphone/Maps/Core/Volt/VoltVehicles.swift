@@ -34,6 +34,10 @@ final class VoltVehicles: NSObject, ObservableObject {
   let resume: VoltResume
   /// Home and Work.
   let places: VoltPlaces
+  /// The events of the roads.
+  let traffic: VoltTraffic
+  /// The danger zones and the driving alerts.
+  let driving: VoltDriving
 
   private let core: VoltPhone
   private let map = VoltRouteMap()
@@ -59,6 +63,10 @@ final class VoltVehicles: NSObject, ObservableObject {
     routes = VoltRoutes(core: charging.routes)
     self.charging = VoltCharging(core: charging, session: session)
     self.refuel = VoltRefuel(core: refuel, session: session, defaults: defaults)
+    let roads = VoltRoadMap(), speaker = VoltSpeaker()
+    traffic = VoltTraffic(core: core.trafficOn(map: map, roads: roads), session: session, defaults: defaults)
+    driving = VoltDriving(assist: core.assistOn(map: roads, speaker: speaker),
+                          alerts: core.alertsOn(map: map, speaker: speaker), defaults: defaults)
     self.defaults = defaults
     self.session = session
     defaults.register(defaults: [Constants.weatherKey: true])
@@ -72,12 +80,16 @@ final class VoltVehicles: NSObject, ObservableObject {
   /// Follows the position and the route of the app.
   @objc func start() {
     guard refreshTimer == nil else { return }
+    // Organic Maps tells where the speed cameras are, which is forbidden in France: VoltNav has its danger zones.
+    RoutingManager.routingManager.speedCameraMode = .never
     RoutingManager.routingManager.add(self)
     LocationManager.add(observer: self)
     RoutingManager.routingManager.setOnVoltVariantsReady { [routes] in routes.variantsReady() }
     applyToMap()
     charging.load()
     refuel.load()
+    traffic.start()
+    driving.start()
     // « Saisi il y a 5 min », and a level that gets too old.
     refreshTimer = .scheduledTimer(withTimeInterval: Constants.refreshPeriod, repeats: true) { [weak self] _ in
       self?.refresh()
@@ -101,7 +113,11 @@ final class VoltVehicles: NSObject, ObservableObject {
     trip = hasRoute && !isNavigating ? core.trip() : nil
     refuel.refresh()
     resume.refresh()
-    if isNavigating { resume.follow(RoutingManager.routingManager.voltRemaining) }
+    if isNavigating {
+      let left = RoutingManager.routingManager.voltRemaining
+      resume.follow(left)
+      driving.follow(left)
+    }
     if changed { applyToMap() }
   }
 
@@ -176,6 +192,7 @@ final class VoltVehicles: NSObject, ObservableObject {
   func routeChanged(_ profile: Data?) {
     core.routeBuilt(flat: profile.map(KotlinDoubleArray.of))
     hasRoute = profile != nil
+    traffic.routeChanged()
     askForecasts()
     refresh()
   }
@@ -207,6 +224,7 @@ final class VoltVehicles: NSObject, ObservableObject {
   /// Just before the guidance ends on arrival.
   @objc func arrived() {
     resume.arrived()
+    driving.arrived()
   }
 
   /// Time of the charges ahead, to add to the one of the router: zero without any.
@@ -271,6 +289,11 @@ extension VoltVehicles: RoutingManagerListener {
 extension VoltVehicles: MWMLocationObserver {
   func onLocationUpdate(_ location: CLLocation) {
     resume.moved()
+    if isNavigating {
+      let left = RoutingManager.routingManager.voltRemaining
+      traffic.follow(left)
+      driving.follow(location, left)
+    }
     guard location.speed >= 0 else { return }
     core.moved(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
                speedMps: location.speed, timeMs: Int64(ProcessInfo.processInfo.systemUptime * 1000))

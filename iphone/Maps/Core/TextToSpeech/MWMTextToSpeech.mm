@@ -494,6 +494,12 @@ using Observers = NSHashTable<Observer>;
   dispatch_async(dispatch_get_main_queue(), ^{ [self onTTSStatusUpdated]; });
 }
 
+- (BOOL)isSpeaking
+{
+  // Reads the ivar: nothing is said before a synthesizer is created.
+  return _speechSynthesizer.isSpeaking;
+}
+
 - (BOOL)active
 {
   return [[self class] isTTSEnabled] && [MWMRouter areTurnNotificationsEnabled];

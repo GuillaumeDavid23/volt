@@ -122,6 +122,8 @@ final class RootSettingsPresenter {
       return [link(.powerManagement, detail: state.powerManagement.title)]
     case .voice:
       return [link(.voiceInstructions, detail: state.ttsEnabled ? L("on") : L("off"))]
+    case .notifications:
+      return [link(.drivingAlerts, detail: VoltString("volt_alerts_enabled_summary"))]
     case .downloads:
       return [link(.manageMaps),
               switcher(.autoDownload, isOn: state.autoDownloadEnabled),

@@ -36,6 +36,8 @@
   <color name="volt_fincarto_attribution_text">#FF3A475E</color>
   <!-- From the touch area of the attribution (48dp) to its visible pill. -->
   <dimen name="volt_attribution_pill_inset">11dp</dimen>
+  <!-- Room for the right map buttons: aligned to them, a RelativeLayout would stretch the pill past its text. -->
+  <dimen name="volt_attribution_end">72dp</dimen>
   <style name="Volt.FinCarto.Attribution" parent="">
     <item name="android:layout_width">wrap_content</item>
     <item name="android:layout_height">wrap_content</item>

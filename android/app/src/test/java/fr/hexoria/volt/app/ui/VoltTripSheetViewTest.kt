@@ -166,4 +166,14 @@ class VoltTripSheetViewTest {
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_energy).visibility)
         assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_details).visibility)
     }
+
+    /** After a restart the level goes on as an estimate: the preparation said it as if it were read (26/12). */
+    @Test
+    fun anEstimatedDepartureIsSaidAsSuch() {
+        val charges = panel(VoltTripSamples.royanInput().copy(departureOrigin = "estimé"))
+        assertEquals("62 %\ndépart estimé", charges.text(R.id.volt_prep_strip_start))
+        val direct = panel(VoltTripSamples.amiensInput().copy(departureOrigin = "estimé"))
+        assertTrue(direct.text(R.id.volt_prep_direct_line).endsWith(" · départ estimé"))
+        assertFalse("estimé" in panel(VoltTripSamples.amiensInput()).text(R.id.volt_prep_direct_line))
+    }
 }

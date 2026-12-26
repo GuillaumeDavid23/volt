@@ -30,6 +30,9 @@ object VoltNavPanelView {
         val vehicle = View.OnClickListener { activity.startActivity(Intent(activity, VoltVehicleActivity::class.java)) }
         root.findViewById<View>(R.id.volt_nav_battery).setOnClickListener(vehicle)
         root.findViewById<View>(R.id.volt_nav_cell_now).setOnClickListener(vehicle)
+        listOf(R.id.volt_nav_fuel, R.id.volt_nav_fuel_open).forEach {
+            root.findViewById<View>(it).setOnClickListener(vehicle)
+        }
         root.findViewById<View>(R.id.volt_nav_more).setOnClickListener { toggle.run() }
         root.findViewById<View>(R.id.volt_nav_cmd_voice_settings).setOnClickListener { voiceSettings.run() }
         root.findViewById<View>(R.id.volt_nav_cmd_overview).setOnClickListener {
@@ -135,6 +138,8 @@ object VoltNavPanelView {
         R.id.volt_nav_figures,
         R.id.volt_nav_battery,
         R.id.volt_nav_energy_trio,
+        R.id.volt_nav_fuel,
+        R.id.volt_nav_fuel_open,
         R.id.volt_nav_strip,
         R.id.volt_nav_next_stop,
         R.id.navigation_progress,
@@ -157,7 +162,7 @@ object VoltNavPanelView {
         val header = root.findViewById<View>(R.id.line_frame) ?: return
         val panel = header.getTag(R.id.volt_a451_nav_panel) as? VoltNavTrip.Panel
         val width = header.width
-        if (width == 0 || panel == null || panel.energy == NavDisplay.EnergyLayout.NONE) return
+        if (width == 0 || panel == null || !panel.hasEnergy) return
         val open = header.getTag(R.id.volt_nav_more) == true
         val note = root.findViewById<TextView>(R.id.volt_nav_duration_label)?.text?.toString()
         val key = listOf(width, maxHeight, panel, open, note)
@@ -170,16 +175,22 @@ object VoltNavPanelView {
             header.measure(widthSpec, heightSpec)
             header.measuredHeight <= limit
         }
-        val folded = first(LEVEL_FULL until LEVEL_TIME, maxHeight) ?: LEVEL_TIME
-        val chosen = if (open) {
-            first(folded..LEVEL_ENERGY, maxHeight / 2)
-                ?: first(LEVEL_ENERGY..LEVEL_ENERGY, maxHeight * 2 / 3) // the battery is worth a line of commands
-                ?: LEVEL_ARRIVAL
+        val chosen = if (panel.energy == NavDisplay.EnergyLayout.NONE) {
+            // Only the fuel line can give way, to the commands part.
+            first(LEVEL_FULL..LEVEL_FULL, if (open) maxHeight / 2 else maxHeight) ?: LEVEL_SHORT
         } else {
-            folded
+            energyLevel(open, maxHeight, ::first)
         }
         header.setTag(R.id.volt_a451_nav_level, chosen)
         applyLevel(root, panel, chosen)
+    }
+
+    private fun energyLevel(open: Boolean, maxHeight: Int, first: (IntRange, Int) -> Int?): Int {
+        val folded = first(LEVEL_FULL until LEVEL_TIME, maxHeight) ?: LEVEL_TIME
+        if (!open) return folded
+        return first(folded..LEVEL_ENERGY, maxHeight / 2)
+            ?: first(LEVEL_ENERGY..LEVEL_ENERGY, maxHeight * 2 / 3) // the battery is worth a line of commands
+            ?: LEVEL_ARRIVAL
     }
 
     private fun level(root: View): Int =
@@ -196,6 +207,7 @@ object VoltNavPanelView {
             },
         )
         bindTrio(root, panel?.takeIf { trio && level < LEVEL_LINE })
+        bindFuel(root, panel?.fuel, inHeader = !trio && level == LEVEL_FULL)
         // Last step, landscape phones at large fonts: the time left keeps its figure, the charging part goes.
         root.findViewById<TextView>(R.id.volt_nav_duration_label)?.let { label ->
             val keep = !label.text.isNullOrEmpty() && level < LEVEL_TIGHT
@@ -247,6 +259,23 @@ object VoltNavPanelView {
         destColors(root, panel, R.id.volt_nav_battery_dest, R.id.volt_nav_battery_icon)
     }
 
+    /** The tank, in the folded panel when there is room for it, else with the commands: one place, never neither. */
+    private fun bindFuel(root: View, fuel: VoltNavTrip.Fuel?, inHeader: Boolean) {
+        val color = if (fuel?.low == true) R.color.volt_warning else R.color.volt_on_surface_secondary
+        fuelRows.forEach { (ids, header) ->
+            root.findViewById<View>(ids.cell).visibility =
+                if (fuel != null && header == inHeader) View.VISIBLE else View.GONE
+            root.text(ids.value, fuel?.liters)
+            root.text(ids.label, fuel?.detail)
+        }
+        listOf(R.id.volt_nav_fuel_icon, R.id.volt_nav_fuel_open_icon).forEach {
+            ImageViewCompat.setImageTintList(
+                root.findViewById<ImageView>(it),
+                ContextCompat.getColorStateList(root.context, color),
+            )
+        }
+    }
+
     /** The drawing of what is left to drive, in the opened panel: the folded one keeps the map and the figures. */
     private fun bindStrip(root: View, panel: VoltNavTrip.Panel?) {
         val shown = panel?.energy == NavDisplay.EnergyLayout.TRIO &&
@@ -285,6 +314,12 @@ object VoltNavPanelView {
     private val nowCell = Cell(R.id.volt_nav_cell_now, R.id.volt_nav_cell_now_value, R.id.volt_nav_cell_now_label)
     private val nextCell = Cell(R.id.volt_nav_cell_next, R.id.volt_nav_cell_next_value, R.id.volt_nav_cell_next_label)
     private val destCell = Cell(R.id.volt_nav_cell_dest, R.id.volt_nav_cell_dest_value, R.id.volt_nav_cell_dest_label)
+
+    /** Where the tank may be shown, and whether that is the folded panel. */
+    private val fuelRows = listOf(
+        Cell(R.id.volt_nav_fuel, R.id.volt_nav_fuel_text, R.id.volt_nav_fuel_detail) to true,
+        Cell(R.id.volt_nav_fuel_open, R.id.volt_nav_fuel_open_text, R.id.volt_nav_fuel_open_detail) to false,
+    )
 
     private fun destColors(root: View, panel: VoltNavTrip.Panel, valueId: Int, iconId: Int?) {
         val context = root.context

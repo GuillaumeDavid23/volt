@@ -226,6 +226,10 @@ class VoltGarageTest {
         val close = slow.copy(fuel = slow.fuel!!.copy(averageL100km = 8.0))
         assertNull(VoltFuelText.why(app, petrol, close))
         val sheet = petrol.fuel!!.copy(consumptionL100km = Sourced.estimated(7.8, "WLTP"))
+        val plugIn = petrol.copy(powertrain = Powertrain.PLUG_IN_HYBRID, battery = BatterySpec(Sourced.manual(10.0)))
+        assertTrue(
+            VoltFuelText.why(app, plugIn, slow.copy(powertrain = Powertrain.PLUG_IN_HYBRID))!!.startsWith("Vehicle"),
+        )
         assertTrue(VoltFuelText.why(app, petrol.copy(fuel = sheet), slow)!!.startsWith("Catalogue figure: 7.8"))
         VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
     }

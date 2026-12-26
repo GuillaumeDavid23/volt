@@ -11,6 +11,8 @@
   <string name="volt_nav_soc_manual">manual</string>
   <string name="volt_nav_soc_estimated">estimate</string>
   <string name="volt_nav_soc_unknown">Battery level unknown</string>
+  <string name="volt_nav_fuel_liters">%1$d\u00A0l</string>
+  <string name="volt_nav_fuel_range">≈ %1$d km of fuel</string>
   <string name="volt_nav_dest_estimated">at arrival · estimate</string>
   <string name="volt_nav_dest_planned">at arrival · planned</string>
   <string name="volt_nav_dest_insufficient">Charging needed before arrival</string>

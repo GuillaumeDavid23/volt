@@ -731,6 +731,15 @@ class PhoneChargingTest {
         assertNotNull(reopened(disk, 400, 0).second.card)
     }
 
+    /** VoltNav closed since the level was typed: near its end, it is asked again instead of announced. */
+    @Test
+    fun aTypedLevelAboutToExpireIsAskedAgainWithTheTrip() {
+        val disk = Disk()
+        killedGuidance(disk)
+        now += 25 * 60_000L
+        assertNull(assertNotNull(reopened(disk, 400, 0).second.card).batteryPercent)
+    }
+
     @Test
     fun aResumedTripFromFurtherOnLeavesThePassedChargers() {
         val disk = Disk()

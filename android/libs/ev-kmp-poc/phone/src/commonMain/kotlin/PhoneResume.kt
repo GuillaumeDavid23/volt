@@ -327,7 +327,9 @@ class PhoneResume internal constructor(
         val vehicle = VoltVehicle.snapshot(nowMs = now)
         val isSameCar = trip.vehicleId == null || trip.vehicleId == phone.selected?.id
         return if (isSameCar) {
-            ResumeLevelHold.decide(vehicle.battery, vehicle.usable, now)
+            // A level that would leave the guidance soon after is asked again instead of announced.
+            val lasts = vehicle.battery?.let(phone::carriesOn) ?: false
+            ResumeLevelHold.decide(vehicle.battery, vehicle.usable && lasts, now)
         } else {
             ResumeLevelHold(ResumeLevel.Asked(null, null), now)
         }

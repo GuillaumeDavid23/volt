@@ -396,6 +396,9 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
 
     internal val estimated: BatteryState? get() = estimate.lastBattery
 
+    /** Whether [level] still helps after a few minutes of driving. */
+    internal fun carriesOn(level: BatteryState): Boolean = estimate.carriesOn(level)
+
     /** « Toujours à 58 % ? Oui »: nothing is learned from it. */
     internal fun agree(percent: Int) = estimate.agree { enterLevel(percent) }
 

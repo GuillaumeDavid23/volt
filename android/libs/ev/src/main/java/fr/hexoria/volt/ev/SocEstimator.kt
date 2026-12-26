@@ -133,6 +133,16 @@ class SocEstimator(
         invalidate()
     }
 
+    /**
+     * Whether [level] still helps after a few minutes of driving. A typed level expires sooner then, and only this
+     * estimate follows it: typed long ago without any position since, it would leave the guidance without a level.
+     */
+    fun carriesOn(level: BatteryState): Boolean {
+        if (level.origin != DataOrigin.MANUAL && level.origin != DataOrigin.ESTIMATED) return true
+        val next = lastBattery?.takeIf { it.usableAt(clock()) }?.uncertaintyPoints ?: return false
+        return next + HEADROOM_POINTS <= limits().maxUncertaintyPoints
+    }
+
     private fun emit(reading: BatteryState?) {
         if (reading != null) publish(ConnectionState.CONNECTED, reading)
     }
@@ -301,6 +311,9 @@ class SocEstimator(
 
         /** Beyond this, the estimate is shown with its uncertainty but not used. */
         const val MAX_UNCERTAINTY_POINTS = 8.0
+
+        /** Uncertainty left to grow when a trip starts: about 8 points of battery used at [MODEL_ERROR]. */
+        const val HEADROOM_POINTS = 2.0
 
         /** Largest uncertainty ever reported: the whole battery. */
         const val MAX_REPORTED_POINTS = 100.0

@@ -521,11 +521,13 @@ object VoltTripResume {
      * The level decision of the card, made now with the preparation's rule (B5) and held for it (N2): the trip's
      * vehicle's when it is the active one, else the level is checked by the preparation and the card says nothing.
      */
-    private fun levelDecision(ctx: Context, s: TripSnapshot): ResumeLevelHold {
+    internal fun levelDecision(ctx: Context, s: TripSnapshot): ResumeLevelHold {
         val sameVehicle = s.vehicleId == null || s.vehicleId == VoltGarage.selected(ctx)?.id
         val t = VoltVehicle.snapshot()
         return if (sameVehicle) {
-            ResumeLevelHold.decide(t.battery, t.usable, now())
+            // A level that would leave the guidance soon after is asked again instead of announced.
+            val lasts = t.battery?.let(VoltSetup.estimate::carriesOn) ?: false
+            ResumeLevelHold.decide(t.battery, t.usable && lasts, now())
         } else {
             ResumeLevelHold(ResumeLevel.Asked(null, null), now())
         }

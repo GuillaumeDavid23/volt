@@ -79,6 +79,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private var garage: Garage = GarageFile.read(file(GarageFile.FILE_NAME))
     private var corridor: RouteCorridor? = null
     private var navigating = false
+    private var charging: PhoneCharging? = null
     private var tripKm = 0.0
     private var estimateSavedAtMs = 0L
 
@@ -96,6 +97,13 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         VoltVehicle.routeLengthKm = { corridor?.lengthKm }
         start()
     }
+
+    internal val selected: GarageVehicle? get() = garage.selected
+    internal val route: RouteCorridor? get() = corridor
+    internal val isNavigating: Boolean get() = navigating
+
+    /** The charges of the trips, on the route of [map]. */
+    fun chargingOn(map: PhoneMap): PhoneCharging = PhoneCharging(this, map, folder, clock).also { charging = it }
 
     // Garage
 
@@ -192,6 +200,11 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         } else if (energyOf(before) != energyOf(after)) {
             start()
         }
+        inputsChanged()
+    }
+
+    private fun inputsChanged() {
+        charging?.inputsChanged()
         onChange?.invoke()
     }
 
@@ -251,7 +264,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         manual.enter(percent.toDouble())
         saveManual()
         manual.lastBattery?.let(estimate::anchor)
-        onChange?.invoke()
+        inputsChanged()
     }
 
     private fun saveManual() {
@@ -373,6 +386,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         corridor = flat?.let(RouteCorridor::fromFlat)
         VoltVehicle.routeChanged()
         if (!navigating) VoltVehicle.setDeparture(clock())
+        if (corridor == null) charging?.closed(navigating)
     }
 
     fun setNavigating(active: Boolean) {
@@ -381,6 +395,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         tripChanged()
         VoltVehicle.setNavigating(active, clock())
         updateDriving()
+        if (active) charging?.closed(true)
     }
 
     /** Energy of the route being prepared; null without a vehicle, a route or the figures it takes. */
@@ -407,12 +422,12 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
 
     /**
      * Battery left at the destination, [remainingKm] as the router displays it. Null without a usable level or for a
-     * plug-in hybrid, which still has its engine.
+     * plug-in hybrid, which still has its engine. No figure while charges are planned ahead: it depends on them.
      */
     fun arrival(remainingKm: Double, remainingS: Double, completionPercent: Double): PhoneArrival? {
         if (garage.selected?.toEnergyProfile() == null) return null
         val km = VoltVehicle.remainingKm(remainingKm, completionPercent)
-        return PhoneArrival.of(VoltVehicle.arrivalEstimate(km, remainingS, false, clock()))
+        return PhoneArrival.of(VoltVehicle.arrivalEstimate(km, remainingS, (charging?.chargesAhead() ?: 0) > 0, clock()))
     }
 
     /** One position with a speed. [timeMs] on a clock that never jumps. */

@@ -137,6 +137,8 @@ class PhoneLevel internal constructor(
 internal class PhoneFuel(val liters: PhoneFigure?, val rangeKm: Int?, val percent: Int?)
 
 enum class PhoneArrivalKind {
+    /** Charges are planned before: no figure, it depends on them. */
+    CHARGES_PLANNED,
     OK,
 
     /** Under the reserve on arrival. */
@@ -152,7 +154,8 @@ class PhoneArrival internal constructor(val kind: PhoneArrivalKind, val percent:
             is ArrivalEstimate.Ok -> PhoneArrival(PhoneArrivalKind.OK, estimate.socPercent.roundToInt())
             is ArrivalEstimate.Low -> PhoneArrival(PhoneArrivalKind.LOW, estimate.socPercent.roundToInt())
             is ArrivalEstimate.Insufficient -> PhoneArrival(PhoneArrivalKind.INSUFFICIENT, 0)
-            is ArrivalEstimate.ChargingPlanned, null -> null
+            is ArrivalEstimate.ChargingPlanned -> PhoneArrival(PhoneArrivalKind.CHARGES_PLANNED, 0)
+            null -> null
         }
     }
 }

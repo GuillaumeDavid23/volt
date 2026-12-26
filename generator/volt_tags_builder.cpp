@@ -58,6 +58,8 @@ std::string_view constexpr kWayKeys[] = {"lanes",
                                          "maxheight:",
                                          "maxweight",
                                          "maxweight:",
+                                         "maxweightrating",
+                                         "maxweightrating:",
                                          "maxwidth",
                                          "maxwidth:",
                                          "maxlength",
@@ -66,6 +68,7 @@ std::string_view constexpr kWayKeys[] = {"lanes",
                                          "hgv:",
                                          "maxspeed:",
                                          "source:maxspeed",
+                                         "zone:maxspeed",
                                          "surface",
                                          "smoothness",
                                          "tracktype",
@@ -79,6 +82,14 @@ std::string_view constexpr kWayKeys[] = {"lanes",
                                          "layer",
                                          "seasonal",
                                          "winter_service",
+                                         "priority",
+                                         "busway",
+                                         "busway:",
+                                         "bus",
+                                         "psv",
+                                         "hov",
+                                         "oneway:bus",
+                                         "oneway:psv",
                                          "access:conditional",
                                          "motor_vehicle:conditional",
                                          "motorcar:conditional"};
@@ -109,6 +120,16 @@ bool IsCarRoad(std::string const & highway)
                                                 "living_street", "service",       "road",         "track"};
   for (std::string_view r : kRoads)
     if (highway == r)
+      return true;
+  return false;
+}
+
+// restriction:conditional, restriction:hgv... The upstream restrictions section reads the plain restriction only.
+bool IsVehicleRestriction(OsmElement const & e)
+{
+  for (auto const & t : e.Tags())
+    if (t.m_key.starts_with("restriction:") && !t.m_key.starts_with("restriction:bicycle") &&
+        !t.m_key.starts_with("restriction:foot"))
       return true;
   return false;
 }
@@ -177,9 +198,10 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
 
     if (e.IsRelation())
     {
-      // Lane connectivity and destination signs: kept on the "from" way, the other members by OSM id.
+      // Lane connectivity, destination signs and the turn restrictions the restrictions section drops
+      // (conditional or for one vehicle): kept on the "from" way, the other members by OSM id.
       std::string const type = e.GetTag("type");
-      if (type != "connectivity" && type != "destination_sign")
+      if (type != "connectivity" && type != "destination_sign" && !(type == "restriction" && IsVehicleRestriction(e)))
         return;
       std::vector<uint64_t> fromWays;
       std::string value;

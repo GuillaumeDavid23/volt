@@ -21,6 +21,8 @@ final class NavigationControlView: SolidTouchView {
   private let commandsView = UIStackView()
   private let voiceButton = UIButton()
   private let trackRecordingButton = UIButton()
+  /// For the testers only.
+  private let markButton = UIButton()
   private let stopButton = UIButton()
 
   private lazy var dimBackground: DimBackground = .init(mainView: self, tapAction: { [weak self] in
@@ -172,6 +174,11 @@ final class NavigationControlView: SolidTouchView {
                                          background: .buttonRed, color: .white)
     stopButton.heightAnchor.constraint(equalToConstant: 52).isActive = true
     stopButton.addTarget(self, action: #selector(confirmStop), for: .touchUpInside)
+    markButton.configuration = .voltTile(title: VoltString("volt_testers_mark"), symbolName: "flag",
+                                         color: .blackPrimaryText)
+    markButton.heightAnchor.constraint(equalToConstant: Constants.tileHeight).isActive = true
+    addAction(to: markButton) { _ in VoltScreens.markMoment() }
+    commandsView.addArrangedSubview(markButton)
     commandsView.addArrangedSubview(stopButton)
 
     updateVoiceButton()
@@ -263,6 +270,8 @@ final class NavigationControlView: SolidTouchView {
     notExtendedConstraint.isActive = true
 
     updateVoiceButton()
+    let testers = VoltVehicles.shared.testers.core
+    markButton.isHidden = !testers.isTester || testers.suspension != nil
 #if DEBUG
     if ProcessInfo.processInfo.environment["VOLT_GUIDE_COMMANDS"] != nil { unfold() }
 #endif

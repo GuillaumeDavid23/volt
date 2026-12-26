@@ -99,6 +99,13 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
 private enum DebugScreens {
   static func open() {
     let environment = ProcessInfo.processInfo.environment
+    // The screen of the first run to show, from 1; else the map.
+    let run = VoltVehicles.shared.firstRun
+    if let page = environment["VOLT_FIRST_RUN"].flatMap(Int.init) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 10) { (1 ..< page).forEach { _ in run.next() } }
+    } else {
+      run.finish()
+    }
     if let url = environment["VOLT_OPEN_URL"].flatMap(URL.init(string:)) {
       DeepLinkHandler.shared.prepareForColdLaunch(url: url)
     }
@@ -133,6 +140,10 @@ private enum DebugScreens {
         // Once the route and its charges are there.
         case "trip": DispatchQueue.main.asyncAfter(deadline: .now() + 25) { VoltScreens.openTripPlan() }
         case "vehicle": VoltVehicles.shared.activeVehicle.map(VoltScreens.openForm)
+        case "profile": VoltScreens.openProfile()
+        case "testers": VoltScreens.openTesters()
+        case "report": VoltScreens.openReport(nil)
+        case "nearby": VoltScreens.openNearbyMaps()
         case "places": MapViewController.shared()?.bookmarksCoordinator.open()
         default: MapsAppDelegate.theApp().mainNavigationController
           .pushViewController(SettingsBuilder.build(.manageMaps), animated: false)

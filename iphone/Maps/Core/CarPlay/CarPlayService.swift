@@ -114,6 +114,8 @@ final class CarPlayService: NSObject {
   private var searchText = ""
 
   func setup(window: CPWindow, interfaceController: CPInterfaceController) {
+    // VoltNav: the car needs the position at once, the first run of the phone would ask for it later.
+    LocationManager.asksLater = false
     let isNewSession = self.window !== window || self.interfaceController !== interfaceController
     let replacesConnectedSession = isNewSession && self.interfaceController != nil
 

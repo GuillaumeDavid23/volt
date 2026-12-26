@@ -38,6 +38,11 @@ final class VoltVehicles: NSObject, ObservableObject {
   let traffic: VoltTraffic
   /// The danger zones and the driving alerts.
   let driving: VoltDriving
+  /// The profile and the tester programme.
+  let testers: VoltTesters
+  /// The reports of a tester, and the moments marked while driving.
+  let reports: PhoneTesterReports
+  let firstRun: VoltFirstRun
 
   private let core: VoltPhone
   private let map = VoltRouteMap()
@@ -52,9 +57,14 @@ final class VoltVehicles: NSObject, ObservableObject {
     FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("volt")
   }
 
-  init(folder: URL, defaults: UserDefaults = .standard, session: URLSession = .init(configuration: .ephemeral)) {
+  /// [testerStore]: the keychain of the iPhone, unless a test gives its own.
+  init(folder: URL, defaults: UserDefaults = .standard, session: URLSession = .init(configuration: .ephemeral),
+       testerStore: PhoneTesterStore? = nil, testerNet: PhoneTesterNet = VoltTesterNet()) {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     core = VoltPhone(folder: folder.path)
+    testers = VoltTesters(folder: folder.appendingPathComponent("testers"),
+                          store: testerStore ?? VoltTesterStore(defaults: defaults), net: testerNet)
+    reports = core.reportsOn(map: map, testers: testers.core)
     let charging = core.chargingOn(map: map)
     let refuel = core.refuelOn(map: map)
     nearest = VoltNearest(core: core.nearestOn(map: map, charging: charging, refuel: refuel))
@@ -62,11 +72,16 @@ final class VoltVehicles: NSObject, ObservableObject {
     places = VoltPlaces(core: PhonePlaces(folder: folder.path))
     routes = VoltRoutes(core: charging.routes)
     self.charging = VoltCharging(core: charging, session: session)
-    self.refuel = VoltRefuel(core: refuel, session: session, defaults: defaults)
+    self.refuel = VoltRefuel(core: refuel, session: session, defaults: defaults, testers: testers)
     let roads = VoltRoadMap(), speaker = VoltSpeaker()
-    traffic = VoltTraffic(core: core.trafficOn(map: map, roads: roads), session: session, defaults: defaults)
+    traffic = VoltTraffic(core: core.trafficOn(map: map, roads: roads), session: session, defaults: defaults,
+                          testers: testers)
     driving = VoltDriving(assist: core.assistOn(map: roads, speaker: speaker),
                           alerts: core.alertsOn(map: map, speaker: speaker), defaults: defaults)
+    firstRun = VoltFirstRun(facts: { [core, testers] in
+      EvFirstRunFacts(hasVehicle: !core.vehicles.isEmpty, hasMaps: VoltMapStorage.hasMapHere(),
+                      testersOpen: !testers.core.isEnrolled)
+    }, defaults: defaults)
     self.defaults = defaults
     self.session = session
     defaults.register(defaults: [Constants.weatherKey: true])
@@ -86,6 +101,11 @@ final class VoltVehicles: NSObject, ObservableObject {
     LocationManager.add(observer: self)
     RoutingManager.routingManager.setOnVoltVariantsReady { [routes] in routes.variantsReady() }
     applyToMap()
+    firstRun.refresh()
+    LocationManager.asksLater = firstRun.step != nil
+    testers.onAccessChange = { [weak self] in self?.accessChanged() }
+    testers.start()
+    openMapServer()
     charging.load()
     refuel.load()
     traffic.start()
@@ -102,8 +122,24 @@ final class VoltVehicles: NSObject, ObservableObject {
   @objc func restoreTrip() -> Bool {
     guard refreshTimer != nil else { return false }
     resume.startup()
-    if resume.card != nil { VoltScreens.offerResume() }
+    if resume.card != nil {
+      VoltScreens.offerResume()
+      LocationManager.asksLater = false
+    } else {
+      VoltScreens.openFirstRun()
+    }
     return true
+  }
+
+  /// The private files of the server need the access of a tester.
+  private func openMapServer() {
+    Storage.shared().setVoltLogin(testers.core.filesLogin, key: testers.core.filesKey)
+  }
+
+  private func accessChanged() {
+    openMapServer()
+    traffic.start()
+    refuel.accessChanged()
   }
 
   func refresh() {
@@ -199,6 +235,7 @@ final class VoltVehicles: NSObject, ObservableObject {
 
   /// The energy of the route before says nothing of the one being calculated.
   @objc func routeRequested() {
+    LocationManager.asksLater = false
     map.cancelBuild()
     if !isNavigating { trip = nil }
   }

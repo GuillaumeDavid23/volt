@@ -43,8 +43,9 @@ func VoltString(_ key: String, language: String?, _ values: CVarArg...) -> Strin
 }
 
 /// A text of Android that changes with a number, its first value: one, or more than one.
-func VoltPlural(_ key: String, _ number: Int) -> String {
-  VoltString("\(key).\(number == 1 ? "one" : "other")", number)
+func VoltPlural(_ key: String, _ number: Int, _ values: CVarArg...) -> String {
+  let text = voltText("\(key).\(number == 1 ? "one" : "other")")
+  return String(format: text, locale: .current, arguments: [number] + values)
 }
 
 private func voltText(_ key: String) -> String {

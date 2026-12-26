@@ -32,10 +32,12 @@ final class VoltTraffic: ObservableObject {
   private let core: PhoneTraffic
   private let session: URLSession
   private let defaults: UserDefaults
+  private let testers: VoltTesters
   private var nextDownload = Date.distantPast
 
-  init(core: PhoneTraffic, session: URLSession, defaults: UserDefaults) {
+  init(core: PhoneTraffic, session: URLSession, defaults: UserDefaults, testers: VoltTesters) {
     self.core = core
+    self.testers = testers
     self.session = session
     self.defaults = defaults
     defaults.register(defaults: [Constants.key: true])
@@ -82,12 +84,13 @@ final class VoltTraffic: ObservableObject {
 
   // MARK: - File
 
-  /// Nothing is sent but the request: the file is the same for the whole country.
+  /// Nothing is sent but the request and the access of the tester: the file is the same for the whole country.
   private func downloadIfDue(now: Date = Date()) {
     guard isOn, now >= nextDownload else { return }
     nextDownload = now.addingTimeInterval(Constants.period)
+    let access = testers.authorization
     Task { [weak self] in
-      let ok = await self?.download() == true
+      let ok = await self?.download(access) == true
       DispatchQueue.main.async {
         guard let self else { return }
         if ok {
@@ -100,9 +103,10 @@ final class VoltTraffic: ObservableObject {
   }
 
   /// False after a failure: the last good file stays in use, with its times.
-  private func download() async -> Bool {
+  private func download(_ access: String?) async -> Bool {
     guard let url = URL(string: Constants.folder + Constants.index) else { return false }
     var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Constants.timeout)
+    request.setValue(access, forHTTPHeaderField: "Authorization")
     // Without a file, an unchanged index would leave it so.
     if core.hasFile, let etag = defaults.string(forKey: Constants.etagKey) {
       request.setValue(etag, forHTTPHeaderField: "If-None-Match")
@@ -110,13 +114,16 @@ final class VoltTraffic: ObservableObject {
     guard let (data, response) = try? await session.data(for: request),
           let answer = response as? HTTPURLResponse else { return false }
     if answer.statusCode == 304 { return true }
+    if answer.statusCode == 401 { DispatchQueue.main.async { self.testers.refused() } }
     guard answer.statusCode == 200, let index = try? JSONDecoder().decode(Index.self, from: data),
           index.file.range(of: "^[A-Za-z0-9_-][A-Za-z0-9._-]*$", options: .regularExpression) != nil,
           let file = URL(string: Constants.folder + index.file) else { return false }
     if core.hasFile, index.sha256 == defaults.string(forKey: Constants.shaKey) {
       core.stillValid(untilS: index.validUntil)
     } else {
-      guard let (local, response) = try? await session.download(from: file) else { return false }
+      var request = URLRequest(url: file, timeoutInterval: Constants.timeout)
+      request.setValue(access, forHTTPHeaderField: "Authorization")
+      guard let (local, response) = try? await session.download(for: request) else { return false }
       defer { try? FileManager.default.removeItem(at: local) }
       guard (response as? HTTPURLResponse)?.statusCode == 200,
             (try? core.install(path: local.path, sha256: index.sha256, validUntilS: index.validUntil)) != nil

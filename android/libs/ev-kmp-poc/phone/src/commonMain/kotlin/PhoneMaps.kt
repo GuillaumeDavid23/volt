@@ -101,6 +101,13 @@ class PhoneNearbyMaps(private val storage: PhoneMapStorage, private val proposed
     companion object {
         val radii: List<Int> = NearbyRadius.entries.map { it.km }
         val defaultRadius: Int = NearbyRadius.DEFAULT.km
+
+        /** More at once asks for a confirmation ([MapBatchPlan.overLimits]). */
+        val maxMaps: Int = MapBatchPlanner.MAX_REGIONS
+        val maxBytes: Long = MapBatchPlanner.MAX_BYTES
+
+        /** Kept free on the phone. */
+        val marginBytes: Long = MapBatchPlanner.FREE_SPACE_MARGIN_BYTES
     }
 }
 

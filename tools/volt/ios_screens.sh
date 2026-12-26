@@ -35,6 +35,9 @@ shot() {  # name, link opened at start (may be empty), seconds to wait
   xcrun simctl io "$device" screenshot "$out/$1.png"
 }
 
+# The first run: presentation, vehicle, maps. The map of the region is there, but the last screen may still show it.
+for page in 1 2 3; do SIMCTL_CHILD_VOLT_FIRST_RUN=$page shot "light-0-premier-demarrage-$page" '' 20; done
+
 # Without a car first, then with this one in the garage: the home bar, the route and the guidance count on it.
 shot "light-0-sans-vehicule" ''
 export SIMCTL_CHILD_VOLT_GARAGE='e-208,52'
@@ -52,7 +55,7 @@ for look in light dark; do
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "$look-8-guidage" '' 60
   KEEP_TRIP=1 shot "$look-15-reprise" '' 25
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" SIMCTL_CHILD_VOLT_GUIDE_COMMANDS=1 shot "$look-9-guidage-commandes" '' 60
-  for screen in search maps places picker vehicle level nearest; do
+  for screen in search maps places picker vehicle level nearest nearby profile testers report; do
     SIMCTL_CHILD_VOLT_OPEN_SCREEN=$screen shot "$look-10-$screen" '' 22
   done
   SIMCTL_CHILD_VOLT_OPEN_SETTINGS=about shot "$look-7-reglages-about" '' 20

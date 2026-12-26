@@ -1,5 +1,6 @@
 package fr.hexoria.volt.phone
 
+import fr.hexoria.volt.ev.places.PackRegions
 import fr.hexoria.volt.ev.testers.RecoveryCode
 import fr.hexoria.volt.ev.testers.ReportOutbox
 import fr.hexoria.volt.ev.testers.Suspension
@@ -155,6 +156,9 @@ class PhoneTesters(
     var departments: List<String>
         get() = list(DEPARTMENTS)
         set(v) = store.write(DEPARTMENTS, v.joinToString(SEPARATOR).ifEmpty { null })
+
+    /** Their names, for the first run. */
+    val departmentNames: List<String> get() = departments.map { PackRegions.name("FR-$it") }
 
     /** Reports the server does not have yet. */
     val waitingReports: Int get() = outbox.pending().size

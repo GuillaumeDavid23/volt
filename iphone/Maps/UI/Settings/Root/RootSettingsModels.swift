@@ -40,7 +40,7 @@ enum SettingsCategory: String, CaseIterable, Hashable {
     switch self {
     case .navigation: [.route, .guidance, .screen, .voice, .notifications]
     case .display: [.downloads, .appearance, .labels, .layers]
-    case .privacy: [.policy, .data, .diagnostics, .network]
+    case .privacy: [.policy, .testers, .data, .diagnostics, .network]
     case .garage, .about: []
     }
   }
@@ -58,6 +58,7 @@ enum RootSettingsSection: String, Hashable {
   case labels
   case layers
   case policy
+  case testers
   case data
   case diagnostics
   case network
@@ -87,7 +88,11 @@ enum RootSettings: Hashable {
   case searchHistory
   case mapTheme
   case manageMaps
+  case nearbyMaps
   case privacyPolicy
+  case deleteData
+  case profile
+  case testers
   case weatherOnline
 }
 
@@ -104,6 +109,7 @@ extension RootSettingsSection {
     case .appearance: VoltString("volt_section_appearance")
     case .labels: VoltString("volt_section_labels")
     case .layers: VoltString("volt_section_layers")
+    case .testers: VoltString("volt_section_test_tools")
     case .data: VoltString("volt_section_data")
     case .diagnostics: VoltString("volt_section_diagnostics")
     case .network: VoltString("volt_section_network")
@@ -141,7 +147,11 @@ extension RootSettings {
     case .searchHistory: return L("search_history_title")
     case .mapTheme: return VoltString("volt_map_theme_title")
     case .manageMaps: return VoltString("volt_manage_maps_title")
+    case .nearbyMaps: return VoltString("volt_nearby_title")
     case .privacyPolicy: return VoltString("volt_privacy_policy_title")
+    case .deleteData: return VoltString("volt_delete_data_title")
+    case .profile: return VoltString("volt_profile_title")
+    case .testers: return VoltString("volt_testers_title")
     case .weatherOnline: return VoltString("volt_weather_online_title")
     }
   }
@@ -162,7 +172,11 @@ extension RootSettings {
     case .mapTiles: return .mapTiles
     case .drivingAlerts: return .drivingAlerts
     case .routingOptions,
+         .nearbyMaps,
          .privacyPolicy,
+         .deleteData,
+         .profile,
+         .testers,
          .weatherOnline,
          .zoomButtons,
          .buildings3D,
@@ -265,6 +279,9 @@ struct RootSettingsState {
   let logFileSize: UInt64
   let searchHistoryEnabled: Bool
   let weatherOnline: Bool
+  /// What the rows of the profile and of the tester programme say.
+  let profile: String
+  let testers: String
 }
 
 typealias RootSettingsViewController = SettingsViewController<RootSettingsSection, RootSettings>

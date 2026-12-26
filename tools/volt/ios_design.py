@@ -246,10 +246,68 @@ volt_traffic_route_avoids_closure volt_traffic_lanes volt_traffic_roadworks volt
 volt_traffic_obstruction volt_traffic_speed volt_traffic_weather volt_traffic_other volt_traffic_banner_by
 volt_traffic_unconfirmed volt_traffic_planned volt_traffic_queue volt_traffic_winter volt_traffic_diversion
 volt_cat_notifications
+volt_access_ended_profile volt_access_ended_tester volt_delete_data_accept volt_delete_data_done
+volt_delete_data_ended volt_delete_data_mail volt_delete_data_page volt_delete_data_summary
+volt_delete_data_telemetry_only volt_delete_data_tester volt_delete_data_title volt_first_run_back
+volt_first_run_continue volt_first_run_invited volt_first_run_maps_find volt_first_run_maps_list
+volt_first_run_maps_other volt_first_run_maps_proposed volt_first_run_maps_refused volt_first_run_maps_see
+volt_first_run_maps_text volt_first_run_maps_title volt_first_run_no_account volt_first_run_privacy
+volt_first_run_progress volt_first_run_start volt_first_run_text volt_first_run_title volt_first_run_vehicle_chosen
+volt_first_run_vehicle_other volt_first_run_vehicle_text volt_garage_a45_maps_downloaded volt_garage_a45_maps_offered
+volt_garage_a45_maps_queued volt_garage_a45_maps_row volt_nearby_all_present volt_nearby_allow_location
+volt_nearby_coming volt_nearby_download_none volt_nearby_found volt_nearby_here volt_nearby_hint_voltnav
+volt_nearby_installed volt_nearby_km volt_nearby_last_position volt_nearby_locating volt_nearby_no_location
+volt_nearby_no_space volt_nearby_none volt_nearby_offline volt_nearby_outside_title volt_nearby_over_limit_confirm
+volt_nearby_over_limit_hint volt_nearby_over_limit_message volt_nearby_over_limit_title volt_nearby_proposed
+volt_nearby_queued volt_nearby_radius volt_nearby_summary volt_nearby_summary_mobile volt_nearby_summary_wifi
+volt_nearby_title volt_nearby_update volt_old_request volt_old_request_confirm volt_old_request_done
+volt_profile_code_copied volt_profile_code_copy volt_profile_code_done volt_profile_code_intro volt_profile_code_title
+volt_profile_code_warning volt_profile_create volt_profile_create_intro volt_profile_create_title
+volt_profile_edit_intro volt_profile_edit_title volt_profile_email_help volt_profile_ended volt_profile_entry
+volt_profile_entry_named volt_profile_error_age volt_profile_known volt_profile_name volt_profile_name_bad
+volt_profile_name_free volt_profile_name_help volt_profile_name_intro volt_profile_name_offer
+volt_profile_name_reserved volt_profile_name_taken volt_profile_name_title volt_profile_recover
+volt_profile_recover_back volt_profile_recover_code volt_profile_recover_help volt_profile_recover_intro
+volt_profile_recover_title volt_profile_recover_unknown volt_profile_row_code volt_profile_row_code_text
+volt_profile_row_name volt_profile_row_name_none volt_profile_row_testers_join volt_profile_save
+volt_profile_status_plain volt_profile_status_tester volt_profile_title volt_profile_wait volt_profile_without_code
+volt_section_test_tools volt_suspended_answered volt_suspended_api volt_suspended_appeal volt_suspended_attack
+volt_suspended_contest volt_suspended_fraud volt_suspended_help volt_suspended_hint volt_suspended_keeps
+volt_suspended_send volt_suspended_sent volt_suspended_terms volt_suspended_title volt_suspended_waiting
+volt_suspended_why volt_testers_age volt_testers_cat_blocked_road volt_testers_cat_charging
+volt_testers_cat_destination volt_testers_cat_display volt_testers_cat_exit volt_testers_cat_other
+volt_testers_cat_range volt_testers_cat_route volt_testers_cat_suggestion volt_testers_cat_voice volt_testers_code
+volt_testers_ctx_app volt_testers_ctx_battery_pct volt_testers_ctx_battery_source volt_testers_ctx_destination_lat
+volt_testers_ctx_destination_lon volt_testers_ctx_lat volt_testers_ctx_lon volt_testers_ctx_navigating
+volt_testers_ctx_phone volt_testers_ctx_remaining_km volt_testers_ctx_stops_ahead volt_testers_ctx_time
+volt_testers_ctx_vehicle volt_testers_delete_profile volt_testers_delete_profile_text volt_testers_email
+volt_testers_email_help volt_testers_ended volt_testers_entry_join volt_testers_erase_telemetry
+volt_testers_erase_telemetry_summary volt_testers_erase_telemetry_text volt_testers_error_age volt_testers_error_code
+volt_testers_error_devices volt_testers_error_email volt_testers_error_expired volt_testers_error_many
+volt_testers_error_network volt_testers_error_used volt_testers_export volt_testers_failed volt_testers_fixed_in
+volt_testers_hello volt_testers_join volt_testers_join_intro volt_testers_join_title volt_testers_join_what
+volt_testers_joining volt_testers_leave volt_testers_leave_text volt_testers_left volt_testers_mark
+volt_testers_mark_button volt_testers_mark_done volt_testers_marked volt_testers_marked_drop volt_testers_mine
+volt_testers_mine_delete volt_testers_mine_delete_text volt_testers_mine_delete_title volt_testers_mine_deleted
+volt_testers_mine_none volt_testers_mine_offline volt_testers_mission_done volt_testers_mission_problem
+volt_testers_mission_skip volt_testers_mission_thanks volt_testers_missions volt_testers_name_help
+volt_testers_name_taken volt_testers_no volt_testers_notice volt_testers_quit volt_testers_quit_summary
+volt_testers_quit_text volt_testers_refused volt_testers_rejoin volt_testers_report volt_testers_report_comment
+volt_testers_report_consent volt_testers_report_consent_missing volt_testers_report_consent_text
+volt_testers_report_context volt_testers_report_driving volt_testers_report_driving_text volt_testers_report_failed
+volt_testers_report_pick volt_testers_report_place volt_testers_report_place_text volt_testers_report_preview
+volt_testers_report_send volt_testers_report_sent volt_testers_report_shot volt_testers_report_shot_note
+volt_testers_report_shot_remove volt_testers_report_title volt_testers_report_what volt_testers_state_closed
+volt_testers_state_confirmed volt_testers_state_fixed volt_testers_state_in_progress volt_testers_state_new
+volt_testers_status_ended volt_testers_status_off volt_testers_telemetry_erased volt_testers_title
+volt_testers_transfer volt_testers_transfer_code volt_testers_transfer_text volt_testers_waiting volt_testers_yes
+volt_welcome_vehicle_choose volt_welcome_vehicle_later volt_welcome_vehicle_title volt_withdraw_status
+volt_withdraw_unknown volt_withdraw_waiting volt_withdraw_waiting_quit
 """.split()
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",
-                 "volt_trip_delta_stops_less", "volt_a451_soc_more", "volt_a451_soc_less"]
+                 "volt_trip_delta_stops_less", "volt_a451_soc_more", "volt_a451_soc_less", "volt_nearby_download",
+                 "volt_nearby_outside"]
 
 # Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
 CAR_TEXTS = (
@@ -262,8 +320,8 @@ CAR_TEXTS = (
     "volt_car_events_none",
 )
 
-# Texts of CarPlay alone, in English and French. They say what is wrong and never ask to take the iPhone: Apple
-# forbids it, so the sentences of Android Auto that send the driver to the phone cannot be used.
+# Texts of CarPlay and of the iPhone alone, in English and French. Those of CarPlay say what is wrong and never ask to
+# take the iPhone: Apple forbids it, so the sentences of Android Auto that send the driver to the phone cannot be used.
 CARPLAY_TEXTS = {
     "volt_carplay_waiting_position": (
         "Waiting for your position. The route opens as soon as it is known.",
@@ -281,16 +339,48 @@ CARPLAY_TEXTS = {
         "Notifications are off for VoltNav in the settings of the iPhone",
         "Les notifications de VoltNav sont désactivées dans les réglages de l’iPhone",
     ),
+    # The profile and the testers: what Android says of itself, or of a function that the iPhone does not have.
+    "volt_ios_ctx_system": ("iOS", "iOS"),
+    "volt_ios_ctx_car_play": ("CarPlay", "CarPlay"),
+    "volt_ios_testers_entry": ("Your participation, report a problem", "Votre participation, signaler un problème"),
+    "volt_ios_code_help": (
+        "12 characters, in your invitation. You can also paste the whole link here.",
+        "12 caractères, dans votre invitation. Vous pouvez aussi coller ici le lien entier.",
+    ),
+    "volt_ios_no_measure": (
+        "The iPhone app sends no measurement of your trips. Only the reports you write leave this phone.",
+        "L’app iPhone n’envoie aucune mesure de vos trajets. Seuls les signalements que vous écrivez quittent ce "
+        "téléphone.",
+    ),
+    "volt_ios_defective": (
+        "This version has a known problem. Update VoltNav.",
+        "Cette version a un problème connu. Mettez VoltNav à jour.",
+    ),
+    "volt_ios_export_text": (
+        "A file with what the server holds about you. The measurements of an Android phone are obtained from that phone.",
+        "Un fichier avec ce que le serveur garde sur vous. Les mesures d’un téléphone Android s’obtiennent depuis ce "
+        "téléphone.",
+    ),
+    "volt_ios_delete_data_none": (
+        "No data linked to this phone is stored on a Hexoria server: it does not take part in the tester programme."
+        "\\n\\nYour places, vehicles and settings are only on this phone. Deleting the app erases everything, maps "
+        "included.",
+        "Aucune donnée liée à ce téléphone n’est conservée sur un serveur d’Hexoria : il ne participe pas au programme "
+        "de testeurs.\\n\\nVos lieux, véhicules et réglages sont seulement sur ce téléphone. Supprimer l’app efface "
+        "tout, cartes comprises.",
+    ),
 }
 
 
 def apple(text):
     """An Android text as an Apple one: plain characters, and the marks of a format of Swift."""
     text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), text).replace("\\'", "'").replace('\\"', '"')
+    # Android reads a line break of its file as a space.
+    text = re.sub(r"\s*\n\s*", " ", text).strip()
     text = re.sub(r"%(\d)\$s", r"%\1$@", text)
     text = re.sub(r"%(\d)\$d", r"%\1$ld", text)
     left, marks = re.subn(r"%\d\$(@|ld)", "", text)
-    assert "\\" not in left and (not marks or "%" not in left.replace("%%", "")), text
+    assert "\\" not in left.replace("\\n", "") and (not marks or "%" not in left.replace("%%", "")), text
     return text.replace('"', '\\"')
 
 

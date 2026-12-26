@@ -145,7 +145,9 @@ final class RootSettingsInteractor {
                       fileLoggingEnabled: settings.isFileLoggingEnabled(),
                       logFileSize: settings.logFileSize(),
                       searchHistoryEnabled: settings.searchHistoryEnabled(),
-                      weatherOnline: VoltVehicles.shared.isWeatherOnline)
+                      weatherOnline: VoltVehicles.shared.isWeatherOnline,
+                      profile: VoltTexts.profileRow(VoltVehicles.shared.testers.core),
+                      testers: VoltTexts.testersRow(VoltVehicles.shared.testers.core))
   }
 
   private var isBuildings3DEditable: Bool {
@@ -193,7 +195,11 @@ final class RootSettingsInteractor {
          .drivingAlerts,
          .mapTheme,
          .manageMaps,
-         .privacyPolicy:
+         .nearbyMaps,
+         .privacyPolicy,
+         .deleteData,
+         .profile,
+         .testers:
       break
     }
   }
@@ -249,6 +255,13 @@ extension RootSettingsInteractor: SettingsViewControllerInteractor {
     if setting == .privacyPolicy {
       presenter?.presentPrivacyPolicy()
       return
+    }
+    switch setting {
+    case .nearbyMaps: return VoltScreens.openNearbyMaps()
+    case .deleteData: return VoltDataDeletion.ask(VoltVehicles.shared.testers)
+    case .profile: return VoltScreens.openProfile()
+    case .testers: return VoltScreens.openTesters()
+    default: break
     }
     if setting == .buildings3D, !isBuildings3DEditable {
       set(setting, enabled: false)

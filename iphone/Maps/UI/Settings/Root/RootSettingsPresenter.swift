@@ -126,6 +126,7 @@ final class RootSettingsPresenter {
       return [link(.drivingAlerts, detail: VoltString("volt_alerts_enabled_summary"))]
     case .downloads:
       return [link(.manageMaps),
+              link(.nearbyMaps, detail: VoltString("volt_nearby_summary")),
               switcher(.autoDownload, isOn: state.autoDownloadEnabled),
               switcher(.showDownloadedRegions, isOn: state.showDownloadedRegions)]
     case .appearance:
@@ -143,7 +144,9 @@ final class RootSettingsPresenter {
     case .layers:
       return [link(.mapTiles)]
     case .policy:
-      return [link(.privacyPolicy)]
+      return [link(.privacyPolicy), link(.deleteData, detail: VoltString("volt_delete_data_summary"))]
+    case .testers:
+      return [link(.profile, detail: state.profile), link(.testers, detail: state.testers)]
     case .data:
       return [switcher(.searchHistory, isOn: state.searchHistoryEnabled),
               SettingsItemViewModel(setting: .iCloud, kind: iCloudItemKind(state))]

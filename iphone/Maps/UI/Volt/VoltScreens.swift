@@ -61,6 +61,110 @@ enum VoltScreens {
 
   private static var resumeAnswer: AnyCancellable?
 
+  // MARK: - First run
+
+  private weak static var firstRun: UINavigationController?
+  private static var firstRunNavigation: FirstRunNavigation?
+  private static var firstRunEnd: AnyCancellable?
+
+  /// Presentation, vehicle and maps at the first start. A link or the car goes straight to its own screen.
+  static func openFirstRun() {
+    let garage = VoltVehicles.shared, run = garage.firstRun
+    guard run.step != nil, DeepLinkHandler.shared.url == nil, !CarPlayService.shared.isCarplayActivated else {
+      LocationManager.asksLater = false
+      return
+    }
+    guard let navigation, navigation.view.window != nil, navigation.presentedViewController == nil else {
+      return DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: openFirstRun)
+    }
+    let view = FirstRunView(run: run, garage: garage, testers: garage.testers)
+    let controller = UINavigationController(rootViewController: host(view, title: ""))
+    controller.modalPresentationStyle = .fullScreen
+    firstRunNavigation = FirstRunNavigation(run: run, testers: garage.testers)
+    controller.delegate = firstRunNavigation
+    firstRun = controller
+    firstRunEnd = run.$step.filter { $0 == nil }.first().receive(on: DispatchQueue.main).sink { _ in closeFirstRun() }
+    navigation.present(controller, animated: false)
+  }
+
+  /// The user who passed the maps without giving the position is not asked for it by the map: the position button
+  /// and a route will, when it is needed.
+  private static func closeFirstRun() {
+    firstRunEnd = nil
+    firstRunNavigation = nil
+    VoltVehicles.shared.firstRun.finish()
+    LocationManager.start()
+    firstRun?.dismiss(animated: true)
+  }
+
+  /// False when the first run is over.
+  static func backToFirstRun() -> Bool {
+    guard let firstRun else { return false }
+    firstRun.popToRootViewController(animated: true)
+    return true
+  }
+
+  static func openNearbyMaps() {
+    let view = NearbyMapsView(testers: VoltVehicles.shared.testers) { _ = backToFirstRun() }
+    push(host(view, title: VoltString("volt_nearby_title")))
+  }
+
+  static func openMapList() {
+    let list = SettingsBuilder.buildMapDownloader()
+    (list as? DownloadMapsViewController)?.mode = .available
+    push(list)
+  }
+
+  // MARK: - Profile and testers
+
+  static func openProfile() {
+    push(host(ProfileView(testers: VoltVehicles.shared.testers), title: VoltString("volt_profile_title")))
+  }
+
+  static func openTesters() {
+    let garage = VoltVehicles.shared
+    let view = TestersView(testers: garage.testers, reports: garage.reports)
+    push(host(view, title: VoltString("volt_testers_title")))
+  }
+
+  /// [moment]: marked during a trip; nil for now.
+  static func openReport(_ moment: PhoneMoment?) {
+    let garage = VoltVehicles.shared
+    let view = ReportView(testers: garage.testers, reports: garage.reports, marked: moment)
+    push(host(view, title: VoltString("volt_testers_report_title")))
+  }
+
+  static func openAppeal() {
+    presentSheet(host(AppealView(testers: VoltVehicles.shared.testers), title: VoltString("volt_suspended_contest")))
+  }
+
+  /// One tap while driving, described on arrival.
+  static func markMoment() {
+    let garage = VoltVehicles.shared
+    garage.reports.mark(context: VoltReportContext.now())
+    garage.testers.objectWillChange.send()
+    Toast.show(withText: VoltString("volt_testers_mark_done"))
+  }
+
+  static func share(_ file: URL, done: @escaping () -> Void) {
+    let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+    sheet.completionWithItemsHandler = { _, _, _, _ in done() }
+    sheet.popoverPresentationController?.sourceView = navigation?.view
+    sheet.popoverPresentationController?.sourceRect = navigation?.view.bounds ?? .zero
+    present(sheet)
+  }
+
+  /// Over whatever is on the screen.
+  static func present(_ controller: UIViewController) {
+    (navigation?.presentedViewController ?? navigation)?.present(controller, animated: true)
+  }
+
+  static func goBack() {
+    navigation?.popViewController(animated: true)
+  }
+
+  // MARK: - Routes
+
   /// The routes proposed for the trip, compared with their charges.
   static func openRoutes() {
     let list = RouteChoicesView(routes: VoltVehicles.shared.routes, choose: choose)
@@ -82,7 +186,7 @@ enum VoltScreens {
         closeSheet()
       })
     alert.addAction(UIAlertAction(title: VoltString("volt_trip_choice_keep"), style: .cancel))
-    (navigation?.presentedViewController ?? navigation)?.present(alert, animated: true)
+    present(alert)
   }
 
   /// The fuel stops of the route being prepared.
@@ -205,7 +309,9 @@ enum VoltScreens {
     navigation?.dismiss(animated: true, completion: next)
   }
 
-  private static var navigation: UINavigationController? { MapsAppDelegate.theApp().mainNavigationController }
+  private static var navigation: UINavigationController? {
+    firstRun ?? MapsAppDelegate.theApp().mainNavigationController
+  }
 
   private static func host(_ view: some View, title: String) -> UIViewController {
     VoltHostController(UIHostingController(rootView: view), title: title)

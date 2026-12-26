@@ -300,10 +300,30 @@ simulateur, avec les mêmes réserves.
 - Différences avec Android : un événement prévu après l'arrivée n'est pas annoncé, pas de repli sur le flux direct des DIR,
   « Éviter ce secteur » toujours absent.
 
+Étape 5, premier démarrage, profil, testeurs et cartes : règles communes testées sous Linux, écrans à compiler et à voir dans
+le simulateur, avec les mêmes réserves. Jamais essayé avec le vrai serveur des testeurs.
+
+- Premier démarrage : présentation, véhicule, cartes, avec les règles et la reprise d'Android (`FirstRun.kt`). iOS ne demande
+  la position qu'au moment de chercher les cartes ; refusée, la liste des régions prend la place. Un lien ou CarPlay ouvre
+  directement la carte.
+- `PhoneTesters.kt`, `VoltTesters.swift` : profil facultatif, invitation, code de récupération montré une fois et jamais
+  gardé, changement de téléphone, missions, suspension et contestation, export, départ, suppression du profil dans l'app.
+  La clé de l'accès est dans le trousseau, hors des sauvegardes ; une demande n'indique ni la version d'iOS ni l'iPhone.
+- `PhoneTesterReports.kt`, `ReportView.swift` : signalement masqué en roulant, chaque valeur montrée avant l'envoi, lieu
+  éteint au départ, accord jamais coché d'avance, capture choisie par le testeur et redessinée sans ses métadonnées.
+  « Marquer » dans les commandes du guidage, pour les testeurs seulement.
+- `PhoneMaps.kt`, `NearbyMapsView.swift` : cartes à 25, 50 ou 100 km, taille annoncée, rien sans appui sur le bouton.
+- « Supprimer mes données » dans Données et confidentialité, avec la page web et le courriel.
+- Défaut corrigé : le trafic et les prix des carburants, réservés aux testeurs sur le serveur, étaient demandés sans leur
+  accès ; les cartes le reçoivent aussi. L'accès n'est envoyé qu'au serveur de VoltNav.
+- Différences avec Android : l'iPhone n'envoie aucune mesure de trajet, donc pas d'écran de partage, et le dit ; pas de
+  canal de mise à jour privé ; pas de marquage depuis CarPlay. La recherche détaillée n'est pas encore téléchargée avec
+  les cartes.
+
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 
 Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit
-que les écrans. Rien n'est encore codé. Règles lues le 22/12 dans les
+que les écrans (écrits le 26/12, §7 quater, étape 5). Règles lues le 22/12 dans les
 [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) (5.1.1, 5.1.2, 4.8) et la page
 [suppression de compte](https://developer.apple.com/support/offering-account-deletion-in-your-app/) :
 

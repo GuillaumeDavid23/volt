@@ -233,6 +233,28 @@ void setShowLocationAlert(BOOL needShow)
   [self start];
 }
 
+static BOOL gAsksLater = NO;
+
++ (BOOL)asksLater
+{
+  return gAsksLater;
+}
+
++ (void)setAsksLater:(BOOL)asksLater
+{
+  if (gAsksLater == asksLater)
+    return;
+  gAsksLater = asksLater;
+  if ([self isStarted])
+    [[self manager] askForLocation];
+}
+
+- (void)askForLocation
+{
+  if (!gAsksLater && self.locationManager.authorizationStatus == kCLAuthorizationStatusNotDetermined)
+    [self.locationManager requestWhenInUseAuthorization];
+}
+
 + (void)applicationWillResignActive
 {
   BOOL const keepRunning = keepRunningInBackground();
@@ -535,7 +557,7 @@ void setShowLocationAlert(BOOL needShow)
   {
   case kCLAuthorizationStatusAuthorizedWhenInUse:
   case kCLAuthorizationStatusAuthorizedAlways: [self startUpdatingLocationFor:manager]; break;
-  case kCLAuthorizationStatusNotDetermined: [manager requestWhenInUseAuthorization]; break;
+  case kCLAuthorizationStatusNotDetermined: [self askForLocation]; break;
   case kCLAuthorizationStatusRestricted:
   case kCLAuthorizationStatusDenied:
     if ([CLLocationManager locationServicesEnabled])
@@ -607,7 +629,7 @@ void setShowLocationAlert(BOOL needShow)
       return YES;
       break;
     case kCLAuthorizationStatusNotDetermined:
-      [locationManager requestWhenInUseAuthorization];
+      [self askForLocation];
       return YES;
       break;
     case kCLAuthorizationStatusRestricted:

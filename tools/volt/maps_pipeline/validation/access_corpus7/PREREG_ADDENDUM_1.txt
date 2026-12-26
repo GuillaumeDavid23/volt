@@ -1,0 +1,21 @@
+ADDENDUM 1 AU PREREG DU CORPUS 7 (21/12/2026, avant toute mesure de routage du corpus 7)
+
+Correction de l'instrument de mesure, sans changement de critère, de seuil, de variante ni de règle.
+
+Constat : campaign2.py (critère strict, arrivées critiques, utilisé par decompose.py) calculait les distances dans un
+repère local fixe centré sur la latitude 50,3 (zone pilote 80/62). Hors de cette zone, les distances est-ouest sont
+sous-estimées : environ 5 % vers 48° (corpus 6), jusqu'à 16 % en Corse (corpus 7, 41,4-46,4°). Le seuil de 30 m
+serait devenu jusqu'à 35 m réels dans la direction est-ouest.
+
+Correction (campaign2.BandedChecker, utilisé par decompose.py) : un repère par bande de 0,5° de latitude, centré sur
+la bande (erreur d'échelle < 0,5 %). c7_report.py calcule la calibration à la latitude de chaque point.
+
+Effet mesuré sur les corpus de développement :
+- C2 à C5 (80/62) : résultats identiques pour A, B, C, R, Rs, Dd, D ;
+- C6 (Bretagne, Normandie, Centre) : A, B, R, Dd inchangés ; C 85 -> 87, D 96 -> 97, Rs 94 -> 95 ; arrivées
+  critiques de C 48 -> 43.
+
+Non concernés : le tirage (sample_corpus6/7.dist_m et le rendu des images de relevé calculent déjà à la latitude
+locale) et la conversion des cases du relevé en coordonnées (render_site.grid_to_latlon, idem).
+Couche q3h de Places : non concernée. Elle est produite par le prototype Places (tools/volt/places, voltplaces/
+access.py) qui projette dans un repère centré sur la latitude de chaque lieu ou parking (vérifié par Places le 21/12).

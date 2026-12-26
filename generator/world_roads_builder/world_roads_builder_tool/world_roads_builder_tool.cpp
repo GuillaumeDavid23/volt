@@ -69,7 +69,9 @@ int main(int argc, char ** argv)
   for (auto const & highway : highwayTypes)
   {
     auto const it = roadsFromOsm.m_ways.find(highway);
-    CHECK(it != roadsFromOsm.m_ways.end(), (highway));
+    // A small catalogue (VoltNav builds World for its own) may have no road of this type between its regions.
+    if (it == roadsFromOsm.m_ways.end())
+      continue;
 
     auto const & ways = it->second;
 

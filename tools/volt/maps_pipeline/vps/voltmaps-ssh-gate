@@ -1,0 +1,22 @@
+#!/bin/sh
+# Forced command of the PC's upload key in ~voltmaps/.ssh/authorized_keys:
+#   command="/usr/local/bin/voltmaps-ssh-gate",restrict ssh-ed25519 AAAA... voltmaps-publish
+# Allows only: rsync into the publish tree (through rrsync) and the voltmaps-vps commands.
+set -eu
+ROOT=${VOLTMAPS_ROOT:-/srv/voltmaps/publish}
+cmd=${SSH_ORIGINAL_COMMAND:-}
+case "$cmd" in
+  "rsync --server"*)
+    exec /usr/bin/rrsync "$ROOT" ;;
+  "voltmaps-vps activate "[0-9][0-9][0-9][0-9][0-9][0-9] | "voltmaps-vps deposit "[0-9][0-9][0-9][0-9][0-9][0-9] | \
+  "voltmaps-vps rollback" | "voltmaps-vps list" | \
+  "voltmaps-vps verify" | "voltmaps-vps verify "[0-9][0-9][0-9][0-9][0-9][0-9] | \
+  "voltmaps-vps activate-packs "[A-Z][A-Z]" "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9] | \
+  "voltmaps-vps rollback-packs "[A-Z][A-Z] | \
+  "voltmaps-vps activate-catalog "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9] | \
+  "voltmaps-vps rollback-catalog")
+    # shellcheck disable=SC2086
+    exec /usr/local/bin/voltmaps-vps ${cmd#voltmaps-vps } ;;
+  *)
+    echo "refused: $cmd" >&2; exit 1 ;;
+esac

@@ -1,0 +1,201 @@
+id	entrances	confidence	notes
+irve:FRALNP25013027	client:K5;client?:O15	moyenne	pin dans parking commun entre supermarché et galerie; entrée principale par giratoire J4 (K5); accès secondaire par rue résidentielle à l'est O15
+irve:FRMOTE5235186	client:L11;client?:K16	moyenne	concession Renault avec parking clients côté est; entrée depuis la route N-S vers L11 (marquage); K16 accès secondaire probable
+irve:FRPD1PACTANM	client:L12;client?:H13	moyenne	parking devant le bâtiment K-N 14-16 (Action probable); entrée depuis l'avenue en L12; H13 accès ouest probable
+irve:FRROSE298	client:M14	moyenne	petit bâtiment d'activité avec cour; accès depuis la contre-allée à sens unique en M14
+irve:FRLMSE1234637249	client?:D15	basse	pin en pleine forêt; garage probable à l'ouest B-D 12-14 à ~130 m, entrée depuis la route vers D15
+irve:FRLDLPLFR3425EVCP	client?:L12	basse	pin sur la rue devant immeubles; pas de parking visible, borne de rue ou parking souterrain d'immeuble non identifiable
+irve:FRROSE247	client:N12	moyenne	bâtiment d'entreprise J-L 13-17 avec parking; voie d'accès depuis la route principale en N12
+irve:FRSWSE1234787828	client?:N14	basse	pin sur la mairie; borne probablement au parking de la mairie ou sous la place, accès non visible; N14 rue longeant le bâtiment vers le giratoire
+irve:FRSWSP1536044	client:L13;client?:N8	moyenne	parking du Super U L9-N12, pin en bordure sud; entrée depuis la rue en L13; N8 accès nord probable
+irve:FRPD1PSYUSAU	client:M13;client?:J7	moyenne	supermarché F10-L17 avec parking I7-N13; entrée sud-est depuis la voie M13; J7 entrée nord probable
+irve:FRSWSE132446	client:L14;client?:L10	moyenne	concession L11-N13 le long de la route principale; accès par la voie latérale L14; L10 voie avec barrière OSM
+irve:FRMSIPWALLBOXPULSARPRO1210176	non_identifie	basse	zone d'activité dense, wallbox sans enseigne identifiable; pin entre deux bâtiments industriels
+irve:FREMOP20270AL	client:K15;client?:N10	moyenne	bâtiment commercial avec parking devant (sud) ouvert sur la route en K15; parking nord accessible vers N10
+irve:FRMBZPKSRKY1	client:K14;client?:M14	moyenne	concession Bodemer bâtiment M10-Q15, parking clients J10-M13; entrée depuis la rue au carrefour K14; M14 accès latéral probable
+irve:FRZP1PEAC57784	client?:L13	basse	hôtel non identifié avec certitude; pin à l'entrée de la voie menant au complexe (tennis, résidences)
+irve:FRLDLPLFR4127EVCP	client:K14	moyenne	parking avec ombrières photovoltaïques à côté du magasin H10-I15; entrée depuis le giratoire L13 en K14
+irve:FRZP1PEAC49937	non_identifie	basse	pin au centre du giratoire; garage non identifiable parmi les bâtiments autour
+irve:FRLDLPLFR0780EVCP	client:M15;client?:V13	moyenne	pin au coin sud-ouest du grand parking commercial; entrée par la voie depuis l'avenue en M15; V13 accès est probable
+irve:FRPD1PHF1SRG	client:K11	moyenne	hôtel (bâtiment blanc L10-O12) avec parking au sud; accès par la voie de desserte depuis l'ouest en K11
+irve:FRSWSE1000138209	client:M10;client?:P13	basse	garage automobile L12-M13 au milieu de la zone d'activité; entrées probables depuis la boucle de desserte au nord M10 et à l'est P13
+irve:FRLDLPLFR3920EVCP	client:N15;client?:L17	basse	pin au bord du giratoire; bornes probablement sur le parking à ombrières M15-Q18 du magasin au sud; accès depuis la branche sud-est N15
+irve:FRPD1PITMCRB	client:L15;client?:K19;livraison:K9	moyenne	Intermarché K9-Q14, parking clients au sud-est; entrée depuis la voie de desserte en L15; K19 accès sud probable
+irve:FRPD1PITMSVT	client:L13;client?:F17;client?:O14	moyenne	Intermarché H18-N22 avec grand parking au nord; entrée depuis la route principale vers L13; accès secondaires côté giratoire ouest et rue est
+irve:Non concerné	client?:K10	basse	habitation particulière en lotissement; borne privée chez un particulier, accès par l'allée depuis la route au nord
+irve:FRPD1PMBRCSL	client:L12;client?:M10;client?:O19	moyenne	Mr Bricolage O11-U15; entrée principale depuis la route N-S en L12 (pin); accès nord M10 et sud vers giratoire O19
+irve:FRSWSE1000148642	client?:N8;client?:K15	basse	site Salomon (bureaux) avec petits parkings entre bâtiments; barrières OSM côté est; accès public incertain, voies de desserte N8 et K15
+irve:FRPD1PATLSGM	client:J14;client?:K17	moyenne	station Esso et restaurant au bord de la route N-S; entrée depuis la route en J14; K17 accès sud probable; parking poids lourds à l'est
+irve:FRSWSE1234663279	client:M13;client?:G10	moyenne	U Express K9-L11 avec parking devant; accès depuis la rue reliant les deux giratoires (M13); G10 accès ouest par la route principale
+irve:FRLDLPLFR3284EVCP	client:P11;client?:K8	basse	magasin K12-O15 avec parking au nord K10-O12; accès par la voie est P11 et par la boucle nord K8
+irve:FRPD1PACCVIL	client:L12	moyenne	hôtel M12-O14 avec parking le long de l'avenue; entrée depuis l'avenue en L12
+irve:FRSWSE1000149993	client:Q13;client?:K8;client?:J16	moyenne	grand parking de l'hyper U, bornes près du drive; entrée est depuis le giratoire R12 (Q13); accès nord depuis la route principale K8; accès sud J16
+irve:FREVBP1936003	client:O11;client?:I11	moyenne	Leclerc Express L13-O16 avec parking nord; entrée par la voie de desserte depuis le giratoire (O11); I11 accès côté station-service ouest
+irve:FRPD1PCRISPM	client:L14;client?:N17;client?:N6	moyenne	jardinerie O6-T17 avec grand parking; entrée depuis l'avenue en L14 (près du pin); accès sud N17 et nord N6
+irve:FRVIAP122048	client?:N10;client?:H13	basse	hôtel probable (bâtiment I12-J16); parkings au nord J10-M11 et à l'ouest; accès par la voie N10 et côté ouest H13 (barrière OSM H12)
+irve:FRROSE732	client:K12	moyenne	domaine viticole, cour L11-N13 avec voitures; entrée depuis la rue du village en K12
+irve:FRETIP2B020A	client:O12;client?:T11	moyenne	hôtel N13-U19 au sud de la route; parking hôtel P11-R13 accès depuis la route en O12; parking est vers T11
+irve:FRLDLPLFR3778EVCP	client:M14;client?:R9	basse	magasin à toit photovoltaïque Q10-V15 avec parking à ombrières; accès par la voie courbe depuis la desserte N-S (M14); R9 accès depuis la route est
+irve:FRROSE323	client?:L12	basse	hôtel-restaurant de village au bord de la route; cour/parking non distinct, accès probable depuis la route en L12
+irve:FRETIP31396A	client:L11	haute	Carrefour Contact P12-S14 avec parking devant; entrée unique depuis la rue N-S en L11; bornes au pin L13
+irve:FRSE1PSE31RVTA	client:N12;client?:I13	moyenne	zone d'activité avec parking nord; accès par la voie depuis la route principale en N12; I13 voie ouest près du giratoire
+vn:FR-18:0005893	non_identifie	basse	centre-ville dense, nom de personne classé centre commercial; aucun établissement identifiable
+vn:FR-2B:0002086	client:M17;client?:M9	moyenne	zone commerciale, Fnac probablement dans les bâtiments K12-L15; parking le long de la voie rapide, entrée sud depuis le giratoire M17; accès nord M9
+vn:FR-31:0001880	client?:B16;client?:F2	basse	pin sur le toit du centre commercial près de l'entrée J11; immense parking ouest dont les entrées sont hors cadre ou en bordure (B16, F2)
+vn:FR-25:0008461	client:K15;client?:L8	moyenne	magasin L10-P14 avec parking ouest le long de la route et parking sud; entrée depuis la route en K15; accès nord par L8
+vn:FR-31:0012517	client:O11	haute	petit centre commercial J12-N13 avec parking devant; entrée unique depuis la rue est en O11 près du giratoire
+vn:FR-31:0011498	pin_faux	haute	pin dans un jardin/parc public, aucun hypermarché à proximité
+vn:FR-93:0014398	pin_faux	moyenne	pin sur immeubles d'habitation le long de l'autoroute; aucun centre commercial visible
+vn:FR-40:0009401	client:T12;client:H19;client?:N16	moyenne	pin sur le toit du grand magasin; parking est accessible depuis le giratoire V10 (T12), parking ouest depuis le giratoire I20 (H19); N16 accès sud
+vn:FR-31:0026792	pas_client	basse	grand bâtiment de bureaux/campus avec parkings; pas un centre commercial
+vn:FR-56:0012795	client:L14;client?:K9	moyenne	négoce de remorques L10-O12 avec cour devant; entrée depuis la rue sud en L14; K9 accès nord par la rue résidentielle
+vn:FR-18:0003505	client:G13;client?:J17;client?:N7	moyenne	magasin G9-O15 en zone commerciale; parking accessible depuis le giratoire D12 par la voie G13; grand parking sud vers J17; N7 accès nord
+vn:FR-74:0002717	client?:I16;urbain:M12	basse	centre-ville dense; Super U probable au rez-de-chaussée K11-L13 sur l'avenue; petit parking à l'arrière accès incertain I16
+vn:FR-49:0004258	non_identifie	basse	quartier dense autour d'une place et d'un giratoire; aucun centre commercial distinct
+vn:FR-93:0016900	pin_faux	moyenne	petits bâtiments et chantier le long de l'avenue; aucun grand magasin visible
+vn:FR-56:0004686	urbain:M13	basse	galerie commerciale de centre ancien sur rue, sans parking propre; trottoir devant l'entrée M13
+vn:FR-31:0021012	pin_faux	moyenne	pin sur une rue de village le long du cimetière; habitat et équipements sportifs, aucun centre commercial
+vn:FR-93:0017126	client?:T13;urbain:L13	basse	grand bâtiment commercial possible O10-T15 avec parking en toiture; rampe d'accès non identifiée, accès probable côté est T13; pin sur l'avenue L13
+vn:FR-49:0002483	pin_faux	haute	maison isolée entre champs près d'un carrefour; aucun pôle commercial
+vn:FR-49:0000260	client:J6;client:G19;client?:N3	moyenne	grand magasin M4-W21 avec vaste parking ouest; entrées par les giratoires I7 (J6) et F19 (G19); N3 accès nord
+vn:FR-93:0005920	non_identifie	basse	quartier de gare dense; enseigne non identifiable, place et petit parking public I15-K16
+vn:FR-31:0024694	pin_faux	haute	résidences d'habitation en lotissement; aucun centre commercial
+vn:FR-31:0005945	client?:L8	basse	pin dans l'aérogare (boutique Fnac probablement côté embarquement); seul accès voiture: voie de dépose devant le terminal et parkings au nord
+vn:FR-31:0025433	client:K15;client?:J4;client?:R9	moyenne	centre de congrès L8-O14; parvis et dépose par la boucle sud depuis la rue K15; parkings nord J4 et est R9
+vn:FR-49:0000808	non_identifie	basse	centre-ville ancien dense, enseigne inconnue; aucun bâtiment identifiable
+vn:FR-93:0011409	client?:G15	basse	grand centre commercial F3-Q14 coincé entre échangeurs; entrée de parking non visible, probablement sous le bâtiment côté sud-ouest
+vn:FR-2B:0006119	client:M12	moyenne	magasin K12-L13 avec petit parking devant; entrée depuis la route principale en M12
+vn:FR-93:0016150	urbain:L12;client?:P22	basse	marché du carrefour des Quatre-Routes (étals Q14-T17); pas de parking propre, parking public au sud J17-P22 accès incertain
+vn:FR-93:0013617	client:L14;client?:C11	moyenne	magasin outlet dans le grand bâtiment, parking clients sud-ouest; entrée depuis la route du bord de Seine en L14; C11 accès ouest probable
+vn:FR-31:0013549	client:N14	moyenne	négoce professionnel I10-M15 avec cour de stationnement; accès par la voie de desserte depuis la rue N-S en N14
+vn:FR-2B:0000390	urbain:L12	moyenne	supérette de centre-ville sur rue, sans parking propre; trottoir au pin L12
+vn:FR-93:0005477	urbain:L12	basse	centre commercial au pied d'un grand ensemble; entrée de parking souterrain non visible; trottoir sur l'avenue L12
+vn:FR-49:0011425	client:O7;client?:X13	moyenne	village de marques avec grand parking nord-est; entrée depuis le giratoire O6 (O7, plot OSM); X13 accès est probable
+vn:FR-49:0013772	urbain:L13	basse	association de commerçants d'une place de centre-ville; place avec stationnement, accès L13
+vn:FR-56:0009163	pin_faux	haute	maison en lotissement résidentiel; aucun centre commercial
+vn:FR-74:0000340	urbain:L13	basse	galerie commerciale de centre-ville L9-P13 avec parvis sur la rue; parking souterrain éventuel non visible
+vn:FR-18:0004070	client:J13;client?:L10;livraison:S13	moyenne	Bricomarché M12-Q16 avec parking devant; entrées depuis la route principale en J13 et L10; cour de service à l'est
+vn:FR-25:0011938	client:P22;client?:E19;livraison:G2	moyenne	hypermarché, pin sur le toit; parkings sud et sud-est accessibles depuis la route sud et le giratoire (P22); E19 accès ouest; livraison nord
+vn:FR-04:0001801	client?:K15;client?:M11	basse	magasin But non identifié avec certitude (grand bâtiment commercial sud-est ou cellule voisine); pin à l'entrée du parking près du giratoire H17
+vn:FR-49:0004603	client?:N11	basse	petite entreprise K12-M13 classée hypermarché à tort; parking accessible par la boucle de desserte depuis la route N11; accueil public incertain
+vn:FR-40:0011507	client:G9;client?:M11	moyenne	magasin bricolage à toit photovoltaïque H11-M15 accolé à l'hyper; parking commun accessible par la voie nord en G9; M11 voie de desserte est
+vn:FR-40:0008497	client:M14;client?:L9	moyenne	magasin L10-N13 près du giratoire L13; parking sud-est accessible depuis la route en M14; parking ouest depuis la route N-S en L9
+vn:FR-31:0024527	client:K10;client?:I7	moyenne	magasin J6-O9 avec parking devant le long de la route; sortie/entrée sud K10, accès nord I7
+vn:FR-56:0000616	pas_client	moyenne	site industriel (gestion des déchets) et box de stockage; pas un hypermarché, pas d'accueil client
+vn:FR-31:0025460	client?:L13	basse	petite entreprise K13-M15 en zone d'activité; accès depuis la rue au pin L13; accueil public incertain
+vn:FR-2B:0007435	pin_faux	haute	lotissement de villas en bordure de champ; aucun magasin de bricolage
+vn:FR-2B:0005369	client:O12;client?:K12;livraison:Q11	moyenne	magasin bricolage K13-O17 avec parking devant le long de la route principale; entrée à l'est O12; K12 entrée ouest probable; cour matériaux à l'est
+vn:FR-56:0006566	client:K12;client?:I1	basse	Leroy Merlin à l'ouest A6-F14; pin à l'entrée de la cour matériaux (K12); parking clients principal au nord-ouest, entrée probable hors cadre vers I1
+vn:FR-93:0014805	client?:Q17	basse	centre de gros textile avec parkings en toiture; rampe d'accès non identifiée, probable depuis la rue est Q17; accueil réservé aux professionnels possible
+vn:FR-74:0001382	client:K13;client?:N17	basse	entrepôt Metro C7-J13 (clients professionnels) avec parking G12-K16; accès par la voie interne K13 depuis la route sud (N17); barrières OSM sur la desserte
+vn:FR-2B:0005504	pin_faux	haute	lotissement de villas; aucun commerce de primeurs
+vn:FR-31:0027835	client?:L12;client?:P12	basse	entreprise L13-N15 en zone d'activité avec cour ouverte sur la rue nord; accueil public incertain
+vn:FR-25:0000997	client?:O15	basse	négoce de matériaux probable J10-N12 avec grande cour; accès par la rue de desserte vers O15; classé hypermarché à tort
+vn:FR-40:0003828	client:P9;client?:Q13	moyenne	Bricomarché F5-N15 avec parking à l'est; entrée depuis le giratoire Q9 par la branche ouest (P9); Q13 accès sud probable
+vn:FR-40:0007200	client:J10;client?:N8	moyenne	magasin K10-R19, parking devant au nord J8-M11; entrée depuis le giratoire H10 (J10); N8 accès depuis l'avenue nord
+vn:FR-18:0002423	client:O8;client?:F10	moyenne	Gifi G13-N17 avec parking devant; entrée par la voie depuis la route principale en O8; F10 accès ouest (barrières OSM G10)
+vn:FR-49:0000197	client:M10;client?:O17	moyenne	Promocash K11-N15 (clients professionnels) avec parking est; entrée depuis la rue en M10; O17 accès sud probable
+vn:FR-52:0004650	client:M9;client?:P10	moyenne	But L10-O16 avec parking nord; entrée depuis la rue en M9; parking est accessible en P10
+vn:FR-74:0023504	client:M15;client?:N12	moyenne	Bricomarché H7-M12 avec parking devant K12-N15; entrée depuis la route ouest du giratoire en M15; N12 accès possible depuis la route N-S
+vn:FR-31:0027270	client:L14;client?:K10	moyenne	négoce électrique J10-M13 (clientèle surtout professionnelle) avec parking; entrée depuis la rue sud en L14; K10 accès par la voie ouest
+vn:FR-49:0011811	client:M10	moyenne	négoce électrique J12-L14 (clientèle surtout professionnelle); accès par la voie depuis la rue nord en M10 vers les parkings
+vn:FR-56:0005460	client:G13	moyenne	bâtiment commercial au pin, cour-parking ouest ouverte sur la route en G11-G14; enseigne non lisible
+vn:FR-93:0015488	urbain:M12	moyenne	commerce sur avenue en ville, pas de parking propre visible; porte supposée côté avenue
+vn:FR-40:0000011	pas_client	moyenne	zone industrielle (Saica Natur = recyclage/emballage), pas un hypermarché; entrée de site vers K13
+vn:FR-56:0004238	client?:M13	basse	hangar avec cour au pin, accès depuis la rue en M12-M13; activité non identifiable
+vn:FR-18:0003557	pin_faux	haute	champs le long d'une route à 2x2 voies, aucun commerce
+vn:FR-18:0000840	client:K11	moyenne	aire d'autoroute, piste carburant au pin; entrée de la piste depuis la voie de l'aire en K11; bretelle d'entrée de l'aire hors cadre (NO); passerelle/pont en V12, accès des deux sens incertain
+vn:FR-31:0019573	client?:K14	basse	entreprise avec parc de véhicules le long d'une contre-allée de l'autoroute, aucune station visible; accès cour depuis la voie blanche en K14
+vn:FR-31:0015345	client:L7	moyenne	aire avec Leclerc; pin sur la boutique, pistes carburant J9-M10 entrées par le nord vers L7; aire reliée aussi à une route locale (barrière H11)
+vn:FR-52:0003336	client:N11	moyenne	aire d'autoroute, piste au pin; bretelle de sortie en Q8 puis voie de l'aire jusqu'à la piste en N11
+vn:FR-40:0005399	pas_client	basse	parking poids lourds de l'aire; lavage PL non destiné aux voitures, bâtiment du lavage incertain (V20 ?)
+vn:FR-40:0004397	client:K10	moyenne	aire d'autoroute; pin sur le parking au sud de la piste (auvent L9-N10); piste atteinte par la voie de l'aire depuis la bretelle ouest (A5), entrée de piste vers K10
+vn:FR-52:0001043	client?:M13	basse	aire d'autoroute; pin à l'est du grand auvent, petite piste avec barrières OSM L11 et K14; entrée supposée depuis la voie venant du sud (bretelle O20) vers M13
+vn:FR-31:0005087	client:L15	moyenne	aire d'autoroute, piste au pin; voies d'accès depuis le sud (M18-N18) vers la piste en L15
+vn:FR-49:0007567	client?:L11	basse	aire d'autoroute; pin à côté de la voie de l'aire, zone en travaux/sable, pas d'auvent net visible; entrée supposée L11
+vn:FR-04:0003949	client?:J10	basse	aire d'autoroute; pin dans le parking boisé en boucle, auvent carburant probable en E21-G22 et bâtiment H19; entrée de la boucle en J10
+vn:FR-74:0001322	client:M10	moyenne	aire d'autoroute, auvent rouge au pin; bretelle d'entrée de l'aire en Q9 puis entrée de piste au nord de l'auvent M10; station distincte sur l'aire opposée (T14)
+vn:FR-40:0005944	pin_faux	moyenne	pin sur la chaussée de l'autoroute, aucune station dans le cadre (ferme à l'est)
+vn:FR-74:0001308	pin_faux	moyenne	pin dans les arbres au bord de l'autoroute, aucune station visible
+vn:FR-40:0018350	client?:M8	basse	aire d'autoroute; pin sur la boucle de voie, station probable bâtiment M6-P8; bretelle d'entrée orange J17 vers la voie de l'aire, entrée de piste supposée M8
+vn:FR-93:0001801	client:K11	moyenne	station urbaine en bord de voie rapide à sens unique vers l'est; entrée K11 par la contre-allée, sortie P13
+vn:FR-31:0003251	client:K11	moyenne	station Super U au pin; entrée par la voie venant du giratoire I11 en K11; sortie probable vers la rue blanche à l'est (N13)
+vn:FR-52:0000114	client:K11	moyenne	aire d'autoroute; pin sur pelouse, piste carburant I11-J12; bretelle d'entrée de l'aire au nord (P3) puis entrée de piste en K11
+vn:FR-93:0007568	client:N11	moyenne	station urbaine sur l'avenue; entrée N11 par voie de service, sortie N14
+vn:FR-40:0005947	client:L16	haute	aire d'autoroute, piste au pin; arrivée par le giratoire H19 puis voies vers le nord, entrée de piste en L16
+vn:FR-74:0003816	client:I14	moyenne	aire d'autoroute, auvent K13-L14 près du pin; bretelle depuis l'ouest (A15) puis entrée de piste en I14
+vn:FR-74:0017610	client:M11	moyenne	aire d'autoroute côté nord, petite station J10-K11 près du pin; bretelle d'entrée depuis l'est (S12) puis entrée de piste vers M11; autre station sur l'aire sud (O19), accès des deux sens non
+vn:FR-74:0035422	client:M12	haute	station au pin contre le giratoire; entrée depuis le giratoire en M12; accès secondaire possible par le parking nord K10
+vn:FR-49:0012856	client:M14;client:M11	moyenne	station U au pin; entrée depuis la voie du giratoire au sud M14 et depuis le parking du magasin au nord M11
+vn:FR-31:0013049	client:L14	moyenne	aire d'autoroute avec Leclerc, piste au pin; voies de piste entrant par le sud en L14 depuis la voie de l'aire; bretelle d'entrée au SE (O18)
+vn:FR-93:0009308	client?:K11	basse	station AS 24 (carte, poids lourds surtout) le long d'une voie blanche; accès K11, sortie K15
+vn:FR-25:0017008	pin_faux	moyenne	pin dans les bois au bord de l'autoroute près d'un passage supérieur, aucune station visible
+vn:FR-74:0016361	client?:Q8	basse	pin sur la route départementale; petite installation type station/kiosque avec pistes en O7-P8 au nord, entrée supposée depuis la rue vers Q8 (barrières OSM N8/P7); pas d'Auchan visible
+vn:FR-93:0033224	client?:L11	basse	terrain avec véhicules et bâtiment au pin, desservi par une petite voie depuis le carrefour nord (L8); nature exacte de l'activité incertaine
+vn:FR-74:0005661	non_identifie	basse	pin dans le jardin d'une maison le long de la route; aucune piste visible, bâtiment possible en I13 en bord de route
+vn:FR-31:0018634	client:J14	moyenne	aire d'autoroute, piste au pin; bretelle d'entrée depuis l'ouest (A16) puis entrée de piste en J14
+vn:FR-2B:0006139	client:K15	moyenne	station au pin en bord de route à double chaussée, côté est; entrée par la contre-allée au sud K15, sortie au nord vers M8
+vn:FR-31:0005742	urbain:L12	moyenne	restaurant en centre-bourg à l'angle de rues près du giratoire, pas de parking propre
+vn:FR-2B:0009294	urbain:K12	moyenne	commerce en rez-de-chaussée sur la rue principale (cours), porte supposée côté rue K12
+vn:FR-2B:0003605	client:L16;client?:N10	moyenne	bâtiment commercial au pin avec parking; entrée du parking par la rue ouest du giratoire L16, accès possible depuis la route principale N10
+vn:FR-93:0011807	urbain:J12	basse	petit bâtiment en retrait de l'avenue, entre avenue et giratoire; accès piéton depuis l'avenue J12, pas de parking propre identifié
+vn:FR-93:0009931	client:K11	moyenne	petit bâtiment commercial avec parking devant (K11-L13); entrée du parking depuis l'avenue en K11
+vn:FR-56:0013304	urbain:L13	moyenne	restaurant en centre ancien, façade sur la rue au sud (stationnement le long de la rue L13-M14)
+vn:FR-93:0012660	urbain:K12	moyenne	supérette en pied d'immeuble sur l'avenue, pas de parking propre
+vn:FR-2B:0010956	client:N10;client?:L8	moyenne	magasin au pin avec parking au nord; entrée depuis la route principale en N10 et depuis la rue nord en L8
+vn:FR-2B:0000072	urbain:L13	moyenne	restaurant à l'angle d'un grand ensemble près du port, façade sur la rue au sud
+vn:FR-93:0008574	urbain:L11	moyenne	restaurant en pied d'immeuble courbe à un carrefour, façade supposée sur la rue nord
+vn:FR-04:0001667	urbain:K12	moyenne	restaurant en centre-ville, façade sur la rue K10-L14 près de la place, pas de parking propre
+vn:FR-93:0012105	urbain:L12	moyenne	restaurant en pied d'immeuble sur l'avenue, pas de parking propre
+vn:FR-31:0009626	client:F12;client?:N11	moyenne	restaurant dans un ensemble commercial avec parking devant; voie du parking entrée depuis la rue ouest en F12, extrémité est près du giratoire N11 (sens incertain)
+vn:FR-18:0004252	urbain:K12	moyenne	petit restaurant dans une maison en bord de route près du giratoire, pas de parking propre visible
+vn:FR-74:0012030	urbain:L14	basse	commerce en pied d'immeuble, façade supposée sur l'avenue au sud (L14), rue latérale K12 possible
+vn:FR-74:0015785	client:K14	moyenne	petit bâtiment à l'entrée du parking d'un supermarché; entrée du parking depuis la voie d'accès J13-K14 sur la route principale
+vn:FR-74:0018236	client:K12	moyenne	restaurant dans le bâtiment L13-M14 avec cour/parking devant, entrée depuis la route principale en K12
+vn:FR-49:0004891	urbain:L13	moyenne	bar-restaurant en angle sur la rue principale près du giratoire, pas de parking propre
+vn:FR-31:0017534	urbain:M12	moyenne	restaurant en ville sur le boulevard, pas de parking propre
+vn:FR-40:0002623	urbain:L12	moyenne	restaurant en bord de la route principale du bourg près du giratoire, pas de parking propre visible
+vn:FR-31:0026995	urbain:L12	moyenne	magasin en pied d'immeuble sur l'avenue, pas de parking propre
+vn:FR-56:0002964	urbain:L12	moyenne	restauration rapide en angle sur la rue principale; parking public en face (M10-N11)
+vn:FR-40:0002852	urbain:M12	moyenne	restauration rapide en bord d'avenue; petit stationnement possible côté nord-ouest (K11) d'accès incertain
+vn:FR-49:0021043	urbain:L12	moyenne	restaurant en hypercentre à l'angle de rues, pas de parking propre
+vn:FR-93:0012046	urbain:L11	moyenne	pizzeria en pied d'immeuble sur l'avenue au nord, pas de parking propre
+vn:FR-2B:0005729	client:O10;client?:N19	moyenne	grand magasin avec parking devant le long de la route principale; entrée par la voie O10 depuis la route, autre accès possible au sud N19
+vn:FR-93:0023354	urbain:L12	moyenne	pizzeria en rez-de-chaussée sur l'avenue, pas de parking propre
+vn:FR-25:0005542	client?:M12	moyenne	restaurant dans un petit bâtiment près du giratoire avec stationnement devant en bord de route (M12)
+vn:FR-93:0032665	urbain:L11	basse	café dans un ensemble de bureaux sur dalle piétonne; accès voiture le plus proche sur la rue au nord (L11)
+vn:FR-04:0003009	client:N13;client:K14	moyenne	station au pin entre la route principale (est) et une rue (ouest); accès depuis la route principale N13 et depuis la rue ouest K14
+vn:FR-25:0008731	pin_faux	moyenne	maison individuelle le long d'une rue, aucune station-service visible
+vn:FR-25:0006471	client:I12;client?:N12	moyenne	bornes en bordure nord d'un grand parking commercial; entrée du parking depuis la voie du giratoire I10 en I12, autre entrée possible à l'est N12
+vn:FR-74:0024817	client:H12	moyenne	station (auvent I12-J13) à l'ouest du parking du centre commercial; entrée depuis la rue courbe en H12; pin sur le parking voisin
+vn:FR-56:0026462	pin_faux	moyenne	maisons mitoyennes en bord d'avenue, aucune station visible
+vn:FR-74:0023241	pin_faux	moyenne	quartier résidentiel, aucune station-service visible au pin ni à proximité
+vn:FR-25:0012679	non_identifie	basse	pin sur le toit de l'hypermarché; station carburant non repérée dans le cadre (zone pavée R14-T16 possible)
+vn:FR-74:0007727	client:K12;client:M12	moyenne	petite station en bord de la route principale; piste ouverte sur la route, accès K12 et M12 (sens non déterminé)
+vn:FR-40:0009018	client:K14	basse	station probable (auvent J12-K13) en bord de route, pin un peu à l'est; entrée depuis la route en K14
+vn:FR-04:0003060	client?:N6	basse	pin sur le parking du Super U; station probable auvent N4-P5 au nord, entrée supposée depuis la voie M7-N6
+vn:FR-2B:0006441	pin_faux	basse	pin sur un terrain arboré derrière des immeubles, aucune piste visible le long de la route voisine
+vn:FR-25:0008554	pin_faux	basse	pin sur une maison individuelle; station possible en B3-C4 près du giratoire, à ~170 m (non attribuable avec certitude)
+vn:FR-2B:0000240	client?:M12	basse	petit bâtiment avec cour en bord de route principale, piste possible M11-M13; accès supposé M12
+vn:FR-93:0003705	client?:M12	basse	bâtiment avec petit auvent possible K13-L13 en bord d'avenue; accès supposé depuis l'avenue en M12
+vn:FR-2B:0003013	client?:L13	basse	bâtiment en bord de la route principale avec petite cour devant; piste non visible nettement, accès supposé L13
+vn:FR-2B:0005221	pin_faux	basse	pin sur une rue arborée du centre, aucune piste carburant visible
+vn:FR-93:0001735	pin_faux	moyenne	pin sur un immeuble de bureaux/logements, aucune station visible
+vn:FR-56:0026291	client?:L12	basse	petit bâtiment avec aire en bord de la route principale, automate carburant possible; accès direct depuis la route L12
+vn:FR-52:0004270	client:K13;client:M13	moyenne	station au pin à côté du supermarché; accès depuis l'avenue en K13 et depuis le parking du magasin en M13
+vn:FR-56:0015357	client?:L12	basse	bâtiments en bord de route principale avec aire devant; piste possible ouverte sur la route en L12
+vn:FR-40:0015974	client?:L11	moyenne	restaurant de village au pin, cour ouverte sur la route en L11; aire gravillonnée en face (K9-L10) peut servir de parking
+vn:FR-74:0034530	urbain:L12	moyenne	restauration rapide sur la rue principale du centre, pas de parking propre
+vn:FR-93:0025306	urbain:L12	moyenne	restauration rapide à l'angle de rues en zone pavillonnaire, pas de parking propre
+vn:FR-74:0034906	client:N13	moyenne	bâtiment commercial au pin avec parking devant; entrée du parking depuis la route principale en N13; activité réelle (musique/restauration) incertaine
+vn:FR-93:0039501	urbain:L12	moyenne	restauration rapide en pied d'immeuble sur la rue, pas de parking propre
+vn:FR-93:0034741	urbain:L12	moyenne	restaurant en rez-de-chaussée sur la rue, pas de parking propre
+vn:FR-40:0012287	urbain:L13	moyenne	restauration rapide en centre-ville sur la rue près du giratoire, pas de parking propre
+vn:FR-93:0026511	urbain:L12	basse	pin sur une maison en zone pavillonnaire, commerce non visible; porte supposée sur la rue L12
+vn:FR-49:0019632	urbain:L14	basse	restaurant en hypercentre au bord d'une place piétonne; accès voiture le plus proche sur la rue au sud L14
+vn:FR-56:0026326	pas_client	basse	maison individuelle en lotissement, activité probablement à domicile (traiteur); accès maison L13
+vn:FR-49:0015959	pas_client	moyenne	résidence pour personnes âgées clôturée, restaurant non ouvert au public; entrée du site depuis la rue est vers M13, barrière OSM L16
+vn:FR-2B:0009045	pas_client	basse	maison individuelle en lotissement, activité probablement à domicile; aucun commerce visible
+vn:FR-25:0011548	urbain:L14	moyenne	restaurant dans un bâtiment sur la route principale (façade L14); petit parking possible à l'ouest (K12) via la rue latérale
+vn:FR-25:0014908	urbain:L13	moyenne	restaurant en centre historique près de la place, rue piétonne/étroite devant
+vn:FR-56:0006414	pin_faux	moyenne	pin sur une intersection en pleine campagne, aucun commerce; activité probablement d'artisan sans magasin

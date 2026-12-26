@@ -1,0 +1,4 @@
+Pré-enregistré 2026-12-20T22:00:44Z, avant tirage et relevé du corpus 4 (graine 20261223, q3f alpha, exclusion 300 m des corpus 1-3).
+Destination : pin Places q3f seul (aucune porte). Mesures : critère strict (polygone de parking requis) ET critère v2
+(--aisle_counts_as_parking : allée de parking OSM acceptée après passage par l'entrée client relevée). Aucune autre variante.
+Rapport : les deux chiffres ; seul le strict reste la référence historique.

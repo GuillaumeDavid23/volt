@@ -1,0 +1,983 @@
+{
+ "schema": 1,
+ "generated": "2026-12-20T15:45:00Z",
+ "method": "OSM admin polygons ∩ map region borders, share > 0.005",
+ "zones": {
+  "FR-01": {
+   "name": "Ain",
+   "country": "FR",
+   "mwm": [
+    "France_Rhone-Alpes_Ain"
+   ],
+   "share": {
+    "France_Rhone-Alpes_Ain": 1.0
+   }
+  },
+  "FR-02": {
+   "name": "Aisne",
+   "country": "FR",
+   "mwm": [
+    "France_Picardy_Aisne"
+   ],
+   "share": {
+    "France_Picardy_Aisne": 0.999
+   }
+  },
+  "FR-03": {
+   "name": "Allier",
+   "country": "FR",
+   "mwm": [
+    "France_Auvergne_Allier"
+   ],
+   "share": {
+    "France_Auvergne_Allier": 0.999
+   }
+  },
+  "FR-04": {
+   "name": "Alpes-de-Haute-Provence",
+   "country": "FR",
+   "mwm": [
+    "France_Provence-Alpes-Cote dAzur_Alpes-de-Haute-Provence"
+   ],
+   "share": {
+    "France_Provence-Alpes-Cote dAzur_Alpes-de-Haute-Provence": 0.999
+   }
+  },
+  "FR-05": {
+   "name": "Hautes-Alpes",
+   "country": "FR",
+   "mwm": [
+    "France_Provence-Alpes-Cote dAzur_Hautes-Alpes"
+   ],
+   "share": {
+    "France_Provence-Alpes-Cote dAzur_Hautes-Alpes": 1.0
+   }
+  },
+  "FR-06": {
+   "name": "Alpes-Maritimes",
+   "country": "FR",
+   "mwm": [
+    "France_Provence-Alpes-Cote dAzur_Maritime Alps"
+   ],
+   "share": {
+    "France_Provence-Alpes-Cote dAzur_Maritime Alps": 0.999
+   }
+  },
+  "FR-07": {
+   "name": "Ardèche",
+   "country": "FR",
+   "mwm": [
+    "France_Rhone-Alpes_Ardeche"
+   ],
+   "share": {
+    "France_Rhone-Alpes_Ardeche": 1.0
+   }
+  },
+  "FR-08": {
+   "name": "Ardennes",
+   "country": "FR",
+   "mwm": [
+    "France_Champagne-Ardenne"
+   ],
+   "share": {
+    "France_Champagne-Ardenne": 0.999
+   }
+  },
+  "FR-09": {
+   "name": "Ariège",
+   "country": "FR",
+   "mwm": [
+    "France_Midi-Pyrenees_Ariege"
+   ],
+   "share": {
+    "France_Midi-Pyrenees_Ariege": 0.999
+   }
+  },
+  "FR-10": {
+   "name": "Aube",
+   "country": "FR",
+   "mwm": [
+    "France_Champagne-Ardenne"
+   ],
+   "share": {
+    "France_Champagne-Ardenne": 1.0
+   }
+  },
+  "FR-11": {
+   "name": "Aude",
+   "country": "FR",
+   "mwm": [
+    "France_Languedoc-Roussillon_Aude"
+   ],
+   "share": {
+    "France_Languedoc-Roussillon_Aude": 0.999
+   }
+  },
+  "FR-12": {
+   "name": "Aveyron",
+   "country": "FR",
+   "mwm": [
+    "France_Midi-Pyrenees_Aveyron"
+   ],
+   "share": {
+    "France_Midi-Pyrenees_Aveyron": 0.999
+   }
+  },
+  "FR-13": {
+   "name": "Bouches-du-Rhône",
+   "country": "FR",
+   "mwm": [
+    "France_Provence-Alpes-Cote dAzur_Bouches-du-Rhone"
+   ],
+   "share": {
+    "France_Provence-Alpes-Cote dAzur_Bouches-du-Rhone": 1.0
+   }
+  },
+  "FR-14": {
+   "name": "Calvados",
+   "country": "FR",
+   "mwm": [
+    "France_Lower Normandy_Calvados"
+   ],
+   "share": {
+    "France_Lower Normandy_Calvados": 0.999
+   }
+  },
+  "FR-15": {
+   "name": "Cantal",
+   "country": "FR",
+   "mwm": [
+    "France_Auvergne_Cantal"
+   ],
+   "share": {
+    "France_Auvergne_Cantal": 0.999
+   }
+  },
+  "FR-16": {
+   "name": "Charente",
+   "country": "FR",
+   "mwm": [
+    "France_Poitou-Charentes_Charente"
+   ],
+   "share": {
+    "France_Poitou-Charentes_Charente": 0.998
+   }
+  },
+  "FR-17": {
+   "name": "Charente-Maritime",
+   "country": "FR",
+   "mwm": [
+    "France_Poitou-Charentes_Charente-Maritime"
+   ],
+   "share": {
+    "France_Poitou-Charentes_Charente-Maritime": 0.999
+   }
+  },
+  "FR-18": {
+   "name": "Cher",
+   "country": "FR",
+   "mwm": [
+    "France_Centre-Val de Loire_Cher"
+   ],
+   "share": {
+    "France_Centre-Val de Loire_Cher": 0.999
+   }
+  },
+  "FR-19": {
+   "name": "Corrèze",
+   "country": "FR",
+   "mwm": [
+    "France_Limousin"
+   ],
+   "share": {
+    "France_Limousin": 0.999
+   }
+  },
+  "FR-21": {
+   "name": "Côte-d'Or",
+   "country": "FR",
+   "mwm": [
+    "France_Burgundy_Cote-dOr"
+   ],
+   "share": {
+    "France_Burgundy_Cote-dOr": 0.998
+   }
+  },
+  "FR-22": {
+   "name": "Côtes-d'Armor",
+   "country": "FR",
+   "mwm": [
+    "France_Brittany_Cotes-dArmor"
+   ],
+   "share": {
+    "France_Brittany_Cotes-dArmor": 0.999
+   }
+  },
+  "FR-23": {
+   "name": "Creuse",
+   "country": "FR",
+   "mwm": [
+    "France_Limousin"
+   ],
+   "share": {
+    "France_Limousin": 0.999
+   }
+  },
+  "FR-24": {
+   "name": "Dordogne",
+   "country": "FR",
+   "mwm": [
+    "France_Aquitaine_Dordogne"
+   ],
+   "share": {
+    "France_Aquitaine_Dordogne": 0.999
+   }
+  },
+  "FR-25": {
+   "name": "Doubs",
+   "country": "FR",
+   "mwm": [
+    "France_Free County_South",
+    "France_Free County_North"
+   ],
+   "share": {
+    "France_Free County_South": 0.71,
+    "France_Free County_North": 0.29
+   }
+  },
+  "FR-26": {
+   "name": "Drôme",
+   "country": "FR",
+   "mwm": [
+    "France_Rhone-Alpes_Drome"
+   ],
+   "share": {
+    "France_Rhone-Alpes_Drome": 0.999
+   }
+  },
+  "FR-27": {
+   "name": "Eure",
+   "country": "FR",
+   "mwm": [
+    "France_Upper Normandy"
+   ],
+   "share": {
+    "France_Upper Normandy": 0.999
+   }
+  },
+  "FR-28": {
+   "name": "Eure-et-Loir",
+   "country": "FR",
+   "mwm": [
+    "France_Centre-Val de Loire_Eure-et-Loir"
+   ],
+   "share": {
+    "France_Centre-Val de Loire_Eure-et-Loir": 0.999
+   }
+  },
+  "FR-29": {
+   "name": "Finistère",
+   "country": "FR",
+   "mwm": [
+    "France_Brittany_Finistere"
+   ],
+   "share": {
+    "France_Brittany_Finistere": 1.0
+   }
+  },
+  "FR-2A": {
+   "name": "Corse-du-Sud",
+   "country": "FR",
+   "mwm": [
+    "France_Corsica"
+   ],
+   "share": {
+    "France_Corsica": 1.0
+   }
+  },
+  "FR-2B": {
+   "name": "Haute-Corse",
+   "country": "FR",
+   "mwm": [
+    "France_Corsica"
+   ],
+   "share": {
+    "France_Corsica": 1.0
+   }
+  },
+  "FR-30": {
+   "name": "Gard",
+   "country": "FR",
+   "mwm": [
+    "France_Languedoc-Roussillon_Gard"
+   ],
+   "share": {
+    "France_Languedoc-Roussillon_Gard": 0.999
+   }
+  },
+  "FR-31": {
+   "name": "Haute-Garonne",
+   "country": "FR",
+   "mwm": [
+    "France_Midi-Pyrenees_Haute-Garonne"
+   ],
+   "share": {
+    "France_Midi-Pyrenees_Haute-Garonne": 0.998
+   }
+  },
+  "FR-32": {
+   "name": "Gers",
+   "country": "FR",
+   "mwm": [
+    "France_Midi-Pyrenees_Gers"
+   ],
+   "share": {
+    "France_Midi-Pyrenees_Gers": 0.999
+   }
+  },
+  "FR-33": {
+   "name": "Gironde",
+   "country": "FR",
+   "mwm": [
+    "France_Aquitaine_Gironde"
+   ],
+   "share": {
+    "France_Aquitaine_Gironde": 1.0
+   }
+  },
+  "FR-34": {
+   "name": "Hérault",
+   "country": "FR",
+   "mwm": [
+    "France_Languedoc-Roussillon_Herault"
+   ],
+   "share": {
+    "France_Languedoc-Roussillon_Herault": 1.0
+   }
+  },
+  "FR-35": {
+   "name": "Ille-et-Vilaine",
+   "country": "FR",
+   "mwm": [
+    "France_Brittany_Ille-et-Vilaine"
+   ],
+   "share": {
+    "France_Brittany_Ille-et-Vilaine": 0.999
+   }
+  },
+  "FR-36": {
+   "name": "Indre",
+   "country": "FR",
+   "mwm": [
+    "France_Centre-Val de Loire_Indre"
+   ],
+   "share": {
+    "France_Centre-Val de Loire_Indre": 0.999
+   }
+  },
+  "FR-37": {
+   "name": "Indre-et-Loire",
+   "country": "FR",
+   "mwm": [
+    "France_Centre-Val de Loire_Indre-et-Loire"
+   ],
+   "share": {
+    "France_Centre-Val de Loire_Indre-et-Loire": 0.999
+   }
+  },
+  "FR-38": {
+   "name": "Isère",
+   "country": "FR",
+   "mwm": [
+    "France_Rhone-Alpes_Isere"
+   ],
+   "share": {
+    "France_Rhone-Alpes_Isere": 0.999
+   }
+  },
+  "FR-39": {
+   "name": "Jura",
+   "country": "FR",
+   "mwm": [
+    "France_Free County_South",
+    "France_Free County_North"
+   ],
+   "share": {
+    "France_Free County_South": 0.771,
+    "France_Free County_North": 0.229
+   }
+  },
+  "FR-40": {
+   "name": "Landes",
+   "country": "FR",
+   "mwm": [
+    "France_Aquitaine_Landes"
+   ],
+   "share": {
+    "France_Aquitaine_Landes": 1.0
+   }
+  },
+  "FR-41": {
+   "name": "Loir-et-Cher",
+   "country": "FR",
+   "mwm": [
+    "France_Centre-Val de Loire_Loir-et-Cher"
+   ],
+   "share": {
+    "France_Centre-Val de Loire_Loir-et-Cher": 0.998
+   }
+  },
+  "FR-42": {
+   "name": "Loire",
+   "country": "FR",
+   "mwm": [
+    "France_Rhone-Alpes_Loire"
+   ],
+   "share": {
+    "France_Rhone-Alpes_Loire": 0.997
+   }
+  },
+  "FR-43": {
+   "name": "Haute-Loire",
+   "country": "FR",
+   "mwm": [
+    "France_Auvergne_Haute-Loire"
+   ],
+   "share": {
+    "France_Auvergne_Haute-Loire": 0.999
+   }
+  },
+  "FR-44": {
+   "name": "Loire-Atlantique",
+   "country": "FR",
+   "mwm": [
+    "France_Pays de la Loire_Loire-Atlantique_Saint-Nazaire",
+    "France_Pays de la Loire_Loire-Atlantique_Nantes",
+    "France_Pays de la Loire_Maine-et-Loire"
+   ],
+   "share": {
+    "France_Pays de la Loire_Loire-Atlantique_Saint-Nazaire": 0.541,
+    "France_Pays de la Loire_Loire-Atlantique_Nantes": 0.449,
+    "France_Pays de la Loire_Maine-et-Loire": 0.01
+   }
+  },
+  "FR-45": {
+   "name": "Loiret",
+   "country": "FR",
+   "mwm": [
+    "France_Centre-Val de Loire_Loiret"
+   ],
+   "share": {
+    "France_Centre-Val de Loire_Loiret": 0.999
+   }
+  },
+  "FR-46": {
+   "name": "Lot",
+   "country": "FR",
+   "mwm": [
+    "France_Midi-Pyrenees_Lot"
+   ],
+   "share": {
+    "France_Midi-Pyrenees_Lot": 0.998
+   }
+  },
+  "FR-47": {
+   "name": "Lot-et-Garonne",
+   "country": "FR",
+   "mwm": [
+    "France_Aquitaine_Lot-et-Garonne"
+   ],
+   "share": {
+    "France_Aquitaine_Lot-et-Garonne": 0.999
+   }
+  },
+  "FR-48": {
+   "name": "Lozère",
+   "country": "FR",
+   "mwm": [
+    "France_Languedoc-Roussillon_Lozere"
+   ],
+   "share": {
+    "France_Languedoc-Roussillon_Lozere": 0.999
+   }
+  },
+  "FR-49": {
+   "name": "Maine-et-Loire",
+   "country": "FR",
+   "mwm": [
+    "France_Pays de la Loire_Maine-et-Loire"
+   ],
+   "share": {
+    "France_Pays de la Loire_Maine-et-Loire": 0.998
+   }
+  },
+  "FR-50": {
+   "name": "Manche",
+   "country": "FR",
+   "mwm": [
+    "France_Lower Normandy_Manche"
+   ],
+   "share": {
+    "France_Lower Normandy_Manche": 0.997
+   }
+  },
+  "FR-51": {
+   "name": "Marne",
+   "country": "FR",
+   "mwm": [
+    "France_Champagne-Ardenne"
+   ],
+   "share": {
+    "France_Champagne-Ardenne": 0.999
+   }
+  },
+  "FR-52": {
+   "name": "Haute-Marne",
+   "country": "FR",
+   "mwm": [
+    "France_Champagne-Ardenne"
+   ],
+   "share": {
+    "France_Champagne-Ardenne": 0.999
+   }
+  },
+  "FR-53": {
+   "name": "Mayenne",
+   "country": "FR",
+   "mwm": [
+    "France_Pays de la Loire_Mayenne"
+   ],
+   "share": {
+    "France_Pays de la Loire_Mayenne": 0.999
+   }
+  },
+  "FR-54": {
+   "name": "Meurthe-et-Moselle",
+   "country": "FR",
+   "mwm": [
+    "France_Lorraine_Meurthe-et-Moselle"
+   ],
+   "share": {
+    "France_Lorraine_Meurthe-et-Moselle": 0.999
+   }
+  },
+  "FR-55": {
+   "name": "Meuse",
+   "country": "FR",
+   "mwm": [
+    "France_Lorraine_Meuse"
+   ],
+   "share": {
+    "France_Lorraine_Meuse": 1.0
+   }
+  },
+  "FR-56": {
+   "name": "Morbihan",
+   "country": "FR",
+   "mwm": [
+    "France_Brittany_Morbihan"
+   ],
+   "share": {
+    "France_Brittany_Morbihan": 0.999
+   }
+  },
+  "FR-57": {
+   "name": "Moselle",
+   "country": "FR",
+   "mwm": [
+    "France_Lorraine_Moselle"
+   ],
+   "share": {
+    "France_Lorraine_Moselle": 1.0
+   }
+  },
+  "FR-58": {
+   "name": "Nièvre",
+   "country": "FR",
+   "mwm": [
+    "France_Burgundy_Nievre"
+   ],
+   "share": {
+    "France_Burgundy_Nievre": 1.0
+   }
+  },
+  "FR-59": {
+   "name": "Nord",
+   "country": "FR",
+   "mwm": [
+    "France_Nord-Pas-de-Calais_Nord",
+    "France_Nord-Pas-de-Calais_Lille"
+   ],
+   "share": {
+    "France_Nord-Pas-de-Calais_Nord": 0.614,
+    "France_Nord-Pas-de-Calais_Lille": 0.381
+   }
+  },
+  "FR-60": {
+   "name": "Oise",
+   "country": "FR",
+   "mwm": [
+    "France_Picardy_Oise"
+   ],
+   "share": {
+    "France_Picardy_Oise": 0.999
+   }
+  },
+  "FR-61": {
+   "name": "Orne",
+   "country": "FR",
+   "mwm": [
+    "France_Lower Normandy_Orne"
+   ],
+   "share": {
+    "France_Lower Normandy_Orne": 0.999
+   }
+  },
+  "FR-62": {
+   "name": "Pas-de-Calais",
+   "country": "FR",
+   "mwm": [
+    "France_Nord-Pas-de-Calais_Pas-de-Calais"
+   ],
+   "share": {
+    "France_Nord-Pas-de-Calais_Pas-de-Calais": 0.999
+   }
+  },
+  "FR-63": {
+   "name": "Puy-de-Dôme",
+   "country": "FR",
+   "mwm": [
+    "France_Auvergne_Puy-de-Dome"
+   ],
+   "share": {
+    "France_Auvergne_Puy-de-Dome": 0.999
+   }
+  },
+  "FR-64": {
+   "name": "Pyrénées-Atlantiques",
+   "country": "FR",
+   "mwm": [
+    "France_Aquitaine_Pyrenees-Atlantiques"
+   ],
+   "share": {
+    "France_Aquitaine_Pyrenees-Atlantiques": 0.999
+   }
+  },
+  "FR-65": {
+   "name": "Hautes-Pyrénées",
+   "country": "FR",
+   "mwm": [
+    "France_Midi-Pyrenees_Hautes-Pyrenees",
+    "France_Aquitaine_Pyrenees-Atlantiques"
+   ],
+   "share": {
+    "France_Midi-Pyrenees_Hautes-Pyrenees": 0.99,
+    "France_Aquitaine_Pyrenees-Atlantiques": 0.01
+   }
+  },
+  "FR-66": {
+   "name": "Pyrénées-Orientales",
+   "country": "FR",
+   "mwm": [
+    "France_Languedoc-Roussillon_Pyrenees-Orientales"
+   ],
+   "share": {
+    "France_Languedoc-Roussillon_Pyrenees-Orientales": 1.0
+   }
+  },
+  "FR-67": {
+   "name": "Bas-Rhin",
+   "country": "FR",
+   "mwm": [
+    "France_Alsace_Bas-Rhin"
+   ],
+   "share": {
+    "France_Alsace_Bas-Rhin": 1.0
+   }
+  },
+  "FR-68": {
+   "name": "Haut-Rhin",
+   "country": "FR",
+   "mwm": [
+    "France_Alsace_Haut-Rhin"
+   ],
+   "share": {
+    "France_Alsace_Haut-Rhin": 1.0
+   }
+  },
+  "FR-69": {
+   "name": "Rhône",
+   "country": "FR",
+   "mwm": [
+    "France_Rhone-Alpes_Rhone"
+   ],
+   "share": {
+    "France_Rhone-Alpes_Rhone": 0.997
+   }
+  },
+  "FR-70": {
+   "name": "Haute-Saône",
+   "country": "FR",
+   "mwm": [
+    "France_Free County_North"
+   ],
+   "share": {
+    "France_Free County_North": 1.0
+   }
+  },
+  "FR-71": {
+   "name": "Saône-et-Loire",
+   "country": "FR",
+   "mwm": [
+    "France_Burgundy_Saone-et-Loire"
+   ],
+   "share": {
+    "France_Burgundy_Saone-et-Loire": 0.999
+   }
+  },
+  "FR-72": {
+   "name": "Sarthe",
+   "country": "FR",
+   "mwm": [
+    "France_Pays de la Loire_Sarthe"
+   ],
+   "share": {
+    "France_Pays de la Loire_Sarthe": 0.999
+   }
+  },
+  "FR-73": {
+   "name": "Savoie",
+   "country": "FR",
+   "mwm": [
+    "France_Rhone-Alpes_Savoie"
+   ],
+   "share": {
+    "France_Rhone-Alpes_Savoie": 1.0
+   }
+  },
+  "FR-74": {
+   "name": "Haute-Savoie",
+   "country": "FR",
+   "mwm": [
+    "France_Rhone-Alpes_Haute-Savoie"
+   ],
+   "share": {
+    "France_Rhone-Alpes_Haute-Savoie": 1.0
+   }
+  },
+  "FR-75": {
+   "name": "Paris",
+   "country": "FR",
+   "mwm": [
+    "France_Ile-de-France_Paris"
+   ],
+   "share": {
+    "France_Ile-de-France_Paris": 0.996
+   }
+  },
+  "FR-76": {
+   "name": "Seine-Maritime",
+   "country": "FR",
+   "mwm": [
+    "France_Upper Normandy"
+   ],
+   "share": {
+    "France_Upper Normandy": 1.0
+   }
+  },
+  "FR-77": {
+   "name": "Seine-et-Marne",
+   "country": "FR",
+   "mwm": [
+    "France_Ile-de-France_Seine-et-Marne"
+   ],
+   "share": {
+    "France_Ile-de-France_Seine-et-Marne": 0.999
+   }
+  },
+  "FR-78": {
+   "name": "Yvelines",
+   "country": "FR",
+   "mwm": [
+    "France_Ile-de-France_Yvelines"
+   ],
+   "share": {
+    "France_Ile-de-France_Yvelines": 0.998
+   }
+  },
+  "FR-79": {
+   "name": "Deux-Sèvres",
+   "country": "FR",
+   "mwm": [
+    "France_Poitou-Charentes_Deux-Sevres"
+   ],
+   "share": {
+    "France_Poitou-Charentes_Deux-Sevres": 0.998
+   }
+  },
+  "FR-80": {
+   "name": "Somme",
+   "country": "FR",
+   "mwm": [
+    "France_Picardy_Somme"
+   ],
+   "share": {
+    "France_Picardy_Somme": 0.999
+   }
+  },
+  "FR-81": {
+   "name": "Tarn",
+   "country": "FR",
+   "mwm": [
+    "France_Midi-Pyrenees_Tarn"
+   ],
+   "share": {
+    "France_Midi-Pyrenees_Tarn": 0.999
+   }
+  },
+  "FR-82": {
+   "name": "Tarn-et-Garonne",
+   "country": "FR",
+   "mwm": [
+    "France_Midi-Pyrenees_Tarn-et-Garonne"
+   ],
+   "share": {
+    "France_Midi-Pyrenees_Tarn-et-Garonne": 0.997
+   }
+  },
+  "FR-83": {
+   "name": "Var",
+   "country": "FR",
+   "mwm": [
+    "France_Provence-Alpes-Cote dAzur_Var"
+   ],
+   "share": {
+    "France_Provence-Alpes-Cote dAzur_Var": 1.0
+   }
+  },
+  "FR-84": {
+   "name": "Vaucluse",
+   "country": "FR",
+   "mwm": [
+    "France_Provence-Alpes-Cote dAzur_Vaucluse",
+    "France_Rhone-Alpes_Drome"
+   ],
+   "share": {
+    "France_Provence-Alpes-Cote dAzur_Vaucluse": 0.964,
+    "France_Rhone-Alpes_Drome": 0.036
+   }
+  },
+  "FR-85": {
+   "name": "Vendée",
+   "country": "FR",
+   "mwm": [
+    "France_Pays de la Loire_Vendee"
+   ],
+   "share": {
+    "France_Pays de la Loire_Vendee": 0.999
+   }
+  },
+  "FR-86": {
+   "name": "Vienne",
+   "country": "FR",
+   "mwm": [
+    "France_Poitou-Charentes_Vienne"
+   ],
+   "share": {
+    "France_Poitou-Charentes_Vienne": 0.999
+   }
+  },
+  "FR-87": {
+   "name": "Haute-Vienne",
+   "country": "FR",
+   "mwm": [
+    "France_Limousin"
+   ],
+   "share": {
+    "France_Limousin": 0.999
+   }
+  },
+  "FR-88": {
+   "name": "Vosges",
+   "country": "FR",
+   "mwm": [
+    "France_Lorraine_Vosges"
+   ],
+   "share": {
+    "France_Lorraine_Vosges": 0.999
+   }
+  },
+  "FR-89": {
+   "name": "Yonne",
+   "country": "FR",
+   "mwm": [
+    "France_Burgundy_Yonne"
+   ],
+   "share": {
+    "France_Burgundy_Yonne": 0.999
+   }
+  },
+  "FR-90": {
+   "name": "Territoire-de-Belfort",
+   "country": "FR",
+   "mwm": [
+    "France_Free County_North"
+   ],
+   "share": {
+    "France_Free County_North": 1.0
+   }
+  },
+  "FR-91": {
+   "name": "Essonne",
+   "country": "FR",
+   "mwm": [
+    "France_Ile-de-France_Essonne"
+   ],
+   "share": {
+    "France_Ile-de-France_Essonne": 0.998
+   }
+  },
+  "FR-92": {
+   "name": "Hauts-de-Seine",
+   "country": "FR",
+   "mwm": [
+    "France_Ile-de-France_Hauts-de-Seine"
+   ],
+   "share": {
+    "France_Ile-de-France_Hauts-de-Seine": 0.994
+   }
+  },
+  "FR-93": {
+   "name": "Seine-Saint-Denis",
+   "country": "FR",
+   "mwm": [
+    "France_Ile-de-France_Seine-Saint-Denis"
+   ],
+   "share": {
+    "France_Ile-de-France_Seine-Saint-Denis": 0.99
+   }
+  },
+  "FR-94": {
+   "name": "Val-de-Marne",
+   "country": "FR",
+   "mwm": [
+    "France_Ile-de-France_Val-de-Marne",
+    "France_Ile-de-France_Seine-Saint-Denis"
+   ],
+   "share": {
+    "France_Ile-de-France_Val-de-Marne": 0.987,
+    "France_Ile-de-France_Seine-Saint-Denis": 0.006
+   }
+  },
+  "FR-95": {
+   "name": "Val-d'Oise",
+   "country": "FR",
+   "mwm": [
+    "France_Ile-de-France_Val-dOise"
+   ],
+   "share": {
+    "France_Ile-de-France_Val-dOise": 0.996
+   }
+  }
+ }
+}

@@ -6,6 +6,7 @@ import android.location.Location
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.widget.Toast
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
@@ -64,6 +65,7 @@ import fr.hexoria.volt.ev.trip.supersededBy
  * if they no longer fit, with the chargers the driver chose or took off kept so.
  */
 object VoltTripResume {
+    private const val TAG = "VoltTrip"
     private const val KEY = "volt_trip_snapshot"
     private const val SAVE_EVERY_MS = 60_000L
 
@@ -265,7 +267,9 @@ object VoltTripResume {
      */
     @JvmStatic
     fun onEarlyStart(context: Context, building: Boolean) {
-        if (!building && !VoltTripPrep.isWorking()) return
+        val working = VoltTripPrep.isWorking()
+        Log.i(TAG, "Start tapped early: building=$building, working=$working")
+        if (!building && !working) return
         Toast.makeText(context, R.string.volt_start_preparing, Toast.LENGTH_SHORT).show()
     }
 

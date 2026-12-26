@@ -25,10 +25,11 @@ size_t constexpr kMaxPlacesInNamedTown = 30;
 
 Result MakeResult(ScoredPlace const & place);
 
-// Score of a native result with the Places scoring (text match of name and address, distance penalty).
+// Score of a native result with the Places scoring (text match of name and address, distance penalty). One found by
+// its type alone scores typeOnlyFactor before distance.
 double ScoreNativeResult(Result const & result, std::vector<std::string> const & queryTokens,
                          std::optional<m2::PointD> const & pivot, std::optional<TownReading> const & town = {},
-                         std::vector<uint32_t> const & categoryTypes = {});
+                         std::vector<uint32_t> const & categoryTypes = {}, double typeOnlyFactor = 1.0);
 
 // Towns whose whole name is the query go first, in the engine's order, when the query is a commune of the national
 // index: "Eu" is the town, not « European Netherlands », and "Ham" the Somme town before Hamburg. A name only
@@ -46,6 +47,11 @@ void AddTypedCommunes(std::string const & query, std::optional<m2::PointD> const
 
 // category: the query names a category ("wc lillers"), whose map results match by their type, not their name;
 // categoryTypes: the types of that category, whose map results the category's words then name.
+// A town farther than NationalIndex::kNearTownKm and of fewer than 50 000 people, among the first rows, after the
+// near rows named with every word typed that follow it, once the packs are merged.
+void KeepFarCommunesAfterNearNames(std::string const & query, std::optional<m2::PointD> const & pivot,
+                                   Results & results);
+
 void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,
                  std::optional<m2::PointD> const & pivot, Results & results, bool category = false,
                  std::vector<uint32_t> const & categoryTypes = {});

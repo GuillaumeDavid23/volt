@@ -132,6 +132,8 @@ UNIT_TEST(VoltPlaces_Scores)
   TEST_ALMOST_EQUAL_ABS(TokenScore({"gare"}, {"garage"}), 0.0, 1e-9, ());
   TEST_ALMOST_EQUAL_ABS(TokenScore({"gare", "vienne"}, {"garage", "vienne"}), 0.5, 1e-9, ());
   TEST_GREATER(TokenScore({"garre"}, {"gare"}), 0.84, ());
+  // A long word may begin the other: the « Total » of before for "totalenergies".
+  TEST_GREATER(TokenScore({"totalenergies"}, {"total"}), 0.84, ());
   TEST(NamesMatch("le royal kebab", "royal kebab"), ());
   TEST(!NamesMatch("le royal kebab", "my kebab house"), ());
 }

@@ -1,9 +1,11 @@
 package app.organicmaps.widget
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
+import android.view.MotionEvent
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
 import app.organicmaps.R
@@ -30,6 +32,15 @@ class RoutingProgressButton @JvmOverloads constructor(
             field = clamped
             invalidate()
         }
+
+    /** VoltNav: a tap while disabled, which Android drops without a word. */
+    var onDisabledTap: Runnable? = null
+
+    @SuppressLint("ClickableViewAccessibility") // disabled: there is no click to perform
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isEnabled && event.actionMasked == MotionEvent.ACTION_UP) onDisabledTap?.run()
+        return super.onTouchEvent(event)
+    }
 
     override fun onDraw(canvas: Canvas) {
         if (buildProgress > 0) {

@@ -63,7 +63,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | --- | --- | --- | --- |
 | Fiche de l'itinéraire sans véhicule : corrigée (PR 220), à rejouer ; la batterie après « Reprendre » est vue | 2.13, 20.9 | Application | émulateur |
 | Revue visuelle du 26/12 (33 écrans, jour et nuit, candidate c155733c). Menus, réglages, cartes, recherche et premier lancement : corrigés dans le code, à revoir à l'écran | 17.6, 17.7, 17.12, 17.13, 17.17, 17.23 | Écrans, Application | émulateur |
-| Même revue : noms de lieux et mention d'OpenStreetMap recouverts ou coupés sur la carte | 15.1, 17.23 | Carte | développement |
+| Même revue : noms de lieux et mention d'OpenStreetMap recouverts ou coupés sur la carte : corrigés (PR 242), à intégrer et à revoir | 15.1, 17.23 | Carte, Application | émulateur |
 | Même revue : bouton « Itinéraires » du guidage, contrastes, titres pâles de la fiche du trajet et nom de borne coupé : corrigés (PR 240), à intégrer et à revoir | 17.18, 17.23 | Navigation, Application | émulateur |
 | Trajet qui traverse une carte absente : une carte n'était jamais demandée, puis l'itinéraire échouait ; cause trouvée dans le moteur et corrigée (PR 240), à intégrer et à voir | 14.10, 17.19 | Navigation, Application | émulateur |
 | Même revue : deux prix de l'énergie sur la même fiche, sans dire ce qui les sépare | 17.18, 17.23 | Énergie | développement |

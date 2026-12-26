@@ -724,6 +724,28 @@ std::string LyonIndex()
 double constexpr kLon78m = 0.001;
 }  // namespace
 
+// A name holding every word typed, the town included, is that place wherever it is: "musee givors" from afar is
+// « Musée Givors » in Lyon, not a museum of Givors. From Givors, its own museum stays first.
+UNIT_TEST(VoltPlaces_WholeNameNamingATownIsThatPlace)
+{
+  auto const index = MakeNationalIndex("volt_whole_name_index.sqlite",
+                                       "INSERT INTO area VALUES ('69091','commune','Givors','69',45.5900,4.7700,20000);"
+                                       "INSERT INTO area_name VALUES ('69091','givors');");
+  auto const pack = MakeLyonPack("volt_whole_name.sqlite",
+                                 {{"Musée Givors", 45.7600, 4.8400, "Lyon", "culture.museum", "Musée"},
+                                  {"Musée Gallo-Romain", 45.5910, 4.7710, "Givors", "culture.museum", "Musée"}});
+  auto res = PlacesIndex::Instance().Search("musee givors", ms::LatLon(48.85, 2.35), 5);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_place.m_name, "Musée Givors", ());
+  res = PlacesIndex::Instance().Search("musee givors", ms::LatLon(45.5900, 4.7700), 5);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_place.m_name, "Musée Gallo-Romain", ());
+  PlacesIndex::Instance().Clear();
+  std::remove(pack.c_str());
+  NationalIndex::Instance().Clear();
+  std::remove(index.c_str());
+}
+
 // "parking <town>" replayed with 1 to 6 named car parks (audit 6.1): no jump at a count of names. A named one a few
 // hundred metres away goes before a « Parking » next to the user, one 2.5 km away does not, whatever their number.
 UNIT_TEST(VoltPlaces_NamedCarParksHaveNoThreshold)

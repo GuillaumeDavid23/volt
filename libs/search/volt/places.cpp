@@ -1128,6 +1128,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
     if (foundInTown)
     {
       auto const townWords = SplitTokens(town->m_typed.empty() ? town->m_town : town->m_typed);
+      auto const queryWords = SplitTokens(folded);
       for (auto & sp : all)
       {
         bool const inTown = std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
@@ -1138,7 +1139,12 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
           continue;
         }
         auto const nameWords = SplitTokens(FoldForSearch(sp.m_place.m_name));
-        if (std::search(nameWords.begin(), nameWords.end(), townWords.begin(), townWords.end()) == nameWords.end())
+        // Named with every word typed, in order: the town is part of its name ("musee d orsay" from afar is
+        // « Musée d'Orsay » in Paris, not a museum of Orsay), as near as the town's own places.
+        if (!userInTown && town->m_typed.empty() &&
+            std::search(nameWords.begin(), nameWords.end(), queryWords.begin(), queryWords.end()) != nameWords.end())
+          sp.m_score = std::max(sp.m_score, sp.m_textScore);
+        else if (std::search(nameWords.begin(), nameWords.end(), townWords.begin(), townWords.end()) == nameWords.end())
           sp.m_score *= kOutOfNamedTownFactor;
       }
       // "parking <town>": the town's named parkings take the places of its many named only « Parking », of the same

@@ -215,6 +215,8 @@ object VoltForm {
             .setBackgroundInsetTop(gap)
             .setBackgroundInsetBottom(gap)
             .create()
+        // A touch beside the card would lose what was typed; back and « Annuler » still close it.
+        dialog.setCanceledOnTouchOutside(false)
         dialog.window?.run {
             setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
             setWindowAnimations(R.style.Volt_Motion_Form)

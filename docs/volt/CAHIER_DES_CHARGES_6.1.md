@@ -1,6 +1,6 @@
 # VoltNav : cahier des charges unique, Alpha 6 et 6.1
 
-Dernière mise à jour : 25/12/2026, version candidate `09380f10` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+Dernière mise à jour : 25/12/2026, version candidate `3ba8c690` (branche `claude/voltnav-61-candidate`). Vue par chantier, défauts restants et reports : [CONVERGENCE_6.1.md](CONVERGENCE_6.1.md). Essai regroupé : [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.**
 
@@ -56,8 +56,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Suite | Demandes |
 | --- | --- |
 | développement | 15 |
-| essai émulateur | 94 |
-| essai téléphone | 213 |
+| essai émulateur | 93 |
+| essai téléphone | 214 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 35 |
 | dépendance externe | 12 |
@@ -674,7 +674,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.10** Moderniser les panneaux inférieurs.
   - État : **Validé sur émulateur**. Preuve : Accueil, trajet et bornes proches ; boutons atteignables en paysage (PR 153). Suite : essai téléphone. Modules : ui.
 - [x] **17.11** Moderniser les fenêtres modales.
-  - État : **Validé sur émulateur**. Preuve : Formulaires en carte du bas (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltForm.kt`) vus en clair et en sombre, clavier ouvert compris (candidate 1d56f9b6). Reste : Virgule ignorée, formulaires du garage fermés à tort et plein sans effet : corrigés (PR 214), à rejouer. Suite : essai émulateur. Modules : ui.
+  - État : **Validé sur émulateur**. Preuve : Formulaires en carte du bas (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltForm.kt`) vus en clair et en sombre ; virgule des prix, passage en sombre et plein sans litres rejoués (candidate 3ba8c690). Suite : essai téléphone. Modules : ui.
 - [x] **17.12** Revoir les écrans de sélection des véhicules.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageActivity.kt`. Suite : essai téléphone. Modules : ui, vehicle.
 - [x] **17.13** Revoir les écrans de recherche.

@@ -367,6 +367,7 @@ final class RoutingBottomMenuController
   // Single entry point for the Start button visual state. The button itself is always visible.
   void setStartState(@NonNull StartState state)
   {
+    mStart.setText(fr.hexoria.volt.app.VoltNavRoutes.startText());
     if (state == mStartState)
       return;
     mStart.setBuildProgress(0);

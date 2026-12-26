@@ -133,6 +133,8 @@
   <string name="volt_trip_availability_failed">L\'état des bornes n\'a pas pu être téléchargé.</string>
   <string name="volt_maps_dl_more">Téléchargement de la carte %1$s (%2$s) pour la borne choisie…</string>
   <string name="volt_trip_destination">Vers %1$s</string>
+  <string name="volt_trip_destination_paused">Guidage en pause · vers %1$s</string>
+  <string name="volt_trip_resume_guidance">Reprendre</string>
   <string name="volt_trip_facts_line">Arrivée %1$s · %2$s</string>
   <plurals name="volt_trip_charges_time">
     <item quantity="one">%1$d recharge (%2$s)</item>

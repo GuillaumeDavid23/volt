@@ -137,6 +137,8 @@
   <string name="volt_trip_availability_failed">Charger status could not be downloaded.</string>
   <string name="volt_maps_dl_more">Downloading the map of %1$s (%2$s) for the chosen charger…</string>
   <string name="volt_trip_destination">To %1$s</string>
+  <string name="volt_trip_destination_paused">Navigation paused · to %1$s</string>
+  <string name="volt_trip_resume_guidance">Resume</string>
   <string name="volt_trip_facts_line">Arrival %1$s · %2$s</string>
   <plurals name="volt_trip_charges_time">
     <item quantity="one">%1$d charge (%2$s)</item>

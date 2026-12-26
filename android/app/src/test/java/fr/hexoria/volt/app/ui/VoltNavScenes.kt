@@ -39,6 +39,8 @@ import org.robolectric.Shadows.shadowOf
  * VoltNavButtons, so overlaps show. Sample values worded by VoltNavTrip, not a capture of a drive.
  */
 object VoltNavScenes {
+    internal const val LONG_NAME = "Auchan - Villers-Bretonneux"
+
     fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
         "60-nav-royan" to { a -> nav(a) { p -> fillRoyan(p) } },
         "61-nav-short" to { a -> nav(a) { p -> fillShort(p) } },
@@ -46,6 +48,7 @@ object VoltNavScenes {
         "63-nav-hybride" to { a -> nav(a) { p -> fillPlugIn(p) } },
         "64-nav-hybride-ouvert" to { a -> nav(a, expanded = true) { p -> fillPlugIn(p) } },
         "65-nav-essence" to { a -> nav(a) { p -> fillPlugIn(p, battery = false) } },
+        "66-nav-long-name" to { a -> nav(a) { p -> fillRoyan(p, LONG_NAME) } },
     )
 
     internal fun nav(a: AppCompatActivity, expanded: Boolean = false, fill: (View) -> Unit): Bitmap {
@@ -120,13 +123,13 @@ object VoltNavScenes {
     )
 
     /** Royan: 7 h 25 of driving and 3 stops (2 h 17 of charging) left; the plan arrives with 15 %. */
-    internal fun fillRoyan(p: View) {
+    internal fun fillRoyan(p: View, next: String = "Ionity Poitiers Sud") {
         val summary = NavTripSummary.compute(
             at1643(),
             7 * H + 25 * M,
             612.0,
             listOf(
-                StopAhead("Ionity Poitiers Sud", 180.0, 14.0, 45 * M),
+                StopAhead(next, 180.0, 14.0, 45 * M),
                 StopAhead("Fastned Niort", 350.0, 12.0, 52 * M),
                 StopAhead("Tesla Saintes", 520.0, 15.0, 40 * M),
             ),

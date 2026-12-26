@@ -179,6 +179,7 @@ object VoltTripResume {
      */
     @JvmStatic
     fun onPlanningClosed() {
+        VoltNavRoutes.forgetPause()
         VoltTripPrep.forgetTrip()
         val live = keeper.tripRoute
         // « Votre trajet reste enregistré » was told: closing the plan without a route does not erase it.
@@ -308,6 +309,7 @@ object VoltTripResume {
         main.removeCallbacks(periodic)
         val ctx = appContext ?: return
         if (active) {
+            VoltNavRoutes.forgetPause()
             // Written together: a death in between never leaves the trip driving with a charge open.
             VoltSavedState.together(ctx) {
                 save(guidedStatus(ctx), started = true)?.tripId?.let { settleCharge(ctx, it) }

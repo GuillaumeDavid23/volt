@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 25/12/2026, version candidate `8915b7a9`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 26/12/2026, version candidate `37b02fac`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -54,7 +54,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Installation neuve : le premier téléchargement de carte échoue en parlant de place manquante, « Réessayer » suffit | 14.10 | Testeurs | développement |
 | Essai sur Android 8 et 10 ; Android 13 fait | 31.13, 32.9 | Application | émulateur |
 | Panne du serveur et alerte automatique | 29.13, 29.14, 29.23 | Application | code puis émulateur |
-| Recherche « gare amiens » : la gare n'est pas dans les premiers résultats avec la recherche détaillée installée, et l'ordre change d'un affichage à l'autre | 12.7, 12.11, 17.13 | Recherche | développement |
+| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens un arrêt de bus passe avant la gare (candidate 37b02fac) | 12.7, 12.11, 17.13 | Recherche | développement |
 | Ancien accès de test à remplacer | C5 | Guillaume | accord |
 
 ### P2
@@ -62,10 +62,10 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
 | Fiche de l'itinéraire sans véhicule : corrigée (PR 220), à rejouer ; la batterie après « Reprendre » est vue | 2.13, 20.9 | Application | émulateur |
-| Revue visuelle du 26/12 (33 écrans, jour et nuit, candidate c155733c). Menus, réglages, cartes, recherche et premier lancement : corrigés dans le code, à revoir à l'écran | 17.6, 17.7, 17.12, 17.13, 17.17, 17.23 | Écrans, Application | émulateur |
-| Même revue : noms de lieux et mention d'OpenStreetMap recouverts ou coupés sur la carte | 15.1, 17.23 | Carte | développement |
-| Même revue : bouton « Itinéraires » du guidage sans explication, contrastes du guidage et de la fiche du trajet, nom de borne coupé | 17.18, 17.23 | Navigation | développement |
-| Même revue : deux prix de l'énergie sur la même fiche, sans dire ce qui les sépare | 17.18, 17.23 | Énergie | développement |
+| Revue visuelle du 26/12 (33 écrans, jour et nuit). Menus, réglages, cartes, recherche et premier lancement : corrigés et revus sur émulateur (candidate 37b02fac), sauf le texte visible derrière les boutons du téléphone sur la carte et un titre coupé, corrigés depuis | 17.6, 17.7, 17.12, 17.13, 17.17, 17.23 | Écrans, Application | émulateur |
+| Même revue : mention d'OpenStreetMap encore sur la voiture en guidage et cachée par la feuille du trajet ; un nom repasse sous le zoom après le passage en nuit (candidate 37b02fac) | 15.1, 17.23 | Carte | développement |
+| Trajet qui traverse une carte absente : les cartes manquantes sont maintenant nommées (vu sur émulateur), mais après près de 3 minutes de calcul sur un ordinateur chargé | 14.10, 17.19 | Navigation, Application | téléphone |
+| Vue d'embranchement aux sorties d'autoroute, redemandée par Guillaume le 26/12 : pas codée, maquette en cours à côté de la candidate | R8 | Navigation | développement |
 | Téléchargement de carte hors ligne : message et fichiers restants après annulation ; corrigé et intégré (PR 236), à rejouer | 14.17, 29.23 | Application | émulateur |
 | Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |

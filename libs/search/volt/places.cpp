@@ -226,6 +226,15 @@ bool EndsWithOfTown(std::string const & foldedName, std::string const & town)
   return false;
 }
 
+// The place's name begins with the first word typed: « TotalEnergies Relais … » for "totalenergies" is the brand
+// asked, whatever category the packs also read in it; « Pharmacie de la Gare » does not begin with "gare".
+bool NameStartsAsTyped(std::string const & folded, Place const & place)
+{
+  auto const q = SplitTokens(folded);
+  auto const n = SplitTokens(FoldForSearch(place.m_name));
+  return !q.empty() && !n.empty() && q.front() == n.front();
+}
+
 // « Parking EFFIA Amiens Hôtel de ville » in Amiens: its name already says its town, so « de ville » is no other
 // commune (Ville, Oise) it would be put away from.
 bool NamesItsOwnTown(Place const & p)
@@ -296,8 +305,10 @@ double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std:
         s = 1.0;
       else if (q.size() >= 2 && t.starts_with(q))
         s = 0.9;
-      // A typing error changes a letter or two, it does not make another word: "gare" is no « garage ».
-      else if (q.size() >= 4 && (q.size() > t.size() ? q.size() - t.size() : t.size() - q.size()) <= 1)
+      // A typing error changes a letter or two, it does not make another word: "gare" is no « garage ». A word of 5
+      // letters or more may begin the other: "totalenergies" is the « Total » of before.
+      else if (q.size() >= 4 && ((q.size() > t.size() ? q.size() - t.size() : t.size() - q.size()) <= 1 ||
+                                 (std::min(q.size(), t.size()) >= 5 && (q.starts_with(t) || t.starts_with(q)))))
       {
         s = JaroWinkler(q, t);
         if (s < kMinTokenSimilarity)
@@ -1201,7 +1212,8 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
       sp.m_score *= kWeakCategoryFactor;
     // Only a category asked ("gare vienne"): a place of another one is named after it, it is not one (« Pharmacie
     // de la Gare »).
-    else if (!askedLabels.empty() && askedLabels.count(sp.m_place.m_label) == 0)
+    else if (!askedLabels.empty() && askedLabels.count(sp.m_place.m_label) == 0 &&
+             !NameStartsAsTyped(folded, sp.m_place))
       sp.m_score *= kWeakCategoryFactor;
   }
   // Equal scores (the town's places of one kind share their scores out): the nearest first.
@@ -1226,7 +1238,8 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
   // Opening hours come from the OpenStreetMap layer of the place's region, for its own places and the core's.
   for (auto & sp : res)
   {
-    sp.m_categoryAsked = townNamed && ofCategoryAsked.count({sp.m_region, sp.m_place.m_stableId}) > 0;
+    sp.m_ofCategoryWord = ofCategoryAsked.count({sp.m_region, sp.m_place.m_stableId}) > 0;
+    sp.m_categoryAsked = townNamed && sp.m_ofCategoryWord;
     for (auto const & p : packs)
     {
       if (p->GetRegion() != sp.m_region)

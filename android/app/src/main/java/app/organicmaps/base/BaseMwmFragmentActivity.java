@@ -65,6 +65,15 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
       VoltButtonBar.under(this);
   }
 
+  @CallSuper
+  @Override
+  public void onAttachedToWindow()
+  {
+    super.onAttachedToWindow();
+    // Volt: a screen made again by the switch to the night could keep the dark clock of the day.
+    VoltButtonBar.systemIcons(this);
+  }
+
   /** Setup-only screens can run while maps load; feature screens require loaded maps. */
   protected boolean requiresMapsReady()
   {

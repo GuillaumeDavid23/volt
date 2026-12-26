@@ -27,6 +27,8 @@
     <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.App.LargeComponent</item>
     <item name="windowBackgroundForced">@color/bg_window</item>
     <item name="cardBackground">@color/bg_cards</item>
+    <!-- Volt: Material whitens raised surfaces at night, so panels turned grey beside our navy sheets. -->
+    <item name="elevationOverlayEnabled">false</item>
     <item name="searchToolbarTextAppearance">@style/MwmTextAppearance.Toolbar.Search</item>
     <item name="searchToolbarEndIconTint">?android:textColorSecondary</item>
     <item name="titleDialogTheme">@color/white_primary</item>

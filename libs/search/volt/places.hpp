@@ -116,7 +116,8 @@ struct ScoredPlace
   bool m_doubtfulPosition = false;
   // Found in the town the query names ("parking <town>"), the thing asked being there.
   bool m_inNamedTown = false;
-  bool m_categoryAsked = false;  // Of the category asked for in a town, and nothing else ("parking lyon").
+  bool m_categoryAsked = false;   // Of the category asked for in a town, and nothing else ("parking lyon").
+  bool m_ofCategoryWord = false;  // Found as a place of the category the query names, in a town or not.
 };
 
 // Score factors of a weak category answer and of a doubtful position: still found, below the sound ones.

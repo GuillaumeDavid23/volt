@@ -896,6 +896,20 @@ private:
   m2::RectD m_rect;
 };
 
+// Volt: what the application's controls cover of the map, in pixels.
+class SetScreenObstaclesMessage : public Message
+{
+public:
+  explicit SetScreenObstaclesMessage(std::vector<m2::RectF> const & rects) : m_rects(rects) {}
+
+  Type GetType() const override { return Type::SetScreenObstacles; }
+
+  std::vector<m2::RectF> const & GetRects() const { return m_rects; }
+
+private:
+  std::vector<m2::RectF> const m_rects;
+};
+
 class DeactivateRouteFollowingMessage : public Message
 {
 public:

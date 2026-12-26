@@ -8,7 +8,9 @@
 
 #include "routing/base/small_list.hpp"
 
+#include <memory>
 #include <optional>
+#include <utility>
 
 namespace routing
 {
@@ -32,6 +34,9 @@ public:
   routing::LatLonWithAltitude const & GetJunction(Segment const & segment, bool front) const;
 
   RouteWeight CalcSegmentWeight(Segment const & segment) const;
+
+  /// Regions on both sides of the border that the |segment| crosses.
+  std::pair<NumMwmId, NumMwmId> GetRegions(Segment const & segment) const;
 
 private:
   CrossBorderSegment const & GetDataById(RegionSegmentId const & id) const;

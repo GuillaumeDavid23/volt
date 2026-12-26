@@ -3,11 +3,13 @@ package fr.hexoria.volt.app
 import android.app.Application
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltMapAttributionView
 import fr.hexoria.volt.app.ui.VoltScreenshots
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
@@ -44,15 +46,55 @@ class VoltMapChromeTest {
     private fun assertScaleAboveCredit(a: AppCompatActivity) {
         val credit = a.findViewById<TextView>(R.id.volt_map_attribution)
         val map = VoltMapArea.box(a.findViewById(R.id.map))
+        val pill = VoltMapArea.pill(credit)
         val textTop = VoltMapArea.box(credit).top + (credit.height - credit.layout.height) / 2
+        assertTrue("$pill holds the text", pill.top <= textTop && pill.height() >= credit.layout.height)
         val margin = a.resources.getDimensionPixelSize(app.organicmaps.sdk.R.dimen.margin_ruler)
         val scaleBottom = map.bottom - margin - VoltMapArea.rulerOffset(a, 0)
-        assertTrue("$scaleBottom $textTop", scaleBottom <= textTop)
+        assertTrue("$scaleBottom $pill", scaleBottom <= pill.top)
         assertEquals("one line", 1, credit.lineCount)
     }
 
     @Test
     fun theScaleIsAboveTheAttribution() = assertScaleAboveCredit(map())
+
+    @Test
+    fun theMapLeavesTheAttributionAndTheButtonsFree() {
+        val a = map()
+        val decor = a.window.decorView
+        val map = VoltMapArea.box(a.findViewById(R.id.map))
+        val credit = a.findViewById<View>(R.id.volt_map_attribution)
+        val position = a.findViewById<View>(R.id.my_position)
+        val covers = VoltMapCovers.of(decor)
+        for (view in listOf(VoltMapArea.pill(credit), VoltMapArea.box(position))) {
+            assertTrue("$view in $covers", covers.contains(view.apply { offset(-map.left, -map.top) }))
+        }
+        position.isVisible = false
+        assertEquals(covers.size - 1, VoltMapCovers.of(decor).size)
+    }
+
+    @Test
+    fun theAttributionStaysWholeAboveASheet() {
+        val a = map()
+        val credit = a.findViewById<VoltMapAttributionView>(R.id.volt_map_attribution)
+        val place = VoltMapArea.box(credit)
+        val root = credit.rootView as ViewGroup
+        fun sheet(top: Int) = View(a).apply {
+            root.addView(this)
+            layout(0, top, root.width, root.height)
+        }
+        // It would cut the text in the middle.
+        val cutting = sheet(place.centerY())
+        credit.keepAbove(cutting)
+        assertEquals(place.centerY(), VoltMapArea.box(credit).bottom)
+        credit.keepAbove(cutting)
+        assertEquals("asked again", place.centerY(), VoltMapArea.box(credit).bottom)
+        credit.keepAbove(sheet(place.bottom + 1))
+        assertEquals(place, VoltMapArea.box(credit))
+        credit.keepAbove(cutting)
+        credit.keepAbove(null)
+        assertEquals(place, VoltMapArea.box(credit))
+    }
 
     @Test
     fun alsoInLargeText() {

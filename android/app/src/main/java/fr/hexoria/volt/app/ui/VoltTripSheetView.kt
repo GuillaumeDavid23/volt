@@ -59,6 +59,8 @@ object VoltTripSheetView {
         val nowMs: Long,
         /** What the destination is (« Bus stop »), for a name that does not say it. */
         val destinationDetail: String? = null,
+        /** « Vers %1$s », or that the guidance to it is paused ([VoltNavRoutes]). */
+        @StringRes val destinationText: Int = R.string.volt_trip_destination,
         val assumingFull: Boolean = false,
         /** « OBD2 · il y a 1 min »: where the departure level comes from. */
         val departureNote: String? = null,
@@ -160,7 +162,7 @@ object VoltTripSheetView {
         compact.findViewById<TextView>(R.id.volt_trip_destination).apply {
             isVisible = input.destination != null
             text = input.destination?.let {
-                listOfNotNull(ctx.getString(R.string.volt_trip_destination, it), input.destinationDetail)
+                listOfNotNull(ctx.getString(input.destinationText, it), input.destinationDetail)
                     .joinToString(SEP)
             }
         }

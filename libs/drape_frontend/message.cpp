@@ -75,6 +75,7 @@ std::string_view DebugPrint(Message::Type msgType)
   case Message::Type::RequestSymbolsSize: return "RequestSymbolsSize";
   case Message::Type::RecoverContextDependentResources: return "RecoverContextDependentResources";
   case Message::Type::SetVisibleViewport: return "SetVisibleViewport";
+  case Message::Type::SetScreenObstacles: return "SetScreenObstacles";
   case Message::Type::EnableTraffic: return "EnableTraffic";
   case Message::Type::FlushTrafficGeometry: return "FlushTrafficGeometry";
   case Message::Type::RegenerateTraffic: return "RegenerateTraffic";

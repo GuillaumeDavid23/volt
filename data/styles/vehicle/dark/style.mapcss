@@ -82,9 +82,9 @@ colors
   RoadShieldOrangeBackground-color: #B58E1B;
   PoiDeletedMask-color: #FFFFFF;
   PoiDeletedMask-opacity: 0.3;
-  RouteMarkPrimaryText-color: #888888;
+  RouteMarkPrimaryText-color: #E6EDF5;
   RouteMarkPrimaryTextOutline-color: #000000;
-  RouteMarkSecondaryText-color: #888888;
+  RouteMarkSecondaryText-color: #B9C5D4;
   RouteMarkSecondaryTextOutline-color: #000000;
   TransitMarkPrimaryText-color: #888888;
   TransitMarkPrimaryTextOutline-color: #000000;

@@ -210,6 +210,8 @@ protected:
   };
   // The last SetTerrainLight, re-applied to a re-created drape engine.
   std::optional<TerrainLight> m_terrainLight;
+  // Re-applied the same way.
+  std::vector<m2::RectF> m_screenObstacles;
 
   // Note. |m_routingManager| should be declared before |m_trafficManager|
   RoutingManager m_routingManager;
@@ -600,6 +602,8 @@ public:
   /// horizon, and the shadow gamma (the gentle slopes lift, 1 = linear).
   void SetTerrainLight(double azimuthDeg, double altitudeDeg, double shadowGamma);
   void SetVisibleViewport(m2::RectD const & rect);
+  /// Volt: no name and no icon of the map is drawn on |rects| (pixels), which the application's controls cover.
+  void SetScreenObstacles(std::vector<m2::RectF> && rects);
 
   void ShowRect(m2::RectD const & rect, bool animation = true, bool useVisibleViewport = false);
   void ShowRect(m2::AnyRectD const & rect, bool animation = true, bool useVisibleViewport = false);

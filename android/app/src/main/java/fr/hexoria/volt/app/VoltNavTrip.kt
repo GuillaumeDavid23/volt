@@ -58,7 +58,7 @@ object VoltNavTrip {
         val strip: EnergyStrip? = null,
         /** Trio, middle cell: planned level at the next stop (or its distance when the plan detail is lost). */
         val nextCellValue: String? = null,
-        /** Trio, middle cell: the stop's name (shortened), then « in 180 km » under it when the value is a level. */
+        /** Trio, middle cell: the stop's whole name, then « in 180 km » under it when the value is a level. */
         val nextCellLabel: String? = null,
         val nextCellDetail: String? = null,
         /** Notification arrival line: destination name (shortened) and where the figure comes from. */
@@ -193,7 +193,7 @@ object VoltNavTrip {
             }?.let { context.getString(R.string.volt_nav_next_km, it.roundToInt()) }
 
     private fun nextCellLabel(next: NextStop?, labels: StepLabels): String? =
-        next?.let { NavDisplay.shorten(it.name, NavDisplay.DEST_MAX_CHARS) ?: labels.unnamed }
+        next?.let { it.name?.trim()?.ifEmpty { null } ?: labels.unnamed }
 
     /** « now · OBD2 »: the source of the level now, said once in the trio. */
     private fun trioNowLabel(context: Context, battery: BatteryState?): String? = battery?.let {
@@ -299,7 +299,7 @@ object VoltNavTrip {
     /** « Vers Abbeville · Ville », null without a destination. */
     @JvmStatic
     fun destinationLine(context: Context): String? = destinationName()?.let {
-        listOfNotNull(context.getString(R.string.volt_trip_destination, it), destinationDetail())
+        listOfNotNull(context.getString(VoltNavRoutes.destinationText(), it), destinationDetail())
             .joinToString(NavDisplay.SEPARATOR)
     }
 

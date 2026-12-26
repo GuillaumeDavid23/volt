@@ -597,6 +597,13 @@ public class Framework
 
   public static native void nativeSetVisibleRect(int left, int top, int right, int bottom);
 
+  /**
+   * Volt: parts of the map covered by the controls of the screen, where no name and no icon of the map is drawn.
+   *
+   * @param sides left, top, right, bottom of each part, in pixels of the map.
+   */
+  public static native void nativeSetScreenObstacles(@NonNull int[] sides);
+
   // Navigation.
   public static native boolean nativeIsRouteFinished();
 

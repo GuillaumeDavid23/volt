@@ -34,6 +34,8 @@
   <!-- Attribution on the map: small, quiet, always readable over the tiles. -->
   <color name="volt_fincarto_attribution_bg">#E6FFFFFF</color>
   <color name="volt_fincarto_attribution_text">#FF3A475E</color>
+  <!-- From the touch area of the attribution (48dp) to its visible pill. -->
+  <dimen name="volt_attribution_pill_inset">11dp</dimen>
   <style name="Volt.FinCarto.Attribution" parent="">
     <item name="android:layout_width">wrap_content</item>
     <item name="android:layout_height">wrap_content</item>
@@ -45,10 +47,6 @@
     <item name="android:paddingBottom">0dp</item>
     <item name="android:maxLines">2</item>
     <item name="voltFitOneLine">true</item>
-    <item name="android:shadowColor">@color/volt_fincarto_attribution_bg</item>
-    <item name="android:shadowRadius">4</item>
-    <item name="android:shadowDx">0</item>
-    <item name="android:shadowDy">0</item>
     <item name="android:textSize">13sp</item>
     <item name="android:textColor">@color/volt_fincarto_attribution_text</item>
     <item name="android:background">@drawable/bg_volt_fincarto_attribution</item>

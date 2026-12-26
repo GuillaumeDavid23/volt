@@ -123,6 +123,9 @@ def main():
         reference = {"version": a.version, "sources": sources(a.commit), "evidence": evidence(a.evidence), "limits": old.get("limits", [])}
         path.write_text(json.dumps(reference, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print("Written: %s" % path.relative_to(ROOT))
+    if not path.is_file():
+        sys.exit("No reference of %s yet (write it at the freeze). It will need:\n%s"
+                 % (a.version, "\n".join("- %s: %s" % e for e in EVIDENCE.items())))
     reference = json.loads(path.read_text(encoding="utf-8"))
     if reference["sources"] != sources(reference["sources"]["commit"]):
         sys.exit("The sources recorded are not those of the commit: write the reference again.")

@@ -94,7 +94,6 @@
         "cost",
         "navigation",
         "obd",
-        "routing",
         "trip",
         "ui",
         "vehicle"
@@ -168,6 +167,7 @@
       "uses": [
         "common",
         "cost",
+        "delivery",
         "energy",
         "fuel",
         "navigation",
@@ -212,6 +212,7 @@
         "android/app/src/main/java/app/organicmaps/routing/**"
       ],
       "uses": [
+        "alerts",
         "charge",
         "common",
         "cost",
@@ -271,6 +272,7 @@
       ],
       "uses": [
         "charge",
+        "common",
         "cost",
         "energy",
         "fuel",
@@ -451,8 +453,10 @@
         "energy",
         "fuel",
         "navigation",
+        "routing",
         "search",
         "trip",
+        "ui",
         "vehicle"
       ]
     },
@@ -528,6 +532,7 @@
       "uses": [
         "common",
         "maps",
+        "search",
         "telemetry",
         "trip",
         "ui",
@@ -597,6 +602,7 @@
       "uses": [
         "alerts",
         "charge",
+        "cost",
         "energy",
         "fuel",
         "map",

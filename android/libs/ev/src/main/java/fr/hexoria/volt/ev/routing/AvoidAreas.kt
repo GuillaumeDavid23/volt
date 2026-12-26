@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.routing
 
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -40,7 +41,7 @@ object AvoidAreasFile {
     fun write(file: File, zones: List<AvoidZone>) = SharedSettingFile.write(file, toJson(zones))
 
     fun parse(json: String): List<AvoidZone> {
-        val root = runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return emptyList()
+        val root = runCatching { MiniJson.parseDoubles(json) }.getOrNull() as? Map<*, *> ?: return emptyList()
         val areas = root["areas"] as? List<*> ?: return emptyList()
         return areas.mapNotNull { a ->
             val area = a as? Map<*, *> ?: return@mapNotNull null
@@ -80,138 +81,4 @@ object AvoidAreasFile {
     }
 
     private fun num(v: Double) = String.format(Locale.ROOT, "%.7f", v).trimEnd('0').trimEnd('.')
-}
-
-/** Just enough JSON for the files Volt owns: objects, arrays, strings, numbers (as Double), booleans, null. */
-internal object MiniJson {
-    fun parse(text: String): Any? {
-        val p = Parser(text)
-        val v = p.value()
-        p.skipWs()
-        require(p.i == text.length) { "Trailing data" }
-        return v
-    }
-
-    fun quote(s: String): String = buildString {
-        append('"')
-        for (c in s) {
-            when {
-                c == '"' -> append("\\\"")
-                c == '\\' -> append("\\\\")
-                c < ' ' -> append(String.format(Locale.ROOT, "\\u%04x", c.code))
-                else -> append(c)
-            }
-        }
-        append('"')
-    }
-
-    private class Parser(val s: String) {
-        var i = 0
-
-        fun skipWs() {
-            while (i < s.length && s[i].isWhitespace()) i++
-        }
-
-        fun value(): Any? {
-            skipWs()
-            require(i < s.length) { "Unexpected end" }
-            return when (s[i]) {
-                '{' -> obj()
-                '[' -> arr()
-                '"' -> str()
-                't' -> literal("true", true)
-                'f' -> literal("false", false)
-                'n' -> literal("null", null)
-                else -> number()
-            }
-        }
-
-        private fun literal(word: String, v: Any?): Any? {
-            require(s.startsWith(word, i)) { "Bad literal at $i" }
-            i += word.length
-            return v
-        }
-
-        private fun number(): Double {
-            val start = i
-            while (i < s.length && (s[i].isDigit() || s[i] in "+-.eE")) i++
-            return s.substring(start, i).toDouble()
-        }
-
-        private fun str(): String {
-            i++
-            val sb = StringBuilder()
-            while (true) {
-                require(i < s.length) { "Unterminated string" }
-                val c = s[i++]
-                when (c) {
-                    '"' -> return sb.toString()
-
-                    '\\' -> {
-                        val e = s[i++]
-                        when (e) {
-                            'n' -> sb.append('\n')
-
-                            't' -> sb.append('\t')
-
-                            'r' -> sb.append('\r')
-
-                            'b' -> sb.append('\b')
-
-                            'f' -> sb.append('\u000c')
-
-                            'u' -> {
-                                sb.append(s.substring(i, i + 4).toInt(HEX).toChar())
-                                i += 4
-                            }
-
-                            else -> sb.append(e)
-                        }
-                    }
-
-                    else -> sb.append(c)
-                }
-            }
-        }
-
-        private fun arr(): List<Any?> {
-            i++
-            val out = mutableListOf<Any?>()
-            skipWs()
-            if (s.getOrNull(i) == ']') return out.also { i++ }
-            while (true) {
-                out.add(value())
-                skipWs()
-                when (s.getOrNull(i++)) {
-                    ',' -> continue
-                    ']' -> return out
-                    else -> error("Bad array at $i")
-                }
-            }
-        }
-
-        private fun obj(): Map<String, Any?> {
-            i++
-            val out = LinkedHashMap<String, Any?>()
-            skipWs()
-            if (s.getOrNull(i) == '}') return out.also { i++ }
-            while (true) {
-                skipWs()
-                val key = str()
-                skipWs()
-                require(s.getOrNull(i++) == ':') { "Missing colon at $i" }
-                out[key] = value()
-                skipWs()
-                when (s.getOrNull(i++)) {
-                    ',' -> continue
-                    '}' -> return out
-                    else -> error("Bad object at $i")
-                }
-            }
-        }
-
-        companion object {
-            const val HEX = 16
-        }
-    }
 }

@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.routing
 
+import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.io.File
 import java.io.IOException
 
@@ -78,7 +79,7 @@ object VehicleSizeFile {
     fun write(file: File, size: VehicleSize) = SharedSettingFile.write(file, toJson(size))
 
     fun parse(json: String): VehicleSize {
-        val root = runCatching { MiniJson.parse(json) }.getOrNull() as? Map<*, *> ?: return VehicleSize()
+        val root = runCatching { MiniJson.parseDoubles(json) }.getOrNull() as? Map<*, *> ?: return VehicleSize()
         fun int(key: String) = (root[key] as? Double)?.toInt()?.takeIf { it > 0 }
         return VehicleSize(int("heightCm"), int("widthCm"), int("lengthCm"), int("weightKg"), root["trailer"] == true)
     }

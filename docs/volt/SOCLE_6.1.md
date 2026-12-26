@@ -55,7 +55,7 @@ Ordre choisi pour ne bloquer aucun fil. Chaque ligne a un seul responsable.
 | 3. Fin des développements de la 6.1, chacun avec son test | tous les fils | `cahier.py` ne compte plus rien « en développement » |
 | 4. Fin des changements d'écrans | fil 6.1 | annonce du fil 6.1 |
 | 5. Captures de référence et comparaison | Régressions | une différence visible fait échouer la CI |
-| 6. Un seul lecteur JSON ; liens à double sens retirés là où un fichier est mal rangé | Régressions | tests identiques avant et après |
+| 6. Un seul lecteur JSON (fait) ; liens à double sens retirés là où un fichier est mal rangé | Régressions | tests identiques avant et après |
 | 7. Gel de la candidate, campagne complète sur émulateur | Application | rapport par demande du cahier |
 | 8. Correction des seules régressions, contre-expertise interne | fils concernés | aucun défaut bloquant ouvert |
 | 9. APK et bundle depuis le commit gelé | Application | `play_bundle.py` accepte le fichier signé |

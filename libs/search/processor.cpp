@@ -629,7 +629,7 @@ void Processor::Search(SearchParams params)
     m_emitter.SetMerger([query = params.m_query, pivot, places, addresses, hasPlaces, hasAddresses, category,
                          categoryWord](Results & results)
     {
-      volt::PromoteTownsNamedAsTyped(query, results);
+      volt::PromoteTownsNamedAsTyped(query, results, pivot);
       if (!category)
         volt::AddTypedCommunes(query, pivot, results);
       if (hasPlaces)

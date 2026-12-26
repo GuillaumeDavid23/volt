@@ -152,25 +152,62 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
   return score;
 }
 
-void PromoteTownsNamedAsTyped(std::string const & query, Results & results)
+void PromoteTownsNamedAsTyped(std::string const & query, Results & results, std::optional<m2::PointD> const & pivot)
 {
   // Only a commune of the national index: « Manhattan », « Izmir » are the kebab nearby, not the far city.
   auto const queryTokens = Tokens(query);
   auto const & index = NationalIndex::Instance();
   if (queryTokens.empty() || index.IsEmpty() || !index.IsAreaName(strings::JoinStrings(queryTokens, " ")))
     return;
+  std::optional<ms::LatLon> const user = pivot ? std::optional<ms::LatLon>(mercator::ToLatLon(*pivot)) : std::nullopt;
+  auto const distanceM = [&](Result const & r)
+  { return ms::DistanceOnEarth(*user, mercator::ToLatLon(r.GetFeatureCenter())); };
+  // A hamlet away from the user is not what a name typed near its namesake street means: "saint gilles" near « Rue
+  // Saint-Gilles » is not the hamlet 110 km away. A commune of that name ("gap", "dax") still goes first.
+  auto const farAndSmall = [&](Result const & r)
+  {
+    if (!user || !r.HasPoint() || distanceM(r) <= kTypedCommuneSameKm * 1000)
+      return false;
+    auto const at = mercator::ToLatLon(r.GetFeatureCenter());
+    auto const communes = index.CommunesStartingWith(strings::JoinStrings(queryTokens, " "), 50);
+    return std::none_of(communes.begin(), communes.end(), [&](NamedArea const & a)
+    { return Tokens(a.m_name) == queryTokens && ms::DistanceOnEarth(at, a.m_center) <= kTypedCommuneSameKm * 1000; });
+  };
   std::vector<size_t> towns;
+  std::vector<size_t> others;
+  std::vector<bool> farSmall(results.GetCount(), false);
   for (size_t i = 0; i < results.GetCount(); ++i)
   {
     auto const & r = results[i];
-    if (r.GetResultType() == Result::Type::Feature &&
-        ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None &&
-        Tokens(r.GetString()) == queryTokens)
-      towns.push_back(i);
+    bool const town = r.GetResultType() == Result::Type::Feature &&
+                      ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None &&
+                      Tokens(r.GetString()) == queryTokens;
+    farSmall[i] = town && farAndSmall(r);
+    (town && !farSmall[i] ? towns : others).push_back(i);
   }
-  // Moved last first, each one shifted by the towns already moved in front of it: the engine's order is kept.
-  for (size_t k = towns.size(); k > 0; --k)
-    results.MoveResultToFront(towns[k - 1] + (towns.size() - k));
+  if (towns.empty() && std::find(farSmall.begin(), farSmall.end(), true) == farSmall.end())
+    return;
+  // The towns first, in the engine's order.
+  std::vector<size_t> order = towns;
+  order.insert(order.end(), others.begin(), others.end());
+  // A far small one comes after the places near the user named with every word typed, at most fourth.
+  auto const nearNamed = [&](size_t i)
+  {
+    auto const & r = results[i];
+    if (farSmall[i] || !r.HasPoint() || r.IsSuggest() || distanceM(r) > NationalIndex::kNearTownKm * 1000)
+      return false;
+    auto const t = Tokens(r.GetString());
+    return std::all_of(queryTokens.begin(), queryTokens.end(),
+                       [&](std::string const & w) { return std::find(t.begin(), t.end(), w) != t.end(); });
+  };
+  for (size_t p = 0; p < std::min<size_t>(3, order.size()); ++p)
+  {
+    if (!farSmall[order[p]])
+      continue;
+    for (size_t q = p; q < 3 && q + 1 < order.size() && nearNamed(order[q + 1]); ++q)
+      std::swap(order[q], order[q + 1]);
+  }
+  results.Reorder(order);
 }
 
 Result CommuneResult(NamedArea const & a)

@@ -31,8 +31,10 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
 
 // Towns whose whole name is the query go first, in the engine's order, when the query is a commune of the national
 // index: "Eu" is the town, not « European Netherlands », and "Ham" the Somme town before Hamburg. A name only
-// starting with the query keeps its place.
-void PromoteTownsNamedAsTyped(std::string const & query, Results & results);
+// starting with the query keeps its place. From |pivot|, a hamlet (no commune of that name) more than 20 km away
+// is not promoted, and comes after the near places named with every word typed (at most fourth).
+void PromoteTownsNamedAsTyped(std::string const & query, Results & results,
+                              std::optional<m2::PointD> const & pivot = {});
 
 // Communes of the national index that the whole query names or begins ("ami" → Amiens), as results of their own
 // until the engine finds them in a map: the list has a town from the first keystrokes, before any map is read, and

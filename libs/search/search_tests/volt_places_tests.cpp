@@ -500,6 +500,71 @@ UNIT_TEST(VoltPlaces_TownNamedAsTypedGoesFirst)
     TEST_EQUAL(results[i].GetPositionInResults(), static_cast<int32_t>(i), ());
 }
 
+// A hamlet named as typed, 110 km away, comes after the street named so next to the user; one near them, or a big
+// town far away, still goes first.
+UNIT_TEST(VoltPlaces_FarHamletNamedAsTypedAfterTheNearStreet)
+{
+  classificator::Load();
+  MwmSet::MwmId const mwm(std::make_shared<RegisteredMwmInfo>());
+  auto const hamlet = classif().GetTypeByPath({"place", "hamlet"});
+  auto const city = classif().GetTypeByPath({"place", "city"});
+  auto const street = classif().GetTypeByPath({"highway", "residential"});
+  ms::LatLon const lyon(45.7600, 4.8400);
+  auto make = [&](std::vector<std::tuple<std::string, uint32_t, ms::LatLon>> const & rows)
+  {
+    Results results;
+    for (auto const & [name, type, at] : rows)
+    {
+      Result r(mercator::FromLatLon(at), name);
+      r.FromFeature(FeatureID(mwm, static_cast<uint32_t>(results.GetCount())), type, type, {});
+      results.AddResultNoChecks(std::move(r));
+    }
+    return results;
+  };
+  auto const path = base::JoinPath(GetPlatform().TmpDir(), "volt_far_hamlet_index.sqlite");
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  Exec(db,
+       "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);"
+       "INSERT INTO meta VALUES ('kind','places-index'),('schema','1'),('country','FR');"
+       "CREATE TABLE area(code TEXT PRIMARY KEY, level TEXT, name TEXT, dep TEXT, lat REAL, lon REAL, population "
+       "INTEGER);"
+       "CREATE TABLE area_name(code TEXT, folded TEXT);"
+       "INSERT INTO area VALUES ('38544','commune','Vienne','38',45.52,4.87,30000),"
+       "('75056','commune','Paris','75',48.86,2.35,2100000);"
+       "INSERT INTO area_name VALUES ('38544','vienne'),('75056','paris');");
+  sqlite3_close(db);
+  SCOPE_GUARD(cleanIndex, [&path]
+  {
+    NationalIndex::Instance().Clear();
+    std::remove(path.c_str());
+  });
+  TEST(NationalIndex::Instance().Add(path), ());
+  auto const names = [](Results const & results)
+  {
+    std::vector<std::string> v;
+    for (auto const & r : results)
+      v.push_back(r.GetString());
+    return v;
+  };
+
+  auto far = make({{"Vienne", hamlet, ms::LatLon(46.75, 4.84)},
+                   {"Rue de Vienne", street, ms::LatLon(45.7630, 4.8400)},
+                   {"Place Vienne", street, ms::LatLon(45.7650, 4.8400)}});
+  PromoteTownsNamedAsTyped("vienne", far, mercator::FromLatLon(lyon));
+  TEST_EQUAL(names(far), (std::vector<std::string>{"Rue de Vienne", "Place Vienne", "Vienne"}), ());
+
+  auto near =
+      make({{"Rue de Vienne", street, ms::LatLon(46.7530, 4.8400)}, {"Vienne", hamlet, ms::LatLon(46.75, 4.84)}});
+  PromoteTownsNamedAsTyped("vienne", near, mercator::FromLatLon(ms::LatLon(46.7500, 4.8500)));
+  TEST_EQUAL(names(near), (std::vector<std::string>{"Vienne", "Rue de Vienne"}), ());
+
+  auto big = make({{"Rue de Paris", street, ms::LatLon(45.7630, 4.8400)}, {"Paris", city, ms::LatLon(48.86, 2.35)}});
+  PromoteTownsNamedAsTyped("paris", big, mercator::FromLatLon(lyon));
+  TEST_EQUAL(names(big), (std::vector<std::string>{"Paris", "Rue de Paris"}), ());
+}
+
 namespace
 {
 // A national index of a few communes, cleared at the end of the test.

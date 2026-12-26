@@ -61,7 +61,7 @@
   <string name="volt_testers_status_on">Volunteer tester, telemetry on</string>
   <string name="volt_testers_status_off">Tester, telemetry off</string>
   <string name="volt_testers_status_ended">Standard user, no telemetry</string>
-  <string name="volt_testers_ended">Your access to the test has ended. Nothing is sent any more. VoltNav, your places and your maps keep working on this phone.</string>
+  <string name="volt_testers_ended">Your tester access was withdrawn. Nothing is sent any more. VoltNav, your places and your maps keep working on this phone.</string>
   <string name="volt_testers_rejoin">I have a new invitation</string>
   <string name="volt_testers_report">Report a problem or an idea</string>
   <string name="volt_testers_marked">%1$s: moment marked during a trip. Tap to describe it.</string>
@@ -114,6 +114,10 @@ This phone will leave the test as soon as the other one has joined.</string>
   <string name="volt_testers_leave_text">Your access, your reports and the data you shared will be deleted from the server, for all your phones. Your places, settings and maps stay on this phone.</string>
   <string name="volt_testers_left">You left the test. Thank you for your help.</string>
   <string name="volt_testers_failed">The server does not answer. Nothing was changed: try again later.</string>
+  <string name="volt_testers_refused">The server refused this request. Nothing was changed.</string>
+  <string name="volt_access_ended_tester">Your tester access was withdrawn</string>
+  <string name="volt_access_ended_profile">This phone no longer opens your profile</string>
+  <string name="volt_access_ended_text">Nothing is sent any more. VoltNav, your places and your maps keep working on this phone.</string>
   <string name="volt_testers_report_title">Report</string>
   <string name="volt_testers_report_what">What is it about?</string>
   <string name="volt_testers_report_comment">What happened? (optional)</string>

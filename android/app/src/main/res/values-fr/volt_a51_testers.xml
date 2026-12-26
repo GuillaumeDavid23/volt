@@ -61,7 +61,7 @@
   <string name="volt_testers_status_on">Testeur volontaire, télémétrie activée</string>
   <string name="volt_testers_status_off">Testeur, télémétrie désactivée</string>
   <string name="volt_testers_status_ended">Utilisateur standard, sans télémétrie</string>
-  <string name="volt_testers_ended">Votre accès au test a pris fin. Rien n’est plus envoyé. VoltNav, vos lieux et vos cartes restent utilisables sur ce téléphone.</string>
+  <string name="volt_testers_ended">Votre accès testeur a été retiré. Rien n’est plus envoyé. VoltNav, vos lieux et vos cartes restent utilisables sur ce téléphone.</string>
   <string name="volt_testers_rejoin">J’ai une nouvelle invitation</string>
   <string name="volt_testers_report">Signaler un problème ou une idée</string>
   <string name="volt_testers_marked">%1$s : moment marqué pendant un trajet. Touchez pour le décrire.</string>
@@ -114,6 +114,10 @@ Ce téléphone-ci quittera le test dès que l’autre sera inscrit.</string>
   <string name="volt_testers_leave_text">Votre accès, vos signalements et vos données partagées seront supprimés du serveur, pour tous vos téléphones. Vos lieux, réglages et cartes restent sur ce téléphone.</string>
   <string name="volt_testers_left">Vous avez quitté le test. Merci pour votre aide.</string>
   <string name="volt_testers_failed">Le serveur ne répond pas. Rien n’a été modifié : réessayez plus tard.</string>
+  <string name="volt_testers_refused">Le serveur a refusé cette demande. Rien n’a été modifié.</string>
+  <string name="volt_access_ended_tester">Votre accès testeur a été retiré</string>
+  <string name="volt_access_ended_profile">Ce téléphone n’ouvre plus votre profil</string>
+  <string name="volt_access_ended_text">Rien n’est plus envoyé. VoltNav, vos lieux et vos cartes restent utilisables sur ce téléphone.</string>
   <string name="volt_testers_report_title">Signaler</string>
   <string name="volt_testers_report_what">De quoi s’agit-il ?</string>
   <string name="volt_testers_report_comment">Que s’est-il passé ? (facultatif)</string>

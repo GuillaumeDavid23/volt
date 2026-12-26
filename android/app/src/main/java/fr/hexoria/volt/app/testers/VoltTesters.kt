@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import app.organicmaps.BuildConfig
+import app.organicmaps.R
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
@@ -142,6 +143,18 @@ object VoltTesters {
         }
     }
 
+    /** An access typed by hand is not this one, and stays. */
+    private fun closeFiles(context: Context) {
+        VoltUpdates.prefs(context).run {
+            if (login == TesterStore(context).device) {
+                login = ""
+                password = ""
+                clearOffer()
+            }
+        }
+        VoltUpdates.applyMapsCredentials(context)
+    }
+
     internal fun keep(context: Context, m: Map<*, *>) = keep(context, TesterProfile.of(m), UserProfile.of(m))
 
     private fun keep(context: Context, profile: TesterProfile, user: UserProfile?) {
@@ -189,8 +202,8 @@ object VoltTesters {
     }
 
     /** Takes back one report and its screenshot, erased from the server. Blocking. */
-    fun eraseReport(context: Context, id: String): Boolean =
-        call(context) { login, key -> eraseReport(login, key, id) } is TesterReply.Ok
+    fun eraseReport(context: Context, id: String): TesterReply =
+        call(context) { login, key -> eraseReport(login, key, id) }
 
     fun waitingReports(context: Context): Int = outbox(context).pending().size
 
@@ -230,13 +243,36 @@ object VoltTesters {
     fun call(context: Context, request: TesterClient.(login: String, key: String) -> TesterReply): TesterReply =
         call(context, access(context), request)
 
+    /** What to tell the user of a [reply] that is not Ok: a refusal is never said to be a silent server. */
+    fun failure(context: Context, reply: TesterReply): Int = when {
+        enrolled(context) && !active(context) -> VoltSuspension.endedTitle(context)
+        reply is TesterReply.Refused && reply.error == "too_many" -> R.string.volt_testers_error_many
+        reply is TesterReply.Refused -> R.string.volt_testers_refused
+        else -> R.string.volt_testers_failed
+    }
+
+    /**
+     * A private file was refused to this access: the tester server says whether it still exists, without waiting for
+     * the daily exchange. Main thread.
+     */
+    fun verify(context: Context) {
+        val app = context.applicationContext
+        if (tester(app) && VoltUpdates.prefs(app).login == TesterStore(app).device) background({ sync(app) }) {}
+    }
+
     /** Revoked: collection stops and nothing waiting is kept. Navigation, places and settings stay as they are. */
     private fun end(context: Context) {
         if (!enrolled(context) || TesterStore(context).accessEnded) return
         TesterStore(context).accessEnded = true
         TelemetryPrefs(context).setLevels(emptySet(), System.currentTimeMillis(), erase = false)
         outbox(context).clear()
-        main.post { VoltTelemetryHost.apply() }
+        // Who asked for the deletion knows; the screen says whether it was confirmed.
+        if (TesterStore(context).withdrawals.isEmpty()) VoltSuspension.tellEnded(context)
+        main.post {
+            VoltTelemetryHost.apply()
+            // From now on as a phone without an access, unless a new one came meanwhile.
+            synchronized(identity) { if (!active(context)) closeFiles(context.applicationContext) }
+        }
     }
 
     /** Reads the profile (held versions, missions) and sends what waits. Blocking; false when something remains. */
@@ -404,14 +440,7 @@ object VoltTesters {
     fun leave(context: Context) = synchronized(identity) {
         val app = context.applicationContext
         TelemetryPrefs(app).forgetTester()
-        VoltUpdates.prefs(app).run {
-            if (login == TesterStore(app).device) {
-                login = ""
-                password = ""
-                clearOffer()
-            }
-        }
-        VoltUpdates.applyMapsCredentials(app)
+        closeFiles(app)
         TesterStore(app).clear()
         VoltTelemetryHost.apply()
         workManager(app)?.cancelUniqueWork(SYNC_WORK)

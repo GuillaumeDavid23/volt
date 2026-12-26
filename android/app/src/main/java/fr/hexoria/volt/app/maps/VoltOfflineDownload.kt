@@ -17,6 +17,7 @@ import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.data.VoltDataManager
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.MapPart
 import fr.hexoria.volt.ev.packs.OfflineJob
@@ -252,8 +253,10 @@ object VoltOfflineDownload {
             for (leaf in leaves) {
                 if (leaf.newStatus == CountryItem.STATUS_FAILED) {
                     errors[leaf.countryId] = if (diskFull(leaf)) CountryItem.ERROR_OOM else leaf.errorCode
+                    if (leaf.errorCode == CountryItem.ERROR_ACCESS_DENIED) app?.let(VoltTesters::verify)
                 } else {
                     errors -= leaf.countryId
+                    MapManagerHelper.closeError(leaf.countryId)
                 }
             }
             val before = job

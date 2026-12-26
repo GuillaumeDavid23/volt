@@ -79,11 +79,27 @@ class VoltProfileFragment : Fragment() {
                 else -> Page.EDIT
             },
         )
+        if (savedInstanceState == null && page == Page.HOME) refresh()
         // Asked before a rotation, the answer comes to the next screen: this code is given once.
         shown.given.observe(viewLifecycleOwner) { if (it != null && page != Page.CODE) show(view, Page.CODE) }
-        if (savedInstanceState == null && store.accessEnded && page == Page.RECOVER) {
-            error(view, R.id.volt_profile_recover_error, R.string.volt_profile_ended)
+        if (savedInstanceState == null) showEnded()
+    }
+
+    /** The phone only knows what the server said last: a profile erased since is not shown as if it were there. */
+    private fun refresh() {
+        val app = requireContext().applicationContext
+        VoltTesters.background({ VoltTesters.sync(app) }) {
+            showEnded()
+            if (page == Page.HOME) this.view?.let(::fillHome)
         }
+    }
+
+    private fun showEnded() {
+        val view = view ?: return
+        val gone = store.accessEnded && store.user?.username != null
+        if (!gone || page !in setOf(Page.HOME, Page.RECOVER)) return
+        show(view, Page.RECOVER)
+        error(view, R.id.volt_profile_recover_error, R.string.volt_profile_ended)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -207,7 +223,7 @@ class VoltProfileFragment : Fragment() {
         "too_many" -> R.string.volt_testers_error_many
         "unknown_code" -> R.string.volt_profile_recover_unknown
         "no_access" -> R.string.volt_profile_ended
-        else -> R.string.volt_testers_failed
+        else -> R.string.volt_testers_refused
     }
 
     // ---- the recovery code -----------------------------------------------------------------------------------------
@@ -261,7 +277,7 @@ class VoltProfileFragment : Fragment() {
             startActivity(VoltTesterActivity.intent(it))
         }
         row(view, R.id.volt_profile_row_export, R.drawable.ic_volt_set_offline, R.string.volt_testers_export) {
-            VoltDataExport.share(this)
+            VoltDataExport.share(this, ::showEnded)
         }
         summary(view, R.id.volt_profile_row_export, getString(R.string.volt_testers_export_text))
         row(view, R.id.volt_profile_row_delete, R.drawable.ic_volt_p2ui_close, R.string.volt_testers_delete_profile) {
@@ -297,7 +313,7 @@ class VoltProfileFragment : Fragment() {
             when {
                 v == null -> Unit
                 answer.recoveryCode != null -> show(v, Page.CODE)
-                else -> toast(message(answer.reply))
+                else -> toast(message(answer.reply)).also { showEnded() }
             }
         }
     }

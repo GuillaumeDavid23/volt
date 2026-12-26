@@ -660,6 +660,7 @@ class VoltOfflineDownloadTest {
         assertNull(ShadowDialog.getLatestDialog())
         MapManagerHelper.showError(screen, failed(OISE), null)
         assertTrue("nothing brings this one back", sheet().isShowing)
+        sheet().dismiss()
     }
 
     @Test

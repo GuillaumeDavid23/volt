@@ -206,6 +206,9 @@ bool AddressPack::Load(std::string const & path)
     LOG(LWARNING, ("Cannot open address pack", path));
     return false;
   }
+  // A connection per pack, a hundred for France: SQLite's default 2 MB page cache each held 200 MB of native memory.
+  // The file's pages stay in the system's cache.
+  sqlite3_exec(m_db, "PRAGMA cache_size = -256", nullptr, nullptr, nullptr);
   int schema = 0;
   std::string kind;
   {

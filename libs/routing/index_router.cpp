@@ -2028,6 +2028,11 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
     {
       return false;
     }
+    // VoltNav: a destination on a street closed right now (market, school hours) cannot be reached and the
+    // search ends with RouteNotFound: the route ends on the nearest open road instead.
+    if (!isOutgoing && segment.IsRealSegment() &&
+        m_graph.GetIndexGraph(segment.GetMwmId()).IsClosedNow(segment, isOutgoing))
+      return false;
 
     // Removing all candidates which are fenced off by the road graph (|closestRoads|) from |checkpoint|.
     return !IsFencedOff(checkpoint, edgeProj, closestRoads);

@@ -260,6 +260,19 @@ void TestIndexGraphTopology::SetVertexAccessConditional(Vertex v, RoadAccess::Ty
   CHECK(found, ("Cannot set access for vertex that is not in the graph", v));
 }
 
+bool TestIndexGraphTopology::IsClosedNow(Vertex from, Vertex to) const
+{
+  auto const it = find_if(m_edgeRequests.begin(), m_edgeRequests.end(),
+                          [&](EdgeRequest const & r) { return r.m_from == from && r.m_to == to; });
+  CHECK(it != m_edgeRequests.end(), (from, to));
+  Builder builder(m_numVertices);
+  builder.SetCurrentTimeGetter(m_currentTimeGetter);
+  builder.BuildGraphFromRequests(m_edgeRequests);
+  auto worldGraph = builder.PrepareIndexGraph();
+  return worldGraph->GetIndexGraph(kTestNumMwmId)
+      .IsClosedNow(Segment(kTestNumMwmId, it->m_id, 0 /* segmentIdx */, true /* forward */), false /* isOutgoing */);
+}
+
 bool TestIndexGraphTopology::FindPath(Vertex start, Vertex finish, double & pathWeight, vector<Edge> & pathEdges) const
 {
   CHECK_LESS(start, m_numVertices, ());

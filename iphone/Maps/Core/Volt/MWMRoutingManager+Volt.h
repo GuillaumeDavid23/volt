@@ -43,6 +43,11 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
 /// Not on the main thread, which it would block.
 - (nullable NSData *)takeVoltAccess:(uint64_t)request wait:(NSTimeInterval)seconds;
 
+/// The destination of a route to a place known by its coordinates.
++ (MWMRoutePoint *)voltDestinationAt:(CLLocationCoordinate2D)coordinate title:(NSString *)title;
+/// Nil without an address there on the maps of the phone.
++ (nullable NSString *)voltAddressAt:(CLLocationCoordinate2D)coordinate NS_SWIFT_NAME(voltAddress(at:));
+
 - (void)setVoltVehicleEnergy:(VoltVehicleEnergy)energy;
 
 @end

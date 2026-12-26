@@ -81,6 +81,14 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
     return ChargerCardViewController(charger: charger, car: car, date: garage.charging.sourceDate)
   }
 
+  /// VoltNav: a place can become Home or Work, a track or the position cannot.
+  private var shortcutsViewController: UIViewController? {
+    guard [.POI, .bookmark].contains(placePageData.objectType) else { return nil }
+    let preview = placePageData.previewData
+    return PlaceShortcutsViewController(name: preview.title ?? preview.subtitle ?? "",
+                                        coordinate: placePageData.locationCoordinate)
+  }
+
   private func productsViewController() -> ProductsViewController? {
     let productsManager = FrameworkHelper.self
     guard let configuration = productsManager.getProductsConfiguration() else { return nil }
@@ -137,6 +145,10 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
 
     if placePageData.infoData != nil {
       viewControllers.append(infoViewController)
+    }
+
+    if let shortcutsViewController {
+      viewControllers.append(shortcutsViewController)
     }
 
     if let productsViewController = productsViewController() {

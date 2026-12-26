@@ -49,7 +49,7 @@ for look in light dark; do
   shot "$look-6-reglages" 'om://settings'
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "$look-8-guidage" '' 60
   SIMCTL_CHILD_VOLT_GUIDE_TO="$there" SIMCTL_CHILD_VOLT_GUIDE_COMMANDS=1 shot "$look-9-guidage-commandes" '' 60
-  for screen in search maps places picker vehicle level; do
+  for screen in search maps places picker vehicle level nearest; do
     SIMCTL_CHILD_VOLT_OPEN_SCREEN=$screen shot "$look-10-$screen" '' 22
   done
   SIMCTL_CHILD_VOLT_OPEN_SETTINGS=about shot "$look-7-reglages-about" '' 20

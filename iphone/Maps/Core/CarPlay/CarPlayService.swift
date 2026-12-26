@@ -1471,13 +1471,37 @@ extension CarPlayService {
   }
 
   func preparePreview(forBookmark bookmark: MWMCarPlayBookmarkObject) {
+    preparePreview(to: MWMRoutePoint(cgPoint: bookmark.mercatorPoint,
+                                     title: bookmark.prefferedName,
+                                     subtitle: bookmark.address,
+                                     type: .finish,
+                                     intermediateIndex: 0))
+  }
+
+  /// Home or Work.
+  func preparePreview(forPlace place: PhonePlace) {
+    let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+    preparePreview(to: RoutingManager.voltDestination(at: coordinate, title: place.name))
+  }
+
+  /// The nearest chargers or fuel stations. The search of the map takes their place when nothing good can be said.
+  func showNearest(_ kind: PhoneNearestKind) {
+    VoltVehicles.shared.nearest.look(kind) { [weak self] answer in
+      guard let self, interfaceController != nil else { return }
+      guard case .stops(let stops, let staleMinutes) = answer, !stops.isEmpty else {
+        return pushSearchResults(for: kind == .charger ? VoltString("volt_category_charging") : L("category_fuel"))
+      }
+      let list = CarPlayPlaces.nearestTemplate(stops, kind: kind, staleMinutes: staleMinutes) { [weak self] stop in
+        let coordinate = CLLocationCoordinate2D(latitude: stop.latitude, longitude: stop.longitude)
+        self?.preparePreview(to: RoutingManager.voltDestination(at: coordinate, title: VoltTexts.name(stop)))
+      }
+      pushTemplate(list, animated: true)
+    }
+  }
+
+  private func preparePreview(to endPoint: MWMRoutePoint) {
     withStartPoint { [weak self] startPoint in
       guard let self, let router else { return }
-      let endPoint = MWMRoutePoint(cgPoint: bookmark.mercatorPoint,
-                                   title: bookmark.prefferedName,
-                                   subtitle: bookmark.address,
-                                   type: .finish,
-                                   intermediateIndex: 0)
       let trip = router.createTrip(startPoint: startPoint, endPoint: endPoint)
       if router.currentTrip == nil {
         preparePreview(trips: [trip])

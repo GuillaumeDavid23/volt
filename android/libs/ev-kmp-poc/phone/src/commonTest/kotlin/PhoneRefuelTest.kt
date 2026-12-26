@@ -3,6 +3,7 @@ package fr.hexoria.volt.phone
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.places.ShortcutKind
 import java.io.File
 import java.security.MessageDigest
 import java.util.zip.GZIPOutputStream
@@ -154,6 +155,46 @@ class PhoneRefuelTest {
         refuel.refresh()
         assertNull(refuel.plan)
         phone.setNavigating(false)
+    }
+
+    @Test
+    fun theNearestStationsSayTheirPriceAndItsAge() {
+        diesel()
+        val nearest = phone.nearestOn(map, phone.chargingOn(map), refuel)
+        assertEquals(listOf(PhoneNearestKind.FUEL), nearest.kinds)
+        val here = PhoneFix(45.0 + 195 / PER_DEGREE, 2.0, 5.0, 0, -1.0, 0.0)
+        var found: List<PhoneNear>? = emptyList()
+        nearest.look(PhoneNearestKind.FUEL, here) { found = it }
+        settle()
+        assertNull(found, "Without the prices, the stations of the map are searched")
+        install()
+        nearest.look(PhoneNearestKind.FUEL, here) { found = it }
+        settle()
+        val station = assertNotNull(found).single()
+        assertFalse(station.isBehind, "Nothing is behind a car that does not move")
+        assertTrue(station.distanceKm in 4.9..5.1)
+        val pump = assertNotNull(station.pump)
+        assertEquals(FuelType.DIESEL, pump.fuel)
+        assertEquals(1.9, pump.eurPerLiter)
+        assertEquals(20, pump.priceDays)
+        assertFalse(pump.isShut)
+        assertEquals(PhoneHoursKind.ALWAYS, pump.hours.kind)
+    }
+
+    @Test
+    fun homeAndWorkAreKeptOnThePhone() {
+        val places = PhonePlaces(folder)
+        assertNull(places.get(ShortcutKind.HOME))
+        assertTrue(places.set(ShortcutKind.HOME, "1 rue; du Test", 45.5, 2.25))
+        assertFalse(places.set(ShortcutKind.HOME, "Nulle part", 95.0, 2.25))
+        assertFalse(places.set(ShortcutKind.WORK, " ", 45.5, 2.25))
+        val home = assertNotNull(PhonePlaces(folder).get(ShortcutKind.HOME))
+        assertEquals("1 rue; du Test", home.name)
+        assertEquals(45.5, home.latitude)
+        assertEquals(2.25, home.longitude)
+        assertNull(places.get(ShortcutKind.WORK))
+        places.clear(ShortcutKind.HOME)
+        assertNull(places.get(ShortcutKind.HOME))
     }
 
     @Test

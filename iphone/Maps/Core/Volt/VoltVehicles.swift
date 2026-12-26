@@ -26,6 +26,10 @@ final class VoltVehicles: NSObject, ObservableObject {
   let charging: VoltCharging
   /// Its fuel stops, for a car with a tank.
   let refuel: VoltRefuel
+  /// The nearest chargers and fuel stations.
+  let nearest: VoltNearest
+  /// Home and Work.
+  let places: VoltPlaces
 
   private let core: VoltPhone
   private let map = VoltRouteMap()
@@ -43,8 +47,12 @@ final class VoltVehicles: NSObject, ObservableObject {
   init(folder: URL, defaults: UserDefaults = .standard, session: URLSession = .init(configuration: .ephemeral)) {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     core = VoltPhone(folder: folder.path)
-    charging = VoltCharging(core: core.chargingOn(map: map), session: session)
-    refuel = VoltRefuel(core: core.refuelOn(map: map), session: session, defaults: defaults)
+    let charging = core.chargingOn(map: map)
+    let refuel = core.refuelOn(map: map)
+    nearest = VoltNearest(core: core.nearestOn(map: map, charging: charging, refuel: refuel))
+    places = VoltPlaces(core: PhonePlaces(folder: folder.path))
+    self.charging = VoltCharging(core: charging, session: session)
+    self.refuel = VoltRefuel(core: refuel, session: session, defaults: defaults)
     self.defaults = defaults
     self.session = session
     defaults.register(defaults: [Constants.weatherKey: true])
@@ -59,7 +67,7 @@ final class VoltVehicles: NSObject, ObservableObject {
   @objc func start() {
     guard refreshTimer == nil else { return }
     RoutingManager.routingManager.add(self)
-    MWMLocationManager.add(observer: self)
+    LocationManager.add(observer: self)
     applyToMap()
     charging.load()
     refuel.load()

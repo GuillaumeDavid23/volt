@@ -24,16 +24,19 @@ extension VoltTexts {
   /// « 1,729 €/l (Gazole), prix de moins de 24 h »
   static func price(_ stop: PhoneRefuelStop) -> String {
     guard let euros = stop.eurPerLiter?.doubleValue else { return VoltString("volt_fuel_price_unknown") }
-    let days = Int(stop.priceDays)
+    return price(euros, stop.fuel, days: Int(stop.priceDays))
+  }
+
+  static func price(_ euros: Double, _ fuel: EvFuelType, days: Int) -> String {
     let age = days < 1 ? VoltString("volt_fuel_price_today") : VoltPlural("volt_fuel_price_days", days)
-    return VoltString("volt_fuel_price", String(format: "%.3f", locale: .current, euros), fuel(stop.fuel), age)
+    return VoltString("volt_fuel_price", String(format: "%.3f", locale: .current, euros), Self.fuel(fuel), age)
   }
 
   /// The price, the detour and the saving, then what is not certain.
   static func detail(_ stop: PhoneRefuelStop) -> String {
     let doubts = join([
       stop.accessToConfirm ? VoltString("volt_trip_access_to_confirm") : nil,
-      hoursThere(stop),
+      hours(stop.hours, cardPump24h: stop.cardPump24h),
       stop.cardPump24h ? VoltString("volt_fuel_card_pump") : nil,
       stop.brandProbable.map { VoltString($0.boolValue ? "volt_fuel_brand_probable" : "volt_fuel_brand_unsure") },
       stop.tollUnknown ? VoltString("volt_fuel_toll_unknown") : nil,
@@ -51,12 +54,12 @@ extension VoltTexts {
     stop.savingEur.map { VoltString("volt_fuel_saving", $0.intValue, Int(stop.liters)) }
   }
 
-  private static func hoursThere(_ stop: PhoneRefuelStop) -> String? {
-    switch stop.hours.kind {
+  static func hours(_ hours: PhoneHours, cardPump24h: Bool) -> String? {
+    switch hours.kind {
     case .always: VoltString("volt_fuel_hours_always")
-    case .ranges: VoltString("volt_fuel_hours", stop.hours.text ?? "")
+    case .ranges: VoltString("volt_fuel_hours", hours.text ?? "")
     case .closed: nil
-    default: stop.cardPump24h ? nil : VoltString("volt_fuel_hours_unknown")
+    default: cardPump24h ? nil : VoltString("volt_fuel_hours_unknown")
     }
   }
 

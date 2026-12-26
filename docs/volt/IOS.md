@@ -245,6 +245,18 @@ iPhone ni sur un écran CarPlay.
   viennent du serveur de VoltNav, une fois par heure au plus, contrôlés par leur empreinte ; chaque prix garde sa date. Rien
   n'est ajouté au trajet sans l'accord du conducteur. Pas encore dans CarPlay, ni conseil pendant le guidage.
 
+Étape 3, première partie, Domicile, Travail et « le plus proche » : écrite, à compiler et à voir dans le simulateur, avec
+les mêmes réserves.
+
+- `PhonePlaces.kt` garde Domicile et Travail dans les fichiers de l'app, `PhoneNearest.kt` choisit les bornes ou les
+  stations atteignables autour de la voiture, avec les règles d'Android.
+- Sur l'accueil, une rangée sous le véhicule : Domicile, Travail, puis la borne ou la station la plus proche selon le
+  véhicule. Une adresse s'enregistre aussi depuis la fiche d'un lieu (« Enregistrer comme »).
+- CarPlay : la même rangée au-dessus des trajets récents. Une adresse pas encore choisie n'y apparaît pas.
+- Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas demandée, « Éviter ce secteur »
+  n'existe pas, la rangée montre le nom du lieu et non sa distance, et sans prix connus la recherche de stations
+  d'Organic Maps s'ouvre.
+
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 
 Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit

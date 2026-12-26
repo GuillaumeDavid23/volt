@@ -58,6 +58,7 @@ class PhoneCharging internal constructor(
     private val choices = DriverChoices()
     private val choicesFile = File(folder, "volt_driver_choices.txt")
     private var chargers: PhoneChargers? = null
+    internal val known: PhoneChargers? get() = chargers
     private var data: StationData = StationData.Loading
     private var reports: PhoneReports? = null
 

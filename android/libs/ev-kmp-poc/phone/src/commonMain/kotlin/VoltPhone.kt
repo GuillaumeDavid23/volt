@@ -103,12 +103,17 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     internal val selected: GarageVehicle? get() = garage.selected
     internal val route: RouteCorridor? get() = corridor
     internal val isNavigating: Boolean get() = navigating
+    internal val now: Long get() = clock()
 
     /** The charges of the trips, on the route of [map]. */
     fun chargingOn(map: PhoneMap): PhoneCharging = PhoneCharging(this, map, folder, clock).also { charging = it }
 
     /** The fuel stops of the trips, on the same route. */
     fun refuelOn(map: PhoneMap): PhoneRefuel = PhoneRefuel(this, map, folder, clock)
+
+    /** The nearest chargers and fuel stations, from the files of both. */
+    fun nearestOn(map: PhoneMap, charging: PhoneCharging, refuel: PhoneRefuel): PhoneNearest =
+        PhoneNearest(this, map, charging, refuel)
 
     /** What the engine takes on the route, when the tank does not lead to its end with the reserve. */
     internal fun fuelToAdd(): FuelUse? {

@@ -208,8 +208,16 @@ volt_fuel_no_list volt_fuel_file volt_fuel_file_old volt_fuel_other_stations vol
 volt_fuel_brands_preferred volt_fuel_brands_avoided volt_fuel_max_detour volt_fuel_usual_liters
 volt_fuel_accepts_e10 volt_fuel_rank_title volt_fuel_rank_recommended volt_fuel_rank_cheapest
 volt_fuel_rank_fastest volt_choice_none volt_a6_add_stop
+volt_place_home volt_place_work volt_place_set_title volt_place_set_hint volt_place_use_position volt_place_change
+volt_place_clear volt_place_saved volt_place_position_of volt_place_save_as volt_home_place_set_address
+volt_home_place_straight volt_category_charging volt_nearest_charger_chip volt_nearest_fuel_chip
+volt_nearest_chip_hint volt_nearest_more volt_nearest_behind volt_nearest_kw volt_nearest_kw_site
+volt_nearest_kw_car volt_nearest_plug_unchecked volt_nearest_arrival volt_nearest_under_reserve
+volt_nearest_out_of_reach volt_nearest_access_unconfirmed volt_nearest_no_price volt_nearest_no_position
+volt_nearest_old_position volt_nearest_search_anyway volt_fuel_closed_now
 """.split()
-FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days"]
+FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
+                 "volt_nearest_fuel_n", "volt_nearest_stale"]
 
 # Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
 CAR_TEXTS = (

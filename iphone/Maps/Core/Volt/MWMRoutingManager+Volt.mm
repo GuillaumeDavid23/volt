@@ -68,6 +68,23 @@ static_assert(static_cast<int>(df::VehicleEnergy::Hybrid) == VoltVehicleEnergyHy
                                                    routing::RoutingOptions::LoadRouteOptimizationFromSettings());
 }
 
++ (MWMRoutePoint *)voltDestinationAt:(CLLocationCoordinate2D)coordinate title:(NSString *)title
+{
+  auto const point = mercator::FromLatLon(coordinate.latitude, coordinate.longitude);
+  return [[MWMRoutePoint alloc] initWithCGPoint:CGPointMake(point.x, point.y)
+                                          title:title
+                                       subtitle:nil
+                                           type:MWMRoutePointTypeFinish
+                              intermediateIndex:0];
+}
+
++ (NSString *)voltAddressAt:(CLLocationCoordinate2D)coordinate
+{
+  auto const point = mercator::FromLatLon(coordinate.latitude, coordinate.longitude);
+  auto const address = GetFramework().GetAddressAtPoint(point).FormatAddress();
+  return address.empty() ? nil : @(address.c_str());
+}
+
 - (uint64_t)requestVoltAccess:(NSData *)points budget:(NSTimeInterval)seconds
 {
   auto const values = static_cast<double const *>(points.bytes);

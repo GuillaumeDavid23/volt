@@ -12,6 +12,8 @@ final class BottomTabBarView: SolidTouchView {
   private let cardView = UIView()
   private let vehicleView = HomeVehicleView()
   private var vehicleHeight: NSLayoutConstraint!
+  private let shortcutsView = HomeShortcutsView()
+  private var shortcutsHeight: NSLayoutConstraint!
   let searchButton = UIButton(type: .system)
   let menuButton = UIButton(type: .system)
   let downloadBadge = UIView()
@@ -27,14 +29,17 @@ final class BottomTabBarView: SolidTouchView {
     fatalError("init(coder:) has not been implemented")
   }
 
-  /// Room for the vehicle above the search, taken from the map: none when the screen is low.
-  var vehicleRowHeight: CGFloat {
-    get { vehicleHeight.constant }
-    set {
-      vehicleHeight.constant = newValue
-      vehicleView.isHidden = newValue == 0
+  /// Room for the vehicle and the shortcuts above the search, taken from the map: none when the screen is low.
+  var showsVoltRows = false {
+    didSet {
+      vehicleHeight.constant = showsVoltRows ? HomeVehicleView.height : 0
+      shortcutsHeight.constant = showsVoltRows ? HomeShortcutsView.height : 0
+      vehicleView.isHidden = !showsVoltRows
+      shortcutsView.isHidden = !showsVoltRows
     }
   }
+
+  var voltRowsHeight: CGFloat { vehicleHeight.constant + shortcutsHeight.constant }
 
   private func setupView() {
     maximumContentSizeCategory = .accessibilityMedium
@@ -76,8 +81,8 @@ final class BottomTabBarView: SolidTouchView {
 
   private func layout() {
     addSubview(cardView)
-    [vehicleView, searchButton, menuButton, downloadBadge].forEach(cardView.addSubview)
-    [cardView, vehicleView, searchButton, menuButton, downloadBadge].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+    [vehicleView, shortcutsView, searchButton, menuButton, downloadBadge].forEach(cardView.addSubview)
+    [cardView, vehicleView, shortcutsView, searchButton, menuButton, downloadBadge].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
     // Gives way to the maximum width, and to the empty frame of the bar before the first layout of the map.
     let leading = cardView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Constants.margin)
@@ -86,6 +91,8 @@ final class BottomTabBarView: SolidTouchView {
     menuTrailing.priority = .defaultHigh + 1
     vehicleHeight = vehicleView.heightAnchor.constraint(equalToConstant: 0)
     vehicleView.isHidden = true
+    shortcutsHeight = shortcutsView.heightAnchor.constraint(equalToConstant: 0)
+    shortcutsView.isHidden = true
     NSLayoutConstraint.activate([
       cardView.topAnchor.constraint(equalTo: topAnchor),
       cardView.centerXAnchor.constraint(equalTo: centerXAnchor),
@@ -97,7 +104,12 @@ final class BottomTabBarView: SolidTouchView {
       vehicleView.trailingAnchor.constraint(equalTo: menuButton.trailingAnchor),
       vehicleHeight,
 
-      searchButton.topAnchor.constraint(equalTo: vehicleView.bottomAnchor),
+      shortcutsView.topAnchor.constraint(equalTo: vehicleView.bottomAnchor),
+      shortcutsView.leadingAnchor.constraint(equalTo: vehicleView.leadingAnchor),
+      shortcutsView.trailingAnchor.constraint(equalTo: vehicleView.trailingAnchor),
+      shortcutsHeight,
+
+      searchButton.topAnchor.constraint(equalTo: shortcutsView.bottomAnchor),
       searchButton.bottomAnchor.constraint(equalTo: cardView.bottomAnchor, constant: -Constants.padding),
       searchButton.leadingAnchor.constraint(equalTo: cardView.leadingAnchor, constant: Constants.padding),
       searchButton.heightAnchor.constraint(equalToConstant: Constants.height),

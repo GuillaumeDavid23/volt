@@ -46,6 +46,66 @@ enum VoltScreens {
     presentSheet(host(plan, title: VoltString("volt_fuel_tank_left")))
   }
 
+  // MARK: - Places
+
+  /// The nearest chargers or fuel stations, or why the search of the map takes their place.
+  static func openNearest(_ kind: PhoneNearestKind) {
+    VoltVehicles.shared.nearest.look(kind) { answer in
+      switch answer {
+      case .noPosition: offerSearch(kind, VoltString("volt_nearest_no_position"))
+      case .oldPosition: offerSearch(kind, VoltString("volt_nearest_old_position"))
+      case .stops(let stops, _) where stops.isEmpty: search(kind)
+      case .stops(let stops, let staleMinutes):
+        let list = NearestStopsView(kind: kind, stops: stops, staleMinutes: staleMinutes, go: { stop in
+          leaveSheet { route(to: VoltTexts.name(stop), at: .init(latitude: stop.latitude, longitude: stop.longitude)) }
+        }, search: { leaveSheet { search(kind) } })
+        presentSheet(host(list, title: VoltTexts.count(min(stops.count, Int(PhoneNearest.companion.FIRST)), kind)))
+      }
+    }
+  }
+
+  /// The list that would open is not measured from the driver: said first.
+  private static func offerSearch(_ kind: PhoneNearestKind, _ message: String) {
+    let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: VoltString("volt_nearest_search_anyway"), style: .default) { _ in search(kind) })
+    alert.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
+    navigation?.present(alert, animated: true)
+  }
+
+  private static func search(_ kind: PhoneNearestKind) {
+    let text = kind == .charger ? VoltString("volt_category_charging") : L("category_fuel")
+    MWMMapViewControlsManager.manager()?.search(SearchQuery("\(text) ", source: .category))
+  }
+
+  static func route(to place: PhonePlace) {
+    route(to: place.name, at: .init(latitude: place.latitude, longitude: place.longitude))
+  }
+
+  private static func route(to name: String, at coordinate: CLLocationCoordinate2D) {
+    MWMRouter.setType(.vehicle)
+    MWMRouter.build(to: RoutingManager.voltDestination(at: coordinate, title: name), bestRouter: false)
+  }
+
+  /// Home or Work: here, or how to pick it from the page of a place.
+  static func askPlace(_ kind: EvShortcutKind) {
+    let title = VoltTexts.title(kind)
+    let alert = UIAlertController(title: VoltString("volt_place_set_title", title),
+                                  message: VoltString("volt_place_set_hint", title), preferredStyle: .alert)
+    if let here = LocationManager.lastLocation()?.coordinate {
+      alert.addAction(UIAlertAction(title: VoltString("volt_place_use_position"), style: .default) { _ in
+        let today = DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .none)
+        save(kind, name: RoutingManager.voltAddress(at: here) ?? VoltString("volt_place_position_of", today), at: here)
+      })
+    }
+    alert.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
+    navigation?.present(alert, animated: true)
+  }
+
+  static func save(_ kind: EvShortcutKind, name: String, at coordinate: CLLocationCoordinate2D) {
+    guard VoltVehicles.shared.places.set(kind, name: name, at: coordinate) else { return }
+    Toast.show(withText: VoltString("volt_place_saved", VoltTexts.title(kind)))
+  }
+
   static func openFuel(_ vehicle: PhoneVehicle) {
     let title = "\(VoltString("volt_fuel_tank_left")) · \(vehicle.name)"
     presentSheet(host(FuelLevelView(garage: .shared, vehicle: vehicle), title: title))
@@ -93,7 +153,11 @@ enum VoltScreens {
   }
 
   static func closeSheet() {
-    navigation?.dismiss(animated: true)
+    leaveSheet()
+  }
+
+  private static func leaveSheet(then next: (() -> Void)? = nil) {
+    navigation?.dismiss(animated: true, completion: next)
   }
 
   private static var navigation: UINavigationController? { MapsAppDelegate.theApp().mainNavigationController }

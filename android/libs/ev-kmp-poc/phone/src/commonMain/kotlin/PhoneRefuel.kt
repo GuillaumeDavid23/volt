@@ -50,6 +50,8 @@ class PhoneRefuel internal constructor(
     val needsPrices: Boolean get() = phone.selected?.powertrain?.burnsFuel == true
 
     val hasPrices: Boolean get() = prices != null
+    internal val file: FuelPrices? get() = prices
+    internal val nowS: Long get() = clock() / MS_PER_S
 
     /** Null without a refuel to plan, and while it is being looked for. */
     val plan: PhoneRefuelPlan?

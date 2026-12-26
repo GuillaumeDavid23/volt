@@ -127,6 +127,52 @@ class PhoneChargingTest {
     }
 
     @Test
+    fun theNearestChargersComeByDistanceWithWhatTheCarGetsThere() {
+        val road = road(60, level = 30)
+        road.settle()
+        val nearest = road.phone.nearestOn(road, road.charging, road.phone.refuelOn(road))
+        assertEquals(listOf(PhoneNearestKind.CHARGER), nearest.kinds)
+        val north = PhoneFix(45.06, 2.0, 5.0, 1_000, 0.0, 25.0)
+        assertTrue(north.isUsable)
+        assertNull(north.staleMinutes)
+        var found: List<PhoneNear>? = null
+        nearest.look(PhoneNearestKind.CHARGER, north) { error("A newer request replaced this one") }
+        nearest.look(PhoneNearestKind.CHARGER, north) { found = it }
+        road.settle()
+        val (slow, fast) = assertNotNull(found)
+        assertEquals("Borne lente", slow.name)
+        assertTrue(slow.isBehind && !fast.isBehind)
+        assertEquals("Borne 40", fast.name)
+        assertEquals(150, assertNotNull(fast.charge).stationKw)
+        assertEquals(PhoneReach.NONE, fast.charge.reach)
+        assertTrue(assertNotNull(fast.charge.arrivalPercent) in 5..29)
+        assertNull(fast.pump)
+
+        road.phone.enterLevel(1)
+        nearest.look(PhoneNearestKind.CHARGER, north) { found = it }
+        road.settle()
+        val far = assertNotNull(found).first { it.name == "Borne 40" }
+        assertEquals(PhoneReach.CANNOT_REACH, assertNotNull(far.charge).reach)
+        assertNull(far.charge.arrivalPercent)
+    }
+
+    @Test
+    fun withoutChargersNorAUsablePositionNothingIsOffered() {
+        val road = road(60, loaded = false)
+        val nearest = road.phone.nearestOn(road, road.charging, road.phone.refuelOn(road))
+        var answers = 0
+        nearest.look(PhoneNearestKind.CHARGER, PhoneFix(45.0, 2.0, -1.0, 0, -1.0, -1.0)) {
+            answers++
+            assertNull(it)
+        }
+        road.settle()
+        assertEquals(1, answers)
+        assertFalse(PhoneFix(45.0, 2.0, 5.0, 600_000, -1.0, 0.0).isUsable)
+        assertFalse(PhoneFix(45.0, 2.0, 5_000.0, 0, -1.0, 0.0).isUsable)
+        assertEquals(1, PhoneFix(45.0, 2.0, 5.0, 60_000, -1.0, 0.0).staleMinutes)
+    }
+
+    @Test
     fun aShortTripNeedsNoCharge() {
         val road = road(60)
         road.settle()

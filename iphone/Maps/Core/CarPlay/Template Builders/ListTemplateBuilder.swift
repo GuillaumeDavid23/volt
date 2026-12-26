@@ -97,7 +97,10 @@ final class ListTemplateBuilder {
       return item
     }
     let section = CPListSection(items: items)
-    template.updateSections([section])
+    let service = CarPlayService.shared
+    let shortcuts = CarPlayPlaces.shortcuts(garage: .shared, here: LocationManager.lastLocation(),
+                                            onPlace: service.preparePreview(forPlace:), onNearest: service.showNearest)
+    template.updateSections([shortcuts, section])
   }
 
   private class func obtainCategories(template: CPListTemplate) {

@@ -128,6 +128,7 @@ private enum DebugScreens {
         switch screen {
         case "search": MapViewController.shared()?.searchManager.startSearching(isRouting: false)
         case "level": VoltScreens.openLevel()
+        case "nearest": VoltScreens.openNearest(.charger)
         case "picker": VoltScreens.openPicker()
         // Once the route and its charges are there.
         case "trip": DispatchQueue.main.asyncAfter(deadline: .now() + 25) { VoltScreens.openTripPlan() }

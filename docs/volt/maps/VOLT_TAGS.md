@@ -39,12 +39,14 @@ traffic, closures, Places or a later map version can refer to an object without 
 change at every generation. Unnamed areas and lines (buildings, land use) get none. A way split into several
 features keeps its id on the first one only (the upstream map is one to one).
 
-## Measured on the Somme (extract of 20/12, prototype of 26/12)
+## Measured (extract of 20/12, prototype of 26/12)
 
-| | bytes | share of the map |
+| | Somme | Pas-de-Calais |
 |---|---|---|
-| map without the sections | 32 222 053 | |
-| volt_tags (24 089 features, 22 280 nodes) | 916 630 | 2.8 % |
-| feature_to_osm (226 150 features) | 1 538 760 | 4.8 % |
-| writing both on the finished map | under 10 s, 165 MB RAM | |
-| mwm_diff from the map without them | 840 054 (make 6 s, apply 0.2 s) | |
+| map without the sections | 32 222 053 B | 64 587 832 B |
+| volt_tags | 370 591 B (1.2 %), 24 089 features, 22 280 nodes | 1 041 812 B (1.6 %), 79 155 features, 55 342 nodes |
+| feature_to_osm | 1 538 760 B (4.8 %), 226 150 features | 3 161 768 B (4.9 %), 484 240 features |
+| writing both on the finished map | 7.5 s, 118 MB RAM | 9.2 s, 187 MB RAM |
+
+A mwm_diff from the Somme map without the sections to the map with them is 840 054 bytes (made in 6 s, applied
+in 0.2 s, identical result).

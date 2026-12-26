@@ -78,7 +78,15 @@ done
 APP_UID=$(adb shell pm list packages -U "$VOLT_PKG" | tr -d '\r' | sed -n "s/^package:$VOLT_PKG uid://p")
 adb shell chown -R "$APP_UID:ext_data_rw" "/sdcard/Android/data/$VOLT_PKG/files/$MAPS_VERSION"
 # The core lists its maps when it starts: an app already open would not know the new ones.
-[ "$NEW_MAPS" = 0 ] || adb shell am force-stop "$VOLT_PKG"
+# Started again from its icon, as a driver would: Android ignores a link equal to the one that opened the app.
+if [ "$NEW_MAPS" = 1 ]; then
+  adb shell am force-stop "$VOLT_PKG"
+  adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" > /dev/null
+  for _ in $(seq 1 90); do
+    adb shell dumpsys activity activities | grep -E 'ResumedActivity' | grep -q MwmActivity && break
+    sleep 0.5
+  done
+fi
 
 # Places pack for flows/places.yaml, imported through the file picker from Download. Not in the repo:
 # project library (places/places-FR-80.sqlite.gz) or tools/volt/places/build_pack.py.

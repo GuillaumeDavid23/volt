@@ -6,14 +6,18 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.children
 import app.organicmaps.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAppStartTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The numbers of a form read as they are typed in the driver's language, and every field says its name. */
@@ -82,5 +86,12 @@ class VoltFormTest {
         val field = VoltForm.field(form, "Nom", "Ma voiture", InputType.TYPE_CLASS_TEXT)
         val label = form.children.filterIsInstance<TextView>().first { it.text == "Nom" }
         assertEquals(field.id, label.labelFor)
+    }
+
+    @Test
+    fun aTouchBesideTheFormDoesNotCloseIt() {
+        val dialog = VoltForm.show(MaterialAlertDialogBuilder(activity), VoltForm.column(activity))
+        assertFalse(shadowOf(dialog).isCancelableOnTouchOutside)
+        assertTrue(shadowOf(dialog).isCancelable)
     }
 }

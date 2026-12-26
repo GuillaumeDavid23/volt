@@ -698,7 +698,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.22** Remplacer l'ancien splash screen Organic Maps.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltSplash.kt`. Suite : essai téléphone. Modules : ui.
 - [ ] **17.23** Donner une impression d'application commerciale aboutie.
-  - État : **En développement**. Constat : Captures avant et après sur émulateur ; revue de 33 écrans, jour et nuit, le 26/12 (candidate c155733c), défauts relevés dans le tableau de convergence. Reste : Correction de ces défauts et nouvelle revue, puis avis de Guillaume et des testeurs. Suite : essai téléphone. Modules : ui.
+  - État : **En développement**. Constat : Captures avant et après sur émulateur ; revue de 33 écrans, jour et nuit, le 26/12 (candidate c155733c), puis défauts corrigés et revus en grande partie (candidate 37b02fac). Reste : Derniers défauts de la carte et de la recherche, puis avis de Guillaume et des testeurs. Suite : essai téléphone. Modules : ui.
 
 ## 18. Interface pendant la navigation
 
@@ -1479,7 +1479,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **R7** Recherche vocale
   - Ouvert. Réécrite. Reste : Jamais prouvée sur téléphone ni en voiture.
 - [ ] **R8** Vue des sorties d'autoroute avec voies
-  - Ouvert. Panneau et voies affichés quand la carte les donne. Reste : Cas complexes à essayer sur route.
+  - Ouvert. Flèches de voies et destinations affichées à l'approche, quand la carte les donne. Reste : La vue d'embranchement elle-même n'est pas codée ; maquette en cours le 26/12.
 - [ ] **R9** Fin de guidage à l'arrivée, drapeau conservé, retour à la carte
   - Corrigé, à voir. Vu sur émulateur en Alpha 2. Reste : À revoir sur la 6.1.
 

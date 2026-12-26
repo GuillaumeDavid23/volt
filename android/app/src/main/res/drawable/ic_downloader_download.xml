@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A map to download, in the brand colour by day and by night. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+  <path
+      android:pathData="M20,0a20,20 0,1 0,0 40a20,20 0,1 0,0 -40Z"
+      android:fillColor="@color/volt_brand_transparent"/>
+  <group android:translateX="8" android:translateY="8">
+    <path
+        android:pathData="M19,9h-4v-6h-6v6h-4l7,7 7,-7ZM5,18v2h14v-2h-14Z"
+        android:fillColor="@color/volt_brand"/>
+  </group>
+</vector>

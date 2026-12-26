@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 26/12/2026, version candidate `37b02fac`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 26/12/2026, version candidate `80a8263c` ; la version remise pour l'essai en voiture est `ebbb1a22`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -54,7 +54,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Installation neuve : le premier téléchargement de carte échoue en parlant de place manquante, « Réessayer » suffit | 14.10 | Testeurs | développement |
 | Essai sur Android 8 et 10 ; Android 13 fait | 31.13, 32.9 | Application | émulateur |
 | Panne du serveur et alerte automatique | 29.13, 29.14, 29.23 | Application | code puis émulateur |
-| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens un arrêt de bus passait avant la gare (candidate 37b02fac). Corrigé avec « totalenergies » et « saint gilles » dans le lot de recherche 0039, vu au banc (7 cas sur 7), à intégrer et à rejouer sur émulateur | 12.7, 12.11, 17.13 | Recherche | codé, non intégré |
+| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens la gare principale ne sort que 4e (candidate ebbb1a22, lot de recherche 0039 compris) : Saint-Roch, en double, et la gare routière passent devant | 12.7, 12.11, 17.13 | Recherche | développement |
 | Ancien accès de test à remplacer | C5 | Guillaume | accord |
 
 ### P2
@@ -62,10 +62,11 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
 | Fiche de l'itinéraire sans véhicule : corrigée (PR 220), à rejouer ; la batterie après « Reprendre » est vue | 2.13, 20.9 | Application | émulateur |
-| Revue visuelle du 26/12 (33 écrans, jour et nuit). Menus, réglages, cartes, recherche et premier lancement : corrigés et revus sur émulateur (candidate 37b02fac), sauf le texte visible derrière les boutons du téléphone sur la carte et un titre coupé, corrigés depuis | 17.6, 17.7, 17.12, 17.13, 17.17, 17.23 | Écrans, Application | émulateur |
-| Même revue : mention d'OpenStreetMap encore sur la voiture en guidage et cachée par la feuille du trajet ; un nom repasse sous le zoom après le passage en nuit (candidate 37b02fac) | 15.1, 17.23 | Carte | développement |
+| Revue visuelle du 26/12 (33 écrans, jour et nuit). Menus, réglages, cartes, recherche et premier lancement : corrigés et revus sur émulateur (candidate 37b02fac), fond des boutons compris (candidate ebbb1a22). Restent à revoir : titre coupé, feuilles jusqu'au bas de l'écran, couleurs de nuit des panneaux, heure lisible après le passage en nuit (PR 244) | 17.6, 17.7, 17.12, 17.13, 17.17, 17.23 | Écrans, Application | émulateur |
+| Mention d'OpenStreetMap : la voiture et la feuille du trajet sont corrigées et revues (PR 245, candidate ebbb1a22) ; en recherche plein écran elle se posait sur l'heure, corrigé, à revoir ; nom sous le zoom après le passage en nuit à revoir | 15.1, 17.23 | Écrans, Carte | émulateur |
+| Niveau de batterie saisi à la main : expire après 30 minutes, parfois juste après que « Reprendre » l'a proposé (candidate ebbb1a22) | 20.1 | Énergie | développement |
 | Trajet qui traverse une carte absente : les cartes manquantes sont maintenant nommées (vu sur émulateur), mais après près de 3 minutes de calcul sur un ordinateur chargé | 14.10, 17.19 | Navigation, Application | téléphone |
-| Vue d'embranchement aux sorties d'autoroute, redemandée par Guillaume le 26/12 : pas codée, maquette en cours à côté de la candidate | R8 | Navigation | développement |
+| Vue d'embranchement aux sorties d'autoroute, redemandée par Guillaume le 26/12 : codée dans la PR 246 (brouillon), vue en rendu sur ordinateur seulement ; le tracé qui marque les sorties (PR 248) est prêt à intégrer | R8 | Navigation | développement |
 | Téléchargement de carte hors ligne : message et fichiers restants après annulation ; corrigé et intégré (PR 236), à rejouer | 14.17, 29.23 | Application | émulateur |
 | Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
@@ -93,8 +94,8 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
-- **24.2** Préparer la compilation de VoltNav sur iPhone. PR pas intégrée ; jamais lancée sur un vrai iPhone.
-- **24.6** Conserver les mêmes fonctionnalités énergétiques. Écrans énergie, garage et recharge absents sur iPhone.
+- **24.2** Préparer la compilation de VoltNav sur iPhone. PR prête mais pas intégrée ; jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur.
+- **24.6** Conserver les mêmes fonctionnalités énergétiques. OBD2, suivi d'une recharge, questions de niveau en route, « Éviter ce secteur » et recherche en ligne pas commencés sur iPhone.
 - **29.10** Optimiser les ressources du VPS. Pas de bilan de charge.
 - **29.13** Surveiller la disponibilité des services. Aucune surveillance continue de disponibilité.
 - **29.14** Surveiller les erreurs. Aucune alerte d'erreur automatique.
@@ -122,7 +123,7 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **21.16** Effectuer de véritables essais en voiture. Essai de la 6.1 par Guillaume.
 - **21.17** Préparer la conformité nécessaire à une future distribution officielle Android Auto.
 - **22.1** Remplacer ou améliorer la voix robotique habituelle des GPS. Éteinte et en pause ; la voix du système reste utilisée.
-- **24.4** Préparer l'intégration CarPlay. Jamais vu à l'écran ; autorisation Apple nécessaire.
+- **24.4** Préparer l'intégration CarPlay. Jamais vu sur un écran CarPlay ; autorisation Apple nécessaire.
 - **24.7** Préparer la gestion des signatures Apple. Compte Apple payant, décision de Guillaume.
 - **24.9** Préparer une future distribution TestFlight. Compte Apple nécessaire.
 - **25.13** Gérer l'ouverture depuis un lien d'invitation. Depuis Google Play : attend l'empreinte de signature.

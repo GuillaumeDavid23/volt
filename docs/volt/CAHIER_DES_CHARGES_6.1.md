@@ -698,7 +698,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.22** Remplacer l'ancien splash screen Organic Maps.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltSplash.kt`. Suite : essai téléphone. Modules : ui.
 - [ ] **17.23** Donner une impression d'application commerciale aboutie.
-  - État : **En développement**. Constat : Captures avant et après sur émulateur ; revue de 33 écrans, jour et nuit, le 26/12 (candidate c155733c), puis défauts corrigés et revus en grande partie (candidate 37b02fac). Reste : Derniers défauts de la carte et de la recherche, puis avis de Guillaume et des testeurs. Suite : essai téléphone. Modules : ui.
+  - État : **En développement**. Constat : Captures avant et après sur émulateur ; revue de 33 écrans, jour et nuit, le 26/12 (candidate c155733c), puis défauts corrigés et revus en grande partie (candidate 37b02fac). Mention OpenStreetMap et fond des boutons revus sur émulateur (candidate ebbb1a22). Reste : Revoir tous les écrans en captures sur la prochaine version, puis avis de Guillaume et des testeurs. Suite : essai téléphone. Modules : ui.
 
 ## 18. Interface pendant la navigation
 
@@ -885,15 +885,15 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **24.1** Étudier et préparer le portage iOS.
   - État : **Document livré**. Preuve : `docs/volt/IOS.md`, `docs/volt/reviews/PORTABILITY_IOS.md`. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [ ] **24.2** Préparer la compilation de VoltNav sur iPhone.
-  - État : **Codé mais non intégré**. Preuve : PR 88 : compile et démarre dans le simulateur, 410 tests sur 410. Reste : PR pas intégrée ; jamais lancée sur un vrai iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios.
+  - État : **Codé mais non intégré**. Preuve : PR 88 (c3fdbde0) : compile, démarre et tient 60 s dans le simulateur, 440 tests sur 440. Reste : PR prête mais pas intégrée ; jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.3** Identifier les dépendances spécifiques à Apple.
   - État : **Document livré**. Preuve : `docs/volt/IOS.md`. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [ ] **24.4** Préparer l'intégration CarPlay.
-  - État : **Codé mais non intégré**. Preuve : Code CarPlay relu et corrigé dans la PR 88. Reste : Jamais vu à l'écran ; autorisation Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
+  - État : **Codé mais non intégré**. Preuve : Code CarPlay dans la PR 88, 51 tests automatiques sur 51 dans le simulateur. Reste : Jamais vu sur un écran CarPlay ; autorisation Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.5** Réutiliser autant que possible le moteur commun.
   - État : **Codé mais non intégré**. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios, engine.
 - [ ] **24.6** Conserver les mêmes fonctionnalités énergétiques.
-  - État : **Codé mais non intégré**. Constat : Calculs communs. Reste : Écrans énergie, garage et recharge absents sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
+  - État : **Codé mais non intégré**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge dans la PR 88, testés dans le simulateur. Reste : OBD2, suivi d'une recharge, questions de niveau en route, « Éviter ce secteur » et recherche en ligne pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
 - [ ] **24.7** Préparer la gestion des signatures Apple.
   - État : **Bloqué**. Constat : Démarches décrites. Reste : Compte Apple payant, décision de Guillaume. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.8** Identifier les besoins en matériel macOS.
@@ -1479,7 +1479,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **R7** Recherche vocale
   - Ouvert. Réécrite. Reste : Jamais prouvée sur téléphone ni en voiture.
 - [ ] **R8** Vue des sorties d'autoroute avec voies
-  - Ouvert. Flèches de voies et destinations affichées à l'approche, quand la carte les donne. Reste : La vue d'embranchement elle-même n'est pas codée ; maquette en cours le 26/12.
+  - Ouvert. Flèches de voies et destinations affichées à l'approche, quand la carte les donne. Reste : La vue d'embranchement en 3D est codée dans la PR 246, pas intégrée, vue en rendu sur ordinateur seulement.
 - [ ] **R9** Fin de guidage à l'arrivée, drapeau conservé, retour à la carte
   - Corrigé, à voir. Vu sur émulateur en Alpha 2. Reste : À revoir sur la 6.1.
 

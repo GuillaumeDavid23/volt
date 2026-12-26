@@ -52,6 +52,8 @@ final class VoltChargingTests: XCTestCase {
       stops.sort { $0.station.latitude > $1.station.latitude }
     }
 
+    func addFuelStop(stop _: PhoneRefuelStop) {}
+
     func build() {
       DispatchQueue.main.async { [self] in
         phone.routeBuilt(flat: KotlinDoubleArray.of(Self.route.withUnsafeBytes { Data($0) }))

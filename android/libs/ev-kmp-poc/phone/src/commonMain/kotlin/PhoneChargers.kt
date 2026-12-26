@@ -102,15 +102,20 @@ class PhoneReport internal constructor(shown: StatusShown, nowMs: Long) {
 enum class PhoneHoursKind { UNKNOWN, ALWAYS, CLOSED, RANGES }
 
 /** Hours the operator declared for one day: never a proof that the charger is open. */
-class PhoneHours internal constructor(hours: String?, at: LocalTime) {
-    private val ranges = ChargerHours.dayRanges(hours, at)
+class PhoneHours private constructor(ranges: List<Pair<Int, Int>>?, always: Boolean) {
+    internal constructor(hours: String?, at: LocalTime) : this(ChargerHours.dayRanges(hours, at), ChargerHours.isAlways(hours))
+
     val text: String? = ranges?.let(OpeningHours::text)
     val kind: PhoneHoursKind = when {
         ranges == null -> PhoneHoursKind.UNKNOWN
-        ChargerHours.isAlways(hours) -> PhoneHoursKind.ALWAYS
+        always -> PhoneHoursKind.ALWAYS
         ranges.isEmpty() -> PhoneHoursKind.CLOSED
         text == null -> PhoneHoursKind.ALWAYS
         else -> PhoneHoursKind.RANGES
+    }
+
+    internal companion object {
+        fun of(ranges: List<Pair<Int, Int>>?) = PhoneHours(ranges, false)
     }
 }
 

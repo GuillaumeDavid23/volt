@@ -25,6 +25,9 @@ interface PhoneMap {
     /** Puts a charger on the route. Its title begins with [PhoneCharging.MARK]. */
     fun addStop(stop: PhoneStop)
 
+    /** Puts a fuel station on the route. Its title begins with [PhoneRefuel.MARK]. */
+    fun addFuelStop(stop: PhoneRefuelStop)
+
     /** Asks the router for the route through the points; its answer comes back by [PhoneCharging.routeBuilt]. */
     fun build()
 

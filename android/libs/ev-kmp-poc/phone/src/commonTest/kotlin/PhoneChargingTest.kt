@@ -42,6 +42,8 @@ class PhoneChargingTest {
         override fun addStop(stop: PhoneStop) =
             putStop(PhoneCharging.MARK + stop.station.name, stop.station.latitude, stop.station.longitude)
 
+        override fun addFuelStop(stop: PhoneRefuelStop) = error("No tank here")
+
         fun putStop(title: String, latitude: Double, longitude: Double) {
             stops += PhonePoint(latitude, longitude, title, PhonePointKind.STOP, 0, false)
             stops.sortBy { it.latitude }

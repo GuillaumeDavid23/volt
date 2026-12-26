@@ -40,6 +40,11 @@ final class VoltRouteMap: NSObject, PhoneMap {
                         subtitle: charge.trimmingCharacters(in: .whitespaces))
   }
 
+  func addFuelStop(stop: PhoneRefuelStop) {
+    routing.addVoltStop(at: CLLocationCoordinate2D(latitude: stop.latitude, longitude: stop.longitude),
+                        title: PhoneRefuel.companion.MARK + VoltTexts.name(stop), subtitle: VoltTexts.price(stop))
+  }
+
   /// After the answer of the router being handled, which every listener must get first.
   func build() {
     cancelBuild()

@@ -40,6 +40,12 @@ enum VoltScreens {
     presentSheet(host(plan, title: VoltString("volt_trip_timeline_title")))
   }
 
+  /// The fuel stops of the route being prepared.
+  static func openTripFuel() {
+    let plan = TripFuelView(refuel: VoltVehicles.shared.refuel, close: closeSheet)
+    presentSheet(host(plan, title: VoltString("volt_fuel_tank_left")))
+  }
+
   static func openFuel(_ vehicle: PhoneVehicle) {
     let title = "\(VoltString("volt_fuel_tank_left")) · \(vehicle.name)"
     presentSheet(host(FuelLevelView(garage: .shared, vehicle: vehicle), title: title))

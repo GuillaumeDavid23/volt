@@ -717,6 +717,11 @@
 		F0170A710000000000000041 /* charge_tariffs.tsv.gz in Resources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000040 /* charge_tariffs.tsv.gz */; };
 		F0170A710000000000000043 /* charge_points.tsv.gz in Resources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000042 /* charge_points.tsv.gz */; };
 		F0170A710000000000000045 /* VoltChargingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000044 /* VoltChargingTests.swift */; };
+		F0170A710000000000000047 /* VoltRefuel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000046 /* VoltRefuel.swift */; };
+		F0170A710000000000000049 /* VoltRefuelTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000048 /* VoltRefuelTexts.swift */; };
+		F0170A71000000000000004B /* TripAdviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000004A /* TripAdviceView.swift */; };
+		F0170A71000000000000004D /* TripFuelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000004C /* TripFuelView.swift */; };
+		F0170A71000000000000004F /* TripRefuelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000004E /* TripRefuelView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1919,6 +1924,11 @@
 		F0170A710000000000000040 /* charge_tariffs.tsv.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = charge_tariffs.tsv.gz; path = ../../android/app/src/main/assets/volt/charge_tariffs.tsv.gz; sourceTree = SOURCE_ROOT; };
 		F0170A710000000000000042 /* charge_points.tsv.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = charge_points.tsv.gz; path = ../../android/app/src/main/assets/volt/charge_points.tsv.gz; sourceTree = SOURCE_ROOT; };
 		F0170A710000000000000044 /* VoltChargingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltChargingTests.swift; sourceTree = "<group>"; };
+		F0170A710000000000000046 /* VoltRefuel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRefuel.swift; sourceTree = "<group>"; };
+		F0170A710000000000000048 /* VoltRefuelTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRefuelTexts.swift; sourceTree = "<group>"; };
+		F0170A71000000000000004A /* TripAdviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripAdviceView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000004C /* TripFuelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripFuelView.swift; sourceTree = "<group>"; };
+		F0170A71000000000000004E /* TripRefuelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRefuelView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4299,6 +4309,8 @@
 				F0170A710000000000000036 /* VoltRouteMap.swift */,
 				F0170A710000000000000034 /* VoltChargingTexts.swift */,
 				F0170A710000000000000032 /* VoltCharging.swift */,
+				F0170A710000000000000048 /* VoltRefuelTexts.swift */,
+				F0170A710000000000000046 /* VoltRefuel.swift */,
 				F0170A710000000000000014 /* VoltTexts.swift */,
 				F0170A710000000000000016 /* VoltVehicles.swift */,
 			);
@@ -4312,6 +4324,9 @@
 				F0170A71000000000000003C /* ChargerCardViewController.swift */,
 				F0170A71000000000000003A /* TripPlanView.swift */,
 				F0170A710000000000000038 /* TripChargesView.swift */,
+				F0170A71000000000000004E /* TripRefuelView.swift */,
+				F0170A71000000000000004C /* TripFuelView.swift */,
+				F0170A71000000000000004A /* TripAdviceView.swift */,
 				F0170A71000000000000001B /* GarageView.swift */,
 				F0170A71000000000000001D /* HomeVehicleView.swift */,
 				F0170A71000000000000001F /* TripEnergyView.swift */,
@@ -4823,6 +4838,11 @@
 				ED82C74E2F90186300FA103D /* CarplayPlaceholderView.swift in Sources */,
 				A13418010000000000000002 /* CarPlayManeuverMapper.swift in Sources */,
 				ED82C74F2F90186300FA103D /* CarPlayRouter.swift in Sources */,
+				F0170A71000000000000004F /* TripRefuelView.swift in Sources */,
+				F0170A71000000000000004D /* TripFuelView.swift in Sources */,
+				F0170A71000000000000004B /* TripAdviceView.swift in Sources */,
+				F0170A710000000000000049 /* VoltRefuelTexts.swift in Sources */,
+				F0170A710000000000000047 /* VoltRefuel.swift in Sources */,
 				F0170A71000000000000003D /* ChargerCardViewController.swift in Sources */,
 				F0170A71000000000000003B /* TripPlanView.swift in Sources */,
 				F0170A710000000000000039 /* TripChargesView.swift in Sources */,

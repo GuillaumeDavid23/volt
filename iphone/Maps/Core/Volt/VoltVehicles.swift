@@ -24,6 +24,8 @@ final class VoltVehicles: NSObject, ObservableObject {
 
   /// The charging stops of the route.
   let charging: VoltCharging
+  /// Its fuel stops, for a car with a tank.
+  let refuel: VoltRefuel
 
   private let core: VoltPhone
   private let map = VoltRouteMap()
@@ -42,6 +44,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     core = VoltPhone(folder: folder.path)
     charging = VoltCharging(core: core.chargingOn(map: map), session: session)
+    refuel = VoltRefuel(core: core.refuelOn(map: map), session: session, defaults: defaults)
     self.defaults = defaults
     self.session = session
     defaults.register(defaults: [Constants.weatherKey: true])
@@ -59,6 +62,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     MWMLocationManager.add(observer: self)
     applyToMap()
     charging.load()
+    refuel.load()
     // « Saisi il y a 5 min », and a level that gets too old.
     refreshTimer = .scheduledTimer(withTimeInterval: Constants.refreshPeriod, repeats: true) { [weak self] _ in
       self?.refresh()
@@ -72,6 +76,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     vehicles = core.vehicles
     level = core.level()
     trip = hasRoute && !isNavigating ? core.trip() : nil
+    refuel.refresh()
     if changed { applyToMap() }
   }
 

@@ -13,7 +13,9 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyEngine
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
 import fr.hexoria.volt.ev.energy.FuelModel
+import fr.hexoria.volt.ev.energy.FuelUse
 import fr.hexoria.volt.ev.energy.HeaterKind
+import fr.hexoria.volt.ev.energy.RefuelNeed
 import fr.hexoria.volt.ev.RouteAheadSource
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.energy.TripEnergyPlanner
@@ -104,6 +106,21 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
 
     /** The charges of the trips, on the route of [map]. */
     fun chargingOn(map: PhoneMap): PhoneCharging = PhoneCharging(this, map, folder, clock).also { charging = it }
+
+    /** The fuel stops of the trips, on the same route. */
+    fun refuelOn(map: PhoneMap): PhoneRefuel = PhoneRefuel(this, map, folder, clock)
+
+    /** What the engine takes on the route, when the tank does not lead to its end with the reserve. */
+    internal fun fuelToAdd(): FuelUse? {
+        val vehicle = garage.selected?.takeIf { it.powertrain.burnsFuel } ?: return null
+        val route = corridor ?: return null
+        return outlook(vehicle, route).fuel?.takeIf { it.refuel == RefuelNeed.NEEDED }
+    }
+
+    private fun outlook(vehicle: GarageVehicle, route: RouteCorridor): TripEnergyOutlook {
+        val battery = VoltVehicle.freshBattery(clock())?.socPercent.takeIf { vehicle.batteryProfile() != null }
+        return planner(vehicle).outlook(route.segments, tank(vehicle.id).level(), battery)
+    }
 
     // Garage
 
@@ -406,7 +423,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         val battery = VoltVehicle.freshBattery(now)
         if (vehicle.powertrain.burnsFuel) {
             val followed = vehicle.batteryProfile() != null
-            val outlook = planner(vehicle).outlook(route.segments, tank(vehicle.id).level(), battery?.socPercent.takeIf { followed })
+            val outlook = outlook(vehicle, route)
             val use = outlook.battery?.takeIf { followed && it.kwh > 0 }
             val left = use?.arrivalPercent?.let { PhoneArrival(PhoneArrivalKind.OK, it.roundToInt()) }
             return PhoneTrip(battery?.socPercent?.roundToInt().takeIf { followed }, left, use?.kwh, null, outlook)

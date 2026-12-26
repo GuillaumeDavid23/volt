@@ -239,7 +239,11 @@ iPhone ni sur un écran CarPlay.
 - La fiche d'un lieu montre la borne sur place ou la plus proche. L'occupation y est dite inconnue.
 - CarPlay : le bouton de l'aperçu ouvre la liste des recharges, et le départ attend la même préparation.
 - Pas encore repris d'Android : comparaison des itinéraires avec leurs recharges, suivi d'une recharge en route, questions
-  sur le niveau pendant le trajet, stations-service et prix des carburants.
+  sur le niveau pendant le trajet.
+- Stations-service (`PhoneRefuel.kt`, `VoltRefuel.swift`) : pour une voiture à réservoir seulement, les arrêts conseillés,
+  les autres stations par trois classements et les préférences, comme sur Android. Les prix officiels et les enseignes
+  viennent du serveur de VoltNav, une fois par heure au plus, contrôlés par leur empreinte ; chaque prix garde sa date. Rien
+  n'est ajouté au trajet sans l'accord du conducteur. Pas encore dans CarPlay, ni conseil pendant le guidage.
 
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 

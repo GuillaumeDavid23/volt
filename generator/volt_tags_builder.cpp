@@ -6,6 +6,8 @@
 
 #include "indexer/data_header.hpp"
 #include "indexer/feature_to_osm.hpp"
+#include "indexer/features_vector.hpp"
+#include "indexer/ftypes_matcher.hpp"
 #include "indexer/volt_tags.hpp"
 
 #include "coding/file_writer.hpp"
@@ -19,6 +21,7 @@
 
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "defines.hpp"
@@ -97,6 +100,19 @@ bool IsKeptKey(std::string_view key, auto const & keys)
   return false;
 }
 
+// Roads a car may drive on: their nodes are kept, other ways (footways, paths) only give their tags.
+bool IsCarRoad(std::string const & highway)
+{
+  static std::string_view constexpr kRoads[] = {"motorway",      "motorway_link", "trunk",        "trunk_link",
+                                                "primary",       "primary_link",  "secondary",    "secondary_link",
+                                                "tertiary",      "tertiary_link", "unclassified", "residential",
+                                                "living_street", "service",       "road",         "track"};
+  for (std::string_view r : kRoads)
+    if (highway == r)
+      return true;
+  return false;
+}
+
 bool IsRoadNode(OsmElement const & e)
 {
   for (auto const & t : e.Tags())
@@ -131,12 +147,24 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
   size_t tagsCount = 0;
   size_t skipped = 0;
 
+  // Nodes come first in the extract: a first pass finds the nodes of this map's car roads.
+  std::unordered_set<uint64_t> roadNodes;
+  {
+    SourceReader reader(o5mPath);
+    ProcessOsmElementsFromO5M(reader, [&](OsmElement && e)
+    {
+      if (e.IsWay() && wayToFeatures.contains(e.m_id) && IsCarRoad(e.GetTag("highway")))
+        roadNodes.insert(e.m_nodes.begin(), e.m_nodes.end());
+    });
+  }
+
   SourceReader reader(o5mPath);
   ProcessOsmElementsFromO5M(reader, [&](OsmElement && e)
   {
     if (e.IsNode())
     {
-      if (!IsRoadNode(e) || !bounds.IsPointInside(mercator::FromLatLon(e.m_lat, e.m_lon)))
+      if (!IsRoadNode(e) || !roadNodes.contains(e.m_id) ||
+          !bounds.IsPointInside(mercator::FromLatLon(e.m_lat, e.m_lon)))
         return;
       std::vector<indexer::VoltTags::Tag> nodeTags;
       for (auto const & t : e.Tags())
@@ -189,6 +217,9 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
 
     if (!e.IsWay())
       return;
+    // Only roads: layer or surface of buildings and parkings are not wanted here.
+    if (e.GetTag("highway").empty())
+      return;
     auto const range = wayToFeatures.equal_range(e.m_id);
     if (range.first == range.second)
       return;
@@ -220,10 +251,26 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
 
 bool BuildVoltOsmIds(std::string const & mwmPath, std::string const & osmToFeaturePath)
 {
+  // Ids of what an app or an external source refers to: roads, points and named objects. Unnamed areas and lines
+  // (buildings, land use) are most features and need none.
+  std::vector<bool> wanted;
+  {
+    FeaturesVectorTest features(mwmPath);
+    auto const & isWay = ftypes::IsWayChecker::Instance();
+    features.GetVector().ForEach([&](FeatureType & ft, uint32_t fid)
+    {
+      if (wanted.size() <= fid)
+        wanted.resize(fid + 1);
+      wanted[fid] = ft.HasName() || ft.GetGeomType() == feature::GeomType::Point || isWay(ft);
+    });
+  }
+
   indexer::FeatureIdToGeoObjectIdBimapMem map;
   size_t duplicates = 0;
   if (!ForEachOsmId2FeatureId(osmToFeaturePath, [&](auto const & compositeId, uint32_t fid)
   {
+    if (fid >= wanted.size() || !wanted[fid])
+      return;
     // A way split into several features keeps its id on the first one only (the map is one to one).
     if (!map.Add(fid, compositeId.m_mainId))
       ++duplicates;

@@ -41,10 +41,10 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | --- | --- |
 | Non commencé | 1 |
 | En développement | 18 |
-| Codé mais non intégré | 5 |
+| Codé mais non intégré | 1 |
 | Intégré | 0 |
 | Compilé | 43 |
-| Testé automatiquement | 143 |
+| Testé automatiquement | 147 |
 | Validé sur émulateur | 222 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -885,15 +885,15 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **24.1** Étudier et préparer le portage iOS.
   - État : **Document livré**. Preuve : `docs/volt/IOS.md`, `docs/volt/reviews/PORTABILITY_IOS.md`. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [ ] **24.2** Préparer la compilation de VoltNav sur iPhone.
-  - État : **Codé mais non intégré**. Preuve : PR 88 (c3fdbde0) : compile, démarre et tient 60 s dans le simulateur, 440 tests sur 440. Reste : PR prête mais pas intégrée ; jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios.
+  - État : **Testé automatiquement**. Preuve : PR 88 intégrée : compile, démarre et tient 60 s dans le simulateur, 440 tests sur 440. Reste : Jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.3** Identifier les dépendances spécifiques à Apple.
   - État : **Document livré**. Preuve : `docs/volt/IOS.md`. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [ ] **24.4** Préparer l'intégration CarPlay.
-  - État : **Codé mais non intégré**. Preuve : Code CarPlay dans la PR 88, 51 tests automatiques sur 51 dans le simulateur. Reste : Jamais vu sur un écran CarPlay ; autorisation Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
+  - État : **Testé automatiquement**. Preuve : Code CarPlay (PR 88 intégrée), 51 tests automatiques sur 51 dans le simulateur. Reste : Jamais vu sur un écran CarPlay ; autorisation Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.5** Réutiliser autant que possible le moteur commun.
-  - État : **Codé mais non intégré**. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios, engine.
+  - État : **Testé automatiquement**. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios, engine.
 - [ ] **24.6** Conserver les mêmes fonctionnalités énergétiques.
-  - État : **Codé mais non intégré**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge dans la PR 88, testés dans le simulateur. Reste : OBD2, suivi d'une recharge, questions de niveau en route, « Éviter ce secteur » et recherche en ligne pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
+  - État : **Testé automatiquement**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge (PR 88 intégrée), testés dans le simulateur. Reste : OBD2, suivi d'une recharge, questions de niveau en route, « Éviter ce secteur » et recherche en ligne pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
 - [ ] **24.7** Préparer la gestion des signatures Apple.
   - État : **Bloqué**. Constat : Démarches décrites. Reste : Compte Apple payant, décision de Guillaume. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.8** Identifier les besoins en matériel macOS.
@@ -901,7 +901,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [ ] **24.9** Préparer une future distribution TestFlight.
   - État : **Bloqué**. Constat : Étapes décrites. Reste : Compte Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.10** Ne pas introduire de régressions dans la version Android.
-  - État : **Testé automatiquement**. Preuve : Travail isolé dans la PR 88, tests Android inchangés. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
+  - État : **Testé automatiquement**. Preuve : Travail isolé (PR 88 intégrée), tests Android inchangés. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
 
 ## 25. Inscription et premier démarrage
 
@@ -1177,7 +1177,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 ## 32. Tests et qualité générale
 
 - [ ] **32.1** Réunir tous les chantiers dans une branche cohérente.
-  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`. Reste : PR 88 (iPhone) encore dehors. Suite : développement. Modules : delivery.
+  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`. Preuve : iPhone compris (PR 88, candidate 227dc156). Reste : Vue 3D des sorties (PR 246) encore dehors. Suite : développement. Modules : delivery.
 - [ ] **32.2** Éviter les fonctionnalités développées mais jamais intégrées.
   - État : **Compilé**. Constat : Points codés mais non branchés listés ici (2.1, 3.7, 12.3, 22.1). Reste : À brancher ou à retirer. Suite : développement. Modules : delivery.
 - [x] **32.3** Vérifier les conflits entre PR.

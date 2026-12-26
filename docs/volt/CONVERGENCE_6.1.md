@@ -1,6 +1,6 @@
 # VoltNav 6.1 : tableau de convergence
 
-État au 26/12/2026, version candidate `80a8263c` ; la version remise pour l'essai en voiture est `ebbb1a22`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
+État au 26/12/2026, version candidate `227dc156` ; la version remise pour l'essai en voiture est `ebbb1a22`. Le détail et la preuve de chaque point sont dans le [cahier des charges](CAHIER_DES_CHARGES_6.1.md). L'essai physique regroupé est dans [ESSAI_PHYSIQUE_6.1.md](ESSAI_PHYSIQUE_6.1.md).
 
 **Rien de la 6.1 n'a encore été vu sur un vrai téléphone, en voiture ou dans Android Auto.** Les listes entre les marques « cahier » sont recalculées par `tools/volt/cahier.py`.
 
@@ -23,8 +23,8 @@
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 6 | 0 | 7 | 7 | 5 | 11 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
-| iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 290 | 143 | 43 | 24 | 15 | 84 | 301 | 47 |
+| iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 5 | 0 | 0 | 2 | 0 | 0 | 3 |
+| **Total** |  | 540 | 290 | 147 | 43 | 20 | 15 | 84 | 301 | 47 |
 
 <!-- /cahier:chantiers -->
 
@@ -54,7 +54,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Installation neuve : le premier téléchargement de carte échouait en parlant de place manquante ; corrigé et intégré (PR 238), à rejouer | 14.10 | Testeurs, Application | émulateur |
 | Essai sur Android 8 et 10 ; Android 13 fait | 31.13, 32.9 | Application | émulateur |
 | Panne du serveur et alerte automatique | 29.13, 29.14, 29.23 | Application | code puis émulateur |
-| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens la gare principale ne sort que 4e (candidate ebbb1a22, lot de recherche 0039 compris) : Saint-Roch, en double, et la gare routière passent devant. Corrigé dans le lot 0040, 1re au banc, à intégrer et à rejouer | 12.7, 12.11, 17.13 | Recherche, Application | codé, non intégré |
+| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens la gare principale ne sort que 4e (candidate ebbb1a22, lot de recherche 0039 compris) : Saint-Roch, en double, et la gare routière passent devant. Corrigé dans le lot 0040, 1re au banc et intégré, à rejouer | 12.7, 12.11, 17.13 | Application | émulateur |
 | Ancien accès de test à remplacer | C5 | Guillaume | accord |
 
 ### P2
@@ -63,10 +63,10 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | --- | --- | --- | --- |
 | Fiche de l'itinéraire sans véhicule : corrigée (PR 220), à rejouer ; la batterie après « Reprendre » est vue | 2.13, 20.9 | Application | émulateur |
 | Revue visuelle du 26/12 (33 écrans, jour et nuit). Menus, réglages, cartes, recherche et premier lancement : corrigés et revus sur émulateur (candidate 37b02fac), fond des boutons compris (candidate ebbb1a22). Restent à revoir : titre coupé, feuilles jusqu'au bas de l'écran, couleurs de nuit des panneaux, heure lisible après le passage en nuit (PR 244) | 17.6, 17.7, 17.12, 17.13, 17.17, 17.23 | Écrans, Application | émulateur |
-| Mention d'OpenStreetMap : la voiture et la feuille du trajet sont corrigées et revues (PR 245, candidate ebbb1a22) ; en recherche plein écran elle se posait sur l'heure, corrigé, à revoir ; nom sous le zoom après le passage en nuit à revoir | 15.1, 17.23 | Écrans, Carte | émulateur |
+| Mention d'OpenStreetMap : la voiture et la feuille du trajet sont corrigées et revues (PR 245, candidate ebbb1a22) ; en recherche plein écran elle se posait sur l'heure, corrigé et intégré (PR 249), à revoir ; nom sous le zoom après le passage en nuit à revoir | 15.1, 17.23 | Écrans, Carte | émulateur |
 | Niveau de batterie saisi à la main : expire après 30 minutes, parfois juste après que « Reprendre » l'a proposé (candidate ebbb1a22). Corrigé dans la PR 251, testé automatiquement, à intégrer et à rejouer | 20.1 | Énergie, Application | codé, non intégré |
 | Trajet qui traverse une carte absente : les cartes manquantes sont maintenant nommées (vu sur émulateur), mais après près de 3 minutes de calcul sur un ordinateur chargé | 14.10, 17.19 | Navigation, Application | téléphone |
-| Vue d'embranchement aux sorties d'autoroute, redemandée par Guillaume le 26/12 : codée dans la PR 246 (brouillon), vue en rendu sur ordinateur seulement ; le tracé qui marque les sorties (PR 248) est prêt à intégrer | R8 | Navigation | développement |
+| Vue d'embranchement aux sorties d'autoroute, redemandée par Guillaume le 26/12 : codée dans la PR 246 (brouillon), vue en rendu sur ordinateur seulement ; le tracé qui marque les sorties (PR 248) est intégré, à voir sur émulateur | R8 | Navigation | développement |
 | Téléchargement de carte hors ligne : message et fichiers restants après annulation ; corrigé et intégré (PR 236), à rejouer | 14.17, 29.23 | Application | émulateur |
 | Transitions vues sur émulateur, sans flash ; fluidité à mesurer, et images noires quand Android a ses animations coupées | 17.20, 15.21 à 15.24 | Écrans, Carte | téléphone |
 | Lumière et profondeur de la carte, boussole à pied : intégrées, vues seulement en rendu sur ordinateur | 15.6, 15.7, 15.9, 19.9 | Carte, Application | émulateur puis téléphone |
@@ -93,14 +93,14 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
-- **24.2** Préparer la compilation de VoltNav sur iPhone. PR prête mais pas intégrée ; jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur.
+- **24.2** Préparer la compilation de VoltNav sur iPhone. Jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur.
 - **24.6** Conserver les mêmes fonctionnalités énergétiques. OBD2, suivi d'une recharge, questions de niveau en route, « Éviter ce secteur » et recherche en ligne pas commencés sur iPhone.
 - **29.10** Optimiser les ressources du VPS. Pas de bilan de charge.
 - **29.13** Surveiller la disponibilité des services. Aucune surveillance continue de disponibilité.
 - **29.14** Surveiller les erreurs. Aucune alerte d'erreur automatique.
 - **30.7** Présenter les captures de l'application. Captures de la 6.1 à mettre.
 - **31.9** Préparer les captures d'écran. Captures à prendre sur la version finale.
-- **32.1** Réunir tous les chantiers dans une branche cohérente. PR 88 (iPhone) encore dehors.
+- **32.1** Réunir tous les chantiers dans une branche cohérente. Vue 3D des sorties (PR 246) encore dehors.
 - **32.2** Éviter les fonctionnalités développées mais jamais intégrées. À brancher ou à retirer.
 - **32.17** Tester les itinéraires transfrontaliers. Un trajet Lille-Bruxelles sur émulateur, avec les cartes refaites de 14.13.
 

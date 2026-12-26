@@ -64,11 +64,7 @@ dp::Color const kRouteAltMarkAltOutline{120, 136, 158, 255};
 RouteMarkPoint::RouteMarkPoint(m2::PointD const & ptOrg, Type type) : UserMark(ptOrg, type)
 {
   m_titleDecl.m_anchor = dp::Top;
-  m_titleDecl.m_primaryTextFont.m_color = df::GetColorConstant(kRouteMarkPrimaryText);
-  m_titleDecl.m_primaryTextFont.m_outlineColor = df::GetColorConstant(kRouteMarkPrimaryTextOutline);
   m_titleDecl.m_primaryTextFont.m_size = kRouteMarkPrimaryTextSize;
-  m_titleDecl.m_secondaryTextFont.m_color = df::GetColorConstant(kRouteMarkSecondaryText);
-  m_titleDecl.m_secondaryTextFont.m_outlineColor = df::GetColorConstant(kRouteMarkSecondaryTextOutline);
   m_titleDecl.m_secondaryTextFont.m_size = kRouteMarkSecondaryTextSize;
   m_titleDecl.m_secondaryOffset = m2::PointF(0, kRouteMarkSecondaryOffsetY);
 
@@ -182,7 +178,7 @@ void RouteMarkPoint::SetPosition(m2::PointD const & position)
 drape_ptr<df::UserPointMark::TitlesInfo> RouteMarkPoint::GetTitleDecl() const
 {
   bool const isIntermediate = m_markData.m_pointType == RouteMarkType::Intermediate;
-  if (m_followingMode && !isIntermediate)
+  if (m_followingMode && m_markData.m_pointType == RouteMarkType::Start)
     return nullptr;
 
   auto titles = make_unique_dp<TitlesInfo>();
@@ -198,8 +194,20 @@ drape_ptr<df::UserPointMark::TitlesInfo> RouteMarkPoint::GetTitleDecl() const
     titles->push_back(std::move(numberDecl));
   }
 
-  if (!m_followingMode)
-    titles->push_back(m_titleDecl);
+  // Volt: the flag covers the name that the map gives to the place, a town for example, so it is written in guidance
+  // too.
+  if (!m_followingMode || m_markData.m_pointType == RouteMarkType::Finish)
+  {
+    auto title = m_titleDecl;
+    // Read here and not once in the constructor: the marks stay when the map goes from day to night.
+    title.m_primaryTextFont.m_color = df::GetColorConstant(kRouteMarkPrimaryText);
+    title.m_primaryTextFont.m_outlineColor = df::GetColorConstant(kRouteMarkPrimaryTextOutline);
+    title.m_secondaryTextFont.m_color = df::GetColorConstant(kRouteMarkSecondaryText);
+    title.m_secondaryTextFont.m_outlineColor = df::GetColorConstant(kRouteMarkSecondaryTextOutline);
+    if (m_followingMode)
+      title.m_secondaryText.clear();
+    titles->push_back(std::move(title));
+  }
 
   return titles;
 }

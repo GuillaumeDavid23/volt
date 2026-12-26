@@ -60,7 +60,17 @@ object VoltResumeSheet {
                 main.postDelayed(this, REFRESH_MS)
             }
         }
-        closeWith(activity, dialog) { main.removeCallbacks(refresh) }
+        val credit = { sheet: View? ->
+            activity.findViewById<VoltMapAttributionView>(R.id.volt_map_attribution)?.keepAbove(sheet)
+        }
+        // The sheet takes its place after its layout.
+        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            view.post { if (dialog.isShowing) credit(view.parent as? View) }
+        }
+        closeWith(activity, dialog) {
+            main.removeCallbacks(refresh)
+            credit(null)
+        }
         shown = dialog
         dialog.show()
         main.postDelayed(refresh, REFRESH_MS)

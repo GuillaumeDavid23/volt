@@ -3,7 +3,6 @@ package fr.hexoria.volt.app
 import android.app.Activity
 import android.graphics.Rect
 import android.view.View
-import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
@@ -55,20 +54,22 @@ object VoltMapArea {
 
     /**
      * Offset from the bottom for the engine's scale and credit: [offsetY], or more when the attribution of the map
-     * (its text, not its touch area) stands there. Guidance has no scale and its own attribution place.
+     * (its pill, not its touch area) stands there. Guidance has no scale and its own attribution place.
      */
     @JvmStatic
     fun rulerOffset(activity: Activity, offsetY: Int): Int {
         val map = activity.findViewById<View>(R.id.map)?.takeIf { it.height > 0 } ?: return offsetY
-        val credit = activity.findViewById<TextView>(R.id.volt_map_attribution)
+        val credit = activity.findViewById<View>(R.id.volt_map_attribution)
             ?.takeIf { it.isShown && it.height > 0 } ?: return offsetY
         if (activity.findViewById<View>(R.id.navigation_frame)?.isShown == true) return offsetY
-        val textHeight = credit.layout?.height ?: return offsetY
-        val textTop = box(credit).top + (credit.height - textHeight) / 2
         val margin = activity.resources.getDimensionPixelSize(app.organicmaps.sdk.R.dimen.margin_ruler)
         val gap = activity.resources.getDimensionPixelSize(R.dimen.volt_space_xs)
-        return max(offsetY, box(map).bottom - textTop - margin + gap)
+        return max(offsetY, box(map).bottom - pill(credit).top - margin + gap)
     }
+
+    /** The visible part of the attribution [credit], in its window. */
+    fun pill(credit: View): Rect =
+        box(credit).apply { inset(0, credit.resources.getDimensionPixelSize(R.dimen.volt_attribution_pill_inset)) }
 
     /** The view's place in its window, translations included. */
     fun box(view: View): Rect {

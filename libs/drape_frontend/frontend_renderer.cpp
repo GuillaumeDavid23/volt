@@ -878,6 +878,13 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     break;
   }
 
+  case Message::Type::SetScreenObstacles:
+  {
+    ref_ptr<SetScreenObstaclesMessage> msg = message;
+    m_overlayTree->SetScreenObstacles(msg->GetRects());
+    break;
+  }
+
   case Message::Type::SetVisibleViewport:
   {
     ref_ptr<SetVisibleViewportMessage> msg = message;

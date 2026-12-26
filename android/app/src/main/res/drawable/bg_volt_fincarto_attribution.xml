@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Alpha 4.5: pressed state of the map attribution; plain text on the map otherwise (A3 maquette). -->
+<!-- Map attribution: a quiet pill, so that it is read on any map and on the car icon. The touch area is taller. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
   android:color="@color/volt_fincarto_map_control_ripple">
-  <item android:id="@android:id/mask">
+  <item
+    android:top="@dimen/volt_attribution_pill_inset"
+    android:bottom="@dimen/volt_attribution_pill_inset">
     <shape android:shape="rectangle">
-      <solid android:color="#FFFFFFFF" />
+      <solid android:color="@color/volt_fincarto_attribution_bg" />
       <corners android:radius="12dp" />
     </shape>
   </item>

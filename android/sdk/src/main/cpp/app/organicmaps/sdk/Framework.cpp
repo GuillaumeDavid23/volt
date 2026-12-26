@@ -2243,6 +2243,17 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVisibleRect(JNIEnv * 
   frm()->SetVisibleViewport(m2::RectD(left, top, right, bottom));
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetScreenObstacles(JNIEnv * env, jclass, jintArray sides)
+{
+  jsize const count = env->GetArrayLength(sides);
+  std::vector<jint> values(count);
+  env->GetIntArrayRegion(sides, 0, count, values.data());
+  std::vector<m2::RectF> rects;
+  for (size_t i = 0; i + 3 < values.size(); i += 4)
+    rects.emplace_back(values[i], values[i + 1], values[i + 2], values[i + 3]);
+  frm()->SetScreenObstacles(std::move(rects));
+}
+
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsRouteFinished(JNIEnv * env, jclass)
 {
   return frm()->GetRoutingManager().IsRouteFinished();

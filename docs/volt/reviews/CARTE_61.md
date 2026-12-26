@@ -124,6 +124,18 @@ fait planter l'app au démarrage et un shader modifié garde son ancien rendu, a
 Coût de la brume : 65 à 81 ms par image (médianes) avec elle et 66 à 74 ms sans elle, sur un PC sans carte graphique. L'écart
 est dans la variation d'un essai à l'autre. Rien mesuré sur téléphone.
 
+## Attribution, boutons et arrivée (26/12)
+
+Défauts vus pendant la revue des écrans sur émulateur, corrigés et contrôlés sur PC seulement :
+
+- **Attribution** : elle se mélangeait aux noms de lieux et à l'icône de la voiture. Elle a maintenant un fond arrondi, de
+  jour et de nuit, et reste entière au-dessus de la feuille « Reprendre » (`VoltMapAttributionView.keepAbove`).
+- **Noms sous les boutons** : l'app donne au moteur la place de l'attribution et des boutons (`VoltMapCovers`,
+  `Framework::SetScreenObstacles`). Aucun nom ni aucune icône de la carte n'y est dessiné ; les repères de l'utilisateur
+  (arrivée, étapes, résultats de recherche) restent. Sur la voiture, cette liste est vide.
+- **Arrivée** : le drapeau cachait le nom de la ville. Le nom de la destination est écrit sous le drapeau aussi pendant le
+  guidage, et ses couleurs suivent le passage du jour à la nuit.
+
 ## Reste à faire
 
 - Passage en nuit pendant le guidage : 0,16 s d'image noire vue sur émulateur (0,6 s à l'origine), avant la carte de jour

@@ -62,7 +62,7 @@ KVM, une fois par machine (admin) : `sudo usermod -aG kvm $USER`. `emulator.sh` 
 - `setup.sh` : installe sans sudo JDK, paquets SDK, AVD et Maestro (somme SHA-256 vérifiée). Relançable.
 - `emulator.sh start [--window] [--cold] | stop | status`.
 - `dhu.sh start | cmd "<commande>" | stop` : Android Auto Desktop Head Unit, voir plus bas.
-- `gps.sh start <lat> <lon> | set <lat> <lon> | stop` : position simulée par `adb emu geo fix`, envoyée chaque seconde. Le `setLocation` de Maestro recrée ses fournisseurs fictifs, l'app voit alors la localisation coupée et refuse de naviguer (« Current location is unknown ») : `gps.sh` retire à Maestro le droit `mock_location`.
+- `gps.sh start <lat> <lon> | set <lat> <lon> | stop | silence` : position simulée par `adb emu geo fix`, envoyée chaque seconde. Après `stop`, l'émulateur répète la dernière position ; `silence` n'en donne plus aucune, comme un tunnel. Le `setLocation` de Maestro recrée ses fournisseurs fictifs, l'app voit alors la localisation coupée et refuse de naviguer (« Current location is unknown ») : `gps.sh` retire à Maestro le droit `mock_location`.
 - `routing.sh` : mesure du calcul d'itinéraire et recalcul après déviation, voir plus bas.
 - `instrumented.sh <APK de test>` : tests instrumentés de l'app (`android/app/src/androidTest`), réussite seulement sur une ligne `OK (`.
 - `smoke.sh`, `e2e.sh`, `audit.sh` : les trois niveaux. `flows/*.yaml` : flows Maestro (émulateur en anglais, identifiants de vues de préférence).
@@ -126,7 +126,7 @@ L'app est lancée comme depuis son icône (`MAIN`/`LAUNCHER`). Sans cette action
 
 ### Mesure du calcul d'itinéraire (`routing.sh`)
 
-Six itinéraires ouverts par lien `om://route`, trois fois chacun : urbains (Amiens gare → CHU, Abbeville gare → hôpital), ruraux et départementales (Abbeville → Crécy-en-Ponthieu, Crécy-en-Ponthieu → Amiens), autoroutes (Amiens → Abbeville par l'A16, Amiens → Péronne par l'A29). Le script lit `Route found, elapsed seconds` dans le journal du moteur, écrit `routing-bench.tsv` et compare la médiane (premier passage exclu) à `routing-baseline.tsv`. Au-delà de 1,5 fois la référence, il signale un `WARN` sans faire échouer la suite : l'émulateur partage la machine et ses temps varient. `--runs N`, `VOLT_SKIP_BENCH=1`.
+Six itinéraires ouverts par lien `om://route`, trois fois chacun : urbains (Amiens gare → CHU, Abbeville gare → hôpital), ruraux et départementales (Abbeville → Crécy-en-Ponthieu, Crécy-en-Ponthieu → Amiens), autoroutes (Amiens → Abbeville par l'A16, Amiens → Péronne par l'A29). `route_log.py` lit dans le journal du moteur la durée et la longueur du calcul de ces deux points, et d'aucun autre, écrit `routing-bench.tsv` et compare la médiane (premier passage exclu) à `routing-baseline.tsv`. Au-delà de 1,5 fois la référence, il signale un `WARN` sans faire échouer la suite : l'émulateur partage la machine et ses temps varient. `--runs N`, `VOLT_SKIP_BENCH=1`.
 
 Référence du 16/12/2026 (émulateur x86-64 de Guigui-pc, APK de debug) : de 0,8 s (4 km en ville) à 3 s (60 km par l'A29). Ce sont des temps d'émulateur, pas de téléphone ; ils servent à comparer deux versions du moteur sur la même machine.
 
@@ -138,7 +138,7 @@ Résultat du 16/12/2026 : 8 flows hors ligne, mesure et recalcul passés, puis l
 
 ### Interruptions du guidage (`interruptions.sh`)
 
-Pendant un guidage Amiens → Abbeville : GPS coupé (l'app doit dire « Position lost ») puis rendu, réseau coupé puis rendu, app mise en arrière-plan, puis processus tué net. Au redémarrage, l'app doit proposer de reprendre le trajet, et le guidage doit repartir. Écrit le 25/12/2026.
+Pendant un guidage Amiens → Abbeville : tracé affiché et voiture suivie (`guidance_look.py`, lu sur l'écran car Maestro ne les voit pas), GPS coupé (`gps.sh silence` : l'app doit dire « Position lost ») puis rendu, réseau coupé puis rendu, app mise en arrière-plan, puis processus tué net. Au redémarrage, l'app doit proposer de reprendre le trajet, et le guidage doit repartir. Écrit le 25/12/2026.
 
 ## CI GitHub Actions
 

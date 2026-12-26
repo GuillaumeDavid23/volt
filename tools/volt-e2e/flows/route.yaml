@@ -32,11 +32,10 @@ tags: [e2e, maps]
       - takeScreenshot: stop-cost-notice
       - tapOn: ^Keep$
 - extendedWaitUntil:
-    visible: To Abbeville.*
-    timeout: 60000
-- extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
-    timeout: 30000
+    timeout: 60000
+# Without a vehicle too, the sheet says where to.
+- assertVisible: To Abbeville.*
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
 - assertVisible:

@@ -22,10 +22,11 @@ flow() { # flow <name of the check> <file>
 pid() { adb shell pidof "$VOLT_PKG" | tr -d '\r'; }
 
 "$DIR/gps.sh" start 49.8941 2.2957
-trap '"$DIR/gps.sh" stop; adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1' EXIT
+trap '"$DIR/gps.sh" start 49.8941 2.2957; adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1' EXIT
 flow "navigation starts" nav-start.yaml || exit 1
+"$DIR/guidance_look.sh" || fail=1
 
-"$DIR/gps.sh" stop
+"$DIR/gps.sh" silence
 flow "position lost is said" interruptions/position-lost.yaml
 "$DIR/gps.sh" start 49.8941 2.2957
 flow "guidance goes on when the position is back" interruptions/position-back.yaml
@@ -41,7 +42,7 @@ flow "guidance survives the network loss and the background" interruptions/posit
 # SIGKILL, as Android does when it needs memory: a force-stop would also cancel services and alarms.
 adb root > /dev/null 2>&1; adb wait-for-device
 adb shell kill -9 "$(pid)"; sleep 3
-flow "the trip is resumed after the process was killed" interruptions/resume.yaml
+flow "the trip is resumed after the process was killed" interruptions/resume.yaml && { "$DIR/guidance_look.sh" || fail=1; }
 flow "navigation stops" nav-stop.yaml
 
 echo "INTERRUPTIONS RESULT $([ $fail = 0 ] && echo PASS || echo FAIL)" | tee -a "$VOLT_OUT/summary.txt"

@@ -112,6 +112,14 @@ UNIT_TEST(VoltPlaces_Fold)
   TEST_EQUAL(FoldForSearch("St Riquier"), "saint riquier", ());
   TEST_EQUAL(FoldForSearch("  McDonald’s  "), "mcdonald s", ());
   TEST_EQUAL(FoldForSearch("Œuf & Cie"), "oeuf cie", ());
+  // tools/volt/packs/pack_contract_test.py gives the same cases to the pack builders.
+  TEST_EQUAL(FoldForSearch("Place de l'Église n°5"), "place de l eglise n 5", ());
+  TEST_EQUAL(FoldForSearch("L’Haÿ-les-Roses"), "l hay les roses", ());
+  TEST_EQUAL(FoldForSearch("Ste-Geneviève-des-Bois (91)"), "sainte genevieve des bois 91", ());
+  TEST_EQUAL(FoldForSearch("RUE DU 8 MAI 1945"), "rue du 8 mai 1945", ());
+  TEST_EQUAL(FoldForSearch("Café Læticia / Bar"), "cafe laeticia bar", ());
+  TEST_EQUAL(FoldForSearch("Hauptstraße"), "hauptstrasse", ());
+  TEST_EQUAL(FoldForSearch("Smørrebrød Łódź"), "smorrebrod lodz", ());
 }
 
 UNIT_TEST(VoltPlaces_Scores)
@@ -889,4 +897,53 @@ UNIT_TEST(VoltPlaces_UiTextsInTheAppLanguage)
   // Not translated: the caller keeps the pack's own text.
   TEST(Translate(UiText::Unverified, "ja").empty(), ());
 }
+// The packs as the generator of Places writes them (tools/volt/places/voltplaces/sample.py, invented places in Lyon):
+// a change of the generator the phone could not read fails here.
+UNIT_TEST(VoltPlaces_SamplePacksOfTheGenerator)
+{
+  PlacesIndex::Instance().Clear();
+  NationalIndex::Instance().Clear();
+  SCOPE_GUARD(clean, []
+  {
+    PlacesIndex::Instance().Clear();
+    NationalIndex::Instance().Clear();
+  });
+  auto const path = [](char const * f)
+  { return GetPlatform().TestsDataPathForFile(std::string("test_data/volt/") + f); };
+  TEST(PlacesIndex::Instance().AddPack(path("places-6.1.sqlite")), ());
+  TEST(PlacesIndex::Instance().AddPack(path("places-osm-6.1.sqlite")), ());
+  TEST_EQUAL(PlacesIndex::Instance().GetRegions(), std::vector<std::string>{"FR-69"}, ());
+  TEST(NationalIndex::Instance().Add(path("places-index-6.1.sqlite")), ());
+
+  ms::LatLon const lyon(45.7640, 4.8357);
+  // A place by its name, with the hours of the OpenStreetMap layer.
+  auto const bakery = PlacesIndex::Instance().Search("boulangerie des exemples", lyon, 5);
+  TEST(!bakery.empty(), ());
+  TEST_EQUAL(bakery[0].m_place.m_name, "Boulangerie des Exemples", ());
+  TEST_EQUAL(bakery[0].m_openingHours, "Mo-Sa 07:00-19:00", ());
+  // A category in a commune.
+  auto const pharmacy = PlacesIndex::Instance().Search("pharmacie lyon", lyon, 5);
+  TEST(!pharmacy.empty(), ());
+  TEST_EQUAL(pharmacy[0].m_place.m_name, "Pharmacie de l'Essai", ());
+  // Folded as the phone folds the query.
+  auto const imbiss = PlacesIndex::Instance().Search("hauptstrasse", lyon, 5);
+  TEST(!imbiss.empty(), ());
+  TEST_EQUAL(imbiss[0].m_place.m_name, "Hauptstraße Imbiss", ());
+  // The communes of the index.
+  auto const communes = NationalIndex::Instance().CommunesStartingWith("villeur", 5);
+  TEST(!communes.empty(), ());
+  TEST_EQUAL(communes[0].m_name, "Villeurbanne", ());
+  auto const town = NationalIndex::Instance().ReadTown({"boulangerie", "villeurbanne"});
+  TEST(town && town->m_town == "villeurbanne", ());
+}
+
+UNIT_TEST(VoltPlaces_FoldsLettersWithoutDecomposition)
+{
+  TEST_EQUAL(FoldForSearch("Hauptstraße"), "hauptstrasse", ());
+  TEST_EQUAL(FoldForSearch("Søndergade"), "sondergade", ());
+  TEST_EQUAL(FoldForSearch("Łódź"), "lodz", ());
+  TEST_EQUAL(FoldForSearch("Đakovo"), "dakovo", ());
+  TEST_EQUAL(FoldForSearch("Kırşehir"), "kirsehir", ());
+}
+
 }  // namespace volt_places_tests

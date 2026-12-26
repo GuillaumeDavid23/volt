@@ -1,0 +1,12 @@
+# Subflow: an electric trip only starts with a known battery level (VoltTripPrep.canStart). Give the one proposed.
+appId: fr.hexoria.volt.debug
+---
+- runFlow:
+    when:
+      visible:
+        id: volt_trip_ask_level
+    commands:
+      - tapOn:
+          id: volt_trip_ask_level
+      - tapOn:
+          id: volt_battery_picker_ok

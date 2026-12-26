@@ -34,6 +34,8 @@ struct JunctionRoad
   bool m_isLink = false;
   /// Number of lanes of its first stretch (the last one for a road that joins). 0 when the map does not tell.
   uint8_t m_lanes = 0;
+  /// Number of the exit, for the road of the route only.
+  std::string m_exit;
   std::string m_ref;
   std::string m_destinationRef;
   std::string m_destination;
@@ -60,6 +62,7 @@ public:
   struct Edge
   {
     FeatureID m_feature;
+    uint32_t m_segment = 0;
     bool m_forward = true;
     Junction m_start;
     Junction m_end;
@@ -77,14 +80,17 @@ public:
   };
 
   virtual ~JunctionSource() = default;
+  /// Only for the inner junctions of the route: the graph of a route does not know the others.
   virtual std::vector<Edge> GetOutgoing(Junction const & junction) const = 0;
   virtual std::vector<Edge> GetIngoing(Junction const & junction) const = 0;
+  /// The edges after (|outgoing|) or before |edge|, for any road.
+  virtual std::vector<Edge> GetNext(Edge const & edge, bool outgoing) const = 0;
   virtual Road GetRoad(Edge const & edge) const = 0;
 };
 
 /// \param path is the points of the route.
 /// \param index is the point of |path| where the maneuver is.
 /// \returns the view, or nullptr when the maneuver is not a fork of a fast road with the route on one clear side.
-JunctionViewPtr BuildJunctionView(std::vector<JunctionSource::Junction> const & path, size_t index,
-                                  JunctionSource const & source);
+std::shared_ptr<JunctionView> BuildJunctionView(std::vector<JunctionSource::Junction> const & path, size_t index,
+                                                JunctionSource const & source);
 }  // namespace routing::volt

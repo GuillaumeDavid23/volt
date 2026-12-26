@@ -309,6 +309,15 @@ void DirectionsEngine::FillJunctionViews(IndexRoadGraph const & graph, RouteJunc
       return Convert(edges);
     }
 
+    std::vector<Edge> GetNext(Edge const & edge, bool outgoing) const override
+    {
+      IRoadGraph::EdgeListT edges;
+      m_graph.GetNextEdges(
+          routing::Edge::MakeReal(edge.m_feature, edge.m_forward, edge.m_segment, edge.m_start, edge.m_end), outgoing,
+          edges);
+      return Convert(edges);
+    }
+
     Road GetRoad(Edge const & edge) const override
     {
       LoadedPathSegment segment;
@@ -330,7 +339,7 @@ void DirectionsEngine::FillJunctionViews(IndexRoadGraph const & graph, RouteJunc
       std::vector<Edge> res;
       for (auto const & e : edges)
         if (!e.IsFake())
-          res.push_back({e.GetFeatureId(), e.IsForward(), e.GetStartJunction(), e.GetEndJunction()});
+          res.push_back({e.GetFeatureId(), e.GetSegId(), e.IsForward(), e.GetStartJunction(), e.GetEndJunction()});
       return res;
     }
 
@@ -339,9 +348,22 @@ void DirectionsEngine::FillJunctionViews(IndexRoadGraph const & graph, RouteJunc
   };
 
   Source const source(*this, graph);
-  for (size_t i = 0; i < routeSegments.size() && !cancellable.IsCancelled(); ++i)
-    if (IsGoStraightOrSlightTurn(routeSegments[i].GetTurn().m_turn) || IsHighwayExit(routeSegments[i].GetTurn().m_turn))
-      routeSegments[i].SetJunctionView(volt::BuildJunctionView(path, i + 1, source));
+  for (size_t i = 0; i + 1 < routeSegments.size() && !cancellable.IsCancelled(); ++i)
+  {
+    auto const turn = routeSegments[i].GetTurn().m_turn;
+    if (!IsGoStraightOrSlightTurn(turn) && !IsHighwayExit(turn))
+      continue;
+    auto view = volt::BuildJunctionView(path, i + 1, source);
+    if (!view)
+      continue;
+    // The same words as in the instruction.
+    auto const & name = routeSegments[i + 1].GetRoadNameInfo();
+    view->m_route.m_exit = name.m_junction_ref;
+    view->m_route.m_ref = name.m_ref;
+    view->m_route.m_destinationRef = name.m_destination_ref;
+    view->m_route.m_destination = name.m_destination;
+    routeSegments[i].SetJunctionView(std::move(view));
+  }
 }
 
 /*!

@@ -131,7 +131,7 @@ std::vector<m2::PointD> Follow(Edge const & edge, bool outgoing, JunctionSource 
   Edge current = edge;
   for (size_t n = 0; length < kSideRoadM && n < kMaxFollowedEdges; ++n)
   {
-    auto const next = outgoing ? source.GetOutgoing(farEnd(current)) : source.GetIngoing(farEnd(current));
+    auto const next = source.GetNext(current, outgoing);
     m2::PointD const direction = farEnd(current).GetPoint() - nearEnd(current).GetPoint();
     double best = kMaxFollowAngleDeg;
     std::optional<Edge> bestEdge;
@@ -181,7 +181,8 @@ std::string DebugPrint(ForkSide side)
   return side == ForkSide::Left ? "Left" : "Right";
 }
 
-JunctionViewPtr BuildJunctionView(std::vector<Junction> const & path, size_t index, JunctionSource const & source)
+std::shared_ptr<JunctionView> BuildJunctionView(std::vector<Junction> const & path, size_t index,
+                                                JunctionSource const & source)
 {
   if (index == 0 || index + 1 >= path.size() || IsSame(path[index - 1], path[index]) ||
       IsSame(path[index], path[index + 1]))

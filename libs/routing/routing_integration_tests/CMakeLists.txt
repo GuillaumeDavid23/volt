@@ -29,6 +29,7 @@ set(SRC
   street_names_test.cpp
   transit_route_test.cpp
   turn_test.cpp
+  volt_junction_scenarios.cpp
 )
 
 omim_add_test(${PROJECT_NAME} ${SRC} REQUIRE_SERVER)

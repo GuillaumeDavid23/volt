@@ -15,6 +15,7 @@ import java.awt.geom.Path2D
 import java.awt.geom.Rectangle2D
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
+import java.util.stream.IntStream
 import kotlin.math.floor
 
 /** Draws the junction view into an image, without a screen. */
@@ -56,7 +57,7 @@ class AwtCanvas(private val image: BufferedImage) : JunctionCanvas {
         val w = this.image.width
         val inverse = inverted(toScreen)
         val pixels = IntArray(w * (last - first))
-        for (y in first until last) {
+        IntStream.range(first, last).parallel().forEach { y ->
             for (x in 0 until w) {
                 val sx = x + 0.5
                 val sy = y + 0.5

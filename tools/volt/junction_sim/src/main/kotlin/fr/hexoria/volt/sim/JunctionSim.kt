@@ -10,6 +10,7 @@ import fr.hexoria.volt.ev.nav.junction.JunctionSceneBuilder
 import fr.hexoria.volt.ev.nav.junction.JunctionTheme
 import java.awt.image.BufferedImage
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.ImageIO
 
 /** Loads the scenarios of a file or of a folder. */
@@ -19,20 +20,39 @@ fun load(path: File): List<JunctionScenario> {
 }
 
 private var quality = JunctionQuality.HIGH
-private val arts = HashMap<Boolean, JunctionArt>()
+private val arts = ConcurrentHashMap<Pair<Boolean, JunctionQuality>, JunctionArt>()
 
-private fun artOf(night: Boolean) = arts.getOrPut(night) { JunctionArt(themeOf(night), quality) }
+private fun artOf(night: Boolean, level: JunctionQuality = quality) =
+    arts.computeIfAbsent(night to level) { JunctionArt(themeOf(night), level) }
 
 private fun themeOf(night: Boolean) = if (night) JunctionTheme.NIGHT else JunctionTheme.DAY
 
-class Frame(val width: Int, val height: Int, val night: Boolean, val distance: Float, val opening: Float, val phase: Float)
+class Frame(
+    val width: Int,
+    val height: Int,
+    val night: Boolean,
+    val distance: Float,
+    val opening: Float,
+    val phase: Float,
+    val level: JunctionQuality = quality,
+)
 
 fun render(painter: JunctionPainter, frame: Frame): BufferedImage {
     val image = BufferedImage(frame.width, frame.height, BufferedImage.TYPE_INT_RGB)
-    painter.draw(
-        AwtCanvas(image), frame.width.toFloat(), frame.height.toFloat(),
-        artOf(frame.night), frame.distance, frame.opening, frame.phase,
-    )
+    val art = artOf(frame.night, frame.level)
+    // It keeps its camera from one call to the next: one image at a time.
+    synchronized(painter) {
+        painter.draw(
+            AwtCanvas(image), frame.width.toFloat(), frame.height.toFloat(), art, frame.distance, frame.opening, frame.phase,
+        )
+    }
+    return image
+}
+
+/** The image that Android Auto shows. */
+fun renderStill(painter: JunctionPainter, w: Int, h: Int, night: Boolean, level: JunctionQuality): BufferedImage {
+    val image = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
+    synchronized(painter) { painter.still(AwtCanvas(image), w.toFloat(), h.toFloat(), artOf(night, level)) }
     return image
 }
 
@@ -116,6 +136,10 @@ fun main(args: Array<String>) {
         val made = millis(5) { JunctionArt(JunctionTheme.DAY, quality) }
         println("$quality  materials %.0f ms  %d KB".format(made, JunctionArt(JunctionTheme.DAY, quality).bytes / 1024))
         return wanted.forEach(::bench)
+    }
+    options["serve"]?.let { port ->
+        val folder = File(options["out"] ?: "/tmp/volt-junction-reference")
+        return Simulator(wanted, folder).start(port.toIntOrNull() ?: Simulator.PORT)
     }
     for (s in wanted) {
         val scene = JunctionSceneBuilder.build(s.data)

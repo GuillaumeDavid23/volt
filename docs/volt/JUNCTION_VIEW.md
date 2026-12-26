@@ -16,7 +16,7 @@ La vue ne montre que ce que la carte sait. En cas de doute, elle montre moins.
 
 Les voies sont écartées dès qu'un détail ne colle pas : nos voies du mauvais côté, un trou entre elles, une autre voie avec la même flèche (`LaneSplit`). La barre des voies habituelle reste alors affichée. Une voie sans flèche continue tout droit.
 
-Les panneaux ne portent que les numéros et les directions de la carte. Ils sont bleus seulement vers une autoroute : la carte ne donne pas la couleur du vrai panneau. Les arbres, les glissières et les bois à l'horizon sont un décor. Le pays est plat, car la carte ne donne pas le relief ici : aucune colline, aucun pont, aucun tunnel. Une route voisine qui repasse par-dessus ou par-dessous l'embranchement s'arrête à côté : la carte ne dit pas encore laquelle est au-dessus, et la dessiner à niveau montrerait un carrefour qui n'existe pas.
+Les panneaux ne portent que les numéros et les directions de la carte. Ils sont bleus seulement vers une autoroute : la carte ne donne pas la couleur du vrai panneau. Les arbres, les glissières et les bois à l'horizon sont un décor. Le pays est plat, car la carte ne donne pas le relief ici : aucune colline, aucun pont, aucun tunnel. Une bretelle voisine part le long du bord avant de rejoindre son vrai tracé. Une route voisine qui repasse par-dessus ou par-dessous l'embranchement s'arrête à côté : la carte ne dit pas encore laquelle est au-dessus, et la dessiner à niveau montrerait un carrefour qui n'existe pas.
 
 ## Chemin des données
 
@@ -48,6 +48,7 @@ De vrais embranchements sont gardés dans `android/libs/ev/src/test/resources/ju
 - Tests de la scène, quelques secondes : `cd android && ./gradlew :libs:ev:testDebugUnitTest --tests '*junction*'`
 - Écran complet du téléphone, sans émulateur : `VOLT_SCREENSHOTS_DIR=/tmp/captures ./gradlew :app:testGoogleDebugUnitTest --tests '*VoltJunctionScreenshots'`
 - Image envoyée à Android Auto : même commande avec `'*VoltJunctionCarScreenshots'`.
+- Page pour charger un embranchement, avancer, figer et comparer à une référence : `junction_sim --serve 8765`.
 - Images d'une situation, sans Android : `tools/volt/junction_sim` (voir son README).
 
 Nouveaux scénarios : `routing_integration_tests --filter=VoltJunctionScenarios`, avec `VOLT_JUNCTION_ROUTES` (un itinéraire par ligne : nom, départ, arrivée) et `VOLT_JUNCTION_OUT`.

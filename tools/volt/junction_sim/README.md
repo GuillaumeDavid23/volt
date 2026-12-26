@@ -14,4 +14,12 @@ $SIM --scenarios $SCENES --bench 1                                # temps et mé
 python3 ../compare_screens.py AVANT APRES --out DIFFERENCES       # deux versions
 ```
 
+## Page de conduite
+
+`$SIM --scenarios $SCENES --serve 8765`, puis ouvrir http://localhost:8765 (cet ordinateur seulement).
+
+- Choisir un embranchement, avancer au ralenti ou jusqu'à dix fois plus vite, figer (barre d'espace), aller à une distance précise.
+- Changer d'écran (téléphone, couché, image d'Android Auto), de thème et de qualité.
+- « Garder comme référence » enregistre 8 captures par embranchement (`--out`, par défaut `/tmp/volt-junction-reference`). Après un changement du code, relancer et « Comparer à la référence » : seules les captures qui ont changé s'affichent, avant et après.
+
 `--at` est la distance à l'embranchement en mètres (négative après), `--opening` le basculement de la carte (0 à 1), `--size` la taille en pixels.

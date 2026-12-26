@@ -63,7 +63,7 @@ object JunctionSceneBuilder {
         val main = listOf(ours, theirs, approach)
         val others = data.others.filter {
             it !== sibling && it.points.size >= 4
-        }.map { sideRoad(it, route, sizes, main) }
+        }.map { sideRoad(it, main) }
         val roads = listOf(approach, ours, theirs) + others
         return JunctionScene(
             approach = approach,
@@ -144,7 +144,7 @@ object JunctionSceneBuilder {
     }
 
     /** A road that leaves or joins somewhere else on the route: it starts from the edge of the road, not its middle. */
-    private fun sideRoad(road: JunctionRoad, route: Axis, sizes: Sizes, main: List<SceneRoad>): SceneRoad {
+    private fun sideRoad(road: JunctionRoad, main: List<SceneRoad>): SceneRoad {
         val lanes = if (road.lanes in 1..6) road.lanes else 0
         val half = (
             if (lanes > 0) {
@@ -156,18 +156,48 @@ object JunctionSceneBuilder {
             }
             ) * LANE / 2
         val line = Axis.of(road.points, 0, if (road.joins) BEYOND else 0f, if (road.joins) 0f else BEYOND)
-        val far = line.at(if (road.joins) line.start else line.end, Pose())
-        val near = route.at(route.nearest(far.x, far.z), Pose())
-        val right = (far.x - near.x) * near.tz - (far.z - near.z) * near.tx > 0f
-        val edge = max(0f, sizes.half - half) * if (right) 1f else -1f
-        val axis = line.shifted {
-            val p = line.at(it, Pose())
-            val d = route.distanceTo(p.x, p.z)
-            edge * (1f - d / max(1f, abs(edge))).coerceIn(0f, 1f)
-        }
+        val axis = alongside(line, road.joins, half, main)
         val reach = beforeCrossing(axis, half, road.joins, main)
         val from = if (road.joins) axis.end - reach else axis.start
         return SceneRoad(axis, half, from, if (road.joins) axis.end else axis.start + reach, 0.8f, 1.2f, 0)
+    }
+
+    /**
+     * The map draws a side road from the middle of the main one, often with a sharp corner. The real one runs along the
+     * edge first: from there it slides to its own line.
+     */
+    private fun alongside(line: Axis, joins: Boolean, half: Float, main: List<SceneRoad>): Axis {
+        val way = if (joins) -1f else 1f
+        val start = line.at(if (joins) line.end else line.start, Pose())
+        val (ours, _, approach) = main
+        val beside = if (approach.axis.nearest(start.x, start.z) < 0f) approach else ours
+        val route = beside.axis
+        val edge = max(0f, beside.half - half)
+        val node = route.nearest(start.x, start.z)
+        val length = line.end - line.start
+        val seen = line.at(if (joins) line.end - min(SLIDE, length) else line.start + min(SLIDE, length), Pose())
+        val near = route.at(route.nearest(seen.x, seen.z), Pose())
+        val side = if ((seen.x - near.x) * near.tz - (seen.z - near.z) * near.tx > 0f) edge else -edge
+        val points = ArrayList<Float>()
+        var s = -TAPER
+        while (s <= length) {
+            val own = line.at(if (joins) line.end - s else line.start + s, Pose())
+            val k = smooth(0f, SLIDE, s)
+            if (k < 1f) {
+                val main = route.at(node + way * s, Pose())
+                points += lerp(main.sideX(side), own.x, k)
+                points += lerp(main.sideZ(side), own.z, k)
+            } else {
+                points += own.x
+                points += own.z
+            }
+            s += 2 * Axis.STEP
+        }
+        if (joins) {
+            val back = points.chunked(2).reversed().flatten()
+            return Axis.of(back.toFloatArray(), 0)
+        }
+        return Axis.of(points.toFloatArray(), 0)
     }
 
     /**
@@ -297,6 +327,10 @@ object JunctionSceneBuilder {
     }
 
     private const val WEDGE = 3.5f
+
+    /** Meters of a side road beside the main one, then until its own line. */
+    private const val TAPER = 40f
+    private const val SLIDE = 60f
 
     /** A side road has left the fork, then is back beside it. */
     private const val AWAY = 12f

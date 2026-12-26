@@ -19,10 +19,10 @@ import java.util.Arrays;
 /// and junctions (IU-1). It never says where the car is.
 final class VoltCarJunction
 {
-  /// The largest size that the host shows. More pixels would not be seen, and would weigh on the exchange with the
-  /// host.
+  /// The largest size that the host shows, in dp.
   private static final int WIDTH = 500;
   private static final int HEIGHT = 312;
+  private static final float MAX_DENSITY = 2;
 
   private final CarContext mCarContext;
   private final Runnable mReady;
@@ -59,12 +59,14 @@ final class VoltCarJunction
     final JunctionScene scene = JunctionSceneBuilder.INSTANCE.build(VoltJunctions.convert(view, info.lanes));
     if (scene == null)
       return;
-    VoltJunctionArt.still(mCarContext, night, scene, WIDTH, HEIGHT, (Bitmap bitmap) -> {
-      if (shape != mShape || night != mNight)
-        return;
-      mImage = new CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build();
-      mReady.run();
-    });
+    final float density = Math.max(1, Math.min(MAX_DENSITY, mCarContext.getResources().getDisplayMetrics().density));
+    VoltJunctionArt.still(mCarContext, night, scene, Math.round(WIDTH * density), Math.round(HEIGHT * density),
+                          (Bitmap bitmap) -> {
+                            if (shape != mShape || night != mNight)
+                              return;
+                            mImage = new CarIcon.Builder(IconCompat.createWithBitmap(bitmap)).build();
+                            mReady.run();
+                          });
   }
 
   @Nullable

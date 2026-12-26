@@ -62,7 +62,10 @@ public final class VoltJunctionArt
     load(night, qualityFor(context), art -> WORKER.execute(() -> {
       final Bitmap image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
       new JunctionPainter(scene).still(new VoltJunctionCanvas().on(new Canvas(image)), width, height, art);
-      MAIN.post(() -> done.accept(image));
+      // It goes to the host with each update of the guidance: one that cannot change is not copied each time.
+      final Bitmap fixed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? image.asShared()
+                                                                          : image.copy(Bitmap.Config.ARGB_8888, false);
+      MAIN.post(() -> done.accept(fixed));
     }));
   }
 

@@ -128,6 +128,10 @@ UNIT_TEST(VoltPlaces_Scores)
   TEST_ALMOST_EQUAL_ABS(TokenScore({"keb"}, {"kebab"}), 0.9, 1e-9, ());
   TEST_GREATER(TokenScore({"kebap"}, {"kebab"}), 0.84, ());
   TEST_ALMOST_EQUAL_ABS(TokenScore({"pizza"}, {"kebab"}), 0.0, 1e-9, ());
+  // A typing error is not another word: "gare vienne" is no « Garage » of Vienne.
+  TEST_ALMOST_EQUAL_ABS(TokenScore({"gare"}, {"garage"}), 0.0, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(TokenScore({"gare", "vienne"}, {"garage", "vienne"}), 0.5, 1e-9, ());
+  TEST_GREATER(TokenScore({"garre"}, {"gare"}), 0.84, ());
   TEST(NamesMatch("le royal kebab", "royal kebab"), ());
   TEST(!NamesMatch("le royal kebab", "my kebab house"), ());
 }

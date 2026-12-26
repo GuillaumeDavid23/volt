@@ -337,6 +337,20 @@ public:
   /// and used by RoutingManager::CreateRouteAltMarks. Unset on the active route.
   std::optional<m2::PointD> const & GetDiffMidpoint() const { return m_diffMidpoint; }
   void SetDiffMidpoint(m2::PointD const & pt) { m_diffMidpoint = pt; }
+  /// VoltNav: where the route ends against the requested destination, which stays the last checkpoint.
+  struct VoltArrival
+  {
+    /// Beyond this, the end of the route is shown as moved even without a known cause.
+    static double constexpr kMovedM = 100.0;
+    /// Straight-line distance from the requested destination to the road point where the route ends.
+    double m_shiftM = 0.0;
+    /// A nearer road was left because it is closed right now by a conditional access (market, school hours).
+    bool m_closedNow = false;
+    bool IsMoved() const { return m_closedNow || m_shiftM > kMovedM; }
+  };
+  VoltArrival const & GetVoltArrival() const { return m_voltArrival; }
+  void SetVoltArrival(VoltArrival const & arrival) { m_voltArrival = arrival; }
+
   /// VoltNav: ids of the reported closures (volt_closures.hpp) this route was rebuilt to avoid, sorted.
   std::vector<std::string> const & GetVoltAvoidedClosures() const { return m_voltAvoidedClosures; }
   void SetVoltAvoidedClosures(std::vector<std::string> ids) { m_voltAvoidedClosures = std::move(ids); }
@@ -429,6 +443,7 @@ protected:
   // Pivot for the alternative-route ETA balloon — midpoint of the longest segment span.
   std::optional<m2::PointD> m_diffMidpoint;
   std::vector<std::string> m_voltAvoidedClosures;
+  VoltArrival m_voltArrival;
 };
 
 /// \brief A RouteBase that the user is actively following: adds the matched position on the polyline,

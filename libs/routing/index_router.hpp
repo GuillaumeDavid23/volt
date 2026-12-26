@@ -176,6 +176,8 @@ private:
     std::set<Segment> m_deadEnds[2];
     std::vector<Segment> m_startSegments;
     bool m_offMainRoads = false;
+    /// VoltNav: the finish of the last Snap() left a nearer road closed right now.
+    bool m_finishClosedNow = false;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
 
@@ -190,6 +192,7 @@ private:
     /// VoltNav: snap points to roads other than motorway/trunk carriageways when possible (a charging station
     /// in a service area must not be reached from the carriageway passing by).
     void SetOffMainRoads(bool offMainRoads) { m_offMainRoads = offMainRoads; }
+    bool FinishClosedNow() const { return m_finishClosedNow; }
 
   private:
     void FillDeadEndsCache(m2::PointD const & point);

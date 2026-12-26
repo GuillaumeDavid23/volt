@@ -6,6 +6,7 @@
 #include "indexer/feature.hpp"
 #include "indexer/feature_data.hpp"
 #include "indexer/feature_processor.hpp"
+#include "indexer/ftypes_matcher.hpp"
 
 #include "coding/elias_fano_select.hpp"
 #include "coding/files_container.hpp"
@@ -110,6 +111,25 @@ public:
       altitudes.push_back(a);
     }
 
+    // VoltNav: the terrain model gives a viaduct the valley floor and a tunnel the mountain top. Their decks and
+    // tubes run straight between the two ends, so the inner points follow the ends instead.
+    if (pointsCount > 2 && m_bridgeOrTunnel(f))
+    {
+      std::vector<double> along(pointsCount, 0.0);
+      for (size_t i = 1; i < pointsCount; ++i)
+        along[i] = along[i - 1] + mercator::DistanceOnEarth(f.GetPoint(i - 1), f.GetPoint(i));
+      double const length = along.back();
+      if (length > 0)
+      {
+        double const first = altitudes.front();
+        double const last = altitudes.back();
+        for (size_t i = 1; i + 1 < pointsCount; ++i)
+          altitudes[i] = static_cast<geometry::Altitude>(std::lround(first + (last - first) * along[i] / length));
+        minFeatureAltitude = std::min(altitudes.front(), altitudes.back());
+        ++m_bridgesAndTunnels;
+      }
+    }
+
     hasAltitude = true;
     m_featureAltitudes.emplace_back(id, Altitudes(std::move(altitudes)));
 
@@ -120,6 +140,7 @@ public:
   }
 
   bool HasAltitudeInfo() const { return !m_featureAltitudes.empty(); }
+  size_t GetBridgesAndTunnels() const { return m_bridgesAndTunnels; }
 
   bool IsFeatureAltitudesSorted()
   {
@@ -132,6 +153,8 @@ private:
   TFeatureAltitudes m_featureAltitudes;
   succinct::bit_vector_builder m_altitudeAvailabilityBuilder;
   geometry::Altitude m_minAltitude;
+  size_t m_bridgesAndTunnels = 0;
+  ftypes::IsBridgeOrTunnelChecker const m_bridgeOrTunnel;
 };
 }  // namespace
 
@@ -144,6 +167,7 @@ void BuildRoadAltitudes(std::string const & mwmPath, AltitudeGetter & altitudeGe
     // Preparing altitude information.
     Processor processor(altitudeGetter);
     feature::ForEachFeature(mwmPath, processor);
+    LOG(LINFO, ("Bridges and tunnels with interpolated altitudes:", processor.GetBridgesAndTunnels()));
 
     if (!processor.HasAltitudeInfo())
     {

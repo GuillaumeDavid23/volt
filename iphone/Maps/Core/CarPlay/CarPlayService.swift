@@ -1,5 +1,7 @@
 import CarPlay
+import Combine
 import Contacts
+import VoltEvCore
 
 private enum RoutingOwner {
   case device
@@ -22,6 +24,10 @@ final class CarPlayService: NSObject {
     static let panStep: CGFloat = 0.1
     /// Fraction of the viewport the map is moved by once, when a pan button is released.
     static let panEndedStep: CGFloat = 0.25
+    /// Without a position for that long, the figures on screen are old ones: same delay as on Android Auto.
+    static let positionTimeout: TimeInterval = 30
+    /// CarPlay shows up to twelve trip previews.
+    static let maxTripPreviews = 12
   }
 
   @objc static let shared = CarPlayService()
@@ -54,19 +60,21 @@ final class CarPlayService: NSObject {
   private weak var visibleCarPlayTemplate: CPTemplate?
   private var currentViewPortState: CPViewPortState = .default
   private var speedState = CarPlaySpeedState()
+  private var isPositionLost = false
+  private var positionTimer: Timer?
+  /// A destination chosen without a position, opened when the position comes.
+  private var destinationWaitingForPosition: (alert: CPAlertTemplate, open: (MWMRoutePoint) -> Void)?
+  /// An alert over a trip preview covers it, it does not close it.
+  private var isAlertOverPreview = false
+  private var calculatingAlert: CPAlertTemplate?
+  private var isNoMapAlertClosed = false
+  /// Keeps the energy beside the preview of a route up to date.
+  private var previewEnergy: AnyCancellable?
+  /// What is said over the map during the guidance.
+  private var news = CarPlayNews()
 
   private var currentPositionMode: MWMMyPositionMode {
     MapViewController.shared()?.currentPositionMode ?? .pendingPosition
-  }
-
-  var isSpeedCamActivated: Bool {
-    set {
-      router?.updateSpeedCameraMode(newValue ? .always : .never)
-    }
-    get {
-      let mode: SpeedCameraManagerMode = router?.speedCameraMode ?? .never
-      return mode == .always ? true : false
-    }
   }
 
   var isKeyboardLimited: Bool {
@@ -106,6 +114,8 @@ final class CarPlayService: NSObject {
   private var searchText = ""
 
   func setup(window: CPWindow, interfaceController: CPInterfaceController) {
+    // VoltNav: the car needs the position at once, the first run of the phone would ask for it later.
+    LocationManager.asksLater = false
     let isNewSession = self.window !== window || self.interfaceController !== interfaceController
     let replacesConnectedSession = isNewSession && self.interfaceController != nil
 
@@ -368,7 +378,6 @@ final class CarPlayService: NSObject {
       hideSpeedState()
       router.setRoutingPresentationActive(false)
       router.removeListener(self)
-      router.setupInitialSpeedCameraMode()
       MWMRouter.subscribeToEvents()
       router.cancelNavigationSession()
       needsCarPlayRoutingRestore = false
@@ -389,7 +398,6 @@ final class CarPlayService: NSObject {
       }
       router.addListener(self)
       router.setRoutingPresentationActive(true)
-      router.setupCarPlaySpeedCameraMode()
       MWMRouter.unsubscribeFromEvents()
       MWMRouter.hideNavigationMapControls()
       needsCarPlayRoutingRestore = routingOwner == .device
@@ -445,6 +453,7 @@ final class CarPlayService: NSObject {
       mapTemplate.updateEstimates(routeInfo.tripTravelEstimates, for: trip)
       updateSpeedState(routeInfo: routeInfo, isVisible: true)
       updateVisibleViewPortState(.navigation)
+      if isPositionLost { signalPositionLost() }
       return
     }
 
@@ -486,6 +495,9 @@ final class CarPlayService: NSObject {
     isCarPlayRouterSubscribed = true
     self.router = router
     MWMTextToSpeech.add(self)
+    isPositionLost = LocationManager.lastLocation() == nil
+    LocationManager.add(observer: self)
+    schedulePositionTimeout()
     return router
   }
 
@@ -591,6 +603,10 @@ final class CarPlayService: NSObject {
     sessionConfiguration = nil
     searchService = nil
     phoneModeAlert = nil
+    destinationWaitingForPosition = nil
+    calculatingAlert = nil
+    isAlertOverPreview = false
+    isNoMapAlertClosed = false
     isTemplateOperationInProgress = false
     visibleCarPlayTemplate = nil
     if activeCarPlayDisplay == .mainCarPlay {
@@ -621,6 +637,9 @@ final class CarPlayService: NSObject {
     }
     router.cancelNavigationSession()
     MWMTextToSpeech.remove(self)
+    LocationManager.remove(observer: self)
+    positionTimer?.invalidate()
+    positionTimer = nil
     self.router = nil
     routingOwner = .device
     needsCarPlayRoutingRestore = false
@@ -761,6 +780,7 @@ final class CarPlayService: NSObject {
         restoreCarPlayTemplateUI()
         updatePhoneModeAlert()
         router?.startNavigationSession(forTrip: trip, template: mapTemplate, isRestoring: true)
+        if isPositionLost { signalPositionLost() }
       } else if error == nil {
         LOG(.warning, "CarPlay failed to install the navigation root template")
       }
@@ -809,6 +829,22 @@ final class CarPlayService: NSObject {
       guard success else { return }
       present()
     }
+  }
+
+  /// As on the phone and in Android Auto, a touch on Stop asks first: in a car it is easily a wrong one.
+  func askToStopNavigation() {
+    guard let trip = router?.currentTrip else { return }
+    let continueAction = CPAlertAction(title: VoltString("volt_aa_stop_continue"), style: .cancel) { [unowned self] _ in
+      interfaceController?.dismissTemplate(animated: true, completion: templateCompletion)
+    }
+    let stopAction = CPAlertAction(title: VoltString("volt_aa_stop_end"), style: .destructive) { [unowned self] _ in
+      interfaceController?.dismissTemplate(animated: true, completion: templateCompletion)
+      // The trip can have ended, or been replaced from the phone, while the question was on screen.
+      guard router?.currentTrip === trip else { return }
+      cancelCurrentTrip()
+    }
+    presentAlert(CPAlertTemplate(titleVariants: [VoltString("volt_aa_stop_title")],
+                                 actions: [continueAction, stopAction]), animated: true)
   }
 
   func cancelCurrentTrip() {
@@ -869,8 +905,10 @@ final class CarPlayService: NSObject {
       speedLimitMps: speedState.cameraSpeedLimitMps
     )
 
-    let showOnMainCarPlay = speedState.isVisible && mapState.attachedDisplay == .mainCarPlay
-    let showOnDashboard = speedState.isVisible && mapState.attachedDisplay == .dashboardCarPlay
+    // The last speed measured is not the speed of the car any more.
+    let isVisible = speedState.isVisible && !isPositionLost
+    let showOnMainCarPlay = isVisible && mapState.attachedDisplay == .mainCarPlay
+    let showOnDashboard = isVisible && mapState.attachedDisplay == .dashboardCarPlay
     if showOnMainCarPlay {
       carplayVC?.showSpeedControl()
     } else {
@@ -929,22 +967,32 @@ final class CarPlayService: NSObject {
   }
 
   func updateRouteAfterChangingSettings() {
+    if router?.currentTrip == nil {
+      // The route shown does not follow the new options: it cannot be started any more.
+      router?.previewTrip?.routeChoices.first?.userInfo = nil
+    }
     router?.rebuildRoute()
   }
 
   @objc func showNoMapAlert() {
-    guard let mapTemplate = interfaceController?.topTemplate as? CPMapTemplate,
+    guard !isNoMapAlertClosed, let mapTemplate = interfaceController?.topTemplate as? CPMapTemplate,
           let info = mapTemplate.userInfo as? MapInfo,
           info.type == CPConstants.TemplateType.main
     else {
       return
     }
-    let alert = CPAlertTemplate(titleVariants: [L("download_map_carplay")], actions: [])
+    // Without a button, the alert would hold the car screen until a map is downloaded.
+    let okAction = CPAlertAction(title: L("ok"), style: .cancel) { [unowned self] _ in
+      isNoMapAlertClosed = true
+      interfaceController?.dismissTemplate(animated: true, completion: templateCompletion)
+    }
+    let alert = CPAlertTemplate(titleVariants: [VoltString("volt_carplay_no_map")], actions: [okAction])
     alert.userInfo = [CPConstants.TemplateKey.alert: CPConstants.TemplateType.downloadMap]
     presentAlert(alert, animated: true)
   }
 
   @objc func hideNoMapAlert() {
+    isNoMapAlertClosed = false
     if let presentedTemplate = interfaceController?.presentedTemplate,
        let info = presentedTemplate.userInfo as? [String: String],
        let alertType = info[CPConstants.TemplateKey.alert],
@@ -999,6 +1047,8 @@ extension CarPlayService: CPInterfaceControllerDelegate {
     }
 
     if info.type == CPConstants.TemplateType.preview, let trips = info.trips {
+      // Once only: coming back from an alert must not start the calculation again.
+      aTemplate.userInfo = MapInfo(type: CPConstants.TemplateType.preview)
       showPreview(mapTemplate: mapTemplate, trips: trips)
     }
   }
@@ -1008,6 +1058,7 @@ extension CarPlayService: CPInterfaceControllerDelegate {
       return
     }
     if info.type == CPConstants.TemplateType.preview {
+      guard !isAlertOverPreview else { return }
       // A phone-owned replacement must survive teardown of an older car preview.
       guard !mapState.isPhoneSelected, !MWMRouter.hasTrackNavigationSession() else { return }
       router?.completeRouteAndRemovePoints()
@@ -1085,11 +1136,19 @@ extension CarPlayService: CPMapTemplateDelegate {
 
   func mapTemplate(_ mapTemplate: CPMapTemplate, startedTrip trip: CPTrip, using routeChoice: CPRouteChoice) {
     guard isCarPlayRoutingActive, router?.previewTrip === trip else { return }
-    guard let info = routeChoice.userInfo as? RouteInfo else {
+    let plan = VoltVehicles.shared.charging.plan
+    if plan.state == .asksLevel {
+      // The charges cannot be planned without it.
+      showLevels(over: mapTemplate)
+      return
+    }
+    guard let info = routeChoice.userInfo as? RouteInfo, plan.canStart else {
       if let info = routeChoice.userInfo as? [String: Any],
          let code = info[CPConstants.Trip.errorCode] as? RouterResultCode,
          let countries = info[CPConstants.Trip.missedCountries] as? [String] {
-        showErrorAlert(code: code, countries: countries)
+        showErrorAlert(trip: trip, code: code, countries: countries)
+      } else {
+        showCalculatingAlert()
       }
       return
     }
@@ -1103,6 +1162,7 @@ extension CarPlayService: CPMapTemplateDelegate {
       return
     }
 
+    news = CarPlayNews()
     MapTemplateBuilder.configureNavigationUI(rootMapTemplate, positionMode: currentPositionMode)
 
     if interfaceController.templates.count > 1 {
@@ -1114,6 +1174,11 @@ extension CarPlayService: CPMapTemplateDelegate {
 
     updateSpeedState(routeInfo: info, isVisible: true)
     updateVisibleViewPortState(.navigation)
+  }
+
+  /// The car started its own guidance: Apple requires the app to stop at once (CarPlay Developer Guide, navigation).
+  func mapTemplateDidCancelNavigation(_: CPMapTemplate) {
+    cancelCurrentTrip()
   }
 
   func mapTemplate(_: CPMapTemplate, displayStyleFor maneuver: CPManeuver) -> CPManeuverDisplayStyle {
@@ -1199,6 +1264,8 @@ extension CarPlayService: CPSearchTemplateDelegate {
 
 extension CarPlayService: CarPlayRouterListener {
   func didCreateRoute(routeInfo: RouteInfo, trip: CPTrip) {
+    // With charges to plan, other routes follow this one.
+    if VoltVehicles.shared.charging.plan.canStart { hideCalculatingAlert() }
     guard let currentTemplate = interfaceController?.topTemplate as? CPMapTemplate,
           let info = currentTemplate.userInfo as? MapInfo,
           info.type == CPConstants.TemplateType.preview
@@ -1218,12 +1285,17 @@ extension CarPlayService: CarPlayRouterListener {
     router.updateEstimates(routeInfo)
     template.updateEstimates(routeInfo.tripTravelEstimates, for: trip)
     trip.routeChoices.first?.userInfo = routeInfo
+    if let alert = news.next(.shared) { template.present(navigationAlert: alert, animated: true) }
   }
 
   func didFailureBuildRoute(forTrip trip: CPTrip, code: RouterResultCode, countries: [String]) {
-    guard let template = interfaceController?.topTemplate as? CPMapTemplate else { return }
+    // A newer calculation has replaced this one and will give its own answer.
+    guard code != .cancelled else { return }
     trip.routeChoices.first?.userInfo = [CPConstants.Trip.errorCode: code, CPConstants.Trip.missedCountries: countries]
-    applyUndefinedEstimates(template: template, trip: trip)
+    if let template = interfaceController?.topTemplate as? CPMapTemplate {
+      applyUndefinedEstimates(template: template, trip: trip)
+    }
+    showErrorAlert(trip: trip, code: code, countries: countries)
   }
 
   func routeDidFinish(_ trip: CPTrip) {
@@ -1244,7 +1316,98 @@ extension CarPlayService: LocationModeListener {
       return
     }
     MapTemplateBuilder.setupMapButtons(rootMapTemplate, positionMode: mode)
-    MapTemplateBuilder.setupLeadingNavigationBarButtons(rootMapTemplate, positionMode: mode, isOnRoute: isOnRoute)
+    MapTemplateBuilder.setupLeadingNavigationBarButtons(rootMapTemplate, isOnRoute: isOnRoute)
+  }
+}
+
+// MARK: - Position known or lost
+
+extension CarPlayService: MWMLocationObserver {
+  func onLocationUpdate(_ location: CLLocation) {
+    // A new observer first receives the last position, which can be an old one.
+    guard -location.timestamp.timeIntervalSinceNow < Constants.positionTimeout else { return }
+    schedulePositionTimeout()
+    setPositionLost(false)
+    openDestinationWaitingForPosition()
+  }
+
+  func onLocationError(_ status: MWMLocationStatus) {
+    // The status is also repeated when nothing is wrong.
+    guard status != .noError else { return }
+    setPositionLost(true)
+  }
+
+  private func schedulePositionTimeout() {
+    positionTimer?.invalidate()
+    positionTimer = Timer.scheduledTimer(withTimeInterval: Constants.positionTimeout, repeats: false) { [weak self] _ in
+      self?.setPositionLost(true)
+    }
+  }
+
+  private func setPositionLost(_ isLost: Bool) {
+    guard isPositionLost != isLost else { return }
+    if !isLost, #available(iOS 17.4, *), let router, router.currentTrip != nil, !router.resumeAfterPositionLost() {
+      return
+    }
+    isPositionLost = isLost
+    renderSpeedState()
+    if isLost, router?.currentTrip != nil {
+      signalPositionLost()
+    }
+  }
+
+  private func signalPositionLost() {
+    if #available(iOS 17.4, *) {
+      router?.pauseForPositionLost()
+      return
+    }
+    // A paused session cannot be resumed before iOS 17.4: a passing message says it.
+    let okAction = CPAlertAction(title: L("ok"), style: .cancel) { _ in }
+    let alert = CPNavigationAlert(titleVariants: [VoltString("volt_car_position_lost")],
+                                  subtitleVariants: [],
+                                  image: nil,
+                                  primaryAction: okAction,
+                                  secondaryAction: nil,
+                                  duration: 10)
+    rootMapTemplate?.present(navigationAlert: alert, animated: true)
+  }
+
+  /// Gives the position as the start of a route, at once or as soon as there is one.
+  private func withStartPoint(_ open: @escaping (MWMRoutePoint) -> Void) {
+    if let startPoint = MWMRoutePoint(lastLocationAndType: .start, intermediateIndex: 0) {
+      open(startPoint)
+      return
+    }
+    let cancelAction = CPAlertAction(title: L("cancel"), style: .cancel) { [unowned self] _ in
+      destinationWaitingForPosition = nil
+      isAlertOverPreview = false
+      interfaceController?.dismissTemplate(animated: true, completion: templateCompletion)
+    }
+    let alert = CPAlertTemplate(titleVariants: [VoltString("volt_carplay_waiting_position"),
+                                                VoltString("volt_car_position_waiting")],
+                                actions: [cancelAction])
+    destinationWaitingForPosition = (alert, open)
+    isAlertOverPreview = true
+    presentAlert(alert, animated: true)
+  }
+
+  private func openDestinationWaitingForPosition() {
+    guard let waiting = destinationWaitingForPosition,
+          let interfaceController,
+          let presented = interfaceController.presentedTemplate,
+          let startPoint = MWMRoutePoint(lastLocationAndType: .start, intermediateIndex: 0)
+    else {
+      return
+    }
+    destinationWaitingForPosition = nil
+    isAlertOverPreview = false
+    // Another alert has taken the place of this one, such as the map shown on the phone.
+    guard presented === waiting.alert else { return }
+    interfaceController.dismissTemplate(animated: false) { [weak self] success, error in
+      self?.templateCompletion(success, error)
+      guard let self, success, isCarPlayRoutingActive else { return }
+      waiting.open(startPoint)
+    }
   }
 }
 
@@ -1261,9 +1424,7 @@ extension CarPlayService: MWMTextToSpeechObserver {
 
   func onTTSStatusUpdated() {
     guard let rootMapTemplate, !rootMapTemplate.isPanningInterfaceVisible else { return }
-    MapTemplateBuilder.setupLeadingNavigationBarButtons(rootMapTemplate,
-                                                        positionMode: currentPositionMode,
-                                                        isOnRoute: isOnRoute)
+    MapTemplateBuilder.setupLeadingNavigationBarButtons(rootMapTemplate, isOnRoute: isOnRoute)
   }
 }
 
@@ -1279,15 +1440,14 @@ extension CarPlayService {
       // The item comes from a list that a newer search has already replaced.
       results = [selected]
     }
-    if let router = router,
-       let startPoint = MWMRoutePoint(lastLocationAndType: .start,
-                                      intermediateIndex: 0) {
+    withStartPoint { [weak self] startPoint in
+      guard let self, let router else { return }
       let endPoints = results.map { MWMRoutePoint(cgPoint: $0.mercatorPoint,
                                                   title: $0.title,
                                                   subtitle: $0.address,
                                                   type: .finish,
                                                   intermediateIndex: 0) }
-      let trips = endPoints.map { router.createTrip(startPoint: startPoint, endPoint: $0) }
+      let trips = endPoints.prefix(Constants.maxTripPreviews).map { router.createTrip(startPoint: startPoint, endPoint: $0) }
       if router.currentTrip == nil {
         preparePreview(trips: trips)
       } else {
@@ -1297,14 +1457,41 @@ extension CarPlayService {
   }
 
   func preparePreview(forBookmark bookmark: MWMCarPlayBookmarkObject) {
-    if let router = router,
-       let startPoint = MWMRoutePoint(lastLocationAndType: .start,
-                                      intermediateIndex: 0) {
-      let endPoint = MWMRoutePoint(cgPoint: bookmark.mercatorPoint,
-                                   title: bookmark.prefferedName,
-                                   subtitle: bookmark.address,
-                                   type: .finish,
-                                   intermediateIndex: 0)
+    preparePreview(to: MWMRoutePoint(cgPoint: bookmark.mercatorPoint,
+                                     title: bookmark.prefferedName,
+                                     subtitle: bookmark.address,
+                                     type: .finish,
+                                     intermediateIndex: 0))
+  }
+
+  /// Home or Work.
+  func preparePreview(forPlace place: PhonePlace) {
+    let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+    preparePreview(to: RoutingManager.voltDestination(at: coordinate, title: place.name))
+  }
+
+  func showRoadEvents() {
+    pushTemplate(CarPlayNews.eventsTemplate(VoltVehicles.shared.traffic.ahead), animated: true)
+  }
+
+  /// The nearest chargers or fuel stations. The search of the map takes their place when nothing good can be said.
+  func showNearest(_ kind: PhoneNearestKind) {
+    VoltVehicles.shared.nearest.look(kind) { [weak self] answer in
+      guard let self, interfaceController != nil else { return }
+      guard case .stops(let stops, let staleMinutes) = answer, !stops.isEmpty else {
+        return pushSearchResults(for: kind == .charger ? VoltString("volt_category_charging") : L("category_fuel"))
+      }
+      let list = CarPlayPlaces.nearestTemplate(stops, kind: kind, staleMinutes: staleMinutes) { [weak self] stop in
+        let coordinate = CLLocationCoordinate2D(latitude: stop.latitude, longitude: stop.longitude)
+        self?.preparePreview(to: RoutingManager.voltDestination(at: coordinate, title: VoltTexts.name(stop)))
+      }
+      pushTemplate(list, animated: true)
+    }
+  }
+
+  private func preparePreview(to endPoint: MWMRoutePoint) {
+    withStartPoint { [weak self] startPoint in
+      guard let self, let router else { return }
       let trip = router.createTrip(startPoint: startPoint, endPoint: endPoint)
       if router.currentTrip == nil {
         preparePreview(trips: [trip])
@@ -1335,6 +1522,7 @@ extension CarPlayService {
   }
 
   private func pushTripPreview(_ mapTemplate: CPMapTemplate, on interfaceController: CPInterfaceController) {
+    isAlertOverPreview = false
     interfaceController.pushTemplate(mapTemplate, animated: false, completion: templateCompletion)
   }
 
@@ -1343,6 +1531,57 @@ extension CarPlayService {
                                                         additionalRoutesButtonTitle: nil,
                                                         overviewButtonTitle: nil)
     mapTemplate.showTripPreviews(trips, textConfiguration: tripTextConfig)
+    let garage = VoltVehicles.shared
+    // All are published before they change.
+    previewEnergy = garage.$trip.combineLatest(garage.charging.$plan, garage.routes.$shown).receive(on: DispatchQueue.main)
+      .sink { [weak self, weak mapTemplate] trip, plan, routes in
+        guard let self, let mapTemplate else { return }
+        showEnergy(trip, plan, routes, on: mapTemplate)
+      }
+  }
+
+  private func showEnergy(_ trip: PhoneTrip?, _ plan: PhonePlan, _ routes: VoltRoutes.Shown, on preview: CPMapTemplate) {
+    let energy = CarPlayEnergy.button(trip: trip, plan: plan, vehicle: VoltVehicles.shared.activeVehicle) { [weak self, weak preview] in
+      guard let self, let preview else { return }
+      plan.state == .ready && !plan.stops.isEmpty ? showCharges(plan, over: preview) : showLevels(over: preview)
+    }
+    let choice = CarPlayRoutes.button(routes) { [weak self, weak preview] in
+      guard let self, let preview else { return }
+      showRoutes(over: preview)
+    }
+    preview.leadingNavigationBarButtons = [energy, choice].compactMap { $0 }
+    guard plan.state == .ready, let trip = router?.previewTrip, let info = trip.routeChoices.first?.userInfo as? RouteInfo
+    else { return }
+    hideCalculatingAlert()
+    // The time at the chargers has just been planned.
+    preview.updateEstimates(info.tripTravelEstimates, for: trip)
+  }
+
+  private func showRoutes(over preview: CPMapTemplate) {
+    preview.userInfo = MapInfo(type: CPConstants.TemplateType.previewSettings)
+    let routes = VoltVehicles.shared.routes
+    pushTemplate(CarPlayRoutes.template(routes.shown) { [weak self] route in
+      if !route.isShown { routes.choose(route) }
+      self?.popTemplate(animated: true)
+    }, animated: true)
+  }
+
+  private func showCharges(_ plan: PhonePlan, over preview: CPMapTemplate) {
+    preview.userInfo = MapInfo(type: CPConstants.TemplateType.previewSettings)
+    pushTemplate(CarPlayEnergy.chargesTemplate(plan) { [weak self, weak preview] in
+      guard let self, let preview else { return }
+      popTemplate(animated: false)
+      showLevels(over: preview)
+    }, animated: true)
+  }
+
+  private func showLevels(over preview: CPMapTemplate) {
+    guard let vehicle = VoltVehicles.shared.activeVehicle else { return }
+    // As the settings: the preview is covered, not closed.
+    preview.userInfo = MapInfo(type: CPConstants.TemplateType.previewSettings)
+    pushTemplate(CarPlayEnergy.levelTemplate(garage: .shared, vehicle: vehicle) { [weak self] in
+      self?.popTemplate(animated: true)
+    }, animated: true)
   }
 
   func handleListItemSelection(_ selectableItem: CPSelectableListItem, completionHandler: @escaping () -> Void) {
@@ -1418,7 +1657,46 @@ extension CarPlayService {
     presentAlert(alert, animated: true)
   }
 
-  func showErrorAlert(code: RouterResultCode, countries _: [String]) {
+  /// Start was touched before the route is ready.
+  func showCalculatingAlert() {
+    let okAction = CPAlertAction(title: L("ok"), style: .cancel) { [unowned self] _ in
+      hideCalculatingAlert()
+    }
+    let alert = CPAlertTemplate(titleVariants: [CarPlayEnergy.waiting(VoltVehicles.shared.charging.plan)], actions: [okAction])
+    calculatingAlert = alert
+    isAlertOverPreview = true
+    presentAlert(alert, animated: true)
+  }
+
+  private func hideCalculatingAlert() {
+    guard let calculatingAlert else { return }
+    self.calculatingAlert = nil
+    isAlertOverPreview = false
+    guard interfaceController?.presentedTemplate === calculatingAlert else { return }
+    interfaceController?.dismissTemplate(animated: true, completion: templateCompletion)
+  }
+
+  /// Calculates the route of a failed preview again, from the current position.
+  private func retryRoute(trip: CPTrip) {
+    guard isCarPlayRoutingActive, router?.previewTrip === trip else { return }
+    withStartPoint { [weak self] startPoint in
+      guard let self, isCarPlayRoutingActive, router?.previewTrip === trip else { return }
+      var points = trip.userInfo as? [String: MWMRoutePoint]
+      points?[CPConstants.Trip.start] = startPoint
+      trip.userInfo = points
+      trip.routeChoices.first?.userInfo = nil
+      router?.updateStartPointAndRebuild(trip: trip)
+    }
+  }
+
+  /// The names of the missing maps, when they are few enough to be read at a glance.
+  private func mapNames(_ countries: [String]) -> String {
+    guard (1 ... 3).contains(countries.count) else { return "" }
+    return " (" + countries.map { Storage.shared().attributes(forCountry: $0).nodeName }.joined(separator: ", ") + ")"
+  }
+
+  /// Apple forbids to ask the driver to take the iPhone: these messages only say what is wrong.
+  func showErrorAlert(trip: CPTrip, code: RouterResultCode, countries: [String]) {
     var titleVariants = [String]()
     switch code {
     case .noCurrentPosition:
@@ -1433,10 +1711,11 @@ extension CarPlayService {
     case .fileTooOld,
          .needMoreMaps,
          .pointsInDifferentMWM:
-      titleVariants = ["\(L("dialog_routing_download_files_carplay"))"]
+      let title = VoltString("volt_carplay_route_no_map")
+      titleVariants = [title + mapNames(countries), title]
     case .internalError,
          .intermediatePointNotFound:
-      titleVariants = ["\(L("dialog_routing_system_error_carplay"))"]
+      titleVariants = [VoltString("volt_carplay_route_error")]
     case .noError,
          .cancelled,
          .hasWarnings,
@@ -1445,26 +1724,45 @@ extension CarPlayService {
       return
     }
 
-    let okAction = CPAlertAction(title: L("ok"), style: .cancel, handler: { [unowned self] _ in
+    calculatingAlert = nil
+    let isGuiding = router?.currentTrip === trip
+    // A failed calculation has stopped the guidance: the driver tries again or ends it.
+    let closeAction = CPAlertAction(title: isGuiding ? VoltString("volt_aa_stop_end") : L("ok"),
+                                    style: .cancel) { [unowned self] _ in
+      isAlertOverPreview = false
       interfaceController?.dismissTemplate(animated: true, completion: templateCompletion)
-    })
-    let alert = CPAlertTemplate(titleVariants: titleVariants, actions: [okAction])
+      if isGuiding, router?.currentTrip === trip {
+        cancelCurrentTrip()
+      }
+    }
+    let retryAction = CPAlertAction(title: VoltString("volt_offline_retry"), style: .default) { [unowned self] _ in
+      isAlertOverPreview = false
+      interfaceController?.dismissTemplate(animated: true) { [weak self] success, error in
+        self?.templateCompletion(success, error)
+        self?.retryRoute(trip: trip)
+      }
+    }
+    let alert = CPAlertTemplate(titleVariants: titleVariants, actions: [closeAction, retryAction])
+    isAlertOverPreview = true
     presentAlert(alert, animated: true)
   }
 
   func showRecoverRouteAlert(trip: CPTrip, isTypeCorrect: Bool) {
     let yesAction = CPAlertAction(title: L("ok"), style: .default, handler: { [unowned self] _ in
       guard isCarPlayRoutingActive, router?.previewTrip === trip else { return }
-      var info = trip.userInfo as? [String: MWMRoutePoint]
-
-      if let startPoint = MWMRoutePoint(lastLocationAndType: .start,
-                                        intermediateIndex: 0) {
-        info?[CPConstants.Trip.start] = startPoint
+      interfaceController?.dismissTemplate(animated: true) { [weak self] success, error in
+        self?.templateCompletion(success, error)
+        // Never from the old start: without a position, the driver waits for it.
+        self?.withStartPoint { [weak self] startPoint in
+          guard let self, isCarPlayRoutingActive, router?.previewTrip === trip else { return }
+          var points = trip.userInfo as? [String: MWMRoutePoint]
+          points?[CPConstants.Trip.start] = startPoint
+          trip.userInfo = points
+          trip.routeChoices.first?.userInfo = nil
+          router?.updateStartPointAndRebuild(trip: trip)
+          preparePreview(trips: [trip])
+        }
       }
-      trip.userInfo = info
-      preparedToPreviewTrips = [trip]
-      router?.updateStartPointAndRebuild(trip: trip)
-      interfaceController?.dismissTemplate(animated: true, completion: templateCompletion)
     })
     let noAction = CPAlertAction(title: L("cancel"), style: .cancel, handler: { [unowned self] _ in
       guard isCarPlayRoutingActive, router?.previewTrip === trip else { return }

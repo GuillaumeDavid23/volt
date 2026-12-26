@@ -47,6 +47,9 @@ iphone/**/*.mode1v3
 iphone/**/*.mode2v3
 iphone/**/*.perspectivev3
 
+# Built by tools/volt/ios_core.sh
+iphone/VoltEvCore/
+
 # data
 data/[0-9][0-9][0-9][0-9][0-9][0-9]
 data/gps_track.dat

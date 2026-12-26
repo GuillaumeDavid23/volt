@@ -17,20 +17,15 @@ final class CarPlayRouter: NSObject {
   private let listenerContainer: ListenerContainer<CarPlayRouterListener>
   private var routeSession: CPNavigationSession?
   private var registeredManeuvers = [CPManeuver]()
-  private var initialSpeedCamSettings: SpeedCameraManagerMode
   private var isRoutingPresentationActive = false
   var currentTrip: CPTrip? {
     routeSession?.trip
   }
 
   var previewTrip: CPTrip?
-  var speedCameraMode: SpeedCameraManagerMode {
-    RoutingManager.routingManager.speedCameraMode
-  }
 
   override init() {
     listenerContainer = ListenerContainer<CarPlayRouterListener>()
-    initialSpeedCamSettings = RoutingManager.routingManager.speedCameraMode
     super.init()
   }
 
@@ -144,21 +139,6 @@ final class CarPlayRouter: NSObject {
     manager.startRoute()
   }
 
-  func setupCarPlaySpeedCameraMode() {
-    if case .auto = initialSpeedCamSettings {
-      RoutingManager.routingManager.speedCameraMode = .always
-    }
-  }
-
-  func setupInitialSpeedCameraMode() {
-    RoutingManager.routingManager.speedCameraMode = initialSpeedCamSettings
-  }
-
-  func updateSpeedCameraMode(_ mode: SpeedCameraManagerMode) {
-    initialSpeedCamSettings = mode
-    RoutingManager.routingManager.speedCameraMode = mode
-  }
-
   func restoreTripPreviewOnCarplay(beforeRootTemplateDidAppear: Bool) {
     guard MWMRouter.isRestoreProcessCompleted() else {
       DispatchQueue.main.async { [weak self] in
@@ -166,6 +146,8 @@ final class CarPlayRouter: NSObject {
       }
       return
     }
+    // No question in the car: an interrupted trip comes back in its preview, never followed by itself.
+    VoltVehicles.shared.resume.resume()
     let manager = RoutingManager.routingManager
     // The service retains phone ownership for geometric track sessions.
     if MWMRouter.hasTrackNavigationSession() {
@@ -238,6 +220,20 @@ extension CarPlayRouter {
     RoutingManager.routingManager.setOnNewTurnCallback { [weak self] in
       self?.advanceToNextManeuver()
     }
+  }
+
+  /// The card of the next maneuver says that the position is lost, instead of an old distance.
+  @available(iOS 17.4, *)
+  func pauseForPositionLost() {
+    routeSession?.pauseTrip(for: .locating, description: VoltString("volt_car_position_lost"))
+  }
+
+  /// False while the route has nothing to show yet: to be called again with the next position.
+  @available(iOS 17.4, *)
+  func resumeAfterPositionLost() -> Bool {
+    guard let routeInfo = RoutingManager.routingManager.routeInfo else { return false }
+    replaceNavigationMetadata(routeInfo: routeInfo)
+    return true
   }
 
   func cancelNavigationSession() {
@@ -439,9 +435,7 @@ extension CarPlayRouter: RoutingManagerListener {
   }
 
   func processRouteBuilderEvent(with code: RouterResultCode, countries: [String]) {
-    guard isRoutingPresentationActive, let trip = previewTrip else {
-      return
-    }
+    guard isRoutingPresentationActive, let trip = previewTrip, !VoltVehicles.shared.tripGoesOn(afterFailure: code) else { return }
     switch code {
     case .noError, .hasWarnings:
       let manager = RoutingManager.routingManager

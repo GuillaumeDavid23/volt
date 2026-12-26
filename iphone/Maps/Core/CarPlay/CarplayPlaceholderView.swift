@@ -48,7 +48,7 @@ class CarplayPlaceholderView: UIView {
     backgroundColor = .carplayPlaceholderBackground
     descriptionLabel.textColor = .blackSecondaryText
     switchButton.backgroundColor = .linkBlue
-    switchButton.setTitleColor(.whitePrimaryText, for: .normal)
+    switchButton.setTitleColor(.voltOnBrand, for: .normal)
   }
 
   @objc private func onSwitchButtonTap(_: UIButton) {

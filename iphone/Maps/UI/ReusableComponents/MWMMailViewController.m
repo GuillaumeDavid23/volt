@@ -5,7 +5,7 @@
 - (void)viewDidLoad
 {
   [super viewDidLoad];
-  self.navigationBar.tintColor = UIColor.whitePrimary;
+  self.navigationBar.tintColor = UIColor.whitePrimaryText;
   self.navigationBar.barTintColor = UIColor.greenPrimary;
 }
 

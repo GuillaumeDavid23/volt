@@ -1,5 +1,6 @@
 enum SettingsItemKind: Equatable {
   case link
+  case category(symbolName: String)
   case selectable(isSelected: Bool)
   case switcher(isOn: Bool, isEnabled: Bool)
   case iCloudSwitcher(isOn: Bool, isAvailable: Bool, errorDescription: String?)

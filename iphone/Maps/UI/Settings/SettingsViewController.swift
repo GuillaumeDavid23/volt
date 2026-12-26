@@ -77,6 +77,7 @@ final class SettingsViewController<Section: Hashable, Item: Hashable>: BaseSetti
 
   private func configureTableView() {
     tableView.register(cell: SettingsTableViewLinkCell.self)
+    tableView.register(cell: SettingsTableViewCategoryCell.self)
     tableView.register(cell: SettingsTableViewSelectableCell.self)
     tableView.register(cell: SettingsTableViewSwitchCell.self)
     tableView.register(cell: SettingsTableViewiCloudSwitchCell.self)
@@ -104,6 +105,10 @@ final class SettingsViewController<Section: Hashable, Item: Hashable>: BaseSetti
     case .link:
       let cell = tableView.dequeueReusableCell(cell: SettingsTableViewLinkCell.self, indexPath: indexPath)
       cell.config(title: itemViewModel.title ?? "", info: itemViewModel.detail)
+      return cell
+    case .category(let symbolName):
+      let cell = tableView.dequeueReusableCell(cell: SettingsTableViewCategoryCell.self, indexPath: indexPath)
+      cell.config(title: itemViewModel.title ?? "", summary: itemViewModel.detail, symbolName: symbolName)
       return cell
     case .selectable(let isSelected):
       let cell = tableView.dequeueReusableCell(cell: SettingsTableViewSelectableCell.self, indexPath: indexPath)

@@ -14,7 +14,7 @@ final class SettingsTemplateBuilder {
     return [createUnpavedButton(options: options),
             createTollButton(options: options),
             createFerryButton(options: options),
-            createSpeedcamButton()]
+            createEventsButton()]
   }
 
   // MARK: - CPGridButton builders
@@ -59,14 +59,11 @@ final class SettingsTemplateBuilder {
     }
   }
 
-  private class func createSpeedcamButton() -> CPGridButton {
-    let isSpeedCamActivated = CarPlayService.shared.isSpeedCamActivated
-    let speedcamIconName = isSpeedCamActivated ? "ic_carplay_speedcam_active" : "ic_carplay_speedcam"
-    return CPGridButton(titleVariants: [L("speedcams_alert_title_carplay_1"),
-                                        L("speedcams_alert_title_carplay_2")],
-                        image: UIImage(named: speedcamIconName)!) { _ in
-      CarPlayService.shared.isSpeedCamActivated = !isSpeedCamActivated
-      CarPlayService.shared.popTemplate(animated: true)
+  /// The events of the road ahead, in place of the exact cameras of Organic Maps, forbidden in France.
+  private class func createEventsButton() -> CPGridButton {
+    CPGridButton(titleVariants: [VoltString("volt_car_events")],
+                 image: UIImage(systemName: "exclamationmark.triangle.fill")!) { _ in
+      CarPlayService.shared.showRoadEvents()
     }
   }
 }

@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,27 +86,27 @@ class ObdLinkLifecycleTest {
 
         @Volatile var openError: Throwable? = null
 
-        @Volatile private var up = false
+        /** Atomic: stop() and the worker it ends may close at the same time, and the link is counted once. */
+        private val up = AtomicBoolean()
 
         override fun open() {
             close()
             openError?.let { throw it }
             if (!present) throw IOException("read failed, socket might closed or timeout, read ret: -1")
             sim.open()
-            up = true
+            up.set(true)
             adapter.opened()
         }
 
         override fun exchange(command: String, timeoutMs: Long): String {
-            if (!up) throw IOException("Not connected")
+            if (!up.get()) throw IOException("Not connected")
             if (!present) throw IOException("Broken pipe")
             sim.scenario = if (carOn) SimulatedElm327.Scenario.NORMAL else SimulatedElm327.Scenario.ASLEEP
             return sim.exchange(command, timeoutMs)
         }
 
         override fun close() {
-            if (up) adapter.openNow.decrementAndGet()
-            up = false
+            if (up.getAndSet(false)) adapter.openNow.decrementAndGet()
             sim.close()
         }
     }

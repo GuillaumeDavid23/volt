@@ -2,7 +2,6 @@
 final class NavigationDashboardViewController: UIViewController {
   private enum Constants {
     static let navigationInfoViewXibName = "MWMNavigationInfoView"
-    static let navigationControlViewXibName = "NavigationControlView"
 
     static let grabberHeight: CGFloat = 5
     static let grabberWidth: CGFloat = 36
@@ -21,7 +20,7 @@ final class NavigationDashboardViewController: UIViewController {
 
     static let routeStatusInsets = UIEdgeInsets(top: 8, left: 16, bottom: 0, right: -16)
     static let routeStatusStackSpacing: CGFloat = 4
-    static let actionButtonWidthMultiplier: CGFloat = 1.5
+    static let actionButtonWidth: CGFloat = 84
 
     static let routePointsDiscoverabilityPadding: CGFloat = 20
     static let panGestureThreshold: CGFloat = 5
@@ -60,10 +59,14 @@ final class NavigationDashboardViewController: UIViewController {
   private let settingsBadge = BadgeWithNumber()
   private var routePointsView = RoutePointsView()
   private let bottomActionsMenu = RouteActionsBottomMenuView()
-  private var searchButton: UIButton!
-  private var bookmarksButton: UIButton!
-  private var saveRouteAsTrackButton: UIButton!
-  private var actionButtonWidthConstraints: [NSLayoutConstraint] = []
+  private let searchButton = UIButton()
+  private let moreButton = UIButton()
+  private var canSaveRouteAsTrack = false {
+    didSet {
+      if canSaveRouteAsTrack != oldValue { updateMoreMenu() }
+    }
+  }
+
   private let startRouteButton = StartRouteButton()
   private var navigationInfoView: NavigationInfoView!
   private var navigationControlView: NavigationControlView!
@@ -92,13 +95,11 @@ final class NavigationDashboardViewController: UIViewController {
     view = TouchTransparentView()
     guard let navigationInfoView = Bundle.main.loadNibNamed(Constants.navigationInfoViewXibName,
                                                             owner: nil,
-                                                            options: nil)?.first as? NavigationInfoView,
-      let navigationControlView = Bundle.main.loadNibNamed(Constants.navigationControlViewXibName,
-                                                           owner: nil,
-                                                           options: nil)?.first as? NavigationControlView
+                                                            options: nil)?.first as? NavigationInfoView
     else {
-      fatalError("Failed to load NavigationInfoView or NavigationControlView from nib")
+      fatalError("Failed to load NavigationInfoView from nib")
     }
+    let navigationControlView = NavigationControlView()
     navigationInfoView.ownerView = view
     navigationControlView.ownerView = view
     navigationControlView.delegate = interactor?.delegate
@@ -278,28 +279,34 @@ final class NavigationDashboardViewController: UIViewController {
   }
 
   private func setupBottomMenuActions() {
-    func createButton(image: UIImage, action: Selector) -> UIButton {
-      let button = UIButton()
-      button.setStyle(.flatNormalGrayButtonBig)
-      button.setImage(image, for: .normal)
-      button.addTarget(self, action: action, for: .touchUpInside)
-      button.translatesAutoresizingMaskIntoConstraints = false
-      let width = button.widthAnchor.constraint(equalTo: button.heightAnchor, multiplier: Constants.actionButtonWidthMultiplier)
-      actionButtonWidthConstraints.append(width)
+    searchButton.configuration = .voltTile(title: L("search"), symbolName: "magnifyingglass")
+    searchButton.addTarget(self, action: #selector(didTapSearchButton), for: .touchUpInside)
+    moreButton.configuration = .voltTile(title: L("placepage_more_button"), symbolName: "ellipsis")
+    moreButton.showsMenuAsPrimaryAction = true
+    updateMoreMenu()
+    for button in [searchButton, moreButton] {
+      let width = button.widthAnchor.constraint(equalToConstant: Constants.actionButtonWidth)
+      width.priority = UILayoutPriority(999)
       width.isActive = true
-      return button
     }
-
-    searchButton = createButton(image: UIImage(resource: .icMenuSearch), action: #selector(didTapSearchButton))
-    bookmarksButton = createButton(image: UIImage(resource: .icMenuBookmarkList), action: #selector(didTapBookmarksButton))
-    saveRouteAsTrackButton = createButton(image: UIImage(resource: .ic24PxImport), action: #selector(didTapSaveRouteAsTrackButton))
 
     startRouteButton.addTarget(self, action: #selector(didTapStartRouteButton), for: .touchUpInside)
 
     bottomActionsMenu.addActionView(searchButton)
-    bottomActionsMenu.addActionView(bookmarksButton)
-    bottomActionsMenu.addActionView(saveRouteAsTrackButton)
+    bottomActionsMenu.addActionView(moreButton)
     bottomActionsMenu.addActionView(startRouteButton)
+  }
+
+  private func updateMoreMenu() {
+    moreButton.menu = UIMenu(children: [
+      UIAction(title: VoltString("volt_my_places"), image: UIImage(systemName: "star")) { [weak self] _ in
+        self?.didTapBookmarksButton()
+      },
+      UIAction(title: L("save"), image: UIImage(systemName: "square.and.arrow.down"),
+               attributes: canSaveRouteAsTrack ? [] : .disabled) { [weak self] _ in
+        self?.didTapSaveRouteAsTrackButton()
+      },
+    ])
   }
 
   private func setupRoutePointsView() {
@@ -417,6 +424,11 @@ final class NavigationDashboardViewController: UIViewController {
     estimatesStackView.addArrangedSubview(routeControlsStackView)
 
     routeStatusStackView.addArrangedSubview(estimatesStackView)
+    routeStatusStackView.addArrangedSubview(TripClosureView())
+    routeStatusStackView.addArrangedSubview(TripEnergyView())
+    routeStatusStackView.addArrangedSubview(TripChargesView())
+    routeStatusStackView.addArrangedSubview(TripRefuelView())
+    routeStatusStackView.addArrangedSubview(TripRoutesView())
     routeStatusStackView.addArrangedSubview(transportTransitStepsView)
     routeStatusStackView.addArrangedSubview(elevationProfileContainerView)
     contentStackView.addArrangedSubview(routeStatusStackView)
@@ -592,14 +604,7 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
     let isFollowTrackPlanning = viewModel.planningMode == .navigateTrack
     settingsButton.isHidden = isFollowTrackPlanning
     searchButton.isHidden = isFollowTrackPlanning
-    bookmarksButton.isHidden = isFollowTrackPlanning
-    saveRouteAsTrackButton.isHidden = isFollowTrackPlanning
-    let actionWidthPriority: UILayoutPriority = isFollowTrackPlanning ? .defaultHigh : .required
-    for constraint in actionButtonWidthConstraints where constraint.priority != actionWidthPriority {
-      constraint.isActive = false
-      constraint.priority = actionWidthPriority
-      constraint.isActive = true
-    }
+    moreButton.isHidden = isFollowTrackPlanning
     switch viewModel.dashboardState {
     case .closed:
       close()
@@ -618,7 +623,7 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       estimatesView.setState(viewModel.estimatesState)
       transportTransitStepsView.setNavigationInfo(nil)
       updateElevationProfile(with: nil, activePointDistance: nil)
-      saveRouteAsTrackButton.isEnabled = viewModel.canSaveRouteAsTrack
+      canSaveRouteAsTrack = viewModel.canSaveRouteAsTrack
       navigationControlView.isVisible = false
 
     case .prepare, .ready, .planning:
@@ -634,7 +639,7 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
       settingsButton.isEnabled = viewModel.routerType.hasRoutingSettings
       settingsBadge.isHidden = !viewModel.routingOptions.hasOptions
       settingsBadge.number = viewModel.routingOptions.enabledOptionsCount
-      saveRouteAsTrackButton.isEnabled = viewModel.canSaveRouteAsTrack
+      canSaveRouteAsTrack = viewModel.canSaveRouteAsTrack
       navigationControlView.isVisible = false
 
     case .hidden:

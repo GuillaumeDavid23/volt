@@ -73,6 +73,22 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
     return vc
   }()
 
+  private var chargerViewController: UIViewController? {
+    let garage = VoltVehicles.shared
+    guard !placePageData.isMyPosition,
+          let charger = garage.charging.charger(at: placePageData.locationCoordinate) else { return nil }
+    let car = garage.activeVehicle.flatMap { $0.powertrain.hasBattery ? $0.name : nil }
+    return ChargerCardViewController(charger: charger, car: car, date: garage.charging.sourceDate)
+  }
+
+  /// VoltNav: a place can become Home or Work, a track or the position cannot.
+  private var shortcutsViewController: UIViewController? {
+    guard [.POI, .bookmark].contains(placePageData.objectType) else { return nil }
+    let preview = placePageData.previewData
+    return PlaceShortcutsViewController(name: preview.title ?? preview.subtitle ?? "",
+                                        coordinate: placePageData.locationCoordinate)
+  }
+
   private func productsViewController() -> ProductsViewController? {
     let productsManager = FrameworkHelper.self
     guard let configuration = productsManager.getProductsConfiguration() else { return nil }
@@ -111,6 +127,10 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
       editBookmarkInteractor?.data = .bookmark(bookmarkData)
     }
 
+    if let chargerViewController {
+      viewControllers.append(chargerViewController)
+    }
+
     if let openingHoursViewController {
       viewControllers.append(openingHoursViewController)
     }
@@ -125,6 +145,10 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
 
     if placePageData.infoData != nil {
       viewControllers.append(infoViewController)
+    }
+
+    if let shortcutsViewController {
+      viewControllers.append(shortcutsViewController)
     }
 
     if let productsViewController = productsViewController() {
@@ -153,8 +177,7 @@ class PlacePageCommonLayout: NSObject, IPlacePageLayout {
     }
     placePageData.onMapNodeProgressUpdate = { [weak self] downloadedBytes, totalBytes in
       guard let self = self else { return }
-      self.actionBar.downloadButton?.mapDownloadProgress?.progress =
-        CGFloat(AppConstants.maxProgress) * CGFloat(downloadedBytes) / CGFloat(totalBytes)
+      self.actionBar.downloadButton?.downloadState = .progress(CGFloat(downloadedBytes) / CGFloat(totalBytes))
     }
 
     return viewControllers

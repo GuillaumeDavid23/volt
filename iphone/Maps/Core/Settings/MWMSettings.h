@@ -34,6 +34,10 @@ NS_SWIFT_NAME(Settings)
 + (MWMTheme)theme;
 + (void)setTheme:(MWMTheme)theme;
 
+/// Value of MapTheme (libs/indexer/map_style.hpp).
++ (NSInteger)mapTheme;
++ (void)setMapTheme:(NSInteger)mapTheme;
+
 + (BOOL)routingDisclaimerApproved;
 + (void)setRoutingDisclaimerApproved;
 

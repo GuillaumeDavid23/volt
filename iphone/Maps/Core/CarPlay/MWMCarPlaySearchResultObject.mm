@@ -14,6 +14,7 @@
 @interface MWMCarPlaySearchResultObject ()
 @property(strong, nonatomic, readwrite) NSString * title;
 @property(strong, nonatomic, readwrite) NSString * address;
+@property(strong, nonatomic, readwrite) NSString * detail;
 @property(assign, nonatomic, readwrite) CLLocationCoordinate2D coordinate;
 @property(assign, nonatomic, readwrite) CGPoint mercatorPoint;
 @end
@@ -32,6 +33,11 @@
       auto const & result = [MWMSearch resultWithContainerIndex:containerIndex];
       self.title = result.titleText;
       self.address = result.addressText;
+      self.detail = self.address;
+      if (result.distanceText.length > 0 && self.address.length > 0)
+        self.detail = [NSString stringWithFormat:@"%@ · %@", result.distanceText, self.address];
+      else if (result.distanceText.length > 0)
+        self.detail = result.distanceText;
       self.coordinate = result.coordinate;
       auto const pivot = mercator::FromLatLon(result.coordinate.latitude, result.coordinate.longitude);
       self.mercatorPoint = CGPointMake(pivot.x, pivot.y);

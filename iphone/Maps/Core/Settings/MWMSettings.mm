@@ -115,6 +115,18 @@ NSString * const kUDDidShowICloudSynchronizationEnablingAlert = @"kUDDidShowIClo
   [MWMThemeManager invalidate];
 }
 
++ (NSInteger)mapTheme
+{
+  return static_cast<NSInteger>(GetFramework().GetMapTheme());
+}
+
++ (void)setMapTheme:(NSInteger)mapTheme
+{
+  auto const theme = static_cast<MapTheme>(mapTheme);
+  if (GetFramework().GetMapTheme() != theme)
+    GetFramework().SetMapTheme(theme);
+}
+
 + (BOOL)routingDisclaimerApproved
 {
   bool enabled = false;

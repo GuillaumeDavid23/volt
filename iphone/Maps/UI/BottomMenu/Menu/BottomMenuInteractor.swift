@@ -1,5 +1,7 @@
 protocol BottomMenuInteractorProtocol: AnyObject {
   func close()
+  func openMyPlaces()
+  func openAbout()
   func addPlace()
   func downloadMaps()
   func startDownloadingMapForCountry(_ countryId: String)
@@ -41,6 +43,16 @@ extension BottomMenuInteractor: BottomMenuInteractorProtocol {
       fatalError()
     }
     controlsManager.menuState = controlsManager.closedMenuState
+  }
+
+  func openMyPlaces() {
+    close()
+    mapViewController?.bookmarksCoordinator.open()
+  }
+
+  func openAbout() {
+    close()
+    mapViewController?.navigationController?.pushViewController(AboutController(), animated: true)
   }
 
   func addPlace() {

@@ -55,7 +55,7 @@ object DirSiteTable {
         val start = point(num(c.xd), num(c.yd))
         if (siteId.isEmpty() || start == null) return null
         val end = point(num(c.xf), num(c.yf))?.takeIf { TrafficMatcher.distanceM(start, it) > MIN_LINEAR_LENGTH_M }
-        val ref = f.getOrNull(c.axe)?.trim()?.takeIf { it.isNotEmpty() }?.let(Datex2Parser::normaliseRoadRef)
+        val ref = f.getOrNull(c.axe)?.trim()?.takeIf { it.isNotEmpty() }?.let(RoadRefs::normalise)
         val location = if (end != null) {
             TrafficLocation(listOf(start, end), ref, EventDirection.ALONG)
         } else {

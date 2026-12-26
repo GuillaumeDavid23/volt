@@ -1,12 +1,12 @@
 // Volt: fast and honest checks for every module (tools/volt/check.py, docs/volt/CI.md). Applied by common-config.gradle.
 
-// Several test programs at once: three cores out of four, and 4 GB of memory for each.
+// Several test programs at once: three cores out of four, 4 GB of memory for each beyond the 6 GB of Gradle and the system.
 def testForks = {
   def asked = project.findProperty('volt.testForks')
   if (asked != null)
     return asked.toInteger()
   def memory = java.lang.management.ManagementFactory.operatingSystemMXBean.totalMemorySize >> 30
-  return Math.max(1, Math.min((Runtime.runtime.availableProcessors() * 3).intdiv(4), (memory as int).intdiv(4)))
+  return Math.max(1, Math.min((Runtime.runtime.availableProcessors() * 3).intdiv(4), ((memory as int) - 6).intdiv(4)))
 }()
 
 // Files that tests read by their path. Gradle must know them, or it keeps an old result after they change.
@@ -21,7 +21,8 @@ def readByTests = [
 tasks.withType(Test).configureEach {
   maxParallelForks = testForks
   // Short programs: the light compiler and collector leave the cores to the tests.
-  jvmArgs '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC'
+  // Its default code cache (48 MB) is too small for the whole suite: once full, everything runs interpreted, for ever.
+  jvmArgs '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC', '-XX:ReservedCodeCacheSize=256m'
   if (readByTests) {
     inputs.files(fileTree(repo) {
       readByTests.each { include it, it + '/**' }

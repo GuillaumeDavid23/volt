@@ -119,7 +119,7 @@ object VoltSettings {
         if (!VoltTesters.tester(context)) {
             fragment.findPreference<Preference>("volt_testers")?.setSummary(R.string.volt_testers_entry_join)
         }
-        TesterStore(context).user?.username?.let {
+        TesterStore(context).user?.username?.takeIf { VoltTesters.active(context) }?.let {
             fragment.findPreference<Preference>("volt_profile")?.summary =
                 context.getString(R.string.volt_profile_entry_named, it)
         }

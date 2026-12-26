@@ -131,10 +131,10 @@ class VoltTesterFragment : Fragment() {
     }
 
     private fun firstPage(ctx: Context) = when {
-        VoltTesters.leaving(ctx) -> Page.HOME
+        VoltTesters.leaving(ctx) || store.accessEnded -> Page.HOME
         onlyShare && VoltTesters.active(ctx) -> Page.SHARE
         store.user?.suspension != null -> Page.HOME
-        !store.accessEnded && (!VoltTesters.tester(ctx) || VoltTesters.nameless(ctx)) -> Page.JOIN
+        !VoltTesters.tester(ctx) || VoltTesters.nameless(ctx) -> Page.JOIN
         !store.welcomed || TelemetryPrefs(ctx).levelsOutdated -> Page.SHARE
         else -> Page.HOME
     }
@@ -485,7 +485,7 @@ class VoltTesterFragment : Fragment() {
             R.drawable.ic_volt_set_privacy,
             R.string.volt_testers_export,
             R.string.volt_testers_export_text,
-        ) { VoltDataExport.share(this) }
+        ) { VoltDataExport.share(this, ::fillAgain) }
         row(
             view.findViewById(R.id.volt_home_erase_telemetry),
             R.drawable.ic_volt_p2ui_close,
@@ -603,6 +603,11 @@ class VoltTesterFragment : Fragment() {
         val waiting = store.withdrawals
         view.findViewById<View>(R.id.volt_home_ended).isVisible = ended || waiting.isNotEmpty()
         view.findViewById<View>(R.id.volt_home_rejoin).isVisible = ended
+        // Without an access the server gives nothing back: the last row leads to the page that asks for it.
+        listOf(R.id.volt_home_mine_title, R.id.volt_home_mine, R.id.volt_home_export).forEach {
+            view.findViewById<View>(it).isVisible = !ended
+        }
+        if (ended) view.findViewById<View>(R.id.volt_home_mine_empty).isVisible = false
         val text = when {
             ended && waiting.isNotEmpty() -> R.string.volt_withdraw_unknown
             ended -> R.string.volt_testers_ended
@@ -668,7 +673,7 @@ class VoltTesterFragment : Fragment() {
             if (ok) store.answeredMissions += m.id
             Toast.makeText(
                 app,
-                if (ok) R.string.volt_testers_mission_thanks else R.string.volt_testers_failed,
+                if (ok) R.string.volt_testers_mission_thanks else VoltTesters.failure(app, reply),
                 Toast.LENGTH_SHORT,
             ).show()
             this.view?.takeIf { page == Page.HOME }?.let(::fillHome)
@@ -692,7 +697,7 @@ class VoltTesterFragment : Fragment() {
     /** Null: the server did not answer. */
     internal fun fillReports(view: View, reports: List<SentReport>?) {
         view.findViewById<TextView>(R.id.volt_home_mine_empty).run {
-            isVisible = reports.isNullOrEmpty()
+            isVisible = reports.isNullOrEmpty() && !store.accessEnded
             setText(if (reports == null) R.string.volt_testers_mine_offline else R.string.volt_testers_mine_none)
         }
         val box = view.findViewById<LinearLayout>(R.id.volt_home_mine)
@@ -710,9 +715,10 @@ class VoltTesterFragment : Fragment() {
             }
             card.findViewById<View>(R.id.volt_mine_delete).setOnClickListener {
                 confirm(R.string.volt_testers_mine_delete_title, R.string.volt_testers_mine_delete_text) { app ->
-                    VoltTesters.background({ VoltTesters.eraseReport(app, r.id) }) { erased ->
+                    VoltTesters.background({ VoltTesters.eraseReport(app, r.id) }) { reply ->
+                        val erased = reply is TesterReply.Ok
                         // Unlike the data of the whole phone, one report is not asked for again by itself.
-                        finished(app, erased, R.string.volt_testers_mine_deleted, R.string.volt_testers_failed)
+                        finished(app, erased, R.string.volt_testers_mine_deleted, VoltTesters.failure(app, reply))
                         this.view?.takeIf { erased && page == Page.HOME }?.let(::refresh)
                     }
                 }
@@ -734,8 +740,15 @@ class VoltTesterFragment : Fragment() {
         val model = transfer // this screen may be another one when the answer comes
         VoltTesters.background({ VoltTesters.call(app) { login, key -> transfer(login, key) } }) { reply ->
             val code = ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.get("code") as? String
-            if (code != null) model.code.value = code else toast(R.string.volt_testers_failed)
+            if (code != null) return@background model.code.setValue(code)
+            toast(VoltTesters.failure(app, reply))
+            fillAgain()
         }
+    }
+
+    /** A refusal may have ended the access. */
+    private fun fillAgain() {
+        view?.takeIf { page == Page.HOME }?.let(::fillHome)
     }
 
     private fun showTransfer(code: String) {

@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app.testers
 
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -222,7 +223,7 @@ class VoltTestersTest {
             }
         }) {
             prefs.deviceToken = "" // nothing on the telemetry server
-            assertEquals(copy, VoltDataExport.zip(app))
+            assertEquals(copy, VoltDataExport.zip(app).file)
             assertTrue(copy.isFile)
             VoltTesters.eraseAll(app) {}
             waitFor { !VoltTesters.enrolled(app) }
@@ -235,7 +236,7 @@ class VoltTestersTest {
         sharing()
         prefs.serverUrl = "https://127.0.0.1:1"
         serving({ 200 to "{}" }) {
-            assertNull(VoltDataExport.zip(app))
+            assertNull(VoltDataExport.zip(app).file)
             assertFalse(File(app.cacheDir, "voltnav-mes-donnees.zip").exists())
         }
     }
@@ -327,6 +328,80 @@ class VoltTestersTest {
         assertTrue(prefs.levelsOutdated)
         assertEquals(emptySet<ConsentLevel>(), prefs.levels)
         assertFalse(prefs.consent.enabled)
+    }
+
+    private fun gone(): Pair<Int, String> = 401 to "{\"error\": \"no_access\"}"
+
+    private val notified get() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
+        .map { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
+
+    /** Erased by the team, seen on an emulator: the app kept the profile and said that the server did not answer. */
+    @Test
+    fun anAccessErasedOnTheServerIsToldAndThePhoneGoesBackToNormalUse() {
+        sharing(UserProfile("u-1", "Zoé", null, tester = true, telemetry = true))
+        serving({ gone() }) {
+            val copy = VoltDataExport.zip(app)
+            assertNull(copy.file)
+            assertEquals(R.string.volt_access_ended_tester, VoltTesters.failure(app, copy.reply))
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(listOf(app.getString(R.string.volt_access_ended_tester)), notified)
+        assertFalse(VoltProfiles.named(app))
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+        // A dead access would be refused even what is open to everyone.
+        assertEquals("", VoltUpdates.prefs(app).login)
+        enrol()
+        assertEquals("d-1", VoltUpdates.prefs(app).login)
+        assertEquals("a new access takes the news back", emptyList<String>(), notified)
+    }
+
+    @Test
+    fun aRefusedPrivateFileAsksWhetherTheAccessStillExists() {
+        enrol()
+        serving({ gone() }) {
+            VoltTesters.verify(app)
+            waitFor { !VoltTesters.active(app) }
+        }
+        enrol()
+        serving({ null }) { asked ->
+            VoltTesters.verify(app)
+            waitFor { asked.isNotEmpty() }
+            assertTrue("a server away ends nothing", VoltTesters.active(app))
+        }
+        // The shared password, typed by hand: it says nothing of this access.
+        VoltUpdates.prefs(app).login = "phone"
+        serving({ gone() }) { asked ->
+            VoltTesters.verify(app)
+            VoltTesters.background({}) {}
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(emptyList<String>(), asked)
+        }
+    }
+
+    @Test
+    fun aRefusalIsNotASilentServer() {
+        enrol()
+        assertEquals(R.string.volt_testers_failed, VoltTesters.failure(app, TesterReply.Unreachable))
+        assertEquals(R.string.volt_testers_refused, VoltTesters.failure(app, TesterReply.Refused(400, "bad")))
+        assertEquals(R.string.volt_testers_error_many, VoltTesters.failure(app, TesterReply.Refused(429, "too_many")))
+    }
+
+    /** « My profile » is open while the server forgets it. */
+    @Test
+    @Config(application = VoltTesterScreenTest.ReadyApplication::class)
+    fun theProfileScreenSaysThatTheAccessIsGone() {
+        sharing(UserProfile("u-1", "Zoé", null, tester = true, telemetry = true))
+        serving({ gone() }) {
+            val a = Robolectric.buildActivity(VoltProfileActivity::class.java).setup()
+            fun text(id: Int) = a.get().findViewById<TextView>(id)
+            waitFor { text(R.id.volt_profile_recover_error).isShown }
+            assertEquals(
+                app.getString(R.string.volt_profile_ended),
+                text(R.id.volt_profile_recover_error).text.toString(),
+            )
+            assertFalse(text(R.id.volt_profile_hello).isShown)
+            a.pause().stop().destroy()
+        }
     }
 
     @Test

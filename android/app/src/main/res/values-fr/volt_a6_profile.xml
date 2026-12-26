@@ -35,7 +35,7 @@
   <string name="volt_profile_recover">Retrouver mon profil</string>
   <string name="volt_profile_recover_unknown">Ce code n’est pas reconnu. Seul le dernier code donné fonctionne.</string>
   <string name="volt_profile_recover_back">Créer un nouveau profil</string>
-  <string name="volt_profile_ended">Ce téléphone n’ouvre plus votre profil. Votre code de récupération permet de le retrouver.</string>
+  <string name="volt_profile_ended">Ce téléphone n’ouvre plus votre profil : son accès a été retiré. Rien n’est plus envoyé. VoltNav, vos lieux et vos cartes restent utilisables. Si le profil existe encore, votre code de récupération permet de le retrouver.</string>
   <string name="volt_profile_status_tester">Profil et programme de testeurs</string>
   <string name="volt_profile_status_plain">Profil, hors programme de testeurs</string>
   <string name="volt_profile_row_name">Modifier mon pseudo ou mon e-mail</string>

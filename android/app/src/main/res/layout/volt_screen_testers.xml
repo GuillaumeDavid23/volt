@@ -474,6 +474,7 @@
           layout="@layout/volt_preference" />
       </LinearLayout>
       <TextView
+        android:id="@+id/volt_home_mine_title"
         style="@style/Volt.SectionHeader"
         android:text="@string/volt_testers_mine" />
       <TextView

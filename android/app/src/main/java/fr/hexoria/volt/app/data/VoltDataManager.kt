@@ -13,6 +13,7 @@ import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.search.PlacesPacks
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
 import fr.hexoria.volt.app.places.VoltPlacesStore
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.ev.packs.DataCatalog
 import fr.hexoria.volt.ev.packs.DataPackAction
@@ -296,6 +297,7 @@ object VoltDataManager {
     private fun finish(context: Context, result: State) = main.post {
         state = result.copy(running = false, current = null)
         listeners.forEach { it.onChange(state) }
+        if (state.lastError == ACCESS_DENIED) VoltTesters.verify(context)
         next?.let {
             next = null
             start(context, it)

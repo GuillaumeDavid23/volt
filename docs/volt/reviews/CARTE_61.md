@@ -93,6 +93,10 @@ Défauts vus sur les rendus PC, corrigés et rendus à nouveau :
   redemandés. Le suivi attend un tracé : il ne démarrait donc pas non plus. La liste des tracés demandés est maintenant tenue
   là où ils sont construits (`RouteBuilder`). Rejoué sur PC en redessinant l'itinéraire 2, 10, 25 et 40 ms avant le départ :
   4 départs sur 4 sans tracé avant, 4 sur 4 corrects après. Pas encore revu sur émulateur.
+- **Un point bleu remplaçait la voiture après « Reprendre »** (vu sur émulateur). À l'arrêt, à côté de la route, le GPS ne
+  donne pas d'orientation, et le moteur dessine alors un simple point. La voiture prend maintenant la direction de la route où
+  l'itinéraire commence (`Route::MatchLocationToRoute`) ; une orientation mesurée est toujours gardée, et loin de
+  l'itinéraire le point reste. Testé en C++ seulement.
 
 Gardé tel quel : un nom de rue peut passer sur le tracé hors des flèches. Le nom de la rue suivie est utile, et le tracé
 reste visible autour des lettres.

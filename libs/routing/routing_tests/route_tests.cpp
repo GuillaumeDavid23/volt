@@ -2,6 +2,8 @@
 
 #include "routing/route.hpp"
 #include "routing/routing_helpers.hpp"
+#include "routing/routing_settings.hpp"
+#include "routing/segment.hpp"
 #include "routing/turns.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
@@ -602,6 +604,42 @@ UNIT_TEST(SelfIntersectedRouteMatchingTest)
   testMachedPos(pos8, selfIntersectionPos, 4 /* expectedIndexInRoute */);
   location::GpsInfo const pos9(GetGps(0.0001, 0.00015));
   testMachedPos(pos9, selfIntersectionPos, 4 /* expectedIndexInRoute */);
+}
+
+// The car waits at (0.0002, 0.0): a link goes west to the road at (0.0, 0.0), then the route goes north.
+UNIT_TEST(BearingBesideTheRoad)
+{
+  vector<m2::PointD> const geometry = {{0.0002, 0.0}, {0.0, 0.0}, {0.0, 0.01}, {0.01, 0.01}};
+  vector<Segment> const segments = {{kFakeNumMwmId, 0, 0, true}, {0, 0, 1, true}, {0, 0, 2, true}};
+  TEST(!segments[0].IsRealSegment(), ());
+
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  route.SetGeometry(geometry.begin(), geometry.end());
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom(segments, geometry, {}, {}, routeSegments);
+  FillSegmentInfo({1.0, 2.0, 3.0}, routeSegments);
+  route.SetRouteSegments(std::move(routeSegments));
+
+  auto const match = [&route](location::GpsInfo info)
+  {
+    location::RouteMatchingInfo matchingInfo;
+    route.MoveIterator(info);
+    TEST(!route.MatchLocationToRoute(info, matchingInfo), ("The position stays beside the road"));
+    return info;
+  };
+
+  auto car = GetGps(0.0002, 0.0);
+  TEST(!car.HasBearing(), ());
+  auto const shown = match(car);
+  TEST_ALMOST_EQUAL_ABS(shown.m_bearing, 0.0, 1e-3, ("Along the road, not along the link"));
+  TEST_ALMOST_EQUAL_ABS(shown.m_longitude, car.m_longitude, 1e-9, ());
+
+  car.m_bearing = 123.0;
+  TEST_EQUAL(match(car).m_bearing, 123.0, ("A measured bearing is kept"));
+
+  // Far from the route nothing is known.
+  TEST(!match(GetGps(0.01, -0.01)).HasBearing(), ());
 }
 
 UNIT_TEST(RouteNameTest)

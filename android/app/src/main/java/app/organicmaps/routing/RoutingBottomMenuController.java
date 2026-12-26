@@ -217,11 +217,16 @@ final class RoutingBottomMenuController
     mSaveButton.setOnClickListener(v -> saveRoute());
     mStart.setEnabled(false);
     mStart.setOnDisabledTap(
-        () -> fr.hexoria.volt.app.VoltTripResume.onEarlyStart(mContext, mStartState == StartState.BUILDING));
+        () -> fr.hexoria.volt.app.VoltTripResume.onEarlyStart(mContext, RoutingController.get().isBuilding()));
     mStart.setOnClickListener(v -> {
       // Ignore the event if the back and start buttons are pressed at the same time.
       // https://github.com/organicmaps/organicmaps/issues/6628
-      if (RoutingController.get().isPlanning())
+      if (!RoutingController.get().isPlanning())
+        return;
+      // VoltNav: the route is computed again since the button was enabled; start() would give up without a word.
+      if (RoutingController.get().isBuilding())
+        fr.hexoria.volt.app.VoltTripResume.onEarlyStart(mContext, true);
+      else
         mListener.onRoutingStart();
     });
     mTransitRecyclerView = altitudeChartFrame.findViewById(R.id.transit_recycler_view);

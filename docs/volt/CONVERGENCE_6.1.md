@@ -21,10 +21,10 @@
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 15 | 1 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
-| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 5 | 0 | 8 | 8 | 4 | 11 | 8 |
+| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 6 | 0 | 7 | 7 | 5 | 11 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
 | iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 1 | 0 | 4 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 290 | 142 | 43 | 25 | 16 | 83 | 301 | 47 |
+| **Total** |  | 540 | 290 | 143 | 43 | 24 | 15 | 84 | 301 | 47 |
 
 <!-- /cahier:chantiers -->
 
@@ -51,10 +51,10 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Redémarrage pendant un trajet vu sur émulateur ; pendant une charge, pas encore joué | 7.21 | Application | émulateur |
 | Répétition complète de l'effacement avec le compte pilote | 26.18, 27.20, 32.33, C4, C6 | Testeurs, Application | émulateur et serveur |
 | Capture réseau avec et sans accord | 28.12, 28.13, 31.11, A45 | Testeurs, Application | PC |
-| Installation neuve : le premier téléchargement de carte échoue en parlant de place manquante, « Réessayer » suffit | 14.10 | Testeurs | développement |
+| Installation neuve : le premier téléchargement de carte échouait en parlant de place manquante ; corrigé et intégré (PR 238), à rejouer | 14.10 | Testeurs, Application | émulateur |
 | Essai sur Android 8 et 10 ; Android 13 fait | 31.13, 32.9 | Application | émulateur |
 | Panne du serveur et alerte automatique | 29.13, 29.14, 29.23 | Application | code puis émulateur |
-| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens la gare principale ne sort que 4e (candidate ebbb1a22, lot de recherche 0039 compris) : Saint-Roch, en double, et la gare routière passent devant | 12.7, 12.11, 17.13 | Recherche | développement |
+| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens la gare principale ne sort que 4e (candidate ebbb1a22, lot de recherche 0039 compris) : Saint-Roch, en double, et la gare routière passent devant. Corrigé dans le lot 0040, 1re au banc, à intégrer et à rejouer | 12.7, 12.11, 17.13 | Recherche, Application | codé, non intégré |
 | Ancien accès de test à remplacer | C5 | Guillaume | accord |
 
 ### P2
@@ -90,7 +90,6 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 
 - **1.17** Exploiter les données serveur pour enrichir la navigation lorsque Internet est disponible. Le trafic n'influence pas l'itinéraire.
 - **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
-- **14.10** Simplifier le téléchargement initial. Défaut trouvé sur une installation neuve d'Android 13 : le tout premier téléchargement échoue en parlant de place manquante, « Réessayer » suffit.
 - **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.

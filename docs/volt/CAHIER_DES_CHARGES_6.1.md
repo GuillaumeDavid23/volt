@@ -40,11 +40,11 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | État | Demandes |
 | --- | --- |
 | Non commencé | 1 |
-| En développement | 19 |
+| En développement | 18 |
 | Codé mais non intégré | 5 |
 | Intégré | 0 |
 | Compilé | 43 |
-| Testé automatiquement | 142 |
+| Testé automatiquement | 143 |
 | Validé sur émulateur | 222 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -55,8 +55,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 16 |
-| essai émulateur | 83 |
+| développement | 15 |
+| essai émulateur | 84 |
 | essai téléphone | 223 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 35 |
@@ -548,7 +548,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
   - État : **Validé sur émulateur**. Constat : Cartes proposées au premier lancement, avec ou sans invitation. À savoir : Choix des cartes dans l'invitation intégré après cette validation (PR 190). Reste : À revoir sur émulateur. Le serveur ne reçoit pas les départements choisis. Suite : essai émulateur. Modules : maps, testers.
 - [ ] **14.10** Simplifier le téléchargement initial.
-  - État : **En développement**. Constat : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`), vu sur émulateur. Reste : Défaut trouvé sur une installation neuve d'Android 13 : le tout premier téléchargement échoue en parlant de place manquante, « Réessayer » suffit. Suite : développement. Modules : maps, ui.
+  - État : **Testé automatiquement**. Constat : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`), vu sur émulateur. Reste : Défaut trouvé sur une installation neuve d'Android 13 : le tout premier téléchargement échouait en parlant de place manquante ; corrigé et intégré (PR 238), pas encore rejoué. Suite : essai émulateur. Modules : maps, ui.
 - [x] **14.11** Proposer les cartes des départements voisins.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/maps/NearbyMaps.kt` : 25, 50 ou 100 km. Suite : essai téléphone. Modules : maps.
 - [ ] **14.12** Améliorer la gestion des zones frontalières.

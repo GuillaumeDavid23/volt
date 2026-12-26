@@ -3149,15 +3149,13 @@ void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /
 
   ForEachInSubtree(countryId, [&](CountryId const & descendantId, bool /* groupNode */)
   {
-    auto needNotify = false;
-    if (setQueue.count(descendantId) != 0 || m_downloadingCountries.contains(descendantId))
-      needNotify = DeleteCountryFilesFromDownloader(descendantId);
-
-    if (m_failedCountries.erase(descendantId) != 0)
-      needNotify = true;
-
-    if (needNotify)
+    // VoltNav: a failed map left the queue, but what it received is still on the disk.
+    bool const failed = m_failedCountries.erase(descendantId) != 0;
+    if (failed || setQueue.count(descendantId) != 0 || m_downloadingCountries.contains(descendantId))
+    {
+      DeleteCountryFilesFromDownloader(descendantId);
       NotifyStatusChangedForHierarchy(descendantId);
+    }
   });
   // A map-only (routing) cancel keeps the terrain of the installed maps, but a map that will
   // not be installed has no use for its terrain requests.

@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.downloader.MapManagerHelper
@@ -252,7 +253,7 @@ object VoltOfflineDownload {
             mapsKnown = true
             for (leaf in leaves) {
                 if (leaf.newStatus == CountryItem.STATUS_FAILED) {
-                    errors[leaf.countryId] = if (diskFull(leaf)) CountryItem.ERROR_OOM else leaf.errorCode
+                    errors[leaf.countryId] = reason(leaf.countryId, leaf.errorCode)
                     if (leaf.errorCode == CountryItem.ERROR_ACCESS_DENIED) app?.let(VoltTesters::verify)
                 } else {
                     errors -= leaf.countryId
@@ -274,8 +275,8 @@ object VoltOfflineDownload {
     }
 
     /** The core only knows that the file could not be written. */
-    private fun diskFull(failed: MapManager.StorageCallbackData): Boolean =
-        failed.errorCode == CountryItem.ERROR_UNKNOWN && !hasRoom(failed.countryId)
+    private fun reason(id: String, error: Int): Int =
+        if (error == CountryItem.ERROR_UNKNOWN && !hasRoom(id)) CountryItem.ERROR_OOM else error
 
     private fun hasRoom(id: String): Boolean =
         MapManager.nativeHasSpaceToDownloadAmount(MapManager.nativeGetRemainingDownloadSize(arrayOf(id), true))
@@ -379,11 +380,20 @@ object VoltOfflineDownload {
     private fun map(id: String): MapPart = when {
         MapManager.nativeHasLatestVersion(id) -> MapPart.INSTALLED
         MapManager.nativeGetStatus(id) in QUEUED -> MapPart.ACTIVE
-        errors[id] == CountryItem.ERROR_ACCESS_DENIED -> MapPart.REFUSED
-        errors[id] == CountryItem.ERROR_OOM -> MapPart.NO_SPACE
-        errors[id] == CountryItem.ERROR_UNKNOWN -> MapPart.NOT_WRITTEN
+        else -> partOf(errors[id])
+    }
+
+    private fun partOf(error: Int?): MapPart = when (error) {
+        CountryItem.ERROR_ACCESS_DENIED -> MapPart.REFUSED
+        CountryItem.ERROR_OOM -> MapPart.NO_SPACE
+        CountryItem.ERROR_UNKNOWN -> MapPart.NOT_WRITTEN
         else -> MapPart.MISSING
     }
+
+    /** Why the map [id] did not come, in the words of « My maps ». [error] is the one of the core. */
+    @JvmStatic
+    @StringRes
+    fun whyFailed(id: String, error: Int): Int = VoltOfflineCard.missingOf(partOf(reason(id, error)))
 
     /** Tries again by itself while something is missing that only the network or the server can give. */
     private fun follow(v: OfflineView?) {

@@ -19,6 +19,9 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.maps.VoltNoMap
+import fr.hexoria.volt.ev.PriorityVehicleDataProvider
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.trip.ResumeLevel
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.util.concurrent.TimeUnit
@@ -159,6 +162,27 @@ class VoltTripRestartTest {
         // Killed again while the route is prepared: offered again, not guided.
         assertEquals(TripSnapshot.Status.DRIVING, saved()!!.status)
         assertFalse(saved()!!.guiding)
+    }
+
+    /** VoltNav closed since the level was typed: near its end, it is asked again instead of announced. */
+    @Test
+    fun aTypedLevelAboutToExpireIsAskedAgain() {
+        fun decision(typedMinutesAgo: Int): ResumeLevel {
+            VoltSetup.estimate.clear()
+            VoltSetup.manual.clear()
+            VoltSetup.manual.restore(50.0, System.currentTimeMillis() - typedMinutesAgo * 60_000L)
+            VoltVehicle.use(PriorityVehicleDataProvider(listOf(VoltSetup.manual, VoltSetup.estimate)))
+            VoltSetup.estimate.anchor(VoltSetup.manual.lastBattery!!)
+            return VoltTripResume.levelDecision(app, trip).level
+        }
+        try {
+            assertEquals(50.0, (decision(3) as ResumeLevel.Used).socPercent, 0.0)
+            assertEquals(50.0, (decision(25) as ResumeLevel.Asked).lastSocPercent!!, 0.0)
+        } finally {
+            VoltVehicle.use(null)
+            VoltSetup.manual.clear()
+            VoltSetup.estimate.clear()
+        }
     }
 
     /** « Resume » is tapped; the route comes back in planning from [start]. */

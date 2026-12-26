@@ -35,6 +35,10 @@ struct LineSegment
   glsl::vec2 m_rightWidthScalar[PointsCount];
   bool m_hasLeftJoin[PointsCount];
   bool m_generateJoin;
+  // Volt: shift of the axis in half-widths of the line, see route_fork.hpp.
+  glsl::vec2 m_shift[PointsCount];
+  float m_forkDistance = 0.0f;
+  bool m_isStep = false;
   glsl::vec4 m_color;
 
   LineSegment(glsl::vec2 const & p1, glsl::vec2 const & p2)
@@ -46,6 +50,7 @@ struct LineSegment
     m_hasLeftJoin[StartPoint] = m_hasLeftJoin[EndPoint] = true;
     m_color = glsl::vec4(0.0f, 0.0f, 0.0f, 0.0f);
     m_generateJoin = true;
+    m_shift[StartPoint] = m_shift[EndPoint] = glsl::vec2(0.0f, 0.0f);
   }
 };
 

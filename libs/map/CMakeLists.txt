@@ -91,6 +91,8 @@ set(SRC
   viewport_search_callback.hpp
   volt_energy_route_style.cpp
   volt_energy_route_style.hpp
+  volt_route_forks.cpp
+  volt_route_forks.hpp
   volt_toll_booths.cpp
   volt_toll_booths.hpp
 )

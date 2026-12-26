@@ -8,6 +8,8 @@
   <string name="volt_nav_soc_manual">manuel</string>
   <string name="volt_nav_soc_estimated">estimé</string>
   <string name="volt_nav_soc_unknown">Niveau de batterie inconnu</string>
+  <string name="volt_nav_fuel_liters">%1$d\u00A0l</string>
+  <string name="volt_nav_fuel_range">≈ %1$d km de carburant</string>
   <string name="volt_nav_dest_estimated">à l\'arrivée · estimé</string>
   <string name="volt_nav_dest_planned">à l\'arrivée · prévu</string>
   <string name="volt_nav_dest_insufficient">Recharge nécessaire avant l\'arrivée</string>

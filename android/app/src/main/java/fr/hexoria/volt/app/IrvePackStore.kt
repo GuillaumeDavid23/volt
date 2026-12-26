@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import fr.hexoria.volt.ev.IrvePackChecks
 import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.LoadedPack
@@ -11,7 +12,10 @@ import fr.hexoria.volt.ev.PackCandidate
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -42,10 +46,12 @@ object IrvePackStore {
         val phase: IrvePackUpdater.Phase? = null,
         val bytesRead: Long = 0,
         val totalBytes: Long? = null,
-        /** Message of the last failed update, null after a success or before any update. */
-        val lastError: String? = null,
+        /** Why the last update failed, null after a success or before any update. The details are in the log. */
+        val lastFailure: Failure? = null,
         val lastCancelled: Boolean = false,
     )
+
+    enum class Failure { NO_CONNECTION, OTHER }
 
     fun interface Listener {
         fun onChange(state: State)
@@ -134,7 +140,7 @@ object IrvePackStore {
                 result = State(lastCancelled = true)
             } else {
                 Log.w(TAG, "IRVE update failed", e)
-                result = State(lastError = e.message ?: e.javaClass.simpleName)
+                result = State(lastFailure = failure(e))
             }
         } finally {
             main.post {
@@ -142,6 +148,15 @@ object IrvePackStore {
                 setState(result)
             }
         }
+    }
+
+    /** The network, or something the driver can do nothing about: a refusal of the server, a damaged file. */
+    @VisibleForTesting
+    internal fun failure(e: Throwable): Failure {
+        val network = generateSequence(e) { it.cause }.any {
+            it is UnknownHostException || it is SocketException || it is SocketTimeoutException
+        }
+        return if (network) Failure.NO_CONNECTION else Failure.OTHER
     }
 
     private fun download(updater: IrvePackUpdater, run: IrvePackUpdater.Run): VoltRouteCharging.Stations {

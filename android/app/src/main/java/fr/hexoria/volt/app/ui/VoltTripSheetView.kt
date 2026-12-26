@@ -62,6 +62,8 @@ object VoltTripSheetView {
         val assumingFull: Boolean = false,
         /** « OBD2 · il y a 1 min »: where the departure level comes from. */
         val departureNote: String? = null,
+        /** « estimé », « SIM »: said beside the departure level everywhere, null when it was read or typed. */
+        val departureOrigin: String? = null,
         /** Priced toll when matched to a grid (« péage ≈ 31,20 € »); otherwise worded from the option's [TollInfo]. */
         val tollPriced: String? = null,
         /** Longer toll explanation for the details (« péage sur 412 km, prix inconnu (hors APRR/AREA) »). */
@@ -238,8 +240,13 @@ object VoltTripSheetView {
         if (charges == null) {
             block.findViewById<TextView>(R.id.volt_prep_direct_line).text = when {
                 arrival == null -> null
+
                 departure == null || input.assumingFull -> arrivalSoc(ctx, arrival.toDouble(), input.assumingFull)
-                else -> ctx.getString(R.string.volt_prep_direct, departure, arrival)
+
+                else -> listOfNotNull(
+                    ctx.getString(R.string.volt_prep_direct, departure, arrival),
+                    input.departureOrigin?.let { ctx.getString(R.string.volt_prep_departure_origin, it) },
+                ).joinToString(SEP)
             }
             block.findViewById<TextView>(R.id.volt_prep_direct_note).setText(R.string.volt_prep_direct_none)
             // Without a timeline, the departure level is corrected here.
@@ -249,9 +256,11 @@ object VoltTripSheetView {
         block.findViewById<TextView>(R.id.volt_prep_strip_start).text = if (input.assumingFull) {
             ctx.getString(R.string.volt_route_departure_full)
         } else {
-            end(ctx, departure, R.string.volt_prep_departure)
+            val origin = input.departureOrigin?.let { ctx.getString(R.string.volt_prep_departure_origin, it) }
+            end(ctx, departure, origin ?: ctx.getString(R.string.volt_prep_departure))
         }
-        block.findViewById<TextView>(R.id.volt_prep_strip_end).text = end(ctx, arrival, R.string.volt_prep_arrival)
+        block.findViewById<TextView>(R.id.volt_prep_strip_end).text =
+            end(ctx, arrival, ctx.getString(R.string.volt_prep_arrival))
         val first = charges.first
         block.findViewById<TextView>(R.id.volt_prep_first_when).text =
             ctx.getString(R.string.volt_prep_first_charge, clock(ctx, charges.firstArrivalMs))
@@ -329,8 +338,7 @@ object VoltTripSheetView {
     }
 
     /** « 95 % » in the value size, then « départ » below; the word alone when the level is not known. */
-    private fun end(ctx: Context, soc: Int?, label: Int): CharSequence {
-        val word = ctx.getString(label)
+    private fun end(ctx: Context, soc: Int?, word: String): CharSequence {
         if (soc == null) return word
         val text = SpannableStringBuilder(ctx.getString(R.string.volt_percent, soc))
         text.setSpan(

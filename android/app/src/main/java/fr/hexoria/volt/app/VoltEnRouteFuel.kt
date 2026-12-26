@@ -214,6 +214,7 @@ object VoltEnRouteFuel {
         val startedFor = generation
         val excluded = failed.toSet()
         val request = job.request.copy(need = watch.need)
+        val keep = search?.proposal?.choice?.stop?.id ?: VoltFuelPlan.firstStation()
         worker.execute {
             val found = runCatching {
                 val from = VoltFuelSearch(
@@ -228,9 +229,10 @@ object VoltEnRouteFuel {
                     pick = { all ->
                         val stops = all.filter { it.id !in excluded }
                         // The reserve is kept when a station allows it.
-                        val calm = job.now.toReserveKm?.let { RefuelAdvisor.choose(stops, request.copy(rangeKm = it)) }
+                        val calm = job.now.toReserveKm
+                            ?.let { RefuelAdvisor.choose(stops, request.copy(rangeKm = it), keep) }
                             ?.takeIf { request.need != FuelNeed.BREAKDOWN }
-                        val choice = calm ?: RefuelAdvisor.choose(stops, request)
+                        val choice = calm ?: RefuelAdvisor.choose(stops, request, keep)
                         Search(
                             job.now.remainingKm,
                             FuelProposal(request.need, choice, request.rangeKm),

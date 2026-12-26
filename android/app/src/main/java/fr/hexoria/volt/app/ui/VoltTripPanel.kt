@@ -42,6 +42,7 @@ import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
+import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VoltVehicle
@@ -152,6 +153,9 @@ object VoltTripPanel {
             nowMs = System.currentTimeMillis(),
             assumingFull = VoltTripPrep.isAssumingFull(),
             departureNote = VoltVehicle.freshBattery()?.let { VoltBatteryUi.shortProvenance(ctx) },
+            departureOrigin = VoltVehicle.freshBattery()
+                ?.takeIf { it.origin == DataOrigin.ESTIMATED || it.origin == DataOrigin.SIMULATED }
+                ?.let { ctx.getString(VoltNavTrip.sourceLabel(it)) },
             tollPriced = toll?.first,
             tollDetail = toll?.second,
             pricesOwn = VoltRouteCost.ownPrices(ctx),

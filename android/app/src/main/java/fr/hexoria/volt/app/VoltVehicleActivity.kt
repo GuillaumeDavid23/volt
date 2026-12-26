@@ -674,7 +674,8 @@ class VoltChargingFragment : Fragment() {
         val message = when {
             state.running -> progressText(state)
             state.lastCancelled -> getString(R.string.volt_stations_cancelled)
-            state.lastError != null -> getString(R.string.volt_stations_failed, state.lastError)
+            state.lastFailure == IrvePackStore.Failure.NO_CONNECTION -> getString(R.string.volt_stations_offline)
+            state.lastFailure != null -> getString(R.string.volt_stations_failed)
             else -> null
         }
         progressText.text = message

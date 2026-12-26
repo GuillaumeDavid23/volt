@@ -604,6 +604,23 @@ UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
   AddTypedCommunes("paris", {}, paris);
   TEST_EQUAL(paris.GetCount(), 1, ());
   TEST_EQUAL(paris[0].GetString(), "Paris", ());
+  // A small town far away after the places near the user named with every word: « Rue Cabriès » in Lyon first.
+  ms::LatLon const lyon(45.76, 4.83);
+  Results street;
+  street.AddResultNoChecks(Result(mercator::FromLatLon(45.761, 4.831), "Rue Cabriès"));
+  street.AddResultNoChecks(Result(mercator::FromLatLon(45.70, 4.80), "Boulangerie"));
+  AddTypedCommunes("cabries", mercator::FromLatLon(lyon), street);
+  TEST_EQUAL(street[0].GetString(), "Rue Cabriès", ());
+  TEST_EQUAL(street[1].GetString(), "Cabriès", ());
+  // Near it, or for a big city, the town first.
+  Results nearby;
+  nearby.AddResultNoChecks(Result(mercator::FromLatLon(43.44, 5.381), "Rue Cabriès"));
+  AddTypedCommunes("cabries", mercator::FromLatLon(43.3, 5.4), nearby);
+  TEST_EQUAL(nearby[0].GetString(), "Cabriès", ());
+  Results city;
+  city.AddResultNoChecks(Result(mercator::FromLatLon(45.761, 4.831), "Rue de Paris"));
+  AddTypedCommunes("paris", mercator::FromLatLon(lyon), city);
+  TEST_EQUAL(city[0].GetString(), "Paris", ());
   // Two letters only for a whole name.
   Results am;
   AddTypedCommunes("am", {}, am);

@@ -15,7 +15,7 @@ class IrveCsvTest {
         "nom_enseigne", "nom_operateur", "id_station_itinerance", "nom_station", "condition_acces",
         "id_pdc_itinerance", "puissance_nominale", "prise_type_2", "prise_type_combo_ccs", "prise_type_chademo",
         "paiement_cb", "tarification", "colonne_future", "consolidated_longitude", "consolidated_latitude",
-        "datagouv_last_modified", "consolidated_commune", "horaires",
+        "datagouv_last_modified", "consolidated_commune", "horaires", "adresse_station",
     ).joinToString(",")
 
     @Suppress("LongParameterList")
@@ -35,9 +35,10 @@ class IrveCsvTest {
         modified: String = "2026-12-01T10:00:00+00:00",
         town: String = "Paris",
         hours: String = "24/7",
+        address: String = "",
     ) = listOf(
         brand, "Opérateur", station, "Station  $station", access, point, kw, t2, ccs, chademo, cb, pricing, "x",
-        lon, lat, modified, town, hours,
+        lon, lat, modified, town, hours, "\"$address\"",
     ).joinToString(",")
 
     private fun convert(vararg rows: String): Pair<IrveCsv.Stats, IrvePack.Result> {
@@ -166,5 +167,16 @@ class IrveCsvTest {
             listOf("Mo-Fr 08:00-12:00,Mo-Fr 14:00-18:00", null, null, null),
             pack.stations.map { it.hours },
         )
+    }
+
+    /** The national file of December 2026 has no town column: every pack was built without a single town. */
+    @Test
+    fun theTownIsReadInTheAddress() {
+        val address = "12 Rue du Moulin, Avion 62210 France"
+        val (_, pack) = convert(
+            row("A", "A1", "50", ccs = "true", town = "", address = address),
+            row("B", "B1", "50", ccs = "true", town = "Lens", address = address),
+        )
+        assertEquals(listOf("Avion", "Lens"), pack.stations.map { it.town })
     }
 }

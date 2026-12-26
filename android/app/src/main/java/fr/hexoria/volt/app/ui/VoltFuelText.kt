@@ -80,7 +80,11 @@ object VoltFuelText {
     fun advice(ctx: Context, fuel: FuelUse): String? = when (fuel.refuel) {
         RefuelNeed.NEEDED -> {
             val km = roundedDown(fuel.refuelWithinKm ?: 0.0)
-            if (km > 0) ctx.getString(R.string.volt_fuel_refuel, km) else ctx.getString(R.string.volt_fuel_refuel_now)
+            if (km > 0) {
+                ctx.getString(R.string.volt_fuel_refuel, km, TripEnergyOutlook.RESERVE_KM.toInt())
+            } else {
+                ctx.getString(R.string.volt_fuel_refuel_now)
+            }
         }
 
         RefuelNeed.NOT_NEEDED -> fuel.rangeKm?.let { ctx.getString(R.string.volt_fuel_range, roundedDown(it)) }

@@ -3,7 +3,7 @@
 <resources>
   <string name="volt_fuel_trip">≈ %1$s l · %2$s l/100 km</string>
   <string name="volt_fuel_range">Autonomie ≈ %1$d km</string>
-  <string name="volt_fuel_refuel">Plein à prévoir d\'ici %1$d km environ</string>
+  <string name="volt_fuel_refuel">Plein à prévoir d\'ici %1$d km environ, pour garder %2$d km de réserve</string>
   <string name="volt_fuel_refuel_now">Plein à faire avant de partir</string>
   <string name="volt_fuel_missing_consumption">Indiquez la consommation moyenne du véhicule</string>
   <string name="volt_fuel_missing_level">Indiquez le carburant restant pour voir l\'autonomie</string>

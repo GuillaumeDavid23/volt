@@ -6,6 +6,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
@@ -28,7 +29,7 @@ object VoltTariffsDialog {
         val form = VoltForm.column(ctx)
         val readers = listOfNotNull(
             vehicle.battery?.let { electricFields(form, vehicle.tariffs) },
-            vehicle.fuel?.let { fuelFields(form, vehicle.tariffs) },
+            vehicle.fuel?.let { fuelFields(form, vehicle.tariffs, VoltFuel.tariffs(ctx, vehicle).fuelEurPerLiter) },
         )
         val tollClass = tollClassField(form, vehicle)
         VoltForm.note(form, ctx.getString(R.string.volt_tariff_note))
@@ -92,10 +93,10 @@ object VoltTariffsDialog {
         }
     }
 
-    private fun fuelFields(form: LinearLayout, t: EnergyTariffs): Reader {
-        val fuel = field(form, R.string.volt_tariff_fuel, t.fuelEurPerLiter)
+    private fun fuelFields(form: LinearLayout, t: EnergyTariffs, shown: Sourced<Double>?): Reader {
+        val fuel = field(form, R.string.volt_tariff_fuel, shown)
         return { acc, now ->
-            acc.copy(fuelEurPerLiter = TariffDefaults.typed(t.fuelEurPerLiter, t.fuelEurPerLiter, fuel.number(), now))
+            acc.copy(fuelEurPerLiter = TariffDefaults.typed(t.fuelEurPerLiter, shown, fuel.number(), now))
         }
     }
 

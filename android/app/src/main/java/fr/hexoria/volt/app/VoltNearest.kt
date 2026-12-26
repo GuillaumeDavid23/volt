@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.location.Location
@@ -8,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -59,7 +61,7 @@ internal object VoltNearest {
     internal class Row(val title: String, val detail: String, val warning: String?, val lat: Double, val lon: Double)
 
     /** What a request is computed from, taken once on the main thread: a later fix or vehicle cannot mix in. */
-    internal class Snapshot(
+    internal data class Snapshot(
         val kind: Kind,
         val fix: NearestFix,
         val car: ChargerChoice.Car?,
@@ -217,19 +219,16 @@ internal object VoltNearest {
             builder.setNeutralButton(R.string.volt_nearest_more, it)
         }
         val dialog = builder.create()
-        rows.forEach { row ->
+        val lines = rows.map { row ->
             val v = LayoutInflater.from(activity).inflate(R.layout.volt_nearest_row, list, false)
             v.findViewById<TextView>(R.id.volt_nearest_row_title).text = row.title
-            v.findViewById<TextView>(R.id.volt_nearest_row_detail).text = VoltStyledText.unbroken(row.detail)
-            v.findViewById<TextView>(R.id.volt_nearest_row_warning).apply {
-                text = row.warning
-                isVisible = row.warning != null
-            }
+            write(v, row)
             v.setOnClickListener {
                 dialog.dismiss()
                 routeTo(activity, row)
             }
             list.addView(v)
+            row to v
         }
         // Said once for the whole list: no source proves the way in to a charger.
         list.findViewById<TextView>(R.id.volt_nearest_note).apply {
@@ -237,10 +236,41 @@ internal object VoltNearest {
             bringToFront()
         }
         dialog.show()
+        if (snapshot.kind == Kind.FUEL && snapshot.prices == null) {
+            val fill = { prices: FuelPrices -> priceLines(activity, snapshot.copy(prices = prices), dialog, lines) }
+            VoltFuelPrices.current(activity) { VoltFuelPrices.loaded?.let(fill) }?.let(fill)
+        }
         // Turned: the same stops, worked out from the same position, on the new screen.
         VoltTurnedForm.keep(dialog, list) { turned ->
             present(turned, snapshot, all, expanded)
             null
+        }
+    }
+
+    /**
+     * The prices came while the list was open (the first look, just after they were asked for): written on the same
+     * lines, which stay where they are under the finger.
+     */
+    private fun priceLines(activity: Activity, priced: Snapshot, dialog: Dialog, lines: List<Pair<Row, View>>) {
+        if (!dialog.isShowing) return
+        worker.execute {
+            val found = rows(activity, priced).orEmpty()
+            main.post {
+                if (!dialog.isShowing) return@post
+                for ((row, view) in lines) {
+                    val same = NearestStops.pick(found, row.lat, row.lon, null, 1) { it.lat to it.lon }
+                        .firstOrNull { it.distanceKm < SAME_STATION_KM }?.stop
+                    if (same != null) write(view, same)
+                }
+            }
+        }
+    }
+
+    private fun write(view: View, row: Row) {
+        view.findViewById<TextView>(R.id.volt_nearest_row_detail).text = VoltStyledText.unbroken(row.detail)
+        view.findViewById<TextView>(R.id.volt_nearest_row_warning).apply {
+            text = row.warning
+            isVisible = row.warning != null
         }
     }
 
@@ -365,4 +395,7 @@ internal object VoltNearest {
     private const val MS_PER_S = 1000L
     private const val S_PER_DAY = 86_400L
     private const val PUMP_DIGITS = 3
+
+    /** The map and the official file do not place a station at the same point. */
+    private const val SAME_STATION_KM = 0.15
 }

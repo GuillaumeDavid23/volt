@@ -194,11 +194,36 @@ class VoltGarageFormTest {
         assertEquals(View.GONE, dialog.findViewById<EditText>(R.id.volt_garage_manual_dc)!!.visibility)
         battery.setText("10,5")
         dialog.findViewById<EditText>(R.id.volt_garage_manual_consumption)!!.setText("6,8")
+        val label = dialog.findViewById<TextView>(R.id.volt_garage_manual_battery_label)!!
+        assertEquals(app.getString(R.string.volt_garage_battery_plugin_hint), label.text.toString())
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_tank)!!.setText("43")
+        val fuels = dialog.findViewById<Spinner>(R.id.volt_garage_manual_fuel)!!
+        fuels.setSelection((0 until fuels.count).first { fuels.getItemAtPosition(it) == "SP98" })
         ok(dialog)
         val added = VoltGarage.get(app).vehicles.single { it.name == "Ma PHEV" }
         assertEquals(Powertrain.PLUG_IN_HYBRID, added.powertrain)
         assertEquals(Sourced.manual(10.5), added.battery!!.usableKwh)
-        assertEquals(Sourced.manual(6.8), added.fuel!!.consumptionL100km)
+        assertEquals(FuelSpec(FuelType.SP98, Sourced.manual(43.0), Sourced.manual(6.8)), added.fuel)
+    }
+
+    @Test
+    fun aDieselIsAskedItsTankNotItsFuel() {
+        val dialog = manualForm()
+        val tank = dialog.findViewById<EditText>(R.id.volt_garage_manual_tank)!!
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("an electric car has no tank", View.GONE, tank.visibility)
+        dialog.findViewById<Spinner>(R.id.volt_garage_manual_energy)!!.setSelection(2)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(View.VISIBLE, tank.visibility)
+        assertEquals(View.GONE, dialog.findViewById<Spinner>(R.id.volt_garage_manual_fuel)!!.visibility)
+        dialog.findViewById<EditText>(R.id.volt_garage_manual_name)!!.setText("Mon diesel")
+        tank.setText("5000")
+        ok(dialog)
+        assertTrue("no car has such a tank", dialog.isShowing)
+        tank.setText("50")
+        ok(dialog)
+        val added = VoltGarage.get(app).vehicles.single { it.name == "Mon diesel" }
+        assertEquals(FuelSpec(FuelType.DIESEL, Sourced.manual(50.0)), added.fuel)
     }
 
     @Test

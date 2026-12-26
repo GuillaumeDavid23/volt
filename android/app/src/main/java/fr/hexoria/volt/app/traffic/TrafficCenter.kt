@@ -185,6 +185,7 @@ object TrafficCenter {
     @MainThread
     @JvmStatic
     fun reset() {
+        VoltRouteClosures.reset()
         RoadEventsBoard.publish(emptyList())
         clearMarks()
         placed = null

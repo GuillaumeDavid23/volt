@@ -53,8 +53,9 @@
     <item name="backgroundTint">@color/volt_surface</item>
   </style>
 
-  <!-- Upstream dialogs built with R.style.MwmTheme_AlertDialog (AppCompat layout). -->
+  <!-- Upstream dialogs built with R.style.MwmTheme_AlertDialog. AppCompat's layout cuts a title after two lines. -->
   <style name="Volt.Fin2.AlertDialog.Compat" parent="MwmWidget.AlertDialog">
+    <item name="android:layout">@layout/mtrl_alert_dialog</item>
     <item name="shapeAppearance">@style/Volt.Fin2.Shape.Dialog</item>
     <item name="backgroundTint">@color/volt_surface</item>
   </style>

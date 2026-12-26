@@ -1,5 +1,7 @@
 package fr.hexoria.volt.app.ui
 
+import android.graphics.Color
+import android.os.Looper
 import android.text.Spanned
 import android.text.style.URLSpan
 import android.view.LayoutInflater
@@ -8,12 +10,14 @@ import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.ScrollView
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import app.organicmaps.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.search.VoltSearchCategories
 import fr.hexoria.volt.ev.garage.CatalogSource
@@ -25,10 +29,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The defects seen on the emulator during the screen by screen review of Alpha 6.1 (candidate c155733c). */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
 class VoltScreenReviewTest {
     private fun activity(): AppCompatActivity = Robolectric.buildActivity(AppCompatActivity::class.java).run {
@@ -50,6 +57,26 @@ class VoltScreenReviewTest {
 
     @Test
     fun rowsDoNotShowBehindTheThreeButtons() = assertEquals(144, strip(144).layoutParams.height)
+
+    @Test
+    fun nothingShowsThroughTheButtonBar() = listOf(R.color.volt_bg, R.color.volt_surface).forEach {
+        assertEquals(255, Color.alpha(ContextCompat.getColor(activity(), it)))
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w360dp")
+    fun aLongTitleIsReadToItsEnd() {
+        val dialog = MaterialAlertDialogBuilder(activity(), R.style.MwmTheme_AlertDialog)
+            .setTitle(R.string.p2p_only_from_current)
+            .setMessage(R.string.p2p_reroute_from_current)
+            .setPositiveButton(R.string.ok, null)
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+        shadowOf(Looper.getMainLooper()).idle()
+        val title = dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)!!
+        assertTrue(title.lineCount in 2..title.maxLines)
+        assertEquals(0, title.layout.getEllipsisCount(title.lineCount - 1))
+    }
 
     @Test
     fun gesturesKeepTheWholeScreen() = assertEquals(0, strip(0).layoutParams.height)

@@ -339,6 +339,8 @@ que les écrans (écrits le 26/12, §7 quater, étape 5). Règles lues le 22/12 
 Choix proposés : le secret du profil dans le trousseau (Keychain), qui survit en pratique à une désinstallation ;
 `installation_id` hors du trousseau, pour rester propre à chaque installation ; ni identifiant publicitaire ni pistage.
 La fiche App Store devra déclarer ces données comme liées à l'utilisateur dès que des trajets sont rattachés à un pseudo.
+`PrivacyInfo.xcprivacy` déclare ce que les testeurs envoient (pseudo, e-mail, signalement, lieu et capture s'ils les
+joignent), sans pistage : à reprendre dans la fiche.
 
 ## 8. Ce que Guillaume devra faire
 

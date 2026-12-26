@@ -20,14 +20,55 @@ import app.organicmaps.R;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.util.Config;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.widget.WheelProgressView;
+import fr.hexoria.volt.app.VoltAppStartTest;
 import java.lang.reflect.Field;
 import java.util.List;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
+@RunWith(RobolectricTestRunner.class)
+@org.robolectric.annotation.Config(sdk = 34, application = VoltAppStartTest.NoCoreApplication.class)
 public class OnmapDownloaderTest
 {
+  @Test
+  public void aFailedMapSaysWhy() throws Exception
+  {
+    MwmActivity activity = mock(MwmActivity.class);
+    when(activity.getString(R.string.volt_offline_region_map_missing)).thenReturn("Waiting for the network");
+    View frame = mock(View.class);
+    View controls = mock(View.class);
+    TextView size = mock(TextView.class);
+    Button button = mock(Button.class);
+    when(frame.findViewById(R.id.downloader_title)).thenReturn(mock(TextView.class));
+    when(frame.findViewById(R.id.downloader_size)).thenReturn(size);
+    when(frame.findViewById(R.id.downloader_controls_frame)).thenReturn(controls);
+    when(controls.findViewById(R.id.wheel_downloader_progress)).thenReturn(mock(WheelProgressView.class));
+    when(controls.findViewById(R.id.downloader_button)).thenReturn(button);
+    CountryItem country = new CountryItem("France_Nice");
+    country.topmostParentId = "France";
+    country.status = CountryItem.STATUS_FAILED;
+    country.errorCode = CountryItem.ERROR_NO_INTERNET;
+
+    try (var countries = mockStatic(CountryItem.class); var routing = mockStatic(RoutingController.class);
+         var text = mockStatic(TextUtils.class); var insets = mockStatic(ViewCompat.class);
+         var visibility = mockStatic(UiUtils.class); var config = mockStatic(Config.class))
+    {
+      countries.when(() -> CountryItem.fill(country.id)).thenReturn(country);
+      countries.when(() -> CountryItem.isRoot(country.topmostParentId)).thenReturn(true);
+      routing.when(RoutingController::get).thenReturn(mock(RoutingController.class));
+      OnmapDownloader downloader = new OnmapDownloader(activity, frame);
+      Field field = OnmapDownloader.class.getDeclaredField("mCountryChangedListener");
+      field.setAccessible(true);
+      ((MapManager.CurrentCountryChangedListener) field.get(downloader)).onCurrentCountryChanged(country.id);
+      verify(size).setText("Waiting for the network");
+      verify(button).setText(R.string.downloader_retry);
+    }
+  }
+
   @Test
   public void viewportAndStatusRefreshKeepTheSameMapOnlyProgressAsCallbacks() throws Exception
   {

@@ -20,6 +20,7 @@ import app.organicmaps.sdk.util.StringUtils;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.WindowInsetUtils.PaddingInsetsListener;
 import app.organicmaps.widget.WheelProgressView;
+import fr.hexoria.volt.app.maps.VoltOfflineDownload;
 import java.util.List;
 
 public class OnmapDownloader
@@ -115,7 +116,7 @@ public class OnmapDownloader
     // Volt: also hidden while a route is planned, where the planning sheet lists the maps the trip needs (the bubble
     // stood mid-map, « Oise · Download », during the Amiens campaign).
     boolean showFrame = mCurrentCountry != null && !mCurrentCountry.present && !RoutingController.get().isNavigating()
-                        && !RoutingController.get().isPlanning();
+                     && !RoutingController.get().isPlanning();
     if (showFrame)
     {
       boolean enqueued = (mCurrentCountry.status == CountryItem.STATUS_ENQUEUED);
@@ -156,7 +157,11 @@ public class OnmapDownloader
           }
           else
           {
-            sizeText = StringUtils.getFileSizeString(mContext, mCurrentCountry.downloadSize);
+            // Volt: « Retry » alone did not say that the phone is offline.
+            sizeText =
+                failed
+                    ? mContext.getString(VoltOfflineDownload.whyFailed(mCurrentCountry.id, mCurrentCountry.errorCode))
+                    : StringUtils.getFileSizeString(mContext, mCurrentCountry.downloadSize);
 
             if (shouldAutoDownload && Config.isAutodownloadEnabled() && !sAutodownloadLocked && !failed
                 && ConnectionState.INSTANCE.isWifiConnected())

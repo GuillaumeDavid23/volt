@@ -12,9 +12,12 @@
 
 #include "drape_frontend/visual_params.hpp"
 
+#include "routing/absent_regions_finder.hpp"
 #include "routing/router.hpp"
+#include "routing/router_delegate.hpp"
 #include "routing/ruler_router.hpp"
 
+#include "storage/country_info_getter.hpp"
 #include "storage/routing_helpers.hpp"
 
 #include "platform/gui_thread.hpp"
@@ -3468,5 +3471,26 @@ UNIT_TEST(RoutingManager_NavigateTrackDistinguishesShortRemainderFromLoopFinish)
   TEST(manager.GetFollowedTrackInfo()->m_canReverse, ());
   TEST_ALMOST_EQUAL_ABS(GetFollowedTrackLengthMeters(manager), length, 0.01, ());
   TEST_EQUAL(manager.GetFollowedTrackInfo()->m_entryDistanceM, length, ());
+}
+
+// VoltNav: from Amiens to Reims the road crosses the Aisne, whose borders on World.mwm roads all have their points in
+// the neighbour regions. Its map was never asked for, and the route then failed without a reason.
+UNIT_TEST(RoutingManager_MissingMapsNameTheRegionCrossed)
+{
+  using namespace routing;
+  Framework framework(FrameworkParams{});
+  auto const regionOf = [&](m2::PointD const & p) { return framework.GetCountryInfoGetter().GetRegionCountryId(p); };
+  AbsentRegionsFinder finder(regionOf, [](std::string const & name) {
+    return name != "France_Picardy_Aisne";
+  }, CreateNumMwmIds(framework.GetStorage()), const_cast<DataSource &>(framework.GetDataSource()));
+  RouterDelegate delegate;
+  auto const amiens = mercator::FromLatLon(49.894, 2.296);
+  auto const reims = mercator::FromLatLon(49.258, 4.031);
+  AbsentRegionsFinder::RegionsSetT const expected = {"France_Picardy_Aisne"};
+  for (auto const & trip : {Checkpoints(amiens, reims), Checkpoints(reims, amiens)})
+  {
+    TEST_EQUAL(finder.GenerateAbsentRegions(trip, delegate), RouterResultCode::NoError, ());
+    TEST_EQUAL(finder.GetAbsentRegions(), expected, (trip));
+  }
 }
 }  // namespace routing_manager_tests

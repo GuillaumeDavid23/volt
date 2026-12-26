@@ -121,6 +121,15 @@ void RegionsRouter::Do()
 
     for (auto const & s : subroute)
     {
+      // Both regions of the crossed border: its points may lie in the same one by the simplified polygons, and the
+      // region between two such borders would be missing.
+      if (!IndexGraphStarter::IsFakeSegment(s))
+      {
+        auto const [from, to] = sparseGraph->GetRegions(s);
+        m_mwmNames.insert(m_numMwmIds->GetFile(from).GetName());
+        m_mwmNames.insert(m_numMwmIds->GetFile(to).GetName());
+      }
+
       for (bool front : {false, true})
       {
         auto const & ll = subrouteStarter.GetJunction(s, front).GetLatLon();

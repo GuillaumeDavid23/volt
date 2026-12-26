@@ -54,7 +54,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Installation neuve : le premier téléchargement de carte échoue en parlant de place manquante, « Réessayer » suffit | 14.10 | Testeurs | développement |
 | Essai sur Android 8 et 10 ; Android 13 fait | 31.13, 32.9 | Application | émulateur |
 | Panne du serveur et alerte automatique | 29.13, 29.14, 29.23 | Application | code puis émulateur |
-| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens un arrêt de bus passe avant la gare (candidate 37b02fac) | 12.7, 12.11, 17.13 | Recherche | développement |
+| Recherche « gare amiens » : bonne depuis Abbeville sur émulateur, mais depuis Amiens un arrêt de bus passait avant la gare (candidate 37b02fac). Corrigé avec « totalenergies » et « saint gilles » dans le lot de recherche 0039, vu au banc (7 cas sur 7), à intégrer et à rejouer sur émulateur | 12.7, 12.11, 17.13 | Recherche | codé, non intégré |
 | Ancien accès de test à remplacer | C5 | Guillaume | accord |
 
 ### P2

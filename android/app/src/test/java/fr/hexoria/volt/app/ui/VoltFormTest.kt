@@ -52,6 +52,25 @@ class VoltFormTest {
         }
     }
 
+    /** As the keyboard types: one sign at a time, through what the field accepts. */
+    private fun type(field: EditText, text: String) = text.forEach { field.text.append(it) }
+
+    @Test
+    fun theCommaOfTheKeyboardIsKept() {
+        val field = VoltForm.number(VoltForm.column(activity), "Prix", null as Double?)
+        type(field, "0,25")
+        assertEquals("0,25", field.text.toString())
+        assertEquals(0.25, VoltForm.value(field)!!, 1e-9)
+        assertEquals(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL, field.inputType)
+    }
+
+    @Test
+    fun aNumberHasOneDecimalSignAndNoLetter() {
+        val field = VoltForm.number(VoltForm.column(activity), "Prix", null as Double?)
+        type(field, "1,2.3,x4")
+        assertEquals("1,234", field.text.toString())
+    }
+
     @Test
     fun anEmptyFieldHoldsNoNumber() {
         assertNull(VoltForm.value(VoltForm.number(VoltForm.column(activity), "Prix", null as Double?)))

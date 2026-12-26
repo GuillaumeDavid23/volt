@@ -15,6 +15,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
 import fr.hexoria.volt.app.ui.VoltTariffsDialog
+import fr.hexoria.volt.app.ui.VoltTurnedFormTest
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.FuelSpec
@@ -28,6 +29,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -265,6 +267,83 @@ class VoltGarageFormTest {
         ok(dialog)
         assertFalse(dialog.isShowing)
         assertEquals(45.0, VoltGarage.selected(app)!!.battery!!.usableKwh!!.value, 0.0)
+    }
+
+    private val diesel = GarageVehicle(
+        id = "d",
+        name = "Diesel",
+        powertrain = Powertrain.DIESEL,
+        fuel = FuelSpec(FuelType.DIESEL),
+    )
+
+    private fun refuel(form: AlertDialog, liters: String): AlertDialog {
+        val filled = app.getString(R.string.volt_fuel_filled)
+        views(form.window!!.decorView).first { it is Button && it.text == filled }.performClick()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        field(dialog, R.string.volt_fuel_filled_liters).setText(liters)
+        ok(dialog)
+        return dialog
+    }
+
+    @Test
+    fun aFullTankSetsTheLevelOfTheFormBelow() {
+        val form = edit(diesel)
+        field(form, R.string.volt_fuel_level).setText("8")
+        field(form, R.string.volt_fuel_tank).setText("50")
+        assertFalse(refuel(form, "").isShowing)
+        assertEquals("50", field(form, R.string.volt_fuel_level).text.toString())
+        ok(form)
+        assertEquals(50.0, VoltFuel.level(app)!!.value, 0.0)
+        assertEquals(50.0, VoltGarage.selected(app)!!.fuel!!.tankLiters!!.value, 0.0)
+    }
+
+    @Test
+    fun aFullTankWithNoFigureAtAllSaysWhatIsMissing() {
+        val form = edit(diesel)
+        val dialog = refuel(form, "")
+        assertTrue(dialog.isShowing)
+        assertNotNull(field(dialog, R.string.volt_fuel_filled_liters).error)
+        field(form, R.string.volt_fuel_level).setText("8")
+        field(dialog, R.string.volt_fuel_filled_liters).setText("30,5")
+        ok(dialog)
+        assertFalse(dialog.isShowing)
+        assertEquals(38.5, VoltFuel.level(app)!!.value, 0.0)
+    }
+
+    @Test
+    fun thePricesOpenOverTheFormAndLeaveItOpen() {
+        val form = edit(car)
+        field(form, R.string.volt_garage_edit_battery).setText("44,5")
+        form.getButton(DialogInterface.BUTTON_NEUTRAL).performClick()
+        val prices = ShadowDialog.getLatestDialog() as AlertDialog
+        assertNotSame(form, prices)
+        ok(prices)
+        assertTrue(form.isShowing)
+        assertEquals("44,5", field(form, R.string.volt_garage_edit_battery).text.toString())
+    }
+
+    @Test
+    fun theFormsComeBackWhenThePhoneGoesDark() {
+        VoltGarage.update(app) { it.put(car) }
+        val screen = Robolectric.buildActivity(VoltTurnedFormTest.Screen::class.java).setup()
+        screen.get().supportFragmentManager.beginTransaction()
+            .add(android.R.id.content, VoltGarageFragment()).commitNow()
+        val garage = { screen.get().supportFragmentManager.fragments.single() as VoltGarageFragment }
+        garage().askManual().findViewById<EditText>(R.id.volt_garage_manual_battery).setText("51,5")
+        screen.recreate()
+        var dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.isShowing)
+        assertEquals("51,5", dialog.findViewById<EditText>(R.id.volt_garage_manual_battery)!!.text.toString())
+        dialog.dismiss()
+
+        garage().requireView().findViewById<Button>(R.id.volt_garage_edit).performClick()
+        dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        field(dialog, R.string.volt_garage_edit_name).setText("La bleue")
+        screen.recreate()
+        val back = ShadowDialog.getLatestDialog() as AlertDialog
+        assertNotSame(dialog, back)
+        ok(back)
+        assertEquals("La bleue", VoltGarage.selected(app)!!.name)
     }
 
     /** The screen stays when the phone is turned, so its forms do too. */

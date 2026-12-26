@@ -1,9 +1,11 @@
 package fr.hexoria.volt.app.ui
 
 import android.content.Context
+import android.text.InputFilter
 import android.text.InputType
 import android.text.SpannableString
 import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+import android.text.method.DigitsKeyListener
 import android.text.style.ForegroundColorSpan
 import android.text.style.TextAppearanceSpan
 import android.view.Gravity
@@ -80,9 +82,25 @@ object VoltForm {
     /** What a number field holds, whichever decimal sign was typed; null when empty or no number. */
     fun value(field: EditText): Double? = field.text.toString().trim().replace(',', '.').toDoubleOrNull()
 
+    /**
+     * Lets [field] take the decimal sign its keyboard types: by itself Android accepts the point only and drops the
+     * comma without a word, so « 0,25 » became 25.
+     */
+    fun decimal(field: EditText) {
+        field.keyListener = DigitsKeyListener.getInstance("0123456789.,")
+        // The listener alone would bring back a keyboard without decimals.
+        field.setRawInputType(DECIMAL)
+        field.filters += InputFilter { typed, start, end, now, from, to ->
+            val kept = now.removeRange(from, to)
+            val signs = (kept.toString() + typed.subSequence(start, end)).count { it in ".," }
+            if (signs > 1) now.subSequence(from, to) else null
+        }
+    }
+
     /** A field alone, for a dialog whose title already names it. */
     fun bare(ctx: Context, type: Int, hint: CharSequence?): EditText = EditText(ctx).apply {
         inputType = type
+        if (type == DECIMAL) decimal(this)
         this.hint = hint
         setTextAppearance(R.style.Volt_TextAppearance_RowTitle)
         setTextColor(ContextCompat.getColor(ctx, R.color.volt_on_surface))

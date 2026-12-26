@@ -905,6 +905,16 @@
 "volt_a6_ask_comfort_stop" = "Recharge conseillée · %1$@%2$ld %% au prochain arrêt";
 "volt_a6_ask_no_station" = "Aucune borne compatible connue à portée sur cet itinéraire. Ralentissez et cherchez une borne.";
 "volt_a6_ask_risk" = "%1$@La batterie risque de ne pas suffire jusqu’à l’arrivée";
+"volt_a6_ask_filled" = "Avez-vous fait le plein ?";
+"volt_a6_ask_fuel" = "Plein conseillé · autonomie d’environ %1$ld km";
+"volt_a6_ask_fuel_risk" = "Risque de panne sèche · autonomie d’environ %1$ld km";
+"volt_a6_ask_no_fuel" = "Aucune station compatible connue à portée sur cet itinéraire. Ralentissez et cherchez une station.";
+"volt_a6_say_fuel_comfort" = "Plein conseillé. Station à %1$ld kilomètres.";
+"volt_a6_say_fuel_risk" = "Attention, risque de panne sèche. Station à %1$ld kilomètres.";
+"volt_a6_say_fuel_risk_no_list" = "Attention, risque de panne sèche. La liste des stations n’est pas encore sur ce téléphone.";
+"volt_a6_say_fuel_risk_none" = "Attention, risque de panne sèche, et aucune station compatible n’est connue sur cet itinéraire.";
+"volt_fuel_no_list" = "Le fichier des prix n’est pas encore sur ce téléphone : VoltNav ne peut pas désigner de station sur cet itinéraire. Cherchez-en une sur la carte.";
+"volt_a6_no" = "Non";
 "volt_a6_ask_risk_stop" = "%1$@La batterie risque de ne pas suffire jusqu’au prochain arrêt";
 "volt_a6_ask_station" = "%1$@ dans %2$@ : détour %3$@, recharge %4$@, puis %5$ld %% à l’arrivée";
 "volt_a6_ask_station_stop" = "%1$@ dans %2$@ : détour %3$@, recharge %4$@, puis %5$ld %% au prochain arrêt";

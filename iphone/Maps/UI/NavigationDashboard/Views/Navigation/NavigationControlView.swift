@@ -345,22 +345,19 @@ final class NavigationControlView: SolidTouchView {
 
   /// Only when its words change: a button must not go away under a finger.
   private func updateProposal() {
-    let enRoute = VoltVehicles.shared.enRoute
-    let proposal = enRoute.proposal
-    let words = proposal.map { [VoltTexts.title($0), VoltTexts.detail($0), $0.station?.id ?? ""] }
+    let question = VoltVehicles.shared.enRoute.question
+    let words = question.map { [$0.title, $0.detail ?? "", $0.stopId ?? ""] }
     guard words != proposalShown else { return }
     proposalShown = words
-    guard let proposal, let words else { return proposalView.show(nil, status: nil, tone: .plain, choices: []) }
-    let add = TripAdviceView.Choice(title: VoltString("volt_a6_add_stop"), isMain: true) { [weak self] in
-      enRoute.add(proposal)
-      self?.updateProposal()
+    guard let question else { return proposalView.show(nil, status: nil, tone: .plain, choices: []) }
+    let choices = question.choices.map { choice in
+      TripAdviceView.Choice(title: choice.title, isMain: choice.isMain) { [weak self] in
+        choice.answer()
+        self?.updateProposal()
+      }
     }
-    let goOn = TripAdviceView.Choice(title: VoltString("volt_a6_go_on")) { [weak self] in
-      enRoute.goOn()
-      self?.updateProposal()
-    }
-    proposalView.show(words[0], status: words[1], tone: proposal.isRisk ? .warning : .plain,
-                      choices: proposal.station == nil ? [goOn] : [add, goOn])
+    proposalView.show(question.title, status: question.detail, tone: question.isRisk ? .warning : .plain,
+                      choices: choices)
   }
 
   private func updateVoiceButton() {

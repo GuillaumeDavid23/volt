@@ -454,6 +454,8 @@ class PhoneChargingTest {
             return takes
         }
 
+        override fun addFuelWhileDriving(stop: PhoneRefuelStop, place: Int) = error("No tank here")
+
         override fun adding() = state
     }
 

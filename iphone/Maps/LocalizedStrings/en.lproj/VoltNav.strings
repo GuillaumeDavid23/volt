@@ -905,6 +905,16 @@
 "volt_a6_ask_comfort_stop" = "Charge advised · %1$@%2$ld %% at the next stop";
 "volt_a6_ask_no_station" = "No suitable charger known within reach on this route. Slow down and look for a charger.";
 "volt_a6_ask_risk" = "%1$@The battery may not last to your destination";
+"volt_a6_ask_filled" = "Did you fill the tank?";
+"volt_a6_ask_fuel" = "Refuel advised · range about %1$ld km";
+"volt_a6_ask_fuel_risk" = "You may run out of fuel · range about %1$ld km";
+"volt_a6_ask_no_fuel" = "No suitable fuel station known within reach on this route. Slow down and look for one.";
+"volt_a6_say_fuel_comfort" = "Refuel advised. Station in %1$ld kilometres.";
+"volt_a6_say_fuel_risk" = "Warning, you may run out of fuel. Station in %1$ld kilometres.";
+"volt_a6_say_fuel_risk_no_list" = "Warning, you may run out of fuel. The list of stations is not on this phone yet.";
+"volt_a6_say_fuel_risk_none" = "Warning, you may run out of fuel, and no suitable station is known on this route.";
+"volt_fuel_no_list" = "The fuel price file is not on this phone yet: VoltNav cannot name a station on this route. Look for one on the map.";
+"volt_a6_no" = "No";
 "volt_a6_ask_risk_stop" = "%1$@The battery may not last to the next stop";
 "volt_a6_ask_station" = "%1$@ in %2$@: %3$@ detour, %4$@ charge, then %5$ld %% at arrival";
 "volt_a6_ask_station_stop" = "%1$@ in %2$@: %3$@ detour, %4$@ charge, then %5$ld %% at the next stop";

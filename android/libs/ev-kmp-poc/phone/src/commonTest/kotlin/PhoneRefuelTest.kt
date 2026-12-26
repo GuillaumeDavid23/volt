@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 
 /** The road of [PhoneChargingTest], with fuel stations beside it. No real place. */
 class PhoneRefuelTest {
-    private val now = 1_780_000_000_000L
+    private var now = 1_780_000_000_000L
     private val nowS = now / 1000
     private val folder = File("/tmp/volt-refuel-${Random.nextLong().toULong()}").apply { mkdirs() }.path
     private val tasks = ArrayDeque<() -> Unit>()
@@ -111,6 +111,7 @@ class PhoneRefuelTest {
     fun leaveNothingBehind() {
         VoltVehicle.use(null)
         VoltVehicle.routeLengthKm = null
+        VoltVehicle.setNavigating(false)
     }
 
     @Test
@@ -205,6 +206,131 @@ class PhoneRefuelTest {
         assertNull(places.get(ShortcutKind.WORK))
         places.clear(ShortcutKind.HOME)
         assertNull(places.get(ShortcutKind.HOME))
+    }
+
+    // A refuel proposed while driving
+
+    private val asked = ArrayList<Pair<PhoneRefuelStop, Int>>()
+    private var adding = PhoneAdding.NONE
+    private val said = ArrayList<String>()
+    private val notices = ArrayList<PhoneAddNotice>()
+    private lateinit var charges: PhoneEnRoute
+    private lateinit var fuel: PhoneEnRouteFuel
+
+    /** The guidance begins with [liters], at 5 l/100 km: about 20 km each. */
+    private fun leaveWith(liters: Double) {
+        diesel(liters)
+        val adder = object : PhoneStopAdder {
+            override fun addWhileDriving(stop: PhoneStop, place: Int) = error("No battery here")
+
+            override fun addFuelWhileDriving(stop: PhoneRefuelStop, place: Int): Boolean {
+                asked += stop to place
+                adding = PhoneAdding.BUILDING
+                return true
+            }
+
+            override fun adding() = adding
+        }
+        val voice = object : PhoneSpeaker {
+            override fun isOn() = true
+
+            override fun isSpeaking() = false
+
+            override fun metersToTurn() = 5_000.0
+
+            override fun speak(text: String) {
+                said += text
+            }
+        }
+        phone.setNavigating(true)
+        charges = phone.enRouteOn(map, phone.chargingOn(map), adder, voice)
+        charges.onNotice = { notices += it }
+        fuel = phone.enRouteFuelOn(map, refuel, charges, adder, voice)
+        fuel.words = { if (it.stop == null) "none" else "in ${it.stop.km}" }
+    }
+
+    /** At 90 km/h, a position every five seconds; the tank does not move by itself here. */
+    private fun drive(minutes: Int, from: Double): Double {
+        var at = from
+        repeat(minutes * 12) {
+            now += 5_000
+            at += 0.125
+            charges.follow(KM - at, (KM - at) * 40, at / KM * 100, 25.0)
+            fuel.follow(KM - at, (KM - at) * 40, at / KM * 100, 25.0)
+            settle()
+        }
+        return at
+    }
+
+    @Test
+    fun aRefuelIsProposedNearTheReserveAndAddedWhileDriving() {
+        install()
+        leaveWith(20.0)
+        val at = drive(3, from = 0.0)
+        assertNull(fuel.proposal, "The tank still leads far")
+        phone.enterFuel("d", 3.5)
+        val then = drive(3, at)
+        val shown = assertNotNull(fuel.proposal)
+        val stop = assertNotNull(shown.stop)
+        assertTrue(stop.km + then in 48.0..52.0, "The first station ahead: ${stop.km} after $then")
+        assertTrue(shown.rangeKm in 40..100 && shown.rangeKm % 10 == 0)
+        assertFalse(shown.hasNoList)
+        assertEquals(1, said.size, "$said")
+
+        fuel.add(shown)
+        assertNull(fuel.proposal)
+        assertEquals(listOf(stop.id to 0), asked.map { (s, place) -> s.id to place })
+        val later = drive(1, then)
+        assertNull(fuel.proposal, "Nothing else is asked meanwhile")
+        map.addFuelStop(stop)
+        adding = PhoneAdding.ADDED
+        drive(1, later)
+        assertEquals(listOf(PhoneAddNotice.ADDING, PhoneAddNotice.ADDED), notices)
+        assertNull(fuel.proposal, "A station is on the way")
+    }
+
+    @Test
+    fun goingOnWithoutFuelIsRespectedUntilHalfOfTheRangeIsGone() {
+        install()
+        leaveWith(3.5)
+        val at = drive(3, from = 0.0)
+        assertNotNull(fuel.proposal)
+        fuel.goOn()
+        val then = drive(3, at)
+        assertNull(fuel.proposal)
+        phone.enterFuel("d", 1.0)
+        drive(2, then)
+        assertTrue(assertNotNull(fuel.proposal).isRisk)
+    }
+
+    @Test
+    fun withoutPricesOnlyARealRiskIsSaidAndNoStationIsMadeUp() {
+        leaveWith(5.0)
+        val at = drive(3, from = 0.0)
+        assertNull(fuel.proposal)
+        phone.enterFuel("d", 1.0)
+        drive(2, at)
+        val shown = assertNotNull(fuel.proposal)
+        assertTrue(shown.isRisk && shown.hasNoList)
+        assertNull(shown.stop)
+        assertEquals(listOf("none"), said)
+    }
+
+    @Test
+    fun pastAFuelStopOnlyTheDriverSaysWhetherTheTankIsFull() {
+        install()
+        leaveWith(5.0)
+        added += PhonePoint(45.0, 2.0, PhoneRefuel.MARK + "Ville", PhonePointKind.STOP, 0, true)
+        val at = drive(3, from = 0.0)
+        assertTrue(fuel.asksIfFilled)
+        assertNull(fuel.proposal, "Nothing is proposed before the answer")
+        fuel.answerFilled(true)
+        assertFalse(fuel.asksIfFilled)
+        assertEquals(50.0, phone.level().fuelLiters?.value)
+        drive(3, at)
+        assertFalse(fuel.asksIfFilled, "Asked once for each stop")
+        assertNull(fuel.proposal)
+        phone.setNavigating(false)
     }
 
     @Test

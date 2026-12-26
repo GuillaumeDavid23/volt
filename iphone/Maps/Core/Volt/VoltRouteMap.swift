@@ -51,8 +51,13 @@ final class VoltRouteMap: NSObject, PhoneMap {
   }
 
   func addFuelStop(stop: PhoneRefuelStop) {
-    routing.addVoltStop(at: CLLocationCoordinate2D(latitude: stop.latitude, longitude: stop.longitude),
-                        title: PhoneRefuel.companion.MARK + VoltTexts.name(stop), subtitle: VoltTexts.price(stop))
+    let (place, title, subtitle) = mark(stop)
+    routing.addVoltStop(at: place, title: title, subtitle: subtitle)
+  }
+
+  private func mark(_ stop: PhoneRefuelStop) -> (CLLocationCoordinate2D, String, String) {
+    (CLLocationCoordinate2D(latitude: stop.latitude, longitude: stop.longitude),
+     PhoneRefuel.companion.MARK + VoltTexts.name(stop), VoltTexts.price(stop))
   }
 
   /// After the answer of the router being handled, which every listener must get first.
@@ -114,6 +119,11 @@ final class VoltRouteMap: NSObject, PhoneMap {
 
 extension VoltRouteMap: PhoneStopAdder {
   func addWhileDriving(stop: PhoneStop, place: Int32) -> Bool {
+    let (coordinate, title, subtitle) = mark(stop)
+    return routing.addVoltStopWhileDriving(at: coordinate, title: title, subtitle: subtitle, place: Int(place))
+  }
+
+  func addFuelWhileDriving(stop: PhoneRefuelStop, place: Int32) -> Bool {
     let (coordinate, title, subtitle) = mark(stop)
     return routing.addVoltStopWhileDriving(at: coordinate, title: title, subtitle: subtitle, place: Int(place))
   }

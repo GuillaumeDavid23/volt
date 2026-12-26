@@ -97,6 +97,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private var assist: PhoneAssist? = null
     private var alerts: PhoneAlerts? = null
     private var enRoute: PhoneEnRoute? = null
+    private var enRouteFuel: PhoneEnRouteFuel? = null
     private var announcer: PhoneAnnouncer? = null
     private var tripKm = 0.0
     private var estimateSavedAtMs = 0L
@@ -153,7 +154,18 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
 
     /** The charges proposed while driving, said by the same voice. */
     fun enRouteOn(map: PhoneMap, charging: PhoneCharging, adder: PhoneStopAdder, speaker: PhoneSpeaker): PhoneEnRoute =
-        PhoneEnRoute(this, map, charging, adder, announcer(speaker), clock).also { enRoute = it }
+        PhoneEnRoute(this, map, charging, adder, PhoneStopQueue(this, map, adder, clock), announcer(speaker), clock)
+            .also { enRoute = it }
+
+    /** The same for a car with a tank; its stops are added by the queue of [charges]. */
+    fun enRouteFuelOn(
+        map: PhoneMap,
+        refuel: PhoneRefuel,
+        charges: PhoneEnRoute,
+        adder: PhoneStopAdder,
+        speaker: PhoneSpeaker,
+    ): PhoneEnRouteFuel = PhoneEnRouteFuel(this, map, refuel, adder, charges.queue, announcer(speaker), clock)
+        .also { enRouteFuel = it }
 
     /** The reports of a tester. */
     fun reportsOn(map: PhoneMap, testers: PhoneTesters): PhoneTesterReports =
@@ -186,18 +198,24 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     internal fun fuelToAdd(): FuelUse? {
         val vehicle = garage.selected?.takeIf { it.powertrain.burnsFuel } ?: return null
         val route = corridor ?: return null
-        return outlook(vehicle, route).fuel?.takeIf { it.refuel == RefuelNeed.NEEDED }
+        return outlook(vehicle, route.segments).fuel?.takeIf { it.refuel == RefuelNeed.NEEDED }
     }
 
-    private fun outlook(vehicle: GarageVehicle, route: RouteCorridor): TripEnergyOutlook {
+    /** What the engine takes on the [remainingKm] of the guidance. */
+    internal fun fuelAhead(remainingKm: Double): FuelUse? {
+        val vehicle = garage.selected?.takeIf { it.powertrain.burnsFuel } ?: return null
+        return corridor?.let { outlook(vehicle, it.segmentsAhead(remainingKm)).fuel }
+    }
+
+    private fun outlook(vehicle: GarageVehicle, road: List<RouteSegment>): TripEnergyOutlook {
         val battery = VoltVehicle.freshBattery(clock())?.socPercent.takeIf { vehicle.batteryProfile() != null }
-        return planner(vehicle).outlook(route.segments, tank(vehicle.id).level(), battery)
+        return planner(vehicle).outlook(road, tank(vehicle.id).level(), battery)
     }
 
     /** What a car with an engine takes on a route, null while its consumption is missing. */
     internal fun routeCost(facts: RouteFacts, route: RouteCorridor?): Money? {
         val vehicle = garage.selected?.takeIf { it.powertrain.burnsFuel } ?: return null
-        val outlook = route?.let { outlook(vehicle, it) } ?: return null
+        val outlook = route?.let { outlook(vehicle, it.segments) } ?: return null
         val whole = vehicle.powertrain == Powertrain.PLUG_IN_HYBRID
         if (whole || MissingFigure.CONSUMPTION in outlook.missing) return outlook.cost
         val liters = outlook.fuel?.let { Sourced.estimated(it.averageL100km) }
@@ -436,6 +454,14 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         return true
     }
 
+    /** « Oui, plein fait »: without the size of the tank, the level is unknown again rather than guessed. */
+    internal fun filledUp() {
+        val vehicle = garage.selected?.takeIf { it.powertrain.burnsFuel } ?: return
+        if (filled(vehicle.id, 0.0, toFull = true, odometerKm = 0.0)) return
+        keepTank(vehicle.id, FuelTank())
+        onChange?.invoke()
+    }
+
     private fun fuelOf(vehicle: GarageVehicle): PhoneFuel? {
         if (!vehicle.powertrain.burnsFuel) return null
         val level = tank(vehicle.id).level() ?: return PhoneFuel(null, null, null)
@@ -511,6 +537,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         traffic?.routeBuilt(flat)
         assist?.routeBuilt()
         enRoute?.routeBuilt()
+        enRouteFuel?.routeBuilt()
         VoltVehicle.routeChanged()
         if (!navigating) VoltVehicle.setDeparture(clock())
         if (corridor == null) charging?.closed(navigating)
@@ -533,6 +560,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         assist?.stopped()
         alerts?.stopped()
         enRoute?.stopped()
+        enRouteFuel?.stopped()
     }
 
     /** Energy of the route being prepared; null without a vehicle, a route or the figures it takes. */
@@ -543,7 +571,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         val battery = VoltVehicle.freshBattery(now)
         if (vehicle.powertrain.burnsFuel) {
             val followed = vehicle.batteryProfile() != null
-            val outlook = outlook(vehicle, route)
+            val outlook = outlook(vehicle, route.segments)
             val use = outlook.battery?.takeIf { followed && it.kwh > 0 }
             val left = use?.arrivalPercent?.let { PhoneArrival(PhoneArrivalKind.OK, it.roundToInt()) }
             return PhoneTrip(battery?.socPercent?.roundToInt().takeIf { followed }, left, use?.kwh, null, outlook)

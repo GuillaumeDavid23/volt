@@ -369,7 +369,10 @@ Recharge proposée en roulant : mêmes réserves, et jamais essayée sur la rout
   rien tant que l'arrivée tient, une seule phrase dite, et « Continuer » respecté tant que rien n'empire.
 - La question s'affiche dans le panneau du guidage et, dans CarPlay, en alerte. « Ajouter l'arrêt » garde le guidage en
   cours jusqu'à ce que l'itinéraire passant par la borne soit prêt (`AddVoltStopWhileFollowing`, déjà commun).
-- Pas repris : la même proposition pour le carburant, et le retour compté depuis la destination.
+- Pas repris : le retour compté depuis la destination.
+- Voiture à réservoir : la même question pour le plein (`PhoneEnRouteFuel.kt`, `RefuelWatch` et `RefuelAdvisor` communs),
+  à l'approche de la réserve ou de la dernière station utile. Après une station prévue, « Avez-vous fait le plein ? » : rien
+  n'est proposé avant la réponse. Sans fichier de prix, seul un vrai risque est dit, sans station inventée.
 
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 

@@ -19,20 +19,6 @@ import fr.hexoria.volt.ev.charge.ChargeWatch
 import fr.hexoria.volt.ev.charge.EnRouteChargePlanner
 import kotlin.math.roundToInt
 
-enum class PhoneAdding { NONE, BUILDING, ADDED, FAILED }
-
-/** What adding a stop without leaving the guidance asks of the router. Main thread. */
-interface PhoneStopAdder {
-    /** [place] among the stops still ahead. The present route is followed until the new one is ready. */
-    fun addWhileDriving(stop: PhoneStop, place: Int): Boolean
-
-    /** What became of the last stop asked. */
-    fun adding(): PhoneAdding
-}
-
-/** What becomes of the stops the driver accepted. */
-enum class PhoneAddNotice { ADDING, ADDED, PARTLY_ADDED, NOT_ADDED }
-
 /** A charge advised while driving, with the figures of the present moment. */
 class PhoneChargeProposal internal constructor(
     internal val proposal: ChargeProposal,
@@ -75,6 +61,7 @@ class PhoneEnRoute internal constructor(
     private val map: PhoneMap,
     private val charging: PhoneCharging,
     private val adder: PhoneStopAdder,
+    internal val queue: PhoneStopQueue,
     private val announcer: PhoneAnnouncer,
     private val clock: () -> Long,
 ) {
@@ -106,20 +93,21 @@ class PhoneEnRoute internal constructor(
     /** Chargers that could not be added: not proposed again on this trip. */
     private val failed = HashSet<String>()
 
-    private var waiting: List<ChargeStop> = emptyList()
-    private var accepted: ChargeProposal? = null
-    private var sinceMs = 0L
-    private var saidLong = false
-
     /** The question waiting for the driver. */
     var proposal: PhoneChargeProposal? = null
         private set
 
-    val isAdding: Boolean get() = waiting.isNotEmpty()
+    val isAdding: Boolean get() = queue.isBusy
 
     /** Called when [proposal] comes, changes or goes. */
     var onChange: (() -> Unit)? = null
-    var onNotice: ((PhoneAddNotice) -> Unit)? = null
+
+    /** For the fuel stops too, added by the same queue. */
+    var onNotice: ((PhoneAddNotice) -> Unit)?
+        get() = queue.onNotice
+        set(value) {
+            queue.onNotice = value
+        }
 
     /** The sentence of a proposal. */
     var words: ((PhoneChargeProposal) -> String)? = null
@@ -132,7 +120,7 @@ class PhoneEnRoute internal constructor(
         if (lookedAtMs?.let { now - it < EVERY_MS } == true) return
         lookedAtMs = now
         this.remainingKm = VoltVehicle.remainingKm(remainingKm, completionPercent)
-        if (isAdding) followAdding(now)
+        queue.follow(this.remainingKm)
         if (isAdding) return
         val vehicle = phone.selected?.takeIf { it.toEnergyProfile() != null }
         val prefs = vehicle?.let { charging.priced(PlannerPreferences.of(it.chargeChoice)) }
@@ -268,53 +256,21 @@ class PhoneEnRoute internal constructor(
         // What the driver read, not a newer choice.
         val asked = proposal?.takeIf { it.station?.id == shown.station?.id }?.proposal ?: return
         if (isAdding || asked.added.isEmpty()) return
-        accepted = asked
-        waiting = asked.added
         show(null)
-        onNotice?.invoke(PhoneAddNotice.ADDING)
-        addNext()
+        queue.add(asked.added.map(::queued), ::added)
     }
 
-    private fun addNext() {
-        val stop = waiting.first()
-        sinceMs = clock()
-        saidLong = false
-        // Known before the route is built: every screen that reads it then shows a charge.
-        charging.planned(stop)
+    private fun queued(stop: ChargeStop): PhoneStopQueue.Stop {
         val station = stop.stationOnRoute.station
-        if (!adder.addWhileDriving(charging.view(stop), place(station.lat, station.lon))) added(station.id)
-    }
-
-    /** Place of a new stop among those still ahead, by distance along the present route. */
-    private fun place(latitude: Double, longitude: Double): Int {
-        val route = phone.route ?: return 0
-        val km = route.kmAhead(latitude, longitude, remainingKm) ?: return 0
-        return map.points().filter { it.kind == PhonePointKind.STOP && !it.passed }
-            .count { p -> route.kmAhead(p.latitude, p.longitude, remainingKm)?.let { it < km } == true }
-    }
-
-    private fun followAdding(now: Long) {
-        when (adder.adding()) {
-            PhoneAdding.ADDED -> {
-                waiting = waiting.drop(1)
-                if (isAdding) addNext() else added(null)
-            }
-
-            // Still computed: a failure told now could be followed by the stop appearing on the route.
-            PhoneAdding.BUILDING -> if (!saidLong && now - sinceMs > LONG_MS) {
-                saidLong = true
-                onNotice?.invoke(PhoneAddNotice.ADDING)
-            }
-
-            else -> added(waiting.first().stationOnRoute.station.id)
+        return PhoneStopQueue.Stop(station.id, station.lat, station.lon) { place ->
+            // Known before the route is built: every screen that reads it then shows a charge.
+            charging.planned(stop)
+            adder.addWhileDriving(charging.view(stop), place)
         }
     }
 
     /** [failedId]: the one that could not be added; those before it stay. */
-    private fun added(failedId: String?) {
-        val count = (accepted?.added?.size ?: 0) - waiting.size
-        waiting = emptyList()
-        accepted = null
+    private fun added(failedId: String?, count: Int) {
         if (failedId == null || count > 0) watch?.restart()
         if (failedId == null) {
             spokenNeed = ChargeNeed.NONE
@@ -323,14 +279,6 @@ class PhoneEnRoute internal constructor(
             search = null
             searchedAtMs = null
         }
-        phone.tripChanges()
-        onNotice?.invoke(
-            when {
-                failedId == null -> PhoneAddNotice.ADDED
-                count > 0 -> PhoneAddNotice.PARTLY_ADDED
-                else -> PhoneAddNotice.NOT_ADDED
-            },
-        )
     }
 
     /** Its charger was chosen for the route just left. */
@@ -347,8 +295,7 @@ class PhoneEnRoute internal constructor(
         searchedAtMs = null
         spokenNeed = ChargeNeed.NONE
         failed.clear()
-        waiting = emptyList()
-        accepted = null
+        queue.clear()
         voice.clear()
     }
 
@@ -362,8 +309,5 @@ class PhoneEnRoute internal constructor(
         const val REFRESH_MS = 180_000L
         const val EMPTY_REFRESH_MS = 60_000L
         const val MAX_ACCESS_CHECKS = 3
-
-        /** The longest routes take the router over a minute: past this, the driver is told once that it goes on. */
-        const val LONG_MS = 150_000L
     }
 }

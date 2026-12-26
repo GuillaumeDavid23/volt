@@ -40,7 +40,7 @@ final class VoltVehicles: NSObject, ObservableObject {
   let traffic: VoltTraffic
   /// The danger zones and the driving alerts.
   let driving: VoltDriving
-  /// The charges proposed while driving.
+  /// The charges and refuels proposed while driving.
   let enRoute: VoltEnRoute
   /// The profile and the tester programme.
   let testers: VoltTesters
@@ -90,7 +90,9 @@ final class VoltVehicles: NSObject, ObservableObject {
                           testers: testers)
     driving = VoltDriving(assist: core.assistOn(map: roads, speaker: speaker),
                           alerts: core.alertsOn(map: map, speaker: speaker), defaults: defaults)
-    enRoute = VoltEnRoute(core: core.enRouteOn(map: map, charging: charging, adder: map, speaker: speaker))
+    let charges = core.enRouteOn(map: map, charging: charging, adder: map, speaker: speaker)
+    enRoute = VoltEnRoute(core: charges, fuel: core.enRouteFuelOn(map: map, refuel: refuel, charges: charges, adder: map,
+                                                                  speaker: speaker))
     firstRun = VoltFirstRun(facts: { [core, testers] in
       EvFirstRunFacts(hasVehicle: !core.vehicles.isEmpty, hasMaps: VoltMapStorage.hasMapHere(),
                       testersOpen: !testers.core.isEnrolled)

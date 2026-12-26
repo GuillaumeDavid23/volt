@@ -1,20 +1,43 @@
 package fr.hexoria.volt.ev.voice.natural
 
+import java.util.Locale
+
 /**
- * Minimal JSON reader for the VoltNav Natural model files (tokenizer.json, model.json, safetensors headers).
- * Objects become [Map], arrays [List], numbers [Double] (or [Long] when integral and written without a dot or
- * exponent), plus [String], [Boolean] and null. Throws [IllegalArgumentException] on malformed input.
+ * Minimal JSON reader, the only one of this library: the files VoltNav owns, the servers' answers, the voice model.
+ * Objects become [Map], arrays [List], plus [String], [Boolean] and null. Throws [IllegalArgumentException] on
+ * malformed or cut input.
  */
 object MiniJson {
-    fun parse(text: String): Any? {
-        val p = Parser(text)
+    /** Numbers are [Double], or [Long] when integral and written without a dot or exponent. */
+    fun parse(text: String): Any? = parse(Parser(text, longs = true))
+
+    /** Every number is a [Double], as the readers of the garage, the settings and the tariffs expect. */
+    fun parseDoubles(text: String): Any? = parse(Parser(text, longs = false))
+
+    private fun parse(p: Parser): Any? = try {
         val v = p.value()
         p.skipSpace()
-        require(p.i == text.length) { "trailing data at ${p.i}" }
-        return v
+        require(p.i == p.s.length) { "trailing data at ${p.i}" }
+        v
+    } catch (@Suppress("TooGenericExceptionCaught") e: IndexOutOfBoundsException) {
+        throw IllegalArgumentException("unexpected end", e)
     }
 
-    private class Parser(val s: String) {
+    /** [s] as a JSON string, with its quotes. */
+    fun quote(s: String): String = buildString {
+        append('"')
+        for (c in s) {
+            when {
+                c == '"' -> append("\\\"")
+                c == '\\' -> append("\\\\")
+                c < ' ' -> append(String.format(Locale.ROOT, "\\u%04x", c.code))
+                else -> append(c)
+            }
+        }
+        append('"')
+    }
+
+    private class Parser(val s: String, val longs: Boolean) {
         var i = 0
 
         fun skipSpace() {
@@ -128,7 +151,7 @@ object MiniJson {
             if (s[i] == '-') i++
             while (i < s.length && (s[i].isDigit() || s[i] in ".eE+-")) i++
             val t = s.substring(start, i)
-            return if (t.any { it in ".eE" }) t.toDouble() else t.toLongOrNull() ?: t.toDouble()
+            return if (!longs || t.any { it in ".eE" }) t.toDouble() else t.toLongOrNull() ?: t.toDouble()
         }
     }
 }

@@ -2,7 +2,7 @@
 <!-- Alpha 4.5 finishing: one look for every dialog, bottom sheet, popup menu and snackbar of the app.
      MwmTheme (themes-base.xml) and MwmTheme.AlertDialog (themes.xml) point here, so Volt and upstream
      dialogs inherit it without per-call styling. Colors come from volt_colors.xml (day and night). -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <dimen name="volt_fin2dialogs_radius">24dp</dimen>
   <dimen name="volt_fin2dialogs_popup_radius">16dp</dimen>
   <dimen name="volt_fin2dialogs_step_button">56dp</dimen>
@@ -109,6 +109,9 @@
     <item name="colorSurface">@color/volt_surface</item>
     <item name="materialButtonStyle">@style/Volt.Button</item>
     <item name="android:backgroundDimAmount">@dimen/volt_sheet_dim</item>
+    <!-- The sheet goes down behind the three buttons: no grey system strip over it, and icons read on its colour. -->
+    <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+    <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/volt_light_system_bars</item>
   </style>
 
   <style name="Volt.Fin2.BottomSheet" parent="MwmWidget.BottomSheetDialog">

@@ -35,17 +35,17 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 ## Bilan
 
-540 demandes, 279 cases cochées.
+540 demandes, 286 cases cochées.
 
 | État | Demandes |
 | --- | --- |
-| Non commencé | 3 |
-| En développement | 16 |
+| Non commencé | 2 |
+| En développement | 17 |
 | Codé mais non intégré | 5 |
 | Intégré | 0 |
-| Compilé | 45 |
-| Testé automatiquement | 147 |
-| Validé sur émulateur | 216 |
+| Compilé | 43 |
+| Testé automatiquement | 142 |
+| Validé sur émulateur | 223 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
@@ -56,8 +56,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Suite | Demandes |
 | --- | --- |
 | développement | 15 |
-| essai émulateur | 88 |
-| essai téléphone | 219 |
+| essai émulateur | 83 |
+| essai téléphone | 224 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 35 |
 | dépendance externe | 12 |
@@ -114,7 +114,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 ## 2. Itinéraires alternatifs
 
 - [x] **2.1** Proposer jusqu'à trois itinéraires réellement différents.
-  - État : **Validé sur émulateur**. Preuve : Trois routes au plus, la première montrée tout de suite ; comparaison des trois vue sur émulateur, hybride rechargeable compris (candidate 052d7cbb). À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Sur émulateur, les autres routes arrivent après environ une minute. Reste : Recherche perdue après un calcul annulé, corrigée (PR 234), à rejouer. Suite : essai téléphone. Modules : routing, trip.
+  - État : **Validé sur émulateur**. Preuve : Trois routes au plus, la première montrée tout de suite ; comparaison des trois vue sur émulateur, hybride rechargeable compris, et retrouvée après un calcul annulé (candidate c155733c). À savoir : Un trajet repris avec des bornes déjà en route n'a pas d'alternatives. Sur émulateur, les autres routes arrivent après environ une minute. Suite : essai téléphone. Modules : routing, trip.
 - [x] **2.2** Proposer deux itinéraires sans péage lorsque cela est pertinent.
   - État : **Validé sur émulateur**. Preuve : Route sans péage proposée avec son écart de durée, vue sur émulateur (candidate 052d7cbb). Au banc sur ordinateur, 13 trajets avant et après, dont 10 calculables : alternatives sans péage sur 8 trajets au lieu de 3, première route inchangée. Suite : essai téléphone. Modules : routing, trip.
 - [ ] **2.3** Proposer un itinéraire avec péage s'il présente un avantage.
@@ -131,8 +131,8 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
   - État : **Validé sur émulateur** (utilisé en voiture avec l'Alpha 5, pas avec la 6.1). Preuve : Profil « Rapide », celui par défaut. Suite : essai téléphone. Modules : routing, trip.
 - [x] **2.9** Étudier un itinéraire privilégiant les belles routes et le confort de conduite.
   - État : **Document livré**. Preuve : Étude écrite par le fil Maps (`docs/volt/reviews/ETUDE_BELLES_ROUTES.md`). Constat : Il faut un indice de paysage calculé à la fabrication des cartes ; le fil Maps conseille de ne pas le faire dans la 6.1. À savoir : Avis de Guillaume. Suite : geste ou décision de Guillaume. Nature : exploratoire. Modules : routing, trip.
-- [ ] **2.10** Permettre d'éviter Paris et les grandes agglomérations.
-  - État : **Testé automatiquement**. Preuve : « Éviter Paris » et « Éviter les grandes villes » dans les options de trajet (PR 202, `VoltRouteAvoidsTest`). À savoir : Évitées si le détour reste raisonnable, jamais interdites : un trajet mesuré traverse encore Lille, la contourner prendrait 25 min de plus. Rayons estimés ; ignorés si le départ ou l'arrivée est dedans. Reste : À voir sur émulateur. Suite : essai émulateur. Modules : routing, trip, ui.
+- [x] **2.10** Permettre d'éviter Paris et les grandes agglomérations.
+  - État : **Validé sur émulateur**. Preuve : « Éviter Paris » et « Éviter les grandes villes » vus sur émulateur (candidate 566bfe86). À savoir : Évitées si le détour reste raisonnable, jamais interdites : un trajet mesuré traverse encore Lille, la contourner prendrait 25 min de plus. Rayons estimés ; ignorés si le départ ou l'arrivée est dedans. Suite : essai téléphone. Modules : routing, trip, ui.
 - [ ] **2.11** Permettre d'éviter les petites routes.
   - État : **Testé automatiquement**. Preuve : « Éviter les petites routes » dans les options de trajet (PR 202, `RoutingPlanOptionsTest`). Reste : À voir sur émulateur. Suite : essai émulateur. Nature : redondante avec 1.6. Modules : routing, trip, ui.
 - [ ] **2.12** Ne pas afficher plusieurs alternatives quasiment identiques.
@@ -303,7 +303,7 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **7.20** Gérer la fermeture de l'application pendant une recharge.
   - État : **Validé sur émulateur**. Preuve : App tuée deux fois pendant la charge, reprise correcte (PR 133). Suite : essai téléphone. Modules : charge, trip.
 - [ ] **7.21** Gérer le redémarrage du téléphone pendant une recharge.
-  - État : **Testé automatiquement**. Preuve : État écrit sur le téléphone (`android/app/src/main/java/fr/hexoria/volt/app/VoltChargeStore.kt`). Reste : Redémarrage complet du téléphone non joué. Suite : essai émulateur. Modules : charge, trip.
+  - État : **Testé automatiquement**. Preuve : État écrit sur le téléphone (`android/app/src/main/java/fr/hexoria/volt/app/VoltChargeStore.kt`). Reste : Redémarrage joué pendant un guidage, pas encore pendant une charge. Suite : essai émulateur. Modules : charge, trip.
 - [x] **7.22** Ne pas relancer plusieurs fois la même procédure de reprise.
   - État : **Validé sur émulateur**. Preuve : Une seule reprise vue après deux arrêts forcés. Suite : essai téléphone. Modules : charge, trip.
 
@@ -362,10 +362,10 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
   - État : **Testé automatiquement**. Preuve : Horaires lus et utilisés pour écarter une station fermée (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/FuelStops.kt`). Reste : Horaires annoncés écrits dans l’app (PR 191), pas encore vus sur émulateur. Suite : essai émulateur. Modules : fuel.
 - [ ] **9.17** Ne jamais déclarer une station ouverte sans information suffisante.
   - État : **Testé automatiquement**. Preuve : Inconnu reste inconnu (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltFuelText.kt`), jamais « ouvert » ; règle vérifiée par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : fuel.
-- [ ] **9.18** Proposer les stations les plus intéressantes selon le trajet.
-  - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`. Niveau inconnu : la préparation le demande (PR 201). Reste : Pas vu sur émulateur avec de vrais prix. Suite : essai émulateur. Modules : fuel, trip.
-- [ ] **9.19** Calculer le coût réel du détour jusqu'à une station.
-  - État : **Testé automatiquement**. Preuve : Temps, distance et économie nette du détour (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`). Reste : Pas vu à l'écran. Suite : essai émulateur. Modules : fuel, trip.
+- [x] **9.18** Proposer les stations les plus intéressantes selon le trajet.
+  - État : **Validé sur émulateur**. Preuve : Station conseillée avec son vrai prix et l'âge de ce prix, la même à la préparation et en guidage (candidate c155733c). Suite : essai téléphone. Modules : fuel, trip.
+- [x] **9.19** Calculer le coût réel du détour jusqu'à une station.
+  - État : **Validé sur émulateur**. Preuve : Détour écrit avec la station conseillée (candidate c155733c) ; économie nette vérifiée par des tests (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/refuel/RefuelAdvisor.kt`). Suite : essai téléphone. Modules : fuel, trip.
 - [ ] **9.20** Permettre le fonctionnement hors connexion avec les dernières données disponibles.
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/fuel/FuelPricesCache.kt`, âge du fichier dit. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Pas relevé en mode avion. Suite : essai émulateur. Modules : fuel.
 - [ ] **9.21** Intégrer ces fonctionnalités dans Android Auto et, à terme, CarPlay.
@@ -379,8 +379,8 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
   - État : **Testé automatiquement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt`. Reste : Ajoutés à la saisie manuelle « Un autre véhicule » (PR 191), pas encore vus sur émulateur. Suite : essai émulateur. Modules : fuel, vehicle.
 - [ ] **10.3** Distinguer les consommations électriques et thermiques.
   - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Aucun vrai véhicule. Suite : essai émulateur. Modules : fuel, energy, vehicle.
-- [ ] **10.4** Gérer simultanément le carburant et la batterie.
-  - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : La saisie du carburant d'une hybride rechargeable, ajoutée par la PR 201, reste à voir sur émulateur.  Suite : essai émulateur. Modules : fuel, energy, vehicle.
+- [x] **10.4** Gérer simultanément le carburant et la batterie.
+  - État : **Validé sur émulateur**. Preuve : Hybride rechargeable en guidage : batterie et carburant affichés ensemble, chacun avec son origine (candidate c155733c). Reste : La préparation ne dit pas encore que le niveau de batterie de départ est estimé. Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.5** Estimer l'autonomie électrique.
   - État : **Testé automatiquement**. Preuve : Batterie d'abord, puis carburant (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/FuelModel.kt`), calcul vérifié par tests. Reste : La saisie du carburant d'une hybride rechargeable, ajoutée par la PR 201, reste à voir sur émulateur. Capacité estimée d'après l'ADEME quand elle manque. Suite : essai émulateur. Modules : fuel, energy, vehicle.
 - [ ] **10.6** Estimer l'autonomie totale.
@@ -755,8 +755,8 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
   - État : **Validé sur émulateur**. Preuve : « Position perdue » au bandeau et en notification, puis retour. Suite : essai téléphone. Modules : map, navigation.
 - [x] **19.11** Gérer la rotation de l'écran.
   - État : **Validé sur émulateur**. Preuve : Rotation en préparation, échec, recharge et zones. Suite : essai téléphone. Modules : map, ui.
-- [ ] **19.12** Améliorer la transition entre exploration libre et navigation.
-  - État : **Testé automatiquement**. Preuve : Départ sans écran blanc vu sur émulateur (PR 188) ; tracé perdu un départ sur deux corrigé (PR 219), tests C++. Reste : Plusieurs départs à rejouer sur émulateur. Suite : essai émulateur. Modules : map, navigation.
+- [x] **19.12** Améliorer la transition entre exploration libre et navigation.
+  - État : **Validé sur émulateur**. Preuve : Départ sans écran blanc (PR 188) ; cinq départs de suite avec le tracé et le suivi (PR 219, candidate 09380f10) ; « Démarrer » touché trop tôt répond par un message (PR 230). Suite : essai téléphone. Modules : map, navigation.
 
 ## 20. Reprise de navigation et stabilité des trajets
 
@@ -766,8 +766,8 @@ C'est un chantier critique identifié dans les contre-expertises de la 6 et de l
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltTripResume.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripKeeper.kt`. Suite : essai téléphone. Modules : trip.
 - [x] **20.2** Restaurer correctement un trajet après fermeture de l'application.
   - État : **Validé sur émulateur**. Preuve : Deux arrêts forcés, GPS absent. Suite : essai téléphone. Modules : trip.
-- [ ] **20.3** Restaurer correctement un trajet après redémarrage du téléphone.
-  - État : **Compilé**. Constat : Trajet écrit sur le téléphone. Suite du travail et tests intégrés (PR 202). Reste : Redémarrage complet du téléphone non joué. Suite : essai émulateur. Modules : trip.
+- [x] **20.3** Restaurer correctement un trajet après redémarrage du téléphone.
+  - État : **Validé sur émulateur**. Preuve : Émulateur redémarré en plein guidage, trajet proposé et repris (candidate 95114c52). Suite : essai téléphone. Modules : trip.
 - [x] **20.4** Associer chaque reprise au bon itinéraire.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripResume.kt` : arrivée, étapes et véhicule comparés. Suite : essai téléphone. Modules : trip.
 - [ ] **20.5** Empêcher qu'un trajet B reprenne accidentellement le trajet A.
@@ -1047,7 +1047,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **28.11** Fournir un moyen de contact.
   - État : **En service**. Preuve : Adresse affichée sur le site. Suite : rien. Modules : site.
 - [ ] **28.12** Vérifier la conformité du site et de l'application.
-  - État : **En service**. Constat : Pages et app alignées. Reste : Capture réseau avec et sans accord à faire. Suite : essai émulateur. Modules : site.
+  - État : **En service**. Constat : Pages et app alignées ; relevé réseau sur émulateur : seuls le serveur VoltNav et la météo (api.met.no) sont contactés, données de recherche non mesurées. Reste : Capture réseau avec et sans accord à faire. Suite : essai émulateur. Modules : site.
 - [ ] **28.13** Vérifier les déclarations de sécurité des données Google Play.
   - État : **En développement**. Preuve : Réponses et fichier CSV rédigés (`tools/volt/play_data_safety.py`). Reste : Non soumis ; capture réseau avec et sans accord à faire. Suite : essai émulateur. Modules : updates.
 - [x] **28.14** Respecter les licences des cartes et composants utilisés.
@@ -1101,8 +1101,8 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
   - État : **En service**. Preuve : Dépôt réservé à VoltNav. Suite : rien. Modules : delivery.
 - [x] **29.22** Vérifier la possibilité de restauration.
   - État : **En service**. Preuve : Restauration réussie une fois le 23/12, contrôles compris. Suite : rien. Modules : delivery.
-- [ ] **29.23** Tester les comportements en cas d'indisponibilité du VPS.
-  - État : **Compilé**. Constat : L'app garde les dernières données connues. Reste : Panne du serveur non jouée. Suite : essai émulateur. Modules : delivery.
+- [x] **29.23** Tester les comportements en cas d'indisponibilité du VPS.
+  - État : **Validé sur émulateur**. Preuve : Serveur injoignable et mode avion joués : les dernières données connues restent, avec un message clair (candidate 95114c52). Reste : Deux écarts des téléchargements hors ligne, corrigés par la PR 236, à intégrer et à rejouer. Suite : essai émulateur. Modules : delivery.
 
 ## 30. Site Internet VoltNav
 
@@ -1215,7 +1215,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [ ] **32.19** Tester les véhicules thermiques.
   - État : **Validé sur émulateur**. Constat : Risque de panne sèche. Reste : Aucun vrai véhicule. Suite : essai téléphone. Modules : fuel, vehicle.
 - [ ] **32.20** Tester les véhicules hybrides rechargeables.
-  - État : **Non commencé**. Constat : Tests automatiques seulement. Reste : Parcours émulateur à faire. Suite : essai émulateur. Modules : fuel, vehicle.
+  - État : **En développement**. Constat : Préparation, comparaison des itinéraires et guidage vus sur émulateur avec une hybride rechargeable (candidates 052d7cbb et c155733c). Reste : Saisie du véhicule et trajet complet à faire. Suite : essai émulateur. Modules : fuel, vehicle.
 - [ ] **32.21** Tester le fonctionnement avec et sans OBD2.
   - État : **Validé sur émulateur**. Constat : Avec simulateur et sans boîtier. Reste : Vrai boîtier avec la 6.1. Suite : essai voiture. Modules : obd, vehicle.
 - [x] **32.22** Tester les arrêts de recharge.

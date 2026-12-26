@@ -427,6 +427,7 @@ final class NavigationDashboardViewController: UIViewController {
     routeStatusStackView.addArrangedSubview(TripEnergyView())
     routeStatusStackView.addArrangedSubview(TripChargesView())
     routeStatusStackView.addArrangedSubview(TripRefuelView())
+    routeStatusStackView.addArrangedSubview(TripRoutesView())
     routeStatusStackView.addArrangedSubview(transportTransitStepsView)
     routeStatusStackView.addArrangedSubview(elevationProfileContainerView)
     contentStackView.addArrangedSubview(routeStatusStackView)

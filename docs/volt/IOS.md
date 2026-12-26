@@ -238,8 +238,7 @@ iPhone ni sur un écran CarPlay.
 - La disponibilité des bornes (QualiCharge, environ 7 Mo) n'est demandée que sur appui, sans identifiant, et toujours datée.
 - La fiche d'un lieu montre la borne sur place ou la plus proche. L'occupation y est dite inconnue.
 - CarPlay : le bouton de l'aperçu ouvre la liste des recharges, et le départ attend la même préparation.
-- Pas encore repris d'Android : comparaison des itinéraires avec leurs recharges, suivi d'une recharge en route, questions
-  sur le niveau pendant le trajet.
+- Pas encore repris d'Android : suivi d'une recharge en route, questions sur le niveau pendant le trajet.
 - Stations-service (`PhoneRefuel.kt`, `VoltRefuel.swift`) : pour une voiture à réservoir seulement, les arrêts conseillés,
   les autres stations par trois classements et les préférences, comme sur Android. Les prix officiels et les enseignes
   viennent du serveur de VoltNav, une fois par heure au plus, contrôlés par leur empreinte ; chaque prix garde sa date. Rien
@@ -256,6 +255,18 @@ les mêmes réserves.
 - Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas demandée, « Éviter ce secteur »
   n'existe pas, la rangée montre le nom du lieu et non sa distance, et sans prix connus la recherche de stations
   d'Organic Maps s'ouvre.
+
+Étape 3, deuxième partie, comparaison des itinéraires : règles communes testées sous Linux, écrans à compiler et à voir
+dans le simulateur, avec les mêmes réserves.
+
+- `PhoneRoutes.kt` planifie les recharges de chaque itinéraire proposé par le moteur et compare la durée totale, recharges
+  comprises. `Core/Volt/MWMRoutingManager+Volt` lit les itinéraires du moteur et en change, sans autre règle.
+- À la préparation, une ligne sous l'énergie ouvre la liste des itinéraires : durée, distance, autoroute, péage, recharges,
+  coût estimé, batterie à l'arrivée et écart avec celui affiché. Un choix qui ne tient pas la réserve demande confirmation.
+- Un itinéraire nettement meilleur une fois les recharges comptées est pris sans appui, et l'app le dit.
+- CarPlay : un bouton de l'aperçu ouvre la même liste.
+- Différences avec Android : pas de profil économique, péages signalés mais sans prix, et coût d'une voiture à réservoir
+  sans le prix habituel saisi par le conducteur.
 
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 

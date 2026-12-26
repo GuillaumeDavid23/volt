@@ -10,11 +10,15 @@ import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.cost.RouteCostQuote
+import fr.hexoria.volt.ev.cost.RouteFacts
 import fr.hexoria.volt.ev.energy.EnergyEngine
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
 import fr.hexoria.volt.ev.energy.FuelModel
 import fr.hexoria.volt.ev.energy.FuelUse
 import fr.hexoria.volt.ev.energy.HeaterKind
+import fr.hexoria.volt.ev.energy.MissingFigure
 import fr.hexoria.volt.ev.energy.RefuelNeed
 import fr.hexoria.volt.ev.RouteAheadSource
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
@@ -125,6 +129,16 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private fun outlook(vehicle: GarageVehicle, route: RouteCorridor): TripEnergyOutlook {
         val battery = VoltVehicle.freshBattery(clock())?.socPercent.takeIf { vehicle.batteryProfile() != null }
         return planner(vehicle).outlook(route.segments, tank(vehicle.id).level(), battery)
+    }
+
+    /** What a car with an engine takes on a route, null while its consumption is missing. */
+    internal fun routeCost(facts: RouteFacts, route: RouteCorridor?): Money? {
+        val vehicle = garage.selected?.takeIf { it.powertrain.burnsFuel } ?: return null
+        val outlook = route?.let { outlook(vehicle, it) } ?: return null
+        val whole = vehicle.powertrain == Powertrain.PLUG_IN_HYBRID
+        if (whole || MissingFigure.CONSUMPTION in outlook.missing) return outlook.cost
+        val liters = outlook.fuel?.let { Sourced.estimated(it.averageL100km) }
+        return RouteCostQuote.fuel(facts, liters, vehicle.tariffs)?.energy
     }
 
     // Garage

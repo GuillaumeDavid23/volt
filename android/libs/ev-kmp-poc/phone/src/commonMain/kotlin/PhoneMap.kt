@@ -32,6 +32,27 @@ interface PhoneMap {
     fun build()
 
     /**
+     * The routes the router proposes for the trip, the ones without VoltNav's chargers while these are on the way: five
+     * figures each, 1 for the route chosen, metres, seconds, metres with a toll, metres of motorway. Null without a route.
+     */
+    fun variants(): DoubleArray?
+
+    /** The same figures for the route really built, through its stops. */
+    fun builtRoute(): DoubleArray?
+
+    /** The roads each of [variants] is recognised by, two at most. */
+    fun variantRoads(): List<List<String>>
+
+    /** One of [variants], as [VoltPhone.routeBuilt] is given the route built. */
+    fun variantProfile(index: Int): DoubleArray?
+
+    /**
+     * Makes one of [variants] the route of the trip. Built at once, and answered by [PhoneCharging.routeBuilt], when no
+     * charger is on the way; otherwise it only rules the next build. False when the router cannot.
+     */
+    fun selectVariant(index: Int): Boolean
+
+    /**
      * Real way from the route to chargers and back, from any thread but the main one, which may wait [waitS] seconds:
      * see routing::volt::AccessResult. Null when the router cannot say.
      */

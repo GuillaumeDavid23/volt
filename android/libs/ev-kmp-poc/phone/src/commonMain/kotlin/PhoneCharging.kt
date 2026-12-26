@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
 /**
  * The charges of an electric trip on the iPhone and CarPlay: the cycle of VoltTripPrep on Android (route, level,
  * chargers, route through them, check leg by leg), over the same [TripPreparation], [EVRoutePlanner] and [PlanCheck].
- * Only what depends on the app goes through [PhoneMap]. Not here yet: the comparison of routes and the resumed trip.
+ * Only what depends on the app goes through [PhoneMap]. Not here yet: the resumed trip.
  *
  * Main thread only, but for what is given to [PhoneMap.background].
  */
@@ -76,6 +76,15 @@ class PhoneCharging internal constructor(
     private var strippedFor: Int? = null
     private var replacement: Pair<String, String>? = null
     private var reverted = false
+
+    /** A route chosen while the router could not take it: the trip, and the number of the route. */
+    private var pendingVariant: Pair<TripRequest, Int>? = null
+
+    /** The routes to choose from. */
+    val routes = PhoneRoutes(phone, map, this, clock)
+
+    internal val key: TripKey? get() = prep.key
+    internal val isReady: Boolean get() = prep.state is PrepState.Ready
 
     /** Called when [plan] may have changed. */
     var onChange: (() -> Unit)? = null
@@ -272,7 +281,7 @@ class PhoneCharging internal constructor(
 
     private fun points() = map.points()
 
-    private fun finish(): String? =
+    internal fun finish(): String? =
         points().lastOrNull()?.takeIf { it.kind == PhonePointKind.FINISH }?.let { TripKey.place(it.latitude, it.longitude) }
 
     private val Auto.id get() = stop.stationOnRoute.station.id
@@ -300,6 +309,8 @@ class PhoneCharging internal constructor(
 
     private fun driverStops() = points().filter { it.kind == PhonePointKind.STOP && !isOwn(it) }
 
+    internal fun hasDriverStops(): Boolean = driverStops().isNotEmpty()
+
     /** Stops a check never takes off. */
     private fun driverStop(): (ChargeStop) -> Boolean {
         val theirs = driverStops().filterNot { it.passed }
@@ -325,12 +336,18 @@ class PhoneCharging internal constructor(
 
     private fun stillAsked(gen: Int) = prep.answers(gen, asked())
 
+    internal fun isAsked(): Boolean = stillAsked(prep.state.generation)
+
+    internal fun isCurrent(gen: Int): Boolean = prep.isCurrent(gen)
+
     // The cycle
 
     /** The router answered: the route is already the one of [VoltPhone.routeBuilt]. */
     fun routeBuilt() {
         val corridor = phone.route
+        routes.routeBuilt(found = corridor != null)
         if (!applies() || corridor == null) {
+            pendingVariant = null
             if (!phone.isNavigating) prep.reset()
             return changed()
         }
@@ -343,7 +360,18 @@ class PhoneCharging internal constructor(
         expected = null
         when {
             waiting != null && prep.state is PrepState.Finalizing && own == waiting -> check(gen, corridor)
-            waiting?.isEmpty() == true && own.isEmpty() && prep.stopsCleared(gen) -> settleWithoutStops(gen, corridor)
+
+            waiting?.isEmpty() == true && own.isEmpty() && prep.stopsCleared(gen) -> {
+                level()?.let { planRoutes(gen, it, isDirect = true) }
+                settleWithoutStops(gen, corridor)
+            }
+
+            // Built again by this choice, and answered by another call.
+            selectPending() -> return
+
+            // The chargers were chosen on the older roads, and hide the other routes.
+            own.isNotEmpty() && roadsChanged() -> apply(emptyList())
+
             else -> start(corridor, own.isNotEmpty())
         }
         changed()
@@ -355,6 +383,8 @@ class PhoneCharging internal constructor(
      * false, this trip has none.
      */
     fun routeFailed(needsMaps: Boolean): Boolean {
+        routes.routeBuilt(found = false)
+        pendingVariant = null
         if (!applies()) return false
         val gen = prep.state.generation
         val stale = prep.key != null && !stillAsked(gen)
@@ -395,13 +425,71 @@ class PhoneCharging internal constructor(
             autos = emptyList()
             atDriverStops = emptySet()
             chargersChosen = emptyList()
+            pendingVariant = null
+            routes.closed()
         }
         expected = null
         prep.reset()
         changed()
     }
 
+    // The other routes
+
+    /** They come after the first one, whose own plan is not redone. */
+    internal fun variantsReady() {
+        val soc = level() ?: return
+        if (isAsked()) planRoutes(prep.state.generation, soc, isDirect = true)
+    }
+
+    private fun planRoutes(gen: Int, soc: Double, isDirect: Boolean) {
+        val index = chargers ?: return
+        val excluded = choices.excluded.toSet()
+        val known = reports
+        val now = clock()
+        routes.refresh(gen, soc, profile(), priced(prep.configured), isDirect) { corridor ->
+            val all = corridor.stationsAlong(index.index).filterNot { it.station.id in excluded }
+            known?.mark(all, now) ?: all
+        }
+    }
+
+    /**
+     * Makes a route of the trip the one shown. With chargers on the way the router keeps the choice for its next build:
+     * the trip is planned on the [roads] of the route, then built once. When it can not, the chargers are taken off first.
+     */
+    internal fun take(variant: Int, roads: RouteCorridor?) {
+        val isDirect = ownAhead().isEmpty()
+        if ((isDirect || roads != null) && map.selectVariant(variant)) {
+            if (!isDirect && roads != null) {
+                expected = null
+                start(roads, false)
+                changed()
+            }
+            return
+        }
+        pendingVariant = asked()?.let { it to variant }
+        ownAhead().map { it.index }.sortedDescending().forEach(map::removeStop)
+        autos = emptyList()
+        atDriverStops = emptySet()
+        rebuild()
+    }
+
+    private fun selectPending(): Boolean {
+        val (trip, variant) = pendingVariant ?: return false
+        pendingVariant = null
+        // Already the route built: it is planned as it is.
+        if (routes.isActive(variant)) return false
+        return asked()?.sameTripAs(trip) == true && map.selectVariant(variant)
+    }
+
+    private fun roadsChanged(): Boolean {
+        val asked = asked() ?: return false
+        val before = prep.key ?: return false
+        return before.finish == asked.finish && before.routing != asked.routing
+    }
+
     private fun changed() {
+        if (applies()) routes.judge(prep.state, planCorridor?.lengthKm, finish())
+        routes.changed()
         onChange?.invoke()
     }
 
@@ -433,6 +521,7 @@ class PhoneCharging internal constructor(
         if (choices.forDestination(asked.finish, savedChoices(), clock(), from)) {
             replacement = null
             reverted = false
+            routes.forget()
             if (assumeFullFor != asked.finish) assumeFullFor = null
         }
         val battery = battery(asked.finish)
@@ -446,6 +535,7 @@ class PhoneCharging internal constructor(
         )
         if (key == prep.key && isSettled(corridor, hasOwnStops)) return
         val gen = prep.request(key)
+        routes.requested(gen, key)
         firstCharger = null
         planCorridor = corridor
         VoltVehicle.setDeparture(clock())
@@ -456,7 +546,9 @@ class PhoneCharging internal constructor(
             it.socPercent - kwh / profile.usableCapacityKwh * 100 >= key.prefs.arrivalMinSocPercent
         }
         prep.routeBuilt(gen, battery, reaches)
-        if (use != null && prep.stationsFor(gen, data)) plan(gen, corridor, use.socPercent, prep.prefs)
+        if (use == null || !prep.stationsFor(gen, data)) return
+        plan(gen, corridor, use.socPercent, prep.prefs)
+        planRoutes(gen, use.socPercent, isDirect = !hasOwnStops)
     }
 
     private fun isSettled(corridor: RouteCorridor, hasOwnStops: Boolean): Boolean {
@@ -608,6 +700,8 @@ class PhoneCharging internal constructor(
         val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
         if (prep.checked(gen, result, other)) {
             plan(gen, planCorridor.takeUnless { other } ?: corridor, soc, prep.prefs)
+        } else if (isReady) {
+            routes.settle(gen, result, profile(), prep.configured, driverStop())
         }
     }
 
@@ -619,7 +713,11 @@ class PhoneCharging internal constructor(
             PlanCheck.run(corridor.segments, emptyList(), emptyList(), soc, profile(), estimator, prep.prefs)
         lastCheck = check
         val same = planned == null || TripPreparation.sameRoute(planned.lengthKm, corridor.lengthKm)
-        if (prep.settledWithoutStops(gen, check, same)) plan(gen, corridor, soc, prep.prefs)
+        if (prep.settledWithoutStops(gen, check, same)) {
+            plan(gen, corridor, soc, prep.prefs)
+        } else if (isReady) {
+            routes.settle(gen, check, profile(), prep.configured) { false }
+        }
     }
 
     /** The real way to a charger is far longer than estimated (other carriageway): planned again without it. */

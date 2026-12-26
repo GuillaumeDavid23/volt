@@ -48,6 +48,17 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
 /// Nil without an address there on the maps of the phone.
 + (nullable NSString *)voltAddressAt:(CLLocationCoordinate2D)coordinate NS_SWIFT_NAME(voltAddress(at:));
 
+/// The routes proposed for the car trip: see PhoneMap.kt for the figures and the order. Nil without a route.
+@property(nonatomic, readonly, nullable) NSData * voltVariants;
+/// The same figures for the route built, through its stops.
+@property(nonatomic, readonly, nullable) NSData * voltBuiltRoute;
+@property(nonatomic, readonly) NSArray<NSArray<NSString *> *> * voltVariantRoads;
+/// As voltEnergyProfile.
+- (nullable NSData *)voltVariantProfileAtIndex:(NSInteger)index;
+- (BOOL)selectVoltVariantAtIndex:(NSInteger)index;
+/// Called on the main thread when the search of other routes is over.
+- (void)setOnVoltVariantsReady:(void (^)(void))callback;
+
 - (void)setVoltVehicleEnergy:(VoltVehicleEnergy)energy;
 
 @end

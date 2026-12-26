@@ -24,6 +24,8 @@ final class VoltVehicles: NSObject, ObservableObject {
 
   /// The charging stops of the route.
   let charging: VoltCharging
+  /// The other routes of the trip.
+  let routes: VoltRoutes
   /// Its fuel stops, for a car with a tank.
   let refuel: VoltRefuel
   /// The nearest chargers and fuel stations.
@@ -51,6 +53,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     let refuel = core.refuelOn(map: map)
     nearest = VoltNearest(core: core.nearestOn(map: map, charging: charging, refuel: refuel))
     places = VoltPlaces(core: PhonePlaces(folder: folder.path))
+    routes = VoltRoutes(core: charging.routes)
     self.charging = VoltCharging(core: charging, session: session)
     self.refuel = VoltRefuel(core: refuel, session: session, defaults: defaults)
     self.defaults = defaults
@@ -68,6 +71,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     guard refreshTimer == nil else { return }
     RoutingManager.routingManager.add(self)
     LocationManager.add(observer: self)
+    RoutingManager.routingManager.setOnVoltVariantsReady { [routes] in routes.variantsReady() }
     applyToMap()
     charging.load()
     refuel.load()

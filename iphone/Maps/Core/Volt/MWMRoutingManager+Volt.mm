@@ -4,15 +4,65 @@
 
 #include "routing/routing_options.hpp"
 #include "routing/volt_route_profile.hpp"
+#include "routing/volt_stops.hpp"
 
 #include "geometry/mercator.hpp"
 
 #include <limits>
+#include <memory>
+#include <optional>
 #include <vector>
 
 static_assert(static_cast<int>(df::VehicleEnergy::Electric) == VoltVehicleEnergyElectric);
 static_assert(static_cast<int>(df::VehicleEnergy::Thermal) == VoltVehicleEnergyThermal);
 static_assert(static_cast<int>(df::VehicleEnergy::Hybrid) == VoltVehicleEnergyHybrid);
+
+namespace
+{
+NSData * ToData(std::vector<double> const & values)
+{
+  return [NSData dataWithBytes:values.data() length:values.size() * sizeof(double)];
+}
+
+NSData * ToProfile(routing::Route const & route)
+{
+  auto const profile = routing::volt::GetRouteEnergyProfile(route);
+  std::vector<double> values;
+  values.reserve(profile.size() * 5);
+  for (auto const & p : profile)
+  {
+    values.insert(values.end(), {p.m_latLon.m_lat, p.m_latLon.m_lon, p.m_distM, p.m_timeS,
+                                 p.m_altM.value_or(std::numeric_limits<double>::quiet_NaN())});
+  }
+  return ToData(values);
+}
+
+void AddFigures(std::vector<double> & values, bool isActive, routing::volt::RouteSummary const & s)
+{
+  values.insert(values.end(), {isActive ? 1.0 : 0.0, s.m_distanceM, s.m_timeS, s.m_tollM, s.m_motorwayM});
+}
+
+/// As GetVoltVariants of the JNI: the routes of the trip, kept while VoltNav's chargers are on the way.
+std::shared_ptr<routing::RoutesResult const> GetVariants()
+{
+  auto const & manager = GetFramework().GetRoutingManager();
+  auto const & session = manager.RoutingSession();
+  auto const shown = session.GetLastResult();
+  if (!session.IsRouteValid() || !shown || !shown->IsValid())
+    return nullptr;
+  auto const trip = manager.GetTripVariants();
+  return trip && trip->IsValid() ? trip : shown;
+}
+
+/// Index in the result of the |ordinal|-th valid route.
+std::optional<size_t> VariantIndex(routing::RoutesResult const & result, NSInteger ordinal)
+{
+  for (size_t i = 0; i < result.m_routes.size(); ++i)
+    if (result.m_routes[i].IsValid() && ordinal-- == 0)
+      return i;
+  return {};
+}
+}  // namespace
 
 @implementation MWMRoutingManager (Volt)
 
@@ -22,15 +72,71 @@ static_assert(static_cast<int>(df::VehicleEnergy::Hybrid) == VoltVehicleEnergyHy
   auto const & session = rm.RoutingSession();
   if (rm.IsFollowingTrack() || rm.GetRouter() != routing::RouterType::Vehicle || !session.IsRouteValid())
     return nil;
-  auto const profile = routing::volt::GetRouteEnergyProfile(*session.GetRoute());
+  return ToProfile(*session.GetRoute());
+}
+
+- (NSData *)voltVariants
+{
+  auto const result = GetVariants();
+  if (!result)
+    return nil;
   std::vector<double> values;
-  values.reserve(profile.size() * 5);
-  for (auto const & p : profile)
+  for (size_t i = 0; i < result->m_routes.size(); ++i)
+    if (result->m_routes[i].IsValid())
+      AddFigures(values, i == result->m_activeIdx, routing::volt::GetRouteSummary(result->m_routes[i]));
+  return ToData(values);
+}
+
+- (NSData *)voltBuiltRoute
+{
+  auto const & session = GetFramework().GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nil;
+  std::vector<double> values;
+  AddFigures(values, true, routing::volt::GetRouteSummary(*session.GetRoute()));
+  return ToData(values);
+}
+
+- (NSArray<NSArray<NSString *> *> *)voltVariantRoads
+{
+  auto const result = GetVariants();
+  if (!result)
+    return @[];
+  std::vector<std::vector<routing::volt::RoadLength>> lengths;
+  for (auto const & route : result->m_routes)
+    if (route.IsValid())
+      lengths.push_back(routing::volt::GetRoadLengths(route));
+  NSMutableArray<NSArray<NSString *> *> * roads = [NSMutableArray array];
+  for (auto const & names : routing::volt::GetTellingRoads(lengths))
   {
-    values.insert(values.end(), {p.m_latLon.m_lat, p.m_latLon.m_lon, p.m_distM, p.m_timeS,
-                                 p.m_altM.value_or(std::numeric_limits<double>::quiet_NaN())});
+    NSMutableArray<NSString *> * telling = [NSMutableArray array];
+    for (auto const & name : names)
+      [telling addObject:@(name.c_str())];
+    [roads addObject:telling];
   }
-  return [NSData dataWithBytes:values.data() length:values.size() * sizeof(double)];
+  return roads;
+}
+
+- (NSData *)voltVariantProfileAtIndex:(NSInteger)index
+{
+  auto const result = GetVariants();
+  auto const i = result ? VariantIndex(*result, index) : std::nullopt;
+  return i ? ToProfile(routing::Route(result->m_routes[*i])) : nil;
+}
+
+- (BOOL)selectVoltVariantAtIndex:(NSInteger)index
+{
+  auto const result = GetVariants();
+  auto const i = result ? VariantIndex(*result, index) : std::nullopt;
+  if (!i)
+    return NO;
+  auto & manager = GetFramework().GetRoutingManager();
+  return result == manager.GetTripVariants() ? manager.SelectTripVariant(*i) : manager.SwapActiveAlternative(*i);
+}
+
+- (void)setOnVoltVariantsReady:(void (^)(void))callback
+{
+  GetFramework().GetRoutingManager().SetTripVariantsListener([callback](uint64_t, size_t) { callback(); });
 }
 
 - (VoltRemaining)voltRemaining

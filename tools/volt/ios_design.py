@@ -60,6 +60,7 @@ COLOR_SETS = {
     "voltOnNavBannerSecondary": "volt_on_nav_banner_secondary",
     "voltEta": "volt_eta",
     "voltWarning": "volt_warning",
+    "voltSuccess": "volt_success",
 }
 
 # Template icons, tinted by the app.
@@ -215,9 +216,20 @@ volt_nearest_chip_hint volt_nearest_more volt_nearest_behind volt_nearest_kw vol
 volt_nearest_kw_car volt_nearest_plug_unchecked volt_nearest_arrival volt_nearest_under_reserve
 volt_nearest_out_of_reach volt_nearest_access_unconfirmed volt_nearest_no_price volt_nearest_no_position
 volt_nearest_old_position volt_nearest_search_anyway volt_fuel_closed_now
+volt_drive_routes_compare volt_drive_routes_searching volt_drive_routes_none volt_drive_routes_none_options
+volt_route_switched volt_car_prep_not_kept volt_trip_routes_title volt_trip_tag_fastest volt_trip_tag_fastest_no_toll
+volt_trip_tag_no_toll volt_trip_tag_toll volt_trip_tag_cheapest volt_trip_tag_fewest volt_trip_card_shown
+volt_trip_card_other volt_trip_card_below volt_trip_card_below_charger volt_trip_card_not_kept
+volt_trip_card_infeasible volt_trip_card_estimate volt_trip_card_cost volt_trip_card_cost_unknown volt_trip_way_one
+volt_trip_way_two volt_trip_way_no_motorway volt_trip_way_motorway volt_trip_alt_toll volt_trip_alt_no_toll
+volt_trip_alt_toll_unknown volt_trip_km volt_trip_no_stop volt_trip_delta_min_more volt_trip_delta_min_less
+volt_trip_delta_eur_more volt_trip_delta_eur_less volt_trip_delta_same volt_a451_vs volt_a451_arrival
+volt_a451_km_more volt_a451_km_less volt_trip_choice_title volt_trip_choice_below volt_trip_choice_below_charger
+volt_trip_choice_not_kept volt_trip_choice_plan_charge volt_trip_choice_try volt_trip_choice_keep
 """.split()
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
-                 "volt_nearest_fuel_n", "volt_nearest_stale"]
+                 "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",
+                 "volt_trip_delta_stops_less", "volt_a451_soc_more", "volt_a451_soc_less"]
 
 # Texts of Android Auto, read by CarPlay: all in volt_strings.xml of libs/car.
 CAR_TEXTS = (
@@ -239,6 +251,7 @@ CARPLAY_TEXTS = {
     "volt_carplay_no_map": ("No map installed for this area", "Aucune carte installée pour cette zone"),
     "volt_carplay_route_no_map": ("Map missing for this route", "Carte manquante pour cet itinéraire"),
     "volt_carplay_route_error": ("The route could not be calculated", "L’itinéraire n’a pas pu être calculé"),
+    "volt_carplay_routes": ("Routes (%1$ld)", "Itinéraires (%1$ld)"),
     "volt_carplay_no_recents": ("No recent search", "Aucune recherche récente"),
     "volt_carplay_no_bookmarks": ("No saved place", "Aucun lieu enregistré"),
     "volt_carplay_no_results": ("No result", "Aucun résultat"),

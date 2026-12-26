@@ -65,6 +65,18 @@ final class VoltRouteMap: NSObject, PhoneMap {
     nextBuild = nil
   }
 
+  func variants() -> KotlinDoubleArray? { routing.voltVariants.map(KotlinDoubleArray.of) }
+
+  func builtRoute() -> KotlinDoubleArray? { routing.voltBuiltRoute.map(KotlinDoubleArray.of) }
+
+  func variantRoads() -> [[String]] { routing.voltVariantRoads }
+
+  func variantProfile(index: Int32) -> KotlinDoubleArray? {
+    routing.voltVariantProfile(at: Int(index)).map(KotlinDoubleArray.of)
+  }
+
+  func selectVariant(index: Int32) -> Bool { routing.selectVoltVariant(at: Int(index)) }
+
   func access(asked: KotlinDoubleArray, budgetS: Double, waitS: Double) -> KotlinDoubleArray? {
     let points = asked.data
     let request = DispatchQueue.main.sync { routing.requestVoltAccess(points, budget: budgetS) }

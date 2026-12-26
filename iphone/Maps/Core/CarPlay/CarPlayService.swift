@@ -1542,25 +1542,38 @@ extension CarPlayService {
                                                         overviewButtonTitle: nil)
     mapTemplate.showTripPreviews(trips, textConfiguration: tripTextConfig)
     let garage = VoltVehicles.shared
-    // Both are published before they change.
-    previewEnergy = garage.$trip.combineLatest(garage.charging.$plan).receive(on: DispatchQueue.main)
-      .sink { [weak self, weak mapTemplate] trip, plan in
+    // All are published before they change.
+    previewEnergy = garage.$trip.combineLatest(garage.charging.$plan, garage.routes.$shown).receive(on: DispatchQueue.main)
+      .sink { [weak self, weak mapTemplate] trip, plan, routes in
         guard let self, let mapTemplate else { return }
-        showEnergy(trip, plan, on: mapTemplate)
+        showEnergy(trip, plan, routes, on: mapTemplate)
       }
   }
 
-  private func showEnergy(_ trip: PhoneTrip?, _ plan: PhonePlan, on preview: CPMapTemplate) {
-    let button = CarPlayEnergy.button(trip: trip, plan: plan, vehicle: VoltVehicles.shared.activeVehicle) { [weak self, weak preview] in
+  private func showEnergy(_ trip: PhoneTrip?, _ plan: PhonePlan, _ routes: VoltRoutes.Shown, on preview: CPMapTemplate) {
+    let energy = CarPlayEnergy.button(trip: trip, plan: plan, vehicle: VoltVehicles.shared.activeVehicle) { [weak self, weak preview] in
       guard let self, let preview else { return }
       plan.state == .ready && !plan.stops.isEmpty ? showCharges(plan, over: preview) : showLevels(over: preview)
     }
-    preview.leadingNavigationBarButtons = button.map { [$0] } ?? []
+    let choice = CarPlayRoutes.button(routes) { [weak self, weak preview] in
+      guard let self, let preview else { return }
+      showRoutes(over: preview)
+    }
+    preview.leadingNavigationBarButtons = [energy, choice].compactMap { $0 }
     guard plan.state == .ready, let trip = router?.previewTrip, let info = trip.routeChoices.first?.userInfo as? RouteInfo
     else { return }
     hideCalculatingAlert()
     // The time at the chargers has just been planned.
     preview.updateEstimates(info.tripTravelEstimates, for: trip)
+  }
+
+  private func showRoutes(over preview: CPMapTemplate) {
+    preview.userInfo = MapInfo(type: CPConstants.TemplateType.previewSettings)
+    let routes = VoltVehicles.shared.routes
+    pushTemplate(CarPlayRoutes.template(routes.shown) { [weak self] route in
+      if !route.isShown { routes.choose(route) }
+      self?.popTemplate(animated: true)
+    }, animated: true)
   }
 
   private func showCharges(_ plan: PhonePlan, over preview: CPMapTemplate) {

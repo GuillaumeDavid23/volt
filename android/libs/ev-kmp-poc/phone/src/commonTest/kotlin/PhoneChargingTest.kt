@@ -18,6 +18,9 @@ class PhoneChargingTest {
     private val folder = File("/tmp/volt-charging-${Random.nextLong().toULong()}").apply { mkdirs() }.path
     private val tasks = ArrayDeque<() -> Unit>()
 
+    /** A way to the destination, [secondsPerKm] for its speed. */
+    private class Way(val km: Int, val secondsPerKm: Int = 40, val tollKm: Int = 0, val road: String = "N 1")
+
     /** The map and the router: every answer comes later, as in the app. */
     private inner class Road(val km: Int) : PhoneMap {
         val stops = ArrayList<PhonePoint>()
@@ -26,6 +29,8 @@ class PhoneChargingTest {
         var needsMaps = false
         var roads = "all"
         var failed = false
+        var ways = listOf(Way(km))
+        var active = 0
         lateinit var phone: VoltPhone
         lateinit var charging: PhoneCharging
 
@@ -57,9 +62,51 @@ class PhoneChargingTest {
                 if (names.any { it in refused }) {
                     failed = !charging.routeFailed(needsMaps)
                 } else {
-                    phone.routeBuilt(route(km))
-                    charging.routeBuilt()
+                    answer()
                 }
+            }
+        }
+
+        private fun answer() {
+            phone.routeBuilt(route(ways[active]))
+            charging.routeBuilt()
+        }
+
+        /** The router brings the other ways after its first answer. */
+        fun offer(vararg others: Way) {
+            ways = ways + others
+            charging.routes.variantsReady()
+        }
+
+        private fun figures(i: Int) = ways[i].run {
+            val distance = km * 1000.0
+            listOf(if (i == active) 1.0 else 0.0, distance, distance / 1000 * secondsPerKm, tollKm * 1000.0, tollKm * 1000.0)
+        }
+
+        override fun variants() = ways.indices.flatMap(::figures).toDoubleArray()
+
+        override fun builtRoute() = figures(active).toDoubleArray()
+
+        override fun variantRoads() = ways.map { listOf(it.road) }
+
+        override fun variantProfile(index: Int): DoubleArray? = ways.getOrNull(index)?.let { route(it) }
+
+        override fun selectVariant(index: Int): Boolean {
+            if (index !in ways.indices) return false
+            active = index
+            if (stops.isEmpty()) answer()
+            return true
+        }
+
+        /** Longer or shorter, a way ends at the same place. */
+        private fun route(way: Way) = DoubleArray((way.km + 1) * 5) { i ->
+            val at = (i / 5).toDouble()
+            when (i % 5) {
+                0 -> 45.0 + at / way.km * km / KM
+                1 -> 2.0
+                2 -> at * 1000
+                3 -> at * way.secondsPerKm
+                else -> 50.0
             }
         }
 
@@ -81,17 +128,6 @@ class PhoneChargingTest {
                 check(left-- > 0) { "The trip never settles: $builds" }
                 tasks.removeFirst()()
             }
-        }
-    }
-
-    private fun route(km: Int) = DoubleArray((km + 1) * 5) { i ->
-        val at = (i / 5).toDouble()
-        when (i % 5) {
-            0 -> 45.0 + at / KM
-            1 -> 2.0
-            2 -> at * 1000
-            3 -> at * 40
-            else -> 50.0
         }
     }
 
@@ -379,6 +415,134 @@ class PhoneChargingTest {
         road.settle()
         assertEquals(PhonePlanState.NONE, road.charging.plan.state)
         assertTrue(road.charging.plan.canStart)
+    }
+
+    @Test
+    fun theOtherRoutesAreComparedWithTheirCharges() {
+        val road = road(200, level = 60)
+        assertTrue(road.charging.routes.routes.isEmpty())
+        road.settle()
+        assertTrue(road.charging.routes.isSearching)
+        assertTrue(road.charging.plan.stops.isNotEmpty())
+        val built = road.builds.size
+        road.offer(Way(230, 34, tollKm = 200, road = "A 1"), Way(210, 60, road = "D 7"))
+        road.settle()
+        val routes = road.charging.routes
+        assertFalse(routes.isSearching)
+        assertFalse(routes.foundNone)
+        assertEquals(built, road.builds.size)
+        val (shown, toll, slow) = routes.routes
+        assertEquals(listOf("A", "B", "C"), routes.routes.map { it.letter })
+        assertTrue(shown.isShown && shown.isChecked && shown.change == null)
+        assertEquals(road.charging.plan.stops.size, shown.charges)
+        assertEquals(road.charging.plan.arrivalPercent, shown.arrivalPercent)
+        assertEquals(200.0 * 40 + shown.chargeS, shown.totalS, 1.0)
+        assertEquals(PhoneRouteToll.TOLLED, toll.toll)
+        assertEquals(listOf("A 1"), toll.roads)
+        assertFalse(toll.isChecked)
+        assertEquals(230, toll.km)
+        assertEquals(30, assertNotNull(toll.change).km)
+        assertTrue(assertNotNull(assertNotNull(slow.change).minutes) > 50)
+        assertTrue(routes.routes.all { assertNotNull(it.euros) > 0 && it.hasChargesToPlan })
+    }
+
+    @Test
+    fun theChosenRouteIsPlannedAndNeverReplacedByItself() {
+        val road = road(200, level = 60)
+        road.settle()
+        road.offer(Way(220, 50, road = "D 7"))
+        road.settle()
+        val routes = road.charging.routes
+        var switched = 0
+        routes.onSwitch = { switched++ }
+        assertTrue(routes.choose(routes.routes.last()))
+        road.settle()
+        assertEquals(PhonePlanState.READY, road.charging.plan.state)
+        assertEquals(1, road.active)
+        val shown = routes.routes.single { it.isShown }
+        assertEquals("B", shown.letter)
+        assertTrue(shown.isChecked)
+        assertFalse(routes.isChoiceRefused)
+        assertEquals(road.charging.plan.stops.size, road.charging.chargesAhead())
+        // The figures of the first route, built before, stay the checked ones.
+        assertTrue(routes.routes.first().isChecked)
+        assertEquals(0, switched)
+        assertFalse(routes.choose(PhoneRoutesOfAnotherTrip.any(this)))
+    }
+
+    /** A route of another preparation than the one on screen. */
+    private object PhoneRoutesOfAnotherTrip {
+        fun any(test: PhoneChargingTest): PhoneRoute {
+            val road = test.road(150, level = 90)
+            road.settle()
+            road.offer(Way(180))
+            road.settle()
+            return road.charging.routes.routes.last()
+        }
+    }
+
+    @Test
+    fun aRouteWithoutChargeIsShownInPlaceOfALongerTripWithOne() {
+        val road = road(200, level = 60)
+        road.settle()
+        var switched = 0
+        road.charging.routes.onSwitch = { switched++ }
+        road.offer(Way(120, 66, road = "D 7"))
+        road.settle()
+        assertEquals(1, switched)
+        assertEquals(1, road.active)
+        assertEquals(PhonePlanState.READY, road.charging.plan.state)
+        assertTrue(road.charging.plan.stops.isEmpty())
+        assertTrue(road.stops.isEmpty())
+        assertTrue(road.charging.routes.routes.last().isShown)
+    }
+
+    @Test
+    fun aStopOfTheDriverLeavesASingleRoute() {
+        val road = road(200, level = 60)
+        road.putStop("Chez Paul", 45.0 + 100 / KM, 2.0)
+        road.settle()
+        road.offer(Way(210))
+        road.settle()
+        assertTrue(road.charging.routes.routes.isEmpty())
+        assertEquals(PhonePlanState.READY, road.charging.plan.state)
+    }
+
+    @Test
+    fun aSearchWithoutAnotherRouteIsToldForThisTripOnly() {
+        val road = road(200)
+        road.settle()
+        road.offer()
+        assertTrue(road.charging.routes.foundNone)
+        assertFalse(road.charging.routes.isSearching)
+        road.phone.routeBuilt(null)
+        assertFalse(road.charging.routes.foundNone)
+    }
+
+    @Test
+    fun aDieselComparesItsRoutesWithoutChargesAndSkipsAUselessToll() {
+        val road = road(200)
+        road.phone.addTyped(
+            "diesel", "308", fr.hexoria.volt.ev.garage.Powertrain.DIESEL, fr.hexoria.volt.ev.garage.FuelType.DIESEL,
+            PhoneFigures(),
+        )
+        road.phone.select("diesel")
+        road.phone.routeBuilt(null)
+        road.ways = listOf(Way(200, 40, tollKm = 150, road = "A 1"))
+        road.build()
+        road.settle()
+        var switched = 0
+        road.charging.routes.onSwitch = { switched++ }
+        road.offer(Way(190, 43, road = "N 1"), Way(210, 60, road = "D 7"))
+        road.settle()
+        assertEquals(1, switched)
+        assertEquals(1, road.active)
+        val routes = road.charging.routes
+        assertTrue(routes.routes.all { !it.hasChargesToPlan && it.arrivalPercent == null && it.euros == null })
+        assertTrue(routes.choose(routes.routes.last()))
+        road.settle()
+        assertEquals(2, road.active)
+        assertEquals(1, switched)
     }
 
     @Test

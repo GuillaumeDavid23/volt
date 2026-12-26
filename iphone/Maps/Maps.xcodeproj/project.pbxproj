@@ -730,6 +730,10 @@
 		F0170A71000000000000005B /* PlaceShortcutsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000005A /* PlaceShortcutsViewController.swift */; };
 		F0170A71000000000000005D /* CarPlayPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000005C /* CarPlayPlaces.swift */; };
 		F0170A71000000000000005F /* VoltPlacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A71000000000000005E /* VoltPlacesTests.swift */; };
+		F0170A710000000000000061 /* VoltRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000060 /* VoltRoutes.swift */; };
+		F0170A710000000000000063 /* VoltRoutesTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000062 /* VoltRoutesTexts.swift */; };
+		F0170A710000000000000065 /* TripRoutesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000064 /* TripRoutesView.swift */; };
+		F0170A710000000000000067 /* CarPlayRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A710000000000000066 /* CarPlayRoutes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1945,6 +1949,10 @@
 		F0170A71000000000000005A /* PlaceShortcutsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceShortcutsViewController.swift; sourceTree = "<group>"; };
 		F0170A71000000000000005C /* CarPlayPlaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayPlaces.swift; sourceTree = "<group>"; };
 		F0170A71000000000000005E /* VoltPlacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPlacesTests.swift; sourceTree = "<group>"; };
+		F0170A710000000000000060 /* VoltRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoutes.swift; sourceTree = "<group>"; };
+		F0170A710000000000000062 /* VoltRoutesTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltRoutesTexts.swift; sourceTree = "<group>"; };
+		F0170A710000000000000064 /* TripRoutesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRoutesView.swift; sourceTree = "<group>"; };
+		F0170A710000000000000066 /* CarPlayRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayRoutes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -3677,6 +3685,7 @@
 				AB1397300000000000000001 /* CarPlayBookmarkListObserver.swift */,
 				A13418010000000000000001 /* CarPlayManeuverMapper.swift */,
 				F0170A710000000000000028 /* CarPlayEnergy.swift */,
+				F0170A710000000000000066 /* CarPlayRoutes.swift */,
 				F0170A71000000000000005C /* CarPlayPlaces.swift */,
 				ED82C6872F90186300FA103D /* CarPlayRouter.swift */,
 				AB0CA7A50000000000000001 /* CarPlaySceneDelegate.swift */,
@@ -4328,6 +4337,8 @@
 				F0170A710000000000000032 /* VoltCharging.swift */,
 				F0170A710000000000000048 /* VoltRefuelTexts.swift */,
 				F0170A710000000000000046 /* VoltRefuel.swift */,
+				F0170A710000000000000062 /* VoltRoutesTexts.swift */,
+				F0170A710000000000000060 /* VoltRoutes.swift */,
 				F0170A710000000000000054 /* VoltPlacesTexts.swift */,
 				F0170A710000000000000052 /* VoltPlaces.swift */,
 				F0170A710000000000000050 /* VoltNearest.swift */,
@@ -4345,6 +4356,7 @@
 				F0170A71000000000000003A /* TripPlanView.swift */,
 				F0170A710000000000000038 /* TripChargesView.swift */,
 				F0170A71000000000000004E /* TripRefuelView.swift */,
+				F0170A710000000000000064 /* TripRoutesView.swift */,
 				F0170A71000000000000005A /* PlaceShortcutsViewController.swift */,
 				F0170A710000000000000058 /* NearestStopsView.swift */,
 				F0170A710000000000000056 /* HomeShortcutsView.swift */,
@@ -4862,6 +4874,10 @@
 				ED82C74E2F90186300FA103D /* CarplayPlaceholderView.swift in Sources */,
 				A13418010000000000000002 /* CarPlayManeuverMapper.swift in Sources */,
 				ED82C74F2F90186300FA103D /* CarPlayRouter.swift in Sources */,
+				F0170A710000000000000067 /* CarPlayRoutes.swift in Sources */,
+				F0170A710000000000000065 /* TripRoutesView.swift in Sources */,
+				F0170A710000000000000063 /* VoltRoutesTexts.swift in Sources */,
+				F0170A710000000000000061 /* VoltRoutes.swift in Sources */,
 				F0170A71000000000000005D /* CarPlayPlaces.swift in Sources */,
 				F0170A71000000000000005B /* PlaceShortcutsViewController.swift in Sources */,
 				F0170A710000000000000059 /* NearestStopsView.swift in Sources */,

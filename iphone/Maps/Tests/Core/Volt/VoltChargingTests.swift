@@ -61,6 +61,34 @@ final class VoltChargingTests: XCTestCase {
       }
     }
 
+    /// The other route is 10 % longer and tolled, on the same line.
+    func variants() -> KotlinDoubleArray? { figures((0 ..< variantCount).flatMap(figures)) }
+
+    func builtRoute() -> KotlinDoubleArray? { figures(figures(0)) }
+
+    func variantRoads() -> [[String]] { (0 ..< variantCount).map { ["A \($0 + 5)"] } }
+
+    func variantProfile(index: Int32) -> KotlinDoubleArray? {
+      let longer = Self.route.enumerated().map { [2, 3].contains($0 % 5) ? $1 * length(Int(index)) : $1 }
+      return figures(longer)
+    }
+
+    func selectVariant(index _: Int32) -> Bool { false }
+
+    var variantCount = 1
+
+    private func length(_ index: Int) -> Double { 1 + Double(index) / 10 }
+
+    private func figures(_ index: Int) -> [Double] {
+      let count = Self.route.count
+      let (meters, seconds) = (Self.route[count - 3] * length(index), Self.route[count - 2] * length(index))
+      return [index == 0 ? 1 : 0, meters, seconds, index == 0 ? 0 : meters, meters]
+    }
+
+    private func figures(_ values: [Double]) -> KotlinDoubleArray {
+      KotlinDoubleArray.of(values.withUnsafeBytes { Data($0) })
+    }
+
     func access(asked _: KotlinDoubleArray, budgetS _: Double, waitS _: Double) -> KotlinDoubleArray? { nil }
 
     func minuteOfWeek() -> Int32 { 600 }
@@ -73,6 +101,7 @@ final class VoltChargingTests: XCTestCase {
   private var folder: URL!
   private var road: Road!
   private var charging: VoltCharging!
+  private var routesCore: PhoneRoutes!
   private var subscription: AnyCancellable?
 
   override func setUpWithError() throws {
@@ -81,7 +110,9 @@ final class VoltChargingTests: XCTestCase {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     road = Road()
     road.phone = VoltPhone(folder: folder.path)
-    charging = VoltCharging(core: road.phone.chargingOn(map: road), session: .init(configuration: .ephemeral))
+    let core = road.phone.chargingOn(map: road)
+    routesCore = core.routes
+    charging = VoltCharging(core: core, session: .init(configuration: .ephemeral))
     road.charging = charging
   }
 
@@ -176,5 +207,35 @@ final class VoltChargingTests: XCTestCase {
 
     let panel = TripChargesView(charging: charging)
     XCTAssertFalse(panel.isHidden)
+    try checkOtherRoutes()
+  }
+
+  private func checkOtherRoutes() throws {
+    let routes = VoltRoutes(core: routesCore)
+    XCTAssertNil(CarPlayRoutes.button(routes.shown) {}, "One route is no choice")
+    let compared = expectation(description: "routes")
+    compared.assertForOverFulfill = false
+    subscription = routes.$shown.sink { if $0.routes.count == 2 { compared.fulfill() } }
+    road.variantCount = 2
+    routes.variantsReady()
+    wait(for: [compared], timeout: 60)
+
+    let other = try XCTUnwrap(routes.shown.routes.last)
+    XCTAssertFalse(other.isShown)
+    XCTAssertEqual(other.roads, ["A 6"])
+    for route in routes.shown.routes {
+      let shown = routes.shown.routes.first { $0.isShown }
+      assertWorded([VoltTexts.title(route), VoltTexts.way(route), VoltTexts.arrival(route), VoltTexts.facts(route),
+                    VoltTexts.energy(route), VoltTexts.warning(route)] + VoltTexts.changes(route).map(\.text))
+      XCTAssertEqual(VoltTexts.changes(route).isEmpty, route.id == shown?.id)
+    }
+    XCTAssertNotNil(CarPlayRoutes.button(routes.shown) {})
+    var chosen: PhoneRoute?
+    let template = CarPlayRoutes.template(routes.shown) { chosen = $0 }
+    let rows = template.sections.flatMap(\.items)
+    XCTAssertEqual(rows.count, 2)
+    let row = try XCTUnwrap(rows.last as? CPListItem)
+    row.handler?(row) {}
+    XCTAssertEqual(chosen?.id, other.id)
   }
 }

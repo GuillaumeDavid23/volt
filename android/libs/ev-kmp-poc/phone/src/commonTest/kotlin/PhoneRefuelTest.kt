@@ -47,6 +47,16 @@ class PhoneRefuelTest {
             builds++
         }
 
+        override fun variants(): DoubleArray? = null
+
+        override fun builtRoute(): DoubleArray? = null
+
+        override fun variantRoads() = emptyList<List<String>>()
+
+        override fun variantProfile(index: Int): DoubleArray? = null
+
+        override fun selectVariant(index: Int) = false
+
         override fun access(asked: DoubleArray, budgetS: Double, waitS: Double): DoubleArray? = null
 
         override fun minuteOfWeek() = 10 * 60

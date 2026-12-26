@@ -40,6 +40,30 @@ enum VoltScreens {
     presentSheet(host(plan, title: VoltString("volt_trip_timeline_title")))
   }
 
+  /// The routes proposed for the trip, compared with their charges.
+  static func openRoutes() {
+    let list = RouteChoicesView(routes: VoltVehicles.shared.routes, choose: choose)
+    presentSheet(host(list, title: VoltString("volt_trip_routes_title")))
+  }
+
+  /// A route that does not keep the reserve is only taken once this is said.
+  private static func choose(_ route: PhoneRoute) {
+    let routes = VoltVehicles.shared.routes
+    guard let warning = VoltTexts.warning(route) else {
+      routes.choose(route)
+      return closeSheet()
+    }
+    let alert = UIAlertController(title: VoltString("volt_trip_choice_title"), message: warning, preferredStyle: .alert)
+    let isBelow = [.belowAtArrival, .belowAtCharger].contains(route.energy)
+    alert.addAction(UIAlertAction(title: VoltString(isBelow ? "volt_trip_choice_plan_charge" : "volt_trip_choice_try"),
+                                  style: .default) { _ in
+        routes.choose(route)
+        closeSheet()
+      })
+    alert.addAction(UIAlertAction(title: VoltString("volt_trip_choice_keep"), style: .cancel))
+    (navigation?.presentedViewController ?? navigation)?.present(alert, animated: true)
+  }
+
   /// The fuel stops of the route being prepared.
   static func openTripFuel() {
     let plan = TripFuelView(refuel: VoltVehicles.shared.refuel, close: closeSheet)

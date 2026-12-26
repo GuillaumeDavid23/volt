@@ -61,7 +61,7 @@ final class VoltChargingTests: XCTestCase {
       }
     }
 
-    /// The other route is 10 % longer and tolled, on the same line.
+    /// The other route is 10 % longer, on the same line.
     func variants() -> KotlinDoubleArray? { figures((0 ..< variantCount).flatMap(figures)) }
 
     func builtRoute() -> KotlinDoubleArray? { figures(figures(0)) }
@@ -82,7 +82,7 @@ final class VoltChargingTests: XCTestCase {
     private func figures(_ index: Int) -> [Double] {
       let count = Self.route.count
       let (meters, seconds) = (Self.route[count - 3] * length(index), Self.route[count - 2] * length(index))
-      return [index == 0 ? 1 : 0, meters, seconds, index == 0 ? 0 : meters, meters]
+      return [index == 0 ? 1 : 0, meters, seconds, 0, meters]
     }
 
     private func figures(_ values: [Double]) -> KotlinDoubleArray {

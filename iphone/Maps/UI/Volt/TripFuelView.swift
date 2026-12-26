@@ -15,7 +15,7 @@ struct TripFuelView: View {
   }
 
   var body: some View {
-    List {
+    VoltList {
       if let plan = refuel.plan {
         ForEach(Array(plan.stops.enumerated()), id: \.element.id) { index, stop in
           Section {
@@ -40,7 +40,6 @@ struct TripFuelView: View {
       Button(VoltString("volt_fuel_prefs")) { isChoosingPrefs = true }
         .sheet(isPresented: $isChoosingPrefs) { RefuelPrefsView(refuel: refuel) }
     }
-    .listStyle(.insetGrouped)
     .sheet(item: $replaced) { OtherStationsView(refuel: refuel, index: $0.index, stop: $0.stop) }
   }
 }
@@ -74,7 +73,7 @@ private struct OtherStationsView: View {
 
   var body: some View {
     NavigationView {
-      List {
+      VoltList {
         Picker(VoltString("volt_fuel_rank_title"), selection: $rank) {
           ForEach(PhoneRefuelRank.entries, id: \.self) { Text(VoltTexts.rank($0)) }
         }
@@ -148,7 +147,7 @@ private struct RefuelPrefsView: View {
   }
 
   private var form: some View {
-    Form {
+    VoltList {
       Picker(VoltString("volt_fuel_rank_title"), selection: $rank) {
         ForEach(PhoneRefuelRank.entries, id: \.self) { Text(VoltTexts.rank($0)) }
       }
@@ -197,17 +196,19 @@ private struct BrandsView: View {
   @Binding var chosen: Set<String>
 
   var body: some View {
-    List(names, id: \.self) { name in
-      Button {
-        if chosen.contains(name) { chosen.remove(name) } else { chosen.insert(name) }
-      } label: {
-        HStack {
-          Text(name).foregroundColor(.voltText)
-          Spacer()
-          if chosen.contains(name) { Image(systemName: "checkmark").foregroundColor(.voltBrand) }
+    VoltList {
+      ForEach(names, id: \.self) { name in
+        Button {
+          if chosen.contains(name) { chosen.remove(name) } else { chosen.insert(name) }
+        } label: {
+          HStack {
+            Text(name).foregroundColor(.voltText)
+            Spacer()
+            if chosen.contains(name) { Image(systemName: "checkmark").foregroundColor(.voltBrand) }
+          }
         }
+        .accessibilityAddTraits(chosen.contains(name) ? .isSelected : [])
       }
-      .accessibilityAddTraits(chosen.contains(name) ? .isSelected : [])
     }
   }
 }

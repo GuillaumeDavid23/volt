@@ -7,6 +7,8 @@ struct ResumeTripView: View {
   @ObservedObject var garage: VoltVehicles
   /// Still there while the sheet closes.
   let first: PhoneResumeCard
+  /// The height of the content, for the sheet to take no more.
+  let resized: (CGFloat) -> Void
   @State private var isGivingUp = false
 
   var body: some View {
@@ -17,6 +19,11 @@ struct ResumeTripView: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(20)
+      .background(GeometryReader { content in
+        Color.clear
+          .onAppear { resized(content.size.height) }
+          .onChange(of: content.size.height, perform: resized)
+      })
     }
     .background(Color.voltSurface)
   }

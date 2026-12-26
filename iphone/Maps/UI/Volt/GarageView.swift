@@ -7,7 +7,7 @@ struct GarageView: View {
   @State private var deleted: PhoneVehicle?
 
   var body: some View {
-    List {
+    VoltList {
       Section {
         if garage.vehicles.isEmpty {
           Text(VoltString("volt_garage_empty")).foregroundColor(.voltSecondary)
@@ -26,7 +26,6 @@ struct GarageView: View {
       } footer: {
         Text(VoltString("volt_garage_intro"))
       }
-      .listRowBackground(Color.voltSurface)
     }
     .alert(VoltString("volt_garage_delete_confirm", deleted?.name ?? ""), isPresented: .constant(deleted != nil)) {
       Button(VoltString("volt_garage_delete"), role: .destructive) {

@@ -45,7 +45,7 @@ struct VehicleFormView: View {
   }
 
   var body: some View {
-    Form {
+    VoltList {
       Section {
         TextField(VoltString(vehicle == nil ? "volt_garage_name_hint" : "volt_garage_edit_name"), text: $name)
           .accessibilityIdentifier("vehicleName")

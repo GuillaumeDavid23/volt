@@ -52,9 +52,21 @@ enum VoltScreens {
     guard let navigation, navigation.view.window != nil, navigation.presentedViewController == nil else {
       return DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: offerResume)
     }
-    let sheet = UIHostingController(rootView: ResumeTripView(trip: trip, garage: .shared, first: card))
+    var height: CGFloat = 320
+    weak var presentation: UISheetPresentationController?
+    let view = ResumeTripView(trip: trip, garage: .shared, first: card) {
+      height = $0
+      if #available(iOS 16.0, *) { presentation?.animateChanges { presentation?.invalidateDetents() } }
+    }
+    let sheet = UIHostingController(rootView: view)
+    sheet.view.backgroundColor = .whitePrimary
     sheet.isModalInPresentation = true
-    sheet.sheetPresentationController?.detents = [.medium(), .large()]
+    presentation = sheet.sheetPresentationController
+    if #available(iOS 16.0, *) {
+      presentation?.detents = [.custom { min(height, $0.maximumDetentValue) }]
+    } else {
+      presentation?.detents = [.medium(), .large()]
+    }
     resumeAnswer = trip.$card.filter { $0 == nil }.first().sink { [weak sheet] _ in sheet?.dismiss(animated: true) }
     navigation.present(sheet, animated: true)
   }
@@ -352,6 +364,8 @@ final class VoltHostController: MWMViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
+    // Without it, the sheets of iOS 26 let the map through.
+    content.view.backgroundColor = .whitePrimary
     addChild(content)
     content.view.frame = view.bounds
     content.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -369,6 +383,24 @@ extension Color {
   static let voltBackground = Color(UIColor.pressBackground)
 }
 
+/// A list or a form in the colors of VoltNav: those of iOS are black at night, unlike the rest of the app.
+struct VoltList<Content: View>: View {
+  private let content: Content
+
+  init(@ViewBuilder content: () -> Content) {
+    self.content = content()
+  }
+
+  var body: some View {
+    let form = Form { Group { content }.listRowBackground(Color.voltSurface) }
+    if #available(iOS 16.0, *) {
+      form.scrollContentBackground(.hidden).background(Color.voltBackground.ignoresSafeArea())
+    } else {
+      form
+    }
+  }
+}
+
 /// The main button of a screen, in the colors of Android.
 struct VoltMainButton: View {
   let title: String
@@ -381,5 +413,6 @@ struct VoltMainButton: View {
     .buttonStyle(.borderedProminent)
     .tint(Color(UIColor.voltCta))
     .foregroundColor(Color(UIColor.voltOnCta))
+    .listRowSeparator(.hidden)
   }
 }

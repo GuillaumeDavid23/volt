@@ -21,6 +21,8 @@ final class VoltPacksTests: XCTestCase {
       client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
       client?.urlProtocol(self, didLoad: Self.body)
       if Self.isCut {
+        // A failure right after the bytes makes URLSession drop them.
+        Thread.sleep(forTimeInterval: 0.5)
         client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
       } else {
         client?.urlProtocolDidFinishLoading(self)

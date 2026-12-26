@@ -44,12 +44,13 @@ struct RouteChoicesView: View {
 
   var body: some View {
     let shown = routes.shown.routes.first { $0.isShown }
-    List(routes.shown.routes, id: \.id) { route in
-      Button { if !route.isShown { choose(route) } } label: { card(route, against: shown?.letter) }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(route.isShown ? .isSelected : [])
+    VoltList {
+      ForEach(routes.shown.routes, id: \.id) { route in
+        Button { if !route.isShown { choose(route) } } label: { card(route, against: shown?.letter) }
+          .accessibilityElement(children: .combine)
+          .accessibilityAddTraits(route.isShown ? .isSelected : [])
+      }
     }
-    .listStyle(.insetGrouped)
   }
 
   private func card(_ route: PhoneRoute, against letter: String?) -> some View {

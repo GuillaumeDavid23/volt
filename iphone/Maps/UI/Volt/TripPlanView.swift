@@ -17,7 +17,7 @@ struct TripPlanView: View {
   private var plan: PhonePlan { charging.plan }
 
   var body: some View {
-    List {
+    VoltList {
       if let status = VoltTexts.status(plan) {
         HStack(spacing: 10) {
           if plan.isWorking { ProgressView() }
@@ -37,7 +37,6 @@ struct TripPlanView: View {
         Text(note).font(.footnote).foregroundColor(.voltSecondary)
       }
     }
-    .listStyle(.insetGrouped)
     .sheet(item: $replaced) { ReplaceChargerView(charging: charging, garage: garage, stop: $0.stop) }
   }
 
@@ -153,7 +152,7 @@ struct ReplaceChargerView: View {
 
   var body: some View {
     NavigationView {
-      List {
+      VoltList {
         if hasFailed { Text(VoltString("volt_replace_failed")).foregroundColor(.voltWarning) }
         if let choices {
           // Without another charger, « let VoltNav choose » would only take this one off.

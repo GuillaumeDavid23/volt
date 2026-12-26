@@ -17,7 +17,7 @@ struct NearestStopsView: View {
   }
 
   var body: some View {
-    List {
+    VoltList {
       Section(footer: VoltTexts.note(kind, staleMinutes: staleMinutes).map(Text.init)) {
         ForEach(Array(shown.enumerated()), id: \.offset) { _, stop in row(stop) }
       }

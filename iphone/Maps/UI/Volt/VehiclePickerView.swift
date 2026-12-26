@@ -9,7 +9,7 @@ struct VehiclePickerView: View {
   @State private var found: [PhoneChoice] = []
 
   var body: some View {
-    List {
+    VoltList {
       Section {
         TextField(VoltString("volt_picker_hint"), text: $query)
           .disableAutocorrection(true)

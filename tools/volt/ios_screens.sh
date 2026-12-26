@@ -20,8 +20,6 @@ PY
 maps="$(xcrun simctl get_app_container "$device" "$id" data)/Documents/$version"
 mkdir -p "$maps"
 trip="${maps%/Documents/*}/Library/Application Support/volt/volt_trip_snapshot.json"
-curl -fsS --retry 5 --retry-all-errors -o "$maps/$region.mwm" "https://volt.hexoria.fr/maps/$version/$region.mwm"
-[ "$(wc -c < "$maps/$region.mwm" | tr -d ' ')" = "$size" ] || { echo "::error::$region: not the size of the list"; exit 1; }
 xcrun simctl location "$device" set "$here"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 || true
 
@@ -30,13 +28,19 @@ shot() {  # name, link opened at start (may be empty), seconds to wait
   # The app would open the route of the screen before, or offer its trip again.
   [ -n "${KEEP_TRIP:-}" ] || rm -f "$(dirname "$maps")/route_points.dat" "$trip"
   SIMCTL_CHILD_VOLT_OPEN_URL="$2" xcrun simctl launch --terminate-running-process "$device" "$id" \
-    -AppleLanguages '(fr)' -AppleLocale fr_FR >/dev/null
+    -AppleLanguages '(fr)' -AppleLocale fr_FR ${APP_ARGS:-} >/dev/null
   sleep "${3:-35}"
   xcrun simctl io "$device" screenshot "$out/$1.png"
 }
 
-# The first run: presentation, vehicle, maps. The map of the region is there, but the last screen may still show it.
-for page in 1 2 3; do SIMCTL_CHILD_VOLT_FIRST_RUN=$page shot "light-0-premier-demarrage-$page" '' 20; done
+# The first run: presentation, vehicle, maps. An argument hides that an earlier start ended it.
+for page in 1 2 3; do
+  APP_ARGS='-volt_first_run none' SIMCTL_CHILD_VOLT_FIRST_RUN=$page shot "light-0-premier-demarrage-$page" '' 20
+done
+
+# The map comes after: with it, the last screen above has nothing to ask.
+curl -fsS --retry 5 --retry-all-errors -o "$maps/$region.mwm" "https://volt.hexoria.fr/maps/$version/$region.mwm"
+[ "$(wc -c < "$maps/$region.mwm" | tr -d ' ')" = "$size" ] || { echo "::error::$region: not the size of the list"; exit 1; }
 
 # Without a car first, then with this one in the garage: the home bar, the route and the guidance count on it.
 shot "light-0-sans-vehicule" ''
@@ -69,13 +73,13 @@ done
 SIMCTL_CHILD_VOLT_GARAGE='e-208,3' SIMCTL_CHILD_VOLT_GUIDE_TO="$there" shot "light-11-guidage-batterie-faible" '' 60
 
 # Nearly empty, for a place across the city: the trip needs a charge, and says where. Then a charger on its own.
-far=$(python3 -c "print('%.5f,%.5f' % ($lat + 0.035, $lon + 0.09))")
+far=$(python3 -c "print('%.5f,%.5f' % ($lat - 0.0136, $lon + 0.0724))")
 for look in light dark; do
   xcrun simctl ui "$device" appearance "$look"
   route="om://route?sll=$here&saddr=D%C3%A9part&dll=$far&daddr=Arriv%C3%A9e&type=vehicle"
   SIMCTL_CHILD_VOLT_GARAGE='e-208,12' shot "$look-12-itineraire-recharge" "$route" 45
   SIMCTL_CHILD_VOLT_GARAGE='e-208,12' SIMCTL_CHILD_VOLT_OPEN_SCREEN=trip shot "$look-13-recharges" "$route" 50
-  shot "$look-14-borne" 'om://map?ll=48.85102,2.34107&n=Borne&z=16'
+  shot "$look-14-borne" 'om://map?ll=48.86029,2.34693&n=Borne&z=16'
 done
 xcrun simctl ui "$device" appearance light
 

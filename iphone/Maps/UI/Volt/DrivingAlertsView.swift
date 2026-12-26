@@ -25,7 +25,7 @@ struct DrivingAlertsView: View {
   }
 
   var body: some View {
-    Form {
+    VoltList {
       alertSections
       assistSection
       trafficSection

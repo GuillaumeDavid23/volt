@@ -30,7 +30,7 @@ struct ProfileView: View {
   }
 
   var body: some View {
-    Form {
+    VoltList {
       if let given = testers.recoveryCode {
         RecoveryCodeView(code: given) {
           testers.recoveryCode = nil

@@ -17,18 +17,20 @@ final class SettingsTableViewLinkCell: MWMTableViewCell {
 
   private func setupCell() {
     setStyle(.background)
-    textLabel?.setFontStyle(.regular17, color: .blackPrimary)
-    textLabel?.numberOfLines = 0
-    textLabel?.lineBreakMode = .byWordWrapping
-    detailTextLabel?.setFontStyle(.regular17, color: .blackSecondary)
     accessoryType = .disclosureIndicator
     selectionStyle = .default
   }
 
   @objc func config(title: String, info: String?) {
-    textLabel?.text = title
-    detailTextLabel?.text = info
-    detailTextLabel?.isHidden = info == nil
+    // VoltNav: a long value goes under the title instead of being cut.
+    var content = UIListContentConfiguration.valueCell()
+    content.text = title
+    content.textProperties.font = .preferredFont(forTextStyle: .body)
+    content.textProperties.color = .blackPrimaryText
+    content.secondaryText = info
+    content.secondaryTextProperties.font = .preferredFont(forTextStyle: .body)
+    content.secondaryTextProperties.color = .blackSecondaryText
+    contentConfiguration = content
   }
 }
 

@@ -16,7 +16,7 @@ struct NearbyMapsView: View {
   }
 
   var body: some View {
-    Form {
+    VoltList {
       Section {
         Picker(VoltString("volt_nearby_radius"), selection: $maps.radius) {
           ForEach(VoltNearbyMaps.radii, id: \.self) { Text(VoltString("volt_nearby_km", $0)).tag($0) }

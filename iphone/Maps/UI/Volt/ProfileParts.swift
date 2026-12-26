@@ -125,7 +125,7 @@ struct AppealView: View {
   }
 
   var body: some View {
-    Form {
+    VoltList {
       Section {
         TextEditor(text: $text).frame(minHeight: 140).accessibilityLabel(VoltString("volt_suspended_hint"))
       } header: {

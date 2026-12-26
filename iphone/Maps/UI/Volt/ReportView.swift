@@ -60,7 +60,7 @@ struct ReportView: View {
   }
 
   private var form: some View {
-    Form {
+    VoltList {
       Section(header: Text(VoltString("volt_testers_report_what"))) {
         ForEach(EvReportCategory.entries, id: \.id) { choice in
           Button { category = choice } label: {

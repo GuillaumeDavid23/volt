@@ -261,7 +261,7 @@ jobs:
 
       - name: Photograph the screens
         if: matrix.name == 'simulator'
-        timeout-minutes: 40
+        timeout-minutes: 55
         run: tools/volt/ios_screens.sh "$DEVICE" "$BUNDLE" France_Ile-de-France_Paris 48.8606,2.3376 "$RUNNER_TEMP/out/screens"
 
       # The car screen itself cannot be shown without Apple's CarPlay entitlement: these tests talk to a stand-in.

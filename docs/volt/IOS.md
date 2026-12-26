@@ -210,8 +210,12 @@ en restant cohérent avec Android.
 
 ## 7 quater. Reprise des fonctions d'Android (26/12/2026)
 
-Étape 1, garage, batterie et énergie à l'arrivée : écrite, à compiler et à voir dans le simulateur. Jamais essayée sur un
-iPhone ni sur un écran CarPlay.
+État le 26/12 (be00173a) : les étapes 1 à 5 et la recherche détaillée sont compilées, l'app démarre et tient 60 s dans le
+simulateur, 438 tests sur 440 y passent, dont les 51 de CarPlay, et chaque écran a été photographié. Les deux échecs
+venaient des tests. Rien n'a été essayé sur un vrai iPhone, sur un écran CarPlay ni avec le vrai serveur des testeurs. Les
+mentions « à compiler et à voir » ci-dessous datent de l'écriture de chaque étape.
+
+Étape 1, garage, batterie et énergie à l'arrivée.
 
 - `android/libs/ev-kmp-poc/phone` est la seule porte entre Swift et `libs/ev` : elle ne montre que quelques classes
   (`VoltPhone`, `PhoneVehicle`, `PhoneTrip`…) et garde le garage, les niveaux et l'apprentissage dans les fichiers d'Android.
@@ -319,8 +323,8 @@ le simulateur, avec les mêmes réserves. Jamais essayé avec le vrai serveur de
 - Différences avec Android : l'iPhone n'envoie aucune mesure de trajet, donc pas d'écran de partage, et le dit ; pas de
   canal de mise à jour privé ; pas de marquage depuis CarPlay.
 
-Recherche détaillée (packs d'adresses et de lieux) : règles testées sous Linux avec un faux serveur, écrans et réseau à
-compiler et à voir dans le simulateur. Jamais essayé avec le vrai serveur ni sur un vrai iPhone.
+Recherche détaillée (packs d'adresses et de lieux) : règles testées sous Linux avec un faux serveur, écrans vus
+dans le simulateur. Jamais essayé avec le vrai serveur ni sur un vrai iPhone.
 
 - `PhonePacks.kt` : le catalogue signé, le plan et l'installation d'Android (`DataPackPlan`, `DataPackTransaction`). Les packs
   viennent avec chaque carte demandée, en Wi-Fi seulement ; en données mobiles si l'utilisateur l'accepte avec leur taille,

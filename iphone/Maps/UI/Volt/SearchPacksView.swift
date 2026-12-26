@@ -42,7 +42,7 @@ struct SearchPacksView: View {
   @State private var deleted: PhonePack?
 
   var body: some View {
-    Form {
+    VoltList {
       Section {
         Toggle(VoltString("volt_places_enabled"), isOn: $packs.isOn)
       } footer: {

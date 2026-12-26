@@ -71,7 +71,7 @@ struct FuelLevelView: View {
   }
 
   var body: some View {
-    Form {
+    VoltList {
       Section {
         field(VoltString("volt_fuel_level"), $left)
         Button(VoltString("volt_form_save"), action: saveLevel)

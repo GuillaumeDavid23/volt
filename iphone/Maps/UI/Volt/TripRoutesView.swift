@@ -29,6 +29,7 @@ final class TripRoutesView: TripAdviceView {
   private static var avoidsRoads: Bool {
     let options = RoutingOptions(routerType: .vehicle)
     return options.avoidToll || options.avoidMotorway || options.avoidFerry || options.avoidDirty
+      || VoltVehicles.shared.avoids.count > 0
   }
 
   @available(*, unavailable)

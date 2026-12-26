@@ -209,6 +209,12 @@ volt_fuel_no_list volt_fuel_file volt_fuel_file_old volt_fuel_other_stations vol
 volt_fuel_brands_preferred volt_fuel_brands_avoided volt_fuel_max_detour volt_fuel_usual_liters
 volt_fuel_accepts_e10 volt_fuel_rank_title volt_fuel_rank_recommended volt_fuel_rank_cheapest
 volt_fuel_rank_fastest volt_choice_none volt_a6_add_stop
+volt_setting_not_saved volt_place_avoid volt_place_avoid_added volt_avoid_title volt_avoid_summary volt_avoid_intro
+volt_avoid_add volt_avoid_empty volt_avoid_delete volt_avoid_name_hint volt_avoid_default_name volt_avoid_radius
+volt_avoid_duration volt_avoid_permanent volt_avoid_24h volt_avoid_7d volt_avoid_strict volt_avoid_mode_strict
+volt_avoid_mode_prefer volt_avoid_make_prefer volt_avoid_make_strict volt_avoid_until volt_avoid_expired
+volt_avoid_added volt_avoid_deleted volt_avoid_put_back volt_avoid_crossed_title volt_avoid_crossed
+volt_avoid_minor_roads volt_avoid_paris volt_avoid_cities volt_avoid_cities_summary
 volt_place_home volt_place_work volt_place_set_title volt_place_set_hint volt_place_use_position volt_place_change
 volt_place_clear volt_place_saved volt_place_position_of volt_place_save_as volt_home_place_set_address
 volt_home_place_straight volt_category_charging volt_nearest_charger_chip volt_nearest_fuel_chip
@@ -404,7 +410,7 @@ def apple(text):
     text = re.sub(r"\s*\n\s*", " ", text).strip()
     text = re.sub(r"%(\d)\$s", r"%\1$@", text)
     text = re.sub(r"%(\d)\$d", r"%\1$ld", text)
-    left, marks = re.subn(r"%\d\$(@|ld)", "", text)
+    left, marks = re.subn(r"%\d\$(@|ld|\.\df)", "", text)
     assert "\\" not in left.replace("\\n", "") and (not marks or "%" not in left.replace("%%", "")), text
     return text.replace('"', '\\"')
 

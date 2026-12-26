@@ -45,9 +45,11 @@ final class VoltVehicles: NSObject, ObservableObject {
   let firstRun: VoltFirstRun
   /// The detailed search that comes with the maps.
   let packs: VoltPacks
+  /// What the car routes stay out of.
+  let avoids: VoltAvoids
 
   private let core: VoltPhone
-  private let map = VoltRouteMap()
+  private let map: VoltRouteMap
   private let defaults: UserDefaults
   private let session: URLSession
   private var isNavigating = false
@@ -64,6 +66,8 @@ final class VoltVehicles: NSObject, ObservableObject {
        testerStore: PhoneTesterStore? = nil, testerNet: PhoneTesterNet = VoltTesterNet()) {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     core = VoltPhone(folder: folder.path)
+    avoids = VoltAvoids()
+    map = VoltRouteMap(avoids: avoids)
     testers = VoltTesters(folder: folder.appendingPathComponent("testers"),
                           store: testerStore ?? VoltTesterStore(defaults: defaults), net: testerNet)
     packs = VoltPacks(testers: testers, defaults: defaults)
@@ -244,6 +248,7 @@ final class VoltVehicles: NSObject, ObservableObject {
   /// The energy of the route before says nothing of the one being calculated.
   @objc func routeRequested() {
     LocationManager.asksLater = false
+    avoids.routeRequested()
     map.cancelBuild()
     if !isNavigating { trip = nil }
   }
@@ -271,6 +276,9 @@ final class VoltVehicles: NSObject, ObservableObject {
     resume.arrived()
     driving.arrived()
   }
+
+  /// Whether the car route prepared was asked before a change of what it avoids.
+  @objc var isRouteOutdated: Bool { avoids.isRouteOutdated }
 
   /// Time of the charges ahead, to add to the one of the router: zero without any.
   @objc var chargeSeconds: TimeInterval { charging.chargeSeconds }
@@ -324,6 +332,7 @@ extension VoltVehicles: RoutingManagerListener {
     guard [.noError, .hasWarnings].contains(code) else { return resume.routeFailed() }
     resume.routeBuilt()
     charging.routeBuilt()
+    if !isNavigating { VoltScreens.tellAvoidCrossed() }
   }
 
   func didLocationUpdate() {}

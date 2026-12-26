@@ -192,6 +192,7 @@ final class RootSettingsInteractor {
          .mapTiles,
          .voiceInstructions,
          .routingOptions,
+         .avoidAreas,
          .drivingAlerts,
          .mapTheme,
          .manageMaps,
@@ -258,6 +259,7 @@ extension RootSettingsInteractor: SettingsViewControllerInteractor {
       return
     }
     switch setting {
+    case .avoidAreas: return VoltScreens.openAvoidAreas()
     case .nearbyMaps: return VoltScreens.openNearbyMaps()
     case .searchPacks: return VoltScreens.openSearchPacks()
     case .deleteData: return VoltDataDeletion.ask(VoltVehicles.shared.testers)

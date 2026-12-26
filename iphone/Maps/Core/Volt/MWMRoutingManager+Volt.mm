@@ -9,12 +9,14 @@
 #include "routing/volt_closures.hpp"
 #include "routing/volt_route_profile.hpp"
 #include "routing/volt_stops.hpp"
+#include "routing/volt_weighting.hpp"
 
 #include "storage/country_info_getter.hpp"
 
 #include "geometry/mercator.hpp"
 
 #include "platform/platform.hpp"
+#include "platform/settings.hpp"
 
 #include <ctime>
 #include <limits>
@@ -360,6 +362,22 @@ NSArray<NSString *> * ToStrings(std::vector<std::string> const & values)
 - (NSString *)voltWritableFolder
 {
   return @(GetPlatform().WritableDir().c_str());
+}
+
+- (BOOL)avoidsVoltMinorRoads
+{
+  return routing::volt::LoadAvoidMinorRoadsFromSettings();
+}
+
+- (void)setAvoidsVoltMinorRoads:(BOOL)avoids
+{
+  settings::Set(routing::volt::kAvoidMinorRoadsSetting, static_cast<bool>(avoids));
+}
+
+- (CLLocationCoordinate2D)voltMapCenter
+{
+  auto const center = mercator::ToLatLon(GetFramework().GetViewportCenter());
+  return CLLocationCoordinate2DMake(center.m_lat, center.m_lon);
 }
 
 @end

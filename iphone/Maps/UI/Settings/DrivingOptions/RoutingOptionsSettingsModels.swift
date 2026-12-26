@@ -11,10 +11,14 @@ enum RoutingOption: String {
   case motorways
   case steps
   case difficultTrails
+  case minorRoads
+  case paris
+  case bigCities
 }
 
 extension RoutingOption {
-  static let avoidanceOptions: [RoutingOption] = [.tollRoads, .unpavedRoads, .ferryCrossings, .motorways, .steps, .difficultTrails]
+  static let avoidanceOptions: [RoutingOption] = [.tollRoads, .unpavedRoads, .ferryCrossings, .motorways, .steps, .difficultTrails,
+                                                  .minorRoads, .paris, .bigCities]
 
   func isSupported(in options: RoutingOptions) -> Bool {
     switch self {
@@ -25,6 +29,7 @@ extension RoutingOption {
     case .motorways: return options.supportedOptions.contains(.motorway)
     case .steps: return options.supportedOptions.contains(.steps)
     case .difficultTrails: return options.supportedOptions.contains(.difficultTrail)
+    case .minorRoads, .paris, .bigCities: return options.routerType == .vehicle
     }
   }
 
@@ -37,18 +42,33 @@ extension RoutingOption {
     case .motorways: return L("avoid_motorways")
     case .steps: return L("avoid_steps")
     case .difficultTrails: return L("avoid_difficult_trails")
+    case .minorRoads: return VoltAvoids.Choice.minorRoads.title
+    case .paris: return VoltAvoids.Choice.paris.title
+    case .bigCities: return VoltAvoids.Choice.bigCities.title
+    }
+  }
+
+  /// What VoltNav avoids besides the roads of Organic Maps.
+  var voltChoice: VoltAvoids.Choice? {
+    switch self {
+    case .minorRoads: return .minorRoads
+    case .paris: return .paris
+    case .bigCities: return .bigCities
+    default: return nil
     }
   }
 
   func isEnabled(in options: RoutingOptions) -> Bool {
-    options[keyPath: routingOptionsKeyPath]
+    if let voltChoice { return VoltVehicles.shared.avoids.isOn(voltChoice) }
+    return routingOptionsKeyPath.map { options[keyPath: $0] } ?? false
   }
 
   func setEnabled(_ enabled: Bool, in options: RoutingOptions) {
-    options[keyPath: routingOptionsKeyPath] = enabled
+    if let voltChoice { return VoltVehicles.shared.avoids.set(voltChoice, on: enabled) }
+    if let routingOptionsKeyPath { options[keyPath: routingOptionsKeyPath] = enabled }
   }
 
-  private var routingOptionsKeyPath: ReferenceWritableKeyPath<RoutingOptions, Bool> {
+  private var routingOptionsKeyPath: ReferenceWritableKeyPath<RoutingOptions, Bool>? {
     switch self {
     case .routeOptimization: return \.routeOptimizationEnabled
     case .tollRoads: return \.avoidToll
@@ -57,6 +77,7 @@ extension RoutingOption {
     case .motorways: return \.avoidMotorway
     case .steps: return \.avoidSteps
     case .difficultTrails: return \.avoidDifficultTrails
+    case .minorRoads, .paris, .bigCities: return nil
     }
   }
 }

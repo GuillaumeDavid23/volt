@@ -84,6 +84,7 @@ enum RootSettings: Hashable {
   case autoZoom
   case voiceInstructions
   case routingOptions
+  case avoidAreas
   case drivingAlerts
   case searchHistory
   case mapTheme
@@ -144,6 +145,7 @@ extension RootSettings {
     case .autoZoom: return L("pref_map_auto_zoom")
     case .voiceInstructions: return L("pref_tts_enable_title")
     case .routingOptions: return L("driving_options_title")
+    case .avoidAreas: return VoltString("volt_avoid_title")
     case .drivingAlerts: return VoltString("volt_alerts_title")
     case .searchHistory: return L("search_history_title")
     case .mapTheme: return VoltString("volt_map_theme_title")
@@ -174,6 +176,7 @@ extension RootSettings {
     case .mapTiles: return .mapTiles
     case .drivingAlerts: return .drivingAlerts
     case .routingOptions,
+         .avoidAreas,
          .nearbyMaps,
          .searchPacks,
          .privacyPolicy,

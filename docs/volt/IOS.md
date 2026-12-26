@@ -256,9 +256,8 @@ les mêmes réserves.
 - Sur l'accueil, une rangée sous le véhicule : Domicile, Travail, puis la borne ou la station la plus proche selon le
   véhicule. Une adresse s'enregistre aussi depuis la fiche d'un lieu (« Enregistrer comme »).
 - CarPlay : la même rangée au-dessus des trajets récents. Une adresse pas encore choisie n'y apparaît pas.
-- Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas demandée, « Éviter ce secteur »
-  n'existe pas, la rangée montre le nom du lieu et non sa distance, et sans prix connus la recherche de stations
-  d'Organic Maps s'ouvre.
+- Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas demandée, la rangée montre le
+  nom du lieu et non sa distance, et sans prix connus la recherche de stations d'Organic Maps s'ouvre.
 
 Étape 3, deuxième partie, comparaison des itinéraires : règles communes testées sous Linux, écrans à compiler et à voir
 dans le simulateur, avec les mêmes réserves.
@@ -336,6 +335,18 @@ dans le simulateur. Jamais essayé avec le vrai serveur ni sur un vrai iPhone.
 - L'index national des communes est dans l'app, comme dans l'APK.
 - Différences avec Android : pas d'import d'un fichier, pas de recherche en ligne, et une nouvelle version des cartes ne
   vient pas du catalogue (seules les versions de test d'Android le font).
+
+Zones à éviter (après la fusion de la PR 88) : règles communes testées sous Linux, écrans à compiler et à voir dans le
+simulateur.
+
+- `PhoneAvoids.kt` écrit le même fichier qu'Android (`volt_avoid_areas.json`, [AVOID_AREAS.md](AVOID_AREAS.md)), lu par le
+  moteur à chaque calcul. `Core/Volt/VoltAvoids.swift` le donne aux écrans.
+- Réglages, « Itinéraire » : la liste des zones, à désactiver, assouplir, supprimer puis remettre, et l'ajout autour du
+  centre de la carte. Fiche d'un lieu : « Éviter ce secteur », 1 km, absent pendant le guidage.
+- Options du trajet en voiture et CarPlay : petites routes, Paris et grandes villes, comptés dans la pastille.
+- Un changement recalcule l'itinéraire en préparation au retour sur la carte, jamais celui qui est suivi, sauf depuis les
+  options de CarPlay, comme pour les péages. Une zone interdite traversée faute d'autre route est dite une fois par
+  destination, sur l'iPhone seulement.
 
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 

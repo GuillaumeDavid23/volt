@@ -140,6 +140,10 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     fun alertsOn(map: PhoneMap, speaker: PhoneSpeaker): PhoneAlerts =
         PhoneAlerts(this, map, announcer(speaker), clock).also { alerts = it }
 
+    /** The reports of a tester. */
+    fun reportsOn(map: PhoneMap, testers: PhoneTesters): PhoneTesterReports =
+        PhoneTesterReports(this, testers, map, clock)
+
     private fun announcer(speaker: PhoneSpeaker) =
         announcer ?: PhoneAnnouncer(speaker, clock).also { announcer = it }
 

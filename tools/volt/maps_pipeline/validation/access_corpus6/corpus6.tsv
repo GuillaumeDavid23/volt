@@ -1,0 +1,136 @@
+id	group	stratum	name	category	dept	city	lat	lon
+vn:FR-29:0012414	seed20261225	grande_surface	Sablimaris	food.hypermarket	29	Quimper	47.97082562516014	-4.111799039632759
+vn:FR-14:0021383	seed20261225	grande_surface	But	shop.furniture	14	Vire Normandie	48.879024505615234	-0.8594809770584106
+vn:FR-95:0016619	seed20261225	grande_surface	E.Leclerc	food.hypermarket	95	Saint-Witz	49.09040832519531	2.5269508361816406
+vn:FR-78:0013349	seed20261225	grande_surface	Gifi	shop.furniture	78	Sartrouville	48.93815504	2.15692634
+vn:FR-60:0006640	seed20261225	grande_surface	Société Nouvelle Fce Tp	food.hypermarket	60	Bresles	49.414802	2.250893
+vn:FR-50:0005322	seed20261225	grande_surface	Mr.Bricolage	shop.diy	50	Granville	48.83764314137198	-1.5615343312776113
+vn:FR-28:0004569	seed20261225	grande_surface	Bricomarché	shop.diy	28	Châteaudun	48.09077413	1.33445034
+vn:FR-50:0003928	seed20261225	grande_surface	Mr.Bricolage Portbail	shop.diy	50	Port-Bail-sur-Mer	49.33486838	-1.68524981
+vn:FR-95:0018775	seed20261225	grande_surface	Conforama	shop.furniture	95	Saint-Brice-sous-Forêt	48.99077606201172	2.361199140548706
+vn:FR-77:0014034	seed20261225	grande_surface	Mr.Bricolage	shop.diy	77	Coulommiers	48.80444875	3.08820427
+vn:FR-62:0011252	seed20261225	grande_surface	Conforama	shop.furniture	62	Saint-Martin-lez-Tatinghem	50.76182348	2.22707284
+vn:FR-14:0000899	seed20261225	grande_surface	Pomona	food.hypermarket	14	Ifs	49.14223502433767	-0.32927888845442393
+vn:FR-91:0025088	seed20261225	grande_surface	Sohy	food.hypermarket	91	Savigny-sur-Orge	48.67815017700195	2.357203245162964
+vn:FR-35:0024833	seed20261225	grande_surface	La Halle au Sommeil la Halle au Canape	shop.furniture	35	Châteaubourg	48.110206604003906	-1.3899294137954712
+vn:FR-80:0012690	seed20261225	grande_surface	Sodidier Exploitation	food.hypermarket	80	Montdidier	49.64766311645508	2.5807347297668457
+vn:FR-78:0008486	seed20261225	centre_commercial	Centre Commercial Alpha Park	shop.mall	78	Les Clayes-sous-Bois	48.8241437	1.9917696
+vn:FR-27:0006583	seed20261225	centre_commercial	Fnac	shop.mall	27	Pont-Audemer	49.3344	0.5272
+vn:FR-91:0007564	seed20261225	centre_commercial	Parc de la Croix Blanche	shop.mall	91	Sainte-Geneviève-des-Bois	48.622482790215	2.3460482975551
+vn:FR-95:0002090	seed20261225	centre_commercial	Centre Commercial Les Portes de Taverny	shop.mall	95	Taverny	49.01434717	2.2209438
+vn:FR-02:0001479	seed20261225	centre_commercial	Mayor - Postal Agency	shop.mall	02	Lehaucourt	49.9177337	3.2776781
+vn:FR-59:0010660	seed20261225	centre_commercial	Aushopping Faches Thumesnil	shop.mall	59	Faches-Thumesnil	50.581136768560754	3.086552238246293
+vn:FR-78:0020015	seed20261225	centre_commercial	Aushopping Mantes Buchelay	shop.mall	78	Buchelay	48.98101319	1.68487863
+vn:FR-76:0004002	seed20261225	centre_commercial	DLR76	shop.mall	76	Maromme	49.48193832066215	1.0437958269318464
+vn:FR-62:0003196	seed20261225	centre_commercial	TRAFIC AUCHEL	shop.mall	62	Auchel	50.5134393	2.47510154
+vn:FR-91:0011451	seed20261225	centre_commercial	Villabé Primeur	shop.mall	91	Villabé	48.58383	2.44158
+vn:FR-59:0032722	seed20261225	centre_commercial	Centre Commercial Shop'in Mundo	shop.mall	59	Jenlain	50.3100403	3.6285562
+vn:FR-59:0009655	seed20261225	centre_commercial	Babou Lille Wattignies	shop.mall	59	Wattignies	50.59039	3.052873
+vn:FR-77:0014982	seed20261225	centre_commercial	Monoprix	shop.mall	77	Provins	48.56022615	3.29858218
+vn:FR-22:0005316	seed20261225	centre_commercial	Les Jeannettes	shop.mall	22	Erquy	48.62354	-2.43687
+vn:FR-02:0001327	seed20261225	centre_commercial	Z'aisne	shop.mall	02	Saint-Quentin	49.856241252572275	3.256341917373823
+vn:FR-61:0004164	seed20261225	aire_autoroute	Avia	mobility.fuel	61	Écouché-les-Vallées	48.722636	-0.057129
+vn:FR-76:0002078	seed20261225	aire_autoroute	Aire de Ecretteville-lès-Baons Sud	mobility.rest_area	76	Écretteville-lès-Baons	49.63758305	0.69087439
+vn:FR-59:0062641	seed20261225	aire_autoroute	Petro-Est	mobility.fuel	59	Bailleul	50.723289489746094	2.742021083831787
+vn:FR-27:0010695	seed20261225	aire_autoroute	Relais Bosc Mesnil	mobility.fuel	27	Heudebouville	49.19101646	1.2321344600000002
+vn:FR-61:0005694	seed20261225	aire_autoroute	Avia	mobility.fuel	61	Le Sap-André	48.849395732409484	0.37368519314293513
+vn:FR-27:0010644	seed20261225	aire_autoroute	Shell	mobility.fuel	27	Vironvay	49.21185059	1.21768861
+vn:FR-50:0001365	seed20261225	aire_autoroute	Relais Total du Mont-Saint-Michel	mobility.fuel	50	Saint-Aubin-de-Terregatte	48.584818937981474	-1.3264687710791168
+vn:FR-27:0006163	seed20261225	aire_autoroute	Aire de Josapha	mobility.rest_area	27	Le Perrey	49.3845109	0.5786577
+vn:FR-59:0027969	seed20261225	aire_autoroute	TotalEnergies Access - RELAIS DE PECQUENCOURT	mobility.fuel	59	Pecquencourt	50.380891	3.220861
+vn:FR-53:0005776	seed20261225	aire_autoroute	Picoty	mobility.fuel	53	Bonchamp-lès-Laval	48.0954625	-0.6944033
+irve:FRVIAP123024	seed20261225	borne_privee	CENTER PARCS VILLAGE NATURE - Parking 16	irve:Parking privé réservé à la clientèle	77	Bailly-Romainvilliers	48.829872	2.823321
+irve:FREVEPCM3MS99WN7OT3SZRO3LMGGR4F	seed20261225	borne_privee	LE BELVEDERE	irve:Parking privé à usage public	22	Saint-Brieuc	48.5	-2.75
+irve:FRETIP91340A	seed20261225	borne_privee	e-Totem - Hôtel IBIS STYLES LISSES	irve:Parking privé à usage public	91	Lisses	48.60515623773197	2.4312202099696893
+irve:FRETIP62201A	seed20261225	borne_privee	e-Totem - Hôtel Akena Camiers	irve:Parking privé à usage public	62	Camiers	50.57313403572311	1.6130370579543076
+irve:FREF1P6AD7398C791DB559BBBAC409	seed20261225	borne_privee	BODEMER - Saint Caradec - Zone AC	irve:Parking privé réservé à la clientèle	22	Trévé	48.22521	-2.76202
+irve:FRROSE332	seed20261225	borne_privee	Clos_Bertiniere	irve:Parking privé à usage public	27	Bosgouet	49.357776	0.839213
+irve:FRLDLPLFR0736EVCP	seed20261225	borne_privee	QUEVERT	irve:Parking privé à usage public	22	Quévert	48.447522	-2.070683
+irve:FRZP1P50286	seed20261225	borne_privee	Manoir du Lys	irve:Parking privé à usage public	61	Juvigny Val d'Andaine	48.562704	-0.444985
+irve:FRROSE412	seed20261225	borne_privee	Kyriad_Cambrai	irve:Parking privé à usage public	59	Cambrai	50.176479	3.206968
+irve:FRFR1PDAFNOYAL	seed20261225	borne_privee	DAF SECLIN	irve:Parking privé à usage public	59	Seclin	50.55670138	3.06301838
+irve:FRLDLPLFR3418EVCP	seed20261225	borne_privee	VALOGNES Felix Buhot	irve:Parking privé à usage public	50	Valognes	49.513675	-1.482036
+irve:FRLDLPLFR3389EVCP	seed20261225	borne_privee	ACHERES Communes	irve:Parking privé à usage public	78	Achères	48.962554	2.058346
+irve:FRLDLPLFR3362EVCP	seed20261225	borne_privee	CALAIS Gustave Lamarle	irve:Parking privé à usage public	62	Calais	50.939775	1.869358
+irve:FRZP1P133892	seed20261225	borne_privee	Radisson Blu Disney 1 - 22kW AC	irve:Parking privé à usage public	77	Magny-le-Hongre	48.855147	2.808255
+irve:FRSEVP1M2199	seed20261225	borne_privee	M2199	irve:Parking privé à usage public	14	Houlgate	49.29595	-0.063724
+vn:FR-78:0029621	seed20261225	double_chaussee	Crepes Avenues	food.restaurant	78	Conflans-Sainte-Honorine	49.00564193725586	2.112292528152466
+vn:FR-02:0001567	seed20261225	double_chaussee	Tasty Falafel	food.restaurant	02	Saint-Quentin	49.85323026	3.28313098
+vn:FR-78:0009873	seed20261225	double_chaussee	Cycles Jacquot	shop.sports	78	Versailles	48.80634568	2.12643179
+vn:FR-80:0004348	seed20261225	double_chaussee	Le Relais Du Campus	food.restaurant	80	Amiens	49.88384781	2.28254967
+vn:FR-95:0006622	seed20261225	double_chaussee	Avs Burger Grill	food.fast_food	95	Deuil-la-Barre	48.9666801	2.3176682
+vn:FR-91:0003357	seed20261225	double_chaussee	Avia	mobility.fuel	91	Avrainville	48.5683	2.2318
+vn:FR-59:0055568	seed20261225	double_chaussee	Supermarches Match	food.supermarket	59	Cysoing	50.567203521728516	3.224766492843628
+vn:FR-95:0010778	seed20261225	double_chaussee	Pizza Time's	food.restaurant	95	Cergy	49.04637	2.023559
+vn:FR-76:0021894	seed20261225	double_chaussee	N.n Food 76	food.fast_food	76	Barentin	49.54512405395508	0.9504595398902893
+vn:FR-35:0011487	seed20261225	double_chaussee	Cora	mobility.fuel	35	Saint-Jouan-des-Guérets	48.603843	-1.976423
+vn:FR-95:0011479	seed20261225	double_chaussee	Wolly Wings	food.restaurant	95	Cergy	49.0379947	2.0752341
+vn:FR-91:0010259	seed20261225	double_chaussee	Le Safari	food.restaurant	91	Ris-Orangis	48.65723038510644	2.406887874118961
+vn:FR-76:0013564	seed20261225	double_chaussee	Stokomani	food.supermarket	76	Le Grand-Quevilly	49.42122	1.05058
+vn:FR-14:0016373	seed20261225	double_chaussee	ORA Restaurant	food.restaurant	14	Caen	49.17793918	-0.35471581
+vn:FR-80:0016203	seed20261225	double_chaussee	O'Livia	food.fast_food	80	Picquigny	49.944576263427734	2.1430742740631104
+vn:FR-22:0020520	seed20261225	source_unique	La Reserve des Gabariers	shop.furniture	22	Pleudihen-sur-Rance	48.51194763183594	-1.9761803150177002
+vn:FR-59:0044933	seed20261225	source_unique	Victor Moreno	food.restaurant	59	Orchies	50.47935104370117	3.239204168319702
+vn:FR-53:0005470	seed20261225	source_unique	Pizzeria Isidore	food.restaurant	53	Mayenne	48.3040792	-0.6184607
+vn:FR-02:0011090	seed20261225	source_unique	Pizza Del Arte	food.restaurant	02	Vauxbuin	49.36248779296875	3.308969020843506
+vn:FR-76:0030998	seed20261225	source_unique	Azka	food.fast_food	76	Rouen	49.442237854003906	1.1075410842895508
+vn:FR-78:0031804	seed20261225	source_unique	Emcs	food.fast_food	78	Saint-Rémy-lès-Chevreuse	48.702518463134766	2.0837650299072266
+vn:FR-35:0026695	seed20261225	source_unique	Le Mirloup	food.fast_food	35	Plerguer	48.52747344970703	-1.8481875658035278
+vn:FR-62:0033285	seed20261225	source_unique	Eris	food.restaurant	62	Agny	50.25929641723633	2.758977174758911
+vn:FR-78:0014877	seed20261225	source_unique	Pizza Presto Maule	food.restaurant	78	Maule	48.9104528	1.8488988
+vn:FR-22:0015079	seed20261225	source_unique	Lidl	food.supermarket	22	Plestin-les-Grèves	48.66377639770508	-3.6239426136016846
+vn:FR-62:0030586	seed20261225	source_unique	Carrefour Contact	food.supermarket	62	Billy-Montigny	50.41926956176758	2.9121837615966797
+vn:FR-35:0022817	seed20261225	source_unique	La Soupe aux Choux	food.restaurant	35	Vitré	48.120304107666016	-1.2204949855804443
+vn:FR-02:0004879	seed20261225	source_unique	Soissons - Laon	food.supermarket	02	Soissons	49.3904194	3.3391479
+vn:FR-22:0008405	seed20261225	source_unique	Pizzeria Felicita	food.restaurant	22	Saint-Brieuc	48.5030934	-2.7544673
+vn:FR-77:0011290	seed20261225	source_unique	Majila Pizza Burger	food.fast_food	77	Yèbles	48.6372433	2.7728996
+vn:FR-27:0005500	seed20261225	temoin	Anadolu	food.restaurant	27	Verneuil d'Avre et d'Iton	48.738460942563385	0.9254493854601432
+vn:FR-35:0030036	seed20261225	temoin	Crepite	food.fast_food	35	Betton	48.18666458129883	-1.6294602155685425
+vn:FR-60:0001835	seed20261225	temoin	Kebab mein cheff	food.fast_food	60	Méru	49.23778466	2.13567486
+vn:FR-78:0037088	seed20261225	temoin	Sustineo	food.restaurant	78	Versailles	48.799072265625	2.1276025772094727
+vn:FR-95:0009134	seed20261225	temoin	KSF	food.restaurant	95	Goussainville	49.03169262989542	2.469715810163532
+vn:FR-35:0015915	seed20261225	temoin	Bikesport Bruz	shop.sports	35	Bruz	48.02937448	-1.76038849
+vn:FR-76:0016104	seed20261225	temoin	O'liban	food.restaurant	76	Le Havre	49.4929025	0.1233369
+vn:FR-22:0005340	seed20261225	temoin	TotalEnergies - SARL DUPRETZ	mobility.fuel	22	Plurien	48.618943	-2.422366
+vn:FR-02:0008439	seed20261225	temoin	Vénizia	food.restaurant	02	Bucy-lès-Pierrepont	49.64772	3.9033
+vn:FR-77:0019002	seed20261225	temoin	Pizze Nostra Villeparisis	food.restaurant	77	Villeparisis	48.952423	2.605798
+vn:FR-60:0002789	seed20261225	temoin	Boucherie grisel	food.supermarket	60	Saint-Leu-d'Esserent	49.21728	2.4188
+vn:FR-53:0000865	seed20261225	temoin	Roueil	shop.diy	53	Arquenay	47.99647530666697	-0.573891006199531
+vn:FR-95:0021188	seed20261225	temoin	Le Med	food.fast_food	95	Argenteuil	48.955848693847656	2.25553035736084
+vn:FR-14:0005943	seed20261225	temoin	Station BP  Normandie Carburan	mobility.fuel	14	Giberville	49.1727758053772	-0.27933225316233773
+vn:FR-91:0010068	seed20261225	temoin	Makemba	food.supermarket	91	Grigny	48.65351	2.39286
+vn:FR-02:0013197	seed20261225	temoin	Barut	food.fast_food	02	Le Nouvion-en-Thiérache	50.01679992675781	3.7851815223693848
+vn:FR-91:0007173	seed20261225	temoin	Bebois	shop.diy	91	Villemoisson-sur-Orge	48.6607226	2.337901
+vn:FR-62:0017737	seed20261225	temoin	La Frite Servinoise	food.fast_food	62	Servins	50.41213331	2.6433205
+vn:FR-77:0020402	seed20261225	temoin	Solon Poirier	shop.diy	77	Penchard	48.99215319230899	2.8545937240841983
+vn:FR-91:0012863	seed20261225	temoin	Lavie Blanchard Denise Louise Eloise	food.supermarket	91	Paray-Vieille-Poste	48.71164418632159	2.370786100167694
+vn:FR-95:0002194	seed20261225	temoin	Au Bout Du Champ Herblay	food.supermarket	95	Pierrelaye	49.00591	2.17466
+vn:FR-53:0004494	seed20261225	temoin	Aldi	food.supermarket	53	Assé-le-Bérenger	48.146816666667	-0.2983
+vn:FR-62:0006971	seed20261225	temoin	Les Serres de SANGATTE	shop.garden	62	Sangatte	50.94547778	1.77382176
+vn:FR-14:0022758	seed20261225	temoin	Bchef	food.fast_food	14	Caen	49.17976379394531	-0.34651321172714233
+vn:FR-60:0013370	seed20261225	temoin	Bricaust Bernard	shop.diy	60	Tracy-le-Val	49.4894508	3.0098377
+vn:FR-62:0021539	seed20261225	temoin	My Burger & Tacos	food.fast_food	62	Avion	50.40948	2.81438
+vn:FR-02:0004506	seed20261225	temoin	Jardidestock	shop.garden	02	Belleu	49.367214	3.3290226
+vn:FR-22:0016976	seed20261225	temoin	Cuisines Deimer	shop.furniture	22	Dinan	48.439208984375	-2.071877956390381
+vn:FR-76:0002546	seed20261225	temoin	Leader Price	food.supermarket	76	Yerville	49.65980810987017	0.8821889103745043
+vn:FR-77:0028540	seed20261225	temoin	Eg	food.fast_food	77	Saint-Mard	49.036678314208984	2.6838173866271973
+vn:FR-29:0025923	seed20261225	temoin	Cuisines Oceanic	shop.furniture	29	Fouesnant	47.89537811279297	-4.0096211433410645
+vn:FR-60:0000732	seed20261225	temoin	Sellerie Vertical Oxer	shop.sports	60	Beauvais	49.4284716	2.0750441
+vn:FR-28:0004758	seed20261225	temoin	Intermarché	food.supermarket	28	Bailleau-le-Pin	48.36459218	1.32951815
+vn:FR-02:0002967	seed20261225	temoin	ayz food	food.supermarket	02	Soissons	49.37502446	3.30825308
+vn:FR-50:0008069	seed20261225	temoin	Soutifrais	food.hypermarket	50	Canisy	49.07968183	-1.15833671
+vn:FR-77:0002246	seed20261225	temoin	ELF	mobility.fuel	77	Le Mée-sur-Seine	48.5433450232115	2.633023886276182
+vn:FR-80:0002966	seed20261225	temoin	Bornes de recharge EVzen	mobility.ev_charging	80	Vauchelles-les-Quesnoy	50.0970073	1.8705327
+vn:FR-28:0012270	seed20261225	temoin	Station-service	mobility.fuel	28	Toury	48.1962525	1.9367845626934999
+vn:FR-27:0008674	seed20261225	temoin	Zunder	mobility.ev_charging	27	La Madeleine-de-Nonancourt	48.78	1.2048
+vn:FR-76:0027817	seed20261225	temoin	Esso	mobility.fuel	76	Bolleville	49.60109329223633	0.5737615823745728
+vn:FR-27:0007429	seed20261225	temoin	Powerdot Charging Station	mobility.ev_charging	27	Gisors	49.26841712	1.78520194
+vn:FR-35:0013125	seed20261225	temoin	Picoty	mobility.fuel	35	Vern-sur-Seiche	48.05843	-1.60797
+vn:FR-14:0007522	seed20261225	temoin	Dac Port Dives	mobility.fuel	14	Dives-sur-Mer	49.291365600000006	-0.0926756
+vn:FR-50:0007480	seed20261225	temoin	Station Intermarche	mobility.fuel	50	Lessay	49.211579	-1.531371
+vn:FR-29:0019760	seed20261225	temoin	Powerdot Charging Station	mobility.ev_charging	29	Plomodiern	48.181874	-4.229884
+vn:FR-53:0003343	seed20261225	temoin	e-Totem Charging Station	mobility.ev_charging	53	Craon	47.851717	-0.947017
+vn:FR-60:0001291	seed20261225	temoin	Passion Motos&Quads Grandvilliers	food.hypermarket	60	Halloy	49.655409451909	1.9428824505121
+vn:FR-53:0000684	seed20261225	temoin	Pirard Franck	food.hypermarket	53	Ruillé-Froid-Fonds	47.9082413	-0.64863013
+vn:FR-35:0003746	seed20261225	temoin	Atscan	food.hypermarket	35	Cesson-Sévigné	48.11309	-1.60483
+vn:FR-35:0015410	seed20261225	temoin	Borne de recharge Plug Inn fast charge	mobility.ev_charging	35	Vitré	48.1205977	-1.1766707

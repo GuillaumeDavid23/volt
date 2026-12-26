@@ -1,0 +1,36 @@
+Pré-enregistré le 2026-12-21, avant le tirage et le relevé du corpus 6 (étude « qualité des destinations automobiles »,
+docs/volt/reviews/DESTINATIONS_AUTO_ETUDE.md). Graine 20261225. Tirage par access/sample_corpus6.py tel que commité avec
+ce fichier, --dept_cap 9, exclusion à 300 m des corpus 1-5 et à 2 km des aires de corpus_motorway_v1.
+
+Base de tirage (empreintes dans INPUTS.sha256) :
+  - Places q3g alpha 80/62 (référence Alpha 5) ;
+  - places/destinations/base-tirage/ : 14 22 27 28 29 35 50 53 61 76 (code q3g, registres neufs) et 02 59 60 77 78 91 95
+    (lot national de la nuit, code d049b173/592c8bea, mêmes sources) ; fichiers de confiance Places associés ;
+  - IRVE consolidation data.gouv 20261221 (Licence Ouverte), stations en parking privé seulement ;
+  - OSM France 18/12 (routes motorway/trunk/primary/secondary), seulement pour définir les strates.
+19 départements, tous couverts par les cartes VoltNav 261218.
+
+Strates (135 sites) : grande_surface 15, centre_commercial 15, aire_autoroute 10, borne_privee 15, double_chaussee 15,
+source_unique 15 (une seule source géolocalisée : Overture BrightQuery ou Sirene), temoin 50 (quotas des corpus 2-5).
+
+Relevé : orthophoto IGN (Licence Ouverte), au bureau, pas sur le terrain. Pour chaque site : tous les accès client
+légitimes (avec sens entrée/sortie), accès livraison/personnel, et statut (pin faux, non identifié, sans accueil). Le
+relevé est fait avant toute mesure et n'est plus modifié ensuite.
+
+Départs : 4 directions à 2 km centrées sur le premier accès client relevé (sinon urbain, sinon pin), identiques pour
+toutes les destinations (volt_routing_bench, cartes VoltNav 261218).
+
+Destinations mesurées, et aucune autre :
+  1. pin Places (référence) ;
+  2. choix dynamique, par direction, de l'accès le plus rapide parmi le pin et les accès issus de données (portes
+     de parking OSM, et toute table access q3h livrée avant le relevé, figée par son SHA-256) ;
+  3. pour information seulement (plafond, circulaire) : choix dynamique parmi le pin et les accès relevés.
+
+Critères : strict (campaign2.py, référence) et v2 (--aisle_counts_as_parking) publiés séparément. Critère secondaire :
+l'accès choisi est à moins de 60 s du meilleur accès client relevé depuis la même direction.
+Métriques : (a) sites valides (accès client relevé et destination existante), (b) global sur 135 sites ; par strate.
+
+Règle d'activation : une destination autre que le pin n'est proposée pour activation que si, sur ce corpus, elle
+dépasse 90 % strict sur les sites valides ET qu'aucune strate ne perd plus d'un site par rapport au pin ; toujours après
+accord de Guillaume. Sinon le pin reste la destination. Aucun réglage après la mesure ; le corpus 6 ne sert qu'une fois
+pour une décision, ensuite il rejoint les corpus de développement.

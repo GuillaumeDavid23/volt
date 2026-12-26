@@ -90,7 +90,12 @@ RoadsFromOsm GetRoadsFromOsm(generator::SourceReader & reader, feature::Countrie
       for (auto const & nodeId : {wayData.m_way.Nodes().front(), wayData.m_way.Nodes().back()})
       {
         auto const nodeIt = roadsFromOsm.m_nodes.find(nodeId);
-        CHECK(nodeIt != roadsFromOsm.m_nodes.end(), (nodeId));
+        // A regional extract (VoltNav builds World from one) cuts the ways that cross its border.
+        if (nodeIt == roadsFromOsm.m_nodes.end())
+        {
+          LOG(LWARNING, ("Way", wayId, "has no node", nodeId, "in the extract."));
+          continue;
+        }
 
         m2::PointD const & point = mercator::FromLatLon(nodeIt->second);
         auto const & regions = mwmMatcher.GetAffiliations(point);
@@ -131,7 +136,9 @@ std::pair<NodePoints, CrossBorderIndexes> GetCrossBorderPoints(
   for (auto const & nodeId : nodeIds)
   {
     auto const itNodes = nodes.find(nodeId);
-    CHECK(itNodes != nodes.end(), (nodeId));
+    // A regional extract cuts the ways that cross its border: their outer nodes are missing.
+    if (itNodes == nodes.end())
+      continue;
 
     m2::PointD const & curPoint = mercator::FromLatLon(itNodes->second);
     auto const & regions = mwmMatcher.GetAffiliations(curPoint);

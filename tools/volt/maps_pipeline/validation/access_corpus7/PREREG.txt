@@ -1,0 +1,89 @@
+Préenregistré le 2026-12-21, avant tout tirage, relevé ou mesure du corpus 7. C'est le corpus de décision de l'étude
+« qualité des destinations automobiles » (docs/volt/reviews/DESTINATIONS_AUTO_ETUDE.md §11). Protocole validé par
+Guillaume le 21/12 (12h11 et 12h12 Paris), avec ses ajustements intégrés ci-dessous. Le corpus sert une seule fois
+pour une décision. Aucune activation par défaut sans nouvel accord de Guillaume.
+
+1. INDÉPENDANCE ET TIRAGE
+Départements de test (Places, graine 20261227, un par région hors Normandie et Hauts-de-France) :
+74 25 56 2B 18 52 93 40 31 04 49.
+Exclus :
+- les 19 départements de développement (02 14 22 27 28 29 35 50 53 59 60 61 62 76 77 78 80 91 95), puisqu'ils ne
+  sont pas lus ;
+- tout lieu à moins de 5 km d'un site des corpus 1 à 6 ;
+- tout lieu à moins de 300 m d'un site déjà tiré ;
+- les aires du corpus autoroutes v1, à moins de 2 km.
+Tirage : access/sample_corpus7.py tel que commité avec ce fichier, graine 20261228.
+- 200 sites complexes : borne_privee 40, centre_commercial 35, grande_surface 30, aire_autoroute 30,
+  double_chaussee 30, station_urbaine 20, source_unique 15. Au plus 30 sites complexes par département. Une strate
+  trop petite n'est pas complétée ; le manque est publié.
+- 200 témoins : part égale par département (18 ou 19), tirés au hasard parmi les destinations automobiles.
+- Classe de densité publiée par site : urbain si au moins 60 destinations à 1 km, périurbain de 10 à 59, rural
+  en dessous de 10. L'équilibre est vérifié et publié, sans quotas.
+
+2. GEL AVANT LE TIRAGE (empreintes SHA-256 dans INPUTS.sha256, commité avant le tirage)
+- Packs de base Places des 11 départements : référence au code q3g, et q3h. Liste des lieux absents d'une version.
+- IRVE consolidée (même fichier pour le tirage et les mesures) ; routes OSM pour les strates.
+- Ce fichier et le code des outils : sample_corpus7.py, render_site.py, corpus_entrances.py, campaign2.py,
+  decompose.py, topo_entrances.py, parking_targets.py.
+- Paramètres de la règle R : seuil de confiance 0,8.
+Gel avant l'évaluation, après le relevé :
+- table access q3h des sites et sa calibration (meta.access_calibration), calculées par Places sur les registres
+  gelés, sans lecture du relevé ;
+- cartes France 261220 validées (mwm nécessaires copiés en lecture seule, avec leurs SHA-256).
+Aucun seuil ni paramètre n'est réglé sur le corpus 7.
+
+3. RELEVÉ
+- Orthophoto IGN (Licence Ouverte), au bureau, grille de 13 m, même consigne que le corpus 6.
+- Pour chaque site : tous les accès client légitimes avec leur sens, les accès de livraison ou de personnel, et un
+  statut parmi pin_faux, non_identifie, pas_client.
+- Confiance haute, moyenne ou basse.
+- Double annotation des 200 sites complexes : deux relevés indépendants par des sessions séparées, chacune sans
+  accès à l'autre. Arbitrage écrit des désaccords, kappa de Cohen publié. Les témoins ont un seul relevé.
+- Sous-ensemble terrain si Guillaume le peut, rapporté à part.
+- Le relevé est commité avant toute mesure et n'est plus modifié ensuite.
+
+4. MESURES (volt_routing_bench --reach_compass_m 2000, cartes France 261220)
+Mêmes 4 départs pour toutes les variantes, centrés sur le premier accès client relevé (sinon urbain, sinon pin).
+Variantes :
+  A   pin q3g ;
+  A'  pin q3h ;
+  B   accès q3h + règle R ;
+  C   accès relevés, choix du plus rapide (diagnostic) ;
+  D   oracle sur tous les candidats (diagnostic).
+Règle R : on garde les accès de confiance ≥ 0,8 ; on écarte ceux dont l'arrivée depuis cette direction est absente
+ou critique ; on prend le plus rapide des restants ; sinon le pin. Le pin est toujours le repli.
+Population appariée : sites présents dans q3g et dans q3h. Les sites absents d'une version sont listés et rapportés
+à part.
+
+5. CRITÈRES
+- Strict (référence) : arrivée à 30 m au plus d'un accès client ou urbain relevé, ou entrée par un accès client
+  (15 m) puis arrêt dans le parking ; jamais à travers la chaussée opposée. Le site réussit avec au moins 3
+  directions calculables, toutes à l'entrée. Le résultat 4/4 directions est publié aussi.
+- Direction non calculable : aucun candidat n'arrive depuis ce départ. Documentée par site. Un candidat choisi qui
+  n'arrive pas compte comme un échec.
+- v2 (allée de parking après l'entrée) et fonctionnel (decompose.py) : publiés à côté.
+- Arrivées critiques, comptées par direction : voie rapide, chaussée opposée (dont mauvaise chaussée
+  d'autoroute), sens interdit, voie privée ou de livraison, barrière, entrée de livraison relevée.
+
+6. RÉSULTATS PUBLIÉS
+Pour chaque variante :
+- sites valides et global ;
+- accès de parking et entrées sur rue séparés ;
+- par strate, par classe de densité et par niveau de confiance du relevé ;
+- pertes et gains appariés ;
+- intervalles de Wilson à 95 % ;
+- McNemar exact ;
+- régressions critiques ;
+- temps de calcul et mémoire du banc.
+Comparaisons : A' contre A (données) ; B contre A' (sélection) ; B contre A (bénéfice global).
+Calibration publiée : réussite observée par tranche de confiance, avec effectifs, intervalles, couverture et taux
+d'abstention.
+
+7. DÉCISION
+B n'est proposé à Guillaume pour activation que si toutes ces conditions sont remplies :
+- B bat A en strict sur les sites valides, McNemar exact p < 0,05 ;
+- B ne perd pas plus de 2 témoins ;
+- aucune strate ne perd plus d'un site ;
+- B n'introduit AUCUNE régression critique par rapport à A, quel que soit le gain global.
+Sinon le pin reste la destination. Le résultat est celui de ce corpus, avec son intervalle, et ne vaut pas taux
+national.

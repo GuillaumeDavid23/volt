@@ -1,0 +1,30 @@
+# One-shot job (started by schedule/voltmaps-daily-check.sh, not a daemon).
+# Limits come from ~/.config/voltmaps.env or the environment; the pipeline reads the container's
+# cgroup limits and sizes its parallelism to them (`voltmaps resources` prints what it will use).
+# On Windows 11 keep VOLTMAPS_WORK on the WSL2 ext4 disk (e.g. /home/<user>/voltmaps-work), never
+# under /mnt/c: the Windows file share is many times slower for the generator's random I/O.
+services:
+  voltmaps:
+    image: voltmaps:${VOLTMAPS_TAG:-latest}
+    command: ["status"]
+    init: true
+    volumes:
+      - ${VOLTMAPS_WORK:-/srv/voltmaps/work}:/work
+      - ${VOLTMAPS_PUBLISH:-/srv/voltmaps/publish}:/publish
+      # Ed25519 release key (private, stays on the PC) and the SSH key allowed to upload to the VPS.
+      - ${VOLTMAPS_SECRETS:-/srv/voltmaps/secrets}:/secrets:ro
+      # Optional NAS archive (mounted share), see archive_target in voltmaps.json.
+      - ${VOLTMAPS_ARCHIVE:-/srv/voltmaps/archive}:/archive
+    environment:
+      VOLTMAPS_CONFIG: /work/voltmaps.json
+      VOLTMAPS_CPUS: ${VOLTMAPS_CPUS:-8}
+      VOLTMAPS_MEM_GB: ${VOLTMAPS_MEM_GB:-20}
+    # Hard limits: the PC stays usable during a monthly run (12 of 16 threads left free by default
+    # would be VOLTMAPS_CPUS=4; 8 is the "overnight" setting).
+    cpus: ${VOLTMAPS_CPUS:-8}
+    mem_limit: ${VOLTMAPS_MEM_GB:-20}g
+    memswap_limit: ${VOLTMAPS_MEM_GB:-20}g
+    pids_limit: 4096
+    # No blkio_config: WSL2 kernels lack io.weight and the container would not start; voltmaps.py
+    # already runs its tools under ionice -c 3.
+    restart: "no"

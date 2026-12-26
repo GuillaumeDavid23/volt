@@ -1,0 +1,51 @@
+id	entrances	confidence	notes
+vn:FR-62:0009012	urbain:J12;client?:K13	moyenne	commerce en pied d immeuble J11, façade sur la rue au sud (J12), parking public K13-Q13 devant
+vn:FR-62:0013854	client:L3	moyenne	supermarché, façade sur le grand parking nord-ouest ; entrée du parking depuis la rue au nord (L2-L3) ; cour de service est (P9-Q11)
+vn:FR-80:0011105	client:S11;client?:S6;livraison:E10	moyenne	hypermarché, parking clients à l est desservi depuis la route principale (S11, S6) ; cour de service à l ouest
+vn:FR-62:0055565	pin_faux	moyenne	pin sur une maison ; le grand bâtiment à l est est un entrepôt à quais, aucun supermarché visible
+vn:FR-62:0001020	urbain:K11	moyenne	supérette de centre-ville à l angle près du giratoire ; pas de parking propre ; arrivée = rue en façade K11
+vn:FR-80:0005238	client:G15;client?:H18;livraison:M9	moyenne	supermarché I8-L12, parking clients au sud-ouest (G12-J17) depuis l avenue sud ; voie de service à l est (livraison)
+vn:FR-62:0014143	client:O9	basse	parking commun H7-O10 entre deux bâtiments (K7-M8 et I10-K11, pin sur ce dernier) ; enseigne non lisible ; entrée unique depuis la route principale (O9)
+vn:FR-62:0022957	urbain:J12	basse	traiteur dans une maison le long de la départementale ; pas de parking ; arrivée = rue J12 (le supermarché au sud est un autre établissement)
+vn:FR-80:0005348	urbain:J10	basse	entreprise dans une maison de village (catégorie hypermarché erronée) ; arrivée = rue en façade J10
+vn:FR-80:0008415	client:J11	moyenne	bâtiment agricole/artisanal au bord d une route rurale ; cour d accès directement depuis la route (J11)
+vn:FR-62:0005258	client?:H9;client?:J6	basse	ancien bâtiment industriel I9-K12 (magasin de déstockage) ; accès probable depuis la rue ouest (H9) ou par la cour nord (J6) ; aucun parking client lisible
+vn:FR-62:0011226	urbain:J10	basse	entreprise dans une maison de village ; arrivée = rue J10
+vn:FR-62:0015941	urbain:K10	moyenne	restauration rapide en front de rue (angle de carrefour) ; pas de parking ; arrivée = rue en façade K10
+vn:FR-62:0025274	urbain:J11	moyenne	friterie dans une rangée de maisons ; stationnement sur rue ; arrivée = rue J11
+vn:FR-62:0034348	urbain:K10	moyenne	centre-ville, commerce sur la rue principale (jaune) ; arrivée = rue en façade K10
+vn:FR-62:0030500	urbain:L11	basse	maison de village en retrait, accès par la rue à l est (L11) avec stationnement longitudinal
+vn:FR-62:0003068	urbain:J10	basse	maison dans un lotissement (friterie à domicile probable) ; arrivée = rue J10
+vn:FR-62:0002893	client:J10	haute	McDonald s G5-J7 avec drive ; entrée unique depuis la départementale en J10 (le pin est sur l entrée)
+vn:FR-62:0008713	urbain:J10	moyenne	restaurant en rez-de-chaussée sur la rue J10 face à la place du marché ; stationnement public en face ; arrivée = rue J10
+vn:FR-62:0029580	urbain:J11	moyenne	snack à l angle de la rue principale (jaune) et de la rue sud ; arrivée = rue J10-J11 ; le parking au nord-ouest est celui du supermarché voisin
+vn:FR-62:0009671	client:I9	moyenne	station (auvent I8-J8) ouverte directement sur la départementale ; piste I9-J10 au bord de la route
+vn:FR-80:0000694	client:L10;client?:J8	moyenne	garage avec pompe K10 ; accès depuis la voie est (L10, embranchement de la route jaune) et par le nord (J8)
+vn:FR-80:0012079	non_identifie	basse	pin sur le toit d un immeuble en centre-ville près de la gare ; aucune piste carburant visible
+vn:FR-80:0016906	client:J11;client?:G10	moyenne	supérette avec kiosque carburant J10 et parking G9-J11 ; accès depuis la départementale (J11, G10)
+vn:FR-80:0016932	pin_faux	haute	pin au milieu d un champ, aucun bâtiment à 100 m
+vn:FR-62:0011039	client?:K10;client?:L12	basse	place de village (pin sur un îlot vert) ; possible auvent K12-L12 accessible depuis la rue est ; station non identifiée avec certitude
+vn:FR-62:0012945	client:J10	basse	petite station de bourg (cour J10-K10) ouverte sur la rue principale ; auvent non lisible
+vn:FR-80:0003541	pin_faux	haute	pin au milieu d un champ labouré
+vn:FR-62:0015185	client:J10	moyenne	bornes dans l allée de parking de la zone commerciale (pin sur les places) ; accès par la voie de desserte J11 depuis le giratoire F11
+vn:FR-62:0007015	client:L11	moyenne	bornes en bordure du parking du centre commercial (I10-K11), séparées de la route par une glissière ; entrée du parking en L11
+vn:FR-62:0021883	client:H10;client?:L11	moyenne	bornes J10 dans l aire de la station (auvent K9) au nord de la route blanche ; boucle d accès entrée H10, sortie L11
+vn:FR-62:0013239	client:J11	moyenne	bornes au bout ouest du parking du centre commercial, le long de la 2x2 voies séparée par une barrière (rouge) ; entrée du parking par la rue latérale J11-I12
+vn:FR-62:0013612	client:K11	moyenne	bornes à l entrée du parking du centre commercial (K10-K11) ; entrée depuis l axe à sens unique (jaune) en K11-K12
+vn:FR-62:0000955	client:K11	moyenne	pin sur le bord ouest de la rue ; bornes probablement sous les abris L10-M11 du parking est ; entrée du parking K10-K11
+vn:FR-62:0010124	urbain:K10	basse	artisan dans une maison de village sur la route principale (jaune) ; arrivée = rue en façade K10
+vn:FR-80:0002497	urbain:J11	moyenne	entreprise dans une rangée de maisons (rue à sens unique vers le sud-ouest) ; arrivée = rue en façade J11
+vn:FR-80:0002390	urbain:J10	moyenne	commerce en centre-ville sur la rue J10 ; cour arrière non accessible au public ; arrivée = rue en façade
+vn:FR-62:0023556	client:L11	moyenne	entrepôt-magasin I6-L10 avec cour et stationnement à l est (K7-L11) ; accès depuis la rue sud en L11-L12
+vn:FR-80:0013835	client:K12	moyenne	bâtiment commercial K10-L11 avec cour devant (K11-K12) ouverte sur la départementale (jaune)
+vn:FR-62:0000717	client:O6;client?:J19	moyenne	jardinerie (serres), entrée du magasin J10 sur le parking ; parking relié à la route principale au nord-est (O6) et au sud (J19)
+vn:FR-62:0036653	urbain:J11	moyenne	commerce en front de rue près du carrefour ; arrivée = rue en façade J11
+vn:FR-62:0023335	pin_faux	haute	pin dans un champ au nord de la voie ferrée ; la zone commerciale (DLM, parkings) est au sud de la voie, magasin non visible sur l image
+vn:FR-62:0022905	urbain:J10	moyenne	commerce en front de la grande rue (2x2 voies avec stationnement) ; arrivée = côté sud de la chaussée en J10
+vn:FR-80:0011770	client:L12	haute	petit bâtiment commercial J10-K11 avec parking K11-L12 desservi par la voie de la zone (L12 depuis la route M12)
+vn:FR-80:0008927	client:J9	moyenne	restaurant J10-K11 à la fourche de la départementale (jaune) et de la rue ; stationnement devant (I9-J9) accessible depuis la rue au nord
+vn:FR-62:0022815	urbain:J10	moyenne	pin sur la rue du village devant le bâtiment K10-L11 ; pas de parking ; arrivée = rue en façade J10
+vn:FR-80:0001601	urbain:K10	basse	maison d un lotissement en impasse (activité domiciliée probable) ; arrivée = rue K10
+vn:FR-62:0011639	urbain:J10	moyenne	restaurant sur le quai (rue J10 + parking du quai) ; le canal est à l est ; arrivée = rue en façade J10
+vn:FR-62:0022005	urbain:J11	moyenne	restaurant côté nord d une 2x2 voies à chaussées séparées ; arrivée attendue sur la chaussée nord (sens ouest) en J11, pas sur la chaussée sud
+vn:FR-62:0002713	urbain:J12	moyenne	traiteur-restaurant J10-K11 avec petite cour sur la route principale (jaune) ; arrivée = route J12

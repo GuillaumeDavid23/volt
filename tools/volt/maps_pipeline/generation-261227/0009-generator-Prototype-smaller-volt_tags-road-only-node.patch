@@ -1,0 +1,358 @@
+From 40abd16e7902ccf57ff9636d1b4509ff5be50a67 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 08:27:08 +0000
+Subject: [PATCH 09/12] [generator] Prototype: smaller volt_tags, road-only
+ nodes, documented
+
+Road nodes only on the map's car roads, road tags only on highways, repeated
+values written once and OpenStreetMap ids for roads, points and named features:
+the Somme map grows by 5.9 % instead of 27 %. Test for bridge altitudes.
+
+Signed-off-by: Claude <noreply@anthropic.com>
+(cherry picked from commit c55bbfd9e188a176303c096b9144ba1a6a54c855)
+---
+ docs/volt/ARCHITECTURE.md                     |  2 +
+ docs/volt/maps/VOLT_TAGS.md                   | 50 +++++++++++++++++++
+ generator/generator_tests/altitude_test.cpp   | 39 +++++++++++++++
+ generator/volt_tags_builder.cpp               | 49 +++++++++++++++++-
+ .../indexer/indexer_tests/volt_tags_tests.cpp |  8 ++-
+ libs/indexer/volt_tags.cpp                    | 39 ++++++++++++++-
+ 6 files changed, 183 insertions(+), 4 deletions(-)
+ create mode 100644 docs/volt/maps/VOLT_TAGS.md
+
+diff --git a/docs/volt/ARCHITECTURE.md b/docs/volt/ARCHITECTURE.md
+index ac4d9d4c6..bd3028377 100644
+--- a/docs/volt/ARCHITECTURE.md
++++ b/docs/volt/ARCHITECTURE.md
+@@ -39,6 +39,8 @@ Carte Alpha 6, second lot. Contenu selon le contexte : `libs/drape_frontend/map_
+ 
+ Carte Alpha 6, troisième lot. Thèmes ([MAP_THEMES.md](MAP_THEMES.md)) : `MapTheme` dans `libs/indexer/map_style.*`, `map_style_reader.*`, `classificator.*`, `classificator_loader.*` et `drawing_rules.*` (une table par thème), `Framework::SetMapTheme`, JNI dans `MapStyle.cpp`, classe `MapTheme` du SDK, `VoltSettings` ; `tools/unix/generate_drules.sh` range six palettes par famille. Signaux : `tools/volt/map_style/signals.json` et `signals.py`. Pictogrammes : `tools/volt/map_style/poi_icons.py`. Caméra : `libs/drape_frontend/drive_camera.*` (zoom selon la vitesse et la manœuvre), courbe d'inclinaison dans `libs/geometry/screenbase.cpp`, distance à la manœuvre dans `RouteMatchingInfo` (`libs/platform/location.hpp`). Itinéraire dessiné après les bâtiments : `frontend_renderer.cpp`. La vue reste plate tant que l'inclinaison est trop faible pour refaire la projection 3D (sinon caméra NaN), et la flèche garde au moins un cinquième de la zone visible au-dessus d'elle (`my_position_controller.cpp`).
+ 
++Cartes, prototype de l'audit (26/12, [maps/VOLT_TAGS.md](maps/VOLT_TAGS.md)) : nouveaux `libs/indexer/volt_tags.*` (section `volt_tags`, balises OpenStreetMap brutes des routes et nœuds routiers, lue par `VoltTags::Load` ; ajoutés à `libs/indexer/CMakeLists.txt` et `xcode/indexer/indexer.xcodeproj`) et `generator/volt_tags_builder.*` (écrit `volt_tags` et `feature_to_osm` sur une carte finie). Accroches upstream : `generator/generator_tool/generator_tool.cpp` (options `--volt_tags_o5m` et `--make_volt_osm_ids`), `generator/CMakeLists.txt`, `generator/altitude_generator.cpp` (altitudes intérieures des ponts et tunnels interpolées entre leurs extrémités au lieu du sol en dessous).
++
+ Confidentialité Google Play (`AUDIT_CONFIDENTIALITE_PLAY.md`, P1 à P4 validés le 18/12) : éditeur OpenStreetMap retiré de l'app (activités, `OsmUploadWork`, entrées de `MwmActivity.java`, `PlacePageView.java`, `SearchFragment.java`, `SettingsPrefsFragment.java`, lien OAuth ignoré dans `intent/Factory.java`, identifiants `OSM_*` vidés dans `private.h` ; la bibliothèque C++ `editor` reste compilée) ; `network_security_config.xml` en HTTPS seul ; `libs/map/framework.cpp` (commandes `?…` de la recherche et fond satellite `http://` refusés hors `DEBUG`) ; `libs/storage/storage.cpp` (`?map-download-server` hors `DEBUG` ignoré) ; `libs/storage/map_files_downloader.cpp` (réglages et `productsConfig` du métaserveur Organic Maps ignorés et effacés, en-tête `Accept-Language` retiré, liste des serveurs conservée). Les commandes cachées de `SearchFragment.java` passent par `VoltDevTools`. P5 et P6 : `VoltTelemetryActivity` déclarée seulement dans `app/src/debug/AndroidManifest.xml`, filtres `omaps.app` et `ge0.me` retirés de `AndroidManifest.xml` (et `autoverify.xml` supprimé), contrôle `groovy/volt-public-apk-check.gradle` (manifeste réel des APK non debug, après chaque `assemble`) ; `libs/map/share.cpp` (lien partagé = openstreetmap.org, plus de lien « Get Organic Maps »), libellés de partage dans `sdk/src/main/res/values*/strings.xml` (anglais et français neutres, autres langues retirées : repli anglais), lien d'aide TTS d'Organic Maps masqué dans `VoiceInstructionsSettingsFragment.java`. Liens VoltNav (`reviews/APP_LINKS_VOLTNAV.md`) : filtre `https://volt.hexoria.fr/l/` vérifié dans `AndroidManifest.xml`, `libs/ge0/geo_url_parser.*` (`ParseVoltNavLink`, branché dans `UnifiedParser`), `libs/ge0/url_generator.*` (`GenerateVoltNavUrl`, pas encore utilisé par le partage) ; `SUPPORT_MAIL` = `contact@hexoria.fr` et message d'erreur de stockage dans `res/values*/strings.xml`.
+ 
+ ## Composants
+diff --git a/docs/volt/maps/VOLT_TAGS.md b/docs/volt/maps/VOLT_TAGS.md
+new file mode 100644
+index 000000000..2c19b5ebd
+--- /dev/null
++++ b/docs/volt/maps/VOLT_TAGS.md
+@@ -0,0 +1,50 @@
++# volt_tags and feature_to_osm map sections (prototype)
++
++Two optional sections a VoltNav map can carry. An app that does not know them never opens them: the routes of an
++older engine are identical on a map with and without them (Somme prototype, 3 trips, same distance).
++
++They are written on a finished map, without rebuilding it, from the map's `.osm2ft` and the OpenStreetMap extract it
++was built from:
++
++    generator_tool --data_path=<dir> --user_resource_path=data --output=<Region> \
++      --volt_tags_o5m=<extract.o5m> --make_volt_osm_ids
++
++## volt_tags
++
++Raw OpenStreetMap values, never interpreted at generation time, so a later app can use a field without a new map.
++Reader: `indexer::VoltTags::Load(FilesContainerR)` (`libs/indexer/volt_tags.hpp`).
++
++- Road features (ways with `highway`): every key containing `lanes` (`lanes`, `turn:lanes*`, `destination:lanes`,
++  `change:lanes*`, `psv:lanes`, `hov:lanes`, `lanes:psv`, `bicycle:lanes`...), `destination*`, `junction:ref`,
++  `placement*`, `change`, `width*`, `lane_markings`, `layer`, vehicle size limits (`maxheight`, `maxweight`,
++  `maxwidth`, `maxlength`, `maxaxleload`, `hgv*`), `maxspeed:*`, `source:maxspeed`, `surface`, `smoothness`,
++  `tracktype`, `incline`, `lit`, `shoulder*`, `overtaking*`, `motorroad`, `seasonal`, `winter_service`, access
++  `*:conditional`. `GetFeatureTag(featureId, key)`.
++- Relations `type=connectivity` and `type=destination_sign`: on each feature of the `from` way, key
++  `connectivity:r<id>` or `destination_sign:r<id>`, value `to=w<id>;via=n<id>;connectivity=1:1|2:2` (members by
++  OpenStreetMap id, then the relation tags).
++- Road nodes that are not features, only on car roads of the map: `motorway_junction`, `stop`, `give_way`,
++  `traffic_signals`, `crossing`, `mini_roundabout`, level crossings, `traffic_calming`, fords. Position to 1e-7
++  degree with `highway`, `ref`, `name`, `exit_to`, `direction`, `stop`, `crossing`, `traffic_signals:direction`,
++  `maxheight`, `maxweight`. `GetNodes()`.
++
++Format v1: u8 version; key dictionary (varuint count, strings); features (varuint count, then fid delta, tag count,
++key index + string per tag); nodes sorted by latitude (varuint count, then lat/lon deltas as varint 1e-7 degree,
++then tags). A value longer than 255 bytes or with a control character is skipped.
++
++## feature_to_osm
++
++`indexer/feature_to_osm.hpp`, the upstream format. OpenStreetMap id of every road, point and named feature, so
++traffic, closures, Places or a later map version can refer to an object without depending on feature ids, which
++change at every generation. Unnamed areas and lines (buildings, land use) get none. A way split into several
++features keeps its id on the first one only (the upstream map is one to one).
++
++## Measured on the Somme (extract of 20/12, prototype of 26/12)
++
++| | bytes | share of the map |
++|---|---|---|
++| map without the sections | 32 222 053 | |
++| volt_tags (24 089 features, 22 280 nodes) | 916 630 | 2.8 % |
++| feature_to_osm (226 150 features) | 1 538 760 | 4.8 % |
++| writing both on the finished map | under 10 s, 165 MB RAM | |
++| mwm_diff from the map without them | 840 054 (make 6 s, apply 0.2 s) | |
+diff --git a/generator/generator_tests/altitude_test.cpp b/generator/generator_tests/altitude_test.cpp
+index 1ca113427..86bb9568e 100644
+--- a/generator/generator_tests/altitude_test.cpp
++++ b/generator/generator_tests/altitude_test.cpp
+@@ -250,4 +250,43 @@ UNIT_TEST(AltitudeGenerationTest_FourRoadsWithoutAltitude)
+   std::vector<TPoint3DList> const roads = {kRoad1, kRoad2, kRoad3, kRoad4};
+   TestBuildingNoFeatureHasAltitude(roads, false /* hasAltitudeExpected */);
+ }
++// A bridge over a valley: the terrain under its middle is 100 m lower than its ends, the deck is not.
++UNIT_TEST(AltitudeGenerationTest_BridgeFollowsItsEnds)
++{
++  classificator::Load();
++  std::string const testDirFullPath = base::JoinPath(GetPlatform().WritableDir(), kTestDir);
++  ScopedDirCleanup testScopedDir(testDirFullPath);
++  LocalCountryFile country(testDirFullPath, CountryFile(kTestMwm), 1);
++
++  TPoint3DList const bridge = {{0, 0, 120}, {1, 0, 20}, {3, 0, 20}, {4, 0, 140}};
++  TPoint3DList const road = {{0, 5, 120}, {2, 5, 20}, {4, 5, 140}};
++  {
++    generator::tests_support::TestMwmBuilder builder(country, feature::DataHeader::MapType::Country);
++    generator::tests_support::TestStreet deck(ExtractPoints(bridge), std::string(), std::string());
++    deck.SetType({"highway", "primary", "bridge"});
++    builder.Add(deck);
++    builder.Add(generator::tests_support::TestStreet(ExtractPoints(road), std::string(), std::string()));
++  }
++  auto const mwmPath = base::JoinPath(testDirFullPath, kTestMwm + DATA_FILE_EXTENSION);
++  MockAltitudeGetter altitudeGetter({bridge, road});
++  BuildRoadAltitudes(mwmPath, altitudeGetter);
++
++  FrozenDataSource dataSource;
++  auto const regResult = dataSource.RegisterMap(country);
++  TEST_EQUAL(regResult.second, MwmSet::RegResult::Success, ());
++  auto const handle = dataSource.GetMwmHandleById(regResult.first);
++  AltitudeLoaderCached loader(*handle.GetValue());
++  size_t checked = 0;
++  feature::ForEachFeature(mwmPath, [&](FeatureType & f, uint32_t const & id)
++  {
++    f.ParseGeometry(FeatureType::BEST_GEOMETRY);
++    auto const & altitudes = loader.GetAltitudes(id, f.GetPointsCount());
++    if (f.GetPointsCount() == 4)
++      TEST_EQUAL(altitudes, geometry::Altitudes({120, 125, 135, 140}), ("Deck interpolated along its length"));
++    else
++      TEST_EQUAL(altitudes, geometry::Altitudes({120, 20, 140}), ("An ordinary road keeps the terrain"));
++    ++checked;
++  });
++  TEST_EQUAL(checked, 2, ());
++}
+ }  // namespace altitude_test
+diff --git a/generator/volt_tags_builder.cpp b/generator/volt_tags_builder.cpp
+index 79f7ce8dc..85af4a5f6 100644
+--- a/generator/volt_tags_builder.cpp
++++ b/generator/volt_tags_builder.cpp
+@@ -6,6 +6,8 @@
+ 
+ #include "indexer/data_header.hpp"
+ #include "indexer/feature_to_osm.hpp"
++#include "indexer/features_vector.hpp"
++#include "indexer/ftypes_matcher.hpp"
+ #include "indexer/volt_tags.hpp"
+ 
+ #include "coding/file_writer.hpp"
+@@ -19,6 +21,7 @@
+ 
+ #include <string_view>
+ #include <unordered_map>
++#include <unordered_set>
+ #include <vector>
+ 
+ #include "defines.hpp"
+@@ -97,6 +100,19 @@ bool IsKeptKey(std::string_view key, auto const & keys)
+   return false;
+ }
+ 
++// Roads a car may drive on: their nodes are kept, other ways (footways, paths) only give their tags.
++bool IsCarRoad(std::string const & highway)
++{
++  static std::string_view constexpr kRoads[] = {"motorway",      "motorway_link", "trunk",        "trunk_link",
++                                                "primary",       "primary_link",  "secondary",    "secondary_link",
++                                                "tertiary",      "tertiary_link", "unclassified", "residential",
++                                                "living_street", "service",       "road",         "track"};
++  for (std::string_view r : kRoads)
++    if (highway == r)
++      return true;
++  return false;
++}
++
+ bool IsRoadNode(OsmElement const & e)
+ {
+   for (auto const & t : e.Tags())
+@@ -131,12 +147,24 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
+   size_t tagsCount = 0;
+   size_t skipped = 0;
+ 
++  // Nodes come first in the extract: a first pass finds the nodes of this map's car roads.
++  std::unordered_set<uint64_t> roadNodes;
++  {
++    SourceReader reader(o5mPath);
++    ProcessOsmElementsFromO5M(reader, [&](OsmElement && e)
++    {
++      if (e.IsWay() && wayToFeatures.contains(e.m_id) && IsCarRoad(e.GetTag("highway")))
++        roadNodes.insert(e.m_nodes.begin(), e.m_nodes.end());
++    });
++  }
++
+   SourceReader reader(o5mPath);
+   ProcessOsmElementsFromO5M(reader, [&](OsmElement && e)
+   {
+     if (e.IsNode())
+     {
+-      if (!IsRoadNode(e) || !bounds.IsPointInside(mercator::FromLatLon(e.m_lat, e.m_lon)))
++      if (!IsRoadNode(e) || !roadNodes.contains(e.m_id) ||
++          !bounds.IsPointInside(mercator::FromLatLon(e.m_lat, e.m_lon)))
+         return;
+       std::vector<indexer::VoltTags::Tag> nodeTags;
+       for (auto const & t : e.Tags())
+@@ -189,6 +217,9 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
+ 
+     if (!e.IsWay())
+       return;
++    // Only roads: layer or surface of buildings and parkings are not wanted here.
++    if (e.GetTag("highway").empty())
++      return;
+     auto const range = wayToFeatures.equal_range(e.m_id);
+     if (range.first == range.second)
+       return;
+@@ -220,10 +251,26 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
+ 
+ bool BuildVoltOsmIds(std::string const & mwmPath, std::string const & osmToFeaturePath)
+ {
++  // Ids of what an app or an external source refers to: roads, points and named objects. Unnamed areas and lines
++  // (buildings, land use) are most features and need none.
++  std::vector<bool> wanted;
++  {
++    FeaturesVectorTest features(mwmPath);
++    auto const & isWay = ftypes::IsWayChecker::Instance();
++    features.GetVector().ForEach([&](FeatureType & ft, uint32_t fid)
++    {
++      if (wanted.size() <= fid)
++        wanted.resize(fid + 1);
++      wanted[fid] = ft.HasName() || ft.GetGeomType() == feature::GeomType::Point || isWay(ft);
++    });
++  }
++
+   indexer::FeatureIdToGeoObjectIdBimapMem map;
+   size_t duplicates = 0;
+   if (!ForEachOsmId2FeatureId(osmToFeaturePath, [&](auto const & compositeId, uint32_t fid)
+   {
++    if (fid >= wanted.size() || !wanted[fid])
++      return;
+     // A way split into several features keeps its id on the first one only (the map is one to one).
+     if (!map.Add(fid, compositeId.m_mainId))
+       ++duplicates;
+diff --git a/libs/indexer/indexer_tests/volt_tags_tests.cpp b/libs/indexer/indexer_tests/volt_tags_tests.cpp
+index d206f656d..b4817c5f4 100644
+--- a/libs/indexer/indexer_tests/volt_tags_tests.cpp
++++ b/libs/indexer/indexer_tests/volt_tags_tests.cpp
+@@ -19,6 +19,9 @@ UNIT_TEST(VoltTags_RoundTrip)
+   tags.AddFeatureTag(7, "destination:lanes", "Paris|Paris;Lille|Lille");
+   tags.AddFeatureTag(7, "lanes", "4");  // A later element of a merged feature does not replace the first.
+   tags.AddFeatureTag(120000, "maxheight", "3.5");
++  // Frequent values go to the dictionary.
++  tags.AddFeatureTag(8000, "lanes", "3");
++  tags.AddFeatureTag(9000, "turn:lanes", "3");
+   tags.AddNode({50.123456789, 1.987654321}, {{"highway", "motorway_junction"}, {"ref", "12"}});
+   tags.AddNode({49.9, 2.3}, {{"highway", "give_way"}});
+ 
+@@ -32,11 +35,14 @@ UNIT_TEST(VoltTags_RoundTrip)
+   MemReader reader(buffer.data(), buffer.size());
+   read.Deserialize(reader);
+ 
+-  TEST_EQUAL(read.FeaturesCount(), 2, ());
++  TEST_EQUAL(read.FeaturesCount(), 4, ());
++  TEST_EQUAL(read.GetFeatureTag(8000, "lanes"), std::string("3"), ());
++  TEST_EQUAL(read.GetFeatureTag(9000, "turn:lanes"), std::string("3"), ());
+   TEST_EQUAL(read.GetFeatureTag(7, "lanes"), std::string("3"), ());
+   TEST_EQUAL(read.GetFeatureTag(7, "destination:lanes"), std::string("Paris|Paris;Lille|Lille"), ());
+   TEST_EQUAL(read.GetFeatureTag(120000, "maxheight"), std::string("3.5"), ());
+   TEST(!read.GetFeatureTag(8, "lanes"), ());
++  TEST(!read.GetFeatureTag(8000, "turn:lanes"), ());
+   TEST(!read.GetFeatureTag(7, "width"), ());
+ 
+   auto const & nodes = read.GetNodes();
+diff --git a/libs/indexer/volt_tags.cpp b/libs/indexer/volt_tags.cpp
+index d052de65d..2b2b26404 100644
+--- a/libs/indexer/volt_tags.cpp
++++ b/libs/indexer/volt_tags.cpp
+@@ -12,6 +12,7 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <tuple>
+ #include <unordered_map>
+ 
+ namespace indexer
+@@ -82,10 +83,32 @@ void VoltTags::Serialize(Writer & writer) const
+     for (auto const & t : n.m_tags)
+       indexOf(t.m_key);
+ 
++  // Value dictionary: a value seen kMinRepeats times or more (asphalt, crossing, 2...) is written once.
++  size_t constexpr kMinRepeats = 3;
++  std::unordered_map<std::string, uint32_t> repeats;
++  for (auto const & [fid, tags] : m_features)
++    for (auto const & t : tags)
++      ++repeats[t.m_value];
++  for (auto const & n : m_nodes)
++    for (auto const & t : n.m_tags)
++      ++repeats[t.m_value];
++  std::vector<std::string> values;
++  for (auto const & [v, count] : repeats)
++    if (count >= kMinRepeats)
++      values.push_back(v);
++  std::sort(values.begin(), values.end(),
++            [&](auto const & l, auto const & r) { return std::tie(repeats[r], l) < std::tie(repeats[l], r); });
++  std::unordered_map<std::string, uint32_t> valueIndex;
++  for (uint32_t i = 0; i < values.size(); ++i)
++    valueIndex.emplace(values[i], i + 1);
++
+   WriteToSink(writer, kVersion);
+   WriteVarUint(writer, keys.size());
+   for (auto const & k : keys)
+     rw::Write(writer, k);
++  WriteVarUint(writer, values.size());
++  for (auto const & v : values)
++    rw::Write(writer, v);
+ 
+   auto const writeTags = [&](std::vector<Tag> const & tags)
+   {
+@@ -93,7 +116,11 @@ void VoltTags::Serialize(Writer & writer) const
+     for (auto const & t : tags)
+     {
+       WriteVarUint(writer, keyIndex.at(t.m_key));
+-      rw::Write(writer, t.m_value);
++      // 0: the value follows; i > 0: value i - 1 of the dictionary.
++      auto const it = valueIndex.find(t.m_value);
++      WriteVarUint(writer, it == valueIndex.end() ? 0 : it->second);
++      if (it == valueIndex.end())
++        rw::Write(writer, t.m_value);
+     }
+   };
+ 
+@@ -133,6 +160,9 @@ void VoltTags::Deserialize(Reader & reader)
+   std::vector<std::string> keys(ReadVarUint<uint64_t>(src));
+   for (auto & k : keys)
+     rw::Read(src, k);
++  std::vector<std::string> values(ReadVarUint<uint64_t>(src));
++  for (auto & v : values)
++    rw::Read(src, v);
+ 
+   auto const readTags = [&]()
+   {
+@@ -142,7 +172,12 @@ void VoltTags::Deserialize(Reader & reader)
+       auto const keyIdx = ReadVarUint<uint32_t>(src);
+       ASSERT_LESS(keyIdx, keys.size(), ());
+       t.m_key = keys[keyIdx];
+-      rw::Read(src, t.m_value);
++      auto const valueIdx = ReadVarUint<uint32_t>(src);
++      ASSERT_LESS_OR_EQUAL(valueIdx, values.size(), ());
++      if (valueIdx == 0)
++        rw::Read(src, t.m_value);
++      else
++        t.m_value = values[valueIdx - 1];
+     }
+     return tags;
+   };
+-- 
+2.43.0
+

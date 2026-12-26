@@ -1,0 +1,51 @@
+id	group	name	category	dept	city	lat	lon
+vn:FR-62:0032267	seed20261224-restaurant	Memphis Lens 2	food.restaurant	62	Vendin-le-Vieil	50.46086883544922	2.8288121223449707
+vn:FR-62:0005046	seed20261224-restaurant	la bonne table de beussent	food.restaurant	62	Beussent	50.545993	1.79550927
+vn:FR-62:0025200	seed20261224-restaurant	Camping le Roubaisien	food.restaurant	62	Oisy-le-Verger	50.26410705	3.13807612
+vn:FR-62:0020785	seed20261224-diy	Prolians - Bossu Cuvelier - Lens	shop.diy	62	Lens	50.4493206762777	2.8291156067356815
+vn:FR-80:0000172	seed20261224-fast_food	CayeuxsurMer - L'emporté de la plage	food.fast_food	80	Cayeux-sur-Mer	50.183224	1.4934
+vn:FR-62:0014359	seed20261224-fast_food	Istanbul kebab	food.fast_food	62	Houdain	50.4512467	2.54003933
+vn:FR-80:0008383	seed20261224-restaurant	Kebab Turka	food.restaurant	80	Moreuil	49.77194646	2.48233583
+vn:FR-62:0030945	seed20261224-fast_food	Le Croustillant	food.fast_food	62	Sailly-Labourse	50.49998092651367	2.6969666481018066
+vn:FR-62:0001370	seed20261224-furniture	Expert Litier - Le Touquet	shop.furniture	62	Attin	50.48663622	1.74576924
+vn:FR-62:0015967	seed20261224-fast_food	Destinée Hugues	food.fast_food	62	Béthune	50.52584309694833	2.649086768724806
+vn:FR-80:0009699	seed20261224-diy	BigMat BH Mat	shop.diy	80	Bray-sur-Somme	49.93878984	2.7201697
+vn:FR-62:0013172	seed20261224-supermarket	Dainville Mermoz	food.supermarket	62	Dainville	50.28109	2.7338
+vn:FR-62:0008908	seed20261224-supermarket	ALDI Nord	food.supermarket	62	Calais	50.95562434	1.86629683
+vn:FR-62:0006348	seed20261224-supermarket	Lidl	food.supermarket	62	Boulogne-sur-Mer	50.736063372518885	1.6111362258987618
+vn:FR-80:0002195	seed20261224-furniture	Retro Broc	shop.furniture	80	Abbeville	50.1182	1.8191
+vn:FR-80:0006498	seed20261224-restaurant	Délice	food.restaurant	80	Amiens	49.901055	2.3002723
+vn:FR-62:0033245	seed20261224-fast_food	Pizzeria Arno	food.fast_food	62	Hénin-Beaumont	50.38800811767578	2.973180055618286
+vn:FR-80:0007130	seed20261224-supermarket	Côté Marché	food.supermarket	80	Amiens	49.887476144952174	2.2939183970169523
+vn:FR-62:0013876	seed20261224-fuel	Relais Arras Tilloy	mobility.fuel	62	Arras	50.281847	2.806287
+vn:FR-62:0033406	seed20261224-garden	Dprog	shop.garden	62	Oye-Plage	50.9753303527832	2.0459301471710205
+vn:FR-80:0010766	seed20261224-sports	Natur'foam Woerst France	shop.sports	80	Moyencourt	49.7250548	2.9467542
+vn:FR-80:0014049	seed20261224-restaurant	Carle	food.restaurant	80	Saint-Valery-sur-Somme	50.184547424316406	1.643500566482544
+vn:FR-62:0015351	seed20261224-supermarket	Le Panier Bio	food.supermarket	62	Bruay-la-Buissière	50.4876437	2.5589938
+vn:FR-80:0016095	seed20261224-fast_food	Sivan	food.fast_food	80	Péronne	49.92954635620117	2.9327189922332764
+vn:FR-62:0000258	seed20261224-diy	Np Plomberie Chauffage Sanitaire	shop.diy	62	Berck	50.402937	1.569297
+vn:FR-80:0012987	seed20261224-fuel	Picardie Depannage	mobility.fuel	80	Oisemont	49.96207809448242	1.7624738216400146
+vn:FR-80:0010377	seed20261224-fuel	TotalEnergies - SAS GARAGE FRANCOIS	mobility.fuel	80	Nesle	49.76497	2.92391
+vn:FR-80:0004022	seed20261224-supermarket	Netto	food.supermarket	80	Flesselles	49.998550397334895	2.2595598140676096
+vn:FR-80:0011343	seed20261224-fast_food	Graill'Night	food.fast_food	80	Amiens	49.88505554199219	2.32454776763916
+vn:FR-80:0016512	seed20261224-fast_food	Chez Laurence	food.fast_food	80	Pont-Remy	50.055294036865234	1.902525544166565
+vn:FR-62:0039669	seed20261224-fuel	Station-service	mobility.fuel	62	Tincques	50.356	2.48
+vn:FR-80:0008314	seed20261224-diy	Coquelle Daniel	shop.diy	80	Vadencourt	50.00590197100945	2.482632034473315
+vn:FR-80:0011000	seed20261224-fuel	Carrefour	mobility.fuel	80	Ham	49.742108	3.091645
+vn:FR-80:0013996	seed20261224-fuel	Robin Harle	mobility.fuel	80	Amiens	49.897422790527344	2.290067195892334
+vn:FR-62:0009870	seed20261224-fuel	TotalEnergies Contact	mobility.fuel	62	Surques	50.74759649	1.93281491
+vn:FR-80:0001444	seed20261224-supermarket	Vival	food.supermarket	80	Saint-Valery-sur-Somme	50.187577471820966	1.6311603349924346
+vn:FR-62:0003738	seed20261224-sports	Copebo Comptoir De Matériel De Pêche Boulonnais	shop.sports	62	Boulogne-sur-Mer	50.7223601	1.5915172
+vn:FR-62:0039278	seed20261224-fuel	Raimbaux	mobility.fuel	62	Fresnes-lès-Montauban	50.33489227294922	2.9291629791259766
+vn:FR-80:0000977	seed20261224-supermarket	Spar	food.supermarket	80	Fort-Mahon-Plage	50.33977346	1.56013667
+vn:FR-80:0013993	seed20261224-garden	Husse-Emilie.lphotographie	shop.garden	80	Amiens	49.902915954589844	2.3176491260528564
+vn:FR-62:0023667	seed20261224-hypermarket	Cemex Bétons à Brebières	food.hypermarket	62	Brebières	50.343949	3.035953
+vn:FR-62:0020483	seed20261224-ev_charging	Powerdot Charging Station	mobility.ev_charging	62	Loison-sous-Lens	50.44567336	2.85986953
+vn:FR-80:0001284	seed20261224-hypermarket	Eurarco France	food.hypermarket	80	Le Crotoy	50.242791	1.625576
+vn:FR-80:0009812	seed20261224-hypermarket	Gurdebeke S.A.	food.hypermarket	80	Lihons	49.82362750115369	2.766715648939977
+vn:FR-80:0009857	seed20261224-ev_charging	Milence Charging Hub	mobility.ev_charging	80	Roye	49.7023375	2.7650156
+vn:FR-62:0009236	seed20261224-hypermarket	Le Carre Des Affaires	food.hypermarket	62	Calais	50.9554023	1.9151576
+vn:FR-62:0015793	seed20261224-ev_charging	Powerdot Charging Station	mobility.ev_charging	62	Verquin	50.501776	2.650279
+vn:FR-62:0008830	seed20261224-ev_charging	e-Totem Charging Station	mobility.ev_charging	62	Calais	50.965188	1.843479
+vn:FR-80:0008028	seed20261224-ev_charging	ENGIE Vianeo	mobility.ev_charging	80	Doullens	50.160233	2.340609
+vn:FR-80:0005287	seed20261224-ev_charging	e-Totem Charging Station	mobility.ev_charging	80	Camon	49.89859488	2.35614643

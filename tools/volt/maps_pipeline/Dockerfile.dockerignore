@@ -1,0 +1,19 @@
+# Build context = repository root; keep only what the generator build and the chain need.
+.git
+android
+iphone
+xcode
+website
+docs
+qt
+dev_sandbox
+build*
+**/build
+**/.gradle
+**/node_modules
+data/*.mwm
+data/World*.mwm
+data/minsk-pass.*
+data/N*.twm
+tools/python/maps_generator/var/etc/map_generator.ini
+tools/python/maps_generator/var/etc/*.somme.ini

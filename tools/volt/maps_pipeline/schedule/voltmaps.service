@@ -1,0 +1,14 @@
+# Linux / WSL2 with systemd: copy to /etc/systemd/system/ (User= set to the owner of the repo).
+[Unit]
+Description=VoltNav monthly maps (runs only when a release is due)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=voltmaps
+ExecStart=/home/voltmaps/volt/tools/volt/maps_pipeline/schedule/voltmaps-daily-check.sh
+# The generation itself is limited by compose.yaml (cpus, mem_limit); this keeps the wrapper polite.
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=infinity

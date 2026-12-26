@@ -82,6 +82,8 @@ public:
   void ClearState() override;
 
   void SetGuides(GuidesTracks && guides) override;
+  /// VoltNav experiment (off by default), see PointsOnEdgesSnapping::SetFinishOffMotorways.
+  void SetFinishOffMotorways(bool off) { m_finishOffMotorways = off; }
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                   bool adjustToPrevRoute, bool needAlternatives, RouterDelegate const & delegate,
                                   RoutesResult & result) override;
@@ -93,6 +95,12 @@ public:
 
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
   void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
+
+  /// VoltNav: one leg of a charging-station access check (volt_access.cpp). A non-null |fromSegment| /
+  /// |toSegment| pins that end to this exact segment (the route's carriageway); otherwise the point is snapped.
+  RouterResultCode CalculateVoltAccessLeg(m2::PointD const & from, Segment const * fromSegment, m2::PointD const & to,
+                                          Segment const * toSegment, RouterDelegate const & delegate, double & meters,
+                                          double & seconds);
 
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 
@@ -122,6 +130,9 @@ private:
                                                   std::shared_ptr<AStarProgress> const & progress,
                                                   std::vector<Segment> & subroute);
 
+  // VoltNav: road classes, turns and generic energy of a built car route, for volt::KeepSmootherRoute.
+  volt::DetourSummary SummarizeRoute(Route const & route);
+
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                     RouterDelegate const & delegate, Route & route);
   RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,
@@ -149,6 +160,8 @@ private:
     // dead-end candidates if they belong to one graph's cluster (island).
     std::set<Segment> m_deadEnds[2];
     std::vector<Segment> m_startSegments;
+    bool m_offMainRoads = false;
+    bool m_finishOffMotorways = false;
 
     static uint32_t constexpr kFirstSearchDistanceM = 40;
 
@@ -160,6 +173,12 @@ private:
              FakeEnding & startEnding, FakeEnding & finishEnding, bool & startIsCodirectional);
 
     void SetNextStartSegment(Segment const & seg) { m_startSegments = {seg}; }
+    /// VoltNav: snap points to roads other than motorway/trunk carriageways when possible (a charging station
+    /// in a service area must not be reached from the carriageway passing by).
+    void SetOffMainRoads(bool offMainRoads) { m_offMainRoads = offMainRoads; }
+    /// VoltNav (experimental, off by default): never end a route on a motorway or a motorway link when another
+    /// road can be snapped to (a destination next to an interchange must not be reached from the ramp).
+    void SetFinishOffMotorways(bool off) { m_finishOffMotorways = off; }
 
   private:
     void FillDeadEndsCache(m2::PointD const & point);
@@ -312,6 +331,7 @@ private:
 
   // If a ckeckpoint is near to the guide track we need to build route through this track.
   GuidesConnections m_guides;
+  bool m_finishOffMotorways = false;
 
   CountryParentNameGetterFn m_countryParentNameGetterFn;
 

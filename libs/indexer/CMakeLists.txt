@@ -134,6 +134,8 @@ set(SRC
   v2/succinct_wrapper.hpp
   validate_and_format_contacts.cpp
   validate_and_format_contacts.hpp
+  volt_tags.cpp
+  volt_tags.hpp
   value_set.hpp
 )
 

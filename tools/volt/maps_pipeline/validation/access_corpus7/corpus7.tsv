@@ -1,0 +1,401 @@
+id	group	stratum	density	name	category	dept	city	lat	lon
+irve:FRALNP25013027	seed20261228	borne_privee	periurbain	PARENTIS EN BORN	irve:Parking privé à usage public	40	Parentis-en-Born	44.347902	-1.065406
+irve:FRMOTE5235186	seed20261228	borne_privee	periurbain	EdenAuto Renault Muret / Toulouse	irve:Parking privé à usage public	31	Muret	43.4377583	1.3117621
+irve:FRPD1PACTANM	seed20261228	borne_privee	urbain	Action - Annemasse	irve:Parking privé à usage public	74	Annemasse	46.196633035925	6.262221599871
+irve:FRROSE298	seed20261228	borne_privee	periurbain	Oceane_Pluneret	irve:Parking privé à usage public	56	Pluneret	47.66811	-2.958104
+irve:FRLMSE1234637249	seed20261228	borne_privee	periurbain	RENAULT TRISCOS	irve:Parking privé à usage public	40	Parentis-en-Born	44.345	-1.08
+irve:FRLDLPLFR3425EVCP	seed20261228	borne_privee	urbain	ANNEMASSE	irve:Parking privé à usage public	74	Annemasse	46.193251	6.243129
+irve:FRROSE247	seed20261228	borne_privee	rural	Avenir_Communication	irve:Parking privé à usage public	49	Longué-Jumelles	47.4062682	-0.118736
+irve:FRSWSE1234787828	seed20261228	borne_privee	urbain	ALFEN 2x22 MAIRIE DE MEGÈVE C	irve:Parking privé à usage public	74	Megève	45.85787	6.620333
+irve:FRSWSP1536044	seed20261228	borne_privee	periurbain	SUPER U SAINT JORIOZ	irve:Parking privé à usage public	74	Saint-Jorioz	45.832236524566	6.1623112539673
+irve:FRPD1PSYUSAU	seed20261228	borne_privee	periurbain	Système U - Saumur	irve:Parking privé à usage public	49	Saumur	47.251285912215	-0.068809252639765
+irve:FRSWSE132446	seed20261228	borne_privee	urbain	SKODA MEYTHET	irve:Parking privé à usage public	74	Annecy	45.918266	6.090229
+irve:FRMSIPWALLBOXPULSARPRO1210176	seed20261228	borne_privee	periurbain	WALLBOX-PULSARPRO-1210176	irve:Parking privé à usage public	93	Montfermeil	48.902284	2.582667
+irve:FREMOP20270AL	seed20261228	borne_privee	periurbain	Aleria-Antiquaire-Finidori	irve:Parking privé à usage public	2B	Aléria	42.1131631	9.511298
+irve:FRMBZPKSRKY1	seed20261228	borne_privee	periurbain	BODEMER PONTIVY	irve:Parking privé à usage public	56	Pontivy	48.04617116112234	-2.9581632520528465
+irve:FRZP1PEAC57784	seed20261228	borne_privee	urbain	Ferme de Marie 1 - 11 kW AC	irve:Parking privé à usage public	74	Megève	45.8555684	6.6103957
+irve:FRLDLPLFR4127EVCP	seed20261228	borne_privee	periurbain	GREZ NEUVILLE	irve:Parking privé à usage public	49	Grez-Neuville	47.615327	-0.710727
+irve:FRZP1PEAC49937	seed20261228	borne_privee	periurbain	Garage Croix St Ladre - 22 kW AC	irve:Parking privé à usage public	18	Sancerre	47.32919421	2.8333194
+irve:FRLDLPLFR0780EVCP	seed20261228	borne_privee	periurbain	CHOLET LORRAINE	irve:Parking privé à usage public	49	Cholet	47.056117	-0.860305
+irve:FRPD1PHF1SRG	seed20261228	borne_privee	periurbain	hotelF1 - Saint-Cergues	irve:Parking privé à usage public	74	Saint-Cergues	46.223219680953	6.3124454379593
+irve:FRSWSE1000138209	seed20261228	borne_privee	urbain	DBT 2x22 Olymp Auto 1	irve:Parking privé à usage public	74	Thonon-les-Bains	46.350481	6.443534
+irve:FRLDLPLFR3920EVCP	seed20261228	borne_privee	periurbain	SISTERON - Genets	irve:Parking privé à usage public	04	Sisteron	44.236029	5.910896
+irve:FRPD1PITMCRB	seed20261228	borne_privee	urbain	Intermarché - Cornebarrieu	irve:Parking privé à usage public	31	Cornebarrieu	43.648926060101	1.3367624372435
+irve:FRPD1PITMSVT	seed20261228	borne_privee	periurbain	Intermarché - Saint-Vit	irve:Parking privé à usage public	25	Saint-Vit	47.1833264	5.8148123
+irve:Non concerné	seed20261228	borne_privee	periurbain	Denis Jean 	irve:Parking privé à usage public	31	Saint-Sulpice-sur-Lèze	43.33	1.32
+irve:FRPD1PMBRCSL	seed20261228	borne_privee	periurbain	Mr. Bricolage - Chalonnes-sur-Loire	irve:Parking privé à usage public	49	Chalonnes-sur-Loire	47.3464973	-0.7615308
+irve:FRSWSE1000148642	seed20261228	borne_privee	periurbain	ALFEN 2x22 Salomon 2	irve:Parking privé à usage public	74	Epagny Metz-Tessy	45.937716	6.11987
+irve:FRPD1PATLSGM	seed20261228	borne_privee	rural	Esso - Saint-Geours-de-Maremne	irve:Parking privé à usage public	40	Saint-Geours-de-Maremne	43.712818310941	-1.2318415001508
+irve:FRSWSE1234663279	seed20261228	borne_privee	periurbain	ABB 50+22 U EXPRESS ALLONZIER-LA-CAILLE	irve:Parking privé à usage public	74	Allonzier-la-Caille	46.005408	6.119932
+irve:FRLDLPLFR3284EVCP	seed20261228	borne_privee	urbain	TOULOUSE MIRAIL	irve:Parking privé à usage public	31	Toulouse	43.566937	1.391725
+irve:FRPD1PACCVIL	seed20261228	borne_privee	urbain	hotelF1 - Villemomble	irve:Parking privé à usage public	93	Villemomble	48.879981240334	2.4995441670036
+irve:FRSWSE1000149993	seed20261228	borne_privee	urbain	ABB T54 HyperU Rumilly 4	irve:Parking privé à usage public	74	Rumilly	45.855952	5.9481
+irve:FREVBP1936003	seed20261228	borne_privee	rural	Leclerc Express Labouheyre	irve:Parking privé à usage public	40	Labouheyre	44.20274	-0.926388
+irve:FRPD1PCRISPM	seed20261228	borne_privee	periurbain	Jardiland - Saint-Pierre-du-Mont	irve:Parking privé à usage public	40	Saint-Pierre-du-Mont	43.873152220643	-0.49161413690949
+irve:FRVIAP122048	seed20261228	borne_privee	urbain	ENGIE Vianeo - B&B HOTEL BESANÇON CHATEAUFARINE	irve:Parking privé à usage public	25	Besançon	47.220291	5.955931
+irve:FRROSE732	seed20261228	borne_privee	rural	Domaine_Enchantoir	irve:Parking privé à usage public	49	Le Puy-Notre-Dame	47.1102355	-0.2204347
+irve:FRETIP2B020A	seed20261228	borne_privee	periurbain	e-Totem - Hôtel Paoli	irve:Parking privé à usage public	2B	Aregno	42.60840729085031	8.874253634287703
+irve:FRLDLPLFR3778EVCP	seed20261228	borne_privee	urbain	FENOUILLET - ROUTE DE PARIS	irve:Parking privé à usage public	31	Fenouillet	43.680847	1.407332
+irve:FRROSE323	seed20261228	borne_privee	rural	Logis_Pavillon_La_Pellerine	irve:Parking privé à usage public	49	La Pellerine	47.461616	0.12125
+irve:FRETIP31396A	seed20261228	borne_privee	periurbain	e-Totem - CARREFOUR CONTACT NAILLOUX	irve:Parking privé à usage public	31	Nailloux	43.365757	1.622513
+irve:FRSE1PSE31RVTA	seed20261228	borne_privee	rural	Route de Latrape - RIEUX VOLVESTRE	irve:Parking privé à usage public	31	Rieux-Volvestre	43.266711	1.196098
+vn:FR-18:0005893	seed20261228	centre_commercial	urbain	Chätelain Jeanpierre	shop.mall	18	Bourges	47.0801618	2.3912581
+vn:FR-2B:0002086	seed20261228	centre_commercial	urbain	Fnac	shop.mall	2B	Furiani	42.65513997	9.44097094
+vn:FR-31:0001880	seed20261228	centre_commercial	urbain	Grand Portet	shop.mall	31	Portet-sur-Garonne	43.5335	1.40307
+vn:FR-25:0008461	seed20261228	centre_commercial	urbain	Stokomani	shop.mall	25	Châtillon-le-Duc	47.28539203	5.9932853
+vn:FR-31:0012517	seed20261228	centre_commercial	rural	Centre commercial Bel Souleil	shop.mall	31	Montrabé	43.64445185	1.54468762
+vn:FR-31:0011498	seed20261228	centre_commercial	urbain	Auchan Balma	shop.mall	31	Toulouse	43.631602093207	1.4529821161555
+vn:FR-93:0014398	seed20261228	centre_commercial	urbain	France Paris	shop.mall	93	Rosny-sous-Bois	48.87769	2.47799
+vn:FR-40:0009401	seed20261228	centre_commercial	urbain	Centre Commercial le Grand Mail	shop.mall	40	Saint-Paul-lès-Dax	43.72950992	-1.03992253
+vn:FR-31:0026792	seed20261228	centre_commercial	periurbain	Entiore	shop.mall	31	Quint-Fonsegrives	43.57846879702148	1.5120165273311772
+vn:FR-56:0012795	seed20261228	centre_commercial	urbain	Remorques Le Lagadec	shop.mall	56	Ploeren	47.6620448	-2.799071
+vn:FR-18:0003505	seed20261228	centre_commercial	periurbain	Gifi	shop.mall	18	Saint-Amand-Montrond	46.735008	2.491794
+vn:FR-74:0002717	seed20261228	centre_commercial	urbain	Super U	shop.mall	74	Annecy	45.91421012	6.09221297
+vn:FR-49:0004258	seed20261228	centre_commercial	urbain	Visitation Gare Académie - Angers	shop.mall	49	Angers	47.46678	-0.5569499
+vn:FR-93:0016900	seed20261228	centre_commercial	urbain	Printemps	shop.mall	93	Romainville	48.8939677844551	2.43475970626318
+vn:FR-56:0004686	seed20261228	centre_commercial	urbain	Galerie Du Pavillon	shop.mall	56	Auray	47.66614272	-2.98257298
+vn:FR-31:0021012	seed20261228	centre_commercial	periurbain	Roques sur Garonne	shop.mall	31	Roques	43.5113888889	1.37722222222
+vn:FR-93:0017126	seed20261228	centre_commercial	urbain	Galeries D'orient	shop.mall	93	Bobigny	48.909506	2.43772
+vn:FR-49:0002483	seed20261228	centre_commercial	rural	Pôle Commercial Les 3 Routes - Chemillé	shop.mall	49	Chemillé-en-Anjou	47.31185	-0.74353
+vn:FR-49:0000260	seed20261228	centre_commercial	periurbain	Fnac	shop.mall	49	Saumur	47.2800355	-0.06470846
+vn:FR-93:0005920	seed20261228	centre_commercial	urbain	HEMA	shop.mall	93	Rosny-sous-Bois	48.871049	2.485529
+vn:FR-31:0024694	seed20261228	centre_commercial	periurbain	Centre Commercial Fenouillet	shop.mall	31	Fenouillet	43.678485636343	1.397359598252
+vn:FR-31:0005945	seed20261228	centre_commercial	periurbain	Fnac	shop.mall	31	Blagnac	43.629436	1.374439
+vn:FR-31:0025433	seed20261228	centre_commercial	urbain	Diagora - Centre de Congrès - Toulouse Labège	shop.mall	31	Labège	43.54211132	1.51345838
+vn:FR-49:0000808	seed20261228	centre_commercial	urbain	Sauru	shop.mall	49	Saumur	47.25994414	-0.07789672
+vn:FR-93:0011409	seed20261228	centre_commercial	urbain	Centro comercial	shop.mall	93	Bagnolet	48.86496293	2.41529062
+vn:FR-2B:0006119	seed20261228	centre_commercial	urbain	Picard	shop.mall	2B	Bastia	42.6778715	9.4432192
+vn:FR-93:0016150	seed20261228	centre_commercial	urbain	Marché De La Courneuve	shop.mall	93	La Courneuve	48.9204522	2.4105609
+vn:FR-93:0013617	seed20261228	centre_commercial	urbain	Galeries Lafayette Outlet	shop.mall	93	L'Île-Saint-Denis	48.92166553	2.3305168
+vn:FR-31:0013549	seed20261228	centre_commercial	urbain	Berner	shop.mall	31	Toulouse	43.55526475	1.40755608
+vn:FR-2B:0000390	seed20261228	centre_commercial	urbain	Lepetitcasinobastia	shop.mall	2B	Bastia	42.69769	9.44917
+vn:FR-93:0005477	seed20261228	centre_commercial	urbain	Centre Commercial Carrefour	shop.mall	93	Le Pré-Saint-Gervais	48.87917849	2.41184899
+vn:FR-49:0011425	seed20261228	centre_commercial	periurbain	Marques Avenue	shop.mall	49	La Séguinière	47.05537408257932	-0.9420628908508513
+vn:FR-49:0013772	seed20261228	centre_commercial	urbain	Place Hérault & CO - Asso des Commerçants	shop.mall	49	Angers	47.47534051803899	-0.5494935464269151
+vn:FR-56:0009163	seed20261228	centre_commercial	periurbain	Centre Commercial Pont Marais	shop.mall	56	Riantec	47.7124326	-3.3286171
+vn:FR-74:0000340	seed20261228	centre_commercial	urbain	L'Etoile	shop.mall	74	Thonon-les-Bains	46.36990337	6.47645436
+vn:FR-18:0004070	seed20261228	grande_surface	periurbain	Bricomarché	shop.diy	18	Sancoins	46.83586343	2.9300651
+vn:FR-25:0011938	seed20261228	grande_surface	periurbain	Centre Distributeur E. Leclerc	food.hypermarket	25	Houtaud	46.914695739746094	6.32092809677124
+vn:FR-04:0001801	seed20261228	grande_surface	periurbain	But	shop.furniture	04	Digne-les-Bains	44.07764	6.18791
+vn:FR-49:0004603	seed20261228	grande_surface	periurbain	Sn Lumi-loire	food.hypermarket	49	Écouflant	47.5070427	-0.5101252
+vn:FR-40:0011507	seed20261228	grande_surface	periurbain	E.Leclerc	shop.diy	40	Aire-sur-l'Adour	43.724773	-0.26687
+vn:FR-40:0008497	seed20261228	grande_surface	urbain	Mr.Bricolage Relais Capbreton	shop.diy	40	Capbreton	43.6390198	-1.4255694
+vn:FR-31:0024527	seed20261228	grande_surface	periurbain	Centrakor	food.hypermarket	31	Fronton	43.82428	1.39631
+vn:FR-56:0000616	seed20261228	grande_surface	urbain	Veolia Grandjouan Saco	food.hypermarket	56	Lorient	47.764866	-3.402991
+vn:FR-31:0025460	seed20261228	grande_surface	urbain	Coverteck	food.hypermarket	31	Labège	43.544008	1.520394
+vn:FR-2B:0007435	seed20261228	grande_surface	periurbain	Mr.Bricolage	shop.diy	2B	Ghisonaccia	42.00970458984375	9.414470672607422
+vn:FR-2B:0005369	seed20261228	grande_surface	periurbain	Mr.Bricolage Algajola	shop.diy	2B	Corbara	42.60992181	8.88798525
+vn:FR-56:0006566	seed20261228	grande_surface	periurbain	Leroy Merlin	shop.diy	56	Theix-Noyalo	47.64491152	-2.70139441
+vn:FR-93:0014805	seed20261228	grande_surface	urbain	Zileno	food.hypermarket	93	Aubervilliers	48.91221497	2.37210135
+vn:FR-74:0001382	seed20261228	grande_surface	urbain	Metro	food.hypermarket	74	Annecy	45.906736	6.090824
+vn:FR-2B:0005504	seed20261228	grande_surface	periurbain	Cashprimeurs	food.hypermarket	2B	Biguglia	42.59426	9.43195
+vn:FR-31:0027835	seed20261228	grande_surface	periurbain	Syllum	food.hypermarket	31	Montrabé	43.647992	1.513361
+vn:FR-25:0000997	seed20261228	grande_surface	periurbain	B.B.C.I	food.hypermarket	25	Saône	47.212066	6.097325
+vn:FR-40:0003828	seed20261228	grande_surface	urbain	Bricomarché	shop.diy	40	Soorts-Hossegor	43.66807419	-1.39391073
+vn:FR-40:0007200	seed20261228	grande_surface	periurbain	Bricomarché	shop.diy	40	Mont-de-Marsan	43.90213917	-0.47918623
+vn:FR-18:0002423	seed20261228	grande_surface	urbain	Gifi	shop.furniture	18	Saint-Germain-du-Puy	47.09585876	2.45008782
+vn:FR-49:0000197	seed20261228	grande_surface	periurbain	Promocash	food.hypermarket	49	Saumur	47.275881088459755	-0.062029833909693126
+vn:FR-52:0004650	seed20261228	grande_surface	periurbain	But	shop.furniture	52	Saints-Geosmes	47.83109664916992	5.336269855499268
+vn:FR-74:0023504	seed20261228	grande_surface	periurbain	Bricomarché	shop.diy	74	Douvaine	46.29662322998047	6.305792331695557
+vn:FR-31:0027270	seed20261228	grande_surface	urbain	Yesss Electrique	food.hypermarket	31	Toulouse	43.63538213	1.48252449
+vn:FR-49:0011811	seed20261228	grande_surface	periurbain	YESSS Electrique Cholet	food.hypermarket	49	Cholet	47.03170344	-0.91800362
+vn:FR-56:0005460	seed20261228	grande_surface	periurbain	La Foir'Fouille	shop.furniture	56	Saint-Thuriau	48.03896878	-2.96030117
+vn:FR-93:0015488	seed20261228	grande_surface	urbain	Gifi	shop.furniture	93	Aubervilliers	48.9040535	2.3913735
+vn:FR-40:0000011	seed20261228	grande_surface	rural	Saica Natur Sud	food.hypermarket	40	Tarnos	43.5375326	-1.4975336
+vn:FR-56:0004238	seed20261228	grande_surface	periurbain	SARL Rivallin	food.hypermarket	56	Pluvigner	47.7794	-3.01504
+vn:FR-18:0003557	seed20261228	grande_surface	periurbain	Weldom	food.hypermarket	18	Saint-Amand-Montrond	46.73884946440824	2.4838208186972373
+vn:FR-18:0000840	seed20261228	aire_autoroute	rural	Esso	mobility.fuel	18	Farges-Allichamps	46.75224994	2.41553766
+vn:FR-31:0019573	seed20261228	aire_autoroute	rural	Castres Equipement	mobility.fuel	31	Muret	43.42901318080635	1.3069880360218076
+vn:FR-31:0015345	seed20261228	aire_autoroute	periurbain	E.Leclerc	mobility.fuel	31	Castelnau-d'Estrétefonds	43.811054	1.359487
+vn:FR-52:0003336	seed20261228	aire_autoroute	rural	Shell	mobility.fuel	52	Val-de-Meuse	47.97756000131114	5.49822259583571
+vn:FR-40:0005399	seed20261228	aire_autoroute	periurbain	Sarl Lavage Poids Lourds	mobility.fuel	40	Castets	43.872645	-1.133995
+vn:FR-40:0004397	seed20261228	aire_autoroute	rural	Avia	mobility.fuel	40	Hastingues	43.529185	-1.151797
+vn:FR-52:0001043	seed20261228	aire_autoroute	rural	Esso	mobility.fuel	52	Châteauvillain	48.055685	4.961249
+vn:FR-31:0005087	seed20261228	aire_autoroute	rural	Shell	mobility.fuel	31	Deyme	43.48554727900832	1.5496101294226408
+vn:FR-49:0007567	seed20261228	aire_autoroute	rural	Eni	mobility.fuel	49	Trémentines	47.135	-0.826
+vn:FR-04:0003949	seed20261228	aire_autoroute	rural	Relais de Manosque	mobility.fuel	04	Volx	43.8428431	5.8511826
+vn:FR-74:0001322	seed20261228	aire_autoroute	periurbain	Avia	mobility.fuel	74	Annecy	45.87646232	6.07018562
+vn:FR-40:0005944	seed20261228	aire_autoroute	rural	Picoty	mobility.fuel	40	Saugnac-et-Muret	44.37699	-0.84104
+vn:FR-74:0001308	seed20261228	aire_autoroute	periurbain	BP	mobility.fuel	74	Annecy	45.8784608064401	6.073219395979074
+vn:FR-40:0018350	seed20261228	aire_autoroute	rural	Station-service	mobility.fuel	40	Lesperon	43.937	-1.093
+vn:FR-93:0001801	seed20261228	aire_autoroute	urbain	Esso	mobility.fuel	93	Bobigny	48.9067	2.4554
+vn:FR-31:0003251	seed20261228	aire_autoroute	periurbain	Super U	mobility.fuel	31	Gourdan-Polignan	43.060563	0.592189
+vn:FR-52:0000114	seed20261228	aire_autoroute	periurbain	Aire de Service de Langres-Perrogney	mobility.fuel	52	Perrogney-les-Fontaines	47.815623596740686	5.222682883152339
+vn:FR-93:0007568	seed20261228	aire_autoroute	urbain	TotalEnergies - REL.LE LANDY	mobility.fuel	93	Saint-Denis	48.913445	2.357208
+vn:FR-40:0005947	seed20261228	aire_autoroute	rural	Station Avia	mobility.fuel	40	Saugnac-et-Muret	44.35949	-0.850604
+vn:FR-74:0003816	seed20261228	aire_autoroute	rural	Avia	mobility.fuel	74	Groisy	45.99852577	6.16588386
+vn:FR-74:0017610	seed20261228	aire_autoroute	periurbain	TotalEnergies	mobility.fuel	74	Valleiry	46.09738285	5.96411461
+vn:FR-74:0035422	seed20261228	aire_autoroute	rural	Station-service	mobility.fuel	74	Fillière	45.9636	6.13122
+vn:FR-49:0012856	seed20261228	aire_autoroute	periurbain	Station U	mobility.fuel	49	Mûrs-Erigné	47.39677289	-0.52906965
+vn:FR-31:0013049	seed20261228	aire_autoroute	rural	E.Leclerc	mobility.fuel	31	Avignonet-Lauragais	43.352754	1.809826
+vn:FR-93:0009308	seed20261228	aire_autoroute	urbain	AS 24	mobility.fuel	93	Le Blanc-Mesnil	48.94379045	2.47700787
+vn:FR-25:0017008	seed20261228	aire_autoroute	periurbain	Station-service	mobility.fuel	25	Marchaux-Chaudefontaine	47.325	6.117
+vn:FR-74:0016361	seed20261228	aire_autoroute	periurbain	Auchan Station Service Annecy Seynod	mobility.fuel	74	Alby-sur-Chéran	45.819612	6.009982
+vn:FR-93:0033224	seed20261228	aire_autoroute	urbain	Gazol'In City	mobility.fuel	93	Rosny-sous-Bois	48.886104583740234	2.4712283611297607
+vn:FR-74:0005661	seed20261228	aire_autoroute	rural	Station multiservices Vougy	mobility.fuel	74	Vougy	46.067281	6.493778
+vn:FR-31:0018634	seed20261228	aire_autoroute	rural	Shell	mobility.fuel	31	Capens	43.33500549	1.245017
+vn:FR-2B:0006139	seed20261228	double_chaussee	urbain	Vito	mobility.fuel	2B	Bastia	42.675195	9.444283
+vn:FR-31:0005742	seed20261228	double_chaussee	urbain	New Sushi	food.restaurant	31	Villefranche-de-Lauragais	43.40083163	1.71426683
+vn:FR-2B:0009294	seed20261228	double_chaussee	urbain	Karmasushi	food.fast_food	2B	Corte	42.30654525756836	9.150906562805176
+vn:FR-2B:0003605	seed20261228	double_chaussee	periurbain	La Vallicella Pâtisseries & Glaces	food.restaurant	2B	Santa-Lucia-di-Moriani	42.382240218611	9.5299105468834
+vn:FR-93:0011807	seed20261228	double_chaussee	urbain	Koza	food.restaurant	93	Pantin	48.8997544	2.4099988
+vn:FR-93:0009931	seed20261228	double_chaussee	urbain	Wok Grill	food.restaurant	93	Neuilly-sur-Marne	48.85399513	2.52108973
+vn:FR-56:0013304	seed20261228	double_chaussee	periurbain	Pizzeria Du Chateau	food.restaurant	56	Josselin	47.9530824	-2.5454617
+vn:FR-93:0012660	seed20261228	double_chaussee	urbain	Coccinelle Express	food.supermarket	93	Saint-Ouen-sur-Seine	48.913333	2.344579
+vn:FR-2B:0010956	seed20261228	double_chaussee	urbain	Civio	shop.sports	2B	Biguglia	42.623191833496094	9.43644905090332
+vn:FR-2B:0000072	seed20261228	double_chaussee	urbain	Cap'tain Cook - Restaurant	food.restaurant	2B	Bastia	42.708043980666446	9.453192942998411
+vn:FR-93:0008574	seed20261228	double_chaussee	urbain	Mamossa	food.restaurant	93	Gagny	48.884746	2.5324723
+vn:FR-04:0001667	seed20261228	double_chaussee	urbain	La Maréchalerie	food.restaurant	04	Digne-les-Bains	44.09332409	6.23744452
+vn:FR-93:0012105	seed20261228	double_chaussee	urbain	L'Atelier	food.restaurant	93	Pantin	48.89662	2.40242
+vn:FR-31:0009626	seed20261228	double_chaussee	urbain	La Fille de Zorba	food.restaurant	31	Aucamville	43.66138311728634	1.4309625923426332
+vn:FR-18:0004252	seed20261228	double_chaussee	rural	A La Crozet Des Chemins	food.restaurant	18	Beffes	47.0942393	3.0056864
+vn:FR-74:0012030	seed20261228	double_chaussee	urbain	Hello Collection 74	shop.furniture	74	Annemasse	46.1907253	6.2345928
+vn:FR-74:0015785	seed20261228	double_chaussee	periurbain	Casa Del Pizza	food.restaurant	74	Sciez	46.33138853	6.37353347
+vn:FR-74:0018236	seed20261228	double_chaussee	periurbain	Confins des Sens	food.restaurant	74	Le Grand-Bornand	45.94014904	6.42390769
+vn:FR-49:0004891	seed20261228	double_chaussee	periurbain	Le P'tit Bouchon	food.restaurant	49	Trélazé	47.44243411	-0.48265773
+vn:FR-31:0017534	seed20261228	double_chaussee	urbain	Fleur de Lotus	food.restaurant	31	Toulouse	43.599005	1.455085
+vn:FR-40:0002623	seed20261228	double_chaussee	periurbain	Franck Pons	food.restaurant	40	Hinx	43.70173812225351	-0.9275045833830482
+vn:FR-31:0026995	seed20261228	double_chaussee	urbain	Picard	food.supermarket	31	Toulouse	43.58720953	1.46171348
+vn:FR-56:0002964	seed20261228	double_chaussee	urbain	O'Délix	food.fast_food	56	Carnac	47.584418	-3.082626
+vn:FR-40:0002852	seed20261228	double_chaussee	periurbain	Chicken express tarnos	food.fast_food	40	Tarnos	43.54411539	-1.46107705
+vn:FR-49:0021043	seed20261228	double_chaussee	urbain	Mage	food.restaurant	49	Angers	47.467777252197266	-0.5509701371192932
+vn:FR-93:0012046	seed20261228	double_chaussee	urbain	Five pizza original	food.restaurant	93	Pantin	48.89115180735854	2.4036173749199743
+vn:FR-2B:0005729	seed20261228	double_chaussee	urbain	L'Eau Vive	food.supermarket	2B	Biguglia	42.62748153	9.4368331
+vn:FR-93:0023354	seed20261228	double_chaussee	urbain	Vieux Lion. Pizza Casanova	food.fast_food	93	Les Pavillons-sous-Bois	48.90768051147461	2.494140625
+vn:FR-25:0005542	seed20261228	double_chaussee	periurbain	Chicken King's	food.restaurant	25	Voujeaucourt	47.4739489	6.765487
+vn:FR-93:0032665	seed20261228	double_chaussee	urbain	Elan Cafe	food.fast_food	93	Noisy-le-Grand	48.84284973144531	2.5449352264404297
+vn:FR-04:0003009	seed20261228	station_urbaine	urbain	TotalEnergies Access	mobility.fuel	04	Manosque	43.82234882	5.78725638
+vn:FR-25:0008731	seed20261228	station_urbaine	urbain	Goncalves Leonel	mobility.fuel	25	Besançon	47.244744122593055	5.994252340202806
+vn:FR-25:0006471	seed20261228	station_urbaine	urbain	Tesla Supercharger	mobility.fuel	25	Montbéliard	47.500576	6.812281
+vn:FR-74:0024817	seed20261228	station_urbaine	urbain	Belmont	mobility.fuel	74	Annecy	45.8928108215332	6.09077262878418
+vn:FR-56:0026462	seed20261228	station_urbaine	urbain	Geant Carburants	mobility.fuel	56	Lorient	47.73868179321289	-3.380929946899414
+vn:FR-74:0023241	seed20261228	station_urbaine	urbain	Le Relais d'Epagny	mobility.fuel	74	Epagny Metz-Tessy	45.92748260498047	6.086155891418457
+vn:FR-25:0012679	seed20261228	station_urbaine	urbain	Carrefour	mobility.fuel	25	Chalezeule	47.261539459228516	6.063246726989746
+vn:FR-74:0007727	seed20261228	station_urbaine	urbain	Station Service Enilive - Évian-les-Bains	mobility.fuel	74	Évian-les-Bains	46.3990206	6.57957129
+vn:FR-40:0009018	seed20261228	station_urbaine	urbain	TotalEnergies	mobility.fuel	40	Biscarrosse	44.4414	-1.2411
+vn:FR-04:0003060	seed20261228	station_urbaine	urbain	Station U	mobility.fuel	04	Manosque	43.81908215	5.79838734
+vn:FR-2B:0006441	seed20261228	station_urbaine	urbain	TotalEnergies - ETS ORSINI JEAN MAX ST FLORENT	mobility.fuel	2B	Saint-Florent	42.681846	9.303704
+vn:FR-25:0008554	seed20261228	station_urbaine	urbain	Thévenin Ducrot Distribution	mobility.fuel	25	École-Valentin	47.276049856225306	5.9959641763693945
+vn:FR-2B:0000240	seed20261228	station_urbaine	urbain	Vito	mobility.fuel	2B	Bastia	42.680876	9.443613
+vn:FR-93:0003705	seed20261228	station_urbaine	urbain	ESSO SEVRAN LECLERC	mobility.fuel	93	Sevran	48.93886356	2.52648176
+vn:FR-2B:0003013	seed20261228	station_urbaine	urbain	Pancrazi et Fils	mobility.fuel	2B	Corte	42.30121723318261	9.154344970930172
+vn:FR-2B:0005221	seed20261228	station_urbaine	urbain	Eni	mobility.fuel	2B	L'Île-Rousse	42.6326	8.9404
+vn:FR-93:0001735	seed20261228	station_urbaine	urbain	Esso	mobility.fuel	93	Bobigny	48.90731	2.44164
+vn:FR-56:0026291	seed20261228	station_urbaine	urbain	H24/24	mobility.fuel	56	Pontivy	48.05809020996094	-2.9655556678771973
+vn:FR-52:0004270	seed20261228	station_urbaine	urbain	Station-service	mobility.fuel	52	Chaumont	48.105576392275005	5.142319909594
+vn:FR-56:0015357	seed20261228	station_urbaine	urbain	Esso	mobility.fuel	56	Hennebont	47.8042	-3.27
+vn:FR-40:0015974	seed20261228	source_unique	rural	Lespes	food.restaurant	40	Belhade	44.376216888427734	-0.6860251426696777
+vn:FR-74:0034530	seed20261228	source_unique	periurbain	M'Delice	food.fast_food	74	Faverges-Seythenex	45.74635696411133	6.295335292816162
+vn:FR-93:0025306	seed20261228	source_unique	urbain	World Cup Burger	food.fast_food	93	Aulnay-sous-Bois	48.948429107666016	2.5023438930511475
+vn:FR-74:0034906	seed20261228	source_unique	urbain	Platinium Music	food.fast_food	74	Annemasse	46.19748306274414	6.2566070556640625
+vn:FR-93:0039501	seed20261228	source_unique	urbain	Nobeef	food.fast_food	93	Bagnolet	48.86402893066406	2.428426742553711
+vn:FR-93:0034741	seed20261228	source_unique	urbain	Albaars Restaurant	food.fast_food	93	Villemomble	48.88205337524414	2.5256993770599365
+vn:FR-40:0012287	seed20261228	source_unique	urbain	Food Signature	food.fast_food	40	Mont-de-Marsan	43.89142608642578	-0.5001055598258972
+vn:FR-93:0026511	seed20261228	source_unique	urbain	Hello Bec Rut	food.fast_food	93	Bondy	48.89594650268555	2.484524965286255
+vn:FR-49:0019632	seed20261228	source_unique	urbain	Une Pom'Verte	food.restaurant	49	Angers	47.472049713134766	-0.5549554228782654
+vn:FR-56:0026326	seed20261228	source_unique	rural	Irakema	food.restaurant	56	Nivillac	47.53479766845703	-2.2863590717315674
+vn:FR-49:0015959	seed20261228	source_unique	periurbain	Residence les Hirondelles	food.restaurant	49	Cholet	47.04521942138672	-0.8997626304626465
+vn:FR-2B:0009045	seed20261228	source_unique	periurbain	Chez Mari'Anto	food.fast_food	2B	Biguglia	42.62039566040039	9.425871849060059
+vn:FR-25:0011548	seed20261228	source_unique	periurbain	Essenza	food.restaurant	25	Roche-lez-Beaupré	47.275997161865234	6.113215446472168
+vn:FR-25:0014908	seed20261228	source_unique	urbain	Moun'S	food.restaurant	25	Besançon	47.24053955078125	6.0227179527282715
+vn:FR-56:0006414	seed20261228	source_unique	rural	Electricité & Technologie	shop.diy	56	Saint-Armel	47.555981	-2.720313
+vn:FR-74:0020965	seed20261228	temoin	periurbain	Le Colibri	food.restaurant	74	Bons-en-Chablais	46.26968990466528	6.365823717772809
+vn:FR-74:0004083	seed20261228	temoin	rural	Le Relais de l'Aiguille	food.restaurant	74	La Clusaz	45.89050243	6.45224047
+vn:FR-74:0015374	seed20261228	temoin	urbain	Doy_doys Restaurant Rapide	food.fast_food	74	Annemasse	46.19732	6.23474
+vn:FR-74:0030472	seed20261228	temoin	urbain	Mvbike	shop.sports	74	Sallanches	45.945858001708984	6.629549026489258
+vn:FR-74:0021155	seed20261228	temoin	urbain	Bro's Burger & Tacos	food.restaurant	74	Douvaine	46.3060716	6.3104026
+vn:FR-74:0027297	seed20261228	temoin	periurbain	Le Tourne Bride	food.restaurant	74	Contamine-sur-Arve	46.12757110595703	6.33983850479126
+vn:FR-74:0012884	seed20261228	temoin	rural	Restaurant Domaine de la Sapinière Thorens-Glières	food.restaurant	74	Fillière	46.02051847140982	6.270814094069473
+vn:FR-74:0014920	seed20261228	temoin	urbain	La Chaudanne	food.restaurant	74	Morzine	46.18535296	6.69872559
+vn:FR-74:0019453	seed20261228	temoin	periurbain	Jfb Peinture	shop.diy	74	Les Houches	45.897450021368186	6.825806060900388
+vn:FR-74:0010058	seed20261228	temoin	urbain	La Fermette	food.fast_food	74	Annecy	45.898535	6.125714
+vn:FR-74:0018889	seed20261228	temoin	periurbain	Menuiserie Carera Sebastien	shop.diy	74	Domancy	45.9017225	6.6755327
+vn:FR-74:0014812	seed20261228	temoin	periurbain	Jean de la Pipe	food.restaurant	74	Taninges	46.14651893	6.58274969
+vn:FR-74:0016930	seed20261228	temoin	periurbain	L'Entreprise Artisanale	shop.diy	74	Saint-Jorioz	45.83178543862924	6.169984504451151
+vn:FR-74:0004332	seed20261228	temoin	rural	Terrasse Du Freddy	food.restaurant	74	Saint-Gervais-les-Bains	45.85504862	6.66907953
+vn:FR-74:0020691	seed20261228	temoin	rural	REIGNIER	food.fast_food	74	Villard	46.20679504484127	6.451502150320674
+vn:FR-74:0016470	seed20261228	temoin	urbain	Les Terrasses Du Lac Annecy	food.restaurant	74	Annecy	45.8908	6.13234
+vn:FR-74:0026149	seed20261228	temoin	rural	Hotel des Alpes Restaurant la Gavo	food.restaurant	74	Champanges	46.37102127075195	6.551980018615723
+vn:FR-74:0000028	seed20261228	temoin	urbain	Place O Soleil	food.restaurant	74	Thonon-les-Bains	46.37253354897381	6.478722175954986
+vn:FR-74:0003588	seed20261228	temoin	rural	Ribiollet david	shop.diy	74	Fillière	45.97624795504113	6.144691339753879
+vn:FR-25:0014882	seed20261228	temoin	periurbain	Le Seven	food.fast_food	25	Seloncourt	47.46017837524414	6.85960054397583
+vn:FR-25:0008036	seed20261228	temoin	periurbain	Cocci Market	food.supermarket	25	Gilley	47.048495363477365	6.495160419144389
+vn:FR-25:0002991	seed20261228	temoin	urbain	Etudes Installation Maintenance Industrielles	shop.diy	25	Pontarlier	46.9090815725308	6.3422606712236735
+vn:FR-25:0016627	seed20261228	temoin	periurbain	La Fine Bouffe	food.fast_food	25	Étupes	47.506717681884766	6.866499900817871
+vn:FR-25:0002458	seed20261228	temoin	urbain	Bois Et Massif	shop.furniture	25	Pontarlier	46.9033002	6.3326126
+vn:FR-25:0002424	seed20261228	temoin	periurbain	Myclôture	shop.diy	25	Pontarlier	46.8977605	6.3414531
+vn:FR-25:0009830	seed20261228	temoin	urbain	Pro du Sport Besancon	shop.sports	25	Besançon	47.23759105	6.02203174
+vn:FR-25:0004714	seed20261228	temoin	periurbain	Brasserie O'plato	food.fast_food	25	Ornans	47.10554997	6.14791557
+vn:FR-25:0002734	seed20261228	temoin	urbain	L'Authentic Restaurant	food.fast_food	25	Pontarlier	46.90209864780588	6.359627362811461
+vn:FR-25:0006910	seed20261228	temoin	urbain	Graineterie Feunette	shop.garden	25	Audincourt	47.48425432	6.84046673
+vn:FR-25:0007053	seed20261228	temoin	periurbain	Casino	food.supermarket	25	Exincourt	47.49695	6.83724
+vn:FR-25:0007611	seed20261228	temoin	rural	La Petite Echelle	food.restaurant	25	Rochejean	46.71104983	6.33108826
+vn:FR-25:0013944	seed20261228	temoin	periurbain	Ghiflore	shop.garden	25	Montbéliard	47.52741622924805	6.809363842010498
+vn:FR-25:0000883	seed20261228	temoin	rural	Sos Pizza Mamirolle	food.restaurant	25	Mamirolle	47.19531226	6.14957988
+vn:FR-25:0006674	seed20261228	temoin	periurbain	La Caverne aux Pizzas Kebab	food.restaurant	25	Valentigney	47.4620567	6.83770886
+vn:FR-25:0004699	seed20261228	temoin	rural	O Truck Comtois	food.fast_food	25	Saules	47.1217136	6.1957393
+vn:FR-25:0013010	seed20261228	temoin	rural	Ccc Conception Confort Cuisine	shop.furniture	25	Arcey	47.52498245239258	6.668824195861816
+vn:FR-25:0007534	seed20261228	temoin	rural	Restaurant du Cheval Blanc	food.restaurant	25	Vandoncourt	47.46637494891157	6.901666726645632
+vn:FR-25:0004325	seed20261228	temoin	periurbain	O Délices De Beure	food.restaurant	25	Beure	47.2097	6.00064
+vn:FR-56:0013478	seed20261228	temoin	periurbain	Intermarché station-service Serent	mobility.fuel	56	Sérent	47.820849	-2.507071
+vn:FR-56:0027423	seed20261228	temoin	periurbain	Station-service	mobility.fuel	56	Allaire	47.636	-2.168
+vn:FR-56:0007060	seed20261228	temoin	rural	Astuces Habitat	shop.diy	56	Pleucadeuc	47.763615574706975	-2.4328828435586565
+vn:FR-56:0023076	seed20261228	temoin	periurbain	No Limit Yacht	shop.sports	56	Saint-Philibert	47.58378601074219	-3.007903814315796
+vn:FR-56:0026515	seed20261228	temoin	periurbain	Resto & Co	food.restaurant	56	Pontivy	48.08502960205078	-2.9666011333465576
+vn:FR-56:0021166	seed20261228	temoin	urbain	Kameha Surf Shop	shop.sports	56	Lorient	47.74791717529297	-3.3588473796844482
+vn:FR-56:0007344	seed20261228	temoin	urbain	E.Leclerc	shop.garden	56	Ploërmel	47.930267	-2.395678
+vn:FR-56:0015237	seed20261228	temoin	rural	Lancelot Serge	shop.furniture	56	Inzinzac-Lochrist	47.868893	-3.29141
+vn:FR-56:0000902	seed20261228	temoin	periurbain	Le Baobab	food.fast_food	56	Lorient	47.7436627	-3.3904519
+vn:FR-56:0009690	seed20261228	temoin	rural	Crêperie Chez Renée	food.restaurant	56	Bangor	47.31381449	-3.1878606
+vn:FR-56:0017944	seed20261228	temoin	rural	ELAN	mobility.fuel	56	Monterblanc	47.73807841	-2.6947623
+vn:FR-56:0005765	seed20261228	temoin	urbain	La Villa Valencia	food.restaurant	56	Vannes	47.6566461	-2.75756726
+vn:FR-56:0015287	seed20261228	temoin	urbain	Crêp' Délice	food.restaurant	56	Hennebont	47.8038663	-3.27932504
+vn:FR-56:0005024	seed20261228	temoin	periurbain	Le Singapore	food.restaurant	56	Sainte-Anne-d'Auray	47.7035604	-2.9519854
+vn:FR-56:0004143	seed20261228	temoin	periurbain	Restaurant de Kermarrec Camors	food.restaurant	56	Camors	47.85438975994271	-3.003528118784746
+vn:FR-56:0006432	seed20261228	temoin	urbain	Cyclexperts	shop.sports	56	Séné	47.65088433	-2.72106584
+vn:FR-56:0025570	seed20261228	temoin	urbain	Thao Mi	food.fast_food	56	Pontivy	48.06520462036133	-2.965883255004883
+vn:FR-56:0006959	seed20261228	temoin	periurbain	Restaurant Latitude 47	food.restaurant	56	Damgan	47.51793546196197	-2.586150503959979
+vn:FR-2B:0009975	seed20261228	temoin	periurbain	Compagnie de la Nuit	shop.furniture	2B	Corbara	42.61339569091797	8.893492698669434
+vn:FR-2B:0007443	seed20261228	temoin	urbain	Ital'Products	shop.diy	2B	Bastia	42.663421630859375	9.442913055419922
+vn:FR-2B:0010720	seed20261228	temoin	rural	Le Jardin d'Olmeta	food.restaurant	2B	Olmeta-di-Tuda	42.59438705444336	9.36366081237793
+vn:FR-2B:0010161	seed20261228	temoin	rural	U Scogliu	food.restaurant	2B	Canari	42.847068786621094	9.330361366271973
+vn:FR-2B:0004686	seed20261228	temoin	urbain	U Cornu Marinu	food.restaurant	2B	Calvi	42.56096898	8.75651911
+vn:FR-2B:0003030	seed20261228	temoin	urbain	Paglia Orba	food.restaurant	2B	Corte	42.300089	9.15027
+vn:FR-2B:0000261	seed20261228	temoin	urbain	Tra di Noi	food.restaurant	2B	Bastia	42.6837968	9.4445867
+vn:FR-2B:0011252	seed20261228	temoin	rural	La Table du Domaine Camellu	food.restaurant	2B	Calenzana	42.52591323852539	8.82858943939209
+vn:FR-2B:0007006	seed20261228	temoin	periurbain	Delice Marocain	food.restaurant	2B	Bastia	42.69210433959961	9.435720443725586
+vn:FR-2B:0008518	seed20261228	temoin	urbain	Barcarolle	food.restaurant	2B	Bastia	42.70287322998047	9.451590538024902
+vn:FR-2B:0006072	seed20261228	temoin	urbain	Meat Bar Bastia	food.restaurant	2B	Bastia	42.67698450000001	9.436915199999998
+vn:FR-2B:0005038	seed20261228	temoin	urbain	Île était une fois	shop.furniture	2B	L'Île-Rousse	42.63538	8.93824
+vn:FR-2B:0007825	seed20261228	temoin	urbain	Octopussy	food.restaurant	2B	Calvi	42.562538146972656	8.751773834228516
+vn:FR-2B:0001756	seed20261228	temoin	periurbain	E.Leclerc	food.supermarket	2B	Aléria	42.11586356	9.51207748
+vn:FR-2B:0004276	seed20261228	temoin	rural	A Tornadia	food.restaurant	2B	Pioggiola	42.5397561	9.00508691
+vn:FR-2B:0001516	seed20261228	temoin	urbain	Pizzeria di a Corte	food.restaurant	2B	Ghisonaccia	42.01515099	9.40522311
+vn:FR-2B:0009836	seed20261228	temoin	periurbain	Padulu	food.restaurant	2B	Rogliano	42.956398010253906	9.451602935791016
+vn:FR-2B:0007656	seed20261228	temoin	periurbain	Ellf Antar Corse	mobility.fuel	2B	Lumio	42.597469329833984	8.822330474853516
+vn:FR-18:0009819	seed20261228	temoin	periurbain	La Casa de Jeff	food.fast_food	18	La Chapelle-Saint-Ursin	47.0630989074707	2.3260412216186523
+vn:FR-18:0008982	seed20261228	temoin	periurbain	Eyedive	shop.sports	18	Bourges	47.08102035522461	2.414318323135376
+vn:FR-18:0006020	seed20261228	temoin	urbain	Bollywood Kitchen	food.restaurant	18	Bourges	47.0884797	2.3931693
+vn:FR-18:0000073	seed20261228	temoin	periurbain	Bricomarché	shop.diy	18	Vierzon	47.2033382	2.07108496
+vn:FR-18:0002800	seed20261228	temoin	periurbain	Marbrerie Dunoise	shop.diy	18	Dun-sur-Auron	46.88527416892044	2.5691197895163134
+vn:FR-18:0007203	seed20261228	temoin	rural	Aude Quevillier	food.fast_food	18	Brinon-sur-Sauldre	47.56776809692383	2.274472951889038
+vn:FR-18:0001402	seed20261228	temoin	periurbain	Bonnin Michel Ets	shop.diy	18	Lignières	46.752484	2.173355
+vn:FR-18:0009815	seed20261228	temoin	urbain	Jianjiang	food.restaurant	18	Bourges	47.08338928222656	2.394487142562866
+vn:FR-18:0004734	seed20261228	temoin	periurbain	Chausson Matériaux	shop.diy	18	Mehun-sur-Yèvre	47.14186174	2.23834251
+vn:FR-18:0000225	seed20261228	temoin	urbain	LE Crousty Avenue	food.fast_food	18	Vierzon	47.22817895	2.06642097
+vn:FR-18:0004930	seed20261228	temoin	periurbain	Afolki	food.restaurant	18	Bourges	47.10228675	2.40982276
+vn:FR-18:0000470	seed20261228	temoin	periurbain	Brico Dépôt	shop.diy	18	Vierzon	47.2167	2.0833
+vn:FR-18:0003299	seed20261228	temoin	urbain	La Rotonde	food.restaurant	18	Saint-Amand-Montrond	46.72276444	2.50375365
+vn:FR-18:0003176	seed20261228	temoin	periurbain	Carrefour Drive	food.supermarket	18	Saint-Amand-Montrond	46.73083079727294	2.4934898177465548
+vn:FR-18:0001395	seed20261228	temoin	rural	Les gourmandises de Civray	food.restaurant	18	Civray	46.96676057	2.17434311
+vn:FR-18:0003719	seed20261228	temoin	periurbain	Le Bord De Loire	food.restaurant	18	Saint-Satur	47.33855429	2.86676802
+vn:FR-18:0009697	seed20261228	temoin	periurbain	Mobilier de France	shop.furniture	18	Saint-Doulchard	47.12718200683594	2.366151809692383
+vn:FR-18:0003053	seed20261228	temoin	rural	Paumier Raphaël	shop.diy	18	Charenton-du-Cher	46.72226757694237	2.6409232606532527
+vn:FR-52:0001791	seed20261228	temoin	periurbain	fj motoculture	shop.garden	52	Chaumont	48.10929899	5.1264009
+vn:FR-52:0001531	seed20261228	temoin	urbain	Impact Informatic	shop.diy	52	Chaumont	48.11182	5.13932
+vn:FR-52:0003797	seed20261228	temoin	periurbain	az cloture distribution	shop.diy	52	Bettancourt-la-Ferrée	48.65091093	4.96589486
+vn:FR-52:0001277	seed20261228	temoin	rural	Le Dressing Du Running	shop.sports	52	Ageville	48.1109394	5.3548015
+vn:FR-52:0001891	seed20261228	temoin	periurbain	L'aujon	food.restaurant	52	Châteauvillain	48.035855	4.9187412
+vn:FR-52:0002891	seed20261228	temoin	urbain	Intersport	shop.sports	52	Saint-Dizier	48.62698759	4.96770854
+vn:FR-52:0000358	seed20261228	temoin	urbain	Restaurant Al Fares	food.restaurant	52	Langres	47.86239634	5.33385373
+vn:FR-52:0001750	seed20261228	temoin	urbain	Les Maisons Champenoises	shop.diy	52	Chaumont	48.109774	5.13645
+vn:FR-52:0000192	seed20261228	temoin	periurbain	Cuisinella	shop.furniture	52	Langres	47.84404473	5.33176497
+vn:FR-52:0002713	seed20261228	temoin	urbain	Diwan	food.restaurant	52	Saint-Dizier	48.6352514	4.9467397
+vn:FR-52:0000755	seed20261228	temoin	rural	Le Resto De La Plage	food.restaurant	52	Longeau-Percey	47.7455192	5.3226937
+vn:FR-52:0000734	seed20261228	temoin	rural	Intermarché	food.supermarket	52	Longeau-Percey	47.7630439	5.30754483
+vn:FR-52:0005094	seed20261228	temoin	periurbain	La Famiglia	food.fast_food	52	Châteauvillain	48.03036880493164	4.913034439086914
+vn:FR-52:0004703	seed20261228	temoin	periurbain	Maison de la Literie	shop.furniture	52	Saint-Dizier	48.62233352661133	4.970549583435059
+vn:FR-52:0005225	seed20261228	temoin	rural	Eteest	shop.diy	52	Haute-Amance	47.83295822143555	5.5243730545043945
+vn:FR-52:0002970	seed20261228	temoin	rural	L’happy Hour	food.supermarket	52	Bayard-sur-Marne	48.55100783	5.07349532
+vn:FR-52:0003673	seed20261228	temoin	rural	CEMEX Matériaux, Carrière de Gudmont	shop.diy	52	Donjeux	48.34225924	5.14574201
+vn:FR-52:0002415	seed20261228	temoin	urbain	Dallas Grill	food.restaurant	52	Saint-Dizier	48.63732636	4.94364431
+vn:FR-93:0010507	seed20261228	temoin	urbain	Au 104	food.restaurant	93	Saint-Ouen-sur-Seine	48.90456845	2.33111374
+vn:FR-93:0039876	seed20261228	temoin	urbain	Ditto	food.fast_food	93	Noisy-le-Grand	48.84879684448242	2.5184059143066406
+vn:FR-93:0037360	seed20261228	temoin	urbain	Fabia	food.fast_food	93	Le Bourget	48.93533706665039	2.427351474761963
+vn:FR-93:0035061	seed20261228	temoin	urbain	W.m Pizze	food.fast_food	93	Le Blanc-Mesnil	48.95280456542969	2.443007707595825
+vn:FR-93:0031943	seed20261228	temoin	urbain	Asjk	food.restaurant	93	Aulnay-sous-Bois	48.931156158447266	2.494241237640381
+vn:FR-93:0026433	seed20261228	temoin	urbain	Vuillemin Freres	shop.garden	93	Montfermeil	48.90026092529297	2.5657355785369873
+vn:FR-93:0029931	seed20261228	temoin	urbain	Baobab	food.restaurant	93	Bagnolet	48.86249923706055	2.4198927879333496
+vn:FR-93:0022311	seed20261228	temoin	urbain	Caroline	food.restaurant	93	Montreuil	48.852508544921875	2.4260730743408203
+vn:FR-93:0031661	seed20261228	temoin	urbain	Iwok Asian Street Food	food.fast_food	93	Sevran	48.948673248291016	2.527803421020508
+vn:FR-93:0004486	seed20261228	temoin	urbain	Taj Mahal Paris	food.restaurant	93	Montreuil	48.8554157	2.4207491
+vn:FR-93:0032165	seed20261228	temoin	urbain	Station-service	mobility.fuel	93	Romainville	48.884	2.43
+vn:FR-93:0003472	seed20261228	temoin	urbain	Electra Charging Station	mobility.ev_charging	93	Le Blanc-Mesnil	48.93715736753664	2.4586378723526137
+vn:FR-93:0005664	seed20261228	temoin	urbain	J.R.D	food.supermarket	93	Romainville	48.87286704219289	2.439733688689886
+vn:FR-93:0016257	seed20261228	temoin	urbain	Bio et Mienne	food.supermarket	93	Les Lilas	48.88128633891114	2.421282777715733
+vn:FR-93:0017747	seed20261228	temoin	urbain	Simply Montf da	mobility.fuel	93	Clichy-sous-Bois	48.900555	2.547835
+vn:FR-93:0005409	seed20261228	temoin	urbain	Crepway Les Lilas	food.restaurant	93	Les Lilas	48.87985858387881	2.416887537033718
+vn:FR-93:0016358	seed20261228	temoin	urbain	Poke Sushi	food.restaurant	93	Romainville	48.8850457	2.43577189
+vn:FR-93:0018963	seed20261228	temoin	periurbain	Matelas Chambre 412	shop.furniture	93	Tremblay-en-France	48.97613116	2.53968414
+vn:FR-40:0016536	seed20261228	temoin	periurbain	Panda Sushi	food.fast_food	40	Saint-Pierre-du-Mont	43.875755310058594	-0.4928700029850006
+vn:FR-40:0010412	seed20261228	temoin	rural	Café des Sports	food.restaurant	40	Amou	43.592615604093396	-0.7449442230052142
+vn:FR-40:0004464	seed20261228	temoin	periurbain	Point.P	shop.diy	40	Peyrehorade	43.54608797	-1.11463919
+vn:FR-40:0011773	seed20261228	temoin	rural	Chez Tonton	food.restaurant	40	Saubrigues	43.60971450805664	-1.3139885663986206
+vn:FR-40:0014171	seed20261228	temoin	urbain	Le Pit	food.restaurant	40	Mimizan	44.21453094482422	-1.2947874069213867
+vn:FR-40:0016562	seed20261228	temoin	periurbain	Potage et Partage	food.fast_food	40	Biscarrosse	44.385196685791016	-1.136356234550476
+vn:FR-40:0009216	seed20261228	temoin	urbain	Chez Nous	food.restaurant	40	Dax	43.70781908	-1.05496024
+vn:FR-40:0009350	seed20261228	temoin	periurbain	Powerdot Charging Station	mobility.ev_charging	40	Yzosse	43.706932	-1.024324
+vn:FR-40:0003854	seed20261228	temoin	urbain	Intermarché Super Hossegor	mobility.fuel	40	Soorts-Hossegor	43.670389	-1.390936
+vn:FR-40:0001454	seed20261228	temoin	periurbain	CrÊPerie Bretonne. La Billig EnchantÉE	food.restaurant	40	Mimizan	44.20277806	-1.2293677
+vn:FR-40:0003667	seed20261228	temoin	urbain	Au Peak	food.restaurant	40	Vieux-Boucau-les-Bains	43.78664	-1.41148
+vn:FR-40:0004331	seed20261228	temoin	periurbain	Les Ganivelles Saint Girons plage	food.restaurant	40	Vielle-Saint-Girons	43.95242235	-1.36126814
+vn:FR-40:0013845	seed20261228	temoin	urbain	Les Primeurs de l Agenais	food.fast_food	40	Biscarrosse	44.443538665771484	-1.2500752210617065
+vn:FR-40:0011339	seed20261228	temoin	periurbain	Sakura	food.restaurant	40	Mont-de-Marsan	43.90952823	-0.46774182
+vn:FR-40:0016329	seed20261228	temoin	periurbain	Cote Cuisine	shop.furniture	40	Dax	43.70599365234375	-1.0356981754302979
+vn:FR-40:0009538	seed20261228	temoin	periurbain	Marrackech le Grand Soleil	food.restaurant	40	Dax	43.699684540438845	-1.04283960188001
+vn:FR-40:0011428	seed20261228	temoin	rural	Le Bastignac	food.restaurant	40	Labastide-d'Armagnac	43.970139	-0.185946
+vn:FR-40:0002009	seed20261228	temoin	periurbain	Chez Bibet	food.restaurant	40	Parentis-en-Born	44.347899	-1.082027
+vn:FR-31:0039712	seed20261228	temoin	urbain	Bernico	food.restaurant	31	Toulouse	43.58798599243164	1.4463565349578857
+vn:FR-31:0022533	seed20261228	temoin	urbain	Momone	food.restaurant	31	Toulouse	43.61156895	1.43782798
+vn:FR-31:0007875	seed20261228	temoin	urbain	Van Loc	food.restaurant	31	Toulouse	43.6062832	1.4424425
+vn:FR-31:0019099	seed20261228	temoin	periurbain	Le Petit Caprice	food.supermarket	31	Grenade	43.75321862359008	1.3035277096427502
+vn:FR-31:0006867	seed20261228	temoin	urbain	Club House du TAC	food.restaurant	31	Toulouse	43.56436	1.41763
+vn:FR-31:0042036	seed20261228	temoin	periurbain	Tym	food.fast_food	31	Montastruc-la-Conseillère	43.718318939208984	1.5901790857315063
+vn:FR-31:0001351	seed20261228	temoin	periurbain	Ô Plaisir De Midi	food.restaurant	31	Colomiers	43.60082	1.30419
+vn:FR-31:0013103	seed20261228	temoin	rural	Motoculture Cancian	shop.diy	31	Saint-Félix-Lauragais	43.44305	1.94265
+vn:FR-31:0040628	seed20261228	temoin	urbain	Chez Raf	food.fast_food	31	Toulouse	43.603233337402344	1.4367371797561646
+vn:FR-31:0013372	seed20261228	temoin	urbain	Le 20	food.restaurant	31	Revel	43.458316790763675	2.0033600112202747
+vn:FR-31:0044802	seed20261228	temoin	periurbain	Station-service	mobility.fuel	31	Muret	43.4884523805	1.3402833353699999
+vn:FR-31:0009813	seed20261228	temoin	periurbain	SARL Isserte	shop.diy	31	Gratentour	43.71857089952057	1.4326616314377858
+vn:FR-31:0004037	seed20261228	temoin	periurbain	Intermarché	food.supermarket	31	Saint-Paul-sur-Save	43.69941605	1.21705691
+vn:FR-31:0000678	seed20261228	temoin	periurbain	Thai bougie	food.restaurant	31	Saint-Gaudens	43.11274	0.75582
+vn:FR-31:0008130	seed20261228	temoin	urbain	Au Chat Dingue	food.restaurant	31	Toulouse	43.601458554079166	1.4407871198860351
+vn:FR-31:0016113	seed20261228	temoin	periurbain	Intermarché	food.supermarket	31	Gratentour	43.71425603	1.41900714
+vn:FR-31:0010504	seed20261228	temoin	urbain	Les Burgers De Colette	food.fast_food	31	Toulouse	43.606876677152115	1.4471455290322652
+vn:FR-31:0037379	seed20261228	temoin	periurbain	Festif Burger	food.fast_food	31	Lévignac	43.66360092163086	1.1930521726608276
+vn:FR-04:0000380	seed20261228	temoin	urbain	Alpes Sud Energies	shop.diy	04	Barcelonnette	44.38901524882778	6.648740646001904
+vn:FR-04:0003144	seed20261228	temoin	urbain	V-tacos	food.restaurant	04	Manosque	43.8200418	5.7915146
+vn:FR-04:0005688	seed20261228	temoin	rural	Le Tetras	food.restaurant	04	Villars-Colmars	44.16812523	6.60709328
+vn:FR-04:0007215	seed20261228	temoin	periurbain	Food By Pb	food.fast_food	04	Riez	43.82491683959961	6.092674255371094
+vn:FR-04:0000616	seed20261228	temoin	periurbain	Suzume Restaurant	food.restaurant	04	Jausiers	44.418886	6.7275017
+vn:FR-04:0006795	seed20261228	temoin	periurbain	Le Relai de Rocheline	mobility.fuel	04	Allos	44.24552917480469	6.623202323913574
+vn:FR-04:0003936	seed20261228	temoin	periurbain	Les Jardins du Mont d'Or	shop.garden	04	Manosque	43.84497641896212	5.811955484871565
+vn:FR-04:0006416	seed20261228	temoin	urbain	Delices Moules Frites et Coquilles	food.fast_food	04	Forcalquier	43.958824157714844	5.78132963180542
+vn:FR-04:0005920	seed20261228	temoin	periurbain	Champoussin Richard	shop.diy	04	Entrevaux	43.949760984068426	6.809894575788973
+vn:FR-04:0009044	seed20261228	temoin	rural	La Paillote du Lac	food.fast_food	04	Oraison	43.90198516845703	5.9100189208984375
+vn:FR-04:0006638	seed20261228	temoin	urbain	Touring Hotel	food.restaurant	04	Barcelonnette	44.386959075927734	6.652552604675293
+vn:FR-04:0008389	seed20261228	temoin	periurbain	L'Olivier	food.restaurant	04	Castellane	43.84696960449219	6.512341022491455
+vn:FR-04:0008997	seed20261228	temoin	periurbain	Goa	food.restaurant	04	Sainte-Croix-du-Verdon	43.75839614868164	6.15120267868042
+vn:FR-04:0002231	seed20261228	temoin	rural	Le Coin Paysan	food.supermarket	04	La Javie	44.17430808	6.35079406
+vn:FR-04:0002651	seed20261228	temoin	urbain	Le Wenge	food.restaurant	04	Sisteron	44.19466316173384	5.9430045377496885
+vn:FR-04:0003626	seed20261228	temoin	urbain	Torrefaction Noailles	food.restaurant	04	Manosque	43.83021779129836	5.785280870458932
+vn:FR-04:0005750	seed20261228	temoin	periurbain	Station U	mobility.fuel	04	Saint-André-les-Alpes	43.96073021	6.50612678
+vn:FR-04:0002853	seed20261228	temoin	rural	Emilie Pizza	food.restaurant	04	Reillanne	43.86503439	5.63395435
+vn:FR-49:0013445	seed20261228	temoin	urbain	Cash Express	shop.furniture	49	Angers	47.487768133735415	-0.544532262465961
+vn:FR-49:0021542	seed20261228	temoin	urbain	La Pergola	food.restaurant	49	Cholet	47.05840301513672	-0.8794677257537842
+vn:FR-49:0010115	seed20261228	temoin	rural	Le Clos des Roches	food.restaurant	49	Gennes-Val-de-Loire	47.32817120239384	-0.3387471831323395
+vn:FR-49:0021379	seed20261228	temoin	urbain	Fast Night Food	food.fast_food	49	Cholet	47.07148742675781	-0.8633096814155579
+vn:FR-49:0003215	seed20261228	temoin	urbain	O'Ptits Oignons & Cave Lafayette	food.restaurant	49	Angers	47.46332	-0.5524
+vn:FR-49:0012433	seed20261228	temoin	rural	Jolly Granit S.A.R.L.	shop.diy	49	Coron	47.127173	-0.645898
+vn:FR-49:0022256	seed20261228	temoin	periurbain	Christophe'S Services	food.restaurant	49	Angers	47.449642181396484	-0.5299506783485413
+vn:FR-49:0005133	seed20261228	temoin	periurbain	Auberge De La Sarthe	food.restaurant	49	Les Hauts-d'Anjou	47.678599	-0.487695
+vn:FR-49:0014056	seed20261228	temoin	urbain	La Mouette	food.restaurant	49	Angers	47.47085469027972	-0.5510147191276208
+vn:FR-49:0021918	seed20261228	temoin	rural	B'Lou Pizza	food.restaurant	49	Beaupréau-en-Mauges	47.197967529296875	-0.8554742932319641
+vn:FR-49:0022695	seed20261228	temoin	rural	Station-service	mobility.fuel	49	Ingrandes-le-Fresne-sur-Loire	47.41024334305	-0.93675465665287
+vn:FR-49:0008266	seed20261228	temoin	periurbain	PUMA Outlet Angers	shop.sports	49	Beaucouzé	47.48370688	-0.62728434
+vn:FR-49:0005192	seed20261228	temoin	periurbain	Station U	mobility.fuel	49	Verrières-en-Anjou	47.51296385	-0.47472495
+vn:FR-49:0022382	seed20261228	temoin	rural	Nb Services	food.restaurant	49	Chalonnes-sur-Loire	47.34933853149414	-0.7473844885826111
+vn:FR-49:0005636	seed20261228	temoin	periurbain	Bip Bip Pizza	food.restaurant	49	Verrières-en-Anjou	47.52329	-0.44195
+vn:FR-49:0013427	seed20261228	temoin	urbain	L'entrecôte D'agapè	food.restaurant	49	Angers	47.4808096	-0.5440174
+vn:FR-49:0016424	seed20261228	temoin	rural	Agriloire	shop.diy	49	Montreuil-Bellay	47.120277404785156	-0.1346779465675354
+vn:FR-49:0014641	seed20261228	temoin	periurbain	Pot Potes	food.restaurant	49	Montreuil-Bellay	47.132231	-0.156041

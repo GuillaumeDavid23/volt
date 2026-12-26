@@ -11,7 +11,13 @@
 
 #include "base/logging.hpp"
 
+#include "geometry/mercator.hpp"
+
+#include <atomic>
+#include <chrono>
 #include <condition_variable>
+#include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <thread>
 
@@ -192,6 +198,20 @@ protected:
     std::condition_variable listCondVar;
     size_t inWork = 0;
     TProcessResultFunc processResultFunc;
+    // Pilot only: VOLT_COAST_RECT="minLon,minLat,maxLon,maxLat" limits the cells to an area.
+    bool hasLimit = false;
+    m2::RectD limit;
+    std::atomic<size_t> done{0};
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+
+    bool Keep(TCell const & cell) const
+    {
+      if (!hasLimit)
+        return true;
+      double minX, minY, maxX, maxY;
+      CellIdConverter<mercator::Bounds, TCell>::GetCellBounds(cell, minX, minY, maxX, maxY);
+      return limit.IsIntersect(m2::RectD(minX, minY, maxX, maxY));
+    }
   };
 
   Context & m_ctx;
@@ -205,9 +225,23 @@ public:
     /// @todo Replace with base::ComputationalThreadPool
 
     Context ctx;
+    if (char const * env = std::getenv("VOLT_COAST_RECT"))
+    {
+      double a, b, c, d;
+      if (std::sscanf(env, "%lf,%lf,%lf,%lf", &a, &b, &c, &d) == 4)
+      {
+        ctx.hasLimit = true;
+        ctx.limit = m2::RectD(mercator::FromLatLon(b, a), mercator::FromLatLon(d, c));
+        LOG(LINFO, ("Coast cells limited to", env));
+      }
+    }
 
     for (size_t i = 0; i < TCell::TotalCellsOnLevel(baseScale); ++i)
-      ctx.listTasks.push_back(TCell::FromBitsAndLevel(i, static_cast<int>(baseScale)));
+    {
+      auto const cell = TCell::FromBitsAndLevel(i, static_cast<int>(baseScale));
+      if (ctx.Keep(cell))
+        ctx.listTasks.push_back(cell);
+    }
 
     ctx.processResultFunc = funcResult;
 
@@ -267,12 +301,19 @@ public:
       lock.unlock();
 
       bool const done = ProcessCell(currentCell);
+      size_t const n = ++m_ctx.done;
+      if (n % 200 == 0)
+      {
+        auto const s = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_ctx.start);
+        LOG(LINFO, ("Coast cells processed:", n, "seconds:", s.count(), "level:", currentCell.Level()));
+      }
 
       lock.lock();
       // return to queue not ready cells
       if (!done)
         for (int8_t i = 0; i < TCell::MAX_CHILDREN; ++i)
-          m_ctx.listTasks.push_back(currentCell.Child(i));
+          if (m_ctx.Keep(currentCell.Child(i)))
+            m_ctx.listTasks.push_back(currentCell.Child(i));
       --m_ctx.inWork;
       m_ctx.listCondVar.notify_all();
     }

@@ -675,4 +675,151 @@ UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_AdjustRoute)
   TestGeometry(*m_starter, newRoute, expectedGeom);
   TEST_ALMOST_EQUAL_ABS(adjusted.m_distance.GetWeight(), weight, kWeightEps, ());
 }
+
+// A dual carriageway ends at a tip T where it merges into a two-way road F2, which leads to a loop F3.
+// Going from the northbound carriageway F0 to the southbound one F1 at T turns back onto another road:
+// it costs a U-turn, so the route turns at the loop unless the loop is much longer.
+//
+//            F3 (one-way loop)
+//             |
+//             F2 (two-way, |northLength| long)
+//             |
+//             T
+//            / \
+//   F1 (S)  /   \  F0 (N)
+unique_ptr<SingleVehicleWorldGraph> BuildCarriagewayTipGraph(double northLength)
+{
+  auto loader = make_unique<TestGeometryLoader>();
+  double const n = northLength;
+  loader->AddRoad(0 /* featureId */, true /* oneWay */, 50.0 /* speed */,
+                  RoadGeometry::Points({{0.0001, -0.002}, {0.0001, -0.001}, {0, 0}}));
+  loader->AddRoad(1, true /* oneWay */, 50.0, RoadGeometry::Points({{0, 0}, {-0.0001, -0.001}, {-0.0001, -0.002}}));
+  loader->AddRoad(2, false /* oneWay */, 50.0, RoadGeometry::Points({{0, 0}, {0, n}}));
+  loader->AddRoad(3, true /* oneWay */, 50.0,
+                  RoadGeometry::Points({{0, n}, {0.0003, n + 0.0003}, {0, n + 0.0006}, {-0.0003, n + 0.0003}, {0, n}}));
+  for (uint32_t featureId = 0; featureId < 4; ++featureId)
+    loader->SetHighwayType(featureId, HighwayType::HighwayPrimary);
+
+  vector<Joint> const joints = {MakeJoint({{0, 0}}), MakeJoint({{1, 2}}), MakeJoint({{0, 2}, {1, 0}, {2, 0}}),
+                                MakeJoint({{2, 1}, {3, 0}, {3, 4}})};
+  traffic::TrafficCache const trafficCache;
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(trafficCache), joints);
+}
+
+UNIT_TEST(TurnPenalty_CarriagewayTipIsUTurn)
+{
+  classificator::Load();
+  auto worldGraph = BuildCarriagewayTipGraph(0.001 /* northLength */);
+  auto const & graph = worldGraph->GetIndexGraphForTests(kTestNumMwmId);
+  traffic::TrafficCache const trafficCache;
+  double const uTurnPenalty = CreateEstimatorForCar(trafficCache)->GetUTurnPenalty(Purpose::Weight);
+
+  Segment const northbound(kTestNumMwmId, 0, 1, true /* forward */);
+  Segment const southbound(kTestNumMwmId, 1, 0, true /* forward */);
+  Segment const north(kTestNumMwmId, 2, 0, true /* forward */);
+  Segment const fromNorth(kTestNumMwmId, 2, 0, false /* forward */);
+  double const toSouth = GetEdgeWeight(graph, northbound, southbound, true /* isOutgoing */);
+  double const toNorth = GetEdgeWeight(graph, northbound, north, true /* isOutgoing */);
+  double const southFromNorth = GetEdgeWeight(graph, fromNorth, southbound, true /* isOutgoing */);
+  // The southbound segment has the same weight whatever the way to it: the difference is the penalty.
+  TEST_ALMOST_EQUAL_ABS(toSouth, southFromNorth + uTurnPenalty, kWeightEps, ());
+  TEST_LESS(toNorth, uTurnPenalty, ("Continuing on the two-way road is not a U-turn"));
+  // The backward wave gets the same weight.
+  TEST_ALMOST_EQUAL_ABS(GetEdgeWeight(graph, southbound, northbound, false /* isOutgoing */), toSouth, kWeightEps, ());
+}
+
+UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_CarriagewayTipRoute)
+{
+  m2::PointD const start(0.0001, -0.0015);
+  m2::PointD const finish(-0.0001, -0.0015);
+
+  // A loop 30 seconds away: the route turns there.
+  Init(BuildCarriagewayTipGraph(0.001 /* northLength */));
+  vector<m2::PointD> const viaLoop = {start,       {0.0001, -0.001},  {0, 0},     {0, 0.001}, {0.0003, 0.0013},
+                                      {0, 0.0016}, {-0.0003, 0.0013}, {0, 0.001}, {0, 0},     {-0.0001, -0.001},
+                                      finish};
+  TestRestrictions(viaLoop, Algorithm::Result::OK, MakeFakeEnding(0, 0, start, *m_graph),
+                   MakeFakeEnding(1, 1, finish, *m_graph), {}, *this);
+
+  // A loop several minutes away: the U-turn stays possible, it is a cost, not a ban.
+  Init(BuildCarriagewayTipGraph(0.02 /* northLength */));
+  vector<m2::PointD> const uTurn = {start, {0.0001, -0.001}, {0, 0}, {-0.0001, -0.001}, finish};
+  TestRestrictions(uTurn, Algorithm::Result::OK, MakeFakeEnding(0, 0, start, *m_graph),
+                   MakeFakeEnding(1, 1, finish, *m_graph), {}, *this);
+}
+// Two carriageways joined by a short gap F2 at y = 0 and by a loop F3 |northLength| further north.
+// |sideRoad| adds a two-way street F4 from the east into the gap, so traffic may enter the gap from there.
+//   F1 (S) |  F3  | F0 (N)
+//          |------|  F2   F4 ----
+unique_ptr<SingleVehicleWorldGraph> BuildMedianGapGraph(double northLength, bool sideRoad)
+{
+  auto loader = make_unique<TestGeometryLoader>();
+  double const n = northLength;
+  loader->AddRoad(0 /* featureId */, true /* oneWay */, 50.0 /* speed */,
+                  RoadGeometry::Points({{0.0001, -0.002}, {0.0001, -0.001}, {0.0001, 0}, {0.0001, 0.001}}));
+  loader->AddRoad(1, true /* oneWay */, 50.0,
+                  RoadGeometry::Points({{-0.0001, 0.001}, {-0.0001, 0}, {-0.0001, -0.001}, {-0.0001, -0.002}}));
+  loader->AddRoad(2, true /* oneWay */, 50.0, RoadGeometry::Points({{0.0001, 0}, {-0.0001, 0}}));
+  loader->AddRoad(3, true /* oneWay */, 50.0,
+                  RoadGeometry::Points({{0.0001, 0.001}, {0.0001, n}, {-0.0001, n}, {-0.0001, 0.001}}));
+  vector<Joint> joints = {MakeJoint({{0, 0}}),         MakeJoint({{1, 3}}),         MakeJoint({{0, 2}, {2, 0}}),
+                          MakeJoint({{1, 1}, {2, 1}}), MakeJoint({{0, 3}, {3, 0}}), MakeJoint({{1, 0}, {3, 3}})};
+  if (sideRoad)
+  {
+    loader->AddRoad(4, false /* oneWay */, 50.0, RoadGeometry::Points({{0.0001, 0}, {0.002, 0}}));
+    joints[2] = MakeJoint({{0, 2}, {2, 0}, {4, 0}});
+    joints.push_back(MakeJoint({{4, 1}}));
+  }
+  for (uint32_t featureId = 0; featureId < (sideRoad ? 5 : 4); ++featureId)
+    loader->SetHighwayType(featureId, HighwayType::HighwayPrimary);
+  traffic::TrafficCache const trafficCache;
+  return BuildWorldGraph(std::move(loader), CreateEstimatorForCar(trafficCache), joints);
+}
+
+UNIT_TEST(TurnPenalty_MedianGapIsUTurn)
+{
+  classificator::Load();
+  traffic::TrafficCache const trafficCache;
+  double const uTurnPenalty = CreateEstimatorForCar(trafficCache)->GetUTurnPenalty(Purpose::Weight);
+  Segment const gap(kTestNumMwmId, 2, 0, true /* forward */);
+  Segment const southbound(kTestNumMwmId, 1, 1, true /* forward */);
+
+  // Only the northbound carriageway leads into the gap: leaving it southbound is a U-turn.
+  auto worldGraph = BuildMedianGapGraph(0.002 /* northLength */, false /* sideRoad */);
+  double const uTurn =
+      GetEdgeWeight(worldGraph->GetIndexGraphForTests(kTestNumMwmId), gap, southbound, true /* isOutgoing */);
+  // A side street also leads into the gap: the same turn is an ordinary left turn.
+  worldGraph = BuildMedianGapGraph(0.002 /* northLength */, true /* sideRoad */);
+  double const leftTurn =
+      GetEdgeWeight(worldGraph->GetIndexGraphForTests(kTestNumMwmId), gap, southbound, true /* isOutgoing */);
+  // A third of a U-turn: a gap is built for turning back.
+  TEST_ALMOST_EQUAL_ABS(uTurn, leftTurn + uTurnPenalty / 3.0, kWeightEps, ());
+}
+
+UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_MedianGapRoute)
+{
+  m2::PointD const start(0.0001, -0.0015);
+  m2::PointD const finish(-0.0001, -0.0015);
+
+  // A loop a few seconds further: the route takes it rather than the gap.
+  Init(BuildMedianGapGraph(0.002 /* northLength */, false /* sideRoad */));
+  vector<m2::PointD> const viaLoop = {start,
+                                      {0.0001, -0.001},
+                                      {0.0001, 0},
+                                      {0.0001, 0.001},
+                                      {0.0001, 0.002},
+                                      {-0.0001, 0.002},
+                                      {-0.0001, 0.001},
+                                      {-0.0001, 0},
+                                      {-0.0001, -0.001},
+                                      finish};
+  TestRestrictions(viaLoop, Algorithm::Result::OK, MakeFakeEnding(0, 0, start, *m_graph),
+                   MakeFakeEnding(1, 2, finish, *m_graph), {}, *this);
+
+  // A loop a minute away: the gap stays usable.
+  Init(BuildMedianGapGraph(0.01 /* northLength */, false /* sideRoad */));
+  vector<m2::PointD> const viaGap = {start, {0.0001, -0.001}, {0.0001, 0}, {-0.0001, 0}, {-0.0001, -0.001}, finish};
+  TestRestrictions(viaGap, Algorithm::Result::OK, MakeFakeEnding(0, 0, start, *m_graph),
+                   MakeFakeEnding(1, 2, finish, *m_graph), {}, *this);
+}
 }  // namespace turn_penalty_tests

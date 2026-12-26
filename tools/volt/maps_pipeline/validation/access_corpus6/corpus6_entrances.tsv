@@ -1,0 +1,157 @@
+id	kind	cell	lat	lon	confidence
+vn:FR-29:0012414	non_identifie				moyenne
+vn:FR-14:0021383	non_identifie				basse
+vn:FR-95:0016619	pas_client				moyenne
+vn:FR-78:0013349	urbain	L12	48.9382494	2.1567827	basse
+vn:FR-60:0006640	non_identifie				basse
+vn:FR-50:0005322	client?	N12	48.8377375	-1.5613228	basse
+vn:FR-28:0004569	client	E10	48.0911020	1.3330853	moyenne
+vn:FR-50:0003928	client	J12	49.3349627	-1.6857530	moyenne
+vn:FR-50:0003928	client	N12	49.3349627	-1.6850361	moyenne
+vn:FR-95:0018775	non_identifie				basse
+vn:FR-77:0014034	client	O21	48.8034920	3.0885930	moyenne
+vn:FR-62:0011252	client	N14	50.7616842	2.2272930	moyenne
+vn:FR-14:0000899	pas_client				moyenne
+vn:FR-91:0025088	non_identifie				moyenne
+vn:FR-35:0024833	pin_faux				moyenne
+vn:FR-80:0012690	client	L5	49.6485749	2.5805891	moyenne
+vn:FR-78:0008486	non_identifie				basse
+vn:FR-27:0006583	non_identifie				moyenne
+vn:FR-91:0007564	client	N9	48.6229275	2.3462589	moyenne
+vn:FR-91:0007564	client?	O19	48.6217596	2.3464356	moyenne
+vn:FR-95:0002090	client	K3	49.0154925	2.2206219	moyenne
+vn:FR-95:0002090	client	O4	49.0153757	2.2213341	moyenne
+vn:FR-95:0002090	client	V11	49.0145583	2.2225805	moyenne
+vn:FR-02:0001479	urbain	M12	49.9178280	3.2777130	basse
+vn:FR-02:0001479	client?	N10	49.9180616	3.2778943	basse
+vn:FR-59:0010660	client?	M10	50.5814647	3.0865876	basse
+vn:FR-59:0010660	client?	A15	50.5808807	3.0843807	basse
+vn:FR-78:0020015	client	V20	48.9801733	1.6865143	basse
+vn:FR-78:0020015	client	X4	48.9820418	1.6868701	basse
+vn:FR-76:0004002	non_identifie				moyenne
+vn:FR-62:0003196	client	L20	50.5125994	2.4749532	moyenne
+vn:FR-62:0003196	client?	H12	50.5135336	2.4742186	moyenne
+vn:FR-91:0011451	non_identifie				basse
+vn:FR-59:0032722	urbain	L12	50.3101346	3.6284085	basse
+vn:FR-59:0009655	client	C10	50.5907179	3.0510689	moyenne
+vn:FR-59:0009655	client?	D19	50.5896669	3.0512529	moyenne
+vn:FR-77:0014982	urbain	L12	48.5603205	3.2984397	moyenne
+vn:FR-22:0005316	pin_faux				moyenne
+vn:FR-02:0001327	client	R12	49.8563356	3.2572824	moyenne
+vn:FR-02:0001327	client	F18	49.8556349	3.2551088	moyenne
+vn:FR-61:0004164	client	Q7	48.7233142	-0.0563869	moyenne
+vn:FR-61:0004164	client	R21	48.7216793	-0.0562099	moyenne
+vn:FR-76:0002078	client	H12	49.6376774	0.6900075	moyenne
+vn:FR-59:0062641	pas_client				basse
+vn:FR-27:0010695	pin_faux				moyenne
+vn:FR-61:0005694	client	M19	48.8486726	0.3737193	moyenne
+vn:FR-61:0005694	client?	N3	48.8505411	0.3738968	moyenne
+vn:FR-27:0010644	client	L7	49.2125288	1.2175442	moyenne
+vn:FR-50:0001365	client	K16	48.5844461	-1.3267879	moyenne
+vn:FR-27:0006163	client	V14	49.3843717	0.5803067	moyenne
+vn:FR-59:0027969	client	K14	50.3807518	3.2205300	moyenne
+vn:FR-53:0005776	client	E10	48.0957904	-0.6957685	basse
+irve:FRVIAP123024	client	L13	48.8298495	2.8231777	basse
+irve:FREVEPCM3MS99WN7OT3SZRO3LMGGR4F	client	O16	48.4996272	-2.7496136	basse
+irve:FRETIP91340A	client	L13	48.6051338	2.4310776	moyenne
+irve:FRETIP62201A	client	K13	50.5731116	1.6127047	moyenne
+irve:FREF1P6AD7398C791DB559BBBAC409	client	M12	48.2253043	-2.7619863	moyenne
+irve:FRROSE332	client	K8	49.3583374	0.8388889	basse
+irve:FRLDLPLFR0736EVCP	client	M13	48.4474995	-2.0706491	moyenne
+irve:FRZP1P50286	client	O15	48.5624480	-0.4445981	basse
+irve:FRROSE412	client	J12	50.1765733	3.2064560	moyenne
+irve:FRFR1PDAFNOYAL	client	I13	50.5566789	3.0623185	moyenne
+irve:FRLDLPLFR3418EVCP	client	L11	49.5138861	-1.4821813	moyenne
+irve:FRLDLPLFR3389EVCP	client	L11	48.9627651	2.0582023	basse
+irve:FRLDLPLFR3362EVCP	client	L13	50.9397525	1.8692083	moyenne
+irve:FRZP1P133892	client	F11	48.8553581	2.8070467	basse
+irve:FRSEVP1M2199	client	O14	49.2958108	-0.0633314	moyenne
+vn:FR-78:0029621	urbain	L12	49.0057363	2.1121487	moyenne
+vn:FR-02:0001567	urbain	L12	49.8533246	3.2829847	moyenne
+vn:FR-78:0009873	urbain	L12	48.8064400	2.1262886	moyenne
+vn:FR-80:0004348	urbain	M12	49.8839421	2.2825845	moyenne
+vn:FR-95:0006622	urbain	M12	48.9667744	2.3177024	moyenne
+vn:FR-91:0003357	client	N11	48.5685111	2.2320104	moyenne
+vn:FR-59:0055568	pin_faux				moyenne
+vn:FR-95:0010778	non_identifie				basse
+vn:FR-76:0021894	urbain	M13	49.5451016	0.9504942	moyenne
+vn:FR-35:0011487	client	L9	48.6042877	-1.9765656	basse
+vn:FR-95:0011479	urbain	L14	49.0378555	2.0750902	basse
+vn:FR-91:0010259	urbain	N12	48.6573247	2.4070987	basse
+vn:FR-76:0013564	client?	K11	49.4214311	1.0502555	basse
+vn:FR-14:0016373	urbain	L13	49.1779167	-0.3548601	moyenne
+vn:FR-80:0016203	urbain	K13	49.9445538	2.1427462	basse
+vn:FR-22:0020520	urbain	M13	48.5119252	-1.9761464	basse
+vn:FR-59:0044933	non_identifie				basse
+vn:FR-53:0005470	urbain	L12	48.3041735	-0.6186025	moyenne
+vn:FR-02:0011090	pin_faux				moyenne
+vn:FR-76:0030998	urbain	L12	49.4423322	1.1073960	moyenne
+vn:FR-78:0031804	non_identifie				moyenne
+vn:FR-35:0026695	urbain	M13	48.5274510	-1.8481537	basse
+vn:FR-62:0033285	urbain	N13	50.2592740	2.7591950	basse
+vn:FR-78:0014877	urbain	M12	48.9105471	1.8489330	moyenne
+vn:FR-22:0015079	pin_faux				moyenne
+vn:FR-62:0030586	urbain	K12	50.4193639	2.9118524	moyenne
+vn:FR-35:0022817	non_identifie				basse
+vn:FR-02:0004879	client	L14	49.3902802	3.3390030	moyenne
+vn:FR-22:0008405	urbain	L12	48.5031877	-2.7546097	moyenne
+vn:FR-77:0011290	non_identifie				moyenne
+vn:FR-27:0005500	urbain	L12	48.7385553	0.9253064	moyenne
+vn:FR-35:0030036	non_identifie				basse
+vn:FR-60:0001835	urbain	L12	49.2378790	2.1355304	moyenne
+vn:FR-78:0037088	urbain	L13	48.7990498	2.1274594	moyenne
+vn:FR-95:0009134	urbain	L13	49.0316702	2.4695719	moyenne
+vn:FR-35:0015915	client	L10	48.0297024	-1.7605295	moyenne
+vn:FR-35:0015915	client?	P10	48.0297024	-1.7598310	moyenne
+vn:FR-76:0016104	urbain	L12	49.4929968	0.1231917	moyenne
+vn:FR-22:0005340	client	K12	48.6190373	-2.4226853	moyenne
+vn:FR-22:0005340	client	M12	48.6190373	-2.4223320	moyenne
+vn:FR-02:0008439	urbain	L12	49.6478143	3.9031543	basse
+vn:FR-77:0019002	client?	K11	48.9526341	2.6054765	basse
+vn:FR-60:0002789	urbain	L12	49.2173743	2.4186556	moyenne
+vn:FR-53:0000865	client	R11	47.9966864	-0.5729849	moyenne
+vn:FR-95:0021188	urbain	L12	48.9559430	2.2553867	moyenne
+vn:FR-14:0005943	client	M14	49.1726366	-0.2792979	basse
+vn:FR-91:0010068	non_identifie				basse
+vn:FR-02:0013197	urbain	L12	50.0168942	3.7850347	moyenne
+vn:FR-91:0007173	client	M11	48.6609337	2.3379350	basse
+vn:FR-62:0017737	urbain	L12	50.4122276	2.6431725	basse
+vn:FR-77:0020402	client	L13	48.9921307	2.8544500	basse
+vn:FR-91:0012863	urbain	L13	48.7116217	2.3706432	basse
+vn:FR-95:0002194	client	L12	49.0060043	2.1745162	basse
+vn:FR-53:0004494	pin_faux				haute
+vn:FR-62:0006971	client?	M13	50.9454553	1.7738574	basse
+vn:FR-14:0022758	pin_faux				moyenne
+vn:FR-60:0013370	urbain	L12	49.4895451	3.0096925	moyenne
+vn:FR-62:0021539	urbain	L13	50.4094575	2.8142320	moyenne
+vn:FR-02:0004506	client	M13	49.3671915	3.3290571	moyenne
+vn:FR-02:0004506	client?	L16	49.3668412	3.3288778	moyenne
+vn:FR-22:0016976	client	L15	48.4389530	-2.0720201	moyenne
+vn:FR-76:0002546	pin_faux				moyenne
+vn:FR-77:0028540	client	K14	49.0365391	2.6834954	moyenne
+vn:FR-29:0025923	urbain	L13	47.8953557	-4.0097618	moyenne
+vn:FR-60:0000732	client	M12	49.4285659	2.0750786	basse
+vn:FR-28:0004758	client	O15	48.3643362	1.3299035	moyenne
+vn:FR-28:0004758	client	N11	48.3648033	1.3297277	moyenne
+vn:FR-02:0002967	urbain	M13	49.3750020	3.3082876	basse
+vn:FR-50:0008069	client	L11	49.0798929	-1.1584807	moyenne
+vn:FR-50:0008069	client?	N19	49.0789587	-1.1581241	moyenne
+vn:FR-77:0002246	client	M14	48.5432058	2.6330578	moyenne
+vn:FR-80:0002966	client	L11	50.0972184	1.8703857	moyenne
+vn:FR-28:0012270	non_identifie				basse
+vn:FR-27:0008674	client	K13	48.7799775	1.2044796	basse
+vn:FR-76:0027817	pin_faux				haute
+vn:FR-27:0007429	client	O16	49.2680443	1.7855943	moyenne
+vn:FR-27:0007429	client	Q6	49.2692121	1.7859522	moyenne
+vn:FR-35:0013125	client?	M12	48.0585243	-1.6079364	basse
+vn:FR-14:0007522	pin_faux				moyenne
+vn:FR-50:0007480	client	K12	49.2116733	-1.5316941	moyenne
+vn:FR-50:0007480	client	O12	49.2116733	-1.5309791	moyenne
+vn:FR-29:0019760	client	N13	48.1818515	-4.2296752	moyenne
+vn:FR-29:0019760	client	J14	48.1817348	-4.2303758	moyenne
+vn:FR-53:0003343	client	K13	47.8516945	-0.9473316	basse
+vn:FR-60:0001291	client	J11	49.6556206	1.9423760	haute
+vn:FR-60:0001291	client	K17	49.6549199	1.9425564	haute
+vn:FR-53:0000684	pas_client				moyenne
+vn:FR-35:0003746	client	L13	48.1130675	-1.6049713	basse
+vn:FR-35:0015410	client	K12	48.1206920	-1.1769869	moyenne

@@ -69,6 +69,9 @@ protected:
   VehicleType m_vehicleType = VehicleType::Count;
 
 private:
+  /// VoltNav: attaches the roads around each fork of a fast road to its turn.
+  void FillJunctionViews(IndexRoadGraph const & graph, RouteJunctions const & path,
+                         base::Cancellable const & cancellable, std::vector<RouteSegment> & routeSegments);
   void MakeTurnAnnotation(IndexRoadGraph::EdgeVector const & routeEdges, std::vector<RouteSegment> & routeSegments);
 
   ftypes::IsLinkChecker const & m_linkChecker;

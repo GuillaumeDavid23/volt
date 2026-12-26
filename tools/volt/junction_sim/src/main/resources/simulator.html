@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur des embranchements</title>
+<style>
+  :root { color-scheme: light dark; --line: color-mix(in srgb, CanvasText 18%, Canvas); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  aside { border-right: 1px solid var(--line); padding: 16px; overflow: auto; max-height: 100vh; }
+  main { padding: 16px; min-width: 0; }
+  h1 { font-size: 17px; margin: 0 0 12px; }
+  #list button { display: block; width: 100%; text-align: left; margin: 0 0 4px; border-color: transparent; background: none; }
+  #list button[aria-pressed=true] { background: #0b63e5; color: #fff; }
+  button, select { font: inherit; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: Canvas; color: CanvasText; cursor: pointer; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  #at { flex: 1; min-width: 160px; }
+  output { min-width: 5.5em; font-variant-numeric: tabular-nums; text-align: right; }
+  #view { display: block; max-width: 100%; max-height: calc(100vh - 170px); border-radius: 12px; }
+  #changes figure { margin: 0 0 20px; }
+  #changes div { position: relative; width: 412px; max-width: 100%; }
+  #changes img { display: block; width: 100%; }
+  #changes img + img { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; } aside { border: 0; max-height: none; } }
+</style>
+<aside>
+  <h1>Embranchements</h1>
+  <div id="list"></div>
+</aside>
+<main>
+  <div class="row">
+    <button id="play">Avancer</button>
+    <select id="speed" aria-label="Vitesse">
+      <option value="0.25">Ralenti ¼</option><option value="1" selected>Vitesse réelle</option>
+      <option value="4">4 fois plus vite</option><option value="10">10 fois plus vite</option>
+    </select>
+    <input id="at" type="range" min="-90" max="330" step="0.5" aria-label="Distance à l'embranchement">
+    <output id="meters"></output>
+  </div>
+  <div class="row">
+    <select id="size" aria-label="Écran">
+      <option value="412x700">Téléphone</option><option value="780x360">Téléphone couché</option>
+      <option value="500x312" data-still="true">Android Auto (image fixe)</option>
+    </select>
+    <select id="theme" aria-label="Thème"><option value="day">Jour</option><option value="night">Nuit</option></select>
+    <select id="quality" aria-label="Qualité">
+      <option value="HIGH">Qualité haute</option><option value="MEDIUM">Moyenne</option><option value="LOW">Basse</option>
+    </select>
+    <button id="keep">Garder comme référence</button>
+    <button id="compare">Comparer à la référence</button>
+    <span id="status" role="status"></span>
+  </div>
+  <img id="view" alt="Vue de l'embranchement">
+  <div id="changes"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const SPEED = 30.5, START = 300, END = -80;  // 110 km/h
+let id, at = START, playing = false, last = 0, clock = 0, busy = false, again = false;
+
+async function draw() {
+  if (busy) { again = true; return; }
+  busy = true;
+  $('at').value = at;
+  $('meters').textContent = `${Math.round(at)} m`;
+  const still = $('size').selectedOptions[0].dataset.still === 'true';
+  $('at').disabled = $('play').disabled = still;
+  const opening = Math.min(1, Math.max(0.02, (START - at) / SPEED / 0.8));
+  const q = new URLSearchParams({ id, at, opening: playing ? opening : 1, phase: clock * 0.9 % 1, still,
+    size: $('size').value, theme: $('theme').value, quality: $('quality').value });
+  $('view').src = `/frame?${q}`;
+  await $('view').decode().catch(() => {});
+  busy = false;
+  if (again) { again = false; draw(); }
+}
+function step(now) {
+  if (!playing) return;
+  const s = Math.min(0.2, (now - last) / 1000) * $('speed').value;
+  last = now; clock += s; at -= SPEED * s;
+  if (at < END) at = START;
+  draw();
+  requestAnimationFrame(step);
+}
+function play(on) {
+  playing = on;
+  $('play').textContent = on ? 'Figer' : 'Avancer';
+  if (on) { last = performance.now(); requestAnimationFrame(step); } else draw();
+}
+function choose(next) {
+  id = next; at = START;
+  for (const b of $('list').children) b.setAttribute('aria-pressed', b.dataset.id === id);
+  $('changes').replaceChildren(); draw();
+}
+$('play').onclick = () => play(!playing);
+$('at').oninput = () => { at = +$('at').value; play(false); };
+for (const x of ['size', 'theme', 'quality']) $(x).onchange = () => { if ($('size').value === '500x312') play(false); draw(); };
+$('keep').onclick = async () => {
+  $('status').textContent = 'Captures en cours…';
+  const r = await (await fetch('/keep')).json();
+  $('status').textContent = `${r.kept} captures gardées dans ${r.folder}`;
+};
+$('compare').onclick = async () => {
+  play(false); $('changes').replaceChildren();
+  $('status').textContent = 'Comparaison en cours…';
+  const r = await (await fetch('/compare')).json();
+  $('status').textContent = r.missing === r.total ? 'Aucune référence gardée'
+    : `${r.changed.length} captures sur ${r.total} ont changé` + (r.missing ? `, ${r.missing} sans référence` : '');
+  for (const c of r.changed) {
+    const f = document.createElement('figure'), d = document.createElement('div');
+    for (const which of ['before', 'after']) {
+      const i = new Image(); i.loading = 'lazy'; i.alt = which === 'before' ? 'Avant' : 'Après';
+      i.src = `/capture?${new URLSearchParams({ name: c.name, which })}`; d.append(i);
+    }
+    const s = document.createElement('input'); s.type = 'range'; s.value = 50; s.setAttribute('aria-label', 'Avant et après');
+    s.oninput = () => d.lastChild.style.clipPath = `inset(0 0 0 ${s.value}%)`;
+    const t = document.createElement('figcaption'); t.textContent = `${c.name} : ${c.pixels} pixels changés (avant à gauche, après à droite)`;
+    f.append(t, d, s); $('changes').append(f);
+  }
+};
+document.onkeydown = e => {
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(!playing); }
+};
+fetch('/scenarios').then(r => r.json()).then(all => {
+  for (const s of all) {
+    const b = document.createElement('button'); b.textContent = s.title; b.dataset.id = s.id;
+    b.onclick = () => choose(s.id); $('list').append(b);
+  }
+  choose(all[0].id);
+});
+</script>
+</html>

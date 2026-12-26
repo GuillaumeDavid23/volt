@@ -2,6 +2,7 @@
 
 #include "routing/lanes/lane_info.hpp"
 #include "routing/segment.hpp"
+#include "routing/volt_junction_view.hpp"
 
 #include "routing_common/num_mwm_id.hpp"
 
@@ -165,6 +166,8 @@ struct TurnItem
    * if there is no pedestrian specific direction
    */
   PedestrianDirection m_pedestrianTurn = PedestrianDirection::None;
+  /// VoltNav: the roads around a fork of a fast road. Null for any other maneuver.
+  volt::JunctionViewPtr m_junctionView;
 };
 
 std::string DebugPrint(TurnItem const & turnItem);
@@ -189,6 +192,7 @@ bool IsTurnMadeFromLeft(CarDirection t);
 bool IsTurnMadeFromRight(CarDirection t);
 bool IsStayOnRoad(CarDirection t);
 bool IsGoStraightOrSlightTurn(CarDirection t);
+bool IsHighwayExit(CarDirection t);
 /*!
  * \returns pi minus angle from vector [junctionPoint, ingoingPoint]
  * to vector [junctionPoint, outgoingPoint]. A counterclockwise rotation.

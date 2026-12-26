@@ -38,6 +38,7 @@ import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.widget.menu.NavMenu;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import fr.hexoria.volt.app.VoltGuidanceSignal;
+import fr.hexoria.volt.app.VoltJunctionOverlay;
 import fr.hexoria.volt.ev.nav.GuidanceSignal;
 
 public class NavigationController implements TrafficManager.TrafficCallback, NavMenu.NavMenuListener
@@ -71,6 +72,9 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   private final View mNextTurnContainer;
 
   private final NavMenu mNavMenu;
+  // Volt: the road ahead at the forks of fast roads.
+  @NonNull
+  private final VoltJunctionOverlay mJunctionView;
   private boolean mRestoreExpanded;
   View.OnClickListener mOnSettingsClickListener;
   View.OnClickListener mOnVoiceSettingsClickListener;
@@ -103,11 +107,14 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mNextStreet = mStreetFrame.findViewById(R.id.street);
 
     mLanesView = mTopFrame.findViewById(R.id.lanes);
+    mJunctionView = mFrame.findViewById(R.id.volt_junction_view);
 
     mSpeedView = mTopFrame.findViewById(R.id.nav_speed_limit);
     mSpeedController = new CombinedSpeedViewController(mSpeedView);
     updateCurrentSpeed();
     VoltGuidanceSignal.observe(activity, this::onPositionLostOrBack);
+
+    mJunctionView.setNeighbors(mStreetFrame, mFrame.findViewById(R.id.nav_bottom_sheet));
 
     // Blank rectangle below the navbar that hides menu content behind it.
     final View navigationBarBackground = mFrame.findViewById(R.id.nav_bottom_sheet_nav_bar);
@@ -184,7 +191,9 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
           info.nextNextStreet, info.nextNextStreetRoadShields, mNextNextStreet.getTextSize()));
     }
 
-    mLanesView.setLanes(info.lanes);
+    final Location location = MwmApplication.from(mFrame.getContext()).getLocationHelper().getSavedLocation();
+    mJunctionView.update(info, location == null ? 0f : location.getSpeed());
+    mLanesView.setLanes(mJunctionView.showsLanes() ? null : info.lanes);
 
     updateSpeedLimit(info);
   }
@@ -194,6 +203,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mNextTurnDistance.setText(Utils.formatDistance(mFrame.getContext(), info.distToTurn));
     mNextTurnImage.setImageResource(info.pedestrianDirection.getTurnRes());
     mManeuverText = null;
+    mJunctionView.update(null, 0f);
     UiUtils.hide(mNextNextTurnFrame);
   }
 
@@ -236,6 +246,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     UiUtils.setTextAndShow(mNextStreet, hint);
     UiUtils.hide(mManeuverTextView, mNextNextTurnFrame);
     mLanesView.setLanes(null);
+    mJunctionView.update(null, 0f);
     mSpeedController.setSpeedLimit(null);
     mSpeedController.setAlertForced(false);
     if (signal == GuidanceSignal.POSITION_LOST)

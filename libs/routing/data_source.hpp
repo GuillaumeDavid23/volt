@@ -97,6 +97,12 @@ public:
     return m_dataSource.GetMwmIdByCountryFile(m_numMwmIDs->GetFile(numMwmId));
   }
 
+  NumMwmId GetNumMwmId(MwmSet::MwmId const & mwmId) const
+  {
+    ASSERT(m_numMwmIDs, ());
+    return m_numMwmIDs->GetId(mwmId.GetInfo()->GetLocalFile().GetCountryFile());
+  }
+
   template <class FnT>
   void ForEachStreet(FnT && fn, m2::RectD const & rect)
   {

@@ -106,7 +106,21 @@ void IndexRoadGraph::GetRouteEdges(EdgeVector & edges) const
 void IndexRoadGraph::GetEdges(geometry::PointWithAltitude const & junction, bool isOutgoing, EdgeListT & edges) const
 {
   edges.clear();
+  for (Segment const & segment : GetSegments(junction, isOutgoing))
+    AddEdges(segment, isOutgoing, edges);
+}
 
+void IndexRoadGraph::GetNextEdges(Edge const & edge, bool isOutgoing, EdgeListT & edges) const
+{
+  ASSERT(!edge.IsFake(), (edge));
+  edges.clear();
+  FeatureID const & id = edge.GetFeatureId();
+  AddEdges(Segment(m_dataSource.GetNumMwmId(id.m_mwmId), id.m_index, edge.GetSegId(), edge.IsForward()), isOutgoing,
+           edges);
+}
+
+void IndexRoadGraph::AddEdges(Segment const & from, bool isOutgoing, EdgeListT & edges) const
+{
   // Features crossing mwm borders are duplicated in both mwms, so the same physical edge
   // can be returned twice: as an edge of the current mwm and as its twin from the neighbouring one.
   // Such duplicates should be filtered out, otherwise turns generation sees a phantom parallel road
@@ -122,27 +136,24 @@ void IndexRoadGraph::GetEdges(geometry::PointWithAltitude const & junction, bool
     return false;
   };
 
-  for (Segment const & segment : GetSegments(junction, isOutgoing))
+  IndexGraphStarter::EdgeListT segmentEdges;
+  m_starter.GetEdgesList(from, isOutgoing, segmentEdges);
+
+  for (SegmentEdge const & segmentEdge : segmentEdges)
   {
-    IndexGraphStarter::EdgeListT tmpEdges;
-    m_starter.GetEdgesList(segment, isOutgoing, tmpEdges);
+    Segment const & segment = segmentEdge.GetTarget();
+    if (IndexGraphStarter::IsFakeSegment(segment))
+      continue;
 
-    for (SegmentEdge const & segmentEdge : tmpEdges)
-    {
-      Segment const & segment = segmentEdge.GetTarget();
-      if (IndexGraphStarter::IsFakeSegment(segment))
-        continue;
+    Edge edge =
+        Edge::MakeReal({m_dataSource.GetMwmId(segment.GetMwmId()), segment.GetFeatureId()}, segment.IsForward(),
+                       segment.GetSegmentIdx(), m_starter.GetJunction(segment, false /* front */).ToPointWithAltitude(),
+                       m_starter.GetJunction(segment, true /* front */).ToPointWithAltitude());
 
-      Edge edge = Edge::MakeReal({m_dataSource.GetMwmId(segment.GetMwmId()), segment.GetFeatureId()},
-                                 segment.IsForward(), segment.GetSegmentIdx(),
-                                 m_starter.GetJunction(segment, false /* front */).ToPointWithAltitude(),
-                                 m_starter.GetJunction(segment, true /* front */).ToPointWithAltitude());
-
-      // Edges of the current mwm are returned first (twins are appended after them),
-      // so the same-mwm copy of a duplicated edge is kept.
-      if (!isTwinDuplicate(edge))
-        edges.push_back(std::move(edge));
-    }
+    // Edges of the current mwm are returned first (twins are appended after them),
+    // so the same-mwm copy of a duplicated edge is kept.
+    if (!isTwinDuplicate(edge))
+      edges.push_back(std::move(edge));
   }
 }
 

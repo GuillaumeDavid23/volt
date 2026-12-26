@@ -91,6 +91,60 @@ jobjectArray CreateLanesInfo(JNIEnv * env, routing::turns::lanes::LanesInfo cons
   return jLanes;
 }
 
+// VoltNav: the roads around the next fork, for the junction view (docs/volt/JUNCTION_VIEW.md).
+jobject CreateJunctionRoad(JNIEnv * env, jclass klass, routing::volt::JunctionRoad const & road)
+{
+  using namespace jni;
+
+  // Java signature : Road(float[] points, boolean joins, boolean isLink, int lanes, String exit, String ref,
+  //                       String destinationRef, String destination)
+  static jmethodID const ctor =
+      GetConstructorID(env, klass, "([FZZILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
+
+  std::vector<jfloat> xy;
+  xy.reserve(road.m_points.size() * 2);
+  for (auto const & p : road.m_points)
+  {
+    xy.push_back(p.x);
+    xy.push_back(p.y);
+  }
+  auto const size = static_cast<jsize>(xy.size());
+  TScopedLocalFloatArrayRef const points(env, env->NewFloatArray(size));
+  env->SetFloatArrayRegion(points.get(), 0, size, xy.data());
+
+  TScopedLocalRef const exit(env, ToJavaString(env, road.m_exit));
+  TScopedLocalRef const ref(env, ToJavaString(env, road.m_ref));
+  TScopedLocalRef const destinationRef(env, ToJavaString(env, road.m_destinationRef));
+  TScopedLocalRef const destination(env, ToJavaString(env, road.m_destination));
+  return env->NewObject(klass, ctor, points.get(), static_cast<jboolean>(road.m_joins),
+                        static_cast<jboolean>(road.m_isLink), static_cast<jint>(road.m_lanes), exit.get(), ref.get(),
+                        destinationRef.get(), destination.get());
+}
+
+jobject CreateJunctionView(JNIEnv * env, routing::FollowingInfo const & info)
+{
+  using namespace jni;
+
+  if (!info.m_junctionView)
+    return nullptr;
+  auto const & view = *info.m_junctionView;
+
+  static jclass const roadClass = GetGlobalClassRef(env, "app/organicmaps/sdk/routing/JunctionView$Road");
+  static jclass const viewClass = GetGlobalClassRef(env, "app/organicmaps/sdk/routing/JunctionView");
+  // Java signature : JunctionView(boolean onRight, double distanceMeters, int forkIndex, Road route, Road[] others)
+  static jmethodID const ctor = GetConstructorID(env, viewClass,
+                                                 "(ZDILapp/organicmaps/sdk/routing/JunctionView$Road;"
+                                                 "[Lapp/organicmaps/sdk/routing/JunctionView$Road;)V");
+
+  TScopedLocalRef const route(env, CreateJunctionRoad(env, roadClass, view.m_route));
+  TScopedLocalObjectArrayRef const others(
+      env, ToJavaArray(env, roadClass, view.m_others, [](JNIEnv * env, routing::volt::JunctionRoad const & road)
+  { return CreateJunctionRoad(env, roadClass, road); }));
+  return env->NewObject(viewClass, ctor, static_cast<jboolean>(view.m_side == routing::volt::ForkSide::Right),
+                        static_cast<jdouble>(info.m_distToForkMeters), static_cast<jint>(view.m_forkIndex), route.get(),
+                        others.get());
+}
+
 char const * ToJavaRoadShieldTypeName(ftypes::RoadShieldType roadShieldType)
 {
   switch (roadShieldType)
@@ -255,6 +309,7 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
     "D"                                                        // speedLimitMps
     "Z"                                                        // speedLimitExceeded
     "Z"                                                        // shouldPlayWarningSignal
+    "Lapp/organicmaps/sdk/routing/JunctionView;"               // junctionView
     ")V"
   );
   // clang-format on
@@ -278,7 +333,8 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
     info.m_speedLimitMps,
     // Volt: the camera speed alert reveals where a camera is, so it follows the camera mode (forced to Never).
     static_cast<jboolean>(rm.IsSpeedCamLimitExceeded() && rm.GetSpeedCamManager().Enable()),
-    static_cast<jboolean>(rm.GetSpeedCamManager().ShouldPlayBeepSignal())
+    static_cast<jboolean>(rm.GetSpeedCamManager().ShouldPlayBeepSignal()),
+    CreateJunctionView(env, info)
   );
   // clang-format on
   ASSERT(result, (DescribeException()));

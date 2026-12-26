@@ -53,6 +53,9 @@ public:
   int m_time;
   /// Contains lane information on the edge before the turn.
   turns::lanes::LanesInfo m_lanes;
+  /// VoltNav: the roads around the next fork of a fast road, once close enough, and the distance to it.
+  volt::JunctionViewPtr m_junctionView;
+  double m_distToForkMeters = 0.0;
   // m_turnNotifications contains information about the next turn notifications.
   // If there is nothing to pronounce m_turnNotifications is empty.
   // If there is something to pronounce the size of m_turnNotifications may be one or even more

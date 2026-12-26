@@ -19,6 +19,9 @@ namespace
 int constexpr kOnRouteMissedCount = 10;
 
 double constexpr kShowLanesMinDistInMeters = 500.0;
+// VoltNav: 360 m at 130 km/h. The lanes of the view are the ones of the fork: farther, they may not exist yet.
+double constexpr kShowJunctionViewMinDistInMeters = 300.0;
+double constexpr kShowJunctionViewSec = 10.0;
 
 // @TODO The distance may depend on the current speed.
 double constexpr kShowPedestrianTurnInMeters = 20.0;
@@ -631,6 +634,13 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
   info.m_lanes.clear();
   if (distanceToTurnMeters < kShowLanesMinDistInMeters || m_route->GetCurrentTimeToNearestTurnSec() < 60.0)
     info.m_lanes = turn.m_lanes;
+
+  // VoltNav: junction view of the next fork.
+  info.m_junctionView.reset();
+  if (distanceToTurnMeters < kShowJunctionViewMinDistInMeters ||
+      m_route->GetCurrentTimeToNearestTurnSec() < kShowJunctionViewSec)
+    info.m_junctionView = turn.m_junctionView;
+  info.m_distToForkMeters = distanceToTurnMeters;
 
   // Pedestrian info.
   info.m_pedestrianTurn =

@@ -83,7 +83,7 @@ class PhonePacksTest {
 
         override fun read(name: String) = values[name]
 
-        override fun write(name: String, value: String) {
+        override fun keep(name: String, value: String) {
             values[name] = value
         }
     }

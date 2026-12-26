@@ -253,7 +253,7 @@ final class VoltPackHost: NSObject, PhonePackHost {
 
   func read(name: String) -> String? { defaults.string(forKey: Constants.prefix + name) }
 
-  func write(name: String, value: String) { defaults.set(value, forKey: Constants.prefix + name) }
+  func keep(name: String, value: String) { defaults.set(value, forKey: Constants.prefix + name) }
 
   // MARK: - Keys
 

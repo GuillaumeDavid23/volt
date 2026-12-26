@@ -54,7 +54,7 @@ interface PhonePackHost {
     /** Kept by the app from one start to the next. Main thread. */
     fun read(name: String): String?
 
-    fun write(name: String, value: String)
+    fun keep(name: String, value: String)
 }
 
 /** A pack on the phone. */
@@ -212,17 +212,17 @@ class PhonePacks(
     var isOn: Boolean
         get() = host.read(ON) != OFF
         set(value) {
-            host.write(ON, if (value) "" else OFF)
+            host.keep(ON, if (value) "" else OFF)
             host.background { reload(value) }
         }
 
     var isWifiOnly: Boolean
         get() = host.read(WIFI_ONLY) != OFF
-        set(value) = host.write(WIFI_ONLY, if (value) "" else OFF)
+        set(value) = host.keep(WIFI_ONLY, if (value) "" else OFF)
 
     private var removed: Set<String>
         get() = host.read(REMOVED).orEmpty().split('\n').filter { it.isNotEmpty() }.toSet()
-        set(value) = host.write(REMOVED, value.joinToString("\n"))
+        set(value) = host.keep(REMOVED, value.joinToString("\n"))
 
     // ---- the folder ----
 

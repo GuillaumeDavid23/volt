@@ -10,7 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSURL *)directory;
 
 /// Reads the packs of the folder again, or its national index alone. Off the main thread. Logs what is read.
-+ (void)reloadAll:(BOOL)all;
++ (void)reloadAll:(BOOL)all NS_SWIFT_NAME(reload(all:));
 
 /// What the core reads in this pack, as nativeInspect on Android: region, count, date, attribution, path and kind,
 /// separated by U+001F. Nil when it cannot.

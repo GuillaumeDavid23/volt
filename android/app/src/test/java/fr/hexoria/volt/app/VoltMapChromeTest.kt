@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.app.Application
+import android.graphics.Rect
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -53,6 +54,10 @@ class VoltMapChromeTest {
         val scaleBottom = map.bottom - margin - VoltMapArea.rulerOffset(a, 0)
         assertTrue("$scaleBottom $pill", scaleBottom <= pill.top)
         assertEquals("one line", 1, credit.lineCount)
+        val text = credit.layout.getLineWidth(0) + credit.totalPaddingLeft + credit.totalPaddingRight
+        assertEquals("no wider than its text", text, credit.width.toFloat(), 2f)
+        val buttons = VoltMapArea.box(a.findViewById(R.id.map_buttons_inner_right))
+        assertTrue("$pill $buttons", pill.right <= buttons.left)
     }
 
     @Test
@@ -94,6 +99,56 @@ class VoltMapChromeTest {
         credit.keepAbove(cutting)
         credit.keepAbove(null)
         assertEquals(place, VoltMapArea.box(credit))
+    }
+
+    private fun panel(a: AppCompatActivity, box: Rect) = View(a).apply {
+        id = R.id.routing_sheet_frame
+        (a.window.decorView as ViewGroup).addView(this)
+        layout(box.left, box.top, box.right, box.bottom)
+    }
+
+    @Test
+    fun theAttributionFollowsThePlanningPanel() {
+        val a = map()
+        val credit = a.findViewById<VoltMapAttributionView>(R.id.volt_map_attribution)
+        val root = credit.rootView
+        val place = VoltMapArea.box(credit)
+        val scale = VoltMapArea.rulerOffset(a, 0)
+        val panel = panel(a, Rect(0, root.height / 2, root.width, root.height))
+        credit.settle()
+        assertEquals(root.height / 2, VoltMapArea.box(credit).bottom)
+        assertEquals("the scale stays", scale, VoltMapArea.rulerOffset(a, 0))
+        // A higher panel leaves room beside the layers button only.
+        val layers = VoltMapArea.box(a.findViewById(R.id.layers_button))
+        panel.top = layers.bottom
+        credit.settle()
+        val moved = VoltMapArea.box(credit)
+        assertEquals(layers.bottom, moved.bottom)
+        assertFalse("$moved $layers", Rect.intersects(moved, layers))
+        assertTrue("$moved", moved.right <= VoltMapArea.box(a.findViewById(R.id.map_buttons_inner_right)).left)
+        panel.isVisible = false
+        credit.settle()
+        assertEquals(place, VoltMapArea.box(credit))
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rFR-w915dp-h412dp-land-xhdpi")
+    fun theAttributionStandsBesideASidePanel() {
+        val a = map()
+        val credit = a.findViewById<VoltMapAttributionView>(R.id.volt_map_attribution)
+        val place = VoltMapArea.box(credit)
+        val panel = panel(a, Rect(0, 0, credit.rootView.width * 2 / 5, credit.rootView.height))
+        credit.settle()
+        assertEquals(Rect(place).apply { offset(panel.right - place.left, 0) }, VoltMapArea.box(credit))
+    }
+
+    @Test
+    fun theCarStaysAboveTheAttribution() {
+        val a = map()
+        val map = VoltMapArea.box(a.findViewById(R.id.map))
+        val pill = VoltMapArea.pill(a.findViewById(R.id.volt_map_attribution))
+        assertEquals(map.bottom - pill.top, VoltMapArea.carOffset(a, 10))
+        assertEquals(map.height(), VoltMapArea.carOffset(a, map.height()))
     }
 
     @Test

@@ -136,6 +136,15 @@ Défauts vus pendant la revue des écrans sur émulateur, corrigés et contrôl�
 - **Arrivée** : le drapeau cachait le nom de la ville. Le nom de la destination est écrit sous le drapeau aussi pendant le
   guidage, et ses couleurs suivent le passage du jour à la nuit.
 
+Rejeu sur émulateur (26/12, 37b02fac) : le nom de l'arrivée est bon, trois défauts restaient. Corrigés ensuite, tests et
+captures sur PC seulement, à rejouer :
+
+- **La voiture était sous l'attribution en guidage** : elle se place maintenant au-dessus (`VoltMapArea.carOffset`).
+- **Le panneau du trajet cachait ou coupait l'attribution** : elle se place au-dessus de lui, ou à côté en paysage, comme
+  pour la recherche et la fiche d'un lieu. Son fond s'arrête à son texte.
+- **Un nom revenait sous le zoom au passage en nuit** : l'app effaçait la place des boutons pendant que l'écran se recrée.
+  Elle la garde. Cause probable : sur PC, le moteur dessine bien le nom pendant ce temps, puis le retire.
+
 ## Reste à faire
 
 - Passage en nuit pendant le guidage : 0,16 s d'image noire vue sur émulateur (0,6 s à l'origine), avant la carte de jour

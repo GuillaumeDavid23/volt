@@ -106,7 +106,7 @@ Result MakeResult(ScoredPlace const & sp)
 
 double ScoreNativeResult(Result const & result, std::vector<std::string> const & queryTokens,
                          std::optional<m2::PointD> const & pivot, std::optional<TownReading> const & town,
-                         std::vector<uint32_t> const & categoryTypes)
+                         std::vector<uint32_t> const & categoryTypes, double typeOnlyFactor)
 {
   // The type counts as a name, as a pack place's category does: "boulangerie" finds the bakery "Au Bon Pain" as well
   // as the pack's "Boulangerie La Pépite", and distance then orders them. The address names the town.
@@ -138,7 +138,7 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
   // Found by the engine with no word in common: matched by its type ("banque" → Crédit Agricole). As good a match as
   // a pack place whose category is the word; distance orders them.
   if (score == 0)
-    score = 1.0;
+    score = typeOnlyFactor;
   std::vector<std::vector<std::string>> townParts;
   for (auto const & part : strings::Tokenize(result.GetAddress(), ","))
     townParts.push_back(Tokens(std::string(part)));
@@ -335,6 +335,51 @@ void AddTypedCommunes(std::string const & query, std::optional<m2::PointD> const
   }
 }
 
+void KeepFarCommunesAfterNearNames(std::string const & query, std::optional<m2::PointD> const & pivot,
+                                   Results & results)
+{
+  // After the packs merged: "saint gilles" in a town with its bar « Le Saint Gilles » 1 km away is that bar before
+  // the town of the Gard 700 km away, as AddTypedCommunes does for the map's rows.
+  auto const & index = NationalIndex::Instance();
+  auto const queryTokens = Tokens(query);
+  if (!pivot || queryTokens.empty() || index.IsEmpty())
+    return;
+  auto const user = mercator::ToLatLon(*pivot);
+  auto const distanceM = [&](Result const & r)
+  { return ms::DistanceOnEarth(user, mercator::ToLatLon(r.GetFeatureCenter())); };
+  auto const farSmall = [&](Result const & r)
+  {
+    if (r.GetResultType() != Result::Type::VoltPlace || !r.HasPoint() ||
+        distanceM(r) <= NationalIndex::kNearTownKm * 1000)
+      return false;
+    auto const nameTokens = Tokens(r.GetString());
+    auto const center = mercator::ToLatLon(r.GetFeatureCenter());
+    for (auto const & a : index.CommunesStartingWith(strings::JoinStrings(nameTokens, " "), 10))
+      if (Tokens(a.m_name) == nameTokens && ms::DistanceOnEarth(a.m_center, center) < 1000)
+        return a.m_population < kFarTownFirstPopulation;
+    return false;
+  };
+  auto const nearNamed = [&](Result const & r)
+  {
+    if (!r.HasPoint() || r.IsSuggest() || distanceM(r) > NationalIndex::kNearTownKm * 1000)
+      return false;
+    auto const t = Tokens(r.GetString());
+    return std::all_of(queryTokens.begin(), queryTokens.end(),
+                       [&](std::string const & w) { return std::find(t.begin(), t.end(), w) != t.end(); });
+  };
+  size_t constexpr kRows = 5;
+  std::vector<size_t> order(results.GetCount());
+  std::iota(order.begin(), order.end(), 0);
+  for (size_t p = std::min(kRows, order.size()); p-- > 0;)
+  {
+    if (!farSmall(results[order[p]]))
+      continue;
+    for (size_t q = p; q + 1 < std::min(kRows + 1, order.size()) && nearNamed(results[order[q + 1]]); ++q)
+      std::swap(order[q], order[q + 1]);
+  }
+  results.Reorder(order);
+}
+
 void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,
                  std::optional<m2::PointD> const & pivot, Results & results, bool category,
                  std::vector<uint32_t> const & categoryTypes)
@@ -364,13 +409,26 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
   bool const categoryAsked =
       std::any_of(places.begin(), places.end(), [](ScoredPlace const & p) { return p.m_categoryAsked; });
   auto const & typesAsked = categoryAsked ? categoryTypes : std::vector<uint32_t>{};
+  // A brand the engine reads as a category ("totalenergies" → charging stations) and the packs as no category: the
+  // places it names before the others of the category.
+  bool const brandAsked =
+      category &&
+      std::none_of(places.begin(), places.end(), [](ScoredPlace const & p) { return p.m_ofCategoryWord; }) &&
+      std::any_of(places.begin(), places.end(), [&](ScoredPlace const & p)
+  {
+    auto const t = Tokens(p.m_place.m_name);
+    return std::all_of(queryTokens.begin(), queryTokens.end(),
+                       [&](std::string const & w) { return std::find(t.begin(), t.end(), w) != t.end(); });
+  });
+  double const typeOnlyFactor = brandAsked ? kWeakCategoryFactor : 1.0;
   std::vector<double> nativeScores;
   nativeScores.reserve(results.GetCount());
   std::vector<bool> namedTown;
   for (auto const & r : results)
   {
     bool const feature = r.GetResultType() == Result::Type::Feature;
-    nativeScores.push_back(feature ? ScoreNativeResult(r, queryTokens, pivot, town, typesAsked) : kPinnedScore);
+    nativeScores.push_back(feature ? ScoreNativeResult(r, queryTokens, pivot, town, typesAsked, typeOnlyFactor)
+                                   : kPinnedScore);
     namedTown.push_back(feature && nativeScores.back() == kPinnedScore);
   }
   // A query naming a commune: the engine's results in that commune, or naming it, before the others, each group in
@@ -629,8 +687,21 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
       d = std::min(d, ms::DistanceOnEarth(f, mercator::ToLatLon(results[i].GetFeatureCenter())));
     return d;
   };
+  // Of the category asked first: "gare vienne" in Vienne is its stations, then the bus stops « Gare … » nearer.
+  auto const ofCategory = [&](size_t i)
+  {
+    auto const & r = results[i];
+    return r.GetResultType() != Result::Type::Feature || typesAsked.empty() ||
+           std::any_of(typesAsked.begin(), typesAsked.end(),
+                       [&](uint32_t t) { return ftype::Trunc(r.GetFeatureType(), ftype::GetLevel(t)) == t; });
+  };
   auto byDistance = slots;
-  std::stable_sort(byDistance.begin(), byDistance.end(), [&](size_t a, size_t b) { return distance(a) < distance(b); });
+  std::stable_sort(byDistance.begin(), byDistance.end(), [&](size_t a, size_t b)
+  {
+    bool const ca = ofCategory(a);
+    bool const cb = ofCategory(b);
+    return ca != cb ? ca : distance(a) < distance(b);
+  });
   if (byDistance == slots)
     return;
   std::vector<size_t> order(results.GetCount());

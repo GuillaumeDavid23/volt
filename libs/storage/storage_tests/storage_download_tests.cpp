@@ -347,6 +347,25 @@ UNIT_CLASS_TEST(StorageDownloadTest, PauseKeepsWhatIsReceived)
   TEST(!Platform::IsFileExistsByFullPath(partial), ());
 }
 
+// A new phone: the empty folder of the maps is cleaned up between the request and its start.
+UNIT_CLASS_TEST(StorageDownloadTest, FolderRemovedBeforeTheStartIsMadeAgain)
+{
+  Storage storage(CountriesJson(), std::make_unique<TestMapFilesDownloader>());
+  InitStorage(storage, [](CountryId const &, LocalFilePtr const) {});
+  auto const dir = PrepareDirToDownloadCountry(storage.GetCurrentDataVersion(), {});
+  bool removed = false;
+  storage.SetStartDownloadingCallback([&]()
+  {
+    std::vector<LocalCountryFile> files;
+    FindAllLocalMapsAndCleanup(storage.GetCurrentDataVersion(), files);
+    removed = !Platform::IsFileExistsByFullPath(dir);
+  });
+  storage.DownloadNode(kWest);
+  TEST(removed, ());
+  TEST_EQUAL(storage.CountryStatusEx(kWest), Status::Downloading, ());
+  storage.CancelDownloadNode(kWest);
+}
+
 // Without a network the map fails and leaves the queue; giving it up then leaves nothing on the disk either.
 UNIT_CLASS_TEST(StorageDownloadTest, CancelAfterAFailureLeavesNoFile)
 {

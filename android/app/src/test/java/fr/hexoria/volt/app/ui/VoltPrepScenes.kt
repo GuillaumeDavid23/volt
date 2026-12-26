@@ -36,6 +36,9 @@ object VoltPrepScenes {
             sheet(a, VoltTripSamples.threeRoutesInput(), expanded = true, scrollToRoutes = true)
         },
         "73-prep-searching" to { a -> sheet(a, VoltTripSamples.searchingInput(), expanded = false) },
+        "74b-prep-recharge-facultative" to { a ->
+            sheet(a, VoltTripSamples.hesdinInput(kept = true), expanded = false)
+        },
         "74-prep-hesdin-topup" to { a -> sheet(a, VoltTripSamples.hesdinInput(), expanded = true) },
         "76-prep-other-routes-coming" to { a ->
             sheet(a, VoltTripSamples.hesdinInput().copy(alone = R.string.volt_drive_routes_searching), expanded = true)

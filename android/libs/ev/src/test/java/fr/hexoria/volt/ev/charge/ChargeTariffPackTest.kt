@@ -52,6 +52,7 @@ class ChargeTariffPackTest {
     fun embeddedPackIsReadable() {
         val file = File("../../app/src/main/assets/volt/charge_tariffs.tsv.gz")
         val embedded = GZIPInputStream(file.inputStream()).bufferedReader().use { ChargeTariffPack.parse(it) }
-        assertTrue("only ${embedded.size} stations", embedded.size > 3000)
+        assertTrue("only ${embedded.size} stations", embedded.size > 7000)
+        assertEquals(0.59, embedded.usual("FRPD1NEW", 150.0)!!.eurPerKwh!!, 0.2)
     }
 }

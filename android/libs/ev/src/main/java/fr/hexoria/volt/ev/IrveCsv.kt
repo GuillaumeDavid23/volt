@@ -26,6 +26,18 @@ object IrveCsv {
     private const val HOURS_MAX = 400
     private const val DATE_LENGTH = 10
 
+    /** Country and operator at the head of a station id. */
+    private const val OPERATOR = 5
+
+    /**
+     * Electra (declared open to all in its own file on data.gouv.fr, 27/12/2026) and IONITY (same, under its former
+     * ids): QualiCharge publishes both as « Accès réservé ».
+     */
+    private val OPEN_TO_ALL = setOf("FRELC", "FRIOY")
+
+    /** Former ids of the same stations: left out as soon as the new ones are there. */
+    private val FORMER_IDS = mapOf("FRION" to "FRIOY")
+
     /** Above this value `puissance_nominale` was published in W instead of kW. */
     private const val WATTS_THRESHOLD = 1000.0
 
@@ -91,8 +103,7 @@ object IrveCsv {
             Station(
                 lat = lat,
                 lon = lon,
-                // A numeric brand (« 692 ») is a reference, not a name: the operator then.
-                network = clean(row["nom_enseigne"].takeIf { b -> b.any { it.isLetter() } } ?: row["nom_operateur"]),
+                network = network(row),
                 name = clean(row["nom_station"]),
                 pricing = takeCodePoints(clean(row["tarification"]), PRICING_MAX),
                 town = clean(row["consolidated_commune"]).ifEmpty {
@@ -103,8 +114,27 @@ object IrveCsv {
     }
 
     private fun usable(row: Row, id: String, lat: Double, lon: Double) =
-        row["condition_acces"].lowercase() == "accès libre" && id.isNotEmpty() &&
-            lat in -90.0..90.0 && lon in -180.0..180.0 && (lat != 0.0 || lon != 0.0)
+        isOpen(row, id) && id.isNotEmpty() && lat in -90.0..90.0 && lon in -180.0..180.0 && (lat != 0.0 || lon != 0.0)
+
+    private fun isOpen(row: Row, id: String): Boolean = when (row["condition_acces"].lowercase()) {
+        "accès libre" -> true
+        "accès réservé" -> id.take(OPERATOR) in OPEN_TO_ALL && row["paiement_cb"].lowercase() == "true"
+        else -> false
+    }
+
+    /** The brand, or the operator when the brand is a reference (« 692 ») or only repeats the name of the station. */
+    private fun network(row: Row): String {
+        val brand = clean(row["nom_enseigne"])
+        val operator = clean(row["nom_operateur"])
+        val name = clean(row["nom_station"]).lowercase()
+        val first = operator.substringBefore(' ')
+        return when {
+            brand.none { it.isLetter() } -> operator
+            name.isEmpty() || operator.isEmpty() || name !in brand.lowercase() -> brand
+            brand.lowercase().startsWith(first.lowercase()) -> first
+            else -> operator.takeIf { brand.lowercase() == name } ?: brand
+        }
+    }
 
     private fun write(stations: Map<String, Station>, writer: Writer, sourceDate: String, generated: String): Int {
         writer.write("# Volt IRVE pack v1\n")
@@ -112,9 +142,11 @@ object IrveCsv {
         writer.write("# Licence Ouverte / Open Licence 2.0 (Etalab)\n")
         writer.write("# Source last modified: $sourceDate; generated: $generated\n")
         var kept = 0
+        val operators = stations.keys.mapTo(HashSet()) { it.take(OPERATOR) }
         for (id in stations.keys.sorted()) {
             val s = stations.getValue(id)
-            if (s.kw <= 0 || s.connectors.isEmpty()) continue
+            val replaced = FORMER_IDS[id.take(OPERATOR)] in operators
+            if (replaced || s.kw <= 0 || s.connectors.isEmpty()) continue
             val card = when (s.card) {
                 null -> ""
                 true -> "1"

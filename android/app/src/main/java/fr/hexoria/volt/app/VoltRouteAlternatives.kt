@@ -8,8 +8,6 @@ import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
-import fr.hexoria.volt.ev.cost.ChargeStopEnergy
-import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.RouteCostQuote
 import fr.hexoria.volt.ev.cost.RouteVariant
@@ -128,6 +126,7 @@ object VoltRouteAlternatives {
         val estimator = VoltVehicle.planningEstimator()
         val tariffs = TariffDefaults.filled(VoltGarage.selected(context)?.tariffs ?: EnergyTariffs())
         val priced = VoltChargeTariffs.plannerPrefs(context, prefs)
+        val pricing = VoltChargeTariffs.pricing(VoltGarage.selected(context))
         worker.execute {
             val options = routes.mapIndexedNotNull { i, (v, corridor) ->
                 // A newer request replaced this one: its plans would be thrown away on the main thread anyway.
@@ -144,9 +143,7 @@ object VoltRouteAlternatives {
                 val kwh = estimator.routeKwh(corridor.segments)
                 val stops = plan.stops.map {
                     val stored = (it.departureSocPercent - it.arrivalSocPercent) / 100 * vehicle.usableCapacityKwh
-                    val kind = if (it.stationOnRoute.station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
-                    val tariff = VoltChargeTariffs.tariff(it.stationOnRoute.station.id)
-                    ChargeStopEnergy(stored, it.chargeTimeS / SECONDS_PER_MIN, kind, tariff)
+                    pricing.stop(it.stationOnRoute.station, stored, it.chargeTimeS)
                 }
                 val start = soc / 100 * vehicle.usableCapacityKwh
                 val energy = RouteCostQuote.electric(kwh, start, stops, tariffs, v.facts).energy
@@ -173,7 +170,4 @@ object VoltRouteAlternatives {
     /** Makes [option] the active route; the preparation cycle then plans it as any new route. */
     @JvmStatic
     fun select(option: TripOption): Boolean = Framework.nativeSelectRouteVariant(option.variant)
-
-    private const val AC_MAX_KW = 22.0
-    private const val SECONDS_PER_MIN = 60.0
 }

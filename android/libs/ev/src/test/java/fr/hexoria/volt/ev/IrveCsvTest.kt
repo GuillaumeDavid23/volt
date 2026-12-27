@@ -36,8 +36,9 @@ class IrveCsvTest {
         town: String = "Paris",
         hours: String = "24/7",
         address: String = "",
+        operator: String = "Opérateur",
     ) = listOf(
-        brand, "Opérateur", station, "Station  $station", access, point, kw, t2, ccs, chademo, cb, pricing, "x",
+        brand, operator, station, "Station  $station", access, point, kw, t2, ccs, chademo, cb, pricing, "x",
         lon, lat, modified, town, hours, "\"$address\"",
     ).joinToString(",")
 
@@ -101,6 +102,33 @@ class IrveCsvTest {
         assertNull(pack.stations[0].cardPayment)
         assertEquals(7, stats.rows)
         assertEquals(1, stats.stations)
+    }
+
+    /** Declared « Accès réservé » by mistake: hundreds of fast chargers open to all were missing. */
+    @Test
+    fun keepsTheOperatorsOpenToAllAndDropsTheirFormerIds() {
+        val reserved = "Accès réservé"
+        val (_, pack) = convert(
+            row("FRELCP1", "E1", "300", ccs = "true", access = reserved, cb = "true"),
+            row("FRELCP2", "E2", "300", ccs = "true", access = reserved, cb = "false"),
+            row("FRIOY1", "I1", "350", ccs = "true", access = reserved, cb = "true"),
+            row("FRION1", "I0", "350", ccs = "true", cb = "true"),
+            row("FRMIL1", "M1", "350", ccs = "true", access = reserved, cb = "true"),
+        )
+        assertEquals(listOf("FRELCP1", "FRIOY1"), pack.stations.map { it.id })
+        val (_, former) = convert(row("FRION1", "I0", "350", ccs = "true"))
+        assertEquals(listOf("FRION1"), former.stations.map { it.id })
+    }
+
+    @Test
+    fun aBrandThatIsTheStationGivesWayToTheOperator() {
+        fun network(brand: String, operator: String) =
+            convert(row("S", "S1", "50", ccs = "true", brand = brand, operator = operator)).second.stations[0].network
+        assertEquals("Atlante", network("Atlante - Station S", "Atlante France"))
+        assertEquals("Freshmile", network("Station S", "Freshmile"))
+        assertEquals("Lidl France", network("Lidl France", "Lidl"))
+        assertEquals("Super U Station S", network("Super U Station S", "Autre"))
+        assertEquals("Opérateur", network("692", "Opérateur"))
     }
 
     @Test

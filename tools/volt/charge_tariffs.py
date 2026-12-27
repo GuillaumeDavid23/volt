@@ -18,12 +18,20 @@ its tariff cannot be read without guessing: no ENERGY price, another currency, o
 day, all days of the week, power, and a duration window for time-based fees. Time fees limited to some hours are
 left out and the row is marked partial (column 6 = 1), so the app can say the price may add occupancy fees. Congestion fees (only at high battery level
 on busy stations) are not modelled; the report lists the stations that have one.
+
+Rows starting with "=" give the usual price of an operator (first five characters of a station id), indicative:
+  =operator  max_kw  eur_per_kwh  source
+They come from operator_prices.tsv (the operators' own price pages) or from the median of the operator's published
+tariffs, by power, when at least MIN_STATIONS are published and half of them are within MAX_SPREAD of each other.
 """
 
+import collections
 import csv
 import datetime as dt
 import gzip
 import json
+import os
+import statistics
 import sys
 
 csv.field_size_limit(10**9)
@@ -31,6 +39,35 @@ DEFAULT_VAT = 20.0
 DAY = 24 * 60
 ALL_DAYS = {"MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"}
 TIME_TYPES = {"TIME", "PARKING_TIME"}
+
+
+OPERATOR = 5
+MIN_STATIONS = 5
+MAX_SPREAD = 0.10
+# AC, fast, very fast: upper power of each class.
+CLASSES = (43, 149.9, 10000)
+PAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "operator_prices.tsv")
+
+
+def usual_prices(best):
+    """{(operator, max_kw): (price, source)} from [best], {station: (kw, tariff)}; the dearest hour of each station."""
+    found = collections.defaultdict(list)
+    for station, (kw, tariff) in best.items():
+        top = next(c for c in CLASSES if kw <= c)
+        found[station[:OPERATOR], top].append(max(p for _, _, p in tariff[3]))
+    usual = {}
+    for key, prices in found.items():
+        if len(prices) >= MIN_STATIONS:
+            low, median, high = statistics.quantiles(prices, n=4, method="inclusive")
+            if high - low <= MAX_SPREAD + 1e-9:
+                usual[key] = (round(median, 2), f"mediane {len(prices)} stations")
+    return usual
+
+
+def page_prices():
+    with open(PAGES, encoding="utf-8") as f:
+        rows = [line.rstrip("\n").split("\t") for line in f if line.strip() and not line.startswith("#")]
+    return {(r[0], float(r[1])): (float(r[2]), f"page du {r[3]}") for r in rows}
 
 
 def minutes(hhmm):
@@ -134,6 +171,12 @@ def main(statique, tarifs, out, points_out=None):
     with gzip.open(out, "wt", encoding="utf-8", newline="\n") as o:
         o.write("# Tarifs de recharge à l'acte, QualiCharge (DGEC), Licence Ouverte 2.0\n")
         o.write(f"# Généré le {now:%Y-%m-%d}\n")
+        usual = usual_prices(best)
+        pages = page_prices()
+        published = {operator for operator, _ in usual}
+        usual.update({k: v for k, v in pages.items() if k[0] not in published})
+        for (operator, top), (price, source) in sorted(usual.items()):
+            o.write(f"={operator}\t{top:g}\t{price:g}\t{source}\n")
         for s in sorted(best):
             flat, per_min, after, bands, partial = best[s][1]
             text = ";".join(f"{a}-{b}:{p:g}" for a, b, p in bands)
@@ -144,7 +187,8 @@ def main(statique, tarifs, out, points_out=None):
             o.write(f"# Généré le {now:%Y-%m-%d}\n")
             for p in sorted(station_of):
                 o.write(f"{p}\t{station_of[p]}\n")
-    print(f"tariffs {seen}, unreadable {unreadable}, with congestion fee {congestion}, stations priced {len(best)}")
+    print(f"tariffs {seen}, unreadable {unreadable}, with congestion fee {congestion}, stations priced {len(best)}, "
+          f"operator prices {len(usual)}")
 
 
 if __name__ == "__main__":

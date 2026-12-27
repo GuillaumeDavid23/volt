@@ -567,7 +567,7 @@ object VoltTripPanel {
                 carMax.takeIf { it < s.maxPowerKw }?.let { ctx.getString(R.string.volt_trip_stop_car_max, it) },
             ).joinToString(" · "),
             ChargerNames.operator(s.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
-            s.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },
+            VoltChargerCard.points(ctx, s)?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },
             s.cardPayment?.let {
                 ctx.getString(if (it) R.string.volt_charger_card_yes else R.string.volt_charger_card_no)
             },

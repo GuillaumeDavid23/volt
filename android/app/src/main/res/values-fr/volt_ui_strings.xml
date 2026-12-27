@@ -112,6 +112,7 @@
   <string name="volt_charger_class_ultra">Recharge ultra-rapide, maximum de la station</string>
   <string name="volt_charger_class_unknown">Puissance non renseignée</string>
   <string name="volt_charger_points_label">Points de charge</string>
+  <string name="volt_charger_points_fast">dont %1$d de 50 kW ou plus</string>
   <string name="volt_value_unknown">–</string>
   <string name="volt_charger_compatible">Compatible avec votre %1$s</string>
   <string name="volt_charger_incompatible">Aucune prise pour votre %1$s</string>

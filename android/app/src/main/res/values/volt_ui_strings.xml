@@ -113,6 +113,7 @@
   <string name="volt_charger_class_ultra">Ultra-fast charging, station maximum</string>
   <string name="volt_charger_class_unknown">Power not given</string>
   <string name="volt_charger_points_label">Charge points</string>
+  <string name="volt_charger_points_fast">%1$d of them 50 kW or more</string>
   <string name="volt_value_unknown">–</string>
   <string name="volt_connector_ccs" translatable="false">CCS Combo 2</string>
   <string name="volt_connector_type2" translatable="false">Type 2</string>

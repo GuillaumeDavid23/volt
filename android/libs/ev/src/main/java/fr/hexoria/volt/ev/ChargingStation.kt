@@ -25,7 +25,12 @@ data class ChargingStation(
     val town: String? = null,
     /** Declared opening hours, as the source writes them ([fr.hexoria.volt.ev.charge.ChargerHours]). */
     val hours: String? = null,
+    /** How many of [pointCount] give [FAST_KW] or more; null when the source does not say. Never how many are free. */
+    val fastPointCount: Int? = null,
 ) {
+    /** [fastPointCount] when it says more than [pointCount]: a fast station that also has slower points. */
+    val fastAmongPoints: Int? get() = fastPointCount?.takeIf { pointCount != null && it in 1 until pointCount }
+
     /**
      * Power this station can give [profile], 0 without a common connector. Some sites declare 150 kW and only a Type 2
      * socket: that power belongs to a plug nobody declared, so the car's own charger is all that may be counted on.
@@ -37,6 +42,10 @@ data class ChargingStation(
             common.any { it != Connector.TYPE2 } -> maxPowerKw
             else -> minOf(maxPowerKw, profile.maxAcKw)
         }
+    }
+
+    companion object {
+        const val FAST_KW = 50.0
     }
 }
 

@@ -8,26 +8,34 @@ production n'est pas modifié).
 
 ## Téléphone
 
-- `fr.hexoria.volt.ev.search.OnlineSearchPolicy` (testé) : interrupteur éteint ou pas de réseau (mode avion) →
-  rien ; texte de moins de 3 caractères ou commande `?…` → rien ; texte avec un chiffre → seulement si aucun
-  résultat local n'a ce numéro ; autre texte → seulement si moins de 3 résultats locaux. Délai de 250 ms après
-  la fin de la recherche locale, jamais à chaque touche ; une nouvelle frappe annule la demande en cours.
-- Données envoyées : le texte saisi et la position arrondie à 0,01° (~1 km), rien d'autre (ni identifiant, ni
-  historique, ni télémétrie). L'accord de télémétrie de test ne vaut pas accord pour cet usage.
+- En ligne d'abord (6.1, livré éteint) : `OnlineSearchPolicy.shouldAskAtStart` (testé). Interrupteur éteint ou
+  pas de réseau (mode avion) → rien ; texte de moins de 3 caractères ou commande `?…` → rien. Sinon le texte part
+  EN MÊME TEMPS que la recherche locale (`SearchFragment.startOnline`, après la temporisation de frappe de
+  l'écran, jamais à chaque touche) ; un nouveau texte annule la demande en cours, les lots locaux ne l'annulent
+  plus. Les lignes locales s'affichent sans attendre le réseau.
+- Données envoyées : le texte saisi et la position arrondie à 0,05° (zone d'environ 20 km², au-dessus du seuil de
+  3 km² que Google Play compte comme position précise), aucune position si le téléphone n'en a pas ; rien d'autre
+  (ni identifiant, ni historique, ni télémétrie). Rien n'est envoyé le long de l'itinéraire. L'accord de
+  télémétrie de test ne vaut pas accord pour cet usage.
 - Révocation immédiate : désactiver l'interrupteur annule ce qui est en attente et une réponse arrivée ensuite est
   ignorée (`VoltOnlineSearch.isActive` revérifié avant l'affichage).
 - HTTPS obligatoire ; HTTP seulement vers `10.0.2.2` (l'ordinateur hôte de l'émulateur) dans les compilations
   debug, pour essayer le prototype (`app/src/debug/res/xml/network_security_config.xml`). La compilation release
   garde « HTTPS partout, aucune exception ».
-- Les résultats en ligne s'ajoutent après les résultats locaux, marqués « En ligne · source · lot du … » ; un
-  clic pose un repère sur la carte (lien `om://map`), comme une destination d'arrivée.
+- Fusion (`HybridOrder`, `StableResults`, testés) : la pertinence avant la provenance. Une ligne en ligne nommée
+  exactement comme le texte, ou avec tous ses mots, passe avant la première ligne locale moins bien nommée ; les
+  autres suivent les lignes locales. Les lignes locales gardent leur ordre entre elles, les doublons sont retirés
+  (`SearchDedup`), et une liste touchée ou défilée garde ses lignes vues en place (aucune sélection déplacée).
+  Marquées « En ligne · source · lot du … » ; un clic pose un repère sur la carte (lien `om://map`).
 
 ## Prototype serveur (`tools/volt/search_server`)
 
 - `POST /v1/search {"q", "lat", "lon", "limit"}` → `{"results": [{"name", "address", "lat", "lon", "kind",
   "exact", "source", "source_date"}]}` ; `GET /healthz`. Bibliothèque standard Python seulement.
 - Fournisseur remplaçable : `ban-pack` (les mêmes packs BAN que le téléphone, lecture seule) ou `ign`
-  (autocomplétion Géoplateforme, `data.geopf.fr/geocodage/completion`, limite 10 requêtes/s par IP).
+  (autocomplétion Géoplateforme, `data.geopf.fr/geocodage/completion`, limite 10 requêtes/s par IP). Le
+  fournisseur `ign` envoie à l'IGN le texte seul, jamais la position : il demande 15 réponses et les classe
+  lui-même (rang de l'IGN + 1 rang par 50 km).
 - Aucune requête, position ni adresse IP n'est écrite : le journal ne garde que méthode, chemin, statut, durée
   (test `server_test.py`). Requête de 2 Ko et texte de 120 caractères au plus, 10 résultats au plus.
 - `run.sh` : processus non privilégié sur 127.0.0.1, `prlimit` (512 Mo d'espace d'adressage, 64 fichiers,
@@ -36,6 +44,23 @@ production n'est pas modifié).
 
 Mesures (20/12, cloud, pack 80/62) : 23-37 ms par requête côté serveur avec `ban-pack`, ~0,4 s de bout en bout
 avec `ign` depuis le cloud. Essai sur l'émulateur : dans la campagne finale (`http://10.0.2.2:8787/v1/search`).
+
+## Mesures « en ligne d'abord » (27/12, relais IGN depuis le cloud)
+
+Relais `--provider ign` local, l'IGN ne reçoit que le texte, classement par proximité dans le relais (position
+envoyée arrondie à 0,05°). Fusion simulée hors téléphone avec la règle de `HybridOrder` sur les 5 premières lignes
+locales du banc C++ et les 5 premières en ligne ; « bon en tête » = le lieu attendu en 1re ligne.
+
+| Corpus | Local seul (cartes + packs) | Hybride | Local seul, 5 premières | Hybride, 5 premières |
+| --- | --- | --- | --- | --- |
+| e2e (151, destinations nationales) | 116 | 128 | 128 | 147 |
+| dev (360, lieux autour de l'utilisateur) | 298 | 298 | 342 | 342 |
+| e2e, cartes sans packs | 73 | 89 | 81 | 104 |
+| e2e, ni carte ni pack | 75 | 92 | 76 | 99 |
+
+Latence du relais (cloud → IGN) : p50 541 ms, p95 637-662 ms. Aucune mesure sur téléphone ni sur réseau mobile
+lent : le délai d'attente est de 2 s, au-delà la liste reste locale. Le gain vient des destinations hors des cartes
+et packs installés ; sur les lieux proches et les fautes de frappe, l'IGN n'apporte presque rien.
 
 ## Gain face aux packs seuls
 

@@ -29,6 +29,24 @@ class OnlineSearchTest {
     }
 
     @Test
+    fun onlineFirstAsksWithTheLocalSearchOnlyWhenSwitchedOnAndOnline() {
+        assertTrue(OnlineSearchPolicy.shouldAskAtStart("vienne", enabled = true, online = true))
+        assertFalse(OnlineSearchPolicy.shouldAskAtStart("vienne", enabled = false, online = true))
+        assertFalse(OnlineSearchPolicy.shouldAskAtStart("vienne", enabled = true, online = false))
+        assertFalse(OnlineSearchPolicy.shouldAskAtStart(" le ", enabled = true, online = true))
+        assertFalse(OnlineSearchPolicy.shouldAskAtStart("?debug-info", enabled = true, online = true))
+    }
+
+    @Test
+    fun hybridTiersNameTheWholeTextEveryWordOrLess() {
+        assertEquals(0, HybridOrder.tier("vienne", "Vienne"))
+        assertEquals(1, HybridOrder.tier("gare de vie", "Gare de Vienne"))
+        assertEquals(1, HybridOrder.tier("rue de paris vienne", "12 Rue de Paris Vienne"))
+        assertEquals(2, HybridOrder.tier("vienne", "Givors"))
+        assertEquals(2, HybridOrder.tier("", "Vienne"))
+    }
+
+    @Test
     fun endpointsAreHttpsExceptTheLocalPrototype() {
         assertTrue(OnlineSearchPolicy.isAllowedEndpoint("https://volt.hexoria.fr/recherche/v1/search"))
         assertTrue(OnlineSearchPolicy.isAllowedEndpoint("http://10.0.2.2:8787/v1/search"))
@@ -42,7 +60,7 @@ class OnlineSearchTest {
         val json = OnlineSearchJson.request(" 12 rue \"au\" lin ", 49.894067, 2.295753)
         val m = MiniJson.parse(json) as Map<*, *>
         assertEquals("12 rue \"au\" lin", m["q"])
-        assertEquals(49.89, (m["lat"] as Number).toDouble(), 1e-9)
+        assertEquals(49.90, (m["lat"] as Number).toDouble(), 1e-9)
         assertEquals(2.30, (m["lon"] as Number).toDouble(), 1e-9)
         assertFalse(
             MiniJson.parse(OnlineSearchJson.request("abc", null, null)).let {

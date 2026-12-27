@@ -11,6 +11,7 @@ Standard library only. Meant to run as an unprivileged process with resource lim
 """
 import argparse
 import json
+import math
 import os
 import sqlite3
 import sys
@@ -69,22 +70,40 @@ class IgnProvider:
     name = "ign"
     URL = "https://data.geopf.fr/geocodage/completion/"
 
+    # Asked for more than shown, then ranked here near the client's rough zone: the IGN gets the text alone, never
+    # a position (docs/volt/ONLINE_SEARCH.md).
+    FETCHED = 15
+
     def search(self, q, user, limit):
-        params = {"text": q, "type": "StreetAddress,PositionOfInterest", "maximumResponses": str(limit)}
-        if user:
-            params["lonlat"] = f"{user[1]:.4f},{user[0]:.4f}"
+        params = {"text": q, "type": "StreetAddress,PositionOfInterest", "maximumResponses": str(self.FETCHED)}
         with urllib.request.urlopen(self.URL + "?" + urllib.parse.urlencode(params), timeout=3) as r:
             data = json.load(r)
         out = []
-        for c in data.get("results", [])[:limit]:
+        for rank, c in enumerate(data.get("results", [])):
+            if c.get("y") is None or c.get("x") is None:
+                continue
+            full = c.get("fulltext", "")
+            name, _, rest = full.partition(", ")
             out.append({
-                "name": c.get("fulltext", ""), "address": c.get("city", ""), "lat": c.get("y"), "lon": c.get("x"),
+                "name": name or full, "address": rest or c.get("city", ""), "lat": c.get("y"), "lon": c.get("x"),
                 # "country" holds the result type in this API; "kind" is housenumber, street, ...
                 "kind": "address" if c.get("country") == "StreetAddress" else "place",
                 "exact": c.get("kind") == "housenumber",
                 "source": "IGN Géoplateforme", "source_date": None,
+                "_rank": rank,
             })
-        return out
+        if user:
+            # The IGN's text order first; 50 km nearer is worth one rank.
+            out.sort(key=lambda r: r["_rank"] + distance_km(user, (r["lat"], r["lon"])) / 50.0)
+        for r in out:
+            del r["_rank"]
+        return out[:limit]
+
+
+def distance_km(a, b):
+    lat1, lon1, lat2, lon2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 12742.0 * math.asin(math.sqrt(h))
 
 
 def make_handler(provider):

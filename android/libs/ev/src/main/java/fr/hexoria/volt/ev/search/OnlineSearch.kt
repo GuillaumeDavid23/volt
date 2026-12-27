@@ -9,17 +9,26 @@ import kotlin.math.roundToLong
 data class LocalOutcome(val results: Int, val hasExactAddress: Boolean)
 
 /**
- * When the phone may ask the online service. Nothing leaves the phone unless the user switched the complement on;
- * then only a finished text (after the debounce) that the local search answered poorly is sent, never each key.
+ * When the phone may ask the online service. Nothing leaves the phone unless the user switched it on; then the
+ * text the search runs (after the screen's debounce, never each key) goes at the same time as the local search.
  */
 object OnlineSearchPolicy {
     const val DEBOUNCE_MS = 250L
     const val MIN_QUERY_LENGTH = 3
     const val ENOUGH_LOCAL_RESULTS = 3
-    const val MAX_RESULTS = 3
+    const val MAX_RESULTS = 5
 
-    /** The position sent is rounded to 0.01° (about 1 km): enough to rank, not a precise location. */
-    const val POSITION_STEP_DEG = 0.01
+    /**
+     * The position sent is rounded to 0.05° (a zone of about 20 km²): enough to rank, not a precise location
+     * (Google Play counts an area under 3 km² as precise).
+     */
+    const val POSITION_STEP_DEG = 0.05
+
+    /** Online first: the text is sent with the local search, whatever it finds. */
+    fun shouldAskAtStart(query: String, enabled: Boolean, online: Boolean): Boolean {
+        val text = query.trim()
+        return enabled && online && text.length >= MIN_QUERY_LENGTH && !text.startsWith("?")
+    }
 
     fun shouldAsk(query: String, local: LocalOutcome, enabled: Boolean, online: Boolean): Boolean {
         val text = query.trim()

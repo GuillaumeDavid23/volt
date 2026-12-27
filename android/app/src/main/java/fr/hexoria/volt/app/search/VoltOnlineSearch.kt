@@ -6,7 +6,6 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
-import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.Map
@@ -16,21 +15,18 @@ import app.organicmaps.sdk.search.SearchResult
 import app.organicmaps.sdk.util.ConnectionState
 import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.nav.ArrivalMark
-import fr.hexoria.volt.ev.search.LocalOutcome
-import fr.hexoria.volt.ev.search.LocalPoint
 import fr.hexoria.volt.ev.search.OnlineResult
 import fr.hexoria.volt.ev.search.OnlineSearchJson
 import fr.hexoria.volt.ev.search.OnlineSearchPolicy
-import fr.hexoria.volt.ev.search.SearchDedup
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Optional online complement of the search (docs/volt/ONLINE_SEARCH.md), off by default. Only when the user
- * switched it on, and only for a finished text the local search answered poorly, the text and a position rounded
- * to about 1 km go to the configured service. Turning it off cancels what is pending at once.
+ * Optional online search (docs/volt/ONLINE_SEARCH.md), off by default. Only when the user switched it on, the text
+ * the search runs and a position rounded to 0.05° go to the configured service, with the local search. Turning it
+ * off cancels what is pending at once.
  */
 object VoltOnlineSearch {
     const val KEY_ENABLED = "volt_online_search"
@@ -66,41 +62,35 @@ object VoltOnlineSearch {
     }
 
     /**
-     * The local search for [query] ended with [local]. After the debounce, asks the service if the policy allows
-     * it, and gives [onResults] the online results, on the main thread, only if nothing replaced the request.
+     * A search for [query] starts (the screen already debounced the typing). If the user switched the service on,
+     * sends the text and the rounded position (none when [lat] is null) at once, and gives [onResults] the online
+     * results, on the main thread, only if nothing replaced the request. Local rows never wait for it.
      */
     @JvmStatic
-    fun onLocalResults(
+    fun onSearchStarted(
         context: Context,
         query: String,
-        local: Array<SearchResult>,
+        lat: Double?,
+        lon: Double?,
         onResults: (Array<SearchResult>) -> Unit,
     ) {
         cancel()
         val app = context.applicationContext
-        val outcome = outcomeOf(query, local)
         val online = ConnectionState.INSTANCE.isConnected
-        if (!isActive(app) || !OnlineSearchPolicy.shouldAsk(query, outcome, enabled = true, online = online)) return
+        if (!isActive(app) || !OnlineSearchPolicy.shouldAskAtStart(query, enabled = true, online = online)) return
         val mine = generation.get()
         val url = endpoint(app)
-        val localPoints = local.filter {
-            it.type == SearchResult.TYPE_RESULT
-        }.map { LocalPoint(it.name, it.lat, it.lon) }
-        val position = MwmApplication.from(app).locationHelper.savedLocation
-        val lat = position?.latitude
-        val lon = position?.longitude
-        main.postDelayed({
-            worker.execute {
-                if (generation.get() != mine || !isActive(app)) return@execute
-                val results = runCatching { post(url, OnlineSearchJson.request(query, lat, lon)) }
-                    .onFailure { Log.w(TAG, "Online search failed: ${it.javaClass.simpleName}") }
-                    .getOrDefault(emptyList())
-                val fresh = SearchDedup.dropKnown(results, localPoints)
-                if (fresh.isEmpty()) return@execute
-                val rows = fresh.map { toSearchResult(app, it) }.toTypedArray()
-                main.post { if (generation.get() == mine && isActive(app)) onResults(rows) }
-            }
-        }, OnlineSearchPolicy.DEBOUNCE_MS)
+        val text = query.trim()
+        worker.execute {
+            if (generation.get() != mine || !isActive(app)) return@execute
+            val body = OnlineSearchJson.request(text, lat, lon)
+            val results = runCatching { post(url, body) }
+                .onFailure { Log.w(TAG, "Online search failed: ${it.javaClass.simpleName}") }
+                .getOrDefault(emptyList())
+            if (results.isEmpty()) return@execute
+            val rows = results.map { toSearchResult(app, it) }.toTypedArray()
+            main.post { if (generation.get() == mine && isActive(app)) onResults(rows) }
+        }
     }
 
     /** Shows an online result on the map as a pin with its place page (the core does not know it). */
@@ -111,13 +101,6 @@ object VoltOnlineSearch {
         ) {
             Map.executeMapApiRequest()
         }
-    }
-
-    private fun outcomeOf(query: String, local: Array<SearchResult>): LocalOutcome {
-        val results = local.filter { it.type == SearchResult.TYPE_RESULT }
-        val number = Regex("\\d+").find(query)?.value
-        val exact = number != null && results.any { r -> Regex("(^|\\D)$number(\\D|$)").containsMatchIn(r.name) }
-        return LocalOutcome(results.size, exact)
     }
 
     private fun post(endpoint: String, body: String): List<OnlineResult> {

@@ -29,6 +29,31 @@ class StableResultsTest {
     }
 
     @Test
+    fun anOnlineRowNamedAsTypedGoesBeforeLocalRowsNamedLessWell() {
+        val s = StableResults<String>()
+        s.start(1, "vienne")
+        val bus = row("Vienne Bus", 45.52, 4.87)
+        val hotel = row("Hôtel du Rhône", 45.52, 4.87)
+        s.onLocal(1, listOf(hotel, bus), 0, last = true)
+        val town = row("Vienne", 45.525, 4.874, ResultSource.ONLINE)
+        val other = row("Rue de Paris", 45.52, 4.86, ResultSource.ONLINE)
+        assertTrue(s.onOnline(1, listOf(other, town)))
+        // Relevance before provenance; the local rows keep their order among themselves.
+        assertEquals(listOf("Vienne", "Hôtel du Rhône", "Vienne Bus", "Rue de Paris"), names(s))
+    }
+
+    @Test
+    fun aTouchedListKeepsItsRowsWhenAnOnlineRowNamedAsTypedComes() {
+        val s = StableResults<String>()
+        s.start(1, "vienne")
+        s.onLocal(1, listOf(row("Hôtel du Rhône", 45.52, 4.87)), 0, last = true)
+        s.hold(true)
+        s.hold(false)
+        s.onOnline(1, listOf(row("Vienne", 45.525, 4.874, ResultSource.ONLINE)))
+        assertEquals("Hôtel du Rhône", names(s).first())
+    }
+
+    @Test
     fun answersOfAReplacedQueryAreIgnored() {
         val s = StableResults<String>()
         s.start(1)

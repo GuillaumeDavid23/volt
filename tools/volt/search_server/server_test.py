@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import urllib.request
 from contextlib import redirect_stderr
 from http.server import ThreadingHTTPServer
@@ -78,6 +79,27 @@ class ServerTest(unittest.TestCase):
         self.assertNotIn("secret", self.log.getvalue())
         self.assertNotIn("49.9", self.log.getvalue())
         self.assertIn("POST /v1/search 200", self.log.getvalue())
+
+
+class IgnProviderTest(unittest.TestCase):
+    def test_the_ign_gets_the_text_alone_and_answers_are_ranked_near_the_zone(self):
+        answer = {"results": [
+            {"fulltext": "Rue de Paris, 75001 Paris", "x": 2.34, "y": 48.86, "country": "StreetAddress",
+             "kind": "street"},
+            {"fulltext": "Rue de Paris, 38200 Vienne", "x": 4.87, "y": 45.52, "country": "StreetAddress",
+             "kind": "street"},
+        ]}
+        seen = []
+
+        def fake(url, timeout):
+            seen.append(url)
+            return io.BytesIO(json.dumps(answer).encode())
+
+        with unittest.mock.patch.object(server.urllib.request, "urlopen", fake):
+            out = server.IgnProvider().search("rue de paris", (45.5, 4.9), 5)
+        self.assertNotIn("lonlat", seen[0])
+        self.assertNotIn("45.5", seen[0])
+        self.assertEqual(out[0]["address"], "38200 Vienne")
 
 
 if __name__ == "__main__":

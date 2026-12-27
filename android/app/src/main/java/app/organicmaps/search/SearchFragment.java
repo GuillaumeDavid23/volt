@@ -967,6 +967,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     mRunningQuery = query;
     // VoltNav: rows still shown after narrowing keep their place when the new results confirm them.
     mStableList.start(mSearchAdapter.shownKeys(), query);
+    startOnline(query, hasLocation, lat, lon);
     mSearchThrottle.onSearchStarted(SystemClock.uptimeMillis());
     mToolbarController.showProgress(true);
     updateResultsPlaceholder();
@@ -1009,26 +1010,29 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     // VoltNav: the last batch is shown now, even within the first hold.
     final boolean shown = mRunningQuery != null && mRunningQuery.equals(mShownQuery) && mCoreResults != null;
     mStableList.local(shown ? mCoreResults : new SearchResult[0], true);
-    completeOnline();
   }
 
-  /** VoltNav: online results after the local ones, only if the user switched the complement on. */
-  private void completeOnline()
+  /**
+   * VoltNav: online first (docs/volt/ONLINE_SEARCH.md). When the user switched it on, the text goes to the service
+   * with the local search, not after it: local rows show without waiting, online ones join by relevance.
+   */
+  private void startOnline(@NonNull String query, boolean hasLocation, double lat, double lon)
   {
-    final String query = mRunningQuery;
-    if (!isAdded() || query == null || !query.equals(getQuery()))
-      return;
-    // No update at all means the core found nothing for this text.
-    final SearchResult[] core = query.equals(mShownQuery) && mCoreResults != null ? mCoreResults : new SearchResult[0];
     final long generation = mStableList.getGeneration();
-    VoltOnlineSearch.onLocalResults(requireContext(), query, core, online -> {
-      if (!isAdded() || !query.equals(getQuery()) || (core.length > 0 && core != mCoreResults))
+    final Double atLat = hasLocation ? lat : null;
+    final Double atLon = hasLocation ? lon : null;
+    VoltOnlineSearch.onSearchStarted(requireContext(), query, atLat, atLon, online -> {
+      if (!isAdded() || !query.equals(getQuery()))
         return kotlin.Unit.INSTANCE;
-      mCoreResults = core;
-      mShownQuery = query;
+      if (!query.equals(mShownQuery))
+      {
+        // Online rows before any local one: the list now shows this text.
+        mCoreResults = new SearchResult[0];
+        mShownQuery = query;
+      }
       hideShimmer();
       updateFrames();
-      // Appended below the local rows, without duplicates; ignored if another search started meanwhile.
+      // Without duplicates; ignored if another search started meanwhile.
       mStableList.online(generation, online);
       return kotlin.Unit.INSTANCE;
     });
@@ -1069,7 +1073,6 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void refreshSearchResults(@NonNull SearchResult[] results)
   {
-    VoltOnlineSearch.cancel();
     mCoreResults = results;
     mSearchRunning = true;
     updateFrames();

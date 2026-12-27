@@ -31,6 +31,7 @@ tags: [reroute]
       - inputText: ${QUERY}
       - waitForAnimationToEnd
       - takeScreenshot: 03-vehicle-picker
+      # The car chosen, the next step comes by itself.
       - tapOn:
           id: volt_picker_title
           index: 0
@@ -38,9 +39,6 @@ tags: [reroute]
           notVisible:
             id: volt_picker_query
           timeout: 10000
-      - takeScreenshot: 04-vehicle-chosen
-      - tapOn:
-          id: volt_first_run_main
 - runFlow:
     when:
       true: ${QUERY == ""}
@@ -48,7 +46,7 @@ tags: [reroute]
       - tapOn:
           id: volt_first_run_second
 - waitForAnimationToEnd
-- takeScreenshot: 05-maps
+- takeScreenshot: 04-maps
 - tapOn:
     id: volt_first_run_main
 - extendedWaitUntil:
@@ -61,7 +59,7 @@ tags: [reroute]
     visible:
       id: volt_nearby_row_name
     timeout: 90000
-- takeScreenshot: 06-maps-around
+- takeScreenshot: 05-maps-around
 - scrollUntilVisible:
     element:
       id: volt_nearby_download
@@ -74,4 +72,4 @@ tags: [reroute]
     visible:
       id: volt_home_search
     timeout: 60000
-- takeScreenshot: 07-map-while-downloading
+- takeScreenshot: 06-map-while-downloading

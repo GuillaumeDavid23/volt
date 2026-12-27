@@ -89,7 +89,7 @@ for _ in $(seq 1 100); do [ -n "$(maps)" ] && break; sleep 3; done
 if [ -n "$(maps)" ]; then say "PASS first maps downloaded: $(maps | xargs -n1 basename | tr '\n' ' ')($(( $(date +%s) - t0 )) s)"
 else say "FAIL no map downloaded after 5 min"; fail=1; fi
 
-flow "search, map offered on the way, route, start" trip/start.yaml DEST="$DEST" MISSING=yes || exit
+flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" || exit
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
 

@@ -3,10 +3,11 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
+import app.organicmaps.MwmApplication
 import app.organicmaps.R
-import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.trip.PrepState
@@ -18,23 +19,40 @@ import fr.hexoria.volt.ev.trip.TripSnapshot
  * The driver accepted other stops while being guided: the route is built and prepared again in the preview, then the
  * guidance they never asked to leave goes on. Only on the very stops they accepted and a plan that holds: a failed
  * route, a level to give, an unreachable trip or other chargers leave the preview, for them to look at. Main thread.
+ *
+ * The same after VoltNav died while guiding a moment ago and the driver tapped « Reprendre » ([afterInterruption]).
  */
 internal object VoltGuidanceReturn {
     private const val TAG = "VoltReplan"
+    private const val RESUME_WITHIN_MS = 120_000L
     private val main = Handler(Looper.getMainLooper())
 
     /** The points accepted, null when nothing waits. Their order is left to the router. */
     private var waited: Set<Triple<RouteMarkType, Double, Double>>? = null
     private var appContext: Context? = null
     private var listening = false
+
+    /** « Reprendre » was tapped at this time: the car's position is waited for too, not for ever. */
+    private var resumedAtMs: Long? = null
     private val look = Runnable { check() }
 
     /** Called once the new stops are on the route and its build has started. */
     fun whenReady(context: Context) {
-        appContext = context.applicationContext
-        waited = points()
+        resumedAtMs = null
+        wait(context)
         // The preparation checks these stops, as those of a resumed trip, instead of planning its own.
         accepted(context)?.let(VoltTripPrep::resumeFrom)
+    }
+
+    /** The trip that was guided until VoltNav closed is back in planning, at the driver's request. */
+    fun afterInterruption(context: Context) {
+        resumedAtMs = SystemClock.elapsedRealtime()
+        wait(context)
+    }
+
+    private fun wait(context: Context) {
+        appContext = context.applicationContext
+        waited = points()
         if (listening) return
         listening = true
         RoutingController.get().addRouteBuiltListener(
@@ -50,12 +68,13 @@ internal object VoltGuidanceReturn {
 
     internal fun resetForTests() {
         waited = null
+        resumedAtMs = null
         listening = false
         main.removeCallbacks(look)
     }
 
     /** The preparation is told of a new route by the same event: looked at once everyone was. */
-    private fun later() {
+    fun later() {
         if (waited == null) return
         main.removeCallbacks(look)
         main.post(look)
@@ -68,11 +87,12 @@ internal object VoltGuidanceReturn {
             // Started, or closed, by the driver meanwhile.
             !c.isPlanning -> waited = null
 
+            // The driver does something else by now: a guidance starting by itself would surprise.
+            resumedAtMs?.let { tooLate(it) } == true -> waited = null
+
             points() != stops -> giveUp("other stops")
 
-            c.isBuilding || Framework.nativeIsRouteBuilding() || VoltTripPrep.isWorking() -> Unit
-
-            VoltTripPrep.state() is PrepState.WaitingForStations -> Unit
+            stillWorking(c) -> Unit
 
             !c.isBuilt -> giveUp("route failed")
 
@@ -81,10 +101,21 @@ internal object VoltGuidanceReturn {
 
             else -> {
                 waited = null
-                Log.i(TAG, "New stops ready: the guidance goes on")
+                Log.i(TAG, "Route ready: the guidance goes on")
                 c.start()
             }
         }
+    }
+
+    private fun stillWorking(c: RoutingController): Boolean =
+        c.isBuilding || VoltTripResume.routeBuilding() || VoltTripPrep.isWorking() ||
+            VoltTripPrep.state() is PrepState.WaitingForStations ||
+            // Not the last known place: the route is built again from the car, or [later] is called.
+            (c.isBuilt && resumedAtMs != null && VoltTripResume.waitsForPosition())
+
+    private fun tooLate(sinceMs: Long): Boolean {
+        val shown = appContext?.let { (it as? MwmApplication)?.topActivity } != null
+        return !shown || SystemClock.elapsedRealtime() - sinceMs > RESUME_WITHIN_MS
     }
 
     private fun giveUp(why: String) {

@@ -225,4 +225,28 @@
   <string name="volt_advanced_title">Réglages avancés</string>
   <string name="volt_advanced_summary">Calcul d’itinéraire, gabarit, couleurs d’énergie</string>
   <string name="volt_advanced_trying">En cours d’essai</string>
+
+  <!-- My trips (VoltSavedTrips). -->
+  <string name="volt_trips_title">Mes trajets</string>
+  <string name="volt_trips_save_title">Enregistrer ce trajet</string>
+  <string name="volt_trips_name">Nom</string>
+  <string name="volt_trips_saved">Trajet enregistré dans « Mes trajets »</string>
+  <string name="volt_trips_unnamed">Trajet</string>
+  <string name="volt_trips_from_to">%1$s → %2$s</string>
+  <string name="volt_trips_rename">Renommer</string>
+  <string name="volt_trips_delete">Supprimer</string>
+  <string name="volt_trips_deleted">Trajet supprimé : %1$s</string>
+  <string name="volt_trips_options">Autres actions pour %1$s</string>
+  <string name="volt_trips_from_here">Depuis votre position</string>
+  <string name="volt_trips_from">Depuis %1$s</string>
+  <string name="volt_trips_km">%1$d km</string>
+  <string name="volt_trips_via">par %1$s</string>
+  <string name="volt_trips_navigating">Arrêtez d\'abord le guidage pour ouvrir un autre trajet.</string>
+  <string name="volt_trips_no_position">VoltNav cherche encore votre position. Réessayez dans un instant.</string>
+  <string name="volt_trips_empty_title">Aucun trajet enregistré</string>
+  <string name="volt_trips_empty">Préparez un itinéraire, puis touchez « Enregistrer ». Vous le retrouverez ici avec ses étapes, ses bornes et sa voiture, prêt à démarrer.</string>
+  <plurals name="volt_trips_charges">
+    <item quantity="one">%d recharge</item>
+    <item quantity="other">%d recharges</item>
+  </plurals>
 </resources>

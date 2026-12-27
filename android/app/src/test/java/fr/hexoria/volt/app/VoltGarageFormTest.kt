@@ -75,7 +75,7 @@ class VoltGarageFormTest {
         val container = FrameLayout(activity).apply { id = View.generateViewId() }
         activity.setContentView(container)
         activity.supportFragmentManager.beginTransaction().add(container.id, VoltGarageFragment()).commitNow()
-        container.findViewById<Button>(R.id.volt_garage_edit).performClick()
+        container.findViewById<View>(R.id.volt_garage_edit).performClick()
         return ShadowDialog.getLatestDialog() as AlertDialog
     }
 
@@ -336,7 +336,7 @@ class VoltGarageFormTest {
         assertEquals("51,5", dialog.findViewById<EditText>(R.id.volt_garage_manual_battery)!!.text.toString())
         dialog.dismiss()
 
-        garage().requireView().findViewById<Button>(R.id.volt_garage_edit).performClick()
+        garage().requireView().findViewById<View>(R.id.volt_garage_edit).performClick()
         dialog = ShadowDialog.getLatestDialog() as AlertDialog
         field(dialog, R.string.volt_garage_edit_name).setText("La bleue")
         screen.recreate()

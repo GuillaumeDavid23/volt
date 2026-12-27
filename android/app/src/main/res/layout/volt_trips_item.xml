@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One saved trip: a touch prepares it again, the three dots rename or delete it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Card.Flush"
+  android:layout_marginBottom="@dimen/volt_space_s">
+
+  <LinearLayout
+    android:id="@+id/volt_trips_open"
+    style="@style/Volt.Row"
+    android:paddingEnd="@dimen/volt_space_xs">
+
+    <ImageView
+      style="@style/Volt.Row.Icon"
+      app:srcCompat="@drawable/ic_volt_route" />
+
+    <LinearLayout style="@style/Volt.Row.Texts">
+
+      <TextView
+        android:id="@+id/volt_trips_name"
+        style="@style/Volt.Row.Title"
+        tools:text="Week-end à la mer" />
+
+      <TextView
+        android:id="@+id/volt_trips_route"
+        style="@style/Volt.Row.Summary"
+        tools:text="Depuis votre position" />
+
+      <TextView
+        android:id="@+id/volt_trips_detail"
+        style="@style/Volt.Row.Summary"
+        tools:text="192 km · 1 recharge · Peugeot e-208" />
+    </LinearLayout>
+
+    <ImageButton
+      android:id="@+id/volt_trips_more"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?selectableItemBackgroundBorderless"
+      app:srcCompat="@drawable/ic_volt_more"
+      app:tint="@color/volt_on_surface_secondary" />
+  </LinearLayout>
+</LinearLayout>

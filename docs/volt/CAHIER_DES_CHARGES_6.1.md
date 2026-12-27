@@ -676,7 +676,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [x] **17.11** Moderniser les fenêtres modales.
   - État : **Validé sur émulateur**. Preuve : Formulaires en carte du bas (`android/app/src/main/java/fr/hexoria/volt/app/ui/VoltForm.kt`) vus en clair et en sombre ; virgule des prix, passage en sombre et plein sans litres rejoués (candidate 3ba8c690). Suite : essai téléphone. Modules : ui.
 - [x] **17.12** Revoir les écrans de sélection des véhicules.
-  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageActivity.kt`. Suite : essai téléphone. Modules : ui, vehicle.
+  - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageActivity.kt`. À savoir : Écran « Mes véhicules » redessiné le 27/12 (point V4), à revoir sur émulateur. Suite : essai téléphone. Modules : ui, vehicle.
 - [x] **17.13** Revoir les écrans de recherche.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/search/VoltSearchResultRow.kt`. Suite : essai téléphone. Modules : ui, search.
 - [x] **17.14** Revoir les fiches de destinations.
@@ -1692,6 +1692,17 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
   - Corrigé, à voir. Vu sur émulateur. Reste : Essai de Guillaume sur le S26.
 - [ ] **F3** Préparation compacte, détails à la demande
   - Corrigé, à voir. Vu sur émulateur. Reste : Essai de Guillaume sur le S26.
+
+### 27/12 : retours du soir sur le S26
+
+- [ ] **V1** Application pour la voiture seulement : plus rien pour le vélo ni la marche
+  - Corrigé, à voir. Trace, style plein air, randonnée et vélo retirés (PR 267), tests automatiques et démarrage sur émulateur. Les traces déjà sauvées restent lisibles et exportables. Reste : Écrans à voir sur émulateur puis sur le S26.
+- [ ] **V2** « Mes trajets » : enregistrer un vrai trajet en voiture et le rouvrir prêt à partir
+  - Corrigé, à voir. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/SavedTrips.kt` garde départ, arrivée, étapes, bornes choisies, zones évitées et voiture ; liste à un geste depuis l'accueil et le menu. Testé automatiquement. Reste : Heure de départ à ajouter avec le chantier Navigation ; parcours complet à voir sur émulateur.
+- [ ] **V3** Aucun mot coupé dans les boutons de la fiche de lieu
+  - Corrigé, à voir. `VoltPlaceActionBar` mesure les mots, testé de 320 à 480 dp et jusqu'à 200 %. Reste : À voir sur le S26.
+- [ ] **V4** « Mes véhicules » redessiné : carte de la voiture, autonomie, jauge, changement en un geste
+  - Corrigé, à voir. `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageCard.kt`, testé et dessiné en clair, en sombre, à 200 %, électrique, essence et hybride. Reste : À voir sur émulateur puis sur le S26.
 
 ### 23/12 au 24/12 : points absents du registre
 

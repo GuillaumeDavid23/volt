@@ -49,7 +49,7 @@
 "volt_aa_stop_continue" = "Continue";
 "volt_aa_stop_end" = "End";
 "volt_car_position_waiting" = "Waiting for your position";
-"volt_car_position_lost" = "⚠ Position lost";
+"volt_car_position_lost" = "Position lost";
 "volt_car_events" = "Events on the route";
 "volt_car_events_none" = "No event reported ahead";
 "volt_cat_garage" = "My garage";

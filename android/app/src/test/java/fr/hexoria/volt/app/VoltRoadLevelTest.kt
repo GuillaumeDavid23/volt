@@ -30,8 +30,12 @@ class VoltRoadLevelTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val question = DriverQuestion.CheckLevel(54)
 
+    /** A level typed without a vehicle chooses the usual one: both would stay for the tests after. */
     @After
-    fun tearDown() = VoltSetup.manual.clear()
+    fun forget() {
+        VoltSetup.manual.clear()
+        VoltGarage.resetForTests()
+    }
 
     private fun card(question: DriverQuestion, onChoice: (DriverChoice) -> Unit = {}): View {
         val themed = ContextThemeWrapper(context, R.style.MwmTheme)

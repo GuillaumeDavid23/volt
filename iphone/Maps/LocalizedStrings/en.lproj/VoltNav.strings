@@ -827,7 +827,7 @@
 "volt_offline_invitation" = "Activate my access";
 "volt_offline_missing" = "No detailed search yet for: %1$@.";
 "volt_offline_pause" = "Pause";
-"volt_offline_region_denied" = "Map installed, access needed for the detailed search";
+"volt_offline_region_denied" = "Map installed";
 "volt_offline_region_downloading" = "Map installed, detailed search downloading";
 "volt_offline_region_left" = "Map installed, detailed search still to download";
 "volt_offline_region_none" = "Map installed, no detailed search in this region";
@@ -839,7 +839,7 @@
 "volt_offline_retry" = "Try again";
 "volt_offline_running" = "Downloading · %1$ld%%";
 "volt_offline_search_checking" = "Detailed search: checking what exists for these regions…";
-"volt_offline_search_denied" = "Detailed search is for testers. Enter your invitation, or recover your account if you already joined. The search of the maps works offline.";
+"volt_offline_search_denied" = "Maps, navigation and search work offline.";
 "volt_offline_search_downloading" = "Detailed search comes with the maps.";
 "volt_offline_search_none" = "No detailed search for these regions yet. The search of the maps works offline.";
 "volt_offline_search_partial" = "Detailed search is on this phone, except for: %1$@. There, the search of the maps works offline.";

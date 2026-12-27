@@ -353,6 +353,7 @@ object VoltTripPrep {
         assumeFullFor = null
         pendingVariant = null
         VoltDeparture.forget()
+        VoltTripQuestions.forget()
         VoltPreferredRoute.forget()
         VoltEconomyRoute.forget()
     }
@@ -375,6 +376,7 @@ object VoltTripPrep {
         appContext?.let { VoltDriverChoices.keep(it, snapshot) }
         VoltRouteAlternatives.forget()
         resuming = snapshot
+        VoltTripQuestions.leaveOut()
     }
 
     private fun start(corridor: RouteCorridor, hasAutoStops: Boolean) {

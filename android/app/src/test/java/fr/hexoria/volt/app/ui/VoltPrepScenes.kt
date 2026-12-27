@@ -21,7 +21,9 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import fr.hexoria.volt.app.VoltQuestionCard
+import fr.hexoria.volt.app.ui.VoltTripQuestionSheet.Shown
 import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.trip.PlannedDeparture
 import java.time.ZoneId
 import org.mockito.Mockito.mock
@@ -74,6 +76,12 @@ object VoltPrepScenes {
         "79-prep-stops" to ::stops,
         "80-prep-departure" to { a -> sheet(a, tomorrow(VoltTripSamples.amiensInput()), expanded = false) },
         "81-departure-sheet" to ::departure,
+        "82a-quick-battery" to { a -> quick(a, Shown.Battery(64)) },
+        "82b-quick-departure" to { a -> quick(a, Shown.Departure) },
+        "82c-quick-meal" to { a -> quick(a, Shown.Meal(setOf(MealKind.BAKERY))) },
+        "82d-quick-arrival" to { a -> quick(a, Shown.Arrival("Dole")) },
+        "82e-quick-wait" to { a -> quick(a, Shown.Wait) },
+        "82f-quick-fuel" to { a -> quick(a, Shown.Fuel) },
         "77-prep-closure-avoided" to { a ->
             sheet(a, VoltTripSamples.hesdinInput(), expanded = true, closure = true)
         },
@@ -92,6 +100,15 @@ object VoltPrepScenes {
         val form = VoltDepartureSheet.show(a, at) {}
         shadowOf(Looper.getMainLooper()).idle()
         return VoltScreenshots.capture(form.rootView)
+    }
+
+    /** One of the quick questions before a long trip. */
+    private fun quick(a: AppCompatActivity, shown: Shown): Bitmap {
+        val sheet = VoltTripQuestionSheet(a, object : VoltTripQuestionSheet.Answers {})
+        sheet.show(shown)
+        sheet.dialog.show()
+        shadowOf(Looper.getMainLooper()).idle()
+        return VoltScreenshots.capture(sheet.view.rootView)
     }
 
     private fun askCharge(sheet: View, where: String?) = sheet.findViewById<View>(R.id.volt_nav_question).run {

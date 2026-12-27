@@ -51,4 +51,18 @@
   <string name="volt_prep_departure_estimated">Estimated departure</string>
   <string name="volt_prep_basis_measured">Level measured by the OBD2 adapter</string>
   <string name="volt_prep_update_level">Update the level</string>
+  <string name="volt_quick_before">Before you leave</string>
+  <string name="volt_quick_skip">Skip</string>
+  <string name="volt_quick_level">Your battery when leaving?</string>
+  <string name="volt_quick_level_hint">The level the car shows.</string>
+  <string name="volt_quick_fuel">What does the gauge show?</string>
+  <string name="volt_quick_fuel_hint">To know where to fill up.</string>
+  <string name="volt_quick_departure">When are you leaving?</string>
+  <string name="volt_quick_departure_hint">Arrival, weather and opening hours follow it.</string>
+  <string name="volt_quick_departure_now">Now</string>
+  <string name="volt_quick_departure_later">Later</string>
+  <string name="volt_quick_meal">Eat while charging?</string>
+  <string name="volt_quick_meal_hint">Pick what suits you: VoltNav looks for a charger next to it.</string>
+  <string name="volt_quick_arrival_hint">VoltNav may spare you a charge on the way.</string>
+  <string name="volt_quick_wait">Preparing the charges of your trip…</string>
 </resources>

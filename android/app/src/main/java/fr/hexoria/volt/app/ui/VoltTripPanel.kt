@@ -192,6 +192,7 @@ object VoltTripPanel {
             stay = VoltDestinationCharge.shown
                 ?.takeUnless { DriverQuestions.board.current is DriverQuestion.ChargeThere }
                 ?.let { VoltStayDialog.line(ctx, it) },
+            meal = VoltMealText.line(ctx),
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
@@ -246,6 +247,8 @@ object VoltTripPanel {
         override fun editStay() {
             VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay) }
         }
+
+        override fun editMeal() = VoltMealText.edit(ctx)
 
         override fun askLevel() {
             VoltBatteryPicker.show(ctx) { VoltTripPrep.onInputsChanged() }

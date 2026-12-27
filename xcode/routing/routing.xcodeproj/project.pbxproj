@@ -127,7 +127,9 @@
 		B0170A0000000000000ACC01 /* volt_access.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000ACC00 /* volt_access.cpp */; };
 		B0170A0000000000000ACC03 /* volt_access.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000ACC02 /* volt_access.hpp */; };
 		B0170A0000000000000000C1 /* volt_arrival.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000000C0 /* volt_arrival.cpp */; };
+		B0170C0000000000000000C1 /* volt_junction_view.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170C0000000000000000C0 /* volt_junction_view.cpp */; };
 		B0170A0000000000000000C3 /* volt_arrival.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000000C2 /* volt_arrival.hpp */; };
+		B0170C0000000000000000C3 /* volt_junction_view.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170C0000000000000000C2 /* volt_junction_view.hpp */; };
 		B0170A0000000000000000B1 /* volt_stops.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000000B0 /* volt_stops.cpp */; };
 		B0170A0000000000000000B3 /* volt_stops.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000000B2 /* volt_stops.hpp */; };
 		B0170A0000000000000000A1 /* volt_route_profile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000000A0 /* volt_route_profile.cpp */; };
@@ -426,7 +428,9 @@
 		B0170A0000000000000ACC00 /* volt_access.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_access.cpp; sourceTree = "<group>"; };
 		B0170A0000000000000ACC02 /* volt_access.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_access.hpp; sourceTree = "<group>"; };
 		B0170A0000000000000000C0 /* volt_arrival.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_arrival.cpp; sourceTree = "<group>"; };
+		B0170C0000000000000000C0 /* volt_junction_view.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_junction_view.cpp; sourceTree = "<group>"; };
 		B0170A0000000000000000C2 /* volt_arrival.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_arrival.hpp; sourceTree = "<group>"; };
+		B0170C0000000000000000C2 /* volt_junction_view.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_junction_view.hpp; sourceTree = "<group>"; };
 		B0170A0000000000000000B0 /* volt_stops.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_stops.cpp; sourceTree = "<group>"; };
 		B0170A0000000000000000B2 /* volt_stops.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_stops.hpp; sourceTree = "<group>"; };
 		B0170A0000000000000000A0 /* volt_route_profile.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_route_profile.cpp; sourceTree = "<group>"; };
@@ -735,7 +739,9 @@
 				B0170A0000000000000ACC00 /* volt_access.cpp */,
 				B0170A0000000000000ACC02 /* volt_access.hpp */,
 				B0170A0000000000000000C0 /* volt_arrival.cpp */,
+				B0170C0000000000000000C0 /* volt_junction_view.cpp */,
 				B0170A0000000000000000C2 /* volt_arrival.hpp */,
+				B0170C0000000000000000C2 /* volt_junction_view.hpp */,
 				B0170A0000000000000000B0 /* volt_stops.cpp */,
 				B0170A0000000000000000B2 /* volt_stops.hpp */,
 				B0170A0000000000000000A0 /* volt_route_profile.cpp */,
@@ -970,6 +976,7 @@
 				5670595E1F3AF97F0062672D /* checkpoint_predictor.hpp in Headers */,
 				B0170A0000000000000ACC03 /* volt_access.hpp in Headers */,
 				B0170A0000000000000000C3 /* volt_arrival.hpp in Headers */,
+				B0170C0000000000000000C3 /* volt_junction_view.hpp in Headers */,
 				B0170A0000000000000000B3 /* volt_stops.hpp in Headers */,
 				B0170A0000000000000000A3 /* volt_route_profile.hpp in Headers */,
 				B0170A000000000000000004 /* volt_avoid.hpp in Headers */,
@@ -1343,6 +1350,7 @@
 				5670595D1F3AF97F0062672D /* checkpoint_predictor.cpp in Sources */,
 				B0170A0000000000000ACC01 /* volt_access.cpp in Sources */,
 				B0170A0000000000000000C1 /* volt_arrival.cpp in Sources */,
+				B0170C0000000000000000C1 /* volt_junction_view.cpp in Sources */,
 				B0170A0000000000000000B1 /* volt_stops.cpp in Sources */,
 				B0170A0000000000000000A1 /* volt_route_profile.cpp in Sources */,
 				B0170A000000000000000002 /* volt_avoid.cpp in Sources */,

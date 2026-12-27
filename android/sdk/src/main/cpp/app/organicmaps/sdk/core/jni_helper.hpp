@@ -76,6 +76,7 @@ using TScopedLocalClassRef = ScopedLocalRef<jclass>;
 using TScopedLocalObjectArrayRef = ScopedLocalRef<jobjectArray>;
 using TScopedLocalIntArrayRef = ScopedLocalRef<jintArray>;
 using TScopedLocalByteArrayRef = ScopedLocalRef<jbyteArray>;
+using TScopedLocalFloatArrayRef = ScopedLocalRef<jfloatArray>;
 using TScopedLocalLongArrayRef = ScopedLocalRef<jlongArray>;
 
 // jlong and its unsigned counterpart only: ToNativeLongVector() reads the ids through a jlong *, and aliasing

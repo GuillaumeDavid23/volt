@@ -11,9 +11,12 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.routing.NavigationService
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.CarDirection
+import app.organicmaps.sdk.routing.JunctionView
+import app.organicmaps.sdk.routing.LaneInfo
 import app.organicmaps.sdk.routing.PedestrianDirection
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import app.organicmaps.sdk.routing.roadshield.RoadShieldInfo
 import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.nav.GuidanceSignal
 import org.junit.After
@@ -159,31 +162,39 @@ class VoltGuidanceSignalTest {
     }
 
     companion object {
-        fun info(turnM: Double, direction: CarDirection = CarDirection.TurnRight, street: String = "Rue Neuve") =
-            RoutingInfo::class.java.declaredConstructors.single { it.parameterCount == ARGS }
-                .apply { isAccessible = true }.newInstance(
-                    Distance(12.0, "12", Distance.Units.Kilometers.ordinal.toByte()),
-                    Distance(turnM, "300", Distance.Units.Meters.ordinal.toByte()),
-                    "",
-                    street,
-                    null,
-                    "",
-                    null,
-                    10.0,
-                    direction,
-                    CarDirection.NoTurn,
-                    PedestrianDirection.values()[0],
-                    0,
-                    600,
-                    null,
-                    13.0,
-                    false,
-                    false,
-                ) as RoutingInfo
+        @Suppress("LongParameterList")
+        fun info(
+            turnM: Double,
+            direction: CarDirection = CarDirection.TurnRight,
+            street: String = "Rue Neuve",
+            shields: RoadShieldInfo? = null,
+            lanes: Array<LaneInfo>? = null,
+            junction: JunctionView? = null,
+        ) = RoutingInfo::class.java.declaredConstructors.single { it.parameterCount == ARGS }
+            .apply { isAccessible = true }.newInstance(
+                Distance(12.0, "12", Distance.Units.Kilometers.ordinal.toByte()),
+                Distance(turnM, turnM.toInt().toString(), Distance.Units.Meters.ordinal.toByte()),
+                "",
+                street,
+                shields,
+                "",
+                null,
+                10.0,
+                direction,
+                CarDirection.NoTurn,
+                PedestrianDirection.values()[0],
+                0,
+                600,
+                lanes,
+                13.0,
+                false,
+                false,
+                junction,
+            ) as RoutingInfo
 
         /** What the router gives once the car left the route: no maneuver, no distance to it. */
         fun offRoute() = info(-1.0, CarDirection.NoTurn, "")
 
-        private const val ARGS = 17
+        private const val ARGS = 18
     }
 }

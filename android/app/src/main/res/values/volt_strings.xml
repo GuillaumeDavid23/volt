@@ -162,4 +162,5 @@
   <string name="volt_natural_update">Update the voice (%1$d MB)</string>
   <string name="volt_nav_arrival_probable">Arrived? You can end the navigation.</string>
   <string name="volt_nav_arrival_end">End</string>
+    <string name="volt_junction_view">Road ahead at the fork. Tap to see the map.</string>
 </resources>

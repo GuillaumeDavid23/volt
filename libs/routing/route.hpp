@@ -174,6 +174,7 @@ public:
   void SetAltitude(geometry::Altitude altitude) { m_junction.SetAltitude(altitude); }
   RoadNameInfo const & GetRoadNameInfo() const { return m_roadNameInfo; }
   turns::TurnItem const & GetTurn() const { return m_turn; }
+  void SetJunctionView(volt::JunctionViewPtr view) { m_turn.m_junctionView = std::move(view); }
   void ClearTurnLanes() { m_turn.m_lanes.clear(); }
 
   double GetDistFromBeginningMeters() const { return m_distFromBeginningMeters; }

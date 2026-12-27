@@ -200,6 +200,11 @@ bool IsGoStraightOrSlightTurn(CarDirection t)
   return (t == CarDirection::GoStraight || t == CarDirection::TurnSlightLeft || t == CarDirection::TurnSlightRight);
 }
 
+bool IsHighwayExit(CarDirection t)
+{
+  return t == CarDirection::ExitHighwayToLeft || t == CarDirection::ExitHighwayToRight;
+}
+
 std::string DebugPrint(CarDirection const turn)
 {
   return GetTurnString(turn);

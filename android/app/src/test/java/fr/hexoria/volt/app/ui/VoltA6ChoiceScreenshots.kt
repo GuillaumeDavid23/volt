@@ -117,9 +117,9 @@ class VoltA6ChoiceScreenshots {
 
     private val near = listOf(
         "Ionity Aire de Poitiers Sud" to
-            "À 2,1 km à vol d'oiseau · jusqu’à 350 kW · 100 kW pour votre véhicule · 31 % à l'arrivée",
-        "Fastned Poitiers" to "À 4,8 km à vol d'oiseau, derrière vous · jusqu’à 300 kW · 100 kW pour votre véhicule",
-        "Lidl" to "À 6,0 km à vol d'oiseau · jusqu’à 50 kW",
+            "≈ 2,1 km · jusqu’à 350 kW · 100 kW pour votre véhicule · 31 % à l'arrivée",
+        "Fastned Poitiers" to "≈ 4,8 km, derrière vous · jusqu’à 300 kW · 100 kW pour votre véhicule",
+        "Lidl" to "≈ 6,0 km · jusqu’à 50 kW",
     ).map { (name, detail) -> VoltNearest.Row(name, detail, null, 0.0, 0.0) }
 
     @Before

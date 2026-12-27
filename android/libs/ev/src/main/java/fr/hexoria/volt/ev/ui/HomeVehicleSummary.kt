@@ -75,7 +75,7 @@ object HomeLayout {
     fun showRange(fontScale: Float, widthDp: Int): Boolean =
         fontScale < LARGE_FONT_SCALE - FONT_SCALE_EPSILON && widthDp >= RANGE_MIN_WIDTH_DP
 
-    /** Widest chip text in dp: « Définir l'adresse » or « < 0,1 km à vol d'oiseau » fit up to font ×2.0. */
+    /** Widest chip text in dp: « Définir l'adresse » or « ≈ < 0,1 km » fit up to font ×2.0. */
     fun chipTextMaxDp(fontScale: Float, widthDp: Int): Int =
         minOf(CHIP_TEXT_MAX_DP * fontScale.coerceAtLeast(1f), widthDp * CHIP_MAX_SCREEN_SHARE).toInt()
 

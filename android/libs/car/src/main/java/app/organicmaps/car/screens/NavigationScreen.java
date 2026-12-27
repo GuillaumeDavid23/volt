@@ -13,7 +13,6 @@ import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.CarIcon;
-import androidx.car.app.model.CarText;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.NavigationManager;
 import androidx.car.app.navigation.NavigationManagerCallback;
@@ -446,15 +445,16 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     updateTrip(/* location */ null);
   }
 
-  /// @return the text next to the arrival time: a lost position, then a danger zone being crossed, then the battery
+  /// @return the line next to the arrival time: a lost position, then a danger zone being crossed, then the battery
   /// (still in the action strip).
   @Nullable
-  private CarText tripText(@Nullable RoutingInfo info)
+  private VoltCarTripLine tripLine(@Nullable RoutingInfo info)
   {
     if (mPositionLost)
-      return CarText.create(getCarContext().getString(R.string.volt_car_position_lost));
-    final CarText zoneText = VoltCarSpeedAssist.tripText(getCarContext());
-    return zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info);
+      return VoltCarTripLine.of(R.drawable.ic_volt_warning, CarColor.YELLOW, null,
+                                getCarContext().getString(R.string.volt_car_position_lost));
+    final VoltCarTripLine zone = VoltCarSpeedAssist.tripLine(getCarContext());
+    return zone != null ? zone : mVoltTrip.createLine(getCarContext(), info);
   }
 
   private void updateTrip(@Nullable Location location)
@@ -465,8 +465,11 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
     mLastRoutingInfo = info;
     // Volt: arrival and remaining time count the planned charging, like the phone panel and notification.
-    mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
-                                    tripText(info), info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
+    final VoltCarTripLine line = tripLine(info);
+    mTrip =
+        RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
+                                line == null ? null : line.text(), line == null ? null : line.carIcon(getCarContext()),
+                                info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
     // Volt: an alert replaces the one on screen, and a question matters more.
     if (!mVoltQuestion.isVisible())
     {

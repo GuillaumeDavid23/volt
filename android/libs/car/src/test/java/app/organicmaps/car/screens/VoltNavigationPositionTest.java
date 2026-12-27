@@ -98,7 +98,7 @@ public class VoltNavigationPositionTest
     fake(TtsPlayer.class).when(TtsPlayer::getState).thenReturn(TtsPlayer.State.READY_ON);
     fake(RoutingController.class).when(RoutingController::get).thenReturn(routing);
     fake(RoutingUtils.class)
-        .when(() -> RoutingUtils.createTrip(any(), any(), any(), any(), any(), anyInt()))
+        .when(() -> RoutingUtils.createTrip(any(), any(), any(), any(), any(), any(), anyInt()))
         .thenAnswer(call -> {
           mTexts.add(call.getArgument(4));
           return new Trip.Builder().setLoading(true).build();

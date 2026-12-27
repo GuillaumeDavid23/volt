@@ -1,12 +1,23 @@
 package app.organicmaps.car.screens;
 
+import static fr.hexoria.volt.ev.CarTripText.OriginTag.MEASURED;
+import static fr.hexoria.volt.ev.CarTripText.OriginTag.NOT_MEASURED;
+import static fr.hexoria.volt.ev.CarTripText.OriginTag.SIMULATED;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
-import androidx.car.app.model.CarText;
+import androidx.car.app.model.CarColor;
+import androidx.car.app.model.Distance;
+import androidx.car.app.navigation.model.TravelEstimate;
+import androidx.car.app.testing.TestCarContext;
+import app.organicmaps.car.R;
 import fr.hexoria.volt.ev.CarTripText;
 import fr.hexoria.volt.ev.nav.NextStop;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -19,100 +30,105 @@ public class VoltCarTripTest
 {
   private final Context mContext = RuntimeEnvironment.getApplication();
 
-  private static String longText(CarText text)
+  private static CarTripText.Arrival arrival(double soc, boolean low, CarTripText.OriginTag origin)
   {
-    return text.toString();
+    return new CarTripText.Arrival(soc, low, origin);
   }
 
-  private static String shortText(CarText text)
+  private VoltCarTripLine line(CarTripText text)
   {
-    return text.getVariants().get(0).toString();
+    return VoltCarTrip.toLine(mContext, text, null);
   }
 
-  @Test
-  public void arrivalHasLongAndShortForms()
+  private static List<String> variants(VoltCarTripLine line)
   {
-    final CarText text =
-        VoltCarTrip.toCarText(mContext, new CarTripText.Arrival(18.2, false, CarTripText.OriginTag.MEASURED));
-    assertEquals("Arrivée ≈ 18 %", longText(text));
-    assertEquals("≈ 18 %", shortText(text));
-  }
-
-  @Test
-  public void lowAndShortfallAreFlagged()
-  {
-    assertEquals("⚠ ≈ 8 %", shortText(VoltCarTrip.toCarText(
-                                mContext, new CarTripText.Arrival(8.0, true, CarTripText.OriginTag.MEASURED))));
-    final CarText shortfall =
-        VoltCarTrip.toCarText(mContext, new CarTripText.Shortfall(-12.0, CarTripText.OriginTag.MEASURED));
-    assertEquals("⚠ Arrivée ≈ −12 %, recharge nécessaire", longText(shortfall));
-    assertEquals("⚠ ≈ −12 %", shortText(shortfall));
+    final List<String> texts = new ArrayList<>();
+    texts.add(line.text().toString());
+    for (CharSequence variant : line.text().getVariants())
+      texts.add(variant.toString());
+    return texts;
   }
 
   @Test
-  public void chargingStopUsesThePhoneStepLine()
+  public void arrivalReadsAsASentence()
+  {
+    final VoltCarTripLine line = line(arrival(18.2, false, MEASURED));
+    assertEquals(List.of("≈ 18 % à l’arrivée", "≈ 18 %"), variants(line));
+    assertEquals(CarColor.GREEN, line.tint());
+  }
+
+  @Test
+  public void theBatteryIconFollowsTheLevel()
+  {
+    assertEquals(R.drawable.ic_volt_car_battery_quarter, line(arrival(18, false, MEASURED)).icon());
+    assertEquals(R.drawable.ic_volt_car_battery_half, line(arrival(30, false, MEASURED)).icon());
+    assertEquals(R.drawable.ic_volt_car_battery_three_quarters, line(arrival(64, false, MEASURED)).icon());
+    assertEquals(R.drawable.ic_volt_car_battery_full, line(arrival(85, false, MEASURED)).icon());
+  }
+
+  @Test
+  public void aTightArrivalIsYellowAndAShortfallIsRed()
+  {
+    final VoltCarTripLine low = line(arrival(8, true, MEASURED));
+    assertEquals(List.of("Arrivée juste : ≈ 8 %", "≈ 8 %"), variants(low));
+    assertEquals(CarColor.YELLOW, low.tint());
+
+    final VoltCarTripLine shortfall = line(new CarTripText.Shortfall(-12.0, MEASURED));
+    assertEquals(List.of("Recharge nécessaire pour arriver", "Recharge nécessaire"), variants(shortfall));
+    assertEquals(CarColor.RED, shortfall.tint());
+  }
+
+  @Test
+  public void aChargingStopIsNamedWhenThereIsRoom()
   {
     final NextStop next = new NextStop("Lidl", 155.4, null, 15.2, 1800L);
-    final CarText text =
-        VoltCarTrip.toCarText(mContext, new CarTripText.ChargingStop(155L, CarTripText.OriginTag.MEASURED), next);
-    assertEquals("⚡ Prochaine recharge\u00A0: Lidl · 155\u00A0km · 15 % prévus", longText(text));
-    assertEquals("⚡ 155 km", shortText(text));
-  }
-
-  @Test
-  public void chargingStop()
-  {
-    final CarText withKm =
-        VoltCarTrip.toCarText(mContext, new CarTripText.ChargingStop(85L, CarTripText.OriginTag.MEASURED));
-    assertEquals("⚡ Recharge dans 85 km", longText(withKm));
-    assertEquals("⚡ 85 km", shortText(withKm));
+    final VoltCarTripLine line = VoltCarTrip.toLine(mContext, new CarTripText.ChargingStop(155L, MEASURED), next);
     assertEquals(
-        "⚡ Recharge prévue",
-        longText(VoltCarTrip.toCarText(mContext, new CarTripText.ChargingStop(null, CarTripText.OriginTag.MEASURED))));
+        List.of("Recharge\u00A0: Lidl · 155\u00A0km · 15 % prévus", "Recharge dans 155 km", "Recharge : 155 km"),
+        variants(line));
+    assertEquals(List.of("Recharge prévue"), variants(line(new CarTripText.ChargingStop(null, MEASURED))));
   }
 
   @Test
-  public void simulatedIsTaggedInBothForms()
+  public void theOriginOfTheLevelIsTaggedInEveryForm()
   {
-    final CarText text =
-        VoltCarTrip.toCarText(mContext, new CarTripText.Arrival(18.0, false, CarTripText.OriginTag.SIMULATED));
-    assertEquals("SIM Arrivée ≈ 18 %", longText(text));
-    assertEquals("SIM ≈ 18 %", shortText(text));
+    assertEquals(List.of("SIM ≈ 18 % à l’arrivée", "SIM ≈ 18 %"), variants(line(arrival(18, false, SIMULATED))));
+    assertEquals(List.of("✎ ≈ 18 % à l’arrivée", "✎ ≈ 18 %"), variants(line(arrival(18, false, NOT_MEASURED))));
   }
 
   @Test
   public void everyBatteryFigureIsMarkedAsAnEstimate()
   {
-    for (CarTripText t : new CarTripText[] {new CarTripText.Arrival(18.0, false, CarTripText.OriginTag.MEASURED),
-                                            new CarTripText.Arrival(8.0, true, CarTripText.OriginTag.MEASURED),
-                                            new CarTripText.Shortfall(-12.0, CarTripText.OriginTag.MEASURED)})
-    {
-      final CarText text = VoltCarTrip.toCarText(mContext, t);
-      assertTrue(longText(text), longText(text).contains("≈"));
-      assertTrue(shortText(text), shortText(text).contains("≈"));
-    }
+    for (CarTripText t : List.of(arrival(18, false, MEASURED), arrival(8, true, MEASURED)))
+      for (String text : variants(line(t)))
+        assertTrue(text, text.contains("≈"));
   }
 
   @Test
-  public void manualOrEstimatedStartingLevelIsTagged()
+  public void theLevelOnArrivalLeavesAtTheDoor()
   {
-    final CarText text =
-        VoltCarTrip.toCarText(mContext, new CarTripText.Arrival(18.0, false, CarTripText.OriginTag.NOT_MEASURED));
-    assertEquals("✎ Arrivée ≈ 18 %", longText(text));
-    assertEquals("✎ ≈ 18 %", shortText(text));
+    assertTrue(VoltCarTrip.isUseful(arrival(64, false, MEASURED), 0.5));
+    assertFalse(VoltCarTrip.isUseful(arrival(64, false, MEASURED), 0.02));
+    assertTrue(VoltCarTrip.isUseful(new CarTripText.ChargingStop(0L, MEASURED), 0.02));
+    assertTrue(VoltCarTrip.isUseful(new CarTripText.Shortfall(-1, MEASURED), 0.02));
   }
 
+  /// The library refuses unsupported colors and spans when the estimate is built.
   @Test
-  public void shortFormsFitSmallScreens()
+  public void theLibraryAcceptsEveryLine()
   {
-    // Worst cases, SIM tag included: short enough to sit next to an arrival time.
-    final CarTripText[] worst = {new CarTripText.Arrival(100.0, true, CarTripText.OriginTag.SIMULATED),
-                                 new CarTripText.Shortfall(-35.0, CarTripText.OriginTag.SIMULATED),
-                                 new CarTripText.ChargingStop(999L, CarTripText.OriginTag.SIMULATED)};
-    for (CarTripText t : worst)
+    final TestCarContext car = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
+    for (CarTripText t :
+         List.of(arrival(64, false, MEASURED), arrival(8, true, MEASURED), new CarTripText.Shortfall(-12.0, MEASURED),
+                 new CarTripText.ChargingStop(85L, MEASURED)))
     {
-      final String s = shortText(VoltCarTrip.toCarText(mContext, t));
-      assertTrue(s, s.length() <= 14);
+      final VoltCarTripLine line = line(t);
+      final TravelEstimate estimate =
+          new TravelEstimate.Builder(Distance.create(20, Distance.UNIT_KILOMETERS), ZonedDateTime.now())
+              .setTripText(line.text())
+              .setTripIcon(line.carIcon(car))
+              .build();
+      assertEquals(line.tint(), estimate.getTripIcon().getTint());
     }
   }
 }

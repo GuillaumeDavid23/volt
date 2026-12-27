@@ -2,11 +2,13 @@
 <resources>
   <string name="volt_battery_data_unavailable">Données batterie indisponibles</string>
   <string name="volt_estimated_range">Autonomie estimée : environ %1$d km</string>
-  <string name="volt_car_arrival_soc">Arrivée ≈ %1$s</string>
-  <string name="volt_car_arrival_insufficient">Arrivée ≈ %1$s, recharge nécessaire</string>
-  <string name="volt_car_next_charging_stop">⚡ Recharge dans %1$d km</string>
-  <string name="volt_car_next_charging_stop_short">⚡ %1$d km</string>
-  <string name="volt_car_charging_planned">⚡ Recharge prévue</string>
+  <string name="volt_car_arrival_soc">≈ %1$s à l’arrivée</string>
+  <string name="volt_car_arrival_low">Arrivée juste : ≈ %1$s</string>
+  <string name="volt_car_arrival_insufficient">Recharge nécessaire pour arriver</string>
+  <string name="volt_car_arrival_insufficient_short">Recharge nécessaire</string>
+  <string name="volt_car_next_charging_stop">Recharge dans %1$d km</string>
+  <string name="volt_car_next_charging_stop_short">Recharge : %1$d km</string>
+  <string name="volt_car_charging_planned">Recharge prévue</string>
   <!-- Also the search query: must match the "Borne de recharge" synonym in data/categories.txt. -->
   <string name="volt_car_category_charging">Borne de recharge</string>
   <string name="volt_aa_request_permission_activity_text">VoltNav dans Android Auto a besoin de la localisation pour vous guider</string>
@@ -25,7 +27,7 @@
   <string name="volt_car_error_storage_message">Le stockage est inaccessible. Lorsque c\'est sûr, vérifiez le stockage du téléphone, puis relancez VoltNav.</string>
   <string name="volt_car_danger_zone">Zone de danger</string>
   <string name="volt_car_danger_zone_length">Sur %1$s</string>
-  <string name="volt_car_danger_zone_remaining">⚠ Zone de danger · encore %1$s</string>
+  <string name="volt_car_danger_zone_remaining">Zone de danger · encore %1$s</string>
   <string name="volt_car_place_home">Domicile</string>
   <string name="volt_car_place_work">Travail</string>
   <string name="volt_car_place_not_set">À définir</string>
@@ -81,7 +83,7 @@
   <string name="volt_car_trip_changed">Le trajet vient de changer. Vérifiez-le, puis démarrez.</string>
   <string name="volt_car_start_anyway">Partir quand même</string>
   <string name="volt_car_level_enter">Indiquer la batterie</string>
-  <string name="volt_car_position_lost">⚠ Position perdue</string>
+  <string name="volt_car_position_lost">Position perdue</string>
   <string name="volt_car_position_lost_toast">Position perdue. Le guidage reprendra dès son retour.</string>
   <string name="volt_car_options_next_route">Options enregistrées. Elles s’appliqueront au prochain calcul d’itinéraire.</string>
   <string name="volt_car_new_destination_title">Changer de destination ?</string>

@@ -35,6 +35,7 @@ fr/hexoria/volt/ev/traffic/TrafficEngineTest.kt
 fr/hexoria/volt/ev/traffic/FakeRoadGraph.kt
 fr/hexoria/volt/ev/traffic/TrafficAlongRouteTest.kt
 fr/hexoria/volt/ev/traffic/TrafficRoutingGateTest.kt
+fr/hexoria/volt/ev/trip/PlannedDepartureTest.kt
 fr/hexoria/volt/ev/ui/HumanTimeTest.kt
 fr/hexoria/volt/ev/update/**
 fr/hexoria/volt/ev/update/UpdateCheckTest.kt

@@ -78,6 +78,13 @@ class OutsideTemperatureTest {
     }
 
     @Test
+    fun aReadingOfTodaySaysNothingOfADepartureTomorrow() {
+        val later = now + 24 * 3_600_000L
+        val e = EnergyEnvironment(measuredOutsideC = 3.0, measuredOutsideAtMs = now, departureMs = later)
+        assertEquals(WeatherSource.SEASONAL_DEFAULT, e.resolve(segmentAt(0.0), TripConditions()).second)
+    }
+
+    @Test
     fun withoutAForecastTheReadingIsCarriedAndSaidSo() {
         val e = EnergyEnvironment(measuredOutsideC = 3.0, measuredOutsideAtMs = now, departureMs = now)
         val far = e.resolve(segmentAt(2 * 3600.0), TripConditions())

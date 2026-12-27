@@ -14,6 +14,7 @@
 #include "routing/leaps_postprocessor.hpp"
 #include "routing/mwm_hierarchy_handler.hpp"
 #include "routing/pedestrian_directions.hpp"
+#include "routing/road_access.hpp"
 #include "routing/route.hpp"
 #include "routing/routing_helpers.hpp"
 #include "routing/routing_options.hpp"
@@ -53,7 +54,6 @@
 #include "defines.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <deque>
 #include <iterator>
 #include <map>
@@ -438,7 +438,8 @@ bool IndexRouter::Trip::SameAs(Trip const & other) const
 {
   return mercator::DistanceOnEarth(m_finish, other.m_finish) <= 1.0 &&
          mercator::DistanceOnEarth(m_start, other.m_start) <= kVoltSameTripStartM && m_options == other.m_options &&
-         m_profile == other.m_profile && m_avoidMinorRoads == other.m_avoidMinorRoads && m_areas == other.m_areas;
+         m_profile == other.m_profile && m_avoidMinorRoads == other.m_avoidMinorRoads && m_areas == other.m_areas &&
+         m_departure == other.m_departure;
 }
 
 bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
@@ -525,8 +526,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     m_voltClosures = {};
     if (m_vehicleType == VehicleType::Car)
     {
-      auto const nowS =
-          std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+      // What is closed now says nothing of a later departure: the file is only valid for a while.
+      auto const nowS = static_cast<int64_t>(GetVoltDepartureTimestamp());
       auto const closed = m_voltClosuresOverride ? *m_voltClosuresOverride : volt::LoadClosuresFile(nowS);
       if (!closed.empty())
       {
@@ -545,12 +546,13 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     // (m_variants) and the one picked survive a request with stops or a new direct one from about the same start.
     // Guidance rebuilds (no alternatives asked) always continue it.
     bool newTrip = false;
+    auto const departure = GetVoltPlannedDeparture();
     bool const withStops = checkpoints.GetPoints().size() > 2;
     if (m_vehicleType == VehicleType::Car && needAlternatives)
     {
-      Trip trip{startPoint,       finalPoint,      m_requestRoutingOptions->GetOptions(),
-                profile,          avoidMinorRoads, std::move(requestedAreas),
-                result.m_routesId};
+      Trip trip{startPoint,        finalPoint,      m_requestRoutingOptions->GetOptions(),
+                profile,           avoidMinorRoads, std::move(requestedAreas),
+                result.m_routesId, departure};
       newTrip = !m_trip || !m_trip->SameAs(trip);
       if (newTrip)
       {
@@ -571,7 +573,8 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         m_trip->m_searched = false;
     }
     if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions() || m_previousNavigationProfile != profile ||
-        m_previousAvoidAreas != avoidAreas || m_previousAvoidMinorRoads != avoidMinorRoads)
+        m_previousAvoidAreas != avoidAreas || m_previousAvoidMinorRoads != avoidMinorRoads ||
+        m_previousDeparture != departure)
     {
       m_lastRoute.reset();
       m_lastFakeEdges.reset();
@@ -584,6 +587,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     m_previousRoutingOptions = m_requestRoutingOptions->GetOptions();
     m_previousNavigationProfile = profile;
     m_previousAvoidMinorRoads = avoidMinorRoads;
+    m_previousDeparture = departure;
     // VoltNav: the user follows the toll-free route of the choice below, rebuild it without tolls.
     userAvoidsTolls = m_requestRoutingOptions->Has(RoutingOptions::Road::Toll);
     if (m_activeAvoidTolls)

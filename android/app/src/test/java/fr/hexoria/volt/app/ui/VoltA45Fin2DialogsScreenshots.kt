@@ -228,8 +228,6 @@ class VoltA45Fin2DialogsScreenshots {
             MenuBottomSheetItem(R.string.volt_menu_offline_maps, R.drawable.ic_download, 2) {},
             MenuBottomSheetItem(R.string.volt_menu_garage, R.drawable.ic_volt_car) {},
             MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_route) {},
-            // ic_track_recording_off would ask the native track recorder (not loaded here).
-            MenuBottomSheetItem(R.string.volt_menu_record, R.drawable.ic_track_recording_on) {},
             MenuBottomSheetItem(R.string.volt_menu_share, R.drawable.ic_share) {},
             MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings) {},
         )

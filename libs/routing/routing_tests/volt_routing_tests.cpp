@@ -3,6 +3,7 @@
 #include "geometry/distance_on_sphere.hpp"
 
 #include "routing/route.hpp"
+#include "routing/segmented_route.hpp"
 #include "routing/volt_avoid.hpp"
 #include "routing/volt_closures.hpp"
 #include "routing/volt_route_choice.hpp"
@@ -455,6 +456,23 @@ UNIT_TEST(VoltClosures_OnlyTheMapVersionRoutedOn)
                                      Segment(a, 10, 0, true)};
   TEST_EQUAL(closures.ClosuresOn(path), std::set<std::string>{"e1"}, ());
   TEST(Closures().ClosuresOn(path).empty(), ());
+}
+
+UNIT_TEST(VoltFacts_AnAdjustedRouteKeepsThem)
+{
+  Route built;
+  built.SetVoltArrival({.m_shiftM = 180.0, .m_closedNow = true});
+  built.SetVoltAvoidedClosures({"e1"});
+  SegmentedRoute last({0, 0}, {1, 1}, {});
+  last.SaveVoltFacts(built);
+
+  // Built from the previous one after the driver left the road for a moment.
+  Route adjusted;
+  TEST(!adjusted.GetVoltArrival().IsMoved(), ());
+  last.RestoreVoltFacts(adjusted);
+  TEST(adjusted.GetVoltArrival().m_closedNow, ());
+  TEST_EQUAL(adjusted.GetVoltArrival().m_shiftM, 180.0, ());
+  TEST_EQUAL(adjusted.GetVoltAvoidedClosures(), std::vector<std::string>{"e1"}, ());
 }
 
 UNIT_TEST(Volt_Destination_SemicolonsBecomeCommas)

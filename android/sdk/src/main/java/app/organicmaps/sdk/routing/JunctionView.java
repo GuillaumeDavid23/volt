@@ -49,18 +49,21 @@ public final class JunctionView
   public final int forkIndex;
   // Just before the fork, 0 when the map does not tell.
   public final int lanesBefore;
+  // Meters before the fork from which the road has its lanes. Further back they may not exist yet.
+  public final float lanesSince;
   @NonNull
   public final Road route;
   @NonNull
   public final Road[] others;
 
-  public JunctionView(boolean onRight, double distanceMeters, int forkIndex, int lanesBefore, @NonNull Road route,
-                      @NonNull Road[] others)
+  public JunctionView(boolean onRight, double distanceMeters, int forkIndex, int lanesBefore, float lanesSince,
+                      @NonNull Road route, @NonNull Road[] others)
   {
     this.onRight = onRight;
     this.distanceMeters = distanceMeters;
     this.forkIndex = forkIndex;
     this.lanesBefore = lanesBefore;
+    this.lanesSince = lanesSince;
     this.route = route;
     this.others = others;
   }

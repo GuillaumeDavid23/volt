@@ -372,6 +372,11 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteSummary();
 
+  // Volt: [meters, 1 when a nearer road is closed right now] between the end of the route and the destination, null
+  // without a route or when it ends there.
+  @Nullable
+  public static native double[] nativeGetVoltArrivalShift();
+
   // Volt: ids of the reported closures the current route was built to avoid, null without a route.
   @Nullable
   public static native String[] nativeGetVoltAvoidedClosures();

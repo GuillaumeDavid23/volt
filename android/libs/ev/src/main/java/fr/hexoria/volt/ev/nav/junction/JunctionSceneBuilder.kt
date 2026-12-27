@@ -72,6 +72,7 @@ object JunctionSceneBuilder {
             route = route,
             routeHalf = sizes.routeHalf - 0.22f,
             routeLanes = sizes.split?.route ?: 1,
+            lanesFrom = -data.lanesSince,
             carFirst = before.start + BEHIND,
             routeEnd = route.end - BEYOND + 30f,
             split = sizes.split,

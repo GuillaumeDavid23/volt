@@ -160,6 +160,37 @@ UNIT_TEST(JunctionView_CountedLanes)
   TEST_EQUAL(view->m_route.m_lanes, 1, ());
   TEST_EQUAL(view->m_others.size(), 1, ());
   TEST_EQUAL(view->m_others[0].m_lanes, 2, ());
+  TEST_ALMOST_EQUAL_ABS(view->m_lanesSinceM, 400.0f, 1.0f, ());
+}
+
+UNIT_TEST(JunctionView_LanesOnlyWhereTheRoadHasThem)
+{
+  auto const since = [](JunctionSource::Road const & far, JunctionSource::Road const & near)
+  {
+    TestSource source;
+    source.Add({kBefore[0], kBefore[1], kBefore[2]}, far);
+    source.Add({kBefore[2], kBefore[3]}, near);
+    source.Add(kAhead, Motorway());
+    source.Add(kExit, Link());
+    auto const view = source.Build(Join(kBefore, kExit), 3);
+    TEST(view, ());
+    return view->m_lanesSinceM;
+  };
+  auto const counted = [](uint8_t count, uint8_t arrows = 0)
+  {
+    auto road = Motorway(arrows);
+    road.m_lanesCount = count;
+    return road;
+  };
+  // The lane of the exit opens 100 m before it.
+  TEST_ALMOST_EQUAL_ABS(since(counted(3), counted(4)), 100.0f, 1.0f, ());
+  // Nothing is known further back.
+  TEST_ALMOST_EQUAL_ABS(since(counted(0), counted(4)), 100.0f, 1.0f, ());
+  TEST_ALMOST_EQUAL_ABS(since(counted(4), counted(4)), 400.0f, 1.0f, ());
+  // Arrows count the lanes too.
+  TEST_ALMOST_EQUAL_ABS(since(counted(4), counted(0, 4)), 400.0f, 1.0f, ());
+  TEST_ALMOST_EQUAL_ABS(since(counted(0), counted(0, 4)), 100.0f, 1.0f, ());
+  TEST_EQUAL(since(counted(3), counted(0)), 0.0f, ());
 }
 
 UNIT_TEST(JunctionView_RouteThatStaysOnTheMotorwayIsOnTheLeft)

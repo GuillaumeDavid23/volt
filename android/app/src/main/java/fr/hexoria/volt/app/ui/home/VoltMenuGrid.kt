@@ -5,9 +5,9 @@ import android.os.Bundle
 import app.organicmaps.MwmActivity
 
 /**
- * The main menu of the map ("Plus") is shown as two columns of compact tiles with Settings across the bottom (Alpha 5,
- * no tile left alone on a last row); other menus stay lists. The grid keeps whole words in its labels: with a narrow
- * screen or large text it becomes the list of rows.
+ * The main menu of the map ("Plus") is shown as two columns of compact tiles, Settings last and across the bottom when
+ * it would be alone on its row (Alpha 5); other menus stay lists. The grid keeps whole words in its labels: with a
+ * narrow screen or large text it becomes the list of rows.
  */
 object VoltMenuGrid {
     const val COLUMNS = 2
@@ -31,7 +31,8 @@ object VoltMenuGrid {
         return if (textWidth >= TWO_COLUMNS_DP) COLUMNS else 1
     }
 
-    /** Columns taken by the item at [position] of [count]: the last one (Settings) spans the whole row. */
+    /** Columns taken by the item at [position] of [count]: the last one (Settings) fills the rest of its row. */
     @JvmStatic
-    fun span(position: Int, count: Int, columns: Int): Int = if (position == count - 1) columns else 1
+    fun span(position: Int, count: Int, columns: Int): Int =
+        if (position == count - 1) columns - position % columns else 1
 }

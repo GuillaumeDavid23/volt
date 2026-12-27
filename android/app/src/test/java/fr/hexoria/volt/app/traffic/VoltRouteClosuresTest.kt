@@ -11,7 +11,10 @@ import androidx.appcompat.view.ContextThemeWrapper
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.util.Distance
+import app.organicmaps.sdk.util.StringUtils
 import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.VoltArrivalShift
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,6 +42,7 @@ import org.robolectric.shadows.ShadowSystemClock
 class VoltRouteClosuresTest {
     private lateinit var framework: MockedStatic<Framework>
     private var closures: Array<String>? = null
+    private var shift: DoubleArray? = null
     private lateinit var ctx: Context
     private lateinit var anchor: View
     private lateinit var line: TextView
@@ -47,6 +51,7 @@ class VoltRouteClosuresTest {
     fun setUp() {
         framework = mockStatic(Framework::class.java)
         framework.`when`<Array<String>?> { Framework.nativeGetVoltAvoidedClosures() }.thenAnswer { closures }
+        framework.`when`<DoubleArray?> { Framework.nativeGetVoltArrivalShift() }.thenAnswer { shift }
         ctx = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.MwmTheme)
         val root = FrameLayout(ctx)
         LayoutInflater.from(ctx).inflate(R.layout.altitude_chart_panel, root as ViewGroup)
@@ -67,6 +72,33 @@ class VoltRouteClosuresTest {
         VoltRouteClosures.bind(anchor, show = true)
         assertTrue(line.isVisible)
         assertEquals(ctx.getString(R.string.volt_traffic_route_avoids_closure, "Bison Futé"), line.text.toString())
+    }
+
+    @Test
+    fun `the prepared route says that it ends beside the destination`() {
+        mockStatic(StringUtils::class.java).use { units ->
+            units.`when`<Distance> { StringUtils.nativeFormatDistance(180.0) }
+                .thenReturn(Distance(180.0, "180", Distance.Units.Meters.ordinal.toByte()))
+            shift = doubleArrayOf(180.0, 1.0)
+            VoltRouteClosures.bind(anchor, show = true)
+            val end = ctx.getString(R.string.volt_arrival_closed_now, "180\u00A0m")
+            assertTrue(line.isVisible)
+            assertEquals(end, line.text.toString())
+
+            closures = arrayOf("a")
+            VoltRouteClosures.bind(anchor, show = true)
+            val avoids = ctx.getString(R.string.volt_traffic_route_avoids_closure, "Bison Futé")
+            assertEquals("$end\n$avoids", line.text.toString())
+
+            val close = Distance(0.9, "0.9", Distance.Units.Kilometers.ordinal.toByte())
+            val far = Distance(1.2, "1.2", Distance.Units.Kilometers.ordinal.toByte())
+            assertEquals(end, VoltArrivalShift.nearTheEnd(ctx, close))
+            assertNull(VoltArrivalShift.nearTheEnd(ctx, far))
+            assertNull(VoltArrivalShift.nearTheEnd(ctx, Distance(-1.0, "", 0)))
+
+            shift = doubleArrayOf(180.0, 0.0)
+            assertEquals(ctx.getString(R.string.volt_arrival_beside, "180\u00A0m"), VoltArrivalShift.text(ctx))
+        }
     }
 
     @Test

@@ -70,6 +70,22 @@ class VoltCarPreparationTest {
     }
 
     @Test
+    fun aRouteEndingBesideTheDestinationIsToldLast() {
+        val end = "Arrivée au plus près, à 180 m : rue fermée en ce moment."
+        val ready = state(PrepState.Ready(7, direct, null), canStart = true)
+        val told = VoltCarPreparationSource.withArrival(ready, end)
+        assertEquals("Aucune recharge nécessaire · arrivée ≈ 40 % · $end", told.text())
+        assertEquals(7, told.generation())
+        assertTrue(told.canStart())
+        // Without a battery to follow there is nothing else to say.
+        assertEquals(end, VoltCarPreparationSource.withArrival(state(PrepState.Idle, canStart = true), end).text())
+        // Work in progress stays one state; and no such end, no change.
+        val busy = state(PrepState.Routing(1), canStart = false)
+        assertEquals(busy, VoltCarPreparationSource.withArrival(busy, end))
+        assertEquals(ready, VoltCarPreparationSource.withArrival(ready, null))
+    }
+
+    @Test
     fun aTripOutOfRangeOrUncheckedIsAWarning() {
         PrepState.Reason.entries.forEach {
             val state = state(PrepState.Unreachable(3, it), canStart = true)

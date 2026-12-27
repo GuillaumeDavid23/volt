@@ -108,8 +108,8 @@ UNIT_TEST(VoltJunctionScenarios)
       out << std::fixed << "{\"route\":" << Quoted(id) << ",\"lat\":" << at.m_lat << ",\"lon\":" << at.m_lon
           << ",\"turn\":" << Quoted(DebugPrint(turn.m_turn)) << ",\"side\":" << Quoted(DebugPrint(view->m_side))
           << ",\"lanes\":" << ToJson(turn.m_lanes) << ",\"forkIndex\":" << view->m_forkIndex
-          << ",\"lanesBefore\":" << static_cast<int>(view->m_lanesBefore) << ",\"road\":" << ToJson(view->m_route)
-          << ",\"others\":[";
+          << ",\"lanesBefore\":" << static_cast<int>(view->m_lanesBefore) << ",\"lanesSince\":" << view->m_lanesSinceM
+          << ",\"road\":" << ToJson(view->m_route) << ",\"others\":[";
       for (size_t j = 0; j < view->m_others.size(); ++j)
         out << (j == 0 ? "" : ",") << ToJson(view->m_others[j]);
       out << "]}\n";

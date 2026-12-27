@@ -1590,6 +1590,22 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(
   return result;
 }
 
+// Volt: [meters, 1 when a nearer road is closed right now] between the end of the route and the destination, null
+// without a route or when it ends there (routing::Route::VoltArrival).
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetVoltArrivalShift(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  auto const & arrival = session.GetRoute()->GetVoltArrival();
+  if (!arrival.IsMoved())
+    return nullptr;
+  jdouble const values[] = {arrival.m_shiftM, arrival.m_closedNow ? 1.0 : 0.0};
+  jdoubleArray const result = env->NewDoubleArray(2);
+  env->SetDoubleArrayRegion(result, 0, 2, values);
+  return result;
+}
+
 // Volt: ids of the reported closures the current route was built to avoid (routing::volt::Closures), null without a
 // route.
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetVoltAvoidedClosures(JNIEnv * env, jclass)

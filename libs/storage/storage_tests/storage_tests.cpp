@@ -1508,18 +1508,20 @@ UNIT_TEST(StorageTest_UpgradeToTheFranceList)
 
   {
     // The list 261220 taken from the catalog by an older app does not hide the newer one of the APK.
+    CountryTree embeddedTree, tree;
+    CountriesInfo embeddedInfo, info;
+    int64_t const embedded = LoadCountriesFromBuffer(france, embeddedTree, embeddedInfo);
+    TEST_GREATER(embedded, 261220, ());
     ScopedDir const sub("volt-france");
     ScopedFile const older(list, R"({"id":"Countries","v":261220,"g":[{"id":"Belgium_Hainaut","s":1024}]})");
-    CountryTree tree;
-    CountriesInfo info;
-    TEST_EQUAL(LoadCountriesFromFile(list, tree, info), 261223, ());
+    TEST_EQUAL(LoadCountriesFromFile(list, tree, info), embedded, ());
   }
 
   Storage storage(france, make_unique<TestMapFilesDownloader>());
   storage.Init(&OnCountryDownloaded, [](CountryId const &, LocalFilePtr const) { return false; });
   auto const size = [&](std::string const & id) { return storage.GetCountryFile(id).GetRemoteSize(); };
   std::string const kOld = "France_Picardy_Somme";                      // 261110, another size
-  std::string const kSame = "France_Nord-Pas-de-Calais_Pas-de-Calais";  // 261220, the very file of 261223
+  std::string const kSame = "France_Nord-Pas-de-Calais_Pas-de-Calais";  // 261220, same size as in the list
   std::string const kAbroad = "Belgium_Hainaut";                        // 261110, not in the France list
   std::string const kNew = "France_Picardy_Oise";                       // not on the phone
   auto const old = CreateDummyMapFile(CountryFile(kOld), 261110, 2048);

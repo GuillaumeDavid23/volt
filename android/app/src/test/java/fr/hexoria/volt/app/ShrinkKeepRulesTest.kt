@@ -1,8 +1,8 @@
 package fr.hexoria.volt.app
 
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * The search categories find their icon by name (`ic_` + key, CategoriesAdapter), which R8 cannot see: an icon

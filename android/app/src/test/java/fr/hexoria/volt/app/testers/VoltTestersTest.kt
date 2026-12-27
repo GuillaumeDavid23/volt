@@ -19,7 +19,6 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.sun.net.httpserver.HttpServer
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.update.VoltUpdates
@@ -33,8 +32,6 @@ import fr.hexoria.volt.ev.testers.TesterReply
 import fr.hexoria.volt.ev.testers.UserProfile
 import fr.hexoria.volt.ev.update.UpdateChannel
 import java.io.File
-import java.net.InetSocketAddress
-import java.util.Collections
 import javax.crypto.KeyGenerator
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -452,31 +449,6 @@ class VoltTestersTest {
         enrol()
         assertEquals(setOf(7L), TesterStore(app).profile?.held)
         assertTrue(TesterClient.BASE.startsWith("https://"))
-    }
-
-    /** A tester server on this machine: [answer] gives the status and the body, null cuts the connection. */
-    private fun serving(answer: (String) -> Pair<Int, String>?, block: (List<String>) -> Unit) {
-        val asked = Collections.synchronizedList(mutableListOf<String>())
-        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        http.createContext("/") { x ->
-            val line = x.requestMethod + " " + x.requestURI.path
-            asked += line
-            answer(line)?.let { (code, body) ->
-                x.sendResponseHeaders(code, body.length.toLong())
-                x.responseBody.write(body.toByteArray())
-            }
-            x.close()
-        }
-        http.start()
-        val real = VoltTesters.client
-        VoltTesters.client = TesterClient("http://127.0.0.1:${http.address.port}") { it }
-        try {
-            block(asked)
-        } finally {
-            finishTesterWork()
-            VoltTesters.client = real
-            http.stop(0)
-        }
     }
 
     private fun waitFor(done: () -> Boolean) {

@@ -305,16 +305,13 @@ class VoltTesterFragment : Fragment() {
 
     private fun entered(view: View, reply: TesterReply) {
         busy(view, false)
+        // Let in without the name, which was refused or not saved: only the name is asked for again.
+        if (VoltTesters.nameless(view.context)) show(view, Page.JOIN)
         when {
             reply is TesterReply.Refused && reply.error in UsernameField.ERRORS -> name.say(reply.error)
-
             reply is TesterReply.Refused -> error(view, refusal(reply.error))
-
             reply == TesterReply.Unreachable -> error(view, R.string.volt_testers_error_network)
-
-            // A server of an earlier version let someone in without a name.
-            VoltTesters.nameless(view.context) -> show(view, Page.JOIN)
-
+            VoltTesters.nameless(view.context) -> Unit
             else -> show(view, if (recovery.code != null) Page.CODE else afterName())
         }
     }

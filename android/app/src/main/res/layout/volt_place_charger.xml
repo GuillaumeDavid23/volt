@@ -90,6 +90,7 @@
         tools:text="6" />
 
       <TextView
+        android:id="@+id/volt_charger_points_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_xs"

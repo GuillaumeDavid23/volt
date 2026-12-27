@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# The car screens in an Android Automotive emulator, drawn by Google's own template host, without a phone or an account:
+#   car.sh setup         system image and AVD (once)
+#   car.sh run <apk>     the trip: home, search, route, guidance by day and night, recalculation, end
+# The APK is built with -Pvolt.carEmulator -Px86_64. VOLT_SCREEN="1920x720x160" chooses the screen.
+# It is the same host library as Android Auto, not Android Auto: sizes and some layouts differ, and there is no
+# projection, no car audio and no dictation. What that proves and what it does not: docs/volt/CAR_TESTS.md.
+# Writes captures, the texts of each screen, logcat, timings.tsv and summary.txt in $VOLT_OUT.
+set -uo pipefail
+export VOLT_IMAGE="${VOLT_IMAGE:-system-images;android-35-ext15;android-automotive;x86_64}"
+export VOLT_AVD="${VOLT_AVD:-voltnav-car}" VOLT_DEVICE="${VOLT_DEVICE:-automotive_1024p_landscape}"
+export VOLT_SCREEN="${VOLT_SCREEN:-1408x792x160}" VOLT_MEMORY="${VOLT_MEMORY:-4096}"
+. "$(dirname "$0")/env.sh"
+DIR=$(cd "$(dirname "$0")" && pwd)
+MAP=France_Picardy_Somme
+
+case "${1:-}" in
+  setup)
+    yes | sdkmanager --licenses > /dev/null 2>&1 || true
+    sdkmanager --install platform-tools emulator "$VOLT_IMAGE" | grep -v '^\[' || true
+    exec "$DIR/emulator.sh" create ;;
+  run) APK="${2:?car.sh run <apk>}" ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
+esac
+
+mkdir -p "$VOLT_OUT"; : > "$VOLT_OUT/summary.txt"
+printf 'step\tseconds\tresult\n' > "$VOLT_OUT/timings.tsv"
+FAILED=0
+adb() { timeout "${VOLT_ADB_TIMEOUT_S:-120}" adb "$@"; }
+log() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; }
+dump() { adb exec-out uiautomator dump /dev/tty 2> /dev/null; }
+shot() { # capture, and what is written on it
+  adb exec-out screencap -p > "$VOLT_OUT/$1.png" 2> /dev/null
+  dump > "$VOLT_OUT/$1.xml"
+  python3 "$DIR/car_ui.py" texts < "$VOLT_OUT/$1.xml" > "$VOLT_OUT/$1.txt" 2> /dev/null
+}
+# at <seconds> <regex>: waits for a text, prints where it is.
+at() {
+  local end=$(( $(date +%s) + $1 )) p
+  while :; do
+    p=$(dump | python3 "$DIR/car_ui.py" find "$2" 2> /dev/null) && { echo "$p"; return 0; }
+    [ "$(date +%s)" -ge "$end" ] && return 1
+    sleep 0.5
+  done
+}
+tap() { local p; p=$(at "$1" "$2") || return 1; adb shell input tap $p; }
+alive() { [ -n "$(adb shell pidof "$VOLT_PKG" | tr -d '\r')" ] && ! adb logcat -d -b crash | grep -q "$VOLT_PKG"; }
+# step <name> <command...>: result, duration and capture of one step; the next ones still run.
+step() {
+  local name=$1 t0 r; shift; t0=$(date +%s)
+  "$@"; r=$?
+  shot "$name"
+  [ $r = 0 ] && ! alive && r=1 && log "crash or process gone in $name"
+  [ $r = 0 ] && r=pass || { r=fail; FAILED=1; }
+  printf '%s\t%s\t%s\n' "$name" "$(( $(date +%s) - t0 ))" "$r" >> "$VOLT_OUT/timings.tsv"
+  log "$(tr '[:lower:]' '[:upper:]' <<< $r) $name"
+}
+
+adb root > /dev/null; adb wait-for-device
+CAR_USER=$(adb shell am get-current-user | tr -d '\r')
+timeout 300 adb install -r -g --user "$CAR_USER" "$APK" || { log "FAIL install"; exit 1; }
+log "screen $VOLT_SCREEN, user $CAR_USER, host $(adb shell dumpsys package com.google.android.apps.automotive.templates.host | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -1)"
+adb shell cmd locale set-app-locales "$VOLT_PKG" --user "$CAR_USER" --locales fr-FR
+adb shell settings put secure location_mode 3 --user "$CAR_USER"
+
+# The map of the trip, as e2e.sh does, for the user of the car.
+VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["v"])' "$DIR/../../data/countries.json")
+f="$HOME/voltnav-test/maps/$VERSION/$MAP.mwm"
+if [ ! -s "$f" ]; then
+  mkdir -p "$(dirname "$f")"
+  curl -fsS --max-time 600 -o "$f.part" "https://cdn.organicmaps.app/maps/$VERSION/$MAP.mwm" && mv "$f.part" "$f" || { log "FAIL map download"; exit 1; }
+fi
+APP_UID=$(adb shell pm list packages -U --user "$CAR_USER" "$VOLT_PKG" | tr -d '\r' | sed -n "s/^package:$VOLT_PKG uid:\([0-9]*\).*/\1/p")
+d="/data/media/$CAR_USER/Android/data/$VOLT_PKG/files"
+adb shell mkdir -p "$d/$VERSION" && adb push "$f" "$d/$VERSION/" > /dev/null || { log "FAIL map push"; exit 1; }
+adb shell chown -R "$APP_UID:ext_data_rw" "/data/media/$CAR_USER/Android/data/$VOLT_PKG"
+
+adb logcat -c
+timeout 1500 adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
+LOGCAT=$!
+trap 'kill $LOGCAT 2> /dev/null; "$DIR/gps.sh" stop' EXIT
+"$DIR/gps.sh" start 49.8941 2.2957 # Amiens, a public place
+
+car() { adb shell dumpsys activity --user "$CAR_USER" service "$VOLT_PKG/app.organicmaps.car.AndroidAutoService" "$@" < /dev/null; }
+open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 '^Recherche$' > /dev/null; }
+search() { tap 10 '^Recherche$' && sleep 3 && tap 10 'Recherche|Search'; sleep 2; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' > /dev/null; }
+route() { tap 5 '^Abbeville' && at 60 '^Démarrer$|Démarrer quand même' > /dev/null; }
+start_guidance() { tap 5 '^Démarrer' && sleep 5 && ! at 1 '^Démarrer' > /dev/null; }
+night() { adb shell cmd uimode night yes > /dev/null; sleep 5; }
+day() { adb shell cmd uimode night no > /dev/null; sleep 5; }
+# The car leaves the route: the position goes on from another road.
+recalculate() { "$DIR/gps.sh" set 49.8800 2.3300; sleep 15; adb logcat -d -s OMcore:I | grep -q "Route found"; }
+drive() { car AUTO_DRIVE > /dev/null; sleep 20; }
+
+step 01-home open_car
+step 02-search-results search
+step 03-route route
+step 04-guidance start_guidance
+step 05-guidance-night night
+step 06-recalculation recalculate
+step 07-day day
+step 08-driving drive
+for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
+step 10-still-running alive
+log "CAR RESULT $([ $FAILED = 0 ] && echo PASS || echo FAIL)"
+exit $FAILED

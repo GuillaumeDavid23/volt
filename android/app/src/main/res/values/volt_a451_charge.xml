@@ -26,4 +26,13 @@
   <string name="volt_charge_basis_since_measured">Estimated (± %1$d points) since the last reading from the car: %2$d %% at %3$s</string>
   <string name="volt_charge_slower">VoltNav expected %1$d %%. The charge is slower than expected: the time left is worked out again.</string>
   <string name="volt_charge_stalled">The level has not risen. Check at the station that the car is charging.</string>
+  <string name="volt_charge_arrival_end">Battery on arrival</string>
+  <string name="volt_charge_arrival_next">Battery at the next charge</string>
+  <string name="volt_charge_arrival_description">Battery wanted on arriving, in percent</string>
+  <string name="volt_charge_arrival_more">To get there with %1$d %%, charge %2$s more, up to %3$d %%.</string>
+  <string name="volt_charge_arrival_ready">You can leave: you would get there with ≈ %1$d %%.</string>
+  <string name="volt_charge_arrival_out">Not possible in one charge: even at 100 %%, you would get there with ≈ %1$d %%.</string>
+  <string name="volt_charge_arrival_short">At this level, the battery is not enough to get there.</string>
+  <string name="volt_charge_arrival_no">Even at 100 %, the battery is not enough to get there: another charge will be needed on the way.</string>
+  <string name="volt_charge_arrival_spread">Estimated, within ± %1$d points on the road.</string>
 </resources>

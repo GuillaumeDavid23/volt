@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.format.DateFormat
 import android.view.LayoutInflater
 import android.view.View
@@ -26,10 +27,12 @@ import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ArrivalGoal
 import fr.hexoria.volt.ev.charge.ChargeCorrection
 import fr.hexoria.volt.ev.charge.ChargeEta
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.charge.RoadAhead
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.ChargeScreen
 import fr.hexoria.volt.ev.trip.ChargeScreen.Basis.ESTIMATED
@@ -91,6 +94,7 @@ class VoltChargeFragment : Fragment() {
     private val tick = object : Runnable {
         override fun run() {
             if (!isAdded) return
+            lookAhead()
             render()
             VoltTripResume.touch()
             main.postDelayed(this, REFRESH_MS)
@@ -100,6 +104,13 @@ class VoltChargeFragment : Fragment() {
 
     /** Not charging and already at or above the target: the main button leaves instead of starting. */
     private var idleReached = false
+
+    /** The road after this charge, looked at again from time to time: the car is parked, the route may change. */
+    private var road: RoadAhead? = null
+    private var roadAtMs = 0L
+
+    /** The level on arriving asked for while one charge cannot give it, to say so. */
+    private var wantedArrival: Int? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_charge, container, false)
@@ -129,11 +140,11 @@ class VoltChargeFragment : Fragment() {
         }
         val target = view.findViewById<Slider>(R.id.volt_charge_target)
         val askedTarget = activity?.intent?.getDoubleExtra(VoltChargeActivity.EXTRA_TARGET, Double.NaN) ?: Double.NaN
-        target.value = snap(session?.targetSoc ?: askedTarget.takeIf { it.isFinite() } ?: DEFAULT_TARGET)
-        target.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            VoltChargeStore.active(ctx)?.let { VoltChargeStore.changeTarget(ctx, it, value.toDouble()) }
-            render()
+        target.value = session?.targetSoc?.roundToInt()?.toFloat()?.coerceIn(target.valueFrom, target.valueTo)
+            ?: snap(askedTarget.takeIf { it.isFinite() } ?: DEFAULT_TARGET)
+        target.addOnChangeListener { _, value, fromUser -> if (fromUser) aim(value.roundToInt()) }
+        view.findViewById<Slider>(R.id.volt_charge_arrival).addOnChangeListener { _, value, fromUser ->
+            if (fromUser) aimAtArrival(value.roundToInt())
         }
         view.findViewById<Button>(R.id.volt_charge_main).setOnClickListener { onMain() }
         view.findViewById<Button>(R.id.volt_prep_charge_update).setOnClickListener { updateLevel() }
@@ -296,6 +307,7 @@ class VoltChargeFragment : Fragment() {
         idleReached = false
         leaveInline(v, false)
         val update = v.findViewById<Button>(R.id.volt_prep_charge_update)
+        showArrival(v, battery?.let { planned(v, it.socPercent, target) }, battery?.socPercent)
         if (battery == null) {
             renderNoLevel(v, target)
             return
@@ -358,17 +370,14 @@ class VoltChargeFragment : Fragment() {
     }
 
     /** Time from [soc] to [target] at the selected station power, before any session. */
-    private fun preview(v: View, soc: Double, target: Int): ChargeEta {
+    private fun preview(v: View, soc: Double, target: Int): ChargeEta =
+        ChargeEta.of(soc, target.toDouble(), planned(v, soc, target).minutesBetween(soc, target.toDouble()))
+
+    /** The charge as it would start now at the selected station power. */
+    private fun planned(v: View, soc: Double, target: Int): ChargeSession {
         val power = powers[v.findViewById<Spinner>(R.id.volt_charge_power).selectedItemPosition]
-        val minutes = ChargeSession(
-            VoltChargeStore.car(),
-            power.kind,
-            power.kw,
-            ChargeStart(soc, 0.0, 0L),
-            target.toDouble(),
-        )
-            .minutesBetween(soc, target.toDouble())
-        return ChargeEta.of(soc, target.toDouble(), minutes)
+        val start = ChargeStart(soc, 0.0, 0L)
+        return ChargeSession(VoltChargeStore.car(), power.kind, power.kw, start, target.toDouble())
     }
 
     private fun idleBasisText(battery: BatteryState, basis: ChargeScreen.Basis): String = when (basis) {
@@ -404,6 +413,7 @@ class VoltChargeFragment : Fragment() {
             shown.departureMs?.takeIf { leftMs == null }?.let(::clock),
         )
         showBasis(v, basisText(shown), shown.isEstimate)
+        showArrival(v, session.takeIf { leftMs == null }, shown.socPercent.toDouble())
         v.findViewById<TextView>(R.id.volt_charge_detail).apply {
             isVisible = true
             text = getString(
@@ -497,7 +507,7 @@ class VoltChargeFragment : Fragment() {
             isVisible = raiseTo != null
             if (raiseTo != null) {
                 text = getString(R.string.volt_a451_charge_raise, raiseTo)
-                setOnClickListener { raise(raiseTo) }
+                setOnClickListener { aim(raiseTo) }
             }
         }
     }
@@ -539,16 +549,65 @@ class VoltChargeFragment : Fragment() {
         }
     }
 
+    /** The charge goes on up to [target] %; [wanted] is the level on arriving asked for when it cannot be given. */
+    private fun aim(target: Int, wanted: Int? = null) {
+        val ctx = context ?: return
+        wantedArrival = wanted
+        root.findViewById<Slider>(R.id.volt_charge_target).value = target.toFloat()
+        VoltChargeStore.active(ctx)?.let { VoltChargeStore.changeTarget(ctx, it, target.toDouble()) }
+        render()
+    }
+
+    /** « Arriver avec X % »: the target that gives it, or a full battery when one charge cannot. */
+    private fun aimAtArrival(percent: Int) {
+        val leaveAt = road?.leaveAt(percent) ?: return
+        aim(leaveAt.coerceIn(MIN_TARGET.toInt(), MAX_SOC), percent.takeIf { leaveAt > MAX_SOC })
+    }
+
+    private fun lookAhead() {
+        val now = SystemClock.elapsedRealtime()
+        if (roadAtMs != 0L && now - roadAtMs < ROAD_MS) return
+        roadAtMs = now
+        road = VoltRoadAhead.now(requireContext())
+    }
+
+    /** What leaving at the target gives on arriving, from [level]; hidden without a route or once the car left. */
+    private fun showArrival(v: View, session: ChargeSession?, level: Double?) {
+        val ahead = road.takeIf { session != null && level != null }
+        v.findViewById<View>(R.id.volt_charge_arrival_card).isVisible = ahead != null
+        if (ahead == null || session == null || level == null) return
+        val goal = ArrivalGoal.of(session, level, ahead, wantedArrival)
+        val arrival = ahead.arrivalPercent(session.targetSoc)
+        v.findViewById<TextView>(R.id.volt_charge_arrival_title).setText(
+            if (ahead.toNextCharge) R.string.volt_charge_arrival_next else R.string.volt_charge_arrival_end,
+        )
+        v.findViewById<TextView>(R.id.volt_charge_arrival_label).text =
+            getString(R.string.volt_charge_soc, (wantedArrival ?: arrival).coerceAtLeast(0))
+        v.findViewById<Slider>(R.id.volt_charge_arrival).apply {
+            value = (wantedArrival ?: arrival).toFloat().coerceIn(valueFrom, valueTo)
+        }
+        val text = when {
+            goal.arrivalPercent <= 0 && goal is ArrivalGoal.OutOfReach -> getString(R.string.volt_charge_arrival_no)
+            goal.arrivalPercent <= 0 -> getString(R.string.volt_charge_arrival_short)
+            else -> arrivalText(goal)
+        }
+        v.findViewById<TextView>(R.id.volt_charge_arrival_text).text = text
+        v.findViewById<TextView>(R.id.volt_charge_arrival_spread).text =
+            getString(R.string.volt_charge_arrival_spread, ceil(ahead.spreadPoints).toInt().coerceAtLeast(1))
+    }
+
+    private fun arrivalText(goal: ArrivalGoal): String = when (goal) {
+        is ArrivalGoal.ChargeMore ->
+            getString(R.string.volt_charge_arrival_more, goal.arrivalPercent, timeLeft(goal.minutes), goal.leaveAt)
+
+        is ArrivalGoal.Ready -> getString(R.string.volt_charge_arrival_ready, goal.arrivalPercent)
+
+        is ArrivalGoal.OutOfReach -> getString(R.string.volt_charge_arrival_out, goal.arrivalPercent)
+    }
+
     /** Next ten above both the level and the target (90 % at 82 %), none once the battery is full. */
     private fun raiseTarget(level: Int, target: Int): Int? =
         ((maxOf(level, target) / RAISE_STEP + 1) * RAISE_STEP).takeIf { it <= MAX_SOC }
-
-    private fun raise(to: Int) {
-        val ctx = context ?: return
-        root.findViewById<Slider>(R.id.volt_charge_target).value = to.toFloat()
-        VoltChargeStore.active(ctx)?.let { VoltChargeStore.changeTarget(ctx, it, to.toDouble()) }
-        render()
-    }
 
     private fun basisText(shown: ChargeScreen): String = when (shown.basis) {
         ChargeScreen.Basis.MEASURED -> getString(R.string.volt_prep_basis_measured)
@@ -604,6 +663,7 @@ class VoltChargeFragment : Fragment() {
 
     private companion object {
         const val REFRESH_MS = 10_000L
+        const val ROAD_MS = 60_000L
 
         const val DEFAULT_KW = 50.0
         const val DEFAULT_TARGET = 80.0

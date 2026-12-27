@@ -11,10 +11,13 @@ La vue ne montre que ce que la carte sait. En cas de doute, elle montre moins.
 | Ce que la carte donne | Ce que la vue montre |
 |---|---|
 | Voies fléchées (`turn:lanes`) en accord avec l'embranchement | Toutes les voies, les nôtres en couleur, les flèches des autres |
+| Pas de flèches, mais nombre de voies (`lanes`) connu avant et après, et la somme tombe juste | Toutes les voies, les nôtres en couleur, sans flèche sur les autres |
 | Forme des routes seulement | Les routes et le côté à prendre, sans aucune ligne de voie |
 | Route entre deux branches, carrefour, voie de service, rond-point | Pas de vue : guidage habituel |
 
 Les voies sont écartées dès qu'un détail ne colle pas : nos voies du mauvais côté, un trou entre elles, une autre voie avec la même flèche (`LaneSplit`). La barre des voies habituelle reste alors affichée. Une voie sans flèche continue tout droit.
+
+Le nombre de voies vient de la section `volt_tags` des cartes VoltNav (`indexer::VoltTags`), seulement pour une route à sens unique. S'il contredit les flèches, aucune voie n'est montrée. Une voie de plus après l'embranchement qu'avant : la carte ne dit pas laquelle se divise, donc aucune voie n'est désignée. Sur 16 trajets d'autoroute autour de Lille, Arras, Calais et Amiens, avec les cartes d'essai du 26/12 : 13 embranchements sur 45 avec les flèches seules, 27 avec cette règle, aucune contradiction. Lire une carte prend 7 à 24 ms sur ordinateur, une fois ; rien n'est mesuré sur téléphone. Sans cette section, la vue se comporte comme avant.
 
 Les panneaux ne portent que les numéros et les directions de la carte. Ils sont bleus seulement vers une autoroute : la carte ne donne pas la couleur du vrai panneau. Les arbres, les glissières et les bois à l'horizon sont un décor. Le pays est plat, car la carte ne donne pas le relief ici : aucune colline, aucun pont, aucun tunnel. Une bretelle voisine part le long du bord avant de rejoindre son vrai tracé. Une route voisine qui repasse par-dessus ou par-dessous l'embranchement s'arrête à côté : la carte ne dit pas encore laquelle est au-dessus, et la dessiner à niveau montrerait un carrefour qui n'existe pas.
 
@@ -69,4 +72,4 @@ Sur 24 itinéraires de 5 à 60 km calculés avec les vraies cartes, préparer le
 
 ## Données attendues des prochaines cartes
 
-Le nombre de voies (`lanes`) manque dans les cartes actuelles : beaucoup d'embranchements n'ont donc que la forme des routes. Il est demandé avec la position des voies, les changements de voie, les voies réservées, la connectivité et la superposition des routes.
+Le nombre de voies (`lanes`) manque dans les cartes publiées jusqu'ici : beaucoup d'embranchements n'ont donc que la forme des routes. Il est demandé avec la position des voies, les changements de voie, les voies réservées, la connectivité et la superposition des routes.

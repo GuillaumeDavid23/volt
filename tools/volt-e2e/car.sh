@@ -73,6 +73,10 @@ for _ in $(seq 90); do
   [ "${CAR_USER:-0}" -gt 0 ] 2> /dev/null && break
 done
 sleep 10
+# The emulator's own way, for the images that have it.
+adb shell am broadcast --user "$CAR_USER" -a com.android.intent.action.SET_LOCALE --es com.android.intent.extra.LOCALE fr_FR -p com.android.customlocale2 > /dev/null 2>&1
+sleep 5
+log "language: $(adb shell am get-config --user "$CAR_USER" 2>&1 | tr -d '\r' | head -1), driver: $(adb shell settings get --user "$CAR_USER" system system_locales | tr -d '\r'), car: $(adb shell getprop persist.sys.locale | tr -d '\r')"
 # The emulator has several screens, the first one is the driver's.
 DISPLAY_ID=$(adb shell dumpsys SurfaceFlinger --display-id | sed -n 's/^Display \([0-9]*\) .*/\1/p' | head -1)
 timeout 300 adb install -r -g --user "$CAR_USER" "$APK" || { log "FAIL install"; exit 1; }
@@ -107,9 +111,12 @@ route() { tap 5 '^Abbeville' result && at 60 "$START" > /dev/null; }
 guided() { ! at 1 "$SEARCH|$START" > /dev/null; }
 start_guidance() { tap 5 "$START" && sleep 5 && guided; }
 light() { adb shell cmd car_service day-night-mode "$1" > /dev/null; sleep 5; guided; }
-# The car leaves the route: the position goes on from another road.
+# The car leaves the route: it goes south, away from it. A jump would not count, the engine waits for a car that
+# moves away.
 routes() { adb logcat -d -s OMcore:I | grep -c "Route found"; }
-recalculate() { local n; n=$(routes); "$DIR/gps.sh" set 49.8800 2.3300; sleep 15; [ "$(routes)" -gt "$n" ] && guided; }
+recalculate() { local n; n=$(routes)
+  for i in $(seq 20); do "$DIR/gps.sh" set "$(awk "BEGIN { print 49.8941 - $i * 0.0003 }")" 2.2957 60; sleep 1.5; done
+  sleep 10; [ "$(routes)" -gt "$n" ] && guided; }
 drive() { car AUTO_DRIVE > /dev/null; sleep 20; guided; }
 
 step 01-home open_car

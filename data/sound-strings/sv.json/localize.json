@@ -25,6 +25,7 @@
 "go_straight":"Fortsätt rakt fram.",
 "exit":"Ta avfarten.",
 "onto":"in på",
+"toward":"NULL",
 "take_exit_number":"Ta avfart",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Räknar om rutten",

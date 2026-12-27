@@ -30,6 +30,9 @@ public:
 
   std::string GetTrackApproachNotification() const;
 
+  /// VoltNav: true if the language has words for what a road sign points to ("toward").
+  bool HasSignPhrase() const;
+
   /// \brief Sets a locale.
   /// @param locale is a string representation of locale. For example "en", "ru", "zh-Hant" and so on.
   /// \note See data/sound-strings/ for the available locales.

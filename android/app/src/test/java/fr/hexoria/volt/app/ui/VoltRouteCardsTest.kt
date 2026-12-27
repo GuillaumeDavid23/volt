@@ -199,7 +199,7 @@ class VoltRouteCardsTest {
             input(option(1, 50 * 60.0, 52.0, 0, EnergyStatus.WithinReserve, false), PrepState.WaitingForStations(gen)),
             object : VoltTripSheetView.Actions {},
         )
-        assertFalse(p.findViewById<View>(R.id.volt_trip_facts).visibility == View.VISIBLE)
+        assertFalse(p.findViewById<View>(R.id.volt_prep_first).visibility == View.VISIBLE)
         assertFalse(p.findViewById<View>(R.id.volt_trip_energy).visibility == View.VISIBLE)
         assertFalse(p.findViewById<View>(R.id.volt_trip_details).visibility == View.VISIBLE)
     }

@@ -539,7 +539,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     if (count > 0)
     {
       UiUtils.show(mDrivingOptionsBadge);
-      mDrivingOptionsBadge.setText(String.valueOf(count));
+      mDrivingOptionsBadge.setText(getResources().getQuantityString(R.plurals.volt_prep_options_on, count, count));
     }
     else
     {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- VoltNav trip preparation, the part that stays visible when the panel is folded (VoltCompactPanel): destination,
-     time, distance, battery at arrival, then the state of the preparation or a question when there is one. Everything
+     time, distance, battery at arrival or the strip of the charges, then the state of the preparation or a question when there is one. Everything
      else is in the opened panel. Shown for electric trips only. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -39,34 +39,7 @@
       app:tint="@color/volt_icon" />
   </LinearLayout>
 
-  <!-- The way to the other routes, also without opening the panel (VoltCompareLine). -->
-  <TextView
-    android:id="@+id/volt_trip_compare"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:gravity="center_vertical"
-    android:minHeight="@dimen/volt_touch_min"
-    android:textAppearance="@style/Volt.TextAppearance.Strong"
-    android:visibility="gone"
-    tools:text="Compare the 3 routes"
-    tools:visibility="visible" />
-
-  <!-- A last charge the driver may skip: said here, chosen in the opened panel. -->
-  <TextView
-    android:id="@+id/volt_trip_topup"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:gravity="center_vertical"
-    android:minHeight="@dimen/volt_touch_min"
-    android:textAppearance="@style/Volt.TextAppearance.Strong"
-    android:textColor="@color/volt_brand"
-    android:visibility="gone"
-    tools:text="Optional charge (+15 min) · Choose"
-    tools:visibility="visible" />
-
-  <!-- State and questions: they scroll when a low screen has no room for them above Start. -->
+  <!-- Everything under the headline scrolls when a low screen has no room for it above Start. -->
   <androidx.core.widget.NestedScrollView
     android:id="@+id/volt_trip_attention"
     android:layout_width="match_parent"
@@ -77,10 +50,170 @@
       android:layout_height="wrap_content"
       android:orientation="vertical">
 
-      <include
-        layout="@layout/volt_question_card"
+      <!-- With charges: from the departure level to the one at arrival. A tap opens the timeline. -->
+      <FrameLayout
+        android:id="@+id/volt_prep_strip_slot"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content">
+        <LinearLayout
+          android:id="@+id/volt_prep_strip_block"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:background="?attr/selectableItemBackground"
+          android:orientation="vertical"
+          android:paddingTop="@dimen/volt_space_xs"
+          android:visibility="gone"
+          tools:visibility="visible">
+
+          <fr.hexoria.volt.app.ui.VoltEnergyStripView
+            android:id="@+id/volt_prep_strip"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/volt_energy_strip_height" />
+
+          <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+              android:id="@+id/volt_prep_strip_start"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+              tools:text="95 %\ndépart" />
+
+            <TextView
+              android:id="@+id/volt_prep_strip_end"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:gravity="end"
+              android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+              tools:text="16 %\narrivée" />
+          </LinearLayout>
+        </LinearLayout>
+      </FrameLayout>
+
+      <!-- First charge: name, when, level in → out and duration. A tap opens the timeline, which says it again:
+           VoltCompactPanel hides this one in the opened panel. -->
+      <FrameLayout
+        android:id="@+id/volt_prep_first_slot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <LinearLayout
+          android:id="@+id/volt_prep_first"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:background="@drawable/bg_volt_prep_tile"
+          android:foreground="?selectableItemBackground"
+          android:gravity="center_vertical"
+          android:minHeight="@dimen/volt_touch_min"
+          android:orientation="horizontal"
+          android:visibility="gone"
+          tools:visibility="visible"
+          android:padding="@dimen/volt_space_m">
+
+          <ImageView
+            android:layout_width="@dimen/volt_prep_hex"
+            android:layout_height="@dimen/volt_prep_hex"
+            android:layout_marginEnd="@dimen/volt_space_m"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_volt_hex_charge" />
+
+          <!-- Name and when, then level and duration: side by side, or one under the other when a word would break. -->
+          <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:orientation="vertical">
+
+              <TextView
+                android:id="@+id/volt_prep_first_when"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+                tools:text="Première recharge · 06:46" />
+
+              <TextView
+                android:id="@+id/volt_prep_first_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/Volt.TextAppearance.Title"
+                tools:text="Lidl · Abbeville" />
+            </LinearLayout>
+
+            <LinearLayout
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginStart="@dimen/volt_space_s"
+              android:gravity="end"
+              android:orientation="vertical">
+
+              <TextView
+                android:id="@+id/volt_prep_first_range"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Volt.TextAppearance.CellValue"
+                tools:text="15 → 90 %" />
+
+              <TextView
+                android:id="@+id/volt_prep_first_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+                tools:text="56 min" />
+            </LinearLayout>
+          </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
+        </LinearLayout>
+      </FrameLayout>
+
+      <!-- The way to the other routes, also without opening the panel (VoltCompareLine). -->
+      <TextView
+        android:id="@+id/volt_trip_compare"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/volt_touch_min"
+        android:textAppearance="@style/Volt.TextAppearance.Strong"
+        android:visibility="gone"
+        tools:text="Compare the 3 routes"
+        tools:visibility="visible" />
+
+      <!-- A last charge the driver may skip: said here, chosen in the opened panel. -->
+      <TextView
+        android:id="@+id/volt_trip_topup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/volt_touch_min"
+        android:textAppearance="@style/Volt.TextAppearance.Strong"
+        android:textColor="@color/volt_brand"
+        android:visibility="gone"
+        tools:text="Optional charge (+15 min) · Choose"
+        tools:visibility="visible" />
+
+      <FrameLayout
+        android:id="@+id/volt_prep_question_slot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <include
+          layout="@layout/volt_question_card"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s" />
+      </FrameLayout>
 
       <LinearLayout
         android:id="@+id/volt_trip_status"

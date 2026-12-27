@@ -16,8 +16,22 @@
     <item quantity="other">%1$d actives</item>
   </plurals>
   <string name="volt_prep_add_stop">Ajouter un arrêt</string>
-  <string name="volt_prep_save">Enregistrer ce trajet</string>
+  <string name="volt_prep_save">Enregistrer</string>
   <string name="volt_prep_direct_none">Aucune recharge nécessaire</string>
+  <!-- Heure de départ -->
+  <string name="volt_departure_now">Départ maintenant</string>
+  <!-- « Départ 18:30 », « Départ demain à 08:00 » -->
+  <string name="volt_departure_at">Départ %1$s</string>
+  <string name="volt_departure_today">Aujourd\'hui</string>
+  <string name="volt_departure_tomorrow">Demain</string>
+  <!-- « demain à 08:00 », « mer. 30 déc. à 08:00 » -->
+  <string name="volt_departure_day_time">%1$s à %2$s</string>
+  <string name="volt_departure_title">Heure de départ</string>
+  <string name="volt_departure_note">Arrivée, météo, horaires des bornes et rues fermées à certaines heures suivent cette heure. Le trafic et les pannes du moment ne comptent pas pour un départ plus tard.</string>
+  <string name="volt_departure_battery">Le niveau de batterie reste celui d\'aujourd\'hui : corrigez-le si la voiture roule ou se recharge d\'ici là.</string>
+  <string name="volt_departure_past">Cette heure est déjà passée.</string>
+  <string name="volt_departure_leave_now">Partir maintenant</string>
+  <string name="volt_departure_start_now">Départ maintenant : le trajet est recalculé pour cette heure. Touchez « Démarrer » dès qu\'il est prêt.</string>
   <!-- Comparaison -->
   <string name="volt_prep_cell_arrival">Arrivée</string>
   <string name="volt_prep_cell_charges">Recharges</string>

@@ -38,11 +38,14 @@ object ResumeOrigin {
     /** The car drives on while the route and its charging stops are worked out. */
     const val NEAR_KM = 1.0
 
+    /** From the charger itself, not from the restaurant next to it. */
+    const val NEAR_CHARGER_KM = 0.05
+
     /** [mapHasFix]: the map engine knows the position too; it refuses to build a route from it before. */
     @JvmStatic
-    fun step(fix: Fix?, start: Start?, mapHasFix: Boolean, building: Boolean): Step = when {
+    fun step(fix: Fix?, start: Start?, mapHasFix: Boolean, building: Boolean, nearKm: Double = NEAR_KM): Step = when {
         fix == null || start == null || building || !mapHasFix || !fix.isFresh -> Step.WAIT
-        start.isPosition && Geo.distanceKm(start.lat, start.lon, fix.lat, fix.lon) <= NEAR_KM -> Step.READY
+        start.isPosition && Geo.distanceKm(start.lat, start.lon, fix.lat, fix.lon) <= nearKm -> Step.READY
         else -> Step.REBUILD
     }
 

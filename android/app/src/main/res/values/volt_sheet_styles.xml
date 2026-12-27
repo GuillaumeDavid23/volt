@@ -84,8 +84,6 @@
     <item name="android:textColor">@color/volt_on_surface</item>
   </style>
 
-  <!-- Space under the last step of the sheet: the Start bar and the system navigation never cover it. -->
-  <dimen name="volt_prep_end_space">40dp</dimen>
   <dimen name="volt_prep_hex">36dp</dimen>
 
   <!-- One timeline step: rail (icon + line) and texts. -->
@@ -113,6 +111,20 @@
   <!-- Named action of the opened preparation panel. -->
   <style name="Volt.PrepAction" parent="Volt.Disclosure">
     <item name="android:drawablePadding">@dimen/volt_space_m</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="drawableTint">@color/volt_brand</item>
+  </style>
+
+  <!-- A short action of the folded preparation: words and an icon, never as strong as « Start ». -->
+  <style name="Volt.PrepLink" parent="">
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">@dimen/volt_touch_min</item>
+    <item name="android:background">?attr/selectableItemBackground</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:drawablePadding">@dimen/volt_space_s</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:maxLines">2</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Strong</item>
     <item name="android:textColor">@color/volt_on_surface</item>
     <item name="drawableTint">@color/volt_brand</item>
   </style>

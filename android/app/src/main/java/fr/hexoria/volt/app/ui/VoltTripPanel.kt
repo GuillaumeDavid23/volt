@@ -23,6 +23,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltChargeAvailability
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltDestinationCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
@@ -172,7 +173,8 @@ object VoltTripPanel {
             destination = VoltNavTrip.destinationName(),
             destinationDetail = VoltNavTrip.destinationDetail(),
             destinationText = VoltNavRoutes.destinationText(),
-            nowMs = System.currentTimeMillis(),
+            nowMs = VoltDeparture.atMs(),
+            plannedMs = VoltDeparture.plannedMs,
             assumingFull = VoltTripPrep.isAssumingFull(),
             departureNote = VoltVehicle.freshBattery()?.let { VoltBatteryUi.shortProvenance(ctx) },
             departureOrigin = VoltVehicle.freshBattery()
@@ -190,6 +192,7 @@ object VoltTripPanel {
             stay = VoltDestinationCharge.shown
                 ?.takeUnless { DriverQuestions.board.current is DriverQuestion.ChargeThere }
                 ?.let { VoltStayDialog.line(ctx, it) },
+            meal = VoltMealText.line(ctx),
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
@@ -244,6 +247,8 @@ object VoltTripPanel {
         override fun editStay() {
             VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay) }
         }
+
+        override fun editMeal() = VoltMealText.edit(ctx)
 
         override fun askLevel() {
             VoltBatteryPicker.show(ctx) { VoltTripPrep.onInputsChanged() }

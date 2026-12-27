@@ -25,7 +25,7 @@ object VoltTolls {
     @Volatile
     private var tables: List<TollTariffTable>? = null
 
-    private data class Request(val route: Pair<Double, Double>, val tollClass: TollClass?)
+    private data class Request(val route: Pair<Double, Double>, val tollClass: TollClass?, val plannedMs: Long?)
 
     @Volatile
     private var asked: Request? = null
@@ -35,7 +35,7 @@ object VoltTolls {
 
     /** Toll of the route identified by [route] (length, time), or null while it is worked out. Main thread. */
     fun estimate(context: Context, route: Pair<Double, Double>, tollClass: TollClass?): TollEstimate? {
-        val request = Request(route, tollClass)
+        val request = Request(route, tollClass, VoltDeparture.plannedMs)
         done?.takeIf { it.first == request }?.let { return it.second }
         if (asked == request) return null
         val flat = Framework.nativeGetRouteEnergyProfile() ?: return null
@@ -48,7 +48,14 @@ object VoltTolls {
                 val booths = Framework.nativeGetTollBoothsAlong(latLon).toList()
                 val match = TollMatcher.match(booths, loaded)
                 Log.i(TAG, "booths $booths -> ${match.passages}, unmatched ${match.unmatched}")
-                done = request to TollEngine(loaded).estimate(true, match, tollClass, System.currentTimeMillis())
+                done =
+                    request to
+                    TollEngine(loaded).estimate(
+                        true,
+                        match,
+                        tollClass,
+                        request.plannedMs ?: System.currentTimeMillis(),
+                    )
             }.onFailure {
                 Log.e(TAG, "Tolls not worked out", it)
                 asked = null

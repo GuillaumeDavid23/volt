@@ -3,6 +3,7 @@ package fr.hexoria.volt.app.ui
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -21,7 +22,10 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import fr.hexoria.volt.app.VoltQuestionCard
 import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.trip.PlannedDeparture
+import java.time.ZoneId
 import org.mockito.Mockito.mock
+import org.robolectric.Shadows.shadowOf
 
 /**
  * Route preparation sheet (Alpha 4 UI review): the real layouts drawn by VoltTripSheetView from the sample trips of
@@ -68,11 +72,27 @@ object VoltPrepScenes {
             sheet(a, VoltTripSamples.amiensInput().copy(destinationText = paused), expanded = false)
         },
         "79-prep-stops" to ::stops,
+        "80-prep-departure" to { a -> sheet(a, tomorrow(VoltTripSamples.amiensInput()), expanded = false) },
+        "81-departure-sheet" to ::departure,
         "77-prep-closure-avoided" to { a ->
             sheet(a, VoltTripSamples.hesdinInput(), expanded = true, closure = true)
         },
         "77b-prep-petrol-closure-avoided" to { a -> petrol(a, closure = true) },
     )
+
+    /** The same trip, leaving tomorrow at 07:30. */
+    private fun tomorrow(input: VoltTripSheetView.Input): VoltTripSheetView.Input {
+        val at = PlannedDeparture.at(System.currentTimeMillis(), 1, 7, 30, ZoneId.systemDefault())
+        return input.copy(nowMs = at, plannedMs = at)
+    }
+
+    /** The form over the preparation, with a day and a time already chosen. */
+    private fun departure(a: AppCompatActivity): Bitmap {
+        val at = tomorrow(VoltTripSamples.amiensInput()).plannedMs
+        val form = VoltDepartureSheet.show(a, at) {}
+        shadowOf(Looper.getMainLooper()).idle()
+        return VoltScreenshots.capture(form.rootView)
+    }
 
     private fun askCharge(sheet: View, where: String?) = sheet.findViewById<View>(R.id.volt_nav_question).run {
         isVisible = true
@@ -156,8 +176,6 @@ object VoltPrepScenes {
         root.addView(buttons)
         // The home bar is hidden while a route is planned.
         buttons.findViewById<View>(R.id.map_buttons_bottom)?.isVisible = false
-        // Only there while a track is recorded.
-        buttons.findViewById<View>(R.id.track_recording_status)?.isVisible = false
         val planning = inflater.inflate(R.layout.routing_bottom_sheet, root, false)
         root.addView(planning)
         val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }

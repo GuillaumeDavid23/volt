@@ -1,5 +1,7 @@
 #include "routing/volt_avoid.hpp"
 
+#include "routing/road_access.hpp"
+
 #include "platform/platform.hpp"
 
 #include "geometry/distance_on_sphere.hpp"
@@ -9,7 +11,6 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -297,9 +298,8 @@ std::vector<AvoidArea> LoadAvoidAreasFile()
   if (!in)
     return {};
   std::string const json((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  auto const nowMs =
-      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch())
-          .count();
+  // An area avoided until tonight does not count for a departure chosen tomorrow.
+  auto const nowMs = static_cast<int64_t>(GetVoltDepartureTimestamp()) * 1000;
   return ParseAvoidAreasJson(json, nowMs);
 }
 

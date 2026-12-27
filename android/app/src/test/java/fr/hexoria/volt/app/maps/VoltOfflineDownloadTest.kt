@@ -1192,22 +1192,31 @@ class VoltOfflineDownloadTest {
     }
 
     @Test
-    fun onlySomeoneWithoutAnAccessIsAskedForAnInvitation() {
+    fun someoneWithoutAnAccessIsToldNothingOfTesters() {
         server.denied = true
         val card = card()
         ask(SOMME)
         mapArrives(SOMME)
-        val invitation = words(R.string.volt_offline_search_denied, R.string.volt_offline_invitation)
-        assertEquals(invitation, said(card))
-        // An access that ended: the recovery code for who has a name, an invitation for the others.
+        val action = card.findViewById<View>(R.id.volt_offline_main)
+
+        fun assertPlain() {
+            assertEquals(app.getString(R.string.volt_offline_search_denied), said(card).first())
+            assertEquals(View.GONE, action.visibility)
+        }
+        assertPlain()
+        // An access that ended: the recovery code for who has a name, nothing for the others.
         for (name in listOf("paul", null)) {
             val profile = TesterProfile("Paul", "beta", emptySet(), emptyList())
             val user = UserProfile("u", name, null, tester = true, telemetry = false)
             VoltTesters.save(app, TesterAccess("d-1", "key-1", profile, user))
             TesterStore(app).accessEnded = true
             card.show(view)
-            val expected = words(R.string.volt_offline_search_ended, R.string.volt_offline_recover)
-            assertEquals(if (name != null) expected else invitation, said(card))
+            if (name == null) {
+                assertPlain()
+            } else {
+                assertEquals(words(R.string.volt_offline_search_ended, R.string.volt_offline_recover), said(card))
+                assertEquals(View.VISIBLE, action.visibility)
+            }
         }
     }
 }

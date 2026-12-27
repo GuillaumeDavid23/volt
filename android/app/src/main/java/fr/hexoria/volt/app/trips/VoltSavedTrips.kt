@@ -26,6 +26,7 @@ import fr.hexoria.volt.app.VoltSavedState
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.app.ui.VoltForm
+import fr.hexoria.volt.app.ui.VoltTurnedForm
 import fr.hexoria.volt.app.ui.VoltVehicleSwitch
 import fr.hexoria.volt.app.ui.home.VoltPlaceShortcuts
 import fr.hexoria.volt.ev.trip.SavedStop
@@ -50,9 +51,13 @@ object VoltSavedTrips {
     /** Asks for the name, already filled, then saves the trip on the map; [onSaved] once it is. */
     @JvmStatic
     fun saveCurrent(activity: Activity, onSaved: Runnable) {
-        val trip = current(activity) ?: return
+        save(activity, current(activity) ?: return, onSaved)
+    }
+
+    private fun save(activity: Activity, trip: SavedTrip, onSaved: Runnable): EditText {
         val known = list(activity).sameRouteAs(trip)
-        askName(activity, R.string.volt_trips_save_title, known?.name ?: trip.name) { name ->
+        val turned = { screen: Activity -> save(screen, trip, onSaved) }
+        return askName(activity, R.string.volt_trips_save_title, known?.name ?: trip.name, turned) { name ->
             update(activity) { it.put(trip.copy(id = known?.id ?: trip.id, name = name)) }
             Toast.makeText(activity, R.string.volt_trips_saved, Toast.LENGTH_LONG).show()
             onSaved.run()
@@ -172,8 +177,17 @@ object VoltSavedTrips {
         }
     }
 
-    /** One field with the name selected: typing replaces it, « Enregistrer » keeps it. */
-    internal fun askName(activity: Activity, title: Int, name: String, onNamed: (String) -> Unit): EditText {
+    /**
+     * One field with the name selected: typing replaces it, « Enregistrer » keeps it. [turned] asks again on a screen
+     * made again, with what was typed.
+     */
+    internal fun askName(
+        activity: Activity,
+        title: Int,
+        name: String,
+        turned: (Activity) -> EditText?,
+        onNamed: (String) -> Unit,
+    ): EditText {
         val form = VoltForm.column(activity)
         val type = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         val field = VoltForm.field(form, activity.getString(R.string.volt_trips_name), name, type)
@@ -187,6 +201,7 @@ object VoltSavedTrips {
             dialog.dismiss()
             onNamed(field.text.toString().trim().ifEmpty { name })
         }
+        VoltTurnedForm.keep(dialog, field, turned)
         return field
     }
 }

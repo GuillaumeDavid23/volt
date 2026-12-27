@@ -75,11 +75,12 @@ public class CategoriesScreen extends BaseMapScreen
   private GridTemplate createCategoriesListTemplate()
   {
     final ItemList.Builder builder = new ItemList.Builder();
-    // Volt: what the selected vehicle runs on, both for a plug-in hybrid.
+    // Volt: what the selected vehicle runs on, both for a plug-in hybrid or while no vehicle is chosen.
+    final boolean chosen = VoltCarVehicle.isChosen();
     final List<CategoryData> categories = new ArrayList<>();
-    if (VoltCarVehicle.hasBattery())
+    if (!chosen || VoltCarVehicle.hasBattery())
       categories.add(CHARGING);
-    if (VoltCarVehicle.burnsFuel())
+    if (!chosen || VoltCarVehicle.burnsFuel())
       categories.add(FUEL);
     categories.addAll(OTHERS);
     final int categoriesSize = Math.min(categories.size(), MAX_CATEGORIES_SIZE);

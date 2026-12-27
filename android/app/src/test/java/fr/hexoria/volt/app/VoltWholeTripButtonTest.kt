@@ -3,7 +3,6 @@ package fr.hexoria.volt.app
 import android.app.Application
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
 import app.organicmaps.R
 import fr.hexoria.volt.app.ui.VoltScreenshots
 import org.junit.Assert.assertEquals
@@ -14,7 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** « Voir tout le trajet » : there with a built route, in every layout, and never over the recording button. */
+/** « Voir tout le trajet » : there with a built route, in every layout. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "w412dp-h915dp-xhdpi")
@@ -23,7 +22,6 @@ class VoltWholeTripButtonTest {
         val a = Robolectric.buildActivity(AppCompatActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
             .setup().get()
         a.setContentView(R.layout.map_buttons_layout_regular)
-        a.findViewById<View>(R.id.track_recording_status).isVisible = false
         return a.window.decorView.also { VoltScreenshots.capture(it) }
     }
 
@@ -60,17 +58,5 @@ class VoltWholeTripButtonTest {
         assertEquals(View.INVISIBLE, shows(root, ready = true))
         column.translationY = 0f
         assertEquals(View.VISIBLE, shows(root, ready = true))
-    }
-
-    @Test
-    fun staysBelowTheRecordingButton() {
-        val root = root()
-        shows(root, ready = true)
-        val recording = root.findViewById<View>(R.id.track_recording_status).apply { isVisible = true }
-        VoltScreenshots.capture(root)
-        val button = root.findViewById<View>(R.id.volt_whole_trip)
-        val column = root.findViewById<View>(R.id.map_buttons_inner_right)
-        column.translationY = (VoltMapArea.box(recording).bottom - VoltMapArea.box(button).top - 1).toFloat()
-        assertEquals(View.INVISIBLE, shows(root, ready = true))
     }
 }

@@ -56,7 +56,10 @@ object VoltTripSheetView {
         val routerDriveS: Long,
         val routerKm: Double,
         val destination: String?,
+        /** When the trip starts: the clock times of the sheet are counted from it. */
         val nowMs: Long,
+        /** The departure the driver chose, null for now. */
+        val plannedMs: Long? = null,
         /** What the destination is (« Bus stop »), for a name that does not say it. */
         val destinationDetail: String? = null,
         /** « Vers %1$s », or that the guidance to it is paused ([VoltNavRoutes]). */
@@ -87,6 +90,8 @@ object VoltTripSheetView {
         val reservePercent: Double = PlannerPreferences().arrivalMinSocPercent,
         /** The charge at the destination and the way back; null without anything to say. */
         val stay: String? = null,
+        /** The meal during a charge; null when the trip runs over none. */
+        val meal: String? = null,
     )
 
     /** What the driver can do from the sheet. */
@@ -119,6 +124,9 @@ object VoltTripSheetView {
 
         /** Charge at the destination, way back. */
         fun editStay() = Unit
+
+        /** What to eat during a charge. */
+        fun editMeal() = Unit
     }
 
     /** Charges the driver opened, kept across the periodic rebinds. */
@@ -144,6 +152,7 @@ object VoltTripSheetView {
             expanded.clear()
         }
         bindCompact(compact, input)
+        VoltDepartureSheet.bindChip(compact.findViewById(R.id.volt_departure), input.plannedMs)
         val ready = checked(input) != null
         VoltCompareLine.bind(
             compact.findViewById(R.id.volt_trip_compare),
@@ -183,9 +192,7 @@ object VoltTripSheetView {
                 option.stopCount.takeIf { it > 0 }?.let {
                     ctx.resources.getQuantityString(R.plurals.volt_trip_stops, it, it)
                 },
-                option.stopCount.takeIf { it > 0 }?.let {
-                    VoltMealText.total(ctx, option)
-                },
+                option.stopCount.takeIf { it > 0 }?.let { VoltMealText.total(ctx, option) },
             ).joinToString(SEP)
             val low = arrival < input.reservePercent
             val color = ContextCompat.getColorStateList(ctx, if (low) R.color.volt_warning else R.color.volt_energy)
@@ -430,6 +437,13 @@ object VoltTripSheetView {
         },
     )
 
+    /** An answer of the driver, changed by a tap. */
+    private fun bindLine(line: TextView?, text: String?, edit: () -> Unit) {
+        line?.isVisible = text != null
+        line?.text = text
+        line?.setOnClickListener { edit() }
+    }
+
     private fun bindDetails(details: View, input: Input, actions: Actions) {
         val ctx = details.context
         val option = checked(input)
@@ -443,11 +457,8 @@ object VoltTripSheetView {
             isVisible = why != null && input.sheet?.routes.orEmpty().size < 2
             text = why?.let(ctx::getString)
         }
-        details.findViewById<TextView>(R.id.volt_trip_stay)?.apply {
-            isVisible = input.stay != null
-            text = input.stay
-            setOnClickListener { actions.editStay() }
-        }
+        bindLine(details.findViewById(R.id.volt_trip_stay), input.stay, actions::editStay)
+        bindLine(details.findViewById(R.id.volt_trip_meal), input.meal, actions::editMeal)
         val more = details.findViewById<TextView>(R.id.volt_trip_more)
         val body = details.findViewById<View>(R.id.volt_trip_more_body)
         fun showMore() {

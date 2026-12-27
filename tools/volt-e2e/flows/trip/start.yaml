@@ -71,16 +71,47 @@ tags: [reroute]
 - waitForAnimationToEnd
 - runFlow: ../sub/questions.yaml
 - takeScreenshot: 13-routes
-# Another route than the one proposed, when the sheet shows one without being opened.
-- tapOn:
-    id: volt_trip_alt_title
-    index: 1
-    optional: true
+# The other routes come after the first one: the search for them must end.
+- extendedWaitUntil:
+    notVisible: ^(Recherche d.autres itinéraires|Looking for other routes).*
+    timeout: 120000
+- takeScreenshot: 13-routes-found
+# Another route is chosen, then the first one again: the drive that follows needs its motorway exits.
+- runFlow:
+    when:
+      visible: ^(Comparer les|Compare the) [0-9]+ .*
+    commands:
+      - tapOn: ^(Comparer les|Compare the) [0-9]+ .*
+      - waitForAnimationToEnd
+      - takeScreenshot: 14-routes-compared
+      - tapOn:
+          id: volt_trip_alt_title
+          index: 1
+      - extendedWaitUntil:
+          visible:
+            id: start
+            enabled: true
+          timeout: 60000
+      - waitForAnimationToEnd
+      - takeScreenshot: 14-other-route-chosen
+      - runFlow:
+          when:
+            notVisible:
+              id: volt_trip_alt_title
+          commands:
+            - tapOn:
+                text: ^(Comparer les|Compare the) [0-9]+ .*
+                optional: true
+            - waitForAnimationToEnd
+      - tapOn:
+          id: volt_trip_alt_title
+          index: 0
 - extendedWaitUntil:
     visible:
       id: start
       enabled: true
     timeout: 60000
+- waitForAnimationToEnd
 - takeScreenshot: 14-route-chosen
 - repeat:
     while:

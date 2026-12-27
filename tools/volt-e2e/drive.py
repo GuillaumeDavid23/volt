@@ -30,6 +30,9 @@ ROAD_MPS = 28  # about 100 km/h, on an exit or missing it
 TOWN_MPS = 12
 SLOW_BEFORE_EXIT_M = 1300
 REROUTE_S = 90
+LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
+LATE_M = SLOW_BEFORE_EXIT_M + 4 * FAST_M  # what a late answer can hide
+SETTLE_FIXES = 10
 SHOTS_M = (1000, 500, 250, 100)
 
 
@@ -181,18 +184,31 @@ class Drive:
         left = self.said.get("left_m", 0) / 1000
         return say("PASS", f"drive: {km:g} km guided, {left:.0f} km and {self.said.get('left_s', 0) // 60} min left")
 
+    def settle(self):
+        """Stands still until the next turn is the one of here: after a fast step, the answer is a few fixes late."""
+        same, last = 0, None
+        for _ in range(SETTLE_FIXES):
+            if not self.step(0, FAST_KT):
+                return False
+            now = (self.said.get("turn"), self.said.get("turn_m"))
+            same, last = (same + 1 if now == last else 0), now
+            if same >= 2:
+                break
+        return True
+
     def to_exit(self):
         """Fast to 1.3 km before the next motorway exit; None when there is none before the arrival."""
-        for _ in range(3):  # where the car is, before the first look at the next turn
-            self.step(1, FAST_KT)
-        while self.route.length - self.m > 3000:
+        settled = self.settle()
+        while settled and self.route.length - self.m > 3000:
             turn = self.said.get("turn_m", 0)
             if is_exit(self.said) and turn <= SLOW_BEFORE_EXIT_M + 100:
                 return self.m + turn
             by = turn - SLOW_BEFORE_EXIT_M if is_exit(self.said) else turn + 30
-            # Slowly over the last metres: the distance said is the one of the fix before.
             if not self.step(min(FAST_M, max(by, 60)), FAST_KT):
                 return None
+            # Close to it by the last answer: look again, standing still, before going any further.
+            if turn < LATE_M:
+                settled = self.settle()
         return None
 
     def exit(self):
@@ -216,20 +232,38 @@ class Drive:
         while self.m < at - 40:
             if not self.step(min(ROAD_MPS, at - 40 - self.m), ROAD_MPS * 1.944):
                 return False
-        old, begun = self.route, time.time()
+        old, begun, left = self.route, time.time(), self.said.get("left_m", 0)
         for i in range(1, REROUTE_S):
             here = old.straight_on(at - 40, i * ROAD_MPS)
             self.fix(here, ROAD_MPS * 1.944)
+            # Until the new route comes, the way left is the last one known, never the whole route.
+            if self.said.get("left_m", left) > left + LEFT_LEAP_M:
+                shot("missed-exit-wrong-left")
+                return say("FAIL", f"missed exit: {self.said['left_m'] / 1000:.0f} km left said, {left / 1000:.0f} "
+                                   "before it")
             if old.nearest(here)[1] < 100:
                 continue
             route = app_route()
             if route and route.points[-1] and route.nearest(here)[1] < 100:
                 shot("missed-exit-new-route")
                 self.route, (self.m, _) = route, route.nearest(here)
-                more = (route.length - self.m - (old.length - at)) / 1000
-                return say("PASS", f"missed exit: new route {time.time() - begun:.0f} s after, {more:+.1f} km")
+                more, after = (route.length - self.m - (old.length - at)) / 1000, time.time() - begun
+                if not self.guided_again():
+                    return False
+                return say("PASS", f"missed exit: new route {after:.0f} s after, {more:+.1f} km")
         shot("missed-exit-no-route")
         return say("FAIL", f"missed exit: no new route after {REROUTE_S} s")
+
+    def guided_again(self):
+        """The new route is followed: the right way left and a next turn, within a few fixes."""
+        for _ in range(SETTLE_FIXES):
+            self.m = min(self.m + ROAD_MPS, self.route.length)
+            self.fix(self.route.place(self.m), ROAD_MPS * 1.944)
+            wrong = problem(self.said, self.route.length - self.m)
+            if not wrong and self.said.get("turn_m", -1) >= 0:
+                return True
+        shot("missed-exit-not-guided")
+        return say("FAIL", f"missed exit: not guided on the new route, {wrong or 'no next turn'}")
 
     def arrive(self):
         while self.route.length - self.m > 1000:

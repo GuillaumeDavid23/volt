@@ -266,7 +266,7 @@ class VoltA45P2UiScreenshots {
                 assertTrue(
                     "$name: '${v.text}' wider than its view",
                     (0 until layout.lineCount).all {
-                        layout.getLineWidth(it) <= room + 1
+                        layout.getLineMax(it) <= room + 1
                     },
                 )
                 assertTrue(

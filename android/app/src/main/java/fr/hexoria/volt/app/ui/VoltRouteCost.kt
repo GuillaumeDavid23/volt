@@ -9,6 +9,7 @@ import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.app.VoltChargeOffer
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltDriveRoutes
 import fr.hexoria.volt.app.VoltFuel
 import fr.hexoria.volt.app.VoltFuelPlan
@@ -83,7 +84,7 @@ object VoltRouteCost {
     internal fun bindRoutes(row: View, cards: List<TripSheet.RouteCard>) {
         val panel = generateSequence(row) { it.parent as? View }.first { it.id == R.id.altitude_chart_panel }
         val block = panel.findViewById<View>(R.id.volt_drive_routes)
-        VoltRouteCards.bindDrive(block, cards, System.currentTimeMillis(), VoltDriveRoutes::choose)
+        VoltRouteCards.bindDrive(block, cards, VoltDeparture.atMs(), VoltDriveRoutes::choose)
         VoltCompareLine.bind(row.findViewById(R.id.volt_route_cost_compare), cards.size, VoltCompareLine.alone()) {
             VoltTripPanel.reveal(panel, R.id.volt_drive_routes)
         }

@@ -11,6 +11,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.app.VoltBatteryUi
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltNavBattery
@@ -42,6 +43,7 @@ object VoltRouteSummary {
         val panel = VoltTripPanel.bind(anchor, info?.takeIf { carPlanning })
         VoltRouteCost.bind(anchor, carPlanning && !panel)
         VoltRouteClosures.bind(anchor, carPlanning)
+        bindDepartureTime(anchor, carPlanning && !panel)
         if (panel) {
             anchor.isVisible = false
             row.isVisible = false
@@ -50,6 +52,13 @@ object VoltRouteSummary {
         val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
             ?.let { VoltNavBattery.arrivalLine(ctx, it) }
         bindBattery(row, anchor, info, arrival, carPlanning)
+    }
+
+    /** A car without the trip sheet, which has its own. */
+    private fun bindDepartureTime(anchor: View, shown: Boolean) {
+        val chip = anchor.rootView.findViewById<TextView>(R.id.volt_departure_plain) ?: return
+        chip.isVisible = shown
+        if (shown) VoltDepartureSheet.bindChip(chip, VoltDeparture.plannedMs)
     }
 
     /** The arrival line of a trip without the trip sheet, or what is missing to have it. */

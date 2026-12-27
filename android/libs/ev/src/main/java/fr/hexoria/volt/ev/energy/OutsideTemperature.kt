@@ -28,6 +28,9 @@ object OutsideTemperature {
     /** About 30-60 km ahead: weather rarely changes much over that span, forecasts do it better beyond. */
     const val NEAR_MS = 30 * 60_000L
 
+    /** Without a forecast, a reading of today is no guess for tomorrow: the season is. */
+    const val CARRY_MS = 12 * 3_600_000L
+
     @JvmStatic
     fun reliable(reading: OutsideReading, nowMs: Long): Boolean {
         val age = nowMs - reading.atMs

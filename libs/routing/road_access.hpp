@@ -176,6 +176,13 @@ private:
 
 time_t GetCurrentTimestamp();
 
+/// VoltNav: the departure chosen by the driver for the next routes, 0 for « now ». Any thread.
+void SetVoltDeparture(time_t departure);
+/// When a route asked now is driven: the chosen departure while it is ahead, the current time otherwise.
+time_t GetVoltDepartureTimestamp();
+/// The chosen departure while it is ahead, 0 otherwise.
+time_t GetVoltPlannedDeparture();
+
 std::string ToString(RoadAccess::Type type);
 void FromString(std::string_view s, RoadAccess::Type & result);
 

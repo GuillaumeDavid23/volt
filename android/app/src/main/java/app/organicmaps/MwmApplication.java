@@ -20,7 +20,6 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.preference.PreferenceManager;
 import app.organicmaps.downloader.DownloaderNotifier;
-import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.routing.NavigationService;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.MapsReadiness;
@@ -39,7 +38,6 @@ import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.sdk.wear.WearBridge;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
-import app.organicmaps.widget.TrackRecordingWidget;
 import fr.hexoria.volt.app.update.VoltUpdates;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -166,9 +164,8 @@ public class MwmApplication extends Application implements Application.ActivityL
         onNavigationOrRecordingStopped();
       }
     });
-    TrackRecordingService.createNotificationChannel(this);
-    // Reset the widget in case the process was killed while recording.
-    TrackRecordingWidget.update(this);
+    // VoltNav: nothing records tracks any more.
+    fr.hexoria.volt.app.VoltCarOnly.removeRecordingChannel(this);
 
     registerActivityLifecycleCallbacks(this);
     mDisplayManager = new DisplayManager();
@@ -182,6 +179,7 @@ public class MwmApplication extends Application implements Application.ActivityL
     mOrganicMaps.init();
     // VoltNav: new maps only through the signed data catalog on builds with a private map server.
     fr.hexoria.volt.app.data.VoltTerrain.applyAtStart();
+    fr.hexoria.volt.app.VoltCarOnly.applyAtStart();
     fr.hexoria.volt.app.maps.VoltOfflineDownload.init(this);
   }
 
@@ -264,15 +262,6 @@ public class MwmApplication extends Application implements Application.ActivityL
     // Whatever is still running goes back to the regular refresh interval.
     if (getLocationHelper().isActive() && LocationUtils.checkLocationPermission(this))
       getLocationHelper().restartWithNewMode();
-  }
-
-  // Recording from the widget runs without the map, so nothing else needs location then.
-  public void onTrackRecordingStopped()
-  {
-    if (!Map.isEngineCreated() && mDisplayManager.isDeviceDisplayUsed() && !RoutingController.get().isNavigating())
-      getLocationHelper().stop();
-    else
-      onNavigationOrRecordingStopped();
   }
 
   /**

@@ -8,7 +8,6 @@
 |---|---|---|---|
 | Navigation (service de premier plan, type `location`) | `libs/routing/.../NavigationService.java` | `NAVIGATION`, importance basse | Petite icône = feuille Organic Maps (`ic_splash`) ; fond colorisé vert `#006C35` (`@color/logo`) sauf sur Xiaomi ; titre = distance seule, texte = rue ; une seule action « Arrêter » ; mise à jour à chaque position GPS (≈ 1 fois/s) même si rien ne change ; aucune heure d'arrivée, aucun temps ni distance restants ; pas de style déployé |
 | Téléchargement des cartes | `app/.../downloader/DownloaderNotifier.java` | `downloader` | Petite icône Organic Maps |
-| Enregistrement de trace | `app/.../location/TrackRecordingService.java` | `TRACK RECORDING` | Petite icône Organic Maps |
 | Android Auto | `libs/car/.../CarAppServiceBase.java` + `AndroidAutoService.java` | extension `CarAppExtender`, importance MIN côté voiture | Rien à changer : l'extension est conservée telle quelle |
 | Montre (Wear OS) | `WearBridge` | données, pas une notification | Inchangé |
 

@@ -8,6 +8,7 @@ import app.organicmaps.maplayer.LayersUtils
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.location.TrackRecorder
 import app.organicmaps.sdk.maplayer.Mode
+import fr.hexoria.volt.app.data.VoltTerrain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,6 +59,7 @@ class VoltCarOnlyTest {
     @Implements(value = Framework::class, isInAndroidSdk = false)
     object FrameworkShadow {
         val on = mutableSetOf<String>()
+        var transitSaved = true
         var tilesUrl = "https://example.org"
 
         private fun set(layer: String, enabled: Boolean) {
@@ -71,6 +73,20 @@ class VoltCarOnlyTest {
         @Implementation
         @JvmStatic
         fun nativeSetOutdoorsLayerEnabled(enabled: Boolean) = set("outdoors", enabled)
+
+        @Implementation
+        @JvmStatic
+        fun nativeIsTransitSchemeEnabled(): Boolean = "subway" in on
+
+        @Implementation
+        @JvmStatic
+        fun nativeSetTransitSchemeEnabled(enabled: Boolean) = set("subway", enabled)
+
+        @Implementation
+        @JvmStatic
+        fun nativeSaveSettingSchemeEnabled(enabled: Boolean) {
+            transitSaved = enabled
+        }
 
         @Implementation
         @JvmStatic
@@ -128,16 +144,26 @@ class VoltCarOnlyTest {
 
     @Test
     fun layersLeftOnAreTurnedOff() {
-        FrameworkShadow.on += setOf("outdoors", "hiking", "cycling")
+        FrameworkShadow.on += setOf("outdoors", "subway", "hiking", "cycling")
         VoltCarOnly.applyAtStart()
         assertTrue(FrameworkShadow.on.isEmpty())
+        // The metro layer has a setting of its own, read at the next start.
+        assertFalse(FrameworkShadow.transitSaved)
     }
 
     @Test
     fun theLayersMenuHasNoWalkingOrCyclingLayer() {
         val layers = LayersUtils.getAvailableLayers()
-        assertTrue(layers.none { it == Mode.OUTDOORS || it == Mode.HIKING || it == Mode.CYCLING })
-        assertTrue(layers.containsAll(listOf(Mode.SUBWAY, Mode.SATELLITE)))
+        assertTrue(layers.none { it in setOf(Mode.OUTDOORS, Mode.SUBWAY, Mode.HIKING, Mode.CYCLING) })
+        assertTrue(Mode.SATELLITE in layers)
+    }
+
+    @Test
+    fun withoutALayerTheButtonIsNotOffered() {
+        FrameworkShadow.tilesUrl = ""
+        assertEquals(VoltTerrain.offered(), LayersUtils.hasLayers())
+        FrameworkShadow.tilesUrl = "https://example.org"
+        assertTrue(LayersUtils.hasLayers())
     }
 
     @Test

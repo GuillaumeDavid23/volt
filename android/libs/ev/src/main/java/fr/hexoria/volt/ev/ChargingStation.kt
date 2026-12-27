@@ -25,7 +25,16 @@ data class ChargingStation(
     val town: String? = null,
     /** Declared opening hours, as the source writes them ([fr.hexoria.volt.ev.charge.ChargerHours]). */
     val hours: String? = null,
-)
+    /** How many of [pointCount] give [FAST_KW] or more; null when the source does not say. Never how many are free. */
+    val fastPointCount: Int? = null,
+) {
+    /** [fastPointCount] when it says more than [pointCount]: a fast station that also has slower points. */
+    val fastAmongPoints: Int? get() = fastPointCount?.takeIf { pointCount != null && it in 1 until pointCount }
+
+    companion object {
+        const val FAST_KW = 50.0
+    }
+}
 
 /**
  * What the router said of a station's real road access ([StationAccess]). Only [VERIFIED] is a checked access; any

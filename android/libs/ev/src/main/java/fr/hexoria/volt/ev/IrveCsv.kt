@@ -165,6 +165,7 @@ object IrveCsv {
                 s.pricing,
                 s.town,
                 s.hours.orEmpty(),
+                (s.fastPoints.size + s.fastWithoutId).toString(),
             ).joinToString("\t")
             writer.write(line)
             writer.write("\n")
@@ -222,6 +223,8 @@ object IrveCsv {
         val connectors = sortedSetOf<Char>()
         val points = HashSet<String>()
         var pointsWithoutId = 0
+        val fastPoints = HashSet<String>()
+        var fastWithoutId = 0
 
         /** Null until a point says true or false; then true as soon as one point accepts bank cards. */
         var card: Boolean? = null
@@ -230,12 +233,20 @@ object IrveCsv {
         var hours: String? = null
 
         fun add(row: Row) {
-            powerKw(row["puissance_nominale"])?.let { if (it > kw) kw = it }
+            val power = powerKw(row["puissance_nominale"]) ?: 0.0
+            if (power > kw) kw = power
             for ((column, letter) in CONNECTOR_COLUMNS) {
                 if (row[column].lowercase() == "true") connectors += letter
             }
             val point = row["id_pdc_itinerance"]
-            if (point.isEmpty()) pointsWithoutId++ else points += point
+            val fast = power >= ChargingStation.FAST_KW
+            if (point.isEmpty()) {
+                pointsWithoutId++
+                if (fast) fastWithoutId++
+            } else {
+                points += point
+                if (fast) fastPoints += point
+            }
             val said = clean(row["horaires"]).takeIf { it.codePointCount(0, it.length) <= HOURS_MAX }.orEmpty()
             hours = if (hours == null || hours == said) said else ""
             when (row["paiement_cb"].lowercase()) {

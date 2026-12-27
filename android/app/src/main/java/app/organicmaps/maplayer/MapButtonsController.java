@@ -14,8 +14,8 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 import androidx.annotation.OptIn;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
@@ -45,6 +45,7 @@ import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.badge.ExperimentalBadgeUtils;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import fr.hexoria.volt.app.VoltButtonLift;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -162,6 +163,11 @@ public class MapButtonsController extends Fragment
     final View searchButton = mFrame.findViewById(R.id.btn_search);
     // VoltNav UI 2.1: collapsed home sheet in place of the bottom bar (absent from the navigation layout).
     fr.hexoria.volt.app.ui.home.VoltHomeBar.bind(mFrame, this);
+
+    // VoltNav: the guidance panel resizes the columns while the search sheet holds them up.
+    if (mMapButtonsViewModel.getLayoutMode().getValue() == LayoutMode.navigation)
+      for (View column : new View[] {mInnerLeftButtonsFrame, mInnerRightButtonsFrame})
+        column.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> column.post(() -> keepUnderBanner(column)));
 
     // Used to get the maximum height the buttons will evolve in
     mFrame.addOnLayoutChangeListener(new MapButtonsController.ContentViewLayoutChangeListener(mFrame));
@@ -389,6 +395,26 @@ public class MapButtonsController extends Fragment
       applyMove(mInnerLeftButtonsFrame, translationY);
   }
 
+  // VoltNav: only hides, the next move of the sheet shows again what has room. So it settles after one more layout.
+  private void keepUnderBanner(View column)
+  {
+    final Integer sheetTop = mSearchPageViewModel.getSearchPageDistanceToTop().getValue();
+    if (getView() == null || sheetTop == null || !RoutingController.get().isNavigating()
+        || !Boolean.TRUE.equals(mSearchPageViewModel.getSearchEnabled().getValue()) || !isMoving(column))
+      return;
+    VoltButtonLift.above(column, sheetTop);
+    hideOverBanner(column);
+  }
+
+  private void hideOverBanner(View column)
+  {
+    final Integer banner = mMapButtonsViewModel.getTopHeaderHeight().getValue();
+    for (Map.Entry<MapButtons, View> entry : mButtonsMap.entrySet())
+      if (UiUtils.isVisible(entry.getValue())
+          && VoltButtonLift.leaves(column, entry.getValue(), banner == null ? 0 : banner))
+        showButton(false, entry.getKey());
+  }
+
   private void applyMove(View frame, float translationY)
   {
     final float rightTranslation = translationY - frame.getBottom();
@@ -424,7 +450,12 @@ public class MapButtonsController extends Fragment
         }
         showButton(getViewTopOffset(translation, button) >= toleranceOffset, entry.getKey());
       }
+      // VoltNav: during guidance the zoom is in a group of the column.
+      else if (entry.getKey() == MapButtons.zoom && button.getParent().getParent() == parent)
+        showButton(true, MapButtons.zoom);
     }
+    if (RoutingController.get().isNavigating())
+      hideOverBanner(parent);
   }
 
   // VoltNav: the zoom buttons hide before leaving the screen, or before reaching the recording button at the top of

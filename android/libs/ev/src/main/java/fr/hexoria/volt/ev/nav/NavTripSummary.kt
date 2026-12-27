@@ -11,7 +11,7 @@ import fr.hexoria.volt.ev.trip.TripTimes
  * (trip restored after a restart).
  * @param chargeSeconds planned charging duration, null when unknown.
  */
-data class StopAhead(
+data class StopAhead @JvmOverloads constructor(
     val name: String?,
     val kmAhead: Double?,
     val plannedArrivalSocPercent: Double?,
@@ -35,7 +35,7 @@ data class NextStop(
  *
  * @param chargeTimeUnknown a stop ahead has no planned duration: [times] then counts less than the real trip.
  */
-data class NavTripSummary(
+data class NavTripSummary @JvmOverloads constructor(
     val times: Remaining,
     val remainingKm: Double?,
     val stopsAhead: Int,

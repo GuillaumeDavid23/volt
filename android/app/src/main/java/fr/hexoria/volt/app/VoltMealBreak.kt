@@ -47,7 +47,7 @@ object VoltMealBreak {
     @JvmStatic
     fun init(context: Context) {
         val app = context.applicationContext
-        store = prefs(app)
+        open(app)
         VoltMealPause.init(app)
         val worker = Executors.newSingleThreadExecutor()
         worker.execute {
@@ -59,6 +59,11 @@ object VoltMealBreak {
                 .onFailure { Log.e(TAG, "Places to eat unreadable", it) }
         }
         worker.shutdown()
+    }
+
+    /** The settings alone, without the places nor the listeners. */
+    internal fun open(context: Context) {
+        store = prefs(context)
     }
 
     /**

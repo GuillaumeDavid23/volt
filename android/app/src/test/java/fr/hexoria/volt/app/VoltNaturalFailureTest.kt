@@ -113,6 +113,8 @@ class VoltNaturalFailureTest {
         idle(GuidanceGate.START_MS + GuidanceGate.GAP_MS)
         VoltNavVoice.openNaturalEngine = usualEngine
         ReflectionHelpers.setField(TtsPlayer.INSTANCE, "mHasUsableLanguage", false)
+        // Another test must not find a voice that has just spoken.
+        ReflectionHelpers.setField(VoltNavVoice, "lastSpeechEndAt", 0L)
         ReflectionHelpers.setField(TtsPlayer.INSTANCE, "mTts", null)
         VoltNavigationServiceTest.Settings.language = ""
         statics.forEach { it.close() }

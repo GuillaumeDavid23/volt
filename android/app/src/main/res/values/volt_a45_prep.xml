@@ -9,12 +9,15 @@
   <string name="volt_prep_arrival">arrival</string>
   <string name="volt_prep_first_charge">First charge · %1$s</string>
   <string name="volt_prep_soc_range">%1$d → %2$d %%</string>
-  <string name="volt_prep_direct">%1$d %% → %2$d %% on arrival</string>
+  <string name="volt_prep_only_charge">Charge · %1$s</string>
   <string name="volt_prep_open">Details</string>
+  <plurals name="volt_prep_options_on">
+    <item quantity="one">%1$d on</item>
+    <item quantity="other">%1$d on</item>
+  </plurals>
   <string name="volt_prep_add_stop">Add a stop</string>
   <string name="volt_prep_save">Save this trip</string>
   <string name="volt_prep_direct_none">No charging needed</string>
-  <string name="volt_prep_timeline_link">See the full timeline</string>
   <!-- Comparison -->
   <string name="volt_prep_cell_arrival">Arrival</string>
   <string name="volt_prep_cell_charges">Charges</string>

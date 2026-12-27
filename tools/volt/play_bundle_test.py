@@ -2,12 +2,15 @@
 """Tests of play_bundle.py on small bundles made here. Run: python3 tools/volt/play_bundle_test.py"""
 
 import argparse
+import http.server
 import io
 import json
 import struct
 import subprocess
 import tempfile
+import threading
 import unittest
+import unittest.mock
 import zipfile
 from pathlib import Path
 
@@ -126,6 +129,35 @@ class PlayBundle(unittest.TestCase):
 
     def test_the_content_is_checked_like_any_delivery(self):
         self.refused("06_code2000.ttf: origin", files=[("base/assets/fonts/06_code2000.ttf", b"x")])
+
+    def test_every_map_of_the_bundled_list_is_served_without_a_login(self):
+        listed = {"v": 7, "id": "Countries", "g": [{"id": "World", "s": 5}, {"id": "France", "g": [{"id": "Le Nord", "s": 9}]}]}
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw, "w") as z:
+            z.writestr("base/assets/countries.json", json.dumps(listed))
+        served = {"/maps/7/World.mwm": 5, "/maps/7/Le%20Nord.mwm": 9}
+
+        class Maps(http.server.BaseHTTPRequestHandler):
+            def do_HEAD(self):
+                size = served.get(self.path)
+                self.send_response(200 if size else 401)
+                self.send_header("Content-Length", str(size or 0))
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Maps)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = "http://127.0.0.1:%d/" % server.server_port
+        with unittest.mock.patch.dict("os.environ", {"no_proxy": "127.0.0.1"}):
+            self.assertEqual([], play_bundle.unserved(zipfile.ZipFile(raw), url))
+            served["/maps/7/World.mwm"] = 6
+            self.assertIn("6 bytes served, 5 listed", play_bundle.unserved(zipfile.ZipFile(raw), url)[0])
+            served.clear()
+            self.assertIn("2 of 2 maps not served", play_bundle.unserved(zipfile.ZipFile(raw), url)[0])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app.ui
 
 import android.content.Context
+import app.organicmaps.R
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
@@ -156,6 +157,14 @@ object VoltTripSamples {
         val all =
             listOf(drive(0, 96, 118.0, 11.8, 0.0), drive(1, 101, 112.0, 10.9, 0.0), drive(2, 79, 131.0, 14.2, 84.0))
         return TripSheet.cards(all[0], all, threeWays)
+    }
+
+    /** One charge on the way, and only one route: the most common long trip. */
+    fun oneChargeInput(): VoltTripSheetView.Input {
+        val charge = stop("bea", "Aire de Beaune", "Ionity", 350.0, 96.0, 16.0 to 56.0, 21 * M, 62 * M)
+        val trip = option(0, true, 85 * M, 130.0, listOf(charge), 16.0, 11.1, TollInfo.None)
+        return input(options(trip), 41.0, "Dole", listOf(TripSheet.RoutePoint("x", "bea")))
+            .copy(alone = R.string.volt_drive_routes_none_options)
     }
 
     /** Rural start → next town from 20 % in winter: a 7 min charge 2 km before arriving would keep the 15 % reserve. */

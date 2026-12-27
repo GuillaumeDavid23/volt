@@ -16,4 +16,5 @@
   <string name="volt_meal_line_ask">Repas : manger pendant une recharge ? Touchez pour le dire</string>
   <string name="volt_meal_stopped">%1$s d’arrêt</string>
   <string name="volt_meal_nav_stopped">dont %1$s d’arrêt</string>
+  <string name="volt_meal_split">Conduite %1$s · Arrêts %2$s</string>
 </resources>

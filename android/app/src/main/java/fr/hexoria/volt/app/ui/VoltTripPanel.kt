@@ -48,6 +48,8 @@ import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.charge.PriceOrigin
@@ -105,9 +107,13 @@ object VoltTripPanel {
             text = name?.let { context.getString(VoltNavRoutes.destinationText(), it) }
         }
         compact.findViewById<TextView>(R.id.volt_trip_total).text = "…"
-        compact.findViewById<View>(R.id.volt_trip_arrival).isVisible = false
-        compact.findViewById<View>(R.id.volt_trip_compare).isVisible = false
-        compact.findViewById<View>(R.id.volt_trip_topup).isVisible = false
+        listOf(
+            R.id.volt_trip_arrival,
+            R.id.volt_prep_strip_block,
+            R.id.volt_prep_first,
+            R.id.volt_trip_compare,
+            R.id.volt_trip_topup,
+        ).forEach { compact.findViewById<View>(it).isVisible = false }
     }
 
     /** No route was found: said, with the way out, never « … » without an end. */
@@ -180,7 +186,10 @@ object VoltTripPanel {
             weatherNote = if (ready != null) VoltWeather.sourceNote(ctx, VoltTripPrep.planCorridor) else null,
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),
             topUp = topUp(info, state, sheet),
-            stay = VoltDestinationCharge.shown?.let { VoltStayDialog.line(ctx, it) },
+            // Asked above (VoltQuestionCard): not a second time in the list.
+            stay = VoltDestinationCharge.shown
+                ?.takeUnless { DriverQuestions.board.current is DriverQuestion.ChargeThere }
+                ?.let { VoltStayDialog.line(ctx, it) },
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->

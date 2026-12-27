@@ -359,11 +359,13 @@ object VoltOfflineDownload {
 
     /**
      * Ready stays ready for this job: a later check of the packs, an update of them or a server down does not take it
-     * back. But a search that was missing can still come, after an invitation or a new release: it is shown.
+     * back. But a search that was missing can still come, after an invitation or a new release: it is shown. And a
+     * refusal is only true until a tester's access is accepted: whatever comes next replaces it.
      */
     private fun settle(before: OfflineView?, now: OfflineView): OfflineView {
         if (before == null || now.status == OfflineStatus.READY) return now
-        val coming = now.search in COMING && before.search != SearchPart.READY
+        val refusedBefore = before.search == SearchPart.DENIED && app?.let(VoltTesters::tester) == true
+        val coming = refusedBefore || (now.search in COMING && before.search != SearchPart.READY)
         if (!coming) return before
         finished = null
         save(job)

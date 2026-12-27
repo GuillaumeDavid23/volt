@@ -30,7 +30,7 @@ class VoltQuestionButtonsTest {
     private fun check() {
         val context = ContextThemeWrapper(ApplicationProvider.getApplicationContext<Context>(), R.style.MwmTheme)
         val card = ColorUtils.compositeColors(
-            ContextCompat.getColor(context, R.color.volt_warning_container),
+            ContextCompat.getColor(context, R.color.volt_surface_3),
             ContextCompat.getColor(context, R.color.volt_surface),
         )
         for (layout in listOf(R.layout.volt_question_main, R.layout.volt_question_other)) {

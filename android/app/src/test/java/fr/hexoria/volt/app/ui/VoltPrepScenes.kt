@@ -19,6 +19,8 @@ import app.organicmaps.routing.ManageRouteAdapter
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import fr.hexoria.volt.app.VoltQuestionCard
+import fr.hexoria.volt.ev.ask.DriverQuestion
 import org.mockito.Mockito.mock
 
 /**
@@ -28,6 +30,12 @@ import org.mockito.Mockito.mock
  */
 object VoltPrepScenes {
     fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
+        "69-prep-one-charge" to { a ->
+            sheet(a, VoltTripSamples.oneChargeInput(), expanded = false, question = true)
+        },
+        "69b-prep-one-charge-open" to { a ->
+            sheet(a, VoltTripSamples.oneChargeInput(), expanded = true, question = true)
+        },
         "70-prep-amiens" to { a -> sheet(a, VoltTripSamples.amiensInput(), expanded = false) },
         "70b-prep-amiens-open" to { a -> sheet(a, VoltTripSamples.amiensInput(), expanded = true) },
         "71-prep-royan" to { a -> sheet(a, VoltTripSamples.royanInput(), expanded = false) },
@@ -65,6 +73,11 @@ object VoltPrepScenes {
         },
         "77b-prep-petrol-closure-avoided" to { a -> petrol(a, closure = true) },
     )
+
+    private fun askCharge(sheet: View, where: String?) = sheet.findViewById<View>(R.id.volt_nav_question).run {
+        isVisible = true
+        VoltQuestionCard.show(this, DriverQuestion.ChargeThere(where)) {}
+    }
 
     /** The panel of a petrol car opened on its routes. */
     private fun petrol(a: AppCompatActivity, closure: Boolean = false): Bitmap {
@@ -125,7 +138,7 @@ object VoltPrepScenes {
         isVisible = true
     }
 
-    @Suppress("LongMethod", "LongParameterList")
+    @Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
     private fun sheet(
         a: AppCompatActivity,
         input: VoltTripSheetView.Input,
@@ -133,6 +146,7 @@ object VoltPrepScenes {
         openFirst: Boolean = false,
         scrollToRoutes: Boolean = false,
         closure: Boolean = false,
+        question: Boolean = false,
     ): Bitmap {
         val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
@@ -154,6 +168,7 @@ object VoltPrepScenes {
         list.adapter = ChartHeaderAdapter(panel)
         fill(planning, panel, input, openFirst)
         if (closure) showClosure(panel)
+        if (question) askCharge(planning, input.destination)
         bar.findViewById<TextView>(R.id.start).run {
             isEnabled = input.sheet != null
             if (input.destinationText != R.string.volt_trip_destination) setText(R.string.volt_trip_resume_guidance)
@@ -168,9 +183,11 @@ object VoltPrepScenes {
         behavior.peekHeight = controls.peekHeight(screenH)!!
         if (expanded) behavior.state = BottomSheetBehavior.STATE_EXPANDED
         VoltScreenshots.capture(a.window.decorView)
-        controls.update()
-        behavior.peekHeight = controls.peekHeight(screenH)!!
-        VoltScreenshots.capture(a.window.decorView)
+        repeat(2) {
+            controls.update()
+            behavior.peekHeight = controls.peekHeight(screenH)!!
+            VoltScreenshots.capture(a.window.decorView)
+        }
         // There since the route was built, before the panel was opened.
         fr.hexoria.volt.app.VoltNavButtons.wholeTrip(a.window.decorView, ready = input.sheet != null)
         VoltScreenshots.capture(a.window.decorView)

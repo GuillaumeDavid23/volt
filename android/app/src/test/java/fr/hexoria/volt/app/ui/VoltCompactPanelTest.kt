@@ -82,10 +82,10 @@ class VoltCompactPanelTest {
     }
 
     @Test
-    fun foldedItLeavesThreeQuartersOfTheMap() {
+    fun foldedItLeavesMostOfTheMap() {
         val s = screen()
         val peek = s.controls.peekHeight(s.root.height)!!
-        assertTrue("$peek of ${s.root.height}", peek < s.root.height / 4)
+        assertTrue("$peek of ${s.root.height}", peek < s.root.height * 2 / 5)
         assertTrue(s.compact.findViewById<View>(R.id.volt_trip_arrival).isVisible)
         assertFalse(s.tools())
         assertTrue(s.open().isVisible)
@@ -107,6 +107,21 @@ class VoltCompactPanelTest {
         s.settle()
         s.settle()
         assertTrue(s.open().isVisible)
+    }
+
+    @Test
+    fun theFirstChargeIsInTheFoldedSheetOrInTheTimeline() {
+        val s = screen()
+        val tile = s.compact.findViewById<View>(R.id.volt_prep_first)
+        assertTrue(tile.isShown)
+        val folded = s.controls.peekHeight(s.root.height)
+        s.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        repeat(2) { s.settle() }
+        assertFalse(tile.isShown)
+        assertEquals("folding goes back to the same height", folded, s.controls.peekHeight(s.root.height))
+        s.behavior.state = BottomSheetBehavior.STATE_COLLAPSED
+        repeat(2) { s.settle() }
+        assertTrue(tile.isShown)
     }
 
     @Test
@@ -145,13 +160,15 @@ class VoltCompactPanelTest {
         assertSame(s.modesHome, s.modes.parent)
         assertTrue(s.modes.findViewById<View>(R.id.back).isVisible)
         assertTrue(s.tools())
+        // Named once: the buttons of the bar do it.
+        assertFalse(s.panel.findViewById<View>(R.id.volt_prep_add_stop).isVisible)
         s.compact.isVisible = true
         s.settle()
         assertSame(s.panel, s.modes.parent)
     }
 
     @Test
-    fun aCarTripKeepsTheOtherModesInOptions() {
+    fun aCarTripShowsNoTravelMode() {
         val s = screen()
         val track = s.modes.findViewById<View>(R.id.volt_mode_track)
         assertFalse(s.modes.isVisible)
@@ -186,26 +203,9 @@ class VoltCompactPanelTest {
     }
 
     @Test
-    fun optionsOpenTheSettingsOrPressTheButtonOfTheMode() {
-        val s = screen()
-        val modes = listOf(R.id.pedestrian, R.id.bicycle, R.id.transit, R.id.ruler)
-        val pressed = mutableListOf<Int>()
-        modes.forEach { id -> s.modes.findViewById<View>(id).setOnClickListener { pressed += id } }
-        var settings = 0
-        for (i in 0..modes.size) {
-            val dialog = VoltTravelModes.open(s.root.context as AppCompatActivity, s.modes) { settings++ }
-            assertEquals(modes.size + 1, dialog.listView.adapter.count)
-            shadowOf(dialog.listView).performItemClick(i)
-            shadowOf(Looper.getMainLooper()).idle()
-        }
-        assertEquals(1, settings)
-        assertEquals(modes, pressed)
-    }
-
-    @Test
     fun inLandscapeAQuestionScrollsAboveTheButtons() {
         RuntimeEnvironment.setQualifiers("fr-rFR-w800dp-h360dp-land-xxhdpi")
-        val s = screen()
+        val s = screen(VoltTripSamples.amiensInput())
         s.compact.findViewById<View>(R.id.volt_trip_ask).isVisible = true
         s.compact.findViewById<View>(R.id.volt_trip_status).isVisible = true
         s.compact.findViewById<TextView>(R.id.volt_trip_status_text).setText(R.string.volt_trip_searching)
@@ -255,7 +255,7 @@ class VoltCompactPanelTest {
         assertEquals("the list ends where the bar starts", s.top(s.bar), s.top(list) + list.height)
         assertTrue(list.canScrollVertically(1))
         list.scrollBy(0, s.panel.height)
-        val more = s.panel.findViewById<View>(R.id.volt_trip_more)
+        val more = s.panel.findViewById<View>(R.id.driving_options_btn_container)
         assertTrue("the last row clears the bar", s.top(more) + more.height <= s.top(s.bar))
     }
 
@@ -265,7 +265,7 @@ class VoltCompactPanelTest {
         val (s, list) = opened(VoltTripSamples.royanInput().copy(stay = "Sur place : pas de recharge"))
         assertEquals(s.top(s.bar), s.top(list) + list.height)
         list.scrollBy(0, s.panel.height)
-        val more = s.panel.findViewById<View>(R.id.volt_trip_more)
+        val more = s.panel.findViewById<View>(R.id.driving_options_btn_container)
         assertTrue(s.top(more) + more.height <= s.top(s.bar))
     }
 

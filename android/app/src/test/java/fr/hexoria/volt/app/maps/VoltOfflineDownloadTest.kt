@@ -29,12 +29,16 @@ import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltTripResume
 import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.places.VoltPlacesStore
+import fr.hexoria.volt.app.testers.TesterStore
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.ev.packs.MapPart
 import fr.hexoria.volt.ev.packs.OfflineStatus
 import fr.hexoria.volt.ev.packs.SearchPart
+import fr.hexoria.volt.ev.testers.TesterAccess
+import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.TesterReply
+import fr.hexoria.volt.ev.testers.UserProfile
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -135,6 +139,9 @@ class VoltOfflineDownloadTest {
         var down = false
         var denied = false
 
+        /** Whether the login kept for the private files opens them: it is only sent to the real server. */
+        var accepts = { true }
+
         /** Answers 200 and the whole file to a request for its end. */
         var ignoresRanges = false
 
@@ -186,7 +193,7 @@ class VoltOfflineDownloadTest {
                 if (url.endsWith("catalog.json")) catalogReads++
                 if (url.endsWith("broken.gz")) return HTTP_INTERNAL_ERROR
                 if (down) throw IOException("no server")
-                return if (denied) {
+                return if (denied || !accepts()) {
                     HTTP_UNAUTHORIZED
                 } else if (from > 0 && !ignoresRanges) {
                     HTTP_PARTIAL
@@ -1127,5 +1134,80 @@ class VoltOfflineDownloadTest {
         assertEquals(View.GONE, card.findViewById<View>(R.id.volt_offline_main).visibility)
         card.findViewById<Button>(R.id.volt_offline_second).performClick()
         assertEquals(View.GONE, card.visibility)
+    }
+
+    private fun card() = VoltOfflineCard(ContextThemeWrapper(app, R.style.MwmTheme)).also { card ->
+        VoltOfflineDownload.addListener { card.show(it) }
+    }
+
+    private fun said(card: VoltOfflineCard) = listOf(R.id.volt_offline_search, R.id.volt_offline_main)
+        .map { card.findViewById<TextView>(it).text.toString() }
+
+    private fun words(vararg ids: Int) = ids.map { app.getString(it) }
+
+    /** 27/12: a tester already enrolled read « for invited testers », with an invitation as the only way out. */
+    @Test
+    fun aTesterWhoseAccessIsRefusedTriesAgainInsteadOfBeingInvited() {
+        acceptInvitation()
+        server.denied = true
+        val card = card()
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertEquals(OfflineStatus.READY to SearchPart.DENIED, view?.status to view?.search)
+        assertEquals(words(R.string.volt_offline_search_refused, R.string.volt_offline_retry), said(card))
+        server.denied = false
+        card.findViewById<Button>(R.id.volt_offline_main).performClick()
+        idle()
+        assertTrue(pack.exists())
+        assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
+        assertEquals(View.GONE, card.findViewById<View>(R.id.volt_offline_main).visibility)
+    }
+
+    /** The refusal used to stay on the screen, and nothing was tried again, once the server only failed to answer. */
+    @Test
+    fun aRefusalDoesNotOutliveTheAccessThatCameSince() {
+        server.denied = true
+        ask(SOMME)
+        mapArrives(SOMME)
+        server.down = true
+        acceptInvitation()
+        assertEquals(SearchPart.UNREACHABLE, view?.search)
+        server.down = false
+        idle(20 * 60_000)
+        assertTrue(pack.exists())
+        assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
+    }
+
+    /** The access is on the phone, but the private files were asked for without its password. */
+    @Test
+    fun anAccessMissingFromTheDownloadsIsPutBackByItself() {
+        acceptInvitation()
+        VoltUpdates.prefs(app).password = ""
+        server.accepts = { VoltUpdates.prefs(app).password == "key-1" }
+        ask(SOMME)
+        mapArrives(SOMME)
+        assertEquals("d-1" to "key-1", VoltUpdates.prefs(app).run { login to password })
+        assertTrue(pack.exists())
+        assertEquals(OfflineStatus.READY to SearchPart.READY, view?.status to view?.search)
+    }
+
+    @Test
+    fun onlySomeoneWithoutAnAccessIsAskedForAnInvitation() {
+        server.denied = true
+        val card = card()
+        ask(SOMME)
+        mapArrives(SOMME)
+        val invitation = words(R.string.volt_offline_search_denied, R.string.volt_offline_invitation)
+        assertEquals(invitation, said(card))
+        // An access that ended: the recovery code for who has a name, an invitation for the others.
+        for (name in listOf("paul", null)) {
+            val profile = TesterProfile("Paul", "beta", emptySet(), emptyList())
+            val user = UserProfile("u", name, null, tester = true, telemetry = false)
+            VoltTesters.save(app, TesterAccess("d-1", "key-1", profile, user))
+            TesterStore(app).accessEnded = true
+            card.show(view)
+            val expected = words(R.string.volt_offline_search_ended, R.string.volt_offline_recover)
+            assertEquals(if (name != null) expected else invitation, said(card))
+        }
     }
 }

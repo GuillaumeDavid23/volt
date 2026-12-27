@@ -1,0 +1,14 @@
+# Before a long trip, or one with a charge, VoltNav asks a few questions over the plan: Back closes them all.
+appId: fr.hexoria.volt.debug
+---
+- extendedWaitUntil:
+    visible: Before you leave
+    timeout: 60000
+    optional: true
+- runFlow:
+    when:
+      visible: Before you leave
+    commands:
+      - takeScreenshot: trip-questions
+      - back
+      - assertNotVisible: Before you leave

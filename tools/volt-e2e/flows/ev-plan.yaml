@@ -70,6 +70,7 @@ tags: [e2e, maps]
 - extendedWaitUntil:
     visible: To Abbeville.*
     timeout: 60000
+- runFlow: sub/questions.yaml
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
     timeout: 30000

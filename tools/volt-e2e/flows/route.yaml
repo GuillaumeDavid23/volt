@@ -31,6 +31,8 @@ tags: [e2e, maps]
     commands:
       - takeScreenshot: stop-cost-notice
       - tapOn: ^Keep$
+# The vehicle and the level entered by another flow may bring a charge, and the questions with it.
+- runFlow: sub/questions.yaml
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
     timeout: 60000

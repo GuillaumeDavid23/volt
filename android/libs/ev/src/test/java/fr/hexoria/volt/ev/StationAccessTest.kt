@@ -85,9 +85,9 @@ class StationAccessTest {
         assertFalse(after.getValue("left").accessToConfirm)
         assertEquals(AccessCheck.TIMEOUT, after.getValue("right").access)
         assertTrue(after.getValue("right").accessToConfirm)
-        // Asked again, only the unverified stop: the verified one stays verified.
+        // Asked again when chosen: the unverified one and those off the route. The verified one stays verified.
         val again = StationAccess.toAskAgain(after.values.toList())
-        assertEquals(listOf("right"), again.map { it.station.id })
+        assertEquals(setOf("right", "away", "far"), again.map { it.station.id }.toSet())
         val second = StationAccess.apply(after.values.toList(), emptyMap(), setOf("right"))
             .associateBy { it.station.id }
         assertEquals(AccessCheck.VERIFIED, second.getValue("left").access)
@@ -215,6 +215,15 @@ class StationAccessTest {
         // A silent router costs one wait.
         assertEquals(listOf("a") to "a", settled(along) { AccessCheck.TIMEOUT })
         assertEquals(emptyList<String>() to "a", settled(along.map(::verified)) { AccessCheck.TIMEOUT })
+    }
+
+    /** Two kilometres in a straight line, six by road and eleven minutes, in a town by a motorway exit. */
+    @Test
+    fun aChosenStopOffTheRouteIsChecked() {
+        val town = byRoad("town", 100.0, AccessCheck.NOT_ASKED).copy(nearFastRoad = false, detourKm = 2.2)
+        assertEquals(listOf(town), StationAccess.toAskAgain(listOf(town)))
+        assertFalse("nothing to confirm to the driver", town.accessToConfirm)
+        assertTrue(StationAccess.toAskAgain(listOf(town.copy(detourKm = 0.3), verified(town))).isEmpty())
     }
 
     @Test

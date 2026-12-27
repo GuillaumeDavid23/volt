@@ -62,11 +62,12 @@ object StationAccess {
 
     /**
      * Stops of a plan the router must still answer for: by a fast road, out of time, without an answer, or never asked
-     * (a long trip has more stations than [MAX_QUERIES]).
+     * (a long trip has more stations than [MAX_QUERIES]); and those off the route by [CHECKED_DETOUR_KM] or more, whose
+     * straight-line estimate can hide a detour of 11 minutes behind two kilometres (a town by a motorway exit).
      */
     @JvmStatic
     fun toAskAgain(stops: List<StationOnRoute>): List<StationOnRoute> = stops.filter {
-        it.nearFastRoad && it.access in UNANSWERED
+        (it.nearFastRoad || it.detourKm >= CHECKED_DETOUR_KM) && it.access in UNANSWERED
     }
 
     /**
@@ -146,6 +147,9 @@ object StationAccess {
 
     /** Times the stops of a plan are checked and planned again. */
     const val SETTLE_ROUNDS = 3
+
+    /** Under this, a detour in a straight line cannot be far from the real one off a fast road. */
+    const val CHECKED_DETOUR_KM = 1.0
 
     /** A checked station this close along the route can replace a doubtful one. */
     const val NEIGHBOUR_KM = 20.0

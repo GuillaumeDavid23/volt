@@ -356,3 +356,9 @@ Trois défauts trouvés par ce banc et corrigés :
   toujours accusée à sa place, jusqu'à l'abandon du trajet : la borne commune aux refus part maintenant en premier
   (`UnreachableStop.suspect`) ;
 - le banc lui-même ne finissait pas un trajet dont la vérification retirait le seul arrêt (l'app, si).
+
+## 15. Détour réel des bornes hors voie rapide (27/12/2026)
+
+L'accès routier n'était vérifié que près d'une voie rapide. Une borne en ville, près d'une sortie d'autoroute, gardait son estimation à vol d'oiseau : 2,2 km estimés, 6 km et 11 min en réalité. `StationAccess.toAskAgain` fait aussi vérifier la borne choisie quand elle est à 1 km ou plus de détour, puis le plan est refait avec la réponse (3 tours au plus, donc 3 demandes de plus au routeur au maximum).
+
+Mesure SIMULÉE avec le vrai routeur, accès près des voies rapides mesurés comme dans l'app (e-208 et Kona 48 kWh, 144 calculs de 205 à 220 km, 0 à 10,5 °C, départ à 60, 80, 90 et 100 %) : 21 plus courts, 5 plus longs (3 min quatre fois, 10 min une fois), 1 égal, le reste inchangé ; gain total 102 min. À faire avant de l'intégrer : comprendre les 5 plans plus longs. Temps ajouté au calcul sur téléphone : non mesuré.

@@ -29,6 +29,7 @@ set(SRC
   street_names_test.cpp
   transit_route_test.cpp
   turn_test.cpp
+  volt_guidance_replay.cpp
   volt_junction_scenarios.cpp
 )
 

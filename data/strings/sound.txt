@@ -672,6 +672,11 @@ zh-Hans = 进入
 zh-Hant = 進入
 yue = 入
 
+[toward]
+comment = VoltNav: said before the towns of a motorway sign ("take exit 5, A 39, toward Dole"). NULL: road signs are not announced in this language unless street names are.
+en = NULL
+fr = direction
+
 [take_exit_number]
 comment = Used in dist_direction_onto_street instead of "Exit" when there's an exit number after. Replaces the "onto" string as well. (There is no take_exit_number_street since this string is only used when announcing street names anyway.)
 en = Take exit

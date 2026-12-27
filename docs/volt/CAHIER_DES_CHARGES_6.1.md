@@ -39,29 +39,29 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | État | Demandes |
 | --- | --- |
-| Non commencé | 1 |
-| En développement | 18 |
-| Codé mais non intégré | 1 |
+| Non commencé | 2 |
+| En développement | 22 |
+| Codé mais non intégré | 5 |
 | Intégré | 0 |
 | Compilé | 43 |
 | Testé automatiquement | 147 |
 | Validé sur émulateur | 222 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
-| Bloqué | 14 |
-| Reporté | 9 |
-| En service | 68 |
+| Bloqué | 11 |
+| Reporté | 2 |
+| En service | 69 |
 | Document livré | 17 |
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 15 |
-| essai émulateur | 84 |
+| développement | 26 |
+| essai émulateur | 86 |
 | essai téléphone | 223 |
 | essai voiture | 78 |
-| geste ou décision de Guillaume | 35 |
+| geste ou décision de Guillaume | 29 |
 | dépendance externe | 12 |
-| après la 6.1 | 9 |
+| après la 6.1 | 2 |
 | rien | 84 |
 
 <!-- /cahier:bilan -->
@@ -149,11 +149,11 @@ J'ai regroupé les demandes par chantier et supprimé les doublons. Certaines re
 - [x] **3.3** Utiliser le VPS comme relais et cache des données.
   - État : **En service**. Preuve : Relais en service depuis le 22/12, contrôlé le 23/12. À savoir : État non recontrôlé le 25/12. Suite : rien. Modules : delivery.
 - [ ] **3.4** Prendre en compte les routes fermées.
-  - État : **Testé automatiquement**. Preuve : Une route fermée de façon certaine, récente et bien située est contournée (PR 213, `docs/volt/traffic/CLOSURES.md`) ; sans fermeture, itinéraires identiques au banc. À savoir : Les cols fermés, signalés par un point, restent affichés seulement. Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Une route fermée de façon certaine, récente et bien située est contournée (PR 213, `docs/volt/traffic/CLOSURES.md`) ; sans fermeture, itinéraires identiques au banc. À savoir : Les cols fermés, signalés par un point, restent affichés seulement. Reste : Correctif du relais de trafic à mettre sur le serveur (déploiement courant, accord donné le 27/12), puis à voir sur émulateur. Suite : développement. Modules : routing.
 - [ ] **3.5** Prendre en compte les travaux.
-  - État : **Testé automatiquement**. Preuve : Travaux affichés ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Travaux affichés ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : Correctif du relais de trafic à mettre sur le serveur (déploiement courant, accord donné le 27/12), puis à voir sur émulateur. Suite : développement. Modules : routing.
 - [ ] **3.6** Prendre en compte les incidents et perturbations.
-  - État : **Testé automatiquement**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`) ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : Correctif du relais de trafic à mettre sur le serveur avec l'accord de Guillaume, puis à voir sur émulateur. Suite : geste ou décision de Guillaume. Modules : routing.
+  - État : **Testé automatiquement**. Preuve : Incidents affichés et dits (`android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/RoadEventsAhead.kt`) ; ceux qui ferment la route sont contournés comme en 3.4 (PR 213). Reste : Correctif du relais de trafic à mettre sur le serveur (déploiement courant, accord donné le 27/12), puis à voir sur émulateur. Suite : développement. Modules : routing.
 - [ ] **3.7** Adapter les itinéraires en fonction des conditions réelles.
   - État : **En développement**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt` prépare le lien, éteint. Reste : Aucune source libre de vitesses de circulation. Suite : dépendance externe. Modules : routing, trip.
 - [x] **3.8** Étudier la prévision du trafic selon l'heure de passage.
@@ -426,9 +426,9 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.2** Améliorer la recherche hors connexion.
   - État : **Validé sur émulateur**. Preuve : Packs de lieux et d'adresses, `android/app/src/main/java/fr/hexoria/volt/app/places/VoltPlacesStore.kt` ; banc : 293 bons premiers résultats sur 360. Suite : essai téléphone. Modules : search.
 - [ ] **12.3** Améliorer la recherche en ligne.
-  - État : **Bloqué**. Preuve : Codée et coupée (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltOnlineSearch.kt`, `docs/volt/ONLINE_SEARCH.md`). Reste : Demande un nouveau service sur le serveur, donc l'accord de Guillaume. L'application est complète sans elle. Suite : geste ou décision de Guillaume. Modules : search.
+  - État : **En développement**. Preuve : Codée et coupée (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltOnlineSearch.kt`, `docs/volt/ONLINE_SEARCH.md`). Constat : Service autorisé par Guillaume le 27/12, sans historique des recherches ni position précise inutile. Reste : Service à déployer, réglage de confidentialité, puis comparaison des recherches locale, distante et réunie. Suite : développement. Modules : search.
 - [ ] **12.4** Mettre en place une véritable recherche hybride.
-  - État : **Bloqué**. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : La partie Internet attend le service de 12.3. Suite : geste ou décision de Guillaume. Modules : search.
+  - État : **En développement**. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : Ajouter les résultats en ligne sans bloquer ni déplacer la liste, avec le service de 12.3. Suite : développement. Modules : search.
 - [x] **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
   - État : **Validé sur émulateur**. Preuve : Une seule liste ; aucun résultat Internet mélangé, puisque la recherche en ligne est coupée. À savoir : À reprouver si elle est activée un jour. Suite : essai téléphone. Modules : search.
 - [x] **12.6** Éviter que les résultats changent brutalement pendant la saisie.
@@ -474,7 +474,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.26** Optimiser les index locaux.
   - État : **Validé sur émulateur**. Preuve : Lecture des villes filtrée et cache réduit : cinq recherches ajoutent 117 Mo au lieu de 225 Mo, les lieux répondent à froid en 3,7 s au lieu de 6,6 s (candidate c155733c). Suite : essai téléphone. Modules : search.
 - [ ] **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données.
-  - État : **Bloqué**. Preuve : Prototype `tools/volt/search_server`, non déployé. Reste : Accord de Guillaume pour un nouveau service. Suite : geste ou décision de Guillaume. Modules : search, delivery.
+  - État : **En développement**. Preuve : Prototype `tools/volt/search_server`, non déployé. Constat : Déploiement autorisé par Guillaume le 27/12. Reste : Déployer et contrôler que rien n'est gardé dans les journaux. Suite : développement. Modules : search, delivery.
 - [ ] **12.28** Réduire la latence perçue par l'utilisateur.
   - État : **Validé sur émulateur**. Constat : Premiers résultats en 0,5 à 1,4 s sur émulateur. Reste : Mesurer sur le S26. Suite : essai téléphone. Modules : search.
 - [ ] **12.29** Corriger les différences de classement entre les moteurs Python et C++.
@@ -542,7 +542,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **14.6** Mettre en place un catalogue signé.
   - État : **Testé automatiquement** (partie serveur en service). Preuve : Ed25519 : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/Ed25519.kt`, `android/libs/ev/src/main/java/fr/hexoria/volt/ev/packs/DataPackManifest.kt`. Suite : essai téléphone. Modules : maps, delivery.
 - [ ] **14.7** Publier les cartes françaises actualisées.
-  - État : **En développement** (partie serveur en service). Constat : Cartes du 23/12 publiées, sans les radars. Cause corrigée (PR 172) et contrôle ajouté avant publication ; carte du monde refaite. Reste : Refaire les 89 cartes sur le PC, puis publication sur nouvel accord. Suite : développement. Modules : maps.
+  - État : **En service**. Preuve : Cartes 261226 en service sur le serveur depuis le 27/12, avec les radars, contrôlées avant publication. Reste : Les voir dans l'application, sur une installation neuve. Suite : essai émulateur. Modules : maps.
 - [x] **14.8** Gérer les packs de cartes.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/data/VoltDataManager.kt`, `android/app/src/main/java/fr/hexoria/volt/app/maps/VoltNearbyMapsActivity.kt`. Suite : essai téléphone. Modules : maps.
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
@@ -554,7 +554,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [ ] **14.12** Améliorer la gestion des zones frontalières.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/UnknownArea.kt` ; frontières contrôlées avant publication. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : maps.
 - [ ] **14.13** Gérer les trajets entre plusieurs pays.
-  - État : **Testé automatiquement** (mesuré au banc). Constat : Itinéraires Belgique et Luxembourg : 61 cas sur 61. Reste : Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger. Suite : développement. Modules : maps, routing.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Itinéraires Belgique et Luxembourg : 61 cas sur 61. Reste : Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : l'application compte déjà les kilomètres hors de France où elle ne connaît pas les bornes ; vérifier qu'elle n'annonce jamais réalisable un trajet électrique dont la recharge n'est pas couverte. Suite : développement. Modules : maps, routing.
 - [ ] **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité.
   - État : **Testé automatiquement** (mesuré au banc). Constat : Cartes fabriquées et vérifiées. Reste : Non publiées ; elles n'ont pas les radars, à refaire. Suite : développement. Modules : maps.
 - [x] **14.15** Télécharger conjointement les cartes et leurs données de recherche.
@@ -723,7 +723,7 @@ Illustrations de principe des trois directions graphiques, pas des captures rée
 - [ ] **18.10** Améliorer l'affichage des limitations de vitesse.
   - État : **Compilé**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/radar/SpeedAssist.kt`, vitesse masquée sans position. Reste : À voir sur téléphone. Suite : essai téléphone. Modules : navigation, alerts.
 - [ ] **18.11** Améliorer les alertes.
-  - État : **Validé sur émulateur**. Preuve : Alertes gardées même sans droit de notifier (PR 160). Reste : Zones de danger inutilisables avec les cartes actuelles, sans radars. Suite : développement. Modules : navigation, alerts.
+  - État : **Validé sur émulateur**. Preuve : Alertes gardées même sans droit de notifier (PR 160). Constat : Les cartes 261226, en service, ont les radars. Reste : Alerte de zone à voir avec ces cartes. Suite : essai émulateur. Modules : navigation, alerts.
 - [ ] **18.12** Éviter les informations redondantes.
   - État : **Validé sur émulateur**. Constat : Panneaux allégés. Reste : Double attribution sur la carte : corrigée (PR 188 intégrée), à revoir sur émulateur. Suite : essai émulateur. Modules : navigation, ui.
 - [x] **18.13** Améliorer l'affichage des prochains arrêts de recharge.
@@ -893,7 +893,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **24.5** Réutiliser autant que possible le moteur commun.
   - État : **Testé automatiquement**. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios, engine.
 - [ ] **24.6** Conserver les mêmes fonctionnalités énergétiques.
-  - État : **Testé automatiquement**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge (PR 88 intégrée), testés dans le simulateur. Reste : Suivi d'une recharge, propositions en roulant, trajet retour et zones à éviter intégrés et testés (PR 250). Retour sur le trajet et import d'un pack de recherche codés et testés dans la PR 252 (453 tests sur 453), pas encore intégrée, import jamais essayé avec un vrai fichier à l'écran. OBD2 et envoi de mesures pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
+  - État : **Testé automatiquement**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge (PR 88 intégrée), testés dans le simulateur. Reste : Suivi d'une recharge, propositions en roulant, trajet retour et zones à éviter intégrés et testés (PR 250). Retour sur le trajet et import d'un pack de recherche intégrés et testés (PR 252, 453 tests sur 453), import jamais essayé avec un vrai fichier à l'écran. OBD2 et envoi de mesures pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
 - [ ] **24.7** Préparer la gestion des signatures Apple.
   - État : **Bloqué**. Constat : Démarches décrites. Reste : Compte Apple payant, décision de Guillaume. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.8** Identifier les besoins en matériel macOS.
@@ -1177,7 +1177,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 ## 32. Tests et qualité générale
 
 - [ ] **32.1** Réunir tous les chantiers dans une branche cohérente.
-  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`. Preuve : iPhone compris (PR 88 et 250, candidate de674636). Reste : Vue 3D des sorties (PR 246) encore dehors. Suite : développement. Modules : delivery.
+  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`, iPhone et vue 3D des sorties compris (PR 88, 246, 250, 252). Reste : Dernières demandes du 27/12 (PR 271, 272). Suite : développement. Modules : delivery.
 - [ ] **32.2** Éviter les fonctionnalités développées mais jamais intégrées.
   - État : **Compilé**. Constat : Points codés mais non branchés listés ici (2.1, 3.7, 12.3, 22.1). Reste : À brancher ou à retirer. Suite : développement. Modules : delivery.
 - [x] **32.3** Vérifier les conflits entre PR.
@@ -1258,19 +1258,19 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 Ces idées avaient également été discutées, mais je ne les considère pas comme des obligations bloquantes pour la 6.1, faute d'engagement explicite sur cette version.
 
 - [ ] **33.1** Planifier des pauses repas sur les longs trajets.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Pause repas codée pour une voiture électrique et un trajet avec recharge, tests automatiques (PR 272). Reste : Trajet sans recharge et voiture thermique à coder, iPhone non fait ; rien vu sur émulateur. Suite : développement. Modules : trip.
 - [ ] **33.2** Détecter les horaires habituels de déjeuner et de dîner.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **En développement**. Preuve : Fenêtres fixes de déjeuner et de dîner (PR 272). Constat : Guillaume a validé le 27/12 des heures réglables par le conducteur. Reste : Réglage à coder. Suite : développement. Modules : trip.
 - [ ] **33.3** Demander si l'utilisateur souhaite prévoir une pause.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **En développement**. Preuve : Règle qui décide de poser la question codée (PR 272). Reste : Écran de la question, avec le chantier Navigation. Suite : développement. Modules : trip.
 - [ ] **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Restauration rapide, restaurant, boulangerie ou courses, à cumuler (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
 - [ ] **33.5** Permettre de sélectionner une enseigne précise, comme Burger King.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **Non commencé**. Reste : Le type de lieu se choisit (33.4), pas l'enseigne. Guillaume a validé le 27/12 une préférence d'enseigne, avec un autre lieu quand aucun ne convient. À coder. Suite : développement. Modules : trip.
 - [ ] **33.6** Combiner une pause repas avec une recharge.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip, charge.
+  - État : **Codé mais non intégré**. Preuve : Le repas se prend pendant une recharge, sans allonger le trajet de plus de 15 minutes hors repas (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip, charge.
 - [ ] **33.7** Optimiser les pauses selon le temps total de trajet.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : La durée de l'arrêt est la plus longue de la recharge ou du repas, jamais leur somme (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
 - [ ] **33.8** Approfondir les itinéraires touristiques et panoramiques.
   - État : **Reporté**. Justification : Le texte d'origine la place après la 6.1 ; l'étude 2.9 reste à faire dans la 6.1. Suite : après la 6.1. Nature : prévue pour plus tard, redondante avec 2.9. Modules : routing.
 - [ ] **33.9** Déployer les mises à jour différentielles des cartes.
@@ -1696,13 +1696,13 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 ### 27/12 : retours du soir sur le S26
 
 - [ ] **V1** Application pour la voiture seulement : plus rien pour le vélo ni la marche
-  - Corrigé, à voir. Trace, style plein air, randonnée et vélo retirés (PR 267), tests automatiques et démarrage sur émulateur. Les traces déjà sauvées restent lisibles et exportables. Reste : Écrans à voir sur émulateur puis sur le S26.
+  - Corrigé, à voir. Trace, style plein air, randonnée, vélo et métro retirés (PR 267 et 270), tests automatiques et démarrage sur émulateur. Les traces déjà sauvées restent lisibles et exportables. Reste : Écrans à voir sur émulateur puis sur le S26.
 - [ ] **V2** « Mes trajets » : enregistrer un vrai trajet en voiture et le rouvrir prêt à partir
   - Corrigé, à voir. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/SavedTrips.kt` garde départ, arrivée, étapes, bornes choisies, zones évitées et voiture ; liste à un geste depuis l'accueil et le menu. Testé automatiquement. Reste : Heure de départ à ajouter avec le chantier Navigation ; parcours complet à voir sur émulateur.
 - [ ] **V3** Aucun mot coupé dans les boutons de la fiche de lieu
   - Corrigé, à voir. `VoltPlaceActionBar` mesure les mots, testé de 320 à 480 dp et jusqu'à 200 %. Reste : À voir sur le S26.
 - [ ] **V4** « Mes véhicules » redessiné : carte de la voiture, autonomie, jauge, changement en un geste
-  - Corrigé, à voir. `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageCard.kt`, testé et dessiné en clair, en sombre, à 200 %, électrique, essence et hybride. Reste : À voir sur émulateur puis sur le S26.
+  - Corrigé, à voir. `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageCard.kt`, testé et dessiné en clair, en sombre, à 200 %, électrique, essence et hybride. Les fenêtres de choix, d'ajout et de suppression du véhicule restent ouvertes quand le téléphone passe en sombre (défaut vu sur émulateur, testé automatiquement, à rejouer). Reste : À voir sur émulateur puis sur le S26.
 
 ### 23/12 au 24/12 : points absents du registre
 

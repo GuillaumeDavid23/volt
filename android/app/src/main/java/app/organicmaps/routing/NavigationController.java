@@ -279,8 +279,6 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     UiUtils.showIf(showManeuverText, mManeuverTextView);
     if (showManeuverText)
       mManeuverTextView.setText(mManeuverText);
-    final int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding) + mStreetFrame.getHeight();
-    mMapButtonsViewModel.setTopButtonsMarginTop(margin);
   }
 
   /** VoltNav: the panel was open before the activity was recreated; {@link #show} may come before or after. */

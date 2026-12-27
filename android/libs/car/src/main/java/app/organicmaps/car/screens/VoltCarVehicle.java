@@ -27,7 +27,7 @@ public final class VoltCarVehicle
     /// @return false when the vehicle cannot change now, such as during guidance.
     boolean select(@NonNull String id);
 
-    /// Whether the selected vehicle runs on a battery to charge. True without any vehicle.
+    /// Whether the selected vehicle runs on a battery to charge. Without any vehicle, whether a level is known.
     boolean hasBattery();
 
     /// Whether the selected vehicle needs fuel; a plug-in hybrid has both.
@@ -65,6 +65,13 @@ public final class VoltCarVehicle
   {
     final Source source = sSource;
     return source != null && source.burnsFuel();
+  }
+
+  /// False until the driver has said what the car runs on: neither a battery nor a tank is then assumed.
+  static boolean isChosen()
+  {
+    final Source source = sSource;
+    return source == null || source.vehicles().stream().anyMatch(Item::selected);
   }
 
   @Nullable

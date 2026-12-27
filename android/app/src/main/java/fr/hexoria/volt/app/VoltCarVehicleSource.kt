@@ -33,7 +33,8 @@ class VoltCarVehicleSource(private val context: Context) : VoltCarVehicle.Source
         return true
     }
 
-    override fun hasBattery() = VoltGarage.selected(context)?.powertrain?.hasBattery ?: true
+    override fun hasBattery() =
+        VoltGarage.selected(context)?.powertrain?.hasBattery ?: (VoltVehicle.snapshot().battery != null)
 
     override fun burnsFuel() = VoltGarage.selected(context)?.powertrain?.burnsFuel ?: false
 

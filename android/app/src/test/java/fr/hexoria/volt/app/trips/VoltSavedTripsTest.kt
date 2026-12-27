@@ -12,6 +12,7 @@ import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltDriverChoices
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltTripResume
+import fr.hexoria.volt.app.ui.VoltTurnedFormTest
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.trip.SavedTrip
 import fr.hexoria.volt.ev.trip.TripSnapshot
@@ -142,6 +143,25 @@ class VoltSavedTripsTest {
         confirm()
         assertEquals(listOf("Week-end"), saved().map { it.name })
         assertEquals(2, told)
+    }
+
+    @Test
+    fun theNameTypedComesBackOnAScreenMadeAgain() {
+        val screen = Robolectric.buildActivity(VoltTurnedFormTest.Screen::class.java).setup()
+        VoltSavedTrips.saveCurrent(screen.get()) {}
+        (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).findViewByType()!!.text = "Week-end"
+        screen.recreate()
+        confirm()
+        assertEquals(listOf("Week-end"), saved().map { it.name })
+
+        screen.get().supportFragmentManager.beginTransaction()
+            .add(android.R.id.content, VoltSavedTripsFragment()).commitNow()
+        val list = { screen.get().supportFragmentManager.fragments.single() as VoltSavedTripsFragment }
+        list().rename(saved().single()).setText("Vacances")
+        screen.recreate()
+        confirm()
+        assertEquals(listOf("Vacances"), saved().map { it.name })
+        assertEquals("Vacances", list().requireView().findViewById<TextView>(R.id.volt_trips_name).text.toString())
     }
 
     @Test

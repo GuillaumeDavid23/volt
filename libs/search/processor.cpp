@@ -630,17 +630,18 @@ void Processor::Search(SearchParams params)
     m_emitter.SetMerger([query = params.m_query, pivot, places, addresses, hasPlaces, hasAddresses, category,
                          categoryWord, categoryTypes = m_preferredTypes](Results & results)
     {
-      volt::PromoteTownsNamedAsTyped(query, results, pivot);
+      auto const townQuery = volt::WithoutPostcodeOfTown(query);
+      volt::PromoteTownsNamedAsTyped(townQuery, results, pivot);
       if (!category)
-        volt::AddTypedCommunes(query, pivot, results);
+        volt::AddTypedCommunes(townQuery, pivot, results);
       if (hasPlaces)
       {
         if (!*places)
           *places =
               volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 2 * volt::kMaxPlacesInNamedTown);
-        volt::MergePlaces(query, **places, pivot, results, categoryWord, categoryTypes);
+        volt::MergePlaces(townQuery, **places, pivot, results, categoryWord, categoryTypes);
         if (!category)
-          volt::KeepFarCommunesAfterNearNames(query, pivot, results);
+          volt::KeepFarCommunesAfterNearNames(townQuery, pivot, results);
       }
       if (hasAddresses)
       {

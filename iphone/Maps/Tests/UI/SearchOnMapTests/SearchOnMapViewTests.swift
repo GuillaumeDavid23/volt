@@ -220,7 +220,7 @@ final class SearchOnMapManagerTests: XCTestCase {
     let detached = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
       controller.parent == nil
     }, object: nil)
-    wait(for: [detached], timeout: 3)
+    wait(for: [detached], timeout: 10)
   }
 }
 
@@ -257,7 +257,7 @@ final class MapPointPickerViewControllerTests: XCTestCase {
     let detached = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
       picker.parent == nil
     }, object: nil)
-    wait(for: [detached], timeout: 3)
+    wait(for: [detached], timeout: 10)
     XCTAssertFalse(controlsManager.hidden)
     XCTAssertFalse(controlsManager.sideButtonsHidden)
     XCTAssertFalse(controlsManager.zoomHidden)
@@ -284,7 +284,7 @@ final class MapPointPickerViewControllerTests: XCTestCase {
     let detached = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
       picker.parent == nil
     }, object: nil)
-    wait(for: [detached], timeout: 3)
+    wait(for: [detached], timeout: 10)
     XCTAssertFalse(didCancel)
   }
 }

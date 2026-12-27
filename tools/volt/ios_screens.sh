@@ -38,7 +38,9 @@ for page in 1 2 3; do
   APP_ARGS='-volt_first_run none' SIMCTL_CHILD_VOLT_FIRST_RUN=$page shot "light-0-premier-demarrage-$page" '' 20
 done
 
-# The map comes after: with it, the last screen above has nothing to ask.
+# The map comes after: with it, the last screen above has nothing to ask. The app removes an empty folder of
+# maps when it starts: made again.
+mkdir -p "$maps"
 curl -fsS --retry 5 --retry-all-errors -o "$maps/$region.mwm" "https://volt.hexoria.fr/maps/$version/$region.mwm"
 [ "$(wc -c < "$maps/$region.mwm" | tr -d ' ')" = "$size" ] || { echo "::error::$region: not the size of the list"; exit 1; }
 

@@ -3,14 +3,18 @@ package fr.hexoria.volt.app.ui
 import android.content.Context
 import android.text.InputType
 import android.view.View
+import android.widget.AdapterView
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.widget.doAfterTextChanged
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.charge.ArrivalMargin
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -82,14 +86,48 @@ object VoltChargeChoiceDialog {
     /** Battery wanted on arrival and whether it is strict (Hesdin: a short charge just before arriving). */
     private fun reserveFields(form: LinearLayout, c: ChargeChoicePrefs): Pair<EditText, SwitchCompat> {
         val ctx = form.context
-        val reserve = numberField(form, R.string.volt_choice_reserve, c.arrivalReservePercent)
-        reserve.hint = ctx.getString(
-            R.string.volt_choice_reserve_hint,
-            PlannerPreferences().arrivalMinSocPercent.roundToInt(),
+        val byDefault = PlannerPreferences().arrivalMinSocPercent.roundToInt()
+        val margins = ctx.resources.getStringArray(R.array.volt_choice_margins)
+        val names = listOf(ctx.getString(R.string.volt_choice_margin_default, byDefault)) +
+            ArrivalMargin.entries.map { "${margins[it.ordinal]} (${it.percent.roundToInt()} %)" } +
+            ctx.getString(R.string.volt_choice_margin_own)
+        val margin = VoltForm.select(
+            form,
+            ctx.getString(R.string.volt_choice_margin),
+            names,
+            marginIndex(c.arrivalReservePercent),
         )
+        val reserve = numberField(form, R.string.volt_choice_reserve, c.arrivalReservePercent)
+        reserve.hint = ctx.getString(R.string.volt_choice_reserve_hint, byDefault)
+        VoltForm.note(form, ctx.getString(R.string.volt_choice_margin_note))
+        together(margin, reserve)
         val strict = VoltForm.toggle(form, ctx.getString(R.string.volt_choice_reserve_strict), c.strictReserve)
         VoltForm.note(form, ctx.getString(R.string.volt_choice_reserve_strict_note))
         return reserve to strict
+    }
+
+    /** Default first, then the margins, then a level of the driver's own. */
+    private fun marginIndex(percent: Double?): Int =
+        if (percent == null) 0 else 1 + (ArrivalMargin.of(percent)?.ordinal ?: ArrivalMargin.entries.size)
+
+    /** A margin chosen writes its level, a level typed shows its margin: one setting, two ways to give it. */
+    private fun together(margin: Spinner, reserve: EditText) {
+        reserve.doAfterTextChanged {
+            val i = marginIndex(reserve.positive())
+            if (margin.selectedItemPosition != i) margin.setSelection(i)
+        }
+        margin.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, i: Int, id: Long) {
+                if (i == marginIndex(reserve.positive())) return
+                when (i) {
+                    0 -> reserve.setText("")
+                    in 1..ArrivalMargin.entries.size -> reserve.setText(number(ArrivalMargin.entries[i - 1].percent))
+                    else -> reserve.requestFocus()
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
     }
 
     /** « Ionity : 0,35 » per line; lines that do not read are ignored. */

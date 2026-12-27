@@ -12,6 +12,8 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.TripConditions
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.trip.DestinationCharge
+import fr.hexoria.volt.ev.trip.MealBreak
+import fr.hexoria.volt.ev.trip.MealStop
 import fr.hexoria.volt.ev.trip.PlanCheck
 
 /**
@@ -82,7 +84,12 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
         val prefs: PlannerPreferences,
         val usual: PlannerPreferences,
         val wayBackPercent: Double? = null,
-    )
+        /** Where the driver is to eat, by station id: kept whatever charge the stop still needs. */
+        val meals: Map<String, MealStop> = emptyMap(),
+    ) {
+        internal fun withMeals(stops: List<ChargeStop>): List<ChargeStop> =
+            stops.map { MealBreak.eatingAt(it, meals[it.stationOnRoute.station.id]) }
+    }
 
     /** A charging stop of the route, with the station VoltNav put there when it did. */
     data class RouteStop(val lat: Double, val lon: Double, val stationId: String? = null)
@@ -105,7 +112,12 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
                 replan(trip.route, trip.travelledKm, trip.socPercent, stations, trip.planned, prefs)
             }
         val found = tries.firstOrNull { it !is Replan.Infeasible } ?: tries.first()
-        return (found as? Replan.FewerStops)?.let { keptForWayBack(trip, it) } ?: found
+        return when (val chosen = (found as? Replan.FewerStops)?.let { keptForWayBack(trip, it) } ?: found) {
+            is Replan.OnTrack -> chosen.copy(stops = trip.withMeals(chosen.stops))
+            is Replan.FewerStops -> chosen.copy(kept = trip.withMeals(chosen.kept))
+            is Replan.NewStops -> chosen.copy(plan = chosen.plan.copy(stops = trip.withMeals(chosen.plan.stops)))
+            is Replan.Infeasible -> chosen
+        }
     }
 
     /**
@@ -187,7 +199,7 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
                     chargeTimeS = leg.chargeTimeS,
                 )?.shiftBy(trip.travelledKm)
             }
-            return Kept(stops, check.arrivalSocPercent)
+            return Kept(trip.withMeals(stops), check.arrivalSocPercent)
         }
 
         /** The route segments after [travelledKm], the segment being driven cut in proportion. */

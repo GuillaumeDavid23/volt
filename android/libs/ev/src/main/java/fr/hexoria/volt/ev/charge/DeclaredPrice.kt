@@ -4,8 +4,8 @@ import fr.hexoria.volt.ev.cost.StationTariff
 import fr.hexoria.volt.ev.garage.Provenance
 
 /**
- * The `tarification` text of the IRVE file, read only where it gives one price per kWh and leaves no doubt: « 0,54 € TTC
- * / kWh », « HPC 49cts/Kwh », « par défaut : 0.4667€ par kwh de charge ». Undated and sometimes old, so always
+ * The `tarification` text of the IRVE file, read only where it gives one price per kWh and leaves no doubt:
+ * « 0,54 € TTC / kWh », « HPC 49cts/Kwh », « par défaut : 0.4667€ par kwh de charge ». Undated and sometimes old, so always
  * indicative. Measured on 27/12/2026 against the published tariffs: 96 % agree (docs/volt/CHARGE_PRICES.md).
  */
 object DeclaredPrice {

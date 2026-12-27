@@ -436,9 +436,11 @@ object VoltTripPrep {
      * by leg like a fresh plan's; only a check that fails plans again (with the driver's choices kept).
      */
     private fun checkResumed(gen: Int, corridor: RouteCorridor, soc: Double, snapshot: TripSnapshot) {
+        val prefs = VoltChargeTariffs.plannerPrefs(appContext ?: return, prep.prefs)
         val driveS = corridor.segments.sumOf { if (it.speedKmh > 0) it.lengthKm / it.speedKmh * S_PER_H else 0.0 }
         worker.execute {
             val plan = ResumedStops.plan(snapshot, VoltRouteCharging.stationsAlong(corridor), driveS)
+                ?.let { VoltMealBreak.resumed(it, snapshot, corridor, prefs) }
             main.post {
                 if (!stillAsked(gen)) return@post
                 if (plan == null) {

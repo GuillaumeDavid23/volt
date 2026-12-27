@@ -61,6 +61,19 @@ class VoltTripSheetViewTest {
         assertEquals("15 % à l'arrivée · 3 recharges", p.text(R.id.volt_trip_arrival))
     }
 
+    /** Eating while charging: one stop, one time, and nothing said open that is not known to be. */
+    @Test
+    fun aMealIsShownAtItsCharge() {
+        val ctx = Robolectric.buildActivity(AppCompatActivity::class.java).get()
+        val p = panel(VoltTripSamples.mealInput(ctx))
+        val lines = p.timeline().map { it.text(R.id.volt_trip_stop_line2) }
+        assertTrue(lines[1], lines[1].startsWith("Repas et recharge 1 h 05"))
+        assertTrue(lines[1], "Le Relais du Marais, à environ 120 m (horaires inconnus)" in lines[1])
+        assertTrue(lines[2], lines[2].startsWith("Recharge 52 min"))
+        // Twenty more minutes than the charge alone, once.
+        assertEquals("3 recharges · 2 h 37 d’arrêt", p.text(R.id.volt_trip_facts))
+    }
+
     /** The guidance says « 1,5 km »: the preparation of the same trip must not round it to « 2 km ». */
     @Test
     fun aShortTripIsNotRoundedToWholeKilometres() {

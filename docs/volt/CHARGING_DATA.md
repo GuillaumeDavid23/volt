@@ -18,7 +18,9 @@ Vérifié le 15/12/2026.
 
 Colonne 12, `horaires` : le texte de l'opérateur, vide si les points d'une même station se contredisent. `ChargerHours` (`libs/ev`) le lit au moment de l'utiliser. Il reconnaît 24/7, les plages par jour en anglais ou en français et les heures après minuit. Un texte illisible ou absent donne « inconnu », jamais « ouvert » ni « fermé ». Le planificateur écarte une borne déclarée fermée à l'heure du passage s'il existe un autre plan ; sinon il la garde et l'écran le dit. Les jours fériés sont ignorés : l'opérateur ne les décrit presque jamais.
 
-Pack du 25/12/2026 : 184 649 points de charge, 44 812 stations retenues ; environ 82 % déclarées 24/7, 18 % avec une autre écriture, 39 sans horaires ; 1,2 Mo.
+Deux opérateurs ouverts à tous, Electra et IONITY, sont publiés « Accès réservé » par une des sources du fichier national : leurs stations sont gardées si elles déclarent le paiement par carte (`OPEN_TO_ALL`, dans le script et dans `IrveCsv.kt`).
+
+Pack du 27/12/2026 : 45 424 stations retenues. Mesures sur celui du 25/12/2026 : 184 649 points de charge, 44 812 stations ; environ 82 % déclarées 24/7, 18 % avec une autre écriture, 39 sans horaires ; 1,2 Mo.
 
 Mise à jour (si la première adresse est refusée, `https://proxy.transport.data.gouv.fr/resource/consolidation-transport-irve-statique` donne le même fichier) :
 

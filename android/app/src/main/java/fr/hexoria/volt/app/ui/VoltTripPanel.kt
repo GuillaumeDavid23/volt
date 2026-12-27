@@ -192,6 +192,7 @@ object VoltTripPanel {
                     ctx.getString(R.string.volt_trip_access_to_confirm)
                         .takeIf { step.stop.charge.stationOnRoute.accessToConfirm },
                     VoltChargerHoursText.atStop(ctx, step.stop.charge),
+                    VoltMealText.place(ctx, step.stop.charge),
                 ).joinToString(" · ").ifEmpty { null }
             },
         )
@@ -528,7 +529,7 @@ object VoltTripPanel {
         val s = stop.stationOnRoute.station
         val carMax = VoltVehicle.profile.dcCurve.peakKw.roundToInt()
         val km = stop.stationOnRoute.routeKm.roundToInt()
-        val time = ctx.getString(R.string.volt_trip_charge_time, VoltTripSheetView.duration(ctx, stop.chargeTimeS))
+        val time = VoltMealText.time(ctx, stop)
         val levels = listOfNotNull(
             ctx.getString(
                 R.string.volt_prep_soc_range,
@@ -538,6 +539,7 @@ object VoltTripPanel {
             stopCost(ctx, step),
         ).joinToString(" · ")
         val before = listOfNotNull(
+            VoltMealText.place(ctx, stop),
             // Dated report (QualiCharge) in the words of the timeline, else what to do without one.
             availability(ctx, s.id, km).takeIf { it != ctx.getString(R.string.volt_trip_availability_unknown) }
                 ?: ctx.getString(R.string.volt_charger_availability_unknown),

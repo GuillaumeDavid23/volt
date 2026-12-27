@@ -208,7 +208,7 @@ object VoltTripSheetView {
             VoltRouteCards.items(
                 listOf(
                     ctx.resources.getQuantityString(R.plurals.volt_trip_stops, option.stopCount, option.stopCount),
-                    ctx.getString(R.string.volt_prep_charge_time, duration(ctx, option.chargeS)),
+                    VoltMealText.total(ctx, option),
                 ),
             )
         }
@@ -588,7 +588,7 @@ object VoltTripSheetView {
                 ctx.getString(R.string.volt_trip_stop_no_charge, arrive)
             } else {
                 listOfNotNull(
-                    ctx.getString(R.string.volt_trip_charge_time, duration(ctx, step.chargeS)),
+                    VoltMealText.time(ctx, step.stop.charge),
                     input.stopCost(step),
                     input.accessNote(step),
                 ).joinToString(SEP)

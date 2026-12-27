@@ -56,6 +56,6 @@ object VoltChargeTariffs {
         val vehicle = VoltGarage.selected(context)
         val prefs = base ?: PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
         // Prices and hours of the chargers are both those of the French file.
-        return prefs.copy(pricing = pricing(vehicle)).leavingAt(VoltStationClock.now(FRANCE))
+        return prefs.copy(pricing = pricing(vehicle), food = VoltMealBreak.food).leavingAt(VoltStationClock.now(FRANCE))
     }
 }

@@ -15,6 +15,7 @@ volt/irve_stations.pack	*	tools/volt/irve_pack.py, transport.data.gouv.fr	Licenc
 irve_stations.pack	*	tools/volt/irve_pack.py, transport.data.gouv.fr	Licence Ouverte 2.0	-
 charge_tariffs.tsv.gz	*	see android/app/src/main/assets/volt/charge_tariffs_LICENSES.txt	Licence Ouverte 2.0	-
 charge_points.tsv.gz	*	see android/app/src/main/assets/volt/charge_tariffs_LICENSES.txt	Licence Ouverte 2.0	-
+charger_food.tsv.gz	*	see android/app/src/main/assets/volt/charger_food_LICENSES.txt	ODbL-1.0	ODbL
 volt/places-index-FR.sqlite	*	VoltNav Places pipeline, see volt/places-index-FR_LICENSES.txt	see file	-
 places-index-FR.sqlite.gz	*	VoltNav Places pipeline, see places-index-FR_LICENSES.txt	see file	-
 geoid_model.bin	47a9d82838bd3398ff56830d8f1aacc152de4fb2462ee8acac4e2505b69ce0f7	tools/python/geoid/generate_geoid.py, AndroidX geoid model	Apache-2.0	-

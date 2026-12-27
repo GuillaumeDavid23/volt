@@ -50,7 +50,8 @@ internal object VoltTripInputs {
             // Pricing and departure time are added when planning: they must not change the key.
             prefs = PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
                 .copy(keepLastTopUp = VoltTopUp.keeps(asked.finish))
-                .let { VoltDestinationCharge.applied(it, asked.finish) },
+                .let { VoltDestinationCharge.applied(it, asked.finish) }
+                .copy(mealKinds = VoltMealBreak.kinds(ctx, asked.finish)),
             stationsVersion = listOf(
                 VoltRouteCharging.packDate,
                 VoltChargeTariffs.generated,

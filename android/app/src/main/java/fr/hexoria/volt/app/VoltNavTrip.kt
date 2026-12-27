@@ -180,8 +180,12 @@ object VoltNavTrip {
     private fun chargeNote(context: Context, summary: NavTripSummary): String? = when {
         summary.chargeTimeUnknown -> context.getString(R.string.volt_nav_duration_charge_unknown)
 
-        summary.times.chargeSeconds > 0 ->
-            context.getString(R.string.volt_nav_duration_charge, duration(context, summary.times.chargeSeconds))
+        summary.times.chargeSeconds > 0 -> {
+            context.getString(
+                if (summary.eats) R.string.volt_meal_nav_stopped else R.string.volt_nav_duration_charge,
+                duration(context, summary.times.chargeSeconds),
+            )
+        }
 
         else -> null
     }
@@ -351,6 +355,7 @@ object VoltNavTrip {
             kmAhead = remainingKm?.let { kmTo(p, it) },
             plannedArrivalSocPercent = planned?.arrivalSocPercent,
             chargeSeconds = planned?.chargeTimeS?.takeIf { it.isFinite() }?.roundToLong(),
+            eats = planned?.meal != null,
         )
     }
 

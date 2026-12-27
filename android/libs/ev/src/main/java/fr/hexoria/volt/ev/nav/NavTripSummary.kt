@@ -16,6 +16,8 @@ data class StopAhead(
     val kmAhead: Double?,
     val plannedArrivalSocPercent: Double?,
     val chargeSeconds: Long?,
+    /** The driver eats there: [chargeSeconds] counts the meal too. */
+    val eats: Boolean = false,
 )
 
 /** The next charging stop, for the navigation panel and notification. [arrivalMs] is an estimate, null if unknown. */
@@ -41,6 +43,8 @@ data class NavTripSummary(
     val next: NextStop?,
     /** Road distance to each stop ahead, in route order (null where geometry cannot tell), for the energy strip. */
     val aheadKms: List<Double?> = emptyList(),
+    /** A meal is in the charging time. */
+    val eats: Boolean = false,
 ) {
     /**
      * Without a planned arrival at the next stop that the level now ([socPercent]) makes impossible: the car left with
@@ -100,6 +104,7 @@ data class NavTripSummary(
                 chargeTimeUnknown = ahead.any { it.chargeSeconds == null },
                 next = next,
                 aheadKms = ahead.map { it.kmAhead?.takeIf { km -> km.isFinite() && km >= 0 } },
+                eats = ahead.any { it.eats },
             )
         }
 

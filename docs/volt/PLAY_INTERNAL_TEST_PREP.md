@@ -70,6 +70,11 @@ avec `Signer-Google-Play.ps1`, qui refuse toute autre clé que celle dont le cer
 (`play_upload_certificate`). Relancer ensuite le contrôle sur le fichier signé :
 `play_bundle.py <fichier signé> --commit <SHA de la candidate> --previous <plus haut numéro de la Console> --report <archive>.json`.
 Il refuse un autre commit, un numéro déjà remis (registre et Console), une signature invalide ou partielle, un autre certificat.
+Avant chaque remise, deux contrôles de plus :
+- `--served https://volt.hexoria.fr/` demande au serveur, sans identifiant, chaque carte de la liste embarquée. Une version
+  Google Play ne connaît que cette liste : une version de cartes réservée aux testeurs laisserait les autres sans carte.
+- une installation neuve d'une variante allégée par R8 du même commit, jusqu'à la carte, puis une relance. R8 retire les
+  images que le code cherche par leur nom si `res/raw/keep.xml` ne les garde pas, et une APK de débogage ne le montre pas.
 Sans `-Pvolt.mapsBaseUrl`, Gradle refuse la variante.
 
 `-Parm64` couvre les téléphones récents. Un proche sur un ancien téléphone 32 bits ne verrait pas l'application.

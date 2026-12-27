@@ -392,7 +392,7 @@
 "volt_place_position_of" = "Position du %1$@";
 "volt_place_save_as" = "Enregistrer comme";
 "volt_home_place_set_address" = "Définir l’adresse";
-"volt_home_place_straight" = "%1$@ à vol d’oiseau";
+"volt_home_place_straight" = "≈ %1$@";
 "volt_category_charging" = "Borne de recharge";
 "volt_nearest_charger_chip" = "Borne la plus proche";
 "volt_nearest_fuel_chip" = "Station la plus proche";

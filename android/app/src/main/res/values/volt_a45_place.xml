@@ -3,7 +3,7 @@
 <resources>
   <dimen name="volt_place_bar_padding">8dp</dimen>
   <dimen name="volt_place_secondary_min_width">64dp</dimen>
-  <!-- Straight-line distance: the place card never knows a driving distance. -->
-  <string name="volt_place_straight">%1$s as the crow flies</string>
+  <!-- Approximate distance (straight line): the place card never knows a driving distance, so never says one. -->
+  <string name="volt_place_straight">≈ %1$s</string>
   <string name="volt_place_route_short">Route</string>
 </resources>

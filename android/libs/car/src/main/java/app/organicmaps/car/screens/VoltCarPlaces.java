@@ -36,7 +36,7 @@ public final class VoltCarPlaces
     return constraints.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_GRID);
   }
 
-  /// A tile for Home or Work. Set: the straight-line distance (or the name) and a tap opens the route.
+  /// A tile for Home or Work. Set: the approximate distance, a straight line (or the name), and a tap opens the route.
   /// Not set: "Set on phone" and a tap explains where to set it.
   @NonNull
   static GridItem createItem(@NonNull CarContext context, @NonNull ShortcutKind kind, @Nullable PlaceShortcut place,
@@ -79,7 +79,7 @@ public final class VoltCarPlaces
       return context.getString(R.string.volt_car_place_not_set);
     final Double km = here == null ? null : place.straightLineKmFrom(here.getLatitude(), here.getLongitude());
     final String label = ShortcutDistance.INSTANCE.label(km, java.util.Locale.getDefault());
-    return label != null ? label : place.getName();
+    return label != null ? context.getString(R.string.volt_car_place_distance, label) : place.getName();
   }
 
   /// The route target, as the phone does for its Home and Work shortcuts.

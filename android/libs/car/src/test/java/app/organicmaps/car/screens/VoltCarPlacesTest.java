@@ -29,7 +29,7 @@ public class VoltCarPlacesTest
   }
 
   @Test
-  public void setTileShowsTheStraightLineDistanceOrTheName()
+  public void setTileShowsTheApproximateDistanceOrTheName()
   {
     assertEquals("12 rue des Lilas", VoltCarPlaces.subtitle(mContext, mHome, null));
     final Location here = new Location("test");
@@ -38,7 +38,7 @@ public class VoltCarPlacesTest
     assertEquals("Domicile",
                  VoltCarPlaces.createItem(mContext, ShortcutKind.HOME, mHome, here, () -> {}).getTitle().toString());
     final String text = VoltCarPlaces.subtitle(mContext, mHome, here);
-    assertEquals(true, text.endsWith(" km") && text.startsWith("2"));
+    assertEquals(true, text.endsWith(" km") && text.startsWith("≈ 2"));
   }
 
   @Test

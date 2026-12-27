@@ -34,6 +34,8 @@
   <string name="volt_car_place_home">Home</string>
   <string name="volt_car_place_work">Work</string>
   <string name="volt_car_place_not_set">Set on phone</string>
+  <!-- Approximate distance of a Home or Work tile (straight line): never shown as a driving distance. -->
+  <string name="volt_car_place_distance">≈ %1$s</string>
   <string name="volt_car_place_set_on_phone">%1$s is not set. When it is safe, open a place in VoltNav on the phone and choose “%1$s”.</string>
   <string name="volt_aa_stop_title">Stop guidance?</string>
   <string name="volt_aa_stop_message">Guidance goes on until you choose End.</string>

@@ -57,7 +57,12 @@ step() {
 }
 
 adb root > /dev/null; adb wait-for-device
+LOGCAT=
+trap 'kill $LOGCAT 2> /dev/null; "$DIR/gps.sh" stop' EXIT
+# Amiens, a public place. Before the restart: the emulator is born in California, and VoltNav asks for its map.
+"$DIR/gps.sh" start 49.8941 2.2957
 # The host gives its own language to the app, whatever the language of the app is: the whole car speaks French.
+for u in 0 $(adb shell am get-current-user | tr -d '\r'); do adb shell settings put --user "$u" system system_locales fr-FR; done
 adb shell "setprop persist.sys.locale fr-FR; setprop sys.boot_completed 0; stop; sleep 2; start"
 CAR_USER=0
 for _ in $(seq 90); do
@@ -90,15 +95,13 @@ adb shell chown -R "$APP_UID:ext_data_rw" "/data/media/$CAR_USER/Android/data/$V
 adb logcat -c
 timeout 1500 adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/null &
 LOGCAT=$!
-trap 'kill $LOGCAT 2> /dev/null; "$DIR/gps.sh" stop' EXIT
-"$DIR/gps.sh" start 49.8941 2.2957 # Amiens, a public place
 
 # Both languages: a later image may refuse French, the captures would show it.
 SEARCH='^(Recherche|Search)$'
 START='^(Démarrer|Start)'
 car() { adb shell dumpsys activity --user "$CAR_USER" service "$VOLT_PKG/app.organicmaps.car.AndroidAutoService" "$@" < /dev/null; }
-open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "$SEARCH" > /dev/null; }
-search() { tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
+open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "$SEARCH" > /dev/null; sleep 8; tap 1 "^(Annuler|Cancel)$"; at 20 "$SEARCH" > /dev/null; }
+search() { tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; shot 02-search-open; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
 route() { tap 5 '^Abbeville' result && at 60 "$START" > /dev/null; }
 # Neither the home screen nor the trip before its start.
 guided() { ! at 1 "$SEARCH|$START" > /dev/null; }
@@ -113,7 +116,7 @@ step 01-home open_car
 step 02-search-results search
 step 03-route route
 step 04-guidance start_guidance
-step 05-guidance-light night
+step 05-guidance-night light night
 step 06-recalculation recalculate
 step 07-day light day
 step 08-driving drive

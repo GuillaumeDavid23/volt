@@ -284,7 +284,8 @@ enum VoltScreens {
   static func openTripNote(_ trip: PhoneEndedTrip) {
     let garage = VoltVehicles.shared
     let view = TripNoteView(notes: garage.notes, testers: garage.testers, trip: trip)
-    presentSheet(host(view, title: VoltString("volt_feedback_title")))
+    // Whole: the button that saves would be under the edge of half a screen.
+    presentSheet(host(view, title: VoltString("volt_feedback_title")), isWhole: true)
   }
 
   static func describeMarks() {
@@ -497,12 +498,12 @@ enum VoltScreens {
     navigation?.pushViewController(controller, animated: true)
   }
 
-  private static func presentSheet(_ controller: UIViewController) {
+  private static func presentSheet(_ controller: UIViewController, isWhole: Bool = false) {
     let sheet = UINavigationController(rootViewController: controller)
     controller.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { _ in
       closeSheet()
     })
-    sheet.sheetPresentationController?.detents = [.medium(), .large()]
+    sheet.sheetPresentationController?.detents = isWhole ? [.large()] : [.medium(), .large()]
     navigation?.present(sheet, animated: true)
   }
 }
@@ -565,6 +566,7 @@ struct VoltList<Content: View>: View {
 struct VoltMainButton: View {
   let title: String
   let action: () -> Void
+  @Environment(\.isEnabled) private var isEnabled
 
   var body: some View {
     Button(action: action) {
@@ -572,7 +574,7 @@ struct VoltMainButton: View {
     }
     .buttonStyle(.borderedProminent)
     .tint(Color(UIColor.voltCta))
-    .foregroundColor(Color(UIColor.voltOnCta))
+    .foregroundColor(isEnabled ? Color(UIColor.voltOnCta) : .voltSecondary)
     .listRowSeparator(.hidden)
   }
 }

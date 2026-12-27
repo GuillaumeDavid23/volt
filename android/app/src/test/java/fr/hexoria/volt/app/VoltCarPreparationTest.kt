@@ -86,6 +86,18 @@ class VoltCarPreparationTest {
     }
 
     @Test
+    fun chargersUnknownAbroadComeFirst() {
+        val unknown = "⚠ Bornes inconnues hors de France (60 km)"
+        val ready = state(PrepState.Ready(7, direct, null), canStart = true)
+        val told = VoltCarPreparationSource.withUnknown(ready, unknown)
+        assertEquals("$unknown · Aucune recharge nécessaire · arrivée ≈ 40 %", told.text())
+        assertTrue(told.canStart())
+        assertEquals(ready, VoltCarPreparationSource.withUnknown(ready, null))
+        val out = state(PrepState.Unreachable(3, PrepState.Reason.entries.first()), canStart = true)
+        assertTrue(VoltCarPreparationSource.withUnknown(out, unknown).warning())
+    }
+
+    @Test
     fun aTripOutOfRangeOrUncheckedIsAWarning() {
         PrepState.Reason.entries.forEach {
             val state = state(PrepState.Unreachable(3, it), canStart = true)

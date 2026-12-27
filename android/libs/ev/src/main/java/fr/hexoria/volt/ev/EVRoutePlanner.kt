@@ -174,6 +174,8 @@ data class ChargeStop(
     val arrivalAt: LocalTime? = null,
     /** The driver eats here while the car charges: [chargeTimeS] is then the longer of the two. */
     val meal: MealStop? = null,
+    /** Points to add at least, for a stop the trip needs though it calls for next to nothing there. */
+    val atLeastPoints: Double = 0.0,
 ) {
     /** Declared closed while the car would charge there; false when open, or when the hours are unknown. */
     val closedThen: Boolean
@@ -338,9 +340,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val t0 = System.nanoTime()
         val routeProfile = RouteProfile(route, estimator, conditions)
         val usable = candidates
-            .filter { it.station.maxPowerKw >= prefs.minStationPowerKw }
+            .filter { it.station.powerForKw(profile) >= prefs.minStationPowerKw }
             .filter { it.station.availability != Availability.OUT_OF_SERVICE }
-            .filter { it.station.connectors.any { c -> c in profile.connectors } }
             .filter { it.routeKm in 0.0..routeProfile.lengthKm }
         val stations = prune(usable, prefs)
         val t1 = System.nanoTime()
@@ -355,7 +356,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 plan = p.copy(pinnedDropped = true)
             }
         }
-        plan = withoutLastTopUp(plan, routeProfile, startSoc.toDouble(), prefs)
+        plan = search.worthStopping(withoutLastTopUp(plan, routeProfile, startSoc.toDouble(), prefs))
         val t2 = System.nanoTime()
         return plan.copy(
             metrics = search.metrics.copy(
@@ -603,7 +604,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Real time at a charger: the curve plus plugging in and paying. Penalties are kept apart. */
         private fun chargeSeconds(st: StationOnRoute, from: Int, to: Int): Double {
-            val kw = min(st.station.maxPowerKw, profile.dcCurve.peakKw).toInt()
+            val kw = min(st.station.powerForKw(profile), profile.dcCurve.peakKw).toInt()
             val cacheKey = (kw.toLong() shl 16) or (from.toLong() shl 8) or to.toLong()
             val cached = chargeCache[cacheKey]
             val curveS = if (cached != null) {
@@ -682,6 +683,38 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             )
         }
 
+        /**
+         * A last charge of a point or two that cannot be skipped ([TopUpChoice.optional] false: on a long way the
+         * estimate may be wrong by more than what is left) is only there for safety. Nobody would plug in for that,
+         * and it would bring no safety: a few minutes more make it worth the stop.
+         */
+        fun worthStopping(plan: ChargePlan): ChargePlan {
+            val last = plan.stops.lastOrNull()
+            val topUp = plan.topUp?.takeIf { it.kept && !it.optional && last?.stationOnRoute == it.stop.stationOnRoute }
+            if (last == null || topUp == null) return plan
+            val from = last.arrivalSocPercent
+            if (last.departureSocPercent - from >= TopUpChoice.MAX_POINTS) return plan
+            val to = minOf(from + SAFETY_POINTS, maxOf(prefs.maxChargeSocPercent, last.departureSocPercent))
+            val seconds = chargeSeconds(last.stationOnRoute, from.toInt(), to.toInt())
+            val stop = last.copy(
+                departureSocPercent = to,
+                chargeTimeS = seconds,
+                price = price(last.stationOnRoute, from.toInt(), to, seconds),
+                atLeastPoints = to - from,
+            )
+            val arrival = plan.arrivalSocPercent + to - last.departureSocPercent
+            return plan.copy(
+                stops = plan.stops.dropLast(1) + stop,
+                arrivalSocPercent = arrival,
+                chargeTimeS = plan.chargeTimeS + seconds - last.chargeTimeS,
+                topUp = topUp.copy(
+                    stop = stop,
+                    extraS = topUp.extraS + seconds - last.chargeTimeS,
+                    arrivalWithPercent = arrival,
+                ),
+            )
+        }
+
         private fun isStation(i: Int) = i in 1..stations.size
 
         private fun detourKwhOf(i: Int): Double {
@@ -726,6 +759,9 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Further back: above this the stop is a real charge, whose use nobody wonders about. */
         const val TOP_UP_FAR_MAX_POINTS = 15.0
+
+        /** What a stop made for safety only adds: five to ten minutes on a fast charger. */
+        const val SAFETY_POINTS = 10.0
 
         const val S_PER_HOUR = 3600.0
 

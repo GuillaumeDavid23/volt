@@ -437,6 +437,13 @@ object VoltTripSheetView {
         },
     )
 
+    /** An answer of the driver, changed by a tap. */
+    private fun bindLine(line: TextView?, text: String?, edit: () -> Unit) {
+        line?.isVisible = text != null
+        line?.text = text
+        line?.setOnClickListener { edit() }
+    }
+
     private fun bindDetails(details: View, input: Input, actions: Actions) {
         val ctx = details.context
         val option = checked(input)
@@ -450,16 +457,8 @@ object VoltTripSheetView {
             isVisible = why != null && input.sheet?.routes.orEmpty().size < 2
             text = why?.let(ctx::getString)
         }
-        details.findViewById<TextView>(R.id.volt_trip_stay)?.apply {
-            isVisible = input.stay != null
-            text = input.stay
-            setOnClickListener { actions.editStay() }
-        }
-        details.findViewById<TextView>(R.id.volt_trip_meal)?.apply {
-            isVisible = input.meal != null
-            text = input.meal
-            setOnClickListener { actions.editMeal() }
-        }
+        bindLine(details.findViewById(R.id.volt_trip_stay), input.stay, actions::editStay)
+        bindLine(details.findViewById(R.id.volt_trip_meal), input.meal, actions::editMeal)
         val more = details.findViewById<TextView>(R.id.volt_trip_more)
         val body = details.findViewById<View>(R.id.volt_trip_more_body)
         fun showMore() {

@@ -101,6 +101,7 @@ public:
     std::string m_destination;   // E.g. "Cupertino".
     std::string m_ref;           // Number of street/road e.g. "CA 85".
     bool m_isLink = false;
+    bool m_isNumberedMotorway = false;  // Volt: shown and announced by its number alone, see WithoutMotorwayName.
 
     RoadNameInfo() = default;
     RoadNameInfo(std::string name) : m_name(std::move(name)) {}
@@ -116,7 +117,18 @@ public:
       m_destination_ref.clear();
       m_junction_ref.clear();
       m_destination.clear();
-      m_ref.clear();
+      // Volt: the number is all that is shown of a motorway.
+      if (!m_isNumberedMotorway)
+        m_ref.clear();
+    }
+
+    /// Volt: the number is what the signs show; the name of a motorway may be in another language in OSM.
+    RoadNameInfo WithoutMotorwayName() const
+    {
+      RoadNameInfo info = *this;
+      if (m_isNumberedMotorway)
+        info.m_name.clear();
+      return info;
     }
 
     bool HasBasicTextInfo() const { return !m_ref.empty() || !m_name.empty(); }

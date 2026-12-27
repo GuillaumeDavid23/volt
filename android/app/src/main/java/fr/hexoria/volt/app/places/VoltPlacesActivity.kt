@@ -22,7 +22,9 @@ import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.data.VoltDataManager
+import fr.hexoria.volt.app.maps.VoltOfflineCard
 import fr.hexoria.volt.app.search.VoltOnlineSearch
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.PackImport
@@ -131,6 +133,11 @@ class VoltPlacesFragment : Fragment() {
         if (!s.running && s.checkedAtMs != null) refresh()
     }
 
+    private fun deniedText(): Int = when (VoltTesters.whyRefused(requireContext())) {
+        VoltTesters.FilesAccess.NONE -> R.string.volt_data_denied
+        else -> VoltOfflineCard.refusedText(requireContext())
+    }
+
     private fun dataText(s: VoltDataManager.State): String {
         val upToDate = s.actions.count { it is DataPackAction.UpToDate }
         return when {
@@ -142,7 +149,7 @@ class VoltPlacesFragment : Fragment() {
 
             s.lastError == VoltDataManager.NO_CATALOG -> getString(R.string.volt_data_none)
 
-            s.lastError == VoltDataManager.ACCESS_DENIED -> getString(R.string.volt_data_denied)
+            s.lastError == VoltDataManager.ACCESS_DENIED -> getString(deniedText())
 
             s.lastError == VoltDataManager.NO_NETWORK -> getString(R.string.volt_data_offline)
 

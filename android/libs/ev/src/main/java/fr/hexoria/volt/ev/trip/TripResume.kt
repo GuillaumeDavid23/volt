@@ -121,7 +121,7 @@ data class TripSnapshot(
             )
         }.getOrNull()
 
-        private fun stop(v: Any?): SavedStop? {
+        internal fun stop(v: Any?): SavedStop? {
             val m = v as? Map<*, *> ?: return null
             return SavedStop(
                 d(m["lat"]) ?: return null,
@@ -133,7 +133,7 @@ data class TripSnapshot(
             )
         }
 
-        private fun stopJson(s: SavedStop) = buildString {
+        internal fun stopJson(s: SavedStop) = buildString {
             append("{\"lat\":").append(num(s.lat)).append(",\"lon\":").append(num(s.lon))
             append(",\"title\":").append(quote(s.title))
             s.chargeId?.let { append(",\"chargeId\":").append(quote(it)) }
@@ -143,9 +143,9 @@ data class TripSnapshot(
 
         private fun d(v: Any?): Double? = (v as? Number)?.toDouble()
 
-        private fun num(v: Double) = String.format(Locale.ROOT, "%.6f", v).trimEnd('0').trimEnd('.')
+        internal fun num(v: Double) = String.format(Locale.ROOT, "%.6f", v).trimEnd('0').trimEnd('.')
 
-        private fun quote(s: String) = buildString {
+        internal fun quote(s: String) = buildString {
             append('"')
             for (c in s) {
                 when {

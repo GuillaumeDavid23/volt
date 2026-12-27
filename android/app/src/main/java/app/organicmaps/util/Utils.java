@@ -470,8 +470,9 @@ public class Utils
   {
     // Add elapsed time on the timeline so arrival clocks account for daylight-saving transitions.
     // Volt: from the departure chosen for the trip, now while guiding.
-    final long departureMs = fr.hexoria.volt.app.VoltDeparture.atMs();
-    final Date arrival = Date.from(Instant.ofEpochMilli(departureMs).plusSeconds(seconds));
+    final Long plannedMs = fr.hexoria.volt.app.VoltDeparture.getPlannedMs();
+    final Instant departure = plannedMs == null ? Instant.now() : Instant.ofEpochMilli(plannedMs);
+    final Date arrival = Date.from(departure.plusSeconds(seconds));
     return android.text.format.DateFormat.getTimeFormat(context).format(arrival);
   }
 

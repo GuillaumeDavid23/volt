@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One figure of the active vehicle; a touch says where it comes from (VoltGarageCard). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="0dp"
+  android:layout_height="match_parent"
+  android:layout_weight="1"
+  android:background="@drawable/bg_volt_finhome_card"
+  android:foreground="?selectableItemBackground"
+  android:minHeight="@dimen/volt_row_height"
+  android:orientation="vertical"
+  android:padding="@dimen/volt_space_m">
+
+  <TextView
+    android:id="@+id/volt_garage_tile_label"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+    tools:text="Batterie" />
+
+  <TextView
+    android:id="@+id/volt_garage_tile_value"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xxs"
+    android:fontFamily="sans-serif-medium"
+    android:textColor="@color/volt_on_surface"
+    android:textSize="17sp"
+    tools:text="46,3 kWh" />
+</LinearLayout>

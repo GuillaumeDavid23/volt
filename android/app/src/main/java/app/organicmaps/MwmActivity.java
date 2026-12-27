@@ -269,7 +269,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mIntentConsumed = true;
 
     // VoltNav UI 2.1: route to Home or Work, or open the search history, from My places.
-    if (fr.hexoria.volt.app.ui.home.VoltPlaceShortcuts.handleIntent(this, intent))
+    if (fr.hexoria.volt.app.ui.home.VoltPlaceShortcuts.handleIntent(this, intent)
+        || fr.hexoria.volt.app.trips.VoltSavedTrips.handleIntent(this, intent))
       return;
 
     final long categoryId = intent.getLongExtra(EXTRA_CATEGORY_ID, -1);
@@ -2124,9 +2125,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (id.equals(MAIN_MENU_ID))
     {
       ArrayList<MenuBottomSheetItem> items = new ArrayList<>();
-      // VoltNav Alpha 5: six compact tiles in two columns, Settings last (VoltMenuGrid). No "Donate" entry
+      // VoltNav Alpha 5: compact tiles in two columns, Settings last (VoltMenuGrid). No "Donate" entry
       // (it collected donations for Organic Maps); About VoltNav is in Settings only. Offline maps opens the
       // regions around (installed, near, missing), which links to the full downloader.
+      items.add(
+          new MenuBottomSheetItem(R.string.volt_trips_title, R.drawable.ic_volt_route,
+                                  () -> startActivity(fr.hexoria.volt.app.trips.VoltSavedTripsActivity.intent(this))));
       items.add(new MenuBottomSheetItem(R.string.volt_my_places, R.drawable.ic_volt_star,
                                         () -> app.organicmaps.bookmarks.BookmarkCategoriesActivity.start(this)));
       items.add(new MenuBottomSheetItem(R.string.volt_menu_offline_maps, R.drawable.ic_download,
@@ -2135,7 +2139,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       items.add(new MenuBottomSheetItem(R.string.volt_menu_garage, R.drawable.ic_volt_car,
                                         () -> startActivity(fr.hexoria.volt.app.VoltVehicleActivity.intent(
                                             this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));
-      items.add(new MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_route,
+      items.add(new MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_avoid,
                                         () -> startActivity(fr.hexoria.volt.app.VoltAvoidAreasActivity.intent(this))));
       items.add(new MenuBottomSheetItem(R.string.volt_menu_share, R.drawable.ic_share,
                                         this::onShareLocationOptionSelected));

@@ -18,11 +18,6 @@ flow() { timeout --kill-after=15 "$1" "${MAESTRO[@]}" test --test-output-dir "$V
 # The flows name the debug application: the same ones, for this one.
 cp -r "$DIR/flows" "$WORK/"; find "$WORK/flows" -name '*.yaml' -exec sed -i "s/^appId: .*/appId: $VOLT_PKG/" {} +
 
-# A French system voice that works offline, to take over (the image has none for sure).
-curl -fsSL --max-time 300 -o "$WORK/espeak.apk" https://f-droid.org/repo/com.reecedunn.espeak_22.apk \
-  && adb install -r -g --bypass-low-target-sdk-block "$WORK/espeak.apk" > /dev/null \
-  && adb shell settings put secure tts_default_synth com.reecedunn.espeak || say "WARN no French system voice installed"
-
 adb root > /dev/null 2>&1; adb wait-for-device
 adb logcat -v time -s VoltNavVoice VoltNatural > "$LOG" 2> /dev/null &
 READER=$!
@@ -54,9 +49,9 @@ say "$(grep -h 'real-time factor\|ready in' "$LOG" | sed 's/.*): //' | tr '\n' '
 before=$(count 'started by the system voice'); app=$(pid)
 adb shell "for t in /proc/$app/task/*; do grep -q voltnav-natural \$t/comm && taskset -p 1 \${t##*/}; done
   for i in 1 2 3 4 5 6 7 8; do nice -n -20 taskset 1 sh -c ': volt-load; while :; do :; done' > /dev/null 2>&1 & done" > /dev/null
-for _ in $(seq 240); do [ "$(count 'started by the system voice')" -ge $((before + 2)) ] && [ "$(count 'set aside')" -ge 1 ] && break; sleep 1; done
+for _ in $(seq 240); do [ "$(count 'started by the system voice')" -ge $((before + 2)) ] && [ "$(count 'set aside.*(trop lente|STUCK)')" -ge 1 ] && break; sleep 1; done
 adb shell pkill -f volt-load
-[ "$(count 'set aside')" -ge 1 ] && say "PASS too slow, the built-in voice is set aside: $(grep -m1 -o 'set aside.*' "$LOG")" || { say "FAIL the slow voice is kept"; fail=1; }
+[ "$(count 'set aside.*(trop lente|STUCK)')" -ge 1 ] && say "PASS too slow, the built-in voice is set aside: $(grep -m1 -o 'set aside.*' "$LOG")" || { say "FAIL the slow voice is kept"; fail=1; }
 after=$(( $(count 'started by the system voice') - before ))
 [ "$after" -ge 1 ] && say "PASS $after instructions taken over by the system voice" || { say "FAIL no instruction from the system voice"; fail=1; }
 [ -n "$app" ] && [ "$(pid)" = "$app" ] && say "PASS the app never stopped" || { say "FAIL the app stopped"; fail=1; }

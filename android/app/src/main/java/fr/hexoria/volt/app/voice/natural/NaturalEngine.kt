@@ -71,7 +71,8 @@ class NaturalEngine(
     private val createdAt = SystemClock.elapsedRealtime()
 
     @Volatile private var loaded: Loaded? = null
-    private var closed = false
+
+    @Volatile private var closed = false
 
     // Worker thread only: what load() built, released by close() on the same thread. The main thread may never see
     // it (close() drops the pending callbacks), so releasing from there could leak the ONNX sessions (~110 MB).
@@ -147,21 +148,26 @@ class NaturalEngine(
 
     /** Synthesizes a sentence without playing it: the first real one starts warm, and a slow phone is known before. */
     private fun rehearse(l: Loaded, max: Double) {
-        val gen = generation.get()
         val prepared = l.text.prepare(REHEARSAL)
         val ids = l.tokenizer.encode(prepared.text)
         var best = Double.MAX_VALUE
-        // The first run pays for the allocations, and another task may slow one of them.
-        repeat(REHEARSALS) {
-            if (best <= max) return@repeat
+        // The start of a trip (route, first images of the map) slows the first ones: the system voice speaks meanwhile.
+        for (waitMs in REHEARSAL_WAITS_MS) {
+            var left = waitMs
+            while (left > 0 && !closed) {
+                SystemClock.sleep(POLL_MS)
+                left -= POLL_MS
+            }
+            if (closed) return
             var samples = 0L
-            val stats = l.generator.generate(ids, prepared.framesAfterEos, { gen != generation.get() }) {
+            val stats = l.generator.generate(ids, prepared.framesAfterEos, { closed }) {
                 samples += it.size
             }
             if (samples > 0) best = minOf(best, stats.totalMs * l.config.sampleRate / (samples * MS_PER_S.toDouble()))
+            Log.i(TAG, "Rehearsal: real-time factor %.2f".format(Locale.ROOT, best))
+            if (best <= max) return
         }
-        Log.i(TAG, "Rehearsal: real-time factor %.2f".format(Locale.ROOT, best))
-        check(best <= max || gen != generation.get()) { "téléphone trop lent" }
+        check(closed) { "téléphone trop lent" }
     }
 
     private fun newTrack(sampleRate: Int): AudioTrack {
@@ -376,7 +382,7 @@ class NaturalEngine(
         private const val MS_PER_S = 1000L
         private const val END_MARGIN_MS = 200L
         private const val REHEARSAL = "Dans trois cents mètres, tournez à droite."
-        private const val REHEARSALS = 3
+        private val REHEARSAL_WAITS_MS = longArrayOf(0, 0, 5_000, 10_000, 20_000)
         private const val UINT_MASK = 0xFFFFFFFFL
     }
 }

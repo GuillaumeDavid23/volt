@@ -76,8 +76,8 @@ object DestinationCharge {
 
     /**
      * @param withoutStopPercent level on arriving without any charge on the way (negative when out of reach).
-     * @param wishPercent the driver's reserve on arriving, or VoltNav's; [imposed] when the driver set it: never
-     * lowered then.
+     * @param wishPercent the driver's reserve on arriving, or VoltNav's; [imposed] when the driver set it: a charger
+     * on site then only lowers it to spare the one stop it would cost, and never when it is [strict].
      * @param returnPercent energy of the way back; null when its length is not known.
      * @param returnRough that energy comes from a straight line, not from a road.
      * @param toPublicPercent energy to the nearest suitable public charger; null when none is known around.
@@ -92,6 +92,7 @@ object DestinationCharge {
         val returnPercent: Double?,
         val toPublicPercent: Double?,
         val returnRough: Boolean = false,
+        val strict: Boolean = false,
     )
 
     enum class Return {
@@ -128,8 +129,7 @@ object DestinationCharge {
         val needed = back?.let { needed(it, t) }
         return when {
             stay.charge == OnSiteCharge.YES -> {
-                val base = if (t.imposed) t.wishPercent else min(max(MIN_ARRIVAL_PERCENT, fallback), fallbackCap(t))
-                withCharge(stay, t, base, needed)
+                withCharge(stay, t, base(t, min(max(MIN_ARRIVAL_PERCENT, fallback), fallbackCap(t))), needed)
             }
 
             stay.charge == null || needed == null -> unsure(stay, t, t.wishPercent, needed)
@@ -147,6 +147,14 @@ object DestinationCharge {
         val back = t.returnPercent?.takeIf { stay.returnPlanned } ?: return null
         val onSite = if (stay.charge == OnSiteCharge.YES) onSitePercent(stay, t) ?: return null else 0.0
         return max(0.0, needed(back, t) - onSite)
+    }
+
+    /** Level to arrive with when the car charges on site and [enough] leaves a way out if that charger is broken. */
+    private fun base(t: Trip, enough: Double): Double = when {
+        t.strict -> t.wishPercent
+        !t.imposed -> enough
+        t.withoutStopPercent >= enough -> min(enough, t.wishPercent)
+        else -> t.wishPercent
     }
 
     private fun needed(back: Double, t: Trip) = back + t.wishPercent + if (t.returnRough) ROUGH_RETURN_PERCENT else 0.0
@@ -194,12 +202,16 @@ object DestinationCharge {
         return min(kw, t.carAcKw) * minutes / MIN_PER_H * AC_EFFICIENCY / t.usableKwh * PERCENT
     }
 
-    /** Whether « Pouvez-vous recharger sur place ? » would change where or how much the car charges on the way. */
+    /**
+     * Whether « Pouvez-vous recharger sur place ? » would change where or how much the car charges on the way, or make
+     * an arrival a few points under the reserve all right without any stop.
+     */
     @JvmStatic
     fun worthAsking(stay: DestinationStay, t: Trip): Boolean {
         if (stay.charge != null) return false
         val yes = advise(stay.copy(charge = OnSiteCharge.YES), t).arrivalPercent
         val no = advise(stay.copy(charge = OnSiteCharge.NO), t).arrivalPercent
+        if (t.withoutStopPercent >= yes && t.withoutStopPercent < advise(stay, t).arrivalPercent) return true
         return max(yes, t.withoutStopPercent) + WORTH_ASKING_PERCENT <= no
     }
 

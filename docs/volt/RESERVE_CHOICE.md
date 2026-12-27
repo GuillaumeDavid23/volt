@@ -6,15 +6,18 @@
 
 - Chaque véhicule a une **réserve à l'arrivée** (Garage > préférences de recharge ; 15 % par défaut, au plus 50 %) et un réglage **réserve stricte** (éteint par défaut). La marge à une borne (10 %) ne dépasse jamais la réserve choisie. Code : `ChargeChoicePrefs.arrivalReservePercent` / `strictReserve`, `PlannerPreferences.of`.
 - Le planificateur peut retirer un dernier arrêt qui ajoute **moins de 5 points**, si l'arrivée sans lui garde la **marge de borne** (10 %, ou plus si l'incertitude l'exige) (`EVRoutePlanner.withoutLastTopUp`).
-- Quand cet arrêt est à **5 km ou moins** de l'arrivée (`TOP_UP_NEAR_ARRIVAL_KM`) :
+- Quand cet arrêt est à **5 km ou moins** de l'arrivée (`TopUpChoice.NEAR_ARRIVAL_KM`) :
   - réserve **souhaitée** : le plan donne les deux issues (`ChargePlan.topUp` / `TopUpChoice`). Le volet de préparation affiche « Arrivée à 14 %, sous ta réserve de 15 % » avec deux boutons : « Continuer sans recharger · arrivée 14 % » (choix par défaut) et « Garder la recharge à … · +7 min · arrivée 15 % ». Le temps ajouté compte la charge, le branchement et le détour. Le choix vaut pour la destination en cours (`VoltTopUp`) ;
   - réserve **stricte** : l'arrêt est toujours gardé, sans question.
-- Plus loin que 5 km : la réserve impose l'arrêt (contrôle du plan, campagne 4 A5), comme avant.
+- Plus loin que 5 km (27/12/2026) : un arrêt qui ajoute **moins de 3 points** est retiré par défaut aussi, avec le même choix ; de 3 à 15 points il est gardé par défaut et dit facultatif. Avant, un arrêt d'un seul point y était imposé. Une réserve stricte garde toujours l'arrêt. Règle unique : `TopUpChoice.skipped`.
+- La même règle vaut sur la **route réellement construite** (`StopPruning`) : une route plus courte que prévu pouvait transformer une vraie recharge en recharge d'un point, affichée sans choix.
+- Sous la marge de borne sans lui, l'arrêt reste toujours et l'app dit qu'il est nécessaire.
+- « Pouvez-vous recharger sur place ? » est demandé dès que l'arrivée tombe sous la réserve sans qu'un arrêt soit vraiment nécessaire. Avant, il fallait un écart de 5 points, donc la question ne venait pas pour un petit manque. Un oui abaisse la réserve à 10 % (plus si la borne publique la plus proche est loin), y compris une réserve choisie par le conducteur quand cela évite le seul arrêt ; jamais une réserve stricte (`DestinationCharge`).
 - Le verdict affiché (« sous ta réserve ») est toujours jugé sur la réserve configurée, jamais sur la marge relâchée.
 
 ## Tests
 
-`ReserveChoiceTest` : les deux issues avec temps et niveaux ; garder la recharge (statut « dans la réserve ») ; réserve stricte ; limite 5,0 / 5,1 km ; limites 5 points et 10 % parcourues sur tous les niveaux de départ de 10 à 22 % ; réserve personnalisée 20 % et 8 %. `HesdinTopUpTest`, `Campagne4A5Test`, `GarageFileTest` (aller-retour des deux réglages). Capture Robolectric `74-prep-hesdin-topup` (données d'exemple).
+`ReserveChoiceTest` : les deux issues avec temps et niveaux ; garder la recharge (statut « dans la réserve ») ; réserve stricte ; limite 5,0 / 5,1 km ; limites 5 points et 10 % parcourues sur tous les niveaux de départ de 10 à 22 % ; réserve personnalisée 20 % et 8 %. `HesdinTopUpTest`, `Campagne4A5Test`, `GarageFileTest` (aller-retour des deux réglages). `AmiensScenarioTest` et `DestinationChargeTest` : arrêt d'un point retiré sur la route construite, question posée, vrai manque gardé. Capture Robolectric `74-prep-hesdin-topup` (données d'exemple).
 
 ## Non vérifié
 

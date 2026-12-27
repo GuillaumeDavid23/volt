@@ -68,8 +68,15 @@ tags: [e2e, maps]
     index: 1
 - tapOn: ^Route$
 - extendedWaitUntil:
-    visible: To Abbeville.*
+    visible: (To Abbeville|Before you leave).*
     timeout: 60000
+# The questions of a trip with a charge open over the plan, sooner or later.
+- extendedWaitUntil:
+    visible:
+      id: volt_quick_skip
+    timeout: 30000
+    optional: true
+- runFlow: sub/questions.yaml
 - extendedWaitUntil:
     visible: (.|\n)*5[0-9].km(.|\n)*
     timeout: 30000

@@ -321,7 +321,7 @@ Pistes :
 - ⬜ Étude des trois stratégies (valeurs, simulations, libellés)
 - ⬜ Étude de l'optimisation des quantités rechargées (prototype JVM, gain mesuré sur les scénarios)
 
-## Après la 6.1 : mises à jour à distance (27/12)
+## Après la 6.1 : mises à jour à distance (27/12, PR 286)
 
 Détails et limites : [REMOTE_UPDATES.md](REMOTE_UPDATES.md). Tests automatiques seulement, rien d'essayé sur un téléphone.
 

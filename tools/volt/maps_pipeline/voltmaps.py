@@ -521,6 +521,9 @@ def cmd_sections(cfg, args, status):
             if rc != 0:
                 return rc
             done += 1
+    # The maps changed size: the generator's countries.json, which catalog_countries.py checks them against, too.
+    if done:
+        write_countries_json(cfg, stage_dir, args.version)
     status.event("sections_rebuilt", version=args.version, regions=done)
     return 0
 

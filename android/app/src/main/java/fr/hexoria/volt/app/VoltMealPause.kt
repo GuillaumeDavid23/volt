@@ -56,7 +56,7 @@ object VoltMealPause {
     }
 
     internal fun look() {
-        val context = app ?: return
+        val context = app?.takeIf { VoltMealBreak.answered(it) } ?: return
         val finish = VoltTripPrep.finishKey()
         val meal = finish?.let { missing(context, it) }
         if (finish == null || meal == null) return withdraw()

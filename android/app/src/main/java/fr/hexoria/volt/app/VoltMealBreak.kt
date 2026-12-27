@@ -152,6 +152,9 @@ object VoltMealBreak {
         return plan.copy(stops = MealBreak.during(plan.stops, corridor.segments, prefs))
     }
 
+    /** Whether a meal was ever asked for or refused: without it, nothing to look up at each change of the trip. */
+    internal fun answered(context: Context): Boolean = prefs(context).contains(ANSWER)
+
     private fun said(context: Context, finish: String): Set<MealKind>? {
         val (at, codes, ms) = prefs(context).getString(ANSWER, null)?.split('|')?.takeIf { it.size == 3 } ?: return null
         val age = System.currentTimeMillis() - (ms.toLongOrNull() ?: return null)

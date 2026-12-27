@@ -54,7 +54,7 @@ KVM, une fois par machine (admin) : `sudo usermod -aG kvm $USER`. `emulator.sh` 
 
 ### Émulateur et snapshots
 
-`emulator.sh start` laisse l'émulateur tourner entre les tests (il ne redémarre pas s'il tourne déjà). Au premier démarrage, il démarre à froid (21 s) et enregistre un snapshot `clean-<gpu>` : démarré, animations coupées, rien d'installé. Les démarrages suivants chargent ce snapshot en 9 s et ne l'écrasent jamais. `--cold` l'ignore (CI). Chaque test désinstalle l'app avant de commencer.
+`emulator.sh start` laisse l'émulateur tourner entre les tests (il ne redémarre pas s'il tourne déjà). Au premier démarrage, il démarre à froid (21 s) et enregistre un snapshot `clean-<gpu>` : démarré, animations coupées, rien d'installé. Les démarrages suivants chargent ce snapshot en 9 s et ne l'écrasent jamais, sauf si l'émulateur n'arrive plus à le charger : le script le dit, démarre à froid et en enregistre un nouveau. `--cold` l'ignore (CI). Chaque test désinstalle l'app avant de commencer.
 
 Après le démarrage, `emulator.sh` attend que l'appareil soit au repos (deux relevés de suite avec au moins la moitié du processeur libre, 120 s au plus, puis un avertissement). Sans cela, l'app s'ouvre pendant qu'Android lance encore ses propres services, et le système la déclare « ne répond pas » (CI, 27/12). Cette attente ne dit rien du premier lancement sur un vrai téléphone, qui reste à mesurer.
 

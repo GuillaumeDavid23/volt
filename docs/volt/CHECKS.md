@@ -77,7 +77,11 @@ Toutes les suites C++ après une modification du moteur : 3 min 09 (`feature`), 
 
 ### Émulateur (PC, avant)
 
-Campagne complète, compilation comprise : 69 min. Démarrage à froid de l'émulateur 15 à 17 s, avec installation et données 28 s, ouverture de la carte 1,6 à 5 s, un itinéraire Amiens-Reims 41 à 170 s. Pendant la campagne, 110 lectures d'écran ont pris 309 s et 100 attentes fixes 158 s. Capture 0,48 s, geste 0,17 s. `campaign.sh` n'a pas encore été chronométré sur le PC.
+Campagne complète, compilation comprise : 69 min. Démarrage à froid de l'émulateur 15 à 17 s, avec installation et données 28 s, ouverture de la carte 1,6 à 5 s, un itinéraire Amiens-Reims 41 à 170 s. Pendant la campagne, 110 lectures d'écran ont pris 309 s et 100 attentes fixes 158 s. Capture 0,48 s, geste 0,17 s.
+
+### Émulateur (PC, après)
+
+`campaign.sh menu.yaml`, app compilée et émulateur déjà lancé : 52 et 53 s, dont 47 s de scénario et 3 à 4 s de compilation. La campagne complète n'a pas encore été chronométrée.
 
 ### Pièges
 

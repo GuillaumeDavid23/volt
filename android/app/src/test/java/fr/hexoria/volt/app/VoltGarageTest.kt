@@ -221,6 +221,25 @@ class VoltGarageTest {
         VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
     }
 
+    /** No adapter, and an electric car's level typed before: a car with an engine only shows nothing of a battery. */
+    @Test
+    fun aPetrolCarWithoutAnAdapterShowsNoBattery() {
+        VoltSetup.enterManual(app, 72.0)
+        val petrol = GarageEntries.manualFuel("p", "Petrol", Powertrain.PETROL, FuelType.SP95_E10, 6.0)
+        VoltGarage.update(app) { it.put(petrol).select(petrol.id) }
+        VoltSetup.start(app)
+        val telemetry = VoltVehicle.snapshot(100.0, 4500.0)
+        assertNull(telemetry.battery)
+        assertNull(telemetry.arrival)
+        assertNull(telemetry.range)
+        assertNull(petrol.toEnergyProfile())
+        assertNull(VoltRouteSummary.departure(app, true))
+        assertFalse(VoltCarVehicleSource(app).hasBattery())
+        // Its trip is worked out without any level to give first.
+        assertTrue(VoltFuel.outlook(app, List(100) { RouteSegment(1.0, 90.0) })!!.fuel!!.liters > 0)
+        VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
+    }
+
     @Test
     fun aTripFarFromTheSheetFigureSaysWhy() {
         val petrol = GarageEntries.manualFuel("p", "Petrol", Powertrain.PETROL, FuelType.SP95_E10, 7.8)

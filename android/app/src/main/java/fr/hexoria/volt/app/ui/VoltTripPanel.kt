@@ -400,8 +400,7 @@ object VoltTripPanel {
         return listOfNotNull(
             lowFirst?.let { ctx.getString(R.string.volt_trip_low_first_leg, first!!.toInt()) },
             ctx.getString(R.string.volt_trip_tight).takeIf { state.check?.comfortable == false },
-            // A trip that needs no charge is not bothered with it.
-            state.plan?.takeIf { it.stops.isNotEmpty() }?.let { VoltUnknownArea.chargers(ctx) },
+            state.plan?.let { VoltUnknownArea.chargers(ctx, it.stops.size) },
         ).joinToString("\n").ifEmpty { null }
     }
 

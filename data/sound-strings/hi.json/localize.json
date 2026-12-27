@@ -25,6 +25,7 @@
 "go_straight":"सीधे चलें।",
 "exit":"बाहर जाएं.",
 "onto":"पर",
+"toward":"NULL",
 "take_exit_number":"बाहर जाएं पर",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"मार्ग की पुनर्गणना",

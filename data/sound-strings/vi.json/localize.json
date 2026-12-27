@@ -25,6 +25,7 @@
 "go_straight":"Đi thẳng.",
 "exit":"Đi theo lối ra",
 "onto":"vào",
+"toward":"NULL",
 "take_exit_number":"Đi theo lối ra số",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Tính toán lại lộ trình",

@@ -411,7 +411,7 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 - [x] **11.7** Simplifier l'ajout d'un véhicule.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltVehiclePicker.kt`, recherche en un champ. Suite : essai téléphone. Modules : vehicle.
 - [x] **11.8** Proposer une sélection par marque, modèle, année et motorisation.
-  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt` : 3 819 voitures. À savoir : Thermiques retirées de la vente entre 2016 et 2025 absentes. Suite : essai téléphone. Modules : vehicle.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt` : 3 819 voitures. À savoir : Thermiques retirées de la vente entre 2016 et 2025 absentes. Une lettre changée par le clavier (« Kong » pour « Kona ») donnait « aucun véhicule » ; corrigé avec un test, à rejouer. Suite : essai téléphone. Modules : vehicle.
 - [x] **11.9** Étudier l'identification du véhicule par immatriculation.
   - État : **Document livré**. Preuve : `docs/volt/PLATE_LOOKUP.md` : aucune source libre, offres payantes. À savoir : Étude faite, non retenu pour la 6.1. Suite : rien. Nature : exploratoire. Modules : vehicle.
 - [x] **11.10** Éviter de demander à l'utilisateur des caractéristiques techniques qu'il ne connaît pas.
@@ -893,7 +893,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **24.5** Réutiliser autant que possible le moteur commun.
   - État : **Testé automatiquement**. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios, engine.
 - [ ] **24.6** Conserver les mêmes fonctionnalités énergétiques.
-  - État : **Testé automatiquement**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge (PR 88 intégrée), testés dans le simulateur. Reste : Suivi d'une recharge, propositions en roulant, trajet retour et zones à éviter codés et testés dans la PR 250 (451 tests sur 451), pas encore intégrée. OBD2, recherche en ligne, import d'un pack, envoi de mesures et enregistrement des recharges faites pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
+  - État : **Testé automatiquement**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge (PR 88 intégrée), testés dans le simulateur. Reste : Suivi d'une recharge, propositions en roulant, trajet retour et zones à éviter intégrés et testés (PR 250). Retour sur le trajet et import d'un pack de recherche codés et testés dans la PR 252 (453 tests sur 453), pas encore intégrée, import jamais essayé avec un vrai fichier à l'écran. OBD2 et envoi de mesures pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
 - [ ] **24.7** Préparer la gestion des signatures Apple.
   - État : **Bloqué**. Constat : Démarches décrites. Reste : Compte Apple payant, décision de Guillaume. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.8** Identifier les besoins en matériel macOS.
@@ -1177,7 +1177,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 ## 32. Tests et qualité générale
 
 - [ ] **32.1** Réunir tous les chantiers dans une branche cohérente.
-  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`. Preuve : iPhone compris (PR 88, candidate 227dc156). Reste : Vue 3D des sorties (PR 246) encore dehors. Suite : développement. Modules : delivery.
+  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`. Preuve : iPhone compris (PR 88 et 250, candidate de674636). Reste : Vue 3D des sorties (PR 246) encore dehors. Suite : développement. Modules : delivery.
 - [ ] **32.2** Éviter les fonctionnalités développées mais jamais intégrées.
   - État : **Compilé**. Constat : Points codés mais non branchés listés ici (2.1, 3.7, 12.3, 22.1). Reste : À brancher ou à retirer. Suite : développement. Modules : delivery.
 - [x] **32.3** Vérifier les conflits entre PR.

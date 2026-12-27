@@ -274,6 +274,7 @@ struct RouteStats
   std::map<std::string, double> m_byKind;
   double m_cityM = 0;
   std::vector<std::string> m_avoidedClosures;
+  routing::Route::VoltArrival m_arrival;
   // Direction-independent road pieces, for the overlap.
   std::vector<std::tuple<uint32_t, uint32_t, uint32_t, double>> m_pieces;
 };
@@ -325,6 +326,7 @@ RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scen
   RouteStats st;
 #ifndef VOLT_BASELINE
   st.m_avoidedClosures = route.GetVoltAvoidedClosures();
+  st.m_arrival = route.GetVoltArrival();
   volt::AvoidAreas const zones(ParseAvoid(sc.m_avoid));
 #endif
   {
@@ -439,7 +441,8 @@ std::string StatsJson(RouteStats const & st)
   o << "},\"avoided_closures\":[";
   for (size_t i = 0; i < st.m_avoidedClosures.size(); ++i)
     o << (i ? "," : "") << "\"" << st.m_avoidedClosures[i] << "\"";
-  o << "]}";
+  o << "],\"arrival_shift_m\":" << st.m_arrival.m_shiftM
+    << ",\"arrival_closed_now\":" << (st.m_arrival.m_closedNow ? "true" : "false") << "}";
   return o.str();
 }
 

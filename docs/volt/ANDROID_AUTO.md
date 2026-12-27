@@ -10,7 +10,7 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 | Carte, recherche, itinéraire, guidage (code Organic Maps) | ✅ hérité | ✅ | ✅ tests upstream | ⬜ | ⬜ |
 | Voix de guidage sur les haut-parleurs (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`) | ✅ hérité | ✅ | — | ⬜ | ⬜ |
 | Batterie dans la barre d'actions (« 62 % → ≈ 18 % ») | ✅ | ✅ | ✅ | ⬜ | ⬜ |
-| Texte VE près de l'heure d'arrivée (« Arrivée ≈ 18 % », « ⚡ Recharge dans 85 km ») | ✅ | ✅ | ✅ distance au prochain arrêt | ⬜ | ⬜ |
+| Texte VE près de l'heure d'arrivée (« ≈ 18 % à l’arrivée », « Recharge dans 85 km ») | ✅ | ✅ | ✅ distance au prochain arrêt | ⬜ | ⬜ |
 | Catégorie « Borne de recharge » (à la place du carburant) | ✅ | ✅ | — | ⬜ | ⬜ |
 | Bandeau de manœuvre marine, bouton « Démarrer » bleu VoltNav | ✅ | ✅ | — | ⬜ | ⬜ |
 | Textes VoltNav à la place d'Organic Maps sur l'écran voiture (localisation, écran pris par le téléphone, erreur de stockage) | ✅ | ✅ | — | ⬜ | ⬜ |
@@ -23,15 +23,17 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 - Écran carte : une action « 62 % » dans la barre d'actions (« Batterie ? » sans niveau récent). Un appui ouvre « Véhicule et batterie » (Alpha 6, voir plus bas).
 - Navigation :
   - barre d'actions : « 62 % → ≈ 18 % » (ou « → ⚠ ≈ 8 % », « → ⚠ ≈ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;
-  - à côté de l'heure d'arrivée (texte de trajet du `TravelEstimate`), en version longue et courte ; l'hôte choisit celle qui tient :
+  - au-dessus de la durée et de l'heure d'arrivée (texte et icône de trajet du `TravelEstimate`, texte déjà vu dans une voiture), du plus long au plus court ; l'hôte choisit ce qui tient :
 
-    | Cas | Long | Court |
-    |---|---|---|
-    | Arrivée normale | Arrivée ≈ 18 % | ≈ 18 % |
-    | Arrivée basse | ⚠ Arrivée ≈ 8 % | ⚠ ≈ 8 % |
-    | Batterie insuffisante | ⚠ Arrivée ≈ −12 %, recharge nécessaire | ⚠ ≈ −12 % |
-    | Arrêt VoltNav devant | ⚡ Recharge dans 85 km | ⚡ 85 km |
-    | Arrêt, distance inconnue | ⚡ Recharge prévue | ⚡ |
+    | Cas | Icône | Long | Court |
+    |---|---|---|---|
+    | Arrivée normale | batterie verte, remplie selon le niveau | ≈ 64 % à l’arrivée | ≈ 64 % |
+    | Arrivée basse | batterie jaune, texte jaune | Arrivée juste : ≈ 8 % | ≈ 8 % |
+    | Batterie insuffisante | batterie rouge, texte rouge | Recharge nécessaire pour arriver | Recharge nécessaire |
+    | Arrêt VoltNav devant | éclair vert | Recharge : Lidl · 85 km · 15 % prévus | Recharge dans 85 km, puis Recharge : 85 km |
+    | Arrêt, distance inconnue | éclair vert | Recharge prévue | |
+
+    À moins de 500 m de l'arrivée, le niveau à l'arrivée disparaît : la barre d'actions donne déjà la batterie. L'hôte fixe la taille, la police et la place de la ligne, et peut ignorer l'icône ou les couleurs : le texte se comprend seul.
 
     Préfixe selon l'origine du niveau de départ : aucun si mesuré (OBD2), « SIM » si simulé, « ✎ » sinon (saisie manuelle de la PR #9, estimation). Le « ≈ » est toujours là : le niveau à l'arrivée est une estimation, même si le niveau de départ est mesuré. La barre d'actions suit la même règle : « 62 % → ≈ 18 % ».
 
@@ -172,6 +174,7 @@ VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
 32. Voix, téléphone en français : consignes à 100, 250, 750 m et 1,5 km. Attendu : « Dans cent mètres », « Dans un kilomètre et demi », et « Prenez la sortie 12 » plutôt que « Sortie sur 12 ».
 33. Trajet, Options : « Éviter les petites routes », « Éviter Paris », « Éviter les grandes villes » à côté des péages et des autoroutes. En activer un, revenir : l'itinéraire est recalculé et le téléphone montre le même choix. L'hôte accepte souvent six lignes : « Éviter les routes non pavées » n'apparaît alors que si elle est active, le téléphone garde tout.
 34. Ouvrir Itinéraires et recharges dès la première route affichée : quand d'autres routes arrivent, la liste se ferme avec un message, et les montre toutes une fois rouverte.
+36. Guidage avec la batterie connue : ligne au-dessus de la durée. Attendu : icône de batterie verte et « ≈ 64 % à l’arrivée » ; rien à moins de 500 m de l'arrivée. Avec le simulateur de batterie : arrivée basse en jaune, recharge nécessaire en rouge, éclair avec un arrêt prévu. De jour et de nuit, noter si l'hôte montre l'icône et les couleurs.
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 
@@ -188,7 +191,7 @@ Critères de Google un par un, et règle des cinq écrans : [ANDROID_AUTO_CONFOR
 ## Limites des templates (vérifiées dans `androidx.car.app` 1.8.0-alpha02)
 
 - `NavigationTemplate` et `MapWithContentTemplate` limitent leur barre d'actions à 4 actions (une seule primaire, couleur de fond réservée à la primaire). En navigation, Organic Maps occupe 3 places (voix, réglages, arrêt) ; la 4e sert à la batterie, ou à la simulation de route en debug si la batterie est inconnue.
-- `NavigationTemplate` n'a pas de zone de texte libre. Le seul texte libre près de l'arrivée est le texte de trajet du `TravelEstimate` ; Google indique qu'il s'affiche « à côté ou à la place » de l'heure d'arrivée, selon l'hôte. À vérifier sur DHU et sur l'écran Peugeot.
+- `NavigationTemplate` n'a pas de zone de texte libre. Le seul texte libre près de l'arrivée est le texte de trajet du `TravelEstimate` ; sur l'écran de la e-208, il s'affiche sur sa propre ligne, au-dessus de la durée. Il accepte une icône et les couleurs standard d'Android Auto, rien d'autre.
 - La carte est une surface dessinée entièrement par l'app (`ACCESS_SURFACE`) : le style de carte Volt et le marqueur voiture y passent par le même moteur que sur le téléphone.
 - Les écrans de liste sont limités en nombre d'éléments et bloqués en roulant selon l'hôte. VoltNav ne contourne pas ces règles.
 

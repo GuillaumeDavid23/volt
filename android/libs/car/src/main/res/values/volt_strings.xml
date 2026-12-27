@@ -3,11 +3,13 @@
   <string name="volt_battery_data_unavailable">Battery data unavailable</string>
   <string name="volt_estimated_range">Estimated range: about %1$d km</string>
   <!-- Android Auto, next to the arrival time. %1$s is a percentage such as "18 %". -->
-  <string name="volt_car_arrival_soc">Arrival ≈ %1$s</string>
-  <string name="volt_car_arrival_insufficient">Arrival ≈ %1$s, charge needed</string>
-  <string name="volt_car_next_charging_stop">⚡ Charge in %1$d km</string>
-  <string name="volt_car_next_charging_stop_short">⚡ %1$d km</string>
-  <string name="volt_car_charging_planned">⚡ Charging stop planned</string>
+  <string name="volt_car_arrival_soc">≈ %1$s on arrival</string>
+  <string name="volt_car_arrival_low">Tight arrival: ≈ %1$s</string>
+  <string name="volt_car_arrival_insufficient">Charge needed to arrive</string>
+  <string name="volt_car_arrival_insufficient_short">Charge needed</string>
+  <string name="volt_car_next_charging_stop">Charge in %1$d km</string>
+  <string name="volt_car_next_charging_stop_short">Charge: %1$d km</string>
+  <string name="volt_car_charging_planned">Charging stop planned</string>
   <string name="volt_car_category_charging">Charging station</string>
   <string name="volt_aa_request_permission_activity_text">VoltNav on Android Auto needs the location permission to guide you</string>
   <!-- Help screen: data the car itself reports through Android Auto (diagnostic, not used for planning). -->
@@ -27,7 +29,7 @@
   <!-- Android Auto: danger zone (France only, never a speed camera position). -->
   <string name="volt_car_danger_zone">Danger zone</string>
   <string name="volt_car_danger_zone_length">For %1$s</string>
-  <string name="volt_car_danger_zone_remaining">⚠ Danger zone · %1$s left</string>
+  <string name="volt_car_danger_zone_remaining">Danger zone · %1$s left</string>
   <!-- Android Auto: Home and Work tiles of the map screen. -->
   <string name="volt_car_place_home">Home</string>
   <string name="volt_car_place_work">Work</string>
@@ -84,7 +86,7 @@
   <string name="volt_car_trip_changed">The trip has just changed. Check it, then start.</string>
   <string name="volt_car_start_anyway">Leave anyway</string>
   <string name="volt_car_level_enter">Enter the battery</string>
-  <string name="volt_car_position_lost">⚠ Position lost</string>
+  <string name="volt_car_position_lost">Position lost</string>
   <string name="volt_car_position_lost_toast">Position lost. The guidance resumes when it comes back.</string>
   <string name="volt_car_options_next_route">Options saved. They apply to the next route calculation.</string>
   <string name="volt_car_new_destination_title">Change destination?</string>

@@ -36,24 +36,16 @@ public final class RoutingUtils
   public static Trip createTrip(@NonNull final CarContext context, @Nullable final RoutingInfo info,
                                 @Nullable MapObject endPoint, @NonNull CarColor distanceColor)
   {
-    return createTrip(context, info, endPoint, distanceColor, null);
+    return createTrip(context, info, endPoint, distanceColor, null, null, info == null ? 0 : info.totalTimeInSeconds);
   }
 
   /// @param tripText shown next to the arrival estimate when the host supports it (Volt: battery, charging stop).
+  /// @param tripIcon goes with tripText; the host may leave it out.
+  /// @param destinationSeconds remaining time to the destination, planned charging included.
   @NonNull
   public static Trip createTrip(@NonNull final CarContext context, @Nullable final RoutingInfo info,
                                 @Nullable MapObject endPoint, @NonNull CarColor distanceColor,
-                                @Nullable CarText tripText)
-  {
-    return createTrip(context, info, endPoint, distanceColor, tripText,
-                      info == null ? 0 : info.totalTimeInSeconds);
-  }
-
-  /// Volt: @param destinationSeconds remaining time to the destination, planned charging included.
-  @NonNull
-  public static Trip createTrip(@NonNull final CarContext context, @Nullable final RoutingInfo info,
-                                @Nullable MapObject endPoint, @NonNull CarColor distanceColor,
-                                @Nullable CarText tripText, int destinationSeconds)
+                                @Nullable CarText tripText, @Nullable CarIcon tripIcon, int destinationSeconds)
   {
     final Trip.Builder builder = new Trip.Builder();
 
@@ -76,7 +68,7 @@ public final class RoutingUtils
       destinationBuilder.setName(" ");
 
     final TravelEstimate destinationEstimate =
-        createTravelEstimate(info.distToTarget, destinationSeconds, distanceColor, tripText);
+        createTravelEstimate(info.distToTarget, destinationSeconds, distanceColor, tripText, tripIcon);
     builder.addDestination(destinationBuilder.build(), destinationEstimate);
 
     // TODO (AndrewShkrob): Use real distance and time estimates
@@ -130,13 +122,14 @@ public final class RoutingUtils
   private static TravelEstimate createTravelEstimate(@NonNull Distance distance, int time,
                                                      @NonNull CarColor distanceColor)
   {
-    return createTravelEstimate(distance, time, distanceColor, null);
+    return createTravelEstimate(distance, time, distanceColor, null, null);
   }
 
   @SuppressWarnings("NewApi") // ZonedDateTime is backported for Android versions below 8.0.
   @NonNull
   private static TravelEstimate createTravelEstimate(@NonNull Distance distance, int time,
-                                                     @NonNull CarColor distanceColor, @Nullable CarText tripText)
+                                                     @NonNull CarColor distanceColor, @Nullable CarText tripText,
+                                                     @Nullable CarIcon tripIcon)
   {
     final TravelEstimate.Builder builder =
         new TravelEstimate.Builder(RoutingHelpers.createDistance(distance), ZonedDateTime.now().plusSeconds(time))
@@ -144,6 +137,8 @@ public final class RoutingUtils
             .setRemainingDistanceColor(distanceColor);
     if (tripText != null)
       builder.setTripText(tripText);
+    if (tripIcon != null)
+      builder.setTripIcon(tripIcon);
     return builder.build();
   }
 

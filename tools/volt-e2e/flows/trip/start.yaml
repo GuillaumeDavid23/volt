@@ -50,12 +50,24 @@ tags: [reroute]
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: 13-before-leaving
-- runFlow: ../sub/level.yaml
-- extendedWaitUntil:
-    visible:
-      id: start
-      enabled: true
-    timeout: 120000
+# The route being worked out first, then the level or the questions it takes.
+- repeat:
+    while:
+      notVisible:
+        id: start
+        enabled: true
+    times: 12
+    commands:
+      - runFlow: ../sub/level.yaml
+      - extendedWaitUntil:
+          visible:
+            id: start
+            enabled: true
+          timeout: 10000
+          optional: true
+- assertVisible:
+    id: start
+    enabled: true
 - waitForAnimationToEnd
 - runFlow: ../sub/questions.yaml
 - takeScreenshot: 13-routes

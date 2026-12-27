@@ -12,9 +12,20 @@
   <string name="volt_meal_hours_unknown">horaires inconnus</string>
   <string name="volt_meal_line">Repas pendant la recharge : %1$s</string>
   <string name="volt_meal_line_none">Repas : pas d’arrêt prévu</string>
-  <string name="volt_meal_line_missed">Repas : aucune recharge adaptée sans long détour</string>
+  <string name="volt_meal_line_missed">Repas : aucun lieu adapté sans long détour</string>
   <string name="volt_meal_line_ask">Repas : manger pendant une recharge ? Touchez pour le dire</string>
   <string name="volt_meal_stopped">%1$s d’arrêt</string>
   <string name="volt_meal_nav_stopped">dont %1$s d’arrêt</string>
   <string name="volt_meal_split">Conduite %1$s · Arrêts %2$s</string>
+  <string name="volt_meal_ask_stop">S’arrêter manger à %1$s ?</string>
+  <string name="volt_meal_another">Autre lieu</string>
+  <string name="volt_meal_pause">Vers %1$s, à %2$d km, environ %3$d min de détour (%4$s)</string>
+  <string name="volt_meal_pause_time">Le temps du repas n’est pas compté dans l’heure d’arrivée.</string>
+  <string name="volt_meal_line_stop">Repas : arrêt à %1$s</string>
+  <string name="volt_meal_line_wish">Repas : %1$s</string>
+  <string name="volt_meal_line_no_brand">(pas de %1$s sans long détour)</string>
+  <string name="volt_meal_brand">Enseigne préférée</string>
+  <string name="volt_meal_brand_any">Sans préférence</string>
+  <string name="volt_meal_lunch">Heure habituelle du déjeuner</string>
+  <string name="volt_meal_dinner">Heure habituelle du dîner</string>
 </resources>

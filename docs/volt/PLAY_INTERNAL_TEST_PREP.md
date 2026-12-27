@@ -155,7 +155,7 @@ Permissions de l'APK `googlePlaytest` (relues le 22/12 dans l'APK produite ; mê
 |---|---|---|
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Position sur la carte, guidage, cartes autour de vous | Section « Sécurité des données » : position précise, traitée sur l'appareil. |
 | `ACCESS_BACKGROUND_LOCATION` | **Non déclarée** | Aucune déclaration « position en arrière-plan ». Le guidage écran éteint passe par un service de premier plan. |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | Guidage (`libs/routing` : service `location`) et enregistrement de trace (`TrackRecordingService`) | **Formulaire « services de premier plan »** dans la Console : type `location`, cas « navigation ». Vidéo de démonstration à fournir. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | Guidage (`libs/routing` : service `location`) | **Formulaire « services de premier plan »** dans la Console : type `location`, cas « navigation ». Vidéo de démonstration à fournir. |
 | `FOREGROUND_SERVICE_DATA_SYNC` | Téléchargement des cartes (`DownloaderService`) | Même formulaire, type `dataSync` (« transfert de données lancé par l'utilisateur »). Vidéo. |
 | `POST_NOTIFICATIONS` | Notification de guidage, téléchargements, alertes de conduite | Aucune déclaration spéciale (permission d'exécution). |
 | `POST_PROMOTED_NOTIFICATIONS` | Live Updates Android 16 de la notification de guidage | Permission normale |

@@ -48,8 +48,6 @@
   <string name="volt_home_avoid_areas">Zones à éviter</string>
   <string name="volt_menu_offline_maps">Cartes hors ligne</string>
   <string name="volt_menu_garage">Mon garage</string>
-  <string name="volt_menu_record">Enregistrer une trace</string>
-  <string name="volt_menu_record_stop">Arrêter l’enregistrement</string>
   <string name="volt_menu_share">Partager</string>
   <string name="volt_data_title">Mises à jour des données (test)</string>
   <string name="volt_data_catalog_hint">Adresse du catalogue (https://…/catalog.json)</string>
@@ -66,4 +64,5 @@
   <string name="volt_data_failed">Échec : %1$s. Les données installées sont gardées.</string>
   <string name="volt_data_cancelled">Arrêté. Les données installées sont gardées.</string>
   <string name="volt_data_unsigned">Catalogue non signé : accepté seulement dans une version de test.</string>
+  <string name="volt_recording_saved">La trace en cours a été enregistrée dans Mes lieux.</string>
 </resources>

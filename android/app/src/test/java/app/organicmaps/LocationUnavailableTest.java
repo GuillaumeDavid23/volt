@@ -5,7 +5,6 @@ import static android.Manifest.permission.ACCESS_FINE_LOCATION;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -13,17 +12,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
-import android.app.Notification;
-import android.app.NotificationManager;
 import android.content.Intent;
-import android.location.Location;
 import android.location.LocationManager;
 import android.os.Looper;
 import android.provider.Settings;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AlertDialog;
-import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationState;
@@ -159,35 +154,6 @@ public class LocationUnavailableTest
   {
     clickButton(showUnavailable(true), AlertDialog.BUTTON_NEUTRAL);
     verify(mSettings).launch(mSettingsIntent);
-  }
-
-  @Test
-  public void recordingRetryDoesNotLeakIntoOrdinaryTimeouts()
-  {
-    final TrackRecordingService service = Robolectric.buildService(TrackRecordingService.class).get();
-    TrackRecordingService.createNotificationChannel(service);
-    service.onLocationUnavailable();
-    final Notification unavailable = notification(service);
-    assertEquals(2, unavailable.actions.length);
-    assertEquals(service.getString(R.string.try_again), unavailable.actions[1].title);
-    assertTrue(Shadows.shadowOf(unavailable.actions[1].actionIntent).isService());
-    final Intent retry = Shadows.shadowOf(unavailable.actions[1].actionIntent).getSavedIntent();
-    assertEquals(TrackRecordingService.class.getName(), retry.getComponent().getClassName());
-    assertFalse(TrackRecordingService.STOP_TRACK_RECORDING.equals(retry.getAction()));
-
-    service.onLocationUpdateTimeout();
-    assertEquals(1, notification(service).actions.length);
-    service.onLocationUpdated(new Location("gps"));
-    assertEquals(service.getString(R.string.track_recording),
-                 notification(service).extras.getCharSequence(Notification.EXTRA_TITLE));
-  }
-
-  private static Notification notification(TrackRecordingService service)
-  {
-    final NotificationManager manager = service.getSystemService(NotificationManager.class);
-    assertEquals(1, manager.getActiveNotifications().length);
-    assertEquals(TrackRecordingService.TRACK_REC_NOTIFICATION_ID, manager.getActiveNotifications()[0].getId());
-    return manager.getActiveNotifications()[0].getNotification();
   }
 
   private static void clickButton(AlertDialog dialog, int button)

@@ -122,6 +122,7 @@ class ChargeSession(
         settle(nowMs)
         stationKw = kw
         limitKw = null
+        stalled = false
         pace = ChargeStart(settledSoc, settledPoints, nowMs)
     }
 
@@ -142,6 +143,7 @@ class ChargeSession(
         val slack = pace.uncertaintyPoints + points
         val telling = due >= max(TELLING_POINTS, slack)
         var found = ChargeCorrection.Pace.KEPT
+        if (gained >= STALLED_POINTS) stalled = false
         if (telling) {
             stalled = gained < STALLED_POINTS
             if (stalled) {

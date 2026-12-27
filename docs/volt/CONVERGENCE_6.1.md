@@ -94,7 +94,7 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
 - **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
 - **24.2** Préparer la compilation de VoltNav sur iPhone. Jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur.
-- **24.6** Conserver les mêmes fonctionnalités énergétiques. OBD2, suivi d'une recharge, questions de niveau en route, « Éviter ce secteur » et recherche en ligne pas commencés sur iPhone.
+- **24.6** Conserver les mêmes fonctionnalités énergétiques. Suivi d'une recharge, propositions en roulant, trajet retour et zones à éviter codés et testés dans la PR 250 (451 tests sur 451), pas encore intégrée. OBD2, recherche en ligne, import d'un pack, envoi de mesures et enregistrement des recharges faites pas commencés sur iPhone.
 - **29.10** Optimiser les ressources du VPS. Pas de bilan de charge.
 - **29.13** Surveiller la disponibilité des services. Aucune surveillance continue de disponibilité.
 - **29.14** Surveiller les erreurs. Aucune alerte d'erreur automatique.

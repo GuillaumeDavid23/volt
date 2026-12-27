@@ -68,6 +68,18 @@ class ChargeCorrectionTest {
         assertNull(s.limitKw)
     }
 
+    /** 65 kWh on a 7 kW post that gives 4.6: an hour is not enough to tell, two are. */
+    @Test
+    fun `a doubt at the first level is settled by the next one`() {
+        val big = ChargingCar(65.4, e208.dcCurve, 11.0)
+        fun slow(kw: Double) = ChargeSession(big, ChargerKind.AC, kw, ChargeStart(20.0, 2.0, 0L), 80.0)
+        val truth = slow(4.6)
+        val s = slow(7.4)
+        assertEquals(Pace.KEPT, s.typed(truth.at(60), 60)!!.pace)
+        assertEquals(Pace.SLOWER, s.typed(truth.at(120), 120)!!.pace)
+        assertEquals(4.6, s.limitKw!!, 0.1)
+    }
+
     @Test
     fun `a level corrected in the first minutes was the start and not the pace`() {
         val s = fast(from = 30.0)

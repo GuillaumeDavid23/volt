@@ -153,8 +153,11 @@ class ChargeSession(
                 limitKw = null
             }
         }
-        // Too early to tell, but further off than both levels allow: the first one was wrong, not the pace.
-        if (telling || abs(gained - due) > slack) {
+        // Too early to tell, but further off than both levels allow: the first one was wrong, not the pace. A gap that
+        // is nearly telling keeps its start, so that the next level can tell.
+        val off = abs(gained - due)
+        val explained = telling && (stalled || off <= slack / 2)
+        if (explained || off > slack) {
             pace = ChargeStart(reading.socPercent, points, reading.atMs)
         }
         settledMs = reading.atMs

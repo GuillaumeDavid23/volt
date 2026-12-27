@@ -1,0 +1,14 @@
+# Prix publics affichés par les opérateurs sur leur propre page, sans abonnement, TVA comprise. Relevés à la main :
+# un prix ne s'ajoute que lu sur la page de l'opérateur, jamais depuis un comparateur. Indicatifs dans l'app.
+# operateur	jusqu_a_kw	eur_par_kwh	releve_le	page
+FRHPC	50	0.52	2026-12-27	https://chargeplus.totalenergies.com/fr/conseils-recharge-electrique/cout-recharge-voiture-electrique/
+FRHPC	10000	0.62	2026-12-27	https://chargeplus.totalenergies.com/fr/conseils-recharge-electrique/cout-recharge-voiture-electrique/
+FRSIT	22	0.39	2026-12-27	https://www.allego.eu/fr/tarifs/
+FRSIT	50	0.49	2026-12-27	https://www.allego.eu/fr/tarifs/
+FRSIT	10000	0.59	2026-12-27	https://www.allego.eu/fr/tarifs/
+FRALL	22	0.39	2026-12-27	https://www.allego.eu/fr/tarifs/
+FRALL	50	0.49	2026-12-27	https://www.allego.eu/fr/tarifs/
+FRALL	10000	0.59	2026-12-27	https://www.allego.eu/fr/tarifs/
+FREVC	22	0.39	2026-12-27	https://www.allego.eu/fr/tarifs/
+FREVC	50	0.49	2026-12-27	https://www.allego.eu/fr/tarifs/
+FREVC	10000	0.59	2026-12-27	https://www.allego.eu/fr/tarifs/

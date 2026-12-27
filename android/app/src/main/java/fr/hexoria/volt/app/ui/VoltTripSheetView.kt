@@ -184,7 +184,7 @@ object VoltTripSheetView {
                     ctx.resources.getQuantityString(R.plurals.volt_trip_stops, it, it)
                 },
                 option.stopCount.takeIf { it > 0 }?.let {
-                    ctx.getString(R.string.volt_prep_charge_time, duration(ctx, option.chargeS))
+                    VoltMealText.total(ctx, option)
                 },
             ).joinToString(SEP)
             val low = arrival < input.reservePercent
@@ -463,7 +463,7 @@ object VoltTripSheetView {
             isVisible = option != null && option.chargeS > 0
             if (option != null) {
                 text = ctx.getString(
-                    R.string.volt_trip_split,
+                    if (VoltMealText.eats(option)) R.string.volt_meal_split else R.string.volt_trip_split,
                     duration(ctx, option.driveS),
                     duration(ctx, option.chargeS),
                 )
@@ -593,7 +593,7 @@ object VoltTripSheetView {
                 ctx.getString(R.string.volt_trip_stop_no_charge, arrive)
             } else {
                 listOfNotNull(
-                    ctx.getString(R.string.volt_trip_charge_time, duration(ctx, step.chargeS)),
+                    VoltMealText.time(ctx, step.stop.charge),
                     input.stopCost(step),
                     input.accessNote(step),
                 ).joinToString(SEP)

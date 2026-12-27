@@ -88,6 +88,19 @@ object VoltDestinationCharge {
         if (DestinationCharge.worthAsking(stay, trip)) ask(context, finish, stay) else withdraw()
     }
 
+    /** The destination to ask « Can you charge there? » about, while the answer changes the trip; null otherwise. */
+    @JvmStatic
+    var asking: String? = null
+        private set
+
+    /** The answer to [asking], from the questions of the trip preparation. */
+    @JvmStatic
+    fun answer(context: Context, charge: OnSiteCharge) {
+        val stay = shown?.takeIf { asking != null }?.stay ?: return
+        withdraw()
+        set(context, stay.copy(charge = charge))
+    }
+
     /** [prefs] with the level to keep at the destination of the trip being planned. */
     fun applied(prefs: PlannerPreferences, finish: String): PlannerPreferences {
         val advice = shown?.takeIf { it.finish == finish }?.advice ?: return prefs
@@ -210,17 +223,23 @@ object VoltDestinationCharge {
     }
 
     private fun ask(context: Context, finish: String, stay: DestinationStay) {
-        DriverQuestions.board.ask(DriverQuestion.ChargeThere(VoltNavTrip.destinationName())) { answer ->
+        val name = VoltNavTrip.destinationName()
+        asking = name.orEmpty()
+        DriverQuestions.board.ask(DriverQuestion.ChargeThere(name)) { answer ->
             val charge = when (answer) {
                 DriverAnswer.Yes -> OnSiteCharge.YES
                 DriverAnswer.No -> OnSiteCharge.NO
                 else -> OnSiteCharge.UNKNOWN
             }
+            asking = null
             if (shown?.finish == finish) set(context, stay.copy(charge = charge))
         }
     }
 
-    private fun withdraw() = DriverQuestions.board.withdraw(QUESTION_ID)
+    private fun withdraw() {
+        asking = null
+        DriverQuestions.board.withdraw(QUESTION_ID)
+    }
 
     private var listening = false
 

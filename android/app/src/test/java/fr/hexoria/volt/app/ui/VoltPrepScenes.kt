@@ -40,6 +40,7 @@ object VoltPrepScenes {
         "70b-prep-amiens-open" to { a -> sheet(a, VoltTripSamples.amiensInput(), expanded = true) },
         "71-prep-royan" to { a -> sheet(a, VoltTripSamples.royanInput(), expanded = false) },
         "71b-prep-royan-open" to { a -> sheet(a, VoltTripSamples.royanInput(), expanded = true, openFirst = true) },
+        "71c-prep-repas" to { a -> sheet(a, VoltTripSamples.mealInput(a), expanded = true) },
         "72-prep-compare" to { a -> sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true) },
         "72b-prep-compare-cards" to { a ->
             sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true, scrollToRoutes = true)

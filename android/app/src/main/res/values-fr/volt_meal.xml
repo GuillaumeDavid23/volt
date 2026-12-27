@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_meal_title">Manger pendant la recharge ?</string>
+  <string name="volt_meal_no">Non merci</string>
+  <string name="volt_meal_fast_food">Restauration rapide</string>
+  <string name="volt_meal_restaurant">Restaurant</string>
+  <string name="volt_meal_bakery">Boulangerie</string>
+  <string name="volt_meal_grocery">Courses</string>
+  <string name="volt_meal_time">Repas et recharge %1$s</string>
+  <string name="volt_meal_place">%1$s, à environ %2$d m (%3$s)</string>
+  <string name="volt_meal_open">ouvert à cette heure selon ses horaires</string>
+  <string name="volt_meal_hours_unknown">horaires inconnus</string>
+  <string name="volt_meal_line">Repas pendant la recharge : %1$s</string>
+  <string name="volt_meal_line_none">Repas : pas d’arrêt prévu</string>
+  <string name="volt_meal_line_missed">Repas : aucune recharge adaptée sans long détour</string>
+  <string name="volt_meal_line_ask">Repas : manger pendant une recharge ? Touchez pour le dire</string>
+  <string name="volt_meal_stopped">%1$s d’arrêt</string>
+  <string name="volt_meal_nav_stopped">dont %1$s d’arrêt</string>
+  <string name="volt_meal_split">Conduite %1$s · Arrêts %2$s</string>
+</resources>

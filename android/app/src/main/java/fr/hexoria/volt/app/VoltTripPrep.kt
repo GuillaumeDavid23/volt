@@ -175,6 +175,7 @@ object VoltTripPrep {
      */
     @JvmStatic
     fun chooseAlternative(option: TripOption) {
+        VoltGuidanceReturn.onRouteChosen()
         if (option.id.generation != options.generation || !stillAsked(prep.state.generation)) return
         VoltPreferredRoute.driverChose(prep.key)
         // Its outcome is told: the route planned and ready, or why it could not be (never a silent return).

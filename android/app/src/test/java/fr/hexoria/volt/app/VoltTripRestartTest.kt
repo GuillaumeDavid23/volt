@@ -273,6 +273,16 @@ class VoltTripRestartTest {
         verify(routing, times(1)).start()
     }
 
+    @Test
+    fun anotherRouteChosenAfterResumeIsStartedByTheDriver() {
+        onScreen()
+        val listener = resumedFrom(fromCar)
+        VoltGuidanceReturn.onRouteChosen()
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, never()).start()
+    }
+
     /** Kept here: the application only holds it weakly. */
     private var shown: AppCompatActivity? = null
 

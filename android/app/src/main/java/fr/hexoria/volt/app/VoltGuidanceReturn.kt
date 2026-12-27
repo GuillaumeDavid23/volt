@@ -34,6 +34,9 @@ internal object VoltGuidanceReturn {
 
     /** « Reprendre » was tapped at this time: the car's position is waited for too, not for ever. */
     private var resumedAtMs: Long? = null
+
+    /** The car of the trip taken up: with another one, the driver looks at the plan first. */
+    private var resumedCar: String? = null
     private val look = Runnable { check() }
 
     /** Called once the new stops are on the route and its build has started. */
@@ -47,7 +50,13 @@ internal object VoltGuidanceReturn {
     /** The trip that was guided until VoltNav closed is back in planning, at the driver's request. */
     fun afterInterruption(context: Context) {
         resumedAtMs = SystemClock.elapsedRealtime()
+        resumedCar = VoltGarage.selected(context)?.id
         wait(context)
+    }
+
+    /** The driver picked another route of the trip taken up: they start it themselves. */
+    fun onRouteChosen() {
+        if (resumedAtMs != null) waited = null
     }
 
     private fun wait(context: Context) {
@@ -88,7 +97,7 @@ internal object VoltGuidanceReturn {
             !c.isPlanning -> waited = null
 
             // The driver does something else by now: a guidance starting by itself would surprise.
-            resumedAtMs?.let { tooLate(it) } == true -> waited = null
+            resumedAtMs?.let { outdated(it) } == true -> waited = null
 
             points() != stops -> giveUp("other stops")
 
@@ -113,9 +122,11 @@ internal object VoltGuidanceReturn {
             // Not the last known place: the route is built again from the car, or [later] is called.
             (c.isBuilt && resumedAtMs != null && VoltTripResume.waitsForPosition())
 
-    private fun tooLate(sinceMs: Long): Boolean {
-        val shown = appContext?.let { (it as? MwmApplication)?.topActivity } != null
-        return !shown || SystemClock.elapsedRealtime() - sinceMs > RESUME_WITHIN_MS
+    private fun outdated(sinceMs: Long): Boolean {
+        val ctx = appContext ?: return true
+        val shown = (ctx as? MwmApplication)?.topActivity != null
+        val sameCar = VoltGarage.selected(ctx)?.id == resumedCar
+        return !shown || !sameCar || SystemClock.elapsedRealtime() - sinceMs > RESUME_WITHIN_MS
     }
 
     private fun giveUp(why: String) {

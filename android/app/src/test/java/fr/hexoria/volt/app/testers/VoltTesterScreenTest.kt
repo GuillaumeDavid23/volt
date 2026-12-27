@@ -112,6 +112,29 @@ class VoltTesterScreenTest {
         assertFalse(invited.findViewById<View>(R.id.volt_testers_join_what).isShown)
     }
 
+    /** Back from « Recover my profile », opened from this page: the tester is in, the code is not asked for again. */
+    @Test
+    fun aRecoveredTesterIsNotAskedForTheInvitation() {
+        val a = Robolectric.buildActivity(VoltTesterActivity::class.java).setup()
+        assertTrue(a.get().findViewById<View>(R.id.volt_testers_join).isShown)
+        a.pause()
+        tester()
+        a.resume()
+        assertFalse(a.get().findViewById<View>(R.id.volt_testers_join).isShown)
+        assertTrue(a.get().findViewById<View>(R.id.volt_testers_home).isShown)
+    }
+
+    /** Whoever was removed and opens a new invitation keeps its page, also when the app comes back to the front. */
+    @Test
+    fun aNewInvitationAfterAnEndedAccessStaysOnItsPage() {
+        TesterStore(app).accessEnded = true
+        val link = Intent(app, VoltTesterActivity::class.java)
+            .setData(Uri.parse("https://volt.hexoria.fr/invitation#0123456789AB"))
+        val a = Robolectric.buildActivity(VoltTesterActivity::class.java, link).setup().pause().resume()
+        assertEquals("0123-4567-89AB", a.get().findViewById<TextView>(R.id.volt_testers_code).text.toString())
+        assertTrue(a.get().findViewById<View>(R.id.volt_testers_join).isShown)
+    }
+
     /** The entry shows whether the service is open or not: nothing is asked of the server before a tap. */
     @Test
     fun aClosedServiceSaysSoAndKeepsTheCode() {

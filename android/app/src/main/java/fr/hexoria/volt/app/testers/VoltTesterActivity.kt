@@ -159,8 +159,11 @@ class VoltTesterFragment : Fragment() {
         when (page) {
             Page.HOME -> view?.let(::fillHome)
 
-            // A profile may have been made meanwhile.
-            Page.JOIN -> view?.let(::fillJoin)
+            // A profile may have been made meanwhile, or recovered with its place in the programme.
+            Page.JOIN -> view?.let { v ->
+                val inside = VoltTesters.tester(v.context) && !VoltTesters.nameless(v.context)
+                if (inside) show(v, firstPage(v.context)) else fillJoin(v)
+            }
 
             else -> Unit
         }

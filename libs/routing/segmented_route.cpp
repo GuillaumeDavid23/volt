@@ -34,4 +34,16 @@ Route::SubrouteAttrs const & SegmentedRoute::GetSubroute(size_t i) const
   CHECK_LESS(i, m_subroutes.size(), ());
   return m_subroutes[i];
 }
+
+void SegmentedRoute::SaveVoltFacts(Route const & route)
+{
+  m_voltArrival = route.GetVoltArrival();
+  m_voltAvoidedClosures = route.GetVoltAvoidedClosures();
+}
+
+void SegmentedRoute::RestoreVoltFacts(Route & route) const
+{
+  route.SetVoltArrival(m_voltArrival);
+  route.SetVoltAvoidedClosures(m_voltAvoidedClosures);
+}
 }  // namespace routing

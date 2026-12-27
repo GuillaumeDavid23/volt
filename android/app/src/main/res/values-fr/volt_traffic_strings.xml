@@ -8,6 +8,8 @@
   <string name="volt_traffic_banner_more">%1$s · +%2$d</string>
   <string name="volt_traffic_closure">Fermeture signalée</string>
   <string name="volt_traffic_route_avoids_closure">Itinéraire modifié pour éviter une fermeture signalée (%1$s).</string>
+  <string name="volt_arrival_closed_now">Arrivée au plus près, à %1$s : rue fermée en ce moment.</string>
+  <string name="volt_arrival_beside">Arrivée à %1$s de la destination, sur la route la plus proche.</string>
   <string name="volt_traffic_lanes">Voies réduites</string>
   <string name="volt_traffic_roadworks">Travaux</string>
   <string name="volt_traffic_accident">Accident signalé</string>

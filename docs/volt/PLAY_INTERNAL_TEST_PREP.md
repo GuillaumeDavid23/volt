@@ -76,6 +76,12 @@ Sans `-Pvolt.mapsBaseUrl`, Gradle refuse la variante.
 
 Le bundle doit aussi contenir symboles C++, table R8 et commit ([ANDROID_VITALS.md](ANDROID_VITALS.md)).
 
+**Protection automatique Play** : la Console refuse le bundle (« nécessite le SDK 24 », vu au premier dépôt) car VoltNav garde
+Android 6 (`propMinSdkVersion=23`). Sur la page de la version, section des améliorations de l'app bundle, la désactiver
+**pour cette version**, à refaire à chaque dépôt ([aide Google](https://support.google.com/googleplay/android-developer/answer/10183279)).
+Google déconseille une version non protégée en test ouvert ou en production : avant cela, Guillaume choisit entre passer à
+Android 7 au minimum et rester sans cette protection. On ne change pas `minSdk` pour un test interne.
+
 Ensuite : import à la main dans la Console, notes de version (§8), entrée dans `RELEASES.json` avec
 `"line": "play-internal"`, archive du bundle, de `mapping.txt` et des bibliothèques non réduites. Enfin
 `manage.py release` avec `"channel": "play"` pour que le back-office suive la version.

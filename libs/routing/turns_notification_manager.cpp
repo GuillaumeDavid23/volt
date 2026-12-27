@@ -56,7 +56,9 @@ NotificationManager::NotificationManager()
   , m_nextTurnIndex(0)
   , m_secondTurnNotification(CarDirection::None)
   , m_secondTurnNotificationIndex(0)
-{}
+{
+  m_settings.SetMaxImmediateDistM(290);  // 8 seconds at 130 km/h.
+}
 
 // static
 NotificationManager NotificationManager::CreateNotificationManagerForTesting(
@@ -187,6 +189,7 @@ std::string NotificationManager::GenerateFirstTurnSound(TurnItem const & turn, d
 
   uint32_t const distanceToPronounceNotificationM =
       m_settings.ComputeDistToPronounceDistM(m_speedMetersPerSecond, pedestrian);
+  uint32_t const immediateNotificationM = m_settings.ComputeImmediateDistM(m_speedMetersPerSecond, pedestrian);
 
   if (m_nextTurnNotificationProgress == PronouncedNotification::Nothing)
   {
@@ -202,14 +205,14 @@ std::string NotificationManager::GenerateFirstTurnSound(TurnItem const & turn, d
         }
         else
         {
-          double const distToPronounceMeters = distanceToTurnMeters - distanceToPronounceNotificationM;
-          if (distToPronounceMeters < 0)
+          if (distanceToTurnMeters < immediateNotificationM)
           {
             FastForwardFirstTurnNotification();
             return {};  // The current position is too close to the turn for the first notification.
           }
 
           // Pronouncing first turn sound notification.
+          double const distToPronounceMeters = distanceToTurnMeters - distanceToPronounceNotificationM;
           double const distToPronounceUnits = m_settings.ConvertMetersToUnits(distToPronounceMeters);
           uint32_t const roundedDistToPronounceUnits =
               m_settings.RoundByPresetSoundedDistancesUnits(distToPronounceUnits);
@@ -233,8 +236,7 @@ std::string NotificationManager::GenerateFirstTurnSound(TurnItem const & turn, d
     return {};
   }
 
-  if (m_nextTurnNotificationProgress == PronouncedNotification::First &&
-      distanceToTurnMeters < distanceToPronounceNotificationM)
+  if (m_nextTurnNotificationProgress == PronouncedNotification::First && distanceToTurnMeters < immediateNotificationM)
   {
     m_nextTurnNotificationProgress = PronouncedNotification::Second;
     FastForwardFirstTurnNotification();
@@ -247,8 +249,12 @@ std::string NotificationManager::GenerateFirstTurnSound(TurnItem const & turn, d
 
     LOG(LDEBUG, ("TTS meters to pronounce", distanceToPronounceNotificationM, "meters to turn", distanceToTurnMeters,
                  "speed m/s", m_speedMetersPerSecond));
-    return GenerateTurnText(0 /* distMeters */, turn.m_exitNum, false /* useThenInsteadOfDistance */, turn,
-                            nextStreetInfo);
+    // VoltNav: the towns of the sign were said with the advance instruction; a few seconds before the exit, its number
+    // and the road are enough.
+    auto streetInfo = nextStreetInfo;
+    if (!streetInfo.m_junction_ref.empty() || !streetInfo.m_destination_ref.empty())
+      streetInfo.m_destination.clear();
+    return GenerateTurnText(0 /* distMeters */, turn.m_exitNum, false /* useThenInsteadOfDistance */, turn, streetInfo);
   }
   return {};
 }

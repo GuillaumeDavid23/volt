@@ -2,6 +2,8 @@ package fr.hexoria.volt.app
 
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeCorrection
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
@@ -46,6 +48,30 @@ class VoltChargeStoreTest {
         assertEquals(70.0, reloaded.targetSoc, 0.0)
         assertEquals(50.0, reloaded.stationKw, 0.0)
         assertEquals(expected.socPercent, reloaded.progressAt(t0 + 30 * MIN).socPercent, 1e-6)
+    }
+
+    /** 48 % on the dashboard while VoltNav expected more: kept after a restart and past the level's own validity. */
+    @Test
+    fun aTypedLevelStaysTheStartOfTheEstimate() {
+        val t0 = System.currentTimeMillis() - 60 * MIN
+        val session = ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 100.0, ChargeStart(18.0, 2.0, t0), 80.0)
+        VoltChargeStore.start(app, session)
+        VoltSetup.manual.restore(35.0, t0 + 15 * MIN)
+        VoltVehicle.use(VoltSetup.manual)
+        try {
+            assertEquals(ChargeCorrection.Pace.SLOWER, VoltChargeStore.sync(app, t0 + 15 * MIN)!!.pace)
+            assertNull("once", VoltChargeStore.sync(app, t0 + 16 * MIN))
+            val expected = session.progressAt(t0 + 25 * MIN)
+            VoltSetup.manual.clear()
+            VoltChargeStore.forgetCacheForTests()
+            val reloaded = VoltChargeStore.active(app)!!
+            assertEquals(35.0, reloaded.progressAt(t0 + 15 * MIN).socPercent, 1e-9)
+            assertEquals(expected, reloaded.progressAt(t0 + 25 * MIN))
+            assertEquals(t0, reloaded.startMs)
+        } finally {
+            VoltVehicle.use(null)
+            VoltSetup.manual.clear()
+        }
     }
 
     @Test

@@ -25,6 +25,7 @@
 "go_straight":"Fortsæt lige ud.",
 "exit":"Afkørsel.",
 "onto":"ad",
+"toward":"NULL",
 "take_exit_number":"Afkørsel ad",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Genberegning af ruten",

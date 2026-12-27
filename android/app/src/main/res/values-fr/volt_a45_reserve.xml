@@ -4,6 +4,15 @@
   <string name="volt_topup_title_kept">Courte recharge %1$s avant l’arrivée pour garder votre réserve de %2$d %%</string>
   <string name="volt_topup_direct">Continuer sans recharger · arrivée %1$d %%</string>
   <string name="volt_topup_keep">Garder la recharge à %1$s · +%2$s · arrivée %3$d %%</string>
+  <string name="volt_choice_margin">Marge à l’arrivée</string>
+  <string-array name="volt_choice_margins">
+    <item>Rapide</item>
+    <item>Équilibrée</item>
+    <item>Sérénité</item>
+  </string-array>
+  <string name="volt_choice_margin_default">Par défaut VoltNav (%1$d %%)</string>
+  <string name="volt_choice_margin_own">Mon propre niveau</string>
+  <string name="volt_choice_margin_note">Une marge plus haute peut allonger une recharge ou en ajouter une. La réserve de sécurité est comptée à part.</string>
   <string name="volt_choice_reserve">Batterie souhaitée à l’arrivée (%)</string>
   <string name="volt_choice_reserve_hint">Par défaut VoltNav : %1$d</string>
   <string name="volt_choice_reserve_strict">Réserve stricte : toujours recharger plutôt qu’arriver en dessous</string>

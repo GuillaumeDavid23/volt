@@ -15,6 +15,7 @@ import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltNavBattery
+import fr.hexoria.volt.app.VoltTripQuestions
 import fr.hexoria.volt.app.traffic.VoltRouteClosures
 import fr.hexoria.volt.ev.VoltVehicle
 
@@ -44,6 +45,7 @@ object VoltRouteSummary {
         VoltRouteCost.bind(anchor, carPlanning && !panel)
         VoltRouteClosures.bind(anchor, carPlanning)
         bindDepartureTime(anchor, carPlanning && !panel)
+        if (carPlanning) VoltTripQuestions.onTrip(anchor, info)
         if (panel) {
             anchor.isVisible = false
             row.isVisible = false

@@ -25,6 +25,7 @@
 "go_straight":"ตรงไป",
 "exit":"ทางออก.",
 "onto":"เข้าสู่",
+"toward":"NULL",
 "take_exit_number":"ทางออก เข้าสู่",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"การคำนวณเส้นทางใหม่",

@@ -25,6 +25,7 @@
 "go_straight":"המשך ישר",
 "exit":"יציאה.",
 "onto":"אל",
+"toward":"NULL",
 "take_exit_number":"צא ביציאה",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"חישוב מחדש של המסלול",

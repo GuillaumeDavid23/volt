@@ -69,6 +69,7 @@ object VoltLevelQuestions {
             if (ask != null && !measured) ask(context, ask, now)
             return
         }
+        VoltChargeStore.sync(context, now)
         follow(context, session) { it.onFix(fix, VoltSetup.estimate.lastBattery?.socPercent) }
         if (RoutingController.get().isNavigating) closeIfLeft(context, now)
     }

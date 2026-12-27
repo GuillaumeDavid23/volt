@@ -25,6 +25,7 @@
 "go_straight":"Zuzen jarraitu.",
 "exit":"Irteera.",
 "onto":"NULL",
+"toward":"NULL",
 "take_exit_number":"Irten",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Ibilbidea berriro kalkulatzea",

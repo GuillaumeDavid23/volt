@@ -28,13 +28,17 @@ class SpeechNormalizer(private val language: String, private val phonemizer: Pho
     }
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
 
         private val FR_REWRITES = listOf(
             Regex("\\bun virgule cinq kilomètres?\\b") to "un kilomètre et demi",
             Regex("\\bdeux virgule cinq kilomètres\\b") to "deux kilomètres et demi",
             Regex("\\b(\\d+)\\s?%") to "$1 pour cent",
             Regex("\\b(\\d+)\\s?km\\b") to "$1 kilomètres",
+            // Road signs: "l'A 29; direction St Georges s/ Loire".
+            Regex(" ?;") to ",",
+            Regex("\\bs/ ?") to "sur ",
+            Regex("\\bSt (?=\\p{Lu})") to "Saint ",
             Regex("\\bBd\\.? ") to "boulevard ",
             Regex("\\bAv\\. ") to "avenue ",
             Regex("\\bPl\\. ") to "place ",

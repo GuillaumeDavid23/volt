@@ -25,6 +25,7 @@
 "go_straight":"Συνεχίστε ευθεία.",
 "exit":"Εξοδος.",
 "onto":"στην",
+"toward":"NULL",
 "take_exit_number":"Εξοδος στην",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Επαναϋπολογισμός της διαδρομής",

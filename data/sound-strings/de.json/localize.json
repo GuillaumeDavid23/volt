@@ -25,6 +25,7 @@
 "go_straight":"Weiter geradeaus.",
 "exit":"Nehmen Sie die Ausfahrt.",
 "onto":"auf",
+"toward":"NULL",
 "take_exit_number":"Nehmen Sie die Ausfahrt auf",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Neuberechnung der Route",

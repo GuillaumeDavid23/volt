@@ -25,6 +25,7 @@
 "go_straight":"Mergeți înainte.",
 "exit":"Ieșire.",
 "onto":"spre",
+"toward":"NULL",
 "take_exit_number":"Ieșire pe",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Recalcularea traseului",

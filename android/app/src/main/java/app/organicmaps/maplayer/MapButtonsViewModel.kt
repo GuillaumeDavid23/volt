@@ -3,7 +3,6 @@ package app.organicmaps.maplayer
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import app.organicmaps.sdk.location.TrackRecorder
 
 class MapButtonsViewModel : ViewModel() {
 
@@ -19,9 +18,6 @@ class MapButtonsViewModel : ViewModel() {
     private val _bottomButtonsHeight = MutableLiveData(0f)
     val bottomButtonsHeight: LiveData<Float> = _bottomButtonsHeight
 
-    private val _topButtonsMarginTop = MutableLiveData(-1)
-    val topButtonsMarginTop: LiveData<Int> = _topButtonsMarginTop
-
     private val _layoutMode = MutableLiveData(MapButtonsController.LayoutMode.regular)
     val layoutMode: LiveData<MapButtonsController.LayoutMode> = _layoutMode
 
@@ -30,9 +26,6 @@ class MapButtonsViewModel : ViewModel() {
 
     private val _searchOption = MutableLiveData<SearchWheel.SearchOption?>()
     val searchOption: LiveData<SearchWheel.SearchOption?> = _searchOption
-
-    private val _trackRecorderState = MutableLiveData(TrackRecorder.nativeIsTrackRecordingEnabled())
-    val trackRecorderState: LiveData<Boolean> = _trackRecorderState
 
     // Height of the top header (routing plan / navigation frame) the search sheet must clear when expanded.
     private val _topHeaderHeight = MutableLiveData(0)
@@ -54,10 +47,6 @@ class MapButtonsViewModel : ViewModel() {
         _bottomButtonsHeight.value = height
     }
 
-    fun setTopButtonsMarginTop(margin: Int) {
-        _topButtonsMarginTop.value = margin
-    }
-
     fun setLayoutMode(layoutMode: MapButtonsController.LayoutMode) {
         _layoutMode.value = layoutMode
     }
@@ -68,10 +57,6 @@ class MapButtonsViewModel : ViewModel() {
 
     fun setSearchOption(searchOption: SearchWheel.SearchOption?) {
         _searchOption.value = searchOption
-    }
-
-    fun setTrackRecorderState(state: Boolean) {
-        _trackRecorderState.value = state
     }
 
     fun setTopHeaderHeight(height: Int) {

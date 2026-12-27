@@ -1696,7 +1696,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 ### 27/12 : retours du soir sur le S26
 
 - [ ] **V1** Application pour la voiture seulement : plus rien pour le vélo ni la marche
-  - Corrigé, à voir. Trace, style plein air, randonnée et vélo retirés (PR 267), tests automatiques et démarrage sur émulateur. Les traces déjà sauvées restent lisibles et exportables. Reste : Écrans à voir sur émulateur puis sur le S26.
+  - Corrigé, à voir. Trace, style plein air, randonnée, vélo et métro retirés (PR 267 et 270), tests automatiques et démarrage sur émulateur. Les traces déjà sauvées restent lisibles et exportables. Reste : Écrans à voir sur émulateur puis sur le S26.
 - [ ] **V2** « Mes trajets » : enregistrer un vrai trajet en voiture et le rouvrir prêt à partir
   - Corrigé, à voir. `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/SavedTrips.kt` garde départ, arrivée, étapes, bornes choisies, zones évitées et voiture ; liste à un geste depuis l'accueil et le menu. Testé automatiquement. Reste : Heure de départ à ajouter avec le chantier Navigation ; parcours complet à voir sur émulateur.
 - [ ] **V3** Aucun mot coupé dans les boutons de la fiche de lieu

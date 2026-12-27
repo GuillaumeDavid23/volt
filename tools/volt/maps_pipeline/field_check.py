@@ -178,31 +178,21 @@ class Field:
         return self.kept / self.osm if self.osm else 1.0
 
 
-# The generator looks for a camera's road in a square of CAMERA_SEARCH_M around it (CamerasInfoCollector::
+# The generator keeps a camera when the closest point of a road lies in a square of CAMERA_SEARCH_M around it (CamerasInfoCollector::
 # kSearchCameraRadiusMeters, half side; the 20 m of kMaxDistFromCameraToClosestSegmentMeters never binds), so a
 # camera whose road does not cross that square is not expected.
 CAMERA_SEARCH_M = 10.0
 
 
 def segment_in_square(lat, lon, a, b, half_m=CAMERA_SEARCH_M):
-    """True if segment a-b (lat, lon) crosses the square of half side half_m metres around the point."""
+    """True if the point of segment a-b (lat, lon) closest to the camera lies in the square of half side half_m
+    metres around it: FollowedPolyline::UpdateProjection keeps only a projection inside the search rect."""
     kx, ky = math.cos(math.radians(lat)) * 111320.0, 110540.0
     ax, ay = (a[1] - lon) * kx, (a[0] - lat) * ky
     dx, dy = (b[1] - a[1]) * kx, (b[0] - a[0]) * ky
-    t0, t1 = 0.0, 1.0
-    for p, q in ((-dx, ax + half_m), (dx, half_m - ax), (-dy, ay + half_m), (dy, half_m - ay)):
-        if p == 0:
-            if q < 0:
-                return False
-            continue
-        t = q / p
-        if p < 0:
-            t0 = max(t0, t)
-        else:
-            t1 = min(t1, t)
-        if t0 > t1:
-            return False
-    return True
+    length = dx * dx + dy * dy
+    t = 0.0 if length == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / length))
+    return abs(ax + t * dx) <= half_m and abs(ay + t * dy) <= half_m
 
 
 def check(osm_path, mwm_path, osm2ft_path):
@@ -254,6 +244,10 @@ def check(osm_path, mwm_path, osm2ft_path):
             road_nodes.update(n.ref for n in w.nodes)
             if not cameras:
                 return
+            # A camera that is a node of the road is placed on it without the search (FindClosestSegmentInInnerWays).
+            for n in w.nodes:
+                if n.ref in cameras:
+                    cameras[n.ref][2] = True
             pts = [(n.lat, n.lon) for n in w.nodes if n.location.valid()]
             for a, b in zip(pts, pts[1:]):
                 for gx in {int(a[0] * 100), int(b[0] * 100)}:

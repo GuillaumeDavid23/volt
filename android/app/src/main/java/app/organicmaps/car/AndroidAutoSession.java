@@ -4,11 +4,13 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.car.app.Screen;
 import androidx.car.app.SessionInfo;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.R;
 import app.organicmaps.car.screens.ErrorScreen;
 import app.organicmaps.car.screens.MapPlaceholderScreen;
 import app.organicmaps.car.screens.MapScreen;
+import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.VoltCarAvoids;
 import app.organicmaps.car.screens.VoltCarPreparation;
 import app.organicmaps.car.screens.VoltCarQuestion;
@@ -25,6 +27,7 @@ import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.display.DisplayType;
 import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.app.VoltLifecycle;
 import fr.hexoria.volt.app.VoltNavTrip;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +37,8 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   private static final String TAG = AndroidAutoSession.class.getSimpleName();
 
   private final boolean mInitFailed;
+  // Volt: « Start the prepared trip » was touched, the trip is still on the phone.
+  private boolean mStartsPreparedTrip;
 
   public AndroidAutoSession(@NonNull OrganicMaps organicMapsContext, @NonNull DisplayManager displayManager,
                             @NonNull SessionInfo sessionInfo, boolean isDebug, boolean initFailed)
@@ -57,6 +62,17 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     VoltCarQuestion.setWords(new fr.hexoria.volt.app.VoltCarWords(appContext));
     VoltCarRoadEvents.setWords(new fr.hexoria.volt.app.traffic.VoltRoadEventText(appContext));
     VoltCarTripSource.set(info -> VoltNavTrip.summary(appContext, info, System.currentTimeMillis()));
+  }
+
+  /// Volt: VoltNav is opened in the car while nobody looks at it on the phone (locked, or behind another app): the car
+  /// takes the trip as it is, prepared or guided, without asking.
+  @Override
+  public void onStart(@NonNull LifecycleOwner owner)
+  {
+    super.onStart(owner);
+    if (mDisplayManager.isDeviceDisplayUsed() && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)
+        && !VoltLifecycle.presence().getAppVisible())
+      mDisplayManager.changeDisplay(DisplayType.Car);
   }
 
   @Override
@@ -101,7 +117,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     {
       mSurfaceRenderer.disable();
       onStop(this);
-      screensStack.add(new MapPlaceholderScreen(getCarContext(), mOrganicMapsContext));
+      screensStack.add(createPlaceholder());
     }
 
     for (int i = 0; i < screensStack.size() - 1; i++)
@@ -118,11 +134,10 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     onStop(this);
     mSurfaceRenderer.disable();
 
-    final MapPlaceholderScreen mapPlaceholderScreen = new MapPlaceholderScreen(getCarContext(), mOrganicMapsContext);
     if (topScreen instanceof UserActionRequired)
       mScreenManager.popToRoot();
 
-    mScreenManager.push(mapPlaceholderScreen);
+    mScreenManager.push(createPlaceholder());
 
     onTaskFinishedCallback.run();
   }
@@ -137,6 +152,20 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     if (mScreenManager.getTop() instanceof MapPlaceholderScreen)
       mScreenManager.pop();
 
+    final boolean start = mStartsPreparedTrip;
+    mStartsPreparedTrip = false;
+    if (start && mScreenManager.getTop() instanceof PlaceScreen trip)
+      trip.startIfReady();
+
     onTaskFinishedCallback.run();
+  }
+
+  @NonNull
+  private Screen createPlaceholder()
+  {
+    return new MapPlaceholderScreen(getCarContext(), mOrganicMapsContext, startsTrip -> {
+      mStartsPreparedTrip = startsTrip;
+      mDisplayManager.changeDisplay(DisplayType.Car);
+    });
   }
 }

@@ -21,6 +21,11 @@ import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeSession
+import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.trip.ChargeDeparture
+import fr.hexoria.volt.ev.trip.LevelWatch
 import fr.hexoria.volt.ev.trip.ResumeLevel
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
@@ -292,6 +297,28 @@ class VoltTripRestartTest {
             assertEquals("trip-test", saved()?.tripId)
         }
         verify(routing, never()).start()
+    }
+
+    /** Resumed from the restaurant while the car charges: the route starts from the charger. */
+    @Test
+    fun aTripResumedAwayFromTheChargerStartsFromTheCar() {
+        VoltLevelQuestions.forgetCacheForTests()
+        val charge = ChargeStart(18.0, 2.0, System.currentTimeMillis() - 60_000)
+        VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 100.0, charge, 80.0))
+        val seen = ChargeDeparture(charge.timeMs)
+        seen.onFix(LevelWatch.Fix(charge.timeMs, 47.1, 5.0, 0.0), null)
+        prefs.edit(commit = true) { putString("volt_charge_left", seen.encode()) }
+        try {
+            val restaurant = 47.103
+            val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", restaurant, 5.0))
+            listener.onLocationUpdated(fix(restaurant, 5.0).apply { speed = 0f })
+            assertEquals(listOf(47.1 to 5.0), starts)
+            `when`(routing.startPoint).thenReturn(fromCar)
+            assertTrue(VoltTripResume.routeStartsHere())
+        } finally {
+            VoltChargeStore.end(app, null)
+            VoltLevelQuestions.reset(app)
+        }
     }
 
     @Test

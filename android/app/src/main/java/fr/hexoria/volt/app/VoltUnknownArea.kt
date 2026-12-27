@@ -23,6 +23,18 @@ internal object VoltUnknownArea {
     @MainThread
     fun chargers(context: Context): String? = text(context, R.string.volt_a6_unknown_chargers)
 
+    /** The same for a trip that can be driven with [charges] stops; null when it changes nothing to it. */
+    @MainThread
+    fun chargers(context: Context, charges: Int): String? =
+        if (current()?.matters(charges) == true) chargers(context) else null
+
+    /** In a few words, for the car; [charges] is null when no plan was found. */
+    @MainThread
+    fun inCar(context: Context, charges: Int?): String? {
+        val area = current()?.takeIf { charges == null || it.matters(charges) } ?: return null
+        return context.getString(R.string.volt_car_prep_unknown_chargers, area.km.roundToInt())
+    }
+
     @MainThread
     fun fuel(context: Context): String? = text(context, R.string.volt_a6_unknown_fuel)
 

@@ -218,6 +218,7 @@
   <string name="volt_car_prep_busy">Checking the range and the charges…</string>
   <string name="volt_car_prep_level">Battery level unknown: enter it before leaving</string>
   <string name="volt_car_prep_unreachable">⚠ Destination out of range, no charge planned</string>
+  <string name="volt_car_prep_unknown_chargers">⚠ Chargers unknown outside France (%1$d km)</string>
   <string name="volt_car_prep_unchecked">⚠ Range not checked: no charger list</string>
   <string name="volt_car_prep_route_failed">⚠ No route through the chargers was found</string>
   <string name="volt_car_prep_no_charge">No charge needed</string>

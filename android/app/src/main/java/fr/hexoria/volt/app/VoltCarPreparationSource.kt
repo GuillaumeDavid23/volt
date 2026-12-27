@@ -28,7 +28,13 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
         VoltTripPrep.canStart(),
         VoltTripPrep.isAssumingFull(),
         VoltRouteChoice.notKept != null,
-    ).let { withArrival(it, VoltArrivalShift.text(context)) }
+    ).let { withUnknown(it, unknownChargers()) }.let { withArrival(it, VoltArrivalShift.text(context)) }
+
+    private fun unknownChargers(): String? = when (val s = VoltTripPrep.state()) {
+        is PrepState.Ready -> s.plan?.let { VoltUnknownArea.inCar(context, it.stops.size) }
+        is PrepState.Unreachable -> VoltUnknownArea.inCar(context, null)
+        else -> null
+    }
 
     override fun trip(): VoltCarPreparation.Trip? {
         if (!VoltTripPrep.applies()) return VoltCarPreparation.Trip(plainRoutes(), emptyList())
@@ -96,6 +102,20 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                 canStart,
                 state is PrepState.NeedsBattery,
                 state is PrepState.Unreachable,
+                text,
+            )
+        }
+
+        /** Chargers VoltNav does not have abroad: before the charges, or a cut row would only say the good news. */
+        @VisibleForTesting
+        internal fun withUnknown(state: VoltCarPreparation.State, unknown: String?): VoltCarPreparation.State {
+            if (unknown == null) return state
+            val text = listOfNotNull(unknown, state.text()).joinToString(SEPARATOR)
+            return VoltCarPreparation.State(
+                state.generation(),
+                state.canStart(),
+                state.asksLevel(),
+                state.warning(),
                 text,
             )
         }

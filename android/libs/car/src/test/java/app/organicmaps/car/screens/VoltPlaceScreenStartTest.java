@@ -212,6 +212,21 @@ public class VoltPlaceScreenStartTest
   }
 
   @Test
+  public void aStartAskedOnThePhonesPlaceholderNeedsATripThatMissesNothing()
+  {
+    mScreen.startIfReady();
+    mPreparation.mState = new VoltCarPreparation.State(0, false, true, false, "Level?");
+    mScreen.startIfReady();
+    mPreparation.mState = new VoltCarPreparation.State(6, true, false, true, "Out of range");
+    mScreen.startIfReady();
+    verify(mRouting, never()).start();
+
+    mPreparation.mState = READY;
+    mScreen.startIfReady();
+    verify(mRouting).start();
+  }
+
+  @Test
   public void withoutAPreparationTheRouterDecidesAlone()
   {
     VoltCarPreparation.set(null);

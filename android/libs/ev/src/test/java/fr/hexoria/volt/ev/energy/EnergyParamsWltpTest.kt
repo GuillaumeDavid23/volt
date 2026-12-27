@@ -38,6 +38,12 @@ class EnergyParamsWltpTest {
     }
 
     @Test
+    fun theBiggerKonaMatchesItsPublishedWltpConsumption() {
+        // Hyundai France, November 2026: 65.4 kWh usable, WLTP 514 km → 127 Wh/km at the battery.
+        assertEquals(127.0, wltpWhKm(EnergyParamsCatalog.HYUNDAI_KONA_SX2_65), 127.0 * 0.04)
+    }
+
+    @Test
     fun withoutTheLightLoadLossesTheModelWasOptimisticOnTheCycle() {
         // The gap the parameter closes (energy-2.0 before 4.5.3: about −15 % for the e-208, −8 % for the Kona).
         val before = EnergyParamsCatalog.PEUGEOT_E208_2020.copy(driveLossKw = 0.0, drivetrainEfficiency = 0.85)

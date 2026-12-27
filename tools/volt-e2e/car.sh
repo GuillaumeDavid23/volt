@@ -30,20 +30,20 @@ adb() { timeout "${VOLT_ADB_TIMEOUT_S:-120}" adb "$@"; }
 log() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; }
 dump() { adb exec-out uiautomator dump /dev/tty 2> /dev/null; }
 shot() { # capture, and what is written on it
-  adb exec-out screencap -p > "$VOLT_OUT/$1.png" 2> /dev/null
+  adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/$1.png" 2> /dev/null
   dump > "$VOLT_OUT/$1.xml"
   python3 "$DIR/car_ui.py" texts < "$VOLT_OUT/$1.xml" > "$VOLT_OUT/$1.txt" 2> /dev/null
 }
-# at <seconds> <regex>: waits for a text, prints where it is.
+# at <seconds> <regex> [result]: waits for a text, prints where it is. "result" leaves out what was typed.
 at() {
   local end=$(( $(date +%s) + $1 )) p
   while :; do
-    p=$(dump | python3 "$DIR/car_ui.py" find "$2" 2> /dev/null) && { echo "$p"; return 0; }
+    p=$(dump | python3 "$DIR/car_ui.py" "${3:-find}" "$2" 2> /dev/null) && { echo "$p"; return 0; }
     [ "$(date +%s)" -ge "$end" ] && return 1
     sleep 0.5
   done
 }
-tap() { local p; p=$(at "$1" "$2") || return 1; adb shell input tap $p; }
+tap() { local p; p=$(at "$@") || return 1; adb shell input tap $p; }
 alive() { [ -n "$(adb shell pidof "$VOLT_PKG" | tr -d '\r')" ] && ! adb logcat -d -b crash | grep -q "$VOLT_PKG"; }
 # step <name> <command...>: result, duration and capture of one step; the next ones still run.
 step() {
@@ -57,7 +57,19 @@ step() {
 }
 
 adb root > /dev/null; adb wait-for-device
-CAR_USER=$(adb shell am get-current-user | tr -d '\r')
+# The host gives its own language to the app, whatever the language of the app is: the whole car speaks French.
+adb shell "setprop persist.sys.locale fr-FR; setprop sys.boot_completed 0; stop; sleep 2; start"
+CAR_USER=0
+for _ in $(seq 90); do
+  sleep 2
+  [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || continue
+  # User 0 has no screen: the driver comes after it.
+  CAR_USER=$(adb shell am get-current-user 2> /dev/null | tr -d '\r')
+  [ "${CAR_USER:-0}" -gt 0 ] 2> /dev/null && break
+done
+sleep 10
+# The emulator has several screens, the first one is the driver's.
+DISPLAY_ID=$(adb shell dumpsys SurfaceFlinger --display-id | sed -n 's/^Display \([0-9]*\) .*/\1/p' | head -1)
 timeout 300 adb install -r -g --user "$CAR_USER" "$APK" || { log "FAIL install"; exit 1; }
 log "screen $VOLT_SCREEN, user $CAR_USER, host $(adb shell dumpsys package com.google.android.apps.automotive.templates.host | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -1)"
 adb shell cmd locale set-app-locales "$VOLT_PKG" --user "$CAR_USER" --locales fr-FR
@@ -81,24 +93,29 @@ LOGCAT=$!
 trap 'kill $LOGCAT 2> /dev/null; "$DIR/gps.sh" stop' EXIT
 "$DIR/gps.sh" start 49.8941 2.2957 # Amiens, a public place
 
+# Both languages: a later image may refuse French, the captures would show it.
+SEARCH='^(Recherche|Search)$'
+START='^(Démarrer|Start)'
 car() { adb shell dumpsys activity --user "$CAR_USER" service "$VOLT_PKG/app.organicmaps.car.AndroidAutoService" "$@" < /dev/null; }
-open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 '^Recherche$' > /dev/null; }
-search() { tap 10 '^Recherche$' && sleep 3 && tap 10 'Recherche|Search'; sleep 2; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' > /dev/null; }
-route() { tap 5 '^Abbeville' && at 60 '^Démarrer$|Démarrer quand même' > /dev/null; }
-start_guidance() { tap 5 '^Démarrer' && sleep 5 && ! at 1 '^Démarrer' > /dev/null; }
-night() { adb shell cmd uimode night yes > /dev/null; sleep 5; }
-day() { adb shell cmd uimode night no > /dev/null; sleep 5; }
+open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "$SEARCH" > /dev/null; }
+search() { tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
+route() { tap 5 '^Abbeville' result && at 60 "$START" > /dev/null; }
+# Neither the home screen nor the trip before its start.
+guided() { ! at 1 "$SEARCH|$START" > /dev/null; }
+start_guidance() { tap 5 "$START" && sleep 5 && guided; }
+light() { adb shell cmd car_service day-night-mode "$1" > /dev/null; sleep 5; guided; }
 # The car leaves the route: the position goes on from another road.
-recalculate() { "$DIR/gps.sh" set 49.8800 2.3300; sleep 15; adb logcat -d -s OMcore:I | grep -q "Route found"; }
-drive() { car AUTO_DRIVE > /dev/null; sleep 20; }
+routes() { adb logcat -d -s OMcore:I | grep -c "Route found"; }
+recalculate() { local n; n=$(routes); "$DIR/gps.sh" set 49.8800 2.3300; sleep 15; [ "$(routes)" -gt "$n" ] && guided; }
+drive() { car AUTO_DRIVE > /dev/null; sleep 20; guided; }
 
 step 01-home open_car
 step 02-search-results search
 step 03-route route
 step 04-guidance start_guidance
-step 05-guidance-night night
+step 05-guidance-light night
 step 06-recalculation recalculate
-step 07-day day
+step 07-day light day
 step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
 step 10-still-running alive

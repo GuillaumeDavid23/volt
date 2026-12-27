@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.nav.junction
 
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 
 /** What lies on the ground: grass, roads, paint, shadows and the route. Then the haze and the lights over it all. */
@@ -94,9 +95,10 @@ internal class RoadPainter(private val scene: JunctionScene, private val pen: Pe
     private fun wear() {
         for (wide in WEAR) {
             each { r ->
+                val from = max(r.from, scene.lanesFrom)
                 for (lane in 0 until r.lanes) {
                     val left = -r.half + lane * JunctionSceneBuilder.LANE
-                    for (track in WHEELS) pen.strip(r.axis, left + track - wide, left + track + wide, r.from, r.to)
+                    for (track in WHEELS) pen.strip(r.axis, left + track - wide, left + track + wide, from, r.to)
                 }
             }
             pen.paint(see(0, if (theme.night) 0.12f else 0.055f))
@@ -110,13 +112,14 @@ internal class RoadPainter(private val scene: JunctionScene, private val pen: Pe
             val lane = JunctionSceneBuilder.LANE
             val border = if (scene.side == ForkSide.RIGHT) split.total - split.route else split.route
             val approach = scene.approach
+            val from = max(approach.from, scene.lanesFrom)
             for (i in 1 until split.total) {
                 val at = -approach.half + i * lane
                 // The line between the two directions is thicker and closer: the warning before the lanes part.
                 if (i == border) {
-                    pen.dashes(approach.axis, at, 0.17f, approach.from, 0f, 3f, 6.5f)
+                    pen.dashes(approach.axis, at, 0.17f, from, 0f, 3f, 6.5f)
                 } else {
-                    pen.dashes(approach.axis, at, 0.09f, approach.from, 0f, 3f, 13f)
+                    pen.dashes(approach.axis, at, 0.09f, from, 0f, 3f, 13f)
                 }
             }
             for (r in scene.branches) {
@@ -172,6 +175,7 @@ internal class RoadPainter(private val scene: JunctionScene, private val pen: Pe
         val end = scene.routeEnd
         val lanes = scene.routeLanes
         val lane = 2 * half / lanes
+        val lanesFrom = max(axis.start, scene.lanesFrom)
         // The asphalt still shows through.
         pen.strip(axis, -half, half, axis.start, end)
         out.fill(see(theme.route, if (theme.night) 0.82f else 0.9f))
@@ -181,21 +185,22 @@ internal class RoadPainter(private val scene: JunctionScene, private val pen: Pe
             // Lighter in the middle of each lane.
             for (i in 0 until lanes) {
                 val at = -half + (i + 0.5f) * lane
-                pen.strip(axis, at - lane * 0.3f, at + lane * 0.3f, axis.start, end)
+                pen.strip(axis, at - lane * 0.3f, at + lane * 0.3f, lanesFrom, end)
             }
             pen.paint(see(0xFFFFFF, 0.07f))
         }
         pen.strip(axis, -half, -half + EDGE, axis.start, end)
         pen.strip(axis, half - EDGE, half, axis.start, end)
         pen.paint(OPAQUE or theme.routeEdge)
-        for (i in 1 until lanes) pen.dashes(axis, -half + i * lane, 0.09f, axis.start, end, 3f, 13f)
+        for (i in 1 until lanes) pen.dashes(axis, -half + i * lane, 0.09f, lanesFrom, end, 3f, 13f)
         pen.paint(see(theme.line, 0.85f))
 
-        val mine = scene.markerOffset
+        val mine = scene.markerOffset(car)
         var s = ((car - 30f) / CHEVRON).toInt() * CHEVRON + phase * CHEVRON
         while (s < min(end, car + 170f)) {
-            for (i in 0 until lanes) {
-                val at = -half + (i + 0.5f) * lane
+            val rows = if (s < lanesFrom) 1 else lanes
+            for (i in 0 until rows) {
+                val at = -half + (2 * i + 1) * half / rows
                 val hidden = s > car - 6f && s < car + 4f && kotlin.math.abs(at - mine) < 1f
                 if (!hidden) chevron(axis, s, at)
             }
@@ -221,7 +226,7 @@ internal class RoadPainter(private val scene: JunctionScene, private val pen: Pe
     /** White arrows on the lanes that are not ours. Ours carry the route. */
     private fun laneMarks() {
         for (mark in scene.laneMarks) {
-            for (s in MARKS_AT) for (way in mark.ways) arrow(s, mark.offset, way)
+            for (s in MARKS_AT) if (s > scene.lanesFrom) for (way in mark.ways) arrow(s, mark.offset, way)
         }
         pen.paint(see(theme.line, 0.95f))
     }
@@ -283,10 +288,11 @@ internal class RoadPainter(private val scene: JunctionScene, private val pen: Pe
 
     private fun headlights(car: Float, tilt: Float) {
         val light = tilt * 0.3f
+        val mine = scene.markerOffset(car)
         scene.route.at(car + 16f, a)
-        pen.pool(art.soft, a.sideX(scene.markerOffset), a.sideZ(scene.markerOffset), 13f, 44f, BEAM, light)
+        pen.pool(art.soft, a.sideX(mine), a.sideZ(mine), 13f, 44f, BEAM, light)
         scene.route.at(car + 30f, a)
-        pen.pool(art.soft, a.sideX(scene.markerOffset), a.sideZ(scene.markerOffset), 26f, 90f, BEAM, light * 0.6f)
+        pen.pool(art.soft, a.sideX(mine), a.sideZ(mine), 26f, 90f, BEAM, light * 0.6f)
     }
 
     companion object {

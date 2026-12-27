@@ -159,10 +159,15 @@ std::vector<m2::PointD> Follow(Edge const & edge, bool outgoing, JunctionSource 
   return res;
 }
 
+uint8_t KnownLanes(Road const & road)
+{
+  return road.m_lanesCount != 0 ? road.m_lanesCount : road.m_lanes;
+}
+
 void FillAttributes(Road const & from, JunctionRoad & to)
 {
   to.m_isLink = from.m_isLink;
-  to.m_lanes = from.m_lanesCount != 0 ? from.m_lanesCount : from.m_lanes;
+  to.m_lanes = KnownLanes(from);
   to.m_ref = from.m_ref;
   to.m_destinationRef = from.m_destinationRef;
   to.m_destination = from.m_destination;
@@ -174,6 +179,21 @@ std::optional<Edge> FindEdge(std::vector<Edge> const & edges, Junction const & f
     if (IsSame(e.m_start, from) && IsSame(e.m_end, to))
       return e;
   return {};
+}
+
+/// How far back from |index| the route has |lanes| lanes without a change. A lane often opens just before an exit.
+float LanesSince(std::vector<Junction> const & path, size_t index, uint8_t lanes, JunctionSource const & source)
+{
+  double res = 0.0;
+  // The first point of the route is not an inner junction, but the road that arrives at the next one is known.
+  for (size_t i = index; lanes != 0 && i > 0 && res < kBackM; --i)
+  {
+    auto const edge = FindEdge(source.GetIngoing(path[i]), path[i - 1], path[i]);
+    if (!edge || KnownLanes(source.GetRoad(*edge)) != lanes)
+      break;
+    res += mercator::DistanceOnEarth(path[i - 1].GetPoint(), path[i].GetPoint());
+  }
+  return static_cast<float>(std::min(res, kBackM));
 }
 }  // namespace
 
@@ -236,6 +256,7 @@ std::shared_ptr<JunctionView> BuildJunctionView(std::vector<Junction> const & pa
     return nullptr;
   view->m_side = *side;
   view->m_lanesBefore = in.m_lanesCount;
+  view->m_lanesSinceM = LanesSince(path, index, KnownLanes(in), source);
 
   FillAttributes(out, view->m_route);
   for (size_t i = back.size(); i > 0; --i)

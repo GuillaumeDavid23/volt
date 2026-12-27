@@ -131,10 +131,10 @@ jobject CreateJunctionView(JNIEnv * env, routing::FollowingInfo const & info)
 
   static jclass const roadClass = GetGlobalClassRef(env, "app/organicmaps/sdk/routing/JunctionView$Road");
   static jclass const viewClass = GetGlobalClassRef(env, "app/organicmaps/sdk/routing/JunctionView");
-  // Java signature : JunctionView(boolean onRight, double distanceMeters, int forkIndex, int lanesBefore, Road route,
-  // Road[] others)
+  // Java signature : JunctionView(boolean onRight, double distanceMeters, int forkIndex, int lanesBefore,
+  // float lanesSince, Road route, Road[] others)
   static jmethodID const ctor = GetConstructorID(env, viewClass,
-                                                 "(ZDIILapp/organicmaps/sdk/routing/JunctionView$Road;"
+                                                 "(ZDIIFLapp/organicmaps/sdk/routing/JunctionView$Road;"
                                                  "[Lapp/organicmaps/sdk/routing/JunctionView$Road;)V");
 
   TScopedLocalRef const route(env, CreateJunctionRoad(env, roadClass, view.m_route));
@@ -143,7 +143,8 @@ jobject CreateJunctionView(JNIEnv * env, routing::FollowingInfo const & info)
   { return CreateJunctionRoad(env, roadClass, road); }));
   return env->NewObject(viewClass, ctor, static_cast<jboolean>(view.m_side == routing::volt::ForkSide::Right),
                         static_cast<jdouble>(info.m_distToForkMeters), static_cast<jint>(view.m_forkIndex),
-                        static_cast<jint>(view.m_lanesBefore), route.get(), others.get());
+                        static_cast<jint>(view.m_lanesBefore), static_cast<jfloat>(view.m_lanesSinceM), route.get(),
+                        others.get());
 }
 
 char const * ToJavaRoadShieldTypeName(ftypes::RoadShieldType roadShieldType)

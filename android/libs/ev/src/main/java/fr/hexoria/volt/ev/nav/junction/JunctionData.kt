@@ -47,8 +47,10 @@ class JunctionLabel(
 
 /**
  * The roads around the next fork of the route. [forkIndex] is the point of [route] that is the fork.
- * [lanesBefore] counts the lanes just before it, 0 when the map does not tell.
+ * [lanesBefore] counts the lanes just before it, 0 when the map does not tell. The road has these lanes from
+ * [lanesSince] meters before the fork only: a lane often opens just before an exit.
  */
+@Suppress("LongParameterList")
 class JunctionData(
     val side: ForkSide,
     val route: JunctionRoad,
@@ -56,6 +58,7 @@ class JunctionData(
     val others: List<JunctionRoad>,
     val lanes: List<JunctionLane>,
     val lanesBefore: Int = 0,
+    val lanesSince: Float = 0f,
 )
 
 /** A road number, with the class that gives its color on French signs. */

@@ -126,9 +126,22 @@ class JunctionSceneTest {
         for (s in scenarios) {
             val scene = requireNotNull(JunctionSceneBuilder.build(s.data))
             val lane = 2 * scene.routeHalf / scene.routeLanes
-            val fromEdge = (scene.markerOffset + scene.routeHalf) / lane
+            val fromEdge = (scene.markerOffset(0f) + scene.routeHalf) / lane
             assertEquals(s.id, scene.routeLanes - 0.5f, fromEdge, 0.01f)
         }
+    }
+
+    @Test
+    fun lanesStartWhereTheMapCountsThem() {
+        for (s in scenarios.filter { JunctionSceneBuilder.build(it.data)?.hasLanes == true }) {
+            val scene = requireNotNull(JunctionSceneBuilder.build(s.data))
+            assertTrue(s.id, s.data.lanesSince > 30f)
+            assertEquals(s.id, -s.data.lanesSince, scene.lanesFrom, 0f)
+            // Before, no lane is known: the car is in the middle of its side.
+            assertEquals(s.id, 0f, scene.markerOffset(scene.lanesFrom - 1f), 0f)
+        }
+        // The lane of this exit opens less than 100 m before it.
+        assertEquals(-96.5f, JunctionSceneBuilder.build(scenario("sortie-2-voies-sur-5-comptees").data)!!.lanesFrom, 0f)
     }
 
     @Test

@@ -14,6 +14,8 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
+import app.organicmaps.sdk.routing.RoutingInfo
+import app.organicmaps.sdk.util.Distance
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,11 +24,13 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 /** The planning sheet folded on its essentials, with the real layouts. */
 @RunWith(RobolectricTestRunner::class)
@@ -189,17 +193,38 @@ class VoltCompactPanelTest {
         s.destination = "Vers Abbeville · Ville"
         val to = s.modes.findViewById<TextView>(R.id.volt_plan_destination)
         s.settle()
-        assertFalse(to.isVisible) // the headline of the electric trip says it
+        assertFalse(to.isShown) // the headline of the electric trip says it
         s.compact.isVisible = false
         s.settle()
-        assertTrue(to.isVisible)
+        assertTrue(to.isShown)
         assertEquals("Vers Abbeville · Ville", to.text.toString())
         val close = s.modes.findViewById<View>(R.id.back)
         assertTrue(to.width > 0 && to.right <= close.left)
         assertTrue("the close button stays at the end", close.right >= s.modes.width - s.modes.paddingRight)
         s.controls.showModes(true)
-        assertFalse(to.isVisible)
+        assertFalse(to.isShown)
         assertTrue(s.modes.findViewById<View>(R.id.volt_mode_track).isVisible)
+    }
+
+    /** As on an electric trip, and once: the line under the costs goes. */
+    @Test
+    fun aCarWithoutTheCompactPartHasItsTimeInTheHeadline() {
+        val s = screen()
+        val line = s.panel.findViewById<View>(R.id.time)
+        val total = s.modes.findViewById<TextView>(R.id.volt_plan_total)
+        s.destination = "Vers Abbeville"
+        s.compact.isVisible = false
+        s.settle()
+        val info = mock(RoutingInfo::class.java)
+        ReflectionHelpers.setField(info, "totalTimeInSeconds", 5760)
+        val km = Distance(118.0, "118", Distance.Units.Kilometers.ordinal.toByte())
+        ReflectionHelpers.setField(info, "distToTarget", km)
+        VoltRouteSummary.bindTotal(s.root, line, info)
+        assertTrue(total.isShown && "36" in total.text)
+        assertTrue("118" in total.text)
+        assertFalse(line.isVisible)
+        VoltRouteSummary.bindTotal(s.root, line, null)
+        assertFalse(total.isShown)
     }
 
     @Test

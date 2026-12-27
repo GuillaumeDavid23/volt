@@ -243,7 +243,7 @@
 "volt_trip_arrival_title" = "Arrivée";
 "volt_trip_arrival_detail" = "arr. %1$@ · %2$ld %% à l'arrivée";
 "volt_trip_stop_no_charge" = "Arrivée %1$ld %% · pas de recharge nécessaire ici";
-"volt_trip_stop_cost" = "≈ %1$@ à la borne (prix estimé)";
+"volt_trip_stop_cost" = "≈ %1$@ (estimé)";
 "volt_trip_stop_cost_published" = "≈ %1$@ à la borne";
 "volt_trip_stop_cost_partial" = "≈ %1$@ à la borne + frais éventuels";
 "volt_trip_stop_details" = "Détails";

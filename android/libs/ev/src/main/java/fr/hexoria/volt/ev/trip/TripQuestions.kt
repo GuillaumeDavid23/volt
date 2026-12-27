@@ -5,8 +5,9 @@ enum class TripQuestion { LEVEL, DEPARTURE, MEAL, ARRIVAL }
 
 /** The few questions before a long trip: which one comes next, from what is already known. */
 object TripQuestions {
-    /** Driving time from which a trip is long; one with a charge always is. VoltNav's choice. */
+    /** Driving time from which a trip is long, shorter when it has a charge to plan. VoltNav's choice. */
     const val LONG_S = 2 * 3600.0
+    const val LONG_WITH_CHARGE_S = 3600.0
 
     /** A plan not ready yet may take this much longer than the drive: enough to know that no meal is on the way. */
     private const val WITH_CHARGES = 1.6
@@ -40,7 +41,7 @@ object TripQuestions {
         data object Done : Step
     }
 
-    fun isLong(trip: Trip): Boolean = trip.driveS >= LONG_S || trip.charges > 0
+    fun isLong(trip: Trip): Boolean = trip.driveS >= if (trip.charges > 0) LONG_WITH_CHARGE_S else LONG_S
 
     /** The first question of [trip] that is not [done], answered or passed. */
     fun next(trip: Trip, done: Set<TripQuestion>): Step {

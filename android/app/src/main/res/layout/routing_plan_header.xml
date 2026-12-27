@@ -63,18 +63,33 @@
 
   </FrameLayout>
 
-  <!-- VoltNav: in the place of the modes on a car trip, « Vers Royan » (VoltCompactPanel). -->
-  <TextView
-    android:id="@+id/volt_plan_destination"
+  <!-- VoltNav: in the place of the modes on a car trip, « Vers Royan » (VoltCompactPanel), then the time as on an
+       electric trip (VoltRouteSummary). -->
+  <LinearLayout
+    android:id="@+id/volt_plan_headline"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical"
     android:layout_weight="1"
-    android:accessibilityHeading="true"
-    android:ellipsize="end"
-    android:maxLines="2"
-    android:textAppearance="@style/Volt.TextAppearance.Strong"
-    android:visibility="gone" />
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+      android:id="@+id/volt_plan_destination"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:accessibilityHeading="true"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Strong" />
+
+    <TextView
+      android:id="@+id/volt_plan_total"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textAppearance="@style/Volt.TextAppearance.TripTotal"
+      android:visibility="gone" />
+  </LinearLayout>
 
   <!-- VoltNav A4.5: A3 round close button, 48dp. -->
   <ImageButton

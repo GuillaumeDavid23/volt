@@ -52,8 +52,8 @@
   <string name="volt_trip_availability_unknown">disponibilité inconnue</string>
   <string name="volt_trip_stop_no_charge">Arrivée %1$d %% · pas de recharge nécessaire ici</string>
   <string name="volt_trip_stop_levels">Arrivée %1$d %% → départ %2$d %% · %3$s</string>
-  <string name="volt_trip_stop_cost">≈ %1$s à la borne (prix estimé)</string>
-  <string name="volt_trip_stop_cost_indicative">≈ %1$s à la borne (prix indicatif)</string>
+  <string name="volt_trip_stop_cost">≈ %1$s (estimé)</string>
+  <string name="volt_trip_stop_cost_indicative">≈ %1$s (indicatif)</string>
   <string name="volt_charger_price_declared">Prix indicatif : écrit dans la fiche de la station, sans date. À vérifier à la borne.</string>
   <string name="volt_charger_price_operator">Prix indicatif : tarif habituel de cet opérateur, pas celui de cette borne. À vérifier sur place.</string>
   <string name="volt_trip_stop_cost_published">≈ %1$s à la borne</string>

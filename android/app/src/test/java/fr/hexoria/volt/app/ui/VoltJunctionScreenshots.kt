@@ -200,6 +200,7 @@ class VoltJunctionScreenshots {
         meters,
         s.data.forkIndex,
         s.data.lanesBefore,
+        s.data.lanesSince,
         roadOf(s.data.route),
         s.data.others.map(::roadOf).toTypedArray(),
     )

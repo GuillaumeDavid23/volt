@@ -103,14 +103,15 @@ class JunctionPainter(private val scene: JunctionScene) {
     // ---- the car ----
 
     /**
-     * In the middle of a lane, never on the line between two. When several lanes are right, it takes the one on the
-     * right, as the law asks: the position of a phone does not tell the real lane.
+     * In the middle of a lane as soon as there are lanes, never on the line between two. When several are right, it
+     * takes the one on the right, as the law asks: the position of a phone does not tell the real lane.
      */
     private fun marker(art: JunctionArt, car: Float) {
         scene.route.at(car, a)
         val night = art.theme.night
-        val x = a.sideX(scene.markerOffset)
-        val z = a.sideZ(scene.markerOffset)
+        val offset = scene.markerOffset(car)
+        val x = a.sideX(offset)
+        val z = a.sideZ(offset)
         pen.pool(art.soft, x + 0.25f, z - 0.3f, 5.6f, 7.4f, 0x050A12, if (night) 0.85f else 0.7f)
         arrowhead(x, z, 1f, 0.05f, false, if (night) 0x7D8FA6 else 0x9AA7B8)
         arrowhead(x, z, 1f, 0.5f, false, 0xFFFFFF)

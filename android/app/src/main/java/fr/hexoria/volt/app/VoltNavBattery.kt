@@ -87,7 +87,7 @@ object VoltNavBattery {
         ?.takeIf { it.isFinite() }
 
     @Suppress("MagicNumber")
-    private fun toKm(distance: Distance): Double = when (distance.mUnits) {
+    internal fun toKm(distance: Distance): Double = when (distance.mUnits) {
         Distance.Units.Meters -> distance.mDistance / 1000.0
         Distance.Units.Kilometers -> distance.mDistance
         Distance.Units.Feet -> distance.mDistance * 0.0003048

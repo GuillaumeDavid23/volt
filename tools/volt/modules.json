@@ -200,6 +200,7 @@
         "app:VoltMapArea*",
         "app:VoltQuestion*",
         "app:VoltCampagne*",
+        "app:trips/**",
         "app:ui/VoltTrip*",
         "app:ui/VoltResume*",
         "app:ui/VoltRoute*",

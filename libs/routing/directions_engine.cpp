@@ -37,6 +37,14 @@ void LoadLanes(LoadedPathSegment & pathSegment, FeatureType & ft, bool isForward
   auto tag = GetLanesMetadataTag(ft, isForward);
   pathSegment.m_lanes = lanes::ParseLanes(ft.GetMetadata(tag));
 }
+
+class IsMotorwayChecker : public BaseCheckerEx
+{
+  IsMotorwayChecker() : BaseCheckerEx({{"highway", "motorway"}}) {}
+
+public:
+  DECLARE_CHECKER_INSTANCE(IsMotorwayChecker);
+};
 }  // namespace
 
 DirectionsEngine::DirectionsEngine(MwmDataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIds)
@@ -90,6 +98,8 @@ void DirectionsEngine::LoadPathAttributes(FeatureID const & featureId, LoadedPat
   /// @todo Should make some better parsing here (@see further use in GetFullRoadName).
   pathSegment.m_roadNameInfo.m_ref = ft->GetRef();
   pathSegment.m_roadNameInfo.m_name = ft->GetDefaultName();
+  pathSegment.m_roadNameInfo.m_isNumberedMotorway =
+      !pathSegment.m_roadNameInfo.m_ref.empty() && IsMotorwayChecker::Instance()(types);
 }
 
 void DirectionsEngine::GetSegmentRangeAndAdjacentEdges(IRoadGraph::EdgeListT const & outgoingEdges, Edge const & inEdge,

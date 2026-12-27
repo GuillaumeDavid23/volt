@@ -36,8 +36,12 @@ class RoadLevelCheck {
     private var shownSinceMs: Long? = null
     private var lastAskedMs: Long? = null
 
-    /** The level to ask about now, rounded; null for no question (the one shown goes away). */
-    fun ask(now: Moment): Int? {
+    /**
+     * The level to ask about now, rounded; null for no question (the one shown goes away).
+     *
+     * @param correcting the driver opened the corrections and has not picked one yet.
+     */
+    fun ask(now: Moment, correcting: Boolean = false): Int? {
         val steady = if (now.speedKmh >= FAST_KMH) {
             now.atMs - (steadySinceMs ?: now.atMs.also { steadySinceMs = it }) >= STEADY_MS
         } else {
@@ -45,7 +49,7 @@ class RoadLevelCheck {
             false
         }
         val shown = shownSinceMs
-        val wanted = if (shown != null) now.atMs - shown < SHOWN_MS else isDue(now)
+        val wanted = if (shown != null) now.atMs - shown < (if (correcting) CORRECTING_MS else SHOWN_MS) else isDue(now)
         val ahead = now.toManeuverKm ?: 0.0
         val calm = steady && !now.busy && ahead >= if (shown == null) CLEAR_KM else STILL_CLEAR_KM
         val level = now.level?.takeIf { asksAbout(it, now.atMs) }
@@ -85,5 +89,8 @@ class RoadLevelCheck {
         const val LONG_MS = 45 * 60_000L
         const val DOUBTFUL_MS = 20 * 60_000L
         const val SHOWN_MS = 20_000L
+
+        /** From the question itself, so at least a minute to pick a correction; a forgotten list closes. */
+        const val CORRECTING_MS = SHOWN_MS + 60_000L
     }
 }

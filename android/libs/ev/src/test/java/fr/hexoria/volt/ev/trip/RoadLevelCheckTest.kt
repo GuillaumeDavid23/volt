@@ -54,6 +54,17 @@ class RoadLevelCheckTest {
     }
 
     @Test
+    fun anOpenedCorrectionLeavesTheTimeToPick() {
+        val check = RoadLevelCheck()
+        asked(44, check)
+        val at = start + 45 * 60_000L
+        fun look(ms: Long) = check.ask(RoadLevelCheck.Moment(ms, 125.0, level(ms, start), 30.0), correcting = true)
+        assertEquals(54, look(at))
+        assertEquals(54, look(at + 70_000))
+        assertNull("a forgotten list closes", look(at + 81_000))
+    }
+
+    @Test
     fun soonerWhenTheLevelDecidesOfTheStop() {
         assertEquals(
             listOf(20, 40),

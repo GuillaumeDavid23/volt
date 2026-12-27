@@ -35,7 +35,7 @@ object VoltRoadLevel {
             busy,
             RoadLevelCheck.Arrival(arrival.percent, arrival.prudentPercent, reservePercent),
         )
-        val percent = check.ask(moment) ?: return withdraw()
+        val percent = check.ask(moment, DriverQuestions.board.isOpen(ID)) ?: return withdraw()
         val question = DriverQuestion.CheckLevel(percent)
         DriverQuestions.board.ask(question) { answer(context, question, it) }
     }

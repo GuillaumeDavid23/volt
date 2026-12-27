@@ -136,6 +136,7 @@ class DriverQuestionBoard {
 
     private val waiting = LinkedHashMap<String, Waiting>()
     private val answers = HashMap<String, Int>()
+    private var opened: String? = null
     private val listeners = LinkedHashSet<() -> Unit>()
     private val noticeListeners = LinkedHashSet<(DriverNotice) -> Unit>()
 
@@ -161,11 +162,19 @@ class DriverQuestionBoard {
     /** The driver answered the question [id]; false when it no longer waits (answered elsewhere, out of date). */
     fun answer(id: String, answer: DriverAnswer): Boolean {
         val asked = waiting.remove(id) ?: return false
+        if (opened == id) opened = null
         answers[id] = answers(id) + 1
         changed()
         asked.onAnswer(answer)
         return true
     }
+
+    /** The driver opened the choices of the question [id] ([DriverChoice.CORRECT]): leave the time to pick one. */
+    fun open(id: String) {
+        if (id in waiting) opened = id
+    }
+
+    fun isOpen(id: String): Boolean = opened == id
 
     /** How many times the driver answered the question [id]: asked again after that, it is a new one. */
     fun answers(id: String): Int = answers[id] ?: 0
@@ -174,6 +183,7 @@ class DriverQuestionBoard {
 
     /** The question [id] makes no sense any more. */
     fun withdraw(id: String) {
+        if (opened == id) opened = null
         if (waiting.remove(id) != null) changed()
     }
 

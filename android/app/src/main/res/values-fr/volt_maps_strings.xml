@@ -57,13 +57,16 @@
   <string name="volt_offline_search_none">Pas encore de recherche détaillée pour ces régions. La recherche des cartes fonctionne hors connexion.</string>
   <string name="volt_offline_search_wifi">La recherche détaillée attend le Wi-Fi. Appuyez sur Reprendre pour la recevoir maintenant.</string>
   <string name="volt_offline_search_space">Espace insuffisant pour la recherche détaillée. La recherche des cartes fonctionne hors connexion.</string>
-  <string name="volt_offline_search_denied">La recherche détaillée est réservée aux testeurs invités. La recherche des cartes fonctionne hors connexion.</string>
+  <string name="volt_offline_search_denied">La recherche détaillée est réservée aux testeurs. Entrez votre invitation, ou récupérez votre compte si vous êtes déjà inscrit. La recherche des cartes fonctionne hors connexion.</string>
+  <string name="volt_offline_search_refused">Le serveur n’a pas accepté votre accès cette fois. Réessayez pour recevoir la recherche détaillée. Cartes et navigation fonctionnent sans elle.</string>
+  <string name="volt_offline_search_ended">L’accès de ce téléphone n’est plus valable. Récupérez votre compte avec votre code de récupération pour recevoir la recherche détaillée. Cartes et navigation fonctionnent sans elle.</string>
+  <string name="volt_offline_recover">Récupérer mon accès</string>
   <string name="volt_offline_search_unreachable">La recherche détaillée n’a pas pu être téléchargée. Un nouvel essai aura lieu. Cartes et navigation fonctionnent sans elle.</string>
   <string name="volt_offline_included">Recherche détaillée comprise : %1$s.</string>
   <string name="volt_nearby_locating">Recherche de votre position…</string>
   <string name="volt_offline_missing">Pas encore de recherche détaillée pour : %1$s.</string>
   <string name="volt_offline_no_space">Espace insuffisant · %1$d %%</string>
-  <string name="volt_offline_invitation">J’ai une invitation</string>
+  <string name="volt_offline_invitation">Activer mon accès</string>
   <string name="volt_offline_search_update">Mettez VoltNav à jour pour recevoir la recherche détaillée. La recherche des cartes fonctionne hors connexion.</string>
   <!-- One state for each region of a download. -->
   <string name="volt_offline_region_paused">En pause</string>

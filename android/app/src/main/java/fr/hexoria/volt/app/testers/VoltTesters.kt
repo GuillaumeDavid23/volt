@@ -72,6 +72,19 @@ object VoltTesters {
     fun nameless(context: Context): Boolean =
         tester(context) && TesterStore(context).user?.let { it.username == null } == true
 
+    /** Why the private files stay closed to this phone, so that a screen offers what helps. */
+    enum class FilesAccess { NONE, REFUSED, ENDED }
+
+    /** To be read once a private file was refused. Someone enrolled is never asked for an invitation again. */
+    fun whyRefused(context: Context): FilesAccess = when {
+        tester(context) -> FilesAccess.REFUSED
+
+        // Without a name there is no recovery code: only an invitation helps.
+        enrolled(context) && TesterStore(context).run { accessEnded && user?.username != null } -> FilesAccess.ENDED
+
+        else -> FilesAccess.NONE
+    }
+
     private fun outbox(context: Context) = ReportOutbox(File(context.filesDir, "testers/outbox"))
 
     /** Runs [work] on the tester thread, then [done] on the main one. */
@@ -143,6 +156,31 @@ object VoltTesters {
         }
     }
 
+    /**
+     * The access of a tester is on the phone, but the private files were asked for without it: its password could not
+     * be read, or the user joined from another phone. Main thread; true when it was put back.
+     */
+    private fun openFilesAgain(context: Context): Boolean {
+        val access = access(context)
+        val prefs = VoltUpdates.prefs(context)
+        if (!tester(context) || leaving(context) || access.key.isEmpty()) return false
+        val missing = when (prefs.login) {
+            "" -> true
+            access.device -> prefs.password != access.key
+            else -> false // an access typed by hand stays
+        }
+        if (!missing) return false
+        openFiles(context)
+        VoltUpdates.applyMapsCredentials(context)
+        return true
+    }
+
+    /** The user asks again for the files that were refused. Main thread. */
+    fun retryFiles(context: Context) {
+        openFilesAgain(context)
+        VoltOfflineDownload.accessGranted(context)
+    }
+
     /** An access typed by hand is not this one, and stays. */
     private fun closeFiles(context: Context) {
         VoltUpdates.prefs(context).run {
@@ -164,7 +202,11 @@ object VoltTesters {
         store.profile = profile
         val before = store.user?.tester
         store.user = user
-        if (user?.tester == true && before == false) TelemetryPrefs(context).joinedProgramme()
+        if (user?.tester == true && before == false) {
+            TelemetryPrefs(context).joinedProgramme()
+            // Joined from another phone: this one gets the files too.
+            main.post { if (openFilesAgain(context)) VoltOfflineDownload.accessGranted(context) }
+        }
         if (user?.tester == false && before == true) stopTestSharing(context) // here, or on another phone
         store.lastSyncMs = System.currentTimeMillis()
         VoltSuspension.tell(context, user?.suspension)
@@ -257,6 +299,7 @@ object VoltTesters {
      */
     fun verify(context: Context) {
         val app = context.applicationContext
+        if (openFilesAgain(app)) return VoltOfflineDownload.accessGranted(app)
         if (tester(app) && VoltUpdates.prefs(app).login == TesterStore(app).device) background({ sync(app) }) {}
     }
 

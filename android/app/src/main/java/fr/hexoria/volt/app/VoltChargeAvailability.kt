@@ -4,13 +4,14 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.Availability
-import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.charge.AvailabilityPolicy
 import fr.hexoria.volt.ev.charge.ChargeAvailability
 import fr.hexoria.volt.ev.charge.StationStatus
 import fr.hexoria.volt.ev.charge.StatusShown
+import fr.hexoria.volt.ev.tables.DataTable
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -24,7 +25,6 @@ import java.util.concurrent.Executors
 object VoltChargeAvailability {
     private const val TAG = "VoltAvailability"
     private const val URL_DYNAMIC = "https://proxy.transport.data.gouv.fr/resource/qualicharge-irve-dynamique"
-    private const val POINTS_ASSET = "volt/charge_points.tsv"
     private const val TIMEOUT_MS = 30_000
     private const val MS_PER_MIN = 60_000L
 
@@ -66,7 +66,7 @@ object VoltChargeAvailability {
     }
 
     private fun download(context: Context) {
-        val points = ChargeAvailability.readPoints(PackedAsset.reader(POINTS_ASSET, context.assets::open))
+        val points = ChargeAvailability.readPoints(VoltTables.open(context, DataTable.CHARGE_POINTS).bufferedReader())
         val connection = URL(URL_DYNAMIC).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS

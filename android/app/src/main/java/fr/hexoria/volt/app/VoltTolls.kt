@@ -3,7 +3,9 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.util.Log
 import app.organicmaps.sdk.Framework
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.garage.TollClass
+import fr.hexoria.volt.ev.tables.DataTable
 import fr.hexoria.volt.ev.toll.TollEngine
 import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.toll.TollMatcher
@@ -12,7 +14,7 @@ import fr.hexoria.volt.ev.toll.TollTariffTable
 import java.util.concurrent.Executors
 
 /**
- * Prices the tolls of the route on display (A3-6): the toll booths the map shows on the route, matched to the bundled
+ * Prices the tolls of the route on display (A3-6): the toll booths the map shows on the route, matched to the
  * APRR and AREA grids. Worked out off the main thread, once per route and toll class; until then, and whenever a
  * booth is not recognised, the cost line keeps « péage, prix inconnu ».
  */
@@ -58,7 +60,7 @@ object VoltTolls {
     }
 
     private fun load(context: Context): List<TollTariffTable> = runCatching {
-        context.assets.open("volt/" + TollTariffFile.FILE_NAME).bufferedReader().use {
+        VoltTables.open(context, DataTable.TOLLS).bufferedReader().use {
             TollTariffFile.parse(it.readText())
         }
     }.onFailure { Log.e(TAG, "Toll tariffs unreadable", it) }.getOrDefault(emptyList())

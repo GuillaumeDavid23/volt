@@ -3,12 +3,15 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.ChargePlan
-import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.charge.ChargerFood
 import fr.hexoria.volt.ev.charge.MealKind
+import fr.hexoria.volt.ev.tables.DataTable
+import fr.hexoria.volt.ev.tables.RemoteFeature
+import fr.hexoria.volt.ev.tables.RemoteSettings
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealBreak
 import fr.hexoria.volt.ev.trip.TripSnapshot
@@ -21,7 +24,6 @@ import java.util.concurrent.Executors
  */
 object VoltMealBreak {
     private const val TAG = "VoltMeal"
-    private const val ASSET = "volt/charger_food.tsv"
     private const val PREFS = "volt_meal"
     private const val LAST = "last"
     private const val ANSWER = "answer"
@@ -36,10 +38,11 @@ object VoltMealBreak {
 
     @JvmStatic
     fun init(context: Context) {
+        if (!RemoteSettings.isOn(RemoteFeature.MEAL_BREAK)) return
         val app = context.applicationContext
         val worker = Executors.newSingleThreadExecutor()
         worker.execute {
-            runCatching { PackedAsset.reader(ASSET, app.assets::open).use { ChargerFood.parse(it) } }
+            runCatching { VoltTables.open(app, DataTable.CHARGER_FOOD).bufferedReader().use { ChargerFood.parse(it) } }
                 .onSuccess {
                     food = it
                     Log.i(TAG, "Places to eat next to ${it.size} chargers")

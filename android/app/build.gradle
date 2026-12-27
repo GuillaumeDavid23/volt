@@ -256,6 +256,8 @@ android {
     playtest.assets.srcDir '../../data/volt-france'
     if (findProperty('volt.mapsBaseUrl'))
       debug.assets.srcDir '../../data/volt-france'
+    // Google Play updates the google flavor only (docs/volt/REMOTE_UPDATES.md): the others get an empty StoreUpdates.
+    ['web', 'fdroid', 'huawei'].each { flavor -> named(flavor) { kotlin.srcDir 'src/noPlay/java' } }
   }
 
   // Keep uncompressed only what truly benefits. .mwm, packed_polygons.bin (memory-mapped and seeked)
@@ -340,6 +342,8 @@ dependencies {
   implementation libs.devnullorthrow.mpandroidchart
   // Volt: VoltNav Natural (experimental voice, off by default), MIT
   implementation libs.onnxruntime.android
+  // Volt: updates offered by Google Play in the app, Play Core SDK terms, only in the build for that store
+  googleImplementation libs.google.play.app.update
 
   // Test Dependencies
   testImplementation libs.androidx.junit

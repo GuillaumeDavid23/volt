@@ -32,6 +32,7 @@ import fr.hexoria.volt.app.testers.VoltSuspension
 import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdatesActivity
+import fr.hexoria.volt.app.updates.VoltUpdateCenterActivity
 import fr.hexoria.volt.app.voice.VoiceSettingsActivity
 import fr.hexoria.volt.ev.routing.NavigationProfile
 
@@ -94,6 +95,7 @@ object VoltSettings {
             "volt_profile" to VoltProfileActivity.intent(context),
             "volt_testers" to VoltTesterActivity.intent(context),
             "volt_updates" to VoltUpdatesActivity.intent(context),
+            "volt_update_center" to VoltUpdateCenterActivity.intent(context),
         )
         intents.forEach { (key, intent) ->
             fragment.findPreference<Preference>(key)?.intent = intent

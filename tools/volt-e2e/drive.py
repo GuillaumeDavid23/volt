@@ -163,6 +163,9 @@ class Drive:
 
     def step(self, by_m, speed_kt):
         """False once the guidance has been wrong five fixes in a row: one is a new route, or a slow answer."""
+        turn = self.said.get("turn_m", -1)
+        if turn >= 0:  # in town, a fast step would jump over a turn, or over a charging stop
+            by_m = min(by_m, max(turn / 2, ROAD_MPS))
         self.m = min(self.m + by_m, self.route.length)
         self.fix(self.route.place(self.m), speed_kt)
         wrong = problem(self.said, self.route.length - self.m)

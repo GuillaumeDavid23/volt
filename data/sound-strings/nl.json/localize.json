@@ -25,6 +25,7 @@
 "go_straight":"Rij rechtdoor.",
 "exit":"Verlaat.",
 "onto":"naar",
+"toward":"NULL",
 "take_exit_number":"Verlaat naar",
 "take_exit_number_street_verb":"Neem",
 "route_recalculating":"De route herberekenen",

@@ -26,3 +26,11 @@ Rien sur appareil : à contrôler dans la campagne PC (H1/H2) puis en voiture.
 ## A stop made for safety only
 
 On a long road the estimate alone can reach the destination while its prudent side does not. The charge cannot be skipped then (`TopUpChoice.optional` false), but the needs of the next leg are met with nothing added: the plan said « 45 to 45 % », or 18 to 19 %. `EVRoutePlanner` raises such a last charge to 10 points (`ChargeStop.atLeastPoints`, up to the usual limit), and `PlanCheck` keeps it on the route really built. A stop the built route no longer needs is still taken off.
+
+## Margin on arrival
+
+`ArrivalMargin` (vehicle, « Recharge ») writes the existing « Battery wanted on arrival »: Quick 12 %, Balanced 22 %, Peace of mind 35 %, or a level of one's own. The default stays 15 %: measured on 24 trips of 205 to 220 km (e-208, Kona 48 and 65 kWh, SIMULATED), 22 % adds 3 to 5 min to a charge already planned and one stop in 2 trips of 24; 35 % adds one in 8. The form says that a higher margin can add a charge.
+
+## Sites that declare a fast charge and a Type 2 socket only
+
+423 sites of the national file (27/12/2026) declare more than 43 kW and no CCS nor CHAdeMO. Some do have CCS, but nobody declared it: `ChargingStation.powerForKw` counts the car's own AC charger there, so none is planned as a fast charge.

@@ -125,6 +125,14 @@ class VoltGuidanceReturnTest {
         verify(routing, never()).start()
     }
 
+    /** This test has no screen: the driver took another app after « Resume ». */
+    @Test
+    fun aResumedGuidanceNeverStartsBehindAnotherApp() {
+        VoltGuidanceReturn.afterInterruption(RuntimeEnvironment.getApplication())
+        built(ready)
+        verify(routing, never()).start()
+    }
+
     @Test
     fun aPreviewTheDriverClosedNeverStarts() {
         `when`(routing.isPlanning).thenReturn(false)

@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.ui.home
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.res.Configuration
 import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -9,14 +10,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ViewModelProvider
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import app.organicmaps.routing.RoutingPlanViewModel
 import fr.hexoria.volt.app.VoltNearest
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.maps.VoltOfflineDownload
@@ -48,6 +52,9 @@ object VoltHomeBar {
             attachSwipe(bar.findViewById(it), swipe)
         }
         keepMapButtonsAbove(frame, bar)
+        val activity = fragment.requireActivity()
+        val placePage = ViewModelProvider(activity)[RoutingPlanViewModel::class.java].isPlacePageActive
+        placePage.observe(fragment.viewLifecycleOwner) { hideUnderPlacePage(bar, it) }
         // The provider the listener was added to: a vehicle change may replace VoltVehicle.provider meanwhile.
         var listened: VehicleDataProvider? = null
         val vehicleListener = VehicleDataProvider.Listener { _, _ ->
@@ -83,6 +90,16 @@ object VoltHomeBar {
                 }
             },
         )
+    }
+
+    /**
+     * In portrait the place page takes the whole width, and a short one (the destination, on arrival) is lower than the
+     * bar: it cut « Où va-t-on ? » in two. Invisible, not gone: the map buttons keep their place above the bar.
+     */
+    @VisibleForTesting
+    fun hideUnderPlacePage(bar: View, placePageActive: Boolean) {
+        val portrait = bar.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        bar.visibility = if (placePageActive && portrait) View.INVISIBLE else View.VISIBLE
     }
 
     private fun openSheet(fragment: Fragment) {

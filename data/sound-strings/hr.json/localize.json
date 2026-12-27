@@ -25,6 +25,7 @@
 "go_straight":"Idite ravno.",
 "exit":"Izlaz.",
 "onto":"na",
+"toward":"NULL",
 "take_exit_number":"Izađite na izlaz",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Preračunavanje rute",

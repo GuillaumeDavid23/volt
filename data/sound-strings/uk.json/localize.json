@@ -25,6 +25,7 @@
 "go_straight":"Їдьте прямо.",
 "exit":"З'їзд.",
 "onto":"на",
+"toward":"NULL",
 "take_exit_number":"З'їзд на",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Перерахунок маршруту",

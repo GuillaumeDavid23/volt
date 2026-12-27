@@ -25,6 +25,7 @@
 "go_straight":"Haladjon tovább egyenesen.",
 "exit":"Hajtson ki!",
 "onto":"a",
+"toward":"NULL",
 "take_exit_number":"Hajtson ki a",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Az útvonal újraszámítása",

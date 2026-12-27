@@ -25,6 +25,7 @@
 "go_straight":"ໄປຊື່.",
 "exit":"ທາງອອກ.",
 "onto":"ໄປຫາ",
+"toward":"NULL",
 "take_exit_number":"ໄປຕາມທາງອອກ",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"ພວມຄຳນວນເສັ້ນທາງໃໝ່",

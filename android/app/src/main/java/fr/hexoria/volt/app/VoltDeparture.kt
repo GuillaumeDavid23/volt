@@ -42,9 +42,14 @@ object VoltDeparture {
     @JvmStatic
     fun set(ms: Long?) {
         if (ms == chosenMs) return
+        restore(ms)
+        RoutingController.get().onRoutingOptionsChanged()
+    }
+
+    /** A saved trip opened again with its departure, before its route is asked for. */
+    internal fun restore(ms: Long?) {
         keep(ms)
         key = ms?.toString().orEmpty()
-        RoutingController.get().onRoutingOptionsChanged()
     }
 
     private fun keep(ms: Long?) {

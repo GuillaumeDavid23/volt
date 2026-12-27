@@ -381,7 +381,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     final int preparedGeneration = mPreparation.generation();
     final Action.Builder startRouteBuilder = new Action.Builder();
     startRouteBuilder.setBackgroundColor(Colors.START_NAVIGATION);
-    startRouteBuilder.setFlags(Action.FLAG_DEFAULT);
+    // Volt: no FLAG_DEFAULT, Google's host presses such a button by itself after a few seconds.
     startRouteBuilder.setTitle(
         getCarContext().getString(mPreparation.warning() ? R.string.volt_car_start_anyway : R.string.p2p_start));
     startRouteBuilder.setIcon(

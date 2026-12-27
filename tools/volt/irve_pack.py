@@ -11,7 +11,8 @@ The pack is gzip-compressed TSV. It is not named .gz because aapt would unpack a
 One row per station (id_station_itinerance), points of charge aggregated:
 id, lat, lon, max_kw, connectors (C=CCS, T=Type 2, H=CHAdeMO), points, network, name, card (1/0/empty), pricing,
 town (consolidated_commune, else read in adresse_station; packs built before Alpha 4 campaign 3 have no town column),
-hours (horaires as published, empty when the points of the station disagree; packs built before 6.1 have none)
+hours (horaires as published, empty when the points of the station disagree; packs built before 6.1 have none),
+how many of the points give 50 kW or more
 Stations with "Accès réservé" are dropped: they are not open to the public. Two operators open to all are declared so by
 mistake in one of the feeds (OPEN_TO_ALL) and are kept where the bank card is taken.
 
@@ -27,6 +28,8 @@ from datetime import date
 PRICING_MAX = 80
 # Longer hours are left out rather than cut.
 HOURS_MAX = 400
+# A station of 120 kW often has 22 kW points too: those of this power or more are counted apart.
+FAST_KW = 50
 
 
 # Electra (declared open to all in its own file on data.gouv.fr, 27/12/2026) and IONITY (same, under its former ids):
@@ -115,7 +118,7 @@ def main(src, dst):
                 continue
             newest = max(newest, row["datagouv_last_modified"])
             s = stations.setdefault(sid, {
-                "lat": lat, "lon": lon, "kw": 0.0, "conn": set(), "pdc": set(),
+                "lat": lat, "lon": lon, "kw": 0.0, "conn": set(), "pdc": set(), "fast": set(),
                 "network": network(row),
                 "name": clean(row["nom_station"]), "card": None, "pricing": clean(row["tarification"])[:PRICING_MAX],
                 "town": clean(row.get("consolidated_commune", "")) or town(clean(row.get("adresse_station", ""))),
@@ -127,7 +130,10 @@ def main(src, dst):
             for col, letter in (("prise_type_combo_ccs", "C"), ("prise_type_2", "T"), ("prise_type_chademo", "H")):
                 if row[col].strip().lower() == "true":
                     s["conn"].add(letter)
-            s["pdc"].add(row["id_pdc_itinerance"].strip() or str(len(s["pdc"])))
+            point = row["id_pdc_itinerance"].strip() or str(len(s["pdc"]))
+            s["pdc"].add(point)
+            if kw and kw >= FAST_KW:
+                s["fast"].add(point)
             hours = clean(row.get("horaires", ""))
             hours = hours if len(hours) <= HOURS_MAX else ""
             s["hours"] = hours if s["hours"] in (None, hours) else ""
@@ -151,7 +157,7 @@ def main(src, dst):
             conn = "".join(sorted(s["conn"]))
             out.write(f"{sid}\t{s['lat']:.5f}\t{s['lon']:.5f}\t{s['kw']:g}\t{conn}\t{len(s['pdc'])}\t"
                       f"{s['network']}\t{s['name']}\t{card}\t{s['pricing']}\t{s['town']}\t"
-                      f"{s['hours']}\n")
+                      f"{s['hours']}\t{len(s['fast'])}\n")
 
 
 if __name__ == "__main__":

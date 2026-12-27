@@ -3,6 +3,7 @@
 #include "platform/measurement_utils.hpp"
 
 #include <algorithm>
+#include <iterator>
 
 namespace routing
 {
@@ -49,6 +50,16 @@ uint32_t Settings::RoundByPresetSoundedDistancesUnits(uint32_t turnNotificationU
 
   auto it = std::upper_bound(m_soundedDistancesUnits.cbegin(), m_soundedDistancesUnits.cend(), turnNotificationUnits,
                              std::less_equal<uint32_t>());
+  // VoltNav: where the sounded distances are far apart, the closest one is said just above it: 1010 or 1080 meters are
+  // not "1.5 kilometers". Same bound as DistToTextId().
+  uint32_t constexpr kCloseDistancesUnits = 100;
+  if (it != m_soundedDistancesUnits.cend() && it != m_soundedDistancesUnits.cbegin())
+  {
+    auto const prev = *std::prev(it);
+    if (*it - prev > kCloseDistancesUnits && (turnNotificationUnits - prev) * 2 < *it - turnNotificationUnits)
+      return prev;
+  }
+
   // Rounding up the result.
   if (it != m_soundedDistancesUnits.cend())
     return *it;
@@ -104,6 +115,16 @@ uint32_t Settings::ComputeDistToPronounceDistM(double speedMetersPerSecond, bool
   uint32_t const startBeforeMeters = static_cast<uint32_t>(speedMetersPerSecond * startBeforeSeconds);
 
   return math::Clamp(startBeforeMeters, minStartBeforeMeters, maxStartBeforeMeters);
+}
+
+uint32_t Settings::ComputeImmediateDistM(double speedMetersPerSecond, bool pedestrian) const
+{
+  uint32_t const distM = ComputeDistToPronounceDistM(speedMetersPerSecond, pedestrian);
+  if (pedestrian)
+    return distM;
+
+  auto const wantedM = static_cast<uint32_t>(speedMetersPerSecond * m_startBeforeSecondsVehicle);
+  return std::max(distM, std::min(wantedM, m_maxImmediateMetersVehicle));
 }
 
 std::string DebugPrint(Notification const & notification)

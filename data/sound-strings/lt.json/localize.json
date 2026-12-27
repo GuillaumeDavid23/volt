@@ -25,6 +25,7 @@
 "go_straight":"Važiuokite tiesiai.",
 "exit":"Išvažiuokite.",
 "onto":"į",
+"toward":"NULL",
 "take_exit_number":"Išvažiuokite į",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Maršrutas perskaičiuojamas",

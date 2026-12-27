@@ -8,6 +8,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeEta
+import fr.hexoria.volt.ev.charge.ChargeReading
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.charge.ChargingCar
@@ -17,6 +18,7 @@ import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.ui.EnergyStrip
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -147,7 +149,29 @@ class PrepDisplayTest {
         val later = ChargeScreen.of(s, typed, typedAt + 5 * min)
         assertEquals(ChargeScreen.Basis.TYPED, later.basis)
         assertEquals(typedAt, later.levelAtMs)
-        assertEquals(atTyping.minutes - 5, (later.eta as ChargeEta.Minutes).minutes)
+        assertEquals(atTyping.minutes - 5.0, (later.eta as ChargeEta.Minutes).minutes.toDouble(), 1.0)
+        // The level goes on from the one typed, and is then said to be an estimate.
+        assertTrue("${later.socPercent}", later.socPercent > 52)
+        assertTrue(later.isEstimate)
+        assertFalse(ChargeScreen.of(s, typed, typedAt).isEstimate)
+        // Kept by the session, it no longer needs the reading, which is forgotten after half an hour.
+        s.observe(ChargeReading(50.0, typedAt, measured = false))
+        assertEquals(later, ChargeScreen.of(s, null, typedAt + 5 * min))
+    }
+
+    @Test
+    fun aLostAdapterLeavesAnEstimateFromItsLastReading() {
+        val s = session()
+        val read = ChargeReading(50.0, start + 10 * min, measured = true)
+        s.observe(read)
+        val v = ChargeScreen.of(s, null, start + 15 * min)
+        assertEquals(ChargeScreen.Basis.ESTIMATED, v.basis)
+        assertEquals(read, v.measuredBefore)
+        assertTrue("${v.socPercent}", v.socPercent > 52)
+        // Back again: the measure is shown, and the same charge goes on.
+        val back = BatteryState(55.0, start + 16 * min, DataOrigin.MEASURED)
+        assertEquals(55, ChargeScreen.of(s, back, start + 16 * min).socPercent)
+        assertEquals(start, s.startMs)
     }
 
     @Test

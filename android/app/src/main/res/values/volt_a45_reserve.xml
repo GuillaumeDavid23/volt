@@ -4,6 +4,15 @@
   <string name="volt_topup_title_kept">Short charge %1$s before arriving to keep your %2$d %% reserve</string>
   <string name="volt_topup_direct">Go on without charging · arrival %1$d %%</string>
   <string name="volt_topup_keep">Keep the charge at %1$s · +%2$s · arrival %3$d %%</string>
+  <string name="volt_choice_margin">Margin on arrival</string>
+  <string-array name="volt_choice_margins">
+    <item>Quick</item>
+    <item>Balanced</item>
+    <item>Peace of mind</item>
+  </string-array>
+  <string name="volt_choice_margin_default">VoltNav default (%1$d %%)</string>
+  <string name="volt_choice_margin_own">My own level</string>
+  <string name="volt_choice_margin_note">A higher margin can lengthen a charge or add one. The safety margin is counted apart.</string>
   <string name="volt_choice_reserve">Battery wanted on arrival (%)</string>
   <string name="volt_choice_reserve_hint">VoltNav default: %1$d</string>
   <string name="volt_choice_reserve_strict">Strict reserve: always charge rather than arrive under it</string>

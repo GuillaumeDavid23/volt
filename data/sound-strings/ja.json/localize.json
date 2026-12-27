@@ -25,6 +25,7 @@
 "go_straight":"直進です。",
 "exit":"出口です。",
 "onto":"NULL",
+"toward":"NULL",
 "take_exit_number":"出口を出る",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"ルートの再計算",

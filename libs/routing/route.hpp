@@ -630,4 +630,7 @@ public:
 /// \returns true if |turn| is not equal to turns::CarDirection::None or
 /// |turns::PedestrianDirection::None|.
 bool IsNormalTurn(turns::TurnItem const & turn);
+
+/// OSM destination=* lists places with ';' ("Camon;Rivery"): shown and spoken as "Camon, Rivery".
+std::string FormatVoltDestination(std::string_view destination);
 }  // namespace routing

@@ -49,7 +49,7 @@
 "volt_aa_stop_continue" = "Continuer";
 "volt_aa_stop_end" = "Terminer";
 "volt_car_position_waiting" = "En attente de votre position";
-"volt_car_position_lost" = "⚠ Position perdue";
+"volt_car_position_lost" = "Position perdue";
 "volt_car_events" = "Événements sur l’itinéraire";
 "volt_car_events_none" = "Aucun événement signalé devant vous";
 "volt_cat_garage" = "Mon garage";

@@ -5,8 +5,10 @@ import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.EnergyConsumptionEstimator
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.TripConditions
 import fr.hexoria.volt.ev.VehicleProfile
+import kotlin.math.floor
 
 /** What [StopPruning.prune] kept, in route order, and what it took off. */
 data class Pruned(
@@ -15,6 +17,8 @@ data class Pruned(
     val removed: List<ChargeStop>,
     /** The check of the route with [kept] only. */
     val check: PlanCheckResult,
+    /** The last stop, removed for bringing a few points of the destination reserve only: said, and offered. */
+    val topUp: TopUpChoice? = null,
 ) {
     val changed: Boolean get() = removed.isNotEmpty()
 }
@@ -25,8 +29,9 @@ data class Pruned(
  * The planner works on the route without stops; the router, given the chargers, may build another, shorter route
  * where a stop is no longer needed (Rural start → Amiens: plan on 75 km, route through the charger 63 km, stop at
  * 29 → 29 %, 0 kWh). Such a stop, below [PlanCheck.MIN_USEFUL_POINTS], is removed when the check without it still
- * keeps every margin it kept with it. The driver's own stops ([isDriverStop]) are never removed here: only the driver
- * takes them off.
+ * keeps every margin it kept with it. A last one adding a few points of the destination reserve only is
+ * dropped by the planner's rule ([TopUpChoice.skipped]). The driver's own stops ([isDriverStop]) are never removed
+ * here: only the driver takes them off.
  */
 object StopPruning {
     @Suppress("LongParameterList")
@@ -64,8 +69,46 @@ object StopPruning {
                 null
             }
         }
-        return Pruned(kept, keptKm, removed, current)
+        val last = current.legs.getOrNull(kept.lastIndex)?.takeIf { it.stop != null && !isDriverStop(it.stop) }
+        val without = last?.takeIf { onlyForReserve(it, current.legs.last().km, prefs) }
+            ?.let { check(kept.dropLast(1), keptKm.dropLast(1)) }
+            ?.takeIf { arrivesWithMargin(it, current, prefs) }
+            ?: return Pruned(kept, keptKm, removed, current)
+        return Pruned(
+            kept.dropLast(1),
+            keptKm.dropLast(1),
+            removed + kept.last(),
+            without,
+            // An earlier charge may go a little further and keep the reserve: nothing to say.
+            choice(last, kept.last(), current, without, prefs).takeIf { without.shortfalls.arrivalPercent > 0 },
+        )
     }
+
+    private fun onlyForReserve(last: Leg, kmBeforeArrival: Double, prefs: PlannerPreferences): Boolean =
+        TopUpChoice.skipped(last.chargedPoints, kmBeforeArrival) && !prefs.strictArrivalReserve &&
+            prefs.keepLastTopUp != true
+
+    /** Going on directly still keeps the margin of a charger, and falls no shorter at the stops before. */
+    private fun arrivesWithMargin(after: PlanCheckResult, before: PlanCheckResult, prefs: PlannerPreferences): Boolean {
+        val leg = after.legs.last()
+        return after.feasible && after.shortfalls.stopPercent <= before.shortfalls.stopPercent + EPSILON &&
+            leg.socArrival >= prefs.reservePercent(prefs.stationMinSocPercent, leg.spreadPercent)
+    }
+
+    private fun choice(
+        last: Leg,
+        stop: ChargeStop,
+        with: PlanCheckResult,
+        without: PlanCheckResult,
+        prefs: PlannerPreferences,
+    ) = TopUpChoice(
+        stop = stop,
+        kmBeforeArrival = with.legs.last().km,
+        extraS = last.chargeTimeS + stop.stationOnRoute.detourS(prefs.detourSpeedKmh),
+        arrivalWithPercent = with.arrivalSocPercent,
+        arrivalWithoutPercent = floor(without.arrivalSocPercent),
+        kept = false,
+    )
 
     /** Index of the automatic stop adding the fewest points, below the useful minimum; null when there is none. */
     private fun leastUseful(check: PlanCheckResult, isDriverStop: (ChargeStop) -> Boolean): Int? =
@@ -82,10 +125,11 @@ object StopPruning {
         ((after.feasible || !before.feasible) && after.shortfallPercent <= before.shortfallPercent + EPSILON)
 
     /**
-     * [plan] without [removed]: their charge and planned detour are taken off. The figures are the planner's until the
-     * route without them is built and checked again.
+     * [plan] without the stops [pruned] removed: their charge and planned detour are taken off. The figures are the
+     * planner's until the route without them is built and checked again.
      */
-    fun planWithout(plan: ChargePlan, removed: List<ChargeStop>, prefs: PlannerPreferences): ChargePlan {
+    fun planWithout(plan: ChargePlan, pruned: Pruned, prefs: PlannerPreferences): ChargePlan {
+        val removed = pruned.removed
         if (removed.isEmpty()) return plan
         val ids = removed.map { it.stationOnRoute.station.id }.toSet()
         val left = plan.stops.filterNot { it.stationOnRoute.station.id in ids }
@@ -94,7 +138,9 @@ object StopPruning {
             stops = left,
             driveTimeS = plan.driveTimeS - gone.sumOf { it.stationOnRoute.detourS(prefs.detourSpeedKmh) },
             chargeTimeS = left.sumOf { it.chargeTimeS },
-            topUp = plan.topUp?.takeUnless { it.kept && it.stop.stationOnRoute.station.id in ids },
+            relaxedArrivalPercent = pruned.topUp?.let { minOf(prefs.stationMinSocPercent, prefs.arrivalMinSocPercent) }
+                ?: plan.relaxedArrivalPercent,
+            topUp = pruned.topUp ?: plan.topUp?.takeUnless { it.kept && it.stop.stationOnRoute.station.id in ids },
         )
     }
 

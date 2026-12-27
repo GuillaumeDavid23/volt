@@ -253,15 +253,19 @@ class TripPreparation {
             )
         }
         // Same for an arrival kept at the charger margin once a last short top-up was dropped (Hesdin).
-        plan.relaxedArrivalPercent?.let {
-            prefs = prefs.copy(arrivalMinSocPercent = minOf(prefs.arrivalMinSocPercent, it))
-        }
+        relax(plan)
         state = when {
             !plan.feasible -> PrepState.Unreachable(gen, PrepState.Reason.NO_FEASIBLE_PLAN)
             plan.stops.isEmpty() -> PrepState.Ready(gen, plan, null)
             else -> PrepState.Finalizing(gen, plan)
         }
         return state is PrepState.Finalizing
+    }
+
+    private fun relax(plan: ChargePlan) {
+        plan.relaxedArrivalPercent?.let {
+            prefs = prefs.copy(arrivalMinSocPercent = minOf(prefs.arrivalMinSocPercent, it))
+        }
     }
 
     /**
@@ -320,6 +324,7 @@ class TripPreparation {
     fun pruned(gen: Int, plan: ChargePlan): Boolean {
         if (!isCurrent(gen) || state !is PrepState.Finalizing || prunedIn == gen) return false
         prunedIn = gen
+        relax(plan)
         state = PrepState.Finalizing(gen, plan)
         return true
     }

@@ -2,6 +2,8 @@ import UIKit
 
 final class TransportOptionsView: UIView {
   private var segmentedControl = UISegmentedControl()
+  /// VoltNav: in the place of the types when there is only one.
+  private let titleLabel = UILabel()
   private var routerTypes: [MWMRouterType] = []
   private var selectedRouterType: MWMRouterType = .vehicle
   private var isFollowTrackPlanning = false
@@ -46,16 +48,30 @@ final class TransportOptionsView: UIView {
     panelPanGestureRecognizer.delaysTouchesBegan = true
     addGestureRecognizer(panelPanGestureRecognizer)
 
+    titleLabel.text = VoltString("volt_section_route")
+    titleLabel.font = .preferredFont(forTextStyle: .headline)
+    titleLabel.adjustsFontForContentSizeCategory = true
+    titleLabel.maximumContentSizeCategory = .accessibilityMedium
+    titleLabel.textColor = .blackPrimaryText
+    titleLabel.accessibilityTraits = .header
+    titleLabel.translatesAutoresizingMaskIntoConstraints = false
+
+    addSubview(titleLabel)
     addSubview(segmentedControl)
     NSLayoutConstraint.activate([
       segmentedControl.leadingAnchor.constraint(equalTo: leadingAnchor),
       segmentedControl.trailingAnchor.constraint(equalTo: trailingAnchor),
       segmentedControl.topAnchor.constraint(equalTo: topAnchor),
       segmentedControl.bottomAnchor.constraint(equalTo: bottomAnchor),
+      titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor),
+      titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+      titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
     ])
   }
 
   private func reload() {
+    segmentedControl.isHidden = routerTypes.count < 2
+    titleLabel.isHidden = !segmentedControl.isHidden
     segmentedControl.removeAllSegments()
     for (index, type) in routerTypes.enumerated() {
       let isSelected = type == selectedRouterType

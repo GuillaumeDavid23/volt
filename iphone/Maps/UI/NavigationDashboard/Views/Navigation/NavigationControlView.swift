@@ -25,7 +25,6 @@ final class NavigationControlView: SolidTouchView {
   private let progressView = UIProgressView(progressViewStyle: .bar)
   private let commandsView = UIStackView()
   private let voiceButton = UIButton()
-  private let trackRecordingButton = UIButton()
   /// For the testers only.
   private let markButton = UIButton()
   private let stopButton = UIButton()
@@ -40,7 +39,6 @@ final class NavigationControlView: SolidTouchView {
   private var extendedConstraint: NSLayoutConstraint!
   private var notExtendedConstraint: NSLayoutConstraint!
   private var commandsBottomConstraint: NSLayoutConstraint!
-  private var trackRecordingState: TrackRecordingState?
   private var foldTimer: Timer?
   private var viewportBottom: CGFloat = 0
 
@@ -175,8 +173,7 @@ final class NavigationControlView: SolidTouchView {
         view.openVoiceSettings()
       }
     }
-    addAction(to: trackRecordingButton) { $0.delegate.trackRecordingButtonDidTap() }
-    for tiles in [[search, places, voiceButton], [voiceSettings, trackRecordingButton, settings]] {
+    for tiles in [[search, places, voiceButton], [voiceSettings, settings]] {
       let row = UIStackView(arrangedSubviews: tiles)
       row.spacing = 8
       row.distribution = .fillEqually
@@ -196,7 +193,6 @@ final class NavigationControlView: SolidTouchView {
     commandsView.addArrangedSubview(stopButton)
 
     updateVoiceButton()
-    setTrackRecordingState(.inactive)
   }
 
   private func commandButton(title: String, symbolName: String,
@@ -313,15 +309,6 @@ final class NavigationControlView: SolidTouchView {
   }
 
   // MARK: - State
-
-  func setTrackRecordingState(_ state: TrackRecordingState) {
-    guard state != trackRecordingState else { return }
-    trackRecordingState = state
-    let isActive = state == .active
-    trackRecordingButton.configuration = .voltTile(title: L(isActive ? "stop_track_recording" : "start_track_recording"),
-                                                   symbolName: isActive ? "stop.circle" : "record.circle",
-                                                   color: isActive ? .redPrimary : .blackPrimaryText)
-  }
 
   func onNavigationInfoUpdated(_ info: MWMNavigationDashboardEntity) {
     guard isVisible else { return }

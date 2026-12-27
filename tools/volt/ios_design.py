@@ -142,6 +142,7 @@ TEXTS = {
 # Garage, battery and energy: each name is in a single file of Android, found there. A text with "%" is a format, read
 # by VoltString() with its values.
 FOUND_TEXTS = """
+volt_recording_saved
 volt_cat_garage volt_garage_title volt_garage_summary volt_garage_intro volt_garage_add volt_garage_empty
 volt_garage_active volt_garage_use volt_garage_delete volt_garage_delete_confirm volt_garage_add_title
 volt_garage_other volt_garage_name_hint volt_garage_default_name volt_garage_energy volt_garage_battery_hint

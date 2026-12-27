@@ -52,6 +52,7 @@
 "volt_car_position_lost" = "Position lost";
 "volt_car_events" = "Events on the route";
 "volt_car_events_none" = "No event reported ahead";
+"volt_recording_saved" = "The track being recorded was saved in My places.";
 "volt_cat_garage" = "My garage";
 "volt_garage_title" = "My vehicles";
 "volt_garage_summary" = "Choose the vehicle used for range, charging and costs";

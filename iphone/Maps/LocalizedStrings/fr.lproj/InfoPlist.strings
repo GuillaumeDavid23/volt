@@ -28,4 +28,4 @@
 
 
 /* Needed to explain why we require access to GPS coordinates when the app is active. */
-"NSLocationWhenInUseUsageDescription" = "La détection de votre position est nécessaire pour la navigation et pour enregistrer votre trajet récent.";
+"NSLocationWhenInUseUsageDescription" = "Votre position sert à la navigation et à proposer les cartes autour de vous.";

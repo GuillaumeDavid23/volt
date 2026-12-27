@@ -766,7 +766,9 @@
 		F0170A7100000000000000A4 /* data-keys in Resources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A3 /* data-keys */; };
 		F0170A7100000000000000A6 /* VoltPacksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A5 /* VoltPacksTests.swift */; };
 		F0170A7100000000000000A8 /* VoltAvoidsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A7 /* VoltAvoidsTests.swift */; };
+		F0170A7100000000000000F4 /* VoltCarOnlyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000F3 /* VoltCarOnlyTests.swift */; };
 		F0170A7100000000000000AA /* VoltAvoids.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A9 /* VoltAvoids.swift */; };
+		F0170A7100000000000000F2 /* VoltCarOnly.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000F1 /* VoltCarOnly.swift */; };
 		F0170A7100000000000000AC /* AvoidAreasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AB /* AvoidAreasView.swift */; };
 		F0170A7100000000000000AE /* VoltCharge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AD /* VoltCharge.swift */; };
 		F0170A7100000000000000B0 /* ChargeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AF /* ChargeView.swift */; };
@@ -2026,7 +2028,9 @@
 		F0170A7100000000000000A3 /* data-keys */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "data-keys"; path = "../../android/app/src/main/assets/volt/data-keys"; sourceTree = SOURCE_ROOT; };
 		F0170A7100000000000000A5 /* VoltPacksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPacksTests.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000A7 /* VoltAvoidsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltAvoidsTests.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000F3 /* VoltCarOnlyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltCarOnlyTests.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000A9 /* VoltAvoids.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltAvoids.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000F1 /* VoltCarOnly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltCarOnly.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000AB /* AvoidAreasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvoidAreasView.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000AD /* VoltCharge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltCharge.swift; sourceTree = "<group>"; };
 		F0170A7100000000000000AF /* ChargeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeView.swift; sourceTree = "<group>"; };
@@ -4443,6 +4447,7 @@
 				F0170A710000000000000054 /* VoltPlacesTexts.swift */,
 				F0170A710000000000000052 /* VoltPlaces.swift */,
 				F0170A7100000000000000A9 /* VoltAvoids.swift */,
+				F0170A7100000000000000F1 /* VoltCarOnly.swift */,
 				F0170A710000000000000050 /* VoltNearest.swift */,
 				F0170A710000000000000014 /* VoltTexts.swift */,
 				F0170A710000000000000016 /* VoltVehicles.swift */,
@@ -4496,6 +4501,7 @@
 				F0170A710000000000000044 /* VoltChargingTests.swift */,
 				F0170A71000000000000005E /* VoltPlacesTests.swift */,
 				F0170A7100000000000000A7 /* VoltAvoidsTests.swift */,
+				F0170A7100000000000000F3 /* VoltCarOnlyTests.swift */,
 				F0170A7100000000000000B1 /* VoltChargeTests.swift */,
 				F0170A71000000000000007A /* VoltRoadsTests.swift */,
 				F0170A710000000000000097 /* VoltTestersTests.swift */,
@@ -5037,6 +5043,7 @@
 				F0170A710000000000000055 /* VoltPlacesTexts.swift in Sources */,
 				F0170A710000000000000053 /* VoltPlaces.swift in Sources */,
 				F0170A7100000000000000AA /* VoltAvoids.swift in Sources */,
+				F0170A7100000000000000F2 /* VoltCarOnly.swift in Sources */,
 				F0170A710000000000000051 /* VoltNearest.swift in Sources */,
 				F0170A71000000000000004F /* TripRefuelView.swift in Sources */,
 				F0170A71000000000000004D /* TripFuelView.swift in Sources */,
@@ -5401,6 +5408,7 @@
 				F0170A710000000000000045 /* VoltChargingTests.swift in Sources */,
 				F0170A71000000000000005F /* VoltPlacesTests.swift in Sources */,
 				F0170A7100000000000000A8 /* VoltAvoidsTests.swift in Sources */,
+				F0170A7100000000000000F4 /* VoltCarOnlyTests.swift in Sources */,
 				F0170A7100000000000000B2 /* VoltChargeTests.swift in Sources */,
 				F0170A7100000000000000A6 /* VoltPacksTests.swift in Sources */,
 				F0170A710000000000000098 /* VoltTestersTests.swift in Sources */,

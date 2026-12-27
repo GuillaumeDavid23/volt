@@ -27,15 +27,9 @@ final class RootSettingsPresenter {
   }
 
   func presentRoutingProfiles() {
-    let alert = UIAlertController(title: L("driving_options_title"), message: nil, preferredStyle: .alert)
-    for type in MWMRouterType.allCases where !RoutingOptions(routerType: type).supportedOptions.isEmpty {
-      alert.addAction(UIAlertAction(title: type.routingOptionsTitle, style: .default) { [weak self] _ in
-        let controller = SettingsBuilder.buildRoutingOptions(routerType: type)
-        self?.viewController?.navigationController?.pushViewController(controller, animated: true)
-      })
-    }
-    alert.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
-    viewController?.display(alert)
+    // VoltNav: only the car, nothing to choose first.
+    let controller = SettingsBuilder.buildRoutingOptions(routerType: .vehicle)
+    viewController?.navigationController?.pushViewController(controller, animated: true)
   }
 
   func present3dBuildingsDisabledAlert() {

@@ -530,8 +530,8 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   // After all users migrate to OAuth2 we can remove next code
   [self migrateOAuthCredentials];
 
-  if (self.trackRecordingManager.isActive)
-    [self showTrackRecordingPlacePage];
+  // VoltNav: tracks are no longer recorded.
+  [MWMVoltCarOnly finishRecording];
 
   /// @todo: Uncomment update dialog when will be ready to handle big traffic bursts.
   /*

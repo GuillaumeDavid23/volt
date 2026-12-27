@@ -1,0 +1,11 @@
+charger_food.tsv.gz
+
+De quoi manger à moins de 350 m de chaque borne rapide, France métropolitaine. Base publiée sous licence ODbL 1.0
+(https://opendatacommons.org/licenses/odbl/1-0/), à cause des horaires d'OpenStreetMap.
+
+Sources, par les packs VoltNav Places du 24/12/2026 (docs/volt/places) :
+- lieux : Overture Maps Foundation, CDLA-Permissive-2.0, https://overturemaps.org ;
+- entreprises : base Sirene, INSEE, Licence Ouverte 2.0 ;
+- horaires : © contributeurs OpenStreetMap, ODbL 1.0, https://www.openstreetmap.org/copyright.
+Bornes : volt/irve_stations.pack.
+Transformation : tools/volt/charger_food.py. Les distances sont en ligne droite ; les horaires peuvent avoir changé.

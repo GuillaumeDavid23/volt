@@ -90,6 +90,8 @@ object VoltTripSheetView {
         val reservePercent: Double = PlannerPreferences().arrivalMinSocPercent,
         /** The charge at the destination and the way back; null without anything to say. */
         val stay: String? = null,
+        /** The meal during a charge; null when the trip runs over none. */
+        val meal: String? = null,
     )
 
     /** What the driver can do from the sheet. */
@@ -122,6 +124,9 @@ object VoltTripSheetView {
 
         /** Charge at the destination, way back. */
         fun editStay() = Unit
+
+        /** What to eat during a charge. */
+        fun editMeal() = Unit
     }
 
     /** Charges the driver opened, kept across the periodic rebinds. */
@@ -187,9 +192,7 @@ object VoltTripSheetView {
                 option.stopCount.takeIf { it > 0 }?.let {
                     ctx.resources.getQuantityString(R.plurals.volt_trip_stops, it, it)
                 },
-                option.stopCount.takeIf { it > 0 }?.let {
-                    ctx.getString(R.string.volt_prep_charge_time, duration(ctx, option.chargeS))
-                },
+                option.stopCount.takeIf { it > 0 }?.let { VoltMealText.total(ctx, option) },
             ).joinToString(SEP)
             val low = arrival < input.reservePercent
             val color = ContextCompat.getColorStateList(ctx, if (low) R.color.volt_warning else R.color.volt_energy)
@@ -452,6 +455,11 @@ object VoltTripSheetView {
             text = input.stay
             setOnClickListener { actions.editStay() }
         }
+        details.findViewById<TextView>(R.id.volt_trip_meal)?.apply {
+            isVisible = input.meal != null
+            text = input.meal
+            setOnClickListener { actions.editMeal() }
+        }
         val more = details.findViewById<TextView>(R.id.volt_trip_more)
         val body = details.findViewById<View>(R.id.volt_trip_more_body)
         fun showMore() {
@@ -597,7 +605,7 @@ object VoltTripSheetView {
                 ctx.getString(R.string.volt_trip_stop_no_charge, arrive)
             } else {
                 listOfNotNull(
-                    ctx.getString(R.string.volt_trip_charge_time, duration(ctx, step.chargeS)),
+                    VoltMealText.time(ctx, step.stop.charge),
                     input.stopCost(step),
                     input.accessNote(step),
                 ).joinToString(SEP)

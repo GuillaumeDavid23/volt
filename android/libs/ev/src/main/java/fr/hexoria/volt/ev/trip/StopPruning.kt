@@ -49,11 +49,13 @@ object StopPruning {
         require(stopKm.size == stops.size) { "One position per stop" }
         fun check(s: List<ChargeStop>, km: List<Double>) =
             PlanCheck.run(route, km, s, startSocPercent, profile, estimator, prefs, conditions)
+        // The driver eats there: the stop is wanted for itself.
+        val isKept = { s: ChargeStop -> s.meal != null || isDriverStop(s) }
         var kept = stops
         var keptKm = stopKm
         var current = check(kept, keptKm)
         val removed = ArrayList<ChargeStop>()
-        var candidate = leastUseful(current, isDriverStop)
+        var candidate = leastUseful(current, isKept)
         while (candidate != null) {
             val i: Int = candidate
             val nextStops = kept.filterIndexed { j, _ -> j != i }
@@ -64,12 +66,12 @@ object StopPruning {
                 kept = nextStops
                 keptKm = nextKm
                 current = next
-                leastUseful(current, isDriverStop)
+                leastUseful(current, isKept)
             } else {
                 null
             }
         }
-        val last = current.legs.getOrNull(kept.lastIndex)?.takeIf { it.stop != null && !isDriverStop(it.stop) }
+        val last = current.legs.getOrNull(kept.lastIndex)?.takeIf { it.stop != null && !isKept(it.stop) }
         val without = last?.takeIf { onlyForReserve(it, current.legs.last().km, prefs) }
             ?.let { check(kept.dropLast(1), keptKm.dropLast(1)) }
             ?.takeIf { arrivesWithMargin(it, current, prefs) }
@@ -111,11 +113,10 @@ object StopPruning {
     )
 
     /** Index of the automatic stop adding the fewest points, below the useful minimum; null when there is none. */
-    private fun leastUseful(check: PlanCheckResult, isDriverStop: (ChargeStop) -> Boolean): Int? =
-        check.legs.withIndex()
-            .filter { (_, leg) -> leg.stop != null && !leg.chargesUsefully && !isDriverStop(leg.stop) }
-            .minByOrNull { (_, leg) -> leg.chargedPoints }
-            ?.index
+    private fun leastUseful(check: PlanCheckResult, isKept: (ChargeStop) -> Boolean): Int? = check.legs.withIndex()
+        .filter { (_, leg) -> leg.stop != null && !leg.chargesUsefully && !isKept(leg.stop) }
+        .minByOrNull { (_, leg) -> leg.chargedPoints }
+        ?.index
 
     /**
      * No worse than [before]: still feasible, and no margin shortfall the plan with the stop did not have, beyond the

@@ -21,6 +21,7 @@ Trois niveaux, du plus rapide au plus proche de la réalité. Un résultat porte
 | Cinq écrans d'affilée au plus | oui, règle recopiée de la source publique | oui, vraie règle | oui | |
 | Dessin des écrans, trois tailles, jour et nuit | non | oui, thème différent d'Android Auto | oui | écran de la voiture |
 | Annonces, musique baissée | code seulement | non | oui | haut-parleurs |
+| Branchement et débranchement du téléphone, trajet repris | la reprise seulement | non | oui | câble ou sans-fil de la voiture |
 | Accès depuis le lanceur de la voiture | non | non | oui, même app installée à la main | app venant de Google Play |
 
 ## 1. Tests automatiques
@@ -36,6 +37,13 @@ cd android && ./gradlew :libs:car:testDebugUnitTest
 ## 2. Voiture simulée
 
 `tools/volt-e2e/car.sh` installe l'app dans un émulateur Android Automotive, y met la carte de la Somme, cherche Abbeville depuis Amiens, démarre, passe en nuit, quitte la route, puis fait rouler la voiture seule (`AUTO_DRIVE`). Chaque étape donne une capture, les textes affichés et un résultat. Il ne faut ni téléphone ni compte Google.
+
+**Ce n'est pas Android Auto.** Android Automotive tourne dans la voiture elle-même, Android Auto est projeté par le téléphone. Une réussite ici ne s'écrit jamais « validé sur Android Auto ».
+
+- Elle prouve : l'app entière, son moteur, sa carte et ses écrans fonctionnent avec un hôte de Google, qui applique la limite de cinq écrans ; recherche au clavier, itinéraire, guidage, recalcul ; rien de coupé dans les trois tailles essayées.
+- Elle ne prouve pas : l'aspect et les marges d'Android Auto, la taille d'une vraie voiture, l'accès depuis le lanceur, la règle « app venant de Google Play », le branchement et le débranchement du téléphone, le partage de la carte avec l'écran du téléphone, le micro, les annonces et la musique, la fluidité.
+
+Le DHU, lui, utilise le vrai Android Auto du téléphone : projection, lanceur, dictée, son et débranchement. Il ne prouve ni l'écran, ni le micro, ni les haut-parleurs d'une voiture, ni la règle Google Play.
 
 L'APK est à part (`-Pvolt.carEmulator`) : elle seule contient `CarAppActivity`, que l'émulateur demande. Elle n'est jamais livrée.
 

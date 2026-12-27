@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- VoltNav trip preparation, end of the opened panel: what can be done with the trip, each with its name. The first
-     two click the buttons of the bar (VoltCompactPanel), the last two are RoutingPlanFragment's. The bottom space
-     keeps the last row clear of the Start bar. -->
+     two click the buttons of the bar (VoltCompactPanel), the last two are RoutingPlanFragment's. The list ends
+     at the Start bar (endListAtBar): the points of the trip follow at once. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
@@ -12,7 +12,7 @@
   android:paddingStart="@dimen/routing_plan_horizontal_padding"
   android:paddingTop="@dimen/volt_space_s"
   android:paddingEnd="@dimen/routing_plan_horizontal_padding"
-  android:paddingBottom="@dimen/volt_prep_end_space">
+  android:paddingBottom="@dimen/volt_space_s">
 
   <TextView
     android:id="@+id/volt_prep_add_stop"

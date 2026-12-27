@@ -84,8 +84,6 @@
     <item name="android:textColor">@color/volt_on_surface</item>
   </style>
 
-  <!-- Space under the last step of the sheet: the Start bar and the system navigation never cover it. -->
-  <dimen name="volt_prep_end_space">40dp</dimen>
   <dimen name="volt_prep_hex">36dp</dimen>
 
   <!-- One timeline step: rail (icon + line) and texts. -->

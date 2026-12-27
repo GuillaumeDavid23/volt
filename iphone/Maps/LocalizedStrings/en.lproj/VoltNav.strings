@@ -119,8 +119,8 @@
 "volt_provenance_unknown" = "unknown";
 "volt_form_save" = "Save";
 "volt_picker_hint" = "Make, model or year (e.g. e-208 2023)";
-"volt_picker_loading" = "Loading the catalogue…";
-"volt_picker_suggestions" = "Detailed VoltNav profiles. Type to search about 1,300 vehicles.";
+"volt_picker_loading" = "Loading vehicles…";
+"volt_picker_suggestions" = "Type the make or the model of your car.";
 "volt_picker_none" = "No vehicle found. Check the spelling or add it by hand.";
 "volt_picker_manual" = "My vehicle is not listed: enter it by hand";
 "volt_picker_sources" = "Figures from %1$@. They may be wrong: every value can be corrected.";
@@ -560,7 +560,7 @@
 "volt_delete_data_title" = "Delete my data";
 "volt_first_run_back" = "Back";
 "volt_first_run_continue" = "Continue";
-"volt_first_run_invited" = "I have an invitation";
+"volt_first_run_invited" = "I was given a code";
 "volt_first_run_maps_find" = "Find my maps";
 "volt_first_run_maps_list" = "Open the list of regions";
 "volt_first_run_maps_other" = "There are maps on this phone already, but maybe not the ones of where you are.";
@@ -569,7 +569,6 @@
 "volt_first_run_maps_see" = "See my maps";
 "volt_first_run_maps_text" = "Your location is used to find the maps around you. You see their size before anything is downloaded.";
 "volt_first_run_maps_title" = "Your maps, even without a network";
-"volt_first_run_no_account" = "Continue without a code";
 "volt_first_run_privacy" = "No data sharing is on to begin with.";
 "volt_first_run_progress" = "Step %1$ld of %2$ld";
 "volt_first_run_start" = "Start";
@@ -588,7 +587,7 @@
 "volt_nearby_download_none" = "Nothing to download";
 "volt_nearby_found" = "%1$ld regions within %2$ld km, %3$ld already on this phone.";
 "volt_nearby_here" = "here";
-"volt_nearby_hint_voltnav" = "Nothing is downloaded until you press the button. Maps come from the VoltNav server only, with OpenStreetMap data.";
+"volt_nearby_hint_voltnav" = "Nothing is downloaded before you press the button. OpenStreetMap data.";
 "volt_nearby_installed" = "on this phone";
 "volt_nearby_km" = "%1$ld km";
 "volt_nearby_last_position" = "Last known position, %1$@ ago.";
@@ -602,7 +601,7 @@
 "volt_nearby_over_limit_hint" = "More than 10 maps or 1 GB: you will be asked to confirm.";
 "volt_nearby_over_limit_message" = "You are about to download %1$ld maps, %2$@ in total. VoltNav normally stops at %3$ld maps or %4$@ at once. Storage and mobile data checks still apply.";
 "volt_nearby_over_limit_title" = "Large download";
-"volt_nearby_proposed" = "suggested with your invitation";
+"volt_nearby_proposed" = "suggested for you";
 "volt_nearby_queued" = "downloading";
 "volt_nearby_radius" = "Radius around your position";
 "volt_nearby_summary" = "Download the map regions within 25, 50 or 100 km";
@@ -650,7 +649,7 @@
 "volt_profile_row_code_text" = "The former one stops working";
 "volt_profile_row_name" = "Change my user name or e-mail";
 "volt_profile_row_name_none" = "No e-mail";
-"volt_profile_row_testers_join" = "I have an invitation";
+"volt_profile_row_testers_join" = "I was given a code";
 "volt_profile_save" = "Save";
 "volt_profile_status_plain" = "Profile, outside the tester programme";
 "volt_profile_status_tester" = "Profile and tester programme";
@@ -824,7 +823,7 @@
 "volt_withdraw_waiting" = "Sharing has stopped on this phone. The server has not confirmed the deletion yet: VoltNav will ask again by itself once it can be reached. You can also write to %1$@.";
 "volt_withdraw_waiting_quit" = "What you shared for the test has stopped on this phone. The server has not confirmed your departure yet: VoltNav will ask again by itself once it can be reached. You can also write to %1$@.";
 "volt_offline_included" = "Detailed search included: %1$@.";
-"volt_offline_invitation" = "Activate my access";
+"volt_offline_invitation" = "Enter my code";
 "volt_offline_missing" = "No detailed search yet for: %1$@.";
 "volt_offline_pause" = "Pause";
 "volt_offline_region_denied" = "Map installed";

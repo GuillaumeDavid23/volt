@@ -13,6 +13,7 @@
   <string name="volt_traffic_route_avoids_closure">Route changed to avoid a reported closure (%1$s).</string>
   <!-- 1: straight-line distance, "180 m". The route ends beside the destination (market, school hours). -->
   <string name="volt_arrival_closed_now">Ends as close as possible, %1$s away: street closed right now.</string>
+  <string name="volt_arrival_closed_then">Ends as close as possible, %1$s away: street closed at that time.</string>
   <string name="volt_arrival_beside">Ends %1$s from the destination, on the nearest road.</string>
   <string name="volt_traffic_lanes">Lanes restricted</string>
   <string name="volt_traffic_roadworks">Roadworks</string>

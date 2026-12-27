@@ -50,6 +50,31 @@
       android:layout_height="wrap_content"
       android:orientation="vertical">
 
+      <!-- When the trip starts (VoltDepartureSheet), and keeping it for later (the button of the bar,
+           VoltCompactPanel): two quiet words, one under the other when they do not fit. -->
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <TextView
+          android:id="@+id/volt_departure"
+          style="@style/Volt.PrepLink"
+          android:layout_width="0dp"
+          android:layout_weight="1"
+          android:text="@string/volt_departure_now"
+          app:drawableStartCompat="@drawable/ic_volt_clock" />
+
+        <TextView
+          android:id="@+id/volt_prep_save"
+          style="@style/Volt.PrepLink"
+          android:layout_width="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_s"
+          android:text="@string/volt_prep_save"
+          app:drawableStartCompat="@drawable/icon_save" />
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
+
       <!-- With charges: from the departure level to the one at arrival. A tap opens the timeline. -->
       <FrameLayout
         android:id="@+id/volt_prep_strip_slot"

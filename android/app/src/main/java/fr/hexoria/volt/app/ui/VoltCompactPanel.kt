@@ -45,11 +45,14 @@ class VoltCompactPanel(
         bar.findViewById<View>(R.id.volt_prep_open).setOnClickListener { open() }
         compact.setOnClickListener { open() }
         ACTIONS.forEach { (row, button) ->
-            panel.findViewById<View>(row)?.setOnClickListener {
+            row(row)?.setOnClickListener {
                 bar.findViewById<View>(button).run { if (isEnabled) performClick() }
             }
         }
     }
+
+    /** Named rows are in the opened panel, « Enregistrer » in the part always shown. */
+    private fun row(id: Int): View? = panel.findViewById(id) ?: compact.findViewById(id)
 
     private fun open() {
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
@@ -92,7 +95,7 @@ class VoltCompactPanel(
         }
         ACTIONS.forEach { (row, button) ->
             val source = bar.findViewById<View>(button)
-            panel.findViewById<View>(row)?.run {
+            row(row)?.run {
                 isVisible = on && source.visibility == View.VISIBLE
                 alpha = source.alpha
             }

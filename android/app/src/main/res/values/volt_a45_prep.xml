@@ -16,8 +16,21 @@
     <item quantity="other">%1$d on</item>
   </plurals>
   <string name="volt_prep_add_stop">Add a stop</string>
-  <string name="volt_prep_save">Save this trip</string>
+  <string name="volt_prep_save">Save trip</string>
   <string name="volt_prep_direct_none">No charging needed</string>
+  <!-- Departure time -->
+  <string name="volt_departure_now">Leaving now</string>
+  <string name="volt_departure_at">Leaving %1$s</string>
+  <string name="volt_departure_today">Today</string>
+  <string name="volt_departure_tomorrow">Tomorrow</string>
+  <!-- "tomorrow at 08:00", "Wed, Dec 30 at 08:00" -->
+  <string name="volt_departure_day_time">%1$s at %2$s</string>
+  <string name="volt_departure_title">Departure time</string>
+  <string name="volt_departure_note">Arrival, weather, charger hours and streets closed at certain hours follow this time. Current traffic and faults do not count for a later departure.</string>
+  <string name="volt_departure_battery">The battery level stays the one of today: correct it if the car drives or charges until then.</string>
+  <string name="volt_departure_past">This time has already gone by.</string>
+  <string name="volt_departure_leave_now">Leave now</string>
+  <string name="volt_departure_start_now">Leaving now: the trip is worked out again for this time. Tap “Start” once it is ready.</string>
   <!-- Comparison -->
   <string name="volt_prep_cell_arrival">Arrival</string>
   <string name="volt_prep_cell_charges">Charges</string>

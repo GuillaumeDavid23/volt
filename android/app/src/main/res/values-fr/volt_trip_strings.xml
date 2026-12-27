@@ -214,6 +214,7 @@
   <string name="volt_car_prep_busy">Vérification de l\'autonomie et des recharges…</string>
   <string name="volt_car_prep_level">Niveau de batterie inconnu : indiquez-le avant de partir</string>
   <string name="volt_car_prep_unreachable">⚠ Destination hors d\'autonomie, aucune recharge prévue</string>
+  <string name="volt_car_prep_unknown_chargers">⚠ Bornes inconnues hors de France (%1$d km)</string>
   <string name="volt_car_prep_unchecked">⚠ Autonomie non vérifiée : liste des bornes absente</string>
   <string name="volt_car_prep_route_failed">⚠ Aucun itinéraire trouvé par les bornes</string>
   <string name="volt_car_prep_no_charge">Aucune recharge nécessaire</string>

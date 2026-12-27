@@ -47,8 +47,10 @@ object StopPruning {
         conditions: TripConditions = TripConditions(),
     ): Pruned {
         require(stopKm.size == stops.size) { "One position per stop" }
+        // What each stop is needed for on this route, not what it adds to be worth stopping.
+        val needs = stops.associateWith { it.copy(atLeastPoints = 0.0) }
         fun check(s: List<ChargeStop>, km: List<Double>) =
-            PlanCheck.run(route, km, s, startSocPercent, profile, estimator, prefs, conditions)
+            PlanCheck.run(route, km, s.map(needs::getValue), startSocPercent, profile, estimator, prefs, conditions)
         // The driver eats there: the stop is wanted for itself.
         val isKept = { s: ChargeStop -> s.meal != null || isDriverStop(s) }
         var kept = stops

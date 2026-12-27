@@ -95,6 +95,12 @@ class ChargeDeparture(val startMs: Long) {
         return Geo.distanceKm(fromLat, fromLon, atLat, atLon)
     }
 
+    /** Where the car was plugged in, null before the first position there and once the car has, or may have, left. */
+    fun spot(): Pair<Double, Double>? {
+        if (leftAtMs != null || awaySinceMs != null) return null
+        return lat?.let { a -> lon?.let { a to it } }
+    }
+
     /** Points used on the road since the car left, from the [percent] estimated now. */
     fun usedSince(percent: Double?): Double {
         val before = percentWhenLeft ?: return 0.0

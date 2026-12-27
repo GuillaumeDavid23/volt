@@ -144,7 +144,7 @@
       style="@style/Volt.Button"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      tools:text="@string/volt_first_run_no_account" />
+      tools:text="@string/volt_first_run_start" />
 
     <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_first_run_second"

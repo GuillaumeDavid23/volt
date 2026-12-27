@@ -217,8 +217,9 @@ object PlanCheck {
             } else {
                 0.0
             }
+            val stayS = max(chargeS, stop.meal?.stayS ?: 0.0)
             val driveS = secondsBetween(marks[i], marks[i + 1])
-            legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, chargeS, driveS, spread)
+            legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, stayS, driveS, spread)
             soc = target
         }
         return PlanCheckResult(legs, feasible, shortfall <= 0.0, max(shortfall, 0.0), shortfalls)

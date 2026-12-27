@@ -123,21 +123,20 @@ class KonaParamsTest {
     @Test
     fun aStopMadeForSafetyIsWorthStopping() {
         val estimator = estimator(EnergyParamsCatalog.forProfile(kona), 5.0)
-        val planner = EVRoutePlanner(kona, estimator)
+        val prefs = PlannerPreferences()
         var raised = 0
         for (km in 150..240) {
             val route = List(km) { RouteSegment(1.0, 110.0) }
+            val at = listOf(km * 0.65)
             val charger = ChargingStation("c", "C", 0.0, 0.0, 150.0, setOf(Connector.CCS), source = "t")
-            val plan = planner.plan(route, 100.0, listOf(StationOnRoute(charger, km * 0.65, 0.4)))
-            if (!plan.feasible) break
-            val stop = plan.stops.singleOrNull() ?: continue
-            assertTrue("$km km: $stop", stop.departureSocPercent - stop.arrivalSocPercent >= 3.0)
-            if (stop.atLeastPoints == 0.0) continue
+            val plan = EVRoutePlanner(kona, estimator).plan(route, 100.0, listOf(StationOnRoute(charger, at[0], 0.4)))
+            val stop = plan.stops.singleOrNull()?.takeIf { plan.feasible }
+            stop?.let { assertTrue("$km km: $it", it.departureSocPercent - it.arrivalSocPercent >= 3.0) }
+            if (stop == null || stop.atLeastPoints == 0.0) continue
             raised++
-            val prefs = PlannerPreferences()
-            val pruned = StopPruning.prune(route, listOf(km * 0.65), plan.stops, 100.0, kona, estimator, prefs, { false })
+            val pruned = StopPruning.prune(route, at, plan.stops, 100.0, kona, estimator, prefs, { false })
             assertEquals(plan.stops, pruned.kept)
-            val leg = PlanCheck.run(route, listOf(km * 0.65), plan.stops, 100.0, kona, estimator, prefs).legs.first()
+            val leg = PlanCheck.run(route, at, plan.stops, 100.0, kona, estimator, prefs).legs.first()
             assertEquals(stop.atLeastPoints, leg.chargedPoints, 1e-6)
         }
         assertTrue("never met", raised > 0)

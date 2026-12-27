@@ -22,6 +22,7 @@ import app.organicmaps.sdk.util.ConnectionState
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.testers.TesterStore
+import java.net.HttpURLConnection
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
 import org.mockito.MockedStatic
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -126,6 +128,33 @@ class VoltNearbyMapsTest {
         )
         assertTrue(screen.requireView().findViewById<View>(R.id.volt_nearby_locate).isEnabled)
         a.pause().stop().destroy() // its listeners would outlive the fake core
+    }
+
+    /** 27/12: a first launch without a code read « for testers » before choosing any map. */
+    @Test
+    fun theChoiceOfMapsSpeaksOfARefusalOnlyToATester() {
+        TesterStore(app).departments = listOf("80")
+        val connection = mock(HttpURLConnection::class.java)
+        `when`(connection.responseCode).thenReturn(HttpURLConnection.HTTP_UNAUTHORIZED)
+        VoltDataManager.worker = java.util.concurrent.Executor { it.run() }
+        VoltDataManager.openConnection = { connection }
+        VoltDataManager.setCatalogUrl(app, "http://10.0.2.2:8788/catalog.json")
+        fun summary(): String {
+            val a = Robolectric.buildActivity(AppCompatActivity::class.java)
+            a.get().setTheme(R.style.MwmTheme)
+            val screen = VoltNearbyMapsFragment()
+            a.setup().get().supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
+            idle(1000)
+            assertEquals(VoltDataManager.ACCESS_DENIED, VoltDataManager.state.lastError)
+            val text = screen.requireView().findViewById<TextView>(R.id.volt_nearby_summary)
+            assertEquals(View.VISIBLE, text.visibility)
+            return text.text.toString().also { a.pause().stop().destroy() }
+        }
+        val alone = summary()
+        assertFalse(alone, app.getString(R.string.volt_offline_search_denied) in alone)
+        TesterStore(app).device = "d-1"
+        val tester = summary()
+        assertTrue(tester, app.getString(R.string.volt_offline_search_refused) in tester)
     }
 
     @Test

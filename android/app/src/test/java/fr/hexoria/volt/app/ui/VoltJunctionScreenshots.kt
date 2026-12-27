@@ -199,6 +199,7 @@ class VoltJunctionScreenshots {
         s.data.side == ForkSide.RIGHT,
         meters,
         s.data.forkIndex,
+        s.data.lanesBefore,
         roadOf(s.data.route),
         s.data.others.map(::roadOf).toTypedArray(),
     )

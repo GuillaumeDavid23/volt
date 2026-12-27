@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev.nav.junction
 
+import kotlin.math.hypot
+
 /** Side of the route's road at the fork. */
 enum class ForkSide(val sign: Int) { LEFT(-1), RIGHT(1) }
 
@@ -19,7 +21,9 @@ class JunctionRoad(
     val isLink: Boolean = false,
     val lanes: Int = 0,
     val label: JunctionLabel = JunctionLabel(),
-)
+) {
+    internal val startsAtFork: Boolean get() = points.size >= 2 && hypot(points[0], points[1]) < 1f
+}
 
 /** What the signs of a road say in the map. Raw values: see [RoadShield] and [destinations]. */
 class JunctionLabel(
@@ -41,13 +45,17 @@ class JunctionLabel(
     val isEmpty: Boolean get() = exit.isEmpty() && destination.isBlank() && shields(1).isEmpty()
 }
 
-/** The roads around the next fork of the route. [forkIndex] is the point of [route] that is the fork. */
+/**
+ * The roads around the next fork of the route. [forkIndex] is the point of [route] that is the fork.
+ * [lanesBefore] counts the lanes just before it, 0 when the map does not tell.
+ */
 class JunctionData(
     val side: ForkSide,
     val route: JunctionRoad,
     val forkIndex: Int,
     val others: List<JunctionRoad>,
     val lanes: List<JunctionLane>,
+    val lanesBefore: Int = 0,
 )
 
 /** A road number, with the class that gives its color on French signs. */

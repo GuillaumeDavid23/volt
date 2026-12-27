@@ -23,6 +23,7 @@ class JunctionScenario(
                 forkIndex = o.number("forkIndex").toInt(),
                 others = o.list("others").map { road(it.asObject()) },
                 lanes = o.list("lanes").map { lane(it.asObject()) },
+                lanesBefore = o.number("lanesBefore").toInt(),
             )
             return JunctionScenario(o.text("id"), o.text("title"), o.number("lat"), o.number("lon"), data)
         }

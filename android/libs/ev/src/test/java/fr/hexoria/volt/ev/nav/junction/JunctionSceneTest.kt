@@ -56,6 +56,31 @@ class JunctionSceneTest {
         assertNull("the shared lane is not next to the other road", split(ForkSide.RIGHT, "T", "R*", "T+R*"))
     }
 
+    private fun counted(before: Int, ours: Int, theirs: Int, joins: Boolean = false, vararg ways: String): LaneSplit? {
+        val road = JunctionRoad(floatArrayOf(0f, -50f, 0f, 0f, 0f, 50f), lanes = ours)
+        val other = JunctionRoad(floatArrayOf(0f, 0f, 5f, 50f), joins = joins, lanes = theirs)
+        // A road further on has no say.
+        val far = JunctionRoad(floatArrayOf(40f, 90f, 60f, 120f), lanes = 1)
+        return LaneSplit.of(JunctionData(ForkSide.RIGHT, road, 1, listOf(other, far), lanes(*ways), before))
+    }
+
+    @Test
+    fun countedLanesShareOutOnlyWhenTheyAddUp() {
+        assertEquals(LaneSplit(3, 1, 2), counted(3, 1, 2))
+        assertNull("one lane more after the fork", counted(3, 1, 3))
+        assertNull("one lane less after the fork", counted(4, 1, 2))
+        assertNull("the map does not count ours", counted(2, 0, 2))
+        assertNull("the map does not count theirs", counted(1, 1, 0))
+        assertNull("nor before the fork", counted(0, 1, 2))
+        assertNull("the other road comes in", counted(3, 1, 2, joins = true))
+    }
+
+    @Test
+    fun arrowsAndCountMustAgree() {
+        assertEquals(LaneSplit(3, 1, 2), counted(3, 1, 2, false, "T", "T", "R*"))
+        assertNull("four lanes, three arrows", counted(4, 1, 3, false, "T", "T", "R*"))
+    }
+
     @Test
     fun everyRealJunctionMakesASceneWithTheRouteOnItsSide() {
         assertTrue(scenarios.size >= 10)

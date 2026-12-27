@@ -47,6 +47,8 @@ struct JunctionView
   /// The route itself, before and after the fork. m_points[m_forkIndex] is the fork.
   JunctionRoad m_route;
   uint32_t m_forkIndex = 0;
+  /// Lanes of the road just before the fork, 0 when the map does not tell.
+  uint8_t m_lanesBefore = 0;
   /// The other roads, in route order.
   std::vector<JunctionRoad> m_others;
 };
@@ -73,7 +75,10 @@ public:
     ftypes::HighwayClass m_class = ftypes::HighwayClass::Undefined;
     bool m_isLink = false;
     bool m_onRoundabout = false;
+    /// Lanes with a painted arrow.
     uint8_t m_lanes = 0;
+    /// Lanes in the direction of the edge as the map counts them, 0 when it does not.
+    uint8_t m_lanesCount = 0;
     std::string m_ref;
     std::string m_destinationRef;
     std::string m_destination;

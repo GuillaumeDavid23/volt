@@ -7,6 +7,9 @@
 #include "routing/turns.hpp"
 
 #include "indexer/ftypes_matcher.hpp"
+#include "indexer/volt_tags.hpp"
+
+#include <algorithm>
 
 namespace routing
 {
@@ -286,6 +289,25 @@ bool DirectionsEngine::Generate(IndexRoadGraph const & graph, RouteJunctions con
   return true;
 }
 
+uint8_t DirectionsEngine::GetLanesCount(FeatureID const & id)
+{
+  bool found = false;
+  auto & lanes = m_lanesCounts.Find(id.m_mwmId, found);
+  if (!found)
+  {
+    auto const & map = m_dataSource.GetHandle(id.m_mwmId).GetValue()->m_cont;
+    for (auto const & [feature, value] : indexer::VoltTags::LoadFeatureTag(map, "lanes"))
+    {
+      // "2;3" or "1.5" tell nothing sure.
+      if (value.size() == 1 && value[0] >= '1' && value[0] <= '9')
+        lanes.emplace_back(feature, static_cast<uint8_t>(value[0] - '0'));
+    }
+  }
+  auto const it = std::lower_bound(lanes.begin(), lanes.end(), id.m_index,
+                                   [](auto const & l, uint32_t index) { return l.first < index; });
+  return it != lanes.end() && it->first == id.m_index ? it->second : 0;
+}
+
 void DirectionsEngine::FillJunctionViews(IndexRoadGraph const & graph, RouteJunctions const & path,
                                          base::Cancellable const & cancellable,
                                          std::vector<RouteSegment> & routeSegments)
@@ -327,6 +349,7 @@ void DirectionsEngine::FillJunctionViews(IndexRoadGraph const & graph, RouteJunc
       road.m_isLink = segment.m_isLink;
       road.m_onRoundabout = segment.m_onRoundabout;
       road.m_lanes = static_cast<uint8_t>(std::min<size_t>(segment.m_lanes.size(), 255));
+      road.m_lanesCount = segment.m_isOneWay ? m_engine.GetLanesCount(edge.m_feature) : 0;
       road.m_ref = segment.m_roadNameInfo.m_ref;
       road.m_destinationRef = segment.m_roadNameInfo.m_destination_ref;
       road.m_destination = segment.m_roadNameInfo.m_destination;

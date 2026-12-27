@@ -31,7 +31,7 @@ public final class VoltJunctions
       for (LaneInfo lane : lanes)
         junctionLanes.add(convert(lane));
     return new JunctionData(view.onRight ? ForkSide.RIGHT : ForkSide.LEFT, convert(view.route), view.forkIndex, others,
-                            junctionLanes);
+                            junctionLanes, view.lanesBefore);
   }
 
   @NonNull

@@ -89,10 +89,8 @@ object JunctionSceneBuilder {
     private fun sibling(data: JunctionData): JunctionRoad? {
         val points = data.route.points.size / 2
         if (points < 3 || data.forkIndex !in 1..points - 2) return null
-        return data.others.firstOrNull { !it.joins && it.points.size >= 4 && startsAtFork(it) }
+        return data.others.firstOrNull { !it.joins && it.points.size >= 4 && it.startsAtFork }
     }
-
-    private fun startsAtFork(road: JunctionRoad) = hypot(road.points[0], road.points[1]) < 1f
 
     /** Widths, and the middle of each branch from the middle of the carriageway before the fork. */
     @Suppress("LongParameterList")

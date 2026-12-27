@@ -13,7 +13,9 @@ data class LaneSplit(val total: Int, val route: Int, val other: Int) {
          * without any lane, and never a guessed one.
          */
         fun of(data: JunctionData): LaneSplit? {
+            if (data.lanes.isEmpty()) return counted(data)
             val lanes = data.lanes
+            if (data.lanesBefore != 0 && data.lanesBefore != lanes.size) return null
             if (lanes.size !in 2..MAX_LANES) return null
             // From the side of the fork: the lanes of the route come first, without a hole.
             val ordered = if (data.side == ForkSide.LEFT) lanes else lanes.reversed()
@@ -30,6 +32,18 @@ data class LaneSplit(val total: Int, val route: Int, val other: Int) {
             if (shared > 1 || (shared == 1 && taken.last().ways.size == 1)) return null
             val other = left.size + shared
             return if (other == 0) null else LaneSplit(lanes.size, taken.size, other)
+        }
+
+        /**
+         * No arrow in the map, but the lanes of both roads add up to those before the fork: each lane has one way.
+         * With one lane more after the fork, the map does not tell which one splits: nothing is said then.
+         */
+        private fun counted(data: JunctionData): LaneSplit? {
+            val other = data.others.singleOrNull { it.startsAtFork } ?: return null
+            if (other.joins || data.route.lanes == 0 || other.lanes == 0) return null
+            val total = data.route.lanes + other.lanes
+            if (total != data.lanesBefore || total > MAX_LANES) return null
+            return LaneSplit(total, data.route.lanes, other.lanes)
         }
     }
 }

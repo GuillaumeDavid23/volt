@@ -47,17 +47,20 @@ public final class JunctionView
   public final double distanceMeters;
   // Point of the route that is the fork.
   public final int forkIndex;
+  // Just before the fork, 0 when the map does not tell.
+  public final int lanesBefore;
   @NonNull
   public final Road route;
   @NonNull
   public final Road[] others;
 
-  public JunctionView(boolean onRight, double distanceMeters, int forkIndex, @NonNull Road route,
+  public JunctionView(boolean onRight, double distanceMeters, int forkIndex, int lanesBefore, @NonNull Road route,
                       @NonNull Road[] others)
   {
     this.onRight = onRight;
     this.distanceMeters = distanceMeters;
     this.forkIndex = forkIndex;
+    this.lanesBefore = lanesBefore;
     this.route = route;
     this.others = others;
   }

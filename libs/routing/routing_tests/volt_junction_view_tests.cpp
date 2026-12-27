@@ -138,6 +138,30 @@ UNIT_TEST(JunctionView_ExitToTheRight)
   TEST_ALMOST_EQUAL_ABS(view->m_others[0].m_points.back(), m2::PointF(0, 220), 1.0f, ());
 }
 
+UNIT_TEST(JunctionView_CountedLanes)
+{
+  auto before = Motorway();
+  before.m_lanesCount = 3;
+  auto ahead = Motorway();
+  ahead.m_lanesCount = 2;
+  auto exit = Link();
+  exit.m_lanes = 2;
+  exit.m_lanesCount = 1;
+
+  TestSource source;
+  source.Add(kBefore, before);
+  source.Add(kAhead, ahead);
+  source.Add(kExit, exit);
+
+  auto const view = source.Build(Join(kBefore, kExit), 3);
+  TEST(view, ());
+  TEST_EQUAL(view->m_lanesBefore, 3, ());
+  // The count of the map wins over the painted arrows.
+  TEST_EQUAL(view->m_route.m_lanes, 1, ());
+  TEST_EQUAL(view->m_others.size(), 1, ());
+  TEST_EQUAL(view->m_others[0].m_lanes, 2, ());
+}
+
 UNIT_TEST(JunctionView_RouteThatStaysOnTheMotorwayIsOnTheLeft)
 {
   TestSource source;

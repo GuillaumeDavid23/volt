@@ -162,7 +162,7 @@ std::vector<m2::PointD> Follow(Edge const & edge, bool outgoing, JunctionSource 
 void FillAttributes(Road const & from, JunctionRoad & to)
 {
   to.m_isLink = from.m_isLink;
-  to.m_lanes = from.m_lanes;
+  to.m_lanes = from.m_lanesCount != 0 ? from.m_lanesCount : from.m_lanes;
   to.m_ref = from.m_ref;
   to.m_destinationRef = from.m_destinationRef;
   to.m_destination = from.m_destination;
@@ -235,6 +235,7 @@ std::shared_ptr<JunctionView> BuildJunctionView(std::vector<Junction> const & pa
   if (!side)
     return nullptr;
   view->m_side = *side;
+  view->m_lanesBefore = in.m_lanesCount;
 
   FillAttributes(out, view->m_route);
   for (size_t i = back.size(); i > 0; --i)

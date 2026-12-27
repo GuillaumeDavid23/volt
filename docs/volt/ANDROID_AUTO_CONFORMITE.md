@@ -49,6 +49,6 @@ Tests : `everyStateOfTheTripIsARefreshForTheHost`, `aDeepTripReopensFromHomeBefo
 
 ## Ce qui manque avant une demande à Google
 
-1. Captures sur le simulateur, de jour et de nuit (`ANDROID_AUTO.md`, étapes 1 à 35).
+1. Captures sur le simulateur, de jour et de nuit (`ANDROID_AUTO.md`, étapes 1 à 36).
 2. Un essai en voiture réussi avec la version installée par Google Play.
 3. Dans la Play Console : accepter les conditions Android Auto et choisir la catégorie navigation. Ce geste revient à Guillaume.

@@ -3,6 +3,7 @@
 #include "drape_frontend/circles_pack_shape.hpp"
 #include "drape_frontend/frame_values.hpp"
 #include "drape_frontend/route_builder.hpp"
+#include "drape_frontend/route_fork.hpp"
 
 #include "shaders/program_manager.hpp"
 
@@ -30,7 +31,8 @@ extern std::string const kTransitStopInnerMarkerColor;
 
 // Squares that cover the arrows of |borders| on the screen, where the route line has |halfWidth| in pixels.
 std::vector<m2::RectF> GetArrowPixelRects(m2::PolylineD const & polyline, std::vector<ArrowBorders> const & borders,
-                                          float halfWidth, ScreenBase const & screen);
+                                          float halfWidth, ScreenBase const & screen,
+                                          std::vector<RouteFork> const & forks = {}, ForkFading const & fading = {});
 
 class RouteRenderer final
 {
@@ -137,6 +139,7 @@ private:
   void InvalidatePreview();
   void ClearPreviewHandles();
   CirclesPackHandle * GetPreviewHandle(size_t & index);
+  ForkFading GetFading(ScreenBase const & screen, double baseDistance) const;
   dp::Color GetRouteMaskColor(RouteType routeType, double baseDistance) const;
   dp::Color GetArrowMaskColor(RouteType routeType, double baseDistance) const;
 

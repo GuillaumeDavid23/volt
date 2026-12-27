@@ -236,7 +236,7 @@ class TrafficMatcher(
          * map's road shields, which carry the route network first (`FR:A-road/A 13;e-road/E 05`).
          */
         fun normaliseRefs(osmRef: String?): Set<String> =
-            osmRef?.split(';')?.mapNotNull { Datex2Parser.normaliseRoadRef(it.substringAfterLast('/')) }?.toSet()
+            osmRef?.split(';')?.mapNotNull { RoadRefs.normalise(it.substringAfterLast('/')) }?.toSet()
                 .orEmpty()
 
         fun distanceM(a: GeoPoint, b: GeoPoint): Double {

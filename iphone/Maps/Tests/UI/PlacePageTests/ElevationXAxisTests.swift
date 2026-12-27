@@ -1,6 +1,6 @@
 @testable import Chart
 import CoreApi
-@testable import Organic_Maps__Debug_
+@testable import VoltNav__Debug_
 import UIKit
 import XCTest
 

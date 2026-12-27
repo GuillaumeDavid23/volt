@@ -137,6 +137,7 @@ void GLProgramParamsSetter::Apply(ref_ptr<dp::GraphicsContext> context, ref_ptr<
   Parameter::CheckApply(guard, "u_fakeBorders", params.m_fakeBorders);
   Parameter::CheckApply(guard, "u_fakeColor", params.m_fakeColor);
   Parameter::CheckApply(guard, "u_fakeOutlineColor", params.m_fakeOutlineColor);
+  Parameter::CheckApply(guard, "u_forkParams", params.m_forkParams);
 }
 
 void GLProgramParamsSetter::Apply(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::GpuProgram> program,

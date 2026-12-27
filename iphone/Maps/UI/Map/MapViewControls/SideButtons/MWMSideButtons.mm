@@ -134,6 +134,7 @@ NSString * const kUDDidShowLongTapToShowSideButtonsToast = @"kUDDidShowLongTapTo
 
 - (IBAction)locationTouchUpInside
 {
+  MWMLocationManager.asksLater = NO;
   [MWMLocationManager enableLocationAlert];
   GetFramework().SwitchMyPositionNextMode();
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Alpha 5 : l'APK arm64 unique, sur le PC (NDK). Jamais pendant la génération des cartes ni avec l'émulateur lancé.
+# APK arm64 unique (nom VoltNav-ALPHA61-…), sur le PC (NDK). Jamais pendant la génération des cartes ni avec l'émulateur lancé.
 #
 # Usage : build_apk.sh <dossier de sortie> [x86_64]
 #   Sans argument : APK arm64 pour le S26. Avec x86_64 : APK de la campagne émulateur, même commit.
@@ -16,6 +16,8 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "arbre modifié : commiter ou mettre de côté avant de construire l'APK de référence" >&2; exit 1
 fi
 COMMIT=$(git rev-parse --short=8 HEAD)
+# Version in the file names (ALPHA61 = 6.1 candidate); VOLT_APK_LABEL overrides it.
+LABEL=${VOLT_APK_LABEL:-ALPHA61}
 cd android
 ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck \
   :libs:car:testDebugUnitTest :app:testGoogleDebugUnitTest
@@ -26,7 +28,7 @@ SUFFIX=
 if [ -n "${VOLT_MAPS_BASE_URL:-}" ]; then MAPS=(-Pvolt.mapsBaseUrl="$VOLT_MAPS_BASE_URL"); SUFFIX=-voltmaps; fi
 ./gradlew assembleGoogleDebug -P"$ABI" -Pnjobs="${NJOBS:-8}" "${MAPS[@]}"
 APK=$(ls -t app/build/outputs/apk/google/debug/*.apk | head -1)
-NAME=VoltNav-ALPHA5-$COMMIT-$ABI$SUFFIX.apk
+NAME=VoltNav-$LABEL-$COMMIT-$ABI$SUFFIX.apk
 cp "$APK" "$OUT/$NAME"
 # Contenu réel de l'APK (AGP renomme des fichiers) : bloque avant toute remise.
 python3 "$REPO/tools/volt/apk_assets_check.py" "$OUT/$NAME"
@@ -35,13 +37,13 @@ case $ABI in arm64) DIR=arm64-v8a ;; x86_64) DIR=x86_64 ;; *) DIR=$ABI ;; esac
 # sdk/.cxx may not exist after the clean build: find then exits 1, which set -e + pipefail turned into a failure.
 SO=$(find sdk/build/intermediates/cxx sdk/.cxx -path "*/$DIR/liborganicmaps.so" 2>/dev/null | head -1 || true)
 [ -n "$SO" ] || { echo "liborganicmaps.so $DIR introuvable" >&2; exit 1; }
-SONAME=VoltNav-ALPHA5-$COMMIT-$ABI$SUFFIX-liborganicmaps-nonstrippe.so
+SONAME=VoltNav-$LABEL-$COMMIT-$ABI$SUFFIX-liborganicmaps-nonstrippe.so
 cp "$SO" "$OUT/$SONAME"
 # Crash reading (Android Vitals, our reports): Build ID of the unstripped library, R8 mapping of a minified build.
 MAPPING=$(ls -t app/build/outputs/mapping/*/mapping.txt 2>/dev/null | head -1 || true)
 MAPNAME=
 if [ -n "$MAPPING" ] && [ "$MAPPING" -nt "$APK" -o "$MAPPING" -ot "$APK" ]; then
-  MAPNAME=VoltNav-ALPHA5-$COMMIT-$ABI$SUFFIX-r8-mapping.txt
+  MAPNAME=VoltNav-$LABEL-$COMMIT-$ABI$SUFFIX-r8-mapping.txt
   cp "$MAPPING" "$OUT/$MAPNAME"
 fi
 python3 "$REPO/tools/volt/alpha5/symbols_record.py" "$OUT/$NAME" "$OUT/$SONAME" "$COMMIT" ${MAPNAME:+"$OUT/$MAPNAME"}

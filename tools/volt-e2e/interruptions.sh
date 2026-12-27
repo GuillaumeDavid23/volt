@@ -31,17 +31,30 @@ flow "position lost is said" interruptions/position-lost.yaml
 "$DIR/gps.sh" start 49.8941 2.2957
 flow "guidance goes on when the position is back" interruptions/position-back.yaml
 
+network() { # network <on|off>: waits until the phone really has one, or none (20 s at most)
+  local state=off
+  for _ in $(seq 1 40); do
+    adb shell dumpsys connectivity 2> /dev/null | grep -qE 'Active default network: [0-9]' && state=on || state=off
+    [ "$state" = "$1" ] && return
+    sleep 0.5
+  done
+  echo "WARN the network is not $1 after 20 s" | tee -a "$VOLT_OUT/summary.txt"
+}
+
 before=$(pid)
-adb shell cmd connectivity airplane-mode enable; sleep 10
-adb shell cmd connectivity airplane-mode disable; sleep 5
-adb shell input keyevent KEYCODE_HOME; sleep 20
+adb shell cmd connectivity airplane-mode enable; network off
+sleep 5 # on purpose: the guidance goes on without a network
+adb shell cmd connectivity airplane-mode disable; network on
+adb shell input keyevent KEYCODE_HOME
+sleep "${VOLT_COVERED_S:-20}" # on purpose: the time another app covers the guidance
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$VOLT_PKG/$VOLT_LAUNCHER" > /dev/null
 flow "guidance survives the network loss and the background" interruptions/position-back.yaml
 [ -n "$before" ] && [ "$(pid)" = "$before" ] || { echo "FAIL the process did not survive" | tee -a "$VOLT_OUT/summary.txt"; fail=1; }
 
 # SIGKILL, as Android does when it needs memory: a force-stop would also cancel services and alarms.
 adb root > /dev/null 2>&1; adb wait-for-device
-adb shell kill -9 "$(pid)"; sleep 3
+killed=$(pid); adb shell kill -9 "$killed"
+for _ in $(seq 1 50); do [ "$(pid)" != "$killed" ] && break; sleep 0.2; done
 flow "the trip is resumed after the process was killed" interruptions/resume.yaml && { "$DIR/guidance_look.sh" || fail=1; }
 flow "navigation stops" nav-stop.yaml
 

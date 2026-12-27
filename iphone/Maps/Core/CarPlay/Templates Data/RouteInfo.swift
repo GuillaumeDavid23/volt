@@ -21,7 +21,7 @@ class RouteInfo: NSObject {
 
   var tripTravelEstimates: CPTravelEstimates {
     CPTravelEstimates(distanceRemaining: Measurement(value: targetDistance, unit: targetUnits),
-                      timeRemaining: timeToTarget)
+                      timeRemaining: timeToTarget + VoltVehicles.shared.chargeSeconds)
   }
 
   @objc init(timeToTarget: TimeInterval,

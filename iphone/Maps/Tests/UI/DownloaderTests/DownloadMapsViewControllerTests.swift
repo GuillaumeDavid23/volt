@@ -1,4 +1,4 @@
-@testable import Organic_Maps__Debug_
+@testable import VoltNav__Debug_
 import UIKit
 import XCTest
 
@@ -36,7 +36,7 @@ final class DownloadMapsViewControllerTests: XCTestCase {
   }
 
   func test_ProgressSnapshotCombinesMapAndTerrainInTheSameCircle() throws {
-    let attrs = Storage.shared().attributes(forCountry: "Slovenia_East")
+    let attrs = Storage.shared().attributes(forCountry: "France_Alsace_Bas-Rhin")
     let source = DownloaderDataSourceMock(attrs: attrs, isRoot: true)
     let storyboard = UIStoryboard(name: "Main", bundle: .main)
     let controller = try XCTUnwrap(
@@ -92,13 +92,13 @@ private final class DownloaderDataSourceMock: IDownloaderDataSource {
   var headerTitle: String
   var isEmpty: Bool { false }
   var isSearching: Bool { false }
-  var title: String { isRoot ? "Downloaded" : "Slovenia" }
+  var title: String { isRoot ? "Downloaded" : "France_Alsace" }
 
   init(attrs: MapNodeAttributes, isRoot: Bool) {
     self.attrs = attrs
     self.isRoot = isRoot
-    parentAttrs = isRoot ? Storage.shared().attributesForRoot() : Storage.shared().attributes(forCountry: "Slovenia")
-    headerTitle = "\(isRoot ? "Downloaded" : "Slovenia") (139 MB)"
+    parentAttrs = isRoot ? Storage.shared().attributesForRoot() : Storage.shared().attributes(forCountry: "France_Alsace")
+    headerTitle = "\(isRoot ? "Downloaded" : "France_Alsace") (139 MB)"
   }
 
   func getParentCountryId() -> String { parentAttrs.countryId }

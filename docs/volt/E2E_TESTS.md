@@ -54,13 +54,15 @@ KVM, une fois par machine (admin) : `sudo usermod -aG kvm $USER`. `emulator.sh` 
 
 ### Émulateur et snapshots
 
-`emulator.sh start` laisse l'émulateur tourner entre les tests (il ne redémarre pas s'il tourne déjà). Au premier démarrage, il démarre à froid (21 s) et enregistre un snapshot `clean-<gpu>` : démarré, animations coupées, rien d'installé. Les démarrages suivants chargent ce snapshot en 9 s et ne l'écrasent jamais. `--cold` l'ignore (CI). Chaque test désinstalle l'app avant de commencer.
+`emulator.sh start` laisse l'émulateur tourner entre les tests (il ne redémarre pas s'il tourne déjà). Au premier démarrage, il démarre à froid (21 s) et enregistre un snapshot `clean-<gpu>` : démarré, animations coupées, rien d'installé. Les démarrages suivants chargent ce snapshot en 9 s et ne l'écrasent jamais, sauf si l'émulateur n'arrive plus à le charger : le script le dit, démarre à froid et en enregistre un nouveau. `--cold` l'ignore (CI). Chaque test désinstalle l'app avant de commencer.
+
+Après le démarrage, `emulator.sh` attend que l'appareil soit au repos (deux relevés de suite avec au moins la moitié du processeur libre, 120 s au plus, puis un avertissement). Sans cela, l'app s'ouvre pendant qu'Android lance encore ses propres services, et le système la déclare « ne répond pas » (CI, 27/12). Cette attente ne dit rien du premier lancement sur un vrai téléphone, qui reste à mesurer.
 
 ## Scripts (`tools/volt-e2e/`)
 
 - `env.sh` : chemins, AVD, paquet `fr.hexoria.volt.debug`. Chaque valeur se surcharge par l'environnement.
 - `setup.sh` : installe sans sudo JDK, paquets SDK, AVD et Maestro (somme SHA-256 vérifiée). Relançable.
-- `emulator.sh start [--window] [--cold] | stop | status`.
+- `emulator.sh start [--window] [--cold] | idle | stop | status`.
 - `dhu.sh start | cmd "<commande>" | stop` : Android Auto Desktop Head Unit, voir plus bas.
 - `gps.sh start <lat> <lon> | set <lat> <lon> | stop | silence` : position simulée par `adb emu geo fix`, envoyée chaque seconde. Après `stop`, l'émulateur répète la dernière position ; `silence` n'en donne plus aucune, comme un tunnel. Le `setLocation` de Maestro recrée ses fournisseurs fictifs, l'app voit alors la localisation coupée et refuse de naviguer (« Current location is unknown ») : `gps.sh` retire à Maestro le droit `mock_location`.
 - `routing.sh` : mesure du calcul d'itinéraire et recalcul après déviation, voir plus bas.
@@ -139,6 +141,11 @@ Résultat du 16/12/2026 : 8 flows hors ligne, mesure et recalcul passés, puis l
 ### Interruptions du guidage (`interruptions.sh`)
 
 Pendant un guidage Amiens → Abbeville : tracé affiché et voiture suivie (`guidance_look.py`, lu sur l'écran car Maestro ne les voit pas), GPS coupé (`gps.sh silence` : l'app doit dire « Position lost ») puis rendu, réseau coupé puis rendu, app mise en arrière-plan, puis processus tué net. Au redémarrage, l'app doit proposer de reprendre le trajet, et le guidage doit repartir. Écrit le 25/12/2026.
+
+### Une partie, ou un scénario
+
+- `campaign.sh` : toute la campagne sur l'émulateur du PC, APK construite et émulateur gardés d'une fois à l'autre. `campaign.sh route.yaml` : un seul scénario sur l'app déjà installée.
+- `e2e.sh APK --part flows-1/2|flows-2/2|routing|interruptions|voice` : une part, comme dans la CI. `--keep` garde l'app et ses données.
 
 ## CI GitHub Actions
 

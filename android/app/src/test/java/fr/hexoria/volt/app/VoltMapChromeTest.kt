@@ -132,6 +132,21 @@ class VoltMapChromeTest {
     }
 
     @Test
+    fun theAttributionIsNeverOnTheClock() {
+        val a = map()
+        val credit = a.findViewById<VoltMapAttributionView>(R.id.volt_map_attribution)
+        val root = credit.rootView
+        val place = VoltMapArea.box(credit)
+        val clock = place.height() + 8
+        VoltMapArea.statusScrim(a, clock)
+        VoltScreenshots.capture(a.window.decorView)
+        // The search on the whole screen starts below the clock: the credit stays behind it.
+        panel(a, Rect(0, clock, root.width, root.height))
+        credit.settle()
+        assertEquals(place, VoltMapArea.box(credit))
+    }
+
+    @Test
     @Config(qualifiers = "fr-rFR-w915dp-h412dp-land-xhdpi")
     fun theAttributionStandsBesideASidePanel() {
         val a = map()

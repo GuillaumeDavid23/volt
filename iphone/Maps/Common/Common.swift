@@ -28,6 +28,32 @@ private func voltNavName(_ text: String) -> String {
 
 func L(_ key: String) -> String { voltNavName(NSLocalizedString(key, comment: "")) }
 
+/// Text of VoltNav.strings, written from the Android app by tools/volt/ios_design.py: English and French only.
+func VoltString(_ key: String, _ values: CVarArg...) -> String {
+  let text = voltText(key)
+  return values.isEmpty ? text : String(format: text, locale: .current, arguments: values)
+}
+
+/// The same in the "en" or "fr" that a voice reads, whatever the language of the screens (nil: theirs).
+func VoltString(_ key: String, language: String?, _ values: CVarArg...) -> String {
+  let bundle = language.flatMap { Bundle.main.path(forResource: $0, ofType: "lproj") }.flatMap(Bundle.init(path:))
+  let text = bundle?.localizedString(forKey: key, value: nil, table: "VoltNav") ?? voltText(key)
+  let locale = language.map(Locale.init(identifier:)) ?? .current
+  return values.isEmpty ? text : String(format: text, locale: locale, arguments: values)
+}
+
+/// A text of Android that changes with a number, its first value: one, or more than one.
+func VoltPlural(_ key: String, _ number: Int, _ values: CVarArg...) -> String {
+  let text = voltText("\(key).\(number == 1 ? "one" : "other")")
+  return String(format: text, locale: .current, arguments: [number] + values)
+}
+
+private func voltText(_ key: String) -> String {
+  let text = NSLocalizedString(key, tableName: "VoltNav", comment: "")
+  guard text == key, let path = Bundle.main.path(forResource: "en", ofType: "lproj") else { return text }
+  return Bundle(path: path)?.localizedString(forKey: key, value: nil, table: "VoltNav") ?? text
+}
+
 func L(_ key: String, languageCode: String) -> String {
   guard let path = Bundle.main.path(forResource: languageCode, ofType: "lproj"),
         let bundle = Bundle(path: path)

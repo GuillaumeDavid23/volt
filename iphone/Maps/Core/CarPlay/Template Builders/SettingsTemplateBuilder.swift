@@ -13,8 +13,9 @@ final class SettingsTemplateBuilder {
     let options = RoutingOptions(routerType: .vehicle)
     return [createUnpavedButton(options: options),
             createTollButton(options: options),
-            createFerryButton(options: options),
-            createSpeedcamButton()]
+            createFerryButton(options: options)]
+      + VoltAvoids.Choice.allCases.map(createAvoidButton)
+      + [createEventsButton()]
   }
 
   // MARK: - CPGridButton builders
@@ -59,14 +60,23 @@ final class SettingsTemplateBuilder {
     }
   }
 
-  private class func createSpeedcamButton() -> CPGridButton {
-    let isSpeedCamActivated = CarPlayService.shared.isSpeedCamActivated
-    let speedcamIconName = isSpeedCamActivated ? "ic_carplay_speedcam_active" : "ic_carplay_speedcam"
-    return CPGridButton(titleVariants: [L("speedcams_alert_title_carplay_1"),
-                                        L("speedcams_alert_title_carplay_2")],
-                        image: UIImage(named: speedcamIconName)!) { _ in
-      CarPlayService.shared.isSpeedCamActivated = !isSpeedCamActivated
+  /// As on Android Auto: the small roads, Paris and the big cities.
+  private class func createAvoidButton(_ choice: VoltAvoids.Choice) -> CPGridButton {
+    let isOn = VoltVehicles.shared.avoids.isOn(choice)
+    var icon = UIImage(systemName: isOn ? choice.symbol + ".fill" : choice.symbol)!
+    if isOn { icon = icon.withTintColor(.linkBlue, renderingMode: .alwaysOriginal) }
+    return CPGridButton(titleVariants: [choice.title], image: icon) { _ in
+      VoltVehicles.shared.avoids.set(choice, on: !isOn)
+      CarPlayService.shared.updateRouteAfterChangingSettings()
       CarPlayService.shared.popTemplate(animated: true)
+    }
+  }
+
+  /// The events of the road ahead, in place of the exact cameras of Organic Maps, forbidden in France.
+  private class func createEventsButton() -> CPGridButton {
+    CPGridButton(titleVariants: [VoltString("volt_car_events")],
+                 image: UIImage(systemName: "exclamationmark.triangle.fill")!) { _ in
+      CarPlayService.shared.showRoadEvents()
     }
   }
 }

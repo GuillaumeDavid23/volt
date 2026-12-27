@@ -92,6 +92,8 @@ NS_SWIFT_NAME(TTSVoice)
 + (void)applicationDidBecomeActive;
 
 @property(nonatomic) BOOL active;
+// Whether something is being said or waits to be.
+@property(nonatomic, readonly) BOOL isSpeaking;
 - (void)playTurnNotifications:(NSArray<NSString *> *)turnNotifications;
 - (void)playWarningSound;
 

@@ -63,7 +63,7 @@ import UIKit
       guard let bookmarksControllers = bookmarksControllers else {
         // Instead of BookmarksTabViewController
         let bookmarks = BMCViewController(coordinator: self)
-        bookmarks.title = L("bookmarks_and_tracks")
+        bookmarks.title = VoltString("volt_my_places")
         navigationController.pushViewController(bookmarks, animated: true)
         return
       }

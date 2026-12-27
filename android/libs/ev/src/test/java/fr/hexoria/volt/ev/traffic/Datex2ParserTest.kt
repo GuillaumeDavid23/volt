@@ -92,13 +92,13 @@ class Datex2ParserTest {
 
     @Test
     fun roadRefs() {
-        assertEquals("A16", Datex2Parser.normaliseRoadRef("A0016"))
-        assertEquals("N25", Datex2Parser.normaliseRoadRef("RN 25"))
-        assertEquals("N1", Datex2Parser.normaliseRoadRef("N0001"))
-        assertEquals("D8", Datex2Parser.normaliseRoadRef("d 8"))
-        assertEquals("N7A", Datex2Parser.normaliseRoadRef("N0007A"))
-        assertEquals("ROCADE", Datex2Parser.normaliseRoadRef("Rocade"))
-        assertNull(Datex2Parser.normaliseRoadRef(" "))
+        assertEquals("A16", RoadRefs.normalise("A0016"))
+        assertEquals("N25", RoadRefs.normalise("RN 25"))
+        assertEquals("N1", RoadRefs.normalise("N0001"))
+        assertEquals("D8", RoadRefs.normalise("d 8"))
+        assertEquals("N7A", RoadRefs.normalise("N0007A"))
+        assertEquals("ROCADE", RoadRefs.normalise("Rocade"))
+        assertNull(RoadRefs.normalise(" "))
     }
 
     @Test

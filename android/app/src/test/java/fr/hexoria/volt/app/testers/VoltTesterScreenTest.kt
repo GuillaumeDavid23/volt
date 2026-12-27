@@ -12,6 +12,7 @@ import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.MapsReadiness
+import com.google.android.material.textfield.TextInputLayout
 import com.sun.net.httpserver.HttpServer
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.onboarding.VoltFirstRun
@@ -183,6 +184,50 @@ class VoltTesterScreenTest {
             )
         } finally {
             VoltTesters.client = real
+        }
+    }
+
+    /** Seen on a phone: the server in service took the code, passed over the name, and it was asked for twice. */
+    @Test
+    @Config(instrumentedPackages = ["app.organicmaps.sdk"]) // gives a body to the native methods
+    fun theNameTypedWithTheCodeIsAskedForAgainOnlyWhenItIsRefused() {
+        fun user(name: String?) = "\"device\": \"d-1\", \"key\": \"k\", \"name\": \"pilot\", \"channel\": \"alpha\", " +
+            "\"user_id\": \"u-1\", \"tester\": true, \"username\": " + (name?.let { "\"$it\"" } ?: "null")
+        val saved = 200 to "{${user("Zoe")}, \"recovery_code\": \"ABCDEFGHJKMNPQRSTVWX\"}"
+        val answers = listOf(
+            saved to null,
+            (409 to "{\"error\": \"taken\"}") to R.string.volt_testers_name_taken,
+            null to R.string.volt_testers_error_network,
+        )
+        for ((answer, said) in answers) {
+            var naming = answer
+            serving({ if (it == "POST /enroll") 200 to "{${user(null)}}" else naming }) { asked ->
+                val a = Robolectric.buildActivity(VoltTesterActivity::class.java).setup()
+                fun text(id: Int) = a.get().findViewById<TextView>(id)
+                fun shown(id: Int) = a.get().findViewById<View>(id).isShown
+                text(R.id.volt_testers_code).text = "0123-4567-89AB"
+                text(R.id.volt_testers_name).text = "Zoe"
+                a.get().findViewById<CompoundButton>(R.id.volt_testers_age).isChecked = true
+                text(R.id.volt_testers_enter).performClick()
+                finishTesterWork()
+                assertEquals(listOf("POST /enroll", "POST /me/profile"), asked.distinct())
+                if (said != null) {
+                    assertTrue(shown(R.id.volt_testers_name))
+                    assertEquals("Zoe", text(R.id.volt_testers_name).text.toString())
+                    assertFalse("the code is used up", shown(R.id.volt_testers_code_box))
+                    val box = a.get().findViewById<TextInputLayout>(R.id.volt_testers_name_box)
+                    val error = text(R.id.volt_testers_error).takeIf { it.isShown }?.text ?: box.error
+                    assertEquals(app.getString(said), error.toString())
+                    naming = saved
+                    text(R.id.volt_testers_enter).performClick()
+                    finishTesterWork()
+                }
+                assertTrue(shown(R.id.volt_profile_code))
+                assertEquals("Zoe", TesterStore(app).user?.username)
+                a.pause().stop().destroy()
+            }
+            VoltTesters.leave(app)
+            finishTesterWork()
         }
     }
 

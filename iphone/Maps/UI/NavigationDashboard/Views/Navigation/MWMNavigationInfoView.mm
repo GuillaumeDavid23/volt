@@ -7,22 +7,18 @@
 #import "MWMSearch.h"
 #import "MapViewController.h"
 #import "SwiftBridge.h"
-#import "UIImageView+Coloring.h"
 
 #include "geometry/angles.hpp"
 
 namespace
 {
-CGFloat constexpr kTurnsiPhoneWidth = 96;
-CGFloat constexpr kTurnsiPadWidth = 140;
-
 CGFloat constexpr kSearchButtonsViewHeightPortrait = 200;
 CGFloat constexpr kSearchButtonsViewWidthPortrait = 200;
 CGFloat constexpr kSearchButtonsViewHeightLandscape = 56;
 CGFloat constexpr kSearchButtonsViewWidthLandscape = 286;
 CGFloat constexpr kSearchButtonsSideSize = 44;
-CGFloat constexpr kBaseTurnsTopOffset = 28;
-CGFloat constexpr kShiftedTurnsTopOffset = 8;
+CGFloat constexpr kBannerOffset = 8;
+CGFloat constexpr kBannerMaxWidth = 440;
 
 NSTimeInterval constexpr kCollapseSearchTimeout = 5.0;
 
@@ -49,29 +45,12 @@ BOOL defaultOrientation(CGSize const & size)
   CGFloat const minWidth = MIN(mapViewSize.width, mapViewSize.height);
   return IPAD || (size.height > size.width && size.width >= minWidth);
 }
-
-CGFloat ScaledTurnsWidth()
-{
-  CGFloat const baseWidth = IPAD ? kTurnsiPadWidth : kTurnsiPhoneWidth;
-  CGFloat const scaledWidth = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleTitle1] scaledValueForValue:baseWidth];
-  return MAX(baseWidth, scaledWidth);
-}
 }  // namespace
 
 @interface MWMNavigationInfoView ()
 
-@property(weak, nonatomic) IBOutlet UIView * streetNameView;
-@property(weak, nonatomic) IBOutlet NSLayoutConstraint * streetNameTopOffsetConstraint;
-@property(weak, nonatomic) IBOutlet NSLayoutConstraint * streetNameViewHideOffset;
-@property(weak, nonatomic) IBOutlet UILabel * streetNameLabel;
-@property(weak, nonatomic) IBOutlet UIView * turnsView;
-@property(weak, nonatomic) IBOutlet NSLayoutConstraint * turnsViewHideOffset;
-@property(weak, nonatomic) IBOutlet UIImageView * nextTurnImageView;
-@property(weak, nonatomic) IBOutlet UILabel * roundTurnLabel;
-@property(weak, nonatomic) IBOutlet UILabel * distanceToNextTurnLabel;
-@property(weak, nonatomic) IBOutlet UIView * secondTurnView;
-@property(weak, nonatomic) IBOutlet UIImageView * secondTurnImageView;
-@property(weak, nonatomic) IBOutlet NSLayoutConstraint * turnsWidth;
+@property(nonatomic) NavigationBannerView * bannerView;
+@property(nonatomic) NavigationSpeedView * speedView;
 
 @property(weak, nonatomic) IBOutlet UIView * searchButtonsView;
 @property(weak, nonatomic) IBOutlet MWMButton * searchMainButton;
@@ -86,7 +65,6 @@ CGFloat ScaledTurnsWidth()
 @property(weak, nonatomic) IBOutlet MWMButton * searchEatButton;
 @property(weak, nonatomic) IBOutlet MWMButton * searchFoodButton;
 @property(weak, nonatomic) IBOutlet MWMButton * searchATMButton;
-@property(weak, nonatomic) IBOutlet NSLayoutConstraint * turnsTopOffset;
 @property(weak, nonatomic) IBOutlet NSLayoutConstraint * searchMainButtonBottomConstraint;
 
 @property(nonatomic, readwrite) NavigationSearchState searchState;
@@ -109,26 +87,29 @@ CGFloat ScaledTurnsWidth()
 {
   [super awakeFromNib];
 
-  self.streetNameLabel.font = UIFont.bold24.dynamic;
-  self.streetNameLabel.adjustsFontForContentSizeCategory = YES;
-
-  self.roundTurnLabel.font = UIFont.bold24.dynamic;
-  self.roundTurnLabel.adjustsFontForContentSizeCategory = YES;
-
-  self.distanceToNextTurnLabel.adjustsFontForContentSizeCategory = YES;
-  self.turnsWidth.constant = ScaledTurnsWidth();
-}
-
-- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
-{
-  [super traitCollectionDidChange:previousTraitCollection];
-  if (previousTraitCollection && [previousTraitCollection.preferredContentSizeCategory
-                                     isEqualToString:self.traitCollection.preferredContentSizeCategory])
-    return;
-
-  self.turnsWidth.constant = ScaledTurnsWidth();
-  [self onNavigationInfoUpdated:self.navigationInfo];
-  [self setNeedsLayout];
+  self.bannerView = [[NavigationBannerView alloc] initWithFrame:CGRectZero];
+  self.speedView = [[NavigationSpeedView alloc] initWithFrame:CGRectZero];
+  for (UIView * view in @[self.speedView, self.bannerView])
+  {
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:view];
+  }
+  NSLayoutConstraint * trailing = [self.bannerView.trailingAnchor constraintEqualToAnchor:self.trailingAnchor];
+  trailing.priority = UILayoutPriorityDefaultHigh;
+  // On a short screen the two side buttons give way.
+  NSLayoutConstraint * buttons =
+      [self.bookmarksButton.topAnchor constraintGreaterThanOrEqualToAnchor:self.speedView.bottomAnchor
+                                                                  constant:kBannerOffset];
+  buttons.priority = UILayoutPriorityDefaultHigh;
+  [NSLayoutConstraint activateConstraints:@[
+    [self.bannerView.topAnchor constraintEqualToAnchor:self.topAnchor constant:kBannerOffset],
+    [self.bannerView.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+    [self.bannerView.widthAnchor constraintLessThanOrEqualToConstant:kBannerMaxWidth],
+    trailing,
+    [self.speedView.topAnchor constraintEqualToAnchor:self.bannerView.bottomAnchor constant:kBannerOffset],
+    [self.speedView.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+    buttons,
+  ]];
 }
 
 - (void)setMapSearch
@@ -245,60 +226,8 @@ CGFloat ScaledTurnsWidth()
   self.navigationInfo = info;
   if (self.state != MWMNavigationInfoViewStateNavigation)
     return;
-  if (info.streetName.length != 0)
-  {
-    [self setStreetNameVisible:YES];
-    self.streetNameLabel.text = info.streetName;
-  }
-  else
-  {
-    [self setStreetNameVisible:NO];
-  }
-  if (info.turnImage)
-  {
-    [self setTurnsViewVisible:YES];
-    self.nextTurnImageView.image = info.turnImage;
-
-    if (info.roundExitNumber == 0)
-    {
-      self.roundTurnLabel.hidden = YES;
-    }
-    else
-    {
-      self.roundTurnLabel.hidden = NO;
-      self.roundTurnLabel.text = @(info.roundExitNumber).stringValue;
-    }
-
-    NSDictionary * turnNumberAttributes = @{
-      NSForegroundColorAttributeName: [UIColor whitePrimary],
-      NSFontAttributeName: IPAD ? UIFont.bold36.dynamic : UIFont.bold28.dynamic
-    };
-    NSDictionary * turnLegendAttributes = @{
-      NSForegroundColorAttributeName: [UIColor whitePrimary],
-      NSFontAttributeName: IPAD ? UIFont.bold24.dynamic : UIFont.bold16.dynamic
-    };
-
-    NSMutableAttributedString * distance = [[NSMutableAttributedString alloc] initWithString:info.distanceToTurn
-                                                                                  attributes:turnNumberAttributes];
-    [distance appendAttributedString:[[NSAttributedString alloc]
-                                         initWithString:[NSString stringWithFormat:@" %@", info.turnUnits]
-                                             attributes:turnLegendAttributes]];
-
-    self.distanceToNextTurnLabel.attributedText = distance;
-    if (info.nextTurnImage)
-    {
-      self.secondTurnView.hidden = NO;
-      self.secondTurnImageView.image = info.nextTurnImage;
-    }
-    else
-    {
-      self.secondTurnView.hidden = YES;
-    }
-  }
-  else
-  {
-    [self setTurnsViewVisible:NO];
-  }
+  [self.bannerView update:info];
+  [self.speedView update:info];
   [self setNeedsLayout];
 }
 
@@ -351,28 +280,15 @@ CGFloat ScaledTurnsWidth()
   self.leadingConstraint = [self.leadingAnchor constraintEqualToAnchor:ov.leadingAnchor];
   self.trailingConstraint = [self.trailingAnchor constraintEqualToAnchor:ov.trailingAnchor];
   self.heightConstraint = [self.heightAnchor constraintEqualToConstant:ov.frame.size.height];
-  self.streetNameTopOffsetConstraint.constant = self.additionalStreetNameTopOffset;
   [NSLayoutConstraint activateConstraints:@[
     self.topConstraint, self.leadingConstraint, self.trailingConstraint, self.heightConstraint
   ]];
   [self refreshLayout];
 }
 
-// Additional spacing for devices with a small top safe area (such as SE or when the device is in landscape mode).
-- (CGFloat)additionalStreetNameTopOffset
-{
-  return MapsAppDelegate.theApp.window.safeAreaInsets.top <= 20 ? 10 : 0;
-  ;
-}
-
 - (void)refreshLayout
 {
   dispatch_async(dispatch_get_main_queue(), ^{
-    if (UIDeviceOrientationIsLandscape([UIDevice currentDevice].orientation))
-      self.streetNameLabel.numberOfLines = 1;
-    else
-      self.streetNameLabel.numberOfLines = 2;
-
     auto const availableArea = self.availableArea;
     [self animateConstraintsWithAnimations:^{
       self.topConstraint.constant = availableArea.origin.y;
@@ -381,13 +297,11 @@ CGFloat ScaledTurnsWidth()
       self.heightConstraint.constant = availableArea.size.height;
 
       [self layoutSearch];
-      self.turnsTopOffset.constant = availableArea.origin.y > 0 ? kShiftedTurnsTopOffset : kBaseTurnsTopOffset;
       self.searchButtonsView.layer.cornerRadius =
           (defaultOrientation(availableArea.size) ? kSearchButtonsViewHeightPortrait
                                                   : kSearchButtonsViewHeightLandscape) /
           2;
       self.searchButtonsView.layer.cornerCurve = kCACornerCurveContinuous;
-      self.streetNameTopOffsetConstraint.constant = self.additionalStreetNameTopOffset;
     }];
   });
 }
@@ -449,18 +363,6 @@ CGFloat ScaledTurnsWidth()
   }
 }
 
-- (void)setStreetNameVisible:(BOOL)isVisible
-{
-  self.streetNameView.hidden = !isVisible;
-  self.streetNameViewHideOffset.priority = isVisible ? UILayoutPriorityDefaultLow : UILayoutPriorityDefaultHigh;
-}
-
-- (void)setTurnsViewVisible:(BOOL)isVisible
-{
-  self.turnsView.hidden = !isVisible;
-  self.turnsViewHideOffset.priority = isVisible ? UILayoutPriorityDefaultLow : UILayoutPriorityDefaultHigh;
-}
-
 - (void)setIsVisible:(BOOL)isVisible
 {
   if (_isVisible == isVisible)
@@ -470,7 +372,6 @@ CGFloat ScaledTurnsWidth()
   if (isVisible)
   {
     [self setSearchState:NavigationSearchStateMinimizedNormal animated:NO];
-    self.turnsWidth.constant = ScaledTurnsWidth();
     UIView * sv = self.ownerView;
     NSAssert(sv != nil, @"Superview can't be nil");
     if (![sv.subviews containsObject:self])

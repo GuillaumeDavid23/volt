@@ -13,6 +13,8 @@
 #include "routing/routing_helpers.hpp"
 #include "routing/routing_options.hpp"
 
+#include "platform/measurement_utils.hpp"
+
 #include "geometry/mercator.hpp"
 
 #include "base/scope_guard.hpp"
@@ -80,6 +82,7 @@ static void DeliverStartFix()
       routing::RoutingOptions::GetVehicleType(manager.GetRouter()).value_or(routing::VehicleType::Transit)));
   manager.EnableTurnNotifications(m_notificationsEnabled);
   manager.SetTurnNotificationsLocale(m_locale);
+  GetFramework().SetupMeasurementSystem();
   [super tearDown];
 }
 
@@ -141,6 +144,8 @@ static void DeliverStartFix()
   route.SetTrackStartDistanceMeters(0.0);
   manager.RoutingSession().SetRoutingSettings(routing::GetRoutingSettings(routing::VehicleType::Pedestrian));
   manager.SetTurnNotificationsLocale("en");
+  // The turn is 200 m away: with the feet of an American simulator, it is only announced from 167 m.
+  manager.SetTurnNotificationsUnits(measurement_utils::Units::Metric);
   manager.EnableTurnNotifications(true);
   manager.RoutingSession().AssignRouteForTesting(std::move(route), routing::RouterResultCode::NoError);
   DeliverStartFix();

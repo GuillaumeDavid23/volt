@@ -12,15 +12,13 @@ fr/hexoria/volt/ev/obd/ObdWatchdog.kt
 fr/hexoria/volt/ev/packs/Ed25519.kt
 fr/hexoria/volt/ev/packs/Offline.kt
 fr/hexoria/volt/ev/search/OnlineSearch.kt
-fr/hexoria/volt/ev/search/StableResults.kt
-fr/hexoria/volt/ev/search/StreetOrTown.kt
 fr/hexoria/volt/ev/telemetry/CrashReportFiles.kt
 fr/hexoria/volt/ev/telemetry/CrashReportSender.kt
 fr/hexoria/volt/ev/telemetry/CrashSendOutcome.kt
 fr/hexoria/volt/ev/telemetry/PersistentQueue.kt
 fr/hexoria/volt/ev/telemetry/TelemetryUploader.kt
 fr/hexoria/volt/ev/telemetry/VoltTelemetry.kt
-fr/hexoria/volt/ev/testers/TesterClient.kt
+fr/hexoria/volt/ev/testers/HttpTesterTransport.kt
 fr/hexoria/volt/ev/traffic/Datex2Parser.kt
 fr/hexoria/volt/ev/traffic/TrafficCache.kt
 fr/hexoria/volt/ev/traffic/TrafficModel.kt
@@ -29,8 +27,6 @@ fr/hexoria/volt/ev/traffic/UrlConnectionHttpFetcher.kt
 fr/hexoria/volt/ev/traffic/DirSiteTable.kt
 fr/hexoria/volt/ev/traffic/RouteTrafficSummary.kt
 fr/hexoria/volt/ev/traffic/TrafficAlongRoute.kt
-fr/hexoria/volt/ev/traffic/TrafficMatcher.kt
-fr/hexoria/volt/ev/traffic/ClosureAvoidance.kt
 fr/hexoria/volt/ev/traffic/TrafficOverlay.kt
 fr/hexoria/volt/ev/traffic/TrafficRoutingGate.kt
 fr/hexoria/volt/ev/ui/HumanTime.kt

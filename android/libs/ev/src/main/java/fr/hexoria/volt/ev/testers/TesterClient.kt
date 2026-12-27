@@ -1,13 +1,14 @@
 package fr.hexoria.volt.ev.testers
 
 import fr.hexoria.volt.ev.telemetry.Json
-import fr.hexoria.volt.ev.voice.natural.MiniJson
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
-/** Calls to the tester server (tools/volt/testers). Blocking: background thread only. */
-class TesterClient(private val base: String = BASE, private val basic: (String) -> String) {
+/** Carries one call to the tester server; access is the login and the key of this phone. */
+fun interface TesterTransport {
+    fun call(method: String, path: String, access: Pair<String, String>?, body: String?): TesterReply
+}
+
+/** Calls to the tester server (tools/volt/testers). As blocking as its [transport]. */
+class TesterClient(private val transport: TesterTransport) {
     /**
      * [age15]: the person ticked that they are at least fifteen. Without it a new user is refused, `age_required`; and
      * without a [username] nobody has, `username_required` or `taken`. A code for changing phones needs neither.
@@ -102,57 +103,10 @@ class TesterClient(private val base: String = BASE, private val basic: (String) 
     }
 
     private fun call(method: String, path: String, access: Pair<String, String>?, body: String? = null): TesterReply =
-        try {
-            val c = URL("$base/$path").openConnection() as HttpURLConnection
-            try {
-                c.requestMethod = method
-                c.connectTimeout = TIMEOUT_MS
-                c.readTimeout = TIMEOUT_MS
-                c.instanceFollowRedirects = false
-                c.useCaches = false
-                // The default agent names the phone: the server must not learn it without the technical level.
-                c.setRequestProperty("User-Agent", "VoltNav-testers/1")
-                access?.let { c.setRequestProperty("Authorization", "Basic " + basic("${it.first}:${it.second}")) }
-                if (body != null) {
-                    c.doOutput = true
-                    c.setRequestProperty("Content-Type", "application/json")
-                    c.outputStream.use { it.write(body.toByteArray()) }
-                }
-                read(c)
-            } finally {
-                c.disconnect()
-            }
-        } catch (@Suppress("SwallowedException") e: IOException) {
-            TesterReply.Unreachable
-        }
-
-    private fun read(c: HttpURLConnection): TesterReply {
-        val status = c.responseCode
-        val text = (
-            if (status <
-                HTTP_ERROR
-            ) {
-                c.inputStream
-            } else {
-                c.errorStream
-            }
-            )?.use { it.readBytes().toString(Charsets.UTF_8) }
-        val value = runCatching { MiniJson.parse(text.orEmpty()) }.getOrNull()
-        return when {
-            status == HttpURLConnection.HTTP_OK && value != null -> TesterReply.Ok(value, text.orEmpty())
-
-            // A portal page, a proxy or a server in trouble is not a refusal: keep the access and what is waiting.
-            status >= HTTP_SERVER_ERROR || value !is Map<*, *> || value["error"] !is String -> TesterReply.Unreachable
-
-            else -> TesterReply.Refused(status, value["error"] as String)
-        }
-    }
+        transport.call(method, path, access, body)
 
     companion object {
         const val BASE = "https://volt.hexoria.fr/testeurs/api/v1"
-        private const val TIMEOUT_MS = 15_000
-        private const val HTTP_ERROR = 400
-        private const val HTTP_SERVER_ERROR = 500
 
         /** The access given by an enrolment, or null if the answer is not complete. */
         fun access(value: Any?): TesterAccess? {

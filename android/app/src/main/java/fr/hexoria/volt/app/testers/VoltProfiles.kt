@@ -37,8 +37,12 @@ object VoltProfiles {
     )
 
     /** A new tester: an invitation and a user name, in one request. A code for changing phones needs no name. */
-    fun enroll(context: Context, code: String, username: String, email: String, age15: Boolean): Answer =
-        Answer(VoltTesters.enroll(context, code, username, email, age15))
+    fun enroll(context: Context, code: String, username: String, email: String, age15: Boolean): Answer {
+        val entered = Answer(VoltTesters.enroll(context, code, username, email, age15))
+        // A server of an earlier version let the tester in and passed over the name: it is not asked for twice.
+        val passedOver = entered.ok && username.isNotEmpty() && VoltTesters.nameless(context)
+        return if (passedOver) Answer(change(context, username, null)) else entered
+    }
 
     /**
      * A phone that already has an access takes the name it lacks ([username], else empty), then accepts the invitation

@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ev-kmp-poc"
 include(":jvm")
+include(":phone")

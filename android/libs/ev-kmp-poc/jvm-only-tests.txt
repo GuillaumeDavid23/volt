@@ -19,8 +19,6 @@ fr/hexoria/volt/ev/obd/StandardObdTest.kt
 fr/hexoria/volt/ev/packs/Ed25519Test.kt
 fr/hexoria/volt/ev/packs/OfflineTest.kt
 fr/hexoria/volt/ev/search/OnlineSearchTest.kt
-fr/hexoria/volt/ev/search/StableResultsTest.kt
-fr/hexoria/volt/ev/search/StableResultsReplayTest.kt
 fr/hexoria/volt/ev/telemetry/ConsentLevelsTest.kt
 fr/hexoria/volt/ev/telemetry/CrashReportSenderTest.kt
 fr/hexoria/volt/ev/telemetry/CrashReportsAndJournalTest.kt
@@ -46,4 +44,3 @@ fr/hexoria/volt/ev/voice/natural/NaturalGeneratorTest.kt
 fr/hexoria/volt/ev/voice/natural/UnigramTokenizerTest.kt
 fr/hexoria/volt/ev/search/StreetOrTownTest.kt
 fr/hexoria/volt/ev/routing/AvoidAreasFileTest.kt
-fr/hexoria/volt/ev/traffic/ClosureAvoidanceTest.kt

@@ -3,6 +3,8 @@
 
 #include <CoreApi/Framework.h>
 
+#include "platform/platform.hpp"
+
 static CGFloat const kDividerTopConstant = -8.;
 
 @interface MWMDefaultAlert ()
@@ -255,8 +257,11 @@ static NSString * const kDefaultAlertNibName = @"MWMDefaultAlert";
 
 + (instancetype)downloaderNoConnectionAlertWithOkBlock:(MWMVoidBlock)okBlock cancelBlock:(MWMVoidBlock)cancelBlock
 {
+  // VoltNav: every failed download comes here, also when the server refuses it. Blame the connection only if it is off.
+  BOOL const isOffline = Platform::ConnectionStatus() == Platform::EConnectionType::CONNECTION_NONE;
   MWMDefaultAlert * alert = [self defaultAlertWithTitle:L(@"downloader_status_failed")
-                                                message:L(@"common_check_internet_connection_dialog")
+                                                message:isOffline ? L(@"common_check_internet_connection_dialog")
+                                                                  : L(@"country_status_download_failed")
                                        rightButtonTitle:L(@"downloader_retry")
                                         leftButtonTitle:L(@"cancel")
                                       rightButtonAction:okBlock

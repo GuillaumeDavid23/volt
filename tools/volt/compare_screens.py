@@ -18,6 +18,8 @@ from PIL import Image, ImageChops
 NOISE = 24  # difference of one colour channel (0-255) that the eye does not see: antialiasing
 PIXELS = 30  # fewer changed pixels than one digit of the smallest text
 CLOCK = {"s09-recharge": 2500}  # screens that show the time of the run: digits may change, nothing more
+# Android keeps the drawing of an icon from one screen to the next: its edge differs by one pixel after other tests.
+CLOCK |= {"s10-guidage": 320, "s11-guidage": 320}
 
 
 def allowed(name):

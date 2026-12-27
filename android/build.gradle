@@ -26,6 +26,10 @@ def run(cmd) {
 }
 
 def getVersion() {
+    // Volt: a test does not depend on the date or name of the commit. With -Pvolt.checks (tools/volt/check.py, CI tests)
+    // they stay fixed, so a commit alone no longer rebuilds the app and runs every test again. Never for an APK.
+    if (findProperty('volt.checks') != null)
+        return new Tuple2(30000000, 'checks')
     def isWindows = DefaultNativePlatform.getCurrentOperatingSystem().isWindows()
     def bash = isWindows ? 'C:\\Program Files\\Git\\bin\\bash.exe' : 'bash'
     def versionCode = Integer.parseInt(run([bash, '../tools/unix/version.sh', 'android_code']))

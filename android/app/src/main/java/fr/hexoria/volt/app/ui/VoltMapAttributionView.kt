@@ -100,8 +100,9 @@ constructor(context: Context, attrs: AttributeSet? = null) :
         val end = boxOf(R.id.map_buttons_inner_right)?.left ?: onScreen(rootView).right
         if (place.right + beside <= end) return beside to 0
         val up = panel.top - place.bottom
-        // A panel as tall as the screen leaves no map to credit.
-        if (place.top + up < onScreen(rootView).top) return 0 to 0
+        // A panel that goes up to the clock leaves no map to credit.
+        val top = boxOf(R.id.volt_status_scrim)?.bottom ?: onScreen(rootView).top
+        if (place.top + up < top) return 0 to 0
         val moved = Rect(place).apply { offset(0, up) }
         val layers = boxOf(R.id.layers_button)?.takeIf { Rect.intersects(it, moved) } ?: return 0 to up
         return layers.right - place.left to up

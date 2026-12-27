@@ -196,7 +196,7 @@ object ClosureAvoidance {
      */
     fun location(event: RoadEvent): TrafficLocation? {
         if (event.points.size !in 1..2) return null
-        val ref = Datex2Parser.normaliseRoadRef(event.road)
+        val ref = RoadRefs.normalise(event.road)
         val heading = COMPASS[event.direction]
         val direction = when {
             event.direction == "bothWays" || event.direction == "allDirections" -> EventDirection.BOTH

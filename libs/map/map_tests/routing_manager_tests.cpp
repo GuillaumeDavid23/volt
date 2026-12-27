@@ -3041,10 +3041,9 @@ UNIT_TEST(RoutingManager_StopAddedKeepsTripVariants)
   auto const waitVariants = [&]
   { TEST(fixture.m_guiLoop.m_loop->PumpUntil([&] { return variants != 0; }, kAsyncBuildTimeout), ()); };
 
-  // As on the phone: the stop comes with the first route, before the variants.
+  // As on the phone: the stop comes with the first route, before or after the variants. They are told once.
   build();
   add(RouteMarkType::Intermediate, 8.57);
-  variants = 0;
   build();
   waitVariants();
   TEST_EQUAL(variants, 2, ());

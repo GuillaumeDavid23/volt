@@ -78,12 +78,18 @@ public:
   bool SelectTripVariant(uint64_t, size_t) override { return true; }
 
   // Blocks until Release().
-  RouterResultCode CalculateAlternatives(RouterDelegate const &, RoutesResult &) override
+  RouterResultCode CalculateAlternatives(RouterDelegate const &, RoutesResult & result) override
   {
     unique_lock lock(m_mutex);
     m_started = true;
     m_cv.notify_all();
     m_cv.wait(lock, [this] { return m_release; });
+    if (m_deferredOnce)
+    {
+      m_hasDeferred = false;
+      result.m_voltTripId = kTrip;
+      result.m_routes.emplace_back(static_cast<RouteBase const &>(MakeValidRoute(Checkpoints({1, 2}, {5, 6}))));
+    }
     return RouterResultCode::NoError;
   }
 
@@ -105,6 +111,7 @@ public:
       return RouterResultCode::RouteNotFound;
 
     result.MakeFrom(GetName(), MakeValidRoute(checkpoints));
+    result.m_voltTripId = m_deferredOnce ? kTrip : 0;
     auto alternative =
         MakeValidRoute(Checkpoints(CheckpointsGeometry{checkpoints.GetStart(), {2, 5}, checkpoints.GetFinish()}));
     alternative.SetDiffMidpoint({2, 5});
@@ -148,12 +155,15 @@ public:
     return false;
   }
 
+  static uint64_t constexpr kTrip = 7;
+  // As IndexRouter: a trip gets its alternatives once.
+  bool m_deferredOnce = false;
   size_t m_swaps = 0;
   size_t m_projections = 0;
 
 private:
   vector<Outcome> const m_outcomes;
-  bool const m_hasDeferred;
+  bool m_hasDeferred;
   size_t m_calculations = 0;
   mutex m_mutex;
   condition_variable m_cv;
@@ -246,6 +256,44 @@ UNIT_CLASS_TEST(AsyncGuiThreadTest, RouterCallsWhileCalculatingAlternatives)
   TEST(selectedFuture.get(), ("The router must be idle before the delivery."));
   TEST(async.SwapAltRouteToActive(id, 1), ());
   TEST_EQUAL(raw->m_swaps, 1, ());
+}
+
+// The app adds a charging stop when the alternatives are found but not passed to it yet: they are not lost.
+UNIT_CLASS_TEST(AsyncGuiThreadTest, AlternativesFoundBeforeTheNextRequestAreDelivered)
+{
+  auto router = make_unique<TestRouter>(vector{Outcome::Success, Outcome::Success, Outcome::Success}, true);
+  auto * raw = router.get();
+  raw->m_deferredOnce = true;
+  AsyncRouter async(nullptr);
+  auto delivered = make_shared<promise<size_t>>();
+  auto deliveredFuture = delivered->get_future();
+  auto count = make_shared<atomic<int>>(0);
+  async.SetAlternativesCallback([delivered, count](shared_ptr<RoutesResult> const & result)
+  {
+    if (++*count == 1)
+      delivered->set_value(result->m_routes.size());
+  });
+  async.SetRouter(std::move(router), nullptr);
+  SCOPE_GUARD(releaseRouter, [raw] { raw->Release(); });
+
+  auto first = Calculate(async);
+  WaitReady(first);
+  TEST(raw->WaitStarted(), ());
+  RunOnGui([&]
+  {
+    // The GUI thread is busy here: the delivery waits behind the new request, which cancels it.
+    raw->Release();
+    TEST(raw->WaitIdle(async), ());
+    Calculate(async);
+  });
+  TEST(deliveredFuture.wait_for(30s) == future_status::ready, ("The alternatives of the trip are lost."));
+  TEST_EQUAL(deliveredFuture.get(), 1, ());
+
+  // Once only.
+  auto third = Calculate(async);
+  WaitReady(third);
+  RunOnGui([] {});
+  TEST_EQUAL(count->load(), 1, ());
 }
 
 UNIT_CLASS_TEST(AsyncGuiThreadTest, SwapAfterFailedCalculation)

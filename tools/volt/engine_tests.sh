@@ -14,7 +14,9 @@ fi
 if command -v ccache > /dev/null; then
   export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
 fi
-cmake --preset debug -B "$BUILD" -DSKIP_QT_GUI=ON -DCMAKE_CXX_FLAGS=-g1 -DCMAKE_C_FLAGS=-g1
+# Outside the CI, sources are joined 8 by 8 and not 50 by 50: a changed file compiles in 11 s instead of 53.
+cmake --preset debug -B "$BUILD" -DSKIP_QT_GUI=ON -DCMAKE_UNITY_BUILD_BATCH_SIZE="$([ -n "${CI:-}" ] && echo 50 || echo 8)" \
+  -DOMIM_TESTS_IN_PARTS="map_tests;generator_tests" -DCMAKE_CXX_FLAGS=-g1 -DCMAKE_C_FLAGS=-g1
 
 # A suite whose library is not built without the desktop app (qt_tests) has no target here.
 known=$(ninja -C "$BUILD" -t targets all | sed -n 's/^\([a-z0-9_]*_tests\): .*/\1/p')
@@ -25,5 +27,5 @@ done
 [ ${#targets[@]} -gt 0 ] || { echo "None of these suites can be built: $*"; exit 1; }
 
 cmake --build "$BUILD" ${JOBS:+-j "$JOBS"} --target "${targets[@]}"
-pattern="^($(IFS='|'; echo "${targets[*]}"))\$"
+pattern="^($(IFS='|'; echo "${targets[*]}"))(_part[012])?\$"
 ctest --test-dir "$BUILD" --output-on-failure --output-junit junit.xml --no-tests=error -j "$(nproc)" -L omim-test -R "$pattern"

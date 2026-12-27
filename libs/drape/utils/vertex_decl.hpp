@@ -176,14 +176,33 @@ struct RouteVertex : BaseVertex
 {
   using TLength = glsl::vec3;
   using TColor = glsl::vec4;
+  using TShift = glsl::vec3;
 
   RouteVertex() = default;
-  RouteVertex(TPosition const & position, TNormal const & normal, TLength const & length, TColor const & color);
+  RouteVertex(TPosition const & position, TNormal const & normal, TLength const & length, TColor const & color,
+              TShift const & shift);
 
   TPosition m_position;
   TNormal m_normal;
   TLength m_length;
   TColor m_color;
+  TShift m_shift;
+
+  static dp::BindingInfo const & GetBindingInfo();
+};
+
+struct RouteArrowVertex : BaseVertex
+{
+  using TShift = glsl::vec3;
+
+  RouteArrowVertex() = default;
+  RouteArrowVertex(TPosition3d const & position, TNormal const & normal, TTexCoord const & colorTexCoord,
+                   TShift const & shift);
+
+  TPosition3d m_position;
+  TNormal m_normal;
+  TTexCoord m_colorTexCoord;
+  TShift m_shift;
 
   static dp::BindingInfo const & GetBindingInfo();
 };

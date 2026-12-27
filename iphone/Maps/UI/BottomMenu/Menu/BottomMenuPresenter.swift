@@ -5,12 +5,14 @@ protocol BottomMenuPresenterProtocol: UITableViewDelegate, UITableViewDataSource
 
 class BottomMenuPresenter: NSObject {
   enum CellType: Int, CaseIterable {
+    case myPlaces
     case addPlace
     case recordTrack
     case downloadMaps
     case donate
     case settings
     case share
+    case about
   }
 
   enum Sections: Int {
@@ -94,6 +96,8 @@ extension BottomMenuPresenter {
     case .items:
       let cell = tableView.dequeueReusableCell(cell: BottomMenuItemCell.self)!
       switch menuCells[indexPath.row] {
+      case .myPlaces:
+        cell.configure(image: UIImage(resource: .icMenuBookmarkList), title: VoltString("volt_my_places"))
       case .addPlace:
         let enabled = addPlaceCountryId != nil
         let shouldUpdateMapToContribute = enabled && !FrameworkHelper.canEditMapAtViewportCenter()
@@ -121,6 +125,8 @@ extension BottomMenuPresenter {
       case .share:
         cell.configure(image: UIImage(resource: .icMenuShare),
                        title: L("share_my_location"))
+      case .about:
+        cell.configure(image: UIImage(resource: .icMenuAbout), title: VoltString("volt_cat_about"))
       }
       return cell
     }
@@ -144,6 +150,8 @@ extension BottomMenuPresenter {
       return;
     case .items:
       switch menuCells[indexPath.row] {
+      case .myPlaces:
+        interactor.openMyPlaces()
       case .addPlace:
         guard let countryId = addPlaceCountryId else { return }
         if FrameworkHelper.canEditMapAtViewportCenter() {
@@ -171,6 +179,8 @@ extension BottomMenuPresenter {
         if let cell = tableView.cellForRow(at: indexPath) as? BottomMenuItemCell {
           interactor.shareLocation(cell: cell)
         }
+      case .about:
+        interactor.openAbout()
       }
     }
   }

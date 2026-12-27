@@ -40,6 +40,7 @@ Un lien nouveau entre deux modules est signalé. Il n'est pas interdit : il se j
 - Un test vérifie un résultat attendu, pas qu'une fonction existe ou ne plante pas.
 - Un test qui ne tourne pas ne protège rien : `test_report.py` affiche ce qui a tourné et ce qui s'est ignoré tout seul, et échoue si une suite est vide.
 - On ne désactive pas un test pour faire passer une PR.
+- Sur sa machine, une seule commande : `python3 tools/volt/check.py quick`, `feature` ou `release` ([CHECKS.md](CHECKS.md)). Elle choisit les tests d'après les fichiers modifiés et ne rejoue pas ce qui est déjà prouvé.
 
 | Niveau | Ce qui tourne | Quand |
 |---|---|---|

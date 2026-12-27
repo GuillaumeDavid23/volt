@@ -514,6 +514,12 @@
         android:exported="false"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
     <activity
+        android:name="fr.hexoria.volt.app.trips.VoltSavedTripsActivity"
+        android:label="@string/volt_trips_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.MwmActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.VoltAvoidAreasActivity"
         android:label="@string/volt_avoid_title"
         android:exported="false"
@@ -645,32 +651,6 @@
         <data android:scheme="geo.offline" />
       </intent-filter>
     </service>
-
-    <service android:name=".location.TrackRecordingService"
-      android:foregroundServiceType="location"
-      android:exported="false"
-      android:enabled="true"
-      android:stopWithTask="false"
-      />
-
-    <activity
-      android:name=".widget.TrackRecordingStartActivity"
-      android:excludeFromRecents="true"
-      android:exported="false"
-      android:noHistory="true"
-      android:taskAffinity=""
-      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-
-    <receiver android:name=".widget.TrackRecordingWidget"
-      android:exported="false"
-      android:label="@string/track_recording_title">
-      <intent-filter>
-        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-      </intent-filter>
-      <meta-data
-        android:name="android.appwidget.provider"
-        android:resource="@xml/track_recording_widget_info" />
-    </receiver>
 
     <service
         android:name=".downloader.DownloaderService"

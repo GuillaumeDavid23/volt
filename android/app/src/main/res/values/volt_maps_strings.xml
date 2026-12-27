@@ -56,13 +56,16 @@
   <string name="volt_offline_search_none">No detailed search for these regions yet. The search of the maps works offline.</string>
   <string name="volt_offline_search_wifi">Detailed search is waiting for Wi-Fi. Resume to get it now.</string>
   <string name="volt_offline_search_space">Not enough storage for the detailed search. The search of the maps works offline.</string>
-  <string name="volt_offline_search_denied">Detailed search is for invited testers. The search of the maps works offline.</string>
+  <string name="volt_offline_search_denied">Detailed search is for testers. Enter your invitation, or recover your account if you already joined. The search of the maps works offline.</string>
+  <string name="volt_offline_search_refused">The server did not accept your access this time. Try again to receive the detailed search. Maps and navigation work without it.</string>
+  <string name="volt_offline_search_ended">The access of this phone is no longer valid. Recover your account with your recovery code to receive the detailed search. Maps and navigation work without it.</string>
+  <string name="volt_offline_recover">Recover my access</string>
   <string name="volt_offline_search_unreachable">The detailed search could not be downloaded. It will be tried again. Maps and navigation work without it.</string>
   <string name="volt_offline_included">Detailed search included: %1$s.</string>
   <string name="volt_nearby_locating">Finding your location…</string>
   <string name="volt_offline_missing">No detailed search yet for: %1$s.</string>
   <string name="volt_offline_no_space">Not enough storage · %1$d%%</string>
-  <string name="volt_offline_invitation">I have an invitation</string>
+  <string name="volt_offline_invitation">Activate my access</string>
   <string name="volt_offline_search_update">Update VoltNav to receive the detailed search. The search of the maps works offline.</string>
   <!-- One state for each region of a download. -->
   <string name="volt_offline_region_paused">Paused</string>

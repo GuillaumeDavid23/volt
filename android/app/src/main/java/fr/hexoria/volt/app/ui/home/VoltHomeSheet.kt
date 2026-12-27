@@ -19,6 +19,8 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.trips.VoltSavedTrips
+import fr.hexoria.volt.app.trips.VoltSavedTripsActivity
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.places.ShortcutKind
@@ -71,6 +73,7 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
         }
         bindVehicle(view)
         bindTiles(view.findViewById(R.id.volt_sheet_tiles))
+        bindTrips(view)
         bindRecents(view)
         bindPlaces(view)
     }
@@ -144,6 +147,30 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
                 resources.getDimensionPixelSize(R.dimen.volt_space_s)
         }
         tiles.addView(tile)
+    }
+
+    /** The latest saved trips, one touch from being prepared; no section without any. */
+    private fun bindTrips(view: View) {
+        val activity = requireActivity()
+        val list = view.findViewById<ViewGroup>(R.id.volt_sheet_trips)
+        val trips = VoltSavedTrips.list(activity).trips.take(MAX_TRIPS)
+        list.removeAllViews()
+        trips.forEach { trip ->
+            val row = layoutInflater.inflate(R.layout.volt_home_row, list, false)
+            row.findViewById<ImageView>(R.id.volt_row_icon).setImageResource(R.drawable.ic_volt_route)
+            row.findViewById<TextView>(R.id.volt_row_title).text = trip.name
+            row.setOnClickListener {
+                dismiss()
+                VoltSavedTrips.openFrom(activity, trip)
+            }
+            list.addView(row)
+        }
+        list.isVisible = trips.isNotEmpty()
+        view.findViewById<View>(R.id.volt_sheet_trips_header).isVisible = trips.isNotEmpty()
+        view.findViewById<View>(R.id.volt_sheet_trips_all).setOnClickListener {
+            dismiss()
+            startActivity(VoltSavedTripsActivity.intent(activity))
+        }
     }
 
     private fun bindRecents(view: View) {
@@ -242,6 +269,7 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
         }
         private const val HALF_RATIO = 0.55f
         private const val MAX_RECENTS = 6
+        private const val MAX_TRIPS = 3
 
         @JvmStatic
         fun show(fragmentManager: FragmentManager) {

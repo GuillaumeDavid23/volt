@@ -98,7 +98,6 @@
   <string name="volt_disconnect_usb_cable">Débranchez le câble USB ou insérez une carte mémoire pour utiliser VoltNav.</string>
   <string name="volt_storage_error_message">Le stockage externe est inaccessible. La carte SD a peut-être été retirée ou endommagée, ou le système de fichiers est en lecture seule. Vérifiez votre carte SD.</string>
   <string name="volt_car_used_on_car_screen">VoltNav est maintenant affiché sur l’écran de la voiture.</string>
-  <string name="volt_background_recording_warning">Pour que l’enregistrement du trajet continue écran éteint, excluez VoltNav de l’optimisation de la batterie. Sur Samsung, ajoutez-la à la liste « Applications jamais en veille ».</string>
   <string name="volt_editor_note_hint">Décrivez les erreurs sur la carte ou les éléments qui ne peuvent pas être modifiés avec VoltNav.</string>
   <string name="volt_editor_category_unsuitable_text">VoltNav ne permet d\'ajouter que des catégories de points simples, c\'est-à-dire pas de villes, de routes, de lacs, de contours de bâtiments, etc. Merci d\'ajouter ces catégories directement sur <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Le <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guide</a> d\'Organic Maps donne des instructions détaillées étape par étape.</string>
   <string name="volt_login_osm_presentation">OpenStreetMap.org (OSM) est un projet communautaire visant à créer une carte libre et ouverte. C\'est la principale source de données cartographiques de VoltNav et son fonctionnement est similaire à celui de Wikipédia. Vous pouvez ajouter ou modifier des lieux et ils deviennent accessibles à des millions d\'utilisateurs dans le monde entier.\nRejoignez la communauté et aidez-nous à créer une meilleure carte pour tout le monde !</string>
@@ -226,4 +225,28 @@
   <string name="volt_advanced_title">Réglages avancés</string>
   <string name="volt_advanced_summary">Calcul d’itinéraire, gabarit, couleurs d’énergie</string>
   <string name="volt_advanced_trying">En cours d’essai</string>
+
+  <!-- My trips (VoltSavedTrips). -->
+  <string name="volt_trips_title">Mes trajets</string>
+  <string name="volt_trips_save_title">Enregistrer ce trajet</string>
+  <string name="volt_trips_name">Nom</string>
+  <string name="volt_trips_saved">Trajet enregistré dans « Mes trajets »</string>
+  <string name="volt_trips_unnamed">Trajet</string>
+  <string name="volt_trips_from_to">%1$s → %2$s</string>
+  <string name="volt_trips_rename">Renommer</string>
+  <string name="volt_trips_delete">Supprimer</string>
+  <string name="volt_trips_deleted">Trajet supprimé : %1$s</string>
+  <string name="volt_trips_options">Autres actions pour %1$s</string>
+  <string name="volt_trips_from_here">Depuis votre position</string>
+  <string name="volt_trips_from">Depuis %1$s</string>
+  <string name="volt_trips_km">%1$d km</string>
+  <string name="volt_trips_via">par %1$s</string>
+  <string name="volt_trips_navigating">Arrêtez d\'abord le guidage pour ouvrir un autre trajet.</string>
+  <string name="volt_trips_no_position">VoltNav cherche encore votre position. Réessayez dans un instant.</string>
+  <string name="volt_trips_empty_title">Aucun trajet enregistré</string>
+  <string name="volt_trips_empty">Préparez un itinéraire, puis touchez « Enregistrer ». Vous le retrouverez ici avec ses étapes, ses bornes et sa voiture, prêt à démarrer.</string>
+  <plurals name="volt_trips_charges">
+    <item quantity="one">%d recharge</item>
+    <item quantity="other">%d recharges</item>
+  </plurals>
 </resources>

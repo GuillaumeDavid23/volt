@@ -6,7 +6,6 @@
   <string name="volt_garage_add">Add a vehicle</string>
   <string name="volt_garage_empty">No vehicle yet. Navigation works normally; battery and range estimates need an electric vehicle.</string>
   <string name="volt_garage_ask">Ask which vehicle before each new trip</string>
-  <string name="volt_garage_active">Active vehicle</string>
   <string name="volt_garage_use">Use</string>
   <string name="volt_garage_delete">Delete</string>
   <string name="volt_garage_delete_confirm">Delete %1$s from your vehicles?</string>
@@ -33,10 +32,6 @@
   <string name="volt_garage_kind_diesel">Diesel</string>
   <string name="volt_garage_kind_hybrid">Hybrid</string>
   <string name="volt_garage_kind_plugin">Plug-in hybrid</string>
-  <string name="volt_garage_battery_line">battery %1$s kWh (%2$s)</string>
-  <string name="volt_garage_ev_consumption_line">%1$s kWh/⁠100 km (%2$s)</string>
-  <string name="volt_garage_fuel_consumption_line">%1$s l/100 km (%2$s)</string>
-  <string name="volt_garage_no_figures">figures to complete</string>
   <string name="volt_route_vehicle_change">Change</string>
   <string name="volt_route_vehicle_manage">Manage my vehicles</string>
   <string name="volt_route_vehicle_choose">Vehicle for this trip</string>
@@ -194,4 +189,32 @@
     <item>@string/volt_garage_heater_pump</item>
     <item>@string/volt_garage_heater_resistive</item>
   </string-array>
+
+  <!-- The card of the active vehicle (6.1). -->
+  <string name="volt_garage_change_look">Look on the map</string>
+  <string name="volt_garage_others">Other vehicles</string>
+  <string name="volt_garage_active_of">Active · %1$s</string>
+  <string name="volt_garage_more">More actions for %1$s</string>
+  <string name="volt_garage_no_battery_level">Give the battery level: VoltNav works out your range and your charging stops from it.</string>
+  <string name="volt_garage_no_fuel_level">Say what is left in the tank: VoltNav works out your range from it.</string>
+  <string name="volt_garage_enter_level">Enter the level</string>
+  <string name="volt_garage_approx">≈ %1$s</string>
+  <string name="volt_garage_range">≈ %1$d km</string>
+  <string name="volt_garage_tile_battery">Usable battery</string>
+  <string name="volt_garage_tile_consumption">Consumption</string>
+  <string name="volt_garage_tile_tank">Tank</string>
+  <string name="volt_garage_tile_kwh">%1$s kWh</string>
+  <string name="volt_garage_tile_kwh100">%1$s kWh/⁠100 km</string>
+  <string name="volt_garage_tile_l100">%1$s l/⁠100 km</string>
+  <string name="volt_garage_tile_l">%1$s l</string>
+  <string name="volt_garage_tile_missing">To fill in</string>
+  <string name="volt_garage_tile_origin">Where this figure comes from: %1$s.</string>
+  <string name="volt_garage_level_desc">%1$s. Change the level.</string>
+
+  <!-- Shown by the iPhone app only, which takes its texts from here (tools/volt/ios_design.py). -->
+  <string name="volt_garage_active">Active vehicle</string>
+  <string name="volt_garage_battery_line">battery %1$s kWh (%2$s)</string>
+  <string name="volt_garage_ev_consumption_line">%1$s kWh/⁠100 km (%2$s)</string>
+  <string name="volt_garage_fuel_consumption_line">%1$s l/100 km (%2$s)</string>
+  <string name="volt_garage_no_figures">figures to complete</string>
 </resources>

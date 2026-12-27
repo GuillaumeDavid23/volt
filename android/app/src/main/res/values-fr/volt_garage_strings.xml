@@ -6,7 +6,6 @@
   <string name="volt_garage_add">Ajouter un véhicule</string>
   <string name="volt_garage_empty">Aucun véhicule pour l\'instant. La navigation fonctionne normalement ; la batterie et l\'autonomie demandent un véhicule électrique.</string>
   <string name="volt_garage_ask">Demander le véhicule avant chaque nouveau trajet</string>
-  <string name="volt_garage_active">Véhicule actif</string>
   <string name="volt_garage_use">Utiliser</string>
   <string name="volt_garage_delete">Supprimer</string>
   <string name="volt_garage_delete_confirm">Supprimer %1$s de vos véhicules ?</string>
@@ -33,10 +32,6 @@
   <string name="volt_garage_kind_diesel">Diesel</string>
   <string name="volt_garage_kind_hybrid">Hybride</string>
   <string name="volt_garage_kind_plugin">Hybride rechargeable</string>
-  <string name="volt_garage_battery_line">batterie %1$s kWh (%2$s)</string>
-  <string name="volt_garage_ev_consumption_line">%1$s kWh/⁠100 km (%2$s)</string>
-  <string name="volt_garage_fuel_consumption_line">%1$s l/100 km (%2$s)</string>
-  <string name="volt_garage_no_figures">caractéristiques à compléter</string>
   <string name="volt_route_vehicle_change">Changer</string>
   <string name="volt_route_vehicle_manage">Gérer mes véhicules</string>
   <string name="volt_route_vehicle_choose">Véhicule pour ce trajet</string>
@@ -181,4 +176,32 @@
   <string name="volt_garage_heater_unknown">Je ne sais pas</string>
   <string name="volt_garage_heater_pump">Pompe à chaleur</string>
   <string name="volt_garage_heater_resistive">Sans pompe à chaleur</string>
+
+  <!-- The card of the active vehicle (6.1). -->
+  <string name="volt_garage_change_look">Aspect sur la carte</string>
+  <string name="volt_garage_others">Autres véhicules</string>
+  <string name="volt_garage_active_of">Actif · %1$s</string>
+  <string name="volt_garage_more">Autres actions pour %1$s</string>
+  <string name="volt_garage_no_battery_level">Indiquez le niveau de la batterie : VoltNav en déduit votre autonomie et vos recharges.</string>
+  <string name="volt_garage_no_fuel_level">Indiquez ce qu\'il reste dans le réservoir : VoltNav en déduit votre autonomie.</string>
+  <string name="volt_garage_enter_level">Indiquer le niveau</string>
+  <string name="volt_garage_approx">≈ %1$s</string>
+  <string name="volt_garage_range">≈ %1$d km</string>
+  <string name="volt_garage_tile_battery">Batterie utile</string>
+  <string name="volt_garage_tile_consumption">Consommation</string>
+  <string name="volt_garage_tile_tank">Réservoir</string>
+  <string name="volt_garage_tile_kwh">%1$s kWh</string>
+  <string name="volt_garage_tile_kwh100">%1$s kWh/⁠100 km</string>
+  <string name="volt_garage_tile_l100">%1$s l/⁠100 km</string>
+  <string name="volt_garage_tile_l">%1$s l</string>
+  <string name="volt_garage_tile_missing">À compléter</string>
+  <string name="volt_garage_tile_origin">Origine de cette valeur : %1$s.</string>
+  <string name="volt_garage_level_desc">%1$s. Modifier le niveau.</string>
+
+  <!-- Shown by the iPhone app only, which takes its texts from here (tools/volt/ios_design.py). -->
+  <string name="volt_garage_active">Véhicule actif</string>
+  <string name="volt_garage_battery_line">batterie %1$s kWh (%2$s)</string>
+  <string name="volt_garage_ev_consumption_line">%1$s kWh/⁠100 km (%2$s)</string>
+  <string name="volt_garage_fuel_consumption_line">%1$s l/100 km (%2$s)</string>
+  <string name="volt_garage_no_figures">caractéristiques à compléter</string>
 </resources>

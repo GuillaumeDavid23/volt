@@ -51,7 +51,6 @@ import app.organicmaps.sdk.bookmarks.data.Icon;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.bookmarks.data.Metadata;
 import app.organicmaps.sdk.bookmarks.data.Track;
-import app.organicmaps.sdk.bookmarks.data.TrackRecording;
 import app.organicmaps.sdk.bookmarks.data.TrackSelectionCandidate;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
@@ -78,7 +77,6 @@ import app.organicmaps.widget.placepage.sections.PlacePageOpeningHoursFragment;
 import app.organicmaps.widget.placepage.sections.PlacePagePhoneFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageProductsFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageTrackFragment;
-import app.organicmaps.widget.placepage.sections.PlacePageTrackRecordingFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageWikipediaFragment;
 import com.google.android.material.button.MaterialButton;
 import java.util.ArrayList;
@@ -94,7 +92,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   private static final long TRACK_CANDIDATES_EDU_DELAY_MS = 300L;
   private static final String NOTES_FRAGMENT_TAG = "NOTES_FRAGMENT_TAG";
   private static final String TRACK_FRAGMENT_TAG = "TRACK_FRAGMENT_TAG";
-  private static final String TRACK_RECORDING_FRAGMENT_TAG = "TRACK_RECORDING_FRAGMENT_TAG";
   private static final String PRODUCTS_FRAGMENT_TAG = "PRODUCTS_FRAGMENT_TAG";
   private static final String WIKIPEDIA_FRAGMENT_TAG = "WIKIPEDIA_FRAGMENT_TAG";
   private static final String PHONE_FRAGMENT_TAG = "PHONE_FRAGMENT_TAG";
@@ -165,7 +162,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   private MaterialButton closeButton;
 
   @Nullable
-  private Observer<String> mTrackRecordingObserver;
 
   // Data
   // Stable id of the user-selected coordinate format (see place_page::CoordinatesFormat / native).
@@ -471,12 +467,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
                        mMapObject.isTrack());
   }
 
-  private void updateTrackRecordingView()
-  {
-    updateViewFragment(PlacePageTrackRecordingFragment.class, TRACK_RECORDING_FRAGMENT_TAG,
-                       R.id.place_page_track_fragment, mMapObject.isTrackRecording());
-  }
-
   private boolean hasWikipediaEntry()
   {
     final String wikipediaLink = mMapObject.getMetadata(Metadata.MetadataType.FMD_WIKIPEDIA);
@@ -553,16 +543,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     else
     {
       UiUtils.hide(mIvTitleChevron);
-    }
-    if (mMapObject.isTrackRecording())
-    {
-      TrackRecording trackRecording = (TrackRecording) mMapObject;
-      final var liveData = trackRecording.getTrackRecordingPPDescription();
-      if (mTrackRecordingObserver != null)
-        liveData.removeObserver(mTrackRecordingObserver);
-      mTrackRecordingObserver = s -> UiUtils.setTextAndHideIfEmpty(mTvTitle, s);
-      liveData.observe(getViewLifecycleOwner(), mTrackRecordingObserver);
-      UiUtils.hide(mAvDirection, mTvDistance);
     }
   }
 
@@ -732,7 +712,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     updateNotesView();
     updatePhoneView();
     updateTrackView();
-    updateTrackRecordingView();
   }
 
   private void refreshWiFi()
@@ -785,7 +764,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     double lon = mMapObject.getLon();
     DistanceAndAzimut distanceAndAzimuth =
         Framework.nativeGetDistanceAndAzimuthFromLatLon(lat, lon, l.getLatitude(), l.getLongitude(), 0.0);
-    // VoltNav: said as a straight line; the place card never knows the driving distance.
+    // VoltNav: approximate (a straight line, marked « ≈ »); the place card never knows the driving distance.
     mTvDistance.setText(getString(R.string.volt_place_straight,
                                   distanceAndAzimuth.getDistance().toString(requireContext())));
   }

@@ -626,7 +626,7 @@ object VoltTripPrep {
         if (pruned.changed && prep.canPrune(gen)) {
             // A stop the final route does not need (route through it shorter than the one it was planned on): taken
             // off and the route built again, never shown as a 0 % charge. The driver's own stops stay.
-            val lighter = StopPruning.planWithout(plan, pruned.removed, prep.prefs)
+            val lighter = StopPruning.planWithout(plan, pruned, prep.prefs)
             Log.i(TAG, "Route check: ${pruned.removed.size} stops bring no useful charge, removing them")
             if (prep.pruned(gen, lighter)) {
                 lastPlan = lighter

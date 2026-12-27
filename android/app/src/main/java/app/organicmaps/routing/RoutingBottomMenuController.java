@@ -17,7 +17,6 @@ import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -583,15 +582,10 @@ final class RoutingBottomMenuController
   {
     if (!RoutingController.get().isBuilt())
       return;
-    // Clear elevation preview marker before saving.
-    mRouteElevationChartController.clearSelection();
-    Framework.nativeRouteRemoveElevationActivePoint();
-    if (!Framework.nativeSaveRoute())
-    {
-      Toast.makeText(mContext, R.string.routing_save_route_error, Toast.LENGTH_SHORT).show();
-      return;
-    }
-    RoutingController.get().setRouteSaved();
-    setSaveButtonEnabled(false);
+    // VoltNav: the trip itself is saved, to be prepared again, not a line on the map.
+    fr.hexoria.volt.app.trips.VoltSavedTrips.saveCurrent((Activity) mContext, () -> {
+      RoutingController.get().setRouteSaved();
+      setSaveButtonEnabled(false);
+    });
   }
 }

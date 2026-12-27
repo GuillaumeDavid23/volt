@@ -877,7 +877,7 @@ class PhoneCharging internal constructor(
             corridor.segments, km, plan.stops, soc, profile(), estimator, prep.prefs, driverStop(),
         )
         if (pruned.changed && prep.canPrune(gen)) {
-            val lighter = StopPruning.planWithout(plan, pruned.removed, prep.prefs)
+            val lighter = StopPruning.planWithout(plan, pruned, prep.prefs)
             if (prep.pruned(gen, lighter)) {
                 lastPlan = lighter
                 lastCheck = null

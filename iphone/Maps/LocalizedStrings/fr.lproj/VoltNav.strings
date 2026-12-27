@@ -392,7 +392,7 @@
 "volt_place_position_of" = "Position du %1$@";
 "volt_place_save_as" = "Enregistrer comme";
 "volt_home_place_set_address" = "Définir l’adresse";
-"volt_home_place_straight" = "%1$@ à vol d’oiseau";
+"volt_home_place_straight" = "≈ %1$@";
 "volt_category_charging" = "Borne de recharge";
 "volt_nearest_charger_chip" = "Borne la plus proche";
 "volt_nearest_fuel_chip" = "Station la plus proche";
@@ -824,7 +824,7 @@
 "volt_withdraw_waiting" = "Le partage est arrêté sur ce téléphone. Le serveur n’a pas encore confirmé la suppression : VoltNav la redemandera tout seul dès qu’il sera joignable. Vous pouvez aussi écrire à %1$@.";
 "volt_withdraw_waiting_quit" = "Les partages du test sont arrêtés sur ce téléphone. Le serveur n’a pas encore confirmé votre départ : VoltNav le redemandera tout seul dès qu’il sera joignable. Vous pouvez aussi écrire à %1$@.";
 "volt_offline_included" = "Recherche détaillée comprise : %1$@.";
-"volt_offline_invitation" = "J’ai une invitation";
+"volt_offline_invitation" = "Activer mon accès";
 "volt_offline_missing" = "Pas encore de recherche détaillée pour : %1$@.";
 "volt_offline_pause" = "Pause";
 "volt_offline_region_denied" = "Carte installée, accès nécessaire pour la recherche détaillée";
@@ -839,7 +839,7 @@
 "volt_offline_retry" = "Réessayer";
 "volt_offline_running" = "Téléchargement · %1$ld %%";
 "volt_offline_search_checking" = "Recherche détaillée : vérification de ce qui existe pour ces régions…";
-"volt_offline_search_denied" = "La recherche détaillée est réservée aux testeurs invités. La recherche des cartes fonctionne hors connexion.";
+"volt_offline_search_denied" = "La recherche détaillée est réservée aux testeurs. Entrez votre invitation, ou récupérez votre compte si vous êtes déjà inscrit. La recherche des cartes fonctionne hors connexion.";
 "volt_offline_search_downloading" = "La recherche détaillée arrive avec les cartes.";
 "volt_offline_search_none" = "Pas encore de recherche détaillée pour ces régions. La recherche des cartes fonctionne hors connexion.";
 "volt_offline_search_partial" = "La recherche détaillée est sur ce téléphone, sauf pour : %1$@. Là, la recherche des cartes fonctionne hors connexion.";

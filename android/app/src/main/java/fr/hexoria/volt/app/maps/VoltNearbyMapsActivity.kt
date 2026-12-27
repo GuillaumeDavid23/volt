@@ -534,7 +534,7 @@ class VoltNearbyMapsFragment : Fragment() {
             p.selected.isEmpty() -> null
 
             VoltDataManager.state.lastError == VoltDataManager.ACCESS_DENIED ->
-                getString(R.string.volt_offline_search_denied)
+                getString(VoltOfflineCard.refusedText(requireContext()))
 
             without == null -> null
 

@@ -15,6 +15,9 @@ VoltNav vehicle catalogue (assets/volt/vehicle_catalog.json): data sources and l
    (files of June 2012, June 2013, March 2014 and March 2015), Licence Ouverte / Open Licence (Etalab), modified by
    VoltNav (one row per make, model, energy and power, median NEDC consumption and mass kept).
 
+5. Hyundai Inster: figures copied by hand from Hyundai's published technical sheets; usable battery capacity as stated by
+   ev-database.org. No dataset was copied.
+
 --------------------------------------------------------------------------------
 
 # Community Data License Agreement - Permissive - Version 2.0

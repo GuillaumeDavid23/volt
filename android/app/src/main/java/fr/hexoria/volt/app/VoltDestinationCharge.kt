@@ -199,6 +199,7 @@ object VoltDestinationCharge {
             returnPercent = back,
             toPublicPercent = public?.let { it * ROAD_FACTOR * perKm },
             returnRough = !sameRoad,
+            strict = prefs.strictArrivalReserve,
         )
     }
 

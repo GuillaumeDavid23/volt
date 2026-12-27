@@ -186,9 +186,9 @@ class VoltA45Fin2DialogsScreenshots {
         val list = a.layoutInflater.inflate(R.layout.volt_nearest_list, null) as LinearLayout
         val access = a.getString(R.string.volt_nearest_access_unconfirmed)
         val rows = listOf(
-            Triple("Ionity Mâcon", "2,1 km à vol d’oiseau · jusqu’à 350 kW · $access", null),
-            Triple("Electra Tournus", "4,8 km à vol d’oiseau · jusqu’à 150 kW · $access", null),
-            Triple("Freshmile", "9 km à vol d’oiseau · jusqu’à 22 kW · $access", R.string.volt_nearest_out_of_reach),
+            Triple("Ionity Mâcon", "≈ 2,1 km · jusqu’à 350 kW · $access", null),
+            Triple("Electra Tournus", "≈ 4,8 km · jusqu’à 150 kW · $access", null),
+            Triple("Freshmile", "≈ 9 km · jusqu’à 22 kW · $access", R.string.volt_nearest_out_of_reach),
         )
         rows.forEach { (name, detail, warning) ->
             val row = a.layoutInflater.inflate(R.layout.volt_nearest_row, list, false)
@@ -228,8 +228,6 @@ class VoltA45Fin2DialogsScreenshots {
             MenuBottomSheetItem(R.string.volt_menu_offline_maps, R.drawable.ic_download, 2) {},
             MenuBottomSheetItem(R.string.volt_menu_garage, R.drawable.ic_volt_car) {},
             MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_route) {},
-            // ic_track_recording_off would ask the native track recorder (not loaded here).
-            MenuBottomSheetItem(R.string.volt_menu_record, R.drawable.ic_track_recording_on) {},
             MenuBottomSheetItem(R.string.volt_menu_share, R.drawable.ic_share) {},
             MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings) {},
         )

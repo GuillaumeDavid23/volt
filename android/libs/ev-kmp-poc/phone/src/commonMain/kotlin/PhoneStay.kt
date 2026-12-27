@@ -199,6 +199,7 @@ class PhoneStay internal constructor(
             withoutStopPercent = socPercent - out,
             wishPercent = prefs.arrivalMinSocPercent,
             imposed = prefs.strictArrivalReserve || prefs.choice.arrivalReservePercent != null,
+            strict = prefs.strictArrivalReserve,
             stationMinPercent = prefs.stationMinSocPercent,
             usableKwh = profile.usableCapacityKwh,
             carAcKw = profile.maxAcKw,

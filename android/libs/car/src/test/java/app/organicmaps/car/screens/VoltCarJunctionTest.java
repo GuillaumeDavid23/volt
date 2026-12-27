@@ -33,7 +33,7 @@ public class VoltCarJunctionTest
 
   private static RoutingInfo at(double meters, float farX) throws Exception
   {
-    final JunctionView view = new JunctionView(true, meters, 1, 0, road(0, -180, 0, 0, 10, 60, farX, 200),
+    final JunctionView view = new JunctionView(true, meters, 1, 0, 0f, road(0, -180, 0, 0, 10, 60, farX, 200),
                                                new JunctionView.Road[] {road(0, 0, 0, 100, 0, 250)});
     final RoutingInfo info = mock(RoutingInfo.class);
     final Field field = RoutingInfo.class.getField("junctionView");

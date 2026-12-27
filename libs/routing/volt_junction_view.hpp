@@ -49,6 +49,9 @@ struct JunctionView
   uint32_t m_forkIndex = 0;
   /// Lanes of the road just before the fork, 0 when the map does not tell.
   uint8_t m_lanesBefore = 0;
+  /// How far before the fork the road already has its lanes, in meters, up to the start of the view. Further back the
+  /// map gives another number, or none. 0 when it does not tell the lanes at the fork.
+  float m_lanesSinceM = 0.0F;
   /// The other roads, in route order.
   std::vector<JunctionRoad> m_others;
 };

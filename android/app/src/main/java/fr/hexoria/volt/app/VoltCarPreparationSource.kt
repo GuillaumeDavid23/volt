@@ -28,7 +28,7 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
         VoltTripPrep.canStart(),
         VoltTripPrep.isAssumingFull(),
         VoltRouteChoice.notKept != null,
-    )
+    ).let { withArrival(it, VoltArrivalShift.text(context)) }
 
     override fun trip(): VoltCarPreparation.Trip? {
         if (!VoltTripPrep.applies()) return VoltCarPreparation.Trip(plainRoutes(), emptyList())
@@ -98,6 +98,14 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                 state is PrepState.Unreachable,
                 text,
             )
+        }
+
+        /** Where the route ends comes last: the charges and a warning matter more, and the row may be cut. */
+        @VisibleForTesting
+        internal fun withArrival(state: VoltCarPreparation.State, arrival: String?): VoltCarPreparation.State {
+            if (arrival == null || !state.canStart()) return state
+            val text = listOfNotNull(state.text(), arrival).joinToString(SEPARATOR)
+            return VoltCarPreparation.State(state.generation(), true, state.asksLevel(), state.warning(), text)
         }
 
         private fun unreachable(reason: PrepState.Reason) = when (reason) {

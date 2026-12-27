@@ -22,6 +22,7 @@ import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import fr.hexoria.volt.app.VoltArrivalShift;
 import fr.hexoria.volt.app.VoltChargeOffer;
 import fr.hexoria.volt.app.VoltNavPanelView;
 import fr.hexoria.volt.app.VoltNavTrip;
@@ -340,7 +341,10 @@ public class NavMenu implements DefaultLifecycleObserver
   private void updateTraffic()
   {
     final String ahead = TrafficCenter.banner(mActivity);
-    final String banner = ahead != null ? ahead : VoltRouteClosures.whileDriving(mActivity);
+    final String arrival =
+        ahead == null && mLastInfo != null ? VoltArrivalShift.nearTheEnd(mActivity, mLastInfo.distToTarget) : null;
+    final String route = arrival != null ? arrival : VoltRouteClosures.whileDriving(mActivity);
+    final String banner = ahead != null ? ahead : route;
     if (banner == null)
     {
       UiUtils.hide(mTrafficRow);

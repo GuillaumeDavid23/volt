@@ -136,6 +136,10 @@ public:
     m_currentTimeGetter = std::forward<T>(t);
   }
 
+  /// VoltNav: |segment| cannot be reached (|isOutgoing| false) or left right now because of a conditional access
+  /// (market mornings, school streets) on it or around it, though it can at other times.
+  bool IsClosedNow(Segment const & segment, bool isOutgoing) const;
+
 private:
   SegmentEdgeWeight CalculateEdgeWeightComponents(EdgeEstimator::Purpose purpose, bool isOutgoing, Segment const & from,
                                                   Segment const & to,

@@ -47,6 +47,8 @@ class JunctionScene internal constructor(
     val route: Axis,
     val routeHalf: Float,
     val routeLanes: Int,
+    /** Where the lanes start, negative: before, the map does not say that they exist, and no lane is drawn. */
+    val lanesFrom: Float,
     /** Where the known road starts, on [approach]: the car is never shown before. */
     val carFirst: Float,
     val routeEnd: Float,
@@ -62,6 +64,15 @@ class JunctionScene internal constructor(
     /** True when the lanes come from the map. Otherwise the view shows the roads only. */
     val hasLanes: Boolean get() = split != null
 
-    /** Where the car is drawn, from the middle of our lanes: in the middle of the one on the right. */
-    val markerOffset: Float get() = routeHalf * (routeLanes - 1) / routeLanes
+    /**
+     * Where the car is drawn at [s], from the middle of our side of the road: there until the lanes start, then in the
+     * middle of the one on the right.
+     */
+    fun markerOffset(s: Float): Float =
+        routeHalf * (routeLanes - 1) / routeLanes * smooth(lanesFrom, lanesFrom + CHANGE, s)
+
+    private companion object {
+        /** Meters to go from one place to the other. */
+        const val CHANGE = 30f
+    }
 }

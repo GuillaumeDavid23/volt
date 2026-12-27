@@ -256,7 +256,7 @@ object VoltTripResume {
                 R.string.volt_resume_waiting
             }
 
-            else -> return true
+            else -> return !VoltDeparture.startsTooEarly(ctx)
         }
         Toast.makeText(ctx, refused, Toast.LENGTH_LONG).show()
         return false

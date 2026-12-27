@@ -517,7 +517,9 @@ public class Utils
   public static String formatArrivalTime(@NonNull Context context, int seconds)
   {
     // Add elapsed time on the timeline so arrival clocks account for daylight-saving transitions.
-    final Date arrival = Date.from(Instant.now().plusSeconds(seconds));
+    // Volt: from the departure chosen for the trip, now while guiding.
+    final long departureMs = fr.hexoria.volt.app.VoltDeparture.atMs();
+    final Date arrival = Date.from(Instant.ofEpochMilli(departureMs).plusSeconds(seconds));
     return android.text.format.DateFormat.getTimeFormat(context).format(arrival);
   }
 

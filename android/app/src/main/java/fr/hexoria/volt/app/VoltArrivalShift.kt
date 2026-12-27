@@ -8,8 +8,9 @@ import app.organicmaps.sdk.util.Distance
 import app.organicmaps.sdk.util.StringUtils
 
 /**
- * The route ends beside the destination: its street is closed right now (market, school hours), or no road goes there.
- * Said before the departure and again near the end, so that the driver does not look for the place at the last turn.
+ * The route ends beside the destination: its street is closed at that time (market, school hours), or no road goes
+ * there. Said before the departure and again near the end, so that the driver does not look for the place at the last
+ * turn.
  */
 object VoltArrivalShift {
     private const val NEAR_END_M = 1_000.0
@@ -26,7 +27,11 @@ object VoltArrivalShift {
 
     @VisibleForTesting
     internal fun text(context: Context, distance: String, closed: Boolean): String = context.getString(
-        if (closed) R.string.volt_arrival_closed_now else R.string.volt_arrival_beside,
+        when {
+            !closed -> R.string.volt_arrival_beside
+            VoltDeparture.isPlanned -> R.string.volt_arrival_closed_then
+            else -> R.string.volt_arrival_closed_now
+        },
         distance,
     )
 

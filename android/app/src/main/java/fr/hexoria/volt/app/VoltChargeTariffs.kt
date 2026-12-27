@@ -53,11 +53,11 @@ object VoltChargeTariffs {
     /** The station's published tariff at the cheapest hour, or null when unknown. */
     fun tariff(stationId: String) = pack.tariff(stationId)
 
-    /** [base] with the selected vehicle's choice, prices and the current time of day. */
+    /** [base] with the selected vehicle's choice, prices and the time of the departure. */
     fun plannerPrefs(context: Context, base: PlannerPreferences? = null): PlannerPreferences {
         val vehicle = VoltGarage.selected(context)
         val prefs = base ?: PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
         // Prices and hours of the chargers are both those of the French file.
-        return prefs.copy(pricing = pricing(vehicle)).leavingAt(VoltStationClock.now(FRANCE))
+        return prefs.copy(pricing = pricing(vehicle)).leavingAt(VoltStationClock.at(FRANCE, VoltDeparture.atMs()))
     }
 }

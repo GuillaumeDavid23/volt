@@ -23,6 +23,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltChargeAvailability
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltDestinationCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
@@ -171,7 +172,8 @@ object VoltTripPanel {
             destination = VoltNavTrip.destinationName(),
             destinationDetail = VoltNavTrip.destinationDetail(),
             destinationText = VoltNavRoutes.destinationText(),
-            nowMs = System.currentTimeMillis(),
+            nowMs = VoltDeparture.atMs(),
+            plannedMs = VoltDeparture.plannedMs,
             assumingFull = VoltTripPrep.isAssumingFull(),
             departureNote = VoltVehicle.freshBattery()?.let { VoltBatteryUi.shortProvenance(ctx) },
             departureOrigin = VoltVehicle.freshBattery()

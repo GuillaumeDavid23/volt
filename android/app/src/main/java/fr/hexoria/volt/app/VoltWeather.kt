@@ -117,7 +117,7 @@ object VoltWeather {
         val app = context.applicationContext
         appContext = app
         if (!isOnline(app)) return
-        val samples = RouteWeatherPlan.samples(corridor.segments, System.currentTimeMillis())
+        val samples = RouteWeatherPlan.samples(corridor.segments, VoltDeparture.atMs())
         worker.execute {
             val store = load(app)
             val now = System.currentTimeMillis()

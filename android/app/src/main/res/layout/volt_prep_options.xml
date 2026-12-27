@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- VoltNav trip preparation, end of the opened panel: what can be done with the trip, each with its name. The first
-     three click the buttons of the bar (VoltCompactPanel), the last two are RoutingPlanFragment's. The bottom space
+     two click the buttons of the bar (VoltCompactPanel), the last two are RoutingPlanFragment's. The bottom space
      keeps the last row clear of the Start bar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -25,12 +25,6 @@
     style="@style/Volt.PrepAction"
     android:text="@string/volt_home_section_places"
     app:drawableStartCompat="@drawable/ic_bookmarks_and_tracks" />
-
-  <TextView
-    android:id="@+id/volt_prep_save"
-    style="@style/Volt.PrepAction"
-    android:text="@string/volt_prep_save"
-    app:drawableStartCompat="@drawable/icon_save" />
 
   <TextView
     android:id="@+id/reverse_route_btn"

@@ -73,6 +73,16 @@
 
       <include layout="@layout/volt_route_cost" />
 
+      <!-- VoltNav: when the trip starts, for a car without the electric trip sheet (VoltDepartureSheet). -->
+      <TextView
+        android:id="@+id/volt_departure_plain"
+        style="@style/Volt.PrepLink"
+        android:layout_width="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:text="@string/volt_departure_now"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_volt_clock" />
+
       <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/time_elevation_line"
         android:layout_width="match_parent"

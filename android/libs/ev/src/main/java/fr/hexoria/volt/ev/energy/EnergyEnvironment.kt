@@ -35,12 +35,13 @@ data class EnergyEnvironment(
         val passMs = departureMs + if (segment.startS.isFinite()) (segment.startS * MS_PER_S).roundToLong() else 0L
         val forecast = weather?.at(segment.lat, segment.lon, passMs)
         val explicit = conditions.outsideTempC
-        val nearCar = passMs - (measuredOutsideAtMs ?: departureMs) <= OutsideTemperature.NEAR_MS
+        val near = outsideRead(passMs, OutsideTemperature.NEAR_MS)
+        val carried = outsideRead(passMs, OutsideTemperature.CARRY_MS)
         val (temp, source) = when {
             explicit != null -> explicit to WeatherSource.MEASURED
-            measuredOutsideC != null && nearCar -> measuredOutsideC to WeatherSource.MEASURED
+            near != null -> near to WeatherSource.MEASURED
             forecast != null -> forecast.first.tempC to forecast.second
-            measuredOutsideC != null -> measuredOutsideC to WeatherSource.MEASURED_EXTRAPOLATED
+            carried != null -> carried to WeatherSource.MEASURED_EXTRAPOLATED
             else -> SeasonalDefaults.tempC(passMs, segment.lon) to WeatherSource.SEASONAL_DEFAULT
         }
         val point = forecast?.first
@@ -57,6 +58,10 @@ data class EnergyEnvironment(
                 ?: batteryTempC ?: (temp + PhysicsEnergyModel.PARKED_BATTERY_OFFSET_C),
         ) to source
     }
+
+    /** The temperature read on the car, for a stretch driven at most [withinMs] later. */
+    private fun outsideRead(passMs: Long, withinMs: Long): Double? =
+        measuredOutsideC?.takeIf { passMs - (measuredOutsideAtMs ?: departureMs) <= withinMs }
 
     companion object {
         private const val MS_PER_S = 1000.0

@@ -136,7 +136,14 @@ object VoltTripPrep {
             },
         )
         trace.watch()
-        RoutingController.get().addNavigationStateListener { if (it) trace.reset() else forgetTrip() }
+        RoutingController.get().addNavigationStateListener {
+            if (it) {
+                trace.reset()
+                VoltDeparture.onStarted()
+            } else {
+                forgetTrip()
+            }
+        }
         VoltTripStations.watch()
         VoltEnergyColoring.watch(context)
     }
@@ -347,6 +354,7 @@ object VoltTripPrep {
     internal fun forgetTrip() {
         assumeFullFor = null
         pendingVariant = null
+        VoltDeparture.forget()
         VoltPreferredRoute.forget()
         VoltEconomyRoute.forget()
     }
@@ -396,8 +404,9 @@ object VoltTripPrep {
         options.reset(gen, VoltPreferredRoute.keyOf(key))
         firstCharger = null
         planCorridor = corridor
-        // Weather at the time of passage from now; forecasts arrive in the background and serve the next estimates.
-        VoltVehicle.setDeparture(System.currentTimeMillis())
+        // Weather at the time of passage from the departure on; forecasts arrive in the background and serve the next
+        // estimates.
+        VoltVehicle.setDeparture(VoltDeparture.atMs())
         VoltWeather.refresh(ctx, corridor)
         val vehicle = VoltVehicle.planningProfile()
         planProfile = vehicle

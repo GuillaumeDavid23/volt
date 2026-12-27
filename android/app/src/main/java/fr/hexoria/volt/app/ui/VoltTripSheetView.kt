@@ -56,7 +56,10 @@ object VoltTripSheetView {
         val routerDriveS: Long,
         val routerKm: Double,
         val destination: String?,
+        /** When the trip starts: the clock times of the sheet are counted from it. */
         val nowMs: Long,
+        /** The departure the driver chose, null for now. */
+        val plannedMs: Long? = null,
         /** What the destination is (« Bus stop »), for a name that does not say it. */
         val destinationDetail: String? = null,
         /** « Vers %1$s », or that the guidance to it is paused ([VoltNavRoutes]). */
@@ -144,6 +147,7 @@ object VoltTripSheetView {
             expanded.clear()
         }
         bindCompact(compact, input)
+        VoltDepartureSheet.bindChip(compact.findViewById(R.id.volt_departure), input.plannedMs)
         val ready = checked(input) != null
         VoltCompareLine.bind(
             compact.findViewById(R.id.volt_trip_compare),

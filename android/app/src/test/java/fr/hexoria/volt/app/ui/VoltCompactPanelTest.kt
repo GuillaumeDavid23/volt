@@ -85,7 +85,7 @@ class VoltCompactPanelTest {
     fun foldedItLeavesMostOfTheMap() {
         val s = screen()
         val peek = s.controls.peekHeight(s.root.height)!!
-        assertTrue("$peek of ${s.root.height}", peek < s.root.height * 2 / 5)
+        assertTrue("$peek of ${s.root.height}", peek < s.root.height * 9 / 20)
         assertTrue(s.compact.findViewById<View>(R.id.volt_trip_arrival).isVisible)
         assertFalse(s.tools())
         assertTrue(s.open().isVisible)
@@ -136,11 +136,11 @@ class VoltCompactPanelTest {
         rows.forEach { (_, button) ->
             s.bar.findViewById<View>(button).setOnClickListener { clicked += it.id }
         }
-        rows.forEach { (row, _) -> s.panel.findViewById<View>(row).performClick() }
+        rows.forEach { (row, _) -> (s.panel.findViewById(row) ?: s.compact.findViewById<View>(row)).performClick() }
         assertEquals(rows.map { it.second }, clicked)
         // The route is still being computed: nothing to save yet.
         s.bar.findViewById<View>(R.id.btn__save).isEnabled = false
-        s.panel.findViewById<View>(R.id.volt_prep_save).performClick()
+        s.compact.findViewById<View>(R.id.volt_prep_save).performClick()
         assertEquals(3, clicked.size)
         // Following a track: no stop to add.
         s.bar.findViewById<View>(R.id.routing_btn_search).isVisible = false

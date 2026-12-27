@@ -207,6 +207,9 @@ public:
   // Finds a path between the start and finish vertices. Returns true iff a path exists.
   bool FindPath(Vertex start, Vertex finish, double & pathWeight, std::vector<Edge> & pathEdges) const;
 
+  // IndexGraph::IsClosedNow of the edge |from| -> |to| as a destination.
+  bool IsClosedNow(Vertex from, Vertex to) const;
+
   template <typename T>
   void SetCurrentTimeGetter(T && getter)
   {

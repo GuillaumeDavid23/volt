@@ -1220,6 +1220,15 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
         WithProjectionAltitude(subrouteStarter.GetFinishJunction(),
                                subrouteStarter.GetJunction(subroute[subroute.size() - 2], false /* front */));
     subroutes.emplace_back(routeStart, routeFinish, subrouteSegmentsBegin, subrouteSegmentsEnd);
+    if (i + 1 == subroutesCount)
+    {
+      // The edge before the synthetic finish ends on the projection on the road.
+      auto const onRoad = subrouteStarter.GetJunction(subroute[subroute.size() - 2], false /* front */).GetLatLon();
+      Route::VoltArrival arrival;
+      arrival.m_shiftM = ms::DistanceOnEarth(mercator::ToLatLon(finishCheckpoint), onRoad);
+      arrival.m_closedNow = snapping.FinishClosedNow();
+      route.SetVoltArrival(arrival);
+    }
     subrouteSegmentsBegin = subrouteSegmentsEnd;
 
     // For every subroute except for the first one the last real segment is used as a next start segment.
@@ -1796,6 +1805,7 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
   // and may drop the closest segment.
   /// @see France_RueDeLaTreille_FinishSnap test
   FillDeadEndsCache(finish);
+  m_finishClosedNow = false;
 
   std::vector<Segment> finishSegments;
   bool dummy;
@@ -2026,6 +2036,14 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
     if (IsDeadEndCached(segment, isOutgoing, true /* useRoutingOptions */, m_graph, deadEnds[1]) &&
         m_deadEnds[1].count(segment) == 0)
     {
+      return false;
+    }
+    // VoltNav: a destination on a street closed right now (market, school hours) cannot be reached and the
+    // search ends with RouteNotFound: the route ends on the nearest open road instead.
+    if (!isOutgoing && segment.IsRealSegment() &&
+        m_graph.GetIndexGraph(segment.GetMwmId()).IsClosedNow(segment, isOutgoing))
+    {
+      m_finishClosedNow = true;
       return false;
     }
 

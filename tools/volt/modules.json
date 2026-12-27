@@ -482,7 +482,8 @@
         "android/libs/ev/src/test/resources/natural/**",
         "android/app/src/androidTest/**",
         "tools/volt/voice/**",
-        "tools/volt-e2e/flows/voice*.yaml",
+        "tools/volt-e2e/flows/voice.yaml",
+        "tools/volt-e2e/flows/builtin/**",
         "tools/volt-e2e/voice*",
         ".github/workflows/volt-voice.yaml"
       ],

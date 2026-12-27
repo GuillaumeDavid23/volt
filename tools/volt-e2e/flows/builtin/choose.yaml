@@ -2,10 +2,10 @@
 # starts a trip and reads the log of the voice. Same ids in every variant.
 appId: fr.hexoria.volt.debug
 name: Natural voice chosen for the guidance
-tags: [voice-trip]
+tags: [builtin]
 ---
 - launchApp
-- runFlow: sub/home.yaml
+- runFlow: ../sub/home.yaml
 - tapOn:
     id: menu_button
 - tapOn: Settings

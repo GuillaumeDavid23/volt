@@ -29,7 +29,7 @@ READER=$!
 trap 'kill $READER $DRIVER 2> /dev/null; adb shell pkill -f volt-load > /dev/null 2>&1; rm -rf "$WORK"' EXIT
 DRIVER=
 
-flow 900 voice-trip.yaml && say "PASS built-in voice downloaded and switched on" || { say "FAIL built-in voice not switched on (builtin.log)"; exit 1; }
+flow 900 builtin/choose.yaml && say "PASS built-in voice downloaded and switched on" || { say "FAIL built-in voice not switched on (builtin.log)"; exit 1; }
 
 # The screens of the flows are in English, the voice is French: the language of the instructions is a setting.
 adb shell am force-stop "$VOLT_PKG"

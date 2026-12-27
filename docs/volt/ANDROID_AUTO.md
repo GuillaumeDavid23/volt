@@ -121,6 +121,10 @@ L'hôte dessine les écrans : VoltNav choisit les icônes, les couleurs proposé
 
 Vérifié sur des rendus dessinés par nos soins à partir des vrais templates, qui imitent l'hôte. À revoir sur DHU, de jour et de nuit, puis sur l'écran Peugeot.
 
+### Aucun bouton ne s'appuie tout seul
+
+Un bouton marqué `Action.FLAG_DEFAULT` est pressé par l'hôte de Google au bout d'un court délai. Vu le 27/12 dans la voiture simulée (Android Automotive) : « Démarrer » a lancé le guidage et « Télécharger » le téléchargement d'une carte, sans personne. Le même drapeau aurait lancé « Démarrer quand même » vers une destination hors de portée. Il est retiré des deux écrans. Inconnu : si l'hôte d'Android Auto fait de même.
+
 ### Événements routiers (Bison Futé)
 
 Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, puis `RoadEventsAhead` et `RoadEventsBoard`, `libs/ev`). `TrafficCenter` les publie pendant le guidage, si le réglage « Afficher les infos trafic » du téléphone est allumé et si l'app connaît un serveur VoltNav qui fournit le fichier national.

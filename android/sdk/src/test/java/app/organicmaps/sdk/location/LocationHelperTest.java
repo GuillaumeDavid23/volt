@@ -50,6 +50,7 @@ public class LocationHelperTest
   {
     static final List<Integer> sErrors = new ArrayList<>();
     static final List<Long> sUpdateTimes = new ArrayList<>();
+    static double sLatitude;
     static int sUpdates;
 
     @Implementation
@@ -64,6 +65,7 @@ public class LocationHelperTest
     {
       ++sUpdates;
       sUpdateTimes.add(time);
+      sLatitude = latitude;
     }
   }
 
@@ -749,6 +751,34 @@ public class LocationHelperTest
     assertEquals(1, mProviders.size());
     assertEquals(3000, mProviders.get(0).mInterval);
     assertTrue(mProviders.get(0).mStarted);
+  }
+
+  @Test
+  public void theEngineFilterChangesNothingForListeners()
+  {
+    final Location charger = location(1000, 10);
+    charger.setLatitude(48);
+    final List<Location> delivered = new ArrayList<>();
+    mHelper.addListener(delivered::add);
+    LocationHelper.setEngineLocationFilter(location -> charger);
+    try
+    {
+      mHelper.start();
+      final Location phone = location(1000, 10);
+      phone.setLatitude(49);
+      mProviders.get(0).emit(phone);
+      assertEquals(List.of(phone), delivered);
+      assertSame(phone, mHelper.getSavedLocation());
+      assertEquals(48, LocationStateShadow.sLatitude, 0);
+    }
+    finally
+    {
+      LocationHelper.setEngineLocationFilter(null);
+    }
+    final Location next = location(2000, 10);
+    next.setLatitude(49);
+    mProviders.get(0).emit(next);
+    assertEquals(49, LocationStateShadow.sLatitude, 0);
   }
 
   @Test

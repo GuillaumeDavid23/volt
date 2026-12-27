@@ -392,11 +392,22 @@ public class LocationHelper
       return;
     }
 
-    final LocationCompatExtractor.Altitude altitude = LocationCompatExtractor.getAltitude(location);
+    final EngineLocationFilter engineFilter = sEngineLocationFilter;
+    final Location engine = engineFilter != null ? engineFilter.forEngine(location) : location;
+    final LocationCompatExtractor.Altitude altitude = LocationCompatExtractor.getAltitude(engine);
     LocationState.nativeLocationUpdated(
-        location.getTime(), location.getLatitude(), location.getLongitude(), location.getAccuracy(),
+        engine.getTime(), engine.getLatitude(), engine.getLongitude(), engine.getAccuracy(),
         altitude != null ? altitude.altitude() : 0, altitude != null ? altitude.accuracy() : -1,
-        location.hasSpeed() ? location.getSpeed() : -1, bearingFor(location));
+        engine.hasSpeed() ? engine.getSpeed() : -1, bearingFor(engine));
+  }
+
+  @Nullable
+  private static volatile EngineLocationFilter sEngineLocationFilter;
+
+  /** VoltNav hook: the position passed to the core. */
+  public static void setEngineLocationFilter(@Nullable EngineLocationFilter filter)
+  {
+    sEngineLocationFilter = filter;
   }
 
   @Nullable

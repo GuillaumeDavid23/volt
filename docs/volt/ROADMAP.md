@@ -321,6 +321,17 @@ Pistes :
 - ⬜ Étude des trois stratégies (valeurs, simulations, libellés)
 - ⬜ Étude de l'optimisation des quantités rechargées (prototype JVM, gain mesuré sur les scénarios)
 
+## Après la 6.1 : mises à jour à distance (27/12)
+
+Détails et limites : [REMOTE_UPDATES.md](REMOTE_UPDATES.md). Tests automatiques seulement, rien d'essayé sur un téléphone.
+
+- 🟡 Tables nationales signées (véhicules, bornes, tarifs, péages, réglages bornés), retour arrière, diffusion progressive : codé et testé en JVM, aucune publication sur le serveur
+- 🟡 Google Play In-App Updates en mode flexible : codé, testé avec le simulateur de Google ; l'essai réel demande deux versions successives sur Google Play
+- 🟡 Écran Réglages > Mises à jour : codé et testé
+- ⬜ Lecture des tables sans compte testeur (configuration du serveur)
+- ⬜ Nouvelles cartes sans nouvelle version Google Play : interrupteur prêt, éteint
+- ⬜ Styles de carte à distance : impossible aujourd'hui, styles compilés
+
 ## Alpha 6 : Android Auto (section 9 du cahier du 22/12)
 
 | Sujet | État |

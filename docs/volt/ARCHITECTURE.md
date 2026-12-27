@@ -299,3 +299,8 @@ Vue 3D des embranchements ([JUNCTION_VIEW.md](JUNCTION_VIEW.md)) :
 
 - Code Volt : `libs/routing/volt_junction_view.*` (routes autour d'une fourche), `libs/indexer/volt_tags.*` (nombre de voies de la carte), `fr.hexoria.volt.ev.nav.junction` (scène, voies, dessin, mouvement ; aucun appel Android), `android/libs/car/.../car/junction/` (dessin sur un `Canvas`, conversion des objets du moteur), `VoltJunctionOverlay` (vue du téléphone), `VoltCarJunction` (image fixe d'Android Auto), `tools/volt/junction_sim` (même dessin sur ordinateur).
 - Points d'accroche upstream : `libs/routing/turns.{hpp,cpp}` (`TurnItem::m_junctionView`, `IsHighwayExit`), `route.hpp` (`SetJunctionView`), `directions_engine.{hpp,cpp}` (`FillJunctionViews`), `index_road_graph.{hpp,cpp}` (`GetNextEdges`, `AddEdges` extrait de `GetEdges`), `data_source.hpp` (`GetNumMwmId`), `following_info.hpp`, `routing_session.cpp` ; `RoutingJni.cpp`, `jni_helper.hpp`, `RoutingInfo.java`, `JunctionView.java` ; `NavigationController.java`, `layout_nav.xml` (portrait et paysage) ; `NavigationScreen.java` (voiture, `setJunctionImage`).
+
+Mises à jour à distance ([REMOTE_UPDATES.md](REMOTE_UPDATES.md)) :
+
+- Code Volt : `fr.hexoria.volt.ev.tables`, `fr.hexoria.volt.app.tables`, `fr.hexoria.volt.app.playupdate` (réel dans `src/google`, vide dans `src/noPlay`), `fr.hexoria.volt.app.updates`.
+- Points d'accroche upstream : `MwmActivity.onResumeFragments` (`VoltStoreUpdate.onShown`), `android/app/build.gradle` (`app-update` pour la variante google, dossier `src/noPlay`), `libs.versions.toml`, `AndroidManifest.xml` et `prefs_main.xml` (écran « Mises à jour »).

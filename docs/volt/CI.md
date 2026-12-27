@@ -12,7 +12,9 @@ Méthode et niveaux de contrôle : [METHODE.md](METHODE.md) §3. Ce qui a chang�
 - Plafonds de taille et de durée : `tools/volt/budgets.json`.
 - Depuis le 26/12/2026, « Trips on emulator » se partage entre quatre émulateurs (deux groupes d'écrans, itinéraires, interruptions) avec une seule APK x86_64, et le démarrage et la mise à jour tournent en même temps. Les mêmes scénarios tournent, `check_test.py` vérifie qu'aucun n'est oublié et que chaque module Android qui a des tests est lancé. Mesures : [CHECKS.md](CHECKS.md).
 
-Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main`, des branches d'intégration `integration/**` (par exemple `integration/alpha-2`) et des branches de correctifs d'une alpha publiée `release/**` (par exemple `release/alpha-1`), avec les mêmes règles ; les PR vers ces branches sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
+Données nationales : `.github/workflows/volt-data.yaml` (« VoltNav data ») ne tourne que si une table ou son outil change. Il construit et contrôle la publication, sans secret ([REMOTE_UPDATES.md](REMOTE_UPDATES.md) §7).
+
+Pour l'application, un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main`, des branches d'intégration `integration/**` (par exemple `integration/alpha-2`) et des branches de correctifs d'une alpha publiée `release/**` (par exemple `release/alpha-1`), avec les mêmes règles ; les PR vers ces branches sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
 
 Alpha 6 : les PR des fils vers la branche d'intégration `claude/project-thread-gm7j0x` passent par le même job « Plan » : compilation native complète (NDK) dès que `libs/`, `data/` ou la construction changent, contrôles rapides sinon. La tête figée de cette branche est compilée par un seul lancement manuel avant chaque campagne ; le commit, la version et l'empreinte de l'APK essayée vont dans le rapport de campagne.
 

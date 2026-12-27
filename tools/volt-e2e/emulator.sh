@@ -98,13 +98,21 @@ case "${1:-start}" in
     adb shell settings put global window_animation_scale 0
     adb shell settings put global transition_animation_scale 0
     adb shell settings put global animator_duration_scale 0
+    # A snapshot the emulator cannot load any more (PC, 26/12/2026: "Error -1") boots cold without failing. The mark set
+    # before saving lives in memory only: not there, the snapshot was not loaded, and a new one replaces it.
+    from=cold
+    if [ "$have_snap" = 1 ]; then
+      if [ "$(adb shell getprop debug.volt.snapshot | tr -d '\r')" = "$snap" ]; then from="snapshot $snap"
+      else have_snap=0; from="cold, snapshot $snap did not load"; fi
+    fi
     wait_idle
     if [ "$have_snap" = 0 ] && [ "$cold" = 0 ]; then
       # A clean state: an AVD reused from earlier runs may still hold the app.
       adb uninstall "$VOLT_PKG" >/dev/null 2>&1 || true
+      adb shell setprop debug.volt.snapshot "$snap"
       adb emu avd snapshot save "$snap" >/dev/null && echo "Saved snapshot $snap"
     fi
-    echo "Booted in $(( $(date +%s) - t0 ))s ($([ "$have_snap" = 1 ] && echo "snapshot $snap" || echo cold), GPU $gpu):" \
+    echo "Booted in $(( $(date +%s) - t0 ))s ($from, GPU $gpu):" \
       "Android $(adb shell getprop ro.build.version.release | tr -d '\r'), ABIs $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
     ;;
   stop) adb emu kill 2>/dev/null || true ;;

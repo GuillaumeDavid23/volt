@@ -68,6 +68,7 @@ jobs:
         sound: [recorded, silent] # what the speaker plays, in a file; and the same without a sound card
     env:
       VOLT_PKG: fr.hexoria.volt.profileable
+      VOLT_CORES: 4 # all those of the runner: the voice and the map share them
       VOLT_OUT: ${{ github.workspace }}/voice
       VOLT_WAV: ${{ matrix.sound == 'recorded' && '/tmp/speaker.wav' || '' }}
     steps:

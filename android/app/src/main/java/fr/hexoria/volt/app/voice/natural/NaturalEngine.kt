@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import fr.hexoria.volt.app.voice.NavAudioFocus
@@ -61,7 +62,9 @@ class NaturalEngine(
     )
 
     private val main = Handler(Looper.getMainLooper())
-    private val thread = HandlerThread("voltnav-natural").apply { start() }
+
+    // Ahead of the background work of the application. The threads of the ONNX sessions, created here, inherit it.
+    private val thread = HandlerThread("voltnav-natural", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     private val worker = Handler(thread.looper)
     private val tracker = UtteranceTracker()
     private val timers = HashMap<String, MutableList<Runnable>>()
@@ -382,7 +385,7 @@ class NaturalEngine(
         private const val MS_PER_S = 1000L
         private const val END_MARGIN_MS = 200L
         private const val REHEARSAL = "Dans trois cents mètres, tournez à droite."
-        private val REHEARSAL_WAITS_MS = longArrayOf(0, 0, 5_000, 10_000, 20_000)
+        private val REHEARSAL_WAITS_MS = longArrayOf(0, 5_000, 10_000, 20_000, 30_000, 60_000)
         private const val UINT_MASK = 0xFFFFFFFFL
     }
 }

@@ -19,6 +19,10 @@ flow() { timeout --kill-after=15 "$1" "${MAESTRO[@]}" test --test-output-dir "$V
 cp -r "$DIR/flows" "$WORK/"; find "$WORK/flows" -name '*.yaml' -exec sed -i "s/^appId: .*/appId: $VOLT_PKG/" {} +
 
 adb root > /dev/null 2>&1; adb wait-for-device
+# The applications of the image that work on their own after the first start.
+for p in com.google.android.googlequicksearchbox com.android.vending com.google.android.apps.photos com.google.android.youtube com.google.android.apps.messaging com.android.chrome; do
+  adb shell pm disable-user --user 0 "$p" > /dev/null 2>&1
+done
 adb logcat -v time -s VoltNavVoice VoltNatural > "$LOG" 2> /dev/null &
 READER=$!
 trap 'kill $READER $DRIVER 2> /dev/null; adb shell pkill -f volt-load > /dev/null 2>&1; rm -rf "$WORK"' EXIT
@@ -39,7 +43,7 @@ adb shell input keyevent KEYCODE_HOME
 
 drive() { while read -r lat lon; do "$DIR/gps.sh" set "$lat" "$lon" 25; sleep 1; done < "$DIR/voice-route.txt"; }
 drive & DRIVER=$!
-for _ in $(seq 240); do [ "$(count 'said by voltnav-natural')" -ge 4 ] && break; sleep 1; done
+for _ in $(seq 360); do [ "$(count 'said by voltnav-natural')" -ge 4 ] && break; sleep 1; done
 adb shell dumpsys meminfo "$VOLT_PKG" > "$VOLT_OUT/builtin-meminfo.txt"
 n=$(count 'said by voltnav-natural')
 [ "$n" -ge 3 ] && say "PASS $n instructions said by the built-in voice" || { say "FAIL $n instructions said by the built-in voice"; fail=1; }

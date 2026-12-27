@@ -232,8 +232,11 @@ public class SearchFragmentController extends Fragment implements SearchFragment
     mBottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
 
     mSearchPageContainer.post(this::updateExpandedOffset);
-    mSearchPageContainer.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight,
-                                                    oldBottom) -> mViewModel.setSearchPageWidth(right - left));
+    mSearchPageContainer.addOnLayoutChangeListener(
+        (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+          mViewModel.setSearchPageWidth(right - left);
+          mSearchPageContainer.post(this::reportSettledTop);
+        });
 
     final View searchBottomContainer = view.findViewById(R.id.search_bottom_container);
 
@@ -323,6 +326,18 @@ public class SearchFragmentController extends Fragment implements SearchFragment
     // already-expanded sheet would stay at the previous offset until the user drags it. Force a
     // layout pass so onLayoutChild re-snaps the sheet to the new offset.
     mSearchPageContainer.requestLayout();
+  }
+
+  // VoltNav: a layout moves a settled sheet (new expanded offset) without onSlide(), and the map buttons follow its
+  // top.
+  private void reportSettledTop()
+  {
+    final int state = mBottomSheetBehavior.getState();
+    if (getView() == null || PlacePageUtils.isSettlingState(state) || PlacePageUtils.isDraggingState(state)
+        || PlacePageUtils.isHiddenState(state) || mSearchPageContainer.getTop() == mDistanceToTop)
+      return;
+    mDistanceToTop = mSearchPageContainer.getTop();
+    mViewModel.setSearchPageDistanceToTop(mDistanceToTop);
   }
 
   private void updateMapTouchListener(int state)

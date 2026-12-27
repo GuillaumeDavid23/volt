@@ -4,7 +4,7 @@ import fr.hexoria.volt.ev.voice.natural.MiniJson
 
 /**
  * A trip the driver saved from its preparation, to prepare it again another day: where it goes and how, never a line
- * on the map nor a level or a time, which are worked out again each time.
+ * on the map nor a level or an arrival, which are worked out again each time.
  */
 data class SavedTrip(
     val id: String,
@@ -23,7 +23,12 @@ data class SavedTrip(
     val km: Double? = null,
     /** Last saved or opened: the list shows the latest first. */
     val usedMs: Long,
+    /** The departure chosen when it was saved; null for « now ». */
+    val departureMs: Long? = null,
 ) {
+    /** The chosen departure while it is still ahead: once it went by, the trip leaves now. */
+    fun departureAt(nowMs: Long): Long? = departureMs?.takeIf { it > nowMs }
+
     val chargeStops: Int get() = stops.count { it.chargeId != null }
 
     val driverStops: List<SavedStop> get() = stops.filter { it.chargeId == null }
@@ -94,6 +99,7 @@ data class SavedTrips(val trips: List<SavedTrip> = emptyList()) {
                 excludedIds = strings(m["excluded"]),
                 km = (m["km"] as? Number)?.toDouble(),
                 usedMs = (m["used"] as? Number)?.toLong() ?: 0,
+                departureMs = (m["departure"] as? Number)?.toLong(),
             )
         }
 
@@ -110,6 +116,7 @@ data class SavedTrips(val trips: List<SavedTrip> = emptyList()) {
             append(",\"pinned\":").append(list(t.pinnedIds))
             append(",\"excluded\":").append(list(t.excludedIds))
             t.km?.let { append(",\"km\":").append(TripSnapshot.num(it)) }
+            t.departureMs?.let { append(",\"departure\":").append(it) }
             append(",\"used\":").append(t.usedMs).append('}')
         }
 

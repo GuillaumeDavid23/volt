@@ -25,6 +25,7 @@
 "go_straight":"Pita kabisa.",
 "exit":"Kuondoka.",
 "onto":"kwenye",
+"toward":"NULL",
 "take_exit_number":"Kuondoka kwenye",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Kuhesabu upya njia",

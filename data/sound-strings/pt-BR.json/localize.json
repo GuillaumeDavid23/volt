@@ -25,6 +25,7 @@
 "go_straight":"Siga em frente.",
 "exit":"Pegue a saída.",
 "onto":"para",
+"toward":"NULL",
 "take_exit_number":"Pegue a saída",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Recalculando rota",

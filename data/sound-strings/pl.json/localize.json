@@ -25,6 +25,7 @@
 "go_straight":"Jedź prosto.",
 "exit":"Zjedź zjazdem.",
 "onto":"na",
+"toward":"NULL",
 "take_exit_number":"Wybierz zjazd",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Ponowne obliczanie trasy",

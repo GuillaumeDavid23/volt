@@ -64,12 +64,7 @@ object ChargerChoice {
     /** Most the car can take at [station], 0 without a common connector. Without a car, what the station gives. */
     fun powerKw(station: ChargingStation, profile: VehicleProfile?): Double {
         if (profile == null) return station.maxPowerKw
-        val common = station.connectors intersect profile.connectors
-        return when {
-            common.isEmpty() -> 0.0
-            common.any { it != Connector.TYPE2 } -> min(station.maxPowerKw, profile.dcCurve.peakKw)
-            else -> min(station.maxPowerKw, profile.maxAcKw)
-        }
+        return min(station.powerForKw(profile), profile.dcCurve.peakKw)
     }
 
     /** Estimated level on arriving, under 0 when the battery falls short; null when the present level is not known. */

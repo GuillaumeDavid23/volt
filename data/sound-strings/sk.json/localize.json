@@ -25,6 +25,7 @@
 "go_straight":"Choďte rovno.",
 "exit":"Použite výjazd.",
 "onto":"na",
+"toward":"NULL",
 "take_exit_number":"Výjazd na",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Prepočítanie trasy",

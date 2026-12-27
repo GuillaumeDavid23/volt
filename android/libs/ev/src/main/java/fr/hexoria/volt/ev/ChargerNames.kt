@@ -28,7 +28,8 @@ object ChargerNames {
     /**
      * The name to show. A real station name first, without a trailing country (« Le Mans, France »: Tesla rows name
      * the town only, so the operator goes before it, « Tesla — Le Mans »). A name that is an identifier becomes
-     * « operator — town » when the [town] is known, else the operator alone ([operator]: « Lidl France » → « Lidl »).
+     * « operator — town » when the [town] is known (initials too, « XYZ »), else the operator alone ([operator]:
+     * « Lidl France » → « Lidl »).
      * Without a [network], the operator is the one written before the reference.
      */
     @JvmStatic
@@ -40,10 +41,19 @@ object ChargerNames {
         val op = operator(network) ?: operatorBefore(n)
         val place = town?.trim()?.ifEmpty { null }?.let(::tidy)
         return when {
-            n.isEmpty() || isIdentifier(n, network) -> op?.let { o -> place?.let { "$o$DASH$it" } ?: o }
+            n.isEmpty() || isIdentifier(n, network) || isInitials(n, op, place) ->
+                op?.let { o -> place?.let { "$o$DASH$it" } ?: o }
+
             country != null && op != null && !n.contains(op, ignoreCase = true) -> "$op$DASH${tidy(n)}"
+
             else -> tidy(n)
         }
+    }
+
+    /** « XYZ » in Chagny: two or three capitals say nothing to a driver, unless they are the town (« PAU »). */
+    private fun isInitials(name: String, operator: String?, town: String?): Boolean {
+        if (operator == null || town == null || name.length !in 2..MAX_INITIALS) return false
+        return name.all { it.isUpperCase() } && !name.equals(town, ignoreCase = true)
     }
 
     /** « Freshmile » of « Freshmile France/DXDFXN »; null when the name is no such reference. */
@@ -147,6 +157,7 @@ object ChargerNames {
     }
 
     private const val MIN_DIGITS = 3
+    private const val MAX_INITIALS = 3
 
     /** About 11 m: rows of one site share their coordinates to the fifth decimal or nearly. */
     private const val SITE_GRID = 1e4

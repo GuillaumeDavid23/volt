@@ -25,6 +25,7 @@
 "go_straight":"Продължете направо.",
 "exit":"Изход.",
 "onto":"към",
+"toward":"NULL",
 "take_exit_number":"Вземете изхода",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Преизчисляване на маршрута",

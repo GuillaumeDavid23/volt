@@ -189,4 +189,20 @@ class TripOptionTest {
         assertEquals(1, board.all.count { it.active })
         assertEquals(1, board.active!!.variant)
     }
+
+    @Test
+    fun anElectricTripLeavesATollDetourThatSavesThreeMinutes() {
+        // Amiens -> Arras: 102 km by the A29 and the A1 in 70 min 12, against 63 km on the D929 in 72 min 50.
+        val board = TripOptions()
+        board.reset(7, "amiens arras")
+        val direct = plan.copy(stops = emptyList(), driveTimeS = 4370.0, chargeTimeS = 0.0)
+        board.offer(
+            listOf(
+                option(7, 0, true).copy(toll = TollInfo.Tolled(88.0)),
+                option(7, 1, false, direct).copy(energyCost = Money.Known(1.0, Provenance.ESTIMATED)),
+            ),
+        )
+        board.settle(built(7, 0, 4212.0, stop = false, eur = 1.6).copy(toll = TollInfo.Tolled(88.0)))
+        assertEquals(1, board.preferred()?.variant)
+    }
 }

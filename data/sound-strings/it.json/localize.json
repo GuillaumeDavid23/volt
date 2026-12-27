@@ -25,6 +25,7 @@
 "go_straight":"Sempre dritto.",
 "exit":"Uscita.",
 "onto":"in",
+"toward":"NULL",
 "take_exit_number":"Uscita su",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Ricalcolo del percorso",

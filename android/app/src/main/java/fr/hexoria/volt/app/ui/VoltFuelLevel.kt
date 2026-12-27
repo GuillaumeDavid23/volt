@@ -42,16 +42,31 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
          */
         fun ask(context: Context, onDone: () -> Unit) {
             val vehicle = burning(context) ?: return
-            val size = vehicle.fuel?.tankLiters?.value ?: return askLiters(context, vehicle, onDone)
+            if (vehicle.fuel?.tankLiters == null) return askLiters(context, vehicle, onDone)
             MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.volt_a6_fuel_gauge)
                 .setItems(context.resources.getStringArray(R.array.volt_a6_fuel_gauge_levels)) { _, which ->
-                    VoltFuel.typed(context, vehicle.id, size * SHARES[which])
+                    gauge(context, which)
                     onDone()
                 }
                 .setNeutralButton(R.string.volt_a6_fuel_in_liters) { _, _ -> askLiters(context, vehicle, onDone) }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
+        }
+
+        /** The gauge shows the answer [which] of volt_a6_fuel_gauge_levels. */
+        internal fun gauge(context: Context, which: Int) {
+            val vehicle = burning(context) ?: return
+            val size = vehicle.fuel?.tankLiters?.value ?: return
+            VoltFuel.typed(context, vehicle.id, size * SHARES[which])
+        }
+
+        /** Nobody said lately what is left in the tank of a car without battery, and its gauge can be asked for. */
+        internal fun isGaugeMissing(context: Context, nowMs: Long = System.currentTimeMillis()): Boolean {
+            val vehicle = burning(context)?.takeIf { !it.powertrain.hasBattery } ?: return false
+            if (vehicle.fuel?.tankLiters == null) return false
+            val saidMs = VoltFuel.level(context)?.asOfMs ?: return true
+            return nowMs - saidMs > RECENT_MS
         }
 
         private fun askLiters(context: Context, vehicle: GarageVehicle, onDone: () -> Unit) {
@@ -82,6 +97,9 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
         /** Same order as volt_a6_fuel_gauge_levels; « presque vide » counts a tenth. */
         private val SHARES = listOf(1.0, 0.75, 0.5, 0.25, 0.1)
         private const val PERCENT = 100
+
+        /** The car may have been driven, or filled up, without VoltNav since. */
+        private const val RECENT_MS = 3 * 24 * 3_600_000L
 
         /** Larger than any car's or van's tank. */
         private const val MOST_LITERS = 150.0

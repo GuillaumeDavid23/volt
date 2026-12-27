@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.routing.EconomyCandidate
 import fr.hexoria.volt.ev.routing.EconomyChoice
 import fr.hexoria.volt.ev.routing.NavigationProfile
 import fr.hexoria.volt.ev.routing.RouteShape
+import fr.hexoria.volt.ev.routing.TollChoice
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptions
 
@@ -55,27 +56,42 @@ object VoltEconomyRoute {
     internal fun shape(ordinal: Int, profile: DoubleArray?): RouteShape? =
         if (isOn()) RouteShape.of(profile, Framework.nativeGetRouteVariantRoadProfile(ordinal)) else null
 
-    /** Cars that burn fuel. An electric trip waits for its charging plans ([electric]). */
+    /**
+     * Cars that burn fuel, economic profile: the cheapest route. Otherwise, without an electric car (whose trip
+     * preparation weighs tolls with charging counted, [TripOptions.preferred]): the toll-free route when tolls gain
+     * too little ([TollChoice]). An electric trip of the economic profile waits for its charging plans ([electric]).
+     */
     private fun onRouteBuilt() {
         val context = appContext ?: return
-        val c = RoutingController.get()
-        val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel }
-        val planning = c.isPlanning && c.isVehicleRouterType && !c.isFollowingTrack
-        if (vehicle == null || !planning || !isOn()) return
+        if (!planning()) return
+        val selected = VoltGarage.selected(context)
+        val economic = isOn() && selected?.powertrain?.burnsFuel == true
+        val electric = selected?.powertrain?.let { it.hasBattery && !it.burnsFuel } == true
+        if (!economic && electric) return
         val roads = VoltRouteAvoids.routingKey()
-        val key = Framework.nativeGetRoutePoints().joinToString { "${it.mLat} ${it.mLon}" } + vehicle.id + roads
+        val key = Framework.nativeGetRoutePoints().joinToString { "${it.mLat} ${it.mLon}" } + selected?.id + roads
         if (key == chosenFor) return
         val variants = VoltRouteAlternatives.offered()
         val shown = variants.indexOfFirst { it.active }
         if (variants.size < 2 || shown < 0) return
-        val candidates = variants.mapIndexed { i, v -> fuelCandidate(context, i, v) ?: return }
+        val best = if (economic) {
+            val candidates = variants.mapIndexed { i, v -> fuelCandidate(context, i, v) ?: return }
+            EconomyChoice.pick(candidates, shown)
+        } else {
+            TollChoice.pick(variants, shown)
+        }
         chosenFor = key
-        show(EconomyChoice.pick(candidates, shown), shown)
+        show(best, shown, if (economic) "uses less than" else "is hardly slower without tolls than")
     }
 
-    private fun show(best: Int, shown: Int) {
+    private fun planning(): Boolean {
+        val c = RoutingController.get()
+        return c.isPlanning && c.isVehicleRouterType && !c.isFollowingTrack
+    }
+
+    private fun show(best: Int, shown: Int, why: String) {
         if (best == shown) return
-        Log.i(TAG, "Route $best uses less than the recommended $shown: showing it")
+        Log.i(TAG, "Route $best $why the recommended $shown: showing it")
         val route = chosenFor
         main.post {
             if (route == chosenFor) {

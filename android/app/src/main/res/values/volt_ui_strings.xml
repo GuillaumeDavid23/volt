@@ -113,6 +113,7 @@
   <string name="volt_charger_class_ultra">Ultra-fast charging, station maximum</string>
   <string name="volt_charger_class_unknown">Power not given</string>
   <string name="volt_charger_points_label">Charge points</string>
+  <string name="volt_charger_points_fast">%1$d of them 50 kW or more</string>
   <string name="volt_value_unknown">–</string>
   <string name="volt_connector_ccs" translatable="false">CCS Combo 2</string>
   <string name="volt_connector_type2" translatable="false">Type 2</string>
@@ -125,7 +126,7 @@
   <string name="volt_charger_availability_unknown">Real-time availability unknown: check on site or in the operator’s app.</string>
   <string name="volt_charger_source">Source: IRVE open data, transport.data.gouv.fr</string>
   <string name="volt_charger_source_dated">Source: IRVE open data, transport.data.gouv.fr (data of %1$s)</string>
-  <string name="volt_charger_vehicle_limit">Your %1$s takes at most %2$s</string>
+  <string name="volt_charger_vehicle_limit">%1$s: charge worked out at %2$s at most</string>
   <string name="volt_charger_vehicle_limit_item">%1$s kW (%2$s)</string>
   <string name="volt_charger_other_line">%1$s · %2$s kW · %3$d m</string>
   <plurals name="volt_charger_others">

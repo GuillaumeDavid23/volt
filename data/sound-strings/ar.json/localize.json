@@ -25,6 +25,7 @@
 "go_straight":"إستمر إلى الأمام.",
 "exit":"خروج.",
 "onto":"إلى",
+"toward":"NULL",
 "take_exit_number":"خروج إلى",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"إعادة حساب المسار",

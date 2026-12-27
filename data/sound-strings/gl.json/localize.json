@@ -25,6 +25,7 @@
 "go_straight":"Continúe recto.",
 "exit":"Saia.",
 "onto":"en",
+"toward":"NULL",
 "take_exit_number":"Colla a saída",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Recalculando a rota",

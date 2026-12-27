@@ -25,6 +25,7 @@
 "go_straight":"Lurus terus.",
 "exit":"Keluar.",
 "onto":"ke",
+"toward":"NULL",
 "take_exit_number":"Keluar ke",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Menghitung ulang rute",

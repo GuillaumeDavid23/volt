@@ -17,6 +17,7 @@ final class RoutingOptionsSettingsPresenter {
     var sections: [RoutingOptionsSettingsSectionViewModel] = []
     if !avoidances.isEmpty {
       sections.append(SettingsSectionViewModel(section: .options,
+                                               footer: avoidances.contains(.bigCities) ? VoltString("volt_avoid_cities_summary") : nil,
                                                items: avoidances.map { item($0, state: state) }))
     }
     sections.append(SettingsSectionViewModel(section: .optimization,

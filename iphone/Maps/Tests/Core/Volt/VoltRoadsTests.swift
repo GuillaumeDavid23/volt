@@ -64,7 +64,7 @@ final class VoltRoadsTests: XCTestCase {
 
   func testAnEventAheadIsToldWithItsSource() throws {
     let core = VoltPhone(folder: folder.path), roads = Roads()
-    let traffic = core.trafficOn(map: VoltRouteMap(), roads: roads)
+    let traffic = core.trafficOn(map: VoltRouteMap(avoids: VoltAvoids()), roads: roads)
     let file = try trafficFile()
     XCTAssertThrowsError(try traffic.install(path: file.path, sha256: "00", validUntilS: file.validUntil))
     XCTAssertFalse(traffic.hasFile)

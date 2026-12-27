@@ -112,7 +112,8 @@ final class VoltChargingTests: XCTestCase {
     road.phone = VoltPhone(folder: folder.path)
     let core = road.phone.chargingOn(map: road)
     routesCore = core.routes
-    charging = VoltCharging(core: core, session: .init(configuration: .ephemeral))
+    let stay = road.phone.stayOn(map: road, charging: core, places: PhonePlaces(folder: folder.path))
+    charging = VoltCharging(core: core, stay: stay, session: .init(configuration: .ephemeral))
     road.charging = charging
   }
 

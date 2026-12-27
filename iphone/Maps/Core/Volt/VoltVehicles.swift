@@ -24,6 +24,8 @@ final class VoltVehicles: NSObject, ObservableObject {
 
   /// The charging stops of the route.
   let charging: VoltCharging
+  /// The charge under way.
+  let charge: VoltCharge
   /// The other routes of the trip.
   let routes: VoltRoutes
   /// Its fuel stops, for a car with a tank.
@@ -38,6 +40,8 @@ final class VoltVehicles: NSObject, ObservableObject {
   let traffic: VoltTraffic
   /// The danger zones and the driving alerts.
   let driving: VoltDriving
+  /// The charges and refuels proposed while driving.
+  let enRoute: VoltEnRoute
   /// The profile and the tester programme.
   let testers: VoltTesters
   /// The reports of a tester, and the moments marked while driving.
@@ -45,9 +49,11 @@ final class VoltVehicles: NSObject, ObservableObject {
   let firstRun: VoltFirstRun
   /// The detailed search that comes with the maps.
   let packs: VoltPacks
+  /// What the car routes stay out of.
+  let avoids: VoltAvoids
 
   private let core: VoltPhone
-  private let map = VoltRouteMap()
+  private let map: VoltRouteMap
   private let defaults: UserDefaults
   private let session: URLSession
   private var isNavigating = false
@@ -64,6 +70,8 @@ final class VoltVehicles: NSObject, ObservableObject {
        testerStore: PhoneTesterStore? = nil, testerNet: PhoneTesterNet = VoltTesterNet()) {
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     core = VoltPhone(folder: folder.path)
+    avoids = VoltAvoids()
+    map = VoltRouteMap(avoids: avoids)
     testers = VoltTesters(folder: folder.appendingPathComponent("testers"),
                           store: testerStore ?? VoltTesterStore(defaults: defaults), net: testerNet)
     packs = VoltPacks(testers: testers, defaults: defaults)
@@ -72,15 +80,21 @@ final class VoltVehicles: NSObject, ObservableObject {
     let refuel = core.refuelOn(map: map)
     nearest = VoltNearest(core: core.nearestOn(map: map, charging: charging, refuel: refuel))
     resume = VoltResume(core: core.resumeOn(map: map, charging: charging, trips: VoltTripMap()))
-    places = VoltPlaces(core: PhonePlaces(folder: folder.path))
+    let places = PhonePlaces(folder: folder.path)
+    self.places = VoltPlaces(core: places)
     routes = VoltRoutes(core: charging.routes)
-    self.charging = VoltCharging(core: charging, session: session)
+    charge = VoltCharge(core: core.chargeOn(map: map, charging: charging))
+    self.charging = VoltCharging(core: charging, stay: core.stayOn(map: map, charging: charging, places: places),
+                                 session: session)
     self.refuel = VoltRefuel(core: refuel, session: session, defaults: defaults, testers: testers)
     let roads = VoltRoadMap(), speaker = VoltSpeaker()
     traffic = VoltTraffic(core: core.trafficOn(map: map, roads: roads), session: session, defaults: defaults,
                           testers: testers)
     driving = VoltDriving(assist: core.assistOn(map: roads, speaker: speaker),
                           alerts: core.alertsOn(map: map, speaker: speaker), defaults: defaults)
+    let charges = core.enRouteOn(map: map, charging: charging, adder: map, speaker: speaker)
+    enRoute = VoltEnRoute(core: charges, fuel: core.enRouteFuelOn(map: map, refuel: refuel, charges: charges, adder: map,
+                                                                  speaker: speaker))
     firstRun = VoltFirstRun(facts: { [core, testers] in
       EvFirstRunFacts(hasVehicle: !core.vehicles.isEmpty, hasMaps: VoltMapStorage.hasMapHere(),
                       testersOpen: !testers.core.isEnrolled)
@@ -117,6 +131,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     refuel.load()
     traffic.start()
     driving.start()
+    VoltScreens.followQuestions(of: charge)
     // « Saisi il y a 5 min », and a level that gets too old.
     refreshTimer = .scheduledTimer(withTimeInterval: Constants.refreshPeriod, repeats: true) { [weak self] _ in
       self?.refresh()
@@ -244,6 +259,7 @@ final class VoltVehicles: NSObject, ObservableObject {
   /// The energy of the route before says nothing of the one being calculated.
   @objc func routeRequested() {
     LocationManager.asksLater = false
+    avoids.routeRequested()
     map.cancelBuild()
     if !isNavigating { trip = nil }
   }
@@ -271,6 +287,15 @@ final class VoltVehicles: NSObject, ObservableObject {
     resume.arrived()
     driving.arrived()
   }
+
+  /// The guidance ends, and its route is prepared again from the car with the level it has now.
+  func prepareAgain() {
+    resume.keepRoute()
+    MWMRouter.prepareVoltRouteAgain()
+  }
+
+  /// Whether the car route prepared was asked before a change of what it avoids.
+  @objc var isRouteOutdated: Bool { avoids.isRouteOutdated }
 
   /// Time of the charges ahead, to add to the one of the router: zero without any.
   @objc var chargeSeconds: TimeInterval { charging.chargeSeconds }
@@ -324,6 +349,7 @@ extension VoltVehicles: RoutingManagerListener {
     guard [.noError, .hasWarnings].contains(code) else { return resume.routeFailed() }
     resume.routeBuilt()
     charging.routeBuilt()
+    if !isNavigating { VoltScreens.tellAvoidCrossed() }
   }
 
   func didLocationUpdate() {}
@@ -338,9 +364,11 @@ extension VoltVehicles: MWMLocationObserver {
       let left = RoutingManager.routingManager.voltRemaining
       traffic.follow(left)
       driving.follow(location, left)
+      enRoute.follow(left, speed: location.speed)
     }
-    guard location.speed >= 0 else { return }
     core.moved(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
-               speedMps: location.speed, timeMs: Int64(ProcessInfo.processInfo.systemUptime * 1000))
+               speedMps: location.speed, accuracyM: location.horizontalAccuracy,
+               timeMs: Int64(ProcessInfo.processInfo.systemUptime * 1000))
+    charge.refresh()
   }
 }

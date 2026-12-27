@@ -765,6 +765,14 @@
 		F0170A7100000000000000A2 /* places-index-FR_LICENSES.txt in Resources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A1 /* places-index-FR_LICENSES.txt */; };
 		F0170A7100000000000000A4 /* data-keys in Resources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A3 /* data-keys */; };
 		F0170A7100000000000000A6 /* VoltPacksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A5 /* VoltPacksTests.swift */; };
+		F0170A7100000000000000A8 /* VoltAvoidsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A7 /* VoltAvoidsTests.swift */; };
+		F0170A7100000000000000AA /* VoltAvoids.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000A9 /* VoltAvoids.swift */; };
+		F0170A7100000000000000AC /* AvoidAreasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AB /* AvoidAreasView.swift */; };
+		F0170A7100000000000000AE /* VoltCharge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AD /* VoltCharge.swift */; };
+		F0170A7100000000000000B0 /* ChargeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000AF /* ChargeView.swift */; };
+		F0170A7100000000000000B2 /* VoltChargeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000B1 /* VoltChargeTests.swift */; };
+		F0170A7100000000000000B4 /* VoltEnRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000B3 /* VoltEnRoute.swift */; };
+		F0170A7100000000000000B6 /* StayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0170A7100000000000000B5 /* StayView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2016,6 +2024,14 @@
 		F0170A7100000000000000A1 /* places-index-FR_LICENSES.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "places-index-FR_LICENSES.txt"; path = "../../android/app/src/main/assets/volt/places-index-FR_LICENSES.txt"; sourceTree = SOURCE_ROOT; };
 		F0170A7100000000000000A3 /* data-keys */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "data-keys"; path = "../../android/app/src/main/assets/volt/data-keys"; sourceTree = SOURCE_ROOT; };
 		F0170A7100000000000000A5 /* VoltPacksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltPacksTests.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000A7 /* VoltAvoidsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltAvoidsTests.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000A9 /* VoltAvoids.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltAvoids.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000AB /* AvoidAreasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvoidAreasView.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000AD /* VoltCharge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltCharge.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000AF /* ChargeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeView.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000B1 /* VoltChargeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltChargeTests.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000B3 /* VoltEnRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltEnRoute.swift; sourceTree = "<group>"; };
+		F0170A7100000000000000B5 /* StayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StayView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4403,6 +4419,8 @@
 				F0170A710000000000000036 /* VoltRouteMap.swift */,
 				F0170A710000000000000034 /* VoltChargingTexts.swift */,
 				F0170A710000000000000032 /* VoltCharging.swift */,
+				F0170A7100000000000000B3 /* VoltEnRoute.swift */,
+				F0170A7100000000000000AD /* VoltCharge.swift */,
 				F0170A710000000000000048 /* VoltRefuelTexts.swift */,
 				F0170A710000000000000046 /* VoltRefuel.swift */,
 				F0170A710000000000000072 /* VoltRoadTexts.swift */,
@@ -4422,6 +4440,7 @@
 				F0170A710000000000000060 /* VoltRoutes.swift */,
 				F0170A710000000000000054 /* VoltPlacesTexts.swift */,
 				F0170A710000000000000052 /* VoltPlaces.swift */,
+				F0170A7100000000000000A9 /* VoltAvoids.swift */,
 				F0170A710000000000000050 /* VoltNearest.swift */,
 				F0170A710000000000000014 /* VoltTexts.swift */,
 				F0170A710000000000000016 /* VoltVehicles.swift */,
@@ -4435,9 +4454,12 @@
 				F0170A710000000000000019 /* EnergyLevelViews.swift */,
 				F0170A71000000000000003C /* ChargerCardViewController.swift */,
 				F0170A71000000000000003A /* TripPlanView.swift */,
+				F0170A7100000000000000B5 /* StayView.swift */,
 				F0170A710000000000000038 /* TripChargesView.swift */,
 				F0170A71000000000000004E /* TripRefuelView.swift */,
 				F0170A710000000000000076 /* DrivingAlertsView.swift */,
+				F0170A7100000000000000AF /* ChargeView.swift */,
+				F0170A7100000000000000AB /* AvoidAreasView.swift */,
 				F0170A710000000000000095 /* VoltDataDeletion.swift */,
 				F0170A710000000000000093 /* ReportView.swift */,
 				F0170A710000000000000091 /* TestersView.swift */,
@@ -4470,6 +4492,8 @@
 				F0170A71000000000000002A /* VoltVehiclesTests.swift */,
 				F0170A710000000000000044 /* VoltChargingTests.swift */,
 				F0170A71000000000000005E /* VoltPlacesTests.swift */,
+				F0170A7100000000000000A7 /* VoltAvoidsTests.swift */,
+				F0170A7100000000000000B1 /* VoltChargeTests.swift */,
 				F0170A71000000000000007A /* VoltRoadsTests.swift */,
 				F0170A710000000000000097 /* VoltTestersTests.swift */,
 				F0170A7100000000000000A5 /* VoltPacksTests.swift */,
@@ -4990,6 +5014,8 @@
 				F0170A71000000000000007D /* VoltTesters.swift in Sources */,
 				F0170A710000000000000079 /* CarPlayNews.swift in Sources */,
 				F0170A710000000000000077 /* DrivingAlertsView.swift in Sources */,
+				F0170A7100000000000000B0 /* ChargeView.swift in Sources */,
+				F0170A7100000000000000AC /* AvoidAreasView.swift in Sources */,
 				F0170A710000000000000075 /* TripClosureView.swift in Sources */,
 				F0170A710000000000000073 /* VoltRoadTexts.swift in Sources */,
 				F0170A710000000000000071 /* VoltDriving.swift in Sources */,
@@ -5007,6 +5033,7 @@
 				F0170A710000000000000057 /* HomeShortcutsView.swift in Sources */,
 				F0170A710000000000000055 /* VoltPlacesTexts.swift in Sources */,
 				F0170A710000000000000053 /* VoltPlaces.swift in Sources */,
+				F0170A7100000000000000AA /* VoltAvoids.swift in Sources */,
 				F0170A710000000000000051 /* VoltNearest.swift in Sources */,
 				F0170A71000000000000004F /* TripRefuelView.swift in Sources */,
 				F0170A71000000000000004D /* TripFuelView.swift in Sources */,
@@ -5015,10 +5042,13 @@
 				F0170A710000000000000047 /* VoltRefuel.swift in Sources */,
 				F0170A71000000000000003D /* ChargerCardViewController.swift in Sources */,
 				F0170A71000000000000003B /* TripPlanView.swift in Sources */,
+				F0170A7100000000000000B6 /* StayView.swift in Sources */,
 				F0170A710000000000000039 /* TripChargesView.swift in Sources */,
 				F0170A710000000000000037 /* VoltRouteMap.swift in Sources */,
 				F0170A710000000000000035 /* VoltChargingTexts.swift in Sources */,
 				F0170A710000000000000033 /* VoltCharging.swift in Sources */,
+				F0170A7100000000000000B4 /* VoltEnRoute.swift in Sources */,
+				F0170A7100000000000000AE /* VoltCharge.swift in Sources */,
 				F0170A710000000000000029 /* CarPlayEnergy.swift in Sources */,
 				F0170A710000000000000026 /* VoltScreens.swift in Sources */,
 				F0170A710000000000000024 /* VehiclePickerView.swift in Sources */,
@@ -5366,6 +5396,8 @@
 				A13418010000000000000004 /* CarPlayManeuverMapperTests.swift in Sources */,
 				F0170A710000000000000045 /* VoltChargingTests.swift in Sources */,
 				F0170A71000000000000005F /* VoltPlacesTests.swift in Sources */,
+				F0170A7100000000000000A8 /* VoltAvoidsTests.swift in Sources */,
+				F0170A7100000000000000B2 /* VoltChargeTests.swift in Sources */,
 				F0170A7100000000000000A6 /* VoltPacksTests.swift in Sources */,
 				F0170A710000000000000098 /* VoltTestersTests.swift in Sources */,
 				F0170A71000000000000007B /* VoltRoadsTests.swift in Sources */,

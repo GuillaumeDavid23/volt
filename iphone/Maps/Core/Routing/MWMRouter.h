@@ -70,6 +70,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (void)startRouting;
 + (void)stopRouting;
+/// VoltNav: ends the guidance and prepares its route again, from the car and with its stops.
++ (void)prepareVoltRouteAgain;
 
 + (NSArray<MWMRoutePoint *> *)points;
 + (NSInteger)pointsCount;

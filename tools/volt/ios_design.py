@@ -209,6 +209,12 @@ volt_fuel_no_list volt_fuel_file volt_fuel_file_old volt_fuel_other_stations vol
 volt_fuel_brands_preferred volt_fuel_brands_avoided volt_fuel_max_detour volt_fuel_usual_liters
 volt_fuel_accepts_e10 volt_fuel_rank_title volt_fuel_rank_recommended volt_fuel_rank_cheapest
 volt_fuel_rank_fastest volt_choice_none volt_a6_add_stop
+volt_setting_not_saved volt_place_avoid volt_place_avoid_added volt_avoid_title volt_avoid_summary volt_avoid_intro
+volt_avoid_add volt_avoid_empty volt_avoid_delete volt_avoid_name_hint volt_avoid_default_name volt_avoid_radius
+volt_avoid_duration volt_avoid_permanent volt_avoid_24h volt_avoid_7d volt_avoid_strict volt_avoid_mode_strict
+volt_avoid_mode_prefer volt_avoid_make_prefer volt_avoid_make_strict volt_avoid_until volt_avoid_expired
+volt_avoid_added volt_avoid_deleted volt_avoid_put_back volt_avoid_crossed_title volt_avoid_crossed
+volt_avoid_minor_roads volt_avoid_paris volt_avoid_cities volt_avoid_cities_summary
 volt_place_home volt_place_work volt_place_set_title volt_place_set_hint volt_place_use_position volt_place_change
 volt_place_clear volt_place_saved volt_place_position_of volt_place_save_as volt_home_place_set_address
 volt_home_place_straight volt_category_charging volt_nearest_charger_chip volt_nearest_fuel_chip
@@ -312,6 +318,31 @@ volt_offline_search_space volt_offline_search_unreachable volt_offline_search_up
 volt_places_delete volt_places_delete_title volt_places_enabled volt_places_off volt_places_osm_row_title
 volt_places_row_summary volt_places_row_title volt_places_summary volt_places_title volt_addresses_row_summary
 volt_addresses_row_title
+volt_a451_charge_basis_estimated volt_a451_charge_basis_estimated_plain volt_a451_charge_basis_typed
+volt_a451_charge_detail volt_a451_charge_gauge volt_a451_charge_gauge_estimated volt_a451_charge_gauge_measured
+volt_a451_charge_gauge_typed volt_a451_charge_gauge_unknown volt_a451_charge_idle volt_a451_charge_leave_at
+volt_a451_charge_leave_now volt_a451_charge_preview_label volt_a451_charge_raise volt_a451_charge_reached_body
+volt_a451_charge_reached_check volt_a451_charge_reached_full volt_a451_charge_reached_title volt_a451_charge_set_level
+volt_a451_charge_station_power volt_a451_charge_vehicle volt_a6_ask_after_charge volt_a6_ask_level
+volt_a6_change_level volt_a6_enter_level volt_a6_not_charged volt_a6_yes volt_charge_cancel volt_charge_done
+volt_charge_done_late volt_charge_estimate_line volt_charge_leave volt_charge_left_line volt_charge_level_needed
+volt_charge_maybe_left volt_charge_offer volt_charge_power_ac volt_charge_power_dc volt_charge_resumed_line
+volt_charge_soc volt_charge_start volt_charge_target_description volt_charge_title volt_maps_dl_later
+volt_prep_basis_measured volt_prep_charging volt_prep_level_now volt_prep_reached_estimate volt_prep_reached_measured
+volt_prep_target volt_prep_time_hours volt_prep_time_left volt_prep_time_left_estimate volt_prep_time_min
+volt_prep_update_level volt_replan_charge_more volt_replan_check_trip volt_replan_close volt_replan_direct
+volt_replan_fewer volt_replan_infeasible volt_replan_keep volt_replan_new volt_replan_next volt_replan_ok
+volt_replan_remove volt_replan_title volt_replan_update volt_resume_charge_started volt_resume_charge_target
+volt_a6_ask_backup volt_a6_ask_comfort volt_a6_ask_comfort_stop volt_a6_ask_no_station volt_a6_ask_risk
+volt_a6_ask_filled volt_a6_ask_fuel volt_a6_ask_fuel_risk volt_a6_ask_no_fuel volt_a6_say_fuel_comfort
+volt_a6_say_fuel_risk volt_a6_say_fuel_risk_no_list volt_a6_say_fuel_risk_none volt_fuel_no_list volt_a6_no
+volt_a6_ask_charge_there_unnamed volt_a6_do_not_know volt_a6_return_to_check volt_stay_title volt_stay_yes
+volt_stay_no volt_stay_unknown volt_stay_unsaid volt_stay_leaving volt_stay_back_covered volt_stay_back_charge
+volt_stay_back_check volt_stay_return volt_stay_hours volt_stay_kw volt_place_charge volt_place_charge_title
+volt_place_charge_none volt_place_charge_kw volt_replan_way_back_kept volt_replan_way_back_short
+volt_a6_ask_risk_stop volt_a6_ask_station volt_a6_ask_station_stop volt_a6_go_on volt_a6_say_comfort
+volt_a6_say_comfort_stop volt_a6_say_risk volt_a6_say_risk_none volt_a6_stop_added volt_a6_stop_adding
+volt_a6_stop_not_added volt_a6_stop_partly_added volt_nav_next_km
 """.split()
 FOUND_PLURALS = ["volt_trip_stops", "volt_charger_others", "volt_fuel_price_days", "volt_nearest_chargers_n",
                  "volt_nearest_fuel_n", "volt_nearest_stale", "volt_trip_delta_stops_more",
@@ -403,8 +434,8 @@ def apple(text):
     # Android reads a line break of its file as a space.
     text = re.sub(r"\s*\n\s*", " ", text).strip()
     text = re.sub(r"%(\d)\$s", r"%\1$@", text)
-    text = re.sub(r"%(\d)\$d", r"%\1$ld", text)
-    left, marks = re.subn(r"%\d\$(@|ld)", "", text)
+    text = re.sub(r"%(\d)\$(\d*)d", r"%\1$\2ld", text)
+    left, marks = re.subn(r"%\d\$(@|\d*ld|\.\df)", "", text)
     assert "\\" not in left.replace("\\n", "") and (not marks or "%" not in left.replace("%%", "")), text
     return text.replace('"', '\\"')
 

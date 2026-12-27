@@ -242,7 +242,7 @@ mentions « à compiler et à voir » ci-dessous datent de l'écriture de chaque
 - La disponibilité des bornes (QualiCharge, environ 7 Mo) n'est demandée que sur appui, sans identifiant, et toujours datée.
 - La fiche d'un lieu montre la borne sur place ou la plus proche. L'occupation y est dite inconnue.
 - CarPlay : le bouton de l'aperçu ouvre la liste des recharges, et le départ attend la même préparation.
-- Pas encore repris d'Android : suivi d'une recharge en route, questions sur le niveau pendant le trajet.
+- Suivi d'une recharge et questions sur le niveau : voir la fin de cette partie.
 - Stations-service (`PhoneRefuel.kt`, `VoltRefuel.swift`) : pour une voiture à réservoir seulement, les arrêts conseillés,
   les autres stations par trois classements et les préférences, comme sur Android. Les prix officiels et les enseignes
   viennent du serveur de VoltNav, une fois par heure au plus, contrôlés par leur empreinte ; chaque prix garde sa date. Rien
@@ -256,9 +256,8 @@ les mêmes réserves.
 - Sur l'accueil, une rangée sous le véhicule : Domicile, Travail, puis la borne ou la station la plus proche selon le
   véhicule. Une adresse s'enregistre aussi depuis la fiche d'un lieu (« Enregistrer comme »).
 - CarPlay : la même rangée au-dessus des trajets récents. Une adresse pas encore choisie n'y apparaît pas.
-- Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas demandée, « Éviter ce secteur »
-  n'existe pas, la rangée montre le nom du lieu et non sa distance, et sans prix connus la recherche de stations
-  d'Organic Maps s'ouvre.
+- Différences avec Android : la recharge habituelle à Domicile ou au Travail n'est pas demandée, la rangée montre le
+  nom du lieu et non sa distance, et sans prix connus la recherche de stations d'Organic Maps s'ouvre.
 
 Étape 3, deuxième partie, comparaison des itinéraires : règles communes testées sous Linux, écrans à compiler et à voir
 dans le simulateur, avec les mêmes réserves.
@@ -283,7 +282,7 @@ dans le simulateur, avec les mêmes réserves.
   guidage ne démarre jamais seul.
 - CarPlay : sans question, le trajet revient dans l'aperçu.
 - Un itinéraire préparé revient aussi après une fermeture de l'app, comme sur Android.
-- Pas encore repris : « Arrêter et conserver l'itinéraire », et la recharge en cours, absente de l'iPhone.
+- Pas encore repris : « Arrêter et conserver l'itinéraire ».
 
 Étape 4, trafic, zones de danger et alertes : règles communes testées sous Linux, écrans à compiler et à voir dans le
 simulateur, avec les mêmes réserves.
@@ -336,6 +335,46 @@ dans le simulateur. Jamais essayé avec le vrai serveur ni sur un vrai iPhone.
 - L'index national des communes est dans l'app, comme dans l'APK.
 - Différences avec Android : pas d'import d'un fichier, pas de recherche en ligne, et une nouvelle version des cartes ne
   vient pas du catalogue (seules les versions de test d'Android le font).
+
+Zones à éviter (après la fusion de la PR 88) : règles communes testées sous Linux, écrans à compiler et à voir dans le
+simulateur.
+
+- `PhoneAvoids.kt` écrit le même fichier qu'Android (`volt_avoid_areas.json`, [AVOID_AREAS.md](AVOID_AREAS.md)), lu par le
+  moteur à chaque calcul. `Core/Volt/VoltAvoids.swift` le donne aux écrans.
+- Réglages, « Itinéraire » : la liste des zones, à désactiver, assouplir, supprimer puis remettre, et l'ajout autour du
+  centre de la carte. Fiche d'un lieu : « Éviter ce secteur », 1 km, absent pendant le guidage.
+- Options du trajet en voiture et CarPlay : petites routes, Paris et grandes villes, comptés dans la pastille.
+- Un changement recalcule l'itinéraire en préparation au retour sur la carte, jamais celui qui est suivi, sauf depuis les
+  options de CarPlay, comme pour les péages. Une zone interdite traversée faute d'autre route est dite une fois par
+  destination, sur l'iPhone seulement.
+
+Suivi d'une recharge et questions sur le niveau : règles communes testées sous Linux, écrans à compiler et à voir dans le
+simulateur. Jamais essayé à une vraie borne.
+
+- `PhoneCharge.kt` tient la recharge avec les règles d'Android (`libs/ev`) : niveau estimé avec sa marge, jamais présenté
+  comme mesuré, départ repéré par la position, recharge retrouvée après une fermeture de l'app. `VoltCharge.swift` la
+  donne aux écrans.
+- L'écran s'ouvre par le bouton du guidage à la borne prévue, par la rangée du véhicule à l'accueil pendant une recharge,
+  par « Mes véhicules » et à la reprise d'un trajet interrompu en charge.
+- Au départ, le niveau est confirmé et le reste du trajet recalculé. Les arrêts ne changent qu'avec l'accord du
+  conducteur ; ce choix n'est pas proposé pendant un guidage dans CarPlay.
+- Après un arrêt, une seule question sur le niveau, dans la voiture quand CarPlay guide, sinon sur l'iPhone.
+- CarPlay propose aussi de démarrer la recharge prévue, avec la puissance et l'objectif du plan.
+- Différence avec Android : le coût d'une recharge n'est pas enregistré.
+
+Recharge proposée en roulant : mêmes réserves, et jamais essayée sur la route.
+
+- `PhoneEnRoute.kt` surveille l'arrivée avec `ChargeWatch` et cherche une borne avec `EnRouteChargePlanner`, comme Android :
+  rien tant que l'arrivée tient, une seule phrase dite, et « Continuer » respecté tant que rien n'empire.
+- La question s'affiche dans le panneau du guidage et, dans CarPlay, en alerte. « Ajouter l'arrêt » garde le guidage en
+  cours jusqu'à ce que l'itinéraire passant par la borne soit prêt (`AddVoltStopWhileFollowing`, déjà commun).
+- Recharge à destination et retour (`PhoneStay.kt` sur `DestinationCharge`, `StayView.swift`) : « Pouvez-vous recharger sur
+  place ? » n'est demandé que si la réponse change les recharges du trajet ; Domicile et Travail le disent une fois pour
+  toutes, avec leur puissance. Les réponses restent sur l'iPhone. En roulant, un retour qui n'est plus couvert est dit une
+  fois, et après une recharge le nouveau calcul en tient compte.
+- Voiture à réservoir : la même question pour le plein (`PhoneEnRouteFuel.kt`, `RefuelWatch` et `RefuelAdvisor` communs),
+  à l'approche de la réserve ou de la dernière station utile. Après une station prévue, « Avez-vous fait le plein ? » : rien
+  n'est proposé avant la réponse. Sans fichier de prix, seul un vrai risque est dit, sans station inventée.
 
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 

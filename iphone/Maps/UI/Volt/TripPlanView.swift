@@ -8,6 +8,7 @@ struct TripPlanView: View {
   @State private var opened: Set<String> = []
   @State private var replaced: Replaced?
   @State private var reportsFailed = false
+  @State private var isSaying = false
 
   private struct Replaced: Identifiable {
     let stop: PhoneStop
@@ -31,6 +32,12 @@ struct TripPlanView: View {
           ForEach(plan.stops, id: \.station.id, content: row)
           arrival
         }
+        if let stay = charging.stay {
+          Section(VoltString("volt_stay_title")) {
+            Button(VoltTexts.stay(stay)) { isSaying = true }
+              .foregroundColor(stay.asks ? .voltBrand : .voltText)
+          }
+        }
         if !plan.stops.isEmpty { reports }
       }
       if let note = garage.trip.flatMap({ VoltTexts.weather($0, online: garage.isWeatherOnline) }) {
@@ -38,6 +45,22 @@ struct TripPlanView: View {
       }
     }
     .sheet(item: $replaced) { ReplaceChargerView(charging: charging, garage: garage, stop: $0.stop) }
+    .sheet(isPresented: $isSaying) { stayForm }
+  }
+
+  @ViewBuilder
+  private var stayForm: some View {
+    if let stay = charging.stay {
+      NavigationView {
+        StayView(charging: charging, stay: stay) { isSaying = false }
+          .navigationTitle(VoltString("volt_stay_title"))
+          .navigationBarTitleDisplayMode(.inline)
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button(L("cancel")) { isSaying = false } }
+          }
+      }
+      .navigationViewStyle(.stack)
+    }
   }
 
   // MARK: - Steps

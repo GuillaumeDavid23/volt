@@ -10,6 +10,7 @@ import fr.hexoria.volt.ev.fuel.FileAge
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelPricesCache
 import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelStop
 import fr.hexoria.volt.ev.refuel.FuelStopMarks
@@ -42,6 +43,10 @@ class PhoneRefuel internal constructor(
     private var chosenOn: RouteCorridor? = null
     private var key: List<Any?>? = null
     private var found: RefuelPlanner.Plan? = null
+
+    /** The first station the preparation named, advised or picked: the guidance goes on with it. */
+    internal var firstPlanned: String? = null
+        private set
 
     /** Called when [plan] has changed. */
     var onChange: (() -> Unit)? = null
@@ -105,6 +110,7 @@ class PhoneRefuel internal constructor(
         if (corridor !== chosenOn) {
             chosenOn = corridor
             chosen = emptySet()
+            if (!phone.isNavigating) firstPlanned = null
         }
         val vehicle = phone.selected
         val file = prices
@@ -117,20 +123,21 @@ class PhoneRefuel internal constructor(
         if (had) onChange?.invoke()
         if (use == null || vehicle == null || corridor == null || file == null) return
         val size = vehicle.fuel?.tankLiters?.value
-        val choice = vehicle.chargeChoice
-        val request = request(use, size, choice.secondsPerEuro ?: choice.strategy.secondsPerEuro)
+        val request = request(vehicle, use, FuelNeed.COMFORT)
         val full = size?.takeIf { request.l100km > 0 }?.let { it / request.l100km * 100 }
         val tank = RefuelPlanner.Tank(full, TripEnergyOutlook.RESERVE_KM)
-        val now = localTime(map.minuteOfWeek())
+        val now = localTime()
         val picked = chosen
+        val road = Road(corridor, 0.0, corridor.segments.sumOf { it.lengthKm / it.speedKmh } * S_PER_H / corridor.lengthKm)
         map.background {
-            val plan = search(corridor, file, request, now) {
+            val plan = search(road, file, request, now, { plan -> plan.stops.map { it.choice.stop.id }.toSet() }) {
                 RefuelPlanner.plan(it, request, corridor.lengthKm, tank, picked)
             }
             map.main {
                 // Too late when something changed meanwhile.
                 if (key === wanted) {
                     found = plan
+                    firstPlanned = plan.stops.firstOrNull()?.choice?.stop?.id
                     onChange?.invoke()
                 }
             }
@@ -140,39 +147,52 @@ class PhoneRefuel internal constructor(
     private fun hasFuelStop() =
         map.points().any { it.kind == PhonePointKind.STOP && FuelStopMarks.isFuelStop(it.title) }
 
-    private fun request(use: FuelUse, size: Double?, secondsPerEuro: Double): RefuelAdvisor.Request {
+    /** Now, in the time the opening hours are written in. */
+    internal fun localTime(): LocalTime = localTime(map.minuteOfWeek())
+
+    internal fun request(vehicle: GarageVehicle, use: FuelUse, need: FuelNeed): RefuelAdvisor.Request {
+        val size = vehicle.fuel?.tankLiters?.value
+        val choice = vehicle.chargeChoice
         val level = use.level?.value
         val prefs = prefs.toRules()
         return RefuelAdvisor.Request(
             fuel = use.fuel,
-            need = FuelNeed.COMFORT,
+            need = need,
             rangeKm = use.rangeKm ?: 0.0,
             liters = RefuelAdvisor.litersToAdd(size, level, prefs.liters),
             l100km = use.prudentL100km,
-            secondsPerEuro = secondsPerEuro,
+            secondsPerEuro = choice.secondsPerEuro ?: choice.strategy.secondsPerEuro,
             prefs = prefs,
             tank = if (size == null || level == null) null else RefuelAdvisor.TankNow(size, level),
         )
     }
 
-    /** Background: planned again with the real way to the stations it would show, which only the router knows. */
-    private fun search(
-        corridor: RouteCorridor,
+    /** The way left on [corridor], at its mean pace: the opening hours are read at the time the car gets there. */
+    internal class Road(val corridor: RouteCorridor, val drivenKm: Double, val secondsPerKm: Double)
+
+    /**
+     * Background: what [pick] makes of the stations, made again with the real way to those it would show ([idsOf]),
+     * which only the router knows.
+     */
+    internal fun <T> search(
+        road: Road,
         file: FuelPrices,
         request: RefuelAdvisor.Request,
         now: LocalTime,
-        pick: (List<FuelStop>) -> RefuelPlanner.Plan,
-    ): RefuelPlanner.Plan {
-        val secondsPerKm = corridor.segments.sumOf { it.lengthKm / it.speedKmh } * S_PER_H / corridor.lengthKm
+        idsOf: (T) -> Set<String>,
+        pick: (List<FuelStop>) -> T,
+    ): T {
         // The tolled length is not asked of the map here: a possible toll is said, never excluded.
-        val toll = FuelStops.TollCheck(corridor, null)
-        var along = FuelStops.along(corridor, file, request)
+        val toll = FuelStops.TollCheck(road.corridor, null)
+        var along = FuelStops.along(road.corridor, file, request).filter { it.routeKm > road.drivenKm }
         fun planned() = pick(
-            FuelStops.of(along, file, 0.0, clock() / MS_PER_S, toll) { km -> now.plusSeconds(km * secondsPerKm) },
+            FuelStops.of(along, file, road.drivenKm, clock() / MS_PER_S, toll) { km ->
+                now.plusSeconds(km * road.secondsPerKm)
+            },
         )
         var plan = planned()
         repeat(MAX_CHECKS) {
-            val ids = plan.stops.map { it.choice.stop.id }.toSet()
+            val ids = idsOf(plan)
             val asked = along.filter { it.station.id in ids && it.access == AccessCheck.NOT_ASKED }
                 .take(StationAccess.MAX_QUERIES)
             if (asked.isEmpty()) return plan

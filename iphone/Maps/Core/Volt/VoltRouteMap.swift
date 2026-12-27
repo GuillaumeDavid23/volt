@@ -4,6 +4,12 @@ import VoltEvCore
 final class VoltRouteMap: NSObject, PhoneMap {
   private let queue = DispatchQueue(label: "volt.charging", qos: .userInitiated)
   private var nextBuild: DispatchWorkItem?
+  private let avoids: VoltAvoids
+
+  init(avoids: VoltAvoids) {
+    self.avoids = avoids
+    super.init()
+  }
 
   private var routing: RoutingManager { .routingManager }
 
@@ -24,7 +30,7 @@ final class VoltRouteMap: NSObject, PhoneMap {
   func roadChoice() -> String {
     let options = RoutingOptions(routerType: .vehicle)
     return [options.avoidToll, options.avoidMotorway, options.avoidFerry, options.avoidDirty]
-      .map { $0 ? "1" : "0" }.joined()
+      .map { $0 ? "1" : "0" }.joined() + avoids.key
   }
 
   func removeStop(index: Int32) {
@@ -32,17 +38,26 @@ final class VoltRouteMap: NSObject, PhoneMap {
   }
 
   func addStop(stop: PhoneStop) {
+    let (place, title, subtitle) = mark(stop)
+    routing.addVoltStop(at: place, title: title, subtitle: subtitle)
+  }
+
+  private func mark(_ stop: PhoneStop) -> (CLLocationCoordinate2D, String, String) {
     let station = stop.station
     let charge = VoltString("volt_stop_subtitle", station.network ?? "", Int(station.powerKw.rounded()),
                             Int(stop.arrivalPercent), Int(stop.departurePercent))
-    routing.addVoltStop(at: CLLocationCoordinate2D(latitude: station.latitude, longitude: station.longitude),
-                        title: PhoneCharging.companion.MARK + VoltTexts.name(station),
-                        subtitle: charge.trimmingCharacters(in: .whitespaces))
+    return (CLLocationCoordinate2D(latitude: station.latitude, longitude: station.longitude),
+            PhoneCharging.companion.MARK + VoltTexts.name(station), charge.trimmingCharacters(in: .whitespaces))
   }
 
   func addFuelStop(stop: PhoneRefuelStop) {
-    routing.addVoltStop(at: CLLocationCoordinate2D(latitude: stop.latitude, longitude: stop.longitude),
-                        title: PhoneRefuel.companion.MARK + VoltTexts.name(stop), subtitle: VoltTexts.price(stop))
+    let (place, title, subtitle) = mark(stop)
+    routing.addVoltStop(at: place, title: title, subtitle: subtitle)
+  }
+
+  private func mark(_ stop: PhoneRefuelStop) -> (CLLocationCoordinate2D, String, String) {
+    (CLLocationCoordinate2D(latitude: stop.latitude, longitude: stop.longitude),
+     PhoneRefuel.companion.MARK + VoltTexts.name(stop), VoltTexts.price(stop))
   }
 
   /// After the answer of the router being handled, which every listener must get first.
@@ -99,6 +114,27 @@ final class VoltRouteMap: NSObject, PhoneMap {
 
   func main(work: @escaping () -> Void) {
     DispatchQueue.main.async(execute: work)
+  }
+}
+
+extension VoltRouteMap: PhoneStopAdder {
+  func addWhileDriving(stop: PhoneStop, place: Int32) -> Bool {
+    let (coordinate, title, subtitle) = mark(stop)
+    return routing.addVoltStopWhileDriving(at: coordinate, title: title, subtitle: subtitle, place: Int(place))
+  }
+
+  func addFuelWhileDriving(stop: PhoneRefuelStop, place: Int32) -> Bool {
+    let (coordinate, title, subtitle) = mark(stop)
+    return routing.addVoltStopWhileDriving(at: coordinate, title: title, subtitle: subtitle, place: Int(place))
+  }
+
+  func adding() -> PhoneAdding {
+    switch routing.voltStopStatus {
+    case .building: .building
+    case .added: .added
+    case .failed: .failed
+    default: .none
+    }
   }
 }
 

@@ -1,6 +1,6 @@
 import VoltEvCore
 
-/// « Enregistrer comme Domicile, Travail » on the page of a place.
+/// « Enregistrer comme Domicile, Travail » and « Éviter ce secteur » on the page of a place.
 final class PlaceShortcutsViewController: UIViewController {
   private let name: String
   private let coordinate: CLLocationCoordinate2D
@@ -30,6 +30,8 @@ final class PlaceShortcutsViewController: UIViewController {
     // Large texts get a full row each.
     if traitCollection.preferredContentSizeCategory.isAccessibilityCategory { buttons.axis = .vertical }
     let stack = UIStackView(arrangedSubviews: [label, buttons])
+    // Not while driving: a new area never changes the route being followed.
+    if !RoutingManager.routingManager.isOnRoute { stack.addArrangedSubview(avoidButton) }
     stack.axis = .vertical
     stack.spacing = 8
     stack.translatesAutoresizingMaskIntoConstraints = false
@@ -43,15 +45,27 @@ final class PlaceShortcutsViewController: UIViewController {
   }
 
   private func button(_ kind: EvShortcutKind) -> UIButton {
-    var look = UIButton.Configuration.gray()
-    look.title = VoltTexts.title(kind)
-    look.image = UIImage(systemName: kind.symbol)
-    look.imagePadding = 8
-    look.baseForegroundColor = .linkBlue
-    let button = UIButton(configuration: look, primaryAction: UIAction { [name, coordinate] _ in
+    let button = button(VoltTexts.title(kind), symbol: kind.symbol) { [name, coordinate] in
       VoltScreens.save(kind, name: name, at: coordinate)
-    })
+    }
     button.accessibilityIdentifier = kind == .home ? "saveAsHome" : "saveAsWork"
     return button
+  }
+
+  private var avoidButton: UIButton {
+    let button = button(VoltString("volt_place_avoid"), symbol: "nosign") { [name, coordinate] in
+      VoltScreens.avoid(name: name, at: coordinate)
+    }
+    button.accessibilityIdentifier = "avoidPlace"
+    return button
+  }
+
+  private func button(_ title: String, symbol: String, action: @escaping () -> Void) -> UIButton {
+    var look = UIButton.Configuration.gray()
+    look.title = title
+    look.image = UIImage(systemName: symbol)
+    look.imagePadding = 8
+    look.baseForegroundColor = .linkBlue
+    return UIButton(configuration: look, primaryAction: UIAction { _ in action() })
   }
 }

@@ -206,6 +206,9 @@ class ChargeSession(
         )
     }
 
+    /** Level reached from [from] after [minutes] more at the current station power. */
+    fun levelAfter(from: Double, minutes: Double): Double = integrate(from, 0.0, minutes).first
+
     /** Minutes the car needs from [from] to [to] at the current station power, charging losses included. */
     fun minutesBetween(from: Double, to: Double): Double {
         if (to <= from) return 0.0

@@ -267,6 +267,35 @@
           tools:text="Estimation, à ± 4 points près sur la route." />
       </LinearLayout>
 
+      <!-- « Quand repartir ? »: a few departures and what each one gives; touching one sets the target. -->
+      <LinearLayout
+        android:id="@+id/volt_charge_leave_card"
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_charge_leave_title"
+          android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+        <LinearLayout
+          android:id="@+id/volt_charge_leave_rows"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:orientation="vertical" />
+
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:text="@string/volt_charge_leave_note"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      </LinearLayout>
+
       <LinearLayout
         style="@style/Volt.Card"
         android:layout_marginTop="@dimen/volt_space_l">

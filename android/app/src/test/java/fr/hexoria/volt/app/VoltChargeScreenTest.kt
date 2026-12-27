@@ -3,6 +3,7 @@ package fr.hexoria.volt.app
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -14,12 +15,15 @@ import fr.hexoria.volt.ev.BaseVehicleDataProvider
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.EnergyConsumptionEstimator
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
+import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.charge.RestOfTrip
 import fr.hexoria.volt.ev.charge.RoadAhead
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -151,7 +155,7 @@ class VoltChargeScreenTest {
 
     @Test
     fun theLevelWantedOnArrivingSetsTheTargetOfTheCharge() {
-        VoltRoadAhead.now = { RoadAhead(41.3, 3.2, toNextCharge = false) }
+        VoltRoadAhead.now = { VoltRoadAhead.Seen(RoadAhead(41.3, 3.2, toNextCharge = false), null) }
         val v = screen(null, session = true)
         assertEquals("Batterie à l'arrivée", text(v, R.id.volt_charge_arrival_title))
         assertEquals("80 % gives 38", "38 %", text(v, R.id.volt_charge_arrival_label))
@@ -169,13 +173,31 @@ class VoltChargeScreenTest {
 
     @Test
     fun aLevelOneChargeCannotGiveIsSaid() {
-        VoltRoadAhead.now = { RoadAhead(77.5, 6.0, toNextCharge = true) }
+        VoltRoadAhead.now = { VoltRoadAhead.Seen(RoadAhead(77.5, 6.0, toNextCharge = true), null) }
         val v = screen(null, session = true)
         assertEquals("Batterie à la prochaine recharge", text(v, R.id.volt_charge_arrival_title))
         v.slide(R.id.volt_charge_arrival, 50f)
         assertEquals(100.0, VoltChargeStore.active(app)!!.targetSoc, 0.0)
         val said = text(v, R.id.volt_charge_arrival_text)
         assertTrue(said, said.startsWith("Impossible en une seule recharge") && "22 %" in said)
+    }
+
+    @Test
+    fun aDepartureTouchedBecomesTheTarget() {
+        val car = VehicleProfile.PEUGEOT_E208_2020
+        val route = List(12) { RouteSegment(10.0, 110.0) }
+        val trip = RestOfTrip(route, emptyList(), car, EnergyConsumptionEstimator(car))
+        VoltRoadAhead.now = { VoltRoadAhead.Seen(RoadAhead(40.0, 4.0, toNextCharge = false), trip) }
+        val v = screen(null, session = true)
+        val rows = v.findViewById<LinearLayout>(R.id.volt_charge_leave_rows)
+        assertEquals("Maintenant", text(rows.getChildAt(0), R.id.volt_leave_when))
+        assertTrue(text(rows.getChildAt(1), R.id.volt_leave_when).startsWith("Dans 5 min, à "))
+        val then = text(rows.getChildAt(rows.childCount - 1), R.id.volt_leave_then)
+        assertTrue(then, then.startsWith("Arrivée vers ") && then.endsWith("sans autre recharge"))
+        rows.getChildAt(2).performClick()
+        val level = text(rows.getChildAt(2), R.id.volt_leave_level)
+        assertEquals(level, text(v, R.id.volt_prep_charge_target))
+        assertTrue(rows.getChildAt(2).isSelected)
     }
 
     @Test

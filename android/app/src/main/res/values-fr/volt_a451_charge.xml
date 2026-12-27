@@ -34,4 +34,16 @@
   <string name="volt_charge_arrival_short">À ce niveau, la batterie ne suffit pas pour y arriver.</string>
   <string name="volt_charge_arrival_no">Même à 100 %, la batterie ne suffit pas pour y arriver : il faudra une autre recharge en route.</string>
   <string name="volt_charge_arrival_spread">Estimation, à ± %1$d points près sur la route.</string>
+  <string name="volt_charge_leave_title">Quand repartir ?</string>
+  <string name="volt_charge_leave_now">Maintenant</string>
+  <string name="volt_charge_leave_in">Dans %1$s, à %2$s</string>
+  <string name="volt_charge_leave_direct">Arrivée vers %1$s avec ≈ %2$d %%, sans autre recharge</string>
+  <plurals name="volt_charge_leave_later">
+    <item quantity="one">Arrivée vers %1$s avec ≈ %2$d %%, encore %3$d recharge</item>
+    <item quantity="many">Arrivée vers %1$s avec ≈ %2$d %%, encore %3$d recharges</item>
+    <item quantity="other">Arrivée vers %1$s avec ≈ %2$d %%, encore %3$d recharges</item>
+  </plurals>
+  <string name="volt_charge_leave_short">Ne suffit pas pour continuer sereinement</string>
+  <string name="volt_charge_leave_earliest">Arrivée la plus tôt</string>
+  <string name="volt_charge_leave_note">Estimations. Le temps des recharges suivantes est compté, pas l\'attente à une borne occupée.</string>
 </resources>

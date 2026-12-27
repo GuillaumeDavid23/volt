@@ -15,15 +15,21 @@ import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltRoadAhead
 import fr.hexoria.volt.ev.BaseVehicleDataProvider
 import fr.hexoria.volt.ev.BatteryState
+import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.ConnectionState
+import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
+import fr.hexoria.volt.ev.EnergyConsumptionEstimator
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.charge.RestOfTrip
 import fr.hexoria.volt.ev.charge.RoadAhead
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.garage.GarageEntries
@@ -73,6 +79,13 @@ class VoltA451ChargeScreenshots {
 
     private val onRoute = VoltRoadAhead.now
 
+    /** 220 km of motorway with a charge planned half way. */
+    private val trip = VehicleProfile.PEUGEOT_E208_2020.let { car ->
+        val station = ChargingStation("s", "", 0.0, 0.0, 100.0, setOf(Connector.CCS), source = "test")
+        val route = List(22) { RouteSegment(10.0, 110.0) }
+        RestOfTrip(route, listOf(StationOnRoute(station, 110.0, 0.0)), car, EnergyConsumptionEstimator(car))
+    }
+
     @After
     fun tearDown() {
         VoltRoadAhead.now = onRoute
@@ -119,7 +132,7 @@ class VoltA451ChargeScreenshots {
         val battery = scene.battery(now)
         VoltVehicle.use(battery?.let(::Fixed), VehicleProfile.PEUGEOT_E208_2020)
         scene.session?.let { VoltChargeStore.start(app, it(now)) }
-        VoltRoadAhead.now = { scene.road }
+        VoltRoadAhead.now = { scene.road?.let { VoltRoadAhead.Seen(it, trip) } }
         val controller = Robolectric.buildActivity(AppCompatActivity::class.java)
         controller.get().setTheme(R.style.MwmTheme)
         val activity = controller.setup().get()
@@ -177,7 +190,7 @@ class VoltA451ChargeScreenshots {
             "c10-en-cours-arrivee",
             battery = { now -> typed(52.0, now - 3 * MIN_MS) },
             session = { now -> session(38.0, now - 14 * MIN_MS) },
-            road = RoadAhead(41.3, 3.2, toNextCharge = false),
+            road = RoadAhead(41.3, 3.2, toNextCharge = true),
         ),
     )
 

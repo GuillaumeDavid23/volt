@@ -52,6 +52,7 @@
 "volt_car_position_lost" = "Position perdue";
 "volt_car_events" = "Événements sur l’itinéraire";
 "volt_car_events_none" = "Aucun événement signalé devant vous";
+"volt_recording_saved" = "La trace en cours a été enregistrée dans Mes lieux.";
 "volt_cat_garage" = "Mon garage";
 "volt_garage_title" = "Mes véhicules";
 "volt_garage_summary" = "Le véhicule utilisé pour l'autonomie, les recharges et les coûts";

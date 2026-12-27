@@ -5,7 +5,7 @@
     BottomMenuBuilder.build(mapViewController: mapViewController,
                             controlsManager: controlsManager,
                             delegate: delegate,
-                            sections: [.layers, .items])
+                            sections: VoltCarOnly.offersLayers ? [.layers, .items] : [.items])
   }
 
   @objc static func buildLayers(mapViewController: MapViewController,

@@ -70,6 +70,13 @@ NSArray<UIImage *> * imagesWithName(NSString * name)
   [StyleManager.shared removeListener:self];
 }
 
+- (void)viewWillAppear:(BOOL)animated
+{
+  [super viewWillAppear:animated];
+  // VoltNav: the satellite background may have been set in the settings.
+  [self refreshLayout];
+}
+
 - (void)viewDidAppear:(BOOL)animated
 {
   [super viewDidAppear:animated];
@@ -105,7 +112,7 @@ NSArray<UIImage *> * imagesWithName(NSString * name)
   dispatch_async(dispatch_get_main_queue(), ^{
     auto const availableArea = self.availableArea;
     auto const fitInAvailableArea = CGRectGetMaxY(self.view.frame) < CGRectGetMaxY(availableArea) + kTopOffset;
-    auto const shouldHide = self.hidden || !fitInAvailableArea;
+    auto const shouldHide = self.hidden || !fitInAvailableArea || !MWMVoltCarOnly.offersLayers;
     auto const leftOffset = shouldHide ? -self.view.width : availableArea.origin.x + kViewControlsOffsetToBounds;
     [self.view.superview animateConstraintsWithAnimations:^{
       self.topOffset.constant = availableArea.origin.y + kTopOffset;

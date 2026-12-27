@@ -55,6 +55,11 @@ class BottomMenuLayersCell: UITableViewCell {
     cyclingButton.setupWith(image: UIImage(resource: .btnMenuCycling), text: L("button_layer_cycling"))
     subwayButton.setupWith(image: UIImage(resource: .btnMenuSubway), text: L("button_layer_subway"))
     satelliteButton.setupWith(image: UIImage(resource: .btnMenuSatellite), text: L("button_layer_satellite"))
+    // VoltNav: a car app, see VoltCarOnly.
+    outdoorButton.isHidden = true
+    hikingButton.isHidden = true
+    cyclingButton.isHidden = true
+    subwayButton.isHidden = true
   }
 
   deinit {

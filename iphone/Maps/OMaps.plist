@@ -147,7 +147,7 @@
 		<false/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Determining your location is necessary for navigation and for saving your recently travelled track.</string>
+	<string>Your location is used for navigation and to offer the maps around you.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>fonts/organic_maps_emoji.ttf</string>

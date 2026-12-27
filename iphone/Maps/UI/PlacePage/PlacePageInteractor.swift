@@ -270,7 +270,7 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
         assertionFailure("Track place page without trackData")
         return
       }
-      let result = MWMRouter.navigateTrack(trackId)
+      let result = VoltCarOnly.follow(trackId)
       guard result == .ok else {
         Toast.show(withText: result.planningErrorMessage)
         return

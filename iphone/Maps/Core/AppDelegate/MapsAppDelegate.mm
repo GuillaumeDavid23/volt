@@ -109,7 +109,6 @@ using namespace osm_auth_ios;
 
   self.standbyCounter = 0;
   [self updateApplicationIconBadgeNumber];
-  [TrackRecordingManager.shared setup];
 }
 
 #pragma mark - Application lifecycle
@@ -154,6 +153,7 @@ using namespace osm_auth_ios;
   // VoltNav: the contour lines have no terrain files of ours yet, as VoltTerrain.kt on Android.
   if ([MWMMapOverlayManager isoLinesEnabled])
     [MWMMapOverlayManager setIsoLinesEnabled:NO];
+  [MWMVoltCarOnly applyAtStart];
 
   if ([FirstSession isFirstSession])
     [self firstLaunchSetup];

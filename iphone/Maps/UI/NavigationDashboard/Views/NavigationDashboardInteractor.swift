@@ -61,7 +61,6 @@ extension NavigationDashboard {
         return showRoutePoints()
 
       case .selectRouterType(let routerType):
-        assert(planningMode.transportOptions.contains(routerType))
         if router.hasTrackNavigationSession() {
           let result = router.setFollowTrackProfile(routerType)
           showTrackError(result)

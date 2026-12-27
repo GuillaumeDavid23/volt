@@ -106,7 +106,7 @@ final class TrackNavigationFlowTests: XCTestCase {
     XCTAssertTrue(track.routePoints.points.isEmpty)
     XCTAssertEqual(track.routePoints.title(for: 1), L("navigate_track_entry"))
     XCTAssertEqual(track.routerType, .bicycle)
-    XCTAssertEqual(track.transportOptions, [.vehicle, .pedestrian, .bicycle])
+    XCTAssertEqual(track.transportOptions, [.vehicle])
 
     MockRouter.trackMode = false
     for points in [suppliedPoints, [suppliedPoints[0], suppliedPoints[2]]] {
@@ -116,7 +116,7 @@ final class TrackNavigationFlowTests: XCTestCase {
       XCTAssertEqual(road.routePoints.points, points)
       XCTAssertEqual(road.planningMode, .default)
       XCTAssertEqual(road.routerType, .bicycle)
-      XCTAssertEqual(road.transportOptions, MWMRouterType.allCases)
+      XCTAssertEqual(road.transportOptions, [.vehicle])
     }
   }
 

@@ -54,9 +54,6 @@ using namespace storage;
   if ([MWMRouter isOnRoute])
     [MWMRouter stopRouting];
 
-  if ([MWMMapOverlayManager transitEnabled])
-    [MWMRouter setType:MWMRouterTypePublicTransport];
-
   MWMRoutePoint * point = [self routePoint:data withType:MWMRoutePointTypeFinish intermediateIndex:0];
   [MWMRouter buildToPoint:point bestRouter:YES];
   [self.searchManager close];

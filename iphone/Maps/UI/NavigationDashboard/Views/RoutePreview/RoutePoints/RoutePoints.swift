@@ -4,8 +4,8 @@ extension NavigationDashboard {
 
     var transportOptions: [MWMRouterType] {
       switch self {
-      case .default: return MWMRouterType.allCases
-      case .navigateTrack: return [.vehicle, .pedestrian, .bicycle]
+      case .default: return MWMRouterType.offered
+      case .navigateTrack: return MWMRouterType.offered
       }
     }
   }

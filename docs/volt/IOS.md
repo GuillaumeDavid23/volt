@@ -381,6 +381,17 @@ Recharge proposée en roulant : mêmes réserves, et jamais essayée sur la rout
   à l'approche de la réserve ou de la dernière station utile. Après une station prévue, « Avez-vous fait le plein ? » : rien
   n'est proposé avant la réponse. Sans fichier de prix, seul un vrai risque est dit, sans station inventée.
 
+Voiture seulement (27/12, comme Android) : à compiler et à voir dans le simulateur.
+
+- Retirés : à pied, à vélo, en transports et à vol d'oiseau, l'enregistrement d'une trace (menu et guidage), les calques
+  métro, plein air, randonnée et vélo. Un lien ou une trace enregistrée à pied ouvre un trajet en voiture. CarPlay ne
+  proposait que la voiture.
+- `Core/Volt/VoltCarOnly.swift` éteint au démarrage un mode ou un calque resté actif et enregistre une trace en cours,
+  sans rien effacer. Les traces et les lieux enregistrés restent, le moteur et les données de carte ne changent pas.
+- Le bouton des calques n'apparaît que si un fond satellite est réglé. Le texte de la demande de position ne parle plus
+  d'enregistrer un trajet.
+- Si une fusion d'Organic Maps ramène ces entrées, les retirer de nouveau.
+
 ## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
 
 Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit

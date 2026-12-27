@@ -48,7 +48,7 @@
   <string name="volt_trip_alt_toll_unknown">péage inconnu</string>
   <string name="volt_trip_timeline_title">Trajet</string>
   <string name="volt_trip_start_line">Départ · %1$d %%</string>
-  <string name="volt_trip_stop_car_max">la voiture accepte %1$d kW au plus</string>
+  <string name="volt_trip_stop_car_max">recharge calculée à %1$d kW au plus</string>
   <string name="volt_trip_availability_unknown">disponibilité inconnue</string>
   <string name="volt_trip_stop_no_charge">Arrivée %1$d %% · pas de recharge nécessaire ici</string>
   <string name="volt_trip_stop_levels">Arrivée %1$d %% → départ %2$d %% · %3$s</string>

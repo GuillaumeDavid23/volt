@@ -40,6 +40,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.testers.TesterStore
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.maps.DepartmentMaps
@@ -533,8 +534,10 @@ class VoltNearbyMapsFragment : Fragment() {
         return when {
             p.selected.isEmpty() -> null
 
+            // Who has no access and only wants maps has not asked for anything else yet.
             VoltDataManager.state.lastError == VoltDataManager.ACCESS_DENIED ->
                 getString(VoltOfflineCard.refusedText(requireContext()))
+                    .takeIf { VoltTesters.whyRefused(requireContext()) != VoltTesters.FilesAccess.NONE }
 
             without == null -> null
 

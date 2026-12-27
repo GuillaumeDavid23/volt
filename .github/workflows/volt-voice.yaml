@@ -1,0 +1,119 @@
+name: VoltNav built-in voice
+# A trip said by the built-in voice in an app shrunk by R8, as Google Play delivers it, on an emulator (docs/volt/VOICE.md).
+# Pull requests with the label "voice", and by hand. Not required to merge.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize]
+
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Shrunk APK (x86_64)
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'voice')
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc && sudo apt-get update -y && sudo apt-get install -y ninja-build
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 200
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: true
+          cache-build-outputs: true
+
+      - name: Submodules
+        run: git submodule update --depth 1 --init --recursive --jobs=20
+
+      - name: Configure ccache
+        uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: volt-google-profileable-x86_64
+
+      - name: Build
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: ./gradlew -Px86_64 -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ assembleGoogleProfileable
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-voice-emulator-only-${{ github.sha }}
+          path: android/app/build/outputs/apk/google/profileable/*.apk
+          retention-days: 7
+          compression-level: 1
+
+  trip:
+    name: Trip with the built-in voice (${{ matrix.sound }})
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        sound: [recorded, silent] # what the speaker plays, in a file; and the same without a sound card
+    env:
+      VOLT_PKG: fr.hexoria.volt.profileable
+      VOLT_OUT: ${{ github.workspace }}/voice
+      VOLT_WAV: ${{ matrix.sound == 'recorded' && '/tmp/speaker.wav' || '' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/volt-e2e
+            tools/volt
+            data/volt-france
+            data/countries.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-voice-emulator-only-${{ github.sha }}
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the emulator and Maestro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/volt-e2e/setup.sh
+
+      - name: Boot the emulator
+        run: tools/volt-e2e/emulator.sh start --cold
+
+      - name: Trip
+        run: |
+          status=0
+          tools/volt-e2e/e2e.sh apk/*.apk --part builtin || status=$?
+          { echo '### Built-in voice (${{ matrix.sound }})'; echo '```'; cat voice/summary.txt voice/voice-log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Recording
+        if: always() && matrix.sound == 'recorded'
+        run: adb emu kill || true; sleep 5; ls -l /tmp/speaker.wav && gzip -c /tmp/speaker.wav > voice/speaker.wav.gz || true
+
+      - name: Upload captures and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-voice-${{ matrix.sound }}-${{ github.sha }}
+          path: voice
+          retention-days: 14

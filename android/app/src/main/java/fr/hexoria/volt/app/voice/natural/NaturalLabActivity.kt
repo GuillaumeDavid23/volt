@@ -13,6 +13,7 @@ import android.widget.TextView
 import app.organicmaps.R
 import fr.hexoria.volt.app.ui.VoltInsets
 import fr.hexoria.volt.app.voice.NavAudioFocus
+import fr.hexoria.volt.app.voice.NavSpeechEngine
 import fr.hexoria.volt.ev.voice.BenchSummary
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
 import fr.hexoria.volt.ev.voice.SynthesisSample
@@ -221,15 +222,16 @@ class NaturalLabActivity :
 
     private var pendingAction: ((NaturalEngine) -> Unit)? = null
 
-    override fun onReady(engine: NaturalEngine) {
-        if (engine !== this.engine) return
+    override fun onReady(engine: NavSpeechEngine) {
+        val ready = this.engine
+        if (ready == null || engine !== ready) return
         output.text = getString(R.string.volt_natural_loaded, engine.coldStartMs)
         refresh()
-        pendingAction?.invoke(engine)
+        pendingAction?.invoke(ready)
         pendingAction = null
     }
 
-    override fun onInitFailed(engine: NaturalEngine, reason: String) {
+    override fun onInitFailed(engine: NavSpeechEngine, reason: String) {
         if (engine !== this.engine) return
         engine.close()
         this.engine = null

@@ -51,6 +51,9 @@ sealed interface SpeechAction {
 class SpeechQueue(private val nowMs: () -> Long) {
     companion object {
         val URGENT_PRIORITY = AnnouncementKind.MANEUVER_NOW.priority
+
+        /** Time left to the system voice to start saying an instruction the chosen engine did not finish. */
+        const val RETRY_MS = 2_000L
     }
 
     private enum class State { SYNTHESIZING, READY, PLAYING }
@@ -60,6 +63,7 @@ class SpeechQueue(private val nowMs: () -> Long) {
         var source: SpeechSource,
         var state: State,
         var replayed: Boolean = false,
+        var expiresAtMs: Long = request.expiresAtMs,
     )
 
     private val entries = LinkedHashMap<AnnouncementKey, Entry>()
@@ -117,7 +121,10 @@ class SpeechQueue(private val nowMs: () -> Long) {
         return mutableListOf<SpeechAction>().also { pump(it) }
     }
 
-    /** Playback failed (engine error): retry once with the system voice if still useful. */
+    /**
+     * Playback failed (engine error): say it once more with the system voice. It started in time but may fail near
+     * its expiry, so it gets [RETRY_MS] more. A newer instruction already waiting replaces it.
+     */
     fun onPlaybackFailed(key: AnnouncementKey): List<SpeechAction> {
         val e = entries[key]?.takeIf { it.state == State.PLAYING } ?: return emptyList()
         val out = mutableListOf<SpeechAction>()
@@ -127,6 +134,10 @@ class SpeechQueue(private val nowMs: () -> Long) {
         } else {
             e.source = SpeechSource.SYSTEM
             e.state = State.READY
+            e.expiresAtMs = maxOf(e.expiresAtMs, nowMs() + RETRY_MS)
+            if (key.kind.isManeuver && entries.keys.any { it.replacesManeuver(key) }) {
+                drop(e, DropReason.SUPERSEDED, out)
+            }
         }
         pump(out)
         return out
@@ -190,11 +201,14 @@ class SpeechQueue(private val nowMs: () -> Long) {
 
     fun tick(): List<SpeechAction> = mutableListOf<SpeechAction>().also { pump(it) }
 
+    private fun AnnouncementKey.replacesManeuver(older: AnnouncementKey) =
+        kind.isManeuver && maneuverIndex > older.maneuverIndex && kind.priority >= older.kind.priority
+
     private fun pump(out: MutableList<SpeechAction>) {
         val now = nowMs()
         for (e in entries.values.toList()) {
             if (e.state == State.PLAYING) continue
-            if (now > e.request.expiresAtMs) {
+            if (now > e.expiresAtMs) {
                 drop(e, DropReason.EXPIRED, out)
             } else if (e.state == State.SYNTHESIZING && now >= e.request.deadlineMs) {
                 out += SpeechAction.CancelSynthesis(e.request)

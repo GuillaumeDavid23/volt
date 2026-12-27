@@ -1,0 +1,43 @@
+# The built-in voice becomes the voice of the guidance: download (120 MB) and one switch. Run by voice.sh, which then
+# starts a trip and reads the log of the voice. Same ids in every variant.
+appId: fr.hexoria.volt.debug
+name: Natural voice chosen for the guidance
+tags: [voice-trip]
+---
+- launchApp
+- runFlow: sub/home.yaml
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- tapOn: ^Navigation and voice$
+- scrollUntilVisible:
+    element: Navigation voice.*
+- tapOn: Navigation voice.*
+- scrollUntilVisible:
+    element:
+      id: volt_natural_action
+- tapOn:
+    id: volt_natural_action
+- extendedWaitUntil:
+    visible:
+      id: volt_natural_status
+      text: Installed and checked.*
+    timeout: 600000
+- waitForAnimationToEnd
+- tapOn:
+    id: volt_natural_use
+- waitForAnimationToEnd
+- assertVisible:
+    id: volt_natural_use
+    checked: true
+- takeScreenshot: voice-on
+- scrollUntilVisible:
+    element:
+      id: volt_voice_in_navigation
+    direction: UP
+- assertVisible:
+    id: volt_voice_in_navigation
+    checked: true
+- back
+- back
+- back

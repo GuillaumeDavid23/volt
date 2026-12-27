@@ -23,8 +23,8 @@
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
 | Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 6 | 0 | 7 | 7 | 5 | 11 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
-| iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 5 | 0 | 0 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 290 | 147 | 43 | 20 | 15 | 84 | 301 | 47 |
+| iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 5 | 0 | 7 | 8 | 0 | 0 | 4 |
+| **Total** |  | 540 | 290 | 147 | 43 | 27 | 21 | 84 | 301 | 48 |
 
 <!-- /cahier:chantiers -->
 
@@ -105,6 +105,12 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **32.1** Réunir tous les chantiers dans une branche cohérente. Vue 3D des sorties (PR 246) encore dehors.
 - **32.2** Éviter les fonctionnalités développées mais jamais intégrées. À brancher ou à retirer.
 - **32.17** Tester les itinéraires transfrontaliers. Un trajet Lille-Bruxelles sur émulateur, avec les cartes refaites de 14.13.
+- **33.1** Planifier des pauses repas sur les longs trajets. Pause sans recharge, voiture thermique et iPhone non faits ; rien vu sur émulateur.
+- **33.2** Détecter les horaires habituels de déjeuner et de dîner. L'application n'apprend pas les heures habituelles du conducteur.
+- **33.3** Demander si l'utilisateur souhaite prévoir une pause. Écran de la question, avec le chantier Navigation.
+- **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire. Rien vu sur émulateur.
+- **33.6** Combiner une pause repas avec une recharge. Rien vu sur émulateur.
+- **33.7** Optimiser les pauses selon le temps total de trajet. Rien vu sur émulateur.
 
 <!-- /cahier:code -->
 
@@ -144,13 +150,6 @@ Seules les idées que le texte d'origine place lui-même après la 6.1 sont repo
 
 <!-- cahier:reports -->
 
-- **33.1** Planifier des pauses repas sur les longs trajets. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.2** Détecter les horaires habituels de déjeuner et de dîner. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.3** Demander si l'utilisateur souhaite prévoir une pause. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.5** Permettre de sélectionner une enseigne précise, comme Burger King. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.6** Combiner une pause repas avec une recharge. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.7** Optimiser les pauses selon le temps total de trajet. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
 - **33.8** Approfondir les itinéraires touristiques et panoramiques. Le texte d'origine la place après la 6.1 ; l'étude 2.9 reste à faire dans la 6.1.
 - **33.9** Déployer les mises à jour différentielles des cartes. L'étude demandée est faite (14.22). Le chantier touche la fabrication, le serveur et l'app ; le texte d'origine demande de ne pas en faire un blocage.
 

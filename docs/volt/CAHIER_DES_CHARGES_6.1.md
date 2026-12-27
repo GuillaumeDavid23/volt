@@ -39,9 +39,9 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | État | Demandes |
 | --- | --- |
-| Non commencé | 1 |
-| En développement | 18 |
-| Codé mais non intégré | 1 |
+| Non commencé | 2 |
+| En développement | 20 |
+| Codé mais non intégré | 5 |
 | Intégré | 0 |
 | Compilé | 43 |
 | Testé automatiquement | 147 |
@@ -49,19 +49,19 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
 | Bloqué | 14 |
-| Reporté | 9 |
+| Reporté | 2 |
 | En service | 68 |
 | Document livré | 17 |
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 15 |
+| développement | 21 |
 | essai émulateur | 84 |
 | essai téléphone | 223 |
 | essai voiture | 78 |
-| geste ou décision de Guillaume | 35 |
+| geste ou décision de Guillaume | 36 |
 | dépendance externe | 12 |
-| après la 6.1 | 9 |
+| après la 6.1 | 2 |
 | rien | 84 |
 
 <!-- /cahier:bilan -->
@@ -1258,19 +1258,19 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 Ces idées avaient également été discutées, mais je ne les considère pas comme des obligations bloquantes pour la 6.1, faute d'engagement explicite sur cette version.
 
 - [ ] **33.1** Planifier des pauses repas sur les longs trajets.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Pause repas codée pour une voiture électrique et un trajet avec recharge, tests automatiques (PR 272). Reste : Pause sans recharge, voiture thermique et iPhone non faits ; rien vu sur émulateur. Suite : développement. Modules : trip.
 - [ ] **33.2** Détecter les horaires habituels de déjeuner et de dîner.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **En développement**. Preuve : Fenêtres fixes de déjeuner et de dîner (PR 272). Reste : L'application n'apprend pas les heures habituelles du conducteur. Suite : développement. Modules : trip.
 - [ ] **33.3** Demander si l'utilisateur souhaite prévoir une pause.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **En développement**. Preuve : Règle qui décide de poser la question codée (PR 272). Reste : Écran de la question, avec le chantier Navigation. Suite : développement. Modules : trip.
 - [ ] **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Restauration rapide, restaurant, boulangerie ou courses, à cumuler (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
 - [ ] **33.5** Permettre de sélectionner une enseigne précise, comme Burger King.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **Non commencé**. Reste : Le type de lieu se choisit (33.4), pas l'enseigne. Proposé après la 6.1 : il faut un fichier de lieux avec les enseignes, et une enseigne imposée laisse beaucoup de trajets sans solution. Guillaume n'a pas encore répondu. Suite : geste ou décision de Guillaume. Modules : trip.
 - [ ] **33.6** Combiner une pause repas avec une recharge.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip, charge.
+  - État : **Codé mais non intégré**. Preuve : Le repas se prend pendant une recharge, sans allonger le trajet de plus de 15 minutes hors repas (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip, charge.
 - [ ] **33.7** Optimiser les pauses selon le temps total de trajet.
-  - État : **Reporté**. Justification : Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé. Suite : après la 6.1. Nature : prévue pour plus tard. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : La durée de l'arrêt est la plus longue de la recharge ou du repas, jamais leur somme (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
 - [ ] **33.8** Approfondir les itinéraires touristiques et panoramiques.
   - État : **Reporté**. Justification : Le texte d'origine la place après la 6.1 ; l'étude 2.9 reste à faire dans la 6.1. Suite : après la 6.1. Nature : prévue pour plus tard, redondante avec 2.9. Modules : routing.
 - [ ] **33.9** Déployer les mises à jour différentielles des cartes.

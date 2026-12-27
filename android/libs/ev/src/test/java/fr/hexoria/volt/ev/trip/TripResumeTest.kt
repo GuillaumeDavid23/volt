@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev.trip
 
 import fr.hexoria.volt.ev.DataOrigin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +28,16 @@ class TripResumeTest {
         remainingS = 14_000.0,
         lastActivityMs = 10_000_000,
     )
+
+    @Test
+    fun `only a guidance cut a moment ago goes on by itself`() {
+        val s = snap.copy(guiding = true, charging = false, lastActivityMs = 0)
+        assertTrue(ResumePolicy.wasJustGuided(s, 60_000))
+        assertFalse(ResumePolicy.wasJustGuided(s, 31 * 60_000))
+        assertFalse("clock set back", ResumePolicy.wasJustGuided(s, -1))
+        assertFalse(ResumePolicy.wasJustGuided(s.copy(guiding = false), 60_000))
+        assertFalse(ResumePolicy.wasJustGuided(s.copy(charging = true), 60_000))
+    }
 
     @Test
     fun roundTrips() {

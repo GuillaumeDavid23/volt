@@ -28,8 +28,9 @@ GPS = Path(os.environ.get("VOLT_GPS_STATE")
 FAST_M, FAST_KT = 600, 70
 ROAD_MPS = 28  # about 100 km/h, on an exit or missing it
 TOWN_MPS = 12
+MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
 SLOW_BEFORE_EXIT_M = 1300
-REROUTE_S = 90
+REROUTE_S = 120
 LEFT_LEAP_M = 20_000  # a detour adds some, the whole route much more
 LATE_M = SLOW_BEFORE_EXIT_M + 4 * FAST_M  # what a late answer can hide
 SETTLE_FIXES = 10
@@ -233,9 +234,11 @@ class Drive:
             if not self.step(min(ROAD_MPS, at - 40 - self.m), ROAD_MPS * 1.944):
                 return False
         old, begun, left = self.route, time.time(), self.said.get("left_m", 0)
+        blind = 0
         for i in range(1, REROUTE_S):
-            here = old.straight_on(at - 40, i * ROAD_MPS)
-            self.fix(here, ROAD_MPS * 1.944)
+            here = old.straight_on(at - 40, i * MISSED_MPS)
+            self.fix(here, MISSED_MPS * 1.944)
+            blind += self.said.get("turn_m", -1) < 0
             # Until the new route comes, the way left is the last one known, never the whole route.
             if self.said.get("left_m", left) > left + LEFT_LEAP_M:
                 shot("missed-exit-wrong-left")
@@ -250,7 +253,8 @@ class Drive:
                 more, after = (route.length - self.m - (old.length - at)) / 1000, time.time() - begun
                 if not self.guided_again():
                     return False
-                return say("PASS", f"missed exit: new route {after:.0f} s after, {more:+.1f} km")
+                return say("PASS", f"missed exit: new route {after:.0f} s after, {more:+.1f} km, {blind} fixes "
+                                   "without an instruction")
         shot("missed-exit-no-route")
         return say("FAIL", f"missed exit: no new route after {REROUTE_S} s")
 

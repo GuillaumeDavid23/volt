@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.StationTariff
 import fr.hexoria.volt.ev.cost.TripCostEngine
+import fr.hexoria.volt.ev.garage.Provenance
 import java.text.Normalizer
 
 /**
@@ -114,37 +115,80 @@ object Networks {
         setOf("fast", "france", "sas", "sa", "hpc", "charging", "charge", "recharge", "network", "reseau")
 }
 
+/** Where the price of a stop comes from. Only the first two are what the station asks the driver. */
+enum class PriceOrigin {
+    /** The driver's subscription on the network. */
+    SUBSCRIPTION,
+
+    /** The tariff the operator publishes for this station. */
+    STATION,
+
+    /** Written in the station's file, undated ([DeclaredPrice]). */
+    DECLARED,
+
+    /** What the operator usually asks for elsewhere ([ChargeTariffPack.usual]). */
+    OPERATOR,
+
+    /** The driver's price for public chargers, else VoltNav's order of magnitude. */
+    ESTIMATED,
+}
+
 /**
- * What one stop costs, for the planner and the explanations. The station's own tariff when the data has a reliable
- * one, else the driver's subscription on that network, else the driver's fallback public price, marked [known]
- * false: an estimated price is never shown as the station's price.
+ * What one stop costs, for the planner and the explanations: the driver's subscription on that network, else the
+ * station's published tariff, else an indicative one (written in its file, then usual for its operator), else the
+ * public price of the vehicle. A price the driver typed goes before the one of the operator. Only the first two are
+ * [Price.known]: an indicative price is never shown as the station's.
+ *
+ * @param usualOf usual price of the operator of a station.
  */
 class ChargePricing(
     private val tariffOf: (ChargingStation, Int?) -> StationTariff? = { _, _ -> null },
     private val fallback: EnergyTariffs = EnergyTariffs(),
     private val prefs: ChargeChoicePrefs = ChargeChoicePrefs(),
+    private val usualOf: (ChargingStation) -> StationTariff? = { null },
 ) {
     /** [partial]: the operator may add fees the data leaves out (occupancy at some hours). */
-    data class Price(val money: Money, val known: Boolean, val eurPerKwh: Double?, val partial: Boolean = false)
+    data class Price(val money: Money, val origin: PriceOrigin, val eurPerKwh: Double?, val partial: Boolean = false) {
+        /** What the station asks this driver for, as far as the data tells. */
+        val known: Boolean get() = origin <= PriceOrigin.STATION
+    }
+
+    /** [tariff] is null when only the price of the vehicle is left. */
+    class Applied(val tariff: StationTariff?, val origin: PriceOrigin)
 
     /** [minuteOfDay]: when the car charges there, for prices that depend on the hour; null if unknown. */
-    fun price(station: ChargingStation, storedKwh: Double, durationS: Double, minuteOfDay: Int? = null): Price {
-        val kind = if (station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
-        val subscription = prefs.subscription(station.network)
-        val own = tariffOf(station, minuteOfDay)?.takeIf { it.reliable && it.eurPerKwh != null }
-        val tariff = when {
-            subscription != null -> StationTariff(eurPerKwh = subscription, reliable = true)
-            else -> own
+    fun applied(station: ChargingStation, minuteOfDay: Int? = null): Applied {
+        prefs.subscription(station.network)?.let {
+            return Applied(StationTariff(eurPerKwh = it, reliable = true), PriceOrigin.SUBSCRIPTION)
         }
-        val stop = ChargeStopEnergy(storedKwh, durationS / S_PER_MIN, kind, tariff)
+        tariffOf(station, minuteOfDay)?.takeIf { it.reliable && it.eurPerKwh != null }
+            ?.let { return Applied(it, PriceOrigin.STATION) }
+        DeclaredPrice.read(station.pricing)?.let { return Applied(it, PriceOrigin.DECLARED) }
+        val typed = if (kind(station) == ChargerKind.DC) fallback.publicDcEurPerKwh else fallback.publicAcEurPerKwh
+        val usual = if (typed?.provenance == Provenance.MANUAL) null else usualOf(station)
+        return Applied(usual, if (usual == null) PriceOrigin.ESTIMATED else PriceOrigin.OPERATOR)
+    }
+
+    fun price(station: ChargingStation, storedKwh: Double, durationS: Double, minuteOfDay: Int? = null): Price {
+        val applied = applied(station, minuteOfDay)
+        val stop = stop(station, storedKwh, durationS, applied.tariff)
         val money = TripCostEngine.bill(stop, fallback)
         val perKwh = (money as? Money.Known)?.let { if (stop.deliveredKwh > 0) it.eur / stop.deliveredKwh else null }
-        return Price(money, tariff != null, perKwh ?: tariff?.eurPerKwh, subscription == null && own?.partial == true)
+        return Price(money, applied.origin, perKwh ?: applied.tariff?.eurPerKwh, applied.tariff?.partial == true)
     }
+
+    /** A charge of [storedKwh] there, with the price that applies, for the cost of a whole trip. */
+    fun stop(station: ChargingStation, storedKwh: Double, durationS: Double): ChargeStopEnergy =
+        stop(station, storedKwh, durationS, applied(station).tariff)
+
+    private fun stop(station: ChargingStation, storedKwh: Double, durationS: Double, tariff: StationTariff?) =
+        ChargeStopEnergy(storedKwh, durationS / S_PER_MIN, kind(station), tariff)
 
     /** Price per kWh used to rank close chargers before the search, or null when unknown. */
     fun knownEurPerKwh(station: ChargingStation): Double? =
-        prefs.subscription(station.network) ?: tariffOf(station, null)?.takeIf { it.reliable }?.eurPerKwh
+        applied(station).takeIf { it.origin <= PriceOrigin.STATION }?.tariff?.eurPerKwh
+
+    private fun kind(station: ChargingStation) = if (station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
 
     private companion object {
         const val AC_MAX_KW = 43.0

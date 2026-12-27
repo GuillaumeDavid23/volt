@@ -113,8 +113,7 @@ object VoltRouteCards {
         row.findViewById<TextView>(R.id.volt_trip_alt_text).text = items(
             listOfNotNull(
                 charges.takeIf { !drive },
-                o.chargeS.takeIf { o.stopCount > 0 }
-                    ?.let { ctx.getString(R.string.volt_prep_charge_time, VoltTripSheetView.duration(ctx, it)) },
+                o.takeIf { it.stopCount > 0 }?.let { VoltMealText.total(ctx, it) },
                 cost(ctx, o.energyCost).takeIf { !drive || o.energyCost is Money.Known },
                 ctx.getString(R.string.volt_trip_km, TripDistance.number(o.distanceKm)),
                 tollCard(ctx, o.toll),

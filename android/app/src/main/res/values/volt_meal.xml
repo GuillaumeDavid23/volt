@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_meal_title">Eat while charging?</string>
+  <string name="volt_meal_no">No thanks</string>
+  <string name="volt_meal_fast_food">Fast food</string>
+  <string name="volt_meal_restaurant">Restaurant</string>
+  <string name="volt_meal_bakery">Bakery</string>
+  <string name="volt_meal_grocery">Groceries</string>
+  <string name="volt_meal_time">Meal and charge %1$s</string>
+  <string name="volt_meal_place">%1$s, about %2$d m away (%3$s)</string>
+  <string name="volt_meal_open">open then, by its declared hours</string>
+  <string name="volt_meal_hours_unknown">hours unknown</string>
+  <string name="volt_meal_line">Meal while charging: %1$s</string>
+  <string name="volt_meal_line_none">Meal: no stop planned</string>
+  <string name="volt_meal_line_missed">Meal: no suitable charge without a long detour</string>
+  <string name="volt_meal_line_ask">Meal: eat while charging? Tap to tell</string>
+  <string name="volt_meal_stopped">%1$s stopped</string>
+  <string name="volt_meal_nav_stopped">incl. %1$s stopped</string>
+</resources>

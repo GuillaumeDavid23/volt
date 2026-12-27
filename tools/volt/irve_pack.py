@@ -12,7 +12,8 @@ One row per station (id_station_itinerance), points of charge aggregated:
 id, lat, lon, max_kw, connectors (C=CCS, T=Type 2, H=CHAdeMO), points, network, name, card (1/0/empty), pricing,
 town (consolidated_commune, else read in adresse_station; packs built before Alpha 4 campaign 3 have no town column),
 hours (horaires as published, empty when the points of the station disagree; packs built before 6.1 have none)
-Stations with "Accès réservé" are dropped: they are not open to the public.
+Stations with "Accès réservé" are dropped: they are not open to the public. Two operators open to all are declared so by
+mistake in one of the feeds (OPEN_TO_ALL) and are kept where the bank card is taken.
 
 The app converts the same CSV on the phone with IrveCsv.kt (android/libs/ev): keep both in sync.
 """
@@ -26,6 +27,13 @@ from datetime import date
 PRICING_MAX = 80
 # Longer hours are left out rather than cut.
 HOURS_MAX = 400
+
+
+# Electra (declared open to all in its own file on data.gouv.fr, 27/12/2026) and IONITY (same, under its former ids):
+# QualiCharge publishes both as "Accès réservé".
+OPEN_TO_ALL = ("FRELC", "FRIOY")
+# Former ids of the same stations: left out as soon as the new ones are there.
+FORMER_IDS = {"FRION": "FRIOY"}
 
 
 # The town in adresse_station, since the file has no consolidated_commune any more: same rules as AddressTown.kt.
@@ -71,12 +79,31 @@ def power_kw(raw):
     return value / 1000 if value >= 1000 else value
 
 
+def is_open(row):
+    access = row["condition_acces"].strip().lower()
+    return access == "accès libre" or (access == "accès réservé" and row["paiement_cb"].strip().lower() == "true"
+                                       and row["id_station_itinerance"].strip().startswith(OPEN_TO_ALL))
+
+
+def network(row):
+    """The brand, or the operator when the brand is a reference ("692") or only repeats the name of the station."""
+    brand, operator, name = (clean(row[k]) for k in ("nom_enseigne", "nom_operateur", "nom_station"))
+    if not any(c.isalpha() for c in brand):
+        return operator
+    if not name or not operator or name.lower() not in brand.lower():
+        return brand
+    first = operator.split(" ")[0]
+    if brand.lower().startswith(first.lower()):
+        return first
+    return operator if brand.lower() == name.lower() else brand
+
+
 def main(src, dst):
     stations = {}
     newest = ""
     with open(src, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            if row["condition_acces"].strip().lower() != "accès libre":
+            if not is_open(row):
                 continue
             sid = row["id_station_itinerance"].strip()
             try:
@@ -89,9 +116,7 @@ def main(src, dst):
             newest = max(newest, row["datagouv_last_modified"])
             s = stations.setdefault(sid, {
                 "lat": lat, "lon": lon, "kw": 0.0, "conn": set(), "pdc": set(),
-                # A numeric brand ("692") is a reference, not a name: the operator then.
-                "network": clean(row["nom_enseigne"] if any(c.isalpha() for c in row["nom_enseigne"])
-                                 else row["nom_operateur"]),
+                "network": network(row),
                 "name": clean(row["nom_station"]), "card": None, "pricing": clean(row["tarification"])[:PRICING_MAX],
                 "town": clean(row.get("consolidated_commune", "")) or town(clean(row.get("adresse_station", ""))),
                 "hours": None,
@@ -115,8 +140,11 @@ def main(src, dst):
         out.write("# Source: fichier consolidé des bornes de recharge IRVE, transport.data.gouv.fr\n")
         out.write("# Licence Ouverte / Open Licence 2.0 (Etalab)\n")
         out.write(f"# Source last modified: {newest[:10]}; generated: {date.today().isoformat()}\n")
+        operators = {sid[:5] for sid in stations}
         for sid in sorted(stations):
             s = stations[sid]
+            if FORMER_IDS.get(sid[:5]) in operators:
+                continue
             if s["kw"] <= 0 or not s["conn"]:
                 continue
             card = "" if s["card"] is None else ("1" if s["card"] else "0")

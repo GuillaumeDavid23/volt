@@ -685,12 +685,13 @@ class PhoneCharging internal constructor(
 
     private fun profile() = planProfile ?: VoltVehicle.planningProfile(clock())
 
-    private fun pricing(vehicle: GarageVehicle?): ChargePricing {
+    internal fun pricing(vehicle: GarageVehicle?): ChargePricing {
         val tariffs = chargers?.tariffs
         return ChargePricing(
             tariffOf = { station, minute -> tariffs?.tariff(station.id, minute) },
             fallback = vehicle?.tariffs ?: EnergyTariffs(),
             prefs = vehicle?.chargeChoice ?: ChargeChoicePrefs(),
+            usualOf = { tariffs?.usual(it.id, it.maxPowerKw) },
         )
     }
 
@@ -877,7 +878,7 @@ class PhoneCharging internal constructor(
             corridor.segments, km, plan.stops, soc, profile(), estimator, prep.prefs, driverStop(),
         )
         if (pruned.changed && prep.canPrune(gen)) {
-            val lighter = StopPruning.planWithout(plan, pruned.removed, prep.prefs)
+            val lighter = StopPruning.planWithout(plan, pruned, prep.prefs)
             if (prep.pruned(gen, lighter)) {
                 lastPlan = lighter
                 lastCheck = null

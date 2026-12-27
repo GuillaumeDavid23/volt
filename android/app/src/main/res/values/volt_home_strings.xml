@@ -49,8 +49,6 @@
   <string name="volt_home_avoid_areas">Areas to avoid</string>
   <string name="volt_menu_offline_maps">Offline maps</string>
   <string name="volt_menu_garage">My garage</string>
-  <string name="volt_menu_record">Record a track</string>
-  <string name="volt_menu_record_stop">Stop recording</string>
   <string name="volt_menu_share">Share</string>
   <string name="volt_data_title">Data updates (test)</string>
   <string name="volt_data_catalog_hint">Catalog address (https://…/catalog.json)</string>
@@ -67,4 +65,5 @@
   <string name="volt_data_failed">Failed: %1$s. Installed data is kept.</string>
   <string name="volt_data_cancelled">Stopped. Installed data is kept.</string>
   <string name="volt_data_unsigned">Unsigned catalog: accepted in a test build only.</string>
+  <string name="volt_recording_saved">The track being recorded was saved in My places.</string>
 </resources>

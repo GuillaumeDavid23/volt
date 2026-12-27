@@ -25,8 +25,6 @@ import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeChoiceExplainer
 import fr.hexoria.volt.ev.charge.ChoiceReason
-import fr.hexoria.volt.ev.cost.ChargeStopEnergy
-import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.RouteCostQuote
 import fr.hexoria.volt.ev.cost.RouteFacts
@@ -447,9 +445,11 @@ object VoltTripPrep {
      * by leg like a fresh plan's; only a check that fails plans again (with the driver's choices kept).
      */
     private fun checkResumed(gen: Int, corridor: RouteCorridor, soc: Double, snapshot: TripSnapshot) {
+        val prefs = VoltChargeTariffs.plannerPrefs(appContext ?: return, prep.prefs)
         val driveS = corridor.segments.sumOf { if (it.speedKmh > 0) it.lengthKm / it.speedKmh * S_PER_H else 0.0 }
         worker.execute {
             val plan = ResumedStops.plan(snapshot, VoltRouteCharging.stationsAlong(corridor), driveS)
+                ?.let { VoltMealBreak.resumed(it, snapshot, corridor, prefs) }
             main.post {
                 if (!stillAsked(gen)) return@post
                 if (plan == null) {
@@ -626,7 +626,7 @@ object VoltTripPrep {
         if (pruned.changed && prep.canPrune(gen)) {
             // A stop the final route does not need (route through it shorter than the one it was planned on): taken
             // off and the route built again, never shown as a 0 % charge. The driver's own stops stay.
-            val lighter = StopPruning.planWithout(plan, pruned.removed, prep.prefs)
+            val lighter = StopPruning.planWithout(plan, pruned, prep.prefs)
             Log.i(TAG, "Route check: ${pruned.removed.size} stops bring no useful charge, removing them")
             if (prep.pruned(gen, lighter)) {
                 lastPlan = lighter
@@ -696,15 +696,11 @@ object VoltTripPrep {
         val facts = RouteFacts(distM / M_PER_KM, timeS, tolledKm)
         val profile = profileOfPlan()
         val tariffs = TariffDefaults.filled(VoltGarage.selected(ctx)?.tariffs ?: EnergyTariffs())
+        val pricing = VoltChargeTariffs.pricing(VoltGarage.selected(ctx))
         val stops = check.legs.mapNotNull { leg ->
             val stop = leg.stop ?: return@mapNotNull null
-            val kind = if (stop.stationOnRoute.station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
-            ChargeStopEnergy(
-                leg.chargedPoints / 100 * profile.usableCapacityKwh,
-                leg.chargeTimeS / SECONDS_PER_MIN,
-                kind,
-                VoltChargeTariffs.tariff(stop.stationOnRoute.station.id),
-            )
+            val stored = leg.chargedPoints / 100 * profile.usableCapacityKwh
+            pricing.stop(stop.stationOnRoute.station, stored, leg.chargeTimeS)
         }
         val start = check.legs.first().socStart / 100 * profile.usableCapacityKwh
         val energy = RouteCostQuote.electric(check.legs.sumOf { it.kwh }, start, stops, tariffs, facts).energy
@@ -837,8 +833,6 @@ object VoltTripPrep {
     }
 
     /** Above this power a station is a fast (DC) one. */
-    private const val AC_MAX_KW = 22.0
     private const val M_PER_KM = 1000.0
     private const val S_PER_H = 3600.0
-    private const val SECONDS_PER_MIN = 60.0
 }

@@ -80,6 +80,22 @@ class VehicleChooserTest {
         assertFalse(battery?.connectors.orEmpty().any { it.name == "CCS" })
     }
 
+    /** In no open dataset: checked by hand (docs/volt/VEHICLE_CATALOG.md). */
+    @Test
+    fun `the Hyundai Inster is found with both batteries`() {
+        assertTrue("Inster" in chooser.models("Hyundai"))
+        for (year in listOf(2025, 2026)) {
+            val choices = chooser.versions("Hyundai", "Inster", year, Powertrain.ELECTRIC)
+            assertTrue(choices.all { it.exactYear })
+            val vehicles = choices.map { VehicleChooser.vehicle(it.choice, "id", year) }
+            assertEquals(listOf("42 kWh", "49 kWh", "Cross 49 kWh"), vehicles.map { it.variant })
+            assertEquals(listOf(39.0, 46.0, 46.0), vehicles.map { it.battery?.usableKwh?.value })
+            assertTrue(vehicles.all { it.toEnergyProfile() != null })
+        }
+        assertEquals(3, catalog.search("inster").size)
+        assertEquals(2, catalog.search("hyundai inster 49").size)
+    }
+
     @Test
     fun `every kind of powertrain can be chosen`() {
         val kinds = catalog.entries.map { it.powertrain }.toSet()

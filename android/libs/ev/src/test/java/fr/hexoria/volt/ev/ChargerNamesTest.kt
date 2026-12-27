@@ -7,6 +7,11 @@ import org.junit.Test
 
 class ChargerNamesTest {
     @Test
+    fun anOperatorWrittenTwiceIsSaidOnce() {
+        assertEquals("IONITY Troyes Sud", ChargerNames.readable("IONITY GmbH IONITY Troyes Sud", "IONITY"))
+    }
+
+    @Test
     fun identifiersBecomeTheNetwork() {
         // Campaign 3: the operator without its country (« Lidl France » was shown as a name).
         assertEquals("Lidl", ChargerNames.readable("LFR3108EVCP02", "Lidl France"))

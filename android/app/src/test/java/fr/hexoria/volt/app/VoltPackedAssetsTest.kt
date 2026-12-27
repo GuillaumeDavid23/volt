@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.charge.ChargeTariffPack
+import fr.hexoria.volt.ev.charge.ChargerFood
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +23,12 @@ class VoltPackedAssetsTest {
     fun chargingTariffsLoadFromTheMergedAssets() {
         val pack = PackedAsset.reader("volt/charge_tariffs.tsv", assets::open).use { ChargeTariffPack.parse(it) }
         assertTrue("${pack.size}", pack.size > 1000)
+    }
+
+    @Test
+    fun placesToEatLoadFromTheMergedAssets() {
+        val food = PackedAsset.reader("volt/charger_food.tsv", assets::open).use { ChargerFood.parse(it) }
+        assertTrue("${food.size}", food.size > 5000)
     }
 
     @Test

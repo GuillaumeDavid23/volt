@@ -1,15 +1,21 @@
 package fr.hexoria.volt.app.ui
 
+import android.content.Context
 import app.organicmaps.R
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.charge.FoodPlace
+import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteFacts
 import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.trip.Meal
+import fr.hexoria.volt.ev.trip.MealBreak
+import fr.hexoria.volt.ev.trip.MealStop
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.RouteWay
 import fr.hexoria.volt.ev.trip.TripOption
@@ -113,6 +119,19 @@ object VoltTripSamples {
         "Royan",
         listOf(TripSheet.RoutePoint("x", "ion"), TripSheet.RoutePoint("x", "fas"), TripSheet.RoutePoint("x", "tot")),
     )
+
+    /** [royanInput] with the dinner at the first charge: an hour at a restaurant instead of 45 minutes of charge. */
+    fun mealInput(ctx: Context): VoltTripSheetView.Input {
+        val dinner = MealStop(Meal.DINNER, FoodPlace(MealKind.RESTAURANT, "Le Relais du Marais", 124, null), false)
+        val first = royanStops.first()
+        val stops = listOf(first.copy(charge = MealBreak.eatingAt(first.charge, dinner))) + royanStops.drop(1)
+        return input(
+            options(royan.copy(stops = stops)),
+            62.0,
+            "Royan",
+            stops.map { TripSheet.RoutePoint("x", it.charge.stationOnRoute.station.id) },
+        ).copy(accessNote = { VoltMealText.place(ctx, it.stop.charge) })
+    }
 
     private val threeWays = listOf(
         RouteWay(listOf("N 6", "D 905"), 0.0),

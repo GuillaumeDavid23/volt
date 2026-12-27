@@ -29,6 +29,12 @@ internal object VoltTurnedForm {
         activity.application.registerActivityLifecycleCallbacks(screens)
     }
 
+    /** The same for a dialog without fields: a question or a list. */
+    fun again(dialog: Dialog, reopen: (Activity) -> Unit) = keep(dialog, View(dialog.context)) {
+        reopen(it)
+        null
+    }
+
     private class Screens(
         private val activity: Activity,
         private val dialog: Dialog,

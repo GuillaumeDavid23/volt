@@ -1702,7 +1702,7 @@ Tous les audits reçus depuis le 15/12 sont ici. Une demande qui revient dans pl
 - [ ] **V3** Aucun mot coupé dans les boutons de la fiche de lieu
   - Corrigé, à voir. `VoltPlaceActionBar` mesure les mots, testé de 320 à 480 dp et jusqu'à 200 %. Reste : À voir sur le S26.
 - [ ] **V4** « Mes véhicules » redessiné : carte de la voiture, autonomie, jauge, changement en un geste
-  - Corrigé, à voir. `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageCard.kt`, testé et dessiné en clair, en sombre, à 200 %, électrique, essence et hybride. Reste : À voir sur émulateur puis sur le S26.
+  - Corrigé, à voir. `android/app/src/main/java/fr/hexoria/volt/app/VoltGarageCard.kt`, testé et dessiné en clair, en sombre, à 200 %, électrique, essence et hybride. Les fenêtres de choix, d'ajout et de suppression du véhicule restent ouvertes quand le téléphone passe en sombre (défaut vu sur émulateur, testé automatiquement, à rejouer). Reste : À voir sur émulateur puis sur le S26.
 
 ### 23/12 au 24/12 : points absents du registre
 

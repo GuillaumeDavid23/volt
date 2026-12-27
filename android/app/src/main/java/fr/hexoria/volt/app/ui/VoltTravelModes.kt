@@ -9,10 +9,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 /** « Options » of a car trip: the route settings, then the other travel modes, which the panel no longer shows. */
 object VoltTravelModes {
     private val MODES = listOf(
-        R.id.pedestrian to R.string.routing_options_walking,
-        R.id.bicycle to R.string.routing_options_cycling,
         R.id.transit to R.string.volt_travel_transit,
-        R.id.ruler to R.string.volt_travel_ruler,
     )
 
     /** A mode is chosen through its own button of [picker], so that it takes the same path as before. */

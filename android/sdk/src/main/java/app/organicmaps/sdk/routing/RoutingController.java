@@ -404,7 +404,7 @@ public class RoutingController
   public void initialize(@NonNull LocationHelper locationHelper)
   {
     mLocationHelper = locationHelper;
-    mLastRouterType = Router.get();
+    mLastRouterType = Router.restore();
 
     Framework.nativeSetRoutingListener(mRoutingListener);
     Framework.nativeSetRouteProgressListener(mRoutingProgressListener);
@@ -655,7 +655,7 @@ public class RoutingController
     }
     setState(State.PREPARE);
 
-    mLastRouterType = routerType;
+    mLastRouterType = routerType.offered();
     Router.set(mLastRouterType);
 
     if (startPoint != null || endPoint != null)
@@ -762,6 +762,10 @@ public class RoutingController
     final FollowTrackResult result = FollowTrackResult.valueOf(Framework.nativeNavigateTrack(trackId));
     if (result != FollowTrackResult.Ok)
       return result;
+    // A track recorded on foot asks for that profile; the preview build in flight is replaced.
+    final Router profile = Router.getRender();
+    if (profile.offered() != profile)
+      Framework.nativeSetFollowTrackProfile(profile.offered().getType());
     // The core has already closed the previous session as part of NavigateTrack; cancel() here
     // would close the just-started build with it (nativeCloseRouting), so only the Java-side
     // session state is reset.
@@ -1615,9 +1619,10 @@ public class RoutingController
   /**
    * Changes the routing profile and rebuilds when the profile differs.
    */
-  public void setRouterType(Router router)
+  public void setRouterType(Router requested)
   {
     checkMapsReady();
+    final Router router = requested.offered();
     Logger.d(TAG, "setRouterType: " + mLastRouterType + " -> " + router);
 
     // Nothing to rebuild when the already selected router type is tapped again.

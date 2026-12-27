@@ -205,7 +205,7 @@ class VoltCompactPanelTest {
     @Test
     fun optionsOpenTheSettingsOrPressTheButtonOfTheMode() {
         val s = screen()
-        val modes = listOf(R.id.pedestrian, R.id.bicycle, R.id.transit, R.id.ruler)
+        val modes = listOf(R.id.transit)
         val pressed = mutableListOf<Int>()
         modes.forEach { id -> s.modes.findViewById<View>(id).setOnClickListener { pressed += id } }
         var settings = 0

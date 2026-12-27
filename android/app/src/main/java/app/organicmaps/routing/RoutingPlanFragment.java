@@ -49,7 +49,6 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private View mDrivingOptionsContainer;
   private View mReverseRouteBtn;
   private View mTransitButton;
-  private View mRulerButton;
   private View mFrame;
   private View mRoutingRoot;
   private View mRoutingBottomContainer;
@@ -149,7 +148,6 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mReverseRouteBtn.setOnClickListener(v -> onReverseClicked());
 
     mTransitButton = mRouterTypes.findViewById(R.id.transit);
-    mRulerButton = mRouterTypes.findViewById(R.id.ruler);
 
     mSearchBtn = mRoutingRoot.findViewById(R.id.routing_btn_search);
     mBookmarkBtn = mButtonsLayout.findViewById(R.id.routing_btn_bookmarks);
@@ -432,14 +430,14 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private static boolean showsTravelModes(@NonNull Router router)
   {
-    return router != Router.Vehicle || RoutingController.get().isFollowingTrack();
+    return router != Router.Vehicle;
   }
 
   private void updateTrackFollowMode()
   {
     final RoutingController controller = RoutingController.get();
     final boolean followsTrack = controller.isFollowingTrack();
-    UiUtils.showIf(!followsTrack, mTransitButton, mRulerButton, mDrivingOptionsContainer, mSearchBtn, mBookmarkBtn);
+    UiUtils.showIf(!followsTrack, mTransitButton, mDrivingOptionsContainer, mSearchBtn, mBookmarkBtn);
     // Check the follow profile: the user's own Transit or Ruler pick may still be checked, and its radio is hidden now.
     if (followsTrack)
       mRouterTypes.check(routerToButtonId(controller.getLastRouterType()));

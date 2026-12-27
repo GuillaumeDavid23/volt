@@ -33,7 +33,7 @@ public abstract class GoogleAssistantIntentHandler
         intentParam = "navigation";
       }
 
-      Router routingMode = parseRoutingMode(uri);
+      Router routingMode = parseRoutingMode(uri).offered();
 
       applyAvoidOptions(uri, routingMode);
 

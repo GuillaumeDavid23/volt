@@ -40,7 +40,7 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | État | Demandes |
 | --- | --- |
 | Non commencé | 2 |
-| En développement | 19 |
+| En développement | 22 |
 | Codé mais non intégré | 5 |
 | Intégré | 0 |
 | Compilé | 43 |
@@ -48,18 +48,18 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | Validé sur émulateur | 222 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
-| Bloqué | 14 |
+| Bloqué | 11 |
 | Reporté | 2 |
 | En service | 69 |
 | Document livré | 17 |
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 23 |
+| développement | 26 |
 | essai émulateur | 86 |
 | essai téléphone | 223 |
 | essai voiture | 78 |
-| geste ou décision de Guillaume | 32 |
+| geste ou décision de Guillaume | 29 |
 | dépendance externe | 12 |
 | après la 6.1 | 2 |
 | rien | 84 |
@@ -426,9 +426,9 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.2** Améliorer la recherche hors connexion.
   - État : **Validé sur émulateur**. Preuve : Packs de lieux et d'adresses, `android/app/src/main/java/fr/hexoria/volt/app/places/VoltPlacesStore.kt` ; banc : 293 bons premiers résultats sur 360. Suite : essai téléphone. Modules : search.
 - [ ] **12.3** Améliorer la recherche en ligne.
-  - État : **Bloqué**. Preuve : Codée et coupée (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltOnlineSearch.kt`, `docs/volt/ONLINE_SEARCH.md`). Reste : Demande un nouveau service sur le serveur, donc l'accord de Guillaume. L'application est complète sans elle. Suite : geste ou décision de Guillaume. Modules : search.
+  - État : **En développement**. Preuve : Codée et coupée (`android/app/src/main/java/fr/hexoria/volt/app/search/VoltOnlineSearch.kt`, `docs/volt/ONLINE_SEARCH.md`). Constat : Service autorisé par Guillaume le 27/12, sans historique des recherches ni position précise inutile. Reste : Service à déployer, réglage de confidentialité, puis comparaison des recherches locale, distante et réunie. Suite : développement. Modules : search.
 - [ ] **12.4** Mettre en place une véritable recherche hybride.
-  - État : **Bloqué**. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : La partie Internet attend le service de 12.3. Suite : geste ou décision de Guillaume. Modules : search.
+  - État : **En développement**. Constat : Cartes, adresses, lieux et communes réunis hors ligne. Reste : Ajouter les résultats en ligne sans bloquer ni déplacer la liste, avec le service de 12.3. Suite : développement. Modules : search.
 - [x] **12.5** Éviter le mélange désordonné des résultats Internet et hors ligne.
   - État : **Validé sur émulateur**. Preuve : Une seule liste ; aucun résultat Internet mélangé, puisque la recherche en ligne est coupée. À savoir : À reprouver si elle est activée un jour. Suite : essai téléphone. Modules : search.
 - [x] **12.6** Éviter que les résultats changent brutalement pendant la saisie.
@@ -474,7 +474,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [x] **12.26** Optimiser les index locaux.
   - État : **Validé sur émulateur**. Preuve : Lecture des villes filtrée et cache réduit : cinq recherches ajoutent 117 Mo au lieu de 225 Mo, les lieux répondent à froid en 3,7 s au lieu de 6,6 s (candidate c155733c). Suite : essai téléphone. Modules : search.
 - [ ] **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données.
-  - État : **Bloqué**. Preuve : Prototype `tools/volt/search_server`, non déployé. Reste : Accord de Guillaume pour un nouveau service. Suite : geste ou décision de Guillaume. Modules : search, delivery.
+  - État : **En développement**. Preuve : Prototype `tools/volt/search_server`, non déployé. Constat : Déploiement autorisé par Guillaume le 27/12. Reste : Déployer et contrôler que rien n'est gardé dans les journaux. Suite : développement. Modules : search, delivery.
 - [ ] **12.28** Réduire la latence perçue par l'utilisateur.
   - État : **Validé sur émulateur**. Constat : Premiers résultats en 0,5 à 1,4 s sur émulateur. Reste : Mesurer sur le S26. Suite : essai téléphone. Modules : search.
 - [ ] **12.29** Corriger les différences de classement entre les moteurs Python et C++.
@@ -554,7 +554,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [ ] **14.12** Améliorer la gestion des zones frontalières.
   - État : **Testé automatiquement** (mesuré au banc). Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/UnknownArea.kt` ; frontières contrôlées avant publication. Reste : Prouvé par des tests automatiques seulement, à voir dans l'application. Suite : essai émulateur. Modules : maps.
 - [ ] **14.13** Gérer les trajets entre plusieurs pays.
-  - État : **Testé automatiquement** (mesuré au banc). Constat : Itinéraires Belgique et Luxembourg : 61 cas sur 61. Reste : Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger. Suite : développement. Modules : maps, routing.
+  - État : **Testé automatiquement** (mesuré au banc). Constat : Itinéraires Belgique et Luxembourg : 61 cas sur 61. Reste : Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : l'application compte déjà les kilomètres hors de France où elle ne connaît pas les bornes ; vérifier qu'elle n'annonce jamais réalisable un trajet électrique dont la recharge n'est pas couverte. Suite : développement. Modules : maps, routing.
 - [ ] **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité.
   - État : **Testé automatiquement** (mesuré au banc). Constat : Cartes fabriquées et vérifiées. Reste : Non publiées ; elles n'ont pas les radars, à refaire. Suite : développement. Modules : maps.
 - [x] **14.15** Télécharger conjointement les cartes et leurs données de recherche.
@@ -1258,15 +1258,15 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 Ces idées avaient également été discutées, mais je ne les considère pas comme des obligations bloquantes pour la 6.1, faute d'engagement explicite sur cette version.
 
 - [ ] **33.1** Planifier des pauses repas sur les longs trajets.
-  - État : **Codé mais non intégré**. Preuve : Pause repas codée pour une voiture électrique et un trajet avec recharge, tests automatiques (PR 272). Reste : Pause sans recharge, voiture thermique et iPhone non faits ; rien vu sur émulateur. Suite : développement. Modules : trip.
+  - État : **Codé mais non intégré**. Preuve : Pause repas codée pour une voiture électrique et un trajet avec recharge, tests automatiques (PR 272). Reste : Trajet sans recharge et voiture thermique à coder, iPhone non fait ; rien vu sur émulateur. Suite : développement. Modules : trip.
 - [ ] **33.2** Détecter les horaires habituels de déjeuner et de dîner.
-  - État : **En développement**. Preuve : Fenêtres fixes de déjeuner et de dîner (PR 272). Reste : L'application n'apprend pas les heures habituelles du conducteur. Suite : développement. Modules : trip.
+  - État : **En développement**. Preuve : Fenêtres fixes de déjeuner et de dîner (PR 272). Constat : Guillaume a validé le 27/12 des heures réglables par le conducteur. Reste : Réglage à coder. Suite : développement. Modules : trip.
 - [ ] **33.3** Demander si l'utilisateur souhaite prévoir une pause.
   - État : **En développement**. Preuve : Règle qui décide de poser la question codée (PR 272). Reste : Écran de la question, avec le chantier Navigation. Suite : développement. Modules : trip.
 - [ ] **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire.
   - État : **Codé mais non intégré**. Preuve : Restauration rapide, restaurant, boulangerie ou courses, à cumuler (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip.
 - [ ] **33.5** Permettre de sélectionner une enseigne précise, comme Burger King.
-  - État : **Non commencé**. Reste : Le type de lieu se choisit (33.4), pas l'enseigne. À faire comme une préférence et non une obligation : une enseigne imposée laisserait beaucoup de trajets sans solution. Suite : développement. Modules : trip.
+  - État : **Non commencé**. Reste : Le type de lieu se choisit (33.4), pas l'enseigne. Guillaume a validé le 27/12 une préférence d'enseigne, avec un autre lieu quand aucun ne convient. À coder. Suite : développement. Modules : trip.
 - [ ] **33.6** Combiner une pause repas avec une recharge.
   - État : **Codé mais non intégré**. Preuve : Le repas se prend pendant une recharge, sans allonger le trajet de plus de 15 minutes hors repas (PR 272). Reste : Rien vu sur émulateur. Suite : développement. Modules : trip, charge.
 - [ ] **33.7** Optimiser les pauses selon le temps total de trajet.

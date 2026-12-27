@@ -88,11 +88,22 @@ class VehicleCatalog(
     /**
      * Entries whose make, model, year and variant contain every word of [query] (accents, case and dashes ignored:
      * "e208", "e-208" and "E 208" all match). VoltNav profiles first, then the newest years. At most [limit].
+     * When nothing matches, one wrong letter per word is accepted: keyboards "correct" model names ("kona" typed,
+     * "Kong" written).
      */
     fun search(query: String, limit: Int = DEFAULT_LIMIT): List<CatalogChoice> {
         val words = normalize(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return curated.map { CatalogChoice.Curated(it) }.take(limit)
-        fun matches(key: String) = words.all { w -> key.contains(w) || key.replace(" ", "").contains(w) }
+        fun contains(key: String, w: String) = key.contains(w) || key.replace(" ", "").contains(w)
+        return choices(limit) { key -> words.all { contains(key, it) } }.ifEmpty {
+            choices(limit) { key ->
+                val keyWords = key.split(' ')
+                words.all { w -> contains(key, w) || keyWords.any { oneLetterApart(w, it) } }
+            }
+        }
+    }
+
+    private fun choices(limit: Int, matches: (String) -> Boolean): List<CatalogChoice> {
         val own = curated.indices.filter { matches(curatedKeys[it]) }.map { CatalogChoice.Curated(curated[it]) }
         val open = entries.indices.filter { matches(keys[it]) }.map { CatalogChoice.Open(entries[it]) }
         return (own + open).take(limit)
@@ -169,6 +180,17 @@ class VehicleCatalog(
             .lowercase()
             .replace(Regex("[^a-z0-9]+"), " ")
             .trim()
+
+        /** One letter replaced, added or missing. Never on short words or on numbers: "208" is not "308". */
+        internal fun oneLetterApart(a: String, b: String): Boolean {
+            if (minOf(a.length, b.length) < MIN_TYPO_LETTERS || (a + b).any { it.isDigit() }) return false
+            if (a.length < b.length) return oneLetterApart(b, a)
+            val start = a.commonPrefixWith(b).length
+            val rest = b.drop(if (a.length == b.length) start + 1 else start)
+            return a != b && a.drop(start + 1) == rest
+        }
+
+        private const val MIN_TYPO_LETTERS = 4
 
         /**
          * Garage vehicle prefilled from [entry]. Catalogue figures are [Provenance.PROVIDER] with the source cited;

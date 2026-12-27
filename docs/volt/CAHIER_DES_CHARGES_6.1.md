@@ -40,11 +40,11 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 | État | Demandes |
 | --- | --- |
 | Non commencé | 1 |
-| En développement | 19 |
-| Codé mais non intégré | 5 |
+| En développement | 18 |
+| Codé mais non intégré | 1 |
 | Intégré | 0 |
 | Compilé | 43 |
-| Testé automatiquement | 142 |
+| Testé automatiquement | 147 |
 | Validé sur émulateur | 222 |
 | Validé sur téléphone | 0 |
 | Validé en voiture | 0 |
@@ -55,8 +55,8 @@ Deux états en plus, pour ce qui n'est pas dans l'application : **En service** (
 
 | Suite | Demandes |
 | --- | --- |
-| développement | 16 |
-| essai émulateur | 83 |
+| développement | 15 |
+| essai émulateur | 84 |
 | essai téléphone | 223 |
 | essai voiture | 78 |
 | geste ou décision de Guillaume | 35 |
@@ -411,7 +411,7 @@ Tu avais explicitement demandé que ce chantier soit intégré dès l'Alpha 6, e
 - [x] **11.7** Simplifier l'ajout d'un véhicule.
   - État : **Validé sur émulateur**. Preuve : `android/app/src/main/java/fr/hexoria/volt/app/ui/VoltVehiclePicker.kt`, recherche en un champ. Suite : essai téléphone. Modules : vehicle.
 - [x] **11.8** Proposer une sélection par marque, modèle, année et motorisation.
-  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt` : 3 819 voitures. À savoir : Thermiques retirées de la vente entre 2016 et 2025 absentes. Suite : essai téléphone. Modules : vehicle.
+  - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/VehicleCatalog.kt` : 3 819 voitures. À savoir : Thermiques retirées de la vente entre 2016 et 2025 absentes. Une lettre changée par le clavier (« Kong » pour « Kona ») donnait « aucun véhicule » ; corrigé avec un test, à rejouer. Suite : essai téléphone. Modules : vehicle.
 - [x] **11.9** Étudier l'identification du véhicule par immatriculation.
   - État : **Document livré**. Preuve : `docs/volt/PLATE_LOOKUP.md` : aucune source libre, offres payantes. À savoir : Étude faite, non retenu pour la 6.1. Suite : rien. Nature : exploratoire. Modules : vehicle.
 - [x] **11.10** Éviter de demander à l'utilisateur des caractéristiques techniques qu'il ne connaît pas.
@@ -548,7 +548,7 @@ C'était l'un des plus gros chantiers, notamment à cause de la lenteur et du m�
 - [ ] **14.9** Permettre le choix des packs lors de l'inscription ou de l'invitation des testeurs.
   - État : **Validé sur émulateur**. Constat : Cartes proposées au premier lancement, avec ou sans invitation. À savoir : Choix des cartes dans l'invitation intégré après cette validation (PR 190). Reste : À revoir sur émulateur. Le serveur ne reçoit pas les départements choisis. Suite : essai émulateur. Modules : maps, testers.
 - [ ] **14.10** Simplifier le téléchargement initial.
-  - État : **En développement**. Constat : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`), vu sur émulateur. Reste : Défaut trouvé sur une installation neuve d'Android 13 : le tout premier téléchargement échoue en parlant de place manquante, « Réessayer » suffit. Suite : développement. Modules : maps, ui.
+  - État : **Testé automatiquement**. Constat : Cartes et recherche en une action (`android/app/src/main/java/fr/hexoria/volt/app/maps/VoltOfflineDownload.kt`), vu sur émulateur. Reste : Défaut trouvé sur une installation neuve d'Android 13 : le tout premier téléchargement échouait en parlant de place manquante ; corrigé et intégré (PR 238), pas encore rejoué. Suite : essai émulateur. Modules : maps, ui.
 - [x] **14.11** Proposer les cartes des départements voisins.
   - État : **Validé sur émulateur**. Preuve : `android/libs/ev/src/main/java/fr/hexoria/volt/ev/maps/NearbyMaps.kt` : 25, 50 ou 100 km. Suite : essai téléphone. Modules : maps.
 - [ ] **14.12** Améliorer la gestion des zones frontalières.
@@ -885,15 +885,15 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [x] **24.1** Étudier et préparer le portage iOS.
   - État : **Document livré**. Preuve : `docs/volt/IOS.md`, `docs/volt/reviews/PORTABILITY_IOS.md`. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [ ] **24.2** Préparer la compilation de VoltNav sur iPhone.
-  - État : **Codé mais non intégré**. Preuve : PR 88 (c3fdbde0) : compile, démarre et tient 60 s dans le simulateur, 440 tests sur 440. Reste : PR prête mais pas intégrée ; jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios.
+  - État : **Testé automatiquement**. Preuve : PR 88 intégrée : compile, démarre et tient 60 s dans le simulateur, 440 tests sur 440. Reste : Jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.3** Identifier les dépendances spécifiques à Apple.
   - État : **Document livré**. Preuve : `docs/volt/IOS.md`. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [ ] **24.4** Préparer l'intégration CarPlay.
-  - État : **Codé mais non intégré**. Preuve : Code CarPlay dans la PR 88, 51 tests automatiques sur 51 dans le simulateur. Reste : Jamais vu sur un écran CarPlay ; autorisation Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
+  - État : **Testé automatiquement**. Preuve : Code CarPlay (PR 88 intégrée), 51 tests automatiques sur 51 dans le simulateur. Reste : Jamais vu sur un écran CarPlay ; autorisation Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.5** Réutiliser autant que possible le moteur commun.
-  - État : **Codé mais non intégré**. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios, engine.
+  - État : **Testé automatiquement**. Preuve : C++ commun et `android/libs/ev` compilé pour l'iPhone. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios, engine.
 - [ ] **24.6** Conserver les mêmes fonctionnalités énergétiques.
-  - État : **Codé mais non intégré**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge dans la PR 88, testés dans le simulateur. Reste : OBD2, suivi d'une recharge, questions de niveau en route, « Éviter ce secteur » et recherche en ligne pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
+  - État : **Testé automatiquement**. Preuve : Garage, batterie, énergie à l'arrivée, bornes et arrêts de recharge (PR 88 intégrée), testés dans le simulateur. Reste : Suivi d'une recharge, propositions en roulant, trajet retour et zones à éviter intégrés et testés (PR 250). Retour sur le trajet et import d'un pack de recherche codés et testés dans la PR 252 (453 tests sur 453), pas encore intégrée, import jamais essayé avec un vrai fichier à l'écran. OBD2 et envoi de mesures pas commencés sur iPhone. Suite : développement. Nature : parallèle, ne bloque pas Android. Modules : ios, energy.
 - [ ] **24.7** Préparer la gestion des signatures Apple.
   - État : **Bloqué**. Constat : Démarches décrites. Reste : Compte Apple payant, décision de Guillaume. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.8** Identifier les besoins en matériel macOS.
@@ -901,7 +901,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 - [ ] **24.9** Préparer une future distribution TestFlight.
   - État : **Bloqué**. Constat : Étapes décrites. Reste : Compte Apple nécessaire. Suite : dépendance externe. Nature : parallèle, ne bloque pas Android. Modules : ios.
 - [x] **24.10** Ne pas introduire de régressions dans la version Android.
-  - État : **Testé automatiquement**. Preuve : Travail isolé dans la PR 88, tests Android inchangés. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
+  - État : **Testé automatiquement**. Preuve : Travail isolé (PR 88 intégrée), tests Android inchangés. Suite : rien. Nature : parallèle, ne bloque pas Android. Modules : ios.
 
 ## 25. Inscription et premier démarrage
 
@@ -1177,7 +1177,7 @@ Ce chantier avait été demandé en parallèle, mais ne devait pas bloquer la st
 ## 32. Tests et qualité générale
 
 - [ ] **32.1** Réunir tous les chantiers dans une branche cohérente.
-  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`. Reste : PR 88 (iPhone) encore dehors. Suite : développement. Modules : delivery.
+  - État : **Compilé**. Preuve : Branche `claude/voltnav-61-candidate`. Preuve : iPhone compris (PR 88 et 250, candidate de674636). Reste : Vue 3D des sorties (PR 246) encore dehors. Suite : développement. Modules : delivery.
 - [ ] **32.2** Éviter les fonctionnalités développées mais jamais intégrées.
   - État : **Compilé**. Constat : Points codés mais non branchés listés ici (2.1, 3.7, 12.3, 22.1). Reste : À brancher ou à retirer. Suite : développement. Modules : delivery.
 - [x] **32.3** Vérifier les conflits entre PR.

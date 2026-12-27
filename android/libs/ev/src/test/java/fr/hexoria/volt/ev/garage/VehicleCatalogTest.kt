@@ -46,6 +46,28 @@ class VehicleCatalogTest {
         assertTrue(catalog.search("tesla").none { it is CatalogChoice.Open })
     }
 
+    /** Seen on an emulator: the keyboard wrote "Kong 2024" for "kona 2024" and the car was "not found". */
+    @Test
+    fun aNameChangedByTheKeyboardStillFindsTheCar() {
+        val file = File("../../app/src/main/assets/volt/${VehicleCatalog.FILE_NAME}")
+        val shipped = VehicleCatalog.parse(file.readText())
+        val konas = shipped.search("kona 2024")
+        assertTrue(konas.isNotEmpty())
+        assertTrue(shipped.search("Kong 2024").containsAll(konas))
+        assertEquals(catalog.search("clio"), catalog.search("Cloio"))
+        assertEquals(catalog.search("renault"), catalog.search("renaut"))
+    }
+
+    @Test
+    fun aWrongLetterIsOnlyAcceptedInLongWordsAndWhenNothingMatches() {
+        assertTrue(catalog.search("clia").all { (it as CatalogChoice.Open).entry.id == "ademe:clio" })
+        assertTrue(catalog.search("cl1o").isEmpty()) // digits are never guessed
+        assertTrue(catalog.search("clxx").isEmpty())
+        assertTrue(!VehicleCatalog.oneLetterApart("208", "308"))
+        assertTrue(!VehicleCatalog.oneLetterApart("clio", "clio"))
+        assertTrue(!VehicleCatalog.oneLetterApart("bmw", "bm"))
+    }
+
     @Test
     fun voltNavProfilesComeFirst() {
         val hits = catalog.search("e208")

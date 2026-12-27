@@ -168,7 +168,7 @@ class VoltCompactPanelTest {
     }
 
     @Test
-    fun aCarTripKeepsTheOtherModesInOptions() {
+    fun aCarTripShowsNoTravelMode() {
         val s = screen()
         val track = s.modes.findViewById<View>(R.id.volt_mode_track)
         assertFalse(s.modes.isVisible)
@@ -200,23 +200,6 @@ class VoltCompactPanelTest {
         s.controls.showModes(true)
         assertFalse(to.isVisible)
         assertTrue(s.modes.findViewById<View>(R.id.volt_mode_track).isVisible)
-    }
-
-    @Test
-    fun optionsOpenTheSettingsOrPressTheButtonOfTheMode() {
-        val s = screen()
-        val modes = listOf(R.id.transit)
-        val pressed = mutableListOf<Int>()
-        modes.forEach { id -> s.modes.findViewById<View>(id).setOnClickListener { pressed += id } }
-        var settings = 0
-        for (i in 0..modes.size) {
-            val dialog = VoltTravelModes.open(s.root.context as AppCompatActivity, s.modes) { settings++ }
-            assertEquals(modes.size + 1, dialog.listView.adapter.count)
-            shadowOf(dialog.listView).performItemClick(i)
-            shadowOf(Looper.getMainLooper()).idle()
-        }
-        assertEquals(1, settings)
-        assertEquals(modes, pressed)
     }
 
     @Test

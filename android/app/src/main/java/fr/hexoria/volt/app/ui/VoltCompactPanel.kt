@@ -15,8 +15,7 @@ import kotlin.math.min
 
 /**
  * The planning sheet of an electric trip, folded by default on its essentials (volt_trip_compact) and « Start ». The
- * search, bookmarks and save actions are named rows of the opened sheet, where the transport modes also show, at the
- * top of the list, when the trip is not by car (see [VoltTravelModes]). Any other route keeps Organic Maps' sheet.
+ * search, bookmarks and save actions are named rows of the opened sheet. Any other route keeps Organic Maps' sheet.
  *
  * @param destination where to, asked while the sheet is not an electric trip's, whose headline says it.
  * @param frame the sheet; [panel] the first row of its list (altitude_chart_panel); [bar] the buttons under it.
@@ -56,7 +55,7 @@ class VoltCompactPanel(
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
     }
 
-    /** Whether the travel modes are offered in the panel itself, or only in « Options ». */
+    /** Whether the travel modes are offered in the panel: only for a trip that is not by car. */
     fun showModes(shown: Boolean) {
         modesShown = shown
         update()

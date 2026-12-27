@@ -48,7 +48,6 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private View mDrivingOptionsBtn;
   private View mDrivingOptionsContainer;
   private View mReverseRouteBtn;
-  private View mTransitButton;
   private View mFrame;
   private View mRoutingRoot;
   private View mRoutingBottomContainer;
@@ -146,8 +145,6 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mDrivingOptionsBtn.setOnClickListener(v -> onOptionsClicked());
     mReverseRouteBtn = mChartPanel.findViewById(R.id.reverse_route_btn);
     mReverseRouteBtn.setOnClickListener(v -> onReverseClicked());
-
-    mTransitButton = mRouterTypes.findViewById(R.id.transit);
 
     mSearchBtn = mRoutingRoot.findViewById(R.id.routing_btn_search);
     mBookmarkBtn = mButtonsLayout.findViewById(R.id.routing_btn_bookmarks);
@@ -418,14 +415,10 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     setRouterClick(R.id.ruler, Router.Ruler);
   }
 
-  // VoltNav: on a car trip, the other travel modes are in « Options ».
+  // VoltNav: only the car is offered (Router.offer), so the options are the route settings.
   private void onOptionsClicked()
   {
-    if (showsTravelModes(RoutingController.get().getLastRouterType()))
-      DrivingOptionsActivity.start(requireActivity());
-    else
-      fr.hexoria.volt.app.ui.VoltTravelModes.open(requireActivity(), mRouterTypes,
-                                                  () -> DrivingOptionsActivity.start(requireActivity()));
+    DrivingOptionsActivity.start(requireActivity());
   }
 
   private static boolean showsTravelModes(@NonNull Router router)
@@ -437,7 +430,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   {
     final RoutingController controller = RoutingController.get();
     final boolean followsTrack = controller.isFollowingTrack();
-    UiUtils.showIf(!followsTrack, mTransitButton, mDrivingOptionsContainer, mSearchBtn, mBookmarkBtn);
+    UiUtils.showIf(!followsTrack, mDrivingOptionsContainer, mSearchBtn, mBookmarkBtn);
     // Check the follow profile: the user's own Transit or Ruler pick may still be checked, and its radio is hidden now.
     if (followsTrack)
       mRouterTypes.check(routerToButtonId(controller.getLastRouterType()));

@@ -28,8 +28,8 @@ object VoltAppStart {
     fun beforeCore(app: Application) {
         // Android's default agent names the phone model: no server needs it (docs/volt/GOOGLE_PLAY_DATA_SAFETY.md).
         System.setProperty("http.agent", "VoltNav/${BuildConfig.VERSION_NAME}")
-        // An electric car navigator: not on foot, by bike, nor as the crow flies (Guillaume, 27/12).
-        Router.offer(EnumSet.of(Router.Vehicle, Router.Transit))
+        // An electric car navigator: not on foot, by bike, by bus, nor as the crow flies (Guillaume, 27/12).
+        Router.offer(EnumSet.of(Router.Vehicle))
         VoltSetup.start(app)
         VoltRouteCharging.init(app)
         VoltChargeTariffs.init(app)

@@ -16,4 +16,5 @@
   <string name="volt_meal_line_ask">Meal: eat while charging? Tap to tell</string>
   <string name="volt_meal_stopped">%1$s stopped</string>
   <string name="volt_meal_nav_stopped">incl. %1$s stopped</string>
+  <string name="volt_meal_split">Driving %1$s · Stops %2$s</string>
 </resources>

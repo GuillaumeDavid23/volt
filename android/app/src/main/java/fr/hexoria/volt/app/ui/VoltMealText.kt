@@ -21,13 +21,13 @@ object VoltMealText {
     )
 
     /** « 2 h 17 de charge » for the whole trip; « 2 h 37 d'arrêt » when the driver also eats. */
-    fun total(ctx: Context, option: TripOption): String {
-        val eats = option.stops.any { it.charge.meal != null }
-        return ctx.getString(
-            if (eats) R.string.volt_meal_stopped else R.string.volt_prep_charge_time,
-            VoltTripSheetView.duration(ctx, option.chargeS),
-        )
-    }
+    fun total(ctx: Context, option: TripOption): String = ctx.getString(
+        if (eats(option)) R.string.volt_meal_stopped else R.string.volt_prep_charge_time,
+        VoltTripSheetView.duration(ctx, option.chargeS),
+    )
+
+    /** The time stopped is not all charging. */
+    fun eats(option: TripOption): Boolean = option.stops.any { it.charge.meal != null }
 
     /** « Boulangerie du Port, à environ 120 m, horaires inconnus » ; null without a meal. */
     fun place(ctx: Context, stop: ChargeStop): String? {

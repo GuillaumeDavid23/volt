@@ -47,8 +47,9 @@ object StopPruning {
         conditions: TripConditions = TripConditions(),
     ): Pruned {
         require(stopKm.size == stops.size) { "One position per stop" }
+        // What each stop is needed for on this route, not what it adds to be worth stopping.
         fun check(s: List<ChargeStop>, km: List<Double>) =
-            PlanCheck.run(route, km, s, startSocPercent, profile, estimator, prefs, conditions)
+            PlanCheck.run(route, km, s.map { it.copy(atLeastPoints = 0.0) }, startSocPercent, profile, estimator, prefs, conditions)
         var kept = stops
         var keptKm = stopKm
         var current = check(kept, keptKm)

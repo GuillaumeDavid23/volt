@@ -22,3 +22,7 @@
 ## Non vérifié
 
 Rien sur appareil : à contrôler dans la campagne PC (H1/H2) puis en voiture.
+
+## A stop made for safety only
+
+On a long road the estimate alone can reach the destination while its prudent side does not. The charge cannot be skipped then (`TopUpChoice.optional` false), but the needs of the next leg are met with nothing added: the plan said « 45 to 45 % », or 18 to 19 %. `EVRoutePlanner` raises such a last charge to 10 points (`ChargeStop.atLeastPoints`, up to the usual limit), and `PlanCheck` keeps it on the route really built. A stop the built route no longer needs is still taken off.

@@ -17,6 +17,15 @@ class VehicleChooserTest {
         chooser.versions(make, model, year, p).map { it.choice }
 
     @Test
+    fun `both batteries of the Kona sold in 2026 are offered once`() {
+        val konas = versions("Hyundai", "Kona Electric", 2026, Powertrain.ELECTRIC).map { choice ->
+            VehicleChooser.vehicle(choice, "k", 2026).battery!!.usableKwh.value
+        }
+        assertEquals(listOf(48.4, 65.4), konas.sorted())
+        assertTrue(chooser.versions("Hyundai", "Kona Electric", 2026, Powertrain.ELECTRIC).all { it.exactYear })
+    }
+
+    @Test
     fun `each make is listed once whatever the source writes`() {
         val keys = chooser.makes.map { VehicleCatalog.normalize(it).replace(" ", "") }
         assertEquals(keys.size, keys.toSet().size)

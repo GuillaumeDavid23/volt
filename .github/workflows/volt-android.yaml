@@ -817,7 +817,7 @@ jobs:
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: ./gradlew -Px86_64 -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ assembleGoogleDebug
+        run: ./gradlew -Px86_64 -Pvolt.fastEngine -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ assembleGoogleDebug
 
       - uses: actions/upload-artifact@v7
         with:

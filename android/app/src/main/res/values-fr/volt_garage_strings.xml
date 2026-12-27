@@ -44,8 +44,8 @@
   <string name="volt_provenance_simulated">simulée</string>
   <string name="volt_provenance_unknown">inconnue</string>
   <string name="volt_picker_hint">Marque, modèle ou année (ex. e-208 2023)</string>
-  <string name="volt_picker_loading">Chargement du catalogue…</string>
-  <string name="volt_picker_suggestions">Profils détaillés VoltNav. Tapez pour chercher parmi environ 1 300 véhicules.</string>
+  <string name="volt_picker_loading">Chargement des véhicules…</string>
+  <string name="volt_picker_suggestions">Tapez la marque ou le modèle de votre voiture.</string>
   <string name="volt_picker_none">Aucun véhicule trouvé. Vérifiez l\'orthographe ou saisissez-le à la main.</string>
   <string name="volt_picker_manual">Mon véhicule n\'est pas dans la liste : le saisir à la main</string>
   <string name="volt_picker_sources">Données : %1$s. Elles peuvent être inexactes : chaque valeur se corrige.</string>

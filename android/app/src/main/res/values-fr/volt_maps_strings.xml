@@ -17,7 +17,7 @@
   <string name="volt_nearby_found">%1$d régions à moins de %2$d km, dont %3$d déjà sur ce téléphone.</string>
   <string name="volt_nearby_row">%1$s · %2$s · %3$s</string>
   <string name="volt_nearby_here">ici</string>
-  <string name="volt_nearby_proposed">proposée avec votre invitation</string>
+  <string name="volt_nearby_proposed">proposée pour vous</string>
   <string name="volt_nearby_km">%1$d km</string>
   <string name="volt_nearby_update">mise à jour, %1$s</string>
   <string name="volt_nearby_installed">sur ce téléphone</string>
@@ -33,7 +33,7 @@
   <string name="volt_nearby_no_space">Espace insuffisant : VoltNav garde au moins %1$s libres.</string>
   <string name="volt_nearby_offline">Pas de connexion. Connectez-vous pour télécharger.</string>
   <string name="volt_nearby_hint">Rien n’est téléchargé avant l’appui sur le bouton. Les cartes viennent des serveurs Organic Maps, avec les données OpenStreetMap.</string>
-  <string name="volt_nearby_hint_voltnav">Rien n’est téléchargé avant l’appui sur le bouton. Les cartes viennent seulement du serveur VoltNav, avec les données OpenStreetMap.</string>
+  <string name="volt_nearby_hint_voltnav">Rien n’est téléchargé avant l’appui sur le bouton. Données OpenStreetMap.</string>
   <string name="volt_nearby_over_limit_hint">Plus de 10 cartes ou 1 Go : une confirmation vous sera demandée.</string>
   <string name="volt_nearby_over_limit_title">Téléchargement important</string>
   <string name="volt_nearby_over_limit_message">Vous allez télécharger %1$d cartes, %2$s au total. VoltNav s’arrête d’habitude à %3$d cartes ou %4$s à la fois. Les contrôles d’espace et de données mobiles restent appliqués.</string>
@@ -43,7 +43,7 @@
   <string name="volt_offline_waiting_wifi">En attente du Wi-Fi · %1$d %%. Appuyez sur Reprendre pour continuer en données mobiles.</string>
   <string name="volt_offline_paused">En pause · %1$d %%</string>
   <string name="volt_offline_interrupted">Connexion perdue · %1$d %%. Reprise automatique.</string>
-  <string name="volt_offline_refused">Le serveur a refusé ces cartes</string>
+  <string name="volt_offline_refused">Ces cartes n’ont pas pu être téléchargées</string>
   <string name="volt_offline_maps_ready">Cartes prêtes, recherche à compléter</string>
   <string name="volt_offline_ready">Tout est prêt hors connexion</string>
   <string name="volt_offline_ready_maps">Les cartes sont prêtes hors connexion</string>
@@ -57,8 +57,8 @@
   <string name="volt_offline_search_none">Pas encore de recherche détaillée pour ces régions. La recherche des cartes fonctionne hors connexion.</string>
   <string name="volt_offline_search_wifi">La recherche détaillée attend le Wi-Fi. Appuyez sur Reprendre pour la recevoir maintenant.</string>
   <string name="volt_offline_search_space">Espace insuffisant pour la recherche détaillée. La recherche des cartes fonctionne hors connexion.</string>
-  <string name="volt_offline_search_denied">La recherche détaillée est réservée aux testeurs. Entrez votre invitation, ou récupérez votre compte si vous êtes déjà inscrit. La recherche des cartes fonctionne hors connexion.</string>
-  <string name="volt_offline_search_refused">Le serveur n’a pas accepté votre accès cette fois. Réessayez pour recevoir la recherche détaillée. Cartes et navigation fonctionnent sans elle.</string>
+  <string name="volt_offline_search_denied">Cartes et navigation fonctionnent sans réseau. Il manque la recherche détaillée (toutes les adresses et tous les commerces) : entrez le code que vous avez reçu, ou récupérez votre compte.</string>
+  <string name="volt_offline_search_refused">La recherche détaillée n’est pas arrivée cette fois. Réessayez pour la recevoir. Cartes et navigation fonctionnent sans elle.</string>
   <string name="volt_offline_search_ended">L’accès de ce téléphone n’est plus valable. Récupérez votre compte avec votre code de récupération pour recevoir la recherche détaillée. Cartes et navigation fonctionnent sans elle.</string>
   <string name="volt_offline_recover">Récupérer mon accès</string>
   <string name="volt_offline_search_unreachable">La recherche détaillée n’a pas pu être téléchargée. Un nouvel essai aura lieu. Cartes et navigation fonctionnent sans elle.</string>
@@ -66,7 +66,7 @@
   <string name="volt_nearby_locating">Recherche de votre position…</string>
   <string name="volt_offline_missing">Pas encore de recherche détaillée pour : %1$s.</string>
   <string name="volt_offline_no_space">Espace insuffisant · %1$d %%</string>
-  <string name="volt_offline_invitation">Activer mon accès</string>
+  <string name="volt_offline_invitation">Entrer mon code</string>
   <string name="volt_offline_search_update">Mettez VoltNav à jour pour recevoir la recherche détaillée. La recherche des cartes fonctionne hors connexion.</string>
   <!-- One state for each region of a download. -->
   <string name="volt_offline_region_paused">En pause</string>
@@ -82,7 +82,7 @@
   <string name="volt_offline_region_none">Carte installée, recherche détaillée non disponible dans cette région</string>
   <string name="volt_offline_region_wifi">Carte installée, recherche détaillée en attente de Wi-Fi</string>
   <string name="volt_offline_region_space">Carte installée, espace insuffisant pour la recherche détaillée</string>
-  <string name="volt_offline_region_denied">Carte installée, accès nécessaire pour la recherche détaillée</string>
+  <string name="volt_offline_region_denied">Carte installée, sans la recherche détaillée</string>
   <string name="volt_offline_region_update">Carte installée, mettez VoltNav à jour pour la recherche détaillée</string>
   <string name="volt_offline_region_left">Carte installée, recherche détaillée à terminer</string>
   <string name="volt_nearby_paused">en pause, %1$s</string>

@@ -685,12 +685,13 @@ class PhoneCharging internal constructor(
 
     private fun profile() = planProfile ?: VoltVehicle.planningProfile(clock())
 
-    private fun pricing(vehicle: GarageVehicle?): ChargePricing {
+    internal fun pricing(vehicle: GarageVehicle?): ChargePricing {
         val tariffs = chargers?.tariffs
         return ChargePricing(
             tariffOf = { station, minute -> tariffs?.tariff(station.id, minute) },
             fallback = vehicle?.tariffs ?: EnergyTariffs(),
             prefs = vehicle?.chargeChoice ?: ChargeChoicePrefs(),
+            usualOf = { tariffs?.usual(it.id, it.maxPowerKw) },
         )
     }
 

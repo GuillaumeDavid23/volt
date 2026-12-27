@@ -3,6 +3,7 @@ package fr.hexoria.volt.phone
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.charge.ChargePricing
+import fr.hexoria.volt.ev.charge.PriceOrigin
 import fr.hexoria.volt.ev.charge.Networks
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
@@ -34,7 +35,7 @@ enum class PhonePlanState {
     ROUTE_FAILED,
 }
 
-enum class PhoneCostKind { UNKNOWN, PUBLISHED, PUBLISHED_WITH_FEES, ESTIMATED }
+enum class PhoneCostKind { UNKNOWN, PUBLISHED, PUBLISHED_WITH_FEES, INDICATIVE, ESTIMATED }
 
 /** A charge of the plan. */
 class PhoneStop internal constructor(
@@ -66,13 +67,13 @@ class PhoneStop internal constructor(
 
     init {
         val price: ChargePricing.Price? = stop.price
-        val published = price?.takeIf { it.known }?.eurPerKwh
-        val perKwh = published ?: fallbackEurPerKwh
+        val perKwh = price?.eurPerKwh ?: fallbackEurPerKwh
         val kwh = (departurePercent - arrivalPercent).coerceAtLeast(0) / 100.0 * usableKwh
         euros = perKwh?.let { kwh / ChargeStopEnergy.DC_EFFICIENCY * it } ?: 0.0
         costKind = when {
             perKwh == null -> PhoneCostKind.UNKNOWN
-            published == null -> PhoneCostKind.ESTIMATED
+            price == null || price.origin == PriceOrigin.ESTIMATED -> PhoneCostKind.ESTIMATED
+            !price.known -> PhoneCostKind.INDICATIVE
             price.partial -> PhoneCostKind.PUBLISHED_WITH_FEES
             else -> PhoneCostKind.PUBLISHED
         }

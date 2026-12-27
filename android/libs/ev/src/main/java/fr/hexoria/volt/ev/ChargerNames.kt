@@ -10,6 +10,9 @@ import fr.hexoria.volt.ev.charge.Networks
  */
 object ChargerNames {
     private val UUID_PART = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}")
+
+    /** « IONITY GmbH IONITY Troyes Sud ». */
+    private val TWICE = Regex("^(\\w+) GmbH \\1 ")
     private val CODE = Regex("^[A-Z0-9*_\\-]{6,}$")
 
     /** « Zunder/294918 »: an operator name, a slash and a reference with digits (IRVE row, Royan 17/12). */
@@ -31,7 +34,7 @@ object ChargerNames {
     @JvmStatic
     @JvmOverloads
     fun readable(name: String?, network: String?, town: String? = null): String? {
-        var n = name?.trim().orEmpty()
+        var n = name?.trim().orEmpty().replace(TWICE, "$1 ")
         val country = COUNTRY_SUFFIX.find(n)
         if (country != null) n = n.substring(0, country.range.first).trim()
         val op = operator(network) ?: operatorBefore(n)

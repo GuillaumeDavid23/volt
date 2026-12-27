@@ -8,13 +8,11 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
-import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteCostQuote
 import fr.hexoria.volt.ev.cost.RouteFacts
 import fr.hexoria.volt.ev.cost.RouteVariant
-import fr.hexoria.volt.ev.cost.StationTariff
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import fr.hexoria.volt.ev.trip.PrepState
@@ -246,16 +244,14 @@ class PhoneRoutes internal constructor(
         considerPreferred()
     }
 
-    /** What the driver pays for a trip, with the published price of each charger when there is one. */
+    /** What the driver pays for a trip, with the price that applies at each charger. */
     private inner class StopCosts(private val profile: VehicleProfile) {
         private val tariffs = TariffDefaults.filled(phone.selected?.tariffs ?: EnergyTariffs())
-        private val published = charging.known?.tariffs
+        private val pricing = charging.pricing(phone.selected)
 
         fun energy(stop: ChargeStop, points: Double, chargeS: Double): ChargeStopEnergy {
-            val station = stop.stationOnRoute.station
-            val kind = if (station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
-            val tariff: StationTariff? = published?.tariff(station.id)
-            return ChargeStopEnergy((points / 100 * profile.usableCapacityKwh).coerceAtLeast(0.0), chargeS / 60, kind, tariff)
+            val stored = (points / 100 * profile.usableCapacityKwh).coerceAtLeast(0.0)
+            return pricing.stop(stop.stationOnRoute.station, stored, chargeS)
         }
 
         fun of(kwh: Double, soc: Double, stops: List<ChargeStopEnergy>, facts: RouteFacts): Money =
@@ -307,7 +303,6 @@ class PhoneRoutes internal constructor(
     }
 
     private companion object {
-        const val AC_MAX_KW = 22.0
 
         /** The router looks for no other route beyond this distance (index_router.cpp). */
         const val MAX_SEARCHED_KM = 300.0

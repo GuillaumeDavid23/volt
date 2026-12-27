@@ -13,7 +13,7 @@ import java.util.concurrent.Executors
 /**
  * Ad hoc charging prices from QualiCharge (assets/volt/charge_tariffs.tsv.gz in the sources, shipped gunzipped by the
  * Gradle plugin: [PackedAsset]), read once in the background. Until it is read, or for a station it does not list,
- * prices are unknown and the vehicle's fallback price applies.
+ * an indicative price applies ([ChargePricing]).
  */
 object VoltChargeTariffs {
     private const val TAG = "VoltTariffs"
@@ -40,18 +40,16 @@ object VoltChargeTariffs {
         }
     }
 
-    /** Prices for [vehicle]: QualiCharge tariffs, the driver's network prices, then the vehicle's fallback. */
+    /** Prices for [vehicle], from the station's own down to an estimate ([ChargePricing]). */
     fun pricing(vehicle: GarageVehicle?): ChargePricing {
         val loaded = pack
         return ChargePricing(
             tariffOf = { station, minute -> loaded.tariff(station.id, minute) },
             fallback = vehicle?.tariffs ?: fr.hexoria.volt.ev.cost.EnergyTariffs(),
             prefs = vehicle?.chargeChoice ?: ChargeChoicePrefs(),
+            usualOf = { loaded.usual(it.id, it.maxPowerKw) },
         )
     }
-
-    /** The station's published tariff at the cheapest hour, or null when unknown. */
-    fun tariff(stationId: String) = pack.tariff(stationId)
 
     /** [base] with the selected vehicle's choice, prices and the current time of day. */
     fun plannerPrefs(context: Context, base: PlannerPreferences? = null): PlannerPreferences {

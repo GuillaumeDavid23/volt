@@ -9,6 +9,7 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltAutoStops
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltDriverChoices
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltTripResume
@@ -41,6 +42,8 @@ class VoltSavedTripsTest {
     private val realAvoided = VoltSavedTrips.avoided
     private val realSetAvoided = VoltSavedTrips.setAvoided
     private val avoided = mutableSetOf("Toll")
+    private val realEngine = VoltDeparture.tellEngine
+    private var engineDepartureS = 0L
     private var planned: Planned? = null
 
     private data class Planned(
@@ -52,6 +55,7 @@ class VoltSavedTripsTest {
 
     @Before
     fun engine() {
+        VoltDeparture.tellEngine = { engineDepartureS = it }
         clean()
         VoltSavedTrips.position = { HERE }
         VoltSavedTrips.avoided = { avoided.toSet() }
@@ -72,6 +76,8 @@ class VoltSavedTripsTest {
         VoltSavedTrips.position = realPosition
         VoltSavedTrips.avoided = realAvoided
         VoltSavedTrips.setAvoided = realSetAvoided
+        VoltDeparture.forget()
+        VoltDeparture.tellEngine = realEngine
         clean()
     }
 
@@ -184,6 +190,23 @@ class VoltSavedTripsTest {
     }
 
     @Test
+    fun aChosenDepartureComesBackUntilItWentBy() {
+        val at = System.currentTimeMillis() + DAY_MS
+        VoltDeparture.restore(at)
+        val trip = VoltSavedTrips.current(app)!!
+        assertEquals(at, trip.departureMs)
+
+        VoltDeparture.forget()
+        VoltSavedTrips.open(activity(), trip)
+        assertEquals(at, VoltDeparture.plannedMs)
+        assertEquals("the engine closes streets for that time", at / 1000, engineDepartureS)
+
+        VoltSavedTrips.open(activity(), trip.copy(departureMs = System.currentTimeMillis() - 1))
+        assertNull("leaves now", VoltDeparture.plannedMs)
+        assertEquals("", VoltDeparture.key)
+    }
+
+    @Test
     fun withoutAPositionOnlyATripWithItsOwnStartOpens() {
         val trip = VoltSavedTrips.current(app)!!
         VoltSavedTrips.position = { null }
@@ -202,6 +225,7 @@ class VoltSavedTripsTest {
     }
 
     private companion object {
+        const val DAY_MS = 86_400_000L
         val HERE = 49.50 to 2.50
         val FRIEND = 49.95 to 2.00
         val CHARGER = 49.90 to 2.10

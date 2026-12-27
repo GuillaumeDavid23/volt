@@ -56,11 +56,13 @@ KVM, une fois par machine (admin) : `sudo usermod -aG kvm $USER`. `emulator.sh` 
 
 `emulator.sh start` laisse l'émulateur tourner entre les tests (il ne redémarre pas s'il tourne déjà). Au premier démarrage, il démarre à froid (21 s) et enregistre un snapshot `clean-<gpu>` : démarré, animations coupées, rien d'installé. Les démarrages suivants chargent ce snapshot en 9 s et ne l'écrasent jamais. `--cold` l'ignore (CI). Chaque test désinstalle l'app avant de commencer.
 
+Après le démarrage, `emulator.sh` attend que l'appareil soit au repos (deux relevés de suite avec au moins la moitié du processeur libre, 120 s au plus, puis un avertissement). Sans cela, l'app s'ouvre pendant qu'Android lance encore ses propres services, et le système la déclare « ne répond pas » (CI, 27/12). Cette attente ne dit rien du premier lancement sur un vrai téléphone, qui reste à mesurer.
+
 ## Scripts (`tools/volt-e2e/`)
 
 - `env.sh` : chemins, AVD, paquet `fr.hexoria.volt.debug`. Chaque valeur se surcharge par l'environnement.
 - `setup.sh` : installe sans sudo JDK, paquets SDK, AVD et Maestro (somme SHA-256 vérifiée). Relançable.
-- `emulator.sh start [--window] [--cold] | stop | status`.
+- `emulator.sh start [--window] [--cold] | idle | stop | status`.
 - `dhu.sh start | cmd "<commande>" | stop` : Android Auto Desktop Head Unit, voir plus bas.
 - `gps.sh start <lat> <lon> | set <lat> <lon> | stop | silence` : position simulée par `adb emu geo fix`, envoyée chaque seconde. Après `stop`, l'émulateur répète la dernière position ; `silence` n'en donne plus aucune, comme un tunnel. Le `setLocation` de Maestro recrée ses fournisseurs fictifs, l'app voit alors la localisation coupée et refuse de naviguer (« Current location is unknown ») : `gps.sh` retire à Maestro le droit `mock_location`.
 - `routing.sh` : mesure du calcul d'itinéraire et recalcul après déviation, voir plus bas.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# emulator.sh create | start [--window] [--cold] | stop | status
+# emulator.sh create | start [--window] [--cold] | idle | stop | status
 # Starts the VoltNav AVD once and leaves it running between tests. The first start boots cold and
 # saves a "clean" snapshot (booted, animations off, nothing installed); later starts load it in a few
 # seconds and never write it back, so every session starts from the same state. --cold ignores it.
@@ -13,6 +13,28 @@ BOOT_TIMEOUT_S="${VOLT_BOOT_TIMEOUT_S:-300}"
 
 booted() { [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 running() { adb devices | grep -q "^${ANDROID_SERIAL:-emulator-}.*device$"; }
+
+# A device that has just booted still starts its own apps: an app opened then waits for the processor and
+# Android calls it "not responding" (CI, 27/12/2026: load 38, 5 s of waiting for 1.9 s of work). Wait for two
+# samples in a row of 2 s with at least half of the processor idle; after IDLE_TIMEOUT_S, say so and go on.
+IDLE_TIMEOUT_S="${VOLT_IDLE_TIMEOUT_S:-120}"
+cpu_ticks() { timeout 10 adb shell cat /proc/stat 2>/dev/null < /dev/null | awk '$1 == "cpu" { t = 0; for (i = 2; i <= 9; i++) t += $i; print t, $5 }'; }
+wait_idle() {
+  local t0 calm=0 total=0 idle=0 now_total now_idle share=0
+  t0=$(date +%s)
+  read -r total idle < <(cpu_ticks) || true
+  while [ $(( $(date +%s) - t0 )) -lt "$IDLE_TIMEOUT_S" ]; do
+    sleep "${VOLT_IDLE_STEP_S:-2}"
+    read -r now_total now_idle < <(cpu_ticks) || continue
+    # No first sample yet (adb not answering): the ticks since the boot say nothing about now.
+    [ "${total:-0}" -gt 0 ] && [ "$now_total" -gt "$total" ] || { total=$now_total; idle=$now_idle; continue; }
+    share=$(( 100 * (now_idle - idle) / (now_total - total) ))
+    total=$now_total; idle=$now_idle
+    if [ "$share" -ge 50 ]; then calm=$((calm + 1)); else calm=0; fi
+    [ "$calm" -ge 2 ] && { echo "Device idle after $(( $(date +%s) - t0 ))s"; return 0; }
+  done
+  echo "WARN the device is still busy after ${IDLE_TIMEOUT_S}s (${share}% idle)"
+}
 
 gpu_mode() {
   local g="${VOLT_GPU:-auto}"
@@ -76,6 +98,7 @@ case "${1:-start}" in
     adb shell settings put global window_animation_scale 0
     adb shell settings put global transition_animation_scale 0
     adb shell settings put global animator_duration_scale 0
+    wait_idle
     if [ "$have_snap" = 0 ] && [ "$cold" = 0 ]; then
       # A clean state: an AVD reused from earlier runs may still hold the app.
       adb uninstall "$VOLT_PKG" >/dev/null 2>&1 || true
@@ -85,6 +108,7 @@ case "${1:-start}" in
       "Android $(adb shell getprop ro.build.version.release | tr -d '\r'), ABIs $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
     ;;
   stop) adb emu kill 2>/dev/null || true ;;
+  idle) wait_idle ;;
   status) running && booted && echo running || { echo stopped; exit 1; } ;;
-  *) echo "usage: $0 create | start [--window] [--cold] | stop | status"; exit 2 ;;
+  *) echo "usage: $0 create | start [--window] [--cold] | idle | stop | status"; exit 2 ;;
 esac

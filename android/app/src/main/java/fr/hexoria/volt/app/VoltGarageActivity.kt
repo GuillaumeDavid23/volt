@@ -80,9 +80,7 @@ class VoltGarageFragment : Fragment() {
 
             override fun changeLook() = startActivity(Intent(requireContext(), VehicleAppearanceActivity::class.java))
 
-            override fun levelChanged() {
-                if (isAdded) render()
-            }
+            override fun levelChanged() = VoltVehicleSwitch.refresh()
         },
     )
 
@@ -91,6 +89,7 @@ class VoltGarageFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        VoltVehicleSwitch.follow(view, ::render)
         selected = view.findViewById(R.id.volt_garage_selected)
         list = view.findViewById(R.id.volt_garage_list)
         view.findViewById<View>(R.id.volt_garage_add).setOnClickListener { askAdd() }
@@ -130,29 +129,29 @@ class VoltGarageFragment : Fragment() {
     private fun use(vehicle: GarageVehicle) {
         val ctx = requireContext()
         if (!RoutingController.get().isNavigating) {
-            VoltVehicleSwitch.ask(ctx) {
-                VoltGarage.update(ctx) { it.select(vehicle.id) }
-                if (isAdded) render()
-            }
+            VoltVehicleSwitch.ask(ctx) { VoltGarage.update(ctx) { it.select(vehicle.id) } }
             return
         }
         // Never silently during guidance: the driver confirms, vehicle stopped.
-        MaterialAlertDialogBuilder(ctx)
+        val dialog = MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_switch_title)
             .setMessage(R.string.volt_garage_switch_text)
             .setPositiveButton(R.string.volt_garage_switch_confirm) { _, _ ->
                 VoltVehicleSwitch.ask(ctx) {
                     VoltGarage.update(ctx) { it.select(vehicle.id, navigating = true, confirmedWhileNavigating = true) }
-                    if (isAdded) render()
                 }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+        VoltTurnedForm.again(dialog) { garageOf(it)?.use(vehicle) }
     }
 
-    private fun askAdd() {
-        VoltVehiclePicker.show(requireContext(), onPicked = { build -> add(build) }, onManual = { askManual() })
-    }
+    internal fun askAdd(): View = VoltVehiclePicker.show(
+        requireContext(),
+        onPicked = { build -> add(build) },
+        onManual = { askManual() },
+        onTurned = { garageOf(it)?.askAdd() },
+    )
 
     private fun add(build: (Garage) -> GarageVehicle) {
         if (!isAdded) return
@@ -374,19 +373,22 @@ class VoltGarageFragment : Fragment() {
         return edit.apply { rememberShown() }
     }
 
-    private fun askDelete(vehicle: GarageVehicle) {
+    internal fun askDelete(vehicle: GarageVehicle) {
         val ctx = requireContext()
-        MaterialAlertDialogBuilder(ctx)
+        val dialog = MaterialAlertDialogBuilder(ctx)
             .setMessage(getString(R.string.volt_garage_delete_confirm, vehicle.name))
             .setPositiveButton(R.string.volt_garage_delete) { _, _ ->
-                val remove = {
-                    VoltGarage.update(ctx) { it.remove(vehicle.id) }
-                    if (isAdded) render()
+                val remove = { VoltGarage.update(ctx) { it.remove(vehicle.id) } }
+                if (vehicle.id == VoltGarage.get(ctx).selectedId) {
+                    VoltVehicleSwitch.ask(ctx, remove)
+                } else {
+                    remove()
+                    render()
                 }
-                if (vehicle.id == VoltGarage.get(ctx).selectedId) VoltVehicleSwitch.ask(ctx, remove) else remove()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+        VoltTurnedForm.again(dialog) { garageOf(it)?.askDelete(vehicle) }
     }
 
     private fun number(value: Double): String =

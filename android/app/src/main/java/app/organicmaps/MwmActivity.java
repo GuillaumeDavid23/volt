@@ -237,8 +237,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
 
     // VoltNav: tracks are no longer recorded; one left running by an older version is saved.
-    if (fr.hexoria.volt.app.VoltCarOnly.finishRecording(this))
-      mMapButtonsViewModel.setTrackRecorderState(false);
+    fr.hexoria.volt.app.VoltCarOnly.finishRecording(this);
 
     processStartupIntent();
     migrateOAuthCredentials();

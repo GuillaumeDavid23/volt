@@ -40,7 +40,8 @@ internal object VoltHomeVehicle {
         val batteryRow = card.findViewById<View>(R.id.volt_home_vehicle_battery)
         val several = VoltGarage.get(activity).vehicles.size >= 2
 
-        vehicleRow.setOnClickListener { changeVehicle(activity, onChanged) }
+        VoltVehicleSwitch.follow(card, onChanged)
+        vehicleRow.setOnClickListener { changeVehicle(activity) }
         if (vehicle == null) {
             name.setText(R.string.volt_finhome_vehicle_add)
             vehicleRow.contentDescription = name.text
@@ -158,32 +159,12 @@ internal object VoltHomeVehicle {
     }
 
     /** Two vehicles or more: pick the active one here; otherwise the garage, to add one. */
-    private fun changeVehicle(activity: Activity, onChanged: () -> Unit) {
+    private fun changeVehicle(activity: Activity) {
         val garage = VoltGarage.get(activity)
         if (garage.vehicles.size < 2) {
             activity.startActivity(VoltGarageActivity.intent(activity))
             return
         }
-        val names = garage.vehicles.map { it.name } + activity.getString(R.string.volt_route_vehicle_manage)
-        val checked = garage.vehicles.indexOfFirst { it.id == garage.selectedId }
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.volt_home_vehicle_choose_title)
-            .setSingleChoiceItems(names.toTypedArray(), checked) { dialog, which ->
-                dialog.dismiss()
-                if (which >= garage.vehicles.size) {
-                    activity.startActivity(VoltGarageActivity.intent(activity))
-                    return@setSingleChoiceItems
-                }
-                val id = garage.vehicles[which].id
-                if (id != garage.selectedId) {
-                    // The garage drops the level typed for the previous vehicle and restarts the data sources.
-                    VoltVehicleSwitch.ask(activity) {
-                        VoltGarage.update(activity) { it.select(id) }
-                        onChanged()
-                    }
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        VoltVehicleSwitch.choose(activity, R.string.volt_home_vehicle_choose_title)
     }
 }

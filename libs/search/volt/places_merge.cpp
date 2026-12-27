@@ -172,6 +172,35 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
   return score;
 }
 
+// A town's name without the other name the maps add: « Le Havre (Havre-de-Grâce) » is « Le Havre ».
+std::string WithoutAltName(std::string const & name)
+{
+  auto const at = name.find(" (");
+  return at != std::string::npos && name.ends_with(")") ? name.substr(0, at) : name;
+}
+
+std::string WithoutPostcodeOfTown(std::string const & query)
+{
+  // "le havre 76600" is the town: the postcode of its département only says which one.
+  auto const tokens = Tokens(query);
+  auto const isPostcode = [](std::string const & t)
+  { return t.size() == 5 && std::all_of(t.begin(), t.end(), [](char c) { return c >= '0' && c <= '9'; }); };
+  if (tokens.size() < 2 || std::count_if(tokens.begin(), tokens.end(), isPostcode) != 1)
+    return query;
+  std::vector<std::string> rest;
+  std::string code;
+  for (auto const & t : tokens)
+    (isPostcode(t) ? code : rest.emplace_back()) = t;
+  auto const & index = NationalIndex::Instance();
+  auto const name = strings::JoinStrings(rest, " ");
+  if (index.IsEmpty() || !index.IsAreaName(name))
+    return query;
+  for (auto const & a : index.CommunesStartingWith(name, 50))
+    if (Tokens(a.m_name) == rest && !a.m_dep.empty() && code.starts_with(a.m_dep))
+      return name;
+  return query;
+}
+
 void PromoteTownsNamedAsTyped(std::string const & query, Results & results, std::optional<m2::PointD> const & pivot)
 {
   // Only a commune of the national index: « Manhattan », « Izmir » are the kebab nearby, not the far city.
@@ -201,7 +230,7 @@ void PromoteTownsNamedAsTyped(std::string const & query, Results & results, std:
     auto const & r = results[i];
     bool const town = r.GetResultType() == Result::Type::Feature &&
                       ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None &&
-                      Tokens(r.GetString()) == queryTokens;
+                      Tokens(WithoutAltName(r.GetString())) == queryTokens;
     farSmall[i] = town && farAndSmall(r);
     (town && !farSmall[i] ? towns : others).push_back(i);
   }
@@ -286,9 +315,16 @@ void AddTypedCommunes(std::string const & query, std::optional<m2::PointD> const
       continue;  // "Eu": the town, not « Eu-… » nor « Eurville ».
     if (!exact && !strings::JoinStrings(nameTokens, " ").starts_with(folded))
       continue;
+    // Known as a town of the maps (« Le Havre (Havre-de-Grâce) » too), or a commune already there: not its station
+    // « Le Havre », which leaves "le havre 76600" without the town.
     bool const known = std::any_of(results.begin(), results.end(), [&](Result const & r)
     {
-      if (!r.HasPoint() || Tokens(r.GetString()) != nameTokens)
+      if (!r.HasPoint())
+        return false;
+      auto const t = Tokens(r.GetString());
+      bool const town = r.GetResultType() != Result::Type::Feature ||
+                        ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None;
+      if (!town || t.size() < nameTokens.size() || !std::equal(nameTokens.begin(), nameTokens.end(), t.begin()))
         return false;
       return ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), a.m_center) <= kTypedCommuneSameKm * 1000;
     });

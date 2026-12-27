@@ -2,11 +2,16 @@ package fr.hexoria.volt.ev
 
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
+import fr.hexoria.volt.ev.charge.ChargerFood
 import fr.hexoria.volt.ev.charge.ChargerHours
+import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.refuel.LocalTime
+import fr.hexoria.volt.ev.trip.Meal
+import fr.hexoria.volt.ev.trip.MealBreak
+import fr.hexoria.volt.ev.trip.MealStop
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import java.util.PriorityQueue
@@ -67,6 +72,10 @@ data class PlannerPreferences(
      * ([ChargePlan.topUp]); null: skipped or kept as [TopUpChoice.skipped] says.
      */
     val keepLastTopUp: Boolean? = null,
+    /** What the driver wants to eat during a charge ([MealBreak]), empty when they do not; needs [food]. */
+    val mealKinds: Set<MealKind> = emptySet(),
+    /** Places to eat next to the chargers, added when planning like [pricing]. */
+    val food: ChargerFood? = null,
 ) {
     /** When the car leaves; null when unknown: the hours of the chargers are then left out of the choice. */
     val departure: LocalTime? get() = departureWeekday?.let { d -> departureMinuteOfDay?.let { LocalTime(d, it) } }
@@ -163,6 +172,8 @@ data class ChargeStop(
     val penaltyS: Double = 0.0,
     /** When the car gets there, for the declared hours of the charger; null when the departure time is unknown. */
     val arrivalAt: LocalTime? = null,
+    /** The driver eats here while the car charges: [chargeTimeS] is then the longer of the two. */
+    val meal: MealStop? = null,
 ) {
     /** Declared closed while the car would charge there; false when open, or when the hours are unknown. */
     val closedThen: Boolean
@@ -235,6 +246,8 @@ data class ChargePlan(
      * false, the arrival is then under the reserve) or kept by the driver. The two outcomes, for the driver to choose.
      */
     val topUp: TopUpChoice? = null,
+    /** Meals the driver wished and no charge allows without a long detour. */
+    val missedMeals: Set<Meal> = emptySet(),
 ) {
     /**
      * Real estimated trip time: driving, detours, charging from the curve and plugging in. The only duration to show,
@@ -281,6 +294,19 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         candidates: List<StationOnRoute>,
         prefs: PlannerPreferences = PlannerPreferences(),
         conditions: TripConditions = TripConditions(),
+    ): ChargePlan {
+        val plan = planOpen(route, startSocPercent, candidates, prefs, conditions)
+        return MealBreak.applied(plan, route, candidates, prefs) {
+            planOpen(route, startSocPercent, candidates, it, conditions)
+        }
+    }
+
+    private fun planOpen(
+        route: List<RouteSegment>,
+        startSocPercent: Double,
+        candidates: List<StationOnRoute>,
+        prefs: PlannerPreferences,
+        conditions: TripConditions,
     ): ChargePlan {
         var open = candidates
         var plan = planAmong(route, startSocPercent, open, prefs, conditions)

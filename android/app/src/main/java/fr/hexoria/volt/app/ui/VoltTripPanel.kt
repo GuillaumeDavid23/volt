@@ -52,6 +52,7 @@ import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
+import fr.hexoria.volt.ev.charge.PriceOrigin
 import fr.hexoria.volt.ev.charge.StatusShown
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
@@ -200,6 +201,7 @@ object VoltTripPanel {
                     ctx.getString(R.string.volt_trip_access_to_confirm)
                         .takeIf { step.stop.charge.stationOnRoute.accessToConfirm },
                     VoltChargerHoursText.atStop(ctx, step.stop.charge),
+                    VoltMealText.place(ctx, step.stop.charge),
                 ).joinToString(" · ").ifEmpty { null }
             },
         )
@@ -495,10 +497,10 @@ object VoltTripPanel {
         )
     }
 
-    private fun eurPerKwh(ctx: Context, price: ChargePricing.Price?): Double? = price?.takeIf { it.known }?.eurPerKwh
+    private fun eurPerKwh(ctx: Context, price: ChargePricing.Price?): Double? = price?.eurPerKwh
         ?: TariffDefaults.filled(VoltGarage.selected(ctx)?.tariffs ?: EnergyTariffs()).publicDcEurPerKwh?.value
 
-    /** The station's published price when known, else the vehicle's fallback price, shown as an estimate. */
+    /** The station's published price when known, else an indicative or estimated one, said as such. */
     private fun stopCost(ctx: Context, step: TripSheet.Step.Charge): String? {
         if (!step.useful) return null
         val stored = (step.departureSocPercent - step.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
@@ -507,21 +509,24 @@ object VoltTripPanel {
     }
 
     private fun stopCost(ctx: Context, kwh: Double, price: ChargePricing.Price?): String? {
-        val published = price?.takeIf { it.known }?.eurPerKwh
-        if (published != null) {
-            val eur = VoltRouteCost.euros(ctx, kwh / ChargeStopEnergy.DC_EFFICIENCY * published)
-            val res = when {
-                price.partial -> R.string.volt_trip_stop_cost_partial
-                else -> R.string.volt_trip_stop_cost_published
-            }
-            return ctx.getString(res, eur)
+        val perKwh = eurPerKwh(ctx, price) ?: return null
+        val res = when {
+            price?.known == true && price.partial -> R.string.volt_trip_stop_cost_partial
+            price?.known == true -> R.string.volt_trip_stop_cost_published
+            price == null || price.origin == PriceOrigin.ESTIMATED -> R.string.volt_trip_stop_cost
+            else -> R.string.volt_trip_stop_cost_indicative
         }
-        val tariffs = TariffDefaults.filled(VoltGarage.selected(ctx)?.tariffs ?: EnergyTariffs())
-        val price = tariffs.publicDcEurPerKwh?.value ?: return null
-        return ctx.getString(
-            R.string.volt_trip_stop_cost,
-            VoltRouteCost.euros(ctx, kwh / ChargeStopEnergy.DC_EFFICIENCY * price),
-        )
+        return ctx.getString(res, VoltRouteCost.euros(ctx, kwh / ChargeStopEnergy.DC_EFFICIENCY * perKwh))
+    }
+
+    /** Where an indicative price comes from; nothing for the station's own or a mere estimate. */
+    private fun priceSource(ctx: Context, price: ChargePricing.Price?): String? {
+        val res = when (price?.origin) {
+            PriceOrigin.DECLARED -> R.string.volt_charger_price_declared
+            PriceOrigin.OPERATOR -> R.string.volt_charger_price_operator
+            else -> return null
+        }
+        return ctx.getString(res)
     }
 
     /**
@@ -533,7 +538,7 @@ object VoltTripPanel {
         val s = stop.stationOnRoute.station
         val carMax = VoltVehicle.profile.dcCurve.peakKw.roundToInt()
         val km = stop.stationOnRoute.routeKm.roundToInt()
-        val time = ctx.getString(R.string.volt_trip_charge_time, VoltTripSheetView.duration(ctx, stop.chargeTimeS))
+        val time = VoltMealText.time(ctx, stop)
         val levels = listOfNotNull(
             ctx.getString(
                 R.string.volt_prep_soc_range,
@@ -543,6 +548,7 @@ object VoltTripPanel {
             stopCost(ctx, step),
         ).joinToString(" · ")
         val before = listOfNotNull(
+            VoltMealText.place(ctx, stop),
             // Dated report (QualiCharge) in the words of the timeline, else what to do without one.
             availability(ctx, s.id, km).takeIf { it != ctx.getString(R.string.volt_trip_availability_unknown) }
                 ?: ctx.getString(R.string.volt_charger_availability_unknown),
@@ -562,6 +568,7 @@ object VoltTripPanel {
                 ctx.getString(if (it) R.string.volt_charger_card_yes else R.string.volt_charger_card_no)
             },
             s.pricing,
+            priceSource(ctx, stop.price),
             ctx.getString(R.string.volt_charger_source),
         )
         val sheet = listOf(

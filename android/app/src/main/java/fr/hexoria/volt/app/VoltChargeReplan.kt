@@ -112,10 +112,15 @@ object VoltChargeReplan {
             return
         }
         val travelledKm = (Framework.nativeGetRouteDistanceFromBeginM() / M_PER_KM).coerceAtLeast(0.0)
-        val stops = Framework.nativeGetRoutePoints()
+        val charges = Framework.nativeGetRoutePoints()
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
             .filter { VoltAutoStops.isChargingStop(it) }
-            .map { ChargeReplanner.RouteStop(it.mLat, it.mLon, VoltAutoStops.chargeEntry(it)?.stationId) }
+        val meals = charges.mapNotNull { p ->
+            VoltAutoStops.chargeEntry(p)?.let { e -> e.stop?.meal?.let { meal -> e.stationId?.to(meal) } }
+        }.toMap()
+        val stops = charges.map {
+            ChargeReplanner.RouteStop(it.mLat, it.mLon, VoltAutoStops.chargeEntry(it)?.stationId)
+        }
         val profile = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.planningEstimator()
         val prefs = VoltChargeTariffs.plannerPrefs(activity)
@@ -140,6 +145,7 @@ object VoltChargeReplan {
                 wished,
                 usual,
                 wayBack,
+                meals,
             )
             val result = checked(ChargeReplanner(EVRoutePlanner(profile, estimator)), trip)
             // The route stays as it is until the driver says otherwise: its levels are those of the new start.

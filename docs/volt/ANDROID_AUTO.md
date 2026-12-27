@@ -176,6 +176,7 @@ VoltNav 6.1, sur la DHU (tests JVM seulement à ce jour) :
 34. Ouvrir Itinéraires et recharges dès la première route affichée : quand d'autres routes arrivent, la liste se ferme avec un message, et les montre toutes une fois rouverte.
 35. Guidage vers une sortie d'autoroute puis une bifurcation, de jour et de nuit. Attendu : à moins de 300 m (360 m à 130 km/h), une image fixe de l'embranchement dans la carte de guidage, avec la bonne branche en couleur ; elle disparaît après. Noter ce que l'hôte cache pour la montrer (voies, étape suivante, heure d'arrivée).
 36. Guidage avec la batterie connue : ligne au-dessus de la durée. Attendu : icône de batterie verte et « ≈ 64 % à l’arrivée » ; rien à moins de 500 m de l'arrivée. Avec le simulateur de batterie : arrivée basse en jaune, recharge nécessaire en rouge, éclair avec un arrêt prévu. De jour et de nuit, noter si l'hôte montre l'icône et les couleurs.
+37. Sans aucun véhicule choisi (« Plus tard » au premier lancement). Attendu : bouton « Véhicule » et non « Batterie ? », écran véhicule sans ligne batterie, bornes et stations dans les catégories, guidage sans information de batterie. Puis avec une électrique sans OBD2 et un niveau saisi à l'arrêt : « ✎ » pour la valeur saisie, « ≈ » dès qu'elle est estimée en roulant.
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 

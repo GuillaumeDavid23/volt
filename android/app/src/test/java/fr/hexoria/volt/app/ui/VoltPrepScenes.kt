@@ -40,6 +40,7 @@ object VoltPrepScenes {
         "70b-prep-amiens-open" to { a -> sheet(a, VoltTripSamples.amiensInput(), expanded = true) },
         "71-prep-royan" to { a -> sheet(a, VoltTripSamples.royanInput(), expanded = false) },
         "71b-prep-royan-open" to { a -> sheet(a, VoltTripSamples.royanInput(), expanded = true, openFirst = true) },
+        "71c-prep-repas" to { a -> sheet(a, VoltTripSamples.mealInput(a), expanded = true) },
         "72-prep-compare" to { a -> sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true) },
         "72b-prep-compare-cards" to { a ->
             sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true, scrollToRoutes = true)
@@ -155,8 +156,6 @@ object VoltPrepScenes {
         root.addView(buttons)
         // The home bar is hidden while a route is planned.
         buttons.findViewById<View>(R.id.map_buttons_bottom)?.isVisible = false
-        // Only there while a track is recorded.
-        buttons.findViewById<View>(R.id.track_recording_status)?.isVisible = false
         val planning = inflater.inflate(R.layout.routing_bottom_sheet, root, false)
         root.addView(planning)
         val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }

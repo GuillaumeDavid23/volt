@@ -22,9 +22,9 @@ class DestinationChargeTest {
         assertEquals(10.0, advise(yes, short).arrivalPercent, 0.0)
         assertEquals("without an answer nothing changes", 15.0, advise(DestinationStay(), short).arrivalPercent, 0.0)
         assertEquals(
-            "the driver's own reserve holds",
+            "a strict reserve holds",
             15.0,
-            advise(yes, short.copy(imposed = true)).arrivalPercent,
+            advise(yes, short.copy(imposed = true, strict = true)).arrivalPercent,
             0.0,
         )
         val far = short.copy(toPublicPercent = 9.0)
@@ -100,6 +100,24 @@ class DestinationChargeTest {
             DestinationCharge.worthAsking(unsaid, trip.copy(withoutStopPercent = 5.0)),
         )
         assertFalse("already said", DestinationCharge.worthAsking(no, trip.copy(withoutStopPercent = 5.0)))
+    }
+
+    /** A charge of one point was planned just before a place where the car could be plugged in. */
+    @Test
+    fun `a few points short of the reserve are asked about and need no stop when it can charge there`() {
+        val unsaid = DestinationStay()
+        val short = trip.copy(withoutStopPercent = 14.0)
+        assertTrue(DestinationCharge.worthAsking(unsaid, short))
+        assertTrue(advise(yes, short).arrivalPercent <= 14.0)
+        val own = trip.copy(withoutStopPercent = 19.0, wishPercent = 20.0, imposed = true)
+        assertTrue("also with a reserve of their own", DestinationCharge.worthAsking(unsaid, own))
+        assertEquals(10.0, advise(yes, own).arrivalPercent, 0.0)
+        assertEquals("no charger there", 20.0, advise(no.copy(returnPlanned = false), own).arrivalPercent, 0.0)
+        val stops = own.copy(withoutStopPercent = 4.0)
+        assertEquals("a stop is needed: their reserve holds", 20.0, advise(yes, stops).arrivalPercent, 0.0)
+        assertFalse(DestinationCharge.worthAsking(unsaid, own.copy(strict = true)))
+        assertFalse("nothing is missing", DestinationCharge.worthAsking(unsaid, trip))
+        assertFalse("a real shortage is not a question", DestinationCharge.worthAsking(unsaid, stops))
     }
 
     @Test

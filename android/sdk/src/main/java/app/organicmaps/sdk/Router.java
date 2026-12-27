@@ -1,6 +1,8 @@
 package app.organicmaps.sdk;
 
 import androidx.annotation.NonNull;
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Supported route profiles and their native identifiers. Route operations belong on the main thread.
@@ -17,6 +19,40 @@ public enum Router
   Router(int type)
   {
     this.type = type;
+  }
+
+  @NonNull
+  private static volatile Set<Router> sOffered = EnumSet.allOf(Router.class);
+
+  /**
+   * VoltNav hook: the profiles the app offers; {@link #Vehicle} always is. Set before the maps are ready, so that a
+   * profile saved by an earlier version is replaced too.
+   */
+  public static void offer(@NonNull Set<Router> routers)
+  {
+    sOffered = EnumSet.copyOf(routers);
+  }
+
+  /**
+   * This profile when the app offers it, otherwise {@link #Vehicle}.
+   */
+  @NonNull
+  public Router offered()
+  {
+    return sOffered.contains(this) ? this : Vehicle;
+  }
+
+  /**
+   * The installed native profile, replaced first when the app no longer offers it.
+   */
+  @NonNull
+  public static Router restore()
+  {
+    final Router installed = get();
+    final Router router = installed.offered();
+    if (router != installed)
+      set(router);
+    return router;
   }
 
   /**

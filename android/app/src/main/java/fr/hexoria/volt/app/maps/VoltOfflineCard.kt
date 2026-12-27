@@ -13,6 +13,7 @@ import app.organicmaps.downloader.R as DownloaderR
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import fr.hexoria.volt.app.testers.VoltProfileActivity
 import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.ev.packs.MapPart
@@ -92,11 +93,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
             v.mapsReady,
             v.maps,
         )
-        search.text = if (v.search == SearchPart.PARTIAL) {
-            context.getString(R.string.volt_offline_search_partial, names(v.without))
-        } else {
-            context.getString(searchOf(v.search))
-        }
+        search.text = searchText(v)
         search.isVisible = v.search !in SAID_BY_REGION && when (v.search) {
             SearchPart.UNREACHABLE -> v.status != OfflineStatus.INTERRUPTED
 
@@ -110,14 +107,22 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         showButtons(v, done)
     }
 
+    private fun searchText(v: OfflineView): String = when (v.search) {
+        SearchPart.PARTIAL -> context.getString(R.string.volt_offline_search_partial, names(v.without))
+        SearchPart.DENIED -> context.getString(refusedText(context))
+        else -> context.getString(searchOf(v.search))
+    }
+
     private fun showButtons(v: OfflineView, done: Boolean) {
         val running = v.status == OfflineStatus.RUNNING
-        // Nothing left to receive without an invitation: the one useful action is to enter it.
-        val invite = done && v.search == SearchPart.DENIED && VoltTesters.allowed
-        main.isVisible = !done || invite
+        // Nothing left to receive without an access: the one useful action is to get it.
+        val refused = VoltTesters.whyRefused(context).takeIf {
+            done && v.search == SearchPart.DENIED && VoltTesters.allowed
+        }
+        main.isVisible = !done || refused != null
         main.setText(
             when {
-                invite -> R.string.volt_offline_invitation
+                refused != null -> accessAction(refused)
                 running -> R.string.volt_offline_pause
                 v.notWritten || v.noSpace -> R.string.volt_offline_retry
                 else -> R.string.volt_offline_resume
@@ -125,7 +130,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         )
         main.setOnClickListener {
             when {
-                invite -> context.startActivity(VoltTesterActivity.intent(context))
+                refused != null -> openAccess(refused)
                 running -> VoltOfflineDownload.pause()
                 else -> resume(v)
             }
@@ -133,6 +138,15 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         second.isVisible = !running
         val mapsReady = done || v.status == OfflineStatus.MAPS_READY
         second.setText(if (mapsReady) R.string.close else R.string.cancel)
+    }
+
+    private fun openAccess(refused: VoltTesters.FilesAccess) = when (refused) {
+        VoltTesters.FilesAccess.REFUSED -> VoltTesters.retryFiles(context.applicationContext)
+
+        VoltTesters.FilesAccess.NONE -> context.startActivity(VoltTesterActivity.intent(context))
+
+        // Opens on the recovery code.
+        VoltTesters.FilesAccess.ENDED -> context.startActivity(VoltProfileActivity.intent(context))
     }
 
     /** Regions in the same state share a line, so that a long download stays short. */
@@ -186,6 +200,21 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
             r.paused && !r.done -> R.string.volt_offline_region_paused
             r.map == MapPart.INSTALLED -> installedOf(r.search)
             else -> missingOf(r.map)
+        }
+
+        @StringRes
+        private fun accessAction(refused: VoltTesters.FilesAccess): Int = when (refused) {
+            VoltTesters.FilesAccess.NONE -> R.string.volt_offline_invitation
+            VoltTesters.FilesAccess.REFUSED -> R.string.volt_offline_retry
+            VoltTesters.FilesAccess.ENDED -> R.string.volt_offline_recover
+        }
+
+        /** The server refused the detailed search: what this user can do about it. */
+        @StringRes
+        fun refusedText(context: Context): Int = when (VoltTesters.whyRefused(context)) {
+            VoltTesters.FilesAccess.NONE -> R.string.volt_offline_search_denied
+            VoltTesters.FilesAccess.REFUSED -> R.string.volt_offline_search_refused
+            VoltTesters.FilesAccess.ENDED -> R.string.volt_offline_search_ended
         }
 
         /** The map is not on the phone: why. */

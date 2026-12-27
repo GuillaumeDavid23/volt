@@ -235,6 +235,7 @@ class VehicleCatalog(
             "openev2020" -> "Open EV Data 2020"
             "ademe" -> "ADEME Car Labelling"
             "ademe-old" -> "ADEME 2012-2015"
+            "hyundai" -> "Hyundai, ev-database.org"
             else -> entry.source
         }
 

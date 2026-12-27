@@ -127,53 +127,9 @@
         tools:visibility="visible" />
 
     </LinearLayout>
-
-    <androidx.appcompat.widget.AppCompatImageButton
-      android:id="@+id/reverse_route_btn"
-      android:layout_width="@dimen/height_block_base"
-      android:layout_height="@dimen/height_block_base"
-      android:padding="@dimen/volt_space_m"
-      android:scaleType="fitCenter"
-      android:background="@drawable/volt_fin2place_icon_button_bg"
-      android:contentDescription="@string/reverse_route"
-      app:srcCompat="@drawable/ic_swap_vert"
-      app:tint="@color/volt_icon" />
-
-    <FrameLayout
-      android:id="@+id/driving_options_btn_container"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="@dimen/volt_space_s">
-
-      <!-- VoltNav A4.5: A3 round options button, 48dp like reverse and close. -->
-      <ImageView
-        android:id="@+id/driving_options_btn_img"
-        android:layout_width="@dimen/volt_fin2place_touch"
-        android:layout_height="@dimen/volt_fin2place_touch"
-        android:padding="@dimen/volt_space_m"
-        android:background="@drawable/volt_fin2place_icon_button_bg"
-        android:contentDescription="@string/driving_options_title"
-        app:srcCompat="@drawable/ic_menu_settings"
-        app:tint="@color/volt_icon" />
-
-      <!-- Layer 2: The Badge (on top of the icon) -->
-      <TextView
-        android:id="@+id/driving_options_badge"
-        android:layout_width="15dp"
-        android:layout_height="15dp"
-        android:layout_gravity="top|end"
-        android:background="@drawable/badge_background"
-        android:gravity="center"
-        android:textColor="@android:color/white"
-        android:textSize="8sp"
-        android:textStyle="bold"
-        android:visibility="gone"
-        tools:text="2"
-        tools:visibility="visible" />
-    </FrameLayout>
   </LinearLayout>
 
-  <!-- VoltNav: rest of the electric trip summary, then the vehicle of the trip, full width below the buttons. -->
+  <!-- VoltNav: rest of the electric trip summary, then the vehicle of the trip, full width. -->
   <include layout="@layout/volt_trip_summary" />
 
   <include
@@ -189,6 +145,9 @@
 
   <!-- VoltNav: the same route cards for a car without any charge to plan (VoltDriveRoutes). -->
   <include layout="@layout/volt_drive_routes" />
+
+  <!-- VoltNav: what can be done with the trip, each with its name. -->
+  <include layout="@layout/volt_prep_options" />
 
   <!-- Transit summary tile (see @layout/transit_summary_tile). Full-width and self-contained. -->
   <include

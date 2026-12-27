@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- VoltNav trip preparation, below the summary (VoltTripSheetView): what is planned at the destination, the
-     routes compared (A, B, C cards), one timeline of the trip, then the technical details collapsed. Full width of the sheet; the bottom space keeps the
-     last steps clear of the Start bar (Alpha 4.5). -->
+     routes compared (A, B, C cards), one timeline of the trip, then the technical details collapsed. Full width of the
+     sheet; what can be done with the trip follows (volt_prep_options). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
@@ -11,7 +11,6 @@
   android:orientation="vertical"
   android:paddingStart="@dimen/routing_plan_horizontal_padding"
   android:paddingEnd="@dimen/routing_plan_horizontal_padding"
-  android:paddingBottom="@dimen/volt_prep_end_space"
   android:visibility="gone"
   tools:visibility="visible">
 
@@ -41,6 +40,17 @@
     android:layout_height="wrap_content"
     android:orientation="vertical" />
 
+  <!-- Why there is a single route. -->
+  <TextView
+    android:id="@+id/volt_trip_alone"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    android:visibility="gone"
+    tools:text="No other useful route with your avoidances"
+    tools:visibility="visible" />
+
   <TextView
     android:id="@+id/volt_trip_timeline_title"
     style="@style/Volt.SheetSection"
@@ -51,25 +61,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical" />
-
-  <!-- What the opened panel offers besides « Start »: each with its name (VoltCompactPanel clicks the usual buttons). -->
-  <TextView
-    android:id="@+id/volt_prep_add_stop"
-    style="@style/Volt.PrepAction"
-    android:text="@string/volt_prep_add_stop"
-    app:drawableStartCompat="@drawable/ic_search" />
-
-  <TextView
-    android:id="@+id/volt_prep_places"
-    style="@style/Volt.PrepAction"
-    android:text="@string/volt_home_section_places"
-    app:drawableStartCompat="@drawable/ic_bookmarks_and_tracks" />
-
-  <TextView
-    android:id="@+id/volt_prep_save"
-    style="@style/Volt.PrepAction"
-    android:text="@string/volt_prep_save"
-    app:drawableStartCompat="@drawable/icon_save" />
 
   <TextView
     android:id="@+id/volt_trip_more"

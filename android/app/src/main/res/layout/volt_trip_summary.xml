@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VoltNav trip preparation, first part of the opened panel (VoltTripSheetView): charges, comparison and the energy
-     line. The essentials and the state of the preparation are in volt_trip_compact, always visible. -->
+<!-- VoltNav trip preparation, first part of the opened panel (VoltTripSheetView): the last charge the
+     driver may skip, or the departure level of a direct trip. The essentials and the state of the preparation are in
+     volt_trip_compact, always visible. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
@@ -13,24 +14,7 @@
   android:visibility="gone"
   tools:visibility="visible">
 
-  <!-- Charges and their time, with « Compare · 3 » when the router offers other routes. -->
-  <fr.hexoria.volt.app.ui.VoltAdaptiveRow
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
-
-    <TextView
-      android:id="@+id/volt_trip_facts"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:layout_marginTop="@dimen/volt_space_xxs"
-      android:textAppearance="@style/Volt.TextAppearance.Strong"
-      tools:text="5 recharges · 2 h 42 de charge" />
-  </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
-
-  <!-- Alpha 4.5 energy line: strip, levels at both ends and first charge; or one line for a direct trip. -->
+  <!-- What the timeline does not say. -->
   <LinearLayout
     android:id="@+id/volt_prep_energy"
     android:layout_width="match_parent"
@@ -75,117 +59,7 @@
         tools:text="Garder la recharge · +7 min · arrivée 17 %" />
     </LinearLayout>
 
-    <fr.hexoria.volt.app.ui.VoltEnergyStripView
-      android:id="@+id/volt_prep_strip"
-      android:layout_width="match_parent"
-      android:layout_height="@dimen/volt_energy_strip_height"
-      android:layout_marginTop="@dimen/volt_space_s" />
-
-    <LinearLayout
-      android:id="@+id/volt_prep_strip_ends"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="horizontal">
-
-      <TextView
-        android:id="@+id/volt_prep_strip_start"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-        tools:text="95 %\ndépart" />
-
-      <TextView
-        android:id="@+id/volt_prep_strip_end"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="end"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-        tools:text="16 %\narrivée" />
-    </LinearLayout>
-
-    <!-- First charge: name, when, level in → out and duration. A tap opens the timeline. -->
-    <LinearLayout
-      android:id="@+id/volt_prep_first"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/volt_space_m"
-      android:background="@drawable/bg_volt_prep_tile"
-      android:foreground="?selectableItemBackground"
-      android:gravity="center_vertical"
-      android:minHeight="@dimen/volt_touch_min"
-      android:orientation="horizontal"
-      android:padding="@dimen/volt_space_l">
-
-      <ImageView
-        android:layout_width="@dimen/volt_prep_hex"
-        android:layout_height="@dimen/volt_prep_hex"
-        android:layout_marginEnd="@dimen/volt_space_m"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_volt_hex_charge" />
-
-      <!-- Name and when, then level and duration: side by side, or one under the other when a word would break. -->
-      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="center_vertical">
-
-        <LinearLayout
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:orientation="vertical">
-
-          <TextView
-            android:id="@+id/volt_prep_first_when"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-            tools:text="Première recharge · 06:46" />
-
-          <TextView
-            android:id="@+id/volt_prep_first_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textAppearance="@style/Volt.TextAppearance.Title"
-            tools:text="Lidl · Abbeville" />
-        </LinearLayout>
-
-        <LinearLayout
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="@dimen/volt_space_s"
-          android:gravity="end"
-          android:orientation="vertical">
-
-          <TextView
-            android:id="@+id/volt_prep_first_range"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.CellValue"
-            tools:text="15 → 90 %" />
-
-          <TextView
-            android:id="@+id/volt_prep_first_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-            tools:text="56 min" />
-        </LinearLayout>
-      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
-    </LinearLayout>
-
-    <TextView
-      android:id="@+id/volt_prep_timeline_link"
-      style="@style/Volt.Disclosure"
-      android:gravity="center"
-      android:text="@string/volt_prep_timeline_link" />
-
-    <!-- Direct trip: no strip, no timeline link. -->
+    <!-- Direct trip: no timeline, the departure level is corrected here. -->
     <LinearLayout
       android:id="@+id/volt_prep_direct"
       android:layout_width="match_parent"
@@ -217,7 +91,7 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:textAppearance="@style/Volt.TextAppearance.Title"
-          tools:text="82 % → 78 % à l'arrivée" />
+          tools:text="Départ · 82 %" />
 
         <TextView
           android:id="@+id/volt_prep_direct_note"

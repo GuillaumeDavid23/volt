@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks a VoltNav bundle (.aab) before it is uploaded by hand to Google Play (docs/volt/PLAY_INTERNAL_TEST_PREP.md).
 
-  play_bundle.py <bundle.aab> [--production] [--previous N] [--commit SHA] [--certificate SHA256] [--unsigned] [--report F.json]
+  play_bundle.py <bundle.aab> [--production] [--previous N] [--commit SHA] [--certificate SHA256] [--unsigned] [--served URL]
+                 [--report F.json]
 
 Refuses: another application ID, a debuggable build, the private updater or a development screen, the tester programme
 in a production bundle (or its absence in a test one), a 64-bit library not aligned on 16 KB, a versionCode that does
@@ -10,7 +11,8 @@ docs/volt/ANDROID_VITALS.md), another commit than the one asked for (default: HE
 verify or does not cover every file, another certificate than the expected upload key; and everything release_content.py refuses in any
 delivery (origin and licence of the files, servers of Organic Maps, credits). Prints the figures to write down, kept in
 --report with the refusals.
-Nothing is sent anywhere. Python 3.9+; keytool (any JDK) reads the signature.
+--served also asks the map server, without any login, for each map of the bundled list: the only list a Play build knows.
+Nothing is sent anywhere else. Python 3.9+; keytool (any JDK) reads the signature.
 """
 
 import argparse
@@ -21,7 +23,10 @@ import re
 import struct
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import release_content
@@ -135,6 +140,30 @@ def signature_problems(path, key, expected):
     return wrong
 
 
+def unserved(bundle, server):
+    """The maps of the bundled list that [server] does not give to a phone without any login: the app only knows this list."""
+    listed = json.loads(bundle.read("base/assets/countries.json"))
+    maps, groups = [], [listed]
+    while groups:
+        for n in groups.pop().get("g", []):
+            (groups if "g" in n else maps).append(n)
+
+    def problem(n):
+        url = "%s/maps/%s/%s.mwm" % (server.rstrip("/"), listed["v"], urllib.parse.quote(n["id"]))
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=30) as r:
+                size = r.headers["Content-Length"]
+            return None if size == str(n["s"]) else "%s: %s bytes served, %d listed" % (url, size, n["s"])
+        except OSError as e:  # HTTPError is one
+            return "%s: %s" % (url, e)
+
+    with ThreadPoolExecutor(6) as pool:
+        wrong = [w for w in pool.map(problem, maps) if w]
+    if not maps:
+        return ["the bundled list names no map"]
+    return ["%d of %d maps not served, first %s" % (len(wrong), len(maps), wrong[0])] if wrong else []
+
+
 def sha256(text):
     """A certificate fingerprint as the Console or keytool writes it, to hex."""
     value = re.sub(r"[\s:]", "", text or "").lower()
@@ -157,11 +186,14 @@ def main():
     p.add_argument("--certificate", type=sha256, help="SHA-256 of the upload certificate (default: RELEASES.json)")
     p.add_argument("--report", type=Path, help="writes the result there")
     p.add_argument("--unsigned", action="store_true", help="only a build check, not a bundle to upload")
+    p.add_argument("--served", metavar="URL", help="map server of the build: every map of the bundled list must be served there")
     a = p.parse_args()
     ledger = json.loads(LEDGER.read_text(encoding="utf-8"))
     commit = a.commit or subprocess.run(["git", "-C", str(LEDGER.parent), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout
     with zipfile.ZipFile(a.bundle) as z:
         wrong, facts = problems(z, a.production, max(last_sent(ledger), a.previous or 0), expected=commit.strip().lower())
+        if a.served:
+            wrong += unserved(z, a.served)
     key = signer(a.bundle)
     if key or not a.unsigned:
         wrong += signature_problems(a.bundle, key, a.certificate or sha256(ledger.get("play_upload_certificate")))

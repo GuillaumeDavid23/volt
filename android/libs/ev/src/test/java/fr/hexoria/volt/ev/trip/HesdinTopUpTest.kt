@@ -88,7 +88,7 @@ class HesdinTopUpTest {
     /** A charger further back is a real stop: the destination margin still plans the charge it needs. */
     @Test
     fun aRealShortfallFurtherBackKeepsItsStop() {
-        val (v, _) = validate(START, charger(9.0))
+        val (v, _) = validate(START - 2, charger(9.0))
         assertNull(v.plan.relaxedArrivalPercent)
         assertEquals(1, v.plan.stops.size)
         assertEquals(EnergyStatus.WithinReserve, v.status)

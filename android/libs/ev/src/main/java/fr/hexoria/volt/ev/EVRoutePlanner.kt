@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.refuel.LocalTime
+import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import java.util.PriorityQueue
 import kotlin.math.ceil
@@ -63,7 +64,7 @@ data class PlannerPreferences(
     val strictArrivalReserve: Boolean = false,
     /**
      * The driver's answer, for this trip, to a short last charge only the destination reserve asks for
-     * ([ChargePlan.topUp]); null: skipped just before arriving, kept further back.
+     * ([ChargePlan.topUp]); null: skipped or kept as [TopUpChoice.skipped] says.
      */
     val keepLastTopUp: Boolean? = null,
 ) {
@@ -182,7 +183,22 @@ data class TopUpChoice(
     val arrivalWithoutPercent: Double,
     val kept: Boolean,
     val optional: Boolean = true,
-)
+) {
+    companion object {
+        /** Just before arriving, a last charge adding fewer points than this is for the reserve only. */
+        const val MAX_POINTS = 5.0
+
+        /** Further back the reserve rules (D5), but nobody stops for a point or two: below this it is no charge. */
+        const val MAX_POINTS_FAR = PlanCheck.MIN_USEFUL_POINTS
+
+        /** A dropped top-up this close to the destination lets the car arrive with the charger margin (Hesdin). */
+        const val NEAR_ARRIVAL_KM = 5.0
+
+        /** A last charge of [points] this far from arriving is skipped unless the driver asks for it. */
+        fun skipped(points: Double, kmBeforeArrival: Double): Boolean =
+            points < if (kmBeforeArrival <= NEAR_ARRIVAL_KM) MAX_POINTS else MAX_POINTS_FAR
+    }
+}
 
 /** What one planning run did, for the logs and the performance report. Times in milliseconds. */
 data class PlannerMetrics(
@@ -349,9 +365,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
      * A last stop that only adds a few points to keep the full arrival margin (Rural start to Abbeville from 20 %:
      * 15 to 16 % two kilometres before arriving) is not worth stopping: it is dropped when the car still arrives
      * with the margin required at a charger. The plan says both outcomes ([ChargePlan.topUp]) for the driver to
-     * choose: skipped by default within [TOP_UP_NEAR_ARRIVAL_KM] of the destination, kept by default further back
-     * (Amiens to Beauvais at 40 %: 37 to 42 % 4 km after leaving). A strict reserve always keeps it. Further back,
-     * a stop needed for the charger margin too is explained the same way, without a choice.
+     * choose: skipped by default just before arriving, and further back when it only adds a point or two
+     * ([TopUpChoice.skipped]); otherwise kept by default (Amiens to Beauvais at 40 %: 37 to 42 % 4 km
+     * after leaving). A strict reserve always keeps it. Further back, a stop needed for the charger margin too is
+     * explained the same way, without a choice.
      */
     private fun withoutLastTopUp(
         plan: ChargePlan,
@@ -362,10 +379,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val last = plan.stops.lastOrNull() ?: return plan
         if (last.stationOnRoute.station.id in prefs.pinnedStationIds) return plan
         if (prefs.strictArrivalReserve) return plan
-        val near = route.lengthKm - last.stationOnRoute.routeKm <= TOP_UP_NEAR_ARRIVAL_KM
+        val near = route.lengthKm - last.stationOnRoute.routeKm <= TopUpChoice.NEAR_ARRIVAL_KM
         val points = last.departureSocPercent - last.arrivalSocPercent
         // Further back the detour and a longer way to go are charged too, for the same few points on arriving.
-        if (points >= if (near) TOP_UP_MAX_POINTS else TOP_UP_FAR_MAX_POINTS) return plan
+        if (points >= if (near) TopUpChoice.MAX_POINTS else TOP_UP_FAR_MAX_POINTS) return plan
         val previous = plan.stops.getOrNull(plan.stops.size - 2)
         val fromKm = previous?.stationOnRoute?.routeKm ?: 0.0
         val kwhPerKm = route.kwhAt(route.lengthKm) / route.lengthKm.coerceAtLeast(1.0)
@@ -385,8 +402,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             kept = true,
             optional = optional,
         )
-        // D5: further back the destination reserve rules, unless the driver says otherwise.
-        if (!optional || prefs.keepLastTopUp ?: !near) return plan.copy(topUp = choice)
+        val keep = prefs.keepLastTopUp ?: !TopUpChoice.skipped(points, choice.kmBeforeArrival)
+        if (!optional || keep) return plan.copy(topUp = choice)
         return plan.copy(
             stops = plan.stops.dropLast(1),
             arrivalSocPercent = floor(arrival),
@@ -681,14 +698,9 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         /** Plans made again without the chargers closed when passing: the times move a little with each. */
         const val MAX_CLOSED_PASSES = 3
 
-        /** A last charge adding fewer points than this is a top-up for the margin only. */
-        const val TOP_UP_MAX_POINTS = 5.0
-
         /** Further back: above this the stop is a real charge, whose use nobody wonders about. */
         const val TOP_UP_FAR_MAX_POINTS = 15.0
 
-        /** A dropped top-up this close to the destination lets the car arrive with the charger margin (Hesdin). */
-        const val TOP_UP_NEAR_ARRIVAL_KM = 5.0
         const val S_PER_HOUR = 3600.0
 
         /**

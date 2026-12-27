@@ -4,10 +4,13 @@ import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.MwmApplication
@@ -46,32 +49,54 @@ object VoltQuestionCard {
         card.visibility = if (question == null) View.GONE else View.VISIBLE
         // The same question once: the usual form of the planned trip comes back when this one is gone.
         root.findViewById<View>(R.id.volt_trip_ask_slot)?.isVisible = question !is DriverQuestion.ConfirmLevel
-        if (question == null) return
-        val title = root.findViewById<TextView>(R.id.volt_nav_question_title)
-        val text = VoltQuestionText.title(activity, question)
+        if (question != null) show(card, question) { choose(activity, question.id, it) }
+    }
+
+    /** [question] in [card] (volt_question_card), each answer given to [onChoice]. */
+    internal fun show(card: View, question: DriverQuestion, onChoice: (DriverChoice) -> Unit) {
+        val ctx = card.context
+        card.findViewById<ImageView>(R.id.volt_nav_question_icon).run {
+            setImageResource(icon(question))
+            val color = if (question.critical) R.color.volt_warning else R.color.volt_brand
+            imageTintList = ContextCompat.getColorStateList(ctx, color)
+        }
+        val title = card.findViewById<TextView>(R.id.volt_nav_question_title)
+        val text = VoltQuestionText.title(ctx, question)
         // Read aloud by the screen reader when it changes, not at every kilometre.
         if (title.text.toString() != text) title.text = text
-        val detail = VoltQuestionText.detail(activity, question)
-        root.findViewById<TextView>(R.id.volt_nav_question_detail).let {
+        val detail = VoltQuestionText.detail(ctx, question)
+        card.findViewById<TextView>(R.id.volt_nav_question_detail).let {
             it.text = detail
             it.visibility = if (detail == null) View.GONE else View.VISIBLE
         }
-        bindButtons(activity, root.findViewById(R.id.volt_nav_question_buttons), question)
+        bindButtons(card.findViewById(R.id.volt_nav_question_buttons), question, onChoice)
     }
 
-    private fun bindButtons(activity: AppCompatActivity, row: ViewGroup, question: DriverQuestion) {
+    private fun icon(question: DriverQuestion): Int = when (question) {
+        is DriverQuestion.AddCharge, is DriverQuestion.ChargeThere -> R.drawable.ic_volt_set_charging
+        is DriverQuestion.AddFuel, is DriverQuestion.FuelFilled -> R.drawable.ic_volt_a451_fuel
+        is DriverQuestion.ConfirmLevel, is DriverQuestion.LevelAfterCharge -> R.drawable.ic_volt_battery
+    }
+
+    private fun bindButtons(row: ViewGroup, question: DriverQuestion, onChoice: (DriverChoice) -> Unit) {
         val choices = question.choices
-        val key = question.id to choices
+        val key = Triple(question.id, question.critical, choices)
         // The same buttons stay in place while the figures change: a tap is never lost.
         if (row.tag == key) return
         row.tag = key
         row.removeAllViews()
-        choices.forEach { choice ->
+        choices.forEachIndexed { i, choice ->
             // From a layout: a style given as the theme of the view loses to the library's own button colours.
-            val layout = if (choice == choices.first()) R.layout.volt_question_main else R.layout.volt_question_other
+            val main = question.critical && i == 0
+            val layout = if (main) R.layout.volt_question_main else R.layout.volt_question_other
             val button = LayoutInflater.from(row.context).inflate(layout, row, false) as MaterialButton
-            button.text = VoltQuestionText.button(activity, question, choice)
-            button.setOnClickListener { choose(activity, question.id, choice) }
+            button.text = VoltQuestionText.button(row.context, question, choice)
+            button.setOnClickListener { onChoice(choice) }
+            if (i > 0) {
+                button.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    marginStart = row.resources.getDimensionPixelSize(R.dimen.volt_space_s)
+                }
+            }
             row.addView(button)
         }
     }

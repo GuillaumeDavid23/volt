@@ -104,6 +104,17 @@ class ChargeCorrectionTest {
     }
 
     @Test
+    fun `a charge that starts again is no longer said to be stopped`() {
+        val risen = fast().also { it.typed(18.0, 10) }
+        assertTrue(risen.stalled)
+        risen.typed(20.0, 11)
+        assertFalse("too early to judge its pace, not to see it rise", risen.stalled)
+        val other = fast().also { it.typed(18.0, 10) }
+        other.changeStationPower(50.0, 11 * min)
+        assertFalse(other.stalled)
+    }
+
+    @Test
     fun `a faster charge lifts the cap and never exceeds the car`() {
         val s = fast()
         s.typed(fast(kw = 40.0).at(15), 15)

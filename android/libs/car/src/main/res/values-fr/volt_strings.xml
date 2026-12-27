@@ -104,4 +104,7 @@
   <string name="volt_car_routes_changed">Les itinéraires viennent de changer. Rouvrez-les pour choisir.</string>
   <string name="volt_car_next_charge">Prochaine recharge</string>
   <string name="volt_car_next_charge_none">Aucune à venir</string>
+  <!-- Android Auto : le trajet du téléphone, repris dans la voiture. -->
+  <string name="volt_car_prepared_start">Démarrer le trajet préparé</string>
+  <string name="volt_car_guidance_resume">Reprendre la navigation</string>
 </resources>

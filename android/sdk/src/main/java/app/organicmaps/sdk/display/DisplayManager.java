@@ -103,6 +103,14 @@ public class DisplayManager
     }
   }
 
+  /// Volt: a phone screen destroyed after it gave the display to the car, unless another one took its place. Left
+  /// there, it would keep the display at the next connection, and never give it back.
+  public void forgetDevice(@NonNull final DisplayChangedListener listener)
+  {
+    if (isCarDisplayUsed() && mDevice != null && mDevice.listener == listener)
+      mDevice = null;
+  }
+
   public void changeDisplay(@NonNull final DisplayType newDisplayType)
   {
     Logger.d(TAG, "newDisplayType = " + newDisplayType);

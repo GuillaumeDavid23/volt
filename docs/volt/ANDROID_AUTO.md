@@ -133,6 +133,21 @@ Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, pui
 
 Quand la session voiture se ferme, la bibliothèque `androidx.car.app` demande elle-même à l'app d'arrêter la navigation. VoltNav retire son rappel avant que cette demande n'arrive : l'itinéraire et le guidage restent sur le téléphone (`VoltCarDisconnectTest`, avec le vrai `NavigationManager`). À la reconnexion, l'écran de guidage reprend l'itinéraire en cours et la question en attente, sans rejouer une alerte déjà fermée. **Inconnu** : si Android Auto envoie un arrêt explicite avant de couper la liaison, VoltNav le suit et arrête le guidage, car rien ne le distingue d'un arrêt voulu. Étape 9 du protocole.
 
+### Continuité entre le téléphone et la voiture
+
+Le téléphone et la voiture partagent le même trajet en mémoire : destination, itinéraire choisi, étapes, recharges, véhicule, batterie, préférences. Un seul écran a la carte à la fois.
+
+| Situation à l'ouverture dans la voiture | Ce que montre la voiture |
+| --- | --- |
+| VoltNav fermé, ou téléphone verrouillé, ou une autre app devant | « Trajet » avec « Démarrer », ou le guidage en cours, sans rien toucher |
+| VoltNav visible sur le téléphone, trajet prêt | « Démarrer le trajet préparé » |
+| VoltNav visible sur le téléphone, guidage en cours | « Reprendre la navigation » |
+| VoltNav visible sur le téléphone, trajet incomplet (batterie, itinéraire, portée) ou absent | « Afficher dans la voiture », puis « Trajet » dit ce qui manque |
+
+Un trajet préparé ne démarre jamais seul. Au débranchement, le téléphone reprend la carte avec le même trajet. Si Android a fermé VoltNav entre-temps, le trajet est recalculé : l'itinéraire choisi à la main peut redevenir le principal, et un niveau de batterie saisi depuis plus de 30 minutes est redemandé.
+
+Preuve : tests sur ordinateur (`AndroidAutoSessionContinuityTest`, `DisplayManagerTest`). À voir dans Android Auto : préparer un trajet, verrouiller le téléphone, brancher ; débrancher en guidage, rebrancher ; refaire les deux avec VoltNav ouvert sur le téléphone.
+
 ### Protocole d'essai
 
 DHU, dans la campagne Alpha 6 (fil Application) :

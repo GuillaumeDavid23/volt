@@ -5,6 +5,7 @@
 
 #include "geometry/point2d.hpp"
 
+#include <string>
 #include <vector>
 
 namespace routing
@@ -41,10 +42,16 @@ public:
   std::vector<Route::SubrouteAttrs> const & GetSubroutes() const { return m_subroutes; }
   Route::SubrouteAttrs const & GetSubroute(size_t i) const;
 
+  /// VoltNav: what the full build learnt, for a route adjusted to this one: it keeps the same end.
+  void SaveVoltFacts(Route const & route);
+  void RestoreVoltFacts(Route & route) const;
+
 private:
   m2::PointD const m_start;
   m2::PointD const m_finish;
   std::vector<Step> m_steps;
   std::vector<Route::SubrouteAttrs> m_subroutes;
+  Route::VoltArrival m_voltArrival;
+  std::vector<std::string> m_voltAvoidedClosures;
 };
 }  // namespace routing

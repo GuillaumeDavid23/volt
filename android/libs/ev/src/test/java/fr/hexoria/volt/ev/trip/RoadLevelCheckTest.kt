@@ -4,7 +4,10 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.ask.DriverChoice
+import fr.hexoria.volt.ev.ask.DriverQuestion
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -90,8 +93,12 @@ class RoadLevelCheckTest {
 
     @Test
     fun aCorrectionStaysABatteryLevel() {
-        assertEquals(49.0, RoadLevelCheck.corrected(54, -5), 0.0)
-        assertEquals(100.0, RoadLevelCheck.corrected(98, 5), 0.0)
-        assertEquals(0.0, RoadLevelCheck.corrected(1, -2), 0.0)
+        fun level(shown: Int, choice: DriverChoice) = DriverQuestion.CheckLevel(shown).levelOf(choice.answer!!)
+        assertEquals(54.0, level(54, DriverChoice.YES)!!, 0.0)
+        assertEquals(49.0, level(54, DriverChoice.LESS_5)!!, 0.0)
+        assertEquals(100.0, level(98, DriverChoice.MORE_5)!!, 0.0)
+        assertEquals(0.0, level(1, DriverChoice.LESS_2)!!, 0.0)
+        assertNull(level(54, DriverChoice.NO))
+        assertFalse("asked on the move", DriverQuestion.CheckLevel(54).needsStop)
     }
 }

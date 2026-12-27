@@ -31,6 +31,8 @@ object VoltQuestionText {
 
         is DriverQuestion.ConfirmLevel -> context.getString(R.string.volt_a6_ask_level, question.percent)
 
+        is DriverQuestion.CheckLevel -> context.getString(R.string.volt_a6_ask_check_level, question.percent)
+
         is DriverQuestion.LevelAfterCharge -> context.getString(R.string.volt_a6_ask_after_charge)
 
         is DriverQuestion.ChargeThere ->
@@ -58,7 +60,12 @@ object VoltQuestionText {
 
             DriverChoice.GO_ON -> R.string.volt_a6_go_on
 
-            DriverChoice.YES -> R.string.volt_a6_yes
+            DriverChoice.YES ->
+                if (question is DriverQuestion.CheckLevel) R.string.volt_a6_level_right else R.string.volt_a6_yes
+
+            DriverChoice.CORRECT -> R.string.volt_a6_level_correct
+
+            DriverChoice.LESS_5, DriverChoice.LESS_2, DriverChoice.MORE_2, DriverChoice.MORE_5 -> correction(choice)
 
             DriverChoice.NO ->
                 if (question is DriverQuestion.LevelAfterCharge) R.string.volt_a6_not_charged else R.string.volt_a6_no
@@ -73,6 +80,13 @@ object VoltQuestionText {
                 }
         },
     )
+
+    private fun correction(choice: DriverChoice): Int = when (choice) {
+        DriverChoice.LESS_5 -> R.string.volt_a6_less_5
+        DriverChoice.LESS_2 -> R.string.volt_a6_less_2
+        DriverChoice.MORE_2 -> R.string.volt_a6_more_2
+        else -> R.string.volt_a6_more_5
+    }
 
     /** Said once, short: the figure, and where to charge. */
     fun spoken(context: Context, p: ChargeProposal): String {

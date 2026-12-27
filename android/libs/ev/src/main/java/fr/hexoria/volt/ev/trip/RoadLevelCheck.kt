@@ -7,7 +7,8 @@ import kotlin.math.roundToInt
 /**
  * « Batterie : environ 54 % ? » on a long fast road, when nothing reads the level in the car: when to ask, and for how
  * long. Only on a calm stretch, never twice in a short time, and never about a level the car gives itself. An answer
- * is one tap: right as it is, or one of [CORRECTIONS].
+ * is one tap: right as it is, or a few points more or less
+ * ([fr.hexoria.volt.ev.ask.DriverQuestion.CheckLevel]).
  */
 class RoadLevelCheck {
     /**
@@ -74,10 +75,6 @@ class RoadLevelCheck {
         level.origin == DataOrigin.ESTIMATED && level.usableAt(nowMs)
 
     companion object {
-        /** Points of the one-tap corrections, shown around « C'est bon ». */
-        @JvmField
-        val CORRECTIONS = listOf(-5, -2, 2, 5)
-
         const val FAST_KMH = 80.0
         const val STEADY_MS = 3 * 60_000L
 
@@ -88,9 +85,5 @@ class RoadLevelCheck {
         const val LONG_MS = 45 * 60_000L
         const val DOUBTFUL_MS = 20 * 60_000L
         const val SHOWN_MS = 20_000L
-
-        /** The level a tap on [points] gives. */
-        @JvmStatic
-        fun corrected(shownPercent: Int, points: Int): Double = (shownPercent + points).coerceIn(0, 100).toDouble()
     }
 }

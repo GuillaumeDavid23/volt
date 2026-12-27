@@ -580,8 +580,10 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
   if (!IsNavigable())
   {
     info = FollowingInfo();
-    info.m_distToTarget = platform::Distance::CreateFormatted(m_route->GetTotalDistanceMeters());
+    // Volt: what is left from the last point on the route while another one is built, not the whole trip.
+    info.m_distToTarget = platform::Distance::CreateFormatted(m_route->GetCurrentDistanceToEndMeters());
     info.m_time = static_cast<int>(m_route->GetCurrentTimeToEndSec());
+    info.m_completionPercent = GetCompletionPercent();
     return;
   }
 

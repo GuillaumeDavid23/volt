@@ -515,9 +515,9 @@ void Route::GetClosestStreetNameAfterIdx(size_t segIdx, RouteSegment::RoadNameIn
     if (r.HasBasicTextInfo())
     {
       if (roadNameInfo.HasExitInfo())
-        roadNameInfoNext = r;
+        roadNameInfoNext = r.WithoutMotorwayName();
       else
-        roadNameInfo = r;
+        roadNameInfo = r.WithoutMotorwayName();
       break;
     }
     else if (r.HasExitTextInfo() || i == segIdx)

@@ -27,7 +27,7 @@
     android:textAppearance="@style/Volt.TextAppearance.TripTotal"
     tools:text="9 h 42  681 km" />
 
-  <!-- Battery at arrival, and the charges it needs. -->
+  <!-- Battery at arrival; or the charges and their time, above their strip. -->
   <TextView
     android:id="@+id/volt_trip_arrival"
     android:layout_width="match_parent"

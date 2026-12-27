@@ -22,8 +22,10 @@
 
       <LinearLayout style="@style/Volt.Screen.Content">
 
+        <!-- VoltNav: the car is the only mode with settings (Router.offer in VoltAppStart). -->
         <RadioGroup
         android:id="@+id/router_types"
+        android:visibility="gone"
         android:orientation="horizontal"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

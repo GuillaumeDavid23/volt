@@ -11,11 +11,11 @@ import androidx.core.view.updatePadding
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The planning sheet of an electric trip, folded by default on its essentials (volt_trip_compact) and « Start ». The
- * search, bookmarks and save actions are named rows of the opened sheet, where the transport modes also show, at the
- * top of the list, when the trip is not by car (see [VoltTravelModes]). Any other route keeps Organic Maps' sheet.
+ * search, bookmarks and save actions are named rows of the opened sheet. Any other route keeps Organic Maps' sheet.
  *
  * @param destination where to, asked while the sheet is not an electric trip's, whose headline says it.
  * @param frame the sheet; [panel] the first row of its list (altitude_chart_panel); [bar] the buttons under it.
@@ -30,6 +30,9 @@ class VoltCompactPanel(
     private val compact: View = frame.findViewById(R.id.volt_trip_compact)
     private val attention: ViewGroup = compact.findViewById(R.id.volt_trip_attention)
     private val modes: View = frame.findViewById(R.id.routing_types_frame)
+    private val first: View = compact.findViewById(R.id.volt_prep_first_slot)
+    private val strip: View = compact.findViewById(R.id.volt_prep_strip_slot)
+    private val question: View = compact.findViewById(R.id.volt_prep_question_slot)
     private val sheet = modes.parent as ViewGroup
     private val list: View = frame.findViewById(R.id.manage_route_list)
     private val listPadding = list.paddingBottom
@@ -52,7 +55,7 @@ class VoltCompactPanel(
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
     }
 
-    /** Whether the travel modes are offered in the panel itself, or only in « Options ». */
+    /** Whether the travel modes are offered in the panel: only for a trip that is not by car. */
     fun showModes(shown: Boolean) {
         modesShown = shown
         update()
@@ -72,6 +75,12 @@ class VoltCompactPanel(
         modes.isVisible = modesShown || !on
         bar.findViewById<View>(R.id.volt_prep_tools).isVisible = !on
         endListAtBar(on)
+        // The timeline of the opened panel says it; a low screen keeps its room for that timeline.
+        val folded = behavior.state != BottomSheetBehavior.STATE_EXPANDED
+        first.isVisible = folded
+        val high = sheet.resources.configuration.screenHeightDp >= LOW_SCREEN_DP
+        strip.isVisible = folded || high
+        question.isVisible = folded || high
         val open = bar.findViewById<View>(R.id.volt_prep_open)
         when (behavior.state) {
             BottomSheetBehavior.STATE_COLLAPSED -> open.isVisible = on
@@ -84,7 +93,7 @@ class VoltCompactPanel(
         ACTIONS.forEach { (row, button) ->
             val source = bar.findViewById<View>(button)
             panel.findViewById<View>(row)?.run {
-                isVisible = source.visibility == View.VISIBLE
+                isVisible = on && source.visibility == View.VISIBLE
                 alpha = source.alpha
             }
         }
@@ -122,16 +131,20 @@ class VoltCompactPanel(
     fun peekHeight(available: Int): Int? {
         if (!compact.isVisible || compact.height == 0) return null
         val buttons = bar.height
-        val content = attention.getChildAt(0).measuredHeight
-        val room = available - (compact.bottom - attention.height) - buttons
-        val tooHigh = available > 0 && content > room
-        val height = if (tooHigh) max(room, 0) else ViewGroup.LayoutParams.WRAP_CONTENT
-        attention.isNestedScrollingEnabled = tooHigh
+        val shown = attention.getChildAt(0).measuredHeight
+        // Hidden while the panel is open, they are back as soon as it folds.
+        val folded = shown + listOf(first, strip, question).filterNot { it.isVisible }.sumOf { it.height }
+        val headline = compact.bottom - attention.height
+        val room = if (available > 0) max(available - headline - buttons, 0) else Int.MAX_VALUE
+        val height = if (shown > room) room else ViewGroup.LayoutParams.WRAP_CONTENT
+        attention.isNestedScrollingEnabled = shown > room
         if (attention.layoutParams.height != height) attention.updateLayoutParams { this.height = height }
-        return compact.bottom + buttons - bar.paddingBottom
+        return headline + min(folded, room) + buttons - bar.paddingBottom
     }
 
     private companion object {
+        const val LOW_SCREEN_DP = 480
+
         /** Named row of the opened panel, then the Organic Maps button that does it. */
         val ACTIONS = listOf(
             R.id.volt_prep_add_stop to R.id.routing_btn_search,

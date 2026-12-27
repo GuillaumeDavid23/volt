@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.app.Application
 import app.organicmaps.BuildConfig
+import app.organicmaps.sdk.Router
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
@@ -12,6 +13,7 @@ import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.app.voice.VoltNavVoice
 import fr.hexoria.volt.ev.places.PlaceShortcutProvider
 import fr.hexoria.volt.ev.places.PlaceShortcutSource
+import java.util.EnumSet
 
 /**
  * VoltNav hooks of [app.organicmaps.MwmApplication], split by whether the native core exists.
@@ -26,6 +28,8 @@ object VoltAppStart {
     fun beforeCore(app: Application) {
         // Android's default agent names the phone model: no server needs it (docs/volt/GOOGLE_PLAY_DATA_SAFETY.md).
         System.setProperty("http.agent", "VoltNav/${BuildConfig.VERSION_NAME}")
+        // An electric car navigator: not on foot, by bike, by bus, nor as the crow flies (Guillaume, 27/12).
+        Router.offer(EnumSet.of(Router.Vehicle))
         VoltSetup.start(app)
         VoltRouteCharging.init(app)
         VoltChargeTariffs.init(app)

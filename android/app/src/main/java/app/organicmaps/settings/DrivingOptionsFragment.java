@@ -46,7 +46,8 @@ public class DrivingOptionsFragment extends BaseMwmToolbarFragment
                            @Nullable Bundle savedInstanceState)
   {
     View root = inflater.inflate(R.layout.fragment_driving_options, container, false);
-    mRouter = savedInstanceState != null ? Router.valueOf(savedInstanceState.getInt(BUNDLE_ROUTER)) : initialRouter();
+    mRouter = savedInstanceState != null ? Router.valueOf(savedInstanceState.getInt(BUNDLE_ROUTER)).offered()
+                                         : initialRouter();
     initViews(root);
     ViewCompat.setOnApplyWindowInsetsListener(mContent, new PaddingInsetsListener(false, true, true, true));
     for (Router router : Router.values())
@@ -64,7 +65,7 @@ public class DrivingOptionsFragment extends BaseMwmToolbarFragment
   @NonNull
   private static Router initialRouter()
   {
-    final Router router = RoutingController.get().getLastRouterType();
+    final Router router = RoutingController.get().getLastRouterType().offered();
     // Only modes with avoid options have a tab.
     return router == Router.Pedestrian || router == Router.Bicycle ? router : Router.Vehicle;
   }

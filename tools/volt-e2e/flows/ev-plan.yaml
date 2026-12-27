@@ -75,17 +75,14 @@ tags: [e2e, maps]
     timeout: 30000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
-# The folded sheet says how many stops; the open one, the charge itself.
+# The folded sheet says how many stops, for how long, and which charge comes first.
 - extendedWaitUntil:
     visible:
       id: volt_trip_arrival
-      text: .*\d+.charging stops?.*
+      text: .*\d+.charging stops?.* of charging.*
     timeout: 60000
-- tapOn:
-    id: volt_prep_open
-- extendedWaitUntil:
-    visible: \d+.charging stops?.* of charging
-    timeout: 30000
+- assertVisible:
+    id: volt_prep_strip
 - assertVisible:
     id: volt_prep_first
 # Battery on arrival at and departure from the first charge.

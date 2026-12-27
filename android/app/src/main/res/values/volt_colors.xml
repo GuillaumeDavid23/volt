@@ -67,6 +67,9 @@
   <color name="volt_on_road_shield">#FF111111</color>
   <color name="volt_preview_map">#FF0E1724</color>
   <color name="volt_preview_land">#FF13241D</color>
+  <!-- Over the preview map, dark by day too. -->
+  <color name="volt_garage_on_preview">#FFFFFFFF</color>
+  <color name="volt_garage_pill">#CC1E2D47</color>
   <color name="volt_preview_road">#FF3A4659</color>
   <color name="volt_preview_route">#FF2BC4FF</color>
   <!-- Alpha 4.5 « A3 hybride » tokens (docs/design/alpha45/a3-hybride/A3_HYBRIDE.md). -->

@@ -60,32 +60,41 @@ class VoltGarageActivity : VoltToolbarActivity() {
     }
 }
 
-/** The garage: list, active vehicle, add from the catalogue or by hand. Every figure shows where it comes from. */
+/** The garage: the active vehicle, the others, add from the catalogue or by hand. Drawn by [VoltGarageCard]. */
 class VoltGarageFragment : Fragment() {
+    private lateinit var selected: ViewGroup
     private lateinit var list: LinearLayout
-    private lateinit var empty: View
-    private lateinit var count: TextView
-    private lateinit var askCard: View
     private lateinit var ask: SwitchCompat
-    private lateinit var marker: VehicleMarkerView
-    private lateinit var appearance: TextView
+
+    private val card = VoltGarageCard(
+        object : VoltGarageCard.Actions {
+            override fun use(vehicle: GarageVehicle) = this@VoltGarageFragment.use(vehicle)
+
+            override fun edit(vehicle: GarageVehicle) {
+                askEdit(vehicle)
+            }
+
+            override fun prices(vehicle: GarageVehicle) = askPrices(vehicle)
+
+            override fun delete(vehicle: GarageVehicle) = askDelete(vehicle)
+
+            override fun changeLook() = startActivity(Intent(requireContext(), VehicleAppearanceActivity::class.java))
+
+            override fun levelChanged() {
+                if (isAdded) render()
+            }
+        },
+    )
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_garage, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        selected = view.findViewById(R.id.volt_garage_selected)
         list = view.findViewById(R.id.volt_garage_list)
-        empty = view.findViewById(R.id.volt_garage_empty)
-        count = view.findViewById(R.id.volt_garage_count)
-        view.findViewById<Button>(R.id.volt_garage_add).setOnClickListener { askAdd() }
-        askCard = view.findViewById(R.id.volt_garage_ask_card)
+        view.findViewById<View>(R.id.volt_garage_add).setOnClickListener { askAdd() }
         ask = view.findViewById(R.id.volt_garage_ask)
-        marker = view.findViewById(R.id.volt_garage_marker)
-        appearance = view.findViewById(R.id.volt_garage_appearance_summary)
-        view.findViewById<View>(R.id.volt_garage_appearance).setOnClickListener {
-            startActivity(Intent(requireContext(), VehicleAppearanceActivity::class.java))
-        }
         ask.setOnCheckedChangeListener { _, checked ->
             VoltGarage.update(requireContext()) { it.copy(askBeforeEachTrip = checked) }
         }
@@ -97,95 +106,23 @@ class VoltGarageFragment : Fragment() {
     }
 
     private fun render() {
-        val ctx = requireContext()
-        val garage = VoltGarage.get(ctx)
-        val vehicles = garage.vehicles
-        empty.visibility = if (vehicles.isEmpty()) View.VISIBLE else View.GONE
-        count.visibility = if (vehicles.isEmpty()) View.GONE else View.VISIBLE
-        count.text = resources.getQuantityString(R.plurals.volt_garage_a45_count, vehicles.size, vehicles.size)
+        val view = view ?: return
+        val garage = VoltGarage.get(requireContext())
+        val (active, others) = garage.vehicles.partition { it.id == garage.selectedId }
+        view.findViewById<View>(R.id.volt_garage_empty).isVisible = garage.vehicles.isEmpty()
+        view.findViewById<View>(R.id.volt_garage_others_title).isVisible = others.isNotEmpty()
         // Only meaningful with a choice to make.
-        askCard.visibility = if (vehicles.size > 1) View.VISIBLE else View.GONE
+        view.findViewById<View>(R.id.volt_garage_ask_card).isVisible = others.isNotEmpty()
         ask.isChecked = garage.askBeforeEachTrip
+        selected.removeAllViews()
+        active.forEach { selected.addView(card.selected(selected, it, others.isNotEmpty())) }
         list.removeAllViews()
-        val inflater = LayoutInflater.from(ctx)
-        // The active vehicle first, as on the home screen; the others keep their order.
-        for (vehicle in vehicles.sortedByDescending { it.id == garage.selectedId }) {
-            val item = inflater.inflate(R.layout.volt_garage_item, list, false)
-            val active = vehicle.id == garage.selectedId
-            if (active) {
-                item.setBackgroundResource(R.drawable.bg_volt_garage_active)
-                item.findViewById<View>(R.id.volt_garage_tile).setBackgroundResource(R.drawable.bg_volt_garage_tile)
-                item.findViewById<ImageView>(R.id.volt_garage_icon).imageTintList =
-                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.volt_cta_icon))
-                renderLevel(item, vehicle)
-            }
-            item.findViewById<TextView>(R.id.volt_garage_name).text = vehicle.nameOnScreen
-            item.findViewById<View>(R.id.volt_garage_active).visibility = if (active) View.VISIBLE else View.GONE
-            item.findViewById<TextView>(R.id.volt_garage_detail).text = describe(vehicle)
-            item.findViewById<Button>(R.id.volt_garage_use).apply {
-                visibility = if (active) View.GONE else View.VISIBLE
-                contentDescription = getString(R.string.volt_garage_use) + ", " + vehicle.name
-                setOnClickListener { use(vehicle) }
-            }
-            item.findViewById<Button>(R.id.volt_garage_edit).setOnClickListener { askEdit(vehicle) }
-            item.findViewById<Button>(R.id.volt_garage_delete).setOnClickListener { askDelete(vehicle) }
-            list.addView(item)
-        }
-        renderAppearance()
+        others.forEach { list.addView(card.other(list, it)) }
     }
 
-    /**
-     * Level of the active electric vehicle and its state, as the home card and the vehicle dashboard show it: an old
-     * level says « Old, to confirm » in its state line, never « ? ».
-     */
-    private fun renderLevel(item: View, vehicle: GarageVehicle) {
-        if (vehicle.battery == null) return
+    private fun askPrices(vehicle: GarageVehicle) {
         val ctx = requireContext()
-        val telemetry = VoltVehicle.snapshot()
-        val battery = telemetry.battery
-        val source = item.findViewById<TextView>(R.id.volt_garage_source)
-        source.visibility = View.VISIBLE
-        source.text = VoltBatteryUi.shortProvenance(ctx)
-        if (battery == null) return
-        val percent = battery.socPercent.roundToInt()
-        item.findViewById<View>(R.id.volt_garage_level_row).visibility = View.VISIBLE
-        item.findViewById<ProgressBar>(R.id.volt_garage_level_bar).progress = percent
-        item.findViewById<TextView>(R.id.volt_garage_level).text = getString(R.string.volt_percent, percent)
-        if (LevelState.of(
-                battery,
-                telemetry.status,
-            ).warn
-        ) {
-            source.setTextColor(ContextCompat.getColor(ctx, R.color.volt_warning))
-        }
-    }
-
-    /** The position marker as navigation draws it (same painter), with its style and colour. */
-    private fun renderAppearance() {
-        val value = VehicleAppearanceStore.load(requireContext())
-        marker.setAppearance(value, animate = false)
-        appearance.text = getString(
-            R.string.volt_garage_a45_appearance,
-            getString(VehicleAppearanceFragment.styleName(value.style)),
-            getString(VehicleAppearanceFragment.colorName(value.color)),
-        )
-    }
-
-    /** « Électrique · batterie 46,3 kWh (source de données) · 16 kWh/100 km (estimation) ». */
-    private fun describe(v: GarageVehicle): String {
-        val parts = mutableListOf(getString(kindLabel(v.powertrain)))
-        v.battery?.usableKwh?.let {
-            parts += getString(R.string.volt_garage_battery_line, number(it.value), origin(it))
-        }
-        v.battery?.consumptionWhKm?.let {
-            parts +=
-                getString(R.string.volt_garage_ev_consumption_line, number(it.value / WH_KM_PER_KWH_100KM), origin(it))
-        }
-        v.fuel?.consumptionL100km?.let {
-            parts += getString(R.string.volt_garage_fuel_consumption_line, number(it.value), origin(it))
-        }
-        if (parts.size == 1) parts += getString(R.string.volt_garage_no_figures)
-        return parts.joinToString(" · ")
+        VoltGarage.get(ctx).vehicle(vehicle.id)?.let { VoltTariffsDialog.show(ctx, it) {} }
     }
 
     private fun origin(s: Sourced<*>): String = getString(provenanceLabel(s.provenance))
@@ -345,7 +282,7 @@ class VoltGarageFragment : Fragment() {
         val dialog = VoltForm.show(builder, form)
         // Over this form, which waits below with what was typed.
         dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
-            VoltGarage.get(ctx).vehicle(vehicle.id)?.let { VoltTariffsDialog.show(ctx, it) {} }
+            askPrices(vehicle)
         }
         // The form stays open on a mistyped figure, with the others as typed.
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {

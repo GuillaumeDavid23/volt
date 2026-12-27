@@ -227,4 +227,28 @@
   <string name="volt_advanced_title">Advanced settings</string>
   <string name="volt_advanced_summary">Route calculation, vehicle size, energy colors</string>
   <string name="volt_advanced_trying">Still being tried</string>
+
+  <!-- My trips (VoltSavedTrips). -->
+  <string name="volt_trips_title">My trips</string>
+  <string name="volt_trips_save_title">Save this trip</string>
+  <string name="volt_trips_name">Name</string>
+  <string name="volt_trips_saved">Trip saved in “My trips”</string>
+  <string name="volt_trips_unnamed">Trip</string>
+  <string name="volt_trips_from_to">%1$s → %2$s</string>
+  <string name="volt_trips_rename">Rename</string>
+  <string name="volt_trips_delete">Delete</string>
+  <string name="volt_trips_deleted">Trip deleted: %1$s</string>
+  <string name="volt_trips_options">More actions for %1$s</string>
+  <string name="volt_trips_from_here">From your position</string>
+  <string name="volt_trips_from">From %1$s</string>
+  <string name="volt_trips_km">%1$d km</string>
+  <string name="volt_trips_via">via %1$s</string>
+  <string name="volt_trips_navigating">Stop the guidance first to open another trip.</string>
+  <string name="volt_trips_no_position">VoltNav is still looking for your position. Try again in a moment.</string>
+  <string name="volt_trips_empty_title">No saved trip</string>
+  <string name="volt_trips_empty">Prepare a route, then tap “Save”. You will find it here with its stops, its chargers and its vehicle, ready to go.</string>
+  <plurals name="volt_trips_charges">
+    <item quantity="one">%d charge</item>
+    <item quantity="other">%d charges</item>
+  </plurals>
 </resources>

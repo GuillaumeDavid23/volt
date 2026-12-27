@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Another vehicle of the garage: one touch on « Utiliser » makes it the active one. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Card.Flush"
+  android:layout_marginBottom="@dimen/volt_space_s"
+  android:baselineAligned="false"
+  android:gravity="center_vertical"
+  android:orientation="horizontal"
+  android:paddingStart="@dimen/volt_space_l">
+
+  <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:layout_marginBottom="@dimen/volt_space_m"
+    android:layout_weight="1"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        android:id="@+id/volt_garage_name"
+        style="@style/Volt.Row.Title"
+        tools:text="Renault Clio" />
+
+      <TextView
+        android:id="@+id/volt_garage_detail"
+        style="@style/Volt.Row.Summary"
+        tools:text="Essence" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_garage_use"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:minHeight="48dp"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingEnd="@dimen/volt_space_l"
+      android:text="@string/volt_garage_use"
+      android:textSize="15sp" />
+  </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
+
+  <ImageButton
+    android:id="@+id/volt_garage_more"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:background="?selectableItemBackgroundBorderless"
+    app:srcCompat="@drawable/ic_volt_more"
+    app:tint="@color/volt_on_surface_secondary" />
+</LinearLayout>

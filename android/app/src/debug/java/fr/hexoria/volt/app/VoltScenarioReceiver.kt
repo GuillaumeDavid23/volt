@@ -5,11 +5,22 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.routing.RoutingInfo
+import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.ChargeStop
+import java.io.File
+import org.json.JSONObject
 
 /**
- * Emulator scenario « slow repair », in the debug build only and sent by adb only: the first charger planned after the
+ * Emulator scenarios, in the debug build only and sent by adb only.
+ *
+ * `--es ask guidance` answers what the guidance says now (JSON in the result of the broadcast); `--es ask route` writes
+ * the points of the route in files/[ROUTE_FILE], one « lat lon » per line, for tools/volt-e2e/drive.py to drive along.
+ *
+ * Without `ask`, « slow repair »: the first charger planned after the
  * broadcast is put at sea, so the engine really refuses the route through it, and every planning after that takes
  * [EXTRA_DELAY] ms more. It ends with the process or with `--ez off true`.
  *
@@ -18,6 +29,10 @@ import fr.hexoria.volt.ev.ChargeStop
  */
 class VoltScenarioReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        when (intent.getStringExtra(EXTRA_ASK)) {
+            ASK_GUIDANCE -> return setResultData(guidance().toString())
+            ASK_ROUTE -> return setResultData(writeRoute(context).toString())
+        }
         VoltTripPrep.stopObject = VoltStopObjects::of
         VoltTripPrep.beforePlanning = {}
         if (intent.getBooleanExtra(EXTRA_OFF, false)) {
@@ -34,6 +49,24 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             }
         }
         Log.i(TAG, "scenario slow repair: delay $delayMs ms, all=${scenario.all}")
+    }
+
+    private fun guidance(): JSONObject {
+        val routing = RoutingController.get()
+        val state = when {
+            routing.isNavigating -> "navigating"
+            routing.isPlanning -> "planning"
+            else -> "none"
+        }
+        val info = if (routing.isNavigating) Framework.nativeGetRouteFollowingInfo() else null
+        return JSONObject().put("state", state).also { json -> info?.let { describe(it, json) } }
+    }
+
+    /** The number of points written, 0 without a route. */
+    private fun writeRoute(context: Context): Int {
+        val points = Framework.nativeGetRouteJunctionPoints(Double.MAX_VALUE).orEmpty()
+        File(context.filesDir, ROUTE_FILE).writeText(points.joinToString("") { "${it.mLat} ${it.mLon}\n" })
+        return points.size
     }
 
     internal class SlowRepair(val all: Boolean, private val real: (Context, ChargeStop) -> MapObject) {
@@ -54,6 +87,10 @@ class VoltScenarioReceiver : BroadcastReceiver() {
 
     internal companion object {
         const val TAG = "VoltScenario"
+        const val EXTRA_ASK = "ask"
+        const val ASK_GUIDANCE = "guidance"
+        const val ASK_ROUTE = "route"
+        const val ROUTE_FILE = "volt_scenario_route.txt"
         const val EXTRA_DELAY = "delay"
         const val EXTRA_ALL = "all"
         const val EXTRA_OFF = "off"
@@ -61,5 +98,23 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         const val SEA_LAT = 47.0
         const val SEA_LON = -8.0
         const val SPREAD = 10
+
+        fun describe(info: RoutingInfo, json: JSONObject): JSONObject = json
+            .put("left_m", metres(info.distToTarget))
+            .put("left_s", info.totalTimeInSeconds)
+            .put("turn_m", metres(info.distToTurn))
+            .put("turn", info.carDirection.name)
+            .put("street", info.currentStreet)
+            .put("next", info.nextStreet)
+            .put("limit_mps", info.speedLimitMps)
+            .put("lanes", info.lanes?.size ?: 0)
+            .put("junction", info.junctionView != null)
+
+        fun metres(d: Distance): Double = when (d.mUnits) {
+            Distance.Units.Meters -> d.mDistance
+            Distance.Units.Kilometers -> d.mDistance * 1000
+            Distance.Units.Feet -> d.mDistance * 0.3048
+            Distance.Units.Miles -> d.mDistance * 1609.344
+        }
     }
 }

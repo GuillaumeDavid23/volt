@@ -1,0 +1,81 @@
+# From the home screen to the guidance towards DEST, whose map is not on the phone when MISSING is "yes": the app must
+# offer it, download it and go on by itself.
+appId: fr.hexoria.volt.debug
+name: Search the destination, choose a route, start
+tags: [reroute]
+---
+- tapOn:
+    id: .*permission_allow_button
+    optional: true
+- tapOn:
+    id: volt_home_search
+- inputText: ${DEST}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: fr\.hexoria\.volt.*:id/title
+      text: .*${DEST}.*
+    timeout: 30000
+- takeScreenshot: 10-search
+- tapOn:
+    id: fr\.hexoria\.volt.*:id/title
+    text: .*${DEST}.*
+    index: 0
+- extendedWaitUntil:
+    visible: ^(Itinéraire|Route)$
+    timeout: 20000
+- takeScreenshot: 11-place
+- tapOn: ^(Itinéraire|Route)$
+- runFlow:
+    when:
+      true: ${MISSING == "yes"}
+    commands:
+      - extendedWaitUntil:
+          visible: (?i)^(Télécharger|Download)$
+          timeout: 60000
+      - takeScreenshot: 12-map-missing
+      - tapOn: (?i)^(Télécharger|Download)$
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?(start|volt_trip_ask_level)
+    timeout: 400000
+- runFlow: ../sub/level.yaml
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 120000
+- waitForAnimationToEnd
+- takeScreenshot: 13-routes
+# Another route than the one proposed, when the sheet shows one without being opened.
+- tapOn:
+    id: volt_trip_alt_title
+    index: 1
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 60000
+- takeScreenshot: 14-route-chosen
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 4
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+      # First navigation only: the road safety notice, then the notifications of the guidance.
+      - tapOn:
+          text: ^(Accepter|Accept)$
+          optional: true
+      - tapOn:
+          id: .*permission_allow_button
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: 15-guidance

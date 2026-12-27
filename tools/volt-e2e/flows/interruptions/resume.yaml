@@ -2,6 +2,8 @@
 appId: fr.hexoria.volt.debug
 name: An interrupted trip is resumed
 tags: [reroute]
+env:
+  DEST: ${DEST || "Abbeville"}
 ---
 - launchApp:
     stopApp: false
@@ -11,7 +13,7 @@ tags: [reroute]
     timeout: 60000
 - assertVisible:
     id: volt_resume_destination
-    text: .*Abbeville.*
+    text: .*${DEST}.*
 - takeScreenshot: resume-offer
 - evalScript: ${output.battery = false}
 - runFlow:

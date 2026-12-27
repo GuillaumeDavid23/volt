@@ -1,0 +1,77 @@
+# trip.sh has just installed the app and opened it from its icon: the first run as a new driver lives it, permissions asked
+# by Android included. QUERY: the car to pick, empty to go on without one.
+appId: fr.hexoria.volt.debug
+name: First run, up to the first maps
+tags: [reroute]
+---
+- extendedWaitUntil:
+    visible:
+      id: volt_first_run_main
+    timeout: 120000
+- takeScreenshot: 01-welcome
+- tapOn:
+    id: volt_first_run_main
+- extendedWaitUntil:
+    visible:
+      id: volt_first_run_back
+    timeout: 20000
+- takeScreenshot: 02-vehicle
+- runFlow:
+    when:
+      true: ${QUERY != ""}
+    commands:
+      - tapOn:
+          id: volt_first_run_main
+      - extendedWaitUntil:
+          visible:
+            id: volt_picker_title
+          timeout: 20000
+      - tapOn:
+          id: volt_picker_query
+      - inputText: ${QUERY}
+      - waitForAnimationToEnd
+      - takeScreenshot: 03-vehicle-picker
+      - tapOn:
+          id: volt_picker_title
+          index: 0
+      - extendedWaitUntil:
+          notVisible:
+            id: volt_picker_query
+          timeout: 10000
+      - takeScreenshot: 04-vehicle-chosen
+      - tapOn:
+          id: volt_first_run_main
+- runFlow:
+    when:
+      true: ${QUERY == ""}
+    commands:
+      - tapOn:
+          id: volt_first_run_second
+- waitForAnimationToEnd
+- takeScreenshot: 05-maps
+- tapOn:
+    id: volt_first_run_main
+- extendedWaitUntil:
+    visible:
+      id: .*permission_allow_foreground_only_button
+    timeout: 20000
+- tapOn:
+    id: .*permission_allow_foreground_only_button
+- extendedWaitUntil:
+    visible:
+      id: volt_nearby_row_name
+    timeout: 90000
+- takeScreenshot: 06-maps-around
+- scrollUntilVisible:
+    element:
+      id: volt_nearby_download
+      enabled: true
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: volt_nearby_download
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- takeScreenshot: 07-map-while-downloading

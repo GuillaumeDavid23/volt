@@ -2,6 +2,7 @@
 
 #include "geometry/distance_on_sphere.hpp"
 
+#include "routing/route.hpp"
 #include "routing/volt_avoid.hpp"
 #include "routing/volt_closures.hpp"
 #include "routing/volt_route_choice.hpp"
@@ -456,4 +457,11 @@ UNIT_TEST(VoltClosures_OnlyTheMapVersionRoutedOn)
   TEST(Closures().ClosuresOn(path).empty(), ());
 }
 
+UNIT_TEST(Volt_Destination_SemicolonsBecomeCommas)
+{
+  TEST_EQUAL(FormatVoltDestination("Camon;Rivery; Daours ;Corbie"), "Camon, Rivery, Daours, Corbie", ());
+  TEST_EQUAL(FormatVoltDestination("Amiens"), "Amiens", ());
+  TEST_EQUAL(FormatVoltDestination("Lille;;"), "Lille", ());
+  TEST_EQUAL(FormatVoltDestination(""), "", ());
+}
 }  // namespace volt_routing_tests

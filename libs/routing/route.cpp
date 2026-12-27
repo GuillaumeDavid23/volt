@@ -7,6 +7,8 @@
 
 #include "platform/location.hpp"
 
+#include "base/string_utils.hpp"
+
 #include "geometry/angles.hpp"
 #include "geometry/point2d.hpp"
 
@@ -770,6 +772,18 @@ bool IsNormalTurn(TurnItem const & turn)
   CHECK_NOT_EQUAL(turn.m_pedestrianTurn, PedestrianDirection::Count, ());
 
   return !turn.IsTurnNone();
+}
+
+std::string FormatVoltDestination(std::string_view destination)
+{
+  std::string out;
+  strings::TokenizeAndTrim(destination, ";", [&out](std::string_view place)
+  {
+    if (!out.empty())
+      out += ", ";
+    out += place;
+  });
+  return out;
 }
 
 std::string DebugPrint(Route const & r)

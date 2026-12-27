@@ -82,6 +82,8 @@ class VehicleChooser(catalog: VehicleCatalog, private val currentYear: Int) {
 
         private fun known(profile: VehicleProfile) = PROFILES.firstOrNull { it.profile.id == profile.id }
 
+        internal fun soldIn(profile: VehicleProfile, year: Int) = known(profile)?.years?.contains(year) == true
+
         /** The garage vehicle for [choice], named with the [year] the driver gave. */
         @JvmStatic
         fun vehicle(choice: CatalogChoice, id: String, year: Int?): GarageVehicle = when (choice) {

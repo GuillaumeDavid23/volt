@@ -340,9 +340,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val t0 = System.nanoTime()
         val routeProfile = RouteProfile(route, estimator, conditions)
         val usable = candidates
-            .filter { it.station.maxPowerKw >= prefs.minStationPowerKw }
+            .filter { it.station.powerForKw(profile) >= prefs.minStationPowerKw }
             .filter { it.station.availability != Availability.OUT_OF_SERVICE }
-            .filter { it.station.connectors.any { c -> c in profile.connectors } }
             .filter { it.routeKm in 0.0..routeProfile.lengthKm }
         val stations = prune(usable, prefs)
         val t1 = System.nanoTime()
@@ -605,7 +604,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Real time at a charger: the curve plus plugging in and paying. Penalties are kept apart. */
         private fun chargeSeconds(st: StationOnRoute, from: Int, to: Int): Double {
-            val kw = min(st.station.maxPowerKw, profile.dcCurve.peakKw).toInt()
+            val kw = min(st.station.powerForKw(profile), profile.dcCurve.peakKw).toInt()
             val cacheKey = (kw.toLong() shl 16) or (from.toLong() shl 8) or to.toLong()
             val cached = chargeCache[cacheKey]
             val curveS = if (cached != null) {

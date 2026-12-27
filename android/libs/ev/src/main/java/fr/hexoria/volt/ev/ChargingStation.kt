@@ -25,7 +25,20 @@ data class ChargingStation(
     val town: String? = null,
     /** Declared opening hours, as the source writes them ([fr.hexoria.volt.ev.charge.ChargerHours]). */
     val hours: String? = null,
-)
+) {
+    /**
+     * Power this station can give [profile], 0 without a common connector. Some sites declare 150 kW and only a Type 2
+     * socket: that power belongs to a plug nobody declared, so the car's own charger is all that may be counted on.
+     */
+    fun powerForKw(profile: VehicleProfile): Double {
+        val common = connectors intersect profile.connectors
+        return when {
+            common.isEmpty() -> 0.0
+            common.any { it != Connector.TYPE2 } -> maxPowerKw
+            else -> minOf(maxPowerKw, profile.maxAcKw)
+        }
+    }
+}
 
 /**
  * What the router said of a station's real road access ([StationAccess]). Only [VERIFIED] is a checked access; any

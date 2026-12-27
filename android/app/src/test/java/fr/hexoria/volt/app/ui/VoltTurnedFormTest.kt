@@ -13,6 +13,7 @@ import app.organicmaps.R
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.charge.ArrivalMargin
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -110,5 +111,29 @@ class VoltTurnedFormTest {
         val choice = VoltGarage.selected(app)!!.chargeChoice
         assertEquals(other, choice.strategy)
         assertEquals(setOf("Fastned"), choice.preferredNetworks)
+    }
+
+    /** One setting given two ways: a margin writes its level, a level typed shows its margin or « my own ». */
+    @Test
+    fun theMarginOnArrivalAndItsLevelStayTogether() {
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        VoltChargeChoiceDialog.show(screen.get(), car)
+        fun margin() = views(dialog().window!!.decorView).filterIsInstance<Spinner>().toList()[1]
+        fun idle() = shadowOf(Looper.getMainLooper()).idle()
+        idle()
+        assertEquals("the default is not changed", 0, margin().selectedItemPosition)
+        margin().setSelection(1 + ArrivalMargin.SERENE.ordinal)
+        idle()
+        assertEquals("35", price(R.string.volt_choice_reserve).text.toString())
+        price(R.string.volt_choice_reserve).setText("28")
+        idle()
+        assertEquals(margin().count - 1, margin().selectedItemPosition)
+        screen.recreate()
+        idle()
+        assertEquals("28", price(R.string.volt_choice_reserve).text.toString())
+        price(R.string.volt_choice_reserve).setText("22")
+        ok()
+        val percent = VoltGarage.selected(app)!!.chargeChoice.arrivalReservePercent
+        assertEquals(ArrivalMargin.COMFORT, ArrivalMargin.of(percent))
     }
 }

@@ -475,7 +475,7 @@ object VoltTripSheetView {
             isVisible = option != null && option.chargeS > 0
             if (option != null) {
                 text = ctx.getString(
-                    R.string.volt_trip_split,
+                    if (VoltMealText.eats(option)) R.string.volt_meal_split else R.string.volt_trip_split,
                     duration(ctx, option.driveS),
                     duration(ctx, option.chargeS),
                 )

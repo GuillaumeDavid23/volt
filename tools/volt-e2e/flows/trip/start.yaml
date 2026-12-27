@@ -31,10 +31,12 @@ tags: [reroute]
       true: ${MISSING == "yes"}
     commands:
       - extendedWaitUntil:
-          visible: (?i)^(Télécharger|Download)$
+          visible:
+            id: volt_maps_dl_main
           timeout: 60000
       - takeScreenshot: 12-map-missing
-      - tapOn: (?i)^(Télécharger|Download)$
+      - tapOn:
+          id: volt_maps_dl_main
 - extendedWaitUntil:
     visible:
       id: (.*:id/)?(start|volt_trip_ask_level|volt_quick_skip)

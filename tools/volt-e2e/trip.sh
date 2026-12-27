@@ -13,7 +13,7 @@ CAR="${2:-none}"
 case "$CAR" in
   none) QUERY="" ;;
   thermal) QUERY="renault clio 2026" ;;
-  electric) QUERY="kona 2024" ;;
+  electric) QUERY="kona electric" ;;
   *) echo "Unknown car $CAR"; exit 2 ;;
 esac
 FROM="${VOLT_FROM:-49.8941 2.2957}" DEST="${VOLT_DEST:-Le Havre}"

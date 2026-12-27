@@ -1,0 +1,81 @@
+From d7bb9bfe748742557be2bbd99130cd7895e6d627 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 10:26:47 +0000
+Subject: [PATCH 11/12] [generator] volt_tags: reserved lanes, weight ratings,
+ conditional restrictions
+
+(cherry picked from commit 67985ff9c, generator part only)
+Signed-off-by: Claude <noreply@anthropic.com>
+---
+ generator/volt_tags_builder.cpp | 26 ++++++++++++++++++++++++--
+ 1 file changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/generator/volt_tags_builder.cpp b/generator/volt_tags_builder.cpp
+index 85af4a5f6..37d01052e 100644
+--- a/generator/volt_tags_builder.cpp
++++ b/generator/volt_tags_builder.cpp
+@@ -58,6 +58,8 @@ std::string_view constexpr kWayKeys[] = {"lanes",
+                                          "maxheight:",
+                                          "maxweight",
+                                          "maxweight:",
++                                         "maxweightrating",
++                                         "maxweightrating:",
+                                          "maxwidth",
+                                          "maxwidth:",
+                                          "maxlength",
+@@ -66,6 +68,7 @@ std::string_view constexpr kWayKeys[] = {"lanes",
+                                          "hgv:",
+                                          "maxspeed:",
+                                          "source:maxspeed",
++                                         "zone:maxspeed",
+                                          "surface",
+                                          "smoothness",
+                                          "tracktype",
+@@ -79,6 +82,14 @@ std::string_view constexpr kWayKeys[] = {"lanes",
+                                          "layer",
+                                          "seasonal",
+                                          "winter_service",
++                                         "priority",
++                                         "busway",
++                                         "busway:",
++                                         "bus",
++                                         "psv",
++                                         "hov",
++                                         "oneway:bus",
++                                         "oneway:psv",
+                                          "access:conditional",
+                                          "motor_vehicle:conditional",
+                                          "motorcar:conditional"};
+@@ -113,6 +124,16 @@ bool IsCarRoad(std::string const & highway)
+   return false;
+ }
+ 
++// restriction:conditional, restriction:hgv... The upstream restrictions section reads the plain restriction only.
++bool IsVehicleRestriction(OsmElement const & e)
++{
++  for (auto const & t : e.Tags())
++    if (t.m_key.starts_with("restriction:") && !t.m_key.starts_with("restriction:bicycle") &&
++        !t.m_key.starts_with("restriction:foot"))
++      return true;
++  return false;
++}
++
+ bool IsRoadNode(OsmElement const & e)
+ {
+   for (auto const & t : e.Tags())
+@@ -177,9 +198,10 @@ bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeature
+ 
+     if (e.IsRelation())
+     {
+-      // Lane connectivity and destination signs: kept on the "from" way, the other members by OSM id.
++      // Lane connectivity, destination signs and the turn restrictions the restrictions section drops
++      // (conditional or for one vehicle): kept on the "from" way, the other members by OSM id.
+       std::string const type = e.GetTag("type");
+-      if (type != "connectivity" && type != "destination_sign")
++      if (type != "connectivity" && type != "destination_sign" && !(type == "restriction" && IsVehicleRestriction(e)))
+         return;
+       std::vector<uint64_t> fromWays;
+       std::string value;
+-- 
+2.43.0
+

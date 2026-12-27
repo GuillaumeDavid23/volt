@@ -250,4 +250,43 @@ UNIT_TEST(AltitudeGenerationTest_FourRoadsWithoutAltitude)
   std::vector<TPoint3DList> const roads = {kRoad1, kRoad2, kRoad3, kRoad4};
   TestBuildingNoFeatureHasAltitude(roads, false /* hasAltitudeExpected */);
 }
+// A bridge over a valley: the terrain under its middle is 100 m lower than its ends, the deck is not.
+UNIT_TEST(AltitudeGenerationTest_BridgeFollowsItsEnds)
+{
+  classificator::Load();
+  std::string const testDirFullPath = base::JoinPath(GetPlatform().WritableDir(), kTestDir);
+  ScopedDirCleanup testScopedDir(testDirFullPath);
+  LocalCountryFile country(testDirFullPath, CountryFile(kTestMwm), 1);
+
+  TPoint3DList const bridge = {{0, 0, 120}, {1, 0, 20}, {3, 0, 20}, {4, 0, 140}};
+  TPoint3DList const road = {{0, 5, 120}, {2, 5, 20}, {4, 5, 140}};
+  {
+    generator::tests_support::TestMwmBuilder builder(country, feature::DataHeader::MapType::Country);
+    generator::tests_support::TestStreet deck(ExtractPoints(bridge), std::string(), std::string());
+    deck.SetType({"highway", "primary", "bridge"});
+    builder.Add(deck);
+    builder.Add(generator::tests_support::TestStreet(ExtractPoints(road), std::string(), std::string()));
+  }
+  auto const mwmPath = base::JoinPath(testDirFullPath, kTestMwm + DATA_FILE_EXTENSION);
+  MockAltitudeGetter altitudeGetter({bridge, road});
+  BuildRoadAltitudes(mwmPath, altitudeGetter);
+
+  FrozenDataSource dataSource;
+  auto const regResult = dataSource.RegisterMap(country);
+  TEST_EQUAL(regResult.second, MwmSet::RegResult::Success, ());
+  auto const handle = dataSource.GetMwmHandleById(regResult.first);
+  AltitudeLoaderCached loader(*handle.GetValue());
+  size_t checked = 0;
+  feature::ForEachFeature(mwmPath, [&](FeatureType & f, uint32_t const & id)
+  {
+    f.ParseGeometry(FeatureType::BEST_GEOMETRY);
+    auto const & altitudes = loader.GetAltitudes(id, f.GetPointsCount());
+    if (f.GetPointsCount() == 4)
+      TEST_EQUAL(altitudes, geometry::Altitudes({120, 125, 135, 140}), ("Deck interpolated along its length"));
+    else
+      TEST_EQUAL(altitudes, geometry::Altitudes({120, 20, 140}), ("An ordinary road keeps the terrain"));
+    ++checked;
+  });
+  TEST_EQUAL(checked, 2, ());
+}
 }  // namespace altitude_test

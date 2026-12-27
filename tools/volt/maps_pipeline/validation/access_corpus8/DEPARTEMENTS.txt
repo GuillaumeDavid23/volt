@@ -1,0 +1,12 @@
+CORPUS 8 « RECHARGE » : TIRAGE DES DÉPARTEMENTS (22/12/2026, avant tout autre élément du protocole)
+
+Exclus : les 30 départements de développement (C1-C7 : 02 04 14 18 22 25 27 28 29 2B 31 35 40 49 50 52 53 56 59 60
+61 62 74 76 77 78 80 91 93 95) et ceux du corpus autoroutes v1 (02 59 60 77 78 91 93 94 95), soit 65 éligibles.
+Tirage : random.Random(20261229).sample(éligibles triés, 12).
+Résultat : 10 15 16 41 43 51 58 64 65 67 84 90.
+
+Disponibilité IRVE vérifiée sans aucune vérité de terrain (fichier gelé irve-20261221.csv) : 1 702 stations, dont
+105 avec un indice de souterrain, 60 d'hôtel, 35 d'aire d'autoroute, 37 en accès réservé, 56 stations dédiées et
+520 en parking privé à usage public. Les strates (classes de bornes de Places, CHARGER_DESTINATIONS.md), leurs effectifs
+et la règle (q3i model_all_c7 gelé, SHA256SUMS 8f0092a4…, R à 0,8, plus haute confiance puis temps, sinon pin) seront
+fixés dans PREREG.txt avant le tirage des sites.

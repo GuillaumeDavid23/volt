@@ -5,6 +5,7 @@
 #include "generator/check_model.hpp"
 #include "generator/cities_boundaries_builder.hpp"
 #include "generator/cities_ids_builder.hpp"
+#include "generator/volt_tags_builder.hpp"
 #include "generator/city_roads_generator.hpp"
 #include "generator/descriptions_section_builder.hpp"
 #include "generator/dumper.hpp"
@@ -93,6 +94,8 @@ DEFINE_bool(generate_cities_boundaries, false, "Generate the cities boundaries s
 DEFINE_string(cities_boundaries_data, "", "File with cities boundaries");
 
 DEFINE_bool(generate_cities_ids, false, "Generate the cities ids section");
+DEFINE_string(volt_tags_o5m, "", "VoltNav: OSM extract (o5m) to write the volt_tags section from");
+DEFINE_bool(make_volt_osm_ids, false, "VoltNav: write the feature_to_osm section for every feature");
 
 DEFINE_bool(generate_world, false, "Generate separate world file.");
 DEFINE_bool(have_borders_for_whole_world, false,
@@ -397,6 +400,12 @@ MAIN_WITH_ERROR_HANDLING([](int argc, char ** argv)
 
     if (!FLAGS_srtm_path.empty())
       routing::BuildRoadAltitudes(dataFile, FLAGS_srtm_path);
+
+    // VoltNav: sections that only read the finished mwm, its .osm2ft and the extract.
+    if (!FLAGS_volt_tags_o5m.empty() && !generator::BuildVoltTags(dataFile, osmToFeatureFilename, FLAGS_volt_tags_o5m))
+      LOG(LCRITICAL, ("Error generating volt_tags."));
+    if (FLAGS_make_volt_osm_ids && !generator::BuildVoltOsmIds(dataFile, osmToFeatureFilename))
+      LOG(LCRITICAL, ("Error generating feature_to_osm."));
 
     if (!FLAGS_transit_path.empty())
       routing::transit::BuildTransit(path, country, osmToFeatureFilename, FLAGS_transit_path);

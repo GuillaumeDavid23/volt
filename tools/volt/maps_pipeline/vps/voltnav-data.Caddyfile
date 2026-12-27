@@ -1,0 +1,54 @@
+# Caddyfile of the voltnav-data container (caddy:2-alpine): static files of /srv/voltmaps/publish, read-only.
+# It has no port on the host: only the main Caddy reaches it (same Docker network), after the testers'
+# basic_auth (voltnav-data.inc). Runbook: docs/volt/reviews/VPS_DONNEES_RUNBOOK.md.
+#
+# Layout read by the app (libs/platform/downloader_utils.cpp, storage.cpp; DATA_CONTRACT.md §2),
+# with VOLT_MAPS_BASE_URL=https://volt.hexoria.fr/ :
+#   /meta.json                      static: {"servers":["https://volt.hexoria.fr/"],"terrainServers":["https://cdn.organicmaps.app/"]}
+#   /data_version.json              [{"0": <version>}], written by voltmaps-vps on each switch
+#   /maps/<version>/countries.json  whole-world tree of a version (catalog_countries.py)
+#   /maps/<version>/<Region>.mwm    regions of the release; a region the release does not contain
+#                                   (fallback.json: other countries, World, WorldCoasts) is redirected to
+#                                   the Organic Maps CDN of the base version, the app checks its hash
+#   /catalog.json(.sig), /zones.json, /packs/<CC>/manifest.json(.sig), /packs/<CC>/<kind>/<file>
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:80 {
+	root * /srv/voltmaps/publish
+	# One route: its directives run in this order (outside a route, Caddy would run respond after file_server).
+	route {
+		@hidden path */.* /state/* */.valid /maps/*/fallback.json
+		respond @hidden 404
+		@releases_dirs path_regexp ^/(packs/[A-Z]{2}|catalog)/releases/
+		respond @releases_dirs 404
+		@outside not path /meta.json /data_version.json /zones.json /catalog.json /catalog.json.sig /maps/* /packs/*
+		respond @outside 404
+		rewrite /zones.json /current/zones.json
+		rewrite /catalog.json /catalog/current/catalog.json
+		rewrite /catalog.json.sig /catalog/current/catalog.json.sig
+		@packs_manifest path_regexp pm ^/packs/([A-Z]{2})/manifest\.json(\.sig)?$
+		rewrite @packs_manifest /packs/{re.pm.1}/current/manifest.json{re.pm.2}
+		@maps path_regexp mp ^/maps/(\d{6}/[^/]+)$
+		rewrite @maps /releases/{re.mp.1}
+		# Base version of the app's countries.json (fallback.json "fallback_version"): change it with the base.
+		# The name is taken from the request as sent (still percent-encoded: "Spain_Castile%20and%20Leon.mwm").
+		@om {
+			path_regexp ^/releases/\d{6}/[^/]+\.mwm$
+			not file
+			vars_regexp om {http.request.orig_uri} ^/maps/\d{6}/([^/?]+\.mwm)(\?|$)
+		}
+		redir @om https://cdn.organicmaps.app/maps/261110/{re.om.1} 302
+		@immutable path /releases/* /packs/*/addresses/* /packs/*/places/* /packs/*/places-osm/* /packs/*/chargers/*
+		header @immutable Cache-Control "private, max-age=31536000, immutable"
+		@small path /meta.json /data_version.json /current/zones.json /catalog/current/* /packs/*/current/*
+		header @small Cache-Control "private, no-cache"
+		header X-Robots-Tag "noindex, nofollow"
+		file_server
+	}
+	# No access log: it would keep the testers' IP addresses (forwarded headers). Only errors reach
+	# the container's output, bounded by the docker log options of the runbook.
+}

@@ -1356,3 +1356,30 @@ UNIT_TEST(HttpClient_Segment_NoSegment_ExistingBehaviorUnchanged)
 }
 
 }  // namespace http_client_test
+
+UNIT_TEST(HttpClient_ServerAuthorization_OnlyUnderPrefix)
+{
+  using platform::HttpClient;
+  HttpClient::SetServerAuthorization("https://volt.example/", "tester", "secret");
+  {
+    HttpClient const ours("https://volt.example/maps/261220/World.mwm");
+    auto const it = ours.GetHeaders().find("Authorization");
+    TEST(it != ours.GetHeaders().end(), ());
+    TEST_EQUAL(it->second, "Basic dGVzdGVyOnNlY3JldA==", ());
+  }
+  {
+    HttpClient const other("https://cdn.example/maps/261110/World.mwm");
+    TEST_EQUAL(other.GetHeaders().count("Authorization"), 0, ());
+    // A look-alike host that only shares the beginning of the prefix gets nothing either.
+    HttpClient const lookAlike("https://volt.example.evil/maps/");
+    TEST_EQUAL(lookAlike.GetHeaders().count("Authorization"), 0, ());
+  }
+  {
+    HttpClient later;
+    later.SetUrlRequested("https://volt.example/data_version.json");
+    TEST_EQUAL(later.GetHeaders().count("Authorization"), 1, ());
+  }
+  HttpClient::SetServerAuthorization("https://volt.example/", "", "");
+  HttpClient const cleared("https://volt.example/meta.json");
+  TEST_EQUAL(cleared.GetHeaders().count("Authorization"), 0, ());
+}

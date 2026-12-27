@@ -120,6 +120,13 @@ if (NOT MSVC)
   )
 endif()
 
+# VoltNav: serve maps from our own server (empty = the servers in private.h). The base URL ends with
+# "/" and holds meta.json, data_version.json and maps/<version>/ (tools/volt/maps_pipeline).
+set(VOLT_MAPS_BASE_URL "" CACHE STRING "VoltNav map server base URL")
+if (VOLT_MAPS_BASE_URL)
+  add_compile_definitions(VOLT_MAPS_BASE_URL="${VOLT_MAPS_BASE_URL}")
+endif()
+
 # For single-config generators we can still validate CMAKE_BUILD_TYPE early.
 get_property(_is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if (NOT _is_multi_config)

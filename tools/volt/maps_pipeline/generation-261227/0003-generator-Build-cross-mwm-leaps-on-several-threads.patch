@@ -1,0 +1,130 @@
+From c1c2cb104f477c9b16351f75737517bd0b2d25b0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 14:54:39 +0000
+Subject: [PATCH 03/12] [generator] Build cross-mwm leaps on several threads
+
+FillWeights runs one Dijkstra wave per border entry on a single thread and
+is the longest step of a region (Yvelines: 2363 entries, 36 min). With
+VOLT_LEAPS_THREADS=N each thread gets its own IndexGraph and takes entries
+from a shared counter; results merge into the same ordered map. Unset or 1
+keeps the upstream code path. Yvelines on 2 threads: 19 min, and the mwm is
+byte-identical to the single-thread one at a frozen clock.
+
+Signed-off-by: Claude <noreply@anthropic.com>
+(cherry picked from commit e0f6e49dbeeda3f36e8a875e31a095a01f7f2ebb)
+(cherry picked from commit f6340d44e5658613c0a603021b3c7dddd98afba0)
+---
+ generator/routing_index_generator.cpp | 79 ++++++++++++++++++++++-----
+ 1 file changed, 65 insertions(+), 14 deletions(-)
+
+diff --git a/generator/routing_index_generator.cpp b/generator/routing_index_generator.cpp
+index 68c77ae7b..4b090bb0b 100644
+--- a/generator/routing_index_generator.cpp
++++ b/generator/routing_index_generator.cpp
+@@ -38,6 +38,11 @@
+ #include "base/file_name_utils.hpp"
+ #include "base/geo_object_id.hpp"
+ #include "base/logging.hpp"
++
++#include <atomic>
++#include <cstdlib>
++#include <mutex>
++#include <thread>
+ #include "base/timer.hpp"
+ 
+ #include <algorithm>
+@@ -383,23 +388,43 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
+ 
+   MwmValue mwmValue(LocalCountryFile(path, platform::CountryFile(country), 0 /* version */));
+   uint32_t mwmNumRoads = DeserializeIndexGraphNumRoads(mwmValue, vhType);
+-  IndexGraph graph(std::make_shared<Geometry>(GeometryLoader::CreateFromFile(mwmFile, vehicleModel), mwmNumRoads),
+-                   EdgeEstimator::Create(vhType, *vehicleModel, nullptr /* trafficStash */, nullptr /* dataSource */,
+-                                         nullptr /* numMvmIds */));
+-  graph.SetCurrentTimeGetter([time = GetCurrentTimestamp()] { return time; });
+-  DeserializeIndexGraph(mwmValue, vhType, graph);
+-
+-  std::map<Segment, std::map<Segment, RouteWeight>> weights;
++  auto const now = GetCurrentTimestamp();
++  auto const makeGraph = [&]()
++  {
++    auto g = std::make_unique<IndexGraph>(
++        std::make_shared<Geometry>(GeometryLoader::CreateFromFile(mwmFile, vehicleModel), mwmNumRoads),
++        EdgeEstimator::Create(vhType, *vehicleModel, nullptr /* trafficStash */, nullptr /* dataSource */,
++                              nullptr /* numMvmIds */));
++    g->SetCurrentTimeGetter([now] { return now; });
++    DeserializeIndexGraph(mwmValue, vhType, *g);
++    return g;
++  };
++  auto graphPtr = makeGraph();
++  IndexGraph & graph = *graphPtr;
++
++  using Weights = std::map<Segment, std::map<Segment, RouteWeight>>;
++  Weights weights;
+ 
+   auto const & connector = builder.PrepareConnector(vhType);
+   uint32_t const numEnters = connector.GetNumEnters();
+-  uint32_t i = 0;
+-  connector.ForEachEnter([&](uint32_t, Segment const & enter)
++  std::vector<Segment> enters;
++  enters.reserve(numEnters);
++  connector.ForEachEnter([&](uint32_t, Segment const & enter) { enters.push_back(enter); });
++
++  // Volt: each wave is independent, so waves can run on several threads, each with its own graph
++  // (geometry caches are not thread-safe). Results go to std::map, so the output does not depend
++  // on the thread count. VOLT_LEAPS_THREADS unset or 1 keeps the upstream single-thread behaviour.
++  size_t threadsCount = 1;
++  if (char const * env = std::getenv("VOLT_LEAPS_THREADS"))
++    threadsCount = std::max(1, std::atoi(env));
++  threadsCount = std::min<size_t>(threadsCount, std::max<size_t>(1, enters.size()));
++
++  std::atomic<uint32_t> nextEnter{0};
++  std::atomic<uint32_t> doneCount{0};
++  std::mutex weightsMutex;
++
++  auto const processEnter = [&](IndexGraph & graph, Segment const & enter, Weights & weights)
+   {
+-    if (i % 10 == 0)
+-      LOG(LINFO, ("Building leaps:", i, "/", numEnters, "waves passed"));
+-    ++i;
+-
+     using Algorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
+ 
+     Algorithm astar;
+@@ -469,7 +494,33 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
+         }
+       }
+     });
+-  });
++  };
++
++  auto const worker = [&](IndexGraph & g)
++  {
++    Weights local;
++    for (uint32_t k = nextEnter++; k < enters.size(); k = nextEnter++)
++    {
++      processEnter(g, enters[k], local);
++      uint32_t const done = ++doneCount;
++      if (done % 10 == 0)
++        LOG(LINFO, ("Building leaps:", done, "/", numEnters, "waves passed"));
++    }
++    std::lock_guard lock(weightsMutex);
++    for (auto & [enter, exits] : local)
++      weights[enter].merge(exits);
++  };
++
++  std::vector<std::unique_ptr<IndexGraph>> graphs;
++  std::vector<std::thread> threads;
++  for (size_t t = 1; t < threadsCount; ++t)
++  {
++    graphs.push_back(makeGraph());
++    threads.emplace_back(worker, std::ref(*graphs.back()));
++  }
++  worker(graph);
++  for (auto & th : threads)
++    th.join();
+ 
+   uint32_t edgesCount = 0;
+   uint32_t badWeightsCount = 0;
+-- 
+2.43.0
+

@@ -1,0 +1,51 @@
+id	entrances	confidence	notes
+vn:FR-62:0032267	client:I10	moyenne	restaurant en façade ouest d une galerie commerciale, parking H8-I14 devant
+vn:FR-62:0005046	urbain:J10;client?:I11	moyenne	restaurant au carrefour du village, parking public I10-I12 en face
+vn:FR-62:0025200	client:J10	basse	restaurant du camping, cour J11 depuis la route J10
+vn:FR-62:0020785	client:L11	moyenne	négoce I10-J11, parking K11-L12 depuis la rue L11
+vn:FR-80:0000172	urbain:I10	basse	vente à emporter sur le front de mer, rue de la digue I10
+vn:FR-62:0014359	urbain:J10	moyenne	kebab sur la rue principale
+vn:FR-80:0008383	urbain:J10	moyenne	kebab à l angle de la rue principale
+vn:FR-62:0030945	urbain:K10	moyenne	friterie sur la rue principale
+vn:FR-62:0001370	client:K10;client?:N11	basse	pin sur une longue cellule commerciale au bord de la route, stationnement le long de la façade K10 ; grand magasin de literie possible O9-S12 avec parking N10
+vn:FR-62:0015967	urbain:J10	moyenne	commerce sur la rue principale
+vn:FR-80:0009699	client:K11	moyenne	négoce de matériaux, cour J7-L9 depuis la rue principale K11
+vn:FR-62:0013172	non_identifie	basse	pin au bord de l avenue Mermoz ; supermarché possible P9-S12 (parking N6-R10), lien non établi
+vn:FR-62:0008908	client:K10;client?:J7	moyenne	magasin I9-K14 entre deux rues, stationnement le long de la rue est K10-K14, petit parking J7
+vn:FR-62:0006348	non_identifie	basse	pin sur des maisons de rue ; aucun magasin Lidl ni parking visible
+vn:FR-80:0002195	client:J10	moyenne	brocante, cour J8-K9 ouverte sur la rue principale J10
+vn:FR-80:0006498	urbain:I10	moyenne	restaurant d îlot, rue ouest I10
+vn:FR-62:0033245	urbain:J10	moyenne	pizzeria sur rue
+vn:FR-80:0007130	urbain:J10	basse	commerce de rue dense
+vn:FR-62:0013876	client:K10	moyenne	station sur la route principale, piste J10-K11
+vn:FR-62:0033406	urbain:K12	basse	activité à domicile dans un lotissement
+vn:FR-80:0010766	client:K10	basse	maison au bord de la route rurale, entrée K10
+vn:FR-80:0014049	urbain:L11	basse	restaurant sur la place du quai
+vn:FR-62:0015351	client:M13;client?:I13	moyenne	magasin I9-L10, pin sur la façade ; parking I10-L13 depuis la route M13 et I13
+vn:FR-80:0016095	urbain:I11	moyenne	commerce sur la place I11
+vn:FR-62:0000258	urbain:J10	basse	artisan, maison d angle sur rue
+vn:FR-80:0012987	client:I8	moyenne	dépannage, cour J9-L12 depuis la route à l est du giratoire I8
+vn:FR-80:0010377	client:M8	moyenne	station TotalEnergies M9-N10 sur la zone commerciale, accès M7-M8 ; pin dans le parking voisin à 70 m
+vn:FR-80:0004022	pin_faux	moyenne	pin dans un jardin de village ; aucun supermarché visible
+vn:FR-80:0011343	urbain:J10	moyenne	snack d angle sur rue
+vn:FR-80:0016512	urbain:I11	basse	pin dans un jardin arrière ; maison sur la rue I11
+vn:FR-62:0039669	client:I11	basse	bâtiment H9-I11 au bord de la route principale, pin dans l herbe à côté
+vn:FR-80:0008314	client:J9	basse	cour de ferme depuis la route J9
+vn:FR-80:0011000	client:J9	haute	station de l hypermarché J10-K11, entrées I8 et K8
+vn:FR-80:0013996	urbain:J10	basse	garage sur l avenue, contre-allée J10
+vn:FR-62:0009870	client:I10	moyenne	garage-station au bord de la route I10
+vn:FR-80:0001444	urbain:J10	moyenne	supérette sur la rue principale
+vn:FR-62:0003738	urbain:I10	moyenne	comptoir dans la zone portuaire, rue I10
+vn:FR-62:0039278	client:I13	basse	station I13-J14 sur la route principale ; pin dans un parc de véhicules J10 derrière
+vn:FR-80:0000977	urbain:I11	moyenne	supérette d angle
+vn:FR-80:0013993	urbain:J10	moyenne	commerce sur la route principale
+vn:FR-62:0023667	client:J11	basse	centrale à béton K11-L12, accès J11 ; pin sur la route
+vn:FR-62:0020483	client:J10	moyenne	bornes au bout du parking J10, accès I12-J11 depuis la route
+vn:FR-80:0001284	pin_faux	haute	pin en baie de Somme (eau)
+vn:FR-80:0009812	client:L12	basse	entreprise, cour J11-K12 ouverte sur la rue L12
+vn:FR-80:0009857	client:K16	basse	pôle de recharge poids lourds au bout de la voie K11-K19 (voies K16-L19) ; pin à l entrée K11
+vn:FR-62:0009236	client:K11	moyenne	centre d affaires, parkings au sud par K11
+vn:FR-62:0015793	client:N10;client?:L9	basse	pin sur le toit du magasin ; parking client au nord-est, bornes probables N10
+vn:FR-62:0008830	client:K10	moyenne	bornes sur l allée K10 du parking
+vn:FR-80:0008028	client:J10	basse	bornes dans le grand parking du centre commercial (position exacte non visible)
+vn:FR-80:0005287	client:J12;client?:J10	moyenne	bornes I11-J13 dans le parking du restaurant, accès J10 depuis la rue

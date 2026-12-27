@@ -1,0 +1,814 @@
+From 00a5b3f6cf4c94662b11094b8cc2f9c93ec77730 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 07:53:52 +0000
+Subject: [PATCH 08/12] [generator] Prototype: keep raw road tags, OSM ids and
+ level bridge decks
+
+Audit before regenerating the French maps. A volt_tags section keeps the raw
+OSM tags lane guidance, vehicle size and comfort need (lanes, destination:lanes,
+placement, change:lanes, reserved lanes, layer, maxheight...), lane
+connectivity and destination sign relations, and road nodes that are not
+features (stop, give_way, motorway_junction). It is written on a finished mwm
+from its extract and .osm2ft, and an older app never opens it. The
+feature_to_osm section gets every feature. Bridges and tunnels take their inner
+altitudes from their ends instead of the ground below.
+
+Signed-off-by: Claude <noreply@anthropic.com>
+(cherry picked from commit 7d6638ab2c2f5ede1abde132eb6b231fbd28eaea)
+---
+ generator/CMakeLists.txt                      |   2 +
+ generator/altitude_generator.cpp              |  24 ++
+ generator/generator_tool/generator_tool.cpp   |   9 +
+ generator/volt_tags_builder.cpp               | 243 ++++++++++++++++++
+ generator/volt_tags_builder.hpp               |  15 ++
+ libs/indexer/CMakeLists.txt                   |   2 +
+ libs/indexer/indexer_tests/CMakeLists.txt     |   1 +
+ .../indexer/indexer_tests/volt_tags_tests.cpp |  60 +++++
+ libs/indexer/volt_tags.cpp                    | 181 +++++++++++++
+ libs/indexer/volt_tags.hpp                    |  64 +++++
+ .../indexer/indexer.xcodeproj/project.pbxproj |   8 +
+ 11 files changed, 609 insertions(+)
+ create mode 100644 generator/volt_tags_builder.cpp
+ create mode 100644 generator/volt_tags_builder.hpp
+ create mode 100644 libs/indexer/indexer_tests/volt_tags_tests.cpp
+ create mode 100644 libs/indexer/volt_tags.cpp
+ create mode 100644 libs/indexer/volt_tags.hpp
+
+diff --git a/generator/CMakeLists.txt b/generator/CMakeLists.txt
+index 21863111e..61373a43c 100644
+--- a/generator/CMakeLists.txt
++++ b/generator/CMakeLists.txt
+@@ -229,6 +229,8 @@ set(SRC
+   unpack_mwm.hpp
+   utils.cpp
+   utils.hpp
++  volt_tags_builder.cpp
++  volt_tags_builder.hpp
+   ways_merger.cpp
+   ways_merger.hpp
+   way_nodes_mapper.hpp
+diff --git a/generator/altitude_generator.cpp b/generator/altitude_generator.cpp
+index ed9f133e4..499db4b01 100644
+--- a/generator/altitude_generator.cpp
++++ b/generator/altitude_generator.cpp
+@@ -6,6 +6,7 @@
+ #include "indexer/feature.hpp"
+ #include "indexer/feature_data.hpp"
+ #include "indexer/feature_processor.hpp"
++#include "indexer/ftypes_matcher.hpp"
+ 
+ #include "coding/elias_fano_select.hpp"
+ #include "coding/files_container.hpp"
+@@ -110,6 +111,25 @@ public:
+       altitudes.push_back(a);
+     }
+ 
++    // VoltNav: the terrain model gives a viaduct the valley floor and a tunnel the mountain top. Their decks and
++    // tubes run straight between the two ends, so the inner points follow the ends instead.
++    if (pointsCount > 2 && m_bridgeOrTunnel(f))
++    {
++      std::vector<double> along(pointsCount, 0.0);
++      for (size_t i = 1; i < pointsCount; ++i)
++        along[i] = along[i - 1] + mercator::DistanceOnEarth(f.GetPoint(i - 1), f.GetPoint(i));
++      double const length = along.back();
++      if (length > 0)
++      {
++        double const first = altitudes.front();
++        double const last = altitudes.back();
++        for (size_t i = 1; i + 1 < pointsCount; ++i)
++          altitudes[i] = static_cast<geometry::Altitude>(std::lround(first + (last - first) * along[i] / length));
++        minFeatureAltitude = std::min(altitudes.front(), altitudes.back());
++        ++m_bridgesAndTunnels;
++      }
++    }
++
+     hasAltitude = true;
+     m_featureAltitudes.emplace_back(id, Altitudes(std::move(altitudes)));
+ 
+@@ -120,6 +140,7 @@ public:
+   }
+ 
+   bool HasAltitudeInfo() const { return !m_featureAltitudes.empty(); }
++  size_t GetBridgesAndTunnels() const { return m_bridgesAndTunnels; }
+ 
+   bool IsFeatureAltitudesSorted()
+   {
+@@ -132,6 +153,8 @@ private:
+   TFeatureAltitudes m_featureAltitudes;
+   succinct::bit_vector_builder m_altitudeAvailabilityBuilder;
+   geometry::Altitude m_minAltitude;
++  size_t m_bridgesAndTunnels = 0;
++  ftypes::IsBridgeOrTunnelChecker const m_bridgeOrTunnel;
+ };
+ }  // namespace
+ 
+@@ -144,6 +167,7 @@ void BuildRoadAltitudes(std::string const & mwmPath, AltitudeGetter & altitudeGe
+     // Preparing altitude information.
+     Processor processor(altitudeGetter);
+     feature::ForEachFeature(mwmPath, processor);
++    LOG(LINFO, ("Bridges and tunnels with interpolated altitudes:", processor.GetBridgesAndTunnels()));
+ 
+     if (!processor.HasAltitudeInfo())
+     {
+diff --git a/generator/generator_tool/generator_tool.cpp b/generator/generator_tool/generator_tool.cpp
+index 54ddcab92..ca572d332 100644
+--- a/generator/generator_tool/generator_tool.cpp
++++ b/generator/generator_tool/generator_tool.cpp
+@@ -5,6 +5,7 @@
+ #include "generator/check_model.hpp"
+ #include "generator/cities_boundaries_builder.hpp"
+ #include "generator/cities_ids_builder.hpp"
++#include "generator/volt_tags_builder.hpp"
+ #include "generator/city_roads_generator.hpp"
+ #include "generator/descriptions_section_builder.hpp"
+ #include "generator/dumper.hpp"
+@@ -93,6 +94,8 @@ DEFINE_bool(generate_cities_boundaries, false, "Generate the cities boundaries s
+ DEFINE_string(cities_boundaries_data, "", "File with cities boundaries");
+ 
+ DEFINE_bool(generate_cities_ids, false, "Generate the cities ids section");
++DEFINE_string(volt_tags_o5m, "", "VoltNav: OSM extract (o5m) to write the volt_tags section from");
++DEFINE_bool(make_volt_osm_ids, false, "VoltNav: write the feature_to_osm section for every feature");
+ 
+ DEFINE_bool(generate_world, false, "Generate separate world file.");
+ DEFINE_bool(have_borders_for_whole_world, false,
+@@ -398,6 +401,12 @@ MAIN_WITH_ERROR_HANDLING([](int argc, char ** argv)
+     if (!FLAGS_srtm_path.empty())
+       routing::BuildRoadAltitudes(dataFile, FLAGS_srtm_path);
+ 
++    // VoltNav: sections that only read the finished mwm, its .osm2ft and the extract.
++    if (!FLAGS_volt_tags_o5m.empty() && !generator::BuildVoltTags(dataFile, osmToFeatureFilename, FLAGS_volt_tags_o5m))
++      LOG(LCRITICAL, ("Error generating volt_tags."));
++    if (FLAGS_make_volt_osm_ids && !generator::BuildVoltOsmIds(dataFile, osmToFeatureFilename))
++      LOG(LCRITICAL, ("Error generating feature_to_osm."));
++
+     if (!FLAGS_transit_path.empty())
+       routing::transit::BuildTransit(path, country, osmToFeatureFilename, FLAGS_transit_path);
+ 
+diff --git a/generator/volt_tags_builder.cpp b/generator/volt_tags_builder.cpp
+new file mode 100644
+index 000000000..79f7ce8dc
+--- /dev/null
++++ b/generator/volt_tags_builder.cpp
+@@ -0,0 +1,243 @@
++#include "generator/volt_tags_builder.hpp"
++
++#include "generator/osm_element.hpp"
++#include "generator/osm_source.hpp"
++#include "generator/utils.hpp"
++
++#include "indexer/data_header.hpp"
++#include "indexer/feature_to_osm.hpp"
++#include "indexer/volt_tags.hpp"
++
++#include "coding/file_writer.hpp"
++#include "coding/files_container.hpp"
++
++#include "geometry/mercator.hpp"
++
++#include "base/geo_object_id.hpp"
++#include "base/logging.hpp"
++#include "base/string_utils.hpp"
++
++#include <string_view>
++#include <unordered_map>
++#include <vector>
++
++#include "defines.hpp"
++
++namespace generator
++{
++namespace
++{
++// Road tags kept raw on features. An entry ending with ':' keeps every key with that prefix.
++// Chosen for lane guidance, vehicle size, comfort, conditional access and signage; see docs/volt/maps/VOLT_TAGS.md.
++std::string_view constexpr kWayKeys[] = {"lanes",
++                                         "lanes:",
++                                         "turn:lanes",
++                                         "turn:lanes:",
++                                         "destination",
++                                         "destination:",
++                                         "junction:ref",
++                                         "placement",
++                                         "placement:",
++                                         "change:lanes",
++                                         "change:lanes:",
++                                         "change",
++                                         "width",
++                                         "width:",
++                                         "lane_markings",
++                                         "access:lanes",
++                                         "access:lanes:",
++                                         "bus:lanes",
++                                         "bus:lanes:",
++                                         "psv:lanes",
++                                         "hgv:lanes",
++                                         "motor_vehicle:lanes",
++                                         "maxheight",
++                                         "maxheight:",
++                                         "maxweight",
++                                         "maxweight:",
++                                         "maxwidth",
++                                         "maxwidth:",
++                                         "maxlength",
++                                         "maxaxleload",
++                                         "hgv",
++                                         "hgv:",
++                                         "maxspeed:",
++                                         "source:maxspeed",
++                                         "surface",
++                                         "smoothness",
++                                         "tracktype",
++                                         "incline",
++                                         "lit",
++                                         "shoulder",
++                                         "shoulder:",
++                                         "overtaking",
++                                         "overtaking:",
++                                         "motorroad",
++                                         "layer",
++                                         "seasonal",
++                                         "winter_service",
++                                         "access:conditional",
++                                         "motor_vehicle:conditional",
++                                         "motorcar:conditional"};
++
++// Node tags kept on road nodes that carry one of kNodeTriggers.
++std::string_view constexpr kNodeKeys[] = {
++    "highway",   "ref",      "name",    "exit_to", "direction",       "stop",
++    "crossing",  "barrier",  "railway", "ford",    "traffic_calming", "traffic_signals:direction",
++    "maxheight", "maxweight"};
++
++bool IsKeptKey(std::string_view key, auto const & keys)
++{
++  // Every per-lane key (turn:lanes, psv:lanes, lanes:hov, destination:ref:lanes...) is kept.
++  if (key.find("lanes") != std::string_view::npos)
++    return true;
++  for (std::string_view k : keys)
++    if (k.back() == ':' ? key.starts_with(k) : key == k)
++      return true;
++  return false;
++}
++
++bool IsRoadNode(OsmElement const & e)
++{
++  for (auto const & t : e.Tags())
++  {
++    if (t.m_key == "highway" &&
++        (t.m_value == "stop" || t.m_value == "give_way" || t.m_value == "traffic_signals" || t.m_value == "crossing" ||
++         t.m_value == "motorway_junction" || t.m_value == "mini_roundabout"))
++      return true;
++    if ((t.m_key == "railway" && t.m_value == "level_crossing") || t.m_key == "traffic_calming" ||
++        (t.m_key == "ford" && t.m_value == "yes"))
++      return true;
++  }
++  return false;
++}
++}  // namespace
++
++bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeaturePath, std::string const & o5mPath)
++{
++  std::unordered_multimap<uint64_t, uint32_t> wayToFeatures;
++  if (!ForEachOsmId2FeatureId(osmToFeaturePath, [&](auto const & compositeId, uint32_t fid)
++  {
++    auto const id = compositeId.m_mainId;
++    if (id.GetType() == base::GeoObjectId::Type::ObsoleteOsmWay)
++      wayToFeatures.emplace(id.GetSerialId(), fid);
++  }))
++  {
++    return false;
++  }
++
++  m2::RectD const bounds = feature::DataHeader(mwmPath).GetBounds();
++  indexer::VoltTags tags;
++  size_t tagsCount = 0;
++  size_t skipped = 0;
++
++  SourceReader reader(o5mPath);
++  ProcessOsmElementsFromO5M(reader, [&](OsmElement && e)
++  {
++    if (e.IsNode())
++    {
++      if (!IsRoadNode(e) || !bounds.IsPointInside(mercator::FromLatLon(e.m_lat, e.m_lon)))
++        return;
++      std::vector<indexer::VoltTags::Tag> nodeTags;
++      for (auto const & t : e.Tags())
++        if (IsKeptKey(t.m_key, kNodeKeys) && indexer::VoltTags::IsValidValue(t.m_value))
++          nodeTags.push_back({t.m_key, t.m_value});
++      tagsCount += nodeTags.size();
++      tags.AddNode({e.m_lat, e.m_lon}, std::move(nodeTags));
++      return;
++    }
++
++    if (e.IsRelation())
++    {
++      // Lane connectivity and destination signs: kept on the "from" way, the other members by OSM id.
++      std::string const type = e.GetTag("type");
++      if (type != "connectivity" && type != "destination_sign")
++        return;
++      std::vector<uint64_t> fromWays;
++      std::string value;
++      for (auto const & m : e.Members())
++      {
++        char const kind =
++            m.m_type == OsmElement::EntityType::Node ? 'n' : (m.m_type == OsmElement::EntityType::Way ? 'w' : 'r');
++        if (m.m_role == "from" && m.m_type == OsmElement::EntityType::Way)
++          fromWays.push_back(m.m_ref);
++        else if (m.m_role == "to" || m.m_role == "via" || m.m_role == "intersection" || m.m_role == "sign")
++          value += m.m_role + "=" + kind + std::to_string(m.m_ref) + ";";
++      }
++      for (auto const & t : e.Tags())
++        if (t.m_key != "type")
++          value += t.m_key + "=" + t.m_value + ";";
++      if (!value.empty())
++        value.pop_back();
++      if (!indexer::VoltTags::IsValidValue(value))
++      {
++        ++skipped;
++        return;
++      }
++      std::string const key = type + ":r" + std::to_string(e.m_id);
++      for (auto const way : fromWays)
++      {
++        auto const range = wayToFeatures.equal_range(way);
++        for (auto it = range.first; it != range.second; ++it)
++        {
++          tags.AddFeatureTag(it->second, key, value);
++          ++tagsCount;
++        }
++      }
++      return;
++    }
++
++    if (!e.IsWay())
++      return;
++    auto const range = wayToFeatures.equal_range(e.m_id);
++    if (range.first == range.second)
++      return;
++    for (auto const & t : e.Tags())
++    {
++      if (!IsKeptKey(t.m_key, kWayKeys))
++        continue;
++      if (!indexer::VoltTags::IsValidValue(t.m_value))
++      {
++        ++skipped;
++        continue;
++      }
++      for (auto it = range.first; it != range.second; ++it)
++      {
++        tags.AddFeatureTag(it->second, t.m_key, t.m_value);
++        ++tagsCount;
++      }
++    }
++  });
++
++  FilesContainerW container(mwmPath, FileWriter::OP_WRITE_EXISTING);
++  auto sink = container.GetWriter(indexer::kVoltTagsFileTag);
++  auto const pos0 = sink->Pos();
++  tags.Serialize(*sink);
++  LOG(LINFO, ("volt_tags:", tags.FeaturesCount(), "features,", tags.GetNodes().size(), "nodes,", tagsCount, "tags,",
++              skipped, "invalid values skipped,", sink->Pos() - pos0, "bytes"));
++  return true;
++}
++
++bool BuildVoltOsmIds(std::string const & mwmPath, std::string const & osmToFeaturePath)
++{
++  indexer::FeatureIdToGeoObjectIdBimapMem map;
++  size_t duplicates = 0;
++  if (!ForEachOsmId2FeatureId(osmToFeaturePath, [&](auto const & compositeId, uint32_t fid)
++  {
++    // A way split into several features keeps its id on the first one only (the map is one to one).
++    if (!map.Add(fid, compositeId.m_mainId))
++      ++duplicates;
++  }))
++  {
++    return false;
++  }
++
++  FilesContainerW container(mwmPath, FileWriter::OP_WRITE_EXISTING);
++  auto sink = container.GetWriter(FEATURE_TO_OSM_FILE_TAG);
++  auto const pos0 = sink->Pos();
++  indexer::FeatureIdToGeoObjectIdSerDes::Serialize(*sink, map);
++  LOG(LINFO, ("feature_to_osm:", map.Size(), "features,", duplicates, "ids on several features,", sink->Pos() - pos0,
++              "bytes"));
++  return true;
++}
++}  // namespace generator
+diff --git a/generator/volt_tags_builder.hpp b/generator/volt_tags_builder.hpp
+new file mode 100644
+index 000000000..9f8d1c826
+--- /dev/null
++++ b/generator/volt_tags_builder.hpp
+@@ -0,0 +1,15 @@
++#pragma once
++
++#include <string>
++
++namespace generator
++{
++// VoltNav: writes the "volt_tags" section (raw OSM tags of road features and road nodes, see indexer/volt_tags.hpp)
++// into an existing mwm. Reads the OSM extract the mwm was built from (o5m) and its .osm2ft mapping, so it can be run
++// on a finished mwm without rebuilding it.
++bool BuildVoltTags(std::string const & mwmPath, std::string const & osmToFeaturePath, std::string const & o5mPath);
++
++// VoltNav: writes the feature_to_osm section (feature id <-> OSM id of the element it comes from) for every feature of
++// a country mwm, so external data can be attached by OSM id across map versions.
++bool BuildVoltOsmIds(std::string const & mwmPath, std::string const & osmToFeaturePath);
++}  // namespace generator
+diff --git a/libs/indexer/CMakeLists.txt b/libs/indexer/CMakeLists.txt
+index ca6052675..96f0f8864 100644
+--- a/libs/indexer/CMakeLists.txt
++++ b/libs/indexer/CMakeLists.txt
+@@ -134,6 +134,8 @@ set(SRC
+   v2/succinct_wrapper.hpp
+   validate_and_format_contacts.cpp
+   validate_and_format_contacts.hpp
++  volt_tags.cpp
++  volt_tags.hpp
+   value_set.hpp
+ )
+ 
+diff --git a/libs/indexer/indexer_tests/CMakeLists.txt b/libs/indexer/indexer_tests/CMakeLists.txt
+index beaec4bf8..cb7c6163a 100644
+--- a/libs/indexer/indexer_tests/CMakeLists.txt
++++ b/libs/indexer/indexer_tests/CMakeLists.txt
+@@ -46,6 +46,7 @@ set(SRC
+   trie_test.cpp
+   validate_and_format_contacts_test.cpp
+   visibility_test.cpp
++  volt_tags_tests.cpp
+   wheelchair_tests.cpp
+ )
+ 
+diff --git a/libs/indexer/indexer_tests/volt_tags_tests.cpp b/libs/indexer/indexer_tests/volt_tags_tests.cpp
+new file mode 100644
+index 000000000..d206f656d
+--- /dev/null
++++ b/libs/indexer/indexer_tests/volt_tags_tests.cpp
+@@ -0,0 +1,60 @@
++#include "testing/testing.hpp"
++
++#include "indexer/volt_tags.hpp"
++
++#include "coding/reader.hpp"
++#include "coding/writer.hpp"
++
++#include <string>
++#include <vector>
++
++namespace volt_tags_tests
++{
++using indexer::VoltTags;
++
++UNIT_TEST(VoltTags_RoundTrip)
++{
++  VoltTags tags;
++  tags.AddFeatureTag(7, "lanes", "3");
++  tags.AddFeatureTag(7, "destination:lanes", "Paris|Paris;Lille|Lille");
++  tags.AddFeatureTag(7, "lanes", "4");  // A later element of a merged feature does not replace the first.
++  tags.AddFeatureTag(120000, "maxheight", "3.5");
++  tags.AddNode({50.123456789, 1.987654321}, {{"highway", "motorway_junction"}, {"ref", "12"}});
++  tags.AddNode({49.9, 2.3}, {{"highway", "give_way"}});
++
++  std::vector<uint8_t> buffer;
++  {
++    MemWriter<std::vector<uint8_t>> writer(buffer);
++    tags.Serialize(writer);
++  }
++
++  VoltTags read;
++  MemReader reader(buffer.data(), buffer.size());
++  read.Deserialize(reader);
++
++  TEST_EQUAL(read.FeaturesCount(), 2, ());
++  TEST_EQUAL(read.GetFeatureTag(7, "lanes"), std::string("3"), ());
++  TEST_EQUAL(read.GetFeatureTag(7, "destination:lanes"), std::string("Paris|Paris;Lille|Lille"), ());
++  TEST_EQUAL(read.GetFeatureTag(120000, "maxheight"), std::string("3.5"), ());
++  TEST(!read.GetFeatureTag(8, "lanes"), ());
++  TEST(!read.GetFeatureTag(7, "width"), ());
++
++  auto const & nodes = read.GetNodes();
++  TEST_EQUAL(nodes.size(), 2, ());
++  // Sorted by latitude; coordinates kept to 1e-7 degree.
++  TEST_ALMOST_EQUAL_ABS(nodes[0].m_point.m_lat, 49.9, 1e-7, ());
++  TEST_ALMOST_EQUAL_ABS(nodes[1].m_point.m_lat, 50.1234568, 1e-7, ());
++  TEST_ALMOST_EQUAL_ABS(nodes[1].m_point.m_lon, 1.9876543, 1e-7, ());
++  TEST_EQUAL(nodes[1].m_tags.size(), 2, ());
++  TEST_EQUAL(nodes[1].m_tags[1].m_value, "12", ());
++}
++
++UNIT_TEST(VoltTags_RejectsBadValues)
++{
++  TEST(VoltTags::IsValidValue("yes"), ());
++  TEST(!VoltTags::IsValidValue(""), ());
++  TEST(!VoltTags::IsValidValue("a\nb"), ());
++  TEST(!VoltTags::IsValidValue(std::string(VoltTags::kMaxValueLength + 1, 'x')), ());
++  TEST(VoltTags::IsValidValue(std::string(VoltTags::kMaxValueLength, 'x')), ());
++}
++}  // namespace volt_tags_tests
+diff --git a/libs/indexer/volt_tags.cpp b/libs/indexer/volt_tags.cpp
+new file mode 100644
+index 000000000..d052de65d
+--- /dev/null
++++ b/libs/indexer/volt_tags.cpp
+@@ -0,0 +1,181 @@
++#include "indexer/volt_tags.hpp"
++
++#include "coding/files_container.hpp"
++#include "coding/read_write_utils.hpp"
++#include "coding/reader.hpp"
++#include "coding/varint.hpp"
++#include "coding/write_to_sink.hpp"
++#include "coding/writer.hpp"
++
++#include "base/assert.hpp"
++#include "base/checked_cast.hpp"
++
++#include <algorithm>
++#include <cmath>
++#include <unordered_map>
++
++namespace indexer
++{
++namespace
++{
++double constexpr kCoordFactor = 1e7;
++
++int64_t ToFixed(double deg)
++{
++  return std::llround(deg * kCoordFactor);
++}
++}  // namespace
++
++bool VoltTags::IsValidValue(std::string_view value)
++{
++  if (value.empty() || value.size() > kMaxValueLength)
++    return false;
++  return std::none_of(value.begin(), value.end(), [](char c) { return static_cast<unsigned char>(c) < 0x20; });
++}
++
++void VoltTags::AddFeatureTag(uint32_t featureId, std::string key, std::string value)
++{
++  ASSERT(IsValidValue(value), (key, value));
++  auto & tags = m_features[featureId];
++  for (auto const & t : tags)
++    if (t.m_key == key)
++      return;  // The first OSM element of a merged feature wins.
++  tags.push_back({std::move(key), std::move(value)});
++}
++
++void VoltTags::AddNode(ms::LatLon const & point, std::vector<Tag> tags)
++{
++  m_nodes.push_back({point, std::move(tags)});
++}
++
++std::vector<VoltTags::Tag> const * VoltTags::GetFeatureTags(uint32_t featureId) const
++{
++  auto const it = m_features.find(featureId);
++  return it == m_features.end() ? nullptr : &it->second;
++}
++
++std::optional<std::string> VoltTags::GetFeatureTag(uint32_t featureId, std::string_view key) const
++{
++  if (auto const * tags = GetFeatureTags(featureId))
++    for (auto const & t : *tags)
++      if (t.m_key == key)
++        return t.m_value;
++  return {};
++}
++
++void VoltTags::Serialize(Writer & writer) const
++{
++  // Key dictionary, so each tag costs a small index plus its value.
++  std::vector<std::string> keys;
++  std::unordered_map<std::string, uint32_t> keyIndex;
++  auto const indexOf = [&](std::string const & key)
++  {
++    auto const [it, inserted] = keyIndex.emplace(key, base::checked_cast<uint32_t>(keys.size()));
++    if (inserted)
++      keys.push_back(key);
++    return it->second;
++  };
++  for (auto const & [fid, tags] : m_features)
++    for (auto const & t : tags)
++      indexOf(t.m_key);
++  for (auto const & n : m_nodes)
++    for (auto const & t : n.m_tags)
++      indexOf(t.m_key);
++
++  WriteToSink(writer, kVersion);
++  WriteVarUint(writer, keys.size());
++  for (auto const & k : keys)
++    rw::Write(writer, k);
++
++  auto const writeTags = [&](std::vector<Tag> const & tags)
++  {
++    WriteVarUint(writer, tags.size());
++    for (auto const & t : tags)
++    {
++      WriteVarUint(writer, keyIndex.at(t.m_key));
++      rw::Write(writer, t.m_value);
++    }
++  };
++
++  WriteVarUint(writer, m_features.size());
++  uint32_t prevFid = 0;
++  for (auto const & [fid, tags] : m_features)
++  {
++    WriteVarUint(writer, fid - prevFid);
++    prevFid = fid;
++    writeTags(tags);
++  }
++
++  auto nodes = m_nodes;
++  std::sort(nodes.begin(), nodes.end(), [](Node const & l, Node const & r)
++  { return std::tie(l.m_point.m_lat, l.m_point.m_lon) < std::tie(r.m_point.m_lat, r.m_point.m_lon); });
++  WriteVarUint(writer, nodes.size());
++  int64_t prevLat = 0;
++  int64_t prevLon = 0;
++  for (auto const & n : nodes)
++  {
++    int64_t const lat = ToFixed(n.m_point.m_lat);
++    int64_t const lon = ToFixed(n.m_point.m_lon);
++    WriteVarInt(writer, lat - prevLat);
++    WriteVarInt(writer, lon - prevLon);
++    prevLat = lat;
++    prevLon = lon;
++    writeTags(n.m_tags);
++  }
++}
++
++void VoltTags::Deserialize(Reader & reader)
++{
++  ReaderSource<Reader &> src(reader);
++  auto const version = ReadPrimitiveFromSource<uint8_t>(src);
++  CHECK_EQUAL(version, kVersion, ("Unknown volt_tags version"));
++
++  std::vector<std::string> keys(ReadVarUint<uint64_t>(src));
++  for (auto & k : keys)
++    rw::Read(src, k);
++
++  auto const readTags = [&]()
++  {
++    std::vector<Tag> tags(ReadVarUint<uint64_t>(src));
++    for (auto & t : tags)
++    {
++      auto const keyIdx = ReadVarUint<uint32_t>(src);
++      ASSERT_LESS(keyIdx, keys.size(), ());
++      t.m_key = keys[keyIdx];
++      rw::Read(src, t.m_value);
++    }
++    return tags;
++  };
++
++  m_features.clear();
++  auto const featuresCount = ReadVarUint<uint64_t>(src);
++  uint32_t fid = 0;
++  for (uint64_t i = 0; i < featuresCount; ++i)
++  {
++    fid += ReadVarUint<uint32_t>(src);
++    m_features.emplace_hint(m_features.end(), fid, readTags());
++  }
++
++  m_nodes.clear();
++  m_nodes.resize(ReadVarUint<uint64_t>(src));
++  int64_t lat = 0;
++  int64_t lon = 0;
++  for (auto & n : m_nodes)
++  {
++    lat += ReadVarInt<int64_t>(src);
++    lon += ReadVarInt<int64_t>(src);
++    n.m_point = ms::LatLon(lat / kCoordFactor, lon / kCoordFactor);
++    n.m_tags = readTags();
++  }
++}
++
++std::optional<VoltTags> VoltTags::Load(FilesContainerR const & container)
++{
++  if (!container.IsExist(kVoltTagsFileTag))
++    return {};
++  auto reader = container.GetReader(kVoltTagsFileTag);
++  VoltTags tags;
++  tags.Deserialize(*reader.GetPtr());
++  return tags;
++}
++}  // namespace indexer
+diff --git a/libs/indexer/volt_tags.hpp b/libs/indexer/volt_tags.hpp
+new file mode 100644
+index 000000000..588c8b032
+--- /dev/null
++++ b/libs/indexer/volt_tags.hpp
+@@ -0,0 +1,64 @@
++#pragma once
++
++#include "geometry/latlon.hpp"
++
++#include <cstdint>
++#include <map>
++#include <optional>
++#include <string>
++#include <string_view>
++#include <vector>
++
++class FilesContainerR;
++class Reader;
++class Writer;
++
++namespace indexer
++{
++inline constexpr char kVoltTagsFileTag[] = "volt_tags";
++
++// VoltNav "volt_tags" section: raw OSM tags kept for features we may use later (lane guidance, vehicle size, comfort,
++// conditional access) and for road nodes that are not features (stop, give_way, motorway_junction...).
++// Keys are stored by name, so a new tag needs no format change and an older app simply never opens the section.
++// Values are the raw OSM strings, checked only for length and control characters.
++class VoltTags
++{
++public:
++  static constexpr uint8_t kVersion = 1;
++  static constexpr size_t kMaxValueLength = 255;
++
++  struct Tag
++  {
++    std::string m_key;
++    std::string m_value;
++    friend bool operator==(Tag const & l, Tag const & r) = default;
++  };
++
++  struct Node
++  {
++    ms::LatLon m_point;
++    std::vector<Tag> m_tags;
++  };
++
++  // Returns false when the value must not be kept (empty, too long, control characters).
++  static bool IsValidValue(std::string_view value);
++
++  void AddFeatureTag(uint32_t featureId, std::string key, std::string value);
++  void AddNode(ms::LatLon const & point, std::vector<Tag> tags);
++
++  std::vector<Tag> const * GetFeatureTags(uint32_t featureId) const;
++  std::optional<std::string> GetFeatureTag(uint32_t featureId, std::string_view key) const;
++  std::vector<Node> const & GetNodes() const { return m_nodes; }
++  size_t FeaturesCount() const { return m_features.size(); }
++
++  void Serialize(Writer & writer) const;
++  void Deserialize(Reader & reader);
++
++  // Empty when the mwm has no such section (maps made before it, or other producers).
++  static std::optional<VoltTags> Load(FilesContainerR const & container);
++
++private:
++  std::map<uint32_t, std::vector<Tag>> m_features;
++  std::vector<Node> m_nodes;
++};
++}  // namespace indexer
+diff --git a/xcode/indexer/indexer.xcodeproj/project.pbxproj b/xcode/indexer/indexer.xcodeproj/project.pbxproj
+index 5499c0399..181b2178d 100644
+--- a/xcode/indexer/indexer.xcodeproj/project.pbxproj
++++ b/xcode/indexer/indexer.xcodeproj/project.pbxproj
+@@ -169,6 +169,8 @@
+ 		FA67C84926BB35A400B33DCA /* bounds.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 40C3C090205BF9F400CED188 /* bounds.hpp */; };
+ 		FA7F9B84273F32680093EA08 /* validate_and_format_contacts.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FA7F9B82273F32680093EA08 /* validate_and_format_contacts.hpp */; };
+ 		FA7F9B85273F32680093EA08 /* validate_and_format_contacts.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FA7F9B83273F32680093EA08 /* validate_and_format_contacts.cpp */; };
++		B0170B0000000000000000E0 /* volt_tags.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000E2 /* volt_tags.hpp */; };
++		B0170B0000000000000000E1 /* volt_tags.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000E3 /* volt_tags.cpp */; };
+ 		FACB7C0B26B9176500810C9C /* brands_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 406970A121AEF2F10024DDB2 /* brands_tests.cpp */; };
+ 		FACB7C0C26B9176A00810C9C /* centers_table_test.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3D452AF91EE6D9F5009EAB9B /* centers_table_test.cpp */; };
+ 		FACB7C0D26B9176F00810C9C /* classificator_tests.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 40DF582C2174979200E4E0FC /* classificator_tests.cpp */; };
+@@ -382,6 +384,8 @@
+ 		F6F1DABD1F13D8B4006A69B7 /* ftraits.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ftraits.hpp; sourceTree = "<group>"; };
+ 		FA7F9B82273F32680093EA08 /* validate_and_format_contacts.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = validate_and_format_contacts.hpp; sourceTree = "<group>"; };
+ 		FA7F9B83273F32680093EA08 /* validate_and_format_contacts.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = validate_and_format_contacts.cpp; sourceTree = "<group>"; };
++		B0170B0000000000000000E2 /* volt_tags.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_tags.hpp; sourceTree = "<group>"; };
++		B0170B0000000000000000E3 /* volt_tags.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_tags.cpp; sourceTree = "<group>"; };
+ 		FACB7C1A26B919AD00810C9C /* libbase.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libbase.a; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		FACB7C1B26B919AD00810C9C /* libcoding.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libcoding.a; sourceTree = BUILT_PRODUCTS_DIR; };
+ 		FACB7C1C26B919AD00810C9C /* libgeometry.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libgeometry.a; sourceTree = BUILT_PRODUCTS_DIR; };
+@@ -667,6 +671,8 @@
+ 				394E1E0922BBB5EB00E4BC75 /* utils.hpp */,
+ 				FA7F9B83273F32680093EA08 /* validate_and_format_contacts.cpp */,
+ 				FA7F9B82273F32680093EA08 /* validate_and_format_contacts.hpp */,
++				B0170B0000000000000000E3 /* volt_tags.cpp */,
++				B0170B0000000000000000E2 /* volt_tags.hpp */,
+ 			);
+ 			name = indexer;
+ 			path = ../../libs/indexer;
+@@ -734,6 +740,7 @@
+ 				DB05F0CD1A3F540F00A0A8C3 /* drules_format.hpp in Headers */,
+ 				DB05F0CE1A3F540F00A0A8C3 /* drules_struct.hpp in Headers */,
+ 				FA7F9B84273F32680093EA08 /* validate_and_format_contacts.hpp in Headers */,
++				B0170B0000000000000000E0 /* volt_tags.hpp in Headers */,
+ 				670C615C1AB0691900C38A8C /* features_offsets_table.hpp in Headers */,
+ 				6758AED41BB4413000C26E27 /* drules_selector.hpp in Headers */,
+ 				6753412F1A3F540F00A0A8C3 /* index_builder.hpp in Headers */,
+@@ -918,6 +925,7 @@
+ 				675341121A3F540F00A0A8C3 /* feature_algo.cpp in Sources */,
+ 				675341211A3F540F00A0A8C3 /* feature_utils.cpp in Sources */,
+ 				FA7F9B85273F32680093EA08 /* validate_and_format_contacts.cpp in Sources */,
++				B0170B0000000000000000E1 /* volt_tags.cpp in Sources */,
+ 				46CB685E2CBC17F2003E40AB /* edit_journal.cpp in Sources */,
+ 				675341231A3F540F00A0A8C3 /* feature_visibility.cpp in Sources */,
+ 				56C74C221C749E4700B71B9F /* search_delimiters.cpp in Sources */,
+-- 
+2.43.0
+

@@ -1,7 +1,12 @@
 #include "testing/testing.hpp"
 
+#include "generator/affiliation.hpp"
+#include "generator/feature_builder.hpp"
 #include "generator/mini_roundabout_transformer.hpp"
 #include "generator/osm_element.hpp"
+
+#include "indexer/classificator.hpp"
+#include "indexer/classificator_loader.hpp"
 
 #include "coding/point_coding.hpp"
 
@@ -9,6 +14,7 @@
 #include "geometry/mercator.hpp"
 #include "geometry/point2d.hpp"
 
+#include "base/geo_object_id.hpp"
 #include "base/math.hpp"
 
 #include <algorithm>
@@ -256,5 +262,59 @@ UNIT_TEST(Manage_MiniRoundabout_EqualPoints)
   AddPointToCircle(circlePlain, circlePlain[0]);
   AddPointToCircle(circlePlain, circlePlain[0]);
   TEST_EQUAL(circlePlain.size(), 16, ());
+}
+
+// Only the mwm "A" is built: it covers the points with x below |m_maxX|, nothing is known beyond.
+class PartialAffiliation : public feature::AffiliationInterface
+{
+public:
+  explicit PartialAffiliation(double maxX) : m_maxX(maxX) {}
+
+  std::vector<std::string> GetAffiliations(feature::FeatureBuilder const &) const override { return {"A"}; }
+  std::vector<std::string> GetAffiliations(m2::PointD const & point) const override
+  {
+    if (point.x < m_maxX)
+      return {"A"};
+    return {};
+  }
+  bool HasCountryByName(std::string const & name) const override { return name == "A"; }
+
+private:
+  double m_maxX;
+};
+
+size_t CountTransformedFeatures(double maxX)
+{
+  classificator::Load();
+
+  MiniRoundaboutInfo rb;
+  rb.m_id = 2;
+  rb.m_coord = {64.46631, 11.50012};
+  rb.m_ways = {100};
+  std::vector<MiniRoundaboutInfo> const data{rb};
+
+  feature::FeatureBuilder road;
+  road.AssignPoints({mercator::FromLatLon(64.46649, 11.50000), mercator::FromLatLon(rb.m_coord),
+                     mercator::FromLatLon(64.46620, 11.50016)});
+  road.SetLinear();
+  road.AddOsmId(base::MakeOsmWay(100));
+  road.AddType(classif().GetTypeByPath({"highway", "trunk"}));
+
+  PartialAffiliation const affiliation(maxX);
+  MiniRoundaboutTransformer transformer(data, affiliation);
+  transformer.AddRoad(std::move(road));
+
+  size_t count = 0;
+  transformer.ProcessRoundabouts([&count](feature::FeatureBuilder const &) { ++count; });
+  return count;
+}
+
+UNIT_TEST(Manage_MiniRoundabout_RoadLeavingBuiltMwms)
+{
+  // Whole road in the built mwm: roundabout + road split in two.
+  TEST_EQUAL(CountTransformedFeatures(mercator::LonToX(180.0)), 3, ());
+  // The road continues into an mwm that is not built: its cross-mwm segments are computed on the
+  // unsplit way, so it must stay as it is.
+  TEST_EQUAL(CountTransformedFeatures(mercator::LonToX(11.50014)), 1, ());
 }
 }  // namespace mini_roundabout_tests

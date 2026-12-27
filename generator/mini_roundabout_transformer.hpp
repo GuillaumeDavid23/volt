@@ -37,6 +37,7 @@ public:
 
 private:
   using PointsT = feature::FeatureBuilder::PointSeq;
+  bool HasPointOutsideOfMwms(feature::FeatureBuilder const & fb) const;
   feature::FeatureBuilder CreateRoundaboutFb(PointsT && way, uint32_t roadType);
 
   /// \brief Splits |road| in two parts: part before the |roundabout| and after.

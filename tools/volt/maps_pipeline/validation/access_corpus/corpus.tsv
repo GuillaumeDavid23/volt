@@ -1,0 +1,101 @@
+id	group	name	category	dept	city	lat	lon
+vn:FR-62:0001851	demande	Lidl	food.supermarket	62	Hesdin-la-Forêt	50.3651388	2.0359447
+vn:FR-80:0002915	demande	Quick	food.restaurant	80	Abbeville	50.0984695	1.86600277
+vn:FR-80:0002062	autoroute	IONITY Charging Station	mobility.ev_charging	80	Sailly-Flibeaucourt	50.16737991	1.75558524
+vn:FR-80:0022239	autoroute	Aire de la Baie de Somme Supercharger	mobility.ev_charging	80	Sailly-Flibeaucourt	50.16737738809523	1.755289257142857
+vn:FR-62:0012379	autoroute	IONITY Charging Station	mobility.ev_charging	62	Saint-Hilaire-Cottes	50.571808	2.378795
+vn:FR-62:0012389	autoroute	Fastned Charging Station	mobility.ev_charging	62	Saint-Hilaire-Cottes	50.572433	2.379636
+vn:FR-62:0023761	autoroute	IONITY Charging Station	mobility.ev_charging	62	Rumaucourt	50.225478	3.070357
+vn:FR-62:0021771	autoroute	Fastned Charging Station	mobility.ev_charging	62	Saint-Léger	50.173438	2.873564
+vn:FR-62:0013994	autoroute	Fastned Charging Station	mobility.ev_charging	62	Wancourt	50.261485	2.864158
+vn:FR-80:0008758	autoroute	Fastned Charging Station	mobility.ev_charging	80	Villers-Bretonneux	49.854847	2.523729
+vn:FR-62:0039995	autoroute	Aire de l'Épître	mobility.ev_charging	62	None	50.7930061	1.6873953
+vn:FR-80:0014006	autoroute	Esso Assevillers Est	mobility.fuel	80	Assevillers	49.89564895629883	2.837991237640381
+vn:FR-80:0014007	autoroute	Esso Assevillers Ouest	mobility.fuel	80	Assevillers	49.896541595458984	2.8338165283203125
+vn:FR-80:0003459	autoroute	Station BP Aire de Croixrault A29	mobility.fuel	80	Croixrault	49.80777084	1.96835004
+vn:FR-80:0001749	autoroute	ESSO AIRE DE TRANSLAY EST	mobility.fuel	80	Le Translay	49.9624597	1.657434
+vn:FR-62:0006996	autoroute	IONITY Charging Station	mobility.ev_charging	62	Coquelles	50.927053	1.79825
+vn:FR-80:0009901	autoroute	IONITY Charging Station	mobility.ev_charging	80	Roye	49.708028	2.774556
+vn:FR-80:0004537	amiens-zones	Carrefour Location	mobility.car_rental	80	Dury	49.874422399523596	2.2782451378577955
+vn:FR-80:0005276	amiens-zones	Lidl	food.supermarket	80	Longueau	49.87278468686379	2.355438678749988
+vn:FR-80:0006458	amiens-zones	Carrefour City	food.convenience	80	Amiens	49.89671345	2.30110339
+vn:FR-80:0006637	amiens-zones	Auchan	food.supermarket	80	Amiens	49.89438530818377	2.2933891735041825
+vn:FR-80:0007695	amiens-zones	Quick	food.fast_food	80	Amiens	49.92300139	2.3067894
+vn:FR-80:0007338	amiens-zones	Carrefour Express	food.supermarket	80	Amiens	49.89257703679346	2.29271627479934
+vn:FR-80:0004513	amiens-zones	McDonald’s Amiens Dury Drive	food.fast_food	80	Dury	49.86249754285723	2.277026842857339
+vn:FR-80:0004899	amiens-zones	Aldi	food.supermarket	80	Salouël	49.86750102734007	2.235662744293952
+vn:FR-80:0007572	amiens-zones	Leroy Merlin	shop.diy	80	Amiens	49.92407766	2.30419314
+vn:FR-80:0007653	amiens-zones	Burger King	food.fast_food	80	Amiens	49.91937772	2.3032596
+vn:FR-80:0005706	amiens-zones	ESSO AMIENS HENRIVILLE	mobility.fuel	80	Amiens	49.87742348	2.31286321
+vn:FR-80:0012857	amiens-zones	Carrefour	mobility.fuel	80	Amiens	49.9178466796875	2.297044277191162
+vn:FR-80:0007450	amiens-zones	Carrefour Express	food.convenience	80	Amiens	49.88907984	2.28991213
+vn:FR-80:0007188	amiens-zones	Carrefour City	food.convenience	80	Amiens	49.8928578	2.2954244
+vn:FR-80:0012032	amiens-zones	Auchan Carburant	mobility.fuel	80	Dury	49.87023162841797	2.2723567485809326
+vn:FR-80:0005712	amiens-zones	Auchan Supermarché	food.supermarket	80	Amiens	49.87550327	2.31348374
+vn:FR-80:0012564	amiens-zones	Aldi Marche	food.supermarket	80	Salouël	49.87025833129883	2.2601146697998047
+vn:FR-80:0006403	amiens-zones	Quick	food.fast_food	80	Amiens	49.891756827450244	2.3023761156563944
+vn:FR-80:0012297	amiens-zones	McDonald's	food.fast_food	80	Glisy	49.86738586425781	2.3772220611572266
+vn:FR-80:0007532	amiens-zones	Carrefour Contact Marché Amiens Henocque	food.supermarket	80	Amiens	49.91017631275207	2.294613774740765
+vn:FR-80:0006073	amiens-zones	Carrefour City Amiens Goblet	food.supermarket	80	Amiens	49.89155	2.303764
+vn:FR-80:0004912	amiens-zones	Intermarché station-service Saleux	mobility.fuel	80	Saleux	49.862141	2.230793
+vn:FR-80:0004054	amiens-zones	Carrefour	food.supermarket	80	Amiens	49.91442	2.24891
+vn:FR-80:0007597	amiens-zones	Carrefour	food.convenience	80	Amiens	49.92034	2.30209
+vn:FR-80:0004427	amiens-zones	Intermarché	food.supermarket	80	Amiens	49.8740966	2.28681709
+vn:FR-80:0004522	amiens-zones	TotalEnergies - SARL DU RELAIS DE DURY	mobility.fuel	80	Dury	49.858872	2.274708
+vn:FR-80:0005208	amiens-zones	Lidl	food.supermarket	80	Longueau	49.86873953	2.37150165
+vn:FR-80:0004475	amiens-zones	Auchan Hypermarché	food.supermarket	80	Dury	49.86237982	2.27985482
+vn:FR-80:0006098	amiens-zones	KFC Amiens CV	food.fast_food	80	Amiens	49.89162447	2.30251075
+vn:FR-62:0000373	autres-complexes	Carrefour Express	food.convenience	62	Berck	50.4081545	1.5904248
+vn:FR-80:0002750	autres-complexes	Carrefour Location	mobility.car_rental	80	Abbeville	50.102566881925455	1.8279522299197541
+vn:FR-62:0024803	autres-complexes	Decathlon	shop.sports	62	Hénin-Beaumont	50.44722042489279	2.9738367889139936
+vn:FR-80:0002521	autres-complexes	TotalEnergies - SAS LGC AUTOS	mobility.fuel	80	Abbeville	50.107793	1.831781
+vn:FR-62:0016542	autres-complexes	Carrefour Express Béthune Etats-Unis	food.convenience	62	Béthune	50.517149	2.631085
+vn:FR-62:0010532	autres-complexes	Burger King	food.fast_food	62	Longuenesse	50.74086275	2.26148726
+vn:FR-62:0019552	autres-complexes	TotalEnergies Access - RELAIS DE ROLLENCOURT	mobility.fuel	62	Liévin	50.417078	2.768119
+vn:FR-62:0013741	autres-complexes	McDonald's	food.restaurant	62	Arras	50.26858	2.78776
+vn:FR-62:0017880	autres-complexes	Leroy Merlin	shop.diy	62	Arras	50.30096795	2.72764429
+vn:FR-62:0017994	autres-complexes	Auchan Hypermarché Arras	food.supermarket	62	Arras	50.29971425	2.73468237
+vn:FR-80:0016815	autres-complexes	KFC	food.fast_food	80	Péronne	49.9421501159668	2.928400754928589
+vn:FR-62:0018963	autres-complexes	TotalEnergies - RELAIS ARRAS ROSATI	mobility.fuel	62	Arras	50.29085	2.784314
+vn:FR-80:0009483	autres-complexes	McDonald's	food.fast_food	80	Albert	50.00923231	2.66920248
+vn:FR-62:0026837	autres-complexes	Lidl	food.supermarket	62	Liévin	50.43162155151367	2.751945734024048
+vn:FR-62:0018343	autres-complexes	Carrefour Express	food.supermarket	62	Arras	50.29221216	2.76958305
+vn:FR-62:0005864	autres-complexes	Carrefour Market Boulogne Sud	food.supermarket	62	Saint-Martin-Boulogne	50.70675092	1.61556398
+vn:FR-80:0009264	autres-complexes	Aldi	food.supermarket	80	Albert	50.003219680281	2.6518531364205575
+vn:FR-62:0017069	autres-complexes	ALDI Nord	food.supermarket	62	Beuvry	50.51428095	2.68385105
+vn:FR-62:0005975	autres-complexes	Carrefour Location	mobility.car_rental	62	Saint-Martin-Boulogne	50.739140566583664	1.6244208812713623
+vn:FR-62:0028244	autres-complexes	Auchan Supermarché	food.supermarket	62	Lens	50.44324493408203	2.8311047554016113
+vn:FR-62:0027773	autres-complexes	Auchan Carburant	mobility.fuel	62	Calais	50.943	1.81
+vn:FR-62:0015892	autres-complexes	Intermarché	food.supermarket	62	Beuvry	50.52201050862958	2.6675046000475455
+vn:FR-62:0015876	autres-complexes	Total Raffinage Marketing	mobility.fuel	62	Beuvry	50.520993713255514	2.671471441831628
+vn:FR-62:0022904	autres-complexes	Burger King Hénin Beaumont Bord des Eaux	food.fast_food	62	Hénin-Beaumont	50.41600573202732	2.967195378011296
+vn:FR-62:0007964	autres-complexes	Super U	food.supermarket	62	Calais	50.93788	1.85816
+vn:FR-62:0041239	autres-complexes	Auchan	mobility.fuel	62	Lens	50.4261758	2.819838
+vn:FR-80:0007961	autres-complexes	ALDI Nord	food.supermarket	80	Doullens	50.15723972	2.34994675
+vn:FR-80:0008100	autres-complexes	E.Leclerc	food.supermarket	80	Doullens	50.15668797	2.34346114
+vn:FR-62:0029182	autres-complexes	Bpn	services.bank	62	Arras	50.2888298034668	2.775465250015259
+vn:FR-62:0016374	autres-complexes	Lidl	food.supermarket	62	Béthune	50.52205439	2.63353801
+vn:FR-62:0001457	autres-complexes	Carrefour Express	food.supermarket	62	Montreuil-sur-Mer	50.46202203	1.76058126
+vn:FR-80:0008066	autres-complexes	Intermarché	food.supermarket	80	Doullens	50.152624572040146	2.3390512846508003
+vn:FR-62:0018114	autres-complexes	Lidl	food.supermarket	62	Arras	50.29785357000001	2.75504735
+vn:FR-62:0018067	autres-complexes	Carrefour Express	food.supermarket	62	Arras	50.29394631109977	2.746736892775101
+vn:FR-62:0022967	autres-complexes	Burger King	food.fast_food	62	Hénin-Beaumont	50.39703239	2.97149701
+vn:FR-62:0020894	autres-complexes	Carrefour City	food.supermarket	62	Lens	50.42949428	2.83314657
+vn:FR-62:0006003	autres-complexes	Carrefour City	food.supermarket	62	Saint-Martin-Boulogne	50.72603928	1.63117645
+vn:FR-62:0019569	autres-complexes	Carrefour	food.convenience	62	Liévin	50.42062	2.77081
+vn:FR-62:0029434	autres-complexes	Carrefour	mobility.fuel	62	Coquelles	50.935909271240234	1.8110376596450806
+vn:FR-62:0028224	autres-complexes	Auchan Supermarché	food.supermarket	62	Calais	50.9459342956543	1.8673560619354248
+vn:FR-62:0019016	autres-complexes	Carrefour Market	food.supermarket	62	Arras	50.29182	2.7864
+vn:FR-62:0007386	autres-complexes	McDonald's	food.fast_food	62	Calais	50.95229773	1.83467477
+vn:FR-62:0020927	autres-complexes	Total Raffinage Marketing	mobility.car_repair	62	Lens	50.42881418812929	2.831907243866856
+vn:FR-62:0026413	autres-complexes	Decathlon	shop.sports	62	Fouquières-lès-Béthune	50.512977600097656	2.622037887573242
+vn:FR-80:0015766	autres-complexes	Carrefour Market	food.supermarket	80	Abbeville	50.1032829284668	1.8542826175689697
+vn:FR-80:0010280	autres-complexes	Intermarché	food.supermarket	80	Péronne	49.9392395	2.9233822
+vn:FR-62:0031591	autres-complexes	But	shop.furniture	62	Calais	50.939308166503906	1.8428058624267578
+vn:FR-62:0027378	autres-complexes	Auchan Carburant	mobility.fuel	62	Béthune	50.52467346191406	2.6303982734680176
+vn:FR-62:0014593	autres-complexes	Total France Relais Lawe Rn 41	mobility.fuel	62	Bruay-la-Buissière	50.47724724	2.53397111
+vn:FR-62:0020848	autres-complexes	Carrefour Market Lens Zola	food.supermarket	62	Lens	50.43391237597125	2.8316340364756476
+vn:FR-62:0028484	autres-complexes	McDonald's	food.fast_food	62	Bruay-la-Buissière	50.48982620239258	2.5641937255859375
+vn:FR-62:0023062	autres-complexes	McDonald's	food.fast_food	62	Noyelles-Godault	50.4158356	2.97708258
+vn:FR-62:0016227	autres-complexes	Carrefour Express	food.supermarket	62	Béthune	50.52915517	2.63963312
+vn:FR-80:0010223	autoroute	ESSO ASSEVILLERS EST	mobility.fuel	80	Assevillers	49.88885838	2.84055922

@@ -1,0 +1,388 @@
+# id	kind	query	user_lat	user_lon	expected_name	expected_lat	expected_lon	radius_m	note
+A000	adresse	591 Chemin de la Mouille, Cormoranche-sur-Saône	46.29641	4.82600	-	46.246412	4.825997	100	01290
+A001	adresse	378 Rue du Père Adam, Ornex	46.31469	6.11250	-	46.264685	6.112504	100	01210
+A002	adresse	75 Rue de la Croix Pierron, Montmerle-sur-Saône	46.13075	4.76331	-	46.080750	4.763307	100	01090
+A003	adresse	284 Rue du Bourg, Messimy-sur-Saône	46.09812	4.76435	-	46.048116	4.764351	100	01480
+A004	adresse	28 Rue Carnot, Château-Thierry	49.09260	3.40388	-	49.042597	3.403885	100	02400
+A005	adresse	6 Rue du Moulin Bleu, Voulpaix	49.88744	3.83936	-	49.837442	3.839361	100	02140
+A006	adresse	2 Place Aubry, Laon	49.61483	3.62473	-	49.564831	3.624735	100	02000
+A007	adresse	3 Hameau la Maison Rouge, Lesquielles-Saint-Germain	49.99137	3.63551	-	49.941370	3.635511	100	02120
+A008	adresse	5 Les Bruyères de Béguin, Lurcy-Lévis	46.76976	2.91925	-	46.719757	2.919247	100	03320
+A009	adresse	55 Avenue Poncet, Vichy	46.18234	3.42317	-	46.132336	3.423166	100	03200
+A010	adresse	3 Boulevard de Russie, Vichy	46.17142	3.41953	-	46.121421	3.419531	100	03200
+A011	adresse	25 Rue Georges Clemenceau, Vichy	46.17532	3.42243	-	46.125323	3.422426	100	03200
+A012	adresse	1 Rue des Remparts, Valensole	43.88706	5.98246	-	43.837058	5.982455	100	04210
+A013	adresse	8 Rue de la Pierre, Peipin	44.19337	5.95739	-	44.143373	5.957387	100	04200
+A014	adresse	358 Chemin Pitaugier, Mane	43.97810	5.77644	-	43.928101	5.776439	100	04300
+A015	adresse	25 Rue du Var, Quinson	43.75129	6.03919	-	43.701292	6.039190	100	04500
+A016	adresse	15 Route des Maisons Blanches, Briançon	44.93493	6.63128	-	44.884928	6.631277	100	05100
+A017	adresse	31 Rue Pasteur, Briançon	44.94043	6.63496	-	44.890428	6.634963	100	05100
+A018	adresse	9 Chemin du Pont-Baldy, Briançon	44.93514	6.63618	-	44.885140	6.636179	100	05100
+A019	adresse	12 Rue Saint-Roch, Briançon	44.93680	6.63748	-	44.886799	6.637478	100	05100
+A020	adresse	386 Chemin de la Perrotine, Vallauris	43.63150	7.04585	-	43.581500	7.045845	100	06220
+A021	adresse	19 Rue Benoît Bunico, Nice	43.74735	7.27690	-	43.697349	7.276904	100	06300
+A022	adresse	16 Ruelle des Asphodèles, Valbonne	43.67253	7.04025	-	43.622535	7.040251	100	06560
+A023	adresse	70 Rue Robert Desnos, Antibes	43.64716	7.06936	-	43.597158	7.069359	100	06600
+A024	adresse	1000 Route d'Issac, Beaumont	44.58709	4.15805	-	44.537091	4.158053	100	07110
+A025	adresse	1450 Route du Chatelet, Accons	44.94718	4.39551	-	44.897182	4.395507	100	07160
+A026	adresse	64 Route des Cols, Châteauneuf-de-Vernoux	44.96920	4.64398	-	44.919201	4.643980	100	07240
+A027	adresse	785 Route de Blanchard, Gilhoc-sur-Ormèze	45.04191	4.69892	-	44.991906	4.698921	100	07270
+A028	adresse	40 Rue du Moulin, Charleville-Mézières	49.82484	4.72170	-	49.774836	4.721698	100	08000
+A029	adresse	54 Cours Aristide Briand, Charleville-Mézières	49.81769	4.71918	-	49.767687	4.719184	100	08000
+A030	adresse	17 Place de la République, Givet	50.18525	4.82816	-	50.135250	4.828162	100	08600
+A031	adresse	24 Rue de Mantoue, Charleville-Mézières	49.82400	4.71921	-	49.774005	4.719208	100	08000
+A032	adresse	8 Impasse du Scieur, Alzen	43.03429	1.45931	-	42.984292	1.459310	100	09240
+A033	adresse	23 Route de Toulouse, Saint-Lizier	43.05418	1.12805	-	43.004181	1.128050	100	09190
+A034	adresse	44 Avenue Fernand Loubet, Saint-Girons	43.03417	1.13842	-	42.984172	1.138420	100	09200
+A035	adresse	92 Avenue du Maréchal Foch, Saint-Girons	43.03299	1.13267	-	42.982990	1.132674	100	09200
+A036	adresse	2 Rue de la Concorde, Sainte-Savine	48.34636	4.05784	-	48.296356	4.057835	100	10300
+A037	adresse	28 Rue Georges Clemenceau, Troyes	48.34848	4.07651	-	48.298482	4.076507	100	10000
+A038	adresse	31 Rue Champeaux, Troyes	48.34621	4.07247	-	48.296208	4.072472	100	10000
+A039	adresse	16 Route de Dijon, Ville-sous-la-Ferté	48.17027	4.78971	-	48.120270	4.789713	100	10310
+A040	adresse	3 Rue de l'Égalité, Durban-Corbières	43.04619	2.81731	-	42.996188	2.817312	100	11360
+A041	adresse	72 Domaine de l'Espinet, Quillan	42.94856	2.19591	-	42.898564	2.195915	100	11500
+A042	adresse	205 Rue Paul Henri Mouton, Carcassonne	43.25312	2.31154	-	43.203125	2.311544	100	11000
+A043	adresse	2 Rue de la Mairie, Villetritouls	43.13129	2.48928	-	43.081288	2.489282	100	11220
+A044	adresse	184 Rue de la Sauvegarde, Rodez	44.42578	2.54670	-	44.375782	2.546700	100	12000
+A045	adresse	17 Rue de Planard, Millau	44.15263	3.08208	-	44.102632	3.082082	100	12100
+A046	adresse	1 Avenue de Pigüé, Saint-Côme-d'Olt	44.56592	2.81405	-	44.515920	2.814051	100	12500
+A047	adresse	6 Rue du 19 Mars 1962, Lacroix-Barrez	44.83047	2.63922	-	44.780470	2.639224	100	12600
+A048	adresse	780 Avenue d'Arménie, Gardanne	43.50421	5.45424	-	43.454208	5.454240	100	13120
+A049	adresse	61 Rue Pierre Brossolette, Châteaurenard	43.92921	4.85409	-	43.879206	4.854088	100	13160
+A050	adresse	6 bis Rue du Gué, Graveson	43.90249	4.77398	-	43.852491	4.773985	100	13690
+A051	adresse	11 Rue de la Tuilerie, Châteaurenard	43.92976	4.85392	-	43.879760	4.853923	100	13160
+A052	adresse	853 Route de Mesnil Clinchamps, Vire Normandie	48.89913	-0.91710	-	48.849127	-0.917101	100	14500
+A053	adresse	336 Rue Émile Desvaux, Vire Normandie	48.88676	-0.88204	-	48.836759	-0.882041	100	14500
+A054	adresse	38 Rue de Falaise, Saint-Pierre-en-Auge	49.06906	-0.03260	-	49.019057	-0.032600	100	14170
+A055	adresse	130 Rue des Ajoncs, Vire Normandie	48.84889	-0.84653	-	48.798892	-0.846527	100	14500
+A056	adresse	34 Avenue de Verdun, Saint-Flour	45.08048	3.09275	-	45.030477	3.092750	100	15100
+A057	adresse	3 Route de Saignes, Trizac	45.30302	2.53791	-	45.253018	2.537915	100	15400
+A058	adresse	3 Place de la Bascule, Trizac	45.30203	2.53985	-	45.252032	2.539851	100	15400
+A059	adresse	49 Rue des Lacs, Saint-Flour	45.08290	3.09037	-	45.032904	3.090374	100	15100
+A060	adresse	2 Place de la Mairie, Gurat	45.47962	0.27001	-	45.429616	0.270007	100	16320
+A061	adresse	22 Place de l'Hôtel de Ville, Angoulême	45.69903	0.15581	-	45.649027	0.155809	100	16000
+A062	adresse	11 Route des Boisdons, Linars	45.70535	0.08415	-	45.655355	0.084154	100	16730
+A063	adresse	11 Rue des Halles, La Rochefoucauld-en-Angoumois	45.79107	0.38564	-	45.741068	0.385636	100	16110
+A064	adresse	19 Avenue de Philippsburg, Saint-Martin-de-Ré	46.24744	-1.35483	-	46.197439	-1.354831	100	17410
+A065	adresse	10 Rue des Champs, La Jarne	46.17550	-1.06723	-	46.125500	-1.067231	100	17220
+A066	adresse	12 Chemin de Boisrond, Tonnay-Charentep	46.00103	-0.90358	-	45.951034	-0.903584	100	17430
+A067	adresse	24 Rue Léonard de Vinci, Aytré	46.18399	-1.09830	-	46.133988	-1.098302	100	17440
+A068	adresse	9 Rue Roger Lesourd, Ivoy-le-Pré	47.39487	2.48950	-	47.344873	2.489503	100	18380
+A069	adresse	11 Grande Rue, Chezal-Benoît	46.87680	2.11322	-	46.826801	2.113224	100	18160
+A070	adresse	21 Via Repubblica, Airole	43.92152	7.55377	-	43.871524	7.553769	100	18030
+A071	adresse	25 Via Libertá, Airole	43.92187	7.55492	-	43.871871	7.554920	100	18030
+A072	adresse	10 Place du Collège, Treignac	45.58636	1.79639	-	45.536362	1.796386	100	19260
+A073	adresse	10 Allée Henri Brousse, Égletons	45.45919	2.04849	-	45.409193	2.048486	100	19300
+A074	adresse	2bis Avenue Winston Churchill, Tulle	45.31039	1.75663	-	45.260391	1.756631	100	19000
+A075	adresse	1 Rue Henri Chapoulie, Égletons	45.45663	2.04527	-	45.406628	2.045269	100	19300
+A076	adresse	20 Place Carnot, Beaune	47.07212	4.83799	-	47.022121	4.837989	100	21200
+A077	adresse	10 Rue de la Distillerie, Arc-sur-Tille	47.39418	5.18258	-	47.344176	5.182581	100	21560
+A078	adresse	5 Rue Louis de Broglie, Dijon	47.40631	5.04083	-	47.356306	5.040828	100	21000
+A079	adresse	38 Rue du Chêne, Créancey	47.29540	4.58622	-	47.245397	4.586223	100	21320
+A080	adresse	6 Rue de la Croix, Saint-Mayeux	48.30971	-3.00976	-	48.259713	-3.009756	100	22320
+A081	adresse	2 Allée de Tournemine, Lamballe	48.51809	-2.54735	-	48.468088	-2.547349	100	22400
+A082	adresse	5 Résidence Les Sentiers, Uzel	48.33374	-2.83251	-	48.283744	-2.832510	100	22460
+A083	adresse	70 Route de Rostrenen, Plouguernével	48.29216	-3.29806	-	48.242162	-3.298055	100	22110
+A084	adresse	1 Rue de Verdun, Évaux-les-Bains	46.22647	2.48560	-	46.176466	2.485599	100	23110
+A085	adresse	6 Rue Reignier, Boussac	46.39672	2.21452	-	46.346719	2.214516	100	23600
+A086	adresse	19 Rue de l'Étang, Bellegarde-en-Marche	46.03136	2.29246	-	45.981359	2.292457	100	23190
+A087	adresse	48 Rue de la Marche, Saint-Vaury	46.25547	1.75840	-	46.205475	1.758400	100	23320
+A088	adresse	44 Route de Coulounieix, Razac-sur-l'Isle	45.21875	0.61216	-	45.168750	0.612159	100	24430
+A089	adresse	36 Rue Roger Barnalier, Razac-sur-l'Isle	45.21387	0.59680	-	45.163870	0.596801	100	24430
+A090	adresse	65 Rue de Périgueux, Mareuil en Périgord	45.49940	0.45813	-	45.449398	0.458133	100	24340
+A091	adresse	27 Route de la Barde, Razac-sur-l'Isle	45.23003	0.62735	-	45.180030	0.627350	100	24430
+A092	adresse	3 Allée de l'Île aux Moineaux, Besançon	47.28985	6.03419	-	47.239849	6.034190	100	25000
+A093	adresse	29B Rue Émile Magnin, Pontarlier	46.95521	6.34528	-	46.905207	6.345280	100	25300
+A094	adresse	8 Rue Notre-Dame, Pontarlier	46.95411	6.35560	-	46.904114	6.355596	100	25300
+A095	adresse	10 Rue Jean Jaurès, Pontarlier	46.95622	6.34496	-	46.906220	6.344964	100	25300
+A096	adresse	13 Rue Chabaud, Montélimar	44.60455	4.75067	-	44.554553	4.750666	100	26200
+A097	adresse	8 Rue André Malraux, Montélimar	44.61933	4.74089	-	44.569330	4.740892	100	26200
+A098	adresse	9 Allée Nicolas Delacroix, Montélimar	44.58296	4.76109	-	44.532961	4.761093	100	26200
+A099	adresse	3 Rue du Collège, Montélimar	44.60611	4.75122	-	44.556109	4.751222	100	26200
+A100	adresse	11 Rue du Fond du Val, Les Trois Lacs	49.24648	1.29538	-	49.196478	1.295383	100	27940
+A101	adresse	255 g Rue de Rouen, Bourg-Achard	49.40639	0.82475	-	49.356389	0.824751	100	27310
+A102	adresse	8 Rue de Londres, Saint-André-de-l'Eure	48.95995	1.28504	-	48.909955	1.285043	100	27220
+A103	adresse	159 Rue de Morainville, Lieurey	49.28791	0.47898	-	49.237911	0.478976	100	27560
+A104	adresse	3 Rue Pasteur, Luisant	48.47520	1.47767	-	48.425201	1.477665	100	28600
+A105	adresse	12 Rue du Buisson Carré, Luisant	48.47073	1.45774	-	48.420729	1.457739	100	28600
+A106	adresse	13 Rue Jean Monnet, Saint-Georges-sur-Eure	48.47178	1.36378	-	48.421783	1.363784	100	28190
+A107	adresse	113 Avenue Maurice Maunoury, Luisant	48.47954	1.47461	-	48.429541	1.474612	100	28600
+A108	adresse	7 Rue du Muguet, Quimper	48.06288	-4.08151	-	48.012875	-4.081514	100	29000
+A109	adresse	16 Rue des Primevères, Plonéour-Lanvern	47.94783	-4.29108	-	47.897833	-4.291079	100	29720
+A110	adresse	9 Allée de la Guyane, Quimper	48.03108	-4.08643	-	47.981076	-4.086430	100	29000
+A111	adresse	1 Route de Moulin Meur, Carhaix-Plouguer	48.33034	-3.58841	-	48.280344	-3.588406	100	29270
+A112	adresse	7 Olabide taldea, Hondarribia	43.42090	-1.80146	-	43.370896	-1.801462	100	20280
+A113	adresse	2 Jose Egino kalea, Irun	43.38754	-1.79582	-	43.337541	-1.795819	100	20302
+A114	adresse	6 Fraxkueneko Murrua kalea, Hondarribia	43.41246	-1.79090	-	43.362456	-1.790904	100	20280
+A115	adresse	35 Baserritarren etorbidea, Hondarribia	43.42089	-1.79994	-	43.370889	-1.799944	100	20280
+A116	adresse	26 Rue des Barris, Le Vigan	44.03934	3.60409	-	43.989344	3.604088	100	30120
+A117	adresse	1 Boulevard de Prague, Nîmes	43.88601	4.36309	-	43.836014	4.363085	100	30000
+A118	adresse	1129 Rue des Passages, Malons-et-Elze	44.49730	4.00592	-	44.447304	4.005919	100	30450
+A119	adresse	27 bis Rue Notre-Dame, Nimes	43.88764	4.36687	-	43.837642	4.366870	100	30900
+A120	adresse	311 Chemin de Magasset, Aussonne	43.73604	1.31079	-	43.686042	1.310787	100	31840
+A121	adresse	7 Route de Lauzerville, Sainte-Foy-d'Aigrefeuille	43.59222	1.59867	-	43.542216	1.598673	100	31480
+A122	adresse	13 Chemin du Garroussal, Colomiers	43.67339	1.33936	-	43.623386	1.339359	100	31770
+A123	adresse	14 Rue Principale, Latoue	43.21851	0.78599	-	43.168509	0.785995	100	31800
+A124	adresse	1 Impasse de Cagnan, Marciac	43.56865	0.17133	-	43.518650	0.171327	100	32230
+A125	adresse	509 Impasse au Desclaux, Aurimont	43.62810	0.83191	-	43.578105	0.831908	100	32450
+A126	adresse	39 Boulevard Roquelaure, Auch	43.70066	0.58904	-	43.650663	0.589038	100	32000
+A127	adresse	87 Rue de la République, Fleurance	43.89890	0.66262	-	43.848901	0.662623	100	32500
+A128	adresse	41 Rue du Liveau, Mérignac	44.89939	-0.64153	-	44.849387	-0.641531	100	33700
+A129	adresse	23 Chemin de l'Estibère, Cestas	44.78696	-0.66886	-	44.736959	-0.668860	100	33610
+A130	adresse	5 Rue des Frères Lumière, Cenon	44.91269	-0.50725	-	44.862689	-0.507254	100	33150
+A131	adresse	19 Cours d'Ornano, Mérignac	44.88281	-0.61377	-	44.832815	-0.613774	100	33700
+A132	adresse	1784 Avenue du Vidourle, Lunel	43.74176	4.16129	-	43.691764	4.161293	100	34400
+A133	adresse	1011 Avenue Nina Simone, Montpellier	43.64848	3.90447	-	43.598484	3.904467	100	34000
+A134	adresse	4 Promenade Jean-Baptiste Marty, Sète	43.44781	3.69607	-	43.397809	3.696072	100	34200
+A135	adresse	195 Grand-Rue François Mitterrand, Mauguio	43.66634	4.00968	-	43.616345	4.009679	100	34130
+A136	adresse	4 Rue du Champ Jobet, Le Rheu	48.15425	-1.79753	-	48.104249	-1.797530	100	35650
+A137	adresse	2 Rue Jules Soufflet, Cintré	48.15520	-1.86697	-	48.105195	-1.866965	100	35310
+A138	adresse	15 Rue Gabriel Péri, Saint-Jacques-de-la-Lande	48.14221	-1.69389	-	48.092209	-1.693892	100	35136
+A139	adresse	1 Allée Paul Cézanne, Thorigné-Fouillard	48.21473	-1.57566	-	48.164725	-1.575660	100	35235
+A140	adresse	34 Rue de la Marche, Aigurande	46.48125	1.82873	-	46.431253	1.828726	100	36140
+A141	adresse	20 Avenue d'Occitanie, Saint-Maur	46.84277	1.66298	-	46.792770	1.662982	100	36250
+A142	adresse	46 Place Voltaire, Châteauroux	46.86051	1.70009	-	46.810511	1.700091	100	36000
+A143	adresse	5 Rue de la Croix Lunotte, Concremiers	46.64967	1.01628	-	46.599667	1.016282	100	36300
+A144	adresse	4 Rue Gabrielle d’Estrées, Ballan-Miré	47.40066	0.62138	-	47.350656	0.621376	100	37510
+A145	adresse	115 Route de Civray de Touraine, Amboise	47.44167	1.00678	-	47.391665	1.006784	100	37400
+A146	adresse	7C Rue du Carroi Foin, Ballan-Miré	47.38552	0.61539	-	47.335523	0.615394	100	37510
+A147	adresse	2 Rue du Manoir, Mettray	47.50243	0.64944	-	47.452426	0.649437	100	37390
+A148	adresse	63 Rue Victor Hugo, Les Roches-de-Condrieu	45.50308	4.77208	-	45.453084	4.772082	100	38370
+A149	adresse	94 Rue de la Sordelle, Éclose-Badinières	45.54815	5.29908	-	45.498146	5.299083	100	38300
+A150	adresse	12 Route du Certeau, Frontonas	45.69911	5.18366	-	45.649114	5.183664	100	38290
+A151	adresse	39 Avenue de Grugliasco, Echirolles	45.19855	5.72311	-	45.148553	5.723111	100	38130
+A152	adresse	27 Rue Rouget de Lisle, Viry	46.35069	5.73907	-	46.300693	5.739069	100	39360
+A153	adresse	154 Rue de Belvoye, Damparis	47.11044	5.41263	-	47.060436	5.412634	100	39500
+A154	adresse	58/60 Rue du Commerce, Lons-le-Saunier	46.72423	5.55263	-	46.674226	5.552628	100	39000
+A155	adresse	379 Rue Montenoise, Villevieux	46.78957	5.46598	-	46.739575	5.465976	100	39140
+A156	adresse	4 Rue des Galips, Capbreton	43.70069	-1.40957	-	43.650689	-1.409567	100	40130
+A157	adresse	3 Rue de la Savane, Capbreton	43.69797	-1.44544	-	43.647971	-1.445444	100	40130
+A158	adresse	42b Route de Habas, Labatut	43.60119	-0.98460	-	43.551188	-0.984595	100	40300
+A159	adresse	243 Chemin de l'Évasion, Mont-de-Marsan	43.93874	-0.48302	-	43.888740	-0.483021	100	40000
+A160	adresse	1 Rue Courte, Blois	47.63871	1.31849	-	47.588706	1.318486	100	41000
+A161	adresse	6 Avenue Saint-Exupéry, Romorantin-Lanthenay	47.40485	1.75189	-	47.354848	1.751888	100	41200
+A162	adresse	12 Rue du Moulin, Saint-Laurent-Nouan	47.73263	1.55326	-	47.682626	1.553260	100	41220
+A163	adresse	12 Rue Sully, Blois	47.62883	1.30945	-	47.578830	1.309454	100	41000
+A164	adresse	11 Rue de Champagne, Saint-Chamond	45.52559	4.52779	-	45.475586	4.527786	100	42400
+A165	adresse	6 Avenue Sadi Carnot, Saint-Chamond	45.52466	4.51403	-	45.474664	4.514027	100	42400
+A166	adresse	354 Chemin du Crozet, La Valla-en-Gier	45.45685	4.54512	-	45.406849	4.545121	100	42131
+A167	adresse	44 Rue d'Anjou, Saint-Chamond	45.52451	4.52874	-	45.474511	4.528737	100	42400
+A168	adresse	19 Avenue des Belges, Le Puy-en-Velay	45.09727	3.89477	-	45.047267	3.894768	100	43000
+A169	adresse	17 Boulevard Gambetta, Le Puy-en-Velay	45.09447	3.87886	-	45.044467	3.878859	100	43000
+A170	adresse	19 Rue Marcel Ustachon, Vergongheon	45.42118	3.31956	-	45.371182	3.319564	100	43360
+A171	adresse	1 Rue Portail d'Avignon, Le Puy-en-Velay	45.09300	3.88674	-	45.043000	3.886739	100	43000
+A172	adresse	1 Rue Guillet, Saint-Mars-du-Désert	47.41745	-1.40506	-	47.367453	-1.405058	100	44850
+A173	adresse	19 Route de Nozay, Nort-sur-Erdre	47.49726	-1.50087	-	47.447262	-1.500874	100	44390
+A174	adresse	16 Rue des Tonneliers, Sainte-Pazanne	47.15295	-1.81952	-	47.102954	-1.819520	100	44680
+A175	adresse	9 Impasse des Relandières, Le Cellier	47.36633	-1.37050	-	47.316333	-1.370503	100	44850
+A176	adresse	300 Rue du Faubourg Bannier, Fleury-les-Aubrais	47.97659	1.89654	-	47.926593	1.896540	100	45400
+A177	adresse	64 Allée du Bois Vert, Sandillon	47.89996	2.04475	-	47.849959	2.044752	100	45640
+A178	adresse	61 Rue Tino Rossi, Fleury-les-Aubrais	47.99023	1.92753	-	47.940229	1.927532	100	45400
+A179	adresse	28 Rue du Village, Cléry-Saint-André	47.88450	1.76670	-	47.834497	1.766701	100	45370
+A180	adresse	47 Boulevard des Martyrs, Gourdon	44.78738	1.38419	-	44.737377	1.384192	100	46300
+A181	adresse	22 Place des Pélerins, Lendou-en-Quercy	44.38969	1.30648	-	44.339691	1.306484	100	46800
+A182	adresse	22 Avenue de la Libération, Bretenoux	44.96568	1.83854	-	44.915678	1.838535	100	46130
+A183	adresse	2 Avenue Charles de Freycinet, Cahors	44.50099	1.43423	-	44.450988	1.434233	100	46000
+A184	adresse	29 Rue du Centre, Xaintrailles	44.25703	0.25614	-	44.207031	0.256143	100	47230
+A185	adresse	239 Rue Gauterie, Le-Mas-d'Agenais	44.46072	0.21740	-	44.410718	0.217403	100	47430
+A186	adresse	84 Rue du Château, Le-Mas-d'Agenais	44.46038	0.21970	-	44.410376	0.219696	100	47430
+A187	adresse	5 Avenue du Maréchal Foch, Nérac	44.18893	0.33635	-	44.138933	0.336353	100	47600
+A188	adresse	1 Boulevard du Soubeyran, Mende	44.56786	3.49907	-	44.517861	3.499070	100	48000
+A189	adresse	21 bis Avenue des Gorges du Tarn, Mende	44.56638	3.48939	-	44.516385	3.489394	100	48000
+A190	adresse	14 Rue du Lavoir, Albaret-Sainte-Marie	44.93920	3.26312	-	44.889203	3.263118	100	48200
+A191	adresse	9 Rue Célestin Freinet, Florac	44.37042	3.59927	-	44.320416	3.599273	100	48400
+A192	adresse	16 Rue du Bon Repos, Saint Lambert du Lattay	47.35551	-0.63144	-	47.305506	-0.631444	100	49750
+A193	adresse	51 Grande Rue, Rablay-sur-Layon	47.34243	-0.57816	-	47.292435	-0.578156	100	49750
+A194	adresse	15 Rue du Côteau, Chemillé	47.27408	-0.73272	-	47.224084	-0.732725	100	49120
+A195	adresse	19 Rue des Moulins, Belleville en Layon	47.28934	-0.50249	-	47.239342	-0.502489	100	49380
+A196	adresse	11 Rue du Val de Saire, Barfleur	49.71636	-1.26842	-	49.666364	-1.268418	100	50760
+A197	adresse	64 Rue Saint Thomas Becket, Barfleur	49.71903	-1.26596	-	49.669031	-1.265959	100	50760
+A198	adresse	12 Rue Lamartine, Carentan-les-Marais	49.34230	-1.25634	-	49.292299	-1.256340	100	50500
+A199	adresse	20 Quai Henri Chardon, Barfleur	49.72204	-1.26235	-	49.672045	-1.262353	100	50760
+A200	adresse	23 Rue des Anémones, Fismes	49.36388	3.66797	-	49.313884	3.667971	100	51170
+A201	adresse	7 Rue du Grand Parc, Vitry-le-François	48.78026	4.59646	-	48.730256	4.596456	100	51300
+A202	adresse	9 Cours Jean-Baptiste Langlet, Reims	49.30500	4.03152	-	49.254996	4.031523	100	51100
+A203	adresse	17 Rue Maurice Dezothez, Fismes	49.36465	3.67669	-	49.314647	3.676689	100	51170
+A204	adresse	67 Rue Diderot, Langres	47.90956	5.33331	-	47.859556	5.333312	100	52200
+A205	adresse	6 Rue Lambert Payen, Langres	47.91276	5.33248	-	47.862764	5.332478	100	52200
+A206	adresse	25 Avenue de Lierneux, Montigny-le-Roi	48.05100	5.48889	-	48.001003	5.488887	100	52140
+A207	adresse	23 Rue du Grand Bie, Langres	47.91201	5.33262	-	47.862008	5.332618	100	52200
+A208	adresse	2 Impasse de la Taude, Saint-Brice	47.90859	-0.44084	-	47.858590	-0.440838	100	53290
+A209	adresse	11 Rue des Chênes, La Baconnière	48.22735	-0.89050	-	48.177351	-0.890496	100	53240
+A210	adresse	15 Rue du Lampiste, La Baconnière	48.22662	-0.89262	-	48.176623	-0.892624	100	53240
+A211	adresse	1 Rue du Lampiste, La Baconnière	48.22550	-0.89293	-	48.175495	-0.892935	100	53240
+A212	adresse	10bis Rue de l'Abbé Pierre, Atton	48.94577	6.08573	-	48.895770	6.085734	100	54700
+A213	adresse	2 Rue du Champ Clos, Blénod-lès-Pont-à-Mousson	48.92727	6.05245	-	48.877271	6.052450	100	54700
+A214	adresse	21 Rue de l'Abbé Pierre, Atton	48.94500	6.08413	-	48.895002	6.084128	100	54700
+A215	adresse	102 Avenue Victor Claude, Blénod-lès-Pont-à-Mousson	48.93665	6.05298	-	48.886646	6.052978	100	54700
+A216	adresse	1 Chemin des Loches, Beaufort-en-Argonne	49.52329	5.10812	-	49.473291	5.108119	100	55700
+A217	adresse	1 Grande Rue, Beaufort-en-Argonne	49.52193	5.11345	-	49.471927	5.113454	100	55700
+A218	adresse	16 Rue de l'Essarti, Baudonvilliers	48.73260	5.01258	-	48.682600	5.012577	100	55170
+A219	adresse	5 Rue Saint Didier, Baudrémont	48.88942	5.38619	-	48.839418	5.386191	100	55260
+A220	adresse	3 Rue Jacques Cartier, Ploeren	47.70786	-2.87453	-	47.657860	-2.874530	100	56880
+A221	adresse	1 Rue d'Ézel, Carentoir	47.88446	-2.05603	-	47.834465	-2.056027	100	56910
+A222	adresse	1 Rue des Ajoncs d'Or, La Gacilly	47.81249	-2.13888	-	47.762487	-2.138879	100	56200
+A223	adresse	1 Rue des Tilleuls, La Chapelle-Caro	47.91541	-2.42762	-	47.865409	-2.427623	100	56460
+A224	adresse	15 Rue de la Paix, Bitche	49.09766	7.42709	-	49.047658	7.427094	100	57230
+A225	adresse	3 Rue Clemenceau, Sarreguemines	49.16381	7.06946	-	49.113813	7.069455	100	57200
+A226	adresse	17 Rue du Président Wilson, Algrange	49.40373	6.04445	-	49.353735	6.044454	100	57440
+A227	adresse	7 Allée des Jasmins, Ars-sur-Moselle	49.12980	6.06416	-	49.079803	6.064160	100	57130
+A228	adresse	51 Boulevard Maréchal de Lattre de Tassigny, Nevers	47.04985	3.15696	-	46.999851	3.156960	100	58000
+A229	adresse	134 Rue Francis Garnier, Nevers	47.04858	3.18608	-	46.998581	3.186082	100	58000
+A230	adresse	14 Rue de Lurcy, Prémery	47.22294	3.33085	-	47.172938	3.330846	100	58700
+A231	adresse	40 Rue des Grands Pres, Nevers	47.04686	3.17768	-	46.996861	3.177684	100	58000
+A232	adresse	82 Rue des Fortifications, Lille	50.67246	3.08084	-	50.622458	3.080844	100	59000
+A233	adresse	64 Rue de l'Alcazar, Lille	50.68547	3.08363	-	50.635472	3.083634	100	59000
+A234	adresse	13 Rue Marcel Sembat, Lille	50.68232	3.11253	-	50.632319	3.112527	100	59260
+A235	adresse	93 Rue Anatole France, Faches-Thumesnil	50.65369	3.06515	-	50.603686	3.065148	100	59155
+A236	adresse	57 Rue de la République, Creil	49.30876	2.47679	-	49.258757	2.476786	100	60100
+A237	adresse	25 Rue Gambetta, Creil	49.31330	2.47380	-	49.263299	2.473798	100	60100
+A238	adresse	19 bis Rue Hippolyte Bottier, Compiègne	49.46988	2.82803	-	49.419881	2.828026	100	60200
+A239	adresse	23 Rue Carnot, Compiègne	49.46337	2.82502	-	49.413366	2.825015	100	60200
+A240	adresse	58 Route de Saint-Michel, Bagnoles-de-l'Orne	48.61158	-0.41620	-	48.561583	-0.416197	100	61140
+A241	adresse	17 Impasse de la Menthe, Flers	48.78382	-0.57565	-	48.733822	-0.575654	100	61100
+A242	adresse	8 Rue Roland Brionne, La Lande-Patry	48.81017	-0.59898	-	48.760166	-0.598979	100	61100
+A243	adresse	8 Rue du Foyer Rural, Écouves	48.55151	0.10150	-	48.501511	0.101504	100	61250
+A244	adresse	15 Rue du Val Saint-Martin, Boulogne-sur-Mer	50.76891	1.61732	-	50.718913	1.617317	100	62200
+A245	adresse	29 Rue Ernest Hamy, Boulogne-sur-Mer	50.77549	1.60647	-	50.725490	1.606472	100	62200
+A246	adresse	171 Allée Kennedy, Hénin-Beaumont	50.47381	2.95612	-	50.423812	2.956123	100	62110
+A247	adresse	24 Rue du Bout d'Amont, Amettes	50.57878	2.38799	-	50.528776	2.387985	100	62260
+A248	adresse	8 Rue des Écoles, Manzat	46.01077	2.94192	-	45.960773	2.941920	100	63410
+A249	adresse	1 rue Roland Moreno, Clermont-Ferrand	45.85351	3.13255	-	45.803514	3.132545	100	63100
+A250	adresse	2b Avenue Pierre Tournadre, Besse-et-Saint-Anastaise	45.55671	2.86347	-	45.506706	2.863465	100	63610
+A251	adresse	14 Rue des Jonquilles, Besse-et-Saint-Anastaise	45.55384	2.86097	-	45.503835	2.860971	100	63610
+A252	adresse	1585 Usozelaiko errepidea, Urepel	43.12813	-1.40805	-	43.078134	-1.408053	100	64430
+A253	adresse	170 Xendikako bidea, Trois-Villes	43.18835	-0.87260	-	43.138355	-0.872605	100	64470
+A254	adresse	5 Rue Pannecau, Bayonne	43.53983	-1.47381	-	43.489833	-1.473812	100	64100
+A255	adresse	305 Impasse de Monguillou, Mesplède	43.53609	-0.65279	-	43.486089	-0.652787	100	64370
+A256	adresse	7 Avenue des Thermes, Saint-Lary-Soulan	42.87102	0.32526	-	42.821023	0.325259	100	65170
+A257	adresse	93 Place de la Libération, Maubourguet	43.51852	0.03489	-	43.468524	0.034890	100	65700
+A258	adresse	83 Avenue de la Mongie, Pouzac	43.12970	0.14055	-	43.079699	0.140548	100	65200
+A259	adresse	6 Place de la Victoire, Argelès-Gazost	43.05581	-0.10031	-	43.005811	-0.100311	100	65400
+A260	adresse	35 Am Hirtengraben, Großrosseln	49.21076	6.84242	-	49.160759	6.842424	100	66352
+A261	adresse	25 Von-der-Heydt-Straße, Saarbrücken	49.29348	6.95511	-	49.243483	6.955114	100	66113
+A262	adresse	22 Europaallee, Saarbrücken	49.29282	6.99115	-	49.242821	6.991152	100	66113
+A263	adresse	41 Breite Straße, Saarbrücken	49.28962	6.97148	-	49.239615	6.971477	100	66115
+A264	adresse	11 Route de la Wantzenau, Hœnheim	48.68000	7.76176	-	48.629998	7.761763	100	67800
+A265	adresse	73 Route des Romains, Strasbourg	48.62887	7.71205	-	48.578868	7.712050	100	67200
+A266	adresse	8 Quai de Paris, Strasbourg	48.63506	7.74321	-	48.585059	7.743214	100	67000
+A267	adresse	15 Rue de la Wantzenau, Hoerdt	48.74839	7.78639	-	48.698392	7.786388	100	67720
+A268	adresse	5 Rue du Bergweg, Kientzheim	48.18885	7.26811	-	48.138847	7.268114	100	68240
+A269	adresse	1 Chemin du Combattant, Aubure	48.24559	7.22102	-	48.195589	7.221016	100	68150
+A270	adresse	28 Route des Vins, Kaysersberg-Vignoble	48.18357	7.29885	-	48.133568	7.298845	100	68240
+A271	adresse	8a Route de Sélestat, Colmar	48.13252	7.36406	-	48.082521	7.364058	100	68000
+A272	adresse	28 Chemin de Frontigny, Millery	45.68774	4.78226	-	45.637745	4.782262	100	69390
+A273	adresse	27 Avenue de l'Hôtel de Ville, Saint-Bonnet-de-Mure	45.74073	5.02973	-	45.690725	5.029730	100	69720
+A274	adresse	987 Avenue Pierre-Auguste Roiret, Craponne	45.80312	4.74199	-	45.753116	4.741992	100	69290
+A275	adresse	70 Chemin du Prud'hon, La Chapelle-sur-Coise	45.70335	4.49793	-	45.653350	4.497926	100	69590
+A276	adresse	11 Rue de la Font, Lure	47.73614	6.49388	-	47.686140	6.493876	100	70200
+A277	adresse	28 Rue Jean Jaurès, Lure	47.72764	6.50046	-	47.677637	6.500456	100	70200
+A278	adresse	39 Rue du Haut de la Faye, Lure	47.73949	6.48818	-	47.689494	6.488184	100	70200
+A279	adresse	7 Rue de la Fontaine, Montagney	47.33647	5.65879	-	47.286472	5.658793	100	70140
+A280	adresse	137 Rue du Bourg, Vinzelles	46.32236	4.76844	-	46.272365	4.768438	100	71680
+A281	adresse	19 Rue Goujon, Rully	46.92483	4.74352	-	46.874826	4.743519	100	71150
+A282	adresse	106 Route de Lavaux, Cortambert	46.53000	4.71342	-	46.480002	4.713416	100	71250
+A283	adresse	49 Route des Correaux, Leynes	46.31593	4.72277	-	46.265927	4.722768	100	71570
+A284	adresse	11 Rue de Sarthe, Sablé-sur-Sarthe	47.88681	-0.32884	-	47.836813	-0.328842	100	72300
+A285	adresse	2 Rue des Pénates, Notre-Dame-du-Pé	47.78189	-0.32510	-	47.731892	-0.325101	100	72300
+A286	adresse	18 Rue Robert Desnos, Sablé-sur-Sarthe	47.89202	-0.34690	-	47.842017	-0.346902	100	72300
+A287	adresse	8 Rue de Saint-Aubin, Le Mans	48.06480	0.18619	-	48.014805	0.186195	100	72000
+A288	adresse	92 Avenue du Comte Vert, Chambéry	45.62063	5.91474	-	45.570633	5.914740	100	73000
+A289	adresse	71 Rue Plaine, Lanslevillard	45.34077	6.91345	-	45.290770	6.913445	100	73480
+A290	adresse	2055 Route du Lac, La Bridoire	45.58725	5.75220	-	45.537249	5.752201	100	73520
+A291	adresse	65 Rue du Rocher, Courchevel	45.46473	6.63494	-	45.414729	6.634939	100	73120
+A292	adresse	3 Rue Carnot, Annecy	45.95098	6.12572	-	45.900982	6.125716	100	74000
+A293	adresse	216 Faubourg Saint-Martin, La Roche Sur Foron	46.11814	6.31637	-	46.068145	6.316366	100	74800
+A294	adresse	105 Avenue de Genève, Annecy	45.96979	6.12335	-	45.919795	6.123347	100	74000
+A295	adresse	12 Avenue Berthollet, Annecy	45.95412	6.12182	-	45.904125	6.121819	100	74000
+A296	adresse	2 Rue Bleue, Paris	48.92588	2.34771	-	48.875879	2.347715	100	75009
+A297	adresse	35 Boulevard Diderot, Paris	48.89652	2.37806	-	48.846523	2.378058	100	75012
+A298	adresse	6 Boulevard Saint-Marcel, Paris	48.88994	2.36104	-	48.839942	2.361038	100	75005
+A299	adresse	132 Rue d'Aubervilliers, Paris	48.94138	2.37024	-	48.891380	2.370244	100	75019
+A300	adresse	3 Rue du Mesnil Sterling, Étalondes	50.08477	1.39523	-	50.034766	1.395229	100	76260
+A301	adresse	26 a Rue Léo Delibes, Le Havre	49.55594	0.16387	-	49.505937	0.163868	100	76610
+A302	adresse	268 Rue de Paris, Sotteville-lès-Rouen	49.46504	1.09696	-	49.415043	1.096963	100	76300
+A303	adresse	3 ter Rue Lombarderie, Dieppe	49.97706	1.08806	-	49.927061	1.088063	100	76200
+A304	adresse	13a Vogesenallee, Kehl	48.61202	7.82142	-	48.562020	7.821421	100	77694
+A305	adresse	12 Blumenstraße, Kehl	48.62235	7.80998	-	48.572351	7.809985	100	77694
+A306	adresse	41 Hauptstraße, Kehl	48.62397	7.80917	-	48.573970	7.809170	100	77694
+A307	adresse	10 Feuerwehrstraße, Kappel-Grafenhausen	48.33966	7.74513	-	48.289662	7.745125	100	77966
+A308	adresse	142 Rue Georges Clemenceau, Carrières-sous-Poissy	48.99403	2.03153	-	48.944029	2.031530	100	78955
+A309	adresse	762 Rue Claude Monet, Carrières-sous-Poissy	48.99863	2.03572	-	48.948633	2.035718	100	78955
+A310	adresse	34 Rue André Bonnenfant, Saint-Germain-en-Laye	48.94549	2.09052	-	48.895488	2.090520	100	78100
+A311	adresse	2 Impasse Robert Surcouf, Mantes-la-Jolie	49.05265	1.69128	-	49.002654	1.691279	100	78200
+A312	adresse	6 Steinbrunnenmatten, Binzen	47.68401	7.62109	-	47.634007	7.621086	100	79589
+A313	adresse	7 Im Rumpel, Bad Bellingen	47.77388	7.58336	-	47.723884	7.583364	100	79415
+A314	adresse	11 Impasse Charles Tellier, Mauzé-sur-le-Mignon	46.24024	-0.67995	-	46.190243	-0.679946	100	79210
+A315	adresse	15 Am Hans-Peter-Acker, Wyhl am Kaiserstuhl	48.21091	7.65020	-	48.160910	7.650200	100	79369
+A316	adresse	3 Avenue du Great Eastern, Longueau	49.91848	2.37542	-	49.868481	2.375421	100	80330
+A317	adresse	41 Rue Jeanne d'Harcourt, Albert	50.05246	2.64987	-	50.002458	2.649870	100	80300
+A318	adresse	117 Rue Isaïe Sellier, Friville-Escarbotin	50.14421	1.55856	-	50.094214	1.558559	100	80130
+A319	adresse	12B Allée du Nautilus, Glisy	49.91791	2.38974	-	49.867914	2.389741	100	80440
+A320	adresse	9 Rue Georges Méliès, Albi	43.98608	2.17645	-	43.936084	2.176454	100	81000
+A321	adresse	18 Rue de la Porte Neuve, Albi	43.97636	2.14664	-	43.926359	2.146637	100	81000
+A322	adresse	108 Place d'Hautpoul, Gaillac	43.95068	1.89694	-	43.900678	1.896942	100	81600
+A323	adresse	3 Chemin des Cerisiers, Saint-Amans-Soult	43.52123	2.50206	-	43.471233	2.502061	100	81240
+A324	adresse	12 Avenue du Père Évariste Huc, Caylus	44.28669	1.77238	-	44.236685	1.772382	100	82160
+A325	adresse	606 Route de Montauban, Caylus	44.28023	1.76448	-	44.230227	1.764481	100	82160
+A326	adresse	780 Chemin de Cantegraille, Saint-Projet	44.34984	1.79846	-	44.299843	1.798463	100	82160
+A327	adresse	20 Avenue du Général Delestraint, Caylus	44.28916	1.77414	-	44.239165	1.774138	100	82160
+A328	adresse	155 Boulevard du Comte Muraire, Draguignan	43.58270	6.46771	-	43.532703	6.467709	100	83300
+A329	adresse	195 Chemin des Vignes, Montauroux	43.67706	6.76607	-	43.627065	6.766067	100	83440
+A330	adresse	350 Chemin de Saint-Côme, Saint Cyr sur Mer	43.22191	5.72201	-	43.171906	5.722011	100	83270
+A331	adresse	6 Montée du Château, Baudinard-sur-Verdon	43.76632	6.13449	-	43.716323	6.134486	100	83630
+A332	adresse	36 Chemin de Saint-Roch, Saint-Saturnin-lès-Apt	43.99195	5.38160	-	43.941953	5.381601	100	84490
+A333	adresse	8 Rue Frédéric Mistral, Avignon	43.99559	4.80629	-	43.945590	4.806293	100	84000
+A334	adresse	8 Chemin de Saint-Pierre-des-Essieux, Cavaillon	43.91480	5.02727	-	43.864798	5.027266	100	84300
+A335	adresse	107 Chemin des Taillades, Orange	44.22863	4.82127	-	44.178633	4.821265	100	84100
+A336	adresse	6 Rue de la Justice, La Mothe-Achard	46.66878	-1.65867	-	46.618783	-1.658669	100	85150
+A337	adresse	40 Rue du Grand Large, La Guérinière	47.01288	-2.21126	-	46.962880	-2.211265	100	85680
+A338	adresse	25 Résidence de Ribandon, Noirmoutier-en-l'Île	47.04795	-2.22766	-	46.997950	-2.227656	100	85330
+A339	adresse	39 Rue Centrale, La Guérinière	47.01724	-2.23824	-	46.967236	-2.238241	100	85680
+A340	adresse	26 Rue Raymond d'Argence, Chenevelles	46.77995	0.65690	-	46.729945	0.656901	100	86450
+A341	adresse	2 Place du Maréchal Leclerc, Montmorillon	46.47545	0.86821	-	46.425450	0.868208	100	86500
+A342	adresse	6 Rue Georges Clemenceau, Latillé	46.66839	0.07376	-	46.618390	0.073757	100	86190
+A343	adresse	55 Rue de la Piraudière, Naintré	46.82066	0.49202	-	46.770660	0.492018	100	86530
+A344	adresse	6 Rue Ampère, Rilhac-Rancon	45.95598	1.30985	-	45.905983	1.309845	100	87570
+A345	adresse	11 Rue Jean Moulin, Flavignac	45.75511	1.09006	-	45.705107	1.090062	100	87230
+A346	adresse	4 Rue du Docteur Duverger, Aixe-sur-Vienne	45.84633	1.13660	-	45.796334	1.136605	100	87700
+A347	adresse	1 Les Côtes, Bersac-sur-Rivalier	46.12969	1.42460	-	46.079690	1.424601	100	87370
+A348	adresse	10 Route de Noirpré, Le Tholy	48.13124	6.74935	-	48.081236	6.749350	100	88530
+A349	adresse	55 Rue de la Mairie, Les Poulières	48.25179	6.79770	-	48.201785	6.797705	100	88600
+A350	adresse	14 Place de la Fontaine, Igney	48.32447	6.39533	-	48.274474	6.395327	100	88150
+A351	adresse	28 Faubourg de Ramberchamp, Gérardmer	48.11537	6.85980	-	48.065366	6.859804	100	88400
+A352	adresse	9 Rue du Pont, Arcy-sur-Cure	47.65275	3.75750	-	47.602754	3.757500	100	89270
+A353	adresse	9 Impasse des Bons Enfants, Sens	48.24612	3.28018	-	48.196120	3.280179	100	89100
+A354	adresse	160 Rue des Déportés et de la Résistance, Sens	48.24737	3.28423	-	48.197375	3.284230	100	89100
+A355	adresse	23 Rue de l'Épée, Sens	48.24573	3.27934	-	48.195726	3.279342	100	89100
+A356	adresse	26 Faubourg de Montbéliard, Belfort	47.68524	6.85747	-	47.635239	6.857470	100	90000
+A357	adresse	22 Rue Gaston Defferre, Belfort	47.68915	6.85351	-	47.639152	6.853506	100	90000
+A358	adresse	5 Rue du Paradis des Loups, Giromagny	47.79197	6.82691	-	47.741974	6.826906	100	90200
+A359	adresse	29 Rue Léon Richard, Delle	47.55295	7.00729	-	47.502955	7.007291	100	90100
+A360	adresse	7 Allée André Biver, Saintry-sur-Seine	48.64108	2.49725	-	48.591081	2.497254	100	91250
+A361	adresse	80 Avenue de la République, Montgeron	48.75589	2.45726	-	48.705888	2.457258	100	91230
+A362	adresse	17 Avenue de la Croix Blanche, Sainte-Geneviève-des-Bois	48.67178	2.34929	-	48.621777	2.349293	100	91700
+A363	adresse	5 Boulevard Charles de Gaulle, Étiolles	48.68466	2.46658	-	48.634662	2.466576	100	91450
+A364	adresse	12 Avenue d'Alsace, Garches	48.89246	2.18686	-	48.842457	2.186861	100	92380
+A365	adresse	1 Rue d'Arcueil, Montrouge	48.86066	2.32637	-	48.810661	2.326370	100	92120
+A366	adresse	38 Rue Chevreul, Gennevilliers	48.97962	2.29244	-	48.929624	2.292440	100	92230
+A367	adresse	133 Avenue Louis Roche, Gennevilliers	48.97808	2.31216	-	48.928082	2.312156	100	92230
+A368	adresse	66 Rue Marceau, Montreuil	48.90224	2.42608	-	48.852245	2.426082	100	93100
+A369	adresse	5 Avenue de la Résistance, Montreuil	48.90879	2.43517	-	48.858787	2.435170	100	93100
+A370	adresse	14 Rue Marcel Dassault, Noisy-le-Grand	48.89227	2.56238	-	48.842266	2.562375	100	93160
+A371	adresse	2 Place Martin Levasseur, Saint-Ouen-sur-Seine	48.95439	2.32411	-	48.904391	2.324115	100	93400
+A372	adresse	27 Avenue Marceau, Joinville-le-Pont	48.87587	2.47492	-	48.825866	2.474915	100	94340
+A373	adresse	65 Rue Jean Jaurès, Thiais	48.82053	2.39258	-	48.770529	2.392575	100	94320
+A374	adresse	2 Avenue Clément Ader, Le Plessis-Trévise	48.85431	2.57271	-	48.804313	2.572709	100	94420
+A375	adresse	43 Avenue Vergniaud, Saint-Maur-des-Fossés	48.84329	2.47485	-	48.793287	2.474849	100	94100
+A376	adresse	3 Rue de l'Arrivée, Enghien-les-Bains	49.02191	2.30782	-	48.971913	2.307825	100	95880
+A377	adresse	4 Rue René Couzinet, Cormeilles-en-Parisis	49.00972	2.20120	-	48.959716	2.201201	100	95240
+A378	adresse	27 Rue Jean Jaurès, Fosses	49.15052	2.51884	-	49.100520	2.518845	100	95470
+A379	adresse	1 Clos de l'Erable, Villiers-le-Bel	49.04601	2.41029	-	48.996013	2.410289	100	95400
+A380	adresse	1 Quai Louis II, Monaco	43.78757	7.42893	-	43.737572	7.428925	100	98000
+A381	adresse	12 Avenue d'Ostende, Monaco	43.78765	7.42603	-	43.737651	7.426034	100	98000
+A382	adresse	1 Promenade Honoré II, Monaco	43.78230	7.41710	-	43.732298	7.417098	100	98000
+A383	adresse	15 Place d'Armes, Monaco	43.78267	7.42007	-	43.732668	7.420068	100	98000
+A384	adresse	51 Rue de la Procession, Boissy-Saint-Léger	48.79501	2.50438	-	48.745006	2.504379	100	99470
+A385	adresse	38 Rue Gaetan Lamy, Aubervilliers	48.96690	2.36723	-	48.916900	2.367228	100	99300
+A386	adresse	3 Rue Bengali, Aubervilliers	48.96693	2.36869	-	48.916925	2.368694	100	99300

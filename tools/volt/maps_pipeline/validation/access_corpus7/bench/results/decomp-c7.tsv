@@ -1,0 +1,401 @@
+id	stratum	group	dept	density	status	confidence	access	A	B	C	R	Rs	Dd	D	fA	fB	fC	fR	fRs	s4A	s4B	s4C	s4R	s4Rs	critA	critB	critC	critR	critRs	regB	regC	regR	regRs	dirs	causeA	causeB	causeR	sel_reasonR	best_good_data_conf	uncertain	same_arrival	pin_entrance_m	pin_road	road_at_entrance	pin_findings
+irve:FRALNP25013027	borne_privee	seed20261228	40	periurbain	entree	moyenne	client	0	0	0	0	1	1	1	0	0	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.30	0	1	40	residential	1	parking_not_reached
+irve:FRMOTE5235186	borne_privee	seed20261228	31	periurbain	entree	moyenne	client	0	0	0	0	1	0	1	1	1	1	1	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	31	service	1	
+irve:FRPD1PACTANM	borne_privee	seed20261228	74	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	19	service-parking_aisle	1	
+irve:FRROSE298	borne_privee	seed20261228	56	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	30	service	1	parking_reached
+irve:FRLMSE1234637249	borne_privee	seed20261228	40	periurbain	pin_faux	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+irve:FRLDLPLFR3425EVCP	borne_privee	seed20261228	74	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	1	1	1	1	0	0	0	0	4/4						0	1		secondary	0	
+irve:FRROSE247	borne_privee	seed20261228	49	rural	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	7	residential	1	parking_reached
+irve:FRSWSE1234787828	borne_privee	seed20261228	74	urbain	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	10	tertiary	0	
+irve:FRSWSP1536044	borne_privee	seed20261228	74	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	16	service-parking_aisle	0	
+irve:FRPD1PSYUSAU	borne_privee	seed20261228	49	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	21	service-parking_aisle	0	
+irve:FRSWSE132446	borne_privee	seed20261228	74	urbain	entree	basse	client?	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	1	0	0	0	1	0	0	0	4/4	selection	selection	selection	below_tau	0.78	1	1	41	secondary	1	
+irve:FRMSIPWALLBOXPULSARPRO1210176	borne_privee	seed20261228	93	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+irve:FREMOP20270AL	borne_privee	seed20261228	2B	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	15	service-parking_aisle	0	
+irve:FRMBZPKSRKY1	borne_privee	seed20261228	56	periurbain	entree	moyenne	client	1	1	0	1	0	1	1	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	18	unclassified	0	
+irve:FRZP1PEAC57784	borne_privee	seed20261228	74	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+irve:FRLDLPLFR4127EVCP	borne_privee	seed20261228	49	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	4	0	4	4	4	0	0	0	0	4/4		selection			0.30	0	1	26	service-parking_aisle	1	parking_not_reached,tail_against_oneway
+irve:FRZP1PEAC49937	borne_privee	seed20261228	18	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		primary	0	
+irve:FRLDLPLFR0780EVCP	borne_privee	seed20261228	49	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	64	service-parking_aisle	1	parking_reached
+irve:FRPD1PHF1SRG	borne_privee	seed20261228	74	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	4	0	4	4	4	0	0	0	0	4/4		selection			0.49	0	1	32	service-parking_aisle	1	parking_reached,tail_barrier_gate
+irve:FRSWSE1000138209	borne_privee	seed20261228	74	urbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	17	unclassified	1	
+irve:FRLDLPLFR3920EVCP	borne_privee	seed20261228	04	periurbain	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	1	1	3	unclassified	1	parking_not_reached
+irve:FRPD1PITMCRB	borne_privee	seed20261228	31	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	24	residential	1	parking_not_reached
+irve:FRPD1PITMSVT	borne_privee	seed20261228	25	periurbain	entree	moyenne	client	1	0	0	1	1	1	1	1	0	1	1	1	1	0	0	1	1	0	3	3	0	0	3	3	0	0	4/4		selection			0.78	0	1	28	primary	1	parking_reached
+irve:Non concerné	borne_privee	seed20261228	31	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+irve:FRPD1PMBRCSL	borne_privee	seed20261228	49	periurbain	entree	haute	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	12	service	0	
+irve:FRSWSE1000148642	borne_privee	seed20261228	74	periurbain	entree	basse	client?	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0	0	4	4	4	4	4	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	66	service	1	tail_barrier_gate
+irve:FRPD1PATLSGM	borne_privee	seed20261228	40	rural	entree	moyenne	client	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.49	0	1	49	service-parking_aisle	1	parking_not_reached
+irve:FRSWSE1234663279	borne_privee	seed20261228	74	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	21	service	1	parking_not_reached
+irve:FRLDLPLFR3284EVCP	borne_privee	seed20261228	31	urbain	entree	moyenne	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.07	0	1	52	service-parking_aisle	1	parking_reached
+irve:FRPD1PACCVIL	borne_privee	seed20261228	93	urbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	4	4	4	4	4	0	0	0	0	4/4					0.49	0	1	7	unclassified	1	tail_barrier_gate
+irve:FRSWSE1000149993	borne_privee	seed20261228	74	urbain	entree	moyenne	client	0	0	0	0	1	1	1	0	1	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.49	0	1	55	service-parking_aisle	1	parking_reached
+irve:FREVBP1936003	borne_privee	seed20261228	40	rural	entree	moyenne	client	0	0	1	0	1	0	1	1	1	1	1	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	42	service-driveway	1	
+irve:FRPD1PCRISPM	borne_privee	seed20261228	40	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	14	service-parking_aisle	0	
+irve:FRVIAP122048	borne_privee	seed20261228	25	urbain	entree	basse	client?	0	0	0	0	1	1	1	0	0	0	0	1	0	0	0	0	1	0	1	0	0	0	1	0	0	0	4/4	selection	selection	selection	below_tau	0.07	1	1	58	residential	1	parking_not_reached
+irve:FRROSE732	borne_privee	seed20261228	49	rural	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	14	residential	1	
+irve:FRETIP2B020A	borne_privee	seed20261228	2B	periurbain	entree	moyenne	client	0	0	0	0	1	0	1	0	0	1	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	69	primary	1	
+irve:FRLDLPLFR3778EVCP	borne_privee	seed20261228	31	urbain	entree	basse	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	11	primary	0	
+irve:FRROSE323	borne_privee	seed20261228	49	rural	entree	moyenne	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	10	secondary	1	
+irve:FRETIP31396A	borne_privee	seed20261228	31	periurbain	entree	haute	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	37	service-parking_aisle	1	parking_reached
+irve:FRSE1PSE31RVTA	borne_privee	seed20261228	31	rural	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	23	service-parking_aisle	1	
+vn:FR-18:0005893	centre_commercial	seed20261228	18	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	0	0	0	4	0	0	0	4/4						0	1		residential	0	
+vn:FR-2B:0002086	centre_commercial	seed20261228	2B	urbain	entree	moyenne	client	0	0	0	0	1	1	1	1	0	1	1	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.30	0	1	52	service-parking_aisle	0	
+vn:FR-31:0001880	centre_commercial	seed20261228	31	urbain	entree	basse	client?	0	0	1	0	1	0	1	0	0	1	0	1	0	0	1	0	1	0	4	0	0	0	4	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate		0.49	1	1	120	service-parking_aisle	1	parking_reached
+vn:FR-25:0008461	centre_commercial	seed20261228	25	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	30	service-parking_aisle	0	
+vn:FR-31:0012517	centre_commercial	seed20261228	31	rural	entree	moyenne	client	1	0	0	1	1	1	1	1	0	0	1	1	1	0	0	1	1	0	2	4	0	0	2	4	0	0	4/4		selection			0.49	0	1	43	service	1	parking_reached
+vn:FR-31:0011498	centre_commercial	seed20261228	31	urbain	pin_faux	haute		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-parking_aisle	0	
+vn:FR-93:0014398	centre_commercial	seed20261228	93	urbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	2	0	0	0	2	0	0	0	4/4						0	1		service	0	
+vn:FR-40:0009401	centre_commercial	seed20261228	40	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	64	service	1	parking_reached
+vn:FR-31:0026792	centre_commercial	seed20261228	31	periurbain	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-parking_aisle	0	
+vn:FR-56:0012795	centre_commercial	seed20261228	56	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	23	tertiary	1	parking_not_reached
+vn:FR-18:0003505	centre_commercial	seed20261228	18	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.30	0	1	71	service-parking_aisle	1	parking_reached
+vn:FR-74:0002717	centre_commercial	seed20261228	74	urbain	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	20	residential	1	
+vn:FR-49:0004258	centre_commercial	seed20261228	49	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-parking_aisle	0	
+vn:FR-93:0016900	centre_commercial	seed20261228	93	urbain	pin_faux	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-56:0004686	centre_commercial	seed20261228	56	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	4	secondary	1	parking_not_reached
+vn:FR-31:0021012	centre_commercial	seed20261228	31	periurbain	pin_faux	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-93:0017126	centre_commercial	seed20261228	93	urbain	entree	basse	client?	0	0	0	0	1	0	1	1	1	1	1	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	89	tertiary	1	
+vn:FR-49:0002483	centre_commercial	seed20261228	49	rural	pin_faux	haute		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-49:0000260	centre_commercial	seed20261228	49	periurbain	entree	moyenne	client	0	0	1	0	1	0	1	0	1	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	89	service-parking_aisle	0	
+vn:FR-93:0005920	centre_commercial	seed20261228	93	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-parking_aisle	0	
+vn:FR-31:0024694	centre_commercial	seed20261228	31	periurbain	pin_faux	haute		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-31:0005945	centre_commercial	seed20261228	31	periurbain	entree	basse	client?	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	4	4	4	4	0	0	0	0	4/4	restriction	restriction	restriction			1	1	65	service	1	arrival_private_or_delivery,tail_private_or_delivery
+vn:FR-31:0025433	centre_commercial	seed20261228	31	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	24	unclassified	0	
+vn:FR-49:0000808	centre_commercial	seed20261228	49	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		living_street	0	
+vn:FR-93:0011409	centre_commercial	seed20261228	93	urbain	entree	basse	client?	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0	0	4	3	2	4	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	85	motorway_link-bridge	1	arrival_fast_road
+vn:FR-2B:0006119	centre_commercial	seed20261228	2B	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	1	0	0	0	1	0	0	0	4/4		selection			0.78	0	1	10	service-parking_aisle	1	parking_not_reached
+vn:FR-93:0016150	centre_commercial	seed20261228	93	urbain	entree	basse	client?	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	118	primary	1	parking_not_reached
+vn:FR-93:0013617	centre_commercial	seed20261228	93	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	2	service-parking_aisle	0	
+vn:FR-31:0013549	centre_commercial	seed20261228	31	urbain	entree	moyenne	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	15	service	1	
+vn:FR-2B:0000390	centre_commercial	seed20261228	2B	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	11	tertiary	0	
+vn:FR-93:0005477	centre_commercial	seed20261228	93	urbain	entree	basse	client?	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	0	0	0	3	0	0	0	3	0	0	0	4/4	selection	selection	selection	below_tau	0.49	1	1	40	secondary	0	
+vn:FR-49:0011425	centre_commercial	seed20261228	49	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	3	0	3	3	3	0	0	0	0	4/4		selection			0.49	0	1	43	service-parking_aisle	1	parking_reached,tail_against_oneway
+vn:FR-49:0013772	centre_commercial	seed20261228	49	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	17	residential	1	parking_not_reached
+vn:FR-56:0009163	centre_commercial	seed20261228	56	periurbain	pin_faux	haute		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-74:0000340	centre_commercial	seed20261228	74	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	19	service-driveway	0	
+vn:FR-18:0004070	grande_surface	seed20261228	18	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	42	service-parking_aisle	1	parking_reached
+vn:FR-25:0011938	grande_surface	seed20261228	25	periurbain	entree	moyenne	client	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.14	0	1	112	service-parking_aisle	0	
+vn:FR-04:0001801	grande_surface	seed20261228	04	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		tertiary	0	
+vn:FR-49:0004603	grande_surface	seed20261228	49	periurbain	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	3/4						0	1		service-parking_aisle	0	
+vn:FR-40:0011507	grande_surface	seed20261228	40	periurbain	entree	moyenne	client	0	0	1	0	1	0	1	0	0	1	0	1	0	0	1	0	1	4	0	0	4	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	90	service	1	
+vn:FR-40:0008497	grande_surface	seed20261228	40	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	27	secondary	1	parking_not_reached
+vn:FR-31:0024527	grande_surface	seed20261228	31	periurbain	entree	moyenne	client	0	0	0	0	1	1	1	0	1	1	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.78	0	1	43	secondary	1	parking_not_reached
+vn:FR-56:0000616	grande_surface	seed20261228	56	urbain	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		unclassified	0	
+vn:FR-31:0025460	grande_surface	seed20261228	31	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-2B:0007435	grande_surface	seed20261228	2B	periurbain	pin_faux	haute		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-2B:0005369	grande_surface	seed20261228	2B	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	26	service	1	parking_reached
+vn:FR-56:0006566	grande_surface	seed20261228	56	periurbain	entree	moyenne	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	26	unclassified	1	parking_not_reached
+vn:FR-93:0014805	grande_surface	seed20261228	93	urbain	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	14	service	1	
+vn:FR-74:0001382	grande_surface	seed20261228	74	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	28	service-parking_aisle	1	parking_not_reached,tail_open_gate
+vn:FR-2B:0005504	grande_surface	seed20261228	2B	periurbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-driveway	0	
+vn:FR-31:0027835	grande_surface	seed20261228	31	periurbain	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	7	unclassified	1	
+vn:FR-25:0000997	grande_surface	seed20261228	25	periurbain	entree	basse	client?	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.30	1	1	32	unclassified	1	parking_not_reached
+vn:FR-40:0003828	grande_surface	seed20261228	40	urbain	entree	moyenne	client	0	0	0	0	1	0	1	1	1	1	1	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	41	service	0	
+vn:FR-40:0007200	grande_surface	seed20261228	40	periurbain	entree	moyenne	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.78	0	1	59	service	0	
+vn:FR-18:0002423	grande_surface	seed20261228	18	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	76	service-parking_aisle	1	parking_reached
+vn:FR-49:0000197	grande_surface	seed20261228	49	periurbain	entree	moyenne	client	0	0	1	0	1	1	1	1	1	1	1	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.07	0	1	34	service-parking_aisle	0	
+vn:FR-52:0004650	grande_surface	seed20261228	52	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	54	residential	1	parking_reached
+vn:FR-74:0023504	grande_surface	seed20261228	74	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	30	service-parking_aisle	0	
+vn:FR-31:0027270	grande_surface	seed20261228	31	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	17	service-parking_aisle	1	
+vn:FR-49:0011811	grande_surface	seed20261228	49	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	20	service	1	parking_reached
+vn:FR-56:0005460	grande_surface	seed20261228	56	periurbain	entree	moyenne	client?	0	0	1	0	1	0	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	71	service	0	
+vn:FR-93:0015488	grande_surface	seed20261228	93	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	1	2	1	1	1	1	0	0	0	4/4		selection			0.49	0	1	16	secondary	0	crosses_other_road,tail_private_or_delivery
+vn:FR-40:0000011	grande_surface	seed20261228	40	rural	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-driveway	0	
+vn:FR-56:0004238	grande_surface	seed20261228	56	periurbain	entree	basse	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	4	tertiary	1	
+vn:FR-18:0003557	grande_surface	seed20261228	18	periurbain	pin_faux	haute		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	2	0	0	0	2	0	0	0	4/4						0	1		primary	0	
+vn:FR-18:0000840	aire_autoroute	seed20261228	18	rural	entree	moyenne	client	0	0	0	0	1	0	1	0	0	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	46	service	1	parking_not_reached
+vn:FR-31:0019573	aire_autoroute	seed20261228	31	rural	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	24	tertiary	1	
+vn:FR-31:0015345	aire_autoroute	seed20261228	31	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	60	service	1	parking_reached
+vn:FR-52:0003336	aire_autoroute	seed20261228	52	rural	entree	haute	client	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	0	0	0	4	0	0	4/4	segment	segment	segment			0	1	45	service	1	parking_not_reached
+vn:FR-40:0005399	aire_autoroute	seed20261228	40	periurbain	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	3	0	0	0	3	0	0	0	4/4						0	1		service-parking_aisle	0	
+vn:FR-40:0004397	aire_autoroute	seed20261228	40	rural	entree	basse	client?	0	0	0	0	1	0	1	0	0	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	35	service	1	parking_reached
+vn:FR-52:0001043	aire_autoroute	seed20261228	52	rural	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	24	service	1	parking_not_reached
+vn:FR-31:0005087	aire_autoroute	seed20261228	31	rural	entree	moyenne	client	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	0	0	0	4	0	0	4/4	segment	segment	segment			0	1	55	service	1	parking_not_reached
+vn:FR-49:0007567	aire_autoroute	seed20261228	49	rural	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-04:0003949	aire_autoroute	seed20261228	04	rural	entree	basse	client?	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	0	0	0	4	0	0	4/4	segment	segment	segment			1	1	52	service	1	parking_reached
+vn:FR-74:0001322	aire_autoroute	seed20261228	74	periurbain	entree	haute	client	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4	graph	graph	graph			0	1	40	service	0	
+vn:FR-40:0005944	aire_autoroute	seed20261228	40	rural	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	1	4	4	4	0	0	0	0	4/4						0	1		motorway	0	
+vn:FR-74:0001308	aire_autoroute	seed20261228	74	periurbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	3	4	4	4	0	0	0	0	4/4						0	1		motorway_link	0	
+vn:FR-40:0018350	aire_autoroute	seed20261228	40	rural	entree	basse	client?	0	0	1	0	1	0	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	74	service	1	parking_not_reached
+vn:FR-93:0001801	aire_autoroute	seed20261228	93	urbain	entree	haute	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	28	service	1	
+vn:FR-31:0003251	aire_autoroute	seed20261228	31	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	26	service	1	parking_not_reached
+vn:FR-52:0000114	aire_autoroute	seed20261228	52	periurbain	entree	moyenne	client	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	0	0	0	4	0	0	4/4	segment	segment	segment			0	1	34	service	1	parking_reached
+vn:FR-93:0007568	aire_autoroute	seed20261228	93	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	3	0	0	0	3	0	0	0	4/4		selection			0.49	0	1	16	service	1	
+vn:FR-40:0005947	aire_autoroute	seed20261228	40	rural	entree	moyenne	client	1	0	0	1	1	1	1	1	0	0	1	1	1	0	0	1	1	0	0	4	0	0	0	4	0	0	4/4		selection			0.49	0	1	55	service	1	parking_reached
+vn:FR-74:0003816	aire_autoroute	seed20261228	74	rural	entree	haute	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	58	service	1	parking_reached
+vn:FR-74:0017610	aire_autoroute	seed20261228	74	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	21	service	1	parking_reached
+vn:FR-74:0035422	aire_autoroute	seed20261228	74	rural	entree	moyenne	client	1	0	0	1	1	1	1	1	0	0	1	1	1	0	0	1	1	0	0	4	0	0	0	4	0	0	4/4		selection			0.78	0	1	11	service-parking_aisle	1	parking_not_reached
+vn:FR-49:0012856	aire_autoroute	seed20261228	49	periurbain	entree	moyenne	client	1	0	0	1	1	1	1	1	0	0	1	1	1	0	0	1	1	0	1	4	0	0	1	4	0	0	4/4		selection			0.49	0	1	15	service	1	parking_not_reached
+vn:FR-31:0013049	aire_autoroute	seed20261228	31	rural	entree	moyenne	client	1	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	0	0	4	0	0	0	4	0	0	4/4					0.49	0	1	18	service	1	parking_reached
+vn:FR-93:0009308	aire_autoroute	seed20261228	93	urbain	entree	basse	client?	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.49	1	1	31	service	1	
+vn:FR-25:0017008	aire_autoroute	seed20261228	25	periurbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		track	0	
+vn:FR-74:0016361	aire_autoroute	seed20261228	74	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		primary-bridge	0	
+vn:FR-93:0033224	aire_autoroute	seed20261228	93	urbain	entree	basse	client?	0	0	0	0	0	1	1	0	0	0	0	1	0	0	0	0	0	4	1	2	4	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.49	1	1	68	motorway_link	0	arrival_fast_road
+vn:FR-74:0005661	aire_autoroute	seed20261228	74	rural	pin_faux	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-31:0018634	aire_autoroute	seed20261228	31	rural	entree	haute	client	1	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	0	0	4	0	0	0	4	0	0	4/4					0.49	0	1	39	service	1	parking_reached
+vn:FR-2B:0006139	double_chaussee	seed20261228	2B	urbain	entree	moyenne	client	0	0	0	0	1	0	1	0	1	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	40	service	1	
+vn:FR-31:0005742	double_chaussee	seed20261228	31	urbain	entree	moyenne	urbain	1	0	0	1	1	1	1	1	0	0	1	1	1	0	0	1	1	0	1	2	0	0	1	2	0	0	4/4		selection			0.49	0	1	14	secondary	1	parking_not_reached
+vn:FR-2B:0009294	double_chaussee	seed20261228	2B	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	2	0	0	0	2	0	0	0	4/4		selection			0.49	0	1	17	secondary	1	parking_not_reached
+vn:FR-2B:0003605	double_chaussee	seed20261228	2B	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	37	service-parking_aisle	1	parking_reached
+vn:FR-93:0011807	double_chaussee	seed20261228	93	urbain	entree	basse	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	2	2	2	2	2	0	0	0	0	4/4					0.49	1	1	2	service	1	tail_against_oneway
+vn:FR-93:0009931	double_chaussee	seed20261228	93	urbain	entree	moyenne	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.78	0	1	33	service-parking_aisle	0	
+vn:FR-56:0013304	double_chaussee	seed20261228	56	periurbain	entree	moyenne	urbain	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	1	0	0	4/4	restriction	restriction	restriction			0	1	41	residential	1	parking_not_reached
+vn:FR-93:0012660	double_chaussee	seed20261228	93	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	10	primary	0	
+vn:FR-2B:0010956	double_chaussee	seed20261228	2B	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	3	0	0	0	3	0	0	0	4/4		selection			0.49	0	1	26	primary	1	parking_not_reached
+vn:FR-2B:0000072	double_chaussee	seed20261228	2B	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	4	service	1	parking_not_reached
+vn:FR-93:0008574	double_chaussee	seed20261228	93	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	12	tertiary	0	
+vn:FR-04:0001667	double_chaussee	seed20261228	04	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	2	0	0	0	2	0	0	0	4/4		selection			0.49	0	1	15	residential	1	
+vn:FR-93:0012105	double_chaussee	seed20261228	93	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	9	primary	0	
+vn:FR-31:0009626	double_chaussee	seed20261228	31	urbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	18	service-parking_aisle	1	parking_reached
+vn:FR-18:0004252	double_chaussee	seed20261228	18	rural	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	1	1	13	secondary	1	
+vn:FR-74:0012030	double_chaussee	seed20261228	74	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	3	0	0	0	3	0	0	0	4/4		selection			0.49	1	1	19	tertiary	1	parking_not_reached
+vn:FR-74:0015785	double_chaussee	seed20261228	74	periurbain	entree	moyenne	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	1	1	31	service	1	parking_reached
+vn:FR-74:0018236	double_chaussee	seed20261228	74	periurbain	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	27	residential	1	
+vn:FR-49:0004891	double_chaussee	seed20261228	49	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	12	secondary	1	parking_reached
+vn:FR-31:0017534	double_chaussee	seed20261228	31	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	3	0	0	0	3	0	0	0	4/4		selection			0.49	0	1	20	primary	1	parking_not_reached
+vn:FR-40:0002623	double_chaussee	seed20261228	40	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	10	secondary	1	
+vn:FR-31:0026995	double_chaussee	seed20261228	31	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	3	0	0	0	3	0	0	0	4/4		selection			0.78	0	1	14	secondary	1	parking_not_reached
+vn:FR-56:0002964	double_chaussee	seed20261228	56	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	1	1	1	1	1	0	0	0	0	4/4		selection			0.78	0	1	15	secondary	1	parking_reached,tail_against_oneway
+vn:FR-40:0002852	double_chaussee	seed20261228	40	periurbain	entree	basse	client?	0	0	0	0	1	0	1	0	0	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	44	primary	1	parking_not_reached
+vn:FR-49:0021043	double_chaussee	seed20261228	49	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	15	residential	1	
+vn:FR-93:0012046	double_chaussee	seed20261228	93	urbain	entree	moyenne	urbain	1	0	0	1	1	1	1	1	0	0	1	1	1	0	0	1	1	0	1	1	0	0	1	1	0	0	4/4		selection			0.49	0	1	7	primary	1	
+vn:FR-2B:0005729	double_chaussee	seed20261228	2B	urbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	25	service	1	
+vn:FR-93:0023354	double_chaussee	seed20261228	93	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	7	primary	0	
+vn:FR-25:0005542	double_chaussee	seed20261228	25	periurbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	16	primary	1	
+vn:FR-93:0032665	double_chaussee	seed20261228	93	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	2	0	0	0	2	0	0	0	4/4		selection			0.49	1	1	12	secondary	1	parking_not_reached
+vn:FR-04:0003009	station_urbaine	seed20261228	04	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	16	service-driveway	0	
+vn:FR-25:0008731	station_urbaine	seed20261228	25	urbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-25:0006471	station_urbaine	seed20261228	25	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	19	service-parking_aisle	1	parking_reached
+vn:FR-74:0024817	station_urbaine	seed20261228	74	urbain	entree	basse	client?	0	0	1	0	1	0	1	0	0	1	0	1	0	0	1	0	1	0	1	0	0	0	1	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate		0.07	1	1	47	service	1	parking_not_reached
+vn:FR-56:0026462	station_urbaine	seed20261228	56	urbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-74:0023241	station_urbaine	seed20261228	74	urbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-25:0012679	station_urbaine	seed20261228	25	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-74:0007727	station_urbaine	seed20261228	74	urbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	19	service-driveway	1	
+vn:FR-40:0009018	station_urbaine	seed20261228	40	urbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	14	service	0	
+vn:FR-04:0003060	station_urbaine	seed20261228	04	urbain	entree	basse	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	1	1	14	service-parking_aisle	0	parking_reached
+vn:FR-2B:0006441	station_urbaine	seed20261228	2B	urbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-25:0008554	station_urbaine	seed20261228	25	urbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-2B:0000240	station_urbaine	seed20261228	2B	urbain	entree	basse	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	15	secondary	1	
+vn:FR-93:0003705	station_urbaine	seed20261228	93	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	23	service-tunnel	0	
+vn:FR-2B:0003013	station_urbaine	seed20261228	2B	urbain	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	9	secondary	1	parking_not_reached
+vn:FR-2B:0005221	station_urbaine	seed20261228	2B	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		primary	0	
+vn:FR-93:0001735	station_urbaine	seed20261228	93	urbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-56:0026291	station_urbaine	seed20261228	56	urbain	entree	basse	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	2	secondary	1	parking_not_reached
+vn:FR-52:0004270	station_urbaine	seed20261228	52	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	18	service	0	parking_not_reached
+vn:FR-56:0015357	station_urbaine	seed20261228	56	urbain	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	11	secondary	0	
+vn:FR-40:0015974	source_unique	seed20261228	40	rural	entree	moyenne	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	11	tertiary	1	
+vn:FR-74:0034530	source_unique	seed20261228	74	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	18	secondary	0	parking_not_reached
+vn:FR-93:0025306	source_unique	seed20261228	93	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	21	tertiary	1	
+vn:FR-74:0034906	source_unique	seed20261228	74	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	21	service-parking_aisle	1	parking_reached
+vn:FR-93:0039501	source_unique	seed20261228	93	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	20	residential	0	
+vn:FR-93:0034741	source_unique	seed20261228	93	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	19	residential	0	
+vn:FR-40:0012287	source_unique	seed20261228	40	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	2	0	0	0	2	0	0	0	4/4		selection			0.49	0	1	11	tertiary	1	parking_not_reached
+vn:FR-93:0026511	source_unique	seed20261228	93	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	19	residential	0	
+vn:FR-49:0019632	source_unique	seed20261228	49	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	23	service-parking_aisle	0	arrival_track_or_pedestrian,crosses_fence_or_wall
+vn:FR-56:0026326	source_unique	seed20261228	56	rural	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-49:0015959	source_unique	seed20261228	49	periurbain	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-2B:0009045	source_unique	seed20261228	2B	periurbain	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-25:0011548	source_unique	seed20261228	25	periurbain	entree	basse	urbain	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.78	1	1	41	residential	0	parking_not_reached
+vn:FR-25:0014908	source_unique	seed20261228	25	urbain	entree	moyenne	urbain	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4	graph	graph	graph			0	1	35	living_street	0	
+vn:FR-56:0006414	source_unique	seed20261228	56	rural	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		tertiary	0	
+vn:FR-74:0020965	temoin	seed20261228	74	periurbain	entree	moyenne	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	1	1	20	residential	1	parking_reached
+vn:FR-74:0004083	temoin	seed20261228	74	rural	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4						1	1	14	track	0	arrival_track_or_pedestrian
+vn:FR-74:0015374	temoin	seed20261228	74	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	4	0	2	4	0	0	0	0	0	4/4					0.49	0	1	14	living_street	1	tail_barrier_lift_gate
+vn:FR-74:0030472	temoin	seed20261228	74	urbain	entree	moyenne	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.49	0	1	31	unclassified	1	
+vn:FR-74:0021155	temoin	seed20261228	74	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	23	unclassified	0	
+vn:FR-74:0027297	temoin	seed20261228	74	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	18	living_street	1	parking_not_reached
+vn:FR-74:0012884	temoin	seed20261228	74	rural	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	8	service-driveway	1	
+vn:FR-74:0014920	temoin	seed20261228	74	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	18	unclassified	1	parking_reached
+vn:FR-74:0019453	temoin	seed20261228	74	periurbain	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-74:0010058	temoin	seed20261228	74	urbain	entree	moyenne	urbain	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4	graph	graph	graph			0	1	130	service	0	
+vn:FR-74:0018889	temoin	seed20261228	74	periurbain	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		track	0	
+vn:FR-74:0014812	temoin	seed20261228	74	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	11	tertiary	1	parking_reached
+vn:FR-74:0016930	temoin	seed20261228	74	periurbain	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-74:0004332	temoin	seed20261228	74	rural	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4						1	1	3	track	0	arrival_track_or_pedestrian
+vn:FR-74:0020691	temoin	seed20261228	74	rural	pin_faux	haute		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		unclassified	0	
+vn:FR-74:0016470	temoin	seed20261228	74	urbain	entree	moyenne	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	5	secondary	0	
+vn:FR-74:0026149	temoin	seed20261228	74	rural	entree	basse	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	21	tertiary	0	
+vn:FR-74:0000028	temoin	seed20261228	74	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	11	residential	0	
+vn:FR-74:0003588	temoin	seed20261228	74	rural	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-25:0014882	temoin	seed20261228	25	periurbain	entree	basse	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	3	0	0	0	3	0	0	0	4/4		selection			0.49	1	1	29	residential	1	
+vn:FR-25:0008036	temoin	seed20261228	25	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	22	service-parking_aisle	1	parking_not_reached
+vn:FR-25:0002991	temoin	seed20261228	25	urbain	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-25:0016627	temoin	seed20261228	25	periurbain	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	10	secondary	1	
+vn:FR-25:0002458	temoin	seed20261228	25	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	6	service	0	
+vn:FR-25:0002424	temoin	seed20261228	25	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	31	service	1	parking_reached
+vn:FR-25:0009830	temoin	seed20261228	25	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	14	living_street	0	
+vn:FR-25:0004714	temoin	seed20261228	25	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	8	secondary	1	
+vn:FR-25:0002734	temoin	seed20261228	25	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	16	tertiary	1	parking_not_reached
+vn:FR-25:0006910	temoin	seed20261228	25	urbain	entree	moyenne	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.67	0	1	18	residential	1	parking_reached
+vn:FR-25:0007053	temoin	seed20261228	25	periurbain	entree	moyenne	client	0	0	1	0	1	1	1	0	1	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.14	0	1	98	service	1	parking_reached
+vn:FR-25:0007611	temoin	seed20261228	25	rural	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	20	unclassified	1	
+vn:FR-25:0013944	temoin	seed20261228	25	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	4	0	0	0	4	0	0	0	4/4		selection				0	1	19	service	1	parking_not_reached
+vn:FR-25:0000883	temoin	seed20261228	25	rural	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	12	residential	1	
+vn:FR-25:0006674	temoin	seed20261228	25	periurbain	entree	moyenne	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	11	tertiary	1	
+vn:FR-25:0004699	temoin	seed20261228	25	rural	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-25:0013010	temoin	seed20261228	25	rural	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-25:0007534	temoin	seed20261228	25	rural	entree	moyenne	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	8	tertiary	1	
+vn:FR-25:0004325	temoin	seed20261228	25	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	20	service-parking_aisle	1	parking_not_reached
+vn:FR-56:0013478	temoin	seed20261228	56	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	27	service	1	parking_reached
+vn:FR-56:0027423	temoin	seed20261228	56	periurbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-56:0007060	temoin	seed20261228	56	rural	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-56:0023076	temoin	seed20261228	56	periurbain	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		unclassified	0	
+vn:FR-56:0026515	temoin	seed20261228	56	periurbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		unclassified	0	
+vn:FR-56:0021166	temoin	seed20261228	56	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	15	tertiary	1	
+vn:FR-56:0007344	temoin	seed20261228	56	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-parking_aisle	0	
+vn:FR-56:0015237	temoin	seed20261228	56	rural	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		unclassified	0	
+vn:FR-56:0000902	temoin	seed20261228	56	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	20	tertiary	0	
+vn:FR-56:0009690	temoin	seed20261228	56	rural	entree	basse	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	18	residential	1	parking_not_reached
+vn:FR-56:0017944	temoin	seed20261228	56	rural	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	16	secondary	1	
+vn:FR-56:0005765	temoin	seed20261228	56	urbain	entree	moyenne	urbain	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4	graph	graph	graph			0	1	53	living_street	1	
+vn:FR-56:0015287	temoin	seed20261228	56	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	5	tertiary	0	
+vn:FR-56:0005024	temoin	seed20261228	56	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	12	secondary	1	parking_reached
+vn:FR-56:0004143	temoin	seed20261228	56	periurbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		primary	0	
+vn:FR-56:0006432	temoin	seed20261228	56	urbain	entree	moyenne	client	1	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	0	0	4	0	0	0	4	0	0	4/4					0.49	0	1	46	residential	1	parking_reached
+vn:FR-56:0025570	temoin	seed20261228	56	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	10	secondary	0	
+vn:FR-56:0006959	temoin	seed20261228	56	periurbain	entree	moyenne	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	17	residential	1	parking_not_reached
+vn:FR-2B:0009975	temoin	seed20261228	2B	periurbain	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	2	0	0	0	2	0	0	0	4/4						0	1		primary	0	
+vn:FR-2B:0007443	temoin	seed20261228	2B	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	4	0	0	0	4	0	0	0	4/4		selection			0.49	0	1	26	service-driveway	1	
+vn:FR-2B:0010720	temoin	seed20261228	2B	rural	entree	basse	client?	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	4	0	0	4	0	0	0	0	0	4/4	selection		selection	below_tau	0.25	1	1	44	service-driveway	1	arrival_private_or_delivery,tail_private_or_delivery
+vn:FR-2B:0010161	temoin	seed20261228	2B	rural	entree	basse	client?	0	0	0	0	1	0	1	0	0	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	34	service	0	
+vn:FR-2B:0004686	temoin	seed20261228	2B	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		primary	0	
+vn:FR-2B:0003030	temoin	seed20261228	2B	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	32	service-parking_aisle	1	parking_reached
+vn:FR-2B:0000261	temoin	seed20261228	2B	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	20	secondary	0	
+vn:FR-2B:0011252	temoin	seed20261228	2B	rural	entree	moyenne	client	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4	graph	graph	graph			0	1	48	track	0	arrival_track_or_pedestrian
+vn:FR-2B:0007006	temoin	seed20261228	2B	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-2B:0008518	temoin	seed20261228	2B	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	15	tertiary	0	parking_not_reached
+vn:FR-2B:0006072	temoin	seed20261228	2B	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	10	residential	1	
+vn:FR-2B:0005038	temoin	seed20261228	2B	urbain	entree	moyenne	urbain	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4	graph	graph	graph			0	1	43	residential	0	
+vn:FR-2B:0007825	temoin	seed20261228	2B	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-2B:0001756	temoin	seed20261228	2B	periurbain	entree	moyenne	client	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.30	0	1	72	service	0	
+vn:FR-2B:0004276	temoin	seed20261228	2B	rural	entree	moyenne	client	0	0	0	0	1	0	1	0	1	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	58	tertiary	0	
+vn:FR-2B:0001516	temoin	seed20261228	2B	urbain	entree	moyenne	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	15	service-driveway	0	
+vn:FR-2B:0009836	temoin	seed20261228	2B	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-2B:0007656	temoin	seed20261228	2B	periurbain	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-18:0009819	temoin	seed20261228	18	periurbain	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-18:0008982	temoin	seed20261228	18	periurbain	entree	basse	client?	0	0	0	0	1	1	1	0	0	0	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.78	1	1	36	service	1	parking_not_reached
+vn:FR-18:0006020	temoin	seed20261228	18	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	11	tertiary	1	parking_reached
+vn:FR-18:0000073	temoin	seed20261228	18	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection				0	1	98	service-parking_aisle	1	parking_reached
+vn:FR-18:0002800	temoin	seed20261228	18	periurbain	entree	basse	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	13	residential	1	parking_not_reached
+vn:FR-18:0007203	temoin	seed20261228	18	rural	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-driveway	0	
+vn:FR-18:0001402	temoin	seed20261228	18	periurbain	entree	basse	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	15	residential	1	
+vn:FR-18:0009815	temoin	seed20261228	18	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	4	2	4	4	4	0	0	0	0	4/4		selection			0.49	1	1	7	living_street	1	tail_barrier_bollard
+vn:FR-18:0004734	temoin	seed20261228	18	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	4	0	0	4	0	0	0	0	0	4/4		selection			0.78	0	1	18	service-parking_aisle	1	parking_not_reached,tail_barrier_gate
+vn:FR-18:0000225	temoin	seed20261228	18	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	14	residential	1	
+vn:FR-18:0004930	temoin	seed20261228	18	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	26	service-parking_aisle	1	parking_reached
+vn:FR-18:0000470	temoin	seed20261228	18	periurbain	entree	basse	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.49	1	1	35	residential	1	
+vn:FR-18:0003299	temoin	seed20261228	18	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	18	service-driveway	0	parking_not_reached
+vn:FR-18:0003176	temoin	seed20261228	18	periurbain	entree	moyenne	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.14	0	1	78	service-parking_aisle	0	
+vn:FR-18:0001395	temoin	seed20261228	18	rural	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	12	tertiary	1	
+vn:FR-18:0003719	temoin	seed20261228	18	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	11	residential	1	parking_reached
+vn:FR-18:0009697	temoin	seed20261228	18	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-18:0003053	temoin	seed20261228	18	rural	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		tertiary	0	
+vn:FR-52:0001791	temoin	seed20261228	52	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		primary	0	
+vn:FR-52:0001531	temoin	seed20261228	52	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	14	residential	0	
+vn:FR-52:0003797	temoin	seed20261228	52	periurbain	entree	moyenne	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.49	0	1	36	service-parking_aisle	1	
+vn:FR-52:0001277	temoin	seed20261228	52	rural	entree	basse	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	13	residential	1	
+vn:FR-52:0001891	temoin	seed20261228	52	periurbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	11	residential	0	
+vn:FR-52:0002891	temoin	seed20261228	52	urbain	entree	moyenne	client	0	0	1	0	1	1	1	0	1	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.07	0	1	46	service	0	
+vn:FR-52:0000358	temoin	seed20261228	52	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	21	living_street	1	
+vn:FR-52:0001750	temoin	seed20261228	52	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	18	primary	0	
+vn:FR-52:0000192	temoin	seed20261228	52	periurbain	entree	moyenne	client	0	0	1	0	1	1	1	0	1	1	0	1	0	0	1	0	1	0	4	0	0	0	4	0	0	0	4/4	selection	selection	selection	below_tau	0.49	0	1	49	service-parking_aisle	1	parking_reached
+vn:FR-52:0002713	temoin	seed20261228	52	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	13	residential	0	
+vn:FR-52:0000755	temoin	seed20261228	52	rural	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service-driveway	0	
+vn:FR-52:0000734	temoin	seed20261228	52	rural	entree	moyenne	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.49	0	1	37	service	1	parking_not_reached
+vn:FR-52:0005094	temoin	seed20261228	52	periurbain	entree	moyenne	client	0	0	1	0	1	0	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	49	service-driveway	0	
+vn:FR-52:0004703	temoin	seed20261228	52	periurbain	entree	moyenne	client	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.14	0	1	83	service	0	
+vn:FR-52:0005225	temoin	seed20261228	52	rural	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	13	residential	1	
+vn:FR-52:0002970	temoin	seed20261228	52	rural	entree	moyenne	client	0	1	1	0	1	1	1	1	1	1	1	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.49	0	1	42	service-parking_aisle	1	parking_reached
+vn:FR-52:0003673	temoin	seed20261228	52	rural	entree	basse	client?	0	0	1	0	1	0	1	0	1	1	0	1	0	0	1	0	1	4	0	0	4	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	148	track	1	arrival_private_or_delivery,arrival_track_or_pedestrian,tail_private_or_delivery
+vn:FR-52:0002415	temoin	seed20261228	52	urbain	entree	haute	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	11	secondary	0	
+vn:FR-93:0010507	temoin	seed20261228	93	urbain	entree	haute	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	12	residential	0	
+vn:FR-93:0039876	temoin	seed20261228	93	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-93:0037360	temoin	seed20261228	93	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-93:0035061	temoin	seed20261228	93	urbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-93:0031943	temoin	seed20261228	93	urbain	entree	moyenne	urbain	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	1	0	0	0	1	0	0	0	4/4	selection	selection	selection	below_tau	0.49	0	1	32	residential	1	
+vn:FR-93:0026433	temoin	seed20261228	93	urbain	entree	basse	client?	0	0	1	0	0	0	1	0	0	1	0	0	0	0	1	0	0	4	0	4	4	4	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	33	service-parking_aisle	1	tail_barrier_gate
+vn:FR-93:0029931	temoin	seed20261228	93	urbain	entree	basse	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	12	residential	1	
+vn:FR-93:0022311	temoin	seed20261228	93	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	11	residential	1	
+vn:FR-93:0031661	temoin	seed20261228	93	urbain	entree	basse	client?	0	0	0	0	1	0	1	0	0	0	0	1	0	0	0	0	1	0	1	0	0	0	1	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	165	service	0	
+vn:FR-93:0004486	temoin	seed20261228	93	urbain	entree	haute	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	16	primary	1	
+vn:FR-93:0032165	temoin	seed20261228	93	urbain	entree	basse	client?	0	1	0	0	1	1	1	0	1	0	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.49	1	1	69	residential	1	
+vn:FR-93:0003472	temoin	seed20261228	93	urbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	24	secondary	1	crosses_fence_or_wall,parking_reached
+vn:FR-93:0005664	temoin	seed20261228	93	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	7	residential	1	
+vn:FR-93:0016257	temoin	seed20261228	93	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	8	secondary	1	
+vn:FR-93:0017747	temoin	seed20261228	93	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	1	0	0	0	1	0	0	0	4/4		selection			0.78	0	1	9	residential	1	parking_not_reached
+vn:FR-93:0005409	temoin	seed20261228	93	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	14	tertiary	1	
+vn:FR-93:0016358	temoin	seed20261228	93	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	10	living_street	1	
+vn:FR-93:0018963	temoin	seed20261228	93	periurbain	pas_client	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-40:0016536	temoin	seed20261228	40	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	27	service-parking_aisle	0	
+vn:FR-40:0010412	temoin	seed20261228	40	rural	entree	haute	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	14	secondary	1	
+vn:FR-40:0004464	temoin	seed20261228	40	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	2	residential	1	
+vn:FR-40:0011773	temoin	seed20261228	40	rural	entree	basse	client?	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.78	1	1	56	unclassified	1	parking_not_reached
+vn:FR-40:0014171	temoin	seed20261228	40	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	18	living_street	1	
+vn:FR-40:0016562	temoin	seed20261228	40	periurbain	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	16	unclassified	1	
+vn:FR-40:0009216	temoin	seed20261228	40	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	16	secondary	0	
+vn:FR-40:0009350	temoin	seed20261228	40	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	14	service-parking_aisle	0	
+vn:FR-40:0003854	temoin	seed20261228	40	urbain	entree	moyenne	client	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.78	0	1	40	service-driveway	0	
+vn:FR-40:0001454	temoin	seed20261228	40	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	1	0	0	0	1	0	0	0	4/4		selection			0.49	0	1	20	secondary	0	parking_reached
+vn:FR-40:0003667	temoin	seed20261228	40	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	13	residential	1	parking_not_reached
+vn:FR-40:0004331	temoin	seed20261228	40	periurbain	entree	moyenne	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	11	unclassified	1	parking_not_reached
+vn:FR-40:0013845	temoin	seed20261228	40	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	18	residential	0	
+vn:FR-40:0011339	temoin	seed20261228	40	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	24	service	0	
+vn:FR-40:0016329	temoin	seed20261228	40	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	18	secondary	1	
+vn:FR-40:0009538	temoin	seed20261228	40	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	6	residential	1	parking_not_reached
+vn:FR-40:0011428	temoin	seed20261228	40	rural	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	12	living_street	1	
+vn:FR-40:0002009	temoin	seed20261228	40	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-31:0039712	temoin	seed20261228	31	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	20	secondary	1	
+vn:FR-31:0022533	temoin	seed20261228	31	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	17	residential	1	
+vn:FR-31:0007875	temoin	seed20261228	31	urbain	entree	moyenne	urbain	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4	graph	graph	graph			0	1	61	living_street	0	
+vn:FR-31:0019099	temoin	seed20261228	31	periurbain	entree	basse	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	16	secondary	0	
+vn:FR-31:0006867	temoin	seed20261228	31	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	3	2	3	3	3	0	0	0	0	4/4		selection			0.49	0	1	17	tertiary	0	tail_private_or_delivery
+vn:FR-31:0042036	temoin	seed20261228	31	periurbain	entree	basse	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	1	0	0	0	1	0	0	0	4/4		selection			0.49	1	1	27	residential	1	parking_reached
+vn:FR-31:0001351	temoin	seed20261228	31	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	21	unclassified	1	parking_reached
+vn:FR-31:0013103	temoin	seed20261228	31	rural	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	9	service	1	
+vn:FR-31:0040628	temoin	seed20261228	31	urbain	entree	basse	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	7	service-driveway	1	
+vn:FR-31:0013372	temoin	seed20261228	31	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	22	living_street	1	
+vn:FR-31:0044802	temoin	seed20261228	31	periurbain	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4	0	4	4	4	0	0	0	0	4/4						0	1		service	0	
+vn:FR-31:0009813	temoin	seed20261228	31	periurbain	pas_client	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-31:0004037	temoin	seed20261228	31	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	23	service-parking_aisle	1	parking_reached
+vn:FR-31:0000678	temoin	seed20261228	31	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	15	secondary	1	
+vn:FR-31:0008130	temoin	seed20261228	31	urbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	9	living_street	1	
+vn:FR-31:0016113	temoin	seed20261228	31	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	24	service	0	
+vn:FR-31:0010504	temoin	seed20261228	31	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	24	primary	0	
+vn:FR-31:0037379	temoin	seed20261228	31	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-04:0000380	temoin	seed20261228	04	urbain	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	7	residential	0	
+vn:FR-04:0003144	temoin	seed20261228	04	urbain	entree	moyenne	client	0	0	1	0	1	0	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			0	1	45	service	0	
+vn:FR-04:0005688	temoin	seed20261228	04	rural	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	10	tertiary	1	parking_reached
+vn:FR-04:0007215	temoin	seed20261228	04	periurbain	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	23	service-driveway	1	
+vn:FR-04:0000616	temoin	seed20261228	04	periurbain	entree	moyenne	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	30	residential	0	
+vn:FR-04:0006795	temoin	seed20261228	04	periurbain	entree	basse	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	25	secondary-bridge	1	
+vn:FR-04:0003936	temoin	seed20261228	04	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	4	0	0	4	0	0	0	0	0	4/4					0.49	0	1	22	service	1	arrival_private_or_delivery,tail_private_or_delivery
+vn:FR-04:0006416	temoin	seed20261228	04	urbain	entree	basse	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	1	1	14	residential	1	
+vn:FR-04:0005920	temoin	seed20261228	04	periurbain	entree	basse	client?	0	0	0	0	1	0	1	0	0	1	0	1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	4/4	no_data_candidate	no_data_candidate	no_data_candidate			1	1	31	primary	1	crosses_fence_or_wall,crosses_waterway
+vn:FR-04:0009044	temoin	seed20261228	04	rural	pin_faux	moyenne		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		service	0	
+vn:FR-04:0006638	temoin	seed20261228	04	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	12	residential	0	
+vn:FR-04:0008389	temoin	seed20261228	04	periurbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	16	primary	1	parking_not_reached
+vn:FR-04:0008997	temoin	seed20261228	04	periurbain	entree	moyenne	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	13	tertiary	1	
+vn:FR-04:0002231	temoin	seed20261228	04	rural	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	15	primary	1	parking_not_reached
+vn:FR-04:0002651	temoin	seed20261228	04	urbain	entree	moyenne	client?	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	0	1	25	service-parking_aisle	1	parking_reached
+vn:FR-04:0003626	temoin	seed20261228	04	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	14	unclassified	0	
+vn:FR-04:0005750	temoin	seed20261228	04	periurbain	entree	basse	client?	1	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	0	0	4	0	0	0	4	0	0	4/4					0.49	1	1	17	primary	1	parking_reached
+vn:FR-04:0002853	temoin	seed20261228	04	rural	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	6	unclassified	1	
+vn:FR-49:0013445	temoin	seed20261228	49	urbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	1	1	1	1	1	0	0	0	0	3/4		selection			0.49	0	1	14	unclassified	1	tail_private_or_delivery
+vn:FR-49:0021542	temoin	seed20261228	49	urbain	entree	basse	client?	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.78	1	1	27	service-parking_aisle	1	parking_reached
+vn:FR-49:0010115	temoin	seed20261228	49	rural	entree	basse	client?	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	17	unclassified	1	
+vn:FR-49:0021379	temoin	seed20261228	49	urbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	13	residential	1	
+vn:FR-49:0003215	temoin	seed20261228	49	urbain	entree	moyenne	urbain	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	15	residential	1	parking_reached
+vn:FR-49:0012433	temoin	seed20261228	49	rural	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		secondary	0	
+vn:FR-49:0022256	temoin	seed20261228	49	periurbain	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		tertiary	0	
+vn:FR-49:0005133	temoin	seed20261228	49	periurbain	entree	moyenne	client	1	0	1	1	1	1	1	1	0	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	21	residential	0	
+vn:FR-49:0014056	temoin	seed20261228	49	urbain	entree	basse	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	21	living_street	1	
+vn:FR-49:0021918	temoin	seed20261228	49	rural	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	0	1	21	secondary	1	
+vn:FR-49:0022695	temoin	seed20261228	49	rural	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	18	service-parking_aisle	1	parking_reached
+vn:FR-49:0008266	temoin	seed20261228	49	periurbain	entree	basse	client?	0	1	1	0	1	1	1	0	1	1	0	1	0	1	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection		selection	below_tau	0.49	1	1	54	service-parking_aisle	1	parking_reached
+vn:FR-49:0005192	temoin	seed20261228	49	periurbain	entree	basse	client?	0	0	1	0	1	1	1	0	0	1	0	1	0	0	1	0	1	0	0	0	0	0	0	0	0	0	4/4	selection	selection	selection	below_tau	0.49	1	1	71	service	1	parking_reached
+vn:FR-49:0022382	temoin	seed20261228	49	rural	non_identifie	basse		0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	4/4						0	1		residential	0	
+vn:FR-49:0005636	temoin	seed20261228	49	periurbain	entree	basse	urbain	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.49	1	1	16	residential	1	
+vn:FR-49:0013427	temoin	seed20261228	49	urbain	entree	basse	client?	0	0	1	0	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	3/4	selection	selection	selection	below_tau	0.78	1	1	32	service-parking_aisle	1	parking_reached
+vn:FR-49:0016424	temoin	seed20261228	49	rural	entree	moyenne	client	1	0	1	1	1	1	1	1	1	1	1	1	1	0	1	1	1	0	0	0	0	0	0	0	0	0	4/4		selection			0.49	0	1	12	service	1	
+vn:FR-49:0014641	temoin	seed20261228	49	periurbain	entree	moyenne	client	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	1	0	0	0	0	0	0	0	0	0	4/4					0.78	0	1	21	living_street	1	parking_reached

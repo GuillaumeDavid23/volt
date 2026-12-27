@@ -11,6 +11,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/turns.hpp"
 #ifndef VOLT_BASELINE
+#include "routing/volt_access.hpp"
 #include "routing/volt_avoid.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_weighting.hpp"
@@ -24,6 +25,7 @@
 #include "storage/country_parent_getter.hpp"
 #include "storage/routing_helpers.hpp"
 
+#include "defines.hpp"
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
 #include "indexer/data_source.hpp"
@@ -35,6 +37,7 @@
 #include "geometry/mercator.hpp"
 
 #include "base/logging.hpp"
+#include "base/string_utils.hpp"
 #include "base/timer.hpp"
 
 #include <sys/resource.h>
@@ -43,6 +46,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iomanip>
 #include <limits>
 #include <map>
 #include <memory>
@@ -60,6 +64,28 @@ DEFINE_string(profile, "fast", "VoltNav car profile: fast|intelligent|economic|c
 DEFINE_string(label, "", "Engine label written in each line.");
 DEFINE_int32(launches, 3, "Builds per route; the median build time is kept.");
 DEFINE_string(only, "", "Run only the scenario with this id.");
+DEFINE_bool(finish_off_motorways, false,
+            "Experiment: never end a route on a motorway or a motorway link "
+            "when another road can be snapped to.");
+DEFINE_string(avoid, "", "Roads avoided in every run, comma separated: motorway, toll, ferry, dirty.");
+DEFINE_string(access, "",
+              "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
+DEFINE_string(reach, "",
+              "TSV of access candidates: id, category, dept, kind, rank, confidence, lat, lon[, start_lat, start_lon]. "
+              "Routes from the department's reference point to each candidate and prints one JSON line per "
+              "candidate. With --reach_compass_m, the optional start columns centre the 4 starts, so that two "
+              "destinations of the same site share their starts.");
+DEFINE_string(reach_from,
+              "49.8942,2.2957;50.1056,1.8350;49.9297,2.9330;49.6487,2.5650;50.2910,2.7775;50.7264,1.6147;"
+              "50.9513,1.8587;50.7500,2.2520;50.5300,2.6400;50.4320,2.8300;50.4660,1.7650;50.3800,2.3300",
+              "Reference starts on the public network \"lat,lon;...\": the nearest one is used. Defaults: town "
+              "centres of the Somme and the Pas-de-Calais.");
+DEFINE_double(reach_compass_m, 0.0,
+              "If > 0, route to each candidate from 4 starts at this distance (N, E, S, W) instead of a town.");
+DEFINE_double(reach_snap_m, 150.0, "A candidate farther than this from the road it snaps to is TooFar.");
+DEFINE_string(dump_regions, "",
+              "Write every region of packed_polygons.bin to this TSV (id, rect, outlines in WGS84) and exit.");
+DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
 namespace
 {
@@ -160,6 +186,10 @@ public:
       auto const & countryFile = localFile.GetCountryFile();
       if (!m_cpg->GetStorageForTesting().IsLeaf(countryFile.GetName()))
         continue;
+      // World and WorldCoasts have no routing graph; registered as routing mwms they break inter-mwm routes
+      // (Paris -> Lille: RouteNotFound with the World of Organic Maps as with ours). The app routes on regions.
+      if (countryFile.GetName() == WORLD_FILE_NAME || countryFile.GetName() == WORLD_COASTS_FILE_NAME)
+        continue;
       m_numMwmIds->RegisterFile(countryFile);
       auto const result = m_dataSource.RegisterMap(localFile);
       CHECK_EQUAL(result.second, MwmSet::RegResult::Success, (localFile));
@@ -175,15 +205,25 @@ public:
       auto const cig = m_cig;
       router = std::make_unique<IndexRouter>(
           type, true /* loadAltitudes: elevation for the energy figures, no effect on car weights */, *m_cpg,
-          [cig](m2::PointD const & pt) { return cig->GetRegionCountryId(pt); },
-          [cig](std::string const & id) { return cig->GetLimitRectForLeaf(id); }, m_numMwmIds,
-          MakeNumMwmTree(*m_numMwmIds, *m_cig), m_trafficCache, m_dataSource);
+          [cig](m2::PointD const & pt) { return cig->GetRegionCountryId(pt); }, [cig](std::string const & id) {
+        return cig->GetLimitRectForLeaf(id);
+      }, m_numMwmIds, MakeNumMwmTree(*m_numMwmIds, *m_cig), m_trafficCache, m_dataSource);
+#ifndef VOLT_BASELINE
+      router->SetFinishOffMotorways(FLAGS_finish_off_motorways);
+#endif
     }
     return *router;
   }
 
   // Road class of a feature ("motorway", "residential", "ferry"...), cached.
   std::string GetClass(Segment const & seg)
+  {
+    auto const full = GetType(seg);
+    return full.substr(0, full.find('-'));
+  }
+
+  // Highway type with its subtype ("service-parking_aisle", "primary-link"...), cached.
+  std::string GetType(Segment const & seg)
   {
     if (seg.GetMwmId() == kFakeNumMwmId)
       return "fake";
@@ -201,10 +241,7 @@ public:
       {
         auto const name = classif().GetReadableObjectName(type);
         if (name.rfind("highway-", 0) == 0 && cls == "other")
-        {
-          auto const rest = name.substr(8);
-          cls = rest.substr(0, rest.find('-'));
-        }
+          cls = name.substr(8);
         else if (name.rfind("route-ferry", 0) == 0)
           cls = "ferry";
       });
@@ -379,11 +416,10 @@ std::string StatsJson(RouteStats const & st)
   std::ostringstream o;
   o.precision(6);
   o << "{\"zone_m\":" << st.m_zoneM << ",\"eta_s\":" << st.m_etaS << ",\"distance_m\":" << st.m_distanceM
-    << ",\"toll_m\":" << st.m_tollM
-    << ",\"dirty_m\":" << st.m_dirtyM << ",\"minor_m\":" << st.m_minorM << ",\"ascent_m\":" << st.m_ascentM
-    << ",\"descent_m\":" << st.m_descentM << ",\"model_kwh\":" << st.m_kwh << ",\"maneuvers\":" << st.m_maneuvers
-    << ",\"sharp_turns\":" << st.m_sharpTurns << ",\"pedestrian_turns\":" << st.m_pedestrianTurns
-    << ",\"by_class_m\":{";
+    << ",\"toll_m\":" << st.m_tollM << ",\"dirty_m\":" << st.m_dirtyM << ",\"minor_m\":" << st.m_minorM
+    << ",\"ascent_m\":" << st.m_ascentM << ",\"descent_m\":" << st.m_descentM << ",\"model_kwh\":" << st.m_kwh
+    << ",\"maneuvers\":" << st.m_maneuvers << ",\"sharp_turns\":" << st.m_sharpTurns
+    << ",\"pedestrian_turns\":" << st.m_pedestrianTurns << ",\"by_class_m\":{";
   bool first = true;
   for (auto const & [cls, len] : st.m_byClass)
   {
@@ -399,7 +435,75 @@ struct RunResult
   RouterResultCode m_code = RouterResultCode::RouteNotFound;
   double m_buildS = 0;
   std::vector<RouteStats> m_routes;
+  std::string m_accessJson;
 };
+
+void WriteGeoJson(Bench & bench, RouteBase const & route, Scenario const & sc, bool avoidToll)
+{
+  std::ofstream out(FLAGS_geojson_dir + "/" + FLAGS_label + "_" + sc.m_id + (avoidToll ? "_notoll" : "") + ".geojson");
+  out << R"({"type":"FeatureCollection","features":[{"type":"Feature","properties":{"label":")" << Escape(FLAGS_label)
+      << R"("},"geometry":{"type":"LineString","coordinates":[)";
+  auto const & segs = route.GetRouteSegments();
+  for (size_t i = 0; i < segs.size(); ++i)
+  {
+    auto const ll = segs[i].GetJunction().ToLatLon();
+    out << (i ? "," : "") << "[" << std::fixed << std::setprecision(6) << ll.m_lon << "," << ll.m_lat << "]";
+  }
+  out << "]}}";
+  // One point per route segment: feature, segment and the turn announced at its end.
+  for (auto const & s : route.GetRouteSegments())
+  {
+    auto const ll = s.GetJunction().ToLatLon();
+    auto const & seg = s.GetSegment();
+    out << R"(,{"type":"Feature","properties":{"cls":")" << bench.GetType(seg) << R"(","fid":)" << seg.GetFeatureId()
+        << R"(,"seg":)" << seg.GetSegmentIdx() << R"(,"fwd":)" << seg.IsForward() << R"(,"turn":")"
+        << DebugPrint(s.GetTurn().m_turn) << R"(","t":)" << std::setprecision(1) << s.GetTimeFromBeginningSec()
+        << std::setprecision(6) << R"(},"geometry":{"type":"Point","coordinates":[)" << ll.m_lon << "," << ll.m_lat
+        << "]}}";
+  }
+  out << "]}\n";
+}
+
+#ifndef VOLT_BASELINE
+std::string AccessJson(IndexRouter & router, Route const & route)
+{
+  std::vector<volt::AccessQuery> queries;
+  auto const & rs = route.GetRouteSegments();
+  std::istringstream in(FLAGS_access);
+  std::string item;
+  while (std::getline(in, item, ';'))
+  {
+    double lat = 0, lon = 0;
+    CHECK_EQUAL(std::sscanf(item.c_str(), "%lf,%lf", &lat, &lon), 2, (item));
+    volt::AccessQuery q{ms::LatLon(lat, lon), 0};
+    auto const p = mercator::FromLatLon(q.m_point);
+    double best = std::numeric_limits<double>::max();
+    for (size_t i = 0; i < rs.size(); ++i)
+    {
+      double const d = mercator::DistanceOnEarth(rs[i].GetJunction().GetPoint(), p);
+      if (d < best)
+        best = d, q.m_routeSegmentIdx = i;
+    }
+    queries.push_back(q);
+  }
+  base::Timer timer;
+  auto const results = volt::ComputeAccess(router, route, queries, volt::AccessParams());
+  double const totalS = timer.ElapsedSeconds();
+  std::ostringstream o;
+  o.precision(6);
+  o << "{\"total_s\":" << totalS << ",\"stations\":[";
+  for (size_t i = 0; i < results.size(); ++i)
+  {
+    auto const & r = results[i];
+    o << (i ? "," : "") << "{\"lat\":" << queries[i].m_point.m_lat << ",\"lon\":" << queries[i].m_point.m_lon
+      << ",\"status\":\"" << volt::DebugPrint(r.m_status) << "\",\"to_m\":" << r.m_toM << ",\"to_s\":" << r.m_toS
+      << ",\"back_m\":" << r.m_backM << ",\"back_s\":" << r.m_backS << ",\"direct_m\":" << r.m_directM
+      << ",\"detour_s\":" << r.m_detourS << "}";
+  }
+  o << "]}";
+  return o.str();
+}
+#endif
 
 RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
 {
@@ -408,6 +512,17 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   RoutingOptions options;
   if (avoidToll)
     options.Add(RoutingOptions::Road::Toll);
+  for (auto const & road : strings::Tokenize(FLAGS_avoid, ","))
+    if (road == "motorway")
+      options.Add(RoutingOptions::Road::Motorway);
+    else if (road == "toll")
+      options.Add(RoutingOptions::Road::Toll);
+    else if (road == "ferry")
+      options.Add(RoutingOptions::Road::Ferry);
+    else if (road == "dirty")
+      options.Add(RoutingOptions::Road::Dirty);
+    else
+      CHECK(false, ("Unknown --avoid road", road));
   RouterDelegate delegate(options);
   delegate.SetTimeout(10 * 60);
 
@@ -422,13 +537,19 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   {
     RoutesResult routes("", 0);
     base::Timer timer;
-    res.m_code = router.CalculateRoute(checkpoints, m2::PointD::Zero(), false /* adjust */,
-                                       true /* needAlternatives */, delegate, routes);
+    res.m_code = router.CalculateRoute(checkpoints, m2::PointD::Zero(), false /* adjust */, true /* needAlternatives */,
+                                       delegate, routes);
     times.push_back(timer.ElapsedSeconds());
     if (i == 0 && routes.IsValid())
     {
       // Active route first, then the alternatives.
       res.m_routes.push_back(Analyze(bench, routes.GetActive(), sc));
+      if (!FLAGS_geojson_dir.empty())
+        WriteGeoJson(bench, routes.GetActive(), sc, avoidToll);
+#ifndef VOLT_BASELINE
+      if (!FLAGS_access.empty() && !avoidToll)
+        res.m_accessJson = AccessJson(router, Route(routes.GetActive()));
+#endif
       for (size_t r = 0; r < routes.m_routes.size(); ++r)
         if (r != routes.m_activeIdx)
           res.m_routes.push_back(Analyze(bench, routes.m_routes[r], sc));
@@ -448,7 +569,10 @@ std::string RunJson(RunResult const & r)
   o << "{\"code\":\"" << DebugPrint(r.m_code) << "\",\"build_s\":" << r.m_buildS << ",\"routes\":[";
   for (size_t i = 0; i < r.m_routes.size(); ++i)
     o << (i ? "," : "") << StatsJson(r.m_routes[i]);
-  o << "],\"overlap_main_alt\":";
+  o << "],";
+  if (!r.m_accessJson.empty())
+    o << "\"access\":" << r.m_accessJson << ",";
+  o << "\"overlap_main_alt\":";
   if (r.m_routes.size() >= 2)
     o << Overlap(r.m_routes[0], r.m_routes[1]);
   else
@@ -485,23 +609,188 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
     auto const & c = chosen[i];
     auto const & st = c.m_fromTollAllowed ? tollAllowed.m_routes[c.m_idx] : tollFree.m_routes[c.m_idx];
     o << (i ? "," : "") << "{\"reason\":\"" << DebugPrint(c.m_reason) << "\",\"eta_s\":" << st.m_etaS
-      << ",\"distance_m\":" << st.m_distanceM << ",\"toll_m\":" << st.m_tollM << ",\"model_kwh\":" << st.m_kwh
-      << "}";
+      << ",\"distance_m\":" << st.m_distanceM << ",\"toll_m\":" << st.m_tollM << ",\"model_kwh\":" << st.m_kwh << "}";
   }
   o << "]";
   return o.str();
 }
 #endif
+
+#ifndef VOLT_BASELINE
+// Whether a car reaches an access candidate (parking entrance, parking edge, road) from the public network:
+// a normal route from the nearest reference point, plus how far the candidate is from the road
+// the route ends on.
+int RunReach(Bench & bench)
+{
+  std::vector<ms::LatLon> from;
+  {
+    std::istringstream in(FLAGS_reach_from);
+    std::string item;
+    while (std::getline(in, item, ';'))
+    {
+      double lat = 0, lon = 0;
+      CHECK_EQUAL(std::sscanf(item.c_str(), "%lf,%lf", &lat, &lon), 2, (item));
+      from.emplace_back(lat, lon);
+    }
+  }
+  CHECK(!from.empty(), ());
+  auto & router = bench.GetRouter(VehicleType::Car);
+  std::ifstream in(FLAGS_reach);
+  CHECK(in, ("Cannot open", FLAGS_reach));
+  std::string line;
+  while (std::getline(in, line))
+  {
+    if (line.empty() || line[0] == '#')
+      continue;
+    std::vector<std::string> f;
+    std::istringstream ls(line);
+    std::string cell;
+    while (std::getline(ls, cell, '\t'))
+      f.push_back(cell);
+    if (f.size() < 8 || f[0] == "id")
+      continue;
+    ms::LatLon const point(std::stod(f[6]), std::stod(f[7]));
+    std::vector<ms::LatLon> starts;
+    if (FLAGS_reach_compass_m > 0)
+    {
+      // Arrivals from the four directions, to see whether the destination depends on the approach.
+      ms::LatLon const centre = f.size() >= 10 && !f[8].empty() ? ms::LatLon(std::stod(f[8]), std::stod(f[9])) : point;
+      double const dLat = FLAGS_reach_compass_m / 111320.0;
+      double const dLon = dLat / std::cos(centre.m_lat * M_PI / 180.0);
+      starts = {{centre.m_lat + dLat, centre.m_lon},
+                {centre.m_lat, centre.m_lon + dLon},
+                {centre.m_lat - dLat, centre.m_lon},
+                {centre.m_lat, centre.m_lon - dLon}};
+    }
+    else
+    {
+      starts.push_back(*std::min_element(from.begin(), from.end(), [&point](auto const & a, auto const & b)
+      { return ms::DistanceOnEarth(a, point) < ms::DistanceOnEarth(b, point); }));
+    }
+    std::ostringstream o;
+    o.precision(9);
+    o << "{\"id\":\"" << Escape(f[0]) << "\",\"category\":\"" << Escape(f[1]) << "\",\"dept\":\"" << Escape(f[2])
+      << "\",\"kind\":\"" << Escape(f[3]) << "\",\"rank\":\"" << Escape(f[4]) << "\",\"confidence\":\"" << Escape(f[5])
+      << "\",\"lat\":" << point.m_lat << ",\"lon\":" << point.m_lon;
+    std::ostringstream arrivals;
+    arrivals.precision(9);
+    for (size_t k = 0; k < starts.size(); ++k)
+    {
+      RouterDelegate delegate((RoutingOptions()));
+      delegate.SetTimeout(120);
+      RoutesResult routes("", 0);
+      base::Timer timer;
+      auto const code =
+          router.CalculateRoute(Checkpoints(mercator::FromLatLon(starts[k]), mercator::FromLatLon(point)),
+                                m2::PointD::Zero(), false /* adjust */, false /* needAlternatives */, delegate, routes);
+      double const buildS = timer.ElapsedSeconds();
+      std::string status = "Unreachable";
+      std::string cls = "none";
+      double snapM = -1, lengthM = -1, timeS = -1;
+      ms::LatLon proj = point;
+      std::ostringstream tail;
+      tail.precision(9);
+      if ((code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) && routes.IsValid())
+      {
+        Route const route(routes.GetActive());
+        auto const & rs = route.GetRouteSegments();
+        // The route ends on fake segments from the projection on the last real road to the candidate.
+        size_t last = rs.size();
+        for (size_t i = rs.size(); i-- > 0;)
+        {
+          if (rs[i].GetSegment().IsRealSegment())
+          {
+            last = i;
+            cls = bench.GetType(rs[i].GetSegment());
+            proj = mercator::ToLatLon(rs[i].GetJunction().GetPoint());
+            snapM = ms::DistanceOnEarth(proj, point);
+            break;
+          }
+        }
+        // The last ~300 m driven before the projection, for the destination checks.
+        if (last < rs.size())
+        {
+          double driven = 0;
+          size_t first = last;
+          while (first > 0 && driven < 300)
+          {
+            driven +=
+                mercator::DistanceOnEarth(rs[first - 1].GetJunction().GetPoint(), rs[first].GetJunction().GetPoint());
+            --first;
+          }
+          for (size_t i = first; i <= last; ++i)
+          {
+            auto const ll = mercator::ToLatLon(rs[i].GetJunction().GetPoint());
+            tail << (i == first ? "" : ",") << "[" << ll.m_lat << "," << ll.m_lon << "]";
+          }
+        }
+        lengthM = route.GetTotalDistanceMeters();
+        timeS = route.GetTotalTimeSec();
+        status = snapM >= 0 && snapM <= FLAGS_reach_snap_m ? "Ok" : "TooFar";
+      }
+      if (k == 0)
+      {
+        o << ",\"code\":\"" << DebugPrint(code) << "\",\"status\":\"" << status << "\",\"snap_m\":" << snapM
+          << ",\"road\":\"" << cls << "\",\"length_m\":" << lengthM << ",\"time_s\":" << timeS
+          << ",\"build_s\":" << buildS;
+      }
+      arrivals << (k ? "," : "") << "{\"from\":[" << starts[k].m_lat << "," << starts[k].m_lon << "],\"status\":\""
+               << status << "\",\"snap_m\":" << snapM << ",\"road\":\"" << cls << "\",\"proj\":[" << proj.m_lat << ","
+               << proj.m_lon << "],\"length_m\":" << lengthM << ",\"time_s\":" << timeS << ",\"tail\":[" << tail.str()
+               << "]}";
+    }
+    o << ",\"arrivals\":[" << arrivals.str() << "]}";
+    std::printf("%s\n", o.str().c_str());
+    std::fflush(stdout);
+  }
+  return 0;
+}
+#endif
 }  // namespace
+
+// One line per region: id, min lat, min lon, max lat, max lon, outlines ("lat,lon lat,lon|...").
+int DumpRegions(std::string const & path)
+{
+  auto const reader = storage::CountryInfoReader::CreateCountryInfoReader(GetPlatform());
+  std::ofstream out(path);
+  out << std::setprecision(7);
+  auto const & countries = reader->GetCountries();
+  for (size_t id = 0; id < countries.size(); ++id)
+  {
+    auto const & rect = countries[id].m_rect;
+    auto const lb = mercator::ToLatLon(rect.LeftBottom());
+    auto const rt = mercator::ToLatLon(rect.RightTop());
+    out << countries[id].m_countryId << '\t' << lb.m_lat << '\t' << lb.m_lon << '\t' << rt.m_lat << '\t' << rt.m_lon
+        << '\t';
+    bool firstRegion = true;
+    for (auto const & region : reader->LoadRegionsFromDisk(id))
+    {
+      if (!firstRegion)
+        out << '|';
+      firstRegion = false;
+      bool firstPoint = true;
+      region.ForEachPoint([&](m2::PointD const & pt)
+      {
+        auto const ll = mercator::ToLatLon(pt);
+        out << (firstPoint ? "" : " ") << ll.m_lat << ',' << ll.m_lon;
+        firstPoint = false;
+      });
+    }
+    out << '\n';
+  }
+  return 0;
+}
 
 int main(int argc, char ** argv)
 {
   gflags::ParseCommandLineFlags(&argc, &argv, true);
-  CHECK(!FLAGS_scenarios.empty(), ("--scenarios is required"));
   if (!FLAGS_data_path.empty())
     GetPlatform().SetWritableDirForTests(FLAGS_data_path);
   if (!FLAGS_resources_path.empty())
     GetPlatform().SetResourceDir(FLAGS_resources_path);
+  if (!FLAGS_dump_regions.empty())
+    return DumpRegions(FLAGS_dump_regions);
+  CHECK(!FLAGS_scenarios.empty() || !FLAGS_reach.empty(), ("--scenarios or --reach is required"));
 
 #ifndef VOLT_BASELINE
   auto const profile = volt::NavigationProfileFromString(FLAGS_profile);
@@ -513,6 +802,10 @@ int main(int argc, char ** argv)
 #endif
 
   Bench bench;
+#ifndef VOLT_BASELINE
+  if (!FLAGS_reach.empty())
+    return RunReach(bench);
+#endif
   for (auto const & sc : LoadScenarios(FLAGS_scenarios))
   {
     if (!FLAGS_only.empty() && sc.m_id != FLAGS_only)
@@ -526,8 +819,8 @@ int main(int argc, char ** argv)
 
     std::ostringstream o;
     o << "{\"engine\":\"" << engine << "\",\"id\":\"" << Escape(sc.m_id) << "\",\"category\":\""
-      << Escape(sc.m_category) << "\",\"vehicle\":\"" << sc.m_vehicle << "\",\"tolls_allowed\":"
-      << RunJson(tollAllowed);
+      << Escape(sc.m_category) << "\",\"vehicle\":\"" << sc.m_vehicle
+      << "\",\"tolls_allowed\":" << RunJson(tollAllowed);
     if (car)
     {
       o << ",\"tolls_avoided\":" << RunJson(tollFree);

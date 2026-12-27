@@ -1,0 +1,35 @@
+# Cartes France 261220 nécessaires au banc du corpus 7 (sites + départs à 2 km, marge 2,5 km), à copier en lecture seule après validation France, avec leurs SHA-256.
+# La Haute-Savoie touche la Suisse : hors cartes France, les itinéraires par la Suisse sont impossibles ; les directions concernées seront documentées comme non calculables.
+France_Aquitaine_Landes.mwm
+France_Aquitaine_Pyrenees-Atlantiques.mwm
+France_Auvergne_Allier.mwm
+France_Brittany_Morbihan.mwm
+France_Burgundy_Nievre.mwm
+France_Centre-Val de Loire_Cher.mwm
+France_Champagne-Ardenne.mwm
+France_Corsica.mwm
+France_Free County_North.mwm
+France_Free County_South.mwm
+France_Ile-de-France_Hauts-de-Seine.mwm
+France_Ile-de-France_Paris.mwm
+France_Ile-de-France_Seine-Saint-Denis.mwm
+France_Ile-de-France_Seine-et-Marne.mwm
+France_Ile-de-France_Val-dOise.mwm
+France_Ile-de-France_Val-de-Marne.mwm
+France_Languedoc-Roussillon_Aude.mwm
+France_Lorraine_Meuse.mwm
+France_Midi-Pyrenees_Ariege.mwm
+France_Midi-Pyrenees_Gers.mwm
+France_Midi-Pyrenees_Haute-Garonne.mwm
+France_Midi-Pyrenees_Hautes-Pyrenees.mwm
+France_Midi-Pyrenees_Tarn.mwm
+France_Midi-Pyrenees_Tarn-et-Garonne.mwm
+France_Pays de la Loire_Loire-Atlantique_Nantes.mwm
+France_Pays de la Loire_Loire-Atlantique_Saint-Nazaire.mwm
+France_Pays de la Loire_Maine-et-Loire.mwm
+France_Poitou-Charentes_Deux-Sevres.mwm
+France_Provence-Alpes-Cote dAzur_Alpes-de-Haute-Provence.mwm
+France_Provence-Alpes-Cote dAzur_Hautes-Alpes.mwm
+France_Provence-Alpes-Cote dAzur_Var.mwm
+France_Rhone-Alpes_Haute-Savoie.mwm
+France_Rhone-Alpes_Savoie.mwm

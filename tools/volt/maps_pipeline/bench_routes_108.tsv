@@ -1,0 +1,109 @@
+#id	category	vehicle	lat1	lon1	lat2	lon2	note
+auxi-hesdin	auxi	car	50.2307	2.1170	50.3737	2.0386	Auxi-le-Château -> Hesdin
+auxi-amiens	auxi	car	50.2307	2.1170	49.8942	2.2957	Auxi-le-Château -> Amiens
+auxi-abbeville	auxi	car	50.2307	2.1170	50.1055	1.8335	Auxi-le-Château -> Abbeville
+auxi-lille	auxi	car	50.2307	2.1170	50.6366	3.0635	Auxi-le-Château -> Lille
+auxi-paris	auxi	car	50.2307	2.1170	48.8566	2.3522	Auxi-le-Château -> Paris Hotel de Ville (the Notre-Dame parvis has no car access)
+auxi-royan	auxi	car	50.2307	2.1170	45.6248	-1.028	Auxi-le-Château -> Royan
+auxi-strasbourg	auxi	car	50.2307	2.1170	48.5839	7.7455	Auxi-le-Château -> Strasbourg
+auxi-marseille	auxi	car	50.2307	2.1170	43.2965	5.3698	Auxi-le-Château -> Marseille
+court-000	court	car	48.84324	2.41597	48.94791	2.24818	Saint-Mandé -> Argenteuil 17 km
+court-001	court	car	48.81259	2.35700	48.57766	2.22184	Le Kremlin-Bicêtre -> Égly 28 km
+court-002	court	car	49.32781	6.12283	49.25144	6.04540	Florange -> Moyeuvre-Grande 10 km
+court-003	court	car	48.87091	2.22557	48.98092	2.00308	Suresnes -> Triel-sur-Seine 20 km
+court-004	court	car	50.01717	4.04585	50.18516	3.49738	Fourmies -> Solesmes 43 km
+court-005	court	car	45.82352	4.95285	45.62300	5.22984	Miribel -> L'Isle-d'Abeau 31 km
+court-006	court	car	47.79230	7.33869	47.80868	7.17877	Kingersheim -> Cernay 12 km
+court-007	court	car	48.67256	2.32445	48.78110	2.26196	Épinay-sur-Orge -> Le Plessis-Robinson 13 km
+court-008	court	car	49.05275	2.03887	48.84375	2.18537	Cergy -> Garches 26 km
+court-009	court	car	49.05478	2.68357	48.83566	2.24021	Dammartin-en-Goële -> Boulogne-Billancourt 41 km
+court-010	court	car	48.75467	2.32280	48.78564	2.54840	Fresnes -> Ormesson-sur-Marne 17 km
+court-011	court	car	50.48220	2.54619	50.63837	2.39557	Bruay-la-Buissière -> Aire-sur-la-Lys 20 km
+court-012	court	car	48.77427	2.48750	48.81537	2.34835	Bonneuil-sur-Marne -> Gentilly 11 km
+court-013	court	car	48.83876	2.49166	48.89296	2.28817	Nogent-sur-Marne -> Levallois-Perret 16 km
+court-014	court	car	49.02322	2.15573	48.74899	2.48091	Pierrelaye -> Limeil-Brévannes 39 km
+court-015	court	car	48.81761	2.44207	48.87338	2.63970	Saint-Maurice -> Vaires-sur-Marne 16 km
+court-016	court	car	48.67946	2.34584	48.94377	2.03417	Savigny-sur-Orge -> Carrières-sous-Poissy 37 km
+court-017	court	car	49.54597	0.95226	49.40690	1.05079	Barentin -> Le Grand-Quevilly 17 km
+court-018	court	car	50.75158	2.25342	50.72261	2.53603	Saint-Omer -> Hazebrouck 20 km
+court-019	court	car	48.80331	2.48530	48.97596	2.19989	Saint-Maur-des-Fossés -> Cormeilles-en-Parisis 28 km
+court-020	court	car	50.35007	3.54359	50.67130	3.21621	Marly -> Lys-lez-Lannoy 43 km
+court-021	court	car	48.72405	2.08396	48.83230	2.00705	Magny-les-Hameaux -> Villepreux 13 km
+court-022	court	car	45.79700	4.84233	45.98647	4.72661	Caluire-et-Cuire -> Villefranche-sur-Saône 23 km
+court-023	court	car	45.77602	3.06812	45.54330	3.25019	Chamalières -> Issoire 29 km
+court-024	court	car	48.99177	2.25857	48.80038	2.26302	Ermont -> Clamart 21 km
+moyen-025	moyen	car	48.87091	2.22557	50.73967	2.73493	Suresnes -> Bailleul 211 km
+moyen-026	moyen	car	43.91854	5.05154	45.49946	4.24238	L'Isle-sur-la-Sorgue -> Saint-Just-Saint-Rambert 187 km
+moyen-027	moyen	car	48.84788	2.13614	47.98125	3.39958	La Celle-Saint-Cloud -> Joigny 134 km
+moyen-028	moyen	car	45.06752	4.83285	45.95843	5.35951	Tournon-sur-Rhône -> Ambérieu-en-Bugey 107 km
+moyen-029	moyen	car	43.66482	1.50411	43.61548	4.00984	Saint-Jean -> Mauguio 202 km
+moyen-030	moyen	car	45.83700	1.30594	45.69316	-0.32502	Panazol -> Cognac 128 km
+moyen-031	moyen	car	46.56605	3.33317	47.90309	1.90851	Moulins -> Orléans 183 km
+moyen-032	moyen	car	49.46953	1.04959	48.68515	2.40836	Déville-lès-Rouen -> Draveil 132 km
+moyen-033	moyen	car	48.69045	2.61667	50.67610	3.06472	Brie-Comte-Robert -> Marquette-lez-Lille 223 km
+moyen-034	moyen	car	44.95282	4.89538	43.56540	3.90171	Bourg-lès-Valence -> Lattes 173 km
+moyen-035	moyen	car	50.35892	3.28110	51.02088	2.38943	Somain -> Coudekerque-Branche 97 km
+moyen-036	moyen	car	44.51802	3.49911	45.82504	3.14352	Mende -> Gerzat 148 km
+moyen-037	moyen	car	49.34244	1.09571	49.27612	-0.25848	Oissel-sur-Seine -> Ouistreham 98 km
+moyen-038	moyen	car	49.06605	2.06146	49.09023	0.59892	Osny -> Bernay 107 km
+moyen-039	moyen	car	42.70436	3.01051	44.08440	4.07425	Canet-en-Roussillon -> Saint-Christol-lez-Alès 176 km
+moyen-040	moyen	car	43.93449	3.70971	44.95282	4.89538	Ganges -> Bourg-lès-Valence 147 km
+moyen-041	moyen	car	50.01717	4.04585	48.99738	2.35689	Fourmies -> Saint-Brice-sous-Forêt 167 km
+moyen-042	moyen	car	49.25779	4.03193	49.02689	1.15102	Reims -> Évreux 211 km
+moyen-043	moyen	car	43.30300	-0.39056	45.19956	-0.74850	Billère -> Pauillac 213 km
+moyen-044	moyen	car	48.84375	2.18537	50.70290	3.13689	Garches -> Mouvaux 218 km
+moyen-045	moyen	car	50.12188	3.93211	49.25144	6.04540	Avesnes-sur-Helpe -> Moyeuvre-Grande 180 km
+moyen-046	moyen	car	50.35007	3.54359	48.82116	2.30198	Marly -> Malakoff 192 km
+moyen-047	moyen	car	43.77528	1.68357	44.88424	-0.61115	Saint-Sulpice-la-Pointe -> Bruges 220 km
+moyen-048	moyen	car	44.87210	-0.67617	46.49905	-1.77679	Le Haillan -> Les Sables-d'Olonne 200 km
+moyen-049	moyen	car	48.56244	2.60211	50.70160	3.21539	Cesson -> Wattrelos 242 km
+moyen-050	moyen	car	43.53281	3.86272	43.60966	1.49801	Villeneuve-lès-Maguelone -> Balma 191 km
+moyen-051	moyen	car	48.95827	2.87735	48.74289	-0.02234	Meaux -> Argentan 214 km
+moyen-052	moyen	car	50.35007	3.54359	48.97173	2.25683	Marly -> Sannois 179 km
+moyen-053	moyen	car	47.87570	-3.92239	47.93238	-2.39808	Concarneau -> Ploërmel 114 km
+moyen-054	moyen	car	47.17930	-1.62337	46.42496	0.86820	Bouguenais -> Montmorillon 207 km
+long-055	long	car	45.36314	5.59108	43.60446	1.44424	Voiron -> Toulouse 383 km
+long-056	long	car	47.36825	-1.18443	48.29716	4.07463	Ancenis-Saint-Géréon -> Troyes 406 km
+long-057	long	car	50.66080	3.04468	45.20665	5.66303	Saint-André-lez-Lille -> Sassenage 637 km
+long-058	long	car	45.04073	-0.12895	48.27650	-3.57115	Coutras -> Carhaix-Plouguer 445 km
+long-059	long	car	48.54251	7.71022	50.35007	3.54359	Ostwald -> Marly 362 km
+long-060	long	car	48.81378	2.51061	47.08772	-1.28174	Champigny-sur-Marne -> Clisson 341 km
+long-061	long	car	48.97596	2.19989	47.99603	-4.10248	Cormeilles-en-Parisis -> Quimper 477 km
+long-062	long	car	44.24076	5.07574	50.67610	3.06472	Vaison-la-Romaine -> Marquette-lez-Lille 731 km
+long-063	long	car	44.62055	4.39024	48.82794	2.18942	Aubenas -> Ville-d'Avray 497 km
+long-064	long	car	45.66390	4.95710	48.62561	6.20580	Mions -> Fléville-devant-Nancy 343 km
+long-065	long	car	47.93238	-2.39808	43.53652	1.34544	Ploërmel -> Cugnaux 568 km
+long-066	long	car	43.40573	5.05482	48.06477	-2.96757	Martigues -> Pontivy 809 km
+long-067	long	car	42.98419	1.14645	48.48934	-2.79332	Saint-Girons -> Ploufragan 684 km
+long-068	long	car	48.95662	4.36289	43.12573	5.93049	Châlons-en-Champagne -> Toulon 660 km
+long-069	long	car	46.74560	5.90836	44.73702	1.38206	Champagnole -> Gourdon 416 km
+long-070	long	car	46.56174	4.91224	42.69746	9.44977	Tournus -> Bastia 560 km
+long-071	long	car	47.27394	-1.78105	48.43446	2.16145	Saint-Étienne-de-Montluc -> Étampes 321 km
+long-072	long	car	45.68863	5.91464	48.82507	2.27338	Aix-les-Bains -> Issy-les-Moulineaux 444 km
+long-073	long	car	48.94609	2.68837	43.69244	4.27548	Claye-Souilly -> Vauvert 597 km
+long-074	long	car	44.74116	-0.68412	48.82507	2.27338	Cestas -> Issy-les-Moulineaux 507 km
+long-075	long	car	47.05694	6.60472	41.38723	9.15906	Morteau -> Bonifacio 662 km
+long-076	long	car	43.11772	5.80088	49.44611	5.60073	Sanary-sur-Mer -> Longuyon 704 km
+long-077	long	car	48.43647	1.46286	43.69292	1.42815	Lucé -> Castelginest 527 km
+long-078	long	car	45.55043	3.74264	48.72405	2.08396	Ambert -> Magny-les-Hameaux 375 km
+long-079	long	car	43.12573	5.93049	50.60260	3.06979	Toulon -> Faches-Thumesnil 859 km
+montagne-080	montagne	car	47.05694	6.60472	46.40098	6.58979	Morteau (770 m) -> Évian-les-Bains 73 km
+montagne-081	montagne	car	43.70700	2.69088	43.90168	1.89679	Lacaune (798 m) -> Gaillac 67 km
+montagne-082	montagne	car	45.04597	3.88555	45.44015	4.38731	Le Puy-en-Velay (690 m) -> Saint-Étienne 59 km
+montagne-083	montagne	car	45.14356	4.12444	45.69653	4.94416	Yssingeaux (857 m) -> Saint-Priest 89 km
+montagne-084	montagne	car	46.90403	6.35463	47.51024	6.79776	Pontarlier (829 m) -> Montbéliard 75 km
+montagne-085	montagne	car	43.84646	6.51345	43.74314	7.31342	Castellane (721 m) -> La Trinité 65 km
+montagne-086	montagne	car	45.61861	6.76953	45.76076	5.68615	Bourg-Saint-Maurice (820 m) -> Belley 86 km
+montagne-087	montagne	car	44.32295	3.06940	45.03349	3.09310	Sévérac-le-Château (793 m) -> Saint-Flour 79 km
+montagne-088	montagne	car	44.72708	3.85531	44.37785	4.69766	Langogne (913 m) -> Pierrelatte 77 km
+montagne-089	montagne	car	44.89840	6.64363	45.27755	6.34517	Briançon (1307 m) -> Saint-Jean-de-Maurienne 48 km
+rural-090	rural	car	47.75720	6.73963	48.48970	6.16370	Plancher-les-Mines -> Gerbécourt-et-Haplemont 92 km
+rural-091	rural	car	49.54006	5.10767	49.63093	5.27171	Pouilly-sur-Meuse -> Puilly-et-Charbeaux 16 km
+rural-092	rural	car	46.89813	1.49354	46.73871	0.01520	Saint-Lactencin -> Doux 114 km
+rural-093	rural	car	49.54006	5.10767	48.48970	6.16370	Pouilly-sur-Meuse -> Gerbécourt-et-Haplemont 140 km
+rural-094	rural	car	48.86190	6.94053	49.63093	5.27171	Mittersheim -> Puilly-et-Charbeaux 148 km
+rural-095	rural	car	47.75720	6.73963	47.92330	5.94091	Plancher-les-Mines -> Bourbévelle 62 km
+rural-096	rural	car	46.53780	-0.62785	45.39888	-0.01973	Faymoreau -> Poullignac 135 km
+rural-097	rural	car	44.00713	-0.02458	43.12633	1.17387	Herré -> Sainte-Croix-Volvestre 138 km
+rural-098	rural	car	47.51867	0.05237	46.73250	-0.71056	Auverse -> Menomblet 105 km
+rural-099	rural	car	47.40225	-0.93268	46.73250	-0.71056	Le Fresne-sur-Loire -> Menomblet 76 km

@@ -1,0 +1,23 @@
+#id	category	vehicle	lat1	lon1	lat2	lon2	note
+lille-marseille	long	car	50.6292	3.0573	43.2965	5.3698	Lille -> Marseille
+marseille-lille	long	car	43.2965	5.3698	50.6292	3.0573	Marseille -> Lille
+brest-strasbourg	long	car	48.3904	-4.4861	48.5734	7.7521	Brest -> Strasbourg
+bordeaux-lyon	long	car	44.8378	-0.5792	45.7640	4.8357	Bordeaux -> Lyon
+nantes-nice	long	car	47.2184	-1.5536	43.7102	7.2620	Nantes -> Nice
+rennes-clermont	long	car	48.1173	-1.6778	45.7772	3.0870	Rennes -> Clermont-Ferrand
+calais-perpignan	long	car	50.9513	1.8587	42.6887	2.8948	Calais -> Perpignan
+metz-bordeaux	long	car	49.1193	6.1757	44.8378	-0.5792	Metz -> Bordeaux
+caen-dijon	long	car	49.1829	-0.3707	47.3220	5.0415	Caen -> Dijon
+amiens-toulouse	long	car	49.8942	2.2957	43.6047	1.4442	Amiens -> Toulouse
+paris-brest	long	car	48.8566	2.3522	48.3904	-4.4861	Paris -> Brest
+montpellier-nantes	long	car	43.6108	3.8767	47.2184	-1.5536	Montpellier -> Nantes
+grenoble-lille	long	car	45.1885	5.7245	50.6292	3.0573	Grenoble -> Lille
+poitiers-metz	long	car	46.5802	0.3404	49.1193	6.1757	Poitiers -> Metz
+strasbourg-lyon	long	car	48.5734	7.7521	45.7640	4.8357	Strasbourg -> Lyon
+amiens-strasbourg	long	car	49.8942	2.2957	48.5734	7.7521	Amiens -> Strasbourg
+amiens-dijon	long	car	49.8942	2.2957	47.3220	5.0415	Amiens -> Dijon
+amiens-rennes	long	car	49.8942	2.2957	48.1173	-1.6778	Amiens -> Rennes
+lyon-amiens	long	car	45.7640	4.8357	49.8942	2.2957	Lyon -> Amiens
+amiens-poitiers	long	car	49.8942	2.2957	46.5802	0.3404	Amiens -> Poitiers
+annecy-auxi	long	car	45.8992	6.1294	50.2307	2.1170	Annecy -> Auxi-le-Chateau
+royan-auxi	long	car	45.6243	-1.0285	50.2307	2.1170	Royan -> Auxi-le-Chateau

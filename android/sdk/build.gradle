@@ -33,6 +33,7 @@ android {
       def drapeBenchmark = onOffProperty('app.organicmaps.drapeBenchmark')
       def cmakeUnityBuild = project.findProperty('app.organicmaps.cmakeUnityBuild')
       def cmakeUnityBatchSize = project.findProperty('app.organicmaps.cmakeUnityBatchSize')
+      def voltMapsBaseUrl = project.findProperty('volt.mapsBaseUrl')
 
       cmake {
         cppFlags '-fexceptions', '-frtti'
@@ -42,6 +43,8 @@ android {
             "-DNJOBS=$njobs", "-DENABLE_VULKAN_DIAGNOSTICS=$enableVulkanDiagnostics",
             "-DENABLE_TRACE=$enableTrace", "-DDRAPE_QUEUE_TRACE=$drapeBenchmark", "-DDRAPE_SCENARIO=$drapeBenchmark"
         // Passed through only when set, so CMake keeps owning the defaults.
+        if (voltMapsBaseUrl)
+          arguments "-DVOLT_MAPS_BASE_URL=$voltMapsBaseUrl"
         if (cmakeUnityBuild)
           arguments "-DCMAKE_UNITY_BUILD=$cmakeUnityBuild"
         if (cmakeUnityBatchSize)

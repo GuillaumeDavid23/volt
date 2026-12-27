@@ -183,6 +183,13 @@ void MiniRoundaboutTransformer::AddRoad(feature::FeatureBuilder && road)
   CHECK(m_roads.emplace(id, std::move(road)).second, ());
 }
 
+bool MiniRoundaboutTransformer::HasPointOutsideOfMwms(feature::FeatureBuilder const & fb) const
+{
+  auto const & points = fb.GetOuterGeometry();
+  return std::any_of(points.begin(), points.end(),
+                     [this](m2::PointD const & p) { return m_affiliation->GetAffiliations(p).empty(); });
+}
+
 void MiniRoundaboutTransformer::ProcessRoundabouts(std::function<void(feature::FeatureBuilder const &)> const & fn)
 {
   // Some mini-roundabouts are mapped in the middle of the road. These roads should be split
@@ -209,7 +216,9 @@ void MiniRoundaboutTransformer::ProcessRoundabouts(std::function<void(feature::F
 
       // Transform only mini_roundabouts on roads contained in single mwm.
       // They will overlap and break a picture, otherwise.
-      if (m_affiliation->GetAffiliations(fb).size() != 1)
+      // A point outside of every known mwm means a neighbouring mwm that is not built now (regional build):
+      // the road crosses into it, and splitting it would shift the segments of its cross-mwm transitions.
+      if (m_affiliation->GetAffiliations(fb).size() != 1 || HasPointOutsideOfMwms(fb))
       {
         LOG(LWARNING, ("Roundabout's connected way in many MWMs", geoWayId, rb.m_id));
         allRoadsInOneMwm = false;

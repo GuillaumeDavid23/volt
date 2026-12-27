@@ -1,0 +1,82 @@
+From 9fa611eb52d31d08a03127382fccd3f8279466cb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 21:32:10 +0000
+Subject: [PATCH 07/12] [generator] Build cross-mwm leaps for tertiary or
+ better roads only
+
+Our maps stored a leap between every pair of border transitions, minor
+roads included: 58 to 69 % of the pairs against 4 to 5 % in the Organic
+Maps maps, which keep tertiary or better roads and ferries only (same
+weights otherwise, checked pair by pair on Finistere and Somme). The
+section got 5 times bigger and the router's leaps search always ran into
+its 30 s timeout on long trips. Minor transitions keep no leap, as there.
+
+Signed-off-by: Claude <noreply@anthropic.com>
+(cherry picked from commit d18baa7926966cbdfad44acc8a12790ac6e6a1aa)
+(cherry picked from commit acb05cacd5e00b4adfcfac271ea0e7fcf381e244)
+---
+ generator/routing_index_generator.cpp | 34 ++++++++++++++++++++++++++-
+ 1 file changed, 33 insertions(+), 1 deletion(-)
+
+diff --git a/generator/routing_index_generator.cpp b/generator/routing_index_generator.cpp
+index 8f6ced38f..d5d58121e 100644
+--- a/generator/routing_index_generator.cpp
++++ b/generator/routing_index_generator.cpp
+@@ -376,6 +376,32 @@ void CalcCrossMwmConnectors(string const & path, string const & mwmFile, string
+   LOG(LINFO, ("Transitions count =", builder.GetTransitionsCount(), "elapsed:", timer.ElapsedSeconds(), "seconds"));
+ }
+ 
++// VoltNav: a road below tertiary, as HighwayCategory::Minor in IndexGraphStarter::GetHighwayCategory().
++// Leaps only join transitions on the other roads and ferries, as in the Organic Maps maps: weights for every
++// track or lane crossing a border made the section 5 times bigger and the leaps search slow (25/12/2026).
++bool IsMinorForLeaps(IndexGraph & graph, Segment const & segment)
++{
++  auto const type = graph.GetRoadGeometry(segment.GetFeatureId()).GetHighwayType();
++  if (!type)
++    return false;
++  switch (*type)
++  {
++  case HighwayType::HighwayMotorway:
++  case HighwayType::HighwayMotorwayLink:
++  case HighwayType::HighwayTrunk:
++  case HighwayType::HighwayTrunkLink:
++  case HighwayType::HighwayPrimary:
++  case HighwayType::HighwayPrimaryLink:
++  case HighwayType::HighwaySecondary:
++  case HighwayType::HighwaySecondaryLink:
++  case HighwayType::HighwayTertiary:
++  case HighwayType::HighwayTertiaryLink:
++  case HighwayType::RouteFerry:
++  case HighwayType::RouteShuttleTrain: return false;
++  default: return true;
++  }
++}
++
+ template <typename CrossMwmId>
+ void FillWeights(string const & path, string const & mwmFile, string const & country,
+                  CountryParentNameGetterFn const & countryParentNameGetterFn,
+@@ -412,7 +438,11 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
+   uint32_t const numEnters = connector.GetNumEnters();
+   std::vector<Segment> enters;
+   enters.reserve(numEnters);
+-  connector.ForEachEnter([&](uint32_t, Segment const & enter) { enters.push_back(enter); });
++  connector.ForEachEnter([&](uint32_t, Segment const & enter)
++  {
++    if (!IsMinorForLeaps(graph, enter))
++      enters.push_back(enter);
++  });
+ 
+   // Volt: each wave is independent, so waves can run on several threads, each with its own graph
+   // (geometry caches are not thread-safe). Results go to std::map, so the output does not depend
+@@ -457,6 +487,8 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
+ 
+     connector.ForEachExit([&](uint32_t, Segment const & exit)
+     {
++      if (IsMinorForLeaps(graph, exit))
++        return;
+       auto const it = visitedVertexes.find(exit.GetFeatureId());
+       if (it == visitedVertexes.cend())
+         return;
+-- 
+2.43.0
+

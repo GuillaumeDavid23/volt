@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily check for a due VoltNav maps release
+
+[Timer]
+OnCalendar=*-*-* 02:30
+# Runs at the next boot when the machine was off at 02:30.
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -70,7 +70,7 @@ Reporté :
 | Trafic | Relais mutualisé sur le VPS | conçu, non déployé (aucun déploiement sans accord) | `reviews/pr11-relais-vps.md` |
 | Trafic | Trafic communautaire | étude seulement, pas avant une base d'utilisateurs | `reviews/pr11-infos-routieres.md` |
 | Cartes | Couloir de 10 km autour de l'itinéraire | après l'Alpha 2 ; les cartes manquantes restent signalées par le dialogue d'origine | `reviews/GLOBAL_REVIEW_MAPS.md` |
-| Cartes | Infrastructure cartographique indépendante d'Organic Maps | étude faite (#36), rien déployé ni payé | `reviews/GLOBAL_REVIEW_MAPS_INFRA.md` |
+| Cartes | Infrastructure cartographique indépendante d'Organic Maps | étude faite (#36), génération autonome mesurée sur la Somme le 18/12 ; rien déployé ni payé, pilote France à valider | `reviews/GLOBAL_REVIEW_MAPS_INFRA.md`, `reviews/MAPS_SELF_GENERATION_STUDY.md` |
 | Recherche | Mots collés (« Lecrotoy » pour « Le Crotoy ») | non géré par la normalisation St/Saint | `reviews/GLOBAL_REVIEW_SEARCH.md` §10 |
 | Recherche | Abréviations quand le téléphone n'est pas en français | l'expansion dépend de la langue de saisie | idem |
 | iOS / CarPlay | Version iOS, CarPlay, Kotlin Multiplatform | étude de portabilité et preuve de concept KMP seulement (hors build de l'app) ; aucune inscription Apple ni dépense | `reviews/PORTABILITY_IOS.md`, `KMP.md` |

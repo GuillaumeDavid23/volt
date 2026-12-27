@@ -41,7 +41,7 @@ Comparaison de taille : la carte Organic Maps de la Somme (version 261110) fait 
 
 ### 3.1 Résultat final de la mesure
 
-À compléter à la fin de la génération (durée totale, taille finale, chargement dans l'app de bureau). Si l'étape des adresses reste aussi lente, la France entière (95 régions) demande un serveur à plus de cœurs, les régions étant générées en parallèle.
+Mesure refaite et complétée le 18/12/2026, altitudes comprises : voir `MAPS_SELF_GENERATION_STUDY.md` §3.
 
 ### 3.2 Extrapolation
 

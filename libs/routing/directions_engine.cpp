@@ -184,7 +184,15 @@ void DirectionsEngine::FillPathSegmentsAndAdjacentEdgesMap(IndexRoadGraph const 
     prevSegments.push_back(ConvertEdgeToSegment(*m_numMwmIds, inEdge));
 
     // inEdge.FeatureId may be invalid in case of adding fake features. It happens for example near starts and finishes.
-    if (!isCurrJunctionFinish && inEdge.GetFeatureId().IsValid() &&
+    // VoltNav: the next edge continues this one only if it is the next segment of the same feature in
+    // the same direction. A U-turn or a loop onto the same feature (possible since turning back at the
+    // tip of a median costs a U-turn) broke the contiguity the CHECK below relies on and aborted.
+    auto const continuesInEdge = [&inEdge, inSegId](Edge const & next)
+    {
+      return next.GetFeatureId() == inEdge.GetFeatureId() && next.IsForward() == inEdge.IsForward() &&
+             next.GetSegId() == (inEdge.IsForward() ? inSegId + 1 : inSegId - 1);
+    };
+    if (!isCurrJunctionFinish && inEdge.GetFeatureId().IsValid() && continuesInEdge(routeEdges[i]) &&
         !IsJoint(ingoingEdges, outgoingEdges, inEdge, routeEdges[i]))
     {
       continue;

@@ -1,0 +1,25 @@
+#id	category	vehicle	lat1	lon1	lat2	lon2	note
+abv-auxi-centre	abbeville	car	50.2307	2.1170	50.1056	1.8339	
+abv-auxi-gare	abbeville	car	50.2307	2.1170	50.1022	1.8247	
+abv-auxi-aubergeF	abbeville	car	50.2307	2.1170	50.12519	1.830146	
+abv-centre-auxi	abbeville	car	50.1056	1.8339	50.2307	2.1170	
+abv-aubergeF-auxi	abbeville	car	50.12519	1.830146	50.2307	2.1170	
+abv-aubergeF-centre	abbeville	car	50.12519	1.830146	50.1056	1.8339	
+abv-aubergeF-amiens	abbeville	car	50.12519	1.830146	49.894	2.296	
+abv-aubergeF-striquier	abbeville	car	50.12519	1.830146	50.1328	1.9465	
+abv-striquier-centre	abbeville	car	50.1328	1.9465	50.1056	1.8339	
+abv-crotoy-centre	abbeville	car	50.2163	1.6253	50.1056	1.8339	
+abv-stvalery-aubergeF	abbeville	car	50.1856	1.6316	50.12519	1.830146	
+abv-amiens-centre	abbeville	car	49.894	2.296	50.1056	1.8339	
+abv-amiens-aubergeF	abbeville	car	49.894	2.296	50.12519	1.830146	
+abv-pontremy-centre	abbeville	car	50.054	1.913	50.1056	1.8339	
+abv-oisemont-centre	abbeville	car	49.957	1.768	50.1056	1.8339	
+abv-rue-mautort	abbeville	car	50.272	1.668	50.093	1.808	
+abv-mautort-striquier	abbeville	car	50.093	1.808	50.1328	1.9465	
+abv-hesdin-centre	abbeville	car	50.373	2.038	50.1056	1.8339	
+abv-centre-hesdin	abbeville	car	50.1056	1.8339	50.373	2.038	
+abv-gare-aubergeF	abbeville	car	50.1022	1.8247	50.12519	1.830146	
+abv-d928n-gare	abbeville	car	50.1345	1.83755	50.1022	1.8247	
+abv-justice-auxi	abbeville	car	50.123285	1.829674	50.2307	2.1170	
+abv-mautort-auxi	abbeville	car	50.093	1.808	50.2307	2.1170	
+abv-centre-crotoy	abbeville	car	50.1056	1.8339	50.2163	1.6253	

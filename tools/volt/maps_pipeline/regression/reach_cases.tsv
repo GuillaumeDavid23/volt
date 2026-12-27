@@ -1,0 +1,3 @@
+# id	target_lat	target_lon	entrance_lat	entrance_lon	avoid_lat	avoid_lon	note
+quick-abbeville-gate	50.0983402	1.8662408	50.0981775	1.8660938			Quick Abbeville (pin Places au centre du giratoire D1001) : porte du parking client, entrée K13 par la branche sud
+lidl-hesdin-pin	50.3651388	2.0359447	50.3644965	2.0360362	50.3650804	2.0351209	Lidl Hesdin : pin Places, entrée clients K16 par la rue à l'ouest ; jamais par la cour de livraison F11 ni la D928

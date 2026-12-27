@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Windows 11 Task Scheduler (PowerShell): Register-ScheduledTask -TaskPath "\VoltNav\" -TaskName VoltMaps -Xml (Get-Content -Raw VoltMaps-Daily.xml)
+     Daily at 02:30 and at logon; StartWhenAvailable runs a missed start as soon as the PC is on.
+     The script does nothing unless a release is due (once a month, or an interrupted one).
+     Replace Ubuntu-24.04 and the user name; no password is stored ("run only when logged on"). -->
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>VoltNav: monthly map generation (WSL2 + Docker), catch-up if the PC was off.</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <CalendarTrigger>
+      <StartBoundary>2027-01-01T02:30:00</StartBoundary>
+      <ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>
+    </CalendarTrigger>
+    <LogonTrigger>
+      <Delay>PT15M</Delay>
+    </LogonTrigger>
+  </Triggers>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>true</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>
+    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT36H</ExecutionTimeLimit>
+    <Priority>7</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>C:\Windows\System32\wsl.exe</Command>
+      <Arguments>-d Ubuntu-24.04 --exec /bin/bash -lc "~/volt/tools/volt/maps_pipeline/schedule/voltmaps-daily-check.sh"</Arguments>
+    </Exec>
+  </Actions>
+</Task>

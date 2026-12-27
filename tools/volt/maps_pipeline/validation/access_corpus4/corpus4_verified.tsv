@@ -1,0 +1,51 @@
+id	entrances	confidence	notes
+vn:FR-62:0012514	urbain:J10	basse	maison de rang sur la rue, pas de parking propre
+vn:FR-62:0009043	client:K11	basse	allée K11→K16 vers la cour de matériaux
+vn:FR-62:0022723	urbain:J11	basse	maison sur la rue
+vn:FR-62:0022331	client:K11	moyenne	friterie, parking K8-K10 sur la rue
+vn:FR-62:0035445	urbain:J11	moyenne	commerce sur rue
+vn:FR-80:0000659	non_identifie	basse	carrefour de village, aucun commerce identifiable
+vn:FR-62:0016869	client:I10	basse	cour/parking H11-I12
+vn:FR-62:0005779	urbain:J10	moyenne	pizzeria sur rue
+vn:FR-80:0011278	pin_faux	haute	pin sur les voies ferrées
+vn:FR-62:0020348	client?:G14	basse	site industriel, accès supposé
+vn:FR-62:0006131	urbain:K11	moyenne	restaurant sur rue
+vn:FR-62:0001242	client:R10;client?:R7	moyenne	magasin H7-M10, parking N7-Q10 depuis la route principale
+vn:FR-62:0021570	urbain:J10	moyenne	boulangerie sur rue
+vn:FR-62:0033022	urbain:J7	basse	boulangerie sur rue
+vn:FR-80:0016149	urbain:J11	moyenne	commerce sur rue
+vn:FR-62:0029110	pin_faux	haute	station Carrefour : pin dans des jardins
+vn:FR-62:0002896	urbain:J9	basse	commerce sur rue
+vn:FR-80:0002231	client:O8;client?:K16	moyenne	motoculture, cour O8
+vn:FR-80:0007815	client:L4	basse	entreprise, accès L4
+vn:FR-80:0010417	urbain:J11	moyenne	magasin de cycles sur rue
+vn:FR-80:0008442	client:S13	moyenne	routier au bord de la 2x2 voies ; parking G7-K10 et L11-S13 depuis la route de l échangeur S13/R12
+vn:FR-62:0007597	urbain:J10	basse	maison J10-K11 sur la route principale
+vn:FR-62:0022053	urbain:K11	basse	supérette de village sur la rue principale
+vn:FR-80:0016807	urbain:J10	moyenne	épicerie d angle
+vn:FR-62:0027755	urbain:J10	basse	petit commerce sur la route principale, pin au bord de la chaussée
+vn:FR-62:0032071	urbain:K10	basse	maison sur la rue, pin dans la parcelle J10
+vn:FR-62:0000961	client:K11	moyenne	garage-station, cour K9-L11 ouverte sur la rue courbe I10-M11
+vn:FR-80:0004955	client:G5;client?:H1	moyenne	supermarché, pin sur le toit K10 ; parking I2-O8 au nord, accès depuis la route ouest G5 et le nord H1
+vn:FR-80:0015223	client:K7;urbain:J6	basse	restaurant J7 sur la route principale ; parking arrière J9-J10 par l allée K7
+vn:FR-80:0012341	client:K8;client?:M13	moyenne	Aldi, pin dans le parking ; accès depuis la route nord K8 et le sud M13
+vn:FR-62:0022078	urbain:I10	moyenne	snack sur rue
+vn:FR-80:0016921	pin_faux	moyenne	pin sur une maison J10 ; station du supermarché N7-O8 à 170 m
+vn:FR-62:0003034	client:I10	basse	station sur la route principale, piste I10-J11
+vn:FR-62:0023663	non_identifie	basse	gare d eau (port de canal) sur chemins, pas d entrée automobile identifiable
+vn:FR-62:0014885	non_identifie	basse	petit bâtiment J9-J10 devant un établissement de santé ; aucun magasin Carrefour visible
+vn:FR-62:0017623	client:M13;client?:O10	moyenne	magasin J9-K10, parking L10-N12 depuis la rue latérale (M13, O10)
+vn:FR-62:0055745	client:P9	moyenne	station d aire d autoroute, pistes P9-Q10 ; pin J10 près du restaurant à 250 m
+vn:FR-62:0017531	client:J11	basse	exploitation agricole, entrée de cour J11
+vn:FR-62:0024107	pin_faux	moyenne	pin sur une maison de lotissement ; aucun site logistique
+vn:FR-62:0023334	pin_faux	haute	pin dans les champs près d un étang
+vn:FR-62:0017179	pas_client	moyenne	comité d entreprise dans un site chimique fermé (poste de garde K11)
+vn:FR-62:0000805	client:J10	moyenne	bornes le long du parking J10, accès depuis la route K10-L10
+vn:FR-80:0001334	urbain:K10	basse	bâtiment au carrefour, cour J9
+vn:FR-62:0001741	urbain:K10	basse	maison dans une impasse résidentielle
+vn:FR-62:0017702	client:J10	moyenne	bornes I10-J10 près du giratoire, accès par le parking I9
+vn:FR-62:0018056	client:E10;client?:N10	basse	négoce de matériaux, pin sur le toit ; cours ouest E10 et est N10
+vn:FR-62:0004909	client:J8	moyenne	aire d autoroute, bornes sous auvent I8-J9
+vn:FR-62:0017290	client:J10	moyenne	bornes sur les places J10-K10 le long de la rue
+vn:FR-80:0010203	client:J10	moyenne	gare TGV, bornes J10-K10 dans le parking du parvis
+vn:FR-62:0023370	client:J11;client?:L12	moyenne	bornes dans le parking J10-J11, accès depuis la rue J11

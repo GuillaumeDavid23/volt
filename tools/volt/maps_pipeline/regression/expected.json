@@ -1,0 +1,102 @@
+{
+  "_doc": "Attendus de routes.tsv. dist_km = [min, max]. no_reversal = aucun retour en arrière (>150 degrés) hors giratoire. Mesurés le 19/12/2026 sur les cartes VoltNav 261218 et Organic Maps 261110, moteur avec la pénalité de demi-tour au bout d'un terre-plein et dans une brèche à sens unique (un tiers de la pénalité). lille-barre : demi-tour nécessaire, gardé malgré la pénalité.",
+  "abbeville-nord": {
+    "dist_km": [
+      1.8,
+      2.2
+    ],
+    "no_reversal": true
+  },
+  "abbeville-motoland": {
+    "dist_km": [
+      1.6,
+      2.1
+    ],
+    "no_reversal": true
+  },
+  "auxi-hesdin": {
+    "dist_km": [
+      20.5,
+      23.0
+    ],
+    "no_reversal": true
+  },
+  "auxi-abbeville": {
+    "dist_km": [
+      25.0,
+      28.0
+    ],
+    "no_reversal": true
+  },
+  "auxi-amiens": {
+    "dist_km": [
+      53.5,
+      59.0
+    ],
+    "no_reversal": true
+  },
+  "auxi-berck": {
+    "dist_km": [
+      53.5,
+      59.5
+    ],
+    "no_reversal": true
+  },
+  "berck-auxi": {
+    "dist_km": [
+      54.0,
+      60.0
+    ],
+    "no_reversal": true
+  },
+  "amiens-beauvais": {
+    "dist_km": [
+      58.0,
+      66.0
+    ],
+    "no_reversal": true
+  },
+  "amiens-arras": {
+    "dist_km": [
+      95.0,
+      106.0
+    ],
+    "no_reversal": true
+  },
+  "z1-088": {
+    "_note": "France complète : A11/A81 par la Sarthe, 367 km sur 261220. Sans la carte de la Sarthe (jeu cloud de 23 cartes), détour par la Normandie, 449 km sur 261218.",
+    "dist_km": [
+      355,
+      385
+    ],
+    "partial": {
+      "missing_map": "France_Pays de la Loire_Sarthe",
+      "dist_km": [
+        440,
+        460
+      ]
+    },
+    "no_reversal": false
+  },
+  "lille-ramponneau": {
+    "dist_km": [
+      4.4,
+      5.0
+    ],
+    "no_reversal": true
+  },
+  "lille-barre": {
+    "dist_km": [
+      2.4,
+      3.0
+    ],
+    "no_reversal": false
+  },
+  "arras-lille": {
+    "dist_km": [
+      53.0,
+      55.0
+    ],
+    "no_reversal": true
+  }
+}

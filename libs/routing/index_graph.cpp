@@ -4,6 +4,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/world_graph.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 
 #include "base/assert.hpp"
@@ -465,6 +466,23 @@ RouteWeight IndexGraph::GetPenalties(EdgeEstimator::Purpose purpose, Segment con
   {
     weightPenalty += m_estimator->GetUTurnPenalty(purpose);
   }
+  else if (u.GetFeatureId() != v.GetFeatureId() && IsReversal(u, v))
+  {
+    // VoltNav: turning back onto another road, e.g. from one carriageway to the other at the tip of a
+    // median, is a U-turn too. Without this it cost no more than a turn and routes used such tips.
+    // A route preference only: when the route keeps such a U-turn, its ETA is not lengthened.
+    if (purpose == EdgeEstimator::Purpose::Weight)
+      weightPenalty += m_estimator->GetUTurnPenalty(purpose);
+  }
+  else if (u.GetFeatureId() != v.GetFeatureId() && purpose == EdgeEstimator::Purpose::Weight &&
+           IsUTurnViaConnector(u, v))
+  {
+    // VoltNav: a gap in a median is built for turning back, so it costs less than a tip: enough to avoid
+    // gaps used to save a few seconds, not to send the route across town when the destination is on the
+    // other carriageway.
+    double constexpr kGapShareOfUTurn = 1.0 / 3.0;
+    weightPenalty += kGapShareOfUTurn * m_estimator->GetUTurnPenalty(purpose);
+  }
   else if (u.GetFeatureId() != v.GetFeatureId())
   {
     double const turnPenalty =
@@ -489,7 +507,59 @@ bool IndexGraph::IsTurn(Segment const & u, Segment const & v) const
   // A road of another type may continue a road straight, e.g. a residential street becomes a service one.
   // A turn changes the direction by 30 degrees or more.
   double constexpr kMaxStraightCos = 0.8660254037844386;  // cos(30 degrees)
+  return DirectionCos(u, v) < kMaxStraightCos;
+}
 
+bool IndexGraph::IsReversal(Segment const & u, Segment const & v) const
+{
+  // Hairpin junctions between connected roads rarely exceed 150 degrees; carriageway tips are close to 180.
+  double constexpr kMinReversalCos = -0.9396926207859084;  // cos(160 degrees)
+  return DirectionCos(u, v) < kMinReversalCos;
+}
+
+bool IndexGraph::IsUTurnViaConnector(Segment const & u, Segment const & v) const
+{
+  // A disguised U-turn: a short one-way road, e.g. a gap in a median or a link, between one-way roads that
+  // head opposite ways. A road that traffic may also enter from a two-way road or from another direction is
+  // left alone, and so is a two-way one, which may be where the route starts.
+  double constexpr kMaxConnectorLengthM = 60.0;
+  double constexpr kMinReversalCos = -0.9396926207859084;  // cos(160 degrees)
+  uint32_t entryId = 0;
+  {
+    // The next GetRoadGeometry() call may invalidate this reference.
+    auto const & road = GetRoadGeometry(u.GetFeatureId());
+    auto const count = road.GetPointsCount();
+    uint32_t const exitId = u.GetPointId(true /* front */);
+    if (count < 2 || !road.IsOneWay() || !road.IsEndPointId(exitId))
+      return false;
+    entryId = exitId == 0 ? count - 1 : 0;
+    double length = 0.0;
+    for (uint32_t i = 1; i < count; ++i)
+    {
+      length += ms::DistanceOnEarth(road.GetPoint(i - 1), road.GetPoint(i));
+      if (length > kMaxConnectorLengthM)
+        return false;
+    }
+  }
+  Joint::Id const jointId = m_roadIndex.GetJointId(RoadPoint(u.GetFeatureId(), entryId));
+  if (jointId == Joint::kInvalidId)
+    return false;
+  SegmentListT ways;
+  m_jointIndex.ForEachPoint(jointId, [&](RoadPoint const & rp)
+  {
+    if (rp.GetFeatureId() != u.GetFeatureId() && rp.GetFeatureId() != v.GetFeatureId())
+      GetSegmentCandidateForRoadPoint(rp, u.GetMwmId(), false /* isOutgoing */, ways);
+  });
+  if (ways.empty() || !GetRoadGeometry(v.GetFeatureId()).IsOneWay())
+    return false;
+  for (auto const & way : ways)
+    if (!GetRoadGeometry(way.GetFeatureId()).IsOneWay() || DirectionCos(way, v) >= kMinReversalCos)
+      return false;
+  return true;
+}
+
+double IndexGraph::DirectionCos(Segment const & u, Segment const & v) const
+{
   // Returns the travel direction of |segment| at its junction with the other segment. Segments may have zero
   // length, so the direction is taken to the nearest point of the road that differs from the junction.
   auto const getDirection = [this](Segment const & segment, bool junctionIsFront)
@@ -513,7 +583,9 @@ bool IndexGraph::IsTurn(Segment const & u, Segment const & v) const
 
   auto const in = getDirection(u, true /* junctionIsFront */);
   auto const out = getDirection(v, false /* junctionIsFront */);
-  return m2::DotProduct(in, out) < kMaxStraightCos * in.Length() * out.Length();
+  double const lengths = in.Length() * out.Length();
+  // A zero-length direction (degenerate road) counts as straight on.
+  return lengths > 0.0 ? m2::DotProduct(in, out) / lengths : 1.0;
 }
 
 WorldGraphMode IndexGraph::GetMode() const

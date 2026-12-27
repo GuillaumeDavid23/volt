@@ -18,9 +18,11 @@ final class HomeVehicleView: UIView {
       guard let self else { return }
       VoltScreens.chooseVehicle(from: vehicleButton)
     }, for: .touchUpInside)
-    levelButton.addAction(UIAction { _ in VoltScreens.openLevel() }, for: .touchUpInside)
-    garage.$vehicles.combineLatest(garage.$level)
-      .sink { [weak self] in self?.show($0.first { $0.active }, $1) }
+    levelButton.addAction(UIAction { _ in
+      if garage.charge.isRunning { VoltScreens.openCharge() } else { VoltScreens.openLevel() }
+    }, for: .touchUpInside)
+    garage.$vehicles.combineLatest(garage.$level, garage.charge.$isRunning)
+      .sink { [weak self] in self?.show($0.first { $0.active }, $1, isCharging: $2) }
       .store(in: &subscriptions)
   }
 
@@ -62,7 +64,7 @@ final class HomeVehicleView: UIView {
     ])
   }
 
-  private func show(_ vehicle: PhoneVehicle?, _ level: PhoneLevel) {
+  private func show(_ vehicle: PhoneVehicle?, _ level: PhoneLevel, isCharging: Bool) {
     vehicleButton.configuration?.image = UIImage(systemName: vehicle == nil ? "plus.circle.fill" : "car.fill")
     vehicleButton.configuration?.baseForegroundColor = .linkBlue
     levelButton.isHidden = vehicle == nil
@@ -88,7 +90,12 @@ final class HomeVehicleView: UIView {
       vehicle.powertrain.hasBattery ? "volt_finhome_battery_edit_desc" : "volt_a6_fuel_edit_desc",
       known ? "\(left), \(detail)" : detail
     )
-    bar.isHidden = share == nil
+    if isCharging {
+      // The level is the one before the charge: its screen tells the estimate.
+      levelButton.configuration?.attributedTitle = title(VoltString("volt_prep_charging"), .linkBlue)
+      levelButton.accessibilityLabel = VoltString("volt_prep_charging")
+    }
+    bar.isHidden = share == nil || isCharging
     bar.progress = (share?.floatValue ?? 0) / 100
   }
 

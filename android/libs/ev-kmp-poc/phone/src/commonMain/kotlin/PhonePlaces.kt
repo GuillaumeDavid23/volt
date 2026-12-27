@@ -27,7 +27,18 @@ class PhonePlaces(private val folder: String) {
 
     fun clear(kind: ShortcutKind) {
         file(kind).delete()
+        setCharge(kind, 0.0)
     }
+
+    /** Power of the usual charge there, 0 when the driver did not say there is one. */
+    fun chargeKw(kind: ShortcutKind): Double =
+        chargeFile(kind).takeIf { it.isFile }?.readText()?.toDoubleOrNull()?.takeIf { it > 0 } ?: 0.0
+
+    fun setCharge(kind: ShortcutKind, kw: Double) {
+        if (kw > 0) chargeFile(kind).writeText("$kw") else chargeFile(kind).delete()
+    }
+
+    private fun chargeFile(kind: ShortcutKind) = File(folder, "volt_place_charge_${kind.key}.txt")
 
     private fun file(kind: ShortcutKind) = File(folder, "volt_place_${kind.key}.txt")
 }

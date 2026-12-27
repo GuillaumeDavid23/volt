@@ -1,5 +1,6 @@
 package fr.hexoria.volt.phone
 
+import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStopMarks
@@ -13,6 +14,8 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.AvailabilityPolicy
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
+import fr.hexoria.volt.ev.charge.ChargeReplanner
+import fr.hexoria.volt.ev.charge.Replan
 import fr.hexoria.volt.ev.charge.StationData
 import fr.hexoria.volt.ev.charge.StatusShown
 import fr.hexoria.volt.ev.cost.EnergyTariffs
@@ -36,9 +39,6 @@ import fr.hexoria.volt.ev.trip.TripRequest
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import fr.hexoria.volt.ev.trip.UnreachableStop
 import java.io.File
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
@@ -93,6 +93,9 @@ class PhoneCharging internal constructor(
 
     /** The routes to choose from. */
     val routes = PhoneRoutes(phone, map, this, clock)
+
+    /** What follows the arrival, once the app has given it. */
+    internal var stay: PhoneStay? = null
 
     internal val key: TripKey? get() = prep.key
     internal val isReady: Boolean get() = prep.state is PrepState.Ready
@@ -189,7 +192,6 @@ class PhoneCharging internal constructor(
 
     /** The figures of the check on the route really built, once it is there. */
     private fun stops(plan: ChargePlan, check: PlanCheckResult?): List<PhoneStop> {
-        val now = clock()
         val tariffs = TariffDefaults.filled(phone.selected?.tariffs ?: EnergyTariffs())
         val isDrivers = driverStop()
         return plan.stops.map { stop ->
@@ -204,14 +206,17 @@ class PhoneCharging internal constructor(
                 leg?.chargeTimeS ?: stop.chargeTimeS,
                 profile().usableCapacityKwh,
                 tariffs.publicDcEurPerKwh?.value,
-                PhoneReport(
-                    AvailabilityPolicy.explain(reports?.stations?.get(id), reports != null, now, km * S_PER_KM),
-                    now,
-                ),
+                report(id, km),
                 leg?.let { reached -> check.legs.takeWhile { it !== reached }.sumOf { it.driveS + it.chargeTimeS } + reached.driveS },
                 isDrivers(stop),
             )
         }
+    }
+
+    /** What the last report says of a charger [km] ahead. */
+    internal fun report(id: String, km: Double): PhoneReport {
+        val now = clock()
+        return PhoneReport(AvailabilityPolicy.explain(reports?.stations?.get(id), reports != null, now, km * S_PER_KM), now)
     }
 
     // What the driver asks
@@ -298,6 +303,107 @@ class PhoneCharging internal constructor(
             ?: charge.stop.chargeTimeS
     }
 
+    // After a charge of the guidance
+
+    /** A stop where the car charges, passed or not. */
+    internal fun isCharge(p: PhonePoint): Boolean = isStop(p)
+
+    /** The charge planned at [p], with the figures of the check when it has them. */
+    internal fun chargeAt(p: PhonePoint): ChargeStop? = auto(p)?.let { charge ->
+        val leg = lastCheck?.legs?.firstOrNull { it.stop?.stationOnRoute?.station?.id == charge.id }
+        val to = leg?.chargeTo ?: return@let charge.stop
+        charge.stop.copy(arrivalSocPercent = leg.socArrival, departureSocPercent = to)
+    }
+
+    /**
+     * What the rest of the guidance becomes with the level confirmed at the charger. The route stays as it is, and
+     * the stops ahead get their new figures. Null without a guidance, or when the trip changed meanwhile.
+     */
+    internal fun afterCharge(soc: Double, remainingKm: Double?, done: (Replan?, wayBackPercent: Double?) -> Unit) {
+        val corridor = phone.route.takeIf { phone.isNavigating }
+        val index = chargers
+        val vehicle = phone.selected
+        if (corridor == null || index == null || vehicle?.toEnergyProfile() == null || remainingKm == null) {
+            return done(null, null)
+        }
+        val trip = asked()
+        val travelledKm = (corridor.lengthKm - remainingKm).coerceAtLeast(0.0)
+        val stops = points().filter { !it.passed && isStop(it) }
+            .map { ChargeReplanner.RouteStop(it.latitude, it.longitude, auto(it)?.id) }
+        val now = clock()
+        val profile = VoltVehicle.planningProfile(now)
+        val estimator = VoltVehicle.planningEstimator(now)
+        val prefs = priced(PlannerPreferences.of(vehicle.chargeChoice))
+        val wished = stay?.onRoute(prefs) ?: prefs
+        val usual = whileDriving(prefs)
+        val wayBack = stay?.wayBackPercent(corridor, soc)
+        val excluded = choices.excluded.toSet()
+        val known = reports
+        map.background {
+            val along = corridor.stationsAlong(index.index)
+            val all = known?.mark(along, now) ?: along
+            val planned = ChargeReplanner.matching(all, stops)
+            val replanner = ChargeReplanner(EVRoutePlanner(profile, estimator))
+            var rest = ChargeReplanner.Trip(
+                corridor.segments, travelledKm, soc, all, planned, excluded, wished, usual, wayBack,
+            )
+            var result = replanner.replan(rest)
+            repeat(MAX_ACCESS_CHECKS) {
+                val unknown = (result as? Replan.NewStops)?.plan?.stops?.map { it.stationOnRoute }.orEmpty()
+                    .filter { it.nearFastRoad && it.access == AccessCheck.NOT_ASKED }
+                val stations = checked(rest.stations, unknown) ?: return@repeat
+                rest = rest.copy(stations = stations)
+                result = replanner.replan(rest)
+            }
+            val kept = (result as? Replan.OnTrack)?.stops ?: ChargeReplanner.kept(rest, profile, estimator).stops
+            map.main {
+                val isSame = phone.isNavigating && phone.route === corridor && asked() == trip
+                if (isSame) follow(kept)
+                done(result.takeIf { isSame }, wayBack)
+            }
+        }
+    }
+
+    // A charge added while driving
+
+    internal fun whileDriving(prefs: PlannerPreferences) = stay?.whileDriving(prefs) ?: prefs
+
+    /** Chargers taken off for this destination. */
+    internal val excluded: Set<String> get() = choices.excluded.toSet()
+
+    /** The chargers along a route with their last report, to call in the background. */
+    internal fun marked(now: Long): (RouteCorridor) -> List<StationOnRoute> {
+        val index = chargers
+        val known = reports
+        return { route ->
+            val along = index?.let { route.stationsAlong(it.index) }.orEmpty()
+            known?.mark(along, now) ?: along
+        }
+    }
+
+    /** The levels shown before leaving, when they were made for this route with the real level. */
+    internal fun seenBeforeLeaving(route: RouteCorridor): (Boolean) -> Double? {
+        val legs = lastCheck?.legs.orEmpty()
+        val isSame = legs.isNotEmpty() && TripPreparation.sameRoute(legs.last().endKm, route.lengthKm)
+        if (!isSame || assumeFullFor != null && assumeFullFor == finish()) return { null }
+        return { atStop -> (if (atStop) legs.first() else legs.last()).socArrival }
+    }
+
+    /** VoltNav's own stop about to be put on the route followed. */
+    internal fun planned(stop: ChargeStop) {
+        val station = stop.stationOnRoute.station
+        autos = autos.filterNot { it.id == station.id } + Auto(station.lat, station.lon, stop)
+    }
+
+    private fun follow(stops: List<ChargeStop>) {
+        autos = autos.map { auto ->
+            stops.firstOrNull { it.stationOnRoute.station.id == auto.id }
+                ?.let { Auto(auto.latitude, auto.longitude, it) } ?: auto
+        }
+        lastCheck = null
+        changed()
+    }
+
     // The trip taken up again
 
     /** The chargers chosen or taken off come back, and the stops are checked instead of a new plan. */
@@ -363,7 +469,7 @@ class PhoneCharging internal constructor(
 
     /** One place for the route, which the router refuses to build through twice. */
     private fun near(lat1: Double, lon1: Double, lat2: Double, lon2: Double) =
-        hypot(lat2 - lat1, (lon2 - lon1) * cos(lat1 * PI / 180)) * M_PER_DEGREE <= SAME_PLACE_M
+        kmBetween(lat1, lon1, lat2, lon2) <= SAME_PLACE_KM
 
     /** The charge planned at [p]: VoltNav's own stop, or a stop of the driver at the same charger. */
     private fun auto(p: PhonePoint): Auto? = autos.firstOrNull { near(it.latitude, it.longitude, p.latitude, p.longitude) }
@@ -588,7 +694,7 @@ class PhoneCharging internal constructor(
         )
     }
 
-    private fun priced(prefs: PlannerPreferences) =
+    internal fun priced(prefs: PlannerPreferences) =
         prefs.copy(pricing = pricing(phone.selected)).leavingAt(localTime(map.minuteOfWeek()))
 
     private fun start(corridor: RouteCorridor, hasOwnStops: Boolean) {
@@ -604,11 +710,13 @@ class PhoneCharging internal constructor(
         }
         val battery = battery(asked.finish)
         val use = battery as? BatteryInput.Use
+        if (use != null) stay?.prepare(corridor, use.socPercent)
         val key = TripKey(
             asked.start, asked.finish, asked.userStops, asked.vehicleId,
             VoltVehicle.profile.usableCapacityKwh, use?.socPercent?.roundToInt(), use?.origin, asked.routing, 0,
             PlannerPreferences.of(vehicle.chargeChoice)
-                .copy(keepLastTopUp = topUpAnswer?.takeIf { it.first == asked.finish }?.second),
+                .copy(keepLastTopUp = topUpAnswer?.takeIf { it.first == asked.finish }?.second)
+                .let { stay?.applied(it, asked.finish) ?: it },
             "${chargers?.date}/${chargers?.tariffs?.generated}/${reports?.readAtMs}",
         )
         if (key == prep.key && isSettled(corridor, hasOwnStops)) return
@@ -713,7 +821,7 @@ class PhoneCharging internal constructor(
     }
 
     /** Background: [along] with what the router says of [asked]; null when there is nothing to ask. */
-    private fun checked(along: List<StationOnRoute>, asked: List<StationOnRoute>): List<StationOnRoute>? {
+    internal fun checked(along: List<StationOnRoute>, asked: List<StationOnRoute>): List<StationOnRoute>? {
         if (asked.isEmpty()) return null
         val flat = map.access(StationAccess.encode(asked), StationAccess.BUDGET_S, StationAccess.BUDGET_S + WAIT_MARGIN_S)
         return StationAccess.apply(along, StationAccess.decode(asked, flat), asked.map { it.station.id }.toSet())
@@ -848,7 +956,7 @@ class PhoneCharging internal constructor(
         }
     }
 
-    private fun view(stop: ChargeStop) = PhoneStop(
+    internal fun view(stop: ChargeStop) = PhoneStop(
         stop,
         stop.stationOnRoute.routeKm.roundToInt(),
         stop.arrivalSocPercent.roundToInt(),
@@ -905,9 +1013,9 @@ class PhoneCharging internal constructor(
     companion object {
         /** How the title of a stop put by VoltNav begins, on both phones. */
         const val MARK = ChargingStopMarks.TITLE_PREFIX
-        private const val SAME_PLACE_M = 30.0
-        private const val M_PER_DEGREE = 111_320.0
+        private const val SAME_PLACE_KM = 0.03
         private const val WAIT_MARGIN_S = 1.0
+        private const val MAX_ACCESS_CHECKS = 3
 
         /** At 100 km/h, to tell a stop too far ahead for a report. */
         private const val S_PER_KM = 36.0

@@ -39,10 +39,88 @@ enum VoltScreens {
     }
   }
 
+  // MARK: - Charge
+
+  /// With what the plan says of the charger where the car stands.
+  static func openCharge() {
+    guard let navigation, navigation.view.window != nil, navigation.presentedViewController == nil else {
+      return DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: openCharge)
+    }
+    let garage = VoltVehicles.shared
+    let view = ChargeView(garage: garage, offer: garage.charge.offer)
+    presentSheet(host(view, title: VoltString("volt_charge_title")))
+  }
+
+  /// What the rest of the guidance becomes after a charge. Its stops only change when the driver says so.
+  static func tell(_ replan: PhoneReplan, chargeMore: @escaping () -> Void) {
+    guard let navigation, navigation.view.window != nil, navigation.presentedViewController == nil else {
+      return DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { tell(replan, chargeMore: chargeMore) }
+    }
+    let alert = UIAlertController(title: VoltString("volt_replan_title"), message: VoltTexts.rest(replan),
+                                  preferredStyle: .alert)
+    if replan.changesStops, !CarPlayService.shared.isCarPlayRoutingActive {
+      let title = VoltString(replan.kind == .fewerStops ? "volt_replan_remove" : "volt_replan_update")
+      alert.addAction(UIAlertAction(title: title, style: .default) { _ in
+        VoltVehicles.shared.prepareAgain()
+        Toast.show(withText: VoltString("volt_replan_check_trip"))
+      })
+      alert.addAction(UIAlertAction(title: VoltString("volt_replan_keep"), style: .cancel))
+    } else if replan.kind == .infeasible {
+      alert.addAction(UIAlertAction(title: VoltString("volt_replan_charge_more"), style: .default) { _ in
+        chargeMore()
+        openCharge()
+      })
+      alert.addAction(UIAlertAction(title: VoltString("volt_replan_close"), style: .cancel))
+    } else {
+      alert.addAction(UIAlertAction(title: VoltString("volt_replan_ok"), style: .cancel))
+    }
+    navigation.present(alert, animated: true)
+  }
+
+  private static var questions: AnyCancellable?
+  private weak static var questionAlert: UIAlertController?
+
+  /// The level after a stop. During a guidance shown in the car, it is asked there.
+  static func followQuestions(of charge: VoltCharge) {
+    questions = charge.$question.receive(on: DispatchQueue.main).sink { question in
+      questionAlert?.dismiss(animated: true)
+      questionAlert = nil
+      if let question { ask(question, charge) }
+    }
+  }
+
+  private static func ask(_ question: PhoneLevelQuestion, _ charge: VoltCharge) {
+    // Over since, or replaced by a newer one.
+    guard charge.question === question, !CarPlayService.shared.isCarPlayRoutingActive else { return }
+    guard let navigation, navigation.view.window != nil, navigation.presentedViewController == nil else {
+      return DispatchQueue.main.asyncAfter(deadline: .now() + 1) { ask(question, charge) }
+    }
+    let alert = UIAlertController(title: VoltTexts.question(question), message: nil, preferredStyle: .alert)
+    let level = UIAlertAction(title: VoltString(question.isAfterCharge ? "volt_a6_enter_level" : "volt_a6_change_level"),
+                              style: .default) { _ in openLevel() }
+    if question.isAfterCharge {
+      alert.addAction(level)
+      alert.addAction(UIAlertAction(title: VoltString("volt_a6_not_charged"), style: .default) { _ in charge.no(question) })
+    } else {
+      alert.addAction(UIAlertAction(title: VoltString("volt_a6_yes"), style: .default) { _ in charge.yes(question) })
+      alert.addAction(level)
+    }
+    alert.addAction(UIAlertAction(title: VoltString("volt_maps_dl_later"), style: .cancel))
+    questionAlert = alert
+    navigation.present(alert, animated: true)
+  }
+
   /// The charges of the route being prepared.
   static func openTripPlan() {
     let plan = TripPlanView(charging: VoltVehicles.shared.charging, garage: .shared)
     presentSheet(host(plan, title: VoltString("volt_trip_timeline_title")))
+  }
+
+  /// The charge at the destination, and the way back.
+  static func openStay() {
+    let charging = VoltVehicles.shared.charging
+    guard let stay = charging.stay else { return }
+    presentSheet(host(StayView(charging: charging, stay: stay, done: closeSheet), title: VoltString("volt_stay_title")))
   }
 
   /// The interrupted trip, once nothing else is asked at the start of the app. It closes on an answer only.
@@ -180,6 +258,37 @@ enum VoltScreens {
     navigation?.popViewController(animated: true)
   }
 
+  // MARK: - Areas to avoid
+
+  static func openAvoidAreas() {
+    push(host(AvoidAreasView(avoids: VoltVehicles.shared.avoids), title: VoltString("volt_avoid_title")))
+  }
+
+  /// Around the centre the map has now.
+  static func openAvoidForm() {
+    let form = AvoidAreaForm(avoids: VoltVehicles.shared.avoids, center: RoutingManager.routingManager.voltMapCenter)
+    push(host(form, title: VoltString("volt_avoid_title")))
+  }
+
+  static func avoid(name: String, at coordinate: CLLocationCoordinate2D) {
+    guard VoltVehicles.shared.avoids.add(at: coordinate, name: name) else { return }
+    Toast.show(withText: VoltString("volt_place_avoid_added", name))
+    MWMRouter.updateRoute()
+  }
+
+  /// The router crosses a forbidden area only when no other route exists: never left silent.
+  static func tellAvoidCrossed() {
+    guard !CarPlayService.shared.isCarplayActivated, let navigation, navigation.view.window != nil,
+          navigation.presentedViewController == nil else { return }
+    let crossed = VoltVehicles.shared.avoids.crossedByRoute()
+    guard !crossed.isEmpty else { return }
+    let alert = UIAlertController(title: VoltString("volt_avoid_crossed_title"),
+                                  message: crossed.map(VoltTexts.crossed).joined(separator: "\n"),
+                                  preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: L("ok"), style: .default))
+    navigation.present(alert, animated: true)
+  }
+
   // MARK: - Routes
 
   /// The routes proposed for the trip, compared with their charges.
@@ -270,6 +379,23 @@ enum VoltScreens {
   static func save(_ kind: EvShortcutKind, name: String, at coordinate: CLLocationCoordinate2D) {
     guard VoltVehicles.shared.places.set(kind, name: name, at: coordinate) else { return }
     Toast.show(withText: VoltString("volt_place_saved", VoltTexts.title(kind)))
+    if VoltVehicles.shared.activeVehicle?.powertrain == .electric { askCharge(at: kind) }
+  }
+
+  /// « Rechargez-vous la voiture ici ? »: how fast, or not at all. The plans of the trips that end there count on it.
+  static func askCharge(at kind: EvShortcutKind) {
+    let places = VoltVehicles.shared.places
+    let alert = UIAlertController(title: VoltString("volt_place_charge_title", VoltTexts.title(kind)), message: nil,
+                                  preferredStyle: .alert)
+    // Household socket, reinforced socket, then the common wall boxes.
+    for kw in [0, 2.3, 3.7, 7.4, 11, 22] {
+      let title = kw > 0 ? VoltString("volt_place_charge_kw", VoltTexts.number(kw)) : VoltString("volt_place_charge_none")
+      let action = UIAlertAction(title: title, style: .default) { _ in places.setCharge(kind, kw: kw) }
+      alert.addAction(action)
+      if kw == places.chargeKw(kind) { alert.preferredAction = action }
+    }
+    alert.addAction(UIAlertAction(title: L("cancel"), style: .cancel))
+    navigation?.present(alert, animated: true)
   }
 
   static func openFuel(_ vehicle: PhoneVehicle) {

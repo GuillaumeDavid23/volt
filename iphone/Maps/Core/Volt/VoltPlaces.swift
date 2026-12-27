@@ -27,6 +27,11 @@ final class VoltPlaces: ObservableObject {
     return isSet
   }
 
+  /// Power of the usual charge there, 0 when the driver said none.
+  func chargeKw(_ kind: EvShortcutKind) -> Double { core.chargeKw(kind: kind) }
+
+  func setCharge(_ kind: EvShortcutKind, kw: Double) { core.setCharge(kind: kind, kw: kw) }
+
   func clear(_ kind: EvShortcutKind) {
     core.clear(kind: kind)
     read()

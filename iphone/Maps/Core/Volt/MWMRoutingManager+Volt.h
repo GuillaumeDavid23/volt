@@ -20,6 +20,14 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
   VoltVehicleEnergyHybrid
 };
 
+/// Same order as RoutingManager::VoltStopStatus.
+typedef NS_ENUM(NSInteger, VoltStopStatus) {
+  VoltStopStatusNone,
+  VoltStopStatusBuilding,
+  VoltStopStatusAdded,
+  VoltStopStatusFailed
+};
+
 /// An event of the road to draw on the map. |kind| and |state|: the values of TrafficEvent in C++.
 @interface VoltTrafficMark : NSObject
 
@@ -47,6 +55,14 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
 - (void)removeVoltStopAtIndex:(NSInteger)index;
 /// Shown as any other stop, its name and its charge beside it.
 - (void)addVoltStopAt:(CLLocationCoordinate2D)coordinate title:(NSString *)title subtitle:(NSString *)subtitle;
+/// Puts a stop at |place| among those still ahead, without leaving the guidance: the present route is followed until
+/// the new one is ready. No when it cannot.
+- (BOOL)addVoltStopWhileDrivingAt:(CLLocationCoordinate2D)coordinate
+                            title:(NSString *)title
+                         subtitle:(NSString *)subtitle
+                            place:(NSInteger)place;
+/// What became of it.
+@property(nonatomic, readonly) VoltStopStatus voltStopStatus;
 
 /// Real road access from the route to chargers: |points| are doubles, latitude, longitude and distance on the route (m)
 /// of each. Zero without a car route. The answer is taken with takeVoltAccess:.
@@ -101,8 +117,11 @@ typedef NS_ENUM(NSInteger, VoltVehicleEnergy) {
 - (NSArray<NSString *> *)voltCarRoadsFrom:(CLLocationCoordinate2D)from
                                        to:(CLLocationCoordinate2D)to
                                    margin:(double)margin;
-/// Where the router reads the closures.
+/// Where the router reads the closures and the areas to avoid.
 @property(nonatomic, readonly) NSString * voltWritableFolder;
+/// Read by the router for each car route.
+@property(nonatomic) BOOL avoidsVoltMinorRoads;
+@property(nonatomic, readonly) CLLocationCoordinate2D voltMapCenter;
 
 @end
 

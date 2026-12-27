@@ -15,7 +15,12 @@ final class NavigationControlView: SolidTouchView {
   private let energyLabel = UILabel()
   private let zoneLabel = UILabel()
   private let roadLabel = UILabel()
-  private lazy var notes = UIStackView(arrangedSubviews: [energyLabel, zoneLabel, roadLabel])
+  private let chargeButton = UIButton(configuration: .tinted())
+  private lazy var notes = UIStackView(arrangedSubviews: [energyLabel, zoneLabel, roadLabel, chargeButton,
+                                                          proposalView])
+  /// The charge proposed when the battery falls short.
+  private let proposalView = TripAdviceView(identifier: "guidanceProposal")
+  private var proposalShown: [String]?
   private let moreButton = UIButton(type: .system)
   private let progressView = UIProgressView(progressViewStyle: .bar)
   private let commandsView = UIStackView()
@@ -122,6 +127,15 @@ final class NavigationControlView: SolidTouchView {
       label.numberOfLines = 0
       label.accessibilityIdentifier = identifier
     }
+    notes.setCustomSpacing(8, after: roadLabel)
+    notes.setCustomSpacing(8, after: chargeButton)
+    chargeButton.configuration?.image = UIImage(systemName: "bolt.fill")
+    chargeButton.configuration?.imagePadding = 8
+    chargeButton.configuration?.baseForegroundColor = .linkBlue
+    chargeButton.configuration?.baseBackgroundColor = .linkBlue
+    chargeButton.accessibilityIdentifier = "guidanceCharge"
+    chargeButton.isHidden = true
+    addAction(to: chargeButton) { _ in VoltScreens.openCharge() }
     zoneLabel.textColor = .voltWarning
     roadLabel.textColor = .blackSecondaryText
     arrivalLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -322,6 +336,28 @@ final class NavigationControlView: SolidTouchView {
     energyLabel.textColor = arrival?.kind.voltColor
     zoneLabel.text = VoltTexts.zone(VoltVehicles.shared.driving.assist.zoneLeftM?.doubleValue)
     roadLabel.text = VoltVehicles.shared.traffic.guidance
+    let charge = VoltVehicles.shared.charge
+    let line = charge.isRunning ? VoltString("volt_prep_charging") : charge.offer.map(VoltTexts.offer)
+    if chargeButton.configuration?.title != line { chargeButton.configuration?.title = line }
+    if chargeButton.isHidden != (line == nil) { chargeButton.isHidden = line == nil }
+    updateProposal()
+  }
+
+  /// Only when its words change: a button must not go away under a finger.
+  private func updateProposal() {
+    let question = VoltVehicles.shared.enRoute.question
+    let words = question.map { [$0.title, $0.detail ?? "", $0.stopId ?? ""] }
+    guard words != proposalShown else { return }
+    proposalShown = words
+    guard let question else { return proposalView.show(nil, status: nil, tone: .plain, choices: []) }
+    let choices = question.choices.map { choice in
+      TripAdviceView.Choice(title: choice.title, isMain: choice.isMain) { [weak self] in
+        choice.answer()
+        self?.updateProposal()
+      }
+    }
+    proposalView.show(question.title, status: question.detail, tone: question.isRisk ? .warning : .plain,
+                      choices: choices)
   }
 
   private func updateVoiceButton() {

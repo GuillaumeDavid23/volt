@@ -11,20 +11,25 @@ final class VoltCharging: ObservableObject {
   }
 
   @Published private(set) var plan: PhonePlan
+  /// What follows the arrival; nil without a plan.
+  private(set) var stay: PhoneStayView?
   @Published private(set) var isAskingReports = false
   /// Day of the file of the chargers, for its attribution.
   private(set) var sourceDate: String?
 
   private let core: PhoneCharging
+  private let stayCore: PhoneStay
   private let session: URLSession
   private var isLoading = false
 
-  init(core: PhoneCharging, session: URLSession) {
+  init(core: PhoneCharging, stay: PhoneStay, session: URLSession) {
     self.core = core
+    stayCore = stay
     self.session = session
     plan = core.plan
     core.onChange = { [weak self] in
       guard let self else { return }
+      self.stay = stayCore.view
       plan = self.core.plan
     }
   }
@@ -92,6 +97,11 @@ final class VoltCharging: ObservableObject {
   func remove(_ stop: PhoneStop) { core.remove(stationId: stop.station.id) }
 
   func keepTopUp(_ keep: Bool) { core.keepTopUp(keep: keep) }
+
+  /// What the driver says of the destination; 0 for a figure not given.
+  func say(_ onSite: PhoneOnSite, kw: Double, hours: Double, drivesBack: Bool) {
+    stayCore.set(onSite: onSite, kw: kw, hours: hours, drivesBack: drivesBack)
+  }
 
   func goByFirstCharger() { core.goByFirstCharger() }
 

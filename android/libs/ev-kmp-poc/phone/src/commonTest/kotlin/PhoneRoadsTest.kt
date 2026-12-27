@@ -355,7 +355,7 @@ class PhoneRoadsTest {
         speaker.toTurn = 3_000.0
         speaker.busy = true
         now += 1_000
-        phone.moved(45.0, 2.0, 22.0, now)
+        phone.moved(45.0, 2.0, 22.0, 5.0, now)
         assist(20.0)
         speaker.busy = false
         now += 5_000

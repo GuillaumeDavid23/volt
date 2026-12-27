@@ -129,7 +129,7 @@ class VoltPhoneTest {
         // 20 km at 90 km/h, one position a second.
         repeat(800) {
             now += 1000
-            phone.moved(45.0 + it * 25 / 111_200.0, 2.0, 25.0, it * 1000L)
+            phone.moved(45.0 + it * 25 / 111_200.0, 2.0, 25.0, 5.0, it * 1000L)
         }
         val left = phone.level()
         assertEquals(LevelState.ESTIMATED, left.state)
@@ -188,7 +188,7 @@ class VoltPhoneTest {
         phone.enterFuel("diesel", 30.0)
         repeat(800) {
             now += 1000
-            phone.moved(45.0, 2.0, 25.0, it * 1000L)
+            phone.moved(45.0, 2.0, 25.0, 5.0, it * 1000L)
         }
         val left = assertNotNull(phone().level().fuelLiters)
         assertEquals(Provenance.ESTIMATED, left.origin)

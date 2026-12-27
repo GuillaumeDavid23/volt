@@ -1,6 +1,8 @@
 package fr.hexoria.volt.phone
 
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.trip.ChargeSessions
+import fr.hexoria.volt.ev.trip.OpenSession
 import fr.hexoria.volt.ev.trip.RestoredRoute
 import fr.hexoria.volt.ev.trip.ResumeCard
 import fr.hexoria.volt.ev.trip.ResumeLevel
@@ -57,6 +59,10 @@ class PhoneResumeCard internal constructor(card: ResumeCard) {
     val batteryPercent: Int? = card.battery?.percent
     val isEstimated: Boolean = card.battery?.estimated == true
     val interruptedAtMs: Long = card.interruptedAtMs ?: 0
+
+    /** The charge still open when the trip was interrupted: when it started, 0 without one, and its target. */
+    val chargeStartedAtMs: Long = card.charge?.startedAtMs ?: 0
+    val chargeTargetPercent: Int = card.charge?.targetPercent ?: 0
 }
 
 /**
@@ -101,7 +107,8 @@ class PhoneResume internal constructor(
     private var offered: TripSnapshot? = null
     private var hold: ResumeLevelHold? = null
     private var savedAtMs = 0L
-    private var remainingKm: Double? = null
+    internal var remainingKm: Double? = null
+        private set
     private var remainingS: Double? = null
 
     /** The planned route does not start from the car yet. */
@@ -115,7 +122,7 @@ class PhoneResume internal constructor(
     val card: PhoneResumeCard?
         get() = offered?.let { trip ->
             // The level shown last is the one the preparation gets.
-            PhoneResumeCard(ResumeCard.of(trip, levelOf(trip).also { hold = it }.level))
+            PhoneResumeCard(ResumeCard.of(trip, levelOf(trip).also { hold = it }.level, phone.chargeOf(trip)))
         }
 
     /** Whether the route being planned is the one of a trip taken up again. */
@@ -230,7 +237,8 @@ class PhoneResume internal constructor(
         if (phone.isNavigating && clock() - savedAtMs >= SAVE_EVERY_MS) save()
     }
 
-    internal fun guidance(active: Boolean) {
+    /** Returns the trip that starts. [session] is the charge still open. */
+    internal fun guidance(active: Boolean, session: OpenSession?): String? {
         if (active) {
             offered = null
             hold = null
@@ -239,7 +247,7 @@ class PhoneResume internal constructor(
             val last = keeper.snapshot()
             val left = last?.remainingKm
             keeper.guidanceStopped(
-                null,
+                session,
                 nearCharger = last != null && ResumePolicy.stoppedAtCharger(last, PAUSE_NEAR_CHARGER_KM),
                 arrivedByDistance = left != null && left <= ResumePolicy.ARRIVED_KM,
                 clock(),
@@ -247,7 +255,20 @@ class PhoneResume internal constructor(
         }
         remainingKm = null
         remainingS = null
+        return if (active) keeper.snapshot()?.tripId else null
     }
+
+    /** A charge of the trip still open: it never starts again by itself. */
+    internal fun settled(session: OpenSession?) {
+        if (session != null && ChargeSessions.belongsTo(session, keeper.snapshot())) charging(true, session)
+    }
+
+    internal fun liveTripId(): String? = keeper.liveTripId()
+
+    internal fun charging(started: Boolean, session: OpenSession) = keeper.charging(started, session, clock())
+
+    /** Just before the guidance ends for its route to be prepared again: the trip goes on. */
+    fun keepRoute() = keeper.keepRoute(stops())
 
     /** Just before the guidance ends on arrival: the trip is over, never offered again. */
     fun arrived() {
@@ -285,9 +306,10 @@ class PhoneResume internal constructor(
             remainingKm = remainingKm ?: last?.remainingKm,
             remainingS = remainingS ?: last?.remainingS,
             lastActivityMs = savedAtMs,
+            charging = last?.charging == true,
             pinnedIds = pinned,
             excludedIds = excluded,
-            guiding = phone.isNavigating,
+            guiding = phone.isNavigating && last?.status != TripSnapshot.Status.CHARGING,
         )
         if (started) keeper.guidanceStarted(trip, savedAtMs) else keeper.record(trip, savedAtMs)
     }
@@ -305,7 +327,9 @@ class PhoneResume internal constructor(
         val vehicle = VoltVehicle.snapshot(nowMs = now)
         val isSameCar = trip.vehicleId == null || trip.vehicleId == phone.selected?.id
         return if (isSameCar) {
-            ResumeLevelHold.decide(vehicle.battery, vehicle.usable, now)
+            // A level that would leave the guidance soon after is asked again instead of announced.
+            val lasts = vehicle.battery?.let(phone::carriesOn) ?: false
+            ResumeLevelHold.decide(vehicle.battery, vehicle.usable && lasts, now)
         } else {
             ResumeLevelHold(ResumeLevel.Asked(null, null), now)
         }

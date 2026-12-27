@@ -637,8 +637,10 @@ extension NavigationDashboardViewController: NavigationDashboard.Rendering {
                              activePointDistance: viewModel.routeElevationActivePointDistance)
       elevationProfileViewController?.isChartZoomEnabled = !isFollowTrackPlanning
       settingsButton.isEnabled = viewModel.routerType.hasRoutingSettings
-      settingsBadge.isHidden = !viewModel.routingOptions.hasOptions
-      settingsBadge.number = viewModel.routingOptions.enabledOptionsCount
+      let avoided = viewModel.routingOptions.enabledOptionsCount
+        + (viewModel.routerType == .vehicle ? VoltVehicles.shared.avoids.count : 0)
+      settingsBadge.isHidden = avoided == 0
+      settingsBadge.number = avoided
       canSaveRouteAsTrack = viewModel.canSaveRouteAsTrack
       navigationControlView.isVisible = false
 

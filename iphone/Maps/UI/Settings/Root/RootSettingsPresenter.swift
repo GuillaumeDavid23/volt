@@ -114,7 +114,8 @@ final class RootSettingsPresenter {
     case .categories:
       return []
     case .route:
-      return [link(.routingOptions)]
+      return [link(.routingOptions),
+              link(.avoidAreas, detail: VoltString("volt_avoid_summary"))]
     case .guidance:
       return [switcher(.autoZoom, isOn: state.autoZoomEnabled),
               switcher(.perspectiveView, isOn: state.map3DEnabled)]

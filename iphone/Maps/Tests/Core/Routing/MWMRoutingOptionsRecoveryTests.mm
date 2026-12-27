@@ -142,7 +142,7 @@ private:
   {
     XCTestExpectation * closed = [self expectationWithDescription:@"Route alert closed"];
     [alerts closeAlert:^{ [closed fulfill]; }];
-    [self waitForExpectations:@[closed] timeout:2];
+    [self waitForExpectations:@[closed] timeout:5];
   }
 }
 

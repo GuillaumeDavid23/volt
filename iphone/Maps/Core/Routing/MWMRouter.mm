@@ -136,6 +136,16 @@ using namespace routing;
   [self stop:YES];
 }
 
++ (void)prepareVoltRouteAgain
+{
+  MWMRoutePoint * here = [[MWMRoutePoint alloc] initWithLastLocationAndType:MWMRoutePointTypeStart intermediateIndex:0];
+  if (!here)
+    return;
+  [self stop:NO];
+  [[MWMMapViewControlsManager manager] onRoutePrepare];
+  [self buildFromPoint:here bestRouter:NO];
+}
+
 #pragma mark - Track navigation
 
 static MWMFollowTrackResult ToMWMFollowTrackResult(FollowTrackResult result)
@@ -840,7 +850,8 @@ static MWMFollowTrackResult OnFollowTrackResult(FollowTrackResult result)
 + (void)updateRoute
 {
   auto const & rm = GetFramework().GetRoutingManager();
-  if (rm.GetRoutePointsCount() >= 2 && !rm.IsRoutingFollowing() && rm.HaveRoutePlanningOptionsChanged())
+  if (rm.GetRoutePointsCount() >= 2 && !rm.IsRoutingFollowing() &&
+      (rm.HaveRoutePlanningOptionsChanged() || [MWMVoltVehicles shared].isRouteOutdated))
     [self rebuildWithBestRouter:YES];
 }
 

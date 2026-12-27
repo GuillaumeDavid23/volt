@@ -71,7 +71,11 @@ class PhonePacksTest {
             listOf(region, "12", date, "source", path, kind).joinToString("\u001f")
         }
 
-        override fun meta(path: String, key: String): String? = if (key == "build") fields(path)?.get(3) else null
+        override fun meta(path: String, key: String): String? = when (key) {
+            "build" -> fields(path)?.get(3)
+            "schema" -> File(path).readText().substringAfter("schema=", "").ifEmpty { null }
+            else -> null
+        }
 
         override fun freeBytes() = free
 
@@ -355,6 +359,47 @@ class PhonePacksTest {
         assertEquals(emptyList(), names())
         packs.downloadNow()
         assertEquals(somme, names())
+    }
+
+    @Test
+    fun a_file_chosen_by_the_user_never_replaces_a_better_pack() {
+        val packs = packs()
+        val chosen = File("${folder.path}-chosen")
+        fun import(content: ByteArray): PhoneImport {
+            chosen.writeBytes(content)
+            var import: PhoneImport? = null
+            packs.add(chosen.path) { import = it }
+            assertFalse("import.tmp" in names())
+            return requireNotNull(import)
+        }
+        fun import(content: String) = import(content.encodeToByteArray()).result
+        try {
+            assertEquals(PhoneImportResult.NO_CORE, import("places-osm|FR-80|2026-12-20|b1"))
+            val core = "places|FR-80|2026-12-20|b1".encodeToByteArray()
+            val first = import(gzip(core))
+            assertEquals(PhoneImportResult.IMPORTED, first.result)
+            assertEquals("Somme", first.pack?.name)
+            assertEquals(PhoneImportResult.SAME, import(core).result)
+            assertEquals(PhoneImportResult.SAME_DATE, import("places|FR-80|2026-12-20|b2"))
+            val older = import("places|FR-80|2026-12-19|b1".encodeToByteArray())
+            assertEquals(PhoneImportResult.OLDER, older.result)
+            assertEquals("2026-12-20", older.pack?.date)
+            assertEquals(PhoneImportResult.OTHER_BUILD, import("places-osm|FR-80|2026-12-20|b2"))
+            assertEquals(PhoneImportResult.IMPORTED, import("places-osm|FR-80|2026-12-20|b1"))
+            assertEquals(PhoneImportResult.IMPORTED, import("places|FR-80|2026-12-21|b1"))
+            val before = names()
+            assertEquals(listOf("places-FR-80.sqlite", "places-osm-FR-80.sqlite"), before)
+            assertEquals(PhoneImportResult.DAMAGED, import(gzip(core).let { it.copyOf(it.size / 2) }).result)
+            assertEquals(PhoneImportResult.NOT_A_PACK, import("a photo"))
+            assertEquals(PhoneImportResult.NOT_A_PACK, import("places|../../x|2026-12-22|b1"))
+            assertEquals(PhoneImportResult.APP_UPDATE, import("schema=99"))
+            chosen.delete()
+            packs.add(chosen.path) { assertEquals(PhoneImportResult.FAILED, it.result) }
+            assertEquals(before, names())
+            assertEquals(2, packs.state.packs.size)
+        } finally {
+            chosen.delete()
+        }
     }
 
     @Test

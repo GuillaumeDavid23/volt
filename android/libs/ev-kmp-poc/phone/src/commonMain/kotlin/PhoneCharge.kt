@@ -327,15 +327,16 @@ class PhoneCharge internal constructor(
      * null when there is nothing to say of it. False when the charge had been closed meanwhile, the car having left.
      */
     fun leave(percent: Int, done: (PhoneReplan?) -> Unit): Boolean {
-        val wasOpen = open != null
+        val left = open
         end()
+        left?.let { phone.charged(it.session, it.tripId) }
         recorded = true
         phone.enterLevel(percent)
         charging.afterCharge(percent.toDouble(), phone.remainingKm()) { result, wayBack ->
             done(result?.let { PhoneReplan(percent, it, wayBack) })
         }
         onChange?.invoke()
-        return wasOpen
+        return left != null
     }
 
     /** « Arrêter sans enregistrer »: the level stays the one before the charge. */
@@ -459,6 +460,7 @@ class PhoneCharge internal constructor(
         val seen = listOfNotNull(left, closedDuring(session)).minOrNull()?.coerceAtLeast(typedMs) ?: now
         val result = session.left(seen, reading)
         end()
+        phone.charged(session, open.tripId)
         if (left != null && typedMs >= left) return null
         val used = open.departure.usedSince(phone.estimated?.socPercent)
         val level = result.level.run {

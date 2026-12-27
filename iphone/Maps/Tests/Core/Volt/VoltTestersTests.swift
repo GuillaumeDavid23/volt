@@ -165,4 +165,12 @@ final class VoltTestersTests: XCTestCase {
     }
     XCTAssertTrue(VoltPlural("volt_nearby_download", 2, "10 MB").contains("10 MB"))
   }
+
+  func testTheTripNoteHasItsWords() {
+    let words = EvTripRating.entries.map { VoltTexts.title($0) } + EvTripTopic.entries.map { VoltTexts.title($0) }
+    XCTAssertEqual(Set(words).count, words.count)
+    XCTAssertFalse(words.contains { $0.hasPrefix("volt_") })
+    XCTAssertTrue(VoltTexts.guided(minutes: 42, km: 37.6).contains("38"))
+    XCTAssertFalse(VoltTexts.guided(minutes: 42, km: nil).contains("38"))
+  }
 }

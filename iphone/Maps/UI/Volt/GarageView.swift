@@ -26,6 +26,14 @@ struct GarageView: View {
       } footer: {
         Text(VoltString("volt_garage_intro"))
       }
+      Section {
+        Button(action: VoltScreens.openTripNotes) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(VoltString("volt_feedback_settings_title")).foregroundColor(.voltText)
+            Text(VoltString("volt_feedback_settings_summary")).font(.footnote).foregroundColor(.voltSecondary)
+          }
+        }
+      }
     }
     .alert(VoltString("volt_garage_delete_confirm", deleted?.name ?? ""), isPresented: .constant(deleted != nil)) {
       Button(VoltString("volt_garage_delete"), role: .destructive) {

@@ -241,8 +241,9 @@ enum VoltScreens {
     Toast.show(withText: VoltString("volt_testers_mark_done"))
   }
 
-  static func share(_ file: URL, done: @escaping () -> Void) {
-    let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+  /// [item]: a file or a text.
+  static func share(_ item: Any, done: @escaping () -> Void = {}) {
+    let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
     sheet.completionWithItemsHandler = { _, _, _, _ in done() }
     sheet.popoverPresentationController?.sourceView = navigation?.view
     sheet.popoverPresentationController?.sourceRect = navigation?.view.bounds ?? .zero
@@ -256,6 +257,38 @@ enum VoltScreens {
 
   static func goBack() {
     navigation?.popViewController(animated: true)
+  }
+
+  // MARK: - Trip notes
+
+  static func openTripNotes() {
+    push(host(TripNotesView(notes: VoltVehicles.shared.notes), title: VoltString("volt_feedback_settings_title")))
+  }
+
+  private static var isTripNoteDue = false
+
+  /// Once the guidance is over and the map is back, never while the car guides nor over another question.
+  static func askTripNote() {
+    guard VoltVehicles.shared.notes.pending != nil, !isTripNoteDue else { return }
+    isTripNoteDue = true
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+      isTripNoteDue = false
+      guard let trip = VoltVehicles.shared.notes.pending, !RoutingManager.routingManager.isRoutingActive,
+            UIApplication.shared.applicationState == .active else { return }
+      guard let navigation, navigation.view.window != nil, navigation.presentedViewController == nil,
+            navigation.viewControllers.count == 1 else { return askTripNote() }
+      openTripNote(trip)
+    }
+  }
+
+  static func openTripNote(_ trip: PhoneEndedTrip) {
+    let garage = VoltVehicles.shared
+    let view = TripNoteView(notes: garage.notes, testers: garage.testers, trip: trip)
+    presentSheet(host(view, title: VoltString("volt_feedback_title")))
+  }
+
+  static func describeMarks() {
+    leaveSheet(then: openTesters)
   }
 
   // MARK: - Areas to avoid

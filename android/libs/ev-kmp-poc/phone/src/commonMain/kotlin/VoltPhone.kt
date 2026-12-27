@@ -98,6 +98,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     private var alerts: PhoneAlerts? = null
     private var enRoute: PhoneEnRoute? = null
     private var enRouteFuel: PhoneEnRouteFuel? = null
+    private var tripNotes: PhoneTripNotes? = null
     private var announcer: PhoneAnnouncer? = null
     private var tripKm = 0.0
     private var estimateSavedAtMs = 0L
@@ -175,6 +176,10 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     fun reportsOn(map: PhoneMap, testers: PhoneTesters): PhoneTesterReports =
         PhoneTesterReports(this, testers, map, clock)
 
+    /** What the driver says of a trip once it is over. */
+    fun notesOn(testers: PhoneTesters): PhoneTripNotes =
+        PhoneTripNotes(this, testers, folder, clock).also { tripNotes = it }
+
     private fun announcer(speaker: PhoneSpeaker) =
         announcer ?: PhoneAnnouncer(speaker, clock).also { announcer = it }
 
@@ -193,6 +198,13 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
     internal val isAtCharge: Boolean get() = charge?.isAtCharge == true
 
     internal fun liveTripId(): String? = resume?.liveTripId()
+
+    /** Changes of the route since the start of the guidance, null out of it. */
+    internal val recalculations: Int? get() = tripNotes?.recalculations
+
+    internal fun charged(session: ChargeSession, tripId: String?) {
+        tripNotes?.charged(session.startMs, tripId)
+    }
 
     internal fun chargeChanged(started: Boolean, session: OpenSession) {
         resume?.charging(started, session)
@@ -545,6 +557,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         assist?.routeBuilt()
         enRoute?.routeBuilt()
         enRouteFuel?.routeBuilt()
+        if (navigating && corridor != null) tripNotes?.recalculated()
         VoltVehicle.routeChanged()
         if (!navigating) VoltVehicle.setDeparture(clock())
         if (corridor == null) charging?.closed(navigating)
@@ -560,6 +573,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         val trip = resume?.guidance(active, charge?.openSession)
         if (trip != null) charge?.settle(trip)
         if (trip != null) resume?.settled(charge?.openSession)
+        if (active) tripNotes?.started(trip, corridor?.lengthKm) else tripNotes?.stopped()
     }
 
     private fun stopped() {

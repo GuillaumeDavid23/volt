@@ -135,4 +135,17 @@ final class VoltPacksTests: XCTestCase {
     XCTAssertEqual(host.meta(path: index, key: "nothing"), nil)
     XCTAssertNil(host.describe(path: bundled))
   }
+
+  func testAFileThatIsNoPackIsRefusedWithWords() throws {
+    let packs = PhonePacks(folder: folder.path, server: AppConstants.siteURL, versionCode: 1, host: host()) { [] }
+    try Data("a photo".utf8).write(to: file)
+    let done = expectation(description: "read")
+    packs.add(path: file.path) { answer in
+      XCTAssertEqual(answer.result, .notAPack)
+      XCTAssertEqual(VoltPacks.text(of: answer), VoltString("volt_ios_import_not_a_pack"))
+      XCTAssertFalse(VoltPacks.text(of: answer).hasPrefix("volt_"))
+      done.fulfill()
+    }
+    wait(for: [done], timeout: 10)
+  }
 }

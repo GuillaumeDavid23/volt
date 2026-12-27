@@ -7,6 +7,7 @@ import VoltEvCore
 /// shared with Android (PhonePacks.kt): here, the network, the keys and the core. Main thread only.
 final class VoltPacks: NSObject, ObservableObject {
   @Published private(set) var state: PhonePackState
+  @Published private(set) var isImporting = false
 
   private static let index = "places-index-FR"
   /// While the app stays open or comes back.
@@ -107,6 +108,23 @@ final class VoltPacks: NSObject, ObservableObject {
 
   func delete(_ pack: PhonePack) { core.delete(pack: pack) }
 
+  /// Pack files the user chose, one after the other; what became of each.
+  func add(_ files: [URL], done: @escaping (String) -> Void) {
+    isImporting = true
+    var texts: [String] = []
+    for file in files {
+      // Until its copy is made, a file of another app is open to this one only between these two calls.
+      let isOpened = file.startAccessingSecurityScopedResource()
+      core.add(path: file.path) { [weak self] result in
+        if isOpened { file.stopAccessingSecurityScopedResource() }
+        texts.append(Self.text(of: result))
+        guard texts.count == files.count else { return }
+        self?.isImporting = false
+        done(texts.joined(separator: "\n\n"))
+      }
+    }
+  }
+
   // MARK: - Words
 
   /// Bytes to download with these maps, 0 while they are not known.
@@ -156,6 +174,25 @@ final class VoltPacks: NSObject, ObservableObject {
     case .denied: VoltString("volt_offline_search_denied")
     case .needsUpdate: VoltString("volt_offline_search_update")
     default: VoltString("volt_offline_search_unreachable")
+    }
+  }
+
+  static func text(of file: PhoneImport) -> String {
+    let name = file.pack?.name ?? ""
+    let date = file.pack?.date ?? ""
+    return switch file.result {
+    case .imported:
+      VoltString(file.pack?.isAddresses == true ? "volt_addresses_imported" : "volt_places_imported", name,
+                 Int(file.pack?.count ?? 0))
+    case .same: VoltString("volt_places_import_same", name)
+    case .sameDate: VoltString("volt_places_import_same_date", date)
+    case .older: VoltString("volt_places_import_older", date)
+    case .damaged: VoltString("volt_places_import_damaged")
+    case .noCore: VoltString("volt_places_import_layer_no_core")
+    case .otherBuild: VoltString("volt_places_import_layer_other_build")
+    case .appUpdate: VoltString("volt_places_import_app_update")
+    case .notAPack: VoltString("volt_ios_import_not_a_pack")
+    default: VoltString("volt_ios_import_failed")
     }
   }
 

@@ -261,6 +261,32 @@ class PhoneChargingTest {
         assertNull(charge.offer, "It has charged here")
     }
 
+    private object Nobody : PhoneTesterStore, PhoneTesterNet {
+        override var secret: String? = null
+
+        override fun read(name: String): String? = null
+
+        override fun write(name: String, value: String?) = Unit
+
+        override fun randomId() = "id"
+
+        override fun send(request: PhoneTesterRequest, done: (Int, String) -> Unit) = Unit
+    }
+
+    @Test
+    fun onlyAChargeThatTookPlaceCountsForTheTrip() {
+        val road = atCharger()
+        road.phone.notesOn(PhoneTesters(folder, Nobody, Nobody, 7) { now })
+        val counted = File(folder, "volt_trip_charges.txt")
+        charge.start(PhoneChargePower(true, 100.0), 80)
+        charge.cancel()
+        assertFalse(counted.isFile)
+        charge.start(PhoneChargePower(true, 100.0), 80)
+        now += 10 * 60_000L
+        charge.leave(85) {}
+        assertEquals(1, counted.readText().lines().size)
+    }
+
     @Test
     fun aLevelTooLowForTheRestAsksForMore() {
         val road = atCharger()

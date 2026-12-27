@@ -1,6 +1,8 @@
 package fr.hexoria.volt.phone
 
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.feedback.TripRating
+import fr.hexoria.volt.ev.feedback.TripTopic
 import fr.hexoria.volt.ev.maps.MapBatchPlan
 import fr.hexoria.volt.ev.maps.NearbySection
 import fr.hexoria.volt.ev.maps.NetworkKind
@@ -351,5 +353,81 @@ class PhoneTestersTest {
         assertEquals(NearbySection.IN_PROGRESS, maps.sections.single().kind)
         assertEquals(1, maps.queuedCount)
         assertNotNull(maps.plan.blocker)
+    }
+
+    private fun guided(phone: VoltPhone, minutes: Int) {
+        phone.setNavigating(true)
+        now += minutes * 60_000L
+        phone.setNavigating(false)
+    }
+
+    @Test
+    fun aTripIsAskedAboutOnceAndItsNoteStaysOnThePhone() {
+        val phone = VoltPhone(folder) { now }
+        val notes = phone.notesOn(testers())
+        guided(phone, 4)
+        assertNull(notes.pending, "Too short to ask")
+        guided(phone, 12)
+        val trip = assertNotNull(notes.pending)
+        assertEquals(12, trip.minutes)
+        assertEquals(0, trip.marks)
+        notes.save(trip, TripRating.MIXED, listOf(TripTopic.BATTERY), " Un \"détour\" ")
+        assertNull(notes.pending)
+        val kept = assertNotNull(phone.notesOn(testers()).all.singleOrNull())
+        assertEquals("Un \"détour\"", kept.comment)
+        assertEquals(listOf(TripTopic.BATTERY), kept.topics)
+        assertEquals(0, kept.charges)
+        assertTrue(net.sent.isEmpty() && store.values.isEmpty(), "Nothing leaves the phone")
+        guided(phone, 12)
+        assertNull(notes.pending, "Not after every trip")
+        notes.clear()
+        assertTrue(notes.all.isEmpty())
+    }
+
+    @Test
+    fun theDriverWhoRefusesIsAskedLessThenNoMore() {
+        val phone = VoltPhone(folder) { now }
+        val notes = phone.notesOn(testers())
+        guided(phone, 12)
+        notes.skip()
+        now += 5 * DAY_MS
+        guided(phone, 12)
+        assertNull(notes.pending, "Ignored once: ten days")
+        now += 6 * DAY_MS
+        guided(phone, 12)
+        assertNotNull(notes.pending)
+        notes.asks = false
+        assertNull(notes.pending)
+        now += 60 * DAY_MS
+        val later = VoltPhone(folder) { now }
+        val again = later.notesOn(testers())
+        guided(later, 12)
+        assertFalse(again.asks)
+        assertNull(again.pending)
+    }
+
+    @Test
+    fun aTesterMaySendTheNoteWithoutAnyPlace() {
+        val tester = joined()
+        val phone = VoltPhone(folder) { now }
+        val notes = phone.notesOn(tester)
+        val reports = phone.reportsOn(NoMap, tester)
+        phone.setNavigating(true)
+        now += 60_000
+        reports.mark(context(PhoneSpot(48.0, 2.0)))
+        phone.setNavigating(false)
+        val trip = assertNotNull(notes.pending, "A marked moment deserves the question, however short the trip")
+        assertEquals(1, trip.marks)
+        net.answers["POST reports"] = 200 to "{}"
+        notes.save(trip, TripRating.BAD, emptyList(), "")
+        assertTrue(net.sent.none { "reports" in it.path }, "Kept here only, unless the tester says otherwise")
+        assertTrue(notes.send("n1", trip, TripRating.BAD, "Itinéraire", 7))
+        val body = assertNotNull(net.sent.firstOrNull { it.method == "POST" && "report" in it.path }?.body)
+        assertTrue("\"rating\":\"bad\"" in body && "\"source\":\"trip\"" in body, body)
+        assertFalse("\"lat\"" in body, body)
+    }
+
+    private companion object {
+        const val DAY_MS = 24 * 3_600_000L
     }
 }

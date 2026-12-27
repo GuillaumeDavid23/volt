@@ -55,6 +55,7 @@ import app.organicmaps.widget.SearchShimmerView;
 import app.organicmaps.widget.SearchToolbarController;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
+import fr.hexoria.volt.app.search.VoltOnlineConsent;
 import fr.hexoria.volt.app.search.VoltOnlineSearch;
 import fr.hexoria.volt.app.search.VoltSearchList;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
@@ -1018,6 +1019,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
    */
   private void startOnline(@NonNull String query, boolean hasLocation, double lat, double lon)
   {
+    // Asked once; nothing leaves the phone before « Activer », which sends the search under way.
+    if (VoltOnlineConsent.askIfDue(requireActivity(), query, RoutingController.get().isNavigating(), () -> {
+          if (isAdded() && query.equals(getQuery()))
+            startOnline(query, hasLocation, lat, lon);
+        }))
+      return;
     final long generation = mStableList.getGeneration();
     final Double atLat = hasLocation ? lat : null;
     final Double atLon = hasLocation ? lon : null;

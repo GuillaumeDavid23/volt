@@ -360,6 +360,12 @@
         android:title="@string/volt_weather_online_title"
         android:summary="@string/volt_weather_online_summary" />
       <SwitchPreferenceCompat
+        android:key="volt_online_search"
+        android:defaultValue="false"
+        android:title="@string/volt_online_search_title"
+        android:summaryOn="@string/volt_online_search_on"
+        android:summaryOff="@string/volt_online_search_off" />
+      <SwitchPreferenceCompat
         android:key="@string/pref_search_history"
         android:title="@string/search_history_title"
         android:defaultValue="true" />

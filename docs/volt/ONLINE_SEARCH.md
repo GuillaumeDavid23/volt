@@ -17,6 +17,11 @@ production n'est pas modifié).
   3 km² que Google Play compte comme position précise), aucune position si le téléphone n'en a pas ; rien d'autre
   (ni identifiant, ni historique, ni télémétrie). Rien n'est envoyé le long de l'itinéraire. L'accord de
   télémétrie de test ne vaut pas accord pour cet usage.
+- Question (`OnlineSearchConsent`, testé ; `VoltOnlineConsent`) : posée une seule fois, à la première recherche
+  faite avec du réseau quand le service est configuré, jamais en guidage. « Chercher aussi sur Internet ? »,
+  boutons « Activer » et « Rester hors ligne », lien vers la politique de confidentialité ; rien ne part avant
+  « Activer ». Fermer sans choisir laisse la recherche hors ligne. Réglage : Réglages, Données et
+  confidentialité, « Recherche sur Internet ».
 - Révocation immédiate : désactiver l'interrupteur annule ce qui est en attente et une réponse arrivée ensuite est
   ignorée (`VoltOnlineSearch.isActive` revérifié avant l'affichage).
 - HTTPS obligatoire ; HTTP seulement vers `10.0.2.2` (l'ordinateur hôte de l'émulateur) dans les compilations

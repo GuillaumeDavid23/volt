@@ -51,8 +51,9 @@ object VoltOnlineSearch {
 
     fun setEndpoint(context: Context, url: String) = prefs(context).edit { putString(KEY_ENDPOINT, url.trim()) }
 
-    fun isActive(context: Context): Boolean =
-        isEnabled(context) && OnlineSearchPolicy.isAllowedEndpoint(endpoint(context))
+    fun isConfigured(context: Context): Boolean = OnlineSearchPolicy.isAllowedEndpoint(endpoint(context))
+
+    fun isActive(context: Context): Boolean = isEnabled(context) && isConfigured(context)
 
     /** Drops a pending or running request: its answer will be ignored. */
     @JvmStatic

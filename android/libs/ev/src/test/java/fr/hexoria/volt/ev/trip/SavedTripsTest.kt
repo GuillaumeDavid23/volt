@@ -22,6 +22,14 @@ class SavedTripsTest {
     }
 
     @Test
+    fun aDepartureComesBackOnlyWhileItIsAhead() {
+        val later = SavedTrips.parse(SavedTrips().put(trip.copy(departureMs = 5000)).toJson()).trips.single()
+        assertEquals(5000L, later.departureAt(4999))
+        assertNull(later.departureAt(5000))
+        assertNull(trip.departureAt(0))
+    }
+
+    @Test
     fun brokenFilesAndTripsNeverHideTheOthers() {
         assertTrue(SavedTrips.parse(null).trips.isEmpty())
         assertTrue(SavedTrips.parse("{oops").trips.isEmpty())

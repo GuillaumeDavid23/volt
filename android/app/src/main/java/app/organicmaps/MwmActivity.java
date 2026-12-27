@@ -2128,8 +2128,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
       // VoltNav Alpha 5: compact tiles in two columns, Settings last (VoltMenuGrid). No "Donate" entry
       // (it collected donations for Organic Maps); About VoltNav is in Settings only. Offline maps opens the
       // regions around (installed, near, missing), which links to the full downloader.
-      items.add(new MenuBottomSheetItem(R.string.volt_trips_title, R.drawable.ic_volt_route,
-                                        () -> startActivity(fr.hexoria.volt.app.trips.VoltSavedTripsActivity.intent(this))));
+      items.add(
+          new MenuBottomSheetItem(R.string.volt_trips_title, R.drawable.ic_volt_route,
+                                  () -> startActivity(fr.hexoria.volt.app.trips.VoltSavedTripsActivity.intent(this))));
       items.add(new MenuBottomSheetItem(R.string.volt_my_places, R.drawable.ic_volt_star,
                                         () -> app.organicmaps.bookmarks.BookmarkCategoriesActivity.start(this)));
       items.add(new MenuBottomSheetItem(R.string.volt_menu_offline_maps, R.drawable.ic_download,

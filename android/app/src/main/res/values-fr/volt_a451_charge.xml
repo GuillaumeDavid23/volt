@@ -21,4 +21,8 @@
   <string name="volt_a451_charge_gauge_measured">mesuré</string>
   <string name="volt_a451_charge_gauge_typed">saisi</string>
   <string name="volt_a451_charge_gauge_estimated">estimé</string>
+  <string name="volt_charge_basis_since_typed">Estimé (± %1$d points) depuis le niveau saisi à %2$s</string>
+  <string name="volt_charge_basis_since_measured">Estimé (± %1$d points) depuis la dernière mesure de la voiture : %2$d %% à %3$s</string>
+  <string name="volt_charge_slower">VoltNav prévoyait %1$d %%. La recharge est plus lente que prévu : le temps restant est recalculé.</string>
+  <string name="volt_charge_stalled">Le niveau n\'a pas monté. Vérifiez à la borne que la recharge est bien en cours.</string>
 </resources>

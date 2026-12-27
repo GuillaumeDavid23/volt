@@ -22,4 +22,8 @@
   <string name="volt_a451_charge_gauge_measured">measured</string>
   <string name="volt_a451_charge_gauge_typed">typed</string>
   <string name="volt_a451_charge_gauge_estimated">estimated</string>
+  <string name="volt_charge_basis_since_typed">Estimated (± %1$d points) since the level typed at %2$s</string>
+  <string name="volt_charge_basis_since_measured">Estimated (± %1$d points) since the last reading from the car: %2$d %% at %3$s</string>
+  <string name="volt_charge_slower">VoltNav expected %1$d %%. The charge is slower than expected: the time left is worked out again.</string>
+  <string name="volt_charge_stalled">The level has not risen. Check at the station that the car is charging.</string>
 </resources>

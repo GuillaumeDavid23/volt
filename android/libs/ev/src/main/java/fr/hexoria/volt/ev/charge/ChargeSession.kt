@@ -8,6 +8,7 @@ import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -87,6 +88,26 @@ class ChargeSession(
     private var settledSoc = startSoc
     private var settledStoredKwh = 0.0
 
+    /** ± points of [settledSoc]. */
+    private var settledPoints = startUncertaintyPoints
+
+    /** Since when the pace of the charge is compared with the levels given. */
+    private var pace = start
+
+    /** What the station seems to give at most, from the levels given; null while it is as announced. */
+    var limitKw: Double? = null
+        private set
+
+    /** The last level given during the charge: the estimate starts from it. */
+    var lastReading: ChargeReading? = null
+        private set
+
+    /** The last level given had not risen: whether the car charges at all is to be checked. */
+    var stalled: Boolean = false
+        private set
+
+    private val powerNow: Double get() = min(stationKw, limitKw ?: stationKw)
+
     private val efficiency = if (kind ==
         ChargerKind.DC
     ) {
@@ -100,6 +121,66 @@ class ChargeSession(
         require(kw > 0) { "Station power must be positive" }
         settle(nowMs)
         stationKw = kw
+        limitKw = null
+        pace = ChargeStart(settledSoc, settledPoints, nowMs)
+    }
+
+    /**
+     * A level given during the charge is the new start of the estimate; the session and its start stay. When it shows
+     * a slower charge than expected, beyond what the two levels may be wrong by, the station is counted at the power
+     * that explains it: a cap, not a factor, so the end of the charge, slow anyway, is not slowed down twice. A faster
+     * one only lifts that cap: the car's curve is never exceeded. Null when it says nothing new.
+     */
+    fun observe(reading: ChargeReading): ChargeCorrection? {
+        val latest = max(settledMs, lastReading?.atMs ?: startMs)
+        if (reading.atMs <= latest || reading.socPercent !in 0.0..FULL) return null
+        val expected = progressAt(reading.atMs).socPercent
+        val points = if (reading.measured) SocEstimator.MEASURED_POINTS else SocEstimator.TYPED_POINTS
+        val minutes = (reading.atMs - pace.timeMs) / MS_PER_MIN
+        val due = integrate(pace.socPercent, 0.0, minutes).first - pace.socPercent
+        val gained = reading.socPercent - pace.socPercent
+        val slack = pace.uncertaintyPoints + points
+        val telling = due >= max(TELLING_POINTS, slack)
+        var found = ChargeCorrection.Pace.KEPT
+        if (telling) {
+            stalled = gained < STALLED_POINTS
+            if (stalled) {
+                found = ChargeCorrection.Pace.NONE
+            } else if (due - gained > slack) {
+                found = ChargeCorrection.Pace.SLOWER
+                limitKw = powerGiving(gained, pace.socPercent, minutes)
+            } else if (gained - due > slack) {
+                limitKw = null
+            }
+        }
+        // Too early to tell, but further off than both levels allow: the first one was wrong, not the pace.
+        if (telling || abs(gained - due) > slack) {
+            pace = ChargeStart(reading.socPercent, points, reading.atMs)
+        }
+        settledMs = reading.atMs
+        settledSoc = reading.socPercent
+        settledPoints = points
+        settledStoredKwh = max(0.0, reading.socPercent - startSoc) / 100 * car.usableKwh
+        lastReading = reading
+        return ChargeCorrection(expected, found)
+    }
+
+    /** This charge as it goes on from [reading], this one left as it is. */
+    internal fun copyFrom(reading: ChargeReading): ChargeSession =
+        ChargeSession(car, kind, stationKw, start, targetSoc).also {
+            it.restoreProgress(encodeProgress())
+            it.observe(reading)
+        }
+
+    /** The station power that charges [gained] points in [minutes]. */
+    private fun powerGiving(gained: Double, from: Double, minutes: Double): Double {
+        var low = MIN_KW
+        var high = powerNow
+        repeat(LIMIT_STEPS) {
+            val kw = (low + high) / 2
+            if (integrate(from, 0.0, minutes, kw).first - from < gained) low = kw else high = kw
+        }
+        return high
     }
 
     fun changeTarget(soc: Double) {
@@ -109,15 +190,14 @@ class ChargeSession(
     fun progressAt(nowMs: Long): ChargeProgress {
         val (soc, stored) = integrate(settledSoc, settledStoredKwh, (nowMs - settledMs).coerceAtLeast(0L) / MS_PER_MIN)
         val remaining = minutesBetween(soc, targetSoc)
-        val added = soc - startSoc
         return ChargeProgress(
             socPercent = soc,
-            uncertaintyPoints = startUncertaintyPoints + added * MODEL_ERROR,
+            uncertaintyPoints = settledPoints + (soc - settledSoc) * MODEL_ERROR,
             storedKwh = stored,
             deliveredKwh = stored / efficiency,
             elapsedMin = (nowMs - startMs).coerceAtLeast(0L) / MS_PER_MIN,
             remainingMin = remaining,
-            powerKw = car.powerKw(kind, stationKw, soc),
+            powerKw = car.powerKw(kind, powerNow, soc),
         )
     }
 
@@ -128,7 +208,7 @@ class ChargeSession(
         var minutes = 0.0
         while (soc < to) {
             val next = min(soc + STEP, to)
-            val kw = max(car.powerKw(kind, stationKw, (soc + next) / 2) * efficiency, MIN_KW)
+            val kw = max(car.powerKw(kind, powerNow, (soc + next) / 2) * efficiency, MIN_KW)
             minutes += (next - soc) / 100 * car.usableKwh / kw * MIN_PER_HOUR
             soc = next
         }
@@ -170,25 +250,64 @@ class ChargeSession(
      * [reading] when it was typed or measured during this charge.
      */
     fun left(nowMs: Long, reading: BatteryState?): ChargeResult {
-        val during = reading?.takeIf {
+        val taken = lastReading?.let { reading == null || reading.timestampMs <= it.atMs } ?: false
+        val during = reading?.takeIf { !taken }?.takeIf {
             it.timestampMs in startMs + 1..nowMs && (it.origin == DataOrigin.MEASURED || it.origin == DataOrigin.MANUAL)
         } ?: return finish(nowMs, null)
-        val from = ChargeStart(during.socPercent, SocEstimator.TYPED_POINTS, during.timestampMs)
-        val level = ChargeSession(car, kind, stationKw, from, targetSoc).finish(nowMs, null).level
-        val stored = max(0.0, level.socPercent - startSoc) / 100 * car.usableKwh
-        val minutes = (nowMs - startMs) / MS_PER_MIN
-        return ChargeResult(level, ChargeStopEnergy(stored, minutes, kind), level.socPercent)
+        val measured = during.origin == DataOrigin.MEASURED
+        return copyFrom(ChargeReading(during.socPercent, during.timestampMs, measured)).finish(nowMs, null)
     }
 
     private fun settle(nowMs: Long) {
         val (soc, stored) = integrate(settledSoc, settledStoredKwh, (nowMs - settledMs).coerceAtLeast(0L) / MS_PER_MIN)
+        settledPoints += (soc - settledSoc) * MODEL_ERROR
         settledMs = nowMs
         settledSoc = soc
         settledStoredKwh = stored
     }
 
+    /** Where the estimate starts from and what was learned from the levels given, to go on after a restart. */
+    fun encodeProgress(): String {
+        val read = lastReading
+        return listOf(
+            startMs, settledMs, settledSoc, settledStoredKwh, settledPoints, limitKw,
+            pace.timeMs, pace.socPercent, pace.uncertaintyPoints,
+            read?.atMs, read?.socPercent, read?.measured, stalled,
+        ).joinToString(SEP) { "${it ?: ""}" }
+    }
+
+    /** Takes up [text] from [encodeProgress]; another session's, or an unreadable one, changes nothing. */
+    fun restoreProgress(text: String?) {
+        val f = text?.split(SEP)?.takeIf { it.size == PROGRESS_FIELDS && it[0].toLongOrNull() == startMs } ?: return
+        val fields = f.iterator().also { it.next() }
+        val atMs = fields.next().toLongOrNull() ?: return
+        val soc = fields.next().toDoubleOrNull() ?: return
+        val stored = fields.next().toDoubleOrNull() ?: return
+        val points = fields.next().toDoubleOrNull() ?: return
+        val limit = fields.next().toDoubleOrNull()
+        val paceMs = fields.next().toLongOrNull() ?: return
+        val paceSoc = fields.next().toDoubleOrNull() ?: return
+        val pacePoints = fields.next().toDoubleOrNull() ?: return
+        val readMs = fields.next().toLongOrNull()
+        val readSoc = fields.next().toDoubleOrNull()
+        val measured = fields.next() == "true"
+        settledMs = atMs
+        settledSoc = soc
+        settledStoredKwh = stored
+        settledPoints = points
+        limitKw = limit
+        pace = ChargeStart(paceSoc, pacePoints, paceMs)
+        lastReading = readMs?.let { at -> readSoc?.let { ChargeReading(it, at, measured) } }
+        stalled = fields.next() == "true"
+    }
+
     /** Level and stored energy after [minutes] of charging from [soc], one-minute steps. */
-    private fun integrate(soc0: Double, stored0: Double, minutes: Double): Pair<Double, Double> {
+    private fun integrate(
+        soc0: Double,
+        stored0: Double,
+        minutes: Double,
+        stationKw: Double = powerNow,
+    ): Pair<Double, Double> {
         var soc = soc0
         var stored = stored0
         var left = minutes
@@ -209,6 +328,13 @@ class ChargeSession(
         private const val STEP = 0.5
         private const val MIN_KW = 0.5
         private const val FULL = 100.0
+
+        /** Below this many points due, the rounding of the dashboard hides the pace. */
+        private const val TELLING_POINTS = 5.0
+        private const val STALLED_POINTS = 1.0
+        private const val LIMIT_STEPS = 20
+        private const val SEP = ";"
+        private const val PROGRESS_FIELDS = 13
         private const val MS_PER_MIN = 60_000.0
         private const val MIN_PER_HOUR = 60.0
     }

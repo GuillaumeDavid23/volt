@@ -3,7 +3,10 @@ package fr.hexoria.volt.app
 import android.content.Context
 import androidx.preference.PreferenceManager
 import fr.hexoria.volt.ev.ChargingCurve
+import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeCorrection
+import fr.hexoria.volt.ev.charge.ChargeReading
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.charge.ChargingCar
@@ -35,6 +38,12 @@ object VoltChargeStore {
     /** The car plugged in and its figures: another one selected meanwhile never changes the session. */
     private const val KEY_CAR = "volt_charge_session_car"
 
+    /** What the levels given during the charge changed ([ChargeSession.encodeProgress]). */
+    private const val KEY_PROGRESS = "volt_charge_session_progress"
+
+    /** An adapter reads the level every few seconds: one a minute is enough to go on from. */
+    private const val MEASURE_EVERY_MS = 60_000L
+
     private var cached: ChargeSession? = null
 
     /** The charging figures of the active vehicle (garage, or the historical default profile). */
@@ -63,6 +72,7 @@ object VoltChargeStore {
             ).also { s ->
                 history.drop(1).forEach { (t, kw) -> s.changeStationPower(kw, t) }
                 powers = history.toMutableList()
+                s.restoreProgress(VoltSavedState.string(context, KEY_PROGRESS))
             }
         }.getOrNull()
         cached = session
@@ -129,7 +139,25 @@ object VoltChargeStore {
     private fun save(context: Context, s: ChargeSession) {
         val fixed = listOf(s.kind.name, s.startSoc, s.start.uncertaintyPoints, s.startMs, s.targetSoc)
         val raw = (fixed + powers.map { (t, kw) -> "$t@$kw" }).joinToString(SEP)
-        VoltSavedState.put(context, KEY to raw)
+        VoltSavedState.put(context, KEY to raw, KEY_PROGRESS to s.encodeProgress())
+    }
+
+    /**
+     * The level typed or read on the car since the last call becomes the start of the estimate, saved at once: it
+     * lasts longer than the reading, which is forgotten after a while or with the adapter. Null when there is none.
+     */
+    fun sync(context: Context, nowMs: Long = System.currentTimeMillis()): ChargeCorrection? {
+        val session = active(context) ?: return null
+        // Once the car has left, a level says nothing of the charge.
+        if (VoltLevelQuestions.leftAtMs(context, session) != null) return null
+        val level = VoltVehicle.freshBattery(nowMs) ?: return null
+        val measured = level.origin == DataOrigin.MEASURED
+        if (!measured && level.origin != DataOrigin.MANUAL) return null
+        if (level.timestampMs > nowMs) return null
+        val before = session.lastReading
+        if (measured && before?.measured == true && level.timestampMs - before.atMs < MEASURE_EVERY_MS) return null
+        return session.observe(ChargeReading(level.socPercent, level.timestampMs, measured))
+            ?.also { save(context, session) }
     }
 
     /** The session closes, the trip drives on and [stop] is recorded, all in one write. */
@@ -140,7 +168,7 @@ object VoltChargeStore {
         VoltSavedState.together(context) {
             cached = null
             VoltTripResume.onCharging(started = false, tripId)
-            VoltSavedState.put(context, KEY to null, KEY_TRIP to null, KEY_CAR to null)
+            VoltSavedState.put(context, KEY to null, KEY_TRIP to null, KEY_CAR to null, KEY_PROGRESS to null)
             if (stop != null) record(context, stop, startMs, tripId)
         }
         if (stop != null) VoltChargeOffer.onChargeRecorded()

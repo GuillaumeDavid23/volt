@@ -78,8 +78,8 @@ class ChargeSessionTest {
         val s = ChargeSession(car, ChargerKind.DC, 120.0, ChargeStart(9.0, 3.0, 0L), 38.0)
         val r = s.left(11 * min, BatteryState(20.0, 10 * min, DataOrigin.MANUAL))
         assertEquals(DataOrigin.ESTIMATED, r.level.origin)
-        // One minute more at the car's power, about 90 kW at this level: three points.
-        assertTrue("soc ${r.level.socPercent}", r.level.socPercent in 22.0..24.0)
+        // Eleven points in ten minutes, far fewer than the station announces: one minute more adds about one.
+        assertTrue("soc ${r.level.socPercent}", r.level.socPercent in 20.8..21.5)
         assertEquals((r.level.socPercent - 9.0) / 100 * e208.usableCapacityKwh, r.stop.storedKwh, 1e-9)
         assertEquals(11.0, r.stop.durationMin, 1e-9)
     }

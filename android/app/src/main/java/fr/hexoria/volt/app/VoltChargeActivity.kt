@@ -26,11 +26,13 @@ import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeCorrection
 import fr.hexoria.volt.ev.charge.ChargeEta
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.ChargeScreen
+import fr.hexoria.volt.ev.trip.ChargeScreen.Basis.ESTIMATED
 import java.text.NumberFormat
 import java.util.Date
 import kotlin.math.ceil
@@ -228,8 +230,21 @@ class VoltChargeFragment : Fragment() {
         val source = basisText(shown)
         val app = ctx.applicationContext
         VoltBatteryPicker.showOn(ctx, shown.socPercent, source, { VoltChargeStore.isLast(app, session) }) { screen, _ ->
+            VoltChargeStore.sync(app)?.let { tell(app, it) }
             on(screen)?.render()
         }
+    }
+
+    private fun tell(ctx: Context, correction: ChargeCorrection) {
+        val text = when (correction.pace) {
+            ChargeCorrection.Pace.KEPT -> return
+
+            ChargeCorrection.Pace.SLOWER ->
+                ctx.getString(R.string.volt_charge_slower, correction.expectedPercent.roundToInt())
+
+            ChargeCorrection.Pace.NONE -> ctx.getString(R.string.volt_charge_stalled)
+        }
+        Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
     }
 
     private fun startSession() {
@@ -369,6 +384,7 @@ class VoltChargeFragment : Fragment() {
 
     /** Charging: time left first, then the gauge, level, target and departure, with where the level comes from. */
     private fun renderRunning(v: View, session: ChargeSession) {
+        VoltChargeStore.sync(v.context)
         val leftMs = VoltLevelQuestions.leftAtMs(v.context, session)
         val until = leftMs ?: System.currentTimeMillis()
         val p = session.progressAt(until)
@@ -379,7 +395,7 @@ class VoltChargeFragment : Fragment() {
         leaveInline(v, false)
         val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(), until)
         v.findViewById<TextView>(R.id.volt_charge_state).setText(R.string.volt_prep_charging)
-        showGauge(v, shown.socPercent, shown.targetPercent, shown.basis)
+        showGauge(v, shown.socPercent, shown.targetPercent, if (shown.isEstimate) ESTIMATED else shown.basis)
         showCells(
             v,
             shown.socPercent,
@@ -407,6 +423,7 @@ class VoltChargeFragment : Fragment() {
             showReached(v, null, getString(R.string.volt_charge_left_line, clock(leftMs)), null)
         } else {
             showTimeLeft(v, shown)
+            if (session.stalled) showReached(v, null, getString(R.string.volt_charge_stalled), null)
             if (VoltLevelQuestions.mayHaveLeft(v.context, session)) {
                 showReached(v, null, getString(R.string.volt_charge_maybe_left), null)
             }
@@ -536,12 +553,19 @@ class VoltChargeFragment : Fragment() {
     private fun basisText(shown: ChargeScreen): String = when (shown.basis) {
         ChargeScreen.Basis.MEASURED -> getString(R.string.volt_prep_basis_measured)
 
-        ChargeScreen.Basis.TYPED -> getString(R.string.volt_a451_charge_basis_typed, clock(shown.levelAtMs))
+        ChargeScreen.Basis.TYPED -> {
+            val typed = clock(shown.levelAtMs)
+            shown.uncertaintyPoints?.let { getString(R.string.volt_charge_basis_since_typed, it, typed) }
+                ?: getString(R.string.volt_a451_charge_basis_typed, typed)
+        }
 
-        ChargeScreen.Basis.ESTIMATED -> getString(
-            R.string.volt_a451_charge_basis_estimated,
-            shown.uncertaintyPoints ?: 1,
-        )
+        ChargeScreen.Basis.ESTIMATED -> {
+            val points = shown.uncertaintyPoints ?: 1
+            shown.measuredBefore?.let {
+                val read = it.socPercent.roundToInt()
+                getString(R.string.volt_charge_basis_since_measured, points, read, clock(it.atMs))
+            } ?: getString(R.string.volt_a451_charge_basis_estimated, points)
+        }
     }
 
     private fun timeLeft(minutes: Int): String {

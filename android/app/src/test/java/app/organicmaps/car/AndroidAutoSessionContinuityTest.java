@@ -1,0 +1,256 @@
+package app.organicmaps.car;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Application;
+import android.content.Intent;
+import android.os.Looper;
+import androidx.annotation.NonNull;
+import androidx.car.app.HandshakeInfo;
+import androidx.car.app.OnDoneCallback;
+import androidx.car.app.Screen;
+import androidx.car.app.ScreenManager;
+import androidx.car.app.SessionInfo;
+import androidx.car.app.model.Action;
+import androidx.car.app.model.MessageTemplate;
+import androidx.car.app.testing.SessionController;
+import androidx.car.app.testing.TestCarContext;
+import androidx.car.app.versioning.CarAppApiLevels;
+import androidx.lifecycle.Lifecycle;
+import app.organicmaps.R;
+import app.organicmaps.car.screens.MapPlaceholderScreen;
+import app.organicmaps.car.screens.PlaceScreen;
+import app.organicmaps.car.screens.VoltCarPreparation;
+import app.organicmaps.car.screens.download.DownloaderHelpers;
+import app.organicmaps.car.util.ThemeUtils;
+import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.MapsReadiness;
+import app.organicmaps.sdk.OrganicMaps;
+import app.organicmaps.sdk.bookmarks.data.MapObject;
+import app.organicmaps.sdk.car.CarSensorsManager;
+import app.organicmaps.sdk.car.renderer.Renderer;
+import app.organicmaps.sdk.car.renderer.RendererFactory;
+import app.organicmaps.sdk.display.DisplayChangedListener;
+import app.organicmaps.sdk.display.DisplayManager;
+import app.organicmaps.sdk.display.DisplayType;
+import app.organicmaps.sdk.downloader.MapManager;
+import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.location.LocationState;
+import app.organicmaps.sdk.location.LocationUtils;
+import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.util.Config;
+import app.organicmaps.sdk.util.StringUtils;
+import app.organicmaps.sdk.util.log.Logger;
+import fr.hexoria.volt.app.VoltLifecycle;
+import fr.hexoria.volt.ev.lifecycle.AppPresence;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.util.ReflectionHelpers;
+
+/// Volt: a trip prepared or guided on the phone is taken up in the car, without a new search.
+@RunWith(RobolectricTestRunner.class)
+@org.robolectric.annotation.
+Config(sdk = 34, application = Application.class, shadows = AndroidAutoSessionContinuityTest.Sdk.class,
+       instrumentedPackages = "app.organicmaps.sdk")
+public class AndroidAutoSessionContinuityTest
+{
+  private static final VoltCarPreparation.State READY = new VoltCarPreparation.State(4, true, false, false, null);
+
+  private TestCarContext mContext;
+  private final MapsReadiness mReadiness = mock(MapsReadiness.class);
+  private final DisplayManager mDisplay = new DisplayManager();
+  private final RoutingController mRouting = mock(RoutingController.class);
+  private final VoltCarPreparation.Source mPreparation = mock(VoltCarPreparation.Source.class);
+  private final List<MockedStatic<?>> mStatics = new ArrayList<>();
+  private MockedConstruction<CarSensorsManager> mSensors;
+  private SessionController mController;
+  private boolean mPhoneVisible;
+
+  private <T> MockedStatic<T> fake(Class<T> type)
+  {
+    final MockedStatic<T> fake = mockStatic(type);
+    mStatics.add(fake);
+    return fake;
+  }
+
+  @Before
+  public void preparesATripOnThePhone()
+  {
+    fake(Logger.class);
+    fake(Config.class);
+    fake(Framework.class).when(() -> Framework.nativeGetAddress(anyDouble(), anyDouble())).thenReturn("");
+    fake(LocationState.class);
+    fake(StringUtils.class);
+    fake(ThemeUtils.class);
+    fake(MapManager.class);
+    fake(DownloaderHelpers.class);
+    fake(LocationUtils.class).when(() -> LocationUtils.checkFineLocationPermission(any())).thenReturn(true);
+    fake(RoutingController.class).when(RoutingController::get).thenReturn(mRouting);
+    fake(RendererFactory.class)
+        .when(() -> RendererFactory.create(any(), any(), any(), any()))
+        .thenReturn(mock(Renderer.class));
+    fake(VoltLifecycle.class)
+        .when(VoltLifecycle::presence)
+        .thenAnswer(call -> new AppPresence(mPhoneVisible, true, false, true));
+    mSensors = mockConstruction(CarSensorsManager.class);
+    doAnswer(call -> {
+      ((Runnable) call.getArgument(0)).run();
+      return null;
+    })
+        .when(mReadiness)
+        .runWhenReady(any());
+
+    final MapObject place = MapObject.createMapObject(MapObject.POI, "Finish", "", 1, 2);
+    when(mRouting.getEndPoint()).thenReturn(place);
+    when(mRouting.getLastRouterType()).thenReturn(PlaceScreen.ROUTER);
+    when(mRouting.isPlanning()).thenReturn(true);
+    when(mRouting.isBuilt()).thenReturn(true);
+    when(mPreparation.state()).thenReturn(READY);
+
+    mDisplay.addListener(DisplayType.Device, new DisplayChangedListener() {
+      @Override
+      public void onDisplayChangedToDevice(@NonNull Runnable onTaskFinishedCallback)
+      {
+        onTaskFinishedCallback.run();
+      }
+
+      @Override
+      public void onDisplayChangedToCar(@NonNull Runnable onTaskFinishedCallback)
+      {
+        onTaskFinishedCallback.run();
+      }
+    });
+  }
+
+  @After
+  public void close()
+  {
+    if (mController != null)
+      moveTo(Lifecycle.State.DESTROYED);
+    VoltCarPreparation.set(null);
+    mSensors.close();
+    mStatics.forEach(MockedStatic::close);
+  }
+
+  private void moveTo(Lifecycle.State state)
+  {
+    mContext.getLifecycleOwner().getRegistry().setCurrentState(state);
+    // The end of the context ends its session.
+    if (state != Lifecycle.State.DESTROYED)
+      mController.moveToState(state);
+  }
+
+  private void openInTheCar()
+  {
+    mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
+    mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
+    final OrganicMaps sdk = mock(OrganicMaps.class);
+    when(sdk.getLocationHelper()).thenReturn(mock(LocationHelper.class));
+    when(sdk.getMapsReadiness()).thenReturn(mReadiness);
+    final AndroidAutoSession session = new AndroidAutoSession(sdk, mDisplay, mock(SessionInfo.class), false, false);
+    mController = new SessionController(session, mContext, new Intent(Intent.ACTION_MAIN));
+    // The controller changes the context after the session has taken its screens from the first one.
+    ReflectionHelpers.setField(session, "mScreenManager", mContext.getCarService(ScreenManager.class));
+    moveTo(Lifecycle.State.CREATED);
+    VoltCarPreparation.set(mPreparation);
+    moveTo(Lifecycle.State.STARTED);
+    shadowOf(Looper.getMainLooper()).idle();
+  }
+
+  private Screen top()
+  {
+    return mContext.getCarService(ScreenManager.class).getTop();
+  }
+
+  private Action button()
+  {
+    return ((MessageTemplate) top().onGetTemplate()).getActions().get(0);
+  }
+
+  private void press(int title)
+  {
+    assertEquals(mContext.getString(title), button().getTitle().toString());
+    button().getOnClickDelegate().sendClick(mock(OnDoneCallback.class));
+    shadowOf(Looper.getMainLooper()).idle();
+  }
+
+  @Test
+  public void aLockedPhoneLeavesTheTripToTheCar()
+  {
+    openInTheCar();
+    assertTrue(mDisplay.isCarDisplayUsed());
+    assertEquals(PlaceScreen.class, top().getClass());
+    // Opened, never started without the driver.
+    verify(mRouting, never()).start();
+  }
+
+  @Test
+  public void aPhoneInUseKeepsTheTripUntilTheDriverStartsItInTheCar()
+  {
+    mPhoneVisible = true;
+    openInTheCar();
+    assertFalse(mDisplay.isCarDisplayUsed());
+    assertTrue(top() instanceof MapPlaceholderScreen);
+    press(app.organicmaps.car.R.string.volt_car_prepared_start);
+    assertEquals(PlaceScreen.class, top().getClass());
+    verify(mRouting).start();
+  }
+
+  @Test
+  public void aTripThatStillMissesSomethingIsOnlyShown()
+  {
+    mPhoneVisible = true;
+    when(mPreparation.state()).thenReturn(new VoltCarPreparation.State(0, false, true, false, "Level?"));
+    openInTheCar();
+    press(R.string.car_continue_in_the_car);
+    assertEquals(PlaceScreen.class, top().getClass());
+    verify(mRouting, never()).start();
+  }
+
+  @Test
+  public void guidanceGoesOnAfterTheCableIsPluggedAgain()
+  {
+    when(mRouting.isPlanning()).thenReturn(false);
+    when(mRouting.isNavigating()).thenReturn(true);
+    openInTheCar();
+    moveTo(Lifecycle.State.DESTROYED);
+    shadowOf(Looper.getMainLooper()).idle();
+    assertTrue(mDisplay.isDeviceDisplayUsed());
+    verify(mRouting, never()).cancel();
+
+    mPhoneVisible = true;
+    openInTheCar();
+    assertEquals(mContext.getString(app.organicmaps.car.R.string.volt_car_guidance_resume),
+                 button().getTitle().toString());
+  }
+
+  @Implements(OrganicMaps.class)
+  public static class Sdk
+  {
+    @Implementation
+    protected static void __staticInitializer__()
+    {}
+  }
+}

@@ -21,6 +21,22 @@ enum class ChargeStrategy(val secondsPerEuro: Double) {
 }
 
 /**
+ * How much battery to aim for at the destination, as a wish ([ChargeChoicePrefs.arrivalReservePercent]): the middle of
+ * the ranges Guillaume gave on 27/12 (10 to 15, 20 to 25, 30 to 40 %). The safety margin of the plan is apart.
+ */
+enum class ArrivalMargin(val percent: Double) {
+    QUICK(12.0),
+    COMFORT(22.0),
+    SERENE(35.0),
+    ;
+
+    companion object {
+        /** The margin that gives [percent], null for a level of the driver's own. */
+        fun of(percent: Double?): ArrivalMargin? = entries.firstOrNull { it.percent == percent }
+    }
+}
+
+/**
  * The driver's charging preferences for one vehicle. Everything is a preference weighed against time, never a hard
  * rule: an avoided network or a price above [maxEurPerKwh] is still used when the trip needs it. Network names are
  * compared by [Networks.key]. The default works with no configuration.

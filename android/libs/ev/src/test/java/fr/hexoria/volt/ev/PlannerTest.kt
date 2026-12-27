@@ -56,6 +56,18 @@ class PlannerTest {
         assertEquals(1.2, e.correctionFactor, 0.01)
     }
 
+    /** 423 French sites declare a fast charge and a Type 2 socket only: the plan counted on CCS there. */
+    @Test
+    fun aType2OnlySiteIsNeverAFastCharger() {
+        val site = station("t2", 100.0, 150.0)
+        val type2 = site.copy(station = site.station.copy(connectors = setOf(Connector.TYPE2)))
+        assertEquals(profile.maxAcKw, type2.station.powerForKw(profile), 0.0)
+        assertFalse(planner.plan(motorway(250.0), 90.0, listOf(type2)).feasible)
+        val plan = planner.plan(motorway(250.0), 90.0, listOf(type2, station("ccs", 105.0, 50.0)))
+        assertEquals("ccs", plan.stops.first().stationOnRoute.station.id)
+        assertEquals(0.0, type2.station.copy(connectors = setOf(Connector.CHADEMO)).powerForKw(profile), 0.0)
+    }
+
     @Test
     fun shortTripNeedsNoStop() {
         val plan = planner.plan(motorway(80.0), 65.0, listOf(station("a", 40.0, 100.0)))

@@ -9,6 +9,7 @@ import fr.hexoria.volt.ev.ask.DriverAnswer
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestionBoard
 import fr.hexoria.volt.ev.charge.ChargeEta
+import fr.hexoria.volt.ev.charge.ChargeReading
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.charge.ChargingCar
@@ -243,7 +244,17 @@ class PhoneCharge internal constructor(
         )
     }
 
+    /** A level typed since the last call becomes the start of the estimate, and outlives its validity. */
+    private fun sync(open: Open) {
+        val now = clock()
+        val level = VoltVehicle.freshBattery(now)?.takeIf { it.origin == DataOrigin.MANUAL && it.timestampMs <= now }
+        if (level == null || open.departure.leftAtMs != null) return
+        open.session.observe(ChargeReading(level.socPercent, level.timestampMs, measured = false)) ?: return
+        save()
+    }
+
     private fun running(open: Open): PhoneChargeView {
+        sync(open)
         val session = open.session
         val left = open.departure.leftAtMs
         val until = left ?: clock()
@@ -574,6 +585,7 @@ class PhoneCharge internal constructor(
             s.car.dcCurve.points.joinToString(SEP) { (soc, kw) -> "$soc$PAIR$kw" },
             open.tripId.orEmpty(),
             open.departure.encode(),
+            s.encodeProgress(),
         ).joinToString("\n")
         if (text == savedText) return
         savedText = text
@@ -594,6 +606,7 @@ class PhoneCharge internal constructor(
             f[4].toDouble(),
         )
         powers.drop(1).forEach { (at, kw) -> session.changeStationPower(kw, at) }
+        session.restoreProgress(lines.getOrNull(PROGRESS_LINE))
         val departure = ChargeDeparture.decode(lines[5], session.startMs)
         return Open(session, lines[4].ifEmpty { null }, powers.toMutableList(), departure)
     }
@@ -608,6 +621,7 @@ class PhoneCharge internal constructor(
         const val MIN_TARGET = 20
         const val RAISE_STEP = 10
         const val FULL = 100
+        const val PROGRESS_LINE = 6
         const val MS_PER_MIN = 60_000L
         const val SEP = ";"
         const val PAIR = "@"

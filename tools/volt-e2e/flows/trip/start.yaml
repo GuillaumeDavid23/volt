@@ -37,8 +37,10 @@ tags: [reroute]
       - tapOn: (?i)^(Télécharger|Download)$
 - extendedWaitUntil:
     visible:
-      id: (.*:id/)?(start|volt_trip_ask_level)
+      id: (.*:id/)?(start|volt_trip_ask_level|volt_quick_skip)
     timeout: 400000
+- waitForAnimationToEnd
+- takeScreenshot: 13-before-leaving
 - runFlow: ../sub/level.yaml
 - extendedWaitUntil:
     visible:
@@ -46,6 +48,7 @@ tags: [reroute]
       enabled: true
     timeout: 120000
 - waitForAnimationToEnd
+- runFlow: ../sub/questions.yaml
 - takeScreenshot: 13-routes
 # Another route than the one proposed, when the sheet shows one without being opened.
 - tapOn:

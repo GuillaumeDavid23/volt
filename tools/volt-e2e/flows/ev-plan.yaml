@@ -75,6 +75,12 @@ tags: [e2e, maps]
     timeout: 30000
 # The size notice only opens for a known restriction: without restriction data it must stay silent.
 - assertNotVisible: "Vehicle size: no data"
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?(volt_trip_arrival|volt_quick_skip)
+    timeout: 60000
+- waitForAnimationToEnd
+- runFlow: sub/questions.yaml
 # The folded sheet says how many stops, for how long, and which charge comes first.
 - extendedWaitUntil:
     visible:

@@ -56,6 +56,19 @@ class VoltGarageTest {
     fun forget() = VoltGarage.resetForTests()
 
     @Test
+    fun theCarAssumesNoBatteryBeforeAVehicleOrALevelIsGiven() {
+        // Both live as long as the process, with the level of the tests before.
+        VoltSetup.estimate.clear()
+        VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
+        VoltSetup.start(app)
+        val car = VoltCarVehicleSource(app)
+        assertFalse(car.hasBattery())
+        assertFalse(car.burnsFuel())
+        VoltSetup.enterManual(app, 80.0)
+        assertTrue(car.hasBattery())
+    }
+
+    @Test
     fun newDriverStartsWithAnEmptyGarageAndNoBatterySource() {
         VoltSetup.start(app)
         assertTrue(VoltGarage.get(app).vehicles.isEmpty())

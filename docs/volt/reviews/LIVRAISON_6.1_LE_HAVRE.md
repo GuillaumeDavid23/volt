@@ -13,7 +13,7 @@ Rapport court. « À remplir » veut dire que la preuve n'est pas encore arrivé
 
 ## PR intégrées pour cette livraison
 
-246, 258 à 270, 272, 274 ; à remplir pour la suite.
+246, 258 à 267, 269, 270, 272, 274, 275, 277 et 279 ; à remplir pour la suite.
 
 ## Scénario Le Havre
 
@@ -41,7 +41,9 @@ Rapport court. « À remplir » veut dire que la preuve n'est pas encore arrivé
 ## Limites restantes
 
 - La recherche détaillée (toutes les adresses et tous les commerces) demande un accès ; sans lui, la recherche des cartes reste utilisable hors connexion. À remplir si cela change.
+- L'heure d'arrivée est optimiste sur autoroute : 2 h 13 annoncées pour Paris → Lille, contre 2 h 31 et 2 h 41 pour deux autres calculateurs. Le moteur compte 121 km/h sur une autoroute limitée à 130 et aucun temps aux carrefours ni aux péages.
 - Aucun ralentissement de circulation n'est connu de l'application : l'heure d'arrivée n'en tient pas compte.
+- Dans la voiture, l'image des sorties est fixe et n'apparaît que si les voies sont connues. Elle n'a jamais été vue sur un vrai écran de voiture.
 - Péages chiffrés seulement pour une partie des autoroutes, « prix inconnu » ailleurs.
 
 ## Essais physiques encore nécessaires

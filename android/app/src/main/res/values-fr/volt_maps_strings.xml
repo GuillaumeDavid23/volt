@@ -57,7 +57,7 @@
   <string name="volt_offline_search_none">Pas encore de recherche détaillée pour ces régions. La recherche des cartes fonctionne hors connexion.</string>
   <string name="volt_offline_search_wifi">La recherche détaillée attend le Wi-Fi. Appuyez sur Reprendre pour la recevoir maintenant.</string>
   <string name="volt_offline_search_space">Espace insuffisant pour la recherche détaillée. La recherche des cartes fonctionne hors connexion.</string>
-  <string name="volt_offline_search_denied">Cartes et navigation fonctionnent sans réseau. Il manque la recherche détaillée (toutes les adresses et tous les commerces) : entrez le code que vous avez reçu, ou récupérez votre compte.</string>
+  <string name="volt_offline_search_denied">Les cartes, la navigation et la recherche fonctionnent hors connexion.</string>
   <string name="volt_offline_search_refused">La recherche détaillée n’est pas arrivée cette fois. Réessayez pour la recevoir. Cartes et navigation fonctionnent sans elle.</string>
   <string name="volt_offline_search_ended">L’accès de ce téléphone n’est plus valable. Récupérez votre compte avec votre code de récupération pour recevoir la recherche détaillée. Cartes et navigation fonctionnent sans elle.</string>
   <string name="volt_offline_recover">Récupérer mon accès</string>
@@ -82,7 +82,7 @@
   <string name="volt_offline_region_none">Carte installée, recherche détaillée non disponible dans cette région</string>
   <string name="volt_offline_region_wifi">Carte installée, recherche détaillée en attente de Wi-Fi</string>
   <string name="volt_offline_region_space">Carte installée, espace insuffisant pour la recherche détaillée</string>
-  <string name="volt_offline_region_denied">Carte installée, sans la recherche détaillée</string>
+  <string name="volt_offline_region_denied">Carte installée</string>
   <string name="volt_offline_region_update">Carte installée, mettez VoltNav à jour pour la recherche détaillée</string>
   <string name="volt_offline_region_left">Carte installée, recherche détaillée à terminer</string>
   <string name="volt_nearby_paused">en pause, %1$s</string>

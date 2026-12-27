@@ -56,7 +56,7 @@
   <string name="volt_offline_search_none">No detailed search for these regions yet. The search of the maps works offline.</string>
   <string name="volt_offline_search_wifi">Detailed search is waiting for Wi-Fi. Resume to get it now.</string>
   <string name="volt_offline_search_space">Not enough storage for the detailed search. The search of the maps works offline.</string>
-  <string name="volt_offline_search_denied">Maps and navigation work offline. The detailed search (every address and business) is missing: enter the code you were given, or recover your account.</string>
+  <string name="volt_offline_search_denied">Maps, navigation and search work offline.</string>
   <string name="volt_offline_search_refused">The detailed search did not arrive this time. Try again to receive it. Maps and navigation work without it.</string>
   <string name="volt_offline_search_ended">The access of this phone is no longer valid. Recover your account with your recovery code to receive the detailed search. Maps and navigation work without it.</string>
   <string name="volt_offline_recover">Recover my access</string>
@@ -81,7 +81,7 @@
   <string name="volt_offline_region_none">Map installed, no detailed search in this region</string>
   <string name="volt_offline_region_wifi">Map installed, detailed search waiting for Wi-Fi</string>
   <string name="volt_offline_region_space">Map installed, not enough storage for the detailed search</string>
-  <string name="volt_offline_region_denied">Map installed, without the detailed search</string>
+  <string name="volt_offline_region_denied">Map installed</string>
   <string name="volt_offline_region_update">Map installed, update VoltNav for the detailed search</string>
   <string name="volt_offline_region_left">Map installed, detailed search still to download</string>
   <string name="volt_nearby_paused">paused, %1$s</string>

@@ -363,6 +363,8 @@ private:
     bool m_avoidMinorRoads = false;
     std::vector<volt::AvoidArea> m_areas;
     uint64_t m_id = 0;
+    /// Chosen by the driver, 0 for now: other streets may be closed then.
+    time_t m_departure = 0;
     /// Its variants were found, or are being looked for.
     bool m_searched = false;
     bool SameAs(Trip const & other) const;
@@ -400,6 +402,7 @@ private:
   RoutingOptions::RoadType m_previousRoutingOptions = 0;
   volt::NavigationProfile m_previousNavigationProfile = volt::NavigationProfile::Fast;
   bool m_previousAvoidMinorRoads = false;
+  time_t m_previousDeparture = 0;
   // VoltNav: areas to avoid, as set by the caller, and as applied to the previous calculation.
   std::vector<volt::AvoidArea> m_voltAvoidAreas;
   std::optional<std::vector<volt::ClosedSegment>> m_voltClosuresOverride;

@@ -72,7 +72,7 @@ private:
   SpeedCamerasMapT const & ReceiveSpeedCamsFromMwm(NumMwmId numMwmId);
 
   RoutingOptions m_avoidRoutingOptions;
-  std::function<time_t()> m_currentTimeGetter = [time = GetCurrentTimestamp()]() { return time; };
+  std::function<time_t()> m_currentTimeGetter = [time = GetVoltDepartureTimestamp()]() { return time; };
 };
 
 IndexGraph & IndexGraphLoaderImpl::GetIndexGraph(NumMwmId numMwmId)

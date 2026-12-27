@@ -18,7 +18,7 @@ Aucun code n'est téléchargé en dehors de Google Play : son règlement l'inter
 | Donnée | Sans nouvelle version ? | Comment |
 |---|---|---|
 | Prix et enseignes des carburants, trafic | Oui, déjà en service | Service existant, prix toutes les heures |
-| Recherche détaillée (adresses, commerces) | Oui, déjà en service, avec l'accès testeur | Packs signés par pays, vérifiés à l'ouverture de l'app |
+| Recherche détaillée (adresses, commerces) | Oui, déjà en service, sans compte depuis le 27/12 | Packs signés par pays, vérifiés à l'ouverture de l'app |
 | Catalogue automobile, courbes de recharge des véhicules | Oui, dès la première version qui contient ce socle | Table `vehicles` |
 | Bornes de recharge | Oui, même condition. La mise à jour manuelle par le fichier national reste possible | Table `chargers` |
 | Tarifs des bornes, points de recharge, restauration près des bornes | Oui, même condition | Tables `charge-tariffs`, `charge-points`, `charger-food` |
@@ -32,7 +32,7 @@ Aucun code n'est téléchargé en dehors de Google Play : son règlement l'inter
 
 Une voiture déjà enregistrée dans « Mes véhicules » garde ses valeurs : le nouveau catalogue sert aux ajouts suivants.
 
-**Limite actuelle : le serveur ne répond qu'aux testeurs inscrits.** Il renvoie 401 sous `/packs/` sans accès (vérifié le 27/12). Avant une ouverture au public, il faut rendre `/packs/XV/` lisible sans compte. C'est une ligne de configuration du serveur, à faire avec l'accord de Guillaume. D'ici là, l'app garde ses fichiers d'origine et l'écran le dit.
+**Limite actuelle : le serveur refuse encore ces tables.** `/packs/FR/` et le catalogue répondent sans compte, mais `/packs/XV/` renvoie 401 (vérifié le 27/12). Avant la première publication, il faut l'ouvrir de la même façon et mettre en service le `nginx.conf` de ce dépôt, qui connaît le type `tables`. D'ici là, l'app garde ses fichiers d'origine et l'écran le dit.
 
 ## 3. Comment une table arrive sur le téléphone
 

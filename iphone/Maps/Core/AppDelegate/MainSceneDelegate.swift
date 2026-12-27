@@ -150,6 +150,9 @@ private enum DebugScreens {
         case "avoidform": VoltScreens.openAvoidForm()
         case "stay": DispatchQueue.main.asyncAfter(deadline: .now() + 25) { VoltScreens.openStay() }
         case "charge": VoltScreens.openCharge()
+        case "note": VoltScreens.openTripNote(PhoneEndedTrip(id: nil, endMs: Int64(Date().timeIntervalSince1970 * 1000),
+                                                             minutes: 42, km: 38, recalculations: 1, marks: 0))
+        case "notes": VoltScreens.openTripNotes()
         case "charging":
           _ = VoltVehicles.shared.charge.start(PhoneChargePower(isFast: true, kw: 100), target: 80)
           VoltScreens.openCharge()

@@ -137,7 +137,8 @@ extension VoltTexts {
     let labels = [
       "app": "volt_testers_ctx_app", "ios": "volt_ios_ctx_system", "phone": "volt_testers_ctx_phone",
       "navigating": "volt_testers_ctx_navigating", "remaining_km": "volt_testers_ctx_remaining_km",
-      "stops_ahead": "volt_testers_ctx_stops_ahead", "battery_pct": "volt_testers_ctx_battery_pct",
+      "recalculations": "volt_testers_ctx_recalculations", "stops_ahead": "volt_testers_ctx_stops_ahead",
+      "battery_pct": "volt_testers_ctx_battery_pct",
       "battery_source": "volt_testers_ctx_battery_source", "vehicle": "volt_testers_ctx_vehicle",
       "car_play": "volt_ios_ctx_car_play", "lat": "volt_testers_ctx_lat", "lon": "volt_testers_ctx_lon",
       "destination_lat": "volt_testers_ctx_destination_lat", "destination_lon": "volt_testers_ctx_destination_lon",

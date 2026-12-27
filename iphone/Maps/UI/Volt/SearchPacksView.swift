@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import VoltEvCore
 
 /// Where the detailed search of the maps stands, and what the user can do about it: the card of VoltOfflineCard.
@@ -40,6 +41,8 @@ struct SearchPacksStatus: View {
 struct SearchPacksView: View {
   @ObservedObject var packs: VoltPacks
   @State private var deleted: PhonePack?
+  @State private var isChoosing = false
+  @State private var imported: String?
 
   var body: some View {
     VoltList {
@@ -56,7 +59,18 @@ struct SearchPacksView: View {
           Text(VoltString("volt_ios_packs_hint"))
         }
       }
+      Section {
+        Button(VoltString(packs.isImporting ? "volt_places_importing" : "volt_places_import")) { isChoosing = true }
+          .foregroundColor(.voltBrand)
+          .disabled(packs.isImporting)
+      }
     }
+    // Any file: a pack has no type of its own, and the core says what it is.
+    .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
+      guard case .success(let files) = result, !files.isEmpty else { return }
+      packs.add(files) { imported = $0 }
+    }
+    .background(EmptyView().alert(imported ?? "", isPresented: isTold) { Button(L("ok"), role: .cancel) {} })
     .alert(deleted.map { VoltString("volt_places_delete_title", $0.name) } ?? "", isPresented: isDeleting) {
       Button(VoltString("volt_places_delete"), role: .destructive) { deleted.map(packs.delete) }
       Button(L("cancel"), role: .cancel) {}
@@ -65,6 +79,8 @@ struct SearchPacksView: View {
   }
 
   private var isDeleting: Binding<Bool> { Binding { deleted != nil } set: { if !$0 { deleted = nil } } }
+
+  private var isTold: Binding<Bool> { Binding { imported != nil } set: { if !$0 { imported = nil } } }
 
   private var count: String {
     let count = packs.state.packs.count

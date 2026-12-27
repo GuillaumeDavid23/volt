@@ -46,6 +46,8 @@ final class VoltVehicles: NSObject, ObservableObject {
   let testers: VoltTesters
   /// The reports of a tester, and the moments marked while driving.
   let reports: PhoneTesterReports
+  /// What the driver says of a trip once it is over.
+  let notes: PhoneTripNotes
   let firstRun: VoltFirstRun
   /// The detailed search that comes with the maps.
   let packs: VoltPacks
@@ -76,6 +78,7 @@ final class VoltVehicles: NSObject, ObservableObject {
                           store: testerStore ?? VoltTesterStore(defaults: defaults), net: testerNet)
     packs = VoltPacks(testers: testers, defaults: defaults)
     reports = core.reportsOn(map: map, testers: testers.core)
+    notes = core.notesOn(testers: testers.core)
     let charging = core.chargingOn(map: map)
     let refuel = core.refuelOn(map: map)
     nearest = VoltNearest(core: core.nearestOn(map: map, charging: charging, refuel: refuel))
@@ -132,6 +135,9 @@ final class VoltVehicles: NSObject, ObservableObject {
     traffic.start()
     driving.start()
     VoltScreens.followQuestions(of: charge)
+    // A guidance that ended in the car is asked about once the phone is taken up.
+    NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil,
+                                           queue: .main) { _ in VoltScreens.askTripNote() }
     // « Saisi il y a 5 min », and a level that gets too old.
     refreshTimer = .scheduledTimer(withTimeInterval: Constants.refreshPeriod, repeats: true) { [weak self] _ in
       self?.refresh()
@@ -280,6 +286,7 @@ final class VoltVehicles: NSObject, ObservableObject {
     } else {
       refresh()
     }
+    if refreshTimer != nil { VoltScreens.askTripNote() }
   }
 
   /// Just before the guidance ends on arrival.

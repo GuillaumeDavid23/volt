@@ -295,7 +295,14 @@ volt_testers_hello volt_testers_join volt_testers_join_intro volt_testers_join_t
 volt_testers_joining volt_testers_leave volt_testers_leave_text volt_testers_left volt_testers_mark
 volt_testers_mark_button volt_testers_mark_done volt_testers_marked volt_testers_marked_drop volt_testers_mine
 volt_testers_mine_delete volt_testers_mine_delete_text volt_testers_mine_delete_title volt_testers_mine_deleted
-volt_testers_mine_none volt_testers_mine_offline volt_testers_mission_done volt_testers_mission_problem
+volt_testers_mine_none volt_testers_trip_send volt_testers_trip_markers volt_testers_ctx_recalculations
+volt_feedback_title volt_feedback_trip volt_feedback_trip_km volt_feedback_good volt_feedback_mixed volt_feedback_bad
+volt_feedback_topics volt_feedback_topic_route volt_feedback_topic_battery volt_feedback_topic_charging
+volt_feedback_topic_guidance volt_feedback_topic_cost volt_feedback_topic_app volt_feedback_comment_hint
+volt_feedback_private volt_feedback_save volt_feedback_never volt_feedback_thanks volt_feedback_never_done
+volt_feedback_settings_title volt_feedback_settings_summary volt_feedback_ask_setting volt_feedback_empty
+volt_feedback_share volt_feedback_clear volt_feedback_clear_confirm
+volt_testers_mine_offline volt_testers_mission_done volt_testers_mission_problem
 volt_testers_mission_skip volt_testers_mission_thanks volt_testers_missions volt_testers_name_help
 volt_testers_name_taken volt_testers_no volt_testers_notice volt_testers_quit volt_testers_quit_summary
 volt_testers_quit_text volt_testers_refused volt_testers_rejoin volt_testers_report volt_testers_report_comment
@@ -316,6 +323,9 @@ volt_offline_resume volt_offline_retry volt_offline_running volt_offline_search_
 volt_offline_search_downloading volt_offline_search_none volt_offline_search_partial volt_offline_search_ready
 volt_offline_search_space volt_offline_search_unreachable volt_offline_search_update volt_offline_search_wifi
 volt_places_delete volt_places_delete_title volt_places_enabled volt_places_off volt_places_osm_row_title
+volt_places_import volt_places_import_app_update volt_places_import_damaged volt_places_import_layer_no_core
+volt_places_import_layer_other_build volt_places_import_older volt_places_import_same volt_places_import_same_date
+volt_places_imported volt_places_importing volt_addresses_imported
 volt_places_row_summary volt_places_row_title volt_places_summary volt_places_title volt_addresses_row_summary
 volt_addresses_row_title
 volt_a451_charge_basis_estimated volt_a451_charge_basis_estimated_plain volt_a451_charge_basis_typed
@@ -409,7 +419,15 @@ CARPLAY_TEXTS = {
         "de testeurs.\\n\\nVos lieux, véhicules et réglages sont seulement sur ce téléphone. Supprimer l’app efface "
         "tout, cartes comprises.",
     ),
-    # The detailed search: the packs come with the maps, and are not imported from a file as on Android.
+    "volt_ios_import_not_a_pack": (
+        "Not imported: this file is not a VoltNav pack.",
+        "Non importé : ce fichier n’est pas un pack VoltNav.",
+    ),
+    "volt_ios_import_failed": (
+        "Not imported: the file could not be opened, or this phone has no room for it.",
+        "Non importé : le fichier n’a pas pu être ouvert, ou la place manque sur ce téléphone.",
+    ),
+    # The detailed search: the packs come with the maps.
     "volt_ios_packs_none": (
         "No detailed search on this phone yet. It comes with the maps.",
         "Pas encore de recherche détaillée sur ce téléphone. Elle vient avec les cartes.",

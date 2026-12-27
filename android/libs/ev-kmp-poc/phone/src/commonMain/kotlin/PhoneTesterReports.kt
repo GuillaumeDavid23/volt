@@ -112,6 +112,7 @@ class PhoneTesterReports internal constructor(
             "navigating" to phone.isNavigating,
             "remaining_km" to context.remainingKm?.let { (it * TENTHS).roundToInt() / TENTHS },
             "stops_ahead" to stops.takeIf { phone.isNavigating },
+            "recalculations" to phone.recalculations,
             "battery_pct" to read.battery?.socPercent?.roundToInt(),
             "battery_source" to read.source?.name?.lowercase(),
             "vehicle" to read.vehicle.id,

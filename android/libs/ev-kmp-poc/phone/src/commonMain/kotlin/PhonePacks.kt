@@ -11,12 +11,15 @@ import fr.hexoria.volt.ev.packs.DataPackManifest
 import fr.hexoria.volt.ev.packs.DataPackPlan
 import fr.hexoria.volt.ev.packs.DataPackTransaction
 import fr.hexoria.volt.ev.packs.InstalledDataPack
+import fr.hexoria.volt.ev.packs.PackImport
 import fr.hexoria.volt.ev.packs.PackLayers
 import fr.hexoria.volt.ev.packs.SearchPart
 import fr.hexoria.volt.ev.places.PackRegions
+import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.util.zip.GZIPInputStream
+import java.util.zip.ZipException
 
 /** What the packs ask of the phone. Off the main thread, one call at a time, unless said. */
 interface PhonePackHost {
@@ -103,6 +106,25 @@ enum class PhoneSearchPart {
     NEEDS_UPDATE,
     UNREACHABLE,
 }
+
+/** What became of a pack file the user chose, with the refusals of VoltPlacesStore.import. */
+enum class PhoneImportResult {
+    IMPORTED,
+    SAME,
+    SAME_DATE,
+    OLDER,
+    DAMAGED,
+    NO_CORE,
+    OTHER_BUILD,
+    APP_UPDATE,
+    NOT_A_PACK,
+
+    /** The file cannot be opened, or the phone has no room for it. */
+    FAILED,
+}
+
+/** [pack]: the one of the file once imported, or the one already on the phone when it stays; null for the others. */
+class PhoneImport internal constructor(val result: PhoneImportResult, val pack: PhonePack? = null)
 
 /** Where the packs stand: one snapshot, whole. */
 class PhonePackState internal constructor(
@@ -329,6 +351,75 @@ class PhonePacks(
         }
     }
 
+    /** A pack file chosen by the user, compressed or not. [done] on the main thread. */
+    fun add(path: String, done: (PhoneImport) -> Unit) {
+        val all = isOn
+        host.background {
+            val copy = File(dir, "import.tmp")
+            val import = try {
+                unpack(File(path), copy)
+                take(copy)
+            } catch (_: ZipException) {
+                PhoneImport(PhoneImportResult.DAMAGED)
+            } catch (_: EOFException) {
+                PhoneImport(PhoneImportResult.DAMAGED)
+            } catch (_: IOException) {
+                PhoneImport(PhoneImportResult.FAILED)
+            } finally {
+                copy.delete()
+            }
+            if (import.result == PhoneImportResult.IMPORTED) {
+                reload(all)
+                show()
+            }
+            host.main { done(import) }
+        }
+    }
+
+    private fun unpack(from: File, to: File) {
+        val isGzip = from.inputStream().use { it.read() == GZIP_FIRST && it.read() == GZIP_SECOND }
+        from.inputStream().use { file ->
+            val source = if (isGzip) GZIPInputStream(file) else file
+            source.use { s -> to.outputStream().use { s.copyTo(it) } }
+        }
+    }
+
+    /** Puts [copy] in the place of the pack of the same id, unless it must not. */
+    private fun take(copy: File): PhoneImport {
+        val pack = pack(copy)
+        if (pack == null || !REGION.matches(pack.region)) {
+            val isNewer = PackImport.needsAppUpdate(
+                host.meta(copy.path, "kind") ?: CORE, host.meta(copy.path, "schema")?.toLongOrNull(),
+            )
+            return PhoneImport(if (isNewer) PhoneImportResult.APP_UPDATE else PhoneImportResult.NOT_A_PACK)
+        }
+        // The name of a downloaded copy: never two files for one pack.
+        val target = File(dir, pack.id.replace('/', '-') + ".sqlite")
+        val installed = pack(target)
+        val outcome = PackImport.outcome(
+            pack.generated, DataPackInstaller.sha256(copy),
+            installed?.generated, installed?.let { DataPackInstaller.sha256(target) },
+        )
+        val problem = if (pack.isOsmLayer) {
+            val core = File(dir, "$CORE-${pack.region}.sqlite")
+            PackLayers.problem(core.exists(), build(core), build(copy))
+        } else {
+            null
+        }
+        return when {
+            outcome == PackImport.Outcome.SAME -> PhoneImport(PhoneImportResult.SAME, installed)
+            outcome == PackImport.Outcome.OLDER -> PhoneImport(PhoneImportResult.OLDER, installed)
+            outcome == PackImport.Outcome.SAME_DATE -> PhoneImport(PhoneImportResult.SAME_DATE, installed)
+            problem == PackLayers.Problem.NO_CORE -> PhoneImport(PhoneImportResult.NO_CORE)
+            problem == PackLayers.Problem.OTHER_BUILD -> PhoneImport(PhoneImportResult.OTHER_BUILD)
+            !copy.renameTo(target) -> PhoneImport(PhoneImportResult.FAILED)
+            else -> {
+                File(target.path + INACTIVE).delete()
+                PhoneImport(PhoneImportResult.IMPORTED, pack(target))
+            }
+        }
+    }
+
     // ---- the server ----
 
     /** What the server has for [regions], downloading nothing. */
@@ -547,6 +638,9 @@ class PhonePacks(
         internal const val CORE = "places"
         internal const val LAYER = "places-osm"
         private const val INDEX = "places-index-FR.sqlite"
+        private val REGION = Regex("[A-Z0-9-]{2,16}")
+        private const val GZIP_FIRST = 0x1f
+        private const val GZIP_SECOND = 0x8b
         private const val INACTIVE = ".inactive"
         private const val CATALOG = "catalog.json"
         private const val ON = "packs-on"

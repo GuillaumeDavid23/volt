@@ -320,7 +320,10 @@ le simulateur, avec les mêmes réserves. Jamais essayé avec le vrai serveur de
 - Défaut corrigé : le trafic et les prix des carburants, réservés aux testeurs sur le serveur, étaient demandés sans leur
   accès ; les cartes le reçoivent aussi. L'accès n'est envoyé qu'au serveur de VoltNav.
 - Différences avec Android : l'iPhone n'envoie aucune mesure de trajet, donc pas d'écran de partage, et le dit ; pas de
-  canal de mise à jour privé ; pas de marquage depuis CarPlay.
+  canal de mise à jour privé. On ne marque pas un moment depuis CarPlay ; Android ne le permet pas non plus en voiture.
+- `PhoneTripNotes.kt`, `TripNoteView.swift` : « Comment s’est passé votre trajet ? » après un trajet guidé, avec les règles et
+  le fichier d'Android, moments marqués, nouveaux calculs et recharges faites compris. Gardé sur l'iPhone ; un testeur choisit
+  de l'envoyer. « Retours de trajet », dans les réglages, relit, partage ou efface tout. Règles testées sous Linux.
 
 Recherche détaillée (packs d'adresses et de lieux) : règles testées sous Linux avec un faux serveur, écrans vus
 dans le simulateur. Jamais essayé avec le vrai serveur ni sur un vrai iPhone.
@@ -328,13 +331,15 @@ dans le simulateur. Jamais essayé avec le vrai serveur ni sur un vrai iPhone.
 - `PhonePacks.kt` : le catalogue signé, le plan et l'installation d'Android (`DataPackPlan`, `DataPackTransaction`). Les packs
   viennent avec chaque carte demandée, en Wi-Fi seulement ; en données mobiles si l'utilisateur l'accepte avec leur taille,
   ou s'il appuie sur « Reprendre ». Une coupure reprend où elle s'est arrêtée ; un pack supprimé ne revient pas tout seul.
+- « Importer un fichier de pack » : les refus d'Android (`PackImport`), plus ancien, même date, abîmé, couche sans son pack ou
+  d'une autre génération, version trop récente. Règles testées sous Linux.
 - `VoltPacks.swift` : réseau, clés publiques d'Android (`assets/volt/data-keys`), accès du testeur envoyé au seul serveur de
   VoltNav. Une app mise de côté s'arrête après quelques dizaines de secondes et reprend à son retour.
 - « Cartes autour de vous » annonce la taille avec la recherche, l'état de chaque région et l'avancement ; Réglages >
   Cartes > « Recherche hors ligne » liste les packs, les coupe ou les supprime.
 - L'index national des communes est dans l'app, comme dans l'APK.
-- Différences avec Android : pas d'import d'un fichier, pas de recherche en ligne, et une nouvelle version des cartes ne
-  vient pas du catalogue (seules les versions de test d'Android le font).
+- Différences avec Android : pas de recherche en ligne (aucun service ouvert sur Android non plus), et une nouvelle version
+  des cartes ne vient pas du catalogue (seules les versions de test d'Android le font).
 
 Zones à éviter (après la fusion de la PR 88) : règles communes testées sous Linux, écrans à compiler et à voir dans le
 simulateur.

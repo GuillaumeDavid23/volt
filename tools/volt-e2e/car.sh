@@ -113,7 +113,7 @@ home() { at "$1" "$SEARCH" > /dev/null && return; local w h; IFS=x read -r w h _
 car() { adb shell dumpsys activity --user "$CAR_USER" service "$VOLT_PKG/app.organicmaps.car.AndroidAutoService" "$@" < /dev/null; }
 open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "^(Domicile|Home)$" > /dev/null; sleep 8; tap 1 "^(Annuler|Cancel)$"; home 20; }
 search() { home 10 && tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; shot 02-search-open; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
-route() { tap 5 '^Abbeville' result && at 60 "$START" > /dev/null; }
+route() { tap 20 '^Abbeville' result && at 60 "$START" > /dev/null; }
 # Neither the home screen nor the trip before its start.
 guided() { ! at 1 "$SEARCH|$START|^(Domicile|Home)$" > /dev/null; }
 start_guidance() { tap 5 "$START" && sleep 5 && guided; }
@@ -135,9 +135,11 @@ level() { scenario "--ei level $1" && sleep 12 && guided; }
 petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
 # A touch on the free part of the map brings the buttons of the host back.
 touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
-touched() { touch_map; sleep 1; shot 04-guidance-buttons; at 5 '62.?.?%$' > /dev/null; }
-# A touch may also hide the buttons that a new screen has just shown: a second one then brings them back.
-battery_page() { touch_map; sleep 1; tap 3 '62.?.?%$' || { touch_map; sleep 1; tap 5 '62.?.?%$'; }; at 10 '^Batter(ie|y)' > /dev/null; }
+# They stay 10 s, which a slow emulator may need to read them, and a touch may also hide those that a new screen has
+# just shown: touched again then.
+battery_button() { local i; for i in 1 2 3; do touch_map; sleep 1; at 4 '62.?.?%$' && return 0; done; return 1; }
+touched() { battery_button > /dev/null; }
+battery_page() { local p; p=$(battery_button) && adb shell input tap $p && at 10 '^Batter(ie|y)' > /dev/null; }
 corrected() { tap 5 '^\+5' && sleep 5 && guided; }
 # By VoltNav's settings, the last button of the host: its own cross has no text, and one of its two looks has none.
 end_guidance() {
@@ -146,9 +148,18 @@ end_guidance() {
   adb shell input tap $((w - 50)) 124
   tap 10 '^Arrêter le guidage$' && tap 10 '^Terminer$' && home 20
 }
+# The time left of an alert is a moving bar: `uiautomator` waits for a still screen and reads nothing until it is gone.
+add_stop() {
+  local r
+  adb shell settings put global animator_duration_scale 0
+  sleep 33; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/08-charge-offered.png" 2> /dev/null
+  tap 25 '^Ajouter'; r=$?
+  adb shell settings put global animator_duration_scale 1
+  return $r
+}
 # Offered once per trip, and the levels above have used it up: a new trip has its own. The car is parked, so only a
 # level that may not reach the destination is said (ChargeWatch: 30 s, against 2 min and 2 km under the reserve).
-charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 27" && tap 75 '^Ajouter' && sleep 30 && guided; }
+charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 27" && add_stop && sleep 30 && guided; }
 
 step 01-home open_car
 step 01-electric-car electric 62
@@ -157,6 +168,7 @@ step 03-route route
 step 04-guidance start_guidance
 sleep 10; shot 04-guidance-at-rest
 step 04-guidance-touched touched
+touch_map; sleep 1; adb exec-out screencap -p -d "$DISPLAY_ID" > "$VOLT_OUT/04-guidance-buttons.png"
 step 05-guidance-night light night
 sleep 10; shot 05-guidance-night-at-rest
 step 06-recalculation recalculate

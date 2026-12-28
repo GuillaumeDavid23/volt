@@ -69,6 +69,9 @@ sealed interface DriverQuestion {
         val corrections =
             listOf(DriverChoice.LESS_5, DriverChoice.LESS_2, DriverChoice.MORE_2, DriverChoice.MORE_5)
 
+        /** The same as tiles, that go by three. */
+        val tiles = listOf(DriverChoice.LESS_10) + corrections + DriverChoice.MORE_10
+
         /** The level the driver gives with [answer], null when it is no answer to this question. */
         fun levelOf(answer: DriverAnswer): Double? = when (answer) {
             is DriverAnswer.Yes -> percent.toDouble()
@@ -114,10 +117,12 @@ enum class DriverChoice(val answer: DriverAnswer?, val whileDriving: Boolean) {
     DO_NOT_KNOW(DriverAnswer.Unknown, true),
     ENTER_LEVEL(null, false),
     CORRECT(null, true),
+    LESS_10(DriverAnswer.Correct(-10), true),
     LESS_5(DriverAnswer.Correct(-5), true),
     LESS_2(DriverAnswer.Correct(-2), true),
     MORE_2(DriverAnswer.Correct(2), true),
     MORE_5(DriverAnswer.Correct(5), true),
+    MORE_10(DriverAnswer.Correct(10), true),
 }
 
 sealed interface DriverAnswer {

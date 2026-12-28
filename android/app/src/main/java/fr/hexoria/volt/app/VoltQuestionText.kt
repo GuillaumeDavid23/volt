@@ -92,7 +92,9 @@ object VoltQuestionText {
 
             DriverChoice.CORRECT -> R.string.volt_a6_level_correct
 
-            DriverChoice.LESS_5, DriverChoice.LESS_2, DriverChoice.MORE_2, DriverChoice.MORE_5 -> correction(choice)
+            DriverChoice.LESS_10, DriverChoice.LESS_5, DriverChoice.LESS_2,
+            DriverChoice.MORE_2, DriverChoice.MORE_5, DriverChoice.MORE_10,
+            -> correction(choice)
 
             DriverChoice.NO ->
                 if (question is DriverQuestion.LevelAfterCharge) R.string.volt_a6_not_charged else R.string.volt_a6_no
@@ -111,10 +113,12 @@ object VoltQuestionText {
     )
 
     private fun correction(choice: DriverChoice): Int = when (choice) {
+        DriverChoice.LESS_10 -> R.string.volt_a6_less_10
         DriverChoice.LESS_5 -> R.string.volt_a6_less_5
         DriverChoice.LESS_2 -> R.string.volt_a6_less_2
         DriverChoice.MORE_2 -> R.string.volt_a6_more_2
-        else -> R.string.volt_a6_more_5
+        DriverChoice.MORE_5 -> R.string.volt_a6_more_5
+        else -> R.string.volt_a6_more_10
     }
 
     /** Said once, short: the figure, and where to charge. */

@@ -90,7 +90,7 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           mkdir out
           "$tools/zipalign" -P 16 4 android/app/build/outputs/apk/google/playtest/*.apk "out/$APK.apk"
-          "$tools/apksigner" sign --ks android/app/debug.keystore --ks-pass pass:android "out/$APK.apk"
+          "$tools/apksigner" sign --ks android/app/debug.keystore --ks-key-alias debug --ks-pass pass:12345678 "out/$APK.apk"
           "$tools/aapt2" dump badging "out/$APK.apk" | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7

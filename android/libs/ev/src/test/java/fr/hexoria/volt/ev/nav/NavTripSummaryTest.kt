@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.nav
 
+import fr.hexoria.volt.ev.charge.ArrivalNow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -77,5 +78,24 @@ class NavTripSummaryTest {
         assertEquals("no level", s, s.believable(null))
         val direct = NavTripSummary.compute(0, 600, 60.0, emptyList())
         assertEquals(direct, direct.believable(25.0))
+    }
+
+    /** A night run: 38 % now and a stop 1 km away still « at 25 % », the figure of the plan. */
+    @Test
+    fun theNextStopFollowsTheLevelNow() {
+        val s = NavTripSummary.compute(
+            0,
+            6000,
+            140.0,
+            listOf(StopAhead("A", 1.0, 25.0, 60), StopAhead("B", 90.0, 20.0, 60)),
+        )
+        fun shown(live: ArrivalNow?) = s.following(live).next!!.plannedArrivalSocPercent!!
+        assertEquals(37.6, shown(ArrivalNow(0, 1.1, 37.6, 37.4, atStop = true)), 0.0)
+        assertEquals("cannot reach it", 0.0, shown(ArrivalNow(0, 1.1, -4.0, -6.0, atStop = true)), 0.0)
+        assertEquals("nothing known", 25.0, shown(null), 0.0)
+        assertEquals("another stop", 25.0, shown(ArrivalNow(0, 90.0, 12.0, 8.0, atStop = true)), 0.0)
+        assertEquals("the destination", 25.0, shown(ArrivalNow(0, 1.1, 12.0, 8.0)), 0.0)
+        val direct = NavTripSummary.compute(0, 600, 60.0, emptyList())
+        assertEquals(direct, direct.following(ArrivalNow(0, 60.0, 40.0, 38.0)))
     }
 }

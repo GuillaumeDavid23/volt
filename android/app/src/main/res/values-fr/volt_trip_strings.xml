@@ -83,6 +83,11 @@
   <string name="volt_resume_waiting">En attente de votre position. Touchez à nouveau Démarrer quand l\'itinéraire partira d\'ici.</string>
   <string name="volt_resume_vehicle_gone">La voiture de ce trajet n\'est plus dans votre garage. Le trajet est calculé avec la voiture sélectionnée.</string>
   <string name="volt_start_preparing">Votre trajet est encore en préparation.</string>
+  <string name="volt_resume_anyway_title">Partir sans attendre ?</string>
+  <string name="volt_resume_anyway_wait">Attendre encore</string>
+  <string name="volt_resume_anyway_position">VoltNav ne connaît pas encore assez bien votre position. L\'itinéraire ne part peut-être pas d\'ici.</string>
+  <string name="volt_resume_anyway_charges">Les recharges prévues restent sur l\'itinéraire, mais la batterie à l\'arrivée n\'est pas vérifiée.</string>
+  <string name="volt_resume_anyway_no_charge">Aucune recharge n\'est prévue sur cet itinéraire, et la batterie à l\'arrivée n\'est pas vérifiée.</string>
   <string name="volt_resume_failed_title">Itinéraire introuvable</string>
   <string name="volt_resume_failed_text">Votre trajet reste enregistré. Vous pouvez réessayer.</string>
   <string name="volt_no_map_position">Pas de carte à votre position</string>

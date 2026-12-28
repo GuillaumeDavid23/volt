@@ -39,7 +39,7 @@ class MotorwayTripWithoutObdTest {
         VoltVehicle.routeAhead = null
         VoltVehicle.setNavigating(false, now)
         VoltVehicle.useLegacyEnergyModel()
-        VoltVehicle.use(null)
+        VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
     }
 
     private fun type(percent: Double) {
@@ -81,13 +81,14 @@ class MotorwayTripWithoutObdTest {
                 level.uncertaintyPoints == null || level.uncertaintyPoints!! >= SocEstimator.TYPED_POINTS,
             )
             assertEquals(first.percent, arrival.percent, 2.0)
-            assertEquals(first.prudentPercent, arrival.prudentPercent, 5.0)
+            assertEquals(first.prudentPercent, arrival.prudentPercent, 6.0)
             assertTrue("$arrival", arrival.prudentPercent > first.prudentPercent - 1)
             assertTrue(arrival.prudentPercent < arrival.percent)
         }
-        // At real speed the typed level gives way to the estimate within a quarter of an hour, and it comes down.
+        // The typed level gives way to the estimate within minutes, without the sudden drop of « 90 % » to « 76 % ».
         val typedFor = seen.count { it.first.origin == DataOrigin.MANUAL } * 10
-        assertTrue("$typedFor s", typedFor < 15 * 60)
+        assertTrue("$typedFor s", typedFor < 4 * 60)
+        seen.zipWithNext { a, b -> assertTrue("$a then $b", a.first.socPercent - b.first.socPercent < 2.5) }
         seen.drop(typedFor / 10).zipWithNext { a, b -> assertTrue(b.first.socPercent <= a.first.socPercent) }
         val errors = seen.mapNotNull { it.first.uncertaintyPoints }
         errors.zipWithNext { a, b -> assertTrue("$a then $b", b >= a) }

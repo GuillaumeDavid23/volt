@@ -4,6 +4,9 @@ import fr.hexoria.volt.ev.RoutePoint
 import kotlin.math.cos
 import kotlin.math.sqrt
 
+/** One speed of a counting station, as [MeasuredTraffic] needs it (also built for iOS, without the feed's model). */
+data class StationSpeed(val siteId: String, val speedKmh: Double, val measuredAtMs: Long)
+
 /**
  * A stretch of the route where a counting station measured the traffic: from [startM] to [endM] along the route
  * (metres from its start), at [measuredKmh] where the route expects [expectedKmh].
@@ -67,7 +70,7 @@ class MeasuredTraffic(private val points: List<RoutePoint>, private val corridor
     }
 
     /** The measured stretches of the route, sorted along it; stale measurements are left out. */
-    fun place(speeds: List<SpeedObservation>, sites: Map<String, TrafficLocation>, nowMs: Long): List<MeasuredStretch> =
+    fun place(speeds: List<StationSpeed>, sites: Map<String, TrafficLocation>, nowMs: Long): List<MeasuredStretch> =
         speeds.asSequence()
             .filter { nowMs - it.measuredAtMs in -FUTURE_TOLERANCE_MS..MAX_AGE_MS }
             .mapNotNull { stretch(it, sites[it.siteId] ?: return@mapNotNull null) }
@@ -92,7 +95,7 @@ class MeasuredTraffic(private val points: List<RoutePoint>, private val corridor
         return MeasuredAhead(ahead, meters / M_PER_KM, delay.toLong(), ahead.maxOf { it.measuredAtMs })
     }
 
-    private fun stretch(speed: SpeedObservation, site: TrafficLocation): MeasuredStretch? {
+    private fun stretch(speed: StationSpeed, site: TrafficLocation): MeasuredStretch? {
         if (!site.isLinear || site.direction != EventDirection.ALONG) return null
         val (a, da) = project(site.points[0]) ?: return null
         val (b, db) = project(site.points[1]) ?: return null

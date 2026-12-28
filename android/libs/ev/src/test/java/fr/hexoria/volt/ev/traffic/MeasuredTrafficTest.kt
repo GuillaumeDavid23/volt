@@ -8,7 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MeasuredTrafficTest {
-    private val source = TrafficSource("test", "Test", "Licence Ouverte 2.0")
     private val t0 = 1_800_000_000_000L
 
     /** A straight road due north, 20 km at 90 km/h: one point every kilometre. */
@@ -20,7 +19,7 @@ class MeasuredTrafficTest {
         EventDirection.ALONG,
     )
 
-    private fun speed(id: String, kmh: Double, atMs: Long = t0) = SpeedObservation(id, kmh, 1000, atMs, null, source)
+    private fun speed(id: String, kmh: Double, atMs: Long = t0) = StationSpeed(id, kmh, atMs)
 
     @Test
     fun aSlowStationOnTheRouteDelaysTheArrivalOnItsLengthOnly() {

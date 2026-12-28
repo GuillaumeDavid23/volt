@@ -32,6 +32,7 @@ import fr.hexoria.volt.ev.traffic.RoadEventsAhead
 import fr.hexoria.volt.ev.traffic.RoadEventsAlongRoute
 import fr.hexoria.volt.ev.traffic.RoadEventsBoard
 import fr.hexoria.volt.ev.traffic.RoadPolyline
+import fr.hexoria.volt.ev.traffic.StationSpeed
 import fr.hexoria.volt.ev.traffic.TrafficAlongRoute
 import fr.hexoria.volt.ev.traffic.TrafficEventType
 import fr.hexoria.volt.ev.traffic.TrafficExposure
@@ -207,7 +208,8 @@ object TrafficCenter {
             val points = routePoints(profile)
             if (points.size < 2) return@execute
             val route = MeasuredTraffic(points)
-            val found = route.place(snap.speeds, sites, now)
+            val measures = snap.speeds.map { StationSpeed(it.siteId, it.speedKmh, it.measuredAtMs) }
+            val found = route.place(measures, sites, now)
             main.post { if (measuredFor === snap && !measuredRouteChanged) measured = route to found }
         }
     }

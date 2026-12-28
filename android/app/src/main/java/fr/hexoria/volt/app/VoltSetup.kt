@@ -390,6 +390,7 @@ object VoltSetup {
 
     /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
     fun enterManual(context: Context, socPercent: Double) {
+        if (VoltChargeStore.active(context) != null || VoltLevelQuestions.awaitingCharge) estimate.charged()
         manual.enter(socPercent)
         saveManual(context)
         obdLog.event("manual battery level entered: ${socPercent.toInt()} %")

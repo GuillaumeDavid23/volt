@@ -699,22 +699,36 @@ void RoutingSession::PassCheckpoints()
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   while (!m_checkpoints.IsFinished() && m_route->IsSubroutePassed(m_checkpoints.GetPassedIdx()))
-  {
-    m_route->PassNextSubroute();
-    // Keep the active RouteBase in m_lastResult in sync so a later RouteCall (e.g. drape engine
-    // reinit) doesn't re-render already-passed subroutes via InsertSingleRoute's
-    // route.GetCurrentSubrouteIdx() loop start.
-    if (m_lastResult)
-    {
-      CHECK(m_lastResult->IsValid(), ());
-      m_lastResult->GetActive().SetCurrentSubrouteIdx(m_route->GetCurrentSubrouteIdx());
-    }
+    PassCheckpoint();
+}
 
-    m_checkpoints.PassNextPoint();
-    LOG(LINFO, ("Pass checkpoint, ", m_checkpoints));
-    if (m_checkpointCallback)
-      m_checkpointCallback(m_checkpoints.GetPassedIdx());
+void RoutingSession::PassCheckpoint()
+{
+  m_route->PassNextSubroute();
+  // Keep the active RouteBase in m_lastResult in sync so a later RouteCall (e.g. drape engine
+  // reinit) doesn't re-render already-passed subroutes via InsertSingleRoute's
+  // route.GetCurrentSubrouteIdx() loop start.
+  if (m_lastResult)
+  {
+    CHECK(m_lastResult->IsValid(), ());
+    m_lastResult->GetActive().SetCurrentSubrouteIdx(m_route->GetCurrentSubrouteIdx());
   }
+
+  m_checkpoints.PassNextPoint();
+  LOG(LINFO, ("Pass checkpoint, ", m_checkpoints));
+  if (m_checkpointCallback)
+    m_checkpointCallback(m_checkpoints.GetPassedIdx());
+}
+
+bool RoutingSession::PassVoltStop()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (!m_isFollowing || IsTrackRoute() || !IsRouteValid())
+    return false;
+  if (m_checkpoints.GetPassedIdx() + 1 >= m_checkpoints.GetNumSubroutes())
+    return false;
+  PassCheckpoint();
+  return true;
 }
 
 std::string RoutingSession::GenerateTrackApproachNotification()

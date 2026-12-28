@@ -350,6 +350,13 @@ public class Framework
   public static native int nativeVoltStopStatus();
 
   /**
+   * Volt: the car stands at the next intermediate stop without having reached its very point (a charger across a car
+   * park). The stop counts as passed and the route goes on from the car. Main thread.
+   * @return false when no stop is ahead on a followed route
+   */
+  public static native boolean nativeVoltPassStop();
+
+  /**
    * Volt (planner D1): asks the real road access from the active car route to charging stations given as flat
    * [lat, lon, routeM, ...]; the batch stops after budgetS. Main thread. Returns a request id, 0 without a car route.
    */

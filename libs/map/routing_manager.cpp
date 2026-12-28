@@ -2038,12 +2038,28 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
     // Volt: a plain rebuild would drop the stop being added.
     if (m_voltStop && BuildThroughVoltStop())
       return;
-    m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
-                                  [this](RoutesResult const & result, RouterResultCode code)
-    { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
-                                  RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
-                                  true /* adjustToPrevRoute */);
+    RebuildFrom(mercator::FromLatLon(info.m_latitude, info.m_longitude));
   }
+}
+
+void RoutingManager::RebuildFrom(m2::PointD const & position)
+{
+  m_routingSession.RebuildRoute(position, [this](RoutesResult const & result, RouterResultCode code)
+  { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
+                                RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
+                                true /* adjustToPrevRoute */);
+}
+
+bool RoutingManager::PassVoltStop()
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("PassVoltStop"));
+  auto const & myPosition = m_bmManager->MyPositionMark();
+  if (!myPosition.HasPosition() || !m_routingSession.PassVoltStop())
+    return false;
+  // The present route still goes through the stop. This also replaces a calculation begun before.
+  if (!m_voltStop || !BuildThroughVoltStop())
+    RebuildFrom(myPosition.GetPivot());
+  return true;
 }
 
 bool RoutingManager::AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position)

@@ -47,6 +47,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
 class VoltChargeStopTest {
     private val app get() = RuntimeEnvironment.getApplication()
+    private val nativePoints = VoltTripResume.routePoints
 
     @Before
     fun clean() {
@@ -54,10 +55,12 @@ class VoltChargeStopTest {
         VoltChargeStore.forgetCacheForTests()
         VoltSetup.manual.clear()
         VoltSetup.estimate.clear()
+        VoltTripResume.routePoints = { emptyArray() }
     }
 
     @After
     fun tearDown() {
+        VoltTripResume.routePoints = nativePoints
         VoltAutoStops.clear()
         VoltLevelQuestions.reset(app)
         VoltGarage.resetForTests()

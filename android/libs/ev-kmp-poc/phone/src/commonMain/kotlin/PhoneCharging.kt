@@ -885,7 +885,8 @@ class PhoneCharging internal constructor(
                 return apply(lighter.stops)
             }
         }
-        val result = PlanCheck.run(corridor.segments, km, plan.stops, soc, profile(), estimator, prep.prefs)
+        val stops = pruned.onRouteOf(plan.stops)
+        val result = PlanCheck.run(corridor.segments, km, stops, soc, profile(), estimator, prep.prefs)
         lastCheck = result
         val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
         if (prep.checked(gen, result, other)) {

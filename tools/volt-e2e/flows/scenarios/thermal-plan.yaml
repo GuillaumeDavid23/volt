@@ -1,0 +1,25 @@
+# The same trip with the usual calculation, then with the economic profile.
+appId: fr.hexoria.volt.debug
+name: What a trip burns and costs
+tags: [reroute]
+---
+- launchApp
+- runFlow: plan.yaml
+- evalScript: ${output.usual = parseFloat(maestro.copiedText.replace(',', '.').match(/([0-9.]+)\sl\s/)[1])}
+# 50 km at 6.5 l/100 km, give or take the speed and a cold engine.
+- assertTrue: ${output.usual > 2 && output.usual < 6}
+- assertVisible:
+    id: volt_route_cost_text
+    text: (.|\n)*about.*[0-9].* of energy(.|\n)*
+- assertVisible:
+    id: volt_route_cost_hint
+    text: Indicative prices.*
+- assertNotVisible: .*([Cc]harging stop|[Bb]attery).*
+- takeScreenshot: thermal-usual
+- runFlow: ../sub/home.yaml
+- runFlow: profile.yaml
+- runFlow: plan.yaml
+- evalScript: ${output.economic = parseFloat(maestro.copiedText.replace(',', '.').match(/([0-9.]+)\sl\s/)[1])}
+- takeScreenshot: thermal-economic
+# The tenth of a litre is the rounding.
+- assertTrue: ${output.economic <= output.usual + 0.1}

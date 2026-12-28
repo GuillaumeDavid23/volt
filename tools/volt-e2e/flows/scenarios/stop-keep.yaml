@@ -1,0 +1,59 @@
+# The guidance stopped with « Stop and keep the destination », then started again at once. The app is never killed.
+appId: fr.hexoria.volt.debug
+name: Stop, keep the destination, start again
+tags: [reroute]
+---
+- runFlow:
+    when:
+      notVisible:
+        id: stop
+    commands:
+      - tapOn:
+          id: volt_nav_more
+- extendedWaitUntil:
+    visible:
+      id: stop
+    timeout: 10000
+- takeScreenshot: stop-keep-before
+- tapOn:
+    id: stop
+- extendedWaitUntil:
+    visible:
+      id: volt_nav_stop_keep
+    timeout: 10000
+- takeScreenshot: stop-keep-choice
+- tapOn:
+    id: volt_nav_stop_keep
+- extendedWaitUntil:
+    notVisible:
+      id: nav_bottom_frame
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: stop-keep-planning
+- repeat:
+    while:
+      notVisible:
+        id: start
+        enabled: true
+    times: 12
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: (.*:id/)?(start|volt_trip_ask_level|volt_quick_skip)
+          timeout: 30000
+      - runFlow: ../sub/questions.yaml
+      - waitForAnimationToEnd
+- takeScreenshot: stop-keep-ready
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 12
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - runFlow: ../sub/questions.yaml
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: stop-keep-guiding

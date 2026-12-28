@@ -80,6 +80,21 @@ adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenari
 
 Pour chaque capture, noter la ligne `aa.area` du diagnostic.
 
+### Position simulée, dans l'app debug seulement
+
+```bash
+adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenarioReceiver --es at 49.8941,2.2958 --ef kt 30"
+adb shell "am broadcast -n fr.hexoria.volt.debug/fr.hexoria.volt.app.VoltScenarioReceiver --es at off"
+```
+
+La réponse est `simulated`, `real`, ou `refused` (pas une position, ou la voiture suit déjà la route par `dhu.ps1 drive`). `kt` est la vitesse en nœuds, facultative.
+
+- La position réelle est coupée dans cette app, et dans elle seule. La position fictive d'Android n'est pas utilisée : le téléphone et ses autres apps gardent la leur.
+- À envoyer avant d'ouvrir l'app, sinon les premiers écrans montrent le lieu réel. Si l'app est tuée, la position réelle revient jusqu'à l'envoi suivant.
+- Sans nouvel envoi pendant 3 s, la voiture est à l'arrêt au dernier endroit.
+- Une seule source mène la voiture. Pour suivre l'itinéraire : `VOLT_GPS=app tools/volt-e2e/gps.sh start 49.8941 2.2958`, puis `drive.py`, qui écrit dans le même fichier. `gps.sh stop` rend la position réelle. Ne pas lancer `dhu.ps1 drive` en même temps : l'app s'arrêterait.
+- Absente de Google Play : le code est dans `src/debug`, et `play_bundle.py` refuse un paquet qui le contient ; `volt-public-apk-check.gradle` refuse un APK public qui déclare le récepteur.
+
 ### Séance unique après l'audit du 28/12
 
 Un seul branchement : les étapes se suivent, sur l'app debug, avec Amiens vers Abbeville et la position simulée dans l'app seulement. Le téléphone peut rester posé. `[V]` = verrouillé, `[D]` = déverrouillé avec VoltNav ouvert. Chaque étape donne une capture du DHU, l'heure et l'extrait du journal ; un échec est noté, puis la séance continue.

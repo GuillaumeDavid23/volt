@@ -4,6 +4,8 @@ import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.routing.VehicleSize
+import fr.hexoria.volt.ev.tables.RemoteNumber
+import fr.hexoria.volt.ev.tables.RemoteSettings
 import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.text.Normalizer
 import kotlin.math.roundToInt
@@ -124,7 +126,7 @@ class VehicleCatalog(
          * catalogued cars close to the published highway figures of the profiles VoltNav checked by hand (e-208 160
          * Wh/km, Kona 141 Wh/km), on the cautious side.
          */
-        const val WLTP_TO_REFERENCE = 1.2
+        private val wltpToReference get() = RemoteSettings.current.number(RemoteNumber.WLTP_TO_REFERENCE)
 
         @JvmStatic
         fun parse(json: String): VehicleCatalog {
@@ -274,11 +276,11 @@ class VehicleCatalog(
             fun <T : Any> provider(value: T) = Sourced(value, Provenance.PROVIDER, source)
             val electric = entry.powertrain == Powertrain.ELECTRIC
             val wltpConsumption = entry.usableKwh?.let { kwh ->
-                entry.wltpKm?.let { km -> (kwh * WH_PER_KWH / km * WLTP_TO_REFERENCE).roundToInt().toDouble() }
+                entry.wltpKm?.let { km -> (kwh * WH_PER_KWH / km * wltpToReference).roundToInt().toDouble() }
             }
             // A missing figure of an electric car gets the same cautious default as a car typed by hand.
             val consumption =
-                wltpConsumption?.let { Sourced.estimated(it, "WLTP range x $WLTP_TO_REFERENCE ($source)") }
+                wltpConsumption?.let { Sourced.estimated(it, "WLTP range x $wltpToReference ($source)") }
                     ?: entry.meanWhKm?.let { Sourced.estimated(it, source) }
                     ?: Sourced.estimated(GarageEntries.DEFAULT_CONSUMPTION_WH_KM, GarageEntries.DEFAULT_SOURCE)
                         .takeIf { electric }

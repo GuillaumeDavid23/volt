@@ -1,0 +1,24 @@
+appId: fr.hexoria.volt.debug
+name: Map themes in the settings
+tags: [reroute]
+---
+- launchApp
+- runFlow: ../sub/home.yaml
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- scrollUntilVisible:
+    element: ^Maps and display$
+- tapOn: ^Maps and display$
+- scrollUntilVisible:
+    element: ^Map theme$
+- tapOn: ^Map theme$
+- assertVisible: Clarté.*
+- assertVisible: Graphite.*
+- assertVisible: Nature.*
+- assertVisible:
+    text: Clarté.*
+    checked: true
+- takeScreenshot: map-themes
+- back
+- runFlow: ../sub/home.yaml

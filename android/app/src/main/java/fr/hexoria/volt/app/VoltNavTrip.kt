@@ -108,8 +108,8 @@ object VoltNavTrip {
             ?.takeIf { it.isFinite() }?.let { (it * SECONDS_PER_MIN).roundToLong() }
         val summary = NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
         val live = VoltEnRouteCharge.nextStopArrival
-        val unplaced = VoltEnRouteCharge.stopUnplaced && live == null
-        val unknown = unplaced || levelLost(context, summary.stopsAhead, nowMs)
+        val unclear = VoltEnRouteCharge.aheadUnknown && live == null
+        val unknown = unclear || levelLost(context, summary.stopsAhead, nowMs)
         return if (unknown) summary.withoutLevel() else summary.following(live)
     }
 
@@ -382,7 +382,7 @@ object VoltNavTrip {
         if (summary.stopsAhead > 0) {
             // With charging ahead the destination level depends on the charges: only the plan knows it.
             // Worked out again from the level now while it can be; the plan's own figure never moved on the road.
-            if (VoltEnRouteCharge.stopUnplaced) {
+            if (VoltEnRouteCharge.aheadUnknown) {
                 return Destination(null, planned = true, VoltNavBattery.Level.NORMAL, unknown = true)
             }
             val planned = VoltEnRouteCharge.arrivalAfterCharges ?: VoltEnRouteCharge.plannedArrivalPercent

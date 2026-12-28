@@ -74,6 +74,9 @@ object VoltEnRouteCharge {
     private var corridor: RouteCorridor? = null
     private var watch: ChargeWatch? = null
     private var lastTickMs = 0L
+
+    /** The next charging stop at the last update, null without one. */
+    private var tickedStop: String? = null
     private var search: Search? = null
     private var searching = false
     private var searchedAtMs = 0L
@@ -97,8 +100,13 @@ object VoltEnRouteCharge {
      * The route has a charging stop ahead whose distance cannot be told (the road passes near it more than once): the
      * levels after it are not known, and the plan's are of before leaving.
      */
-    internal var stopUnplaced = false
-        private set
+    private var stopUnplaced = false
+
+    /** At a charger, or just gone, without a charge followed: the plan counts on one, the level now knows of none. */
+    private var waitingCharge = false
+
+    /** The levels ahead cannot be told now: the plan's figures would pass for them, and are often better. */
+    internal val aheadUnknown: Boolean get() = stopUnplaced || waitingCharge
 
     /** The energy counted on for the way back, watched apart: never a breakdown. */
     private var returnWatch: ReturnWatch? = null
@@ -117,8 +125,12 @@ object VoltEnRouteCharge {
     @JvmStatic
     fun onNavigationUpdate(context: Context, info: RoutingInfo) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastTickMs < TICK_MS) return
+        val nextStop = Framework.nativeGetRoutePoints()
+            .firstOrNull { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }?.let { VoltNavTrip.stopId(it) }
+        // At once for another stop: what is known is about the last one, and the plan showed through until then.
+        if (now - lastTickMs < TICK_MS && nextStop == tickedStop) return
         lastTickMs = now
+        tickedStop = nextStop
         listen()
         val app = context.applicationContext
         voice.flush(now, speedMps(app), DriverAnnouncements::submit)
@@ -167,6 +179,7 @@ object VoltEnRouteCharge {
         nextStopArrival = null
         arrivalAfterCharges = null
         stopUnplaced = false
+        waitingCharge = false
         watch = null
         returnWatch = null
         search = null
@@ -198,7 +211,12 @@ object VoltEnRouteCharge {
      */
     private fun job(context: Context, info: RoutingInfo, prefs: PlannerPreferences, now: Long): Job? {
         stopUnplaced = false
-        if (!isElectricTrip(context) || charging(context)) return null
+        waitingCharge = false
+        if (!isElectricTrip(context)) return null
+        if (charging(context)) {
+            waitingCharge = VoltChargeStore.active(context) == null
+            return null
+        }
         val remainingKm = VoltNavBattery.remainingKm(info) ?: return null
         val route = corridor ?: Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
             ?.also { corridor = it } ?: return null

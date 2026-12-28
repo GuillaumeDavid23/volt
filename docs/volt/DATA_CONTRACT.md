@@ -126,6 +126,10 @@ distance). Le résultat le plus riche est gardé, les autres sont masqués, l'or
   n'existe pas, seul un build debug accepte un catalogue non signé, et le signale.
 - Les fichiers ne sont pas signés un par un : leur empreinte est dans un manifeste signé.
 
+## 6 bis. Tables nationales (pseudo-pays `XV`)
+
+`packs/XV/manifest.json` a la même forme (schéma 2, signé) pour les petits fichiers nationaux : `id` et `kind` `tables/…`, sans `zones` ni `mwm`, et en plus `rollout`, `min_app` et `replaces`. Il n'est pas dans `catalog.json` : l'app le lit directement. Détails : [REMOTE_UPDATES.md](REMOTE_UPDATES.md).
+
 ## 7. Ce que chaque chantier livre
 
 | Chantier | Produit | Outil |

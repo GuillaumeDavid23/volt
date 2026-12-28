@@ -520,6 +520,12 @@
         android:parentActivityName="app.organicmaps.MwmActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.updates.VoltUpdateCenterActivity"
+        android:label="@string/volt_center_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.VoltAvoidAreasActivity"
         android:label="@string/volt_avoid_title"
         android:exported="false"

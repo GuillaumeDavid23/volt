@@ -5,9 +5,11 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import app.organicmaps.sdk.Framework
+import fr.hexoria.volt.app.tables.VoltTables
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.garage.TollClass
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.tables.DataTable
 import fr.hexoria.volt.ev.toll.TollClock
 import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.toll.TollPricer
@@ -16,9 +18,9 @@ import fr.hexoria.volt.ev.trip.TripOption
 import java.util.concurrent.Executors
 
 /**
- * Prices the tolls of the proposed routes from their roads ([TollPricer]) and the bundled grids of the operators,
- * without any network. Worked out off the main thread, once per route, toll class and departure; until then, and
- * whenever a station has no price, the toll stays « prix inconnu ». Main thread only.
+ * Prices the tolls of the proposed routes from their roads ([TollPricer]) and the grids of the operators, in a file
+ * of the phone ([VoltTables]), without any network. Worked out off the main thread, once per route, toll class and
+ * departure; until then, and whenever a station has no price, the toll stays « prix inconnu ». Main thread only.
  */
 object VoltTolls {
     private const val TAG = "VoltTolls"
@@ -97,7 +99,6 @@ object VoltTolls {
         RoutePoint(profile[o], profile[o + 1], profile[o + DIST], profile[o + TIME])
     }
 
-    private fun load(context: Context): TollPricer? =
-        context.assets.open("volt/" + TollTariffFile.FILE_NAME).bufferedReader()
-            .use { TollTariffFile.parse(it.readText()) }?.let(::TollPricer)
+    private fun load(context: Context): TollPricer? = VoltTables.open(context, DataTable.TOLLS).bufferedReader()
+        .use { TollTariffFile.parse(it.readText()) }?.let(::TollPricer)
 }

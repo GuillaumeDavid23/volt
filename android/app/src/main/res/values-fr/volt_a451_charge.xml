@@ -57,4 +57,8 @@
   <string name="volt_charge_advice_stop">Conseil : %1$s de plus ici évitent une recharge, sans arriver plus tard.</string>
   <string name="volt_charge_advice_yes">Prolonger jusqu\'à %1$d %%</string>
   <string name="volt_charge_advice_no">Garder mon objectif</string>
+  <string name="volt_charge_pause">Mettre la recharge en pause</string>
+  <string name="volt_charge_resume">Reprendre la recharge</string>
+  <string name="volt_charge_paused">Recharge en pause</string>
+  <string name="volt_charge_paused_line">En pause depuis %1$s : le niveau n\'avance plus. Reprenez quand la voiture charge de nouveau.</string>
 </resources>

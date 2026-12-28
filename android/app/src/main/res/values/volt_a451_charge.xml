@@ -57,4 +57,8 @@
   <string name="volt_charge_advice_stop">Advice: %1$s more here avoid a charge, without arriving later.</string>
   <string name="volt_charge_advice_yes">Charge up to %1$d %%</string>
   <string name="volt_charge_advice_no">Keep my target</string>
+  <string name="volt_charge_pause">Pause the charge</string>
+  <string name="volt_charge_resume">Resume the charge</string>
+  <string name="volt_charge_paused">Charge paused</string>
+  <string name="volt_charge_paused_line">Paused since %1$s: the level no longer moves. Resume when the car charges again.</string>
 </resources>

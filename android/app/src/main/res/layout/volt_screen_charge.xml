@@ -395,6 +395,15 @@
       </LinearLayout>
 
       <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_charge_pause"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:minHeight="48dp"
+        android:text="@string/volt_charge_pause" />
+
+      <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_charge_cancel"
         style="@style/Volt.Button.Text"
         android:layout_width="match_parent"

@@ -201,6 +201,19 @@ class VoltChargeScreenTest {
     }
 
     @Test
+    fun aPauseIsSaidAndUndoneOnTheScreen() {
+        val v = screen(null, session = true)
+        val button = v.findViewById<View>(R.id.volt_charge_pause)
+        assertEquals("Mettre la recharge en pause", text(v, R.id.volt_charge_pause))
+        button.performClick()
+        assertEquals("Recharge en pause", text(v, R.id.volt_charge_state))
+        assertFalse(v.findViewById<View>(R.id.volt_prep_charge_time).isShown)
+        assertFalse(v.findViewById<View>(R.id.volt_prep_charge_departure_cell).isShown)
+        button.performClick()
+        assertTrue(v.findViewById<View>(R.id.volt_prep_charge_time).isShown)
+    }
+
+    @Test
     fun aLongerChargeIsAdvisedOnceAndOnlyFollowedWhenTouched() {
         val car = VehicleProfile.PEUGEOT_E208_2020
         val trip = RestOfTrip(List(11) { RouteSegment(10.0, 110.0) }, emptyList(), car, EnergyConsumptionEstimator(car))

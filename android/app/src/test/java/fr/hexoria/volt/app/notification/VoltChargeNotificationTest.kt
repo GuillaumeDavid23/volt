@@ -111,6 +111,20 @@ class VoltChargeNotificationTest {
     }
 
     @Test
+    fun aPausedChargeRingsNothingAndGoesOnFromTheButton() {
+        val session = start()
+        VoltChargeStore.pause(app, session, paused = true)
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+        assertEquals(1, shown!!.actions.size)
+        VoltChargeStore.forgetCacheForTests()
+        assertNotNull(VoltChargeStore.active(app)!!.pausedMs)
+        press(0)
+        assertNull(VoltChargeStore.active(app)!!.pausedMs)
+        assertEquals(2, shown!!.actions.size)
+        assertEquals(1, alarms.scheduledAlarms.size)
+    }
+
+    @Test
     fun theChargeIsBackAfterThePhoneRestarts() {
         start()
         manager.cancelAll()

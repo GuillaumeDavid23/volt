@@ -137,6 +137,11 @@ object VoltChargeStore {
         save(context, session)
     }
 
+    fun pause(context: Context, session: ChargeSession, paused: Boolean, nowMs: Long = System.currentTimeMillis()) {
+        if (paused) session.pause(nowMs) else session.resume(nowMs)
+        save(context, session)
+    }
+
     private fun save(context: Context, s: ChargeSession) {
         val fixed = listOf(s.kind.name, s.startSoc, s.start.uncertaintyPoints, s.startMs, s.targetSoc)
         val raw = (fixed + powers.map { (t, kw) -> "$t@$kw" }).joinToString(SEP)

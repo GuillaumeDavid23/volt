@@ -68,7 +68,7 @@ data class ChargeScreen(
                     used.timestampMs,
                     target.roundToInt(),
                     eta,
-                    departure(eta, nowMs),
+                    departure(session, eta, nowMs),
                 )
             }
             val given = used?.let { ChargeReading(it.socPercent, it.timestampMs, measured = false) }
@@ -86,13 +86,15 @@ data class ChargeScreen(
                 typed?.atMs ?: nowMs,
                 target.roundToInt(),
                 eta,
-                departure(eta, nowMs),
+                departure(session, eta, nowMs),
                 last?.takeIf { it.measured },
             )
         }
 
-        private fun departure(eta: ChargeEta, nowMs: Long): Long? =
-            (eta as? ChargeEta.Minutes)?.let { nowMs + it.minutes * MS_PER_MIN.toLong() }
+        /** None while the charge is paused: it depends on when it goes on. */
+        private fun departure(session: ChargeSession, eta: ChargeEta, nowMs: Long): Long? =
+            (eta as? ChargeEta.Minutes)?.takeIf { session.pausedMs == null }
+                ?.let { nowMs + it.minutes * MS_PER_MIN.toLong() }
 
         /** 15 → 0 h 15, 65 → 1 h 05. */
         fun split(minutes: Int): Duration =

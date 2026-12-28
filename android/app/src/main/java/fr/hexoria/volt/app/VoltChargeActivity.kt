@@ -157,6 +157,10 @@ class VoltChargeFragment : Fragment() {
         }
         view.findViewById<Button>(R.id.volt_charge_main).setOnClickListener { onMain() }
         view.findViewById<Button>(R.id.volt_prep_charge_update).setOnClickListener { updateLevel() }
+        view.findViewById<Button>(R.id.volt_charge_pause).setOnClickListener {
+            VoltChargeStore.active(ctx)?.let { VoltChargeStore.pause(ctx, it, paused = it.pausedMs == null) }
+            render()
+        }
         view.findViewById<Button>(R.id.volt_charge_cancel).setOnClickListener {
             VoltChargeStore.end(ctx, null)
             render()
@@ -298,6 +302,10 @@ class VoltChargeFragment : Fragment() {
         val target = v.findViewById<Slider>(R.id.volt_charge_target).value.roundToInt()
         v.findViewById<TextView>(R.id.volt_charge_target_label).text = getString(R.string.volt_percent, target)
         v.findViewById<View>(R.id.volt_charge_cancel).isVisible = session != null
+        v.findViewById<Button>(R.id.volt_charge_pause).apply {
+            isVisible = session != null && VoltLevelQuestions.leftAtMs(ctx, session) == null
+            setText(if (session?.pausedMs == null) R.string.volt_charge_pause else R.string.volt_charge_resume)
+        }
         v.findViewById<TextView>(R.id.volt_charge_vehicle).text = VoltGarage.selected(ctx)?.nameOnScreen
             ?.let { getString(R.string.volt_a451_charge_vehicle, it) }
             ?: getString(R.string.volt_vehicle_unconfigured)
@@ -412,7 +420,9 @@ class VoltChargeFragment : Fragment() {
         idleReached = false
         leaveInline(v, false)
         val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(), until)
-        v.findViewById<TextView>(R.id.volt_charge_state).setText(R.string.volt_prep_charging)
+        v.findViewById<TextView>(R.id.volt_charge_state).setText(
+            if (session.pausedMs == null) R.string.volt_prep_charging else R.string.volt_charge_paused,
+        )
         showGauge(v, shown.socPercent, shown.targetPercent, if (shown.isEstimate) ESTIMATED else shown.basis)
         showCells(
             v,
@@ -422,7 +432,7 @@ class VoltChargeFragment : Fragment() {
             shown.departureMs?.takeIf { leftMs == null }?.let(::clock),
         )
         showBasis(v, basisText(shown), shown.isEstimate)
-        showArrival(v, session.takeIf { leftMs == null }, shown.socPercent.toDouble())
+        showArrival(v, session.takeIf { leftMs == null && it.pausedMs == null }, shown.socPercent.toDouble())
         v.findViewById<TextView>(R.id.volt_charge_detail).apply {
             isVisible = true
             text = getString(
@@ -440,6 +450,9 @@ class VoltChargeFragment : Fragment() {
         if (leftMs != null) {
             showHero(v, null, null)
             showReached(v, null, getString(R.string.volt_charge_left_line, clock(leftMs)), null)
+        } else if (session.pausedMs != null) {
+            showHero(v, null, null)
+            showReached(v, null, getString(R.string.volt_charge_paused_line, clock(session.pausedMs ?: until)), null)
         } else {
             showTimeLeft(v, shown)
             if (session.stalled) showReached(v, null, getString(R.string.volt_charge_stalled), null)

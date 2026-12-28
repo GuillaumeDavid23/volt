@@ -18,7 +18,6 @@ import fr.hexoria.volt.app.VoltChargeActivity
 import fr.hexoria.volt.app.VoltChargeStore
 import fr.hexoria.volt.app.VoltLevelQuestions
 import fr.hexoria.volt.ev.VoltVehicle
-import fr.hexoria.volt.ev.charge.ChargeEta
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.trip.ChargeScreen
 import java.util.Date
@@ -35,9 +34,9 @@ object VoltChargeNotification {
     internal const val CHANNEL_DONE = "volt_charge_done"
     private const val DONE = "fr.hexoria.volt.CHARGE_DONE"
     private const val MORE = "fr.hexoria.volt.CHARGE_MORE"
+    private const val RESUME = "fr.hexoria.volt.CHARGE_RESUME"
     private const val EXTRA_MINUTES = "minutes"
     private const val EXTRA_START = "start"
-    private const val MS_PER_MIN = 60_000L
     private val CHOICES = listOf(5, 10)
 
     /** The charge started, changed or ended: called at each save, and when the app starts. */
@@ -50,8 +49,7 @@ object VoltChargeNotification {
             return
         }
         val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(nowMs), nowMs)
-        val minutes = (shown.eta as? ChargeEta.Minutes)?.minutes
-        val readyMs = minutes?.let { nowMs + it * MS_PER_MIN }
+        val readyMs = shown.departureMs
         if (readyMs != null) {
             alarms(ctx).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, readyMs, done(ctx, session.startMs))
         } else {
@@ -71,10 +69,10 @@ object VoltChargeNotification {
         val time = DateFormat.getTimeFormat(ctx)
         val percent = if (shown.isEstimate) R.string.volt_resume_battery_about else R.string.volt_percent
         val level = ctx.getString(percent, shown.socPercent)
-        val title = if (readyMs == null) {
-            ctx.getString(R.string.volt_charge_note_reached, shown.targetPercent)
-        } else {
-            ctx.getString(R.string.volt_charge_note_title, shown.targetPercent, time.format(Date(readyMs)))
+        val title = when {
+            session.pausedMs != null -> ctx.getString(R.string.volt_charge_paused)
+            readyMs == null -> ctx.getString(R.string.volt_charge_note_reached, shown.targetPercent)
+            else -> ctx.getString(R.string.volt_charge_note_title, shown.targetPercent, time.format(Date(readyMs)))
         }
         val builder = NotificationCompat.Builder(ctx, if (alert) CHANNEL_DONE else CHANNEL)
             .setSmallIcon(app.organicmaps.branding.R.drawable.ic_volt_notification)
@@ -88,7 +86,9 @@ object VoltChargeNotification {
             .setSilent(!alert)
             .setContentIntent(open(ctx))
         if (readyMs != null) builder.setWhen(readyMs).setUsesChronometer(true).setChronometerCountDown(true)
-        if (session.targetSoc < FULL) {
+        if (session.pausedMs != null) {
+            builder.addAction(0, ctx.getString(R.string.volt_charge_resume), resume(ctx, session))
+        } else if (session.targetSoc < FULL) {
             for (minutes in CHOICES) {
                 val label = ctx.getString(R.string.volt_charge_note_more, minutes)
                 builder.addAction(0, label, more(ctx, session, minutes))
@@ -112,6 +112,12 @@ object VoltChargeNotification {
         minutes,
         Intent(ctx, Receiver::class.java).setAction(MORE)
             .putExtra(EXTRA_START, session.startMs).putExtra(EXTRA_MINUTES, minutes),
+    )
+
+    private fun resume(ctx: Context, session: ChargeSession) = broadcast(
+        ctx,
+        0,
+        Intent(ctx, Receiver::class.java).setAction(RESUME).putExtra(EXTRA_START, session.startMs),
     )
 
     private fun broadcast(ctx: Context, code: Int, intent: Intent) = PendingIntent.getBroadcast(
@@ -147,6 +153,8 @@ object VoltChargeNotification {
                 Intent.ACTION_BOOT_COMPLETED -> refresh(context)
 
                 DONE -> if (same) refresh(context, alert = true)
+
+                RESUME -> if (same) VoltChargeStore.pause(context, session, paused = false)
 
                 MORE -> if (same) {
                     val now = System.currentTimeMillis()

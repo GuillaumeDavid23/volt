@@ -132,6 +132,12 @@ else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
 if [ "${VOLT_STORY:-}" = energy ]; then . "$DIR/charge-energy.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = drain ]; then
+  drive levels
+  drive drain 8
+  say INFO "warnings searched: $(grep -aoE 'Search [A-Z]+: .*' "$VOLT_OUT/logcat.txt" | head -3 | tr '\n' ';')"
+  exit
+fi
 if [ "${VOLT_STORY:-}" = restart ]; then . "$DIR/restart.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
 if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi

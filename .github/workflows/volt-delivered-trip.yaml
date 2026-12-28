@@ -33,7 +33,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 50067f10bdb3f18f5cab4c7c8a24b9c7df40d45c
+  FIX: 128a417f59c119a8705ddc213ef38a6afbc02021
 
 jobs:
   new:
@@ -45,6 +45,7 @@ jobs:
       || contains(github.event.pull_request.labels.*.name, 'delivered-restart')
       || contains(github.event.pull_request.labels.*.name, 'delivered-energy')
       || contains(github.event.pull_request.labels.*.name, 'delivered-toll')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-battery')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -162,11 +163,12 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'delivered')
       || contains(github.event.pull_request.labels.*.name, 'delivered-fix')
+      || contains(github.event.pull_request.labels.*.name, 'delivered-battery')
       || contains(github.event.pull_request.labels.*.name, 'delivered-meal')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      WANTED: ${{ inputs.previous || '82990d2485973b9847fdfa0e7c62b4e9624a7e72' }} # 30519988, 28/12
+      WANTED: ${{ inputs.previous || '128a417f59c119a8705ddc213ef38a6afbc02021' }} # 30520375, 28/12
       APK: old
     steps: *build
 
@@ -271,6 +273,33 @@ jobs:
       VOLT_START: full
       VOLT_REAL: ${{ matrix.real }}
       REPORT: ${{ matrix.report }}
+    steps: *drive
+
+  battery:
+    name: Delivered app, the battery from 100 to 8 %
+    needs: new
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_STORY: drain
+      VOLT_DEST: Caen
+      VOLT_START: full
+      REPORT: battery
+    steps: *drive
+
+  battery-update:
+    name: Battery fix, installed over the previous one
+    needs: [new, previous]
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_OLD_APK: apk/old.apk
+      VOLT_PICK: B
+      REPORT: battery-update
     steps: *drive
 
   energy:

@@ -7,6 +7,8 @@
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
   drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
+  drive.py drain PCT  so fast (430 km/h) that the battery falls to PCT in minutes: its level must be said all along,
+                      and the levels ahead never climb back to those of the plan
   drive.py alert MIN  within MIN minutes at that speed, the driver is told that the battery may not be enough
   drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
   drive.py arrival PCT BY  the level said at the end is PCT, BY points apart at most, without a charge ahead
@@ -44,6 +46,7 @@ TOWN_MPS = 12
 REAL = os.environ.get("VOLT_REAL") == "yes"
 REAL_MPS, REAL_LATE_S = 36, 3  # 130 km/h; a slow answer of the app is not made up for in one leap
 KT_PER_MPS = 1.944
+DRAIN_MPS, DRAIN_S, CLIMB_POINTS = 120, 600, 8
 SHORT_BATTERY = re.compile("batterie risque de ne pas suffire|battery may not", re.I)  # volt_a6_ask_risk
 PACE_M, NEW_ROUTE_S = 2000, 60
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
@@ -450,6 +453,36 @@ class Drive:
         steady = all(d <= DRIFT_POINTS for d in drift)  # false without a level: nan compares false
         return say("PASS" if steady and seen[-1][0] < seen[0][0] else "FAIL", text)
 
+    def drain(self, floor):
+        seen, best, begun, wrong = [], {}, time.time(), []
+        while time.time() - begun < DRAIN_S and self.route.length - self.m > 5000:
+            self.m += DRAIN_MPS
+            self.fix(self.route.place(self.m), DRAIN_MPS * KT_PER_MPS)
+            if self.said.get("state") != "navigating":
+                return say("FAIL", f"drain: the guidance stopped ({self.said.get('state')})")
+            now = {k: percent(str(self.said.get(k))) for k in ("now", "next", "dest")}
+            if not seen or list(seen[-1].values()) != list(now.values()):
+                seen.append(now)
+            if math.isnan(now["now"]) and "lost" not in wrong and len(seen) > 1:
+                wrong.append("lost")
+                shot("drain-lost")
+            for k in ("next", "dest"):
+                if now[k] > best.get(k, math.inf) + CLIMB_POINTS and k not in wrong:
+                    wrong.append(k)
+                    shot(f"drain-{k}-climbs")
+                best[k] = min(best.get(k, math.inf), now[k])
+            if now["now"] <= float(floor):
+                break
+        shot("drain-end")
+        say("INFO", "drain: levels now, at the stop, at the end: "
+            + ", ".join("/".join(str(v) for v in line.values()) for line in seen))
+        low = seen[-1]["now"] <= float(floor)
+        text = "the level is said all along" if not wrong else (
+            ("the level now is lost; " if "lost" in wrong else "")
+            + "; ".join(f"{k} climbs back" for k in wrong if k != "lost"))
+        return say("PASS" if low and not wrong else "FAIL", f"drain: {text}, {seen[-1]['now']} % at last, "
+                   f"{time.time() - begun:.0f} s")
+
     def alert(self, minutes):
         self.step(0, FAST_KT)
         speed, begun = received_speed(), time.time()
@@ -522,6 +555,8 @@ def main(args):
         return drive.charge(float(args[1]) if len(args) > 1 else 0)
     if what == "cruise":
         return drive.cruise(float(args[1]))
+    if what == "drain":
+        return drive.drain(args[1])
     if what == "alert":
         return drive.alert(float(args[1]))
     if what == "walk":

@@ -179,6 +179,19 @@ class DriveTest(unittest.TestCase):
                     mock.patch("time.time", lambda c=clock: c[0]):
                 self.assertEqual(result, drive.main(["alert", "1"]), self.said())
 
+    def test_a_battery_followed_down_to_the_end(self):
+        levels = [f"{p} %" for p in range(50, 0, -2)]
+        plan = [{"now": now, "next": "3 %", "dest": "2 %"} for now in levels]
+        lost = plan[:20] + [{"next": "17 %", "dest": "15 %"}] * 30
+        for said, result in ((plan, True), (lost, False)):
+            phone, turn = ElectricPhone(self.out), iter(said)
+            real = phone.ask
+            phone.ask = lambda what, r=real, t=turn, last=said[-1]: r(what) if what == "route" else json.dumps(
+                {"state": "navigating", "left_m": 9000} | next(t, last))
+            (self.out / "pos").write_text("49.0 2.0\n")
+            self.assertEqual([result], self.drive(phone, "drain 8"), self.said())
+        self.assertIn("lost; next climbs back; dest climbs back", self.said())
+
     def test_a_level_lost_before_the_charger_is_told(self):
         phone = ElectricPhone(self.out)
         real = phone.ask

@@ -1133,6 +1133,183 @@ class Profiles(HttpBase):
         self.assertIsNone(Store(path, self.clock).device(e["device"])["email"])
 
 
+class Applications(HttpBase):
+    """The site's /devenir-testeur: closed by default, one neutral answer, a person decides."""
+
+    def setUp(self):
+        super().setUp()
+        self.api = server.Api(self.store, self.link, applications_open=True)
+        self.http = self.serve(server.Server, server.make_handler(self.api, self.limiter, True, True))
+        self.addrs = ("198.51.100.%d" % (n % 250 + 1) for n in itertools.count())
+
+    def form(self, **change):
+        return {"email": "camille@example.org", "phone_model": "Pixel 8", "vehicle": "Hyundai Kona 64 kWh", "powertrain": "electric",
+                "android_auto": "yes", "obd": "unknown", "consent": True, "notice": 1, "website": "", **change}
+
+    def send(self, wait_ms=5000, addr=None, headers=None, **change):
+        s, state = self.call("GET", "/api/v1/apply")
+        self.assertEqual((200, True, 1), (s, state["open"], state["notice"]))
+        self.clock.ms += wait_ms
+        return self.call("POST", "/api/v1/apply", self.form(**{"token": state["token"], **change}), headers, addr=addr or next(self.addrs))
+
+    def rows(self):
+        return self.store.applications()
+
+    def test_closed_by_default_nothing_is_read_or_stored(self):
+        closed = self.serve(server.Server, server.make_handler(server.Api(self.store, self.link), self.limiter, True, True))
+        self.assertEqual((200, {"open": False}), self.call("GET", "/api/v1/apply", port=closed.server_port))
+        self.assertEqual((403, {"error": "closed"}), self.call("POST", "/api/v1/apply", self.form(), port=closed.server_port))
+        self.assertEqual([], self.rows())
+        for value, is_open in ((None, False), ("0", False), ("true", False), ("1", True)):  # the service as it starts
+            env = {k: v for k, v in os.environ.items() if k != "APPLICATIONS_OPEN"} | {"DB_PATH": self.store.path} | ({"APPLICATIONS_OPEN": value} if value else {})
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(server, "Server"), mock.patch.object(server.threading, "Thread"), \
+                    mock.patch.object(server, "make_handler") as made, contextlib.redirect_stderr(io.StringIO()):
+                server.main()
+            self.assertEqual(is_open, made.call_args[0][0].applications_open, value)
+
+    def test_an_application_is_stored_once_and_always_answered_the_same(self):
+        first = self.send()
+        self.assertEqual((200, {"status": "received"}), first)
+        self.assertEqual(first, self.send(email=" Camille@Example.ORG ", vehicle="Another car"))
+        (a,) = self.rows()
+        self.assertEqual(("camille@example.org", "Hyundai Kona 64 kWh", "pending", 1, None), (a["email"], a["vehicle"], a["state"], a["notice"], a["decided_ms"]))
+        columns = {r["name"] for r in self.store.db().execute("PRAGMA table_info(applications)")}
+        self.assertEqual({"id", "email", "phone_model", "vehicle", "powertrain", "android_auto", "obd", "created_ms", "notice", "state",
+                          "decided_ms", "invitation"}, columns)  # no name, no phone number, no address of any kind
+        self.assertNotIn("198.51.100", json.dumps(self.store.all("SELECT * FROM audit")) + json.dumps(self.rows()))
+        self.assertNotIn("example.org", json.dumps(self.store.all("SELECT * FROM audit")))
+
+    def test_every_field_is_checked(self):
+        for change, why in (({"email": "camille"}, "bad_email"), ({"email": "a@b"}, "bad_email"), ({"email": "a b@example.org"}, "bad_email"),
+                            ({"email": "x" * 250 + "@example.org"}, "bad_email"), ({"email": None}, "bad_email"), ({"email": 5}, "bad_email"),
+                            ({"phone_model": "x"}, "bad_phone_model"), ({"phone_model": "x" * 61}, "bad_phone_model"), ({"phone_model": ["Pixel"]}, "bad_phone_model"),
+                            ({"vehicle": ""}, "bad_vehicle"), ({"vehicle": "x" * 81}, "bad_vehicle"), ({"powertrain": "nuclear"}, "bad_powertrain"),
+                            ({"powertrain": ["electric"]}, "bad_powertrain"), ({"android_auto": "maybe"}, "bad_android_auto"), ({"obd": True}, "bad_obd"),
+                            ({"consent": False}, "consent_required"), ({"consent": "true"}, "consent_required"), ({"consent": 1}, "consent_required"),
+                            ({"notice": 2}, "bad_notice"), ({"notice": True}, "bad_notice"), ({"name": "Camille"}, "bad_request"),
+                            ({"token": "5.abc"}, "stale"), ({"token": None}, "stale")):
+            self.assertEqual((400 if why != "stale" else 409, {"error": why}), self.send(**change), change)
+        self.assertEqual(409, self.send(wait_ms=3 * 3600_000)[0])  # a page left open for hours asks for a new token
+        self.assertEqual(400, self.send(headers={"Content-Type": "text/plain"})[0])  # what a form of another site could send
+        self.assertEqual(400, self.send(headers={"Content-Type": "application/x-www-form-urlencoded"})[0])
+        self.assertEqual(413, self.send(vehicle="x" * 5000)[0])
+        self.assertEqual(400, self.call("POST", "/api/v1/apply", [], addr=next(self.addrs))[0])
+        self.assertEqual([], self.rows())
+        self.assertEqual(200, self.send(phone_model="x" * 60, vehicle="é" * 80)[0])
+        self.assertEqual(1, len(self.rows()))
+
+    def test_a_script_is_answered_like_anyone_and_leaves_nothing(self):
+        self.assertEqual((200, {"status": "received"}), self.send(website="https://spam.example.org"))
+        self.assertEqual((200, {"status": "received"}), self.send(wait_ms=500))  # sent half a second after the page opened
+        self.assertEqual(400, self.send(wait_ms=500, email="x")[0])
+        self.assertEqual([], self.rows())
+
+    def test_few_from_one_address_and_a_ceiling_for_all(self):
+        self.assertLess(server.APPLY_PER_MIN, server.NEW_PER_MIN)
+        got = [self.send(addr="203.0.113.7", email="a%d@example.org" % i)[0] for i in range(4)]
+        self.assertEqual([200, 200, 429, 429], got)
+        with mock.patch("store.MAX_APPLICATIONS_PER_DAY", 3):
+            self.assertEqual(200, self.send(email="c@example.org")[0])
+            self.assertEqual((429, {"error": "daily_limit"}), self.send(email="d@example.org"))
+            self.assertEqual(200, self.send(email="c@example.org")[0])  # already known: still the neutral answer
+            self.clock.ms += DAY_MS
+            self.assertEqual(200, self.send(email="d@example.org")[0])
+        self.assertEqual(4, len(self.rows()))
+
+    def test_a_person_decides_and_nothing_is_sent(self):
+        admin, _ = self.login()
+        self.send()
+        self.send(email="zoe@example.org")
+        self.assertEqual(401, self.call("GET", "/admin/api/applications")[0])
+        s, rows = self.call("GET", "/admin/api/applications?state=pending", headers=admin)
+        self.assertEqual((200, 2), (s, len(rows)))
+        zoe, camille = (r["id"] for r in rows)
+        no_csrf = {"Cookie": admin["Cookie"]}
+        for method, path in (("POST", "/accept"), ("POST", "/refuse"), ("POST", "/invite"), ("DELETE", "")):
+            self.assertEqual((403, {"error": "bad_csrf"}), self.call(method, "/admin/api/applications/" + camille + path, {}, no_csrf), path)
+        self.assertEqual(["pending", "pending"], [r["state"] for r in self.rows()])
+        self.assertEqual(409, self.call("POST", "/admin/api/applications/%s/invite" % camille, {"label": "Camille"}, admin)[0])  # not accepted yet
+        self.assertEqual(200, self.call("POST", "/admin/api/applications/%s/accept" % camille, {}, admin)[0])
+        self.assertEqual(200, self.call("POST", "/admin/api/applications/%s/refuse" % zoe, {}, admin)[0])
+        self.assertEqual(404, self.call("POST", "/admin/api/applications/a-nobody/accept", {}, admin)[0])
+        self.assertEqual(400, self.call("GET", "/admin/api/applications?state=lost", headers=admin)[0])
+        self.assertEqual([], self.store.invitations())  # accepting records the decision, nothing more
+        s, made = self.call("POST", "/admin/api/applications/%s/invite" % camille, {"label": "Candidature de décembre"}, admin)
+        self.assertEqual(200, s)
+        self.assertTrue(made["link"].startswith("https://volt.hexoria.fr/invitation#" + made["code"]))
+        self.assertEqual("play", self.call("POST", "/api/v1/invitation", {"code": made["code"]})[1]["channel"])
+        self.assertEqual(409, self.call("POST", "/admin/api/applications/%s/invite" % camille, {"label": "x"}, admin)[0])
+        self.assertEqual(409, self.call("POST", "/admin/api/applications/%s/refuse" % camille, {}, admin)[0])  # its invitation first
+        s, accepted = self.call("GET", "/admin/api/applications?state=accepted", headers=admin)
+        self.assertEqual([(camille, 1, self.clock())], [(r["id"], r["invited"], r["decided_ms"]) for r in accepted])
+        s, export = self.call("GET", "/admin/api/applications/export", headers=admin)
+        self.assertEqual({"camille@example.org", "zoe@example.org"}, {r["email"] for r in export["applications"]})
+        self.assertEqual((200, {"deleted": True}), self.call("DELETE", "/admin/api/applications/" + zoe, None, admin))
+        self.assertEqual(404, self.call("DELETE", "/admin/api/applications/" + zoe, None, admin)[0])
+        self.assertEqual([camille], [r["id"] for r in self.rows()])
+        actions = [(a["action"], a["target"]) for a in self.store.all("SELECT * FROM audit")]
+        for done in (("application_accept", camille), ("application_refuse", zoe), ("application_deleted", zoe), ("applications_export", None)):
+            self.assertIn(done, actions)
+        self.assertNotIn("example.org", json.dumps(self.store.all("SELECT * FROM audit")))
+        self.assertEqual(200, self.send(email="zoe@example.org")[0])  # deleted, so unknown again
+        self.assertEqual(2, len(self.rows()))
+
+    def test_how_long_an_application_is_kept(self):
+        """The figures of the privacy pages, a day before and a day after."""
+        start = self.clock.ms
+        for who in ("waiting", "refused", "accepted", "invited", "tester"):
+            self.store.apply(self.form(email=who + "@example.org"))
+        ids = {a["email"].split("@")[0]: a["id"] for a in self.rows()}
+        self.store.decide(ids["refused"], "refused")
+        for who in ("accepted", "invited", "tester"):
+            self.store.decide(ids[who], "accepted")
+        self.store.invite_applicant(ids["invited"], "Never used", days=30)
+        _, code = self.store.invite_applicant(ids["tester"], "Used")
+        d, _, _ = self.store.enroll(code, str(uuid.uuid4()), someone(), age_15=True)
+
+        def after(days):
+            self.clock.ms = start + days * DAY_MS
+            self.store.seen(d)  # the tester keeps using the app
+            self.store.purge()
+            return sorted(a["email"].split("@")[0] for a in self.rows())
+
+        self.assertEqual(["accepted", "invited", "refused", "tester", "waiting"], after(29))
+        self.assertEqual(["accepted", "invited", "tester", "waiting"], after(31))
+        self.assertEqual(["accepted", "invited", "tester", "waiting"], after(119))
+        self.assertEqual(["accepted", "tester", "waiting"], after(121))  # its invitation expired 90 days ago, unused
+        self.assertEqual(["accepted", "tester", "waiting"], after(364))
+        self.assertEqual(["tester"], after(366))
+        self.assertEqual(["tester"], after(800))  # as long as the access it opened
+        self.store.erase_tester(d["tester"])
+        self.assertEqual([], self.rows())  # at once, without waiting for the next purge
+
+    def test_leaving_the_programme_takes_the_application_too(self):
+        aid = self.store.apply(self.form())
+        self.store.decide(aid, "accepted")
+        _, code = self.store.invite_applicant(aid, "Camille")
+        d, _, _ = self.store.enroll(code, str(uuid.uuid4()), someone(), age_15=True)
+        self.store.leave(d["tester"])
+        self.assertEqual([], self.rows())
+
+    def test_a_restored_backup_does_not_bring_a_deleted_application_back(self):
+        gone, kept = self.store.apply(self.form()), self.store.apply(self.form(email="zoe@example.org"))
+        path = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(path)
+        self.store.delete_application(gone)
+        os.replace(self.store.path + ".erasures", path + ".erasures")
+        self.assertEqual([kept], [a["id"] for a in Store(path, self.clock).applications()])
+        with open(path + ".erasures", encoding="utf-8") as f:
+            self.assertNotIn("example.org", f.read())
+
+    def test_a_database_made_before_the_applications_gets_the_table(self):
+        d, key, _ = self.join()
+        with self.store.tx() as db:
+            db.execute("DROP TABLE applications")
+        st = Store(self.store.path, self.clock)
+        self.assertTrue(st.authenticate(d["id"], key))
+        self.assertTrue(st.apply(self.form()))
+
+
 class Backup(Base):
     def test_backup_restores_a_working_service(self):
         d, key, _ = self.join()

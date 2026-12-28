@@ -44,6 +44,16 @@ GROUP_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 LOGIN_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}$")
 APK_RE = re.compile(r"/VoltNav-(\d{1,10})-[^/]*\.apk$")
+# Applications to the programme (the site's /devenir-testeur). The same rules are in website/src/lib/apply.ts.
+APPLY_EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s.]+(\.[^@\s.]+)+$")
+POWERTRAINS = ("electric", "plug_in_hybrid", "hybrid", "petrol", "diesel", "other")
+YES_NO = ("yes", "no", "unknown")
+APPLICATION_STATES = ("pending", "accepted", "refused")
+APPLICATION_NOTICE = 1  # version of the information text shown under the form: raise it with the text
+APPLICATION_TEXTS = {"phone_model": 60, "vehicle": 80}
+MAX_APPLICATIONS_PER_DAY = 50
+PENDING_DAYS = 365
+REFUSED_DAYS = 30
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS testers(
@@ -82,6 +92,10 @@ CREATE TABLE IF NOT EXISTS admins(
 CREATE TABLE IF NOT EXISTS admin_sessions(
   hash TEXT PRIMARY KEY, login TEXT NOT NULL, csrf TEXT NOT NULL, created_ms INTEGER NOT NULL,
   last_ms INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS applications(
+  id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, phone_model TEXT NOT NULL, vehicle TEXT NOT NULL, powertrain TEXT NOT NULL,
+  android_auto TEXT NOT NULL, obd TEXT NOT NULL, created_ms INTEGER NOT NULL, notice INTEGER NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending', decided_ms INTEGER, invitation TEXT);
 CREATE TABLE IF NOT EXISTS audit(t INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT, detail TEXT);
 """
 SESSION_MAX_MS = 12 * 3600_000
@@ -201,6 +215,10 @@ class Store:
             return db.execute("UPDATE %s SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL" % table, (t, key)).rowcount > 0
         if act == "forget_email":
             return db.execute("UPDATE testers SET email=NULL WHERE id=?", (key,)).rowcount > 0
+        if act == "application":
+            return db.execute("DELETE FROM applications WHERE id=?", (key,)).rowcount > 0
+        for i in e.get("invitations", ()):  # who leaves or is erased takes the application that brought them in
+            db.execute("DELETE FROM applications WHERE invitation=?", (i,))
         if act == "report":
             return db.execute("DELETE FROM reports WHERE tester=? AND id=?", (key, e["report"])).rowcount > 0
         if act == "leave":  # what was sent after a later return stays: this runs again on every start
@@ -262,6 +280,83 @@ class Store:
 
     def revoke_invitation(self, iid):
         return self._erase("revoke_invitation", id=iid)
+
+    # ---- applications: a request to join, read by a person. Never a name, a phone number, an address or an IP ------
+    @staticmethod
+    def application(body):
+        """The checked fields of an application, or Refused("bad_<field>")."""
+        out = {}
+        email = body.get("email")
+        if not isinstance(email, str) or len(email.strip()) > 254 or not APPLY_EMAIL_RE.match(email.strip().lower()):
+            raise Refused("bad_email")
+        out["email"] = email.strip().lower()
+        for k, limit in APPLICATION_TEXTS.items():
+            v = body.get(k)
+            if not isinstance(v, str) or not 2 <= len(text(v, limit + 1)) <= limit:
+                raise Refused("bad_" + k)
+            out[k] = text(v, limit)
+        for k, allowed in (("powertrain", POWERTRAINS), ("android_auto", YES_NO), ("obd", YES_NO)):
+            if not isinstance(body.get(k), str) or body[k] not in allowed:
+                raise Refused("bad_" + k)
+            out[k] = body[k]
+        if body.get("consent") is not True:
+            raise Refused("consent_required")
+        if isinstance(body.get("notice"), bool) or body.get("notice") != APPLICATION_NOTICE:
+            raise Refused("bad_notice")  # the page shows another text than the one in force: it must be read again
+        return out
+
+    def apply(self, body):
+        """Stores one application per e-mail. An address already known changes nothing, and the caller is not told."""
+        a, now = self.application(body), self.clock()
+        with self.tx() as db:
+            if self.one("SELECT 1 FROM applications WHERE email=?", a["email"]):
+                return None
+            if self.one("SELECT count(*) AS n FROM applications WHERE created_ms>?", now - DAY_MS)["n"] >= MAX_APPLICATIONS_PER_DAY:
+                raise Refused("daily_limit", 429)
+            aid = "a-" + uuid.uuid4().hex[:12]
+            db.execute("""INSERT INTO applications(id,email,phone_model,vehicle,powertrain,android_auto,obd,created_ms,notice)
+                          VALUES(?,?,?,?,?,?,?,?,?)""", (aid, a["email"], a["phone_model"], a["vehicle"], a["powertrain"],
+                                                         a["android_auto"], a["obd"], now, APPLICATION_NOTICE))
+        return aid
+
+    def applications(self, state=None):
+        state = None if state is None else one_of(state, APPLICATION_STATES)
+        return self.all("""SELECT a.*, i.id IS NOT NULL AS invited FROM applications a LEFT JOIN invitations i ON i.id=a.invitation
+                           WHERE (? IS NULL OR a.state=?) ORDER BY a.created_ms DESC""", state, state)
+
+    def decide(self, aid, state):
+        """The decision alone. An invitation, if any, is made apart (invite_applicant) and sent by the administrator."""
+        one_of(state, ("accepted", "refused"))
+        with self.tx() as db:
+            a = self.one("SELECT invitation FROM applications WHERE id=?", aid)
+            if not a:
+                raise Refused("unknown_application", 404)
+            if state == "refused" and a["invitation"] and self.one("SELECT 1 FROM invitations WHERE id=?", a["invitation"]):
+                raise Refused("already_invited", 409)  # revoke or let the invitation go first
+            db.execute("UPDATE applications SET state=?, decided_ms=? WHERE id=?", (state, self.clock(), aid))
+
+    def invite_applicant(self, aid, label, grp="proches", channel=PLAY, days=30):
+        """An ordinary personal invitation, tied to the accepted application so that both leave together."""
+        with self.tx() as db:
+            a = self.one("SELECT state,invitation FROM applications WHERE id=?", aid)
+            if not a:
+                raise Refused("unknown_application", 404)
+            if a["state"] != "accepted":
+                raise Refused("not_accepted", 409)
+            old = a["invitation"] and self.one("SELECT revoked_ms,expires_ms FROM invitations WHERE id=?", a["invitation"])
+            if old and not old["revoked_ms"] and old["expires_ms"] > self.clock():
+                raise Refused("already_invited", 409)
+            inv, code = self.create_invitation(label, grp, channel, 1, days)
+            db.execute("UPDATE applications SET invitation=? WHERE id=?", (inv["id"], aid))
+        return inv, code
+
+    def delete_application(self, aid):
+        if not self.one("SELECT 1 FROM applications WHERE id=?", aid):
+            raise Refused("unknown_application", 404)
+        with self.tx():
+            done = self._erase("application", id=aid)
+        self._truncate_log()
+        return done
 
     # ---- devices -------------------------------------------------------------------------------------------------
     def enroll(self, code, install_id, username=None, email=None, version_code=None, platform=None, age_15=False):
@@ -835,6 +930,9 @@ class Store:
     def purge(self, forget=lambda device: True):
         """Screenshots go 90 days after a report is closed, reports after a year, dead invitations after 90 days.
 
+        An application waiting for a year goes, a refused one after 30 days. An accepted one stays as long as its invitation
+        (which leaves with the tester, or 90 days after expiring unused); accepted without invitation, a year.
+
         An access unused for a year is withdrawn; withdrawn accesses go after 30 days, once the telemetry has cut its side
         (server.clean_revoked) and [forget] says it holds nothing more of that phone: this row is the only link between a
         person and what the phone had sent. A tester with no access left goes with the last one.
@@ -849,6 +947,10 @@ class Store:
             n = db.execute("DELETE FROM reports WHERE received_ms<?", (now - 365 * DAY_MS,)).rowcount
             db.execute("DELETE FROM invitations WHERE expires_ms<? AND tester IS NULL", (now - 90 * DAY_MS,))
             db.execute("DELETE FROM invitations WHERE kind='transfer' AND expires_ms<?", (now - DAY_MS,))
+            db.execute("DELETE FROM applications WHERE state='pending' AND created_ms<?", (now - PENDING_DAYS * DAY_MS,))
+            db.execute("DELETE FROM applications WHERE state='refused' AND decided_ms<?", (now - REFUSED_DAYS * DAY_MS,))
+            db.execute("""DELETE FROM applications WHERE state='accepted' AND (invitation IS NULL AND decided_ms<?
+                          OR invitation IS NOT NULL AND invitation NOT IN (SELECT id FROM invitations))""", (now - PENDING_DAYS * DAY_MS,))
             db.execute("DELETE FROM tickets WHERE expires_ms<?", (now,))
             db.execute("DELETE FROM audit WHERE t<?", (now - 365 * DAY_MS,))
             db.execute("UPDATE devices SET revoked_ms=? WHERE revoked_ms IS NULL AND coalesce(last_seen_ms,created_ms)<?",

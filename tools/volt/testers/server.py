@@ -6,12 +6,15 @@ Three doors, all behind the VPS's Caddy (deploy/voltnav-testers.inc):
   /internal/auth Caddy's forward_auth for /updates, /maps, /packs and /catalog.json (never routed from outside)
 
 Environment: DB_PATH, LISTEN_HOST, PORT, TRUST_PROXY=1, COOKIE_SECURE=1, PUBLIC_URL, TELEMETRY_URL,
+APPLICATIONS_OPEN=1 (applications from the site are refused and nothing is stored without it),
 TELEMETRY_PROVISION_FILE and TELEMETRY_READER_FILE (files holding one token each, never in the environment or Git).
 """
 
 import base64
 import binascii
 import gzip
+import hashlib
+import hmac
 import io
 import ipaddress
 import json
@@ -25,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import insights
-from store import PLAY, Refused, Store
+from store import APPLICATION_NOTICE, PLAY, Refused, Store
 from telemetry_link import TelemetryLink
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,6 +39,12 @@ MAX_BODY = 3 * 1024 * 1024
 MAX_INFLATED = 4 * 1024 * 1024
 COOKIE = "volt_admin"
 NEW_PER_MIN = 5
+APPLY_PER_MIN = 2  # applications from one address
+MAX_APPLY_BODY = 4096
+APPLY_KEYS = {"email", "phone_model", "vehicle", "powertrain", "android_auto", "obd", "consent", "notice", "website", "token"}
+APPLY_MIN_MS = 3000  # nobody fills six fields faster
+APPLY_MAX_MS = 2 * 3600_000
+RECEIVED = {"status": "received"}  # the one answer to an application: first, repeated or dropped
 
 
 class Limiter:
@@ -97,8 +106,10 @@ def https(url):
 
 
 class Api:
-    def __init__(self, store, telemetry, public_url="https://volt.hexoria.fr", play_url=None, ios_url=None):
+    def __init__(self, store, telemetry, public_url="https://volt.hexoria.fr", play_url=None, ios_url=None, applications_open=False):
         self.store, self.telemetry, self.public_url = store, telemetry, public_url.rstrip("/")
+        # Closed until Guillaume opens it (APPLICATIONS_OPEN=1): closed, nothing is read and nothing is stored.
+        self.applications_open, self.apply_secret = applications_open, os.urandom(32)
         # Official opt-in links, empty until the tests exist: Play Internal Testing, then TestFlight.
         self.play_url, self.ios_url = https(play_url), https(ios_url)
         self.locks = [threading.RLock() for _ in range(64)]
@@ -132,6 +143,33 @@ class Api:
         # Shown once by the app that sent a name; a phone changed with a code keeps the one its owner wrote down.
         recovery = self.store.new_recovery(d["tester"]) if body.get("username") and d["username"] else None
         return {"device": d["id"], "key": key, "recovery_code": recovery, **self.profile(self.store.device(d["id"]))}
+
+    # ---- applications from the site (/devenir-testeur) ------------------------------------------------------------
+    def _apply_token(self, t):
+        return "%d.%s" % (t, hmac.new(self.apply_secret, b"%d" % t, hashlib.sha256).hexdigest()[:32])
+
+    def apply_state(self):
+        """What the page asks before showing its form. The token dates the form: it says when the page was opened."""
+        if not self.applications_open:
+            return {"open": False}
+        return {"open": True, "notice": APPLICATION_NOTICE, "token": self._apply_token(self.store.clock())}
+
+    def apply(self, body):
+        if set(body) - APPLY_KEYS:
+            raise Refused("bad_request")
+        if body.get("website"):  # a field no person sees: whoever fills it is a script, told the same as anyone
+            return RECEIVED
+        t, _, _ = str(body.get("token") or "").partition(".")
+        age = self.store.clock() - int(t) if t.isdigit() and hmac.compare_digest(self._apply_token(int(t)), str(body["token"])) else -1
+        if not 0 <= age <= APPLY_MAX_MS:
+            raise Refused("stale", 409)  # the page asks for a new token and sends again
+        if age < APPLY_MIN_MS:
+            self.store.application(body)  # checked like any other, then dropped
+            return RECEIVED
+        aid = self.store.apply(body)
+        if aid:
+            self.store.audit("site", "application_received", aid)
+        return RECEIVED
 
     # ---- profiles (docs/volt/IDENTITY.md): the telemetry is opened by me/telemetry only -------------------------------------
     def username(self, body):
@@ -317,6 +355,11 @@ class Api:
                 return insights.energy(self.telemetry)
             if parts == ["missions"]:
                 return st.missions()
+            if parts == ["applications"]:
+                return st.applications((query.get("state") or [None])[0])
+            if parts == ["applications", "export"]:
+                act("applications_export")
+                return {"applications": st.applications()}
             if parts == ["audit"]:
                 return st.all("SELECT * FROM audit ORDER BY t DESC LIMIT 300")
             if parts == ["export"]:
@@ -361,6 +404,16 @@ class Api:
                 r = st.set_rollout(int(parts[1]), body.get("state"), body.get("groups"), body.get("percent"))
                 act("rollout", parts[1], "%s, %d %%, %s" % (r["state"], r["percent"], ",".join(r["groups"]) or "tous"))
                 return r
+            if len(parts) == 3 and parts[0] == "applications" and parts[2] in ("accept", "refuse"):
+                st.decide(parts[1], "accepted" if parts[2] == "accept" else "refused")
+                act("application_" + parts[2], parts[1])
+                return {"ok": True}
+            if len(parts) == 3 and parts[0] == "applications" and parts[2] == "invite":
+                # Nothing is sent: the administrator passes the link on, as for any invitation.
+                inv, code = st.invite_applicant(parts[1], body.get("label"), body.get("group", "proches"), body.get("channel", PLAY),
+                                                body.get("days", 30))
+                act("invitation_created", inv["id"], "%s, %s, application %s" % (inv["grp"], inv["channel"], parts[1]))
+                return {"invitation": inv["id"], "code": code, "link": "%s/invitation#%s" % (self.public_url, code)}
             if parts == ["missions"]:
                 mid = st.create_mission(body)
                 act("mission_created", mid)
@@ -370,11 +423,16 @@ class Api:
                 return {"closed": st.close_mission(parts[1])}
         if method == "DELETE" and len(parts) == 2 and parts[0] == "testers":
             return self.erase(parts[1], login)
+        if method == "DELETE" and len(parts) == 2 and parts[0] == "applications":
+            st.delete_application(parts[1])
+            act("application_deleted", parts[1])
+            return {"deleted": True}
         raise Refused("not_found", 404)
 
 
 def make_handler(api, limiter, trust_proxy=False, cookie_secure=True):
     newcomers = Limiter(NEW_PER_MIN)  # anyone may create a profile: a family behind one address, not a script
+    applicants = Limiter(APPLY_PER_MIN)
 
     class Handler(BaseHTTPRequestHandler):
         server_version, sys_version = "VoltNav", ""
@@ -411,12 +469,12 @@ def make_handler(api, limiter, trust_proxy=False, cookie_secure=True):
             if self.command != "HEAD":
                 self.wfile.write(data)
 
-        def body(self):
+        def body(self, limit=MAX_BODY):
             length = self.headers.get("Content-Length") or "0"
             if self.headers.get("Transfer-Encoding") or not length.isdigit():
                 raise Refused("bad_request")
             n = int(length)
-            if n > MAX_BODY:
+            if n > limit:
                 raise Refused("too_large", 413)
             raw = self.rfile.read(n)
             self.body_read = len(raw) == n
@@ -502,6 +560,16 @@ def make_handler(api, limiter, trust_proxy=False, cookie_secure=True):
             public = {"invitation": api.check, "enroll": api.enroll, "username": api.username, "recover": api.recover,
                       "profile": lambda b: api.register(b, b.get("username") or ""),
                       "volunteer": lambda b: api.register(b, None)}
+            if parts == ["apply"] and method in ("GET", "POST"):
+                if method == "GET":
+                    return self.reply(200, api.apply_state())
+                if not api.applications_open:
+                    raise Refused("closed", 403)
+                if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json" or self.headers.get("Content-Encoding"):
+                    raise Refused("bad_request")
+                if not applicants.allow(addr):
+                    raise Refused("too_many", 429)
+                return self.reply(200, api.apply(self.body(MAX_APPLY_BODY)))
             if method == "POST" and len(parts) == 1 and parts[0] in public:
                 body = self.body()
                 if parts[0] in ("profile", "volunteer") and not newcomers.allow(addr):
@@ -613,12 +681,14 @@ def main():
     env = os.environ.get
     store = Store(env("DB_PATH", "/data/testers.db"))
     link = telemetry_link()
-    api = Api(store, link, env("PUBLIC_URL", "https://volt.hexoria.fr"), env("PLAY_TEST_URL"), env("IOS_TEST_URL"))
+    api = Api(store, link, env("PUBLIC_URL", "https://volt.hexoria.fr"), env("PLAY_TEST_URL"), env("IOS_TEST_URL"),
+              env("APPLICATIONS_OPEN") == "1")
     threading.Thread(target=upkeep, args=(api,), daemon=True).start()
     host, port = env("LISTEN_HOST", "127.0.0.1"), int(env("PORT", "8091"))
     limiter = Limiter(int(env("RATE_PER_MIN", "120")))
     httpd = Server((host, port), make_handler(api, limiter, env("TRUST_PROXY") == "1", env("COOKIE_SECURE", "1") == "1"))
-    sys.stderr.write("tester server on %s:%d, telemetry link %s\n" % (host, port, "on" if link.base else "off"))
+    sys.stderr.write("tester server on %s:%d, telemetry link %s, applications %s\n" %
+                     (host, port, "on" if link.base else "off", "open" if api.applications_open else "closed"))
     httpd.serve_forever()
 
 

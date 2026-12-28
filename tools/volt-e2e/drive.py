@@ -173,6 +173,9 @@ class Drive:
         self.wrong, self.said = 0, {}
         self.t0 = time.time()
         if off > 1000:
+            shot("route-away")
+            begins = metres(self.route.points[0], (float(lat), float(lon)))
+            say("INFO", f"the route: {self.route.length / 1000:.1f} km, begins {begins:.0f} m from the car")
             raise SystemExit(not say("FAIL", f"drive: the route is {off / 1000:.1f} km away from the car"))
 
     def fix(self, place, speed_kt):

@@ -1,6 +1,9 @@
 # Subflow: the quick questions VoltNav asks before a long trip (VoltTripQuestions). The battery level proposed is
 # confirmed, the others are passed.
+# EAT=yes: a restaurant is wanted on the way.
 appId: fr.hexoria.volt.debug
+env:
+  EAT: ${EAT || ""}
 ---
 - repeat:
     while:
@@ -8,6 +11,20 @@ appId: fr.hexoria.volt.debug
         id: volt_quick_skip
     times: 8
     commands:
+      - runFlow:
+          when:
+            true: ${EAT == "yes"}
+            visible: ^(Restaurant)$
+          commands:
+            - tapOn:
+                text: ^Restaurant$
+                checked: false
+                optional: true
+            - takeScreenshot: meal-wanted
+            - tapOn:
+                id: volt_quick_ok
+            - evalScript: ${output.wantsMeal = true}
+            - waitForAnimationToEnd
       - runFlow:
           when:
             visible:

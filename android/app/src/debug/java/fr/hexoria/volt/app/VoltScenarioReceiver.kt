@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
@@ -63,7 +64,7 @@ class VoltScenarioReceiver : BroadcastReceiver() {
         return JSONObject().put("state", state).also { json ->
             info?.let { describe(it, json) }
             info?.let { VoltNavTrip.panel(context, it) }?.let { levels(it, json) }
-            if (state != "none") json.put("stops", chargingStops())
+            if (state != "none") json.put("stops", chargingStops()).put("via", viaAhead())
             VoltChargeStore.active(context)?.let { json.put("charging", it.startMs) }
         }
     }
@@ -74,6 +75,10 @@ class VoltScenarioReceiver : BroadcastReceiver() {
             JSONObject().put("lat", it.mLat).put("lon", it.mLon).put("passed", it.mIsPassed)
         },
     )
+
+    /** The stops of any kind still ahead: charges, meals, places of the driver. */
+    private fun viaAhead() = Framework.nativeGetRoutePoints()
+        .count { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
 
     /** The number of points written, 0 without a route. */
     private fun writeRoute(context: Context): Int {

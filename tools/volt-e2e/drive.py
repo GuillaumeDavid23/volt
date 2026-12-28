@@ -5,6 +5,7 @@
   drive.py exit       to the next motorway exit, then through it at real speed, with captures of the screen
   drive.py miss       to the next motorway exit, then straight on: a new route must come from where the car is
   drive.py plan [kept]     notes the charging stops ahead, there must be one; kept: they are those noted
+  drive.py via N      at least N stops of any kind are ahead on the route
   drive.py cruise MIN MIN minutes at the speed the phone reads: the levels ahead must follow the level now
   drive.py levels [lower]  notes the battery levels said; lower: now and at the next stop went down since
   drive.py charging   the charge is still open, and its stop is behind
@@ -355,6 +356,11 @@ class Drive:
             return say("FAIL", "walk: the route was worked out again while the car was parked")
         return say("PASS", f"walk: {m:.0f} m on foot and back, same route, still charging")
 
+    def via(self, count):
+        self.fix(self.route.place(self.m), 0)
+        ahead = self.said.get("via", 0)
+        return say("PASS" if ahead >= int(count) else "FAIL", f"via: {ahead} stop(s) ahead on the route")
+
     def plan(self, kept=""):
         self.fix(self.route.place(self.m), 0)
         stops = [[s["lat"], s["lon"]] for s in self.said.get("stops", []) if not s["passed"]]
@@ -457,7 +463,7 @@ def main(args):
         return drive.cruise(float(args[1]))
     if what == "walk":
         return drive.walk(float(args[1]))
-    if what in ("exit", "miss", "plan", "levels", "charging", "leave", "resumed", "arrive"):
+    if what in ("exit", "miss", "plan", "via", "levels", "charging", "leave", "resumed", "arrive"):
         return getattr(drive, what)(*args[1:])
     raise SystemExit(__doc__)
 

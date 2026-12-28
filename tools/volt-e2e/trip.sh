@@ -7,7 +7,7 @@
 #   scenario receiver of the debug build added (.github/workflows/volt-delivered-trip.yaml).
 #   VOLT_PICK=B: guidance on the second route of the comparison, 10 km only. VOLT_OLD_APK: first run in that version, then
 #   the APK installed over it.
-#   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh).
+#   VOLT_STORY=charge: the charging stop, played whole (charge-stop.sh). meal: leaves at 11:20, eats on the way.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
 set -uo pipefail
@@ -104,13 +104,21 @@ if [ -n "${VOLT_OLD_APK:-}" ]; then
   open_app
 fi
 
-flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" || exit
+EAT=
+if [ "${VOLT_STORY:-}" = meal ]; then
+  adb root > /dev/null 2>&1; adb wait-for-device
+  adb shell settings put global auto_time 0
+  adb shell date "$(adb shell date +%m%d | tr -d '\r')1120" > /dev/null
+  EAT=yes
+fi
+flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" || exit
 if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
   say "PASS another route chosen$([ "${VOLT_PICK:-A}" = B ] || echo ", then the first one")"
 else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
 if [ "${VOLT_STORY:-}" = charge ]; then . "$DIR/charge-stop.sh"; exit; fi
+if [ "${VOLT_STORY:-}" = meal ]; then drive via 1 && drive go 25; exit; fi
 if [ "${VOLT_PICK:-A}" = B ]; then
   drive go 10 && flow "guidance on the route chosen" interruptions/position-back.yaml
   exit

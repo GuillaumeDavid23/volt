@@ -1,6 +1,9 @@
 # From the home screen to the guidance towards DEST. When its map is not on the phone, the app must offer it, download it
 # and go on by itself.
+# EAT=yes: with a stop to eat on the way.
 appId: fr.hexoria.volt.debug
+env:
+  EAT: ${EAT || ""}
 name: Search the destination, choose a route, start
 tags: [reroute]
 ---
@@ -143,6 +146,10 @@ tags: [reroute]
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: 14-route-chosen
+- runFlow:
+    when:
+      true: ${EAT == "yes"}
+    file: ../scenarios/meal-stop.yaml
 - repeat:
     while:
       notVisible:

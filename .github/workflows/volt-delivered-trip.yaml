@@ -1,7 +1,7 @@
 name: VoltNav delivered app
 # The app as Google Play receives it (googlePlaytest: R8, unused resources removed), built for the emulator, signed with
 # the public debug key and driven by tools/volt-e2e/trip.sh. Before a delivery: by hand, or with the label "delivered" on
-# a pull request (its base is built then, against the last version delivered). The scenario receiver of the debug build is
+# a pull request, which plays everything on the commit named by FIX, over the last version delivered. The scenario receiver of the debug build is
 # added: it gives the route to drive along. The label "delivered-fix" plays the check of a small fix only: the update, then
 # an electric trip taken up after the app was killed, with its charge (charge-stop.sh). Not covered: arm64, the bundle split by Google Play, its signature.
 on:
@@ -27,7 +27,7 @@ permissions:
 env:
   JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
   VOLT_PKG: fr.hexoria.volt
-  # What a pull request with the label "delivered-fix" checks: the commit about to be delivered, or a first
+  # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
   FIX: 82990d2485973b9847fdfa0e7c62b4e9624a7e72
 
@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      WANTED: ${{ inputs.commit || (contains(github.event.pull_request.labels.*.name, 'delivered') && github.event.pull_request.base.sha) || '' }}
+      WANTED: ${{ inputs.commit }}
       APK: new
     steps: &build
       - uses: actions/checkout@v6
@@ -157,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      WANTED: ${{ inputs.previous || '89521fcbdb01a5f9354185b10f2eb6f92ed7b36c' }} # 30519988, 28/12
+      WANTED: ${{ inputs.previous || '82990d2485973b9847fdfa0e7c62b4e9624a7e72' }} # 30519988, 28/12
       APK: old
     steps: *build
 
@@ -174,10 +174,13 @@ jobs:
           - { name: new phone and other route, car: thermal, pick: B }
           - { name: whole electric trip, car: electric, pick: A }
           - { name: whole thermal trip, car: thermal, pick: A }
+          - { name: stop to eat without a charge, car: thermal, pick: A, story: meal, dest: Caen }
     env:
       CAR: ${{ matrix.car }}
       VOLT_PICK: ${{ matrix.pick }}
-      REPORT: ${{ matrix.car }}-${{ matrix.pick }}
+      VOLT_STORY: ${{ matrix.story }}
+      VOLT_DEST: ${{ matrix.dest }}
+      REPORT: ${{ matrix.car }}-${{ matrix.story || matrix.pick }}
     steps: &drive
       - uses: actions/checkout@v6
         with:
@@ -244,7 +247,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        park: [0]  # 50 once a car parked away from the charger passes its stop (6.1.1)
+        park: [0, 50]
     env:
       CAR: electric
       VOLT_STORY: charge

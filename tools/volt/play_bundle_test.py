@@ -17,7 +17,8 @@ from pathlib import Path
 import play_bundle
 import release_content
 
-FRANCE = Path(__file__).resolve().parents[2] / "data" / "volt-france"
+ROOT = Path(__file__).resolve().parents[2]
+FRANCE = ROOT / "data" / "volt-france"
 
 ENGINE = "base/lib/arm64-v8a/liborganicmaps.so"
 TESTERS = "fr.hexoria.volt.app.testers.VoltTesterActivity"
@@ -97,9 +98,20 @@ class PlayBundle(unittest.TestCase):
         self.refused("application ID", package="fr.hexoria.volt.debug")
         self.refused("debuggable", debuggable="true")
         self.refused("REQUEST_INSTALL", extra=(TESTERS, "android.permission.REQUEST_INSTALL_PACKAGES"))
+        self.refused("VoltScenarioReceiver", extra=(TESTERS, "fr.hexoria.volt.app.VoltScenarioReceiver"))
+        self.refused("debug code", files=[("base/dex/classes2.dex", b"dex\n volt-simulated-position\0")])
         self.refused("does not exceed", previous=200)
         self.refused("aligned on 4096", align=4096)
         self.refused("no arm64", engine="base/lib/arm64-v8a/libother.so")
+
+    def test_the_debug_code_looked_for_is_the_one_of_the_app(self):
+        debug = ROOT / "android/app/src/debug/java/fr/hexoria/volt/app"
+        for text in play_bundle.DEBUG_CODE:
+            self.assertIn(b'"%s"' % text, (debug / "VoltSimulatedPosition.kt").read_bytes())
+            others = [f for f in (ROOT / "android").glob("**/src/*/java/**/*") if f.suffix in (".kt", ".java")]
+            self.assertGreater(len(others), 1000)
+            self.assertEqual([], [f for f in others if "debug" not in f.relative_to(ROOT).as_posix().lower().split("/java/")[0]
+                                  and text in f.read_bytes()])
 
     def test_the_commit_is_the_one_asked_for(self):
         self.assertEqual([], play_bundle.problems(bundle(), expected="c" * 40)[0])

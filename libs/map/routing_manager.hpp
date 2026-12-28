@@ -453,6 +453,7 @@ private:
   void HideTrackRouteMark(size_t checkpointIndex);
   void BuildFollowedTrackPreview(std::vector<m2::PointD> checkpoints, std::optional<m2::PointD> const & position);
   std::optional<m2::PointD> GetLatestGpsPosition() const;
+  std::optional<m2::PointD> GetCarPosition() const;
 
   struct RoadInfo
   {

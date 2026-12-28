@@ -52,7 +52,7 @@ extension VoltTexts {
   static func summary(_ plan: PhonePlan) -> String? {
     if plan.state == .asksLevel { return VoltString("volt_trip_ask_title") }
     guard plan.state == .ready, let arrival = plan.arrivalPercent?.intValue else { return nil }
-    let level = VoltString(plan.assumesFull ? "volt_trip_arrival_soc_assumed" : "volt_trip_arrival_soc", arrival)
+    let level = VoltString("volt_trip_arrival_soc", arrival)
     guard !plan.stops.isEmpty else { return plan.assumesFull ? level : nil }
     let time = VoltString("volt_prep_charge_time", duration(plan.chargeS))
     return lines([join([VoltPlural("volt_trip_stops", plan.stops.count), time]), level])
@@ -91,7 +91,7 @@ extension VoltTexts {
                       Int(stop.arrivalPercent), Int(stop.departurePercent))
   }
 
-  /// « Recharge 45 min · ≈ 13,80 € à la borne »
+  /// « Recharge 45 min · environ 13,80 € à la borne »
   static func charge(_ stop: PhoneStop) -> String {
     guard stop.departurePercent > stop.arrivalPercent else {
       return VoltString("volt_trip_stop_no_charge", Int(stop.arrivalPercent))
@@ -167,7 +167,7 @@ extension VoltTexts {
     return join([name(station), network, VoltString("volt_charger_power_kw", "\(Int(station.powerKw.rounded()))")])
   }
 
-  /// « +3 min · ≈ 12,40 € · détour 1 km »
+  /// « +3 min · environ 12,40 € · détour 1 km »
   static func detail(_ choice: PhoneReplacement, drivesTesla: Bool) -> String {
     let time = if abs(choice.extraS) < 60 {
       VoltString("volt_replace_same_time")

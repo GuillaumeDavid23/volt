@@ -410,6 +410,43 @@ object VoltVehicle {
         )
     }
 
+    /** A charge in progress that nothing reads on the car: the level now and the arrival once it is over. */
+    class Charging(val now: BatteryState, val arrival: ArrivalEstimate?)
+
+    /** The charge in progress at a time, told by the app; null without one. */
+    @JvmStatic
+    @Volatile
+    var charging: ((Long) -> Charging?)? = null
+
+    /**
+     * [snapshot] for the screens of the guidance. During a charge the last level given is the one from before plugging
+     * in: they show the estimate of the charge instead, unless the car or its simulator tells the level. Shown only:
+     * what records or learns keeps [snapshot]. Main thread.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun shown(
+        remainingKm: Double? = null,
+        remainingS: Double? = null,
+        chargingStopsAhead: Boolean = false,
+        nowMs: Long = System.currentTimeMillis(),
+    ): VehicleTelemetry {
+        val read = snapshot(remainingKm, remainingS, chargingStopsAhead, nowMs)
+        if (read.origin == DataOrigin.MEASURED || read.origin == DataOrigin.SIMULATED) return read
+        val charge = charging?.invoke(nowMs) ?: return read
+        return read.copy(
+            status = TelemetryStatus.ESTIMATED,
+            battery = charge.now,
+            usable = true,
+            arrival = when {
+                remainingKm == null -> null
+                chargingStopsAhead -> ArrivalEstimate.ChargingPlanned(simulated = false)
+                else -> charge.arrival
+            },
+            range = Model(profile, estimator, consumptionLearned, nowMs).range(charge.now),
+        )
+    }
+
     /**
      * Estimated SoC at arrival for the remaining part of a route, or null without fresh battery data or with
      * inputs that are not usable numbers. The result is negative when the battery runs out before arrival.
@@ -562,7 +599,7 @@ object VoltVehicle {
     }
 
     /**
-     * Short label for small screens: "62 %", "62 % → ≈ 18 %", "62 % → ⚠ ≈ 8 %" (low), "62 % → ⚠ ≈ −12 %"
+     * Short label for small screens: "62 %", "62 % → 18 %", "62 % → ⚠ 8 %" (low), "62 % → ⚠ −12 %"
      * (battery runs out) or "62 % → ⚡" (charging planned). Simulated data gets a "SIM" tag, a stale reading is
      * shown with "?" and no arrival, so it can never pass for a live measure.
      */
@@ -578,8 +615,7 @@ object VoltVehicle {
         val now = "${battery.socPercent.roundToInt()} %" + if (t.usable) "" else " ?"
         val tag = when (battery.origin) {
             DataOrigin.SIMULATED -> "SIM "
-            DataOrigin.MANUAL -> "✎ "
-            DataOrigin.ESTIMATED -> "≈ "
+            DataOrigin.MANUAL, DataOrigin.ESTIMATED -> "✎ "
             else -> ""
         }
         val arrival = t.arrival
@@ -588,8 +624,8 @@ object VoltVehicle {
     }
 
     /**
-     * Android Auto name (PR #7) of [shortLabelOf] (PR #9): one implementation, so the "≈" tag of an estimated level
-     * is never lost on the car screen.
+     * Android Auto name (PR #7) of [shortLabelOf] (PR #9): one implementation, so the "✎" tag of a level that is
+     * not measured is never lost on the car screen.
      */
     @JvmStatic
     fun shortLabel(telemetry: VehicleTelemetry): String? = shortLabelOf(telemetry)
@@ -597,12 +633,12 @@ object VoltVehicle {
     private fun arrivalSuffix(arrival: ArrivalEstimate): String = when (arrival) {
         is ArrivalEstimate.ChargingPlanned -> " → ⚡"
 
-        // "≈": the arrival level is always an estimate, even from a measured starting level.
-        is ArrivalEstimate.Ok -> " → ≈ ${percent(arrival.socPercent)}"
+        // After the arrow: the level on arrival, always a forecast.
+        is ArrivalEstimate.Ok -> " → ${percent(arrival.socPercent)}"
 
-        is ArrivalEstimate.Low -> " → ⚠ ≈ ${percent(arrival.socPercent)}"
+        is ArrivalEstimate.Low -> " → ⚠ ${percent(arrival.socPercent)}"
 
-        is ArrivalEstimate.Insufficient -> " → ⚠ ≈ ${percent(arrival.socPercent)}"
+        is ArrivalEstimate.Insufficient -> " → ⚠ ${percent(arrival.socPercent)}"
     }
 
     /** Whole percent with a real minus sign, so a deficit never reads as 0 %. */

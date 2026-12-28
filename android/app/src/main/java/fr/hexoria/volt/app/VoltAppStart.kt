@@ -12,6 +12,7 @@ import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.ui.VoltRouteVehicle
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.app.voice.VoltNavVoice
+import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.places.PlaceShortcutProvider
 import fr.hexoria.volt.ev.places.PlaceShortcutSource
 import java.util.EnumSet
@@ -39,6 +40,7 @@ object VoltAppStart {
         VoltTripPrep.init(app)
         VoltTripResume.init(app)
         VoltCarPosition.init(app)
+        VoltVehicle.charging = { VoltChargeShown.now(app, it) }
         VoltPlanningCamera.init()
         VoltGuidanceSignal.init(app)
         VoltRouteChanges.init(app)

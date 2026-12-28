@@ -55,7 +55,7 @@
         android:minHeight="@dimen/volt_touch_min"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
         android:visibility="gone"
-        tools:text="≈ 70 € d'énergie · péages inconnus" />
+        tools:text="70 € d'énergie · péages inconnus" />
 
       <TextView
         android:id="@+id/time_vehicle"

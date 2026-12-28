@@ -126,7 +126,7 @@ object VoltRouteCost {
 
     /**
      * Tolls of the route on screen for the trip sheet: the priced short text when a grid matched its booths
-     * (« péage ≈ 31,20 € »), and the full explanation for the details; null without a route.
+     * (« péage d’environ 31,20 € »), and the full explanation for the details; null without a route.
      */
     fun tollTexts(ctx: Context): Pair<String?, String>? {
         val (cost, facts) = quote(ctx) ?: return null
@@ -235,7 +235,7 @@ object VoltRouteCost {
         return kwh
     }
 
-    /** « ≈ 4,10 € d'énergie · péage sur 85 km, prix inconnu ». */
+    /** « environ 4,10 € d'énergie · péage sur 85 km, prix inconnu ». */
     private fun describe(ctx: Context, cost: RouteCost, facts: RouteFacts): String {
         val energy = when (val e = cost.energy) {
             is Money.Known -> ctx.getString(R.string.volt_cost_energy, euros(ctx, e.eur))

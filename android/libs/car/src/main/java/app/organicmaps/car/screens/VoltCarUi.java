@@ -43,9 +43,9 @@ final class VoltCarUi
     // One read of the vehicle state for the level, its tag and the arrival estimate.
     final VehicleTelemetry telemetry =
         onRoute
-            ? VoltVehicle.snapshot(VoltVehicle.remainingKm(toKm(info.distToTarget), info.completionPercent),
+            ? VoltVehicle.shown(VoltVehicle.remainingKm(toKm(info.distToTarget), info.completionPercent),
                                    (double) info.totalTimeInSeconds, chargingStopsAhead(), System.currentTimeMillis())
-            : VoltVehicle.snapshot();
+            : VoltVehicle.shown();
     String label = VoltVehicle.shortLabel(telemetry);
     if (label == null && info == null && source != null)
       label = context.getString(R.string.volt_car_battery_unknown);
@@ -90,7 +90,7 @@ final class VoltCarUi
   @NonNull
   static String rangeText(@NonNull CarContext context)
   {
-    final Double range = VoltVehicle.snapshot().getRangeKm();
+    final Double range = VoltVehicle.shown().getRangeKm();
     if (range == null)
       return context.getString(R.string.volt_battery_data_unavailable);
     return context.getString(R.string.volt_estimated_range, Math.round(range));

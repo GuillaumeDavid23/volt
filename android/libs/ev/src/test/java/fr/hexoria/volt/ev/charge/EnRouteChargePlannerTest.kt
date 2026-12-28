@@ -56,6 +56,27 @@ class EnRouteChargePlannerTest {
     }
 
     @Test
+    fun aHiddenSlowChargerIsProposedOnlyWithoutAFasterOne() {
+        val hiding = EnRouteChargePlanner(
+            EnergyFixtures.E208,
+            estimator,
+            PlannerPreferences(choice = ChargeChoicePrefs(hideSlow = true)),
+        )
+        fun first(vararg stations: StationOnRoute) = hiding.propose(
+            EnRouteChargePlanner.Request(rest, 12.0, stations.toList()),
+            ChargeNeed.COMFORT,
+            ArrivalNow(0, 60.0, 12.0, 8.0),
+        ).first?.stationOnRoute?.station?.id
+        val slow = station("11", 8.0, kw = 11.0, connector = Connector.TYPE2)
+        val at22 = station("22", 20.0, kw = 22.0, connector = Connector.TYPE2)
+        assertEquals("11", first(slow))
+        assertEquals("the same power for this car", "22", first(slow, at22))
+        val passed = EnRouteChargePlanner.Request(rest, 12.0, listOf(station("a", 8.0), slow.copy(routeKm = 30.0)))
+        assertEquals(8.0, hiding.lastStationKm(passed)!!, 0.0)
+        assertEquals(30.0, planner.lastStationKm(passed)!!, 0.0)
+    }
+
+    @Test
     fun theLevelNowGivesTheArrivalOnScreen() {
         val r = EnRouteChargePlanner.Request(rest, 12.0, emptyList())
         assertEquals(12.0, planner.percentAt(r, 60.0), 1e-6)

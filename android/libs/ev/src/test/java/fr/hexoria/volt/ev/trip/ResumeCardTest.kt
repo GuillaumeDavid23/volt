@@ -75,4 +75,16 @@ class ResumeCardTest {
         assertNull(card.battery)
         assertNull(ResumeCard.of(trip(), ResumeLevel.Asked(null, null)).charge)
     }
+
+    @Test
+    fun anOpenChargeHidesTheLevelFromBeforeIt() {
+        val car = ChargingCar(46.0, ChargingCurve(listOf(0.0 to 100.0, 100.0 to 20.0)), 7.4)
+        val session = ChargeSession(car, ChargerKind.DC, 50.0, ChargeStart(34.0, 2.0, 60_000L), 80.0)
+        val before = ResumeLevel.Used(34.0, DataOrigin.ESTIMATED, 0L, 2.0)
+        assertNull(ResumeCard.of(trip(), before, session).battery)
+        assertNull(ResumeCard.of(trip(), before.copy(origin = DataOrigin.MANUAL), session).battery)
+        assertEquals(34, ResumeCard.of(trip(), before).battery?.percent)
+        val read = ResumeLevel.Used(45.0, DataOrigin.MEASURED, 1_000L)
+        assertEquals(45, ResumeCard.of(trip(), read, session).battery?.percent)
+    }
 }

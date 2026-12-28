@@ -59,6 +59,7 @@
 "volt_garage_add" = "Ajouter un véhicule";
 "volt_garage_empty" = "Aucun véhicule pour l'instant. La navigation fonctionne normalement ; la batterie et l'autonomie demandent un véhicule électrique.";
 "volt_garage_active" = "Véhicule actif";
+"volt_garage_approx" = "environ %1$@";
 "volt_garage_use" = "Utiliser";
 "volt_garage_delete" = "Supprimer";
 "volt_garage_delete_confirm" = "Supprimer %1$@ de vos véhicules ?";
@@ -157,19 +158,19 @@
 "volt_battery_uncertainty" = "Incertitude : ±%1$ld points";
 "volt_percent" = "%1$ld %%";
 "volt_home_level_enter" = "Saisir";
-"volt_home_range_and_state" = "≈ %1$ld km · %2$@";
+"volt_home_range_and_state" = "%1$ld km · %2$@";
 "volt_home_vehicle_choose_title" = "Véhicule actif";
 "volt_route_vehicle_manage" = "Gérer mes véhicules";
 "volt_a6_fuel_edit_desc" = "Carburant : %1$@. Toucher pour modifier";
 "volt_vehicle_battery" = "Batterie";
 "volt_nav_fuel_liters" = "%1$ld l";
-"volt_nav_fuel_range" = "≈ %1$ld km de carburant";
+"volt_nav_fuel_range" = "%1$ld km de carburant";
 "volt_nav_soc_unknown" = "Niveau de batterie inconnu";
 "volt_nav_battery_arrival" = "%1$@%2$ld %% à l’arrivée (estimation)";
 "volt_nav_battery_low" = "%1$@%2$ld %% à l’arrivée (estimation) : faible";
 "volt_nav_battery_insufficient" = "%1$@Une recharge est nécessaire avant la destination (estimation)";
-"volt_fuel_trip" = "≈ %1$@ l · %2$@ l/100 km";
-"volt_fuel_range" = "Autonomie ≈ %1$ld km";
+"volt_fuel_trip" = "%1$@ l prévus · %2$@ l/100 km";
+"volt_fuel_range" = "Autonomie %1$ld km";
 "volt_fuel_refuel" = "Plein à prévoir d'ici %1$ld km environ, pour garder %2$ld km de réserve";
 "volt_fuel_refuel_now" = "Plein à faire avant de partir";
 "volt_fuel_missing_consumption" = "Indiquez la consommation moyenne du véhicule";
@@ -190,8 +191,8 @@
 "volt_fuel_plug_in_no_capacity" = "Compté tout au carburant : indiquez la capacité de la batterie dans votre garage";
 "volt_fuel_plug_in_no_level" = "Compté tout au carburant : indiquez le niveau de la batterie";
 "volt_fuel_plug_in_empty" = "Batterie au minimum : trajet au carburant";
-"volt_fuel_plug_in_battery" = "Tout sur la batterie : ≈ %1$@ kWh, arrivée ≈ %2$ld %%";
-"volt_fuel_plug_in_both" = "Batterie d’abord (≈ %1$@ kWh), puis carburant";
+"volt_fuel_plug_in_battery" = "Tout sur la batterie : environ %1$@ kWh, arrivée %2$ld %%";
+"volt_fuel_plug_in_both" = "Batterie d’abord (environ %1$@ kWh), puis carburant";
 "volt_fuel_type_title" = "Carburant utilisé";
 "volt_fuel_name_diesel" = "Gazole";
 "volt_fuel_name_sp95" = "SP95";
@@ -205,7 +206,7 @@
 "volt_weather_source_cached" = "Météo : prévisions MET Norway gardées sur le téléphone, vieilles de plusieurs heures";
 "volt_weather_source_seasonal" = "Météo : moyenne de saison, sans prévision ni mesure (estimation moins précise)";
 "volt_weather_source_offline" = "%1$@ · météo en ligne désactivée";
-"volt_car_prep_arrival" = "arrivée ≈ %1$ld %%";
+"volt_car_prep_arrival" = "arrivée %1$ld %%";
 "volt_nav_battery_charging_planned" = "%1$@Recharge prévue sur le trajet";
 "volt_nav_duration_charge" = "dont %1$@ de recharge";
 "volt_value_unknown" = "–";
@@ -231,7 +232,6 @@
 "volt_trip_ask_level" = "Indiquer le niveau";
 "volt_trip_ask_full" = "Simuler un départ batterie pleine";
 "volt_trip_arrival_soc" = "%1$ld %% à l'arrivée";
-"volt_trip_arrival_soc_assumed" = "%1$ld %% à l'arrivée (départ plein simulé)";
 "volt_trip_split" = "Conduite %1$@ · Recharges %2$@";
 "volt_trip_access_to_confirm" = "Accès routier à confirmer";
 "volt_trip_timeline_title" = "Trajet";
@@ -243,9 +243,9 @@
 "volt_trip_arrival_title" = "Arrivée";
 "volt_trip_arrival_detail" = "arr. %1$@ · %2$ld %% à l'arrivée";
 "volt_trip_stop_no_charge" = "Arrivée %1$ld %% · pas de recharge nécessaire ici";
-"volt_trip_stop_cost" = "≈ %1$@ (estimé)";
-"volt_trip_stop_cost_published" = "≈ %1$@ à la borne";
-"volt_trip_stop_cost_partial" = "≈ %1$@ à la borne + frais éventuels";
+"volt_trip_stop_cost" = "%1$@ (estimé)";
+"volt_trip_stop_cost_published" = "environ %1$@ à la borne";
+"volt_trip_stop_cost_partial" = "environ %1$@ à la borne + frais éventuels";
 "volt_trip_stop_details" = "Détails";
 "volt_trip_stop_remove" = "Retirer";
 "volt_trip_stop_replace" = "Remplacer";
@@ -258,7 +258,6 @@
 "volt_trip_availability_too_far" = "statut non utilisé : arrivée dans plus de 30 min";
 "volt_trip_check_availability" = "Vérifier l'état des bornes (environ 7 Mo)";
 "volt_trip_availability_failed" = "L'état des bornes n'a pas pu être téléchargé.";
-"volt_route_departure_full" = "100 % (batterie pleine simulée)";
 "volt_prep_charge_time" = "%1$@ de charge";
 "volt_prep_soc_range" = "%1$ld → %2$ld %%";
 "volt_prep_direct_none" = "Aucune recharge nécessaire";
@@ -276,7 +275,7 @@
 "volt_replace_same_time" = "même durée";
 "volt_replace_more_time" = "+%1$@";
 "volt_replace_less_time" = "−%1$@";
-"volt_replace_cost" = "≈ %1$@";
+"volt_replace_cost" = "environ %1$@";
 "volt_replace_tesla" = "déclarée ouverte à toutes les marques, avec l’app Tesla";
 "volt_replace_detour" = "détour %1$ld km";
 "volt_replace_replans" = "les arrêts suivants sont replanifiés";
@@ -290,6 +289,7 @@
 "volt_charger_generic_name" = "Borne de recharge";
 "volt_charger_section_before" = "Avant d’y aller";
 "volt_charger_section_charger" = "La borne";
+"volt_charger_availability_short" = "Disponibilité inconnue : à vérifier sur place.";
 "volt_charger_here" = "Station IRVE à moins de 25 m";
 "volt_charger_nearby" = "Station IRVE la plus proche, à %1$ld m";
 "volt_charger_network_unknown" = "Opérateur non renseigné";
@@ -322,7 +322,7 @@
 "volt_fuel_price_unknown" = "prix inconnu";
 "volt_fuel_detour" = "détour %1$@";
 "volt_fuel_detour_km" = "détour %1$@, %2$ld km";
-"volt_fuel_saving" = "≈ %1$ld € d’économie sur %2$ld l, détour payé";
+"volt_fuel_saving" = "environ %1$ld € d’économie sur %2$ld l, détour payé";
 "volt_fuel_toll_unknown" = "péage éventuel non compris";
 "volt_fuel_card_pump" = "automate 24 h/24";
 "volt_fuel_brand_unsure" = "enseigne à confirmer";
@@ -392,7 +392,7 @@
 "volt_place_position_of" = "Position du %1$@";
 "volt_place_save_as" = "Enregistrer comme";
 "volt_home_place_set_address" = "Définir l’adresse";
-"volt_home_place_straight" = "≈ %1$@";
+"volt_home_place_straight" = "%1$@";
 "volt_category_charging" = "Borne de recharge";
 "volt_nearest_charger_chip" = "Borne la plus proche";
 "volt_nearest_fuel_chip" = "Station la plus proche";
@@ -432,7 +432,7 @@
 "volt_trip_card_not_kept" = "non validée une fois calculée";
 "volt_trip_card_infeasible" = "Irréalisable avec ce niveau";
 "volt_trip_card_estimate" = "%1$@ (estimation)";
-"volt_trip_card_cost" = "≈ %1$@";
+"volt_trip_card_cost" = "environ %1$@";
 "volt_trip_card_cost_unknown" = "coût inconnu";
 "volt_trip_way_one" = "Par %1$@";
 "volt_trip_way_two" = "Par %1$@ et %2$@";
@@ -462,7 +462,7 @@
 "volt_resume_yes" = "Reprendre";
 "volt_resume_new" = "Nouveau trajet";
 "volt_resume_unnamed" = "Destination choisie sur la carte";
-"volt_resume_battery_about" = "≈ %1$ld %%";
+"volt_resume_battery_about" = "%1$ld %% estimés";
 "volt_resume_battery_cd" = "Batterie : %1$ld %%";
 "volt_resume_battery_about_cd" = "Batterie : environ %1$ld %%, estimation";
 "volt_resume_confirm_title" = "Abandonner le trajet vers %1$@ ?";
@@ -872,7 +872,7 @@
 "volt_a451_charge_basis_estimated" = "Estimé (± %1$ld points), pas mesuré : VoltNav ne lit pas la borne.";
 "volt_a451_charge_basis_estimated_plain" = "Niveau estimé, pas mesuré.";
 "volt_a451_charge_basis_typed" = "Saisi à %1$@, lu sur le tableau de bord";
-"volt_a451_charge_detail" = "≈ %1$@ kW · %2$@ kWh tirés · depuis %3$ld min";
+"volt_a451_charge_detail" = "Environ %1$@ kW · %2$@ kWh tirés · depuis %3$ld min";
 "volt_a451_charge_gauge" = "Batterie %1$ld %%, %2$@, objectif %3$ld %%";
 "volt_a451_charge_gauge_estimated" = "estimé";
 "volt_a451_charge_gauge_measured" = "mesuré";
@@ -908,7 +908,7 @@
 "volt_charge_power_ac" = "%1$@ kW, lente (AC)";
 "volt_charge_power_dc" = "%1$@ kW, rapide (DC)";
 "volt_charge_resumed_line" = "Entre %1$ld %% et %2$ld %% : VoltNav était fermé et la recharge a pu s'arrêter. Vérifiez sur le tableau de bord.";
-"volt_charge_soc" = "≈ %1$ld %%";
+"volt_charge_soc" = "%1$ld %%";
 "volt_charge_start" = "Démarrer la recharge";
 "volt_charge_target_description" = "Niveau auquel vous prévoyez de repartir";
 "volt_charge_title" = "Arrêt recharge";
@@ -919,10 +919,10 @@
 "volt_prep_reached_estimate" = "Objectif sans doute atteint";
 "volt_prep_reached_measured" = "Objectif atteint";
 "volt_prep_target" = "Objectif";
-"volt_prep_time_hours" = "≈ %1$ld h %2$02ld";
+"volt_prep_time_hours" = "%1$ld h %2$02ld";
 "volt_prep_time_left" = "Temps restant";
 "volt_prep_time_left_estimate" = "Temps restant · estimation";
-"volt_prep_time_min" = "≈ %1$ld min";
+"volt_prep_time_min" = "%1$ld min";
 "volt_prep_update_level" = "Mettre à jour le niveau";
 "volt_replan_charge_more" = "Continuer la recharge";
 "volt_replan_check_trip" = "Le guidage n'a pas repris : vérifiez le trajet, puis appuyez sur Démarrer.";
@@ -962,7 +962,7 @@
 "volt_stay_no" = "Sur place : pas de recharge";
 "volt_stay_unknown" = "Sur place : recharge incertaine";
 "volt_stay_unsaid" = "Sur place : pouvez-vous recharger ? Touchez pour le dire";
-"volt_stay_leaving" = "≈ %1$ld %% en repartant";
+"volt_stay_leaving" = "%1$ld %% en repartant";
 "volt_stay_back_covered" = "assez d’énergie pour le retour";
 "volt_stay_back_charge" = "recharge à prévoir au retour";
 "volt_stay_back_check" = "retour à vérifier";

@@ -36,7 +36,7 @@ data class ChargeScreen(
 
     val isEstimate: Boolean get() = uncertaintyPoints != null
 
-    /** Hours and minutes of a time left, for « ≈ 1 h 05 » or « ≈ 15 min ». */
+    /** Hours and minutes of a time left, for « 1 h 05 » or « 15 min ». */
     data class Duration(val hours: Int, val minutes: Int)
 
     companion object {

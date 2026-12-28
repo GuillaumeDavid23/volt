@@ -91,7 +91,7 @@ class VoltGarageCardTest {
         VoltSetup.enterManual(parent.context, 62.0)
         val card = VoltGarageCard(actions).selected(parent, electric, others = false)
         assertFalse(card.findViewById<View>(R.id.volt_garage_enter_level).isShownIn(card))
-        assertTrue(card.findViewById<TextView>(R.id.volt_garage_range).text.startsWith("≈"))
+        assertTrue(card.findViewById<TextView>(R.id.volt_garage_range).text.first().isDigit())
     }
 
     @Test

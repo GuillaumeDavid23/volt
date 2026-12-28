@@ -4,6 +4,7 @@ import android.content.Context
 import app.organicmaps.R
 import fr.hexoria.volt.app.ui.VoltChargerHoursText
 import fr.hexoria.volt.app.ui.VoltFuelText
+import fr.hexoria.volt.app.ui.VoltMealText
 import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
@@ -14,6 +15,7 @@ import fr.hexoria.volt.ev.ask.DriverChoice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.charge.SlowChargers
 import fr.hexoria.volt.ev.refuel.FuelNeed
 import fr.hexoria.volt.ev.refuel.FuelProposal
 import kotlin.math.roundToInt
@@ -31,7 +33,11 @@ object VoltQuestionText {
 
         is DriverQuestion.ConfirmLevel -> context.getString(R.string.volt_a6_ask_level, question.percent)
 
+        is DriverQuestion.CheckLevel -> context.getString(R.string.volt_a6_ask_check_level, question.percent)
+
         is DriverQuestion.LevelAfterCharge -> context.getString(R.string.volt_a6_ask_after_charge)
+
+        is DriverQuestion.MealStop -> context.getString(R.string.volt_meal_ask_stop, question.pause.stop.place.name)
 
         is DriverQuestion.ChargeThere ->
             question.place?.let { context.getString(R.string.volt_a6_ask_charge_there, it) }
@@ -48,6 +54,8 @@ object VoltQuestionText {
                 if (question.proposal.noList) R.string.volt_fuel_no_list else R.string.volt_a6_ask_no_fuel,
             )
 
+        is DriverQuestion.MealStop -> VoltMealText.pause(context, question.pause)
+
         else -> null
     }
 
@@ -58,10 +66,17 @@ object VoltQuestionText {
 
             DriverChoice.GO_ON -> R.string.volt_a6_go_on
 
-            DriverChoice.YES -> R.string.volt_a6_yes
+            DriverChoice.YES ->
+                if (question is DriverQuestion.CheckLevel) R.string.volt_a6_level_right else R.string.volt_a6_yes
+
+            DriverChoice.CORRECT -> R.string.volt_a6_level_correct
+
+            DriverChoice.LESS_5, DriverChoice.LESS_2, DriverChoice.MORE_2, DriverChoice.MORE_5 -> correction(choice)
 
             DriverChoice.NO ->
                 if (question is DriverQuestion.LevelAfterCharge) R.string.volt_a6_not_charged else R.string.volt_a6_no
+
+            DriverChoice.ANOTHER -> R.string.volt_meal_another
 
             DriverChoice.DO_NOT_KNOW -> R.string.volt_a6_do_not_know
 
@@ -73,6 +88,13 @@ object VoltQuestionText {
                 }
         },
     )
+
+    private fun correction(choice: DriverChoice): Int = when (choice) {
+        DriverChoice.LESS_5 -> R.string.volt_a6_less_5
+        DriverChoice.LESS_2 -> R.string.volt_a6_less_2
+        DriverChoice.MORE_2 -> R.string.volt_a6_more_2
+        else -> R.string.volt_a6_more_5
+    }
 
     /** Said once, short: the figure, and where to charge. */
     fun spoken(context: Context, p: ChargeProposal): String {
@@ -118,7 +140,9 @@ object VoltQuestionText {
         val stop = p.first ?: return context.getString(R.string.volt_a6_ask_no_station)
         val lines = mutableListOf(station(context, p, stop))
         val on = stop.stationOnRoute
+        val hidden = VoltGarage.selected(context)?.chargeChoice?.hideSlow == true
         val doubts = listOfNotNull(
+            context.getString(R.string.volt_slow_back).takeIf { hidden && SlowChargers.isSlow(on.station) },
             context.getString(R.string.volt_trip_access_to_confirm).takeIf { on.accessToConfirm },
             VoltChargerHoursText.atStop(context, stop),
             VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt()),

@@ -15,7 +15,7 @@
   <string name="volt_a451_charge_station_power">Puissance de la borne</string>
   <string name="volt_a451_charge_leave_at">Repartir à</string>
   <string name="volt_a451_charge_vehicle">Véhicule : %1$s</string>
-  <string name="volt_a451_charge_detail">≈ %1$s kW · %2$s kWh tirés · depuis %3$d min</string>
+  <string name="volt_a451_charge_detail">Environ %1$s kW · %2$s kWh tirés · depuis %3$d min</string>
   <string name="volt_a451_charge_gauge">Batterie %1$d %%, %2$s, objectif %3$d %%</string>
   <string name="volt_a451_charge_gauge_unknown">Niveau de batterie inconnu, objectif %1$d %%</string>
   <string name="volt_a451_charge_gauge_measured">mesuré</string>
@@ -29,8 +29,8 @@
   <string name="volt_charge_arrival_next">Batterie à la prochaine recharge</string>
   <string name="volt_charge_arrival_description">Batterie voulue en arrivant, en pour cent</string>
   <string name="volt_charge_arrival_more">Pour y arriver avec %1$d %%, rechargez encore %2$s, jusqu\'à %3$d %%.</string>
-  <string name="volt_charge_arrival_ready">Vous pouvez repartir : vous y arriveriez avec ≈ %1$d %%.</string>
-  <string name="volt_charge_arrival_out">Impossible en une seule recharge : même à 100 %%, vous y arriveriez avec ≈ %1$d %%.</string>
+  <string name="volt_charge_arrival_ready">Vous pouvez repartir : vous y arriveriez avec %1$d %%.</string>
+  <string name="volt_charge_arrival_out">Impossible en une seule recharge : même à 100 %%, vous y arriveriez avec %1$d %%.</string>
   <string name="volt_charge_arrival_short">À ce niveau, la batterie ne suffit pas pour y arriver.</string>
   <string name="volt_charge_arrival_no">Même à 100 %, la batterie ne suffit pas pour y arriver : il faudra une autre recharge en route.</string>
   <string name="volt_charge_arrival_spread">Estimation, à ± %1$d points près sur la route.</string>

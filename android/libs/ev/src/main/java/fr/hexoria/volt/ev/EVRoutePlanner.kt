@@ -4,7 +4,6 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChargerFood
 import fr.hexoria.volt.ev.charge.ChargerHours
-import fr.hexoria.volt.ev.charge.MealKind
 import fr.hexoria.volt.ev.charge.PassingTimes
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
@@ -14,6 +13,7 @@ import fr.hexoria.volt.ev.tables.RemoteSettings
 import fr.hexoria.volt.ev.trip.Meal
 import fr.hexoria.volt.ev.trip.MealBreak
 import fr.hexoria.volt.ev.trip.MealStop
+import fr.hexoria.volt.ev.trip.MealWish
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import java.util.PriorityQueue
@@ -74,8 +74,8 @@ data class PlannerPreferences(
      * ([ChargePlan.topUp]); null: skipped or kept as [TopUpChoice.skipped] says.
      */
     val keepLastTopUp: Boolean? = null,
-    /** What the driver wants to eat during a charge ([MealBreak]), empty when they do not; needs [food]. */
-    val mealKinds: Set<MealKind> = emptySet(),
+    /** What the driver wants to eat during a charge ([MealBreak]), no kind when nothing; needs [food]. */
+    val meal: MealWish = MealWish(),
     /** Places to eat next to the chargers, added when planning like [pricing]. */
     val food: ChargerFood? = null,
 ) {

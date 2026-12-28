@@ -24,6 +24,7 @@ import androidx.core.graphics.drawable.IconCompat;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.settings.DrivingOptionsScreen;
+import app.organicmaps.car.screens.settings.SettingsScreen;
 import app.organicmaps.car.util.Colors;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UiHelpers;
@@ -278,6 +279,20 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     updateSpeedLimit(null);
   }
 
+  // Volt (Alpha 5): as on the phone, Stop asks first; a touch on the car screen is easily a wrong one.
+  private void askToStop()
+  {
+    // The trip can end, or the phone take over, before the question opens.
+    if (!mRoutingController.isNavigating() || mRoutingController.isFollowingTrack())
+      return;
+    getScreenManager().push(new ErrorScreen.Builder(getCarContext(), getOrganicMapsContext())
+                                .setTitle(R.string.volt_aa_stop_title)
+                                .setErrorMessage(R.string.volt_aa_stop_message)
+                                .setPositiveButton(R.string.volt_aa_stop_continue, null)
+                                .setNegativeButton(R.string.volt_aa_stop_end, this::stopNavigationFromCar)
+                                .build());
+  }
+
   // After the confirmation screen has closed, so the end of the navigation pops this screen, not the dialog.
   private void stopNavigationFromCar()
   {
@@ -292,28 +307,9 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   @NonNull
   private ActionStrip createActionStrip()
   {
-    final Action.Builder stopActionBuilder = new Action.Builder();
-    stopActionBuilder.setIcon(
-        new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_close)).build());
-    stopActionBuilder.setOnClickListener(() -> {
-      // A cached action can outlive the road journey that created it.
-      if (mRoutingController.isFollowingTrack())
-      {
-        mNavigationCancelled = true;
-        finish();
-        return;
-      }
-      // Volt (Alpha 5): as on the phone, Stop asks first; a touch on the car screen is easily a wrong one.
-      getScreenManager().push(new ErrorScreen.Builder(getCarContext(), getOrganicMapsContext())
-                                  .setTitle(R.string.volt_aa_stop_title)
-                                  .setErrorMessage(R.string.volt_aa_stop_message)
-                                  .setPositiveButton(R.string.volt_aa_stop_continue, null)
-                                  .setNegativeButton(R.string.volt_aa_stop_end, this::stopNavigationFromCar)
-                                  .build());
-    });
-
     final ActionStrip.Builder builder = new ActionStrip.Builder();
-    // The host allows 4 actions: when the battery is known it takes the debug-only simulation slot.
+    // Volt: no Stop here, Android Auto draws its own next to the arrival time (onStopNavigation). For a host without
+    // one, it is the first row of the settings.
     final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), mLastRoutingInfo);
     if (batteryAction != null)
       builder.addAction(batteryAction);
@@ -321,7 +317,6 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       builder.addAction(createSimulateRouteAction());
     builder.addAction(createTtsAction());
     builder.addAction(UiHelpers.createSettingsActionForResult(this, getSurfaceRenderer(), this::onSettingsResult));
-    builder.addAction(stopActionBuilder.build());
     return builder.build();
   }
 
@@ -368,6 +363,12 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
   private void onSettingsResult(@Nullable Object result)
   {
+    if (SettingsScreen.STOP_GUIDANCE.equals(result))
+    {
+      // Once the settings have closed, so the question opens above this screen.
+      new Handler(Looper.getMainLooper()).post(this::askToStop);
+      return;
+    }
     if (result == null || result != DrivingOptionsScreen.DRIVING_OPTIONS_RESULT_CHANGED)
       return;
 

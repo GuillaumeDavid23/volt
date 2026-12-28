@@ -36,9 +36,17 @@ object VoltTripQuestions {
     /** A trip taken up again: everything was said when it was prepared. */
     private var leftOut = false
     private var flow: Flow? = null
+    private val ABOUT_DESTINATION = setOf(TripQuestion.ARRIVAL, TripQuestion.AFTER)
 
     /** What is known of the trip on screen, which takes this many seconds to drive; replaced by JVM tests. */
     internal var known: (Context, Double) -> TripQuestions.Trip = ::trip
+
+    /** Chargers of the plan on screen, name by id; null while there is no finished plan. Replaced by JVM tests. */
+    internal var chargers: () -> Map<String, String>? = {
+        (VoltTripPrep.state() as? PrepState.Ready)?.let { ready ->
+            ready.plan?.stops.orEmpty().associate { it.stationOnRoute.station.run { id to name } }
+        }
+    }
 
     /** The questions of the planned trip, while [anchor], a view of the planning panel, is on screen. */
     internal fun onTrip(anchor: View, info: RoutingInfo) {
@@ -79,7 +87,9 @@ object VoltTripQuestions {
             leaveMinute = PlannedDeparture.localTime(VoltDeparture.atMs(), ZoneId.systemDefault()).minute
                 .takeIf { canEat },
             mealAsked = electric && VoltMealBreak.asked(context).isNotEmpty(),
-            arrivalAsked = electric && VoltDestinationCharge.asking != null,
+            arrivalAsked = electric && VoltDestinationCharge.decides,
+            arrivalPending = electric && !VoltDestinationCharge.judged,
+            afterAsked = electric && VoltDestinationCharge.afterAsked,
         )
     }
 
@@ -89,6 +99,9 @@ object VoltTripQuestions {
         private val onPrep: () -> Unit = { update() }
         private var sheet: VoltTripQuestionSheet? = null
         private var context: Context? = null
+
+        /** The chargers planned before the driver spoke of the destination; null when none had been worked out. */
+        private var before: Map<String, String>? = null
 
         fun open(activity: Activity): View? {
             val opened = VoltTripQuestionSheet(activity, this)
@@ -120,11 +133,21 @@ object VoltTripQuestions {
             val ctx = context ?: return
             val sheet = sheet ?: return
             if (!RoutingController.get().isPlanning) return end()
-            when (val step = TripQuestions.next(known(ctx, info.totalTimeInSeconds.toDouble()), done)) {
+            val trip = known(ctx, info.totalTimeInSeconds.toDouble())
+            when (val step = TripQuestions.next(trip, done)) {
                 is Step.Ask -> sheet.show(shown(ctx, step.question))
                 Step.Wait -> sheet.show(Shown.Wait)
-                Step.Done -> end()
+                Step.Done -> finish(sheet, trip.working)
             }
+        }
+
+        /** The driver is told when the answers moved the charge, once the new plan is there. */
+        private fun finish(sheet: VoltTripQuestionSheet, working: Boolean) {
+            val old = before ?: return end()
+            if (working) return sheet.show(Shown.Wait)
+            val now = chargers() ?: return end()
+            if (now.keys == old.keys) return end()
+            sheet.show(Shown.Changed(now.values.toList(), old.values.toList()))
         }
 
         private fun shown(ctx: Context, question: TripQuestion): Shown = when (question) {
@@ -137,13 +160,16 @@ object VoltTripQuestions {
 
             TripQuestion.MEAL -> Shown.Meal(VoltMealBreak.last(ctx))
 
-            TripQuestion.ARRIVAL -> Shown.Arrival(VoltDestinationCharge.asking.orEmpty())
+            TripQuestion.ARRIVAL -> Shown.Arrival(VoltNavTrip.destinationName().orEmpty())
+
+            TripQuestion.AFTER -> Shown.After
         }
 
         /** [question] first counted as done: what [say] changes calls [update] at once. */
         private fun answered(question: TripQuestion, say: (Context) -> Unit) {
             val ctx = context ?: return
             done += question
+            if (before == null && question in ABOUT_DESTINATION) before = chargers()
             say(ctx)
             update()
         }
@@ -171,6 +197,9 @@ object VoltTripQuestions {
 
         override fun arrival(charge: OnSiteCharge) =
             answered(TripQuestion.ARRIVAL) { VoltDestinationCharge.answer(it, charge) }
+
+        override fun after(returns: Boolean, aroundKm: Int) =
+            answered(TripQuestion.AFTER) { VoltDestinationCharge.answerAfter(it, returns, aroundKm) }
 
         override fun skip() {
             val ctx = context ?: return

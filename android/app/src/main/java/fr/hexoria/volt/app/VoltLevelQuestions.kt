@@ -4,6 +4,7 @@ import android.content.Context
 import android.location.Location
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.ev.BatteryState
@@ -16,6 +17,7 @@ import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.places.ShortcutKind
+import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.ChargeDeparture
 import fr.hexoria.volt.ev.trip.LevelWatch
 import fr.hexoria.volt.ev.trip.MissingSpeed
@@ -123,6 +125,25 @@ object VoltLevelQuestions {
     /** The car of the open session was seen at the charger in the last minutes. */
     internal fun stillAtCharger(context: Context, now: Long = System.currentTimeMillis()): Boolean =
         VoltChargeStore.active(context)?.let { departure(context, it).stillThere(now) } ?: false
+
+    /**
+     * The level the car leaves the charger with, as the driver set it: a trip prepared during the charge starts from
+     * it, never from the level before plugging in, which would plan this same charge again. Null without a charge
+     * open, or when the car is not at the charger any more, nor the phone within a walk of it.
+     */
+    internal fun levelLeavingWith(context: Context, now: Long = System.currentTimeMillis()): BatteryInput.Use? {
+        val session = VoltChargeStore.active(context) ?: return null
+        val departure = departure(context, session)
+        if (departure.leftAtMs != null || departure.awaySinceMs != null) return null
+        val here = MwmApplication.from(context).locationHelper.savedLocation
+        val spot = departure.spot()
+        if (here != null && spot != null) {
+            val meters = FloatArray(1)
+            Location.distanceBetween(here.latitude, here.longitude, spot.first, spot.second, meters)
+            if (meters[0] > ParkedCar.WALK_KM * M_PER_KM) return null
+        }
+        return BatteryInput.Use(maxOf(session.targetSoc, session.progressAt(now).socPercent), DataOrigin.ESTIMATED)
+    }
 
     /** The last positions are far from the charger, but too poor to tell that the car drove there. */
     internal fun mayHaveLeft(context: Context, session: ChargeSession): Boolean =
@@ -291,6 +312,7 @@ object VoltLevelQuestions {
     private fun prefs(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
 
     private const val AROUND_PLACE_M = 200
+    private const val M_PER_KM = 1000
     private const val NANOS_PER_MS = 1_000_000L
 
     /** VoltNav silent this long during a charge: it was closed, the charge may have stopped meanwhile. */

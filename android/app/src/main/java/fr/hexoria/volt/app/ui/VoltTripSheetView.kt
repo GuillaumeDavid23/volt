@@ -64,12 +64,11 @@ object VoltTripSheetView {
         val destinationDetail: String? = null,
         /** « Vers %1$s », or that the guidance to it is paused ([VoltNavRoutes]). */
         @StringRes val destinationText: Int = R.string.volt_trip_destination,
-        val assumingFull: Boolean = false,
         /** « OBD2 · il y a 1 min »: where the departure level comes from. */
         val departureNote: String? = null,
         /** « estimé », « SIM »: said beside the departure level everywhere, null when it was read or typed. */
         val departureOrigin: String? = null,
-        /** Priced toll when matched to a grid (« péage ≈ 31,20 € »); otherwise worded from the option's [TollInfo]. */
+        /** Priced toll when matched to a grid (« péage d’environ 3 € »), otherwise from the [TollInfo]. */
         val tollPriced: String? = null,
         /** Longer toll explanation for the details (« péage sur 412 km, prix inconnu (hors APRR/AREA) »). */
         val tollDetail: String? = null,
@@ -186,9 +185,9 @@ object VoltTripSheetView {
             isVisible = arrival != null
             if (arrival == null) return@apply
             text = listOfNotNull(
-                // With charges, the strip under this line says it, unless it needs its explanation.
-                arrivalSoc(ctx, arrival, input.assumingFull)
-                    .takeIf { option.stopCount == 0 || input.assumingFull },
+                // With charges, the strip under this line says it.
+                ctx.getString(R.string.volt_trip_arrival_soc, arrival.roundToInt().coerceAtLeast(0))
+                    .takeIf { option.stopCount == 0 },
                 option.stopCount.takeIf { it > 0 }?.let {
                     ctx.resources.getQuantityString(R.plurals.volt_trip_stops, it, it)
                 },
@@ -219,11 +218,8 @@ object VoltTripSheetView {
         val ctx = block.context
         block.findViewById<VoltEnergyStripView>(R.id.volt_prep_strip).strip = energy.strip
         val origin = input.departureOrigin?.let { ctx.getString(R.string.volt_prep_departure_origin, it) }
-        block.findViewById<TextView>(R.id.volt_prep_strip_start).text = if (input.assumingFull) {
-            ctx.getString(R.string.volt_route_departure_full)
-        } else {
+        block.findViewById<TextView>(R.id.volt_prep_strip_start).text =
             end(ctx, energy.departureSocPercent?.roundToInt(), origin ?: ctx.getString(R.string.volt_prep_departure))
-        }
         val arrival = energy.arrivalSocPercent?.roundToInt()?.coerceAtLeast(0)
         block.findViewById<TextView>(R.id.volt_prep_strip_end).text =
             end(ctx, arrival, ctx.getString(R.string.volt_prep_arrival))
@@ -256,11 +252,8 @@ object VoltTripSheetView {
         }
     }
 
-    private fun departureSoc(input: Input): Double? = if (input.assumingFull) {
-        FULL
-    } else {
+    private fun departureSoc(input: Input): Double? =
         input.sheet?.steps?.filterIsInstance<TripSheet.Step.Departure>()?.firstOrNull()?.socPercent
-    }
 
     /** A direct trip has no timeline: its departure level is said and corrected here. */
     private fun bindDirect(block: View, option: TripOption, input: Input, actions: Actions) {
@@ -268,10 +261,8 @@ object VoltTripSheetView {
         val row = block.findViewById<View>(R.id.volt_prep_direct)
         row.isVisible = option.stopCount == 0
         if (!row.isVisible) return
-        val level = departureSoc(input)?.takeUnless { input.assumingFull }?.roundToInt()
+        val level = departureSoc(input)?.roundToInt()
         block.findViewById<TextView>(R.id.volt_prep_direct_line).text = when {
-            input.assumingFull -> ctx.getString(R.string.volt_route_departure_full)
-
             level == null -> ctx.getString(R.string.volt_trip_departure_unknown)
 
             else -> listOfNotNull(ctx.getString(R.string.volt_trip_start_line, level), input.departureOrigin)
@@ -424,11 +415,6 @@ object VoltTripSheetView {
         return text
     }
 
-    private fun arrivalSoc(ctx: Context, soc: Double, assumed: Boolean): String = ctx.getString(
-        if (assumed) R.string.volt_trip_arrival_soc_assumed else R.string.volt_trip_arrival_soc,
-        soc.roundToInt().coerceAtLeast(0),
-    )
-
     fun tollShort(ctx: Context, toll: TollInfo): String = ctx.getString(
         when (toll) {
             TollInfo.None -> R.string.volt_trip_alt_no_toll
@@ -544,11 +530,9 @@ object VoltTripSheetView {
 
     private fun departure(list: LinearLayout, step: TripSheet.Step.Departure, input: Input, actions: Actions): View {
         val ctx = list.context
-        val soc = if (input.assumingFull) FULL else step.socPercent
-        val title = soc?.let { ctx.getString(R.string.volt_trip_start_line, it.roundToInt()) }
+        val title = step.socPercent?.let { ctx.getString(R.string.volt_trip_start_line, it.roundToInt()) }
             ?: ctx.getString(R.string.volt_trip_departure_unknown)
-        val note = if (input.assumingFull) ctx.getString(R.string.volt_route_departure_full) else input.departureNote
-        val row = baseRow(list, R.drawable.ic_volt_battery, R.color.volt_energy, title, note)
+        val row = baseRow(list, R.drawable.ic_volt_battery, R.color.volt_energy, title, input.departureNote)
         row.setOnClickListener { actions.askLevel() }
         return row
     }
@@ -646,7 +630,6 @@ object VoltTripSheetView {
     private const val SEP = " · "
 
     private const val NBSP = '\u00A0'
-    private const val FULL = 100.0
     private const val MS = 1000.0
     private const val MAX_PERCENT = 100
     private const val WHOLE_KM = 10.0

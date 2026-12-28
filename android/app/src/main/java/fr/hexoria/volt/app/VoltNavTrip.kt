@@ -358,8 +358,12 @@ object VoltNavTrip {
             plannedArrivalSocPercent = planned?.arrivalSocPercent,
             chargeSeconds = planned?.chargeTimeS?.takeIf { it.isFinite() }?.roundToLong(),
             eats = planned?.meal != null,
+            stopId = stopId(p),
         )
     }
+
+    /** The same for a point of the route at each reading, unlike its distance or its name. */
+    internal fun stopId(p: RouteMarkData): String = "${p.mLat},${p.mLon}"
 
     /**
      * The charge planned at [p]: what was worked out after a charge, else as on the trip sheet (the checked TripOption

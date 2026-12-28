@@ -256,12 +256,13 @@ object VoltVehicle {
 
     /**
      * [estimator] for planning a trip from here, with the car's own outside temperature when it is reliable: the
-     * same conditions as the arrival shown in guidance, so the two agree.
+     * same conditions as the arrival shown in guidance, so the two agree. While driving, it counts what the trip showed
+     * so far as the guidance does; what a preview observed never counts.
      */
     @JvmStatic
     @JvmOverloads
     fun planningEstimator(nowMs: Long = System.currentTimeMillis()): EnergyConsumptionEstimator =
-        withOutside(estimator, freshBattery(nowMs), nowMs)
+        withOutside(estimator, freshBattery(nowMs), nowMs).withTripRatio(if (navigating) inTripRatio() else 1.0)
 
     /**
      * The battery capacity every figure of the current vehicle uses ([BatteryCapacity]): from the fresh reading

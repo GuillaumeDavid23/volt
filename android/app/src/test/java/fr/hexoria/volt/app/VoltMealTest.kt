@@ -36,7 +36,7 @@ class VoltMealTest {
         assertEquals("S’arrêter manger à Chez Paul ?", VoltQuestionText.title(context, q).replace('\u00a0', ' '))
         val lines = VoltQuestionText.detail(context, q)!!.replace('\u00a0', ' ').lines()
         assertEquals("Vers 12:40, à 85 km, environ 4 min de détour (horaires inconnus)", lines[0])
-        assertEquals("Le temps du repas n’est pas compté dans l’heure d’arrivée.", lines[1])
+        assertEquals("Repas non compté dans l’heure d’arrivée.", lines[1])
         assertEquals(listOf(DriverChoice.ADD_STOP, DriverChoice.ANOTHER, DriverChoice.NO), q.choices)
         assertFalse(DriverChoice.ANOTHER in question(open = true, another = false).choices)
     }

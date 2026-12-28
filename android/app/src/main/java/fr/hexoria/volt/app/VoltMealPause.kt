@@ -81,6 +81,8 @@ object VoltMealPause {
                 if (key != lookedFor) return@post
                 none = found.isEmpty()
                 if (found.isEmpty()) withdraw() else ask(meal, found, 0, corridor)
+                // No plan is made for such a car: its line says « nothing found » from here.
+                if (!VoltTripPrep.applies()) VoltTripPrep.notifyChanged()
             }
         }
     }

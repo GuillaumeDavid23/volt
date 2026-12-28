@@ -169,7 +169,7 @@ object VoltQuestionText {
             context.getString(R.string.volt_slow_back).takeIf { hidden && SlowChargers.isSlow(on.station) },
             context.getString(R.string.volt_trip_access_to_confirm).takeIf { on.accessToConfirm },
             VoltChargerHoursText.atStop(context, stop),
-            VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt()),
+            VoltTripPanel.availability(context, on.station.id, on.routeKm.roundToInt(), brief = true),
         )
         lines += doubts.joinToString(" · ")
         // A fallback matters when the choice is not comfortable: a real risk, or a charger that is not certain.

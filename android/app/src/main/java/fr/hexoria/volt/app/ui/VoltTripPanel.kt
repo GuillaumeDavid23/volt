@@ -204,7 +204,7 @@ object VoltTripPanel {
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
                 val along = step.stop.charge.stationOnRoute
-                availability(ctx, along.station.id, along.routeKm.roundToInt())
+                availability(ctx, along.station.id, along.routeKm.roundToInt(), brief = true)
             },
             accessNote = { step ->
                 listOfNotNull(
@@ -432,8 +432,9 @@ object VoltTripPanel {
     /**
      * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h); otherwise why
      * not: no status downloaded or published (« disponibilité inconnue »), report too old, or stop too far ahead.
+     * [brief], where the line has little room: only the last change, since nothing is said once the network is silent.
      */
-    internal fun availability(ctx: Context, stationId: String, km: Int): String =
+    internal fun availability(ctx: Context, stationId: String, km: Int, brief: Boolean = false): String =
         when (val s = VoltChargeAvailability.explain(stationId, km * SECONDS_PER_KM_AT_100)) {
             StatusShown.NotChecked, StatusShown.NoReport -> ctx.getString(R.string.volt_trip_availability_unknown)
 
@@ -442,7 +443,7 @@ object VoltTripPanel {
             is StatusShown.TooFarAhead -> ctx.getString(R.string.volt_trip_availability_too_far)
 
             is StatusShown.Reported -> s.points?.takeIf { s.availability != Availability.UNKNOWN }
-                ?.let { live(ctx, it, s.ageMs) } ?: ctx.reported(s.availability, age(ctx, s.ageMs))
+                ?.let { live(ctx, it, s.ageMs.takeUnless { brief }) } ?: ctx.reported(s.availability, age(ctx, s.ageMs))
         }
 
     private fun Context.reported(availability: Availability, age: String): String = when (availability) {
@@ -456,7 +457,7 @@ object VoltTripPanel {
      * « 3 prises rapides signalées libres sur 4 · dernier changement à 14:10 · réseau actualisé il y a 2 min »: an old
      * state must not pass for a fresh one because its network reports about other chargers.
      */
-    private fun live(ctx: Context, s: StationStatus, networkAgeMs: Long): String {
+    private fun live(ctx: Context, s: StationStatus, networkAgeMs: Long?): String {
         val fast = s.live?.fastOnly == true
         val said = when {
             s.free > 0 -> ctx.resources.getQuantityString(
@@ -473,6 +474,7 @@ object VoltTripPanel {
         }
         val now = System.currentTimeMillis()
         val changed = VoltBatteryUi.whenText(ctx, s.reportedAtMs, now)
+        if (networkAgeMs == null) return ctx.getString(R.string.volt_live_changed, said, changed)
         return ctx.getString(R.string.volt_live_ages, said, changed, age(ctx, networkAgeMs))
     }
 

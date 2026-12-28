@@ -1,4 +1,6 @@
 """Tests on hand-written rows, no network. Run: python3 chargers_relay_test.py"""
+import contextlib
+import io
 import gzip
 import json
 import os
@@ -8,7 +10,6 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
-from http.server import ThreadingHTTPServer
 
 import chargers_relay as cr
 
@@ -134,12 +135,22 @@ class RelayTest(unittest.TestCase):
             files[cr.DYNAMIC] = HEAD + "\nFRAAAE1,en_service,libre,2027-01-16 11:59:00+00:00,\n"
             self.assertEqual(1, again.cycle(NOW + cr.DAY_S)["stations"])
 
+    def test_a_reader_that_hangs_up_leaves_no_address_in_the_log(self):
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stderr(io.StringIO()) as log:
+            server = cr.Server(("127.0.0.1", 0), cr.handler(out))
+            try:
+                raise ConnectionResetError
+            except ConnectionResetError:
+                server.handle_error(None, ("203.0.113.7", 4242))
+            server.server_close()
+        self.assertEqual("", log.getvalue())
+
     def test_only_its_own_files_are_served(self):
         with tempfile.TemporaryDirectory() as out:
             index = cr.write(out, {"A": [1, 0, 0, 0, 1, 0, 0, 0, 1, 1]}, NOW)
             with open(os.path.join(out, "secret"), "w") as f:
                 f.write("x")
-            server = ThreadingHTTPServer(("127.0.0.1", 0), cr.handler(out))
+            server = cr.Server(("127.0.0.1", 0), cr.handler(out))
             threading.Thread(target=server.serve_forever, daemon=True).start()
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             base = "http://127.0.0.1:%d/" % server.server_port

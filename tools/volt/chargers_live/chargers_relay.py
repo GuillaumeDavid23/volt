@@ -272,6 +272,13 @@ def run(relay, clock=time.time, sleep=time.sleep, once=False):
         sleep(POLL_S)
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        """A reader that hangs up is not an error, and the default would write its address in the log."""
+
+
 def handler(out):
     """Serves the index and the files it names, nothing else. Nothing about who asks is written."""
     class Handler(BaseHTTPRequestHandler):
@@ -351,8 +358,7 @@ def main(argv=None):
     if not args.state:
         ap.error("--state is needed")
     if args.port and args.mode == "run":
-        server = ThreadingHTTPServer(("0.0.0.0", args.port), handler(args.out))
-        server.daemon_threads = True
+        server = Server(("0.0.0.0", args.port), handler(args.out))
         threading.Thread(target=server.serve_forever, daemon=True).start()
     return run(Relay(args.out, args.state), once=args.mode == "once")
 

@@ -106,6 +106,8 @@ class VoltChargeAvailabilityTest {
         val changed = seen.substringAfter(" · dernier changement ").substringBefore(" · ")
         assertTrue(seen, seen.startsWith("3 prises rapides signalées libres sur 4 · dernier changement "))
         assertTrue(seen, seen.endsWith(" · réseau actualisé il y a 2 min"))
+        val brief = VoltTripPanel.availability(app, "A", 10, brief = true)
+        assertEquals("in the list, the age of the plugs", seen.substringBefore(" · réseau"), brief)
         assertFalse("three hours, not two minutes: $seen", "2 min" in changed)
         assertEquals("a month ago, on an active network", "disponibilité inconnue", words("B"))
         assertTrue(words("C"), words("C").startsWith("signalée hors service · dernier changement "))

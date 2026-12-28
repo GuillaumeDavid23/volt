@@ -148,7 +148,8 @@ Le téléphone et la voiture partagent le même trajet en mémoire : destination
 | --- | --- |
 | VoltNav fermé, ou téléphone verrouillé, ou une autre app devant | « Trajet » avec « Démarrer », ou le guidage en cours, sans rien toucher |
 | VoltNav visible sur le téléphone, trajet prêt | « Démarrer le trajet préparé » |
-| VoltNav visible sur le téléphone, guidage en cours | « Reprendre la navigation » |
+| La voiture guidait, la liaison s'est coupée puis revient, guidage toujours en cours | rien à toucher : la carte et le guidage reviennent dans la voiture |
+| VoltNav visible sur le téléphone, guidage repris ou lancé là | « Reprendre la navigation » |
 | VoltNav visible sur le téléphone, trajet incomplet (batterie, itinéraire, portée) ou absent | « Afficher dans la voiture », puis « Trajet » dit ce qui manque |
 | Trajet repris, recharges pas encore vérifiées | Aucun « Démarrer » : la voiture suit `VoltTripPrep.canStart()`, comme le téléphone |
 | Trajet fermé ou guidage terminé sur le téléphone pendant que la voiture attend | Le bouton change aussitôt ; la voiture revient à la carte, sans l'ancien trajet, et l'écran de guidage est fermé |

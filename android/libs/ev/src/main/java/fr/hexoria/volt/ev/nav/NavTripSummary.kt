@@ -25,7 +25,7 @@ data class StopAhead @JvmOverloads constructor(
 )
 
 /** The next charging stop, for the navigation panel and notification. [arrivalMs] is an estimate, null if unknown. */
-data class NextStop(
+data class NextStop @JvmOverloads constructor(
     val name: String?,
     val km: Double?,
     val arrivalMs: Long?,

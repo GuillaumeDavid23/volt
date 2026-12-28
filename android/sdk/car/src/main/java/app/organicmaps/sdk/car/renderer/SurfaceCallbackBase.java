@@ -54,6 +54,9 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
     UiThread.runLater(() -> Framework.nativeSetVisibleRect(left, top, right, bottom));
   }
 
+  /// Volt: the driver moved or zoomed the map.
+  protected abstract void onMapMoved();
+
   /// @return the height that VoltNav draws over at the bottom of the visible area, in pixels.
   protected int getCoveredBottom()
   {
@@ -78,6 +81,7 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
   {
     Logger.d(TAG, "distanceX: " + distanceX + ", distanceY: " + distanceY);
     Map.onScroll(distanceX, distanceY);
+    onMapMoved();
   }
 
   @Override
@@ -106,6 +110,7 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
     final boolean animated = Float.compare(scaleFactor, 2f) == 0;
 
     Map.onScale(scaleFactor, x, y, animated);
+    onMapMoved();
   }
 
   @Override

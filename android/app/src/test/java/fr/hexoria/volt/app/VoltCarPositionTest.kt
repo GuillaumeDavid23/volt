@@ -32,6 +32,7 @@ import org.robolectric.annotation.Config
 class VoltCarPositionTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private val routing = mock(RoutingController::class.java)
+    private val nativePoints = VoltTripResume.routePoints
     private lateinit var singleton: MockedStatic<RoutingController>
     private var now = System.currentTimeMillis()
     private var fixNanos = SystemClock.elapsedRealtimeNanos()
@@ -42,6 +43,7 @@ class VoltCarPositionTest {
         singleton = mockStatic(RoutingController::class.java)
         singleton.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
         `when`(routing.isNavigating).thenReturn(true)
+        VoltTripResume.routePoints = { emptyArray() }
         VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
         VoltVehicle.use(VoltSetup.manual, VehicleProfile.PEUGEOT_E208_2020)
         VoltChargeStore.start(
@@ -52,6 +54,7 @@ class VoltCarPositionTest {
 
     @After
     fun tearDown() {
+        VoltTripResume.routePoints = nativePoints
         singleton.close()
         clean()
         VoltVehicle.use(null)

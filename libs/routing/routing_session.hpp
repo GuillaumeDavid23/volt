@@ -122,6 +122,11 @@ public:
   /// app may offer to end it.
   bool IsVoltArrivalProbable() const;
 
+  /// Volt: the next stop is reached although the car stands short of its point (a charger across a car park).
+  /// Without it, the first rebuild after the stop leads back to it. Never the destination.
+  /// \returns false when there is no stop ahead on a followed route.
+  bool PassVoltStop();
+
   void SetRoutingSettings(RoutingSettings const & routingSettings);
   void SetRoutingCallbacks(ReadyCallback const & buildReadyCallback, ReadyCallback const & rebuildReadyCallback,
                            NeedMoreMapsCallback const & needMoreMapsCallback,
@@ -208,6 +213,7 @@ private:
   void ResetTrackGuidance();
 
   void PassCheckpoints();
+  void PassCheckpoint();
   bool IsVoltArrival(location::GpsInfo const & info, bool matched);
 
 private:

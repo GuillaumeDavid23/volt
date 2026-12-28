@@ -29,6 +29,19 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
         VoltTripPrep.isAssumingFull(),
         VoltRouteChoice.notKept != null,
     ).let { withUnknown(it, unknownChargers()) }.let { withArrival(it, VoltArrivalShift.text(context)) }
+        .let {
+            if (VoltResumeStart.mayLeaveAnyway() ||
+                outOfReach()
+            ) {
+                anyway(it, VoltResumeStart.missing(context))
+            } else {
+                it
+            }
+        }
+
+    /** A resumed trip out of reach keeps its charges on the route: « no charge planned » would be wrong. */
+    private fun outOfReach() = VoltTripPrep.state() is PrepState.Unreachable && VoltResumedStops.checking &&
+        VoltAutoStops.ahead().isNotEmpty()
 
     private fun unknownChargers(): String? = when (val s = VoltTripPrep.state()) {
         is PrepState.Ready -> s.plan?.let { VoltUnknownArea.inCar(context, it.stops.size) }
@@ -68,6 +81,8 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
 
     override fun waitsForPosition(): Boolean = VoltTripResume.waitsForPosition()
 
+    override fun onStartAnyway() = VoltResumeStart.leaveAnyway()
+
     override fun onPlanningClosed() = VoltTripResume.onPlanningClosed()
 
     override fun addListener(listener: Runnable) {
@@ -105,6 +120,11 @@ class VoltCarPreparationSource(private val context: Context) : VoltCarPreparatio
                 text,
             )
         }
+
+        /** A trip taken up that never gets ready: Start is there, with what is not checked. */
+        @VisibleForTesting
+        internal fun anyway(state: VoltCarPreparation.State, missing: String) =
+            VoltCarPreparation.State(state.generation(), true, state.asksLevel(), true, missing)
 
         /** Chargers VoltNav does not have abroad: before the charges, or a cut row would only say the good news. */
         @VisibleForTesting

@@ -10,7 +10,7 @@
   <string name="volt_stay_back_covered">enough energy for the way back</string>
   <string name="volt_stay_back_charge">charge to plan on the way back</string>
   <string name="volt_stay_back_check">way back to check</string>
-  <string name="volt_stay_around">%1$d km planned there</string>
+  <string name="volt_stay_around">%1$d km counted there, change it here</string>
   <string name="volt_stay_nearest">nearest public charger: %1$s, about %2$d km away</string>
   <string name="volt_stay_around_km">Kilometres there before leaving (optional)</string>
   <string name="volt_stay_return">I drive back afterwards</string>

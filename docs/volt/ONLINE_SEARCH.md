@@ -22,6 +22,11 @@ production n'est pas modifié).
   boutons « Activer » et « Rester hors ligne », lien vers la politique de confidentialité ; rien ne part avant
   « Activer ». Fermer sans choisir laisse la recherche hors ligne. Réglage : Réglages, Données et
   confidentialité, « Recherche sur Internet ».
+- Verrou : l'app ne pose la question et n'envoie rien tant que le service n'a pas répondu à son contrôle de santé
+  (`GET …/healthz` → `{"ok": true}`, sans texte, position ni identifiant, au plus toutes les 6 h, valable 24 h ;
+  `OnlineSearchPolicy.isHealthy/isReady`, testés). Adresse par défaut : `https://volt.hexoria.fr/search/v1/search`.
+  Le relais ne répond à l'app qu'une fois ses journaux relus et la politique de confidentialité en ligne.
+  En-tête `User-Agent: VoltNav/<version>`, sans modèle de téléphone.
 - Révocation immédiate : désactiver l'interrupteur annule ce qui est en attente et une réponse arrivée ensuite est
   ignorée (`VoltOnlineSearch.isActive` revérifié avant l'affichage).
 - HTTPS obligatoire ; HTTP seulement vers `10.0.2.2` (l'ordinateur hôte de l'émulateur) dans les compilations

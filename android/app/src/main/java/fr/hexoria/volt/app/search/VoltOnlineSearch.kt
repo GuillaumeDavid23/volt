@@ -31,9 +31,15 @@ import java.util.concurrent.atomic.AtomicInteger
 object VoltOnlineSearch {
     const val KEY_ENABLED = "volt_online_search"
     const val KEY_ENDPOINT = "volt_online_search_url"
+    private const val KEY_PROBED_AT = "volt_online_search_probed_at"
+    private const val KEY_READY_AT = "volt_online_search_ready_at"
     private const val TAG = "VoltOnlineSearch"
     private const val TIMEOUT_MS = 2_000
     private const val MAX_BODY_BYTES = 64 * 1024
+    private const val MAX_HEALTH_BYTES = 4 * 1024
+
+    /** The app and its version only: never the phone's model nor its Android build. */
+    private val USER_AGENT = "VoltNav/${app.organicmaps.BuildConfig.VERSION_NAME}"
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "VoltOnlineSearch") }
@@ -46,14 +52,42 @@ object VoltOnlineSearch {
         if (!enabled) cancel()
     }
 
-    /** The service address. No VoltNav service is online yet: empty unless a tester sets the local prototype. */
-    fun endpoint(context: Context): String = prefs(context).getString(KEY_ENDPOINT, "").orEmpty().trim()
+    /** The service address: VoltNav's relay, unless a tester set another (the local prototype). */
+    fun endpoint(context: Context): String =
+        prefs(context).getString(KEY_ENDPOINT, "").orEmpty().trim().ifEmpty { OnlineSearchPolicy.DEFAULT_ENDPOINT }
+
+    /** The service answered its health check lately: until then the question is never shown. */
+    fun isServiceReady(context: Context): Boolean =
+        OnlineSearchPolicy.isReady(prefs(context).getLong(KEY_READY_AT, 0), System.currentTimeMillis())
+
+    /**
+     * Asks the service, at most every few hours and only with a network, whether it answers: a GET of /healthz,
+     * with no text, position nor identifier.
+     */
+    @JvmStatic
+    fun probeIfDue(context: Context) {
+        val app = context.applicationContext
+        val prefs = prefs(app)
+        val now = System.currentTimeMillis()
+        val due = OnlineSearchPolicy.shouldProbe(prefs.getLong(KEY_PROBED_AT, 0), now)
+        if (!due || !ConnectionState.INSTANCE.isConnected) return
+        val health = OnlineSearchPolicy.healthUrl(endpoint(app))?.takeIf { OnlineSearchPolicy.isAllowedEndpoint(it) }
+            ?: return
+        prefs.edit { putLong(KEY_PROBED_AT, now) }
+        worker.execute {
+            val ok = runCatching { get(health) }.getOrNull()?.let { (status, body) ->
+                OnlineSearchPolicy.isHealthy(status, body)
+            } == true
+            prefs.edit { if (ok) putLong(KEY_READY_AT, System.currentTimeMillis()) else remove(KEY_READY_AT) }
+        }
+    }
 
     fun setEndpoint(context: Context, url: String) = prefs(context).edit { putString(KEY_ENDPOINT, url.trim()) }
 
     fun isConfigured(context: Context): Boolean = OnlineSearchPolicy.isAllowedEndpoint(endpoint(context))
 
-    fun isActive(context: Context): Boolean = isEnabled(context) && isConfigured(context)
+    /** Nothing is sent to a service that has not answered its health check, even when switched on. */
+    fun isActive(context: Context): Boolean = isEnabled(context) && isConfigured(context) && isServiceReady(context)
 
     /** Drops a pending or running request: its answer will be ignored. */
     @JvmStatic
@@ -108,14 +142,32 @@ object VoltOnlineSearch {
         val connection = URL(endpoint).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.setRequestProperty("User-Agent", USER_AGENT)
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return emptyList()
             val bytes = connection.inputStream.use { it.readNBytesCompat(MAX_BODY_BYTES) }
             return OnlineSearchJson.results(String(bytes, Charsets.UTF_8))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun get(url: String): Pair<Int, String> {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            connection.instanceFollowRedirects = false
+            connection.setRequestProperty("User-Agent", USER_AGENT)
+            val status = connection.responseCode
+            if (status != HttpURLConnection.HTTP_OK) return status to ""
+            val bytes = connection.inputStream.use { it.readNBytesCompat(MAX_HEALTH_BYTES) }
+            return status to String(bytes, Charsets.UTF_8)
         } finally {
             connection.disconnect()
         }

@@ -28,9 +28,12 @@ object VoltOnlineConsent {
             asked = prefs.getBoolean(KEY_ASKED, false),
             enabled = VoltOnlineSearch.isEnabled(activity),
             configured = VoltOnlineSearch.isConfigured(activity),
+            serviceReady = VoltOnlineSearch.isServiceReady(activity),
             online = ConnectionState.INSTANCE.isConnected,
             guiding = guiding,
         )
+        // The answer serves a later search: the question and the sending wait for it.
+        if (state.enabled || !state.asked) VoltOnlineSearch.probeIfDue(activity)
         if (!OnlineSearchConsent.shouldAsk(query, state)) return false
         // Marked before showing: a question closed by any means is not asked again.
         prefs.edit { putBoolean(KEY_ASKED, true) }

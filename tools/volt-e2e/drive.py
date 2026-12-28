@@ -449,7 +449,9 @@ class Drive:
         text = (f"cruise: {minutes:g} min at {speed * 3.6:.0f} km/h at most, levels now, at the stop, at the end: "
                 + ", ".join("/".join(map(str, line)) for line in seen))
         # What is planned follows the level now, so on the way as planned neither moves much.
-        drift = [max(line[i] for line in seen) - min(line[i] for line in seen) for i in (1, 2)]
+        # Past the last stop "next" is a street, never a level.
+        said = [2] if all(math.isnan(line[1]) for line in seen) else [1, 2]
+        drift = [max(line[i] for line in seen) - min(line[i] for line in seen) for i in said]
         steady = all(d <= DRIFT_POINTS for d in drift)  # false without a level: nan compares false
         return say("PASS" if steady and seen[-1][0] < seen[0][0] else "FAIL", text)
 

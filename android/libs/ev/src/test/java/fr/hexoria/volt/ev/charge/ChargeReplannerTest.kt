@@ -107,6 +107,33 @@ class ChargeReplannerTest {
         assertTrue((r as Replan.OnTrack).stops.isEmpty())
     }
 
+    /**
+     * Emulator, 28/12: 12 % on arriving for 15 wanted, a charger just before that nobody stops at for 3 points. Without
+     * a planned stop, « VoltNav suggests: . » and a button that did nothing.
+     */
+    @Test
+    fun aLowArrivalWithoutANewStopSaysSoInsteadOfProposingNothing() {
+        val late = station("late", 395.0)
+        val levels = (20..60).map { it.toDouble() }
+        fun at(soc: Double, planned: List<StationOnRoute>) = replanner.replan(
+            ChargeReplanner.Trip(route, 330.0, soc, listOf(late), planned, emptySet(), usual, usual),
+        )
+        for (planned in listOf(emptyList(), listOf(late))) {
+            val results = levels.map { at(it, planned) }
+            results.filterIsInstance<Replan.NewStops>().forEach { r ->
+                val ids = ids(r.plan.stops.map { it.stationOnRoute })
+                assertTrue("$r", ids.any { id -> planned.none { it.station.id == id } })
+            }
+            val low = results.filter { it.underReservePercent != null }
+            assertTrue("the case exists, ${planned.size} planned", low.isNotEmpty())
+            low.forEach {
+                assertTrue("$it", if (planned.isEmpty()) it is Replan.OnTrack else it is Replan.FewerStops)
+                assertTrue("$it", it.arrivalSocPercent!! < usual.arrivalMinSocPercent)
+            }
+            assertTrue(results.last().underReservePercent == null)
+        }
+    }
+
     @Test
     fun routeStopsAreMatchedToStationsByPlace() {
         val a = station("a", 10.0, 49.90, 2.30)

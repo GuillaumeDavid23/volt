@@ -108,6 +108,9 @@ class PhoneReplan internal constructor(val percent: Int, result: Replan, wayBack
     }.map { PhoneStation(it.station) }
     val arrivalPercent: Int = result.arrivalSocPercent?.roundToInt() ?: 0
 
+    /** The usual reserve when [arrivalPercent] is under it, else 0. */
+    val underReservePercent: Int = result.underReservePercent?.roundToInt() ?: 0
+
     private val next = (result as? Replan.OnTrack)?.stops?.firstOrNull()
     val nextArrivalPercent: Int = next?.arrivalSocPercent?.roundToInt() ?: 0
     val nextDeparturePercent: Int = next?.departureSocPercent?.roundToInt() ?: 0
@@ -526,6 +529,9 @@ class PhoneCharge internal constructor(
 
     /** « Non », it was not charged. */
     fun no(question: PhoneLevelQuestion) = answer(question, DriverAnswer.No)
+
+    /** The car is, or was just, plugged in: a level given now is the one of the charge. */
+    internal val pluggedIn: Boolean get() = open != null || (asked is LevelWatch.Ask.AfterCharge && !doubted)
 
     /** The driver gave the level, here or on another screen: nothing left to ask. */
     internal fun levelGiven() = withdraw()

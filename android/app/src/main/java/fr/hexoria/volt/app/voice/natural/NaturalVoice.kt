@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app.voice.natural
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import androidx.core.content.edit
@@ -60,10 +61,23 @@ object NaturalVoice {
         }
     }
 
+    /** Android is about to close apps: loading the model (about 110 MB) would put the guidance itself at risk. */
+    fun isMemoryShort(context: Context): Boolean {
+        val info = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(info) ?: return false
+        return info.lowMemory
+    }
+
+    /** Whether the guidance is said by this voice: pack, choice and navigation switch all agree. */
+    fun isUsed(context: Context): Boolean {
+        val choice = VoltNavVoice.load(context)
+        return isEnabled(context) && choice.inNavigation && choice.engine == NaturalEngine.ENGINE_ID
+    }
+
     fun bytesOnDisk(context: Context): Long = installer(context).bytesOnDisk(pack)
 
     /**
-     * The experimental switch. On (pack ready, Android 7+): the navigation voice becomes VoltNav Natural, the
+     * The one switch of this voice. On (pack ready, Android 7+): the guidance is said by VoltNav Natural, the
      * system voice staying the fallback. Off: back to the system voice if VoltNav Natural was chosen.
      * Returns whether VoltNav Natural is now used.
      */
@@ -76,11 +90,13 @@ object NaturalVoice {
                 mode = NavVoiceMode.NATURAL,
                 enginePackage = NaturalEngine.ENGINE_ID,
                 voiceName = null,
+                inNavigation = true,
             )
 
             choice.enginePackage == NaturalEngine.ENGINE_ID -> choice.copy(
                 mode = NavVoiceMode.SYSTEM,
                 enginePackage = null,
+                inNavigation = false,
             )
 
             else -> choice

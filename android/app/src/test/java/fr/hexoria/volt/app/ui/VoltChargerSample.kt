@@ -42,5 +42,6 @@ object VoltChargerSample {
             pricing = price,
             cardPayment = true,
             source = "IRVE",
+            fastPointCount = if (kw >= ChargingStation.FAST_KW) minOf(points, 2) else 0,
         )
 }

@@ -23,7 +23,7 @@ object VoltRouteChoice {
 
     fun chose(option: TripOption, trip: String?, generation: Int) {
         notKept = null
-        choice.chose(option, trip, generation)
+        choice.chose(option, trip, generation, VoltRouteAlternatives.corridor(option)?.lengthKm)
         Log.i(TAG, "Driver chose route ${option.variant} (${option.distanceKm.roundToInt()} km)")
     }
 

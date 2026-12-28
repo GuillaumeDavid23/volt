@@ -69,28 +69,26 @@ void AsyncRouter::RouterDelegateProxy::OnRemoveRoute(RouterResultCode resultCode
   m_onRemoveRoute(resultCode);
 }
 
-bool AsyncRouter::RouterDelegateProxy::OnAlternatives(AlternativesCallback const & callback,
-                                                      std::shared_ptr<RoutesResult> result)
+void AsyncRouter::RouterDelegateProxy::OnAlternatives(AlternativesCallback const & callback,
+                                                      std::shared_ptr<FoundAlternatives> const & found)
 {
   {
     lock_guard l(m_guard);
     // A timeout still delivers what was found; a new request or the driver's start does not.
     if (m_delegate.GetCancellable().CancellationStatus() == base::Cancellable::Status::CancelCalled)
-      return false;
+      return;
   }
-  callback(std::move(result));
-  return true;
+  // Before the callback: a route asked for from there must not bring them a second time.
+  found->m_delivered = true;
+  callback(found->m_result);
 }
 
 // static
 void AsyncRouter::Deliver(std::shared_ptr<RouterDelegateProxy> const & delegateProxy,
                           AlternativesCallback const & callback, std::shared_ptr<FoundAlternatives> const & found)
 {
-  GetPlatform().RunTask(Platform::Thread::Gui, [delegateProxy, callback, found]()
-  {
-    if (delegateProxy->OnAlternatives(callback, found->m_result))
-      found->m_delivered = true;
-  });
+  GetPlatform().RunTask(Platform::Thread::Gui,
+                        [delegateProxy, callback, found]() { delegateProxy->OnAlternatives(callback, found); });
 }
 
 void AsyncRouter::RouterDelegateProxy::Cancel()

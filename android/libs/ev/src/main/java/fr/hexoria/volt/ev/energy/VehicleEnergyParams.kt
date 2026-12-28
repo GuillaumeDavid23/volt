@@ -146,8 +146,19 @@ object EnergyParamsCatalog {
         ),
     )
 
+    /** The 65.4 kWh version: same body and drive loss, its own mass (Executive trims alone have a heat pump). */
+    @JvmField
+    val HYUNDAI_KONA_SX2_65 = HYUNDAI_KONA_SX2_48.copy(
+        massKg = 1773.0,
+        sources = listOf(
+            "Hyundai France, « Fiche technique KONA Electric », November 2026: 65.4 kWh, 1773 kg, WLTP 514 km, heat " +
+                "pump on Executive trims only",
+        ) + HYUNDAI_KONA_SX2_48.sources.filter { "Cd 0.27" in it || "ESTIMATED" in it },
+    )
+
     /** Open catalogue entries of the same car (OpenEV Data, corrected at generation: tools/volt/vehicle_catalog.py). */
     private val KONA_SX2_48_CATALOG_IDS = (2023..2025).map { "openev:hyundai/kona_electric/$it/kona_electric" }.toSet()
+    private val KONA_SX2_65_CATALOG_IDS = KONA_SX2_48_CATALOG_IDS.map { "${it}_long_range" }.toSet()
 
     private const val KONA_SX2_CD = 0.27
     private const val KONA_SX2_FRONTAL_M2 = 1.825 * 1.575 * 0.85
@@ -171,6 +182,8 @@ object EnergyParamsCatalog {
 
             VehicleProfile.HYUNDAI_KONA_SX2_48.id, in KONA_SX2_48_CATALOG_IDS ->
                 HYUNDAI_KONA_SX2_48.copy(massKg = profile.massKg)
+
+            in KONA_SX2_65_CATALOG_IDS -> HYUNDAI_KONA_SX2_65.copy(massKg = profile.massKg)
 
             else -> classDefault(profile.massKg)
         }

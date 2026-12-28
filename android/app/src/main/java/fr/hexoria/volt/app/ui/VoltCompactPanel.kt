@@ -33,6 +33,7 @@ class VoltCompactPanel(
     private val first: View = compact.findViewById(R.id.volt_prep_first_slot)
     private val strip: View = compact.findViewById(R.id.volt_prep_strip_slot)
     private val question: View = compact.findViewById(R.id.volt_prep_question_slot)
+    private val compare: View = compact.findViewById(R.id.volt_prep_compare_slot)
     private val sheet = modes.parent as ViewGroup
     private val list: View = frame.findViewById(R.id.manage_route_list)
     private val listPadding = list.paddingBottom
@@ -45,11 +46,14 @@ class VoltCompactPanel(
         bar.findViewById<View>(R.id.volt_prep_open).setOnClickListener { open() }
         compact.setOnClickListener { open() }
         ACTIONS.forEach { (row, button) ->
-            panel.findViewById<View>(row)?.setOnClickListener {
+            row(row)?.setOnClickListener {
                 bar.findViewById<View>(button).run { if (isEnabled) performClick() }
             }
         }
     }
+
+    /** Named rows are in the opened panel, « Enregistrer » in the part always shown. */
+    private fun row(id: Int): View? = panel.findViewById(id) ?: compact.findViewById(id)
 
     private fun open() {
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
@@ -81,6 +85,19 @@ class VoltCompactPanel(
         val high = sheet.resources.configuration.screenHeightDp >= LOW_SCREEN_DP
         strip.isVisible = folded || high
         question.isVisible = folded || high
+        // The routes themselves are in the opened panel; why there is no other one is still said.
+        compare.isVisible = folded || !compact.findViewById<View>(R.id.volt_trip_compare).isEnabled
+        bindOpen(on)
+        ACTIONS.forEach { (row, button) ->
+            val source = bar.findViewById<View>(button)
+            row(row)?.run {
+                isVisible = on && source.visibility == View.VISIBLE
+                alpha = source.alpha
+            }
+        }
+    }
+
+    private fun bindOpen(on: Boolean) {
         val open = bar.findViewById<View>(R.id.volt_prep_open)
         when (behavior.state) {
             BottomSheetBehavior.STATE_COLLAPSED -> open.isVisible = on
@@ -90,22 +107,13 @@ class VoltCompactPanel(
             // Moving: as it was, unless the trip is no longer an electric one.
             else -> if (!on) open.isVisible = false
         }
-        ACTIONS.forEach { (row, button) ->
-            val source = bar.findViewById<View>(button)
-            panel.findViewById<View>(row)?.run {
-                isVisible = on && source.visibility == View.VISIBLE
-                alpha = source.alpha
-            }
-        }
     }
 
     /** The close button of the usual sheet stays at its place, after the modes or the destination of a car trip. */
     private fun bindModesRow(on: Boolean) {
         val to = if (on || modesShown) null else destination(modes.context)
-        modes.findViewById<TextView>(R.id.volt_plan_destination).run {
-            isVisible = to != null
-            text = to
-        }
+        modes.findViewById<View>(R.id.volt_plan_headline).isVisible = to != null
+        modes.findViewById<TextView>(R.id.volt_plan_destination).text = to
         modes.findViewById<View>(R.id.volt_mode_track).visibility = when {
             modesShown -> View.VISIBLE
             to != null -> View.GONE
@@ -133,7 +141,7 @@ class VoltCompactPanel(
         val buttons = bar.height
         val shown = attention.getChildAt(0).measuredHeight
         // Hidden while the panel is open, they are back as soon as it folds.
-        val folded = shown + listOf(first, strip, question).filterNot { it.isVisible }.sumOf { it.height }
+        val folded = shown + listOf(first, strip, question, compare).filterNot { it.isVisible }.sumOf { it.height }
         val headline = compact.bottom - attention.height
         val room = if (available > 0) max(available - headline - buttons, 0) else Int.MAX_VALUE
         val height = if (shown > room) room else ViewGroup.LayoutParams.WRAP_CONTENT

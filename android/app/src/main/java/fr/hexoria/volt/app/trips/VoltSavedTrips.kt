@@ -18,6 +18,7 @@ import app.organicmaps.sdk.routing.RoutingOptions
 import app.organicmaps.sdk.settings.RoadType
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltDriverChoices
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
@@ -86,6 +87,7 @@ object VoltSavedTrips {
                 it.isValid
             }?.let(VoltNavBattery::toKm),
             usedMs = System.currentTimeMillis(),
+            departureMs = VoltDeparture.plannedMs,
         )
     }
 
@@ -145,6 +147,7 @@ object VoltSavedTrips {
         update(context) { it.put(trip.copy(usedMs = now)) }
         avoid(trip.avoids.toSet())
         VoltTripPrep.forgetTrip()
+        trip.departureAt(now)?.let(VoltDeparture::restore)
         // VoltNav's own stops are checked from here, and planned again only if they no longer fit.
         VoltAutoStops.restore(trip.stops.mapNotNull { s -> s.chargeId?.let { Triple(s.lat, s.lon, it) } })
         val snapshot = trip.snapshot(now)

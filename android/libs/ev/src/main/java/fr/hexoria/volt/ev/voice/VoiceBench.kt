@@ -107,8 +107,11 @@ object ExternalTtsEngines {
     }
 }
 
-/** How one bench synthesis ended. Only [OK] samples enter the latency statistics. */
-enum class SynthesisOutcome { OK, ERROR, TIMEOUT, REJECTED }
+/**
+ * How one synthesis ended. Only [OK] samples enter the latency statistics. [STUCK]: the voice stopped in the middle
+ * of the sentence.
+ */
+enum class SynthesisOutcome { OK, ERROR, TIMEOUT, REJECTED, STUCK }
 
 /** @param totalMs and [firstAudioMs] are -1 when unknown; [audioSeconds] is -1 when the file is unreadable. */
 data class SynthesisSample(

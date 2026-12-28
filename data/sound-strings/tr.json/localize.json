@@ -25,6 +25,7 @@
 "go_straight":"Düz ilerleyin.",
 "exit":"çıkın.",
 "onto":"yönünde",
+"toward":"NULL",
 "take_exit_number":"çıkın yönünde",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Rota yeniden hesaplanıyor",

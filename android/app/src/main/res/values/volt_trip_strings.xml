@@ -49,12 +49,12 @@
   <string name="volt_trip_alt_toll_unknown">tolls unknown</string>
   <string name="volt_trip_timeline_title">Trip</string>
   <string name="volt_trip_start_line">Departure · %1$d %%</string>
-  <string name="volt_trip_stop_car_max">car takes %1$d kW at most</string>
+  <string name="volt_trip_stop_car_max">charge worked out at %1$d kW at most</string>
   <string name="volt_trip_availability_unknown">availability unknown</string>
   <string name="volt_trip_stop_no_charge">Arrive %1$d %% · no charge needed here</string>
   <string name="volt_trip_stop_levels">Arrive %1$d %% → leave %2$d %% · %3$s</string>
-  <string name="volt_trip_stop_cost">≈ %1$s at the charger (estimated price)</string>
-  <string name="volt_trip_stop_cost_indicative">≈ %1$s at the charger (indicative price)</string>
+  <string name="volt_trip_stop_cost">≈ %1$s (estimate)</string>
+  <string name="volt_trip_stop_cost_indicative">≈ %1$s (indicative)</string>
   <string name="volt_charger_price_declared">Indicative price: written in the station\'s file, undated. Check it at the charger.</string>
   <string name="volt_charger_price_operator">Indicative price: what this operator usually asks, not the price of this charger. Check it on site.</string>
   <string name="volt_trip_stop_cost_published">≈ %1$s at the charger</string>
@@ -218,6 +218,7 @@
   <string name="volt_car_prep_busy">Checking the range and the charges…</string>
   <string name="volt_car_prep_level">Battery level unknown: enter it before leaving</string>
   <string name="volt_car_prep_unreachable">⚠ Destination out of range, no charge planned</string>
+  <string name="volt_car_prep_unknown_chargers">⚠ Chargers unknown outside France (%1$d km)</string>
   <string name="volt_car_prep_unchecked">⚠ Range not checked: no charger list</string>
   <string name="volt_car_prep_route_failed">⚠ No route through the chargers was found</string>
   <string name="volt_car_prep_no_charge">No charge needed</string>

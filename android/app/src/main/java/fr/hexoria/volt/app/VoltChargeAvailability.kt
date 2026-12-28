@@ -95,7 +95,8 @@ object VoltChargeAvailability {
     /** [stations] with recent out-of-service ones marked, so the planner leaves them out. */
     fun mark(stations: List<StationOnRoute>, nowMs: Long = System.currentTimeMillis()): List<StationOnRoute> {
         val known = statuses
-        if (known.isEmpty()) return stations
+        // A fault reported now says nothing of a charger reached much later.
+        if (known.isEmpty() || VoltDeparture.leadS() > AvailabilityPolicy.SHOW_MAX_ETA_S) return stations
         return stations.map { s ->
             if (AvailabilityPolicy.outOfService(known[s.station.id], nowMs)) {
                 s.copy(station = s.station.copy(availability = Availability.OUT_OF_SERVICE))
@@ -106,6 +107,10 @@ object VoltChargeAvailability {
     }
 
     /** What the line of a stop reached in [etaS] says: a recent report for a near stop, or why not. */
-    fun explain(stationId: String, etaS: Double): StatusShown =
-        AvailabilityPolicy.explain(statuses[stationId], fetchedAtMs != null, System.currentTimeMillis(), etaS)
+    fun explain(stationId: String, etaS: Double): StatusShown = AvailabilityPolicy.explain(
+        statuses[stationId],
+        fetchedAtMs != null,
+        System.currentTimeMillis(),
+        etaS + VoltDeparture.leadS(),
+    )
 }

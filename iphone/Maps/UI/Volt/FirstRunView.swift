@@ -41,8 +41,7 @@ struct FirstRunView: View {
     let isInvited = !testers.core.isTester
     return page(symbol: "location.north.circle.fill", title: "volt_first_run_title",
                 text: VoltString("volt_first_run_text"), note: VoltString("volt_first_run_privacy")) {
-      VoltMainButton(title: VoltString(isInvited && !testers.core.isEnrolled ? "volt_first_run_no_account" :
-          "volt_first_run_start"), action: run.next)
+      VoltMainButton(title: VoltString("volt_first_run_start"), action: run.next)
       if isInvited { second("volt_first_run_invited") { VoltScreens.openTesters() } }
     }
   }

@@ -97,17 +97,22 @@ class VehicleCatalog(
         val words = normalize(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return curated.map { CatalogChoice.Curated(it) }.take(limit)
         fun contains(key: String, w: String) = key.contains(w) || key.replace(" ", "").contains(w)
-        return choices(limit) { key -> words.all { contains(key, it) } }.ifEmpty {
-            choices(limit) { key ->
+        return choices(limit) { key, sold -> words.all { contains(key, it) || sold(it) } }.ifEmpty {
+            choices(limit) { key, sold ->
                 val keyWords = key.split(' ')
-                words.all { w -> contains(key, w) || keyWords.any { oneLetterApart(w, it) } }
+                words.all { w -> contains(key, w) || sold(w) || keyWords.any { oneLetterApart(w, it) } }
             }
         }
     }
 
-    private fun choices(limit: Int, matches: (String) -> Boolean): List<CatalogChoice> {
-        val own = curated.indices.filter { matches(curatedKeys[it]) }.map { CatalogChoice.Curated(curated[it]) }
-        val open = entries.indices.filter { matches(keys[it]) }.map { CatalogChoice.Open(entries[it]) }
+    /** [matches] gets the words of a car and whether a word is a year it was sold: « kona 2026 » for a 2023+ car. */
+    private fun choices(limit: Int, matches: (String, (String) -> Boolean) -> Boolean): List<CatalogChoice> {
+        val own = curated.indices.filter { i ->
+            matches(curatedKeys[i]) { w -> w.toIntOrNull()?.let { VehicleChooser.soldIn(curated[i], it) } == true }
+        }.map { CatalogChoice.Curated(curated[it]) }
+        val open = entries.indices.filter { i ->
+            matches(keys[i]) { w -> w.toIntOrNull()?.let { entries[i].yearsFrom(it) } == 0 }
+        }.map { CatalogChoice.Open(entries[it]) }
         return (own + open).take(limit)
     }
 

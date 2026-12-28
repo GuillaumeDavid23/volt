@@ -108,4 +108,7 @@
   <string name="volt_car_routes_changed">The routes have just changed. Open them again to choose.</string>
   <string name="volt_car_next_charge">Next charge</string>
   <string name="volt_car_next_charge_none">None ahead</string>
+  <!-- Android Auto: the trip of the phone, taken up in the car. -->
+  <string name="volt_car_prepared_start">Start the prepared trip</string>
+  <string name="volt_car_guidance_resume">Resume navigation</string>
 </resources>

@@ -7,7 +7,7 @@ Méthode et niveaux de contrôle : [METHODE.md](METHODE.md) §3. Ce qui a chang�
 - La candidate `claude/voltnav-61-candidate` est vérifiée en entier après chaque fusion : une exécution va au bout, puis seule la tête la plus récente repart. Elle écrit aussi les caches lus par ses PR.
 - Le job « Plan » choisit les suites C++ que la modification peut atteindre (`tools/volt/modules.py ci`) ; après une fusion, toutes.
 - Tâches ajoutées et exigées par « Ready to merge » : « App and Android Auto tests » (avec le SDK), « Server and tool tests », « Engine tests (C++) ».
-- Tâches ajoutées, non exigées, lancées après une fusion dans la candidate, à la main, ou par étiquette sur une PR : « Trips on emulator » (étiquette `e2e`) et « Google Play bundle » (étiquette `bundle`).
+- Tâches ajoutées, non exigées, lancées après une fusion dans la candidate, à la main, ou par étiquette sur une PR : « Trips on emulator » (étiquette `e2e`), « Whole trip » (étiquette `trip`, cartes VoltNav en service) et « Google Play bundle » (étiquette `bundle`).
 - Chaque tâche de tests affiche ce qui a tourné, échoué, et ce qui s'est ignoré tout seul (`tools/volt/test_report.py`). Une suite vide est un échec : le premier passage des tests C++ était vert sans avoir rien lancé.
 - Plafonds de taille et de durée : `tools/volt/budgets.json`.
 - Depuis le 26/12/2026, « Trips on emulator » se partage entre quatre émulateurs (deux groupes d'écrans, itinéraires, interruptions) avec une seule APK x86_64, et le démarrage et la mise à jour tournent en même temps. Les mêmes scénarios tournent, `check_test.py` vérifie qu'aucun n'est oublié et que chaque module Android qui a des tests est lancé. Mesures : [CHECKS.md](CHECKS.md).

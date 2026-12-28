@@ -201,6 +201,31 @@ public class VoltPlaceScreenStartTest
     verify(mRouting).start();
   }
 
+  /// Google's host presses a default action by itself, even « Start anyway » out of range.
+  @Test
+  public void onlyTheDriverStartsTheTrip()
+  {
+    mPreparation.mState = READY;
+    assertEquals(0, action(pane(), R.string.p2p_start).getFlags() & Action.FLAG_DEFAULT);
+    mPreparation.mState = new VoltCarPreparation.State(6, true, false, true, "Out of range");
+    assertEquals(0, action(pane(), R.string.volt_car_start_anyway).getFlags() & Action.FLAG_DEFAULT);
+  }
+
+  @Test
+  public void aStartAskedOnThePhonesPlaceholderNeedsATripThatMissesNothing()
+  {
+    mScreen.startIfReady();
+    mPreparation.mState = new VoltCarPreparation.State(0, false, true, false, "Level?");
+    mScreen.startIfReady();
+    mPreparation.mState = new VoltCarPreparation.State(6, true, false, true, "Out of range");
+    mScreen.startIfReady();
+    verify(mRouting, never()).start();
+
+    mPreparation.mState = READY;
+    mScreen.startIfReady();
+    verify(mRouting).start();
+  }
+
   @Test
   public void withoutAPreparationTheRouterDecidesAlone()
   {

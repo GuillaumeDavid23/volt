@@ -3,6 +3,7 @@
 #include "base/assert.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <sstream>
 
@@ -19,6 +20,8 @@ std::string DebugPrintKV(KV const & kvs, size_t maxKVToShow)
   // Print all range for now.
   return DebugPrintSequence(kvs.begin(), kvs.end());
 }
+
+std::atomic<time_t> g_voltDeparture = 0;
 }  // namespace
 
 /** RoadAccess --------------------------------------------------------------------------------------
@@ -130,6 +133,23 @@ time_t GetCurrentTimestamp()
 {
   using system_clock = std::chrono::system_clock;
   return system_clock::to_time_t(system_clock::now());
+}
+
+void SetVoltDeparture(time_t departure)
+{
+  g_voltDeparture = departure;
+}
+
+time_t GetVoltPlannedDeparture()
+{
+  time_t const planned = g_voltDeparture;
+  return planned > GetCurrentTimestamp() ? planned : 0;
+}
+
+time_t GetVoltDepartureTimestamp()
+{
+  auto const planned = GetVoltPlannedDeparture();
+  return planned != 0 ? planned : GetCurrentTimestamp();
 }
 
 std::string ToString(RoadAccess::Type type)

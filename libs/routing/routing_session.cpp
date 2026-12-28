@@ -77,10 +77,10 @@ void RoutingSession::OnAlternatives(std::shared_ptr<RoutesResult> const & altern
     return;
   m_tripVariants = alternatives;
   m_tripVariants->m_activeIdx = 0;
-  // The trip's direct route still on screen without its variants: draw them with it, same indices.
+  // The trip's direct route still on screen without its variants: draw them with it, same indices. A position matched
+  // on the route during the preview leaves RouteNotStarted, and is no reason to drop them.
   bool shown = false;
-  if (m_checkpoints.GetPoints().size() == 2 && m_state == SessionState::RouteNotStarted &&
-      m_lastResult->m_routes.size() == 1)
+  if (m_checkpoints.GetPoints().size() == 2 && IsBuilt() && m_lastResult->m_routes.size() == 1)
   {
     if (alternatives->m_voltActiveDiffMidpoint && alternatives->m_routes.size() > 1)
       m_lastResult->m_routes.front().SetDiffMidpoint(*alternatives->m_voltActiveDiffMidpoint);
@@ -580,8 +580,10 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
   if (!IsNavigable())
   {
     info = FollowingInfo();
-    info.m_distToTarget = platform::Distance::CreateFormatted(m_route->GetTotalDistanceMeters());
+    // Volt: what is left from the last point on the route while another one is built, not the whole trip.
+    info.m_distToTarget = platform::Distance::CreateFormatted(m_route->GetCurrentDistanceToEndMeters());
     info.m_time = static_cast<int>(m_route->GetCurrentTimeToEndSec());
+    info.m_completionPercent = GetCompletionPercent();
     return;
   }
 
@@ -727,6 +729,28 @@ std::string RoutingSession::GenerateTrackApproachNotification()
   return text;
 }
 
+namespace
+{
+/// VoltNav: what the road sign of the next turn says (number of the exit, road, first two towns), empty when the map
+/// has no sign there. Unlike the names of the streets, it is announced by default: it is what the driver looks for.
+RouteSegment::RoadNameInfo GetVoltSign(Route const & route)
+{
+  RouteSegment::RoadNameInfo sign;
+  route.GetNextTurnStreetName(sign);
+  if (!sign.HasExitTextInfo())
+    return {};
+
+  sign.m_name.clear();
+  sign.m_ref.clear();
+  auto end = sign.m_destination.find_first_of(",;");
+  if (end != std::string::npos)
+    end = sign.m_destination.find_first_of(",;", end + 1);
+  if (end != std::string::npos)
+    sign.m_destination.erase(end);
+  return sign;
+}
+}  // namespace
+
 void RoutingSession::GenerateNotifications(std::vector<std::string> & notifications, bool announceStreets)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -763,6 +787,8 @@ void RoutingSession::GenerateNotifications(std::vector<std::string> & notificati
     // only populate nextStreetInfo if TtsStreetNames is enabled
     if (announceStreets)
       m_route->GetNextTurnStreetName(nextStreetInfo);
+    else if (m_turnNotificationsMgr.AreSignsAnnounced())
+      nextStreetInfo = GetVoltSign(*m_route);
 
     m_turnNotificationsMgr.GenerateTurnNotifications(turns, notifications, nextStreetInfo);
   }

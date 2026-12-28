@@ -20,6 +20,7 @@ import fr.hexoria.volt.ev.places.ShortcutKind
 import fr.hexoria.volt.ev.trip.ChargeDeparture
 import fr.hexoria.volt.ev.trip.LevelWatch
 import fr.hexoria.volt.ev.trip.MissingSpeed
+import fr.hexoria.volt.ev.trip.ParkedCar
 import kotlin.math.roundToInt
 
 /**
@@ -68,6 +69,7 @@ object VoltLevelQuestions {
             if (ask != null && !measured) ask(context, ask, now)
             return
         }
+        VoltChargeStore.sync(context, now)
         follow(context, session) { it.onFix(fix, VoltSetup.estimate.lastBattery?.socPercent) }
         if (RoutingController.get().isNavigating) closeIfLeft(context, now)
     }
@@ -122,6 +124,24 @@ object VoltLevelQuestions {
 
     /** When the car left the charger of the open [session], null while it charges. */
     internal fun leftAtMs(context: Context, session: ChargeSession): Long? = departure(context, session).leftAtMs
+
+    private var parked: Pair<Long, ParkedCar>? = null
+
+    /**
+     * Where the car charges while the phone, at [location], is carried away on foot; null when the phone's position is
+     * the car's: no charge open, the car left, or nothing sure ([ParkedCar]).
+     */
+    internal fun parkedAt(context: Context, location: Location): Pair<Double, Double>? {
+        val session = VoltChargeStore.active(context) ?: return null
+        val spot = departure(context, session).spot() ?: return null
+        if (!location.hasSpeed()) return null
+        val car = parked?.takeIf { it.first == session.startMs }?.second
+            ?: ParkedCar().also { parked = session.startMs to it }
+        // The fix's own time: read again, a position counts once.
+        val atMs = location.elapsedRealtimeNanos / NANOS_PER_MS
+        val fix = LevelWatch.Fix(atMs, location.latitude, location.longitude, location.speed.toDouble())
+        return spot.takeIf { car.staysAt(it, fix) }
+    }
 
     private fun departure(context: Context, session: ChargeSession): ChargeDeparture =
         departure?.takeIf { it.startMs == session.startMs }
@@ -178,6 +198,7 @@ object VoltLevelQuestions {
         watch = LevelWatch()
         savedStop = null
         departure = null
+        parked = null
         motion = DrivingDetector()
         DriverQuestions.board.standing = true
         prefs(context).edit {
@@ -191,6 +212,7 @@ object VoltLevelQuestions {
     internal fun forgetCacheForTests() {
         watch = null
         departure = null
+        parked = null
     }
 
     private fun ask(context: Context, ask: LevelWatch.Ask, now: Long) {

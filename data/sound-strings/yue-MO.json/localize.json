@@ -25,6 +25,7 @@
 "go_straight":"直行。",
 "exit":"駛出。",
 "onto":"入",
+"toward":"NULL",
 "take_exit_number":"出口",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"重新計算路線",

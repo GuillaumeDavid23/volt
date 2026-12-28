@@ -109,22 +109,13 @@ class VoltFirstRunActivity : BaseMwmFragmentActivity() {
     private fun welcome() {
         // A profile made without joining the programme leaves the invitation on offer.
         val testers = VoltTesters.allowed && !VoltTesters.tester(this)
-        val account = VoltTesters.enrolled(this)
         page(
             R.drawable.volt_splash_mark,
             getString(R.string.volt_first_run_title),
             getString(R.string.volt_first_run_text),
             note = getString(R.string.volt_first_run_privacy).takeIf { VoltFirstRun.sharesNothing(this) },
         )
-        main(
-            if (testers &&
-                !account
-            ) {
-                R.string.volt_first_run_no_account
-            } else {
-                R.string.volt_first_run_start
-            },
-        ) { answered() }
+        main(R.string.volt_first_run_start) { answered() }
         second(R.string.volt_first_run_invited.takeIf { testers }) {
             startActivity(VoltTesterActivity.intent(this).putExtra(VoltTesterActivity.EXTRA_FIRST_RUN, true))
         }

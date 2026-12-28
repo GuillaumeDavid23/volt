@@ -25,6 +25,7 @@
 "go_straight":"Շարժվեք ուղիղ։",
 "exit":"Ելք։",
 "onto":"դեպի",
+"toward":"NULL",
 "take_exit_number":"Ելք",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Երթուղու վերահաշվարկ",

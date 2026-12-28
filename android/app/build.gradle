@@ -346,6 +346,7 @@ dependencies {
   googleImplementation libs.google.play.app.update
 
   // Test Dependencies
+  testImplementation libs.androidx.car.app.testing
   testImplementation libs.androidx.junit
   testImplementation libs.mockito.core
   testImplementation libs.mockito.inline

@@ -208,8 +208,9 @@ object PlanCheck {
             val nextReserve = prefs.reservePercent(nextBase, spreadPercent(marks[i + 1], marks[i + 2]))
             val needed = ceil(nextKwh / profile.usableCapacityKwh * 100 + nextReserve)
             if (needed > prefs.maxChargeSocPercent) feasible = false
-            val target = min(max(needed, arrival), max(prefs.maxChargeSocPercent, arrival))
-            val power = min(stop.stationOnRoute.station.maxPowerKw, profile.dcCurve.peakKw)
+            val wanted = max(needed, arrival + stop.atLeastPoints)
+            val target = min(max(wanted, arrival), max(prefs.maxChargeSocPercent, arrival))
+            val power = min(stop.stationOnRoute.station.powerForKw(profile), profile.dcCurve.peakKw)
             val chargeS = if (target > arrival) {
                 profile.dcCurve.chargeTimeS(arrival.coerceAtLeast(0.0), target, profile.usableCapacityKwh, power) +
                     prefs.stopOverheadS

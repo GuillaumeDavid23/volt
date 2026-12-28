@@ -51,11 +51,12 @@ object VoltChargeTariffs {
         )
     }
 
-    /** [base] with the selected vehicle's choice, prices and the current time of day. */
+    /** [base] with the selected vehicle's choice, prices and the time of the departure. */
     fun plannerPrefs(context: Context, base: PlannerPreferences? = null): PlannerPreferences {
         val vehicle = VoltGarage.selected(context)
         val prefs = base ?: PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
         // Prices and hours of the chargers are both those of the French file.
-        return prefs.copy(pricing = pricing(vehicle), food = VoltMealBreak.food).leavingAt(VoltStationClock.now(FRANCE))
+        val leaving = VoltStationClock.at(FRANCE, VoltDeparture.atMs())
+        return prefs.copy(pricing = pricing(vehicle), food = VoltMealBreak.food).leavingAt(leaving)
     }
 }

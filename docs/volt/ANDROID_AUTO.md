@@ -121,6 +121,10 @@ L'hôte dessine les écrans : VoltNav choisit les icônes, les couleurs proposé
 
 Vérifié sur des rendus dessinés par nos soins à partir des vrais templates, qui imitent l'hôte. À revoir sur DHU, de jour et de nuit, puis sur l'écran Peugeot.
 
+### Aucun bouton ne s'appuie tout seul
+
+Un bouton marqué `Action.FLAG_DEFAULT` est pressé par l'hôte de Google au bout d'un court délai. Vu le 27/12 dans la voiture simulée (Android Automotive) : « Démarrer » a lancé le guidage et « Télécharger » le téléchargement d'une carte, sans personne. Le même drapeau aurait lancé « Démarrer quand même » vers une destination hors de portée. Il est retiré des deux écrans. Inconnu : si l'hôte d'Android Auto fait de même.
+
 ### Événements routiers (Bison Futé)
 
 Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, puis `RoadEventsAhead` et `RoadEventsBoard`, `libs/ev`). `TrafficCenter` les publie pendant le guidage, si le réglage « Afficher les infos trafic » du téléphone est allumé et si l'app connaît un serveur VoltNav qui fournit le fichier national.
@@ -132,6 +136,21 @@ Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, pui
 ### Déconnexion et reconnexion
 
 Quand la session voiture se ferme, la bibliothèque `androidx.car.app` demande elle-même à l'app d'arrêter la navigation. VoltNav retire son rappel avant que cette demande n'arrive : l'itinéraire et le guidage restent sur le téléphone (`VoltCarDisconnectTest`, avec le vrai `NavigationManager`). À la reconnexion, l'écran de guidage reprend l'itinéraire en cours et la question en attente, sans rejouer une alerte déjà fermée. **Inconnu** : si Android Auto envoie un arrêt explicite avant de couper la liaison, VoltNav le suit et arrête le guidage, car rien ne le distingue d'un arrêt voulu. Étape 9 du protocole.
+
+### Continuité entre le téléphone et la voiture
+
+Le téléphone et la voiture partagent le même trajet en mémoire : destination, itinéraire choisi, étapes, recharges, véhicule, batterie, préférences. Un seul écran a la carte à la fois.
+
+| Situation à l'ouverture dans la voiture | Ce que montre la voiture |
+| --- | --- |
+| VoltNav fermé, ou téléphone verrouillé, ou une autre app devant | « Trajet » avec « Démarrer », ou le guidage en cours, sans rien toucher |
+| VoltNav visible sur le téléphone, trajet prêt | « Démarrer le trajet préparé » |
+| VoltNav visible sur le téléphone, guidage en cours | « Reprendre la navigation » |
+| VoltNav visible sur le téléphone, trajet incomplet (batterie, itinéraire, portée) ou absent | « Afficher dans la voiture », puis « Trajet » dit ce qui manque |
+
+Un trajet préparé ne démarre jamais seul. Au débranchement, le téléphone reprend la carte avec le même trajet. Si Android a fermé VoltNav entre-temps, le trajet est recalculé : l'itinéraire choisi à la main peut redevenir le principal, et un niveau de batterie saisi depuis plus de 30 minutes est redemandé.
+
+Preuve : tests sur ordinateur (`AndroidAutoSessionContinuityTest`, `DisplayManagerTest`). À voir dans Android Auto : préparer un trajet, verrouiller le téléphone, brancher ; débrancher en guidage, rebrancher ; refaire les deux avec VoltNav ouvert sur le téléphone.
 
 ### Protocole d'essai
 

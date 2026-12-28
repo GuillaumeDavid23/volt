@@ -14,7 +14,6 @@ import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import fr.hexoria.volt.app.testers.VoltProfileActivity
-import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.ev.packs.MapPart
 import fr.hexoria.volt.ev.packs.OfflineRegion
@@ -115,10 +114,7 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
 
     private fun showButtons(v: OfflineView, done: Boolean) {
         val running = v.status == OfflineStatus.RUNNING
-        // Nothing left to receive without an access: the one useful action is to get it.
-        val refused = VoltTesters.whyRefused(context).takeIf {
-            done && v.search == SearchPart.DENIED && VoltTesters.allowed
-        }
+        val refused = if (done && v.search == SearchPart.DENIED) refusedTester() else null
         main.isVisible = !done || refused != null
         main.setText(
             when {
@@ -140,13 +136,16 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
         second.setText(if (mapsReady) R.string.close else R.string.cancel)
     }
 
+    /** A tester whose access was refused can do something about it. The others never asked for one. */
+    private fun refusedTester() = VoltTesters.whyRefused(context).takeIf {
+        it != VoltTesters.FilesAccess.NONE && VoltTesters.allowed
+    }
+
     private fun openAccess(refused: VoltTesters.FilesAccess) = when (refused) {
         VoltTesters.FilesAccess.REFUSED -> VoltTesters.retryFiles(context.applicationContext)
 
-        VoltTesters.FilesAccess.NONE -> context.startActivity(VoltTesterActivity.intent(context))
-
         // Opens on the recovery code.
-        VoltTesters.FilesAccess.ENDED -> context.startActivity(VoltProfileActivity.intent(context))
+        else -> context.startActivity(VoltProfileActivity.intent(context))
     }
 
     /** Regions in the same state share a line, so that a long download stays short. */
@@ -204,9 +203,8 @@ class VoltOfflineCard @JvmOverloads constructor(context: Context, attrs: Attribu
 
         @StringRes
         private fun accessAction(refused: VoltTesters.FilesAccess): Int = when (refused) {
-            VoltTesters.FilesAccess.NONE -> R.string.volt_offline_invitation
             VoltTesters.FilesAccess.REFUSED -> R.string.volt_offline_retry
-            VoltTesters.FilesAccess.ENDED -> R.string.volt_offline_recover
+            else -> R.string.volt_offline_recover
         }
 
         /** The server refused the detailed search: what this user can do about it. */

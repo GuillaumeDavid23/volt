@@ -85,7 +85,7 @@ object VoltDestinationCharge {
         val advice = DestinationCharge.advise(stay, trip)
         shown = Shown(finish, stay, advice)
         Log.i(TAG, "Destination: ${stay.charge}, return ${stay.returnPlanned}: arrive at ${advice.arrivalPercent} %")
-        if (DestinationCharge.worthAsking(stay, trip)) ask(context, finish, stay) else withdraw()
+        if (finish != passedFor && DestinationCharge.worthAsking(stay, trip)) ask(context, finish, stay) else withdraw()
     }
 
     /** The destination to ask « Can you charge there? » about, while the answer changes the trip; null otherwise. */
@@ -100,6 +100,20 @@ object VoltDestinationCharge {
         withdraw()
         set(context, stay.copy(charge = charge))
     }
+
+    /** The driver passed the question: it is not put again on this trip, only offered under « Détails ». */
+    internal fun pass(finish: String) {
+        passedFor = finish
+        withdraw()
+    }
+
+    /** The preparation is over: the question may come back another day. */
+    internal fun forgetPassed() {
+        passedFor = null
+    }
+
+    internal var passedFor: String? = null
+        private set
 
     /** [prefs] with the level to keep at the destination of the trip being planned. */
     fun applied(prefs: PlannerPreferences, finish: String): PlannerPreferences {

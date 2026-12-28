@@ -38,6 +38,7 @@ object VoltAppStart {
         VoltMealBreak.init(app)
         VoltTripPrep.init(app)
         VoltTripResume.init(app)
+        VoltCarPosition.init(app)
         VoltPlanningCamera.init()
         VoltGuidanceSignal.init(app)
         VoltRouteChanges.init(app)

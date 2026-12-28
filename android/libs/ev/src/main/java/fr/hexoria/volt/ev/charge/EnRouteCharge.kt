@@ -320,9 +320,8 @@ class EnRouteChargePlanner(
     }
 
     private fun usable(r: Request, minKw: Double) = r.stations.filter {
-        it.routeKm >= MIN_AHEAD_KM && it.station.maxPowerKw >= minKw &&
-            it.station.availability != Availability.OUT_OF_SERVICE &&
-            it.station.connectors.any { c -> c in profile.connectors }
+        it.routeKm >= MIN_AHEAD_KM && it.station.powerForKw(profile).let { kw -> kw > 0 && kw >= minKw } &&
+            it.station.availability != Availability.OUT_OF_SERVICE
     }
 
     private fun points(kwh: Double) = kwh / profile.usableCapacityKwh * FULL

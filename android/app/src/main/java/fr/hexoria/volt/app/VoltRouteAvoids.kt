@@ -76,7 +76,12 @@ object VoltRouteAvoids {
     fun countWithRoads(router: Router): Int =
         RoutingOptions.getActiveRoadTypes(router).size + if (router == Router.Vehicle) current().size else 0
 
-    /** Everything the driver asks the router to avoid by car: another answer means another choice of routes. */
-    internal fun routingKey(): String =
-        (RoutingOptions.getActiveRoadTypes(Router.Vehicle).sorted() + current().sorted()).joinToString(",")
+    /**
+     * Everything the driver asks the router to avoid by car, and when they leave: another answer means another choice
+     * of routes.
+     */
+    internal fun routingKey(): String {
+        val avoided = RoutingOptions.getActiveRoadTypes(Router.Vehicle).sorted() + current().sorted()
+        return (avoided + listOf(VoltDeparture.key).filter { it.isNotEmpty() }).joinToString(",")
+    }
 }

@@ -41,6 +41,7 @@
 #include "indexer/validate_and_format_contacts.hpp"
 
 #include "routing/following_info.hpp"
+#include "routing/road_access.hpp"
 #include "routing/route_speed_cameras.hpp"
 #include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
@@ -1604,6 +1605,11 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetVoltArrivalSh
   jdoubleArray const result = env->NewDoubleArray(2);
   env->SetDoubleArrayRegion(result, 0, 2, values);
   return result;
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVoltDeparture(JNIEnv *, jclass, jlong epochS)
+{
+  routing::SetVoltDeparture(static_cast<time_t>(epochS));
 }
 
 // Volt: ids of the reported closures the current route was built to avoid (routing::volt::Closures), null without a

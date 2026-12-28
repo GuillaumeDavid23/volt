@@ -16,7 +16,7 @@
   drive.py walk M     the phone carried M metres away on foot and back, the car staying at its charger
   drive.py arrive     to the destination, the last kilometre at real speed: the guidance must end by itself
 
-VOLT_REAL=yes: go, charge and arrive at 130 km/h at most, with a speed that agrees with the distance.
+VOLT_REAL=yes: go, charge and arrive at the speed allowed, 130 km/h at most, with a speed that agrees with the distance.
 The route is the one of the app (VoltScenarioReceiver, debug build), so any map, vehicle or variant can be driven. Needs
 gps.sh started. Results in $VOLT_OUT/summary.txt, what the guidance said in $VOLT_OUT/drive.tsv. Exit 1 on a failure.
 """
@@ -205,7 +205,9 @@ class Drive:
         now = time.time()
         late, self.last = min(max(now - self.last, 1.0), REAL_LATE_S), now
         if REAL and by_m > 0:
-            by_m = min(by_m, REAL_MPS * late)
+            # Faster than allowed, the car would use more than planned, and the levels would rightly say so.
+            limit = self.said.get("limit_mps", 0)
+            by_m = min(by_m, min(REAL_MPS, limit if limit > 0 else ROAD_MPS) * late)
             speed_kt = by_m / late * KT_PER_MPS
         self.m = min(self.m + by_m, self.route.length)
         self.fix(self.route.place(self.m), speed_kt)

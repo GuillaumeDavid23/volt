@@ -197,6 +197,14 @@
         android:layout_marginTop="@dimen/volt_space_m"
         android:text="@string/volt_about_weather"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+
+      <TextView
+        android:id="@+id/volt_about_tolls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:text="@string/volt_about_tolls"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
     </LinearLayout>
   </LinearLayout>
 </ScrollView>

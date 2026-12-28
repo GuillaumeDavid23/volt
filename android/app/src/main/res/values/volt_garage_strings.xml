@@ -101,6 +101,7 @@
   <string name="volt_cost_energy">about %1$s of energy</string>
   <string name="volt_cost_energy_missing">Energy cost unknown</string>
   <string name="volt_cost_no_toll">no toll</string>
+  <string name="volt_about_tolls">Tolls: 2026 price lists published by Sanef, SAPN, ASF, Escota and Cofiroute; APRR and AREA prices (data.gouv.fr) and the French Journal officiel, Licence Ouverte 2.0. Position of the toll stations: data.gouv.fr (ODC-By and Licence Ouverte 2.0) and © OpenStreetMap contributors (ODbL 1.0). VoltNav is not affiliated with any motorway company. Indicative prices: only those shown at the toll are binding.</string>
   <string name="volt_toll_priced">toll %1$s</string>
   <string name="volt_toll_varies">toll about %1$s depending on the time</string>
   <string name="volt_toll_sources">%1$s (%2$s)</string>

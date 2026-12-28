@@ -98,4 +98,17 @@ class NavTripSummaryTest {
         val direct = NavTripSummary.compute(0, 600, 60.0, emptyList())
         assertEquals(direct, direct.following(ArrivalNow(0, 60.0, 40.0, 38.0)))
     }
+
+    /** Seen on the emulator: 20 %, 17 %, 20 %, 17 %, as the car went over 2 km between two readings of the level. */
+    @Test
+    fun theLevelNowIsKeptHoweverFarTheCarWentSince() {
+        fun at(vararg stops: StopAhead) = NavTripSummary.compute(0, 6000, 200.0, stops.toList())
+        val live = ArrivalNow(0, 60.0, 20.0, 16.0, atStop = true, stopId = "a")
+        val a = StopAhead("A", 60.0, 17.0, 60, stopId = "a")
+        val b = StopAhead("B", 60.0, 25.0, 60, stopId = "b")
+        for (km in listOf(60.0, 57.9, 40.0, 1.0)) {
+            assertEquals(20.0, at(a.copy(kmAhead = km), b).following(live).next!!.plannedArrivalSocPercent!!, 0.0)
+        }
+        assertEquals("another stop, as far", 25.0, at(b).following(live).next!!.plannedArrivalSocPercent!!, 0.0)
+    }
 }

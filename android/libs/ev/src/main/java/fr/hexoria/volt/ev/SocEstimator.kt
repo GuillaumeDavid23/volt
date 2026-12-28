@@ -11,8 +11,9 @@ import fr.hexoria.volt.ev.range.EnergySegment
  *
  * Confidence falls as data ages: the uncertainty starts from the anchor's, grows with the energy used
  * ([MODEL_ERROR]), with time without GPS ([UNKNOWN_POINTS_PER_MIN]: the car may be moving unseen) and slowly while
- * parked ([PARKED_POINTS_PER_HOUR]). Beyond [MAX_UNCERTAINTY_POINTS] unseen, or [MAX_FOLLOWED_POINTS] with the driving
- * followed by GPS, the estimate becomes stale. Each new reliable
+ * parked ([PARKED_POINTS_PER_HOUR]). Beyond [MAX_UNCERTAINTY_POINTS] unseen or parked, the estimate becomes stale. The
+ * driving followed by GPS never makes it so: its error is at most [MODEL_ERROR] of the battery, and an unsure level is
+ * needed most when it is low. Each new reliable
  * reading re-anchors it ([anchor]), so an OBD2 measure corrects the estimate as soon as it arrives.
  *
  * @param kwhFor energy for a stretch of [km] at [speedKmh], from the vehicle model.
@@ -107,6 +108,12 @@ class SocEstimator(
         publish()
         synchronized(this) { anchorReading = null }
     }
+
+    /**
+     * The car is, or was just, plugged in: nothing is learned from the stretch up to the next level. Typed on leaving
+     * at 80 % after a start at 100 %, it would teach that the way to the charger took 20 points.
+     */
+    fun charged() = synchronized(this) { anchorReading = null }
 
     /** The level may have changed unseen (a probable charge nobody confirmed): shown, no longer used. */
     fun doubt() = emit(
@@ -253,8 +260,7 @@ class SocEstimator(
         // Never more than the whole battery: beyond it the figure means nothing (and is stale long before).
         val unfollowed = anchorUncertainty + unseen * UNKNOWN_POINTS_PER_MIN + parkedHours * PARKED_POINTS_PER_HOUR
         val uncertainty = (unfollowed + usedPoints * MODEL_ERROR).coerceAtMost(MAX_REPORTED_POINTS)
-        val lost = unfollowed > limit.maxUncertaintyPoints ||
-            uncertainty > maxOf(limit.maxUncertaintyPoints, MAX_FOLLOWED_POINTS)
+        val lost = unfollowed > limit.maxUncertaintyPoints
         val soc = (anchorSoc - usedPoints).coerceIn(0.0, 100.0)
         val reading = BatteryState(
             socPercent = soc,
@@ -312,12 +318,6 @@ class SocEstimator(
 
         /** Beyond this, the estimate is shown with its uncertainty but not used. */
         const val MAX_UNCERTAINTY_POINTS = 8.0
-
-        /**
-         * The same for a level followed by GPS all along: about 85 points of battery. Dropped earlier, a trip without
-         * OBD2 lost its level, its arrival and its warnings after 50 km of motorway, before the first charge.
-         */
-        const val MAX_FOLLOWED_POINTS = 15.0
 
         /** Uncertainty left to grow when a trip starts: about 13 points of battery used at [MODEL_ERROR]. */
         const val HEADROOM_POINTS = 2.0

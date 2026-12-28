@@ -38,7 +38,7 @@ object VoltPlaceShortcuts {
     }
 
     /**
-     * Approximate distance (a straight line) from the last known position, marked « ≈ », or the place name when the
+     * Approximate distance (a straight line) from the last known position, or the place name when the
      * position is unknown. Never a driving time or distance: the home sheet has not computed any route.
      */
     fun subtitle(context: Context, place: PlaceShortcut?): String {

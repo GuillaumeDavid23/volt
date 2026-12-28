@@ -19,7 +19,7 @@ object VoltStayDialog {
     private val WITHOUT_CHARGER = setOf(OnSiteCharge.NO, OnSiteCharge.UNKNOWN)
 
     /**
-     * « À destination : recharge possible · ≈ 80 % au départ » ; how the way back is planned, and without a charger the
+     * « À destination : recharge possible · 80 % au départ » ; how the way back is planned, and without a charger the
      * public one to charge at before it.
      */
     fun line(ctx: Context, shown: VoltDestinationCharge.Shown): String {

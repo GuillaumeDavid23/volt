@@ -38,7 +38,7 @@ public class VoltCarPlacesTest
     assertEquals("Domicile",
                  VoltCarPlaces.createItem(mContext, ShortcutKind.HOME, mHome, here, () -> {}).getTitle().toString());
     final String text = VoltCarPlaces.subtitle(mContext, mHome, here);
-    assertEquals(true, text.endsWith(" km") && text.startsWith("≈ 2"));
+    assertEquals(true, text.endsWith(" km") && text.startsWith("2"));
   }
 
   @Test

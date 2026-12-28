@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fuel vehicles (Alpha 6). -->
 <resources>
-  <string name="volt_fuel_trip">≈ %1$s l · %2$s l/100 km</string>
-  <string name="volt_fuel_range">Autonomie ≈ %1$d km</string>
+  <string name="volt_fuel_trip">%1$s l prévus · %2$s l/100 km</string>
+  <string name="volt_fuel_range">Autonomie %1$d km</string>
   <string name="volt_fuel_refuel">Plein à prévoir d\'ici %1$d km environ, pour garder %2$d km de réserve</string>
   <string name="volt_fuel_refuel_now">Plein à faire avant de partir</string>
   <string name="volt_fuel_missing_consumption">Indiquez la consommation moyenne du véhicule</string>
@@ -26,7 +26,7 @@
   <string name="volt_fuel_price_unknown">prix inconnu</string>
   <string name="volt_fuel_detour">détour %1$s</string>
   <string name="volt_fuel_detour_km">détour %1$s, %2$d km</string>
-  <string name="volt_fuel_saving">≈ %1$d € d’économie sur %2$d l, détour payé</string>
+  <string name="volt_fuel_saving">environ %1$d € d’économie sur %2$d l, détour payé</string>
   <string name="volt_fuel_toll_unknown">péage éventuel non compris</string>
   <string name="volt_fuel_card_pump">automate 24 h/24</string>
   <string name="volt_fuel_brand_unsure">enseigne à confirmer</string>
@@ -35,8 +35,8 @@
   <string name="volt_fuel_plug_in_no_capacity">Compté tout au carburant : indiquez la capacité de la batterie dans votre garage</string>
   <string name="volt_fuel_plug_in_no_level">Compté tout au carburant : indiquez le niveau de la batterie</string>
   <string name="volt_fuel_plug_in_empty">Batterie au minimum : trajet au carburant</string>
-  <string name="volt_fuel_plug_in_battery">Tout sur la batterie : ≈ %1$s kWh, arrivée %2$d %%</string>
-  <string name="volt_fuel_plug_in_both">Batterie d’abord (≈ %1$s kWh), puis carburant</string>
+  <string name="volt_fuel_plug_in_battery">Tout sur la batterie : environ %1$s kWh, arrivée %2$d %%</string>
+  <string name="volt_fuel_plug_in_both">Batterie d’abord (environ %1$s kWh), puis carburant</string>
   <string name="volt_fuel_tank_unknown">Taille du réservoir inconnue : la suite du trajet n’est pas vérifiée. Indiquez-la dans votre garage.</string>
   <string name="volt_fuel_supermarkets">Privilégier les stations de supermarché</string>
   <string name="volt_fuel_hours_unknown">horaires inconnus</string>

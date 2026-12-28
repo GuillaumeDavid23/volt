@@ -37,7 +37,7 @@
       android:ellipsize="end"
       android:maxLines="4"
       android:textAppearance="@style/Volt.TextAppearance.Body"
-      tools:text="≈ 4.10 € of energy · toll on 85 km, price unknown" />
+      tools:text="4.10 € of energy · toll on 85 km, price unknown" />
 
     <TextView
       android:id="@+id/volt_route_cost_hint"

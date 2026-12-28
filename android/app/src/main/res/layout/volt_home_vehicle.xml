@@ -61,7 +61,7 @@
         android:maxLines="2"
         android:textColor="@color/volt_on_surface_secondary"
         android:textSize="@dimen/volt_finhome_state_text"
-        tools:text="≈ 190 km · Entered 15 min ago" />
+        tools:text="190 km · Entered 15 min ago" />
     </LinearLayout>
   </LinearLayout>
 

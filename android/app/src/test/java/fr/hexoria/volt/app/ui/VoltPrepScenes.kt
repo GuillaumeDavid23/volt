@@ -122,7 +122,7 @@ object VoltPrepScenes {
         val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false)
         root.addView(panel)
         a.setContentView(root)
-        panel.findViewById<TextView>(R.id.time).text = "1 h 36 · 118 km"
+        panel.findViewById<TextView>(R.id.time).isVisible = false
         val row = panel.findViewById<View>(R.id.volt_route_cost).apply { isVisible = true }
         row.findViewById<TextView>(R.id.volt_route_cost_text).text = "≈ 11,80 € de carburant · sans péage"
         row.findViewById<TextView>(R.id.volt_route_cost_hint).setText(R.string.volt_cost_hint_estimated)
@@ -154,7 +154,11 @@ object VoltPrepScenes {
         val sheet = planning.findViewById<View>(R.id.routing_sheet_frame).apply { isVisible = true }
         val bar = planning.findViewById<View>(R.id.routing_bottom_buttons).apply { isVisible = true }
         val panel = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, root, false) as ViewGroup
-        panel.findViewById<TextView>(R.id.time).text = "1 h 36 · 118 km"
+        panel.findViewById<TextView>(R.id.time).isVisible = false
+        planning.findViewById<TextView>(R.id.volt_plan_total).run {
+            isVisible = true
+            text = VoltTripSheetView.total(a, 5760, 118.0, "10:36")
+        }
         val list = planning.findViewById<RecyclerView>(R.id.manage_route_list)
         list.layoutManager = LinearLayoutManager(a)
         list.adapter = ChartHeaderAdapter(panel)

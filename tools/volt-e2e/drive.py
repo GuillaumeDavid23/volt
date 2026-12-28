@@ -55,6 +55,7 @@ DRAIN_MPS, DRAIN_M, CLIMB_POINTS = 120, 72000, 8
 SHORT_BATTERY = re.compile("batterie risque de ne pas suffire|battery may not", re.I)  # volt_a6_ask_risk
 PACE_M, NEW_ROUTE_S = 2000, 60
 SAME_POINTS = 2
+UNKNOWN_LIMIT_MPS = 19  # 70 km/h
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
 WALK_MPS = 1.2
 MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
@@ -135,6 +136,11 @@ def percent(text):
     """The level in « ≈ 14 % », NaN without any: no comparison holds then."""
     found = re.search(r"(\d+)\s?%", text)
     return int(found[1]) if found else math.nan
+
+
+def cruising_speed(limit_mps):
+    """Metres per second of a car that follows the limit told; on a road without one, those of an open road."""
+    return limit_mps if limit_mps and limit_mps > 0 else UNKNOWN_LIMIT_MPS
 
 
 def received_speed():
@@ -446,7 +452,8 @@ class Drive:
         return say("PASS" if right else "FAIL", text)
 
     def cruise(self, minutes):
-        """At the speed the phone reads, unlike go: the energy counted is then the one of the way driven."""
+        """At the speed the phone reads and the road allows, as planned, unlike go: the energy counted is then the one
+        of the way driven."""
         self.step(0, FAST_KT)
         speed, seen, begun = received_speed(), [], time.time()
         if not speed:
@@ -454,13 +461,15 @@ class Drive:
         last = begun
         while last - begun < minutes * 60:
             now = time.time()
-            by, last = speed * (now - last), now
-            if not self.step(by, FAST_KT):
+            pace = min(speed, cruising_speed(self.said.get("limit_mps")))
+            by, last = pace * (now - last), now
+            if not self.step(by, FAST_KT * pace / speed):
                 return False
             levels = [percent(str(self.said.get(k))) for k in ("now", "next", "dest")]
             if not seen or seen[-1] != levels:
                 seen.append(levels)
-        text = (f"cruise: {minutes:g} min at {speed * 3.6:.0f} km/h at most, levels now, at the stop, at the end: "
+        text = (f"cruise: {minutes:g} min at {speed * 3.6:.0f} km/h at most and within the limits, "
+                "levels now, at the stop, at the end: "
                 + ", ".join("/".join(map(str, line)) for line in seen))
         # What is planned follows the level now, so on the way as planned neither moves much.
         # Past the last stop "next" is a street, never a level.

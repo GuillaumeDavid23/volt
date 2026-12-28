@@ -140,11 +140,25 @@ end_guidance() { local p; p=$(at 5 ' • ') || return 1; adb shell input tap 60 
 # Offered once per trip by VoltNav, as soon as the level falls short of the destination: the alert stays a few seconds,
 # so the levels above have used it up. A new trip has its own.
 charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 36" && tap 30 '^Ajouter' && sleep 30 && guided; }
+# A finger on the map while a trip is prepared: the destination stays.
+prepared_touched() { touch_map; sleep 5; at 5 '^Abbeville' > /dev/null && at 5 "$START" > /dev/null; }
+# The host dies during the guidance, as when the link with the car is lost: opened again, the car guides at once.
+host_back() {
+  adb shell am force-stop --user "$CAR_USER" com.google.android.apps.automotive.templates.host; sleep 5
+  adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null
+  at 90 ' • ' > /dev/null && guided
+}
+# A trip that needs a charge before it starts, then given up: the map comes back to the car.
+route_with_charge() { end_guidance && scenario "--ei level 36" && search && route; }
+given_up() { tap 5 '^Image$' && at 20 "$SEARCH" > /dev/null && sleep 20; }
 
 step 01-home open_car
 step 01-electric-car electric 62
 step 02-search-results search
 step 03-route route
+# The emulator draws the whole route seconds after it is asked for.
+sleep 20; shot 03-route-at-rest
+step 03-route-map-touched prepared_touched
 step 04-guidance start_guidance
 sleep 10; shot 04-guidance-at-rest
 step 04-guidance-touched touched
@@ -162,6 +176,10 @@ step 08-electric-again electric 62
 step 08-charge-added charge_added
 step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
+step 10-host-back host_back
+step 10-route-with-charge route_with_charge
+sleep 20; shot 10-route-with-charge-at-rest
+step 10-trip-given-up given_up
 step 10-still-running alive
 log "CAR RESULT $([ $FAILED = 0 ] && echo PASS || echo FAIL)"
 exit $FAILED

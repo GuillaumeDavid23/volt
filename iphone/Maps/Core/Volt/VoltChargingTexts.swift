@@ -91,7 +91,7 @@ extension VoltTexts {
                       Int(stop.arrivalPercent), Int(stop.departurePercent))
   }
 
-  /// « Recharge 45 min · ≈ 13,80 € à la borne »
+  /// « Recharge 45 min · environ 13,80 € à la borne »
   static func charge(_ stop: PhoneStop) -> String {
     guard stop.departurePercent > stop.arrivalPercent else {
       return VoltString("volt_trip_stop_no_charge", Int(stop.arrivalPercent))
@@ -167,7 +167,7 @@ extension VoltTexts {
     return join([name(station), network, VoltString("volt_charger_power_kw", "\(Int(station.powerKw.rounded()))")])
   }
 
-  /// « +3 min · ≈ 12,40 € · détour 1 km »
+  /// « +3 min · environ 12,40 € · détour 1 km »
   static func detail(_ choice: PhoneReplacement, drivesTesla: Bool) -> String {
     let time = if abs(choice.extraS) < 60 {
       VoltString("volt_replace_same_time")

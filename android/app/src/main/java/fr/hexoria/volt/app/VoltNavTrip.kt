@@ -78,7 +78,7 @@ object VoltNavTrip {
         val hasEnergy: Boolean get() = energy != NavDisplay.EnergyLayout.NONE || fuel != null
     }
 
-    /** « 10 l », then « manuel · ≈ 120 km de carburant »; [low] under the reserve kept when advising a refuel. */
+    /** « 10 l », then « manuel · 120 km de carburant »; [low] under the reserve kept when advising a refuel. */
     data class Fuel(val liters: String, val detail: String, val low: Boolean)
 
     private val profile = RouteProfileCache()

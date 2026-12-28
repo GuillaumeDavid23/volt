@@ -67,7 +67,7 @@ struct StayView: View {
 }
 
 extension VoltTexts {
-  /// « Sur place : vous pouvez recharger · ≈ 80 % en repartant · assez d’énergie pour le retour »
+  /// « Sur place : vous pouvez recharger · 80 % en repartant · assez d’énergie pour le retour »
   static func stay(_ stay: PhoneStayView) -> String {
     let site = switch stay.onSite {
     case .yes: "volt_stay_yes"

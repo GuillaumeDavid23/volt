@@ -124,7 +124,10 @@ class VoltRouteCardsTest {
         val p = panel(input(under), actions)
         val card = p.card(1)
         // An estimate says so where its charges are; energy, distance and toll follow on the same line.
-        assertEquals("sans recharge (estimation) · ≈ 2,00 € · 52 km · sans péage", card.text(R.id.volt_trip_alt_text))
+        assertEquals(
+            "sans recharge (estimation) · environ 2,00 € · 52 km · sans péage",
+            card.text(R.id.volt_trip_alt_text),
+        )
         assertEquals("arrivée 13 %, sous votre réserve de 15 %", card.text(R.id.volt_prep_alt_verdict))
         // Neither « Le plus rapide » nor a saving against the shown route.
         assertEquals("Autre itinéraire", card.text(R.id.volt_trip_alt_tag))

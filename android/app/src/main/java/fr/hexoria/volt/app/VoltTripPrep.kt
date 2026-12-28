@@ -137,6 +137,7 @@ object VoltTripPrep {
         RoutingController.get().addNavigationStateListener {
             if (it) {
                 trace.reset()
+                VoltResumedStops.settled()
                 VoltDeparture.onStarted()
             } else {
                 forgetTrip()
@@ -260,7 +261,7 @@ object VoltTripPrep {
         expected = null
         // Selecting it builds again through the same callback: plan that one, not this one.
         if (selectPicked()) return
-        if (resuming == null && VoltTripVariants.optionsChanged(autoNow)) return apply(appContext!!, emptyList())
+        if (!VoltResumedStops.waits && VoltTripVariants.optionsChanged(autoNow)) return apply(appContext!!, emptyList())
         start(corridor, autoNow.isNotEmpty())
     }
 
@@ -353,6 +354,7 @@ object VoltTripPrep {
     internal fun forgetTrip() {
         assumeFullFor = null
         pendingVariant = null
+        VoltResumedStops.settled()
         VoltDeparture.forget()
         VoltTripQuestions.forget()
         VoltPreferredRoute.forget()
@@ -365,9 +367,6 @@ object VoltTripPrep {
     internal fun finishKey(): String? =
         Framework.nativeGetRoutePoints().lastOrNull()?.let { TripKey.place(it.mLat, it.mLon) }
 
-    /** A trip being resumed: its stops are checked on the rebuilt route before anything is planned again. */
-    private var resuming: TripSnapshot? = null
-
     /**
      * « Resume my trip »: the driver's choices for this destination come back (chargers replaced or taken off), and
      * VoltNav's stops still ahead are checked from the current position instead of a fresh plan.
@@ -376,7 +375,7 @@ object VoltTripPrep {
     fun resumeFrom(snapshot: TripSnapshot) {
         appContext?.let { VoltDriverChoices.keep(it, snapshot) }
         VoltRouteAlternatives.forget()
-        resuming = snapshot
+        VoltResumedStops.start(snapshot)
         VoltTripQuestions.leaveOut()
     }
 
@@ -387,7 +386,7 @@ object VoltTripPrep {
         val from = Framework.nativeGetRoutePoints().firstOrNull()?.let { it.mLat to it.mLon }
         if (VoltDriverChoices.forDestination(ctx, finish, from)) {
             VoltStopReplace.forget()
-            resuming = null
+            VoltResumedStops.forget()
             VoltRouteAlternatives.forget()
             VoltRouteChoice.clear()
             if (assumeFullFor != finish) assumeFullFor = null
@@ -423,8 +422,7 @@ object VoltTripPrep {
             notifyListeners()
             return
         }
-        val resumed = resuming
-        resuming = null
+        val resumed = VoltResumedStops.take(key)
         if (resumed != null && hasAutoStops) {
             checkResumed(gen, corridor, battery.socPercent, resumed)
             return

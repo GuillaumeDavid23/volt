@@ -25,7 +25,9 @@ import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.routing.RouteStop
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripKey
+import fr.hexoria.volt.ev.trip.TripSnapshot
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -195,6 +197,35 @@ class VoltTripRepairTest {
         listener.allValues.forEach { it.onRouteFailed(ResultCodes.ROUTE_NOT_FOUND) }
         shadowOf(Looper.getMainLooper()).idle()
         core.verify({ Framework.nativeSelectRouteVariant(anyInt()) }, org.mockito.Mockito.never())
+    }
+
+    /** The car drove on during the preparation: the route built again from it keeps the resumed trip's charge. */
+    @Test
+    fun aResumedChargeIsKeptByEveryRouteOfTheResume() {
+        val charger = SavedStop(47.5, 5.0, "Borne", chargeId = "x")
+        val saved = """{"version":4,"status":"DRIVING","destination":{"lat":48.0,"lon":5,"title":"","passed":false},
+            "stops":[],"routing":"car","lastActivity":1,"charging":false}"""
+        val trip = TripSnapshot.parse(saved)!!.copy(stops = listOf(charger))
+        points = listOf(points[0], mark(RouteMarkType.Intermediate, 47.5), points[1])
+        VoltAutoStops.restore(listOf(Triple(47.5, 5.0, "x")))
+        finalizing(plan(station("x", 47.5)))
+        val first = VoltTripPrep.prep.key!!
+        VoltTripPrep.resumeFrom(trip)
+        assertEquals(trip, VoltResumedStops.take(first))
+
+        val further = first.copy(start = "47.20,5.000", stationsVersion = "2")
+        assertEquals(trip, VoltResumedStops.take(further))
+        // The driver gives another level: planned anew.
+        assertEquals(null, VoltResumedStops.take(further.copy(socPercent = 60)))
+        // And that new plan is the trip's from then on.
+        assertEquals(null, VoltResumedStops.take(further))
+
+        VoltTripPrep.resumeFrom(trip)
+        VoltResumedStops.take(first)
+        VoltAutoStops.restore(listOf(Triple(47.5, 5.0, "other")))
+        assertEquals("another charger was chosen", null, VoltResumedStops.take(further))
+        VoltAutoStops.clear()
+        VoltTripPrep.forgetTrip()
     }
 
     /** A charger of an older trip that the driver put there is VoltNav's own stop in the next one. */

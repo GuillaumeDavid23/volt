@@ -85,6 +85,16 @@ tags: [reroute]
       - tapOn: ^(Comparer les|Compare the) [0-9]+ .*
       - waitForAnimationToEnd
       - takeScreenshot: 14-routes-compared
+      # A car without a charging plan: the total above the cards is the route guidance would follow
+      # (duration and distance; the arrival time moves by itself).
+      - runFlow:
+          when:
+            visible:
+              id: volt_plan_total
+          commands:
+            - copyTextFrom:
+                id: volt_plan_total
+            - evalScript: ${output.firstTotal = maestro.copiedText.split('km')[0]}
       - tapOn:
           id: volt_trip_alt_title
           index: 1
@@ -95,6 +105,13 @@ tags: [reroute]
           timeout: 60000
       - waitForAnimationToEnd
       - takeScreenshot: 14-other-route-chosen
+      - runFlow:
+          when:
+            true: ${output.firstTotal != null}
+          commands:
+            - copyTextFrom:
+                id: volt_plan_total
+            - assertTrue: ${maestro.copiedText.split('km')[0] != output.firstTotal}
       - runFlow:
           when:
             notVisible:

@@ -91,6 +91,10 @@ object VoltTripSheetView {
         val stay: String? = null,
         /** The meal during a charge; null when the trip runs over none. */
         val meal: String? = null,
+        /** The speed that saves a charge; null when none does. */
+        val slower: String? = null,
+        /** Where to go when the charger is broken or taken; null while it is worked out. */
+        val backup: (TripSheet.Step.Charge) -> String? = { null },
     )
 
     /** What the driver can do from the sheet. */
@@ -162,6 +166,10 @@ object VoltTripSheetView {
         )
         bindCharges(compact, input, actions)
         bindTopUpLine(compact.findViewById(R.id.volt_trip_topup), input.takeIf { ready }, actions)
+        compact.findViewById<TextView>(R.id.volt_trip_slower).apply {
+            isVisible = ready && input.slower != null
+            text = input.slower
+        }
         bindSummary(panel, input, actions)
         bindDetails(panel.findViewById(R.id.volt_trip_details), input, actions)
     }
@@ -592,7 +600,7 @@ object VoltTripSheetView {
                     VoltMealText.time(ctx, step.stop.charge),
                     input.stopCost(step),
                     input.accessNote(step),
-                ).joinToString(SEP)
+                ).joinToString(SEP) + input.backup(step)?.let { "\n$it" }.orEmpty()
             }
         }
         row.findViewById<ProgressBar>(R.id.volt_trip_stop_bar).apply {

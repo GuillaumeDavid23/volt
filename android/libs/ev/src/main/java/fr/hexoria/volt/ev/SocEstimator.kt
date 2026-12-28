@@ -108,6 +108,12 @@ class SocEstimator(
         synchronized(this) { anchorReading = null }
     }
 
+    /**
+     * The car is, or was just, plugged in: nothing is learned from the stretch up to the next level. Typed on leaving
+     * at 80 % after a start at 100 %, it would teach that the way to the charger took 20 points.
+     */
+    fun charged() = synchronized(this) { anchorReading = null }
+
     /** The level may have changed unseen (a probable charge nobody confirmed): shown, no longer used. */
     fun doubt() = emit(
         synchronized(this) {

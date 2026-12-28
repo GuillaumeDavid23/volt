@@ -119,7 +119,9 @@ def guidance():
 def app_route():
     if ask("route") in ("", "0"):
         return None
-    text = adb("exec-out", "run-as", PKG, "cat", ROUTE_FILE).decode()
+    # run-as only opens a debug build; the delivered one is read as root, on the emulator.
+    reader = ["run-as", PKG, "cat", ROUTE_FILE] if PKG.endswith(".debug") else ["cat", f"/data/data/{PKG}/{ROUTE_FILE}"]
+    text = adb("exec-out", *reader).decode()
     points = [tuple(map(float, line.split())) for line in text.splitlines() if line.strip()]
     return Route(points) if len(points) > 1 else None
 

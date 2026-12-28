@@ -3,6 +3,10 @@
 # OBD2: first run, permissions, car, first maps, destination in a map not there yet, route, start, motorway exit, network
 # lost and back, app left and killed then resumed, exit missed, new route, arrival. Memory, freezes and crashes on the way.
 #   The APK is a debug one built with -Pvolt.mapsBaseUrl=https://volt.hexoria.fr/ (x86_64 for the CI emulator).
+#   The app delivered to Google Play (googlePlaytest, R8) is driven the same way: VOLT_PKG=fr.hexoria.volt, and the
+#   scenario receiver of the debug build added (.github/workflows/volt-delivered-trip.yaml).
+#   VOLT_PICK=B: guidance on the second route of the comparison, 10 km only. VOLT_OLD_APK: first run in that version, then
+#   the APK installed over it.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
 set -uo pipefail
@@ -75,13 +79,15 @@ adb logcat -b main,system,crash -v threadtime > "$VOLT_OUT/logcat.txt" 2> /dev/n
 LOGCAT=$!
 trap finish EXIT
 # Without -g: Android asks for the permissions as it does on a phone.
-timeout 300 adb install "$APK" > /dev/null || { say "FAIL install"; fail=1; exit; }
+[ "$VOLT_PKG" = fr.hexoria.volt.debug ] || { adb root > /dev/null 2>&1; adb wait-for-device; } # drive.py reads the route
+timeout 300 adb install "${VOLT_OLD_APK:-$APK}" > /dev/null || { say "FAIL install"; fail=1; exit; }
 adb shell cmd locale set-app-locales "$VOLT_PKG" --locales "${VOLT_LANG:-fr-FR}" > /dev/null
 "$DIR/gps.sh" start $FROM
 open_app
 flow "first run ($CAR)" trip/first-run.yaml QUERY="$QUERY" || exit
 memory first-run
 
+version() { adb shell dumpsys package "$VOLT_PKG" | tr -d '\r' | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1; }
 maps() { adb shell find "/sdcard/Android/data/$VOLT_PKG/files" -name "'*.mwm'" -size +1000k 2> /dev/null | tr -d '\r' | sort; }
 # The first maps, while the map is on screen: 34 MB at least.
 t0=$(date +%s)
@@ -89,11 +95,24 @@ for _ in $(seq 1 100); do [ -n "$(maps)" ] && break; sleep 3; done
 if [ -n "$(maps)" ]; then say "PASS first maps downloaded: $(maps | xargs -n1 basename | tr '\n' ' ')($(( $(date +%s) - t0 )) s)"
 else say "FAIL no map downloaded after 5 min"; fail=1; fi
 
-flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" || exit
-if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then say "PASS another route chosen, then the first one"
+if [ -n "${VOLT_OLD_APK:-}" ]; then
+  before=$(maps); was=$(version)
+  if timeout 300 adb install -r "$APK" > /dev/null; then say "PASS update: version $was then $(version)"
+  else say "FAIL update refused"; fail=1; exit; fi
+  if [ "$(maps)" = "$before" ]; then say "PASS the maps are kept"; else say "FAIL maps lost by the update"; fail=1; fi
+  open_app
+fi
+
+flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" || exit
+if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
+  say "PASS another route chosen$([ "${VOLT_PICK:-A}" = B ] || echo ", then the first one")"
 else say "INFO no other route to choose from"; fi
 memory guidance
 "$DIR/guidance_look.sh" || fail=1
+if [ "${VOLT_PICK:-A}" = B ]; then
+  drive go 10 && flow "guidance on the route chosen" interruptions/position-back.yaml
+  exit
+fi
 
 drive exit || exit
 memory exit

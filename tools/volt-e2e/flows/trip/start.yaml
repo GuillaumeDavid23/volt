@@ -119,18 +119,23 @@ tags: [reroute]
             - copyTextFrom:
                 id: volt_plan_total
             - assertTrue: ${maestro.copiedText.split('km')[0] != output.firstTotal}
+      # PICK=B: the trip goes on with the other route.
       - runFlow:
           when:
-            notVisible:
-              id: volt_trip_alt_title
+            true: ${PICK != 'B'}
           commands:
+            - runFlow:
+                when:
+                  notVisible:
+                    id: volt_trip_alt_title
+                commands:
+                  - tapOn:
+                      text: ^(Comparer les|Compare the) [0-9]+ .*
+                      optional: true
+                  - waitForAnimationToEnd
             - tapOn:
-                text: ^(Comparer les|Compare the) [0-9]+ .*
-                optional: true
-            - waitForAnimationToEnd
-      - tapOn:
-          id: volt_trip_alt_title
-          index: 0
+                id: volt_trip_alt_title
+                index: 0
 - extendedWaitUntil:
     visible:
       id: start

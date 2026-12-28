@@ -200,9 +200,9 @@ class VoltRouteCardsTest {
             ),
             texts(toll),
         )
-        // Never 0 €: an unknown toll is said, without any total nor trade.
+        // Never 0 €: an unknown toll is said, without any total nor trade, and the energy is named.
         assertEquals(
-            "sans recharge · ≈ 2,00 € · 74 km · péage, prix inconnu",
+            "sans recharge · ≈ 2,00 € d'énergie · 74 km · péage, prix inconnu",
             texts(toll.copy(tollPrice = TollEstimate.Unknown("x"))).first(),
         )
     }

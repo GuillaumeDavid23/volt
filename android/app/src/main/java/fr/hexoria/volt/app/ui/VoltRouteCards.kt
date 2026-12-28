@@ -116,12 +116,20 @@ object VoltRouteCards {
             listOfNotNull(
                 charges.takeIf { !drive },
                 o.takeIf { it.stopCount > 0 }?.let { VoltMealText.total(ctx, it) },
-                cost(ctx, o.energyCost).takeIf { !drive || o.energyCost is Money.Known },
+                energy(ctx, o).takeIf { !drive || o.energyCost is Money.Known },
                 ctx.getString(R.string.volt_trip_km, TripDistance.number(o.distanceKm)),
                 tollCard(ctx, o.toll, o.tollPrice),
                 total(ctx, o),
             ),
         ) + trade?.let { "\n" + trade(ctx, it, o) }.orEmpty()
+    }
+
+    /** « ≈ 2,28 € d'énergie » beside a toll without a price: the figure alone would read as the cost of the trip. */
+    internal fun energy(ctx: Context, o: TripOption): String {
+        val known = o.energyCost as? Money.Known
+        val tollMissing = o.toll != TollInfo.None && o.tollPrice !is TollEstimate.Priced
+        if (known == null || !tollMissing) return cost(ctx, o.energyCost)
+        return ctx.getString(R.string.volt_energy_cost, VoltRouteCost.euros(ctx, known.eur))
     }
 
     /** Energy and tolls together, when both are known and there is a toll to add. */

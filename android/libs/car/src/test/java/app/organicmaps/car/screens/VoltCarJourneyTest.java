@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.when;
 import android.location.Location;
 import androidx.car.app.AppManager;
 import androidx.car.app.HandshakeInfo;
+import androidx.car.app.OnScreenResultListener;
 import androidx.car.app.Screen;
 import androidx.car.app.ScreenManager;
 import androidx.car.app.model.Action;
@@ -36,6 +38,7 @@ import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.R;
 import app.organicmaps.car.screens.search.SearchScreen;
 import app.organicmaps.car.screens.search.SearchScreenTest;
+import app.organicmaps.car.screens.settings.SettingsScreen;
 import app.organicmaps.car.util.SuggestionsHelpers;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UiHelpers;
@@ -55,6 +58,7 @@ import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -159,7 +163,14 @@ public class VoltCarJourneyTest
         .thenReturn(new ActionStrip.Builder().addAction(settings).build());
     helpers.when(() -> UiHelpers.createMapActionStrip(any(), any(), any()))
         .thenReturn(new ActionStrip.Builder().addAction(Action.PAN).build());
-    helpers.when(() -> UiHelpers.createSettingsActionForResult(any(), any(), any())).thenReturn(settings);
+    // The settings of the guidance, where the driver touches « Stop guidance » (SettingsScreenTest).
+    helpers.when(() -> UiHelpers.createSettingsActionForResult(any(), any(), any())).thenAnswer(call -> {
+      final OnScreenResultListener listener = call.getArgument(2);
+      return new Action.Builder()
+          .setIcon(icon)
+          .setOnClickListener(() -> listener.onScreenResult(SettingsScreen.STOP_GUIDANCE))
+          .build();
+    });
     fake(TtsPlayer.class).when(TtsPlayer::getState).thenReturn(TtsPlayer.State.READY_ON);
     fake(RoutingHelpers.class)
         .when(() -> RoutingHelpers.createDistance(any()))
@@ -261,6 +272,17 @@ public class VoltCarJourneyTest
     assertEquals(1, navigation().getNavigationEndedCount());
     // Stopped by the driver: not an arrival.
     assertEquals(List.of(), toasts());
+  }
+
+  /// Android Auto draws its own cross next to the arrival time: a second one in the action strip is a duplicate.
+  @Test
+  public void theStripHasNoCrossOfItsOwn()
+  {
+    startGuidance();
+    final ActionStrip strip = ((NavigationTemplate) mHost.look()).getActionStrip();
+    for (Action action : Objects.requireNonNull(strip).getActions())
+      if (action.getIcon() != null)
+        assertNotEquals(R.drawable.ic_close, action.getIcon().getIcon().getResId());
   }
 
   @Test

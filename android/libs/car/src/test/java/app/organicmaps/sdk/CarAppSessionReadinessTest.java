@@ -232,6 +232,25 @@ public class CarAppSessionReadinessTest
   }
 
   @Test
+  public void aTouchOnTheMapDoesNotChangeTheDestinationOfAPreparedTrip()
+  {
+    when(mRouting.isPlanning()).thenReturn(true);
+    when(mRenderer.takeMapTouch()).thenReturn(true);
+    NativeFramework.sDeactivatedPopups = 0;
+    mLifecycle.moveToState(Lifecycle.State.STARTED);
+    mReadiness.complete();
+    clearInvocations(mManager);
+    mSession.onPlacePageActivated(MapObject.createMapObject(MapObject.POI, "Power line", "", 1, 2));
+    verify(mManager, never()).push(any());
+    assertEquals(1, NativeFramework.sDeactivatedPopups);
+
+    // Asked by voice or by another app: this is a new destination.
+    when(mRenderer.takeMapTouch()).thenReturn(false);
+    mSession.onPlacePageActivated(MapObject.createMapObject(MapObject.POI, "Place", "", 1, 2));
+    verify(mManager).push(any());
+  }
+
+  @Test
   public void placeDuringAPhoneTrackSessionIsOnlyDeselected()
   {
     when(mRouting.isFollowingTrack()).thenReturn(true);

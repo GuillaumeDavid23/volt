@@ -40,7 +40,7 @@ public class CategoriesScreen extends BaseMapScreen
       new CategoryData(R.string.category_food, R.string.category_food, R.drawable.ic_volt_tile_shop),
       new CategoryData(R.string.category_hotel, R.string.category_hotel, R.drawable.ic_volt_tile_hotel),
       new CategoryData(R.string.category_toilet, R.string.category_toilet, R.drawable.ic_volt_tile_toilet),
-      new CategoryData(R.string.category_rv, R.string.category_rv, R.drawable.ic_volt_tile_rv));
+      new CategoryData(R.string.category_rv, R.string.volt_car_tile_rv, R.drawable.ic_volt_tile_rv));
 
   private final int MAX_CATEGORIES_SIZE;
 

@@ -1,6 +1,7 @@
 package app.organicmaps.sdk.car.renderer;
 
 import android.graphics.Rect;
+import android.os.SystemClock;
 import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
@@ -17,6 +18,10 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
 
   @NonNull
   protected final CarContext mCarContext;
+
+  // The engine answers a touch once it knows that it is not a double one.
+  private static final long TOUCH_MS = 2000;
+  private long mTouchedAtMs;
 
   @NonNull
   protected Rect mVisibleArea = new Rect();
@@ -107,6 +112,15 @@ abstract class SurfaceCallbackBase implements SurfaceCallback
   public void onClick(float x, float y)
   {
     Logger.d(TAG, "x: " + x + ", y: " + y);
+    mTouchedAtMs = SystemClock.elapsedRealtime();
     Map.onClick(x, y);
+  }
+
+  final boolean takeMapTouch()
+  {
+    // A touch may also select nothing: it must not be taken for the cause of a later request.
+    final boolean recent = mTouchedAtMs != 0 && SystemClock.elapsedRealtime() - mTouchedAtMs < TOUCH_MS;
+    mTouchedAtMs = 0;
+    return recent;
   }
 }

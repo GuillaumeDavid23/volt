@@ -1,5 +1,6 @@
 package app.organicmaps.car;
 
+import android.app.KeyguardManager;
 import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.car.app.Screen;
@@ -41,8 +42,14 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   private final boolean mInitFailed;
   // Volt: « Start the prepared trip » was touched, the trip is still on the phone.
   private boolean mStartsPreparedTrip;
-  // Volt: the link with the car was lost while the car guided, and the phone took the map on its own.
+  // Volt: the link with the car was lost while the car guided, and the phone took the map on its own. Only until that
+  // guidance ends.
   private static boolean sGuidedWhenLost;
+  private static final RoutingController.NavigationStateListener LOST_GUIDANCE = active ->
+  {
+    if (!active)
+      forgetLostGuidance();
+  };
   @NonNull
   private final RoutingController.NavigationStateListener mNavigationListener = this::onNavigationStateChanged;
 
@@ -82,9 +89,22 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
       return;
     final boolean back = sGuidedWhenLost && RoutingController.get().isNavigating();
-    sGuidedWhenLost = false;
-    if (mDisplayManager.isDeviceDisplayUsed() && (back || !VoltLifecycle.presence().getAppVisible()))
+    forgetLostGuidance();
+    if (mDisplayManager.isDeviceDisplayUsed() && (back || !isPhoneInUse()))
       mDisplayManager.changeDisplay(DisplayType.Car);
+  }
+
+  /// VoltNav is drawn over the lock screen too, where nobody uses it.
+  private boolean isPhoneInUse()
+  {
+    return VoltLifecycle.presence().getAppVisible()
+ && !getCarContext().getSystemService(KeyguardManager.class).isKeyguardLocked();
+  }
+
+  private static void forgetLostGuidance()
+  {
+    sGuidedWhenLost = false;
+    RoutingController.get().removeNavigationStateListener(LOST_GUIDANCE);
   }
 
   @Override
@@ -92,7 +112,11 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   {
     super.onDestroy(owner);
     RoutingController.get().removeNavigationStateListener(mNavigationListener);
-    sGuidedWhenLost = mDisplayManager.isCarDisplayUsed() && RoutingController.get().isNavigating();
+    if (mDisplayManager.isCarDisplayUsed() && RoutingController.get().isNavigating())
+    {
+      sGuidedWhenLost = true;
+      RoutingController.get().addNavigationStateListener(LOST_GUIDANCE);
+    }
     mDisplayManager.removeListener(DisplayType.Car);
     fr.hexoria.volt.app.VoltLifecycle.onCarSession(false);
     app.organicmaps.sdk.util.log.DiagnosticSink.state("aa.session", "stopped");

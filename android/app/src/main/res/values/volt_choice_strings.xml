@@ -8,6 +8,9 @@
     <item>Balanced (recommended)</item>
     <item>Cheapest</item>
   </string-array>
+  <string name="volt_choice_hide_slow">Hide chargers under 22 kW</string>
+  <string name="volt_choice_hide_slow_note">They come back by themselves when the battery reaches no faster one. A charger of unknown power stays shown.</string>
+  <string name="volt_slow_back">slow charger: no faster one within reach</string>
   <string name="volt_choice_preferred">Preferred networks</string>
   <string name="volt_choice_avoided">Networks to avoid</string>
   <string name="volt_choice_none">None</string>

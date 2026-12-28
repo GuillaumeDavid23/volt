@@ -68,7 +68,7 @@ object VoltTripSheetView {
         val departureNote: String? = null,
         /** « estimé », « SIM »: said beside the departure level everywhere, null when it was read or typed. */
         val departureOrigin: String? = null,
-        /** Priced toll when matched to a grid (« péage ≈ 31,20 € »); otherwise worded from the option's [TollInfo]. */
+        /** Priced toll when matched to a grid (« péage d’environ 3 € »), otherwise from the [TollInfo]. */
         val tollPriced: String? = null,
         /** Longer toll explanation for the details (« péage sur 412 km, prix inconnu (hors APRR/AREA) »). */
         val tollDetail: String? = null,

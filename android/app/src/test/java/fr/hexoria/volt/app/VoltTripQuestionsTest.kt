@@ -54,6 +54,7 @@ class VoltTripQuestionsTest {
     private val controller = mock(RoutingController::class.java)
     private val info = mock(RoutingInfo::class.java)
     private val real = VoltTripQuestions.known
+    private val realChargers = VoltTripQuestions.chargers
     private lateinit var routing: MockedStatic<RoutingController>
     private lateinit var framework: MockedStatic<Framework>
     private var trip = Trip(4 * 3600.0)
@@ -76,6 +77,7 @@ class VoltTripQuestionsTest {
     fun tearDown() {
         VoltTripQuestions.forget()
         VoltTripQuestions.known = real
+        VoltTripQuestions.chargers = realChargers
         framework.close()
         routing.close()
     }
@@ -147,8 +149,35 @@ class VoltTripQuestionsTest {
     fun withoutAChargerWhatFollowsIsAsked() {
         trip = trip.copy(departureKnown = true, afterAsked = true)
         prepared()
-        assertEquals("Et ensuite, avec la voiture ?", question())
-        tap("Je m’en sers sur place, puis je rentre")
+        assertEquals("Que ferez-vous de la voiture sur place ?", question())
+        tap("Rouler sur place, puis rentrer")
+        assertNull(question())
+    }
+
+    @Test
+    fun aChargeMovedByTheAnswersIsSaid() {
+        trip = trip.copy(departureKnown = true, afterAsked = true)
+        VoltTripQuestions.chargers = { mapOf("a" to "Borne A") }
+        prepared()
+        trip = trip.copy(working = true)
+        tap("Rouler sur place, puis rentrer")
+        assertEquals("Préparation de votre trajet…", question())
+        VoltTripQuestions.chargers = { mapOf("b" to "Borne B") }
+        trip = trip.copy(working = false)
+        prepared()
+        assertEquals("La recharge prévue change", question())
+        val said = ShadowDialog.getLatestDialog().findViewById<TextView>(R.id.volt_quick_hint).text.toString()
+        assertEquals("Avec vos réponses, VoltNav prévoit : Borne B.\nAvant : Borne A.", said)
+        tap("Compris")
+        assertNull(question())
+    }
+
+    @Test
+    fun theSameChargeIsNotSaidAgain() {
+        trip = trip.copy(departureKnown = true, afterAsked = true)
+        VoltTripQuestions.chargers = { mapOf("a" to "Borne A") }
+        prepared()
+        tap("La laisser garée, puis rentrer")
         assertNull(question())
     }
 

@@ -36,9 +36,17 @@ object VoltTripQuestions {
     /** A trip taken up again: everything was said when it was prepared. */
     private var leftOut = false
     private var flow: Flow? = null
+    private val ABOUT_DESTINATION = setOf(TripQuestion.ARRIVAL, TripQuestion.AFTER)
 
     /** What is known of the trip on screen, which takes this many seconds to drive; replaced by JVM tests. */
     internal var known: (Context, Double) -> TripQuestions.Trip = ::trip
+
+    /** Chargers of the plan on screen, name by id; null while there is no finished plan. Replaced by JVM tests. */
+    internal var chargers: () -> Map<String, String>? = {
+        (VoltTripPrep.state() as? PrepState.Ready)?.let { ready ->
+            ready.plan?.stops.orEmpty().associate { it.stationOnRoute.station.run { id to name } }
+        }
+    }
 
     /** The questions of the planned trip, while [anchor], a view of the planning panel, is on screen. */
     internal fun onTrip(anchor: View, info: RoutingInfo) {
@@ -93,6 +101,9 @@ object VoltTripQuestions {
         private var sheet: VoltTripQuestionSheet? = null
         private var context: Context? = null
 
+        /** The chargers planned before the driver spoke of the destination; null when none had been worked out. */
+        private var before: Map<String, String>? = null
+
         fun open(activity: Activity): View? {
             val opened = VoltTripQuestionSheet(activity, this)
             sheet = opened
@@ -123,11 +134,21 @@ object VoltTripQuestions {
             val ctx = context ?: return
             val sheet = sheet ?: return
             if (!RoutingController.get().isPlanning) return end()
-            when (val step = TripQuestions.next(known(ctx, info.totalTimeInSeconds.toDouble()), done)) {
+            val trip = known(ctx, info.totalTimeInSeconds.toDouble())
+            when (val step = TripQuestions.next(trip, done)) {
                 is Step.Ask -> sheet.show(shown(ctx, step.question))
                 Step.Wait -> sheet.show(Shown.Wait)
-                Step.Done -> end()
+                Step.Done -> finish(sheet, trip.working)
             }
+        }
+
+        /** The driver is told when the answers moved the charge, once the new plan is there. */
+        private fun finish(sheet: VoltTripQuestionSheet, working: Boolean) {
+            val old = before ?: return end()
+            if (working) return sheet.show(Shown.Wait)
+            val now = chargers() ?: return end()
+            if (now.keys == old.keys) return end()
+            sheet.show(Shown.Changed(now.values.toList(), old.values.toList()))
         }
 
         private fun shown(ctx: Context, question: TripQuestion): Shown = when (question) {
@@ -149,6 +170,7 @@ object VoltTripQuestions {
         private fun answered(question: TripQuestion, say: (Context) -> Unit) {
             val ctx = context ?: return
             done += question
+            if (before == null && question in ABOUT_DESTINATION) before = chargers()
             say(ctx)
             update()
         }

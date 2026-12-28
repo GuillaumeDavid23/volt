@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 /**
  * The vehicles of the garage as they are drawn: the active one with its look on the map, its range, its level and its
  * figures, the others as rows. A figure says where it comes from when touched, and to the screen reader; an estimated
- * one always carries « ≈ ».
+ * one always carries « environ ».
  */
 internal class VoltGarageCard(private val actions: Actions) {
     interface Actions {

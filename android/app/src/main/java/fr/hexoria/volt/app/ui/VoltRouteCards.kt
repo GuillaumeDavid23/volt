@@ -85,7 +85,7 @@ object VoltRouteCards {
     }
 
     /**
-     * « arr. 02:49 · 17 % à l'arrivée », then « 4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage ».
+     * « arr. 02:49 · 17 % à l'arrivée », then « 4 recharges · 3 h 02 de charge · environ 35 € · 664 km · sans péage ».
      * Each item keeps its words together (no-break spaces): the lines wrap between items, never inside one.
      */
     private fun bindFacts(row: View, o: TripOption, nowMs: Long) {
@@ -123,7 +123,7 @@ object VoltRouteCards {
 
     /**
      * Items joined by « · », the separator never starting a line, and each figure kept with its unit (« 3 h 02 »,
-     * « 664 km », « ≈ 35,20 € »): narrow lines wrap between words, never inside a figure.
+     * « 664 km », « environ 35,20 € »): narrow lines wrap between words, never inside a figure.
      */
     internal fun items(parts: List<String>): String = parts.joinToString("$NBSP· ") { part ->
         part.indices.joinToString("") { i ->
@@ -133,7 +133,7 @@ object VoltRouteCards {
         }
     }
 
-    private fun sticky(c: Char?): Boolean = c != null && (c.isDigit() || c in "≈€%→")
+    private fun sticky(c: Char?): Boolean = c != null && (c.isDigit() || c in "€%→")
 
     /** One difference of a route with the shown one; [gain] true in its favour, false against, null neutral. */
     data class Delta(val text: String, val gain: Boolean?)

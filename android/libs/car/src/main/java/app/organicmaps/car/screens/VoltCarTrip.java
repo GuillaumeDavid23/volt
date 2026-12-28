@@ -87,9 +87,8 @@ final class VoltCarTrip
   }
 
   /// At the door, the level on arrival is the one the driver already sees in the action strip.
-  /// @param place LEFT_COLUMN: VoltNav draws the batteries beside the host's card, except one that runs out. On a
-  /// shared screen the host's line continues the minutes: it only has room for a figure. Else the host's card has a
-  /// row for the line.
+  /// @param place LEFT_COLUMN: VoltNav draws the batteries beside the host's card. On a shared screen the host's line
+  /// continues the minutes: it only has room for a figure. Else the host's card has a row for the line.
   @VisibleForTesting
   @NonNull
   static Shown show(@NonNull CarContext context, @NonNull CarTripText text, double remainingKm, @Nullable NextStop next,
@@ -97,13 +96,10 @@ final class VoltCarTrip
   {
     if (text instanceof CarTripText.Arrival && remainingKm < ARRIVAL_USEFUL_KM)
       return Shown.NOTHING;
-    if (!(text instanceof CarTripText.Shortfall))
-    {
-      if (place == CardsPlace.LEFT_COLUMN)
-        return new Shown(null, toBadges(context, text, next, afterCharges));
-      if (place == CardsPlace.BARS)
-        return new Shown(toShortLine(context, text, next, afterCharges), List.of());
-    }
+    if (place == CardsPlace.LEFT_COLUMN)
+      return new Shown(null, toBadges(context, text, next, afterCharges));
+    if (place == CardsPlace.BARS && !(text instanceof CarTripText.Shortfall))
+      return new Shown(toShortLine(context, text, next, afterCharges), List.of());
     return new Shown(toLine(context, text, next, afterCharges), List.of());
   }
 
@@ -117,6 +113,10 @@ final class VoltCarTrip
   {
     if (text instanceof CarTripText.Arrival arrival)
       return List.of(arrivalBadge(context, arrival));
+    if (text instanceof CarTripText.Shortfall)
+      return List.of(new TripBadge(TripBadge.Kind.CHARGING_STOP, 0,
+                                   tag(text) + context.getString(R.string.volt_car_charge_needed),
+                                   context.getString(R.string.volt_car_charge_needed_to_arrive), RED, RED));
     final List<TripBadge> badges = new ArrayList<>();
     final CarTripText.ChargingStop stop = (CarTripText.ChargingStop) text;
     final Double level = levelAt(next);
@@ -258,8 +258,7 @@ final class VoltCarTrip
     if (text instanceof CarTripText.Shortfall)
       return VoltCarTripLine.of(
           VoltCarIcons.tinted(context, R.drawable.ic_volt_car_battery_quarter, CarColor.RED),
-          VoltCarTripLine.colored(tag + context.getString(R.string.volt_car_arrival_insufficient), CarColor.RED),
-          VoltCarTripLine.colored(tag + context.getString(R.string.volt_car_arrival_insufficient_short), CarColor.RED));
+          VoltCarTripLine.colored(tag + context.getString(R.string.volt_car_arrival_insufficient), CarColor.RED));
 
     final CarTripText.ChargingStop stop = (CarTripText.ChargingStop) text;
     final Double level = levelAt(next);

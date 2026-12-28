@@ -237,7 +237,7 @@ public class AndroidAutoSessionContinuityTest
   }
 
   @Test
-  public void guidanceGoesOnAfterTheCableIsPluggedAgain()
+  public void guidanceComesBackToTheCarAfterTheCableIsPluggedAgain()
   {
     when(mRouting.isPlanning()).thenReturn(false);
     when(mRouting.isNavigating()).thenReturn(true);
@@ -247,7 +247,25 @@ public class AndroidAutoSessionContinuityTest
     assertTrue(mDisplay.isDeviceDisplayUsed());
     verify(mRouting, never()).cancel();
 
+    // The phone shows the guidance meanwhile: nobody asked for it there.
     mPhoneVisible = true;
+    openInTheCar();
+    assertTrue(mDisplay.isCarDisplayUsed());
+    assertFalse(top() instanceof MapPlaceholderScreen);
+  }
+
+  /// Chosen on the phone, or started there after the car was left: the driver decides.
+  @Test
+  public void aGuidanceOfThePhoneStaysThereUntilTheDriverTakesIt()
+  {
+    openInTheCar();
+    when(mRouting.isPlanning()).thenReturn(false);
+    when(mRouting.isNavigating()).thenReturn(true);
+    mPhoneVisible = true;
+    giveTheMapTo(DisplayType.Device);
+    moveTo(Lifecycle.State.DESTROYED);
+    shadowOf(Looper.getMainLooper()).idle();
+
     openInTheCar();
     assertEquals(mContext.getString(app.organicmaps.car.R.string.volt_car_guidance_resume),
                  button().getTitle().toString());

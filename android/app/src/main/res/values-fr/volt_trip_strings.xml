@@ -148,7 +148,6 @@
     <item quantity="one">%1$d recharge (%2$s)</item>
     <item quantity="other">%1$d recharges (%2$s)</item>
   </plurals>
-  <string name="volt_trip_toll_priced">péage d’environ %1$s</string>
   <string name="volt_trip_toll_price_unknown">péage, prix inconnu</string>
   <string name="volt_trip_toll_unchecked">péage inconnu</string>
   <string name="volt_drive_routes_title">Itinéraires</string>

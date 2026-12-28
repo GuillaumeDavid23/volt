@@ -6,7 +6,6 @@ import static fr.hexoria.volt.ev.CarTripText.OriginTag.SIMULATED;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -106,7 +105,7 @@ public class VoltCarTripTest
   public void aShortfallIsRed()
   {
     final VoltCarTripLine shortfall = line(new CarTripText.Shortfall(-12.0, MEASURED));
-    assertEquals(List.of("Recharge nécessaire pour arriver", "Recharge nécessaire"), variants(shortfall));
+    assertEquals(List.of("Recharge nécessaire"), variants(shortfall));
     assertEquals(CarColor.RED, shortfall.icon().getTint());
   }
 
@@ -197,8 +196,9 @@ public class VoltCarTripTest
     assertEquals("Recharge prévue", badge(new CarTripText.ChargingStop(null, MEASURED)).text());
 
     final VoltCarTrip.Shown shortfall = shown(new CarTripText.Shortfall(-1, MEASURED), 12, CardsPlace.LEFT_COLUMN);
-    assertEquals(List.of(), shortfall.badges());
-    assertEquals(CarColor.RED, shortfall.line().icon().getTint());
+    assertNull(shortfall.line());
+    assertEquals("Recharge", shortfall.badges().get(0).text());
+    assertEquals("Nécessaire pour arriver", shortfall.badges().get(0).label());
   }
 
   @Test
@@ -232,7 +232,7 @@ public class VoltCarTripTest
     {
       assertEquals(VoltCarTrip.Shown.NOTHING, shown(arrival(8, true, MEASURED), 0.02, place));
       assertEquals(VoltCarTrip.Shown.NOTHING, shown(arrival(48, false, MEASURED), 0.02, place));
-      assertNotNull(shown(new CarTripText.Shortfall(-1, MEASURED), 0.02, place).line());
+      assertNotEquals(VoltCarTrip.Shown.NOTHING, shown(new CarTripText.Shortfall(-1, MEASURED), 0.02, place));
     }
   }
 

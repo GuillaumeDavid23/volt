@@ -3,6 +3,7 @@ package fr.hexoria.volt.app.search
 import android.content.Context
 import android.os.SystemClock
 import app.organicmaps.MwmApplication
+import app.organicmaps.R
 import app.organicmaps.sdk.search.SearchResult
 import fr.hexoria.volt.app.VoltNearestChargers
 import fr.hexoria.volt.app.VoltRouteCharging
@@ -25,6 +26,14 @@ object VoltSlowChargers {
         // No other charger in this list: hiding them would only say « nothing found ».
         if (slow.isEmpty() || slow.size == chargers.size || needsSlow(context, car)) return results
         return results.filterNot { r -> slow.any { it === r } }.toTypedArray()
+    }
+
+    /** Why a slow charger is in the list although they are hidden: no faster one within reach. Null otherwise. */
+    fun note(context: Context, result: SearchResult): String? {
+        val car = VoltNearestChargers.car(context)?.takeIf { it.hideSlow } ?: return null
+        val slow = VoltSearchResultRow.isCharger(context, result.description?.localizedFeatureType) &&
+            SlowChargers.isSlowPlace(VoltRouteCharging::stationsNear, result.lat, result.lon)
+        return if (slow && needsSlow(context, car)) context.getString(R.string.volt_slow_back) else null
     }
 
     /** Asked at each batch of results, worked out at most every [CHECK_MS]. */

@@ -32,7 +32,7 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
     | Arrivée | picto de Guillaume et sa jauge, « 48 % », « À l'arrivée » ; en vert, jaune sous 15 %, rouge sous 5 % | « 48 % à l'arrivée », sinon « Arr. 48 % » | Arr. 48 % |
     | Recharge prévue, niveaux connus | éclair « 15 % · Borne dans 85 km », et dessous picto « 42 % · À l'arrivée » | « 15 % à la borne · 42 % à l'arrivée », sinon « Borne 15 % · Arr. 42 % » | Borne 15 % · Arr. 42 % |
     | Recharge prévue, un niveau inconnu | la ligne du niveau connu, ou la distance de la borne | éclair, « Recharge : Lidl · 85 km · 15 % prévus », sinon « Recharge dans 85 km » | Borne 85 km |
-    | Batterie insuffisante | aucune | en rouge : Recharge nécessaire pour arriver, ou Recharge nécessaire | la même |
+    | Batterie insuffisante | en rouge : Recharge · Nécessaire pour arriver | en rouge : Recharge nécessaire | la même |
     | Véhicule sans batterie à recharger | aucune | aucun rang | rien |
 
     Les niveaux à la borne et à destination viennent du calcul en route (`VoltEnRouteCharge`), jamais de la préparation. À moins de 500 m, le niveau d'arrivée disparaît : c'est le niveau actuel. Une position perdue ou une zone de danger s'écrit sur la carte de Google ; la position perdue retire la pastille.
@@ -48,7 +48,7 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
   Le texte disparaît dès que la lecture batterie a plus de 2 minutes, même voiture immobile : le trajet est reconstruit toutes les 30 s sans attendre une position GPS.
 - Données simulées : préfixe « SIM ». Lecture de plus de 2 minutes : rien n'est estimé (« ? » dans la barre d'actions, pas de texte près de l'heure d'arrivée). La batterie affichée vient uniquement de l'adaptateur OBD2 ou du simulateur. Android Auto prévoit un niveau de batterie fourni par la voiture (`CarInfo.addEnergyLevelListener`), mais sa présence dépend du constructeur : VoltNav l'affiche seulement dans le diagnostic ci-dessous.
 - Réglages > Aide > « Données fournies par la voiture » : ce que la voiture transmet elle-même à Android Auto (marque, modèle, année, batterie, autonomie). Une valeur n'est affichée que si elle est récente (moins de 2 minutes), numérique et plausible (batterie entre 0 et 100 %, autonomie positive ou nulle). Sinon le statut est affiché, chacun avec son libellé : « en attente », « non fournie par la voiture », « momentanément indisponible », « trop ancienne », « valeur invalide », « permission refusée », « non prise en charge par Android Auto ». C'est un diagnostic : ces valeurs ne servent ni à l'affichage batterie ni au planificateur tant qu'un essai n'a pas montré qu'elles sont fiables sur la e-208. Permission `com.google.android.gms.permission.CAR_FUEL`, déclarée seulement par la version debug : la ligne et la permission sont absentes des APK et AAB publiques.
-- Catégories : « Borne de recharge » en premier. Les résultats viennent des données OpenStreetMap des cartes téléchargées, pas encore du pack IRVE. Leur disponibilité n'est pas connue.
+- Catégories : « Borne de recharge » en premier. Les résultats viennent des données OpenStreetMap des cartes téléchargées, pas encore du pack IRVE. Leur disponibilité n'est pas connue. Avec le réglage « Masquer les bornes de moins de 22 kW » du téléphone, les listes de la voiture suivent la même règle (`VoltCarChargers`, fourni par `VoltCarChargersSource`) : une borne de puissance inconnue reste, et une borne lente ne revient que si aucune plus rapide n'est à portée, avec « borne lente : aucune plus rapide à portée » sur sa ligne. Les icônes de la carte ne changent pas. Rien vu en voiture.
 
 ## Alpha 6 : recherche vocale (P0), micro VoltNav, véhicule et batterie
 
@@ -154,7 +154,8 @@ Le téléphone et la voiture partagent le même trajet en mémoire : destination
 | --- | --- |
 | VoltNav fermé, ou téléphone verrouillé, ou une autre app devant | « Trajet » avec « Démarrer », ou le guidage en cours, sans rien toucher |
 | VoltNav visible sur le téléphone, trajet prêt | « Démarrer le trajet préparé » |
-| VoltNav visible sur le téléphone, guidage en cours | « Reprendre la navigation » |
+| La voiture guidait, la liaison s'est coupée puis revient, guidage toujours en cours | rien à toucher : la carte et le guidage reviennent dans la voiture |
+| VoltNav visible sur le téléphone, guidage repris ou lancé là | « Reprendre la navigation » |
 | VoltNav visible sur le téléphone, trajet incomplet (batterie, itinéraire, portée) ou absent | « Afficher dans la voiture », puis « Trajet » dit ce qui manque |
 | Trajet repris, recharges pas encore vérifiées | Aucun « Démarrer » : la voiture suit `VoltTripPrep.canStart()`, comme le téléphone |
 | Trajet fermé ou guidage terminé sur le téléphone pendant que la voiture attend | Le bouton change aussitôt ; la voiture revient à la carte, sans l'ancien trajet, et l'écran de guidage est fermé |

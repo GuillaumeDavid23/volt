@@ -133,10 +133,14 @@ petrol() { scenario "--es car '$PETROL'" && sleep 12 && guided; }
 # A touch on the free part of the map brings the buttons of the host back.
 touch_map() { local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"; adb shell input tap $((w * 6 / 10)) $((h / 2)); }
 touched() { touch_map; sleep 1; at 5 '62.?.?%$' > /dev/null; }
-battery_page() { touch_map; sleep 1; tap 5 '62.?.?%$' && at 10 '^Batter(ie|y)' > /dev/null; }
+# A touch may also hide the buttons that a new screen has just shown: a second one then brings them back.
+battery_page() { touch_map; sleep 1; tap 3 '62.?.?%$' || { touch_map; sleep 1; tap 5 '62.?.?%$'; }; at 10 '^Batter(ie|y)' > /dev/null; }
 corrected() { tap 5 '^\+5' && sleep 5 && guided; }
-# Offered by VoltNav while driving, when the level does not reach the destination: the alert stays a few seconds.
-charge_added() { scenario "--ei level 14" && tap 60 '^Ajouter' && sleep 30 && guided; }
+# The host's own cross has no text: it is at the left of the arrival time, on the trip card.
+end_guidance() { local p; p=$(at 5 ' • ') || return 1; adb shell input tap 60 $(( ${p#* } - 16 )); at 20 "$SEARCH" > /dev/null; }
+# Offered once per trip by VoltNav, as soon as the level falls short of the destination: the alert stays a few seconds,
+# so the levels above have used it up. A new trip has its own.
+charge_added() { end_guidance && search && route && start_guidance && scenario "--ei level 36" && tap 30 '^Ajouter' && sleep 30 && guided; }
 
 step 01-home open_car
 step 01-electric-car electric 62
@@ -153,10 +157,10 @@ step 07-battery-page battery_page
 step 07-battery-corrected corrected
 step 07-battery-low level 36
 step 07-battery-critical level 29
-step 07-charge-added charge_added
 step 07-battery-short level 5
 step 08-petrol-car petrol
 step 08-electric-again electric 62
+step 08-charge-added charge_added
 step 08-driving drive
 for i in 1 2 3 4 5 6 7 8; do sleep 12; shot "09-driving-$i"; done
 step 10-still-running alive

@@ -149,9 +149,18 @@ class GarageTest {
     }
 
     @Test
-    fun tollClassIsDerivedOnlyWhenTheRulesLeaveNoDoubt() {
+    fun tollClassComesFromTheSizeAndACarWithoutHeightIsSupposedClass1() {
         fun classFor(size: VehicleSize) = clio.copy(size = size).effectiveTollClass()
-        assertNull(classFor(VehicleSize()))
+        assertEquals(TollClass.CLASS_1, classFor(VehicleSize())!!.value)
+        assertEquals(Provenance.ESTIMATED, classFor(VehicleSize())!!.provenance)
+        assertTrue(clio.tollClassSupposed)
+        assertFalse(clio.copy(size = VehicleSize(heightCm = 150)).tollClassSupposed)
+        assertNull(classFor(VehicleSize(trailer = true)))
+        assertNull(classFor(VehicleSize(weightKg = 4000)))
+        assertNull(clio.copy(kind = VehicleKind.VAN).effectiveTollClass())
+        assertNull(clio.copy(name = "Renault Master (2015)").effectiveTollClass())
+        assertFalse(clio.copy(name = "Renault Master (2015)").tollClassSupposed)
+        assertNull(clio.copy(name = "Mon camping-car").effectiveTollClass())
         assertEquals(TollClass.CLASS_1, classFor(VehicleSize(heightCm = 150))!!.value)
         assertEquals(Provenance.ESTIMATED, classFor(VehicleSize(heightCm = 150))!!.provenance)
         assertEquals(TollClass.CLASS_2, classFor(VehicleSize(heightCm = 280, weightKg = 3500))!!.value)

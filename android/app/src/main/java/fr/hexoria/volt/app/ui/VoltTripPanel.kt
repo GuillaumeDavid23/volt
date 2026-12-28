@@ -31,6 +31,7 @@ import fr.hexoria.volt.app.VoltRouteAlternatives
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltRouteFailure
+import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.app.VoltUnknownArea
@@ -168,8 +169,11 @@ object VoltTripPanel {
                 TripSheet.RoutePoint(p.mTitle?.removePrefix(ChargingStopMarks.TITLE_PREFIX), id)
             }
         val departure = departure(ctx)
-        val sheet = TripSheet.of(VoltTripPrep.options, departure.socPercent, points, VoltRouteAlternatives.ways)
+        val sheet = TripSheet.of(VoltTripPrep.options, departure.socPercent, points, VoltRouteAlternatives.ways) {
+            VoltTolls.of(ctx, it)
+        }
         val toll = VoltRouteCost.tollTexts(ctx)
+        VoltTolls.whenReady(this) { VoltTripPrep.notifyChanged() }
         return VoltTripSheetView.Input(
             state = state,
             sheet = sheet,

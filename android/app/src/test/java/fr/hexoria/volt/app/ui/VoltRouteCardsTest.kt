@@ -14,6 +14,7 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.toll.TollEstimate
 import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.RouteWay
@@ -182,6 +183,32 @@ class VoltRouteCardsTest {
         }
         assertEquals(listOf("+5 min"), pills(cards[1]))
         assertEquals(listOf("−12 min", "avec péage", "+13 km"), pills(cards[2]))
+    }
+
+    @Test
+    fun theTollItsTotalAndWhatItBringsAreSaid() {
+        val toll = option(0, 44 * 60.0, 74.0, 0, EnergyStatus.WithinReserve, checked = true)
+            .copy(toll = TollInfo.Tolled(40.0), tollPrice = TollEstimate.Priced(9.5, listOf("grille")))
+        val free = option(1, 63 * 60.0, 61.0, 0, EnergyStatus.WithinReserve, checked = false)
+        fun texts(tolled: TripOption): List<String> {
+            val sheet = TripSheet(tolled, TripSheet.cards(tolled, listOf(tolled, free)), emptyList())
+            val p = panel(input(shown).copy(sheet = sheet), object : VoltTripSheetView.Actions {})
+            return (0..1).map { p.card(it).text(R.id.volt_trip_alt_text) }
+        }
+        assertEquals(
+            listOf(
+                "sans recharge · environ 2,00 € · 74 km · péage 9,50 € · total d’environ 11,50 €\n" +
+                    "19 min gagnées pour 9,50 € de plus, soit 0,50 € par minute",
+                "sans recharge (estimation) · environ 2,00 € · 61 km · sans péage\n" +
+                    "9,50 € économisés pour 19 min de plus",
+            ),
+            texts(toll),
+        )
+        // Never 0 €: an unknown toll is said, without any total nor trade, and the energy is named.
+        assertEquals(
+            "sans recharge · environ 2,00 € d'énergie · 74 km · péage, prix inconnu",
+            texts(toll.copy(tollPrice = TollEstimate.Unknown("x"))).first(),
+        )
     }
 
     @Test

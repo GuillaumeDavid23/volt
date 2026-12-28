@@ -13,6 +13,7 @@ import app.organicmaps.car.screens.MapScreen;
 import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.VoltCarAvoids;
+import app.organicmaps.car.screens.VoltCarChargers;
 import app.organicmaps.car.screens.VoltCarPreparation;
 import app.organicmaps.car.screens.VoltCarQuestion;
 import app.organicmaps.car.screens.VoltCarRoadEvents;
@@ -40,6 +41,8 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   private final boolean mInitFailed;
   // Volt: « Start the prepared trip » was touched, the trip is still on the phone.
   private boolean mStartsPreparedTrip;
+  // Volt: the link with the car was lost while the car guided, and the phone took the map on its own.
+  private static boolean sGuidedWhenLost;
   @NonNull
   private final RoutingController.NavigationStateListener mNavigationListener = this::onNavigationStateChanged;
 
@@ -63,19 +66,24 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     VoltCarVehicle.set(new fr.hexoria.volt.app.VoltCarVehicleSource(appContext));
     VoltCarPreparation.set(new fr.hexoria.volt.app.VoltCarPreparationSource(appContext));
     VoltCarAvoids.set(new fr.hexoria.volt.app.VoltCarAvoidsSource(appContext));
+    VoltCarChargers.set(new fr.hexoria.volt.app.search.VoltCarChargersSource(appContext));
     VoltCarQuestion.setWords(new fr.hexoria.volt.app.VoltCarWords(appContext));
     VoltCarRoadEvents.setWords(new fr.hexoria.volt.app.traffic.VoltRoadEventText(appContext));
     VoltCarTripSource.set(new fr.hexoria.volt.app.VoltCarTripPlan(appContext));
   }
 
   /// Volt: VoltNav is opened in the car while nobody looks at it on the phone (locked, or behind another app): the car
-  /// takes the trip as it is, prepared or guided, without asking.
+  /// takes the trip as it is, prepared or guided, without asking. The same when the car that guided is back: nobody
+  /// chose the phone.
   @Override
   public void onStart(@NonNull LifecycleOwner owner)
   {
     super.onStart(owner);
-    if (mDisplayManager.isDeviceDisplayUsed() && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)
-        && !VoltLifecycle.presence().getAppVisible())
+    if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
+      return;
+    final boolean back = sGuidedWhenLost && RoutingController.get().isNavigating();
+    sGuidedWhenLost = false;
+    if (mDisplayManager.isDeviceDisplayUsed() && (back || !VoltLifecycle.presence().getAppVisible()))
       mDisplayManager.changeDisplay(DisplayType.Car);
   }
 
@@ -84,6 +92,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   {
     super.onDestroy(owner);
     RoutingController.get().removeNavigationStateListener(mNavigationListener);
+    sGuidedWhenLost = mDisplayManager.isCarDisplayUsed() && RoutingController.get().isNavigating();
     mDisplayManager.removeListener(DisplayType.Car);
     fr.hexoria.volt.app.VoltLifecycle.onCarSession(false);
     app.organicmaps.sdk.util.log.DiagnosticSink.state("aa.session", "stopped");

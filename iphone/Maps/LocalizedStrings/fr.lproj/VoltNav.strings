@@ -288,6 +288,7 @@
 "volt_charger_generic_name" = "Borne de recharge";
 "volt_charger_section_before" = "Avant d’y aller";
 "volt_charger_section_charger" = "La borne";
+"volt_charger_availability_short" = "Disponibilité inconnue : à vérifier sur place.";
 "volt_charger_here" = "Station IRVE à moins de 25 m";
 "volt_charger_nearby" = "Station IRVE la plus proche, à %1$ld m";
 "volt_charger_network_unknown" = "Opérateur non renseigné";

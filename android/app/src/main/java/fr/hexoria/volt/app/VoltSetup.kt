@@ -277,6 +277,7 @@ object VoltSetup {
     private fun installRouteAhead() {
         if (routeAheadInstalled) return
         routeAheadInstalled = true
+        appContext?.let(VoltTripMemory::install)
         RoutingController.get().addRouteBuiltListener {
             routeGeneration++
             VoltVehicle.routeChanged() // the in-trip correction never compares two routes

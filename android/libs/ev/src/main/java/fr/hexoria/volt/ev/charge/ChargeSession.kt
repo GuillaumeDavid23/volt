@@ -21,9 +21,12 @@ data class ChargingCar(val usableKwh: Double, val dcCurve: ChargingCurve, val ma
         require(usableKwh > 0 && maxAcKw > 0) { "Unusable car figures" }
     }
 
-    /** Power drawn from the station at [soc] on a [kind] charger of [stationKw]. */
+    /**
+     * Power drawn from the station at [soc] on a [kind] charger of [stationKw]. The curve is what the battery takes, as
+     * for the planner ([ChargingCurve.storedKw]): the losses come on top of it, and only the station's power caps both.
+     */
     fun powerKw(kind: ChargerKind, stationKw: Double, soc: Double): Double = when (kind) {
-        ChargerKind.DC -> min(stationKw, dcCurve.powerKw(soc))
+        ChargerKind.DC -> min(stationKw, dcCurve.powerKw(soc) / ChargeStopEnergy.DC_EFFICIENCY)
 
         ChargerKind.AC -> {
             val cap = min(stationKw, maxAcKw)

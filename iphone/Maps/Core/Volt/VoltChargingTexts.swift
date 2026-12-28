@@ -52,7 +52,7 @@ extension VoltTexts {
   static func summary(_ plan: PhonePlan) -> String? {
     if plan.state == .asksLevel { return VoltString("volt_trip_ask_title") }
     guard plan.state == .ready, let arrival = plan.arrivalPercent?.intValue else { return nil }
-    let level = VoltString(plan.assumesFull ? "volt_trip_arrival_soc_assumed" : "volt_trip_arrival_soc", arrival)
+    let level = VoltString("volt_trip_arrival_soc", arrival)
     guard !plan.stops.isEmpty else { return plan.assumesFull ? level : nil }
     let time = VoltString("volt_prep_charge_time", duration(plan.chargeS))
     return lines([join([VoltPlural("volt_trip_stops", plan.stops.count), time]), level])

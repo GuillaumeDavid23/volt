@@ -56,6 +56,48 @@ class DestinationChargeTest {
         assertEquals(15.0, advise(no.copy(returnPlanned = false)).arrivalPercent, 0.0)
     }
 
+    /** Two days in a flat without a charger, the car used there, public chargers only, then the way back. */
+    @Test
+    fun `the drives there are counted before a public charger is reached`() {
+        val stay = no.copy(aroundKm = 40)
+        val t = trip.copy(perKmPercent = 0.4)
+        assertEquals("40 km, 3 % to the charger, 10 % left there", 29.0, advise(stay, t).arrivalPercent, 0.0)
+        assertEquals("parked, the usual reserve does", 15.0, advise(no.copy(aroundKm = 0), t).arrivalPercent, 0.0)
+        assertEquals(
+            "not knowing is planned like a no",
+            29.0,
+            advise(stay.copy(charge = OnSiteCharge.UNKNOWN), t).arrivalPercent,
+            0.0,
+        )
+        assertEquals(Return.NEEDS_CHARGE, advise(stay, t).back)
+        assertEquals(
+            "no way back, the drives still count",
+            29.0,
+            advise(stay.copy(returnPlanned = false), t).arrivalPercent,
+            0.0,
+        )
+        assertEquals("never far above the reserve", 50.0, advise(stay.copy(aroundKm = 200), t).arrivalPercent, 0.0)
+        val easy = t.copy(withoutStopPercent = 50.0, returnPercent = 25.0)
+        assertEquals("enough for the way back alone", Return.COVERED, advise(no, easy).back)
+        assertEquals("not after the drives", Return.NEEDS_CHARGE, advise(stay, easy).back)
+        assertEquals(91.0, DestinationCharge.wayBackPercent(stay, t)!!, 0.0)
+    }
+
+    @Test
+    fun `a long trip asks when the battery does not cover both ways`() {
+        val unsaid = DestinationStay(returnPlanned = true)
+        assertFalse("the way there would not change", DestinationCharge.worthAsking(unsaid, trip))
+        assertTrue("the way back does", DestinationCharge.decidesWhatFollows(unsaid, trip))
+        assertTrue(
+            "its length is not known",
+            DestinationCharge.decidesWhatFollows(unsaid, trip.copy(withoutStopPercent = 5.0, returnPercent = null)),
+        )
+        assertFalse(
+            DestinationCharge.decidesWhatFollows(unsaid, trip.copy(withoutStopPercent = 70.0, returnPercent = 25.0)),
+        )
+        assertFalse("already said", DestinationCharge.decidesWhatFollows(no, trip))
+    }
+
     @Test
     fun `a way back that cannot be judged is said`() {
         assertEquals("a charger is no promise", Return.TO_CHECK, advise(yes).back)
@@ -126,6 +168,10 @@ class DestinationChargeTest {
         assertEquals(stay, DestinationStay.decode(stay.encode()))
         assertEquals(DestinationStay(), DestinationStay.decode(DestinationStay().encode()))
         assertNull(DestinationStay.decode("x"))
+        val drives = DestinationStay(OnSiteCharge.NO, returnPlanned = true, aroundKm = 40)
+        assertEquals(drives, DestinationStay.decode(drives.encode()))
+        assertEquals("written by 6.1", drives.copy(aroundKm = null), DestinationStay.decode("NO;;;true"))
+        assertNull("another visit, other drives", drives.asOf(2 * DestinationStay.VISIT_MS).aroundKm)
         val back = DestinationCharge.reversed(
             listOf(RouteSegment(1.0, 50.0, 30.0, 10.0), RouteSegment(2.0, 90.0, -5.0)),
         )

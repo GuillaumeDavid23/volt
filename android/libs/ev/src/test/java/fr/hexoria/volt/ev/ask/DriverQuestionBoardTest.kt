@@ -71,4 +71,20 @@ class DriverQuestionBoardTest {
         board.standing = false
         assertNull("it drives on without an answer", board.current)
     }
+
+    @Test
+    fun aQuestionStaysOpenUntilItIsAnsweredOrGone() {
+        board.open("check-level")
+        assertFalse("nothing asked", board.isOpen("check-level"))
+        board.ask(DriverQuestion.CheckLevel(54)) {}
+        board.open("check-level")
+        board.ask(DriverQuestion.CheckLevel(53)) {}
+        assertTrue("new figure, same list", board.isOpen("check-level"))
+        board.answer("check-level", DriverAnswer.Correct(-2))
+        assertFalse(board.isOpen("check-level"))
+        board.ask(DriverQuestion.CheckLevel(51)) {}
+        board.open("check-level")
+        board.withdraw("check-level")
+        assertFalse(board.isOpen("check-level"))
+    }
 }

@@ -76,7 +76,7 @@ class PhoneStay internal constructor(
         val finish = shown?.finish ?: return
         val charge = OnSiteCharge.entries.firstOrNull { it.name == onSite.name }
         val minutes = (hours * MIN_PER_H).takeIf { it.isFinite() }?.roundToInt()?.takeIf { it > 0 }
-        val stay = DestinationStay(charge, kw.takeIf { it.isFinite() && it > 0 }, minutes, drivesBack)
+        val stay = DestinationStay(charge, kw.takeIf { it.isFinite() && it > 0 }, minutes, drivesBack, shown?.stay?.aroundKm)
         val kept = stays().filterNot { it.first == finish }.takeLast(MAX_STAYS - 1) +
             (finish to "${stay.encode()}|${clock()}")
         file.writeText(kept.joinToString("\n") { "${it.first}|${it.second}" })
@@ -206,6 +206,7 @@ class PhoneStay internal constructor(
             returnPercent = back,
             toPublicPercent = public?.let { it * ROAD_FACTOR * perKm },
             returnRough = home != null,
+            perKmPercent = perKm,
         )
     }
 

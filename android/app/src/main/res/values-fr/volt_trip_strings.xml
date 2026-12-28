@@ -6,7 +6,6 @@
   </plurals>
   <string name="volt_trip_no_stop">sans recharge</string>
   <string name="volt_trip_arrival_soc">%1$d %% à l\'arrivée</string>
-  <string name="volt_trip_arrival_soc_assumed">%1$d %% à l\'arrivée (départ plein simulé)</string>
   <string name="volt_trip_split">Conduite %1$s · Recharges %2$s</string>
   <string name="volt_trip_routing">Préparation du trajet…</string>
   <string name="volt_trip_checking">Vérification de l\'autonomie…</string>
@@ -66,7 +65,6 @@
   <string name="volt_trip_energy_used">≈ %1$s d\'énergie consommée</string>
   <string name="volt_trip_energy_used_note">Énergie consommée : ce que le trajet utilise, du départ à l\'arrivée. À la borne : ce que vous y payez, y compris ce qui reste dans la batterie à l\'arrivée.</string>
   <string name="volt_energy_cost_unknown">coût de l\'énergie inconnu</string>
-  <string name="volt_route_departure_full">100 % (batterie pleine simulée)</string>
   <string name="volt_resume_yes">Reprendre</string>
   <string name="volt_resume_new">Nouveau trajet</string>
   <string name="volt_resume_label">Trajet interrompu</string>
@@ -226,7 +224,6 @@
   <string name="volt_car_prep_arrival">arrivée ≈ %1$d %%</string>
   <string name="volt_car_prep_not_kept">⚠ itinéraire choisi non retenu</string>
   <string name="volt_car_prep_tight">⚠ marges serrées</string>
-  <string name="volt_car_prep_assumed_full">batterie supposée pleine</string>
   <plurals name="volt_car_prep_charges">
     <item quantity="one">⚡ %1$d recharge prévue</item>
     <item quantity="other">⚡ %1$d recharges prévues</item>

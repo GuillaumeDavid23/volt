@@ -130,6 +130,15 @@ class VoltTripQuestionsTest {
     }
 
     @Test
+    fun withoutAChargerWhatFollowsIsAsked() {
+        trip = trip.copy(departureKnown = true, afterAsked = true)
+        prepared()
+        assertEquals("Et ensuite, avec la voiture ?", question())
+        tap("Je m’en sers sur place, puis je rentre")
+        assertNull(question())
+    }
+
+    @Test
     fun theMealIsAskedOnceThePlanIsReady() {
         trip = trip.copy(working = true, leaveMinute = 9 * 60)
         prepared()

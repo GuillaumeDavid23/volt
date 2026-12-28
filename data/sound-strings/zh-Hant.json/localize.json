@@ -25,6 +25,7 @@
 "go_straight":"繼續直行。",
 "exit":"駛出當前路段。",
 "onto":"進入",
+"toward":"NULL",
 "take_exit_number":"出口 上",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"重新計算路",

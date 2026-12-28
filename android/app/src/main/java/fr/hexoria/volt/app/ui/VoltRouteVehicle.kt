@@ -29,7 +29,8 @@ object VoltRouteVehicle {
         if (vehicle == null) return
         row.findViewById<TextView>(R.id.volt_route_vehicle_name).text = vehicle.nameOnScreen
         row.contentDescription = ctx.getString(R.string.volt_route_vehicle_content_description, vehicle.name)
-        row.setOnClickListener { choose(ctx) { bind(anchor, true) } }
+        VoltVehicleSwitch.follow(row) { bind(anchor, show) }
+        row.setOnClickListener { VoltVehicleSwitch.choose(ctx, R.string.volt_route_vehicle_choose) }
     }
 
     private var askedFor: RouteStop? = null
@@ -52,30 +53,6 @@ object VoltRouteVehicle {
         if (askedFor?.sameAs(finish) == true) return
         askedFor = finish
         val activity = MwmApplication.from(app).topActivity ?: return
-        choose(activity) {}
-    }
-
-    private fun choose(ctx: Context, onChanged: () -> Unit) {
-        val garage = VoltGarage.get(ctx)
-        val names = garage.vehicles.map { it.name } + ctx.getString(R.string.volt_route_vehicle_manage)
-        val checked = garage.vehicles.indexOfFirst { it.id == garage.selectedId }
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(R.string.volt_route_vehicle_choose)
-            .setSingleChoiceItems(names.toTypedArray(), checked) { dialog, which ->
-                dialog.dismiss()
-                if (which >= garage.vehicles.size) {
-                    ctx.startActivity(VoltGarageActivity.intent(ctx))
-                    return@setSingleChoiceItems
-                }
-                val id = garage.vehicles[which].id
-                if (id == garage.selectedId) return@setSingleChoiceItems
-                // Planning only (the row is hidden during guidance): no confirmation needed. The garage plans again.
-                VoltVehicleSwitch.ask(ctx) {
-                    VoltGarage.update(ctx) { it.select(id) }
-                    onChanged()
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        VoltVehicleSwitch.choose(activity, R.string.volt_route_vehicle_choose)
     }
 }

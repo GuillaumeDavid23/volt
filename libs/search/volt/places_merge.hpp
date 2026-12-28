@@ -35,6 +35,10 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
 // index: "Eu" is the town, not « European Netherlands », and "Ham" the Somme town before Hamburg. A name only
 // starting with the query keeps its place. From |pivot|, a hamlet (no commune of that name) more than 20 km away
 // is not promoted, and comes after the near places named with every word typed (at most fourth).
+// The query without its postcode when the rest names a commune of that postcode's département ("le havre 76600"),
+// else the query itself.
+std::string WithoutPostcodeOfTown(std::string const & query);
+
 void PromoteTownsNamedAsTyped(std::string const & query, Results & results,
                               std::optional<m2::PointD> const & pivot = {});
 

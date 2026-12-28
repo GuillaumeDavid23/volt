@@ -42,6 +42,9 @@ class Settings
   uint32_t m_startBeforeSecondsVehicle;
   uint32_t m_minStartBeforeMetersVehicle;
   uint32_t m_maxStartBeforeMetersVehicle;
+  /// VoltNav: the cap of the immediate notification alone. On a motorway m_maxStartBeforeMetersVehicle leaves the
+  /// driver 4 seconds. Not lower than it.
+  uint32_t m_maxImmediateMetersVehicle = 0;
 
   uint32_t m_startBeforeSecondsPedestrian = 0;
   uint32_t m_minStartBeforeMetersPedestrian = 0;
@@ -111,6 +114,11 @@ public:
   /// \brief computes the distance which will be passed at the |speedMetersPerSecond|
   /// while pronouncing turn sound notification.
   uint32_t ComputeDistToPronounceDistM(double speedMetersPerSecond, bool pedestrian = false) const;
+
+  /// \brief VoltNav: distance to the turn at which the immediate notification ("Take the exit.") is given:
+  /// ComputeDistToPronounceDistM() with the cap of SetMaxImmediateDistM().
+  uint32_t ComputeImmediateDistM(double speedMetersPerSecond, bool pedestrian = false) const;
+  void SetMaxImmediateDistM(uint32_t meters) { m_maxImmediateMetersVehicle = meters; }
 
   /// @return true if distToTurnMeters is too short to start pronouncing first turn notification.
   bool TooCloseForFisrtNotification(double distToTurnMeters) const;

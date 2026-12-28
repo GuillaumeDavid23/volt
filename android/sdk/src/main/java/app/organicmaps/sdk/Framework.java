@@ -377,6 +377,9 @@ public class Framework
   @Nullable
   public static native double[] nativeGetVoltArrivalShift();
 
+  // Volt: departure chosen for the next routes, in seconds since the epoch; 0 for now. Conditional closures follow it.
+  public static native void nativeSetVoltDeparture(long epochS);
+
   // Volt: ids of the reported closures the current route was built to avoid, null without a route.
   @Nullable
   public static native String[] nativeGetVoltAvoidedClosures();

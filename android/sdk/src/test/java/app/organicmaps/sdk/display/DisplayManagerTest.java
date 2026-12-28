@@ -83,4 +83,35 @@ public class DisplayManagerTest
     assertTrue(mDisplay.isDeviceDisplayUsed());
     verifyNoInteractions(mCar, mDevice);
   }
+
+  /// Volt: Android may refuse to open the phone's replacement screen from behind the lock.
+  @Test
+  public void aPhoneScreenGoneAfterItsHandoffDoesNotKeepTheDisplay()
+  {
+    mDisplay.addListener(DisplayType.Device, mDevice);
+    mDisplay.addListener(DisplayType.Car, mCar);
+    mDisplay.changeDisplay(DisplayType.Car);
+    mDisplay.forgetDevice(mDevice);
+
+    mDisplay.removeListener(DisplayType.Car);
+    mDisplay.addListener(DisplayType.Car, mCar);
+
+    assertTrue(mDisplay.isCarDisplayUsed());
+  }
+
+  @Test
+  public void thePhoneScreenThatReplacedItIsKept()
+  {
+    final DisplayChangedListener replacement = mock(DisplayChangedListener.class);
+    mDisplay.addListener(DisplayType.Device, mDevice);
+    mDisplay.addListener(DisplayType.Car, mCar);
+    mDisplay.changeDisplay(DisplayType.Car);
+    mDisplay.addListener(DisplayType.Device, replacement);
+    mDisplay.forgetDevice(mDevice);
+
+    mDisplay.removeListener(DisplayType.Car);
+    shadowOf(Looper.getMainLooper()).idle();
+
+    verify(replacement).onDisplayChangedToDevice(any());
+  }
 }

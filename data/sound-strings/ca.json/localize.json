@@ -25,6 +25,7 @@
 "go_straight":"Seguiu tot recte.",
 "exit":"Sortida.",
 "onto":"cap a",
+"toward":"NULL",
 "take_exit_number":"Agafeu la sortida",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Recalcular el recorregut",

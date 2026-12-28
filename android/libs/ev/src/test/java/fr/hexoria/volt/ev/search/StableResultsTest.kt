@@ -54,6 +54,32 @@ class StableResultsTest {
     }
 
     @Test
+    fun aTownRowTouchedIsNotReplacedByTheStationNamedAfterIt() {
+        val s = StableResults<String>()
+        s.start(1, "vienne")
+        val commune = ResultRow("pack:vienne", "Vienne", 45.525, 4.874, ResultSource.LOCAL, "commune")
+        s.onLocal(1, listOf(commune), 0, last = false)
+        s.hold(true)
+        s.hold(false)
+        // The map's rows come: the station named as the town 500 m away, the town's own row 2 km away.
+        val station = ResultRow("map:gare", "Vienne", 45.5205, 4.8735, ResultSource.LOCAL, "gare")
+        val town = ResultRow("map:ville", "Vienne", 45.505, 4.870, ResultSource.LOCAL, "ville")
+        s.onLocal(1, listOf(station, town), 50, last = true)
+        assertEquals("commune", s.shown.first().payload)
+    }
+
+    @Test
+    fun aTownRowTakesItsOnlyNamesakeNearby() {
+        val s = StableResults<String>()
+        s.start(1, "vienne")
+        s.onLocal(1, listOf(ResultRow("pack:vienne", "Vienne", 45.525, 4.874, ResultSource.LOCAL, "commune")), 0, false)
+        s.hold(true)
+        s.hold(false)
+        s.onLocal(1, listOf(ResultRow("map:ville", "Vienne", 45.522, 4.870, ResultSource.LOCAL, "ville")), 50, true)
+        assertEquals(listOf("ville"), s.shown.map { it.payload })
+    }
+
+    @Test
     fun answersOfAReplacedQueryAreIgnored() {
         val s = StableResults<String>()
         s.start(1)

@@ -88,6 +88,13 @@ private:
   void ResetDelegate();
   static void LogCode(RouterResultCode code, double const elapsedSec);
 
+  /// Alternatives found, and whether the GUI thread passed them to the callback.
+  struct FoundAlternatives
+  {
+    std::shared_ptr<RoutesResult> m_result;
+    std::atomic<bool> m_delivered = false;
+  };
+
   /// Blocks callbacks when routing has been cancelled
   class RouterDelegateProxy : public std::enable_shared_from_this<RouterDelegateProxy>
   {
@@ -100,8 +107,7 @@ private:
     void OnReady(std::shared_ptr<RoutesResult> result, RouterResultCode resultCode);
     void OnNeedMoreMaps(uint64_t routeId, std::set<std::string> const & absentCounties);
     void OnRemoveRoute(RouterResultCode resultCode);
-    /// Returns false if the request was cancelled.
-    bool OnAlternatives(AlternativesCallback const & callback, std::shared_ptr<RoutesResult> result);
+    void OnAlternatives(AlternativesCallback const & callback, std::shared_ptr<FoundAlternatives> const & found);
     void Cancel();
 
     RouterDelegate const & GetDelegate() const { return m_delegate; }
@@ -138,12 +144,6 @@ private:
   AlternativesCallback m_alternativesCallback;
   // Id of the build whose alternatives are being computed, 0 = none.
   uint64_t m_alternativesRouteId = 0;
-  /// Alternatives found, and whether the GUI thread passed them to the callback.
-  struct FoundAlternatives
-  {
-    std::shared_ptr<RoutesResult> m_result;
-    std::atomic<bool> m_delivered = false;
-  };
   static void Deliver(std::shared_ptr<RouterDelegateProxy> const & delegateProxy, AlternativesCallback const & callback,
                       std::shared_ptr<FoundAlternatives> const & found);
   std::shared_ptr<FoundAlternatives> m_foundAlternatives;

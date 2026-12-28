@@ -131,6 +131,9 @@ OPENEV_CORRECTIONS = {}
 for _year in (2023, 2024, 2025):
     OPENEV_CORRECTIONS[f"openev:hyundai/kona_electric/{_year}/kona_electric"] = _KONA_SX2_48
     OPENEV_CORRECTIONS[f"openev:hyundai/kona_electric/{_year}/kona_electric_long_range"] = _KONA_SX2_65
+# Still sold unchanged in 2026 (Hyundai France price list, November 2026: 65.4 kWh, 514 km, 1773 kg). VoltNav's own
+# profile already offers the 48 kWh one for these years: named twice, it would only confuse.
+OPENEV_CORRECTIONS["openev:hyundai/kona_electric/2025/kona_electric_long_range"] = {**_KONA_SX2_65, "yearTo": 2026}
 
 
 def corrected(entry):

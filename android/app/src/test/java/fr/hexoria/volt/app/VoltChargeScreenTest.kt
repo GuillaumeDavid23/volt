@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.Spinner
@@ -19,6 +20,7 @@ import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.charge.RoadAhead
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import kotlin.math.roundToInt
@@ -46,6 +48,7 @@ import org.robolectric.shadows.ShadowToast
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class, qualifiers = "fr-rFR")
 class VoltChargeScreenTest {
     private val app get() = RuntimeEnvironment.getApplication()
+    private val onRoute = VoltRoadAhead.now
 
     private class Fixed(private val battery: BatteryState) : BaseVehicleDataProvider() {
         override fun start() = publish(ConnectionState.CONNECTED, battery)
@@ -62,6 +65,7 @@ class VoltChargeScreenTest {
 
     @After
     fun tearDown() {
+        VoltRoadAhead.now = onRoute
         VoltChargeStore.end(app, null)
         VoltGarage.resetForTests()
         VoltSetup.manual.clear()
@@ -131,6 +135,54 @@ class VoltChargeScreenTest {
         assertTrue(text(v, R.id.volt_prep_charge_level).startsWith("≈ "))
         assertTrue(text(v, R.id.volt_prep_charge_basis).startsWith("Estimé"))
         assertTrue(v.findViewById<View>(R.id.volt_prep_charge_update).isShown)
+    }
+
+    private fun View.slide(id: Int, value: Float) {
+        val slider = findViewById<Slider>(id)
+        // As a finger does: the listeners are told that the driver moved it.
+        slider.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY), 0)
+        slider.layout(0, 0, 1000, 100)
+        val x = slider.trackSidePadding + slider.trackWidth * (value - slider.valueFrom) /
+            (slider.valueTo - slider.valueFrom)
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)) {
+            slider.dispatchTouchEvent(MotionEvent.obtain(0L, 10L, action, x, 50f, 0))
+        }
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun theLevelWantedOnArrivingSetsTheTargetOfTheCharge() {
+        VoltRoadAhead.now = { RoadAhead(41.3, 3.2, toNextCharge = false) }
+        val v = screen(null, session = true)
+        assertEquals("Batterie à l'arrivée", text(v, R.id.volt_charge_arrival_title))
+        assertEquals("80 % gives 38", "≈ 38 %", text(v, R.id.volt_charge_arrival_label))
+        v.slide(R.id.volt_charge_arrival, 30f)
+        assertEquals(72.0, VoltChargeStore.active(app)!!.targetSoc, 0.0)
+        assertEquals("72 %", text(v, R.id.volt_prep_charge_target))
+        val said = text(v, R.id.volt_charge_arrival_text)
+        assertTrue(said, said.startsWith("Pour y arriver avec 30 %, rechargez encore ≈ "))
+        assertTrue(said, said.endsWith("jusqu'à 72 %."))
+        assertTrue(text(v, R.id.volt_charge_arrival_spread), "± 4" in text(v, R.id.volt_charge_arrival_spread))
+        // The other way round: another target says what it gives.
+        v.slide(R.id.volt_charge_target, 90f)
+        assertEquals("≈ 48 %", text(v, R.id.volt_charge_arrival_label))
+    }
+
+    @Test
+    fun aLevelOneChargeCannotGiveIsSaid() {
+        VoltRoadAhead.now = { RoadAhead(77.5, 6.0, toNextCharge = true) }
+        val v = screen(null, session = true)
+        assertEquals("Batterie à la prochaine recharge", text(v, R.id.volt_charge_arrival_title))
+        v.slide(R.id.volt_charge_arrival, 50f)
+        assertEquals(100.0, VoltChargeStore.active(app)!!.targetSoc, 0.0)
+        val said = text(v, R.id.volt_charge_arrival_text)
+        assertTrue(said, said.startsWith("Impossible en une seule recharge") && "≈ 22 %" in said)
+    }
+
+    @Test
+    fun withoutARouteNothingIsSaidOfTheArrival() {
+        val v = screen(null, session = true)
+        assertFalse(v.findViewById<View>(R.id.volt_charge_arrival_card).isShown)
     }
 
     @Test

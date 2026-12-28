@@ -378,6 +378,23 @@ UNIT_TEST(RoadAccess_IsClosedNow)
   TEST(!graph.IsClosedNow(285, 286), ());
 }
 
+UNIT_TEST(RoadAccess_VoltDeparture)
+{
+  auto const now = GetCurrentTimestamp();
+  TEST_EQUAL(GetVoltPlannedDeparture(), 0, ("now, unless the driver chose a time"));
+
+  SetVoltDeparture(now + 86400);
+  TEST_EQUAL(GetVoltPlannedDeparture(), now + 86400, ());
+  TEST_EQUAL(GetVoltDepartureTimestamp(), now + 86400, ());
+
+  SetVoltDeparture(now - 60);
+  TEST_EQUAL(GetVoltPlannedDeparture(), 0, ("the time went by"));
+  TEST_GREATER_OR_EQUAL(GetVoltDepartureTimestamp(), now, ());
+
+  SetVoltDeparture(0);
+  TEST_GREATER_OR_EQUAL(GetVoltDepartureTimestamp(), now, ());
+}
+
 UNIT_TEST(RoadAccess_PointBlockedConditional)
 {
   uint32_t const numVertices = 4;

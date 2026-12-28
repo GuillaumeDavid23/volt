@@ -237,8 +237,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
 
     // VoltNav: tracks are no longer recorded; one left running by an older version is saved.
-    if (fr.hexoria.volt.app.VoltCarOnly.finishRecording(this))
-      mMapButtonsViewModel.setTrackRecorderState(false);
+    fr.hexoria.volt.app.VoltCarOnly.finishRecording(this);
 
     processStartupIntent();
     migrateOAuthCredentials();
@@ -1074,6 +1073,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mPowerSaveSettings = null;
     if (mRemoveDisplayListener && !isChangingConfigurations())
       mDisplayManager.removeListener(DisplayType.Device);
+    else if (!mRemoveDisplayListener)
+      mDisplayManager.forgetDevice(this);
   }
 
   @Override
@@ -1099,10 +1100,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     final RoutingController routingController = RoutingController.get();
     return (closeBottomSheet(MAIN_MENU_ID) || closeBottomSheet(LAYERS_MENU_ID) || collapseNavMenu() || closePlacePage()
-            || closePositionChooser() || closeSearchFragment()
+            || closePositionChooser()
+            || closeSearchFragment()
             // Volt (Alpha 4): back never stops guidance silently, the driver confirms.
-            || fr.hexoria.volt.app.VoltNavBack.onBack(this)
-            || routingController.cancel());
+            || fr.hexoria.volt.app.VoltNavBack.onBack(this) || routingController.cancel());
   }
 
   @Override
@@ -1488,7 +1489,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onDrivingOptionsBuildError()
   {
-    if (!fr.hexoria.volt.app.VoltRouteFailure.holds(this, app.organicmaps.sdk.routing.ResultCodes.ROUTE_NOT_FOUND, new String[0], true))
+    if (!fr.hexoria.volt.app.VoltRouteFailure.holds(this, app.organicmaps.sdk.routing.ResultCodes.ROUTE_NOT_FOUND,
+                                                    new String[0], true))
       mRoutingPlanViewModel.triggerDrivingOptionsError();
   }
 
@@ -2133,16 +2135,17 @@ public class MwmActivity extends BaseMwmFragmentActivity
                                   () -> startActivity(fr.hexoria.volt.app.trips.VoltSavedTripsActivity.intent(this))));
       items.add(new MenuBottomSheetItem(R.string.volt_my_places, R.drawable.ic_volt_star,
                                         () -> app.organicmaps.bookmarks.BookmarkCategoriesActivity.start(this)));
-      items.add(new MenuBottomSheetItem(R.string.volt_menu_offline_maps, R.drawable.ic_download,
-                                        getDownloadMapsCounter(),
-                                        () -> startActivity(fr.hexoria.volt.app.maps.VoltNearbyMapsActivity.intent(this))));
+      items.add(
+          new MenuBottomSheetItem(R.string.volt_menu_offline_maps, R.drawable.ic_download, getDownloadMapsCounter(),
+                                  () -> startActivity(fr.hexoria.volt.app.maps.VoltNearbyMapsActivity.intent(this))));
       items.add(new MenuBottomSheetItem(R.string.volt_menu_garage, R.drawable.ic_volt_car,
-                                        () -> startActivity(fr.hexoria.volt.app.VoltVehicleActivity.intent(
-                                            this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));
+                                        ()
+                                            -> startActivity(fr.hexoria.volt.app.VoltVehicleActivity.intent(
+                                                this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));
       items.add(new MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_avoid,
                                         () -> startActivity(fr.hexoria.volt.app.VoltAvoidAreasActivity.intent(this))));
-      items.add(new MenuBottomSheetItem(R.string.volt_menu_share, R.drawable.ic_share,
-                                        this::onShareLocationOptionSelected));
+      items.add(
+          new MenuBottomSheetItem(R.string.volt_menu_share, R.drawable.ic_share, this::onShareLocationOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings, this::onSettingsOptionSelected));
       return items;
     }

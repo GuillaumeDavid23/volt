@@ -381,7 +381,7 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
     final int preparedGeneration = mPreparation.generation();
     final Action.Builder startRouteBuilder = new Action.Builder();
     startRouteBuilder.setBackgroundColor(Colors.START_NAVIGATION);
-    startRouteBuilder.setFlags(Action.FLAG_DEFAULT);
+    // Volt: no FLAG_DEFAULT, Google's host presses such a button by itself after a few seconds.
     startRouteBuilder.setTitle(
         getCarContext().getString(mPreparation.warning() ? R.string.volt_car_start_anyway : R.string.p2p_start));
     startRouteBuilder.setIcon(
@@ -398,13 +398,34 @@ public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.
         invalidate();
         return;
       }
-      Config.acceptRoutingDisclaimer();
-      mRoutingController.start();
-      if (!mRoutingController.isNavigating() && mPreparationSource != null && mPreparationSource.waitsForPosition())
-        CarToast.makeText(getCarContext(), R.string.volt_car_start_waiting, CarToast.LENGTH_LONG).show();
+      start();
     });
 
     builder.addAction(startRouteBuilder.build());
+  }
+
+  /// Volt: whether the prepared trip misses nothing: neither its route, nor the level, nor enough reach.
+  public static boolean canStartAtOnce()
+  {
+    final RoutingController routing = RoutingController.get();
+    final VoltCarPreparation.State now = VoltCarPreparation.state();
+    return routing.isPlanning() && routing.isBuilt() && !routing.isFollowingTrack() && now.canStart() && !now.warning()
+ && !now.asksLevel();
+  }
+
+  /// Volt: the driver asked for this trip's start on another screen. When it changed since, this one says why.
+  public void startIfReady()
+  {
+    if (canStartAtOnce())
+      start();
+  }
+
+  private void start()
+  {
+    Config.acceptRoutingDisclaimer();
+    mRoutingController.start();
+    if (!mRoutingController.isNavigating() && mPreparationSource != null && mPreparationSource.waitsForPosition())
+      CarToast.makeText(getCarContext(), R.string.volt_car_start_waiting, CarToast.LENGTH_LONG).show();
   }
 
   private void retryRoute()

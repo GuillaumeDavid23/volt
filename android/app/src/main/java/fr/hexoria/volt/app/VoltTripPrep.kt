@@ -134,7 +134,14 @@ object VoltTripPrep {
             },
         )
         trace.watch()
-        RoutingController.get().addNavigationStateListener { if (it) trace.reset() else forgetTrip() }
+        RoutingController.get().addNavigationStateListener {
+            if (it) {
+                trace.reset()
+                VoltDeparture.onStarted()
+            } else {
+                forgetTrip()
+            }
+        }
         VoltTripStations.watch()
         VoltEnergyColoring.watch(context)
     }
@@ -168,6 +175,7 @@ object VoltTripPrep {
      */
     @JvmStatic
     fun chooseAlternative(option: TripOption) {
+        VoltGuidanceReturn.onRouteChosen()
         if (option.id.generation != options.generation || !stillAsked(prep.state.generation)) return
         VoltPreferredRoute.driverChose(prep.key)
         // Its outcome is told: the route planned and ready, or why it could not be (never a silent return).
@@ -345,6 +353,8 @@ object VoltTripPrep {
     internal fun forgetTrip() {
         assumeFullFor = null
         pendingVariant = null
+        VoltDeparture.forget()
+        VoltTripQuestions.forget()
         VoltPreferredRoute.forget()
         VoltEconomyRoute.forget()
     }
@@ -367,6 +377,7 @@ object VoltTripPrep {
         appContext?.let { VoltDriverChoices.keep(it, snapshot) }
         VoltRouteAlternatives.forget()
         resuming = snapshot
+        VoltTripQuestions.leaveOut()
     }
 
     private fun start(corridor: RouteCorridor, hasAutoStops: Boolean) {
@@ -394,8 +405,9 @@ object VoltTripPrep {
         options.reset(gen, VoltPreferredRoute.keyOf(key))
         firstCharger = null
         planCorridor = corridor
-        // Weather at the time of passage from now; forecasts arrive in the background and serve the next estimates.
-        VoltVehicle.setDeparture(System.currentTimeMillis())
+        // Weather at the time of passage from the departure on; forecasts arrive in the background and serve the next
+        // estimates.
+        VoltVehicle.setDeparture(VoltDeparture.atMs())
         VoltWeather.refresh(ctx, corridor)
         val vehicle = VoltVehicle.planningProfile()
         planProfile = vehicle

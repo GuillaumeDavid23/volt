@@ -1,0 +1,136 @@
+# From the home screen to the guidance towards DEST. When its map is not on the phone, the app must offer it, download it
+# and go on by itself.
+appId: fr.hexoria.volt.debug
+name: Search the destination, choose a route, start
+tags: [reroute]
+---
+- tapOn:
+    id: .*permission_allow_button
+    optional: true
+- tapOn:
+    id: volt_home_search
+- inputText: ${DEST}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: fr\.hexoria\.volt.*:id/title
+      text: .*${DEST}.*
+    timeout: 30000
+- takeScreenshot: 10-search
+- tapOn:
+    id: fr\.hexoria\.volt.*:id/title
+    text: .*${DEST}.*
+    index: 0
+- extendedWaitUntil:
+    visible: ^(Itinéraire|Route)$
+    timeout: 20000
+- takeScreenshot: 11-place
+- tapOn: ^(Itinéraire|Route)$
+- extendedWaitUntil:
+    visible:
+      id: volt_maps_dl_main
+    timeout: 45000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: volt_maps_dl_main
+    commands:
+      - takeScreenshot: 12-map-missing
+      - tapOn:
+          id: volt_maps_dl_main
+      # The sheet closes by itself once the maps are there and the trip is prepared.
+      - extendedWaitUntil:
+          notVisible:
+            id: volt_maps_dl_main
+          timeout: 400000
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?(start|volt_trip_ask_level|volt_quick_skip)
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 13-before-leaving
+# The route being worked out first, then the level or the questions it takes.
+- repeat:
+    while:
+      notVisible:
+        id: start
+        enabled: true
+    times: 12
+    commands:
+      - runFlow: ../sub/level.yaml
+      - extendedWaitUntil:
+          visible:
+            id: start
+            enabled: true
+          timeout: 10000
+          optional: true
+- assertVisible:
+    id: start
+    enabled: true
+- waitForAnimationToEnd
+- runFlow: ../sub/questions.yaml
+- takeScreenshot: 13-routes
+# The other routes come after the first one: the search for them must end.
+- extendedWaitUntil:
+    notVisible: ^(Recherche d.autres itinéraires|Looking for other routes).*
+    timeout: 120000
+- takeScreenshot: 13-routes-found
+# Another route is chosen, then the first one again: the drive that follows needs its motorway exits.
+- runFlow:
+    when:
+      visible: ^(Comparer les|Compare the) [0-9]+ .*
+    commands:
+      - tapOn: ^(Comparer les|Compare the) [0-9]+ .*
+      - waitForAnimationToEnd
+      - takeScreenshot: 14-routes-compared
+      - tapOn:
+          id: volt_trip_alt_title
+          index: 1
+      - extendedWaitUntil:
+          visible:
+            id: start
+            enabled: true
+          timeout: 60000
+      - waitForAnimationToEnd
+      - takeScreenshot: 14-other-route-chosen
+      - runFlow:
+          when:
+            notVisible:
+              id: volt_trip_alt_title
+          commands:
+            - tapOn:
+                text: ^(Comparer les|Compare the) [0-9]+ .*
+                optional: true
+            - waitForAnimationToEnd
+      - tapOn:
+          id: volt_trip_alt_title
+          index: 0
+- extendedWaitUntil:
+    visible:
+      id: start
+      enabled: true
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 14-route-chosen
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 4
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+      # First navigation only: the road safety notice, then the notifications of the guidance.
+      - tapOn:
+          text: ^(Accepter|Accept)$
+          optional: true
+      - tapOn:
+          id: .*permission_allow_button
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: 15-guidance

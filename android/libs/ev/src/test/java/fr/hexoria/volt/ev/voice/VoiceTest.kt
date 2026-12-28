@@ -33,6 +33,15 @@ class VoiceTest {
     }
 
     @Test
+    fun roadSignsAreSaidAsAFrenchSpeakerReadsThem() {
+        assertEquals(
+            "Dans un kilomètre Prenez la sortie 5, A 39, direction Dole, Lyon.",
+            system.normalize("Dans un kilomètre Prenez la sortie 5; A 39; direction Dole, Lyon"),
+        )
+        assertEquals("Direction Saint Georges sur Loire.", system.normalize("Direction St Georges s/ Loire"))
+    }
+
+    @Test
     fun hautsDeFranceNamesForEspeak() {
         assertEquals("Direction Tourquoin et Lance.", espeak.normalize("Direction Tourcoing et Lens"))
         assertEquals("Vers Sain-Tomère puis Hondscote.", espeak.normalize("Vers Saint-Omer puis Hondschoote"))

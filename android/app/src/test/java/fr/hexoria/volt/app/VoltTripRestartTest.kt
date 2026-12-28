@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app
 
+import android.app.Activity
 import android.content.DialogInterface
 import android.location.Location
 import android.os.Looper
@@ -21,9 +22,15 @@ import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeSession
+import fr.hexoria.volt.ev.charge.ChargeStart
+import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.trip.ChargeDeparture
+import fr.hexoria.volt.ev.trip.LevelWatch
 import fr.hexoria.volt.ev.trip.ResumeLevel
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
+import java.lang.ref.WeakReference
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -59,6 +66,7 @@ import org.robolectric.shadows.ShadowToast
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class, qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi")
+@Suppress("LargeClass") // One killed trip for every scenario.
 class VoltTripRestartTest {
     private val app get() = RuntimeEnvironment.getApplication() as MwmApplication
     private val prefs get() = PreferenceManager.getDefaultSharedPreferences(app)
@@ -101,6 +109,7 @@ class VoltTripRestartTest {
         prefs.edit(commit = true) { clear().putString(KEY, trip.toJson()) }
         VoltChargeStore.forgetCacheForTests()
         VoltTripResume.useContextForTests(app)
+        VoltGuidanceReturn.resetForTests()
         VoltTripResume.saveRoutePointsNow = {}
         VoltTripResume.replaceStart = { _, lat, lon -> starts += lat to lon }
         VoltTripResume.mapHasPosition = { mapHasPosition }
@@ -254,8 +263,45 @@ class VoltTripRestartTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
 
+    /** The guidance ran a minute ago: « Resume » is the driver's word, nothing else is asked. */
     @Test
-    fun aResumedTripIsStartedByTheDriverOnly() {
+    fun aTripKilledAMomentAgoIsGuidedAgainFromTheCar() {
+        onScreen()
+        val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", 46.9, 4.8))
+        listener.onLocationUpdated(fix(46.9, 4.8, ageMs = 60_000))
+        VoltGuidanceReturn.later()
+        idle()
+        verify(routing, never()).start()
+        `when`(routing.startPoint).thenReturn(fromCar)
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, times(1)).start()
+    }
+
+    @Test
+    fun anotherRouteChosenAfterResumeIsStartedByTheDriver() {
+        onScreen()
+        val listener = resumedFrom(fromCar)
+        VoltGuidanceReturn.onRouteChosen()
+        listener.onLocationUpdated(fix(47.1, 5.0))
+        idle()
+        verify(routing, never()).start()
+    }
+
+    /** Kept here: the application only holds it weakly. */
+    private var shown: AppCompatActivity? = null
+
+    private fun onScreen() {
+        shown = screen()
+        MwmApplication::class.java.getDeclaredField("mTopActivity").apply { isAccessible = true }
+            .set(app, WeakReference<Activity>(shown))
+    }
+
+    @Test
+    fun aTripStoppedForAWhileIsStartedByTheDriverOnly() {
+        onScreen()
+        val old = trip.copy(lastActivityMs = System.currentTimeMillis() - 2 * HOUR_MS)
+        prefs.edit(commit = true) { putString(KEY, old.toJson()) }
         val listener = resumedFrom(fromCar)
         repeat(3) { listener.onLocationUpdated(fix(47.1, 5.0)) }
         idle()
@@ -292,6 +338,28 @@ class VoltTripRestartTest {
             assertEquals("trip-test", saved()?.tripId)
         }
         verify(routing, never()).start()
+    }
+
+    /** Resumed from the restaurant while the car charges: the route starts from the charger. */
+    @Test
+    fun aTripResumedAwayFromTheChargerStartsFromTheCar() {
+        VoltLevelQuestions.forgetCacheForTests()
+        val charge = ChargeStart(18.0, 2.0, System.currentTimeMillis() - 60_000)
+        VoltChargeStore.start(app, ChargeSession(VoltChargeStore.car(), ChargerKind.DC, 100.0, charge, 80.0))
+        val seen = ChargeDeparture(charge.timeMs)
+        seen.onFix(LevelWatch.Fix(charge.timeMs, 47.1, 5.0, 0.0), null)
+        prefs.edit(commit = true) { putString("volt_charge_left", seen.encode()) }
+        try {
+            val restaurant = 47.103
+            val listener = resumedFrom(MapObject.createMapObject(MapObject.MY_POSITION, "", "", restaurant, 5.0))
+            listener.onLocationUpdated(fix(restaurant, 5.0).apply { speed = 0f })
+            assertEquals(listOf(47.1 to 5.0), starts)
+            `when`(routing.startPoint).thenReturn(fromCar)
+            assertTrue(VoltTripResume.routeStartsHere())
+        } finally {
+            VoltChargeStore.end(app, null)
+            VoltLevelQuestions.reset(app)
+        }
     }
 
     @Test

@@ -21,6 +21,7 @@ import app.organicmaps.sdk.location.LocationState.PENDING_POSITION
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.app.maps.VoltMapsDownload
 import fr.hexoria.volt.app.maps.VoltNoMap
 import fr.hexoria.volt.app.ui.VoltResumeSheet
@@ -116,6 +117,9 @@ object VoltTripResume {
 
     /** `Framework.nativeGetRoutePoints`, replaced by JVM tests. */
     internal var routePoints: () -> Array<RouteMarkData> = { Framework.nativeGetRoutePoints() }
+
+    /** `Framework.nativeGetRouteFollowingInfo`, replaced by JVM tests. */
+    internal var guidance: () -> RoutingInfo? = { runCatching { Framework.nativeGetRouteFollowingInfo() }.getOrNull() }
 
     private const val KEY_ALIVE = "volt_alive_ms"
     private const val ALIVE_EVERY_MS = 60_000L
@@ -225,7 +229,7 @@ object VoltTripResume {
         startFromHere(context)
         val c = RoutingController.get()
         if (!c.isPlanning || c.isBuilding || routeBuilding()) return
-        val here = MwmApplication.from(context).locationHelper.savedLocation
+        val here = VoltCarPosition.last(context)
         if (here != null && origin(here) == ResumeOrigin.Step.REBUILD) {
             val title = context.getString(app.organicmaps.sdk.R.string.core_my_position)
             replaceStart(title, here.latitude, here.longitude)
@@ -256,7 +260,7 @@ object VoltTripResume {
                 R.string.volt_resume_waiting
             }
 
-            else -> return true
+            else -> return !VoltDeparture.startsTooEarly(ctx)
         }
         Toast.makeText(ctx, refused, Toast.LENGTH_LONG).show()
         return false
@@ -388,9 +392,10 @@ object VoltTripResume {
         val finish = points.lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return null
         // Organic Maps' own copy of the route points, so a crash keeps them too (it saves them only when paused).
         if (RoutingController.get().isNavigating) RoutingController.get().saveRoute()
-        val position = MwmApplication.from(ctx).locationHelper.savedLocation
+        val position = VoltCarPosition.last(ctx)
         val battery = VoltVehicle.snapshot().battery
-        val info = RoutingController.get().cachedRoutingInfo
+        // The cached one is from when the route was built: the whole route, not what is left.
+        val info = if (RoutingController.get().isNavigating) guidance() else RoutingController.get().cachedRoutingInfo
         val (pinned, excluded) = VoltDriverChoices.forSnapshot(TripKey.place(finish.mLat, finish.mLon))
         val snapshot = TripSnapshot(
             status = status,
@@ -460,7 +465,7 @@ object VoltTripResume {
             return
         }
         // An old or vague position never decides that the trip is over: it would be erased.
-        val here = MwmApplication.from(context).locationHelper.savedLocation
+        val here = VoltCarPosition.last(context)
         val at = here?.takeIf { fixOf(it).isFresh && it.hasAccuracy() && it.accuracy <= ResumeOrigin.PRECISE_M }
             ?.let { it.latitude to it.longitude }
         when (val action = keeper.startup(now(), controller.isNavigating, at) { rebuildFrom(context, it) }) {
@@ -553,6 +558,10 @@ object VoltTripResume {
         if (charging && context is Activity) {
             context.startActivity(VoltChargeActivity.intent(context))
         }
+        // Killed on the road a moment ago: « Reprendre » is enough, the driver has nothing to look at again.
+        if (context is Activity && fromPosition == null && ResumePolicy.wasJustGuided(s, now())) {
+            VoltGuidanceReturn.afterInterruption(context)
+        }
     }
 
     /**
@@ -577,7 +586,7 @@ object VoltTripResume {
                 val c = RoutingController.get()
                 val planned = c.isPlanning || fromPosition != null
                 if (!keeper.tripRoute || c.isNavigating || !planned) return stopWaiting()
-                val here = helper.savedLocation ?: return
+                val here = VoltCarPosition.last(context) ?: return
                 fromPosition?.let { trip ->
                     // The driver may plan something else meanwhile.
                     if (!c.isPlanning && !fixOf(here).isFresh) return
@@ -598,7 +607,10 @@ object VoltTripResume {
                     }
 
                     // Without a route yet, the wait goes on: it may still fail.
-                    ResumeOrigin.Step.READY -> if (c.isBuilt) stopWaiting()
+                    ResumeOrigin.Step.READY -> if (c.isBuilt) {
+                        stopWaiting()
+                        VoltGuidanceReturn.later()
+                    }
                 }
             }
         }
@@ -622,7 +634,7 @@ object VoltTripResume {
 
     /** The planned route starts from the car's present position: its guidance may start. */
     internal fun routeStartsHere(): Boolean {
-        val here = appContext?.let { MwmApplication.from(it).locationHelper.savedLocation } ?: return false
+        val here = appContext?.let(VoltCarPosition::last) ?: return false
         return origin(here) == ResumeOrigin.Step.READY
     }
 
@@ -635,11 +647,13 @@ object VoltTripResume {
 
     private fun origin(here: Location): ResumeOrigin.Step {
         val c = RoutingController.get()
+        val parked = appContext?.let { VoltCarPosition.isParked(it, here) } ?: false
         return ResumeOrigin.step(
             fixOf(here),
             c.startPoint?.let { ResumeOrigin.Start(it.lat, it.lon, it.isMyPosition) },
             mapHasPosition(),
             c.isBuilding || routeBuilding(),
+            if (parked) ResumeOrigin.NEAR_CHARGER_KM else ResumeOrigin.NEAR_KM,
         )
     }
 
@@ -672,7 +686,7 @@ object VoltTripResume {
 
     /** Organic Maps' points are gone: the route comes back from the snapshot, from here, in planning. */
     private fun rebuildFrom(context: Context, s: TripSnapshot) {
-        val here = MwmApplication.from(context).locationHelper.savedLocation?.let { it.latitude to it.longitude }
+        val here = VoltCarPosition.last(context)?.let { it.latitude to it.longitude }
         val from = here ?: s.lastLat?.let { lat -> s.lastLon?.let { lat to it } }
         if (from == null) {
             fromPosition = s

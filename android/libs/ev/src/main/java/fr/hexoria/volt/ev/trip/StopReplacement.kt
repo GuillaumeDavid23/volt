@@ -90,9 +90,8 @@ object StopReplacement {
         val others = plan.stops.filterIndexed { i, _ -> i != index }
         val candidates = stations
             .filter { it.station.id !in taken && it.routeKm in window && it.routeKm > previous && it.routeKm < next }
-            .filter { it.station.maxPowerKw >= prefs.minStationPowerKw }
+            .filter { it.station.powerForKw(profile) >= prefs.minStationPowerKw }
             .filter { it.station.availability != Availability.OUT_OF_SERVICE }
-            .filter { it.station.connectors.any { c -> c in profile.connectors } }
             .sortedBy { abs(it.routeKm - replaced.routeKm) }
         val keeping = candidates.map { candidate ->
             val stops = (others + ChargeStop(candidate, 0.0, 0.0, 0.0)).sortedBy { it.stationOnRoute.routeKm }

@@ -1193,6 +1193,48 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedRebuildIsAsk
   TestLeavingRoute(*m_session, info);
 }
 
+// Off the route, the distance shown is what is left, not the length of the whole trip.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltDistanceLeftOffRoute)
+{
+  TimedSignal builtSignal;
+  size_t counter = 0;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&builtSignal, &counter, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DummyRouter>(counter), nullptr);
+    m_session->SetRoutingCallbacks([&builtSignal](RoutesResult const &, RouterResultCode) { builtSignal.Signal(); },
+                                   nullptr, nullptr, nullptr);
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(builtSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route was not built."));
+
+  TimedSignal checkedSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&checkedSignal, this]()
+  {
+    TEST(m_session->EnableFollowMode(), ());
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(300.0), 10.0, 1000.0)), SessionState::OnRoute,
+               ());
+    FollowingInfo onRoute;
+    m_session->GetRouteFollowingInfo(onRoute);
+
+    auto state = SessionState::OnRoute;
+    for (int i = 1; i <= 20 && state != SessionState::RouteNeedRebuild; ++i)
+    {
+      auto const away = BeforeEnd(300.0) + m2::PointD(0.01 * i, 0.01 * i);
+      state = m_session->OnLocationPositionChanged(VoltFix(away, 10.0, 1000.0 + i));
+    }
+    TEST_EQUAL(state, SessionState::RouteNeedRebuild, ());
+
+    FollowingInfo offRoute;
+    m_session->GetRouteFollowingInfo(offRoute);
+    TEST_EQUAL(offRoute.m_distToTarget.ToString(), onRoute.m_distToTarget.ToString(), ());
+    TEST_ALMOST_EQUAL_ABS(offRoute.m_completionPercent, onRoute.m_completionPercent, 0.01, ());
+    TEST_GREATER(offRoute.m_completionPercent, 0.0, ());
+    checkedSignal.Signal();
+  });
+  TEST(checkedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Off route timeout."));
+}
+
 // A first route that cannot be built leaves the session ready for another try, not « building » for ever.
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltFailedBuildIsOver)
 {
@@ -1404,6 +1446,39 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesAp
   });
   TEST(otherTrip.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ());
   TEST(!variantsAtReady, ());
+}
+
+// VoltNav: a position on the route during the preview, before the variants are found. The picked one must still be the
+// route that guidance follows.
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestDeferredAlternativesAfterPosition)
+{
+  TimedSignal altSignal;
+  GetPlatform().RunTask(Platform::Thread::Gui, [&, this]()
+  {
+    InitRoutingSession();
+    m_session->SetRouter(make_unique<DeferredAltRouter>(), nullptr);
+    m_session->SetRoutingCallbacks([this](RoutesResult const &, RouterResultCode)
+    {
+      auto const start = mercator::ToLatLon(kTestRoute.front());
+      location::GpsInfo info;
+      info.m_latitude = start.m_lat;
+      info.m_longitude = start.m_lon;
+      info.m_horizontalAccuracy = 5.0;
+      TEST_EQUAL(m_session->OnLocationPositionChanged(info), SessionState::OnRoute, ());
+    }, nullptr, nullptr, nullptr);
+    m_session->SetAlternativesReadyCallback([&](RoutesResult const & trip, bool shown)
+    {
+      TEST(shown, ());
+      TEST_EQUAL(trip.m_routes.size(), 2, ());
+      TEST(m_session->SelectTripVariant(1), ());
+      m_session->EnableFollowMode();
+      auto const & points = m_session->GetRoute()->GetPoly().GetPoints();
+      TEST(std::find(points.begin(), points.end(), kTestAltRoute[2]) != points.end(), (points));
+      altSignal.Signal();
+    });
+    m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
+  });
+  TEST(altSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("No alternatives event."));
 }
 
 // VoltNav: once the driver started the route, late alternatives are not given.

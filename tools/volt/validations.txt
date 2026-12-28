@@ -1,0 +1,138 @@
+# Who proves each request of docs/volt/CAHIER_DES_CHARGES_6.1.md that still waits for a trial: a test, or a person.
+# Read by tools/volt/validations.py. One line per group: requests | who | step | proofs | note
+#   automatique  replayed on every version, nothing to do by hand       à écrire   a scenario of tools/volt-e2e is missing
+#   plus tard    can be automatic, needs something we do not have yet   serveur    read on the server, no phone
+#   téléphone, voiture   only a real device can tell; step = the one gesture of the trial that answers for the whole group
+# Proofs: a test class or file, flow:NAME, scenario:NAME, or a path.
+1.1 1.4 1.5 1.6 1.7 | voiture | V3 | volt_routing_tests, tools/volt/routing_bench | Le banc protège la règle ; seul un conducteur dit si le trajet est naturel. Une seule question pour les cinq demandes.
+1.9 | automatique |  | volt_routing_tests, route_tests, tools/volt/routing_bench | Les demi-tours corrigés sont des cas fixes. Toute nouvelle erreur vue en route s'ajoute à ces cas.
+1.10 | voiture | V3 | ChargeEtaTest, PenaltyNeverInEtaTest | L'écart entre l'heure prévue et l'heure réelle ne se mesure qu'en roulant. Se lit dans le journal du trajet, rien à noter.
+4.2 4.3 | voiture | V3 | EnergyCorpusTest, InTripReplayTest, tools/volt/energy_bench | Rejeu de trajets enregistrés à chaque version ; la 6.1 doit encore ajouter un vrai trajet.
+4.6 | voiture | V3 | ColdBatteryLearningTest, ObdProviderTest | Se lit dans le journal du même trajet.
+4.8 4.9 4.13 | voiture | V3 | HeaterChoiceTest, InTripEnergyTest, ConsumptionLearnerTest, LearnedFuelTest | Calcul couvert ; la justesse se lit dans le journal du même trajet.
+4.14 | automatique |  | SteadyArrivalTest, InTripReplayTest | Écart maximal contrôlé au rejeu de trajets enregistrés.
+4.15 | à écrire |  | InTripEnergyTest, ArrivalEstimateTest, scenario:drive | Trajet simulé du départ à l'arrivée.
+4.17 | voiture | V3 | EnergyCorpusTest, ObdE208RealReadingTest | Même trajet que 4.2.
+5.6 | automatique |  | SocEstimatorTest, RangeAuditTest | La justesse est comptée une fois, en 4.2.
+5.9 | voiture | V1 | PriorityVehicleDataProviderTest, ManualAndPriorityTest | Le passage est simulé ; une fois avec le vrai boîtier.
+6.1 | automatique |  | ObdProviderTest, BleObdTransportTest, BluetoothSppTransportTest | Architecture, sans effet propre à vérifier.
+6.2 | automatique |  | BleSerialProfilesTest, ObdCompatibilityTest, Elm327Test | Un seul boîtier possédé : les autres restent dits « non essayés ».
+6.3 6.4 6.5 6.6 | voiture | V1 | ObdLinkLifecycleTest, BluetoothSppTransportTest, ObdRobustnessTest | Le Bluetooth du S26 et du Vgate ne se simule pas. Un seul geste : contact mis, la connexion revient seule.
+6.7 6.8 | voiture | V1 | ObdLinkLifecycleTest, ObdRobustnessTest | Coupure et veille rejouées au simulateur ; une fois avec la voiture, contact coupé puis remis.
+6.9 | automatique |  | LinkQualityTest, ObdRobustnessTest, ElmStreamTest | Réponses abîmées rejouées.
+6.10 6.11 6.12 | voiture | V1 | ObdE208RealReadingTest, ObdRealJournalTest, ObdProfilesTest | Une seule lecture de l'écran Véhicule pour les trois.
+6.13 | voiture | V3 | MeasuredEnergyTest, EnergyCheckTest, MeasuredEnergyInTripTest | Contrôle énergétique lu dans le journal du trajet.
+6.14 | automatique |  | StandardObdTest, ObdProfilesTest, ObdE208RealReadingTest | Kona, essence et diesel : aucun véhicule, à dire comme limite.
+6.15 | automatique |  | ObdLogTest, FieldRecordTest |
+6.16 | automatique |  | EnergyTripTelemetryTest, TelemetryServerTest | L'envoi va jusqu'au vrai code du serveur.
+7.17 | automatique |  | ChargeReplannerTest, VoltChargeReplanTest |
+7.19 | voiture | V4 | VoltChargeResumeTest, ChargeSessionTest, ChargeDepartureTest | Une vraie recharge.
+8.1 8.2 8.3 | à écrire |  | EnRouteChargePlannerTest, DriverQuestionBoardTest, VoltQuestionButtonsTest, scenario:drive | Trajet simulé avec un niveau qui baisse trop vite.
+8.6 | automatique |  | DestinationChargeTest |
+9.5 9.9 9.10 | automatique |  | FuelModelTest, LearnedFuelTest, FuelMeterTest, RefuelTest | Justesse jamais mesurée : aucun véhicule essence disponible, limite à dire.
+10.8 | automatique |  | FuelModelTest, TripEnergyPlannerTest | Même limite.
+11.5 | automatique |  | GarageFileTest, ObdSetupTest |
+15.21 15.22 15.23 | voiture | V3 | my_position_controller_tests, HeadingPolicyTest | Un seul regard du passager sur la carte.
+18.6 | automatique |  | NavTripSummaryTest, NavDisplayTest | La justesse est comptée en 4.2.
+18.14 | automatique |  | DriverQuestionBoardTest, VoltQuestionButtonsTest | Règle « aucune question en roulant » contrôlée.
+19.6 19.7 19.8 | voiture | V3 | my_position_controller_tests, HeadingPolicyTest | Même regard que 15.21.
+20.12 | voiture | V4 | ChargeDepartureTest, VoltChargeResumeTest, TripKillCyclesTest | Même recharge que 7.19.
+21.1 21.3 21.4 | voiture | V2 | NavigationScreenTest, VoltNavigationPositionTest, VoltCarPlacesTest | Un seul branchement à l'arrêt.
+21.2 | automatique |  | release_content_test | Moyen d'installation de développement, remplacé par Google Play.
+21.5 21.6 21.7 | voiture | V2 | VoltCarTripTest, CarTripTextTest, VoltCarRoutesScreenTest | Lu sur le même écran que 21.1.
+21.8 | automatique |  | VoltCarPlacesTest, NearestStopsTest |
+21.9 21.10 21.11 | voiture | V2 | VoltCarVoiceTest, SpokenDestinationTest, CarSearchTraceTest, SearchScreenTest | Une phrase dictée. La transcription vient de Google, elle ne se simule pas.
+21.12 21.15 | voiture | V2 | VoltCarDisconnectTest, CarAppSessionReadinessTest | Débrancher puis rebrancher une fois.
+21.13 21.14 | automatique |  | VoltCarPreparationTest, VoltPlaceScreenStartTest, QuestionAlertTest |
+21.16 32.32 | voiture | V2 |  | C'est le parcours V2 lui-même, pas un essai de plus.
+32.31 | voiture | V3 |  | C'est le parcours V3 lui-même, pas un essai de plus.
+22.8 | voiture | V3 | SpeechQueueTest, AnnouncementPolicyTest, VoiceScenarioTest, turns_sound_test | Un avis en fin de trajet.
+22.9 | automatique |  | AnnouncementPolicyTest, SpeechQueueTest |
+22.10 | voiture | V3 | VoltNavVoiceTest | La radio de la voiture ne se simule pas.
+23.5 | automatique |  | DrivingAlertEngineTest | Alertes éteintes par défaut.
+27.12 | serveur |  | ArrivalCheckRecorderTest, EnergyTripTelemetryTest | Se lit au back-office après le trajet V3.
+32.21 | voiture | V1 | ObdProviderTest, flow:obd-sim | Même geste que 6.3.
+2.3 2.4 2.12 | automatique |  | volt_routing_tests, RouteVariantTest | Cas de péage et de doublon fixés dans le moteur.
+2.7 9.8 | à écrire |  | EconomyChoiceTest, scenario:thermal |
+2.11 | automatique |  | RoutingPlanOptionsTest, volt_routing_tests |
+2.13 | automatique |  | VoltRouteCardsTest, VoltTripVariantsTest, RouteOptionTest |
+3.2 3.10 3.11 | automatique |  | NationalTrafficTest, SignalAvailabilityTest, RoadEventsAheadTest, traffic_relay_test, VoltRoadEventTextTest |
+4.5 | automatique |  | BatteryCapacityTest, PhysicsEnergyModelTest |
+4.12 | automatique |  | InTripEnergyTest, CalibrationTest, InTripReplayTest |
+7.7 | automatique |  | ChargeTariffPackTest |
+7.8 7.9 7.10 7.11 | automatique |  | ChargeChoiceTest, RoadDetoursTest, PlannerTest |
+7.13 | automatique |  | StationAccessTest, RouteCorridorFarSideTest |
+7.14 | automatique |  | ChargerHoursTest, ClosedChargersTest, VoltChargerHoursTest |
+7.21 | à écrire |  | VoltChargeStoreTest, scenario:reboot | Redémarrage de l'émulateur pendant une charge.
+8.4 8.5 | automatique |  | DestinationChargeTest, VoltTopUpTest |
+8.7 | automatique |  | ReserveChoiceTest, ChargeChoiceTest |
+9.4 9.6 | à écrire |  | FuelModelTest, TripCostEngineTest, scenario:thermal |
+9.11 | automatique |  | StandardObdTest, FuelMeterTest |
+9.15 9.16 9.17 9.20 | automatique |  | FuelStopsTest, FuelPricesTest |
+9.21 | plus tard |  | VoltCarFuelTest, VoltCarPlacesTest | Écran vrai d'Android Auto : voir la limite DHU.
+10.1 10.2 10.10 | à écrire |  | GarageTest, VoltGarageFormTest, scenario:hybrid |
+10.3 10.5 10.6 10.7 | automatique |  | FuelModelTest, TripEnergyPlannerTest, FourProfilesTripTest |
+10.4 32.20 | à écrire |  | FuelModelTest, FourProfilesTripTest, scenario:hybrid |
+10.9 | automatique |  | NearestStopsTest, VoltNearestChargersTest |
+11.4 11.6 | automatique |  | GarageFileTest, ConsumptionLearnerTest |
+12.13 12.19 12.20 12.29 13.9 | automatique |  | volt_places_tests, volt_national_index_tests, tools/volt/search_bench |
+14.9 26.5 | à écrire |  | VoltFirstRunMapsTest, UpdateInviteTest, scenario:testers |
+14.10 | automatique |  | VoltOfflineDownloadTest, OfflineDownloadTest |
+14.12 | automatique |  | UnknownAreaTest, cross_border_graph_tests |
+14.20 | automatique |  | DataPackTransactionTest |
+15.9 15.15 15.18 | plus tard |  | tools/volt/compare_screens.py | Image de la carte à comparer : demande des captures de référence.
+16.4 | à écrire |  | VoltMapCoversTest, scenario:night | Passage en nuit pendant le guidage.
+18.7 | à écrire |  | NavDisplayTest, scenario:thermal |
+18.12 | automatique |  | VoltMapChromeTest, NavDisplayTest |
+20.5 20.7 20.8 | automatique |  | TripResumeTest, ResumeOriginTest, TripKeeperRestoreTest, VoltTripResumeGlueTest |
+20.9 | automatique |  | TripResumeLifecycleTest, RemainingDistanceTest |
+23.4 | automatique |  | NavigationNotificationTest, VoltNavigationServiceTest |
+25.3 | à écrire |  | TesterServerTest, VoltTesterScreenTest, test_testers, scenario:testers |
+27.9 27.10 27.11 | automatique |  | TelemetryServerTest, VoltTelemetryTest | Envoi au vrai code du serveur.
+27.14 27.16 | automatique |  | PersistentQueueTest, TelemetryServerTest, TelemetryUploaderTest |
+27.20 28.9 28.10 32.33 | à écrire |  | TesterFailuresServerTest, VoltTestersTest, scenario:testers |
+32.13 | à écrire |  | TesterServerTest, scenario:testers |
+28.12 28.13 31.11 | à écrire |  | netflow_test, play_data_safety_test, scenario:network |
+29.23 | automatique |  | TelemetryServerTest, DataPackTransactionTest, OfflineTest |
+31.13 32.9 | à écrire |  | scenario:android-8, scenario:android-10 |
+32.4 32.29 | automatique |  | flow:route, flow:menu, tools/volt/check.py | Campagne rejouée après chaque fusion.
+32.34 | serveur |  |  | Contrôle extérieur des services.
+1.2 1.14 | téléphone | T3 | volt_routing_tests, RouteTimelineTest, tools/volt/routing_bench | Un seul long trajet, chronométré. Le temps est noté par l'application.
+1.3 | automatique |  | routing_session_test, tools/volt-e2e/routing.sh | Durée du recalcul mesurée à chaque campagne.
+1.8 1.11 1.12 1.13 1.15 1.16 | automatique |  | route_tests, RouteCorridorAheadTest, WeatherTest, OutsideTemperatureTest, PhysicsEnergyModelTest, cross_border_graph_tests, flow:route |
+2.1 2.2 2.5 2.8 2.10 | automatique |  | RouteVariantTest, TripOptionTest, RouteOptionTest, AvoidPresetsTest, volt_routing_tests |
+4.1 4.4 4.7 4.10 4.11 4.16 | automatique |  | PhysicsEnergyModelTest, BatteryCapacityTest, OutsideTemperatureTest, RouteCorridorAheadTest, EnRouteChargePlannerTest, EnergyCorpusTest | Justesse comptée une fois, en 4.2.
+5.1 5.2 5.3 5.4 5.5 5.7 5.8 5.10 | automatique |  | ManualAndPriorityTest, ManualLevelsTest, GarageFileTest, SavedDataTest, flow:ev-plan |
+7.1 7.2 7.3 7.6 7.12 7.16 7.18 7.22 | automatique |  | PlannerTest, StationAccessTest, StopReplacementTest, VoltAutoStopsTest, TripPromptPolicyTest, flow:ev-plan |
+7.4 7.5 | voiture | V4 | PlannerTest, ChargeSessionTest | Comparées à la même vraie recharge que 7.19.
+7.20 | automatique |  | TripKillCyclesTest, VoltChargeStoreTest, VoltChargeResumeTest |
+9.1 9.2 9.3 9.7 9.12 9.13 9.18 9.19 32.19 | automatique |  | FuelModelTest, FuelTankTest, FuelStopsTest, FuelPricesTest, RefuelPlannerTest, VoltGarageFormTest | Aucun véhicule essence disponible : limite à dire, pas un essai à demander.
+11.1 11.2 11.3 11.7 11.8 11.10 | automatique |  | GarageTest, GarageFileTest, VehicleCatalogTest, VehicleChooserTest, flow:garage |
+12.1 12.28 | téléphone | T2 | SearchThrottleTest, SearchQualityMeterTest, tools/volt/search_bench | Temps réel sur le S26, noté par l'application pendant trois recherches.
+12.23 | automatique |  | flow:search-somme, volt_places_tests |
+12.2 12.5 12.6 12.7 12.8 12.9 12.10 12.11 12.12 12.14 12.15 12.16 12.17 12.18 12.21 12.22 12.24 12.26 12.30 12.31 | automatique |  | StableResultsTest, StableResultsReplayTest, SearchThrottleTest, volt_places_tests, volt_addresses_tests, volt_national_index_tests, tools/volt/search_bench, flow:search-somme |
+13.2 13.3 13.4 13.5 13.6 13.7 13.8 13.10 13.11 13.13 13.14 13.15 13.16 13.17 13.20 | automatique |  | volt_places_tests, pack_contract_test, NearestStopsTest, tools/volt/search_bench, flow:search-somme |
+14.4 14.6 14.8 14.11 14.15 14.16 14.17 14.18 14.19 14.21 | automatique |  | Ed25519Test, DataPackTest, DataPackTransactionTest, NearbyMapsTest, OfflineDownloadTest, VoltOfflineDownloadTest, VoltMapsDownloadTest, downloader_test |
+15.1 15.2 16.1 16.2 16.3 17.23 20.15 25.10 | téléphone | T1 | VoltScreenReviewTest, VoltResumeSheetTest, tools/volt/compare_screens.py | Un avis de Guillaume, donné en une fois en regardant la carte de jour puis de nuit.
+15.3 15.4 15.5 15.10 15.11 15.12 15.13 15.14 15.16 15.17 15.19 15.20 | plus tard |  | shaders_test, VehicleAppearanceTest, tools/volt/compare_screens.py | Déjà vus sur émulateur. Restent à protéger par des captures de référence de la carte.
+15.7 15.8 15.24 15.25 32.27 | téléphone | T1 | screen_operations_tests, shaders_test, FrameStatsAndExitFilesTest, map_frames_test | Carte graphique du S26 : une minute de carte en 3D, images par seconde notées par l'application.
+17.1 17.2 17.3 17.4 17.5 17.6 17.7 17.8 17.9 17.10 17.11 17.12 17.13 17.14 17.15 17.16 17.17 17.18 17.19 17.21 17.22 | automatique |  | VoltScreenReviewTest, SettingsTreeTest, SettingsInteractionTest, VoltFormTest, VoltSheetsLandscapeTest, compare_screens_test, flow:menu | Écrans dessinés jour, nuit, paysage et grand texte à chaque version.
+18.1 18.2 18.3 18.4 18.5 18.8 18.9 18.10 18.13 | automatique |  | NavDisplayTest, VoltNavTrioRowTest, VoltCompactPanelTest, NavigationHeaderHeightTest, SpeedAssistTest, VoltSpeedAssistTest, CombinedSpeedViewLayoutTest |
+19.1 19.2 | téléphone | T3 | PlanningCameraTest, VoltPlanningCameraTest, RouteOverviewTest | Défaut vu sur le S26 seulement : un regard pendant le long trajet de T3.
+19.3 19.4 19.5 19.10 19.11 19.12 | automatique |  | VoltWholeTripButtonTest, my_position_controller_tests, VoltTurnedLayoutsTest, VoltGuidanceReturnTest, tools/volt-e2e/interruptions.sh |
+19.9 | automatique |  | my_position_controller_tests, HeadingPolicyTest | L'application se consacre à la voiture : à pied, le test suffit.
+20.1 20.2 20.4 20.6 20.10 20.11 20.13 20.14 20.16 | automatique |  | TripResumeTest, TripKeeperRestoreTest, TripKillCyclesTest, VoltTripResumeGlueTest, TripPromptPolicyTest, tools/volt-e2e/interruptions.sh |
+20.3 | à écrire |  | TripResumeLifecycleTest, scenario:reboot | Redémarrage de l'émulateur en plein guidage.
+22.2 22.3 22.5 22.12 | automatique |  | NavVoiceTest, VoltNavVoiceTest, VoiceTest, TtsPlayerTest, release_content_test |
+22.4 22.6 22.7 | téléphone | T4 | UtteranceTrackerTest, VoiceScenarioTest, turns_sound_test | Une minute d'écoute : l'oreille ne s'automatise pas.
+23.1 23.2 23.6 23.8 | automatique |  | NavigationNotificationTest, DrivingAlertEngineTest, DownloaderNotifierTest, VoltNavigationServiceTest |
+23.3 | voiture | V3 | VoltNavigationServiceTest, tools/volt-e2e/interruptions.sh | Android du S26 peut arrêter une app en arrière-plan : cinq minutes sur une autre app pendant le trajet.
+25.1 25.2 25.4 25.5 25.6 25.8 25.9 25.11 25.12 | automatique |  | FirstRunTest, VoltFirstRunTest, VoltTesterScreenTest, TesterServerTest, ConsentLevelsTest |
+25.14 | automatique |  | SavedDataTest, tools/volt-e2e/smoke.sh | Mise à jour réelle depuis les deux dernières versions livrées, dans chaque contrôle.
+25.15 25.16 32.7 | téléphone | T0 | VoltFirstRunTest, release_content_test | Installer et ouvrir : l'étape qui commence le parcours.
+26.2 26.3 26.4 26.8 26.9 26.10 26.17 | automatique |  | test_testers, TesterServerTest, ReportOutboxTest, VoltTesterScreenTest |
+26.18 | serveur |  | TesterFailuresServerTest, test_testers | Répétition avec le compte pilote sur le vrai serveur, à faire une fois.
+26.6 26.7 26.11 26.12 26.13 26.14 26.15 27.7 27.8 | serveur |  | test_server, TelemetryServerTest, RouteTimelineTest, SearchQualityMeterTest | Se lit au back-office dès le premier testeur. Aucun geste sur le téléphone.
+27.17 29.17 | serveur |  | test_server | Première purge réelle, à contrôler sur le serveur.
+32.15 | automatique |  | OnlineSearchTest, server_test, flow:search-somme | En ligne : à reprendre avec le nouveau service de recherche.
+17.20 32.28 | téléphone | T1 | tools/volt-e2e/audit.sh | Mémoire notée pendant T1 et T3.

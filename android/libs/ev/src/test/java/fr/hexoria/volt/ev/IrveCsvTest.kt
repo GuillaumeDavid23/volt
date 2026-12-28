@@ -74,6 +74,7 @@ class IrveCsvTest {
         assertEquals(150.0, a.maxPowerKw, 1e-9)
         assertEquals(setOf(Connector.CCS, Connector.CHADEMO, Connector.TYPE2), a.connectors)
         assertEquals(3, a.pointCount)
+        assertEquals("150 and 50 kW, not the 22 kW one", 2, a.fastAmongPoints)
         assertEquals(true, a.cardPayment)
         assertEquals("0,49 €/kWh tarif", a.pricing)
         assertEquals("Opérateur", a.network)
@@ -82,6 +83,8 @@ class IrveCsvTest {
         assertEquals(45.0, b.lat, 1e-9)
         assertEquals(5.0, b.lon, 1e-9)
         assertEquals(22.0, b.maxPowerKw, 1e-9)
+        assertEquals(0, b.fastPointCount)
+        assertNull("nothing fast to tell", b.fastAmongPoints)
         assertEquals(false, b.cardPayment)
         assertNull(b.pricing)
     }
@@ -141,7 +144,7 @@ class IrveCsvTest {
         // The pack itself is plain gzip TSV, same as tools/volt/irve_pack.py writes.
         val text = GZIPInputStream(out.toByteArray().inputStream()).bufferedReader().readText()
         assertEquals(
-            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\tParis\t24/7\n",
+            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\tParis\t24/7\t1\n",
             text.lines().drop(4).joinToString("\n"),
         )
     }

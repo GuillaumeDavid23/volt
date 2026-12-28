@@ -48,12 +48,12 @@
   <string name="volt_trip_alt_toll_unknown">péage inconnu</string>
   <string name="volt_trip_timeline_title">Trajet</string>
   <string name="volt_trip_start_line">Départ · %1$d %%</string>
-  <string name="volt_trip_stop_car_max">la voiture accepte %1$d kW au plus</string>
+  <string name="volt_trip_stop_car_max">recharge calculée à %1$d kW au plus</string>
   <string name="volt_trip_availability_unknown">disponibilité inconnue</string>
   <string name="volt_trip_stop_no_charge">Arrivée %1$d %% · pas de recharge nécessaire ici</string>
   <string name="volt_trip_stop_levels">Arrivée %1$d %% → départ %2$d %% · %3$s</string>
-  <string name="volt_trip_stop_cost">≈ %1$s à la borne (prix estimé)</string>
-  <string name="volt_trip_stop_cost_indicative">≈ %1$s à la borne (prix indicatif)</string>
+  <string name="volt_trip_stop_cost">≈ %1$s (estimé)</string>
+  <string name="volt_trip_stop_cost_indicative">≈ %1$s (indicatif)</string>
   <string name="volt_charger_price_declared">Prix indicatif : écrit dans la fiche de la station, sans date. À vérifier à la borne.</string>
   <string name="volt_charger_price_operator">Prix indicatif : tarif habituel de cet opérateur, pas celui de cette borne. À vérifier sur place.</string>
   <string name="volt_trip_stop_cost_published">≈ %1$s à la borne</string>
@@ -214,6 +214,7 @@
   <string name="volt_car_prep_busy">Vérification de l\'autonomie et des recharges…</string>
   <string name="volt_car_prep_level">Niveau de batterie inconnu : indiquez-le avant de partir</string>
   <string name="volt_car_prep_unreachable">⚠ Destination hors d\'autonomie, aucune recharge prévue</string>
+  <string name="volt_car_prep_unknown_chargers">⚠ Bornes inconnues hors de France (%1$d km)</string>
   <string name="volt_car_prep_unchecked">⚠ Autonomie non vérifiée : liste des bornes absente</string>
   <string name="volt_car_prep_route_failed">⚠ Aucun itinéraire trouvé par les bornes</string>
   <string name="volt_car_prep_no_charge">Aucune recharge nécessaire</string>

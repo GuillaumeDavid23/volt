@@ -1,16 +1,19 @@
 package fr.hexoria.volt.app.trips
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
 import app.organicmaps.R
 import com.google.android.material.snackbar.Snackbar
 import fr.hexoria.volt.app.VoltGarage
@@ -93,8 +96,12 @@ class VoltSavedTripsFragment : Fragment() {
         menu.show()
     }
 
-    private fun rename(trip: SavedTrip) {
-        VoltSavedTrips.askName(requireActivity(), R.string.volt_trips_rename, trip.name) { name ->
+    internal fun rename(trip: SavedTrip): EditText {
+        val turned = { screen: Activity ->
+            (screen as FragmentActivity).supportFragmentManager.fragments
+                .firstNotNullOfOrNull { it as? VoltSavedTripsFragment }?.rename(trip)
+        }
+        return VoltSavedTrips.askName(requireActivity(), R.string.volt_trips_rename, trip.name, turned) { name ->
             change { it.put(trip.copy(name = name)) }
         }
     }

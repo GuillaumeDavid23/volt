@@ -84,8 +84,8 @@ public abstract class DownloadMapsScreen extends BaseScreen
   @NonNull
   private Action getDownloadAction()
   {
+    // Volt: no FLAG_DEFAULT, Google's host would download the map without the driver.
     return new Action.Builder()
-        .setFlags(Action.FLAG_DEFAULT)
         .setTitle(getCarContext().getString(R.string.download))
         .setBackgroundColor(Colors.BUTTON_ACCEPT)
         .setOnClickListener(this::onDownload)

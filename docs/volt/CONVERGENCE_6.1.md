@@ -12,19 +12,19 @@
 
 | Chantier | Sections | Demandes | Vu fonctionner | Tests seuls | Compilé seulement | Code à finir ou à brancher | Suite : code | Suite : émulateur | Suite : téléphone ou voiture | Suite : Guillaume ou extérieur |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 44 | 26 | 9 | 2 | 2 | 15 | 56 | 8 |
+| Navigation et itinéraires | 1, 2, 3, 18, 19, 20 | 83 | 44 | 26 | 9 | 2 | 4 | 16 | 56 | 5 |
 | Énergie et véhicules | 4, 5, 9, 10, 11 | 68 | 29 | 34 | 4 | 0 | 0 | 22 | 44 | 0 |
 | OBD2 | 6 | 16 | 4 | 9 | 3 | 0 | 0 | 0 | 16 | 0 |
-| Recherche et lieux | 12, 13 | 51 | 32 | 16 | 0 | 0 | 0 | 5 | 38 | 6 |
+| Recherche et lieux | 12, 13 | 51 | 32 | 16 | 0 | 3 | 3 | 5 | 38 | 3 |
 | Recharge | 7, 8 | 29 | 16 | 11 | 2 | 0 | 0 | 11 | 17 | 1 |
 | Design, carte et écrans | 15, 16, 17, 23 | 60 | 45 | 7 | 7 | 1 | 0 | 5 | 53 | 2 |
 | Android Auto et voix | 21, 22 | 29 | 2 | 16 | 7 | 0 | 0 | 0 | 26 | 2 |
 | Testeurs et données | 25, 26, 27, 28 | 70 | 50 | 15 | 1 | 2 | 0 | 12 | 32 | 6 |
 | Google Play | 31 | 17 | 1 | 1 | 6 | 4 | 1 | 2 | 0 | 9 |
-| Serveurs, cartes et site | 14, 29, 30 | 60 | 46 | 6 | 0 | 7 | 7 | 5 | 11 | 8 |
+| Serveurs, cartes et site | 14, 29, 30 | 60 | 47 | 6 | 0 | 6 | 6 | 6 | 11 | 8 |
 | Tests et qualité | 32 | 38 | 21 | 1 | 4 | 4 | 3 | 7 | 8 | 2 |
-| iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 5 | 0 | 0 | 2 | 0 | 0 | 3 |
-| **Total** |  | 540 | 290 | 147 | 43 | 20 | 15 | 84 | 301 | 47 |
+| iPhone et idées pour plus tard | 24, 33 | 19 | 0 | 5 | 0 | 7 | 9 | 0 | 0 | 3 |
+| **Total** |  | 540 | 291 | 147 | 43 | 29 | 26 | 86 | 301 | 41 |
 
 <!-- /cahier:chantiers -->
 
@@ -41,7 +41,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Défaut ou manque | Points | Qui | Suite |
 | --- | --- | --- | --- |
 | Trois itinéraires : comparaison vue sur émulateur ; choix d'une route à péage et variantes trop proches à relever | 2.3, 2.4, 2.12, 2.13, M11 | Navigation, Application | émulateur |
-| Les cartes en service n'ont pas les zones de danger, donc aucune alerte de zone | 14.7, 18.11 | Maps, Application | fabrication lancée, publication sur accord |
+| Cartes 261226 avec les zones de danger en service depuis le 27/12 ; alerte de zone à voir | 14.7, 18.11 | Application | émulateur |
 | Pseudo obligatoire intégré, à voir à l'écran ; serveur pas encore mis à jour | 25.3 | Testeurs, Application, Guillaume | émulateur, puis serveur sur accord |
 | Hybride rechargeable et station conseillée vues sur émulateur ; horaires, prix hors ligne et autonomie totale à relever | 9.13 à 9.17, 9.20, 10.5, 10.6, 32.20 | Énergie, Application | émulateur |
 | Longs trajets sans autoroute : 420 calculs sur 420 aboutissent au banc (PR 211), à voir à l'écran | D4, D7 | Application | émulateur |
@@ -66,7 +66,7 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Mention d'OpenStreetMap : la voiture et la feuille du trajet sont corrigées et revues (PR 245, candidate ebbb1a22) ; en recherche plein écran elle se posait sur l'heure, corrigé et intégré (PR 249), à revoir ; nom sous le zoom après le passage en nuit à revoir | 15.1, 17.23 | Écrans, Carte | émulateur |
 | Niveau de batterie saisi à la main : expire après 30 minutes, parfois juste après que « Reprendre » l'a proposé (candidate ebbb1a22). Corrigé et intégré (PR 251), à rejouer | 20.1 | Énergie, Application | émulateur |
 | Trajet qui traverse une carte absente : les cartes manquantes sont maintenant nommées (vu sur émulateur), mais après près de 3 minutes de calcul sur un ordinateur chargé | 14.10, 17.19 | Navigation, Application | téléphone |
-| Vue d'embranchement aux sorties d'autoroute, redemandée par Guillaume le 26/12 : codée dans la PR 246 (brouillon), vue en rendu sur ordinateur seulement ; le tracé qui marque les sorties (PR 248) est intégré, à voir sur émulateur | R8 | Navigation | développement |
+| Vue d'embranchement aux sorties d'autoroute, redemandée par Guillaume le 26/12 : intégrée (PR 246), comme le tracé qui marque les sorties (PR 248) ; vues en rendu sur ordinateur seulement | R8 | Application | émulateur |
 | Téléchargement de carte hors ligne : message et fichiers restants après annulation ; corrigé et intégré (PR 236), à rejouer | 14.17, 29.23 | Application | émulateur |
 | Choix de la voiture : quand le clavier change le nom (« Kong » pour « Kona »), aucune voiture n'était trouvée. Vu deux fois sur l'émulateur de la CI, où il faisait échouer l'essai de recalcul ; une lettre fausse est maintenant acceptée, testé automatiquement | 11.8 | Écrans, Application | émulateur |
 | Message « ne répond pas » au premier lancement, vu une fois en CI (de674636) : machine de test saturée, l'application attendait le processeur et n'était pas bloquée. Le chargement du moteur occupe quand même le fil principal, durée à mesurer | 32.1 | Écrans, Régressions | téléphone |
@@ -75,8 +75,8 @@ Aucun P0 connu et ouvert dans le code. Le plantage au démarrage avec Vulkan, ap
 | Carte noire environ 2 s au passage en nuit : corrigé et intégré (PR 206) | 16.4 | Carte, Application | émulateur |
 | Première recherche à froid : environ 10 s sur émulateur, dont 6 s de lecture des cartes | 12.1, 12.28 | Recherche, Maps | téléphone |
 | Faute de frappe dans un nom de commune : 90 % en tête au banc | 12.19, 12.29, S7 | Recherche | émulateur |
-| Recherche avec Internet codée mais coupée : nouveau service à autoriser | 12.3, 12.4, 12.27, 29.6 | Guillaume | accord |
-| Routes fermées contournées : intégré ; le relais de trafic doit être mis à jour sur le serveur pour que cela serve | 3.4 à 3.6, T9 | Application, Guillaume | accord serveur, puis émulateur |
+| Recherche avec Internet codée mais coupée : service autorisé le 27/12, à déployer sans historique des recherches | 12.3, 12.4, 12.27, 29.6 | Recherche, Application | développement |
+| Routes fermées contournées : intégré ; le relais de trafic doit être mis à jour sur le serveur pour que cela serve | 3.4 à 3.6, T9 | Application | serveur, puis émulateur |
 | À l'étranger : ni borne, ni péage, ni prix, ni recherche détaillée ; cartes à refaire | 14.13, 14.14, 32.17 | Maps, Énergie | cartes sur accord ; données étrangères après la 6.1, à confirmer par Guillaume |
 | « Éviter les petites routes » : intégré, pas encore vu à l'écran ; « Éviter Paris » et « grandes villes » vus | 2.11 | Navigation, Application | émulateur |
 | Choix des cartes dans l'invitation : intégré, à voir à l'écran | 14.9, 26.5 | Testeurs, Application | émulateur |
@@ -91,20 +91,31 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 <!-- cahier:code -->
 
 - **1.17** Exploiter les données serveur pour enrichir la navigation lorsque Internet est disponible. Le trafic n'influence pas l'itinéraire.
-- **14.7** Publier les cartes françaises actualisées. Refaire les 89 cartes sur le PC, puis publication sur nouvel accord.
-- **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : aucun arrêt de recharge proposé à l'étranger.
+- **3.4** Prendre en compte les routes fermées. Correctif du relais de trafic à mettre sur le serveur (déploiement courant, accord donné le 27/12), puis à voir sur émulateur.
+- **3.5** Prendre en compte les travaux. Correctif du relais de trafic à mettre sur le serveur (déploiement courant, accord donné le 27/12), puis à voir sur émulateur.
+- **3.6** Prendre en compte les incidents et perturbations. Correctif du relais de trafic à mettre sur le serveur (déploiement courant, accord donné le 27/12), puis à voir sur émulateur.
+- **12.3** Améliorer la recherche en ligne. Service à déployer, réglage de confidentialité, puis comparaison des recherches locale, distante et réunie.
+- **12.4** Mettre en place une véritable recherche hybride. Ajouter les résultats en ligne sans bloquer ni déplacer la liste, avec le service de 12.3.
+- **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données. Déployer et contrôler que rien n'est gardé dans les journaux.
+- **14.13** Gérer les trajets entre plusieurs pays. Cartes étrangères et carte du monde à refaire puis à publier. Bornes, péages, prix et recherche détaillée ne couvrent que la France : l'application compte déjà les kilomètres hors de France où elle ne connaît pas les bornes ; vérifier qu'elle n'annonce jamais réalisable un trajet électrique dont la recharge n'est pas couverte.
 - **14.14** Intégrer les cartes Belgique et Luxembourg selon leur disponibilité. Non publiées ; elles n'ont pas les radars, à refaire.
-- **18.11** Améliorer les alertes. Zones de danger inutilisables avec les cartes actuelles, sans radars.
 - **24.2** Préparer la compilation de VoltNav sur iPhone. Jamais lancée sur un vrai iPhone ; téléchargement et inscription pas essayés avec le vrai serveur.
-- **24.6** Conserver les mêmes fonctionnalités énergétiques. Suivi d'une recharge, propositions en roulant, trajet retour et zones à éviter intégrés et testés (PR 250). Retour sur le trajet et import d'un pack de recherche codés et testés dans la PR 252 (453 tests sur 453), pas encore intégrée, import jamais essayé avec un vrai fichier à l'écran. OBD2 et envoi de mesures pas commencés sur iPhone.
+- **24.6** Conserver les mêmes fonctionnalités énergétiques. Suivi d'une recharge, propositions en roulant, trajet retour et zones à éviter intégrés et testés (PR 250). Retour sur le trajet et import d'un pack de recherche intégrés et testés (PR 252, 453 tests sur 453), import jamais essayé avec un vrai fichier à l'écran. OBD2 et envoi de mesures pas commencés sur iPhone.
 - **29.10** Optimiser les ressources du VPS. Pas de bilan de charge.
 - **29.13** Surveiller la disponibilité des services. Aucune surveillance continue de disponibilité.
 - **29.14** Surveiller les erreurs. Aucune alerte d'erreur automatique.
 - **30.7** Présenter les captures de l'application. Captures de la 6.1 à mettre.
 - **31.9** Préparer les captures d'écran. Captures à prendre sur la version finale.
-- **32.1** Réunir tous les chantiers dans une branche cohérente. Vue 3D des sorties (PR 246) encore dehors.
+- **32.1** Réunir tous les chantiers dans une branche cohérente. Dernières demandes du 27/12 (PR 271, 272).
 - **32.2** Éviter les fonctionnalités développées mais jamais intégrées. À brancher ou à retirer.
 - **32.17** Tester les itinéraires transfrontaliers. Un trajet Lille-Bruxelles sur émulateur, avec les cartes refaites de 14.13.
+- **33.1** Planifier des pauses repas sur les longs trajets. Trajet sans recharge et voiture thermique à coder, iPhone non fait ; rien vu sur émulateur.
+- **33.2** Détecter les horaires habituels de déjeuner et de dîner. Réglage à coder.
+- **33.3** Demander si l'utilisateur souhaite prévoir une pause. Écran de la question, avec le chantier Navigation.
+- **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire. Rien vu sur émulateur.
+- **33.5** Permettre de sélectionner une enseigne précise, comme Burger King. Le type de lieu se choisit (33.4), pas l'enseigne. Guillaume a validé le 27/12 une préférence d'enseigne, avec un autre lieu quand aucun ne convient. À coder.
+- **33.6** Combiner une pause repas avec une recharge. Rien vu sur émulateur.
+- **33.7** Optimiser les pauses selon le temps total de trajet. Rien vu sur émulateur.
 
 <!-- /cahier:code -->
 
@@ -117,9 +128,6 @@ Les autres points ouverts des audits demandent surtout un essai : ils sont dans 
 - **3.7** Adapter les itinéraires en fonction des conditions réelles. Aucune source libre de vitesses de circulation.
 - **3.9** Ne pas proposer un détour inutile pour un gain insignifiant. Sans effet tant que le trafic n'agit pas sur la route.
 - **7.15** Afficher les informations de disponibilité lorsque fiables. Aucune disponibilité en direct généralisée.
-- **12.3** Améliorer la recherche en ligne. Demande un nouveau service sur le serveur, donc l'accord de Guillaume. L'application est complète sans elle.
-- **12.4** Mettre en place une véritable recherche hybride. La partie Internet attend le service de 12.3.
-- **12.27** Exploiter le VPS pour les recherches nécessitant davantage de données. Accord de Guillaume pour un nouveau service.
 - **15.6** Améliorer le rendu des bâtiments. Hauteur réelle connue pour 0,2 à 2 % des bâtiments, estimée ailleurs.
 - **21.16** Effectuer de véritables essais en voiture. Essai de la 6.1 par Guillaume.
 - **21.17** Préparer la conformité nécessaire à une future distribution officielle Android Auto.
@@ -144,13 +152,6 @@ Seules les idées que le texte d'origine place lui-même après la 6.1 sont repo
 
 <!-- cahier:reports -->
 
-- **33.1** Planifier des pauses repas sur les longs trajets. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.2** Détecter les horaires habituels de déjeuner et de dîner. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.3** Demander si l'utilisateur souhaite prévoir une pause. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.4** Choisir entre fast-food, restaurant ou commerce alimentaire. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.5** Permettre de sélectionner une enseigne précise, comme Burger King. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.6** Combiner une pause repas avec une recharge. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
-- **33.7** Optimiser les pauses selon le temps total de trajet. Pauses repas : le texte d'origine dit que ces idées ne bloquent pas la 6.1, et rien n'est codé.
 - **33.8** Approfondir les itinéraires touristiques et panoramiques. Le texte d'origine la place après la 6.1 ; l'étude 2.9 reste à faire dans la 6.1.
 - **33.9** Déployer les mises à jour différentielles des cartes. L'étude demandée est faite (14.22). Le chantier touche la fabrication, le serveur et l'app ; le texte d'origine demande de ne pas en faire un blocage.
 
@@ -223,7 +224,7 @@ Vu sur émulateur avec la 6.1, ou en service sur le serveur. Une case vide dans 
 
 <!-- cahier:integre -->
 
-290 demandes.
+291 demandes.
 
 ### Validé en voiture (0)
 
@@ -458,7 +459,7 @@ Aucune.
 - **32.29** Tester sur émulateur.
 - **32.33** Vérifier la suppression des données.
 
-### En service (68)
+### En service (69)
 
 - **3.2** Exploiter les données publiques de Bison Futé.
 - **3.3** Utiliser le VPS comme relais et cache des données.
@@ -474,6 +475,7 @@ Aucune.
 - **14.3** Héberger les cartes sur le VPS.
 - **14.4** Héberger les index de recherche.
 - **14.5** Héberger les données BAN.
+- **14.7** Publier les cartes françaises actualisées.
 - **26.6** Centraliser les versions utilisées.
 - **26.7** Identifier les testeurs actifs.
 - **26.11** Suivre les crashs.

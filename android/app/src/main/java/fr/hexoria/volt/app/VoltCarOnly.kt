@@ -6,11 +6,12 @@ import androidx.core.app.NotificationManagerCompat
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.location.TrackRecorder
+import app.organicmaps.sdk.maplayer.subway.SubwayManager
 
 /**
- * VoltNav is a car app: track recording, the outdoors style and the hiking and cycling routes of Organic Maps are not
- * offered. What an older version left on is closed here, without losing anything: the running recording becomes a saved
- * track, and saved tracks stay in My places. The engine and the map data are untouched.
+ * VoltNav is a car app: track recording, the outdoors style, the metro and the hiking and cycling routes of Organic
+ * Maps are not offered. What an older version left on is closed here, without losing anything: the running recording
+ * becomes a saved track, and saved tracks stay in My places. The engine and the map data are untouched.
  */
 object VoltCarOnly {
     // Channel id of the recording notification of the older versions.
@@ -20,6 +21,7 @@ object VoltCarOnly {
     @JvmStatic
     fun applyAtStart() {
         if (Framework.nativeIsOutdoorsLayerEnabled()) Framework.nativeSetOutdoorsLayerEnabled(false)
+        if (SubwayManager.isEnabled()) SubwayManager.setEnabled(false)
         if (Framework.nativeIsHikingLayerEnabled()) Framework.nativeSetHikingLayerEnabled(false)
         if (Framework.nativeIsCyclingLayerEnabled()) Framework.nativeSetCyclingLayerEnabled(false)
     }

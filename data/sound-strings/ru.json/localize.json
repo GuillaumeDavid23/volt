@@ -25,6 +25,7 @@
 "go_straight":"Двигайтесь прямо.",
 "exit":"Съезд.",
 "onto":"на",
+"toward":"NULL",
 "take_exit_number":"Съезд на",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Пересчёт пути",

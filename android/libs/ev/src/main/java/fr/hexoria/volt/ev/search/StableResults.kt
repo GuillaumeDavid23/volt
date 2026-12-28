@@ -204,8 +204,9 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
 
     /**
      * A town's point differs between Places (commune centre) and the map (place node) by a few hundred metres, more
-     * than [SearchDedup.same] allows. The one row of the same name within [NAMESAKE_M] stands for it; with two or more
-     * (two shops of a chain), none does, so two places are never taken for one.
+     * than [SearchDedup.same] allows. The one row of the same name within [NAMESAKE_M] stands for it. With another row
+     * of that name within [NAMESAKE_AMBIGUOUS_M] (two shops of a chain, or a station named after its town next to the
+     * town's own row, farther away), none does, so two places are never taken for one.
      */
     private fun onlyNamesake(
         row: ResultRow<T>,
@@ -214,10 +215,12 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
         shownKeys: Set<String>,
     ): ResultRow<T>? {
         val name = SearchDedup.fold(row.name)
-        val near = found.filter {
-            SearchDedup.fold(it.name) == name && SearchDedup.distanceM(it.lat, it.lon, row.lat, row.lon) <= NAMESAKE_M
+        val namesakes = found.filter {
+            SearchDedup.fold(it.name) == name &&
+                SearchDedup.distanceM(it.lat, it.lon, row.lat, row.lon) <= NAMESAKE_AMBIGUOUS_M
         }
-        val only = near.singleOrNull() ?: return null
+        val only = namesakes.singleOrNull() ?: return null
+        if (SearchDedup.distanceM(only.lat, only.lon, row.lat, row.lon) > NAMESAKE_M) return null
         return only.takeIf { it.key !in used && it.key !in shownKeys }
     }
 
@@ -254,6 +257,7 @@ class StableResults<T>(private val firstHoldMs: Long = FIRST_HOLD_MS) {
     companion object {
         const val FIRST_HOLD_MS = 120L
         const val NAMESAKE_M = 1_000.0
+        const val NAMESAKE_AMBIGUOUS_M = 5_000.0
         const val SEEN_MARGIN = 1
     }
 }

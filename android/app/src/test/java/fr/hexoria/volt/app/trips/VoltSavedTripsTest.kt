@@ -9,9 +9,11 @@ import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.app.VoltAppStartTest
 import fr.hexoria.volt.app.VoltAutoStops
+import fr.hexoria.volt.app.VoltDeparture
 import fr.hexoria.volt.app.VoltDriverChoices
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltTripResume
+import fr.hexoria.volt.app.ui.VoltTurnedFormTest
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.trip.SavedTrip
 import fr.hexoria.volt.ev.trip.TripSnapshot
@@ -40,6 +42,8 @@ class VoltSavedTripsTest {
     private val realAvoided = VoltSavedTrips.avoided
     private val realSetAvoided = VoltSavedTrips.setAvoided
     private val avoided = mutableSetOf("Toll")
+    private val realEngine = VoltDeparture.tellEngine
+    private var engineDepartureS = 0L
     private var planned: Planned? = null
 
     private data class Planned(
@@ -51,6 +55,7 @@ class VoltSavedTripsTest {
 
     @Before
     fun engine() {
+        VoltDeparture.tellEngine = { engineDepartureS = it }
         clean()
         VoltSavedTrips.position = { HERE }
         VoltSavedTrips.avoided = { avoided.toSet() }
@@ -71,6 +76,8 @@ class VoltSavedTripsTest {
         VoltSavedTrips.position = realPosition
         VoltSavedTrips.avoided = realAvoided
         VoltSavedTrips.setAvoided = realSetAvoided
+        VoltDeparture.forget()
+        VoltDeparture.tellEngine = realEngine
         clean()
     }
 
@@ -145,6 +152,25 @@ class VoltSavedTripsTest {
     }
 
     @Test
+    fun theNameTypedComesBackOnAScreenMadeAgain() {
+        val screen = Robolectric.buildActivity(VoltTurnedFormTest.Screen::class.java).setup()
+        VoltSavedTrips.saveCurrent(screen.get()) {}
+        (ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog).findViewByType()!!.text = "Week-end"
+        screen.recreate()
+        confirm()
+        assertEquals(listOf("Week-end"), saved().map { it.name })
+
+        screen.get().supportFragmentManager.beginTransaction()
+            .add(android.R.id.content, VoltSavedTripsFragment()).commitNow()
+        val list = { screen.get().supportFragmentManager.fragments.single() as VoltSavedTripsFragment }
+        list().rename(saved().single()).setText("Vacances")
+        screen.recreate()
+        confirm()
+        assertEquals(listOf("Vacances"), saved().map { it.name })
+        assertEquals("Vacances", list().requireView().findViewById<TextView>(R.id.volt_trips_name).text.toString())
+    }
+
+    @Test
     fun aTripOpensInPreparationWithItsCarItsStopsAndItsOptions() {
         val trip = VoltSavedTrips.current(app)!!
         VoltSavedTrips.update(app) { it.put(trip) }
@@ -161,6 +187,23 @@ class VoltSavedTripsTest {
         assertEquals(setOf("Toll"), avoided)
         assertEquals("FR*1", VoltAutoStops.entry(mark(RouteMarkType.Intermediate, CHARGER, ""))?.stationId)
         assertTrue("shown first", saved().first().usedMs >= trip.usedMs)
+    }
+
+    @Test
+    fun aChosenDepartureComesBackUntilItWentBy() {
+        val at = System.currentTimeMillis() + DAY_MS
+        VoltDeparture.restore(at)
+        val trip = VoltSavedTrips.current(app)!!
+        assertEquals(at, trip.departureMs)
+
+        VoltDeparture.forget()
+        VoltSavedTrips.open(activity(), trip)
+        assertEquals(at, VoltDeparture.plannedMs)
+        assertEquals("the engine closes streets for that time", at / 1000, engineDepartureS)
+
+        VoltSavedTrips.open(activity(), trip.copy(departureMs = System.currentTimeMillis() - 1))
+        assertNull("leaves now", VoltDeparture.plannedMs)
+        assertEquals("", VoltDeparture.key)
     }
 
     @Test
@@ -182,6 +225,7 @@ class VoltSavedTripsTest {
     }
 
     private companion object {
+        const val DAY_MS = 86_400_000L
         val HERE = 49.50 to 2.50
         val FRIEND = 49.95 to 2.00
         val CHARGER = 49.90 to 2.10

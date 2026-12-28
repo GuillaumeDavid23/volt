@@ -56,6 +56,19 @@ class VoltGarageTest {
     fun forget() = VoltGarage.resetForTests()
 
     @Test
+    fun theCarAssumesNoBatteryBeforeAVehicleOrALevelIsGiven() {
+        // Both live as long as the process, with the level of the tests before.
+        VoltSetup.estimate.clear()
+        VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
+        VoltSetup.start(app)
+        val car = VoltCarVehicleSource(app)
+        assertFalse(car.hasBattery())
+        assertFalse(car.burnsFuel())
+        VoltSetup.enterManual(app, 80.0)
+        assertTrue(car.hasBattery())
+    }
+
+    @Test
     fun newDriverStartsWithAnEmptyGarageAndNoBatterySource() {
         VoltSetup.start(app)
         assertTrue(VoltGarage.get(app).vehicles.isEmpty())
@@ -218,6 +231,25 @@ class VoltGarageTest {
             it.put(GarageEntries.manualFuel("d", "Diesel", Powertrain.DIESEL, FuelType.DIESEL, 5.5)).select("d")
         }
         assertNull(VoltFuel.outlook(app, route)!!.battery)
+        VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
+    }
+
+    /** No adapter, and an electric car's level typed before: a car with an engine only shows nothing of a battery. */
+    @Test
+    fun aPetrolCarWithoutAnAdapterShowsNoBattery() {
+        VoltSetup.enterManual(app, 72.0)
+        val petrol = GarageEntries.manualFuel("p", "Petrol", Powertrain.PETROL, FuelType.SP95_E10, 6.0)
+        VoltGarage.update(app) { it.put(petrol).select(petrol.id) }
+        VoltSetup.start(app)
+        val telemetry = VoltVehicle.snapshot(100.0, 4500.0)
+        assertNull(telemetry.battery)
+        assertNull(telemetry.arrival)
+        assertNull(telemetry.range)
+        assertNull(petrol.toEnergyProfile())
+        assertNull(VoltRouteSummary.departure(app, true))
+        assertFalse(VoltCarVehicleSource(app).hasBattery())
+        // Its trip is worked out without any level to give first.
+        assertTrue(VoltFuel.outlook(app, List(100) { RouteSegment(1.0, 90.0) })!!.fuel!!.liters > 0)
         VoltVehicle.use(null, VehicleProfile.GENERIC_EV)
     }
 

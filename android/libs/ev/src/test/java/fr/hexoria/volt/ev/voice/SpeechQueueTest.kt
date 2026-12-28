@@ -61,6 +61,34 @@ class SpeechQueueTest {
     }
 
     @Test
+    fun anInstructionCutByAFailureNearItsExpiryIsStillSaid() {
+        val r = req(1, expires = 5_000)
+        queue.submit(r, SpeechSource.CACHE)
+        now = 6_000
+        assertEquals(listOf(Play(r, SpeechSource.SYSTEM)), queue.onPlaybackFailed(r.key))
+    }
+
+    @Test
+    fun afterAFailureTheNewerInstructionIsSaidNotTheOldOne() {
+        val old = req(1)
+        val newer = req(2)
+        queue.submit(old, SpeechSource.CACHE)
+        queue.submit(newer, SpeechSource.SYSTEM)
+        assertEquals(
+            listOf(Dropped(old, DropReason.SUPERSEDED), Play(newer, SpeechSource.SYSTEM)),
+            queue.onPlaybackFailed(old.key),
+        )
+    }
+
+    @Test
+    fun aNewerPreviewDoesNotReplaceAnUrgentInstructionThatFailed() {
+        val urgent = req(1)
+        queue.submit(urgent, SpeechSource.CACHE)
+        queue.submit(req(2, AnnouncementKind.MANEUVER_PREVIEW), SpeechSource.SYSTEM)
+        assertEquals(listOf(Play(urgent, SpeechSource.SYSTEM)), queue.onPlaybackFailed(urgent.key))
+    }
+
+    @Test
     fun oneAtATimeHighestPriorityFirst() {
         val playing = req(1, AnnouncementKind.EV_ARRIVAL_BATTERY)
         queue.submit(playing, SpeechSource.SYSTEM)

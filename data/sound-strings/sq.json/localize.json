@@ -25,6 +25,7 @@
 "go_straight":"Vazhdoni drejt.",
 "exit":"Dalja.",
 "onto":"në",
+"toward":"NULL",
 "take_exit_number":"Merrni daljen",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Duke rillogaritur rrugën",

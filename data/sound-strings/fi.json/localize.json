@@ -25,6 +25,7 @@
 "go_straight":"Aja suoraan.",
 "exit":"Poistu.",
 "onto":"tielle",
+"toward":"NULL",
 "take_exit_number":"Poistu tielle",
 "take_exit_number_street_verb":"NULL",
 "route_recalculating":"Reitin uudelleenlaskenta",

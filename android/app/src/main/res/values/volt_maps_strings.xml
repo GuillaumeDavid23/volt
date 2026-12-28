@@ -17,7 +17,7 @@
   <string name="volt_nearby_found">%1$d regions within %2$d km, %3$d already on this phone.</string>
   <string name="volt_nearby_row">%1$s · %2$s · %3$s</string>
   <string name="volt_nearby_here">here</string>
-  <string name="volt_nearby_proposed">suggested with your invitation</string>
+  <string name="volt_nearby_proposed">suggested for you</string>
   <string name="volt_nearby_km">%1$d km</string>
   <string name="volt_nearby_update">update, %1$s</string>
   <string name="volt_nearby_installed">on this phone</string>
@@ -32,7 +32,7 @@
   <string name="volt_nearby_no_space">Not enough storage: VoltNav keeps at least %1$s free.</string>
   <string name="volt_nearby_offline">No connection. Connect to download.</string>
   <string name="volt_nearby_hint">Nothing is downloaded until you press the button. Maps come from the Organic Maps servers, with OpenStreetMap data.</string>
-  <string name="volt_nearby_hint_voltnav">Nothing is downloaded until you press the button. Maps come from the VoltNav server only, with OpenStreetMap data.</string>
+  <string name="volt_nearby_hint_voltnav">Nothing is downloaded before you press the button. OpenStreetMap data.</string>
   <string name="volt_nearby_over_limit_hint">More than 10 maps or 1 GB: you will be asked to confirm.</string>
   <string name="volt_nearby_over_limit_title">Large download</string>
   <string name="volt_nearby_over_limit_message">You are about to download %1$d maps, %2$s in total. VoltNav normally stops at %3$d maps or %4$s at once. Storage and mobile data checks still apply.</string>
@@ -42,7 +42,7 @@
   <string name="volt_offline_waiting_wifi">Waiting for Wi-Fi · %1$d%%. Resume to go on with mobile data.</string>
   <string name="volt_offline_paused">Paused · %1$d%%</string>
   <string name="volt_offline_interrupted">Connection lost · %1$d%%. The download goes on by itself.</string>
-  <string name="volt_offline_refused">The server refused these maps</string>
+  <string name="volt_offline_refused">These maps could not be downloaded</string>
   <string name="volt_offline_maps_ready">Maps ready, search to complete</string>
   <string name="volt_offline_ready">Everything is ready offline</string>
   <string name="volt_offline_ready_maps">Maps are ready offline</string>
@@ -56,8 +56,8 @@
   <string name="volt_offline_search_none">No detailed search for these regions yet. The search of the maps works offline.</string>
   <string name="volt_offline_search_wifi">Detailed search is waiting for Wi-Fi. Resume to get it now.</string>
   <string name="volt_offline_search_space">Not enough storage for the detailed search. The search of the maps works offline.</string>
-  <string name="volt_offline_search_denied">Detailed search is for testers. Enter your invitation, or recover your account if you already joined. The search of the maps works offline.</string>
-  <string name="volt_offline_search_refused">The server did not accept your access this time. Try again to receive the detailed search. Maps and navigation work without it.</string>
+  <string name="volt_offline_search_denied">Maps, navigation and search work offline.</string>
+  <string name="volt_offline_search_refused">The detailed search did not arrive this time. Try again to receive it. Maps and navigation work without it.</string>
   <string name="volt_offline_search_ended">The access of this phone is no longer valid. Recover your account with your recovery code to receive the detailed search. Maps and navigation work without it.</string>
   <string name="volt_offline_recover">Recover my access</string>
   <string name="volt_offline_search_unreachable">The detailed search could not be downloaded. It will be tried again. Maps and navigation work without it.</string>
@@ -65,7 +65,7 @@
   <string name="volt_nearby_locating">Finding your location…</string>
   <string name="volt_offline_missing">No detailed search yet for: %1$s.</string>
   <string name="volt_offline_no_space">Not enough storage · %1$d%%</string>
-  <string name="volt_offline_invitation">Activate my access</string>
+  <string name="volt_offline_invitation">Enter my code</string>
   <string name="volt_offline_search_update">Update VoltNav to receive the detailed search. The search of the maps works offline.</string>
   <!-- One state for each region of a download. -->
   <string name="volt_offline_region_paused">Paused</string>
@@ -81,7 +81,7 @@
   <string name="volt_offline_region_none">Map installed, no detailed search in this region</string>
   <string name="volt_offline_region_wifi">Map installed, detailed search waiting for Wi-Fi</string>
   <string name="volt_offline_region_space">Map installed, not enough storage for the detailed search</string>
-  <string name="volt_offline_region_denied">Map installed, access needed for the detailed search</string>
+  <string name="volt_offline_region_denied">Map installed</string>
   <string name="volt_offline_region_update">Map installed, update VoltNav for the detailed search</string>
   <string name="volt_offline_region_left">Map installed, detailed search still to download</string>
   <string name="volt_nearby_paused">paused, %1$s</string>

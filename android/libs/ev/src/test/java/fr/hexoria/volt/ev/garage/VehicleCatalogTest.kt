@@ -58,6 +58,20 @@ class VehicleCatalogTest {
         assertEquals(catalog.search("renault"), catalog.search("renaut"))
     }
 
+    /** Seen on an emulator: « kona 2026 » found nothing, the car being listed as « 2023+ » or « 2025 to 2026 ». */
+    @Test
+    fun aYearTheCarWasSoldInFindsIt() {
+        val file = File("../../app/src/main/assets/volt/${VehicleCatalog.FILE_NAME}")
+        val shipped = VehicleCatalog.parse(file.readText())
+        val batteries = shipped.search("kona 2026").map {
+            VehicleChooser.vehicle(it, "k", 2026).battery?.usableKwh?.value
+        }
+        assertEquals(setOf(48.4, 65.4), batteries.toSet())
+        assertTrue(shipped.search("e208 2021").contains(CatalogChoice.Curated(VehicleProfile.PEUGEOT_E208_2020)))
+        assertTrue(!shipped.search("e208 2021").contains(CatalogChoice.Curated(VehicleProfile.PEUGEOT_E208_2023)))
+        assertTrue(shipped.search("kona 2031").none { it is CatalogChoice.Open })
+    }
+
     @Test
     fun aWrongLetterIsOnlyAcceptedInLongWordsAndWhenNothingMatches() {
         assertTrue(catalog.search("clia").all { (it as CatalogChoice.Open).entry.id == "ademe:clio" })

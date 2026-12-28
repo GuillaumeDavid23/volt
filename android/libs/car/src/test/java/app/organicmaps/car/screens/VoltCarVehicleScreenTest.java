@@ -67,6 +67,7 @@ public class VoltCarVehicleScreenTest
     VoltCarVehicle.Battery mBattery = new VoltCarVehicle.Battery(62, "Entered 5 min ago", false);
     boolean mGuiding;
     boolean mElectric = true;
+    boolean mFuel = true;
     String mSelected = "e208";
 
     @Override
@@ -96,7 +97,7 @@ public class VoltCarVehicleScreenTest
     @Override
     public boolean burnsFuel()
     {
-      return !mElectric;
+      return !mElectric && mFuel;
     }
 
     @Override
@@ -232,6 +233,23 @@ public class VoltCarVehicleScreenTest
     final BaseMapScreen screen = (BaseMapScreen) mManager.getTop();
     final String title = mContext.getString(R.string.volt_car_vehicle);
     assertEquals(title, VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null).getTitle().toString());
+    assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class)));
+  }
+
+  /// « Later » at the first start: the car may be of any kind.
+  @Test
+  public void withoutAVehicleNothingElectricIsAssumed()
+  {
+    VoltCarVehicle.set(mPhone);
+    mPhone.mSelected = "";
+    mPhone.mElectric = false;
+    mPhone.mFuel = false;
+    assertEquals(1, rows().getItems().size());
+    assertEquals(mContext.getString(R.string.volt_car_vehicle_none), row(0).getTexts().get(0).toString());
+    assertEquals(List.of("charging", "fuel"), energyCategories());
+    final BaseMapScreen screen = (BaseMapScreen) mManager.getTop();
+    assertEquals(mContext.getString(R.string.volt_car_vehicle),
+                 VoltCarUi.createBatteryAction(screen, mock(Renderer.class), null).getTitle().toString());
     assertNull(VoltCarUi.createBatteryAction(screen, mock(Renderer.class), mock(RoutingInfo.class)));
   }
 

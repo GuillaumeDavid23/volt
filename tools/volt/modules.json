@@ -482,7 +482,10 @@
         "android/libs/ev/src/test/resources/natural/**",
         "android/app/src/androidTest/**",
         "tools/volt/voice/**",
-        "tools/volt-e2e/flows/voice.yaml"
+        "tools/volt-e2e/flows/voice.yaml",
+        "tools/volt-e2e/flows/builtin/**",
+        "tools/volt-e2e/voice*",
+        ".github/workflows/volt-voice.yaml"
       ],
       "by_hand": "Écouter une annonce : le son n'est jugé par aucun test.",
       "uses": [

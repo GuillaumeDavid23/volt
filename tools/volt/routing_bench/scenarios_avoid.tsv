@@ -10,3 +10,5 @@ abbeville-amiens-ref	evitement	car	50.1054	1.8350	49.8941	2.2958	reference	!circ
 abbeville-amiens-arrivee-dans-zone	evitement	car	50.1054	1.8350	49.8941	2.2958	arrivee dans la zone interdite : assouplie	circle:49.8941,2.2958,3000,strict
 berck-letouquet-ref	evitement	car	50.4080	1.5920	50.5210	1.5880	reference	!circle:50.5130,1.6420,2000,strict
 berck-letouquet-etaples-strict	evitement	car	50.4080	1.5920	50.5210	1.5880	eviter Etaples : route deja hors zone, doit rester identique	circle:50.5130,1.6420,2000,strict
+arras-tourcoing-lille-prefer	evitement	car	50.2910	2.7775	50.7239	3.1612	grandes villes : Lille si possible (detour sans Lille +25 min, garde l A1)	circle:50.6292,3.0573,7000,prefer
+arras-tourcoing-lille-strict	evitement	car	50.2910	2.7775	50.7239	3.1612	Lille interdite (73 km au lieu de 64)	circle:50.6292,3.0573,7000,strict

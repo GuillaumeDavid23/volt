@@ -37,13 +37,19 @@
   <string name="volt_charge_leave_title">Quand repartir ?</string>
   <string name="volt_charge_leave_now">Maintenant</string>
   <string name="volt_charge_leave_in">Dans %1$s, à %2$s</string>
-  <string name="volt_charge_leave_direct">Arrivée vers %1$s avec ≈ %2$d %%, sans autre recharge</string>
+  <string name="volt_charge_leave_direct">Arrivée vers %1$s avec %2$d %%, sans autre recharge</string>
   <plurals name="volt_charge_leave_later">
-    <item quantity="one">Arrivée vers %1$s avec ≈ %2$d %%, encore %3$d recharge</item>
-    <item quantity="many">Arrivée vers %1$s avec ≈ %2$d %%, encore %3$d recharges</item>
-    <item quantity="other">Arrivée vers %1$s avec ≈ %2$d %%, encore %3$d recharges</item>
+    <item quantity="one">Arrivée vers %1$s avec %2$d %%, encore %3$d recharge</item>
+    <item quantity="many">Arrivée vers %1$s avec %2$d %%, encore %3$d recharges</item>
+    <item quantity="other">Arrivée vers %1$s avec %2$d %%, encore %3$d recharges</item>
   </plurals>
   <string name="volt_charge_leave_short">Ne suffit pas pour continuer sereinement</string>
   <string name="volt_charge_leave_earliest">Arrivée la plus tôt</string>
   <string name="volt_charge_leave_note">Estimations. Le temps des recharges suivantes est compté, pas l\'attente à une borne occupée.</string>
+  <string name="volt_charge_note_channel">Recharge en cours</string>
+  <string name="volt_charge_note_channel_done">Fin de recharge</string>
+  <string name="volt_charge_note_title">Recharge : %1$d %% vers %2$s</string>
+  <string name="volt_charge_note_reached">Recharge : objectif de %1$d %% atteint ?</string>
+  <string name="volt_charge_note_text">Batterie : %1$s à %2$s. Touchez pour corriger.</string>
+  <string name="volt_charge_note_more">+%1$d min</string>
 </resources>

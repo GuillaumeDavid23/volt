@@ -4,6 +4,7 @@ import android.app.Application
 import app.organicmaps.BuildConfig
 import app.organicmaps.sdk.Router
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
+import fr.hexoria.volt.app.notification.VoltChargeNotification
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
 import fr.hexoria.volt.app.tables.VoltTables
@@ -41,6 +42,7 @@ object VoltAppStart {
         VoltTripResume.init(app)
         VoltCarPosition.init(app)
         VoltVehicle.charging = { VoltChargeShown.now(app, it) }
+        VoltChargeNotification.refresh(app)
         VoltPlanningCamera.init()
         VoltGuidanceSignal.init(app)
         VoltRouteChanges.init(app)

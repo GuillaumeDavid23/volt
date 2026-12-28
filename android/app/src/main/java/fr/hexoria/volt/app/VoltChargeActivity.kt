@@ -648,7 +648,7 @@ class VoltChargeFragment : Fragment() {
     }
 
     /** « 1 h 05 » or « 10 min »: a wait the driver chooses, not an estimate. */
-    private fun wait(minutes: Int): String = timeLeft(minutes).removePrefix("≈ ")
+    private fun wait(minutes: Int): String = timeLeft(minutes)
 
     private fun arrivalText(goal: ArrivalGoal): String = when (goal) {
         is ArrivalGoal.ChargeMore ->

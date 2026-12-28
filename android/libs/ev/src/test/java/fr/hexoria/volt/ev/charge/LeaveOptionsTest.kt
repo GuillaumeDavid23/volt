@@ -77,4 +77,15 @@ class LeaveOptionsTest {
         assertEquals(listOf(80, 90, 100), options.takeLast(3).map { it.leaveAt })
         assertTrue(options.last().minutes > 200)
     }
+
+    @Test
+    fun `more minutes start from the target or from the level already past it`() {
+        val session = session()
+        val more = session.targetAfter(5, session.startMs)
+        assertTrue(more > session.targetSoc && more <= 100.0)
+        val late = session.startMs + 300 * 60_000L
+        assertTrue(session.targetAfter(5, late) >= session.progressAt(late).socPercent)
+        session.changeTarget(100.0)
+        assertEquals(100.0, session.targetAfter(10, session.startMs), 0.0)
+    }
 }

@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import androidx.preference.PreferenceManager
+import fr.hexoria.volt.app.notification.VoltChargeNotification
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
@@ -140,6 +141,7 @@ object VoltChargeStore {
         val fixed = listOf(s.kind.name, s.startSoc, s.start.uncertaintyPoints, s.startMs, s.targetSoc)
         val raw = (fixed + powers.map { (t, kw) -> "$t@$kw" }).joinToString(SEP)
         VoltSavedState.put(context, KEY to raw, KEY_PROGRESS to s.encodeProgress())
+        VoltChargeNotification.refresh(context)
     }
 
     /**
@@ -171,6 +173,7 @@ object VoltChargeStore {
             VoltSavedState.put(context, KEY to null, KEY_TRIP to null, KEY_CAR to null, KEY_PROGRESS to null)
             if (stop != null) record(context, stop, startMs, tripId)
         }
+        VoltChargeNotification.refresh(context)
         if (stop != null) VoltChargeOffer.onChargeRecorded()
     }
 

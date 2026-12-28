@@ -38,12 +38,18 @@
   <string name="volt_charge_leave_title">When to leave?</string>
   <string name="volt_charge_leave_now">Now</string>
   <string name="volt_charge_leave_in">In %1$s, at %2$s</string>
-  <string name="volt_charge_leave_direct">Arrival around %1$s with ≈ %2$d %%, no other charge</string>
+  <string name="volt_charge_leave_direct">Arrival around %1$s with %2$d %%, no other charge</string>
   <plurals name="volt_charge_leave_later">
-    <item quantity="one">Arrival around %1$s with ≈ %2$d %%, %3$d more charge</item>
-    <item quantity="other">Arrival around %1$s with ≈ %2$d %%, %3$d more charges</item>
+    <item quantity="one">Arrival around %1$s with %2$d %%, %3$d more charge</item>
+    <item quantity="other">Arrival around %1$s with %2$d %%, %3$d more charges</item>
   </plurals>
   <string name="volt_charge_leave_short">Not enough to go on safely</string>
   <string name="volt_charge_leave_earliest">Earliest arrival</string>
   <string name="volt_charge_leave_note">Estimates. The time of the next charges is counted, not the wait at a busy charger.</string>
+  <string name="volt_charge_note_channel">Charge under way</string>
+  <string name="volt_charge_note_channel_done">End of charge</string>
+  <string name="volt_charge_note_title">Charging: %1$d %% around %2$s</string>
+  <string name="volt_charge_note_reached">Charging: %1$d %% target reached?</string>
+  <string name="volt_charge_note_text">Battery: %1$s at %2$s. Tap to correct.</string>
+  <string name="volt_charge_note_more">+%1$d min</string>
 </resources>

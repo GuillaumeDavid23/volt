@@ -9,6 +9,7 @@ import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
@@ -190,6 +191,12 @@ class ChargeSession(
 
     fun changeTarget(soc: Double) {
         targetSoc = soc.coerceIn(0.0, 100.0)
+    }
+
+    /** « +5 min »: the target, or the level when it is already past it, moved by what [minutes] more give. */
+    fun targetAfter(minutes: Int, nowMs: Long): Double {
+        val from = max(targetSoc, progressAt(nowMs).socPercent)
+        return ceil(levelAfter(from, minutes.toDouble())).coerceAtMost(FULL)
     }
 
     fun progressAt(nowMs: Long): ChargeProgress {

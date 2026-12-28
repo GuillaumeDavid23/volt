@@ -20,7 +20,7 @@
   <string name="volt_meal_ask_stop">S’arrêter manger à %1$s ?</string>
   <string name="volt_meal_another">Autre lieu</string>
   <string name="volt_meal_pause">Vers %1$s, à %2$d km, environ %3$d min de détour (%4$s)</string>
-  <string name="volt_meal_pause_time">Le temps du repas n’est pas compté dans l’heure d’arrivée.</string>
+  <string name="volt_meal_pause_time">Repas non compté dans l’heure d’arrivée.</string>
   <string name="volt_meal_line_stop">Repas : arrêt à %1$s</string>
   <string name="volt_meal_line_wish">Repas : %1$s</string>
   <string name="volt_meal_line_no_brand">(pas de %1$s sans long détour)</string>

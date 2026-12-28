@@ -763,10 +763,8 @@ namespace
 {
 /// VoltNav: what the road sign of the next turn says (number of the exit, road, first two towns), empty when the map
 /// has no sign there. Unlike the names of the streets, it is announced by default: it is what the driver looks for.
-RouteSegment::RoadNameInfo GetVoltSign(Route const & route)
+RouteSegment::RoadNameInfo GetVoltSign(RouteSegment::RoadNameInfo sign)
 {
-  RouteSegment::RoadNameInfo sign;
-  route.GetNextTurnStreetName(sign);
   if (!sign.HasExitTextInfo())
     return {};
 
@@ -814,11 +812,17 @@ void RoutingSession::GenerateNotifications(std::vector<std::string> & notificati
   {
     RouteSegment::RoadNameInfo nextStreetInfo;
 
-    // only populate nextStreetInfo if TtsStreetNames is enabled
-    if (announceStreets)
+    // VoltNav: a roundabout leads to the road after its exit, not to its ring.
+    if (turns.size() > 1 && turns[0].m_turnItem.m_turn == turns::CarDirection::EnterRoundAbout &&
+        turns[1].m_turnItem.m_turn == turns::CarDirection::LeaveRoundAbout)
+      m_route->GetNextNextTurnStreetName(nextStreetInfo);
+    else
       m_route->GetNextTurnStreetName(nextStreetInfo);
-    else if (m_turnNotificationsMgr.AreSignsAnnounced())
-      nextStreetInfo = GetVoltSign(*m_route);
+
+    // Names of the streets only if TtsStreetNames is enabled.
+    if (!announceStreets)
+      nextStreetInfo = m_turnNotificationsMgr.AreSignsAnnounced() ? GetVoltSign(std::move(nextStreetInfo))
+                                                                  : RouteSegment::RoadNameInfo{};
 
     m_turnNotificationsMgr.GenerateTurnNotifications(turns, notifications, nextStreetInfo);
   }

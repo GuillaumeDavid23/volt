@@ -16,7 +16,7 @@
   drive.py walk M     the phone carried M metres away on foot and back, the car staying at its charger
   drive.py arrive     to the destination, the last kilometre at real speed: the guidance must end by itself
 
-VOLT_REAL=yes: go, charge and arrive at the speed allowed, 130 km/h at most, with a speed that agrees with the distance.
+VOLT_REAL=yes: go, charge and arrive at the speed the route counts on, 130 km/h at most; the speed said agrees with it.
 The route is the one of the app (VoltScenarioReceiver, debug build), so any map, vehicle or variant can be driven. Needs
 gps.sh started. Results in $VOLT_OUT/summary.txt, what the guidance said in $VOLT_OUT/drive.tsv. Exit 1 on a failure.
 """
@@ -43,6 +43,7 @@ TOWN_MPS = 12
 REAL = os.environ.get("VOLT_REAL") == "yes"
 REAL_MPS, REAL_LATE_S = 36, 3  # 130 km/h; a slow answer of the app is not made up for in one leap
 KT_PER_MPS = 1.944
+PACE_M, NEW_ROUTE_S = 2000, 60
 DRIFT_POINTS = 3  # what the level planned may move by on a way driven as planned
 WALK_MPS = 1.2
 MISSED_MPS = 12  # in heavy traffic: the straight line it is given must stay on a motorway that bends
@@ -176,7 +177,7 @@ class Drive:
             raise SystemExit(not say("FAIL", "drive: the app has no route to follow"))
         lat, lon = (GPS / "pos").read_text().split()[:2]
         self.m, off = self.route.nearest((float(lat), float(lon)))
-        self.wrong, self.said = 0, {}
+        self.wrong, self.said, self.paced = 0, {}, []
         self.t0 = self.last = time.time()
         if off > 1000:
             shot("route-away")
@@ -205,9 +206,7 @@ class Drive:
         now = time.time()
         late, self.last = min(max(now - self.last, 1.0), REAL_LATE_S), now
         if REAL and by_m > 0:
-            # Faster than allowed, the car would use more than planned, and the levels would rightly say so.
-            limit = self.said.get("limit_mps", 0)
-            by_m = min(by_m, min(REAL_MPS, limit if limit > 0 else ROAD_MPS) * late)
+            by_m = min(by_m, self.pace() * late)
             speed_kt = by_m / late * KT_PER_MPS
         self.m = min(self.m + by_m, self.route.length)
         self.fix(self.route.place(self.m), speed_kt)
@@ -222,6 +221,18 @@ class Drive:
             say("FAIL", f"drive: {wrong}, {self.m / 1000:.1f} km after the start")
             return False
         return True
+
+    def pace(self):
+        """Metres per second the route counts on, from its time left over the last kilometres: the energy of the plan is
+        the one of that speed, and a car kept at the limit uses more."""
+        left_s, limit = self.said.get("left_s", 0), self.said.get("limit_mps", 0)
+        if self.paced and left_s > self.paced[-1][1] + NEW_ROUTE_S:
+            self.paced = []  # another route
+        self.paced = [p for p in self.paced if self.m - p[0] <= PACE_M] + [(self.m, left_s)]
+        (m, s) = self.paced[0]
+        if self.m - m < PACE_M / 2 or s <= left_s:
+            return min(REAL_MPS, limit if limit > 0 else ROAD_MPS)
+        return min(REAL_MPS, max(TOWN_MPS / 2, (self.m - m) / (s - left_s)))
 
     def go(self, km):
         end = min(self.m + km * 1000, self.route.length - 1500)
@@ -426,7 +437,7 @@ class Drive:
             levels = [percent(str(self.said.get(k))) for k in ("now", "next", "dest")]
             if not seen or seen[-1] != levels:
                 seen.append(levels)
-        text = (f"cruise: {minutes:g} min at {speed * 3.6:.0f} km/h, levels now, at the stop, at the end: "
+        text = (f"cruise: {minutes:g} min at {speed * 3.6:.0f} km/h at most, levels now, at the stop, at the end: "
                 + ", ".join("/".join(map(str, line)) for line in seen))
         # What is planned follows the level now, so on the way as planned neither moves much.
         drift = [max(line[i] for line in seen) - min(line[i] for line in seen) for i in (1, 2)]

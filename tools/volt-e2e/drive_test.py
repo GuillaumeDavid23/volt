@@ -96,6 +96,16 @@ class DriveTest(unittest.TestCase):
         self.assertEqual([True] * 3, self.drive(Phone(self.out), "go 3", "exit", "arrive"))
         self.assertIn("3D view prepared, 3 lanes", self.said())
 
+    def test_the_pace_is_the_one_of_the_route(self):
+        with mock.patch.multiple(drive, GPS=self.out, app_route=lambda: Phone(self.out).route):
+            car = drive.Drive()
+        car.said = {"left_s": 1000, "limit_mps": 22}
+        self.assertEqual(22, car.pace())
+        car.m, car.said = 1500, {"left_s": 950, "limit_mps": 36}
+        self.assertEqual(30, car.pace())
+        car.said = {"left_s": 1900, "limit_mps": -1}
+        self.assertEqual(drive.ROAD_MPS, car.pace())
+
     def test_a_missed_exit_then_the_new_route_to_the_end(self):
         self.assertEqual([True, True], self.drive(Phone(self.out), "miss", "arrive"))
         self.assertIn("missed exit: new route", self.said())

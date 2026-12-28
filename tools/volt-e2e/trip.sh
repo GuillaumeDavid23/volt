@@ -11,6 +11,8 @@
 #   restart: stopped after a charge with the destination kept, then started again (restart.sh).
 #   energy: to the charger and ten minutes after it, at real speed (charge-energy.sh). VOLT_START=full: 100 % at the start.
 #   toll: the routes and their tolls (toll.sh).
+#   VOLT_PHONE_DATA=<dir of phone_data.py>: the maps and packs of the destination are on the phone already; the first maps
+#   still come from our server. VOLT_FRESH=<map>: that map of the destination must have been downloaded by the app.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
 set -uo pipefail
@@ -92,6 +94,10 @@ trap finish EXIT
 # Without -g: Android asks for the permissions as it does on a phone.
 timeout 300 adb install "${VOLT_OLD_APK:-$APK}" > /dev/null || { say "FAIL install"; fail=1; exit; }
 adb shell cmd locale set-app-locales "$VOLT_PKG" --locales "${VOLT_LANG:-fr-FR}" > /dev/null
+if [ -n "${VOLT_PHONE_DATA:-}" ]; then
+  if python3 "$DIR/phone_data.py" push "$VOLT_PHONE_DATA"; then say "INFO maps of the destination put on the phone, not downloaded"
+  else say "FAIL the maps could not be put on the phone"; fail=1; exit; fi
+fi
 "$DIR/gps.sh" start $FROM
 open_app
 flow "first run ($CAR)" trip/first-run.yaml QUERY="$QUERY" || exit
@@ -126,6 +132,15 @@ if [ "${VOLT_STORY:-}" = meal ]; then
   EAT=yes
 fi
 flow "search, map downloaded on the way, route, start" trip/start.yaml DEST="$DEST" PICK="${VOLT_PICK:-A}" EAT="$EAT" FULL="$FULL" || exit
+downloaded() { grep -aqF "Registering downloaded file: $1 Map ; success: 1" "$VOLT_OUT/logcat.txt"; }
+if [ -n "${VOLT_FRESH:-}" ]; then
+  if downloaded "$VOLT_FRESH"; then say "PASS map of the destination downloaded by the app: $VOLT_FRESH"
+  else say "FAIL $VOLT_FRESH was not downloaded by the app"; fail=1; fi
+fi
+for m in "${VOLT_PHONE_DATA:-/nowhere}"/maps/*/*.mwm; do
+  [ -e "$m" ] || continue
+  if downloaded "$(basename "$m" .mwm)"; then say "FAIL $(basename "$m") was on the phone and downloaded again"; fail=1; fi
+done
 if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
   say "PASS another route chosen$([ "${VOLT_PICK:-A}" = B ] || echo ", then the first one")"
 else say "INFO no other route to choose from"; fi

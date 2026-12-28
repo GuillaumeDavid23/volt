@@ -33,7 +33,10 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 444b4b7a1f7684232c5ce07c356502c1bdc19cd7 ed7447ae79fe4f1c6716bb16d48ca2da572274d7
+  FIX: 9163de0f4732ef9b208fa170c2ec61d1361ba50a
+  # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
+  # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
+  PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
   RECEIVER: 55971ab1013efdde02611aff3cbf459abb90f8d9
 
 jobs:
@@ -184,13 +187,15 @@ jobs:
       matrix:
         include:
           - { name: new phone and other route, car: thermal, pick: B }
-          - { name: whole electric trip, car: electric, pick: A }
+          # The one that downloads everything, as on a new phone.
+          - { name: whole electric trip, car: electric, pick: A, fresh: France_Upper Normandy }
           - { name: whole thermal trip, car: thermal, pick: A }
     env:
       CAR: ${{ matrix.car }}
       VOLT_PICK: ${{ matrix.pick }}
       VOLT_STORY: ${{ matrix.story }}
       VOLT_DEST: ${{ matrix.dest }}
+      VOLT_FRESH: ${{ matrix.fresh }}
       REPORT: ${{ matrix.car }}-${{ matrix.story || matrix.pick }}
     steps: &drive
       - uses: actions/checkout@v6
@@ -218,6 +223,35 @@ jobs:
 
       - name: Boot the emulator
         run: tools/volt-e2e/emulator.sh start --cold
+
+      - name: Maps and packs in service
+        id: data
+        if: env.VOLT_FRESH == ''
+        run: |
+          pip install -q blake3==1.0.12
+          IFS=, read -ra maps <<< "$PHONE_MAPS"
+          echo "key=$(python3 tools/volt-e2e/phone_data.py key apk/new.apk "${maps[@]}")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@v6
+        id: kept
+        if: env.VOLT_FRESH == ''
+        with:
+          path: phone-data
+          key: ${{ steps.data.outputs.key }}
+
+      # Checked even from the cache: a damaged file is downloaded again.
+      - name: Whole and up to date
+        if: env.VOLT_FRESH == ''
+        run: |
+          IFS=, read -ra maps <<< "$PHONE_MAPS"
+          python3 tools/volt-e2e/phone_data.py fetch phone-data apk/new.apk "${maps[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "VOLT_PHONE_DATA=$PWD/phone-data" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/save@v6
+        if: env.VOLT_FRESH == '' && steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: phone-data
+          key: ${{ steps.data.outputs.key }}
 
       - name: Trip
         env:
@@ -300,6 +334,7 @@ jobs:
       CAR: electric
       VOLT_OLD_APK: apk/old.apk
       VOLT_PICK: B
+      VOLT_FRESH: France_Upper Normandy
       REPORT: battery-update
     steps: *drive
 

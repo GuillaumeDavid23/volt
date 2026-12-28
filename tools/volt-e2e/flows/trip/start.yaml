@@ -71,10 +71,11 @@ tags: [reroute]
 - waitForAnimationToEnd
 - runFlow: ../sub/questions.yaml
 - takeScreenshot: 13-routes
-# The other routes come after the first one: the search for them must end.
+# The other routes come after the first one. Their result is waited for, not the end of « Recherche… »: a screen read
+# while it changes shows neither, and the choice below was skipped without a word.
 - extendedWaitUntil:
-    notVisible: ^(Recherche d.autres itinéraires|Looking for other routes).*
-    timeout: 120000
+    visible: ^(Comparer les|Compare the|Pas d.autre itinéraire|No other).*
+    timeout: 180000
 - takeScreenshot: 13-routes-found
 # Another route is chosen, then the first one again: the drive that follows needs its motorway exits.
 - runFlow:

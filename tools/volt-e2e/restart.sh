@@ -9,12 +9,14 @@ if [ "${VOLT_REAL:-}" != yes ]; then
   flow "level at the stop set to $there %" scenarios/level.yaml LEVEL="$there" || exit
 fi
 flow "charge started, followed and corrected" scenarios/charge-begin.yaml || exit
-flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL=85 || exit
-drive levels
-flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
-drive levels
-# Without a charge left, the plan has no leg any more: the last one planned at the start costs the same.
+# The last leg of the plan costs what it costs, whatever the level at its start.
 leg=$(grep -aoE 'VoltTrip *: leg [0-9]+: .*, [0-9]+ -> [0-9]+ %' "$VOLT_OUT/logcat.txt" | tail -1 | grep -oE '[0-9]+ -> [0-9]+')
 planned=$((85 - ${leg%% *} + ${leg##* }))
+say INFO "plan: last leg $leg %, so $planned % at the end from 85 %"
+flow "charge ended, level confirmed" scenarios/charge-end.yaml LEVEL=85 || exit
+drive levels
+drive arrival "$planned" 5
+flow "stopped, destination kept, started again" scenarios/stop-keep.yaml || exit
+drive levels
 drive arrival "$planned" 3
 drive arrive

@@ -111,6 +111,8 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         garage.selectedId?.let { id ->
             levels().estimateAfterRestart(id, manual.lastBattery, clock())?.let(estimate::resume)
         }
+        // From the typed level on, not once it expired: closed before that, the trip would come back without a level.
+        estimate.addListener { _, battery -> if (battery?.origin == DataOrigin.ESTIMATED) keepEstimate() }
         VoltVehicle.routeAhead = RouteAheadSource { remainingKm ->
             corridor?.takeIf { navigating }?.segmentsAhead(remainingKm)
         }
@@ -372,10 +374,7 @@ class VoltPhone(private val folder: String, private val clock: () -> Long) {
         val followed = GarageEntries.batteryProfile(garage, VehicleProfile.GENERIC_EV)
         manual.healthPercent = vehicle?.battery?.applicableHealthPercent
         val hub = PriorityVehicleDataProvider(listOf(manual, estimate), clock).takeIf { followed != null }
-        hub?.addListener { _, battery ->
-            battery?.let(estimate::anchor)
-            if (battery?.origin == DataOrigin.ESTIMATED) keepEstimate()
-        }
+        hub?.addListener { _, battery -> battery?.let(estimate::anchor) }
         VoltVehicle.use(hub, followed ?: VoltVehicle.profile)
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
         val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId, vehicle?.heater)

@@ -212,9 +212,9 @@ object VoltTripPrep {
             VoltGarage.selected(ctx)?.toEnergyProfile() != null
     }
 
-    /** Start allowed: not an electric trip, or its final result is there. */
+    /** Start allowed: not an electric trip, or its final result is there (that of a resumed trip, never a gap). */
     @JvmStatic
-    fun canStart(): Boolean = !applies() || prep.canStart
+    fun canStart(): Boolean = !applies() || (prep.canStart && !VoltResumeStart.isRestoring())
 
     /** The plan is still being worked out: neither a start nor a failure to tell yet. */
     @JvmStatic
@@ -577,6 +577,9 @@ object VoltTripPrep {
         when {
             needsRoute -> apply(ctx, plan.stops)
 
+            // The charges of a resumed trip stay where they were planned: without them it is only worse.
+            !plan.feasible && VoltResumedStops.checking -> trace.ready(plan, null)
+
             VoltAutoStops.ahead().isNotEmpty() -> {
                 // Nothing to charge any more (a higher level), or no plan at all: an older plan's stops must not stay
                 // on the route nor in the panel. Take them off and rebuild once.
@@ -614,7 +617,7 @@ object VoltTripPrep {
         val profile = profileOfPlan()
         // The driver's own stops and the chargers they chose (« Remplacer ») are never taken off.
         val isDriverStop = VoltDriverChoices.keptStops()
-        val pruned = StopPruning.prune(
+        val useful = StopPruning.prune(
             corridor.segments,
             km,
             plan.stops,
@@ -624,6 +627,7 @@ object VoltTripPrep {
             prep.prefs,
             isDriverStop,
         )
+        val pruned = VoltResumedStops.spared(useful, prep.prefs)
         if (pruned.changed && prep.canPrune(gen)) {
             // A stop the final route does not need (route through it shorter than the one it was planned on): taken
             // off and the route built again, never shown as a 0 % charge. The driver's own stops stay.

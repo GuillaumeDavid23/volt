@@ -741,7 +741,7 @@ class PhoneChargingTest {
         assertEquals((400 * 40 + before.charging.chargeAheadS()).roundToLong(), card.remainingS)
         assertEquals(chargers.size, card.charges)
         assertEquals(80, card.batteryPercent)
-        assertFalse(card.isEstimated)
+        assertTrue(card.isEstimated, "Typed two minutes of driving ago: the estimate carries on from it")
         assertTrue(road.builds.isEmpty(), "Nothing comes back before the driver asks")
 
         assertTrue(resume.resume())

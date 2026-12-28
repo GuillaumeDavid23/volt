@@ -1,5 +1,7 @@
 package fr.hexoria.volt.app
 
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.trip.Pruned
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
 
@@ -18,6 +20,9 @@ internal object VoltResumedStops {
     /** The trip's first route is still to come. */
     val waits: Boolean get() = resuming != null
 
+    /** The stops being checked are a resumed trip's. */
+    val checking: Boolean get() = checked != null
+
     fun start(trip: TripSnapshot) {
         resuming = trip
         checked = null
@@ -35,6 +40,18 @@ internal object VoltResumedStops {
     private fun onRoute(trip: TripSnapshot): Boolean =
         VoltAutoStops.ahead().mapNotNullTo(HashSet()) { VoltAutoStops.entry(it)?.stationId } ==
             trip.stopsLeft.mapNotNullTo(HashSet()) { it.chargeId }
+
+    /**
+     * What the check of a resumed trip takes off its route: a charge the driver saw planned goes only when the arrival
+     * is well above the reserve without it, as the level may be a few points off by now.
+     */
+    fun spared(pruned: Pruned, prefs: PlannerPreferences): Pruned {
+        val clearly = pruned.check.arrivalSocPercent >= prefs.arrivalMinSocPercent + CLEAR_POINTS
+        return if (checking && pruned.changed && !clearly) pruned.copy(removed = emptyList()) else pruned
+    }
+
+    /** Twice what a typed level may drift by before it is asked again. */
+    private const val CLEAR_POINTS = 10.0
 
     /** The guidance started, or the planning was closed. */
     fun settled() {

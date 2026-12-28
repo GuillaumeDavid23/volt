@@ -1,7 +1,9 @@
 package fr.hexoria.volt.ev.nav
 
+import fr.hexoria.volt.ev.charge.ArrivalNow
 import fr.hexoria.volt.ev.trip.Remaining
 import fr.hexoria.volt.ev.trip.TripTimes
+import kotlin.math.abs
 
 /**
  * A charging stop still ahead, as the plan describes it.
@@ -47,6 +49,17 @@ data class NavTripSummary @JvmOverloads constructor(
     val eats: Boolean = false,
 ) {
     /**
+     * With the arrival at the next stop worked out from the level now ([live]) in place of the plan's, which stays as
+     * it was before leaving: a car shown at 38 % reached a stop 1 km away « at 25 % ». The plan is kept when [live] is
+     * unknown or about another stop.
+     */
+    fun following(live: ArrivalNow?): NavTripSummary {
+        val km = next?.km ?: return this
+        val same = live?.takeIf { it.atStop && abs(it.remainingKm - km) <= SAME_STOP_KM } ?: return this
+        return copy(next = next.copy(plannedArrivalSocPercent = same.percent.coerceIn(0.0, FULL)))
+    }
+
+    /**
      * Without a planned arrival at the next stop that the level now ([socPercent]) makes impossible: the car left with
      * less than planned and the plan was not made again. The distance is still told.
      */
@@ -59,6 +72,10 @@ data class NavTripSummary @JvmOverloads constructor(
     companion object {
         /** What a long way down may give back before the stop. */
         private const val DOWNHILL_POINTS = 3.0
+
+        /** The two distances are read at most a few seconds apart. */
+        private const val SAME_STOP_KM = 2.0
+        private const val FULL = 100.0
 
         /** A stop this close while a charging session is open is the one being charged. */
         const val AT_STOP_KM = 0.5

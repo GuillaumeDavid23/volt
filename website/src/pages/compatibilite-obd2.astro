@@ -1,0 +1,101 @@
+---
+// Guide: which cars and adapters VoltNav can read through OBD2. Profiles and adapters are listed from compat.json
+// with the labels of lib/content.ts, so this page cannot say more than the registry. Rules: docs/volt/OBD2.md.
+// No capture of the OBD2 screens exists: the pictures show guidance, and the caption says the level is not an OBD2 reading.
+import Guide from '../components/v5/Guide.astro';
+import { compat, LEVEL_LABEL, ADAPTER_LABEL, type CompatLevel } from '../lib/content';
+
+const c = compat();
+const profiles = c?.obdProfiles ?? [];
+const adapters = c?.adapters ?? [];
+const s = (l: CompatLevel) => (l === 'tested' ? undefined : l === 'unsupported' ? 'prevu' : 'experimental');
+const notObd = 'Le niveau affiché vient du trajet rejoué, pas d’une lecture OBD2.';
+
+const faq = [
+  { q: 'Faut-il un boîtier OBD2 pour utiliser VoltNav ?', a: 'Non. Sans boîtier, vous saisissez le niveau de batterie affiché au tableau de bord et toute l’application fonctionne. Le boîtier sert à lire ce niveau à votre place, sur quelques voitures.' },
+  { q: 'Quel boîtier OBD2 choisir ?', a: 'Un seul a été utilisé en voiture : le Vgate iCar Pro en Bluetooth classique, sur une Peugeot e-208. Les boîtiers Bluetooth basse consommation sont prévus dans le code, jamais essayés. Les boîtiers Wi-Fi et USB ne sont pas pris en charge. N’achetez pas un boîtier pour VoltNav sans savoir que votre voiture a un profil.' },
+  { q: 'L’OBD2 peut-il abîmer ma voiture ?', a: 'VoltNav envoie seulement des demandes de lecture d’une liste fermée : aucune écriture, aucun effacement de défaut, aucune commande. Branchez le boîtier à l’arrêt et débranchez-le quand vous ne vous en servez pas : il peut vider la batterie 12 V.' },
+  { q: 'Ma voiture n’est pas dans la liste. Que faire ?', a: 'Rien de spécial : VoltNav fonctionne sans OBD2. Vous saisissez le niveau au départ et l’application calcule le reste. Aucune lecture n’est tentée sur une voiture sans profil.' },
+];
+---
+<Guide
+  title="Compatibilité OBD2 : voitures et boîtiers"
+  description="Les voitures et les boîtiers OBD2 que VoltNav sait lire, avec leur niveau de preuve. Un seul essai réel : une Peugeot e-208 et un Vgate iCar Pro Bluetooth."
+  h1="Compatibilité OBD2 de VoltNav"
+  crumb="Compatibilité OBD2"
+  answer="L’OBD2 est facultatif. Avec un adaptateur Bluetooth, VoltNav peut lire le niveau de batterie de quelques voitures électriques. Une seule combinaison a été essayée pour de vrai : une Peugeot e-208 de 2020 et un Vgate iCar Pro en Bluetooth classique."
+  tone="paper"
+  shots={[{ name: 'autoroute-nuit', note: notObd }]}
+  state={{
+    s: 'experimental',
+    label: 'Une lecture réelle, pas encore de validation',
+    text: [
+      'Le niveau de batterie de la e-208 a été lu et confirmé une fois au tableau de bord. La comparaison sur trois niveaux différents reste à faire.',
+      'Les autres profils tournent sur simulateur ou reposent sur des suppositions. Aucun autre boîtier n’a été essayé.',
+    ],
+  }}
+  faq={faq}
+  links={[
+    { href: '/compatibilite', label: 'Chercher votre voiture' },
+    { href: '/vehicules/peugeot-e-208', label: 'La fiche de la Peugeot e-208' },
+    { href: '/fonctionnalites#obd2-lecture', label: 'L’état des fonctions OBD2' },
+    { href: '/confidentialite', label: 'Ce que deviennent les données lues' },
+    { href: '/devenir-testeur', label: 'Tester la lecture sur votre voiture' },
+  ]}
+>
+  <h2>Les voitures qui ont un profil</h2>
+  <p>Un profil décrit ce que VoltNav demande à une famille de voitures et comment il décode la réponse. Il en existe {profiles.length}.</p>
+  <dl>
+    {profiles.map((p) => (
+      <>
+        <dt>{p.name}</dt>
+        <dd>
+          <span class="state5" data-s={s(p.level)}>{LEVEL_LABEL[p.level]}</span>
+          {p.reads && <span>Lit : {p.reads.join(', ')}.</span>}
+          {p.alsoFor && <span> {p.alsoFor}</span>}
+        </dd>
+      </>
+    ))}
+  </dl>
+  <p>Aucun profil n’est validé sur une voiture. La e-208 de 2020 est la seule à avoir répondu à un vrai boîtier.</p>
+
+  <h2>Les boîtiers</h2>
+  <dl>
+    {adapters.map((a) => (
+      <>
+        <dt>{a.name}</dt>
+        <dd>
+          <span class="state5" data-s={s(a.level)}>{ADAPTER_LABEL[a.level]}</span>
+          {a.detail && <span>{a.detail}</span>}
+        </dd>
+      </>
+    ))}
+  </dl>
+
+  <h2>Ce que l’essai réel a donné</h2>
+  <p>Le 17 décembre 2026, sur une Peugeot e-208 de 2020 garée, le boîtier Vgate a échangé 684 messages avec la voiture, dont 472 réponses valides. VoltNav a lu 37,6 % de batterie, et le conducteur a retrouvé ce chiffre au tableau de bord. La tension, le courant, l’énergie disponible et l’état de santé de la batterie ont aussi été lus.</p>
+  <p>Une lecture confirmée une fois ne fait pas une validation. Il reste à comparer trois niveaux de batterie différents avec le tableau de bord. Le décodeur a été corrigé depuis cet essai, et sa nouvelle version n’a pas encore lu la voiture.</p>
+
+  <h2>Lecture seule</h2>
+  <p>VoltNav n’écrit rien dans la voiture. Avant chaque envoi, un garde-fou refuse toute commande qui n’est pas une lecture d’une liste fermée. L’application :</p>
+  <ul>
+    <li>n’efface aucun code défaut et n’en lit pas ;</li>
+    <li>ne balaie pas les calculateurs de la voiture ;</li>
+    <li>ne lit pas le numéro de série du véhicule ;</li>
+    <li>n’envoie aucune commande à un équipement.</li>
+  </ul>
+  <p>Les mesures passent en Bluetooth de la voiture au téléphone et y restent.</p>
+
+  <h2>Ce que la lecture change</h2>
+  <p>Sans boîtier, vous saisissez le niveau de batterie et VoltNav le considère comme périmé au bout de trente minutes. Avec un boîtier, la valeur lue le remplace, mais seulement après votre accord : vous la comparez d’abord au tableau de bord.</p>
+  <p>L’énergie disponible lue dans la batterie sert au calcul d’autonomie après un contrôle sur trois niveaux différents. Sur la e-208, ce contrôle n’est pas passé : l’autonomie reste calculée à partir du niveau et de la capacité du catalogue.</p>
+
+  <h2>Précautions</h2>
+  <ul>
+    <li>Branchez le boîtier à l’arrêt.</li>
+    <li>Débranchez-le si un message d’alerte apparaît au tableau de bord.</li>
+    <li>Débranchez-le quand vous ne vous en servez pas : il peut vider la batterie 12 V et garder des calculateurs éveillés.</li>
+    <li>Sur la e-208, la batterie ne répond que voiture allumée.</li>
+  </ul>
+  <p>Plusieurs demandes de lecture viennent de la base communautaire OBDb, sous licence CC BY-SA.</p>
+</Guide>

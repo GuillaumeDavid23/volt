@@ -1,0 +1,54 @@
+---
+// The guidance, shown with real captures of the candidate build; frames marked `soon` show what the distributed build lacks. Each picture says what it is (screenshots.json).
+import { Picture } from 'astro:assets';
+import shots from '../../content/data/screenshots.json';
+import release from '../../content/data/release.json';
+import a from '../../assets/app/61/sortie-3d-jour.webp';
+import b from '../../assets/app/61/voies-3d-jour.webp';
+import c from '../../assets/app/61/sortie-carte-jour.webp';
+import d from '../../assets/app/61/echangeur-jour.webp';
+import e from '../../assets/app/61/echangeur-nuit.webp';
+import g from '../../assets/app/61/autoroute-nuit.webp';
+
+const alt = (file: string) => shots.shots.find((s) => s.file === `app/61/${file}.webp`)?.alt ?? '';
+const frames = [
+  { img: a, file: 'sortie-3d-jour', soon: true, title: 'La sortie, vue de la route', text: 'À l’approche d’une sortie d’autoroute, la carte laisse place à une vue en relief de la bretelle à prendre.' },
+  { img: b, file: 'voies-3d-jour', soon: true, title: 'Les voies à suivre', text: 'Les flèches de voies s’affichent sous le panneau, avec la direction et le numéro de la route.' },
+  { img: c, file: 'sortie-carte-jour', title: 'La batterie, toujours sous les yeux', text: 'Le bandeau du bas donne le niveau actuel, celui prévu à la borne et celui prévu à l’arrivée.' },
+  { img: d, file: 'echangeur-jour', title: 'Le cadrage suit la manœuvre', text: 'La carte recule pour montrer l’échangeur entier, puis revient sur la route.' },
+  { img: e, file: 'echangeur-nuit', title: 'De nuit, la même lecture', text: 'Le thème sombre garde l’itinéraire et les panneaux lisibles sans éblouir.' },
+  { img: g, file: 'autoroute-nuit', title: 'Vitesse et limite', text: 'La vitesse et la limite connue de la carte restent en haut à gauche pendant tout le trajet.' },
+];
+const set = shots.sets['61-emulateur-le-havre'];
+---
+<section class="sec" id="navigation" aria-labelledby="nav-titre">
+  <div class="wrap">
+    <div class="head5 reveal">
+    <h2 class="h-sec" id="nav-titre">Un guidage qui montre la route</h2>
+    <p class="h-sub">Carte en perspective, panneaux, voies, de jour comme de nuit. Le guidage fonctionne sans réseau. La vue en relief des sorties arrive avec la prochaine version de test.</p>
+    </div>
+  <ul class="strip" role="list">
+    {frames.map((f, i) => (
+      <li class="reveal" style={`--i:${Math.min(i, 3)}`}>
+        <div class="phone5"><Picture src={f.img} alt={alt(f.file)} formats={['avif', 'webp']} fallbackFormat="webp" widths={[280, 440, 560]} sizes="(max-width: 40rem) 44vw, (max-width: 64rem) 30vw, 190px" loading="lazy" /></div>
+        <h3>{f.title}</h3>
+        <p>{f.text}</p>
+        {f.soon && <p class="state5" data-s="prevu">En développement, pas dans l’Alpha 6.1</p>}
+      </li>
+    ))}
+  </ul>
+    <p class="cap5">{set.caption} ({new Date(set.date).toLocaleDateString('fr-FR')}). La version distribuée aux testeurs est l’{release.current.name}&nbsp;: elle n’a pas la vue en relief des sorties ni les flèches de voies aux fourches. {release.current.validationLabel} Les limites de vitesse viennent d’OpenStreetMap et peuvent manquer ou dater.</p>
+    <a class="link5" href="/fonctionnalites#etat">Toutes les fonctions de guidage et leur état</a>
+  </div>
+</section>
+
+<style>
+  section { background: var(--night-950); color: var(--snow); }
+  .strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 1rem + 2vw, 2.5rem) clamp(0.9rem, 0.5rem + 1.4vw, 1.6rem); list-style: none; padding: 0; margin: clamp(2rem, 1rem + 4vw, 4rem) 0 var(--space-5); }
+  .strip li:nth-child(even) { margin-top: clamp(1rem, 3vw, 2.5rem); }
+  @media (min-width: 40rem) { .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } .strip li:nth-child(even) { margin-top: 0; } .strip li:nth-child(3n + 2) { margin-top: 2.5rem; } }
+  @media (min-width: 64rem) { .strip { grid-template-columns: repeat(6, minmax(0, 1fr)); } .strip li:nth-child(3n + 2) { margin-top: 0; } .strip li:nth-child(even) { margin-top: 3rem; } }
+  h3 { font-size: 1.0625rem; font-weight: 700; margin-top: 1rem; line-height: 1.25; }
+  .strip p { color: var(--mist); margin-top: 0.4rem; font-size: 0.9375rem; }
+  .cap5 { max-width: 46rem; }
+</style>

@@ -1,0 +1,106 @@
+{
+  "note": "Motorisations prises en charge par l’application (enum Powertrain de android/libs/ev, garage/GarageVehicle.kt) et ce que le site en dit. Les nombres de fiches sont comptés dans android/app/src/main/assets/volt/vehicle_catalog.json. Les fonctions renvoient aux ids de features.json quand ils existent. state : disponible, experimental ou prevu (classes .state5).",
+  "catalog": { "entries": 3822, "generated": "2026-12-27", "e85": 27, "lpg": 28 },
+  "fuels": ["SP95", "SP95-E10", "SP98", "Gazole", "E85", "GPLc"],
+  "powertrains": [
+    {
+      "id": "electrique",
+      "code": "ELECTRIC",
+      "label": "Électrique",
+      "line": "Vous partez avec un pourcentage. VoltNav vous dit celui de l’arrivée, et où recharger s’il manque.",
+      "functions": [
+        { "text": "Niveau de batterie demandé au départ", "feature": "niveau-depart" },
+        { "text": "Batterie estimée à l’arrivée, avec une marge de prudence", "feature": "estimation-arrivee" },
+        { "text": "Arrêts de recharge ajoutés au trajet, avec le niveau à atteindre", "feature": "planificateur-recharge" },
+        { "text": "Bornes choisies selon vos réseaux et vos abonnements", "feature": "choix-bornes" },
+        { "text": "État publié des bornes du trajet, à votre demande", "feature": "etat-bornes" },
+        { "text": "Lecture de la batterie par un adaptateur OBD2, sur certaines voitures. Facultatif.", "feature": "obd2-lecture" }
+      ],
+      "entries": 872,
+      "state": "disponible",
+      "stateLabel": "Essayé en voiture",
+      "validation": "Lecture OBD2 réelle et trajets réels sur une Peugeot e-208. Les autres modèles viennent du catalogue et n’ont pas été essayés.",
+      "shot": "trajet-prepare",
+      "linkLabel": "Voir les voitures électriques"
+    },
+    {
+      "id": "hybride-rechargeable",
+      "code": "PLUG_IN_HYBRID",
+      "label": "Hybride rechargeable",
+      "line": "Deux réserves, un seul calcul. La batterie d’abord, le carburant ensuite.",
+      "functions": [
+        { "text": "La batterie est comptée d’abord, puis le carburant", "feature": "thermique-hybrides" },
+        { "text": "Autonomie électrique et autonomie totale, données séparément", "feature": "thermique-hybrides" },
+        { "text": "Capacité de batterie estimée d’après les données de l’ADEME quand elle manque. L’application le dit.", "feature": "thermique-hybrides" },
+        { "text": "Stations-service les plus proches", "feature": "thermique-stations" }
+      ],
+      "entries": 63,
+      "state": "experimental",
+      "stateLabel": "Calcul testé, aucun vrai véhicule essayé",
+      "validation": "Le calcul est vérifié par des tests automatiques. Aucun écran n’a encore été vu avec un hybride rechargeable, et aucun n’a roulé avec VoltNav.",
+      "shot": "thermique-sortie-jour",
+      "shotNote": "Guidage enregistré avec une voiture thermique, pas avec un hybride.",
+      "linkLabel": "Voir les hybrides rechargeables"
+    },
+    {
+      "id": "hybride",
+      "code": "HYBRID",
+      "label": "Hybride",
+      "line": "Rien à brancher. VoltNav suit le réservoir.",
+      "functions": [
+        { "text": "Carburant, taille du réservoir et consommation dans la fiche du véhicule", "feature": "thermique-carburant" },
+        { "text": "Carburant consommé et carburant restant à l’arrivée, en estimation", "feature": "thermique-carburant" },
+        { "text": "Alerte quand le trajet risque de vider le réservoir", "feature": "thermique-carburant" },
+        { "text": "Stations-service les plus proches", "feature": "thermique-stations" }
+      ],
+      "entries": 235,
+      "state": "experimental",
+      "stateLabel": "Vu sur émulateur, aucun vrai véhicule essayé",
+      "validation": "Aucun hybride n’a encore roulé avec VoltNav. Les estimations restent à confronter à de vrais trajets.",
+      "shot": "thermique-sortie-jour",
+      "shotNote": "Guidage enregistré avec une voiture thermique, pas avec un hybride.",
+      "linkLabel": "Voir les hybrides"
+    },
+    {
+      "id": "essence",
+      "code": "PETROL",
+      "label": "Essence",
+      "line": "Le même guidage, sans rien d’électrique à l’écran. Le calcul porte sur le réservoir.",
+      "functions": [
+        { "text": "Carburants reconnus : SP95, SP95-E10, SP98, E85 et GPLc", "feature": "thermique-carburant" },
+        { "text": "Carburant consommé et carburant restant à l’arrivée, en estimation", "feature": "thermique-carburant" },
+        { "text": "Relief, vitesse et météo pris en compte", "feature": "thermique-carburant" },
+        { "text": "Consommation réelle apprise trajet après trajet", "feature": "thermique-carburant" },
+        { "text": "Alerte quand le trajet risque de vider le réservoir", "feature": "thermique-carburant" },
+        { "text": "Stations-service les plus proches", "feature": "thermique-stations" }
+      ],
+      "entries": 1515,
+      "entriesNote": "Le catalogue compte aussi 27 fiches E85 et 28 fiches GPL.",
+      "state": "experimental",
+      "stateLabel": "Vu sur émulateur, aucun vrai véhicule essayé",
+      "validation": "Écrans vus sur émulateur avec un trajet rejoué. Aucune voiture essence n’a encore roulé avec VoltNav.",
+      "shot": "thermique-nuit",
+      "linkLabel": "Voir les voitures essence"
+    },
+    {
+      "id": "diesel",
+      "code": "DIESEL",
+      "label": "Diesel",
+      "line": "Longs trajets, gros réservoir. VoltNav estime ce qu’il en restera à l’arrivée.",
+      "functions": [
+        { "text": "Gazole, taille du réservoir et consommation dans la fiche du véhicule", "feature": "thermique-carburant" },
+        { "text": "Carburant consommé et carburant restant à l’arrivée, en estimation", "feature": "thermique-carburant" },
+        { "text": "Relief, vitesse et météo pris en compte", "feature": "thermique-carburant" },
+        { "text": "Consommation réelle apprise trajet après trajet", "feature": "thermique-carburant" },
+        { "text": "Stations-service les plus proches", "feature": "thermique-stations" }
+      ],
+      "entries": 1137,
+      "state": "experimental",
+      "stateLabel": "Vu sur émulateur, aucun vrai véhicule essayé",
+      "validation": "Écrans vus sur émulateur avec un trajet rejoué. Aucune voiture diesel n’a encore roulé avec VoltNav.",
+      "shot": "thermique-sortie-jour",
+      "linkLabel": "Voir les voitures diesel"
+    }
+  ],
+  "pending": "Prix des carburants : la fonction est écrite, la collecte côté serveur n’est pas activée."
+}

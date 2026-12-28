@@ -1,8 +1,70 @@
 [
   {
+    "version": "Alpha 6.1",
+    "date": "2026-12-27",
+    "status": "version en cours, en test interne Google Play sur invitation",
+    "highlights": [
+      "Première version installée depuis Google Play, par invitation.",
+      "Jusqu'à trois itinéraires comparés, dont une route sans péage avec son écart de durée.",
+      "Carte retravaillée : tracé plus lisible, sorties et fourches marquées sur le tracé, lumière et profondeur sur les bâtiments.",
+      "Essence, diesel et hybrides : une station-service conseillée sur le trajet, avec le coût du détour.",
+      "Reprise d'un trajet interrompu refaite : « Reprendre » restaure le trajet, « Démarrer » relance le guidage.",
+      "Cartes de France du 26/12/2026, fabriquées par VoltNav à partir d'OpenStreetMap."
+    ],
+    "limits": [
+      "Vue sur émulateur. Les essais sur téléphone et en voiture sont en cours.",
+      "Android Auto : jamais affiché avec cette version, même sur simulateur.",
+      "Essence, diesel et hybrides : aucun vrai véhicule essayé.",
+      "Lecture OBD2 : pas encore refaite en voiture avec cette version.",
+      "L'itinéraire et l'heure d'arrivée ne tiennent pas compte des ralentissements.",
+      "France métropolitaine seulement. À l'étranger : ni borne, ni péage, ni prix.",
+      "Une première mise en ligne sur Google Play se fermait à l'ouverture de la carte. Cette version la remplace."
+    ]
+  },
+  {
+    "version": "Alpha 6",
+    "date": "2026-12-24",
+    "status": "version d'essai privée, remplacée",
+    "highlights": [
+      "Carte plus fluide : la voiture avance sans à-coups et la caméra s'adapte à la vitesse.",
+      "Trois thèmes de carte, de jour et de nuit : Clarté, Graphite et Nature. Bâtiments en 3D.",
+      "Essence, diesel et hybrides : consommation en litres, réservoir, autonomie et stations-service.",
+      "Cartes servies par VoltNav, sans passer par les serveurs d'Organic Maps.",
+      "Programme de testeurs sur invitation : partages facultatifs, tous éteints au départ, suppression depuis l'application.",
+      "Estimation à l'arrivée plus stable pendant le trajet."
+    ],
+    "limits": [
+      "Essayée sur émulateur. Sur téléphone, une version préparatoire a montré une recherche défaillante, corrigée ensuite.",
+      "Jamais essayée en voiture ni dans Android Auto.",
+      "Un trajet commencé hors des cartes téléchargées ne se recalculait pas.",
+      "Le paquet préparé pour Google Play a été retiré avant tout envoi : cette version n'a jamais été distribuée par Google Play.",
+      "Fluidité de la carte mesurée en simulation, jamais sur un téléphone."
+    ]
+  },
+  {
+    "version": "Alpha 5",
+    "date": "2026-12-22",
+    "status": "version d'essai privée, remplacée",
+    "highlights": [
+      "Recherche hors ligne refaite : communes de toute la France, adresses et commerces, résultats pendant la saisie.",
+      "Arrêts de recharge : l'accès à chaque borne depuis la route est vérifié, une borne inaccessible est écartée.",
+      "Premières cartes de France fabriquées par VoltNav.",
+      "Réglages regroupés en six entrées, écran d'accueil allégé.",
+      "Android Auto : « Arrêter » demande confirmation avant de finir le guidage.",
+      "Essayée sur de vrais trajets : téléphone, voiture, adaptateur OBD2 et Android Auto."
+    ],
+    "limits": [
+      "Sur un trajet réel, la batterie à l'arrivée était à 0,1 point de la prévision du départ, mais l'estimation a varié en route.",
+      "Recherche à la voix défaillante dans Android Auto.",
+      "Un arrêt brutal de l'application en roulant, vu une fois. Sa cause probable est corrigée, sans preuve.",
+      "La voiture avançait par à-coups sur la carte.",
+      "Adresses et commerces détaillés pour deux départements seulement."
+    ]
+  },
+  {
     "version": "Alpha 4.5.3",
     "date": "2026-12-20",
-    "status": "en essai",
+    "status": "version d'essai privée, remplacée",
     "highlights": [
       "Estimation d'énergie affinée : pertes de la transmission à faible charge, lecture plus fréquente de la batterie par l'OBD2 sur la Peugeot e-208.",
       "Apprentissage de la consommation par véhicule, avec un indice de confiance et une remise à zéro dans le Garage.",
@@ -10,14 +72,14 @@
       "Niveau à l'arrivée plus stable pendant le guidage."
     ],
     "limits": [
-      "Version candidate : pas encore essayée en voiture.",
+      "À sa préparation, cette version n'avait pas été essayée en voiture.",
       "La précision énergétique n'a été comparée qu'à trois trajets réels."
     ]
   },
   {
     "version": "Alpha 4.5.2",
     "date": "2026-12-19",
-    "status": "version de référence des essais",
+    "status": "version d'essai privée, remplacée",
     "highlights": [
       "Reconnexion automatique de l'adaptateur OBD2 Bluetooth.",
       "Altitudes des cartes prises en compte dans le calcul d'énergie des trajets en voiture.",
@@ -50,7 +112,7 @@
   {
     "version": "Alpha 4",
     "date": "2026-12-17",
-    "status": "version d'essai",
+    "status": "version d'essai privée, remplacée",
     "highlights": [
       "Nouveau moteur d'estimation d'énergie qui tient compte du relief, de la température, du vent, de la pluie, du chauffage et de la climatisation.",
       "Autonomie donnée en fourchette, fondée sur l'énergie réellement disponible, sans facteur hiver fixe ni double prise en compte de l'usure.",
@@ -68,7 +130,7 @@
   {
     "version": "Alpha 3",
     "date": "2026-12-17",
-    "status": "version de référence des essais",
+    "status": "ancienne version de référence, remplacée",
     "highlights": [
       "Mes véhicules : catalogue intégré de 1 318 véhicules, chaque valeur corrigeable avec sa provenance.",
       "Niveau de batterie demandé avant chaque calcul, jamais supposé.",

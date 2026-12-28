@@ -1,0 +1,616 @@
+{
+ "note": "Généré par tools/maps/build-maps.mjs à partir de data/volt-france/countries.json. Ne pas modifier à la main. Tailles en octets.",
+ "version": "261226",
+ "territory": "France métropolitaine",
+ "regionCount": 23,
+ "mapCount": 89,
+ "bytes": 3813139334,
+ "regions": [
+  {
+   "id": "France_Alsace",
+   "name": "Alsace",
+   "bytes": 95925313,
+   "maps": [
+    {
+     "id": "France_Alsace_Bas-Rhin",
+     "name": "Bas-Rhin",
+     "bytes": 55420673
+    },
+    {
+     "id": "France_Alsace_Haut-Rhin",
+     "name": "Haut-Rhin",
+     "bytes": 40504640
+    }
+   ]
+  },
+  {
+   "id": "France_Aquitaine",
+   "name": "Aquitaine",
+   "bytes": 228194750,
+   "maps": [
+    {
+     "id": "France_Aquitaine_Dordogne",
+     "name": "Dordogne",
+     "bytes": 38936879
+    },
+    {
+     "id": "France_Aquitaine_Gironde",
+     "name": "Gironde",
+     "bytes": 74001826
+    },
+    {
+     "id": "France_Aquitaine_Landes",
+     "name": "Landes",
+     "bytes": 36748583
+    },
+    {
+     "id": "France_Aquitaine_Lot-et-Garonne",
+     "name": "Lot-et-Garonne",
+     "bytes": 28072293
+    },
+    {
+     "id": "France_Aquitaine_Pyrenees-Atlantiques",
+     "name": "Pyrénées-Atlantiques",
+     "bytes": 50435169
+    }
+   ]
+  },
+  {
+   "id": "France_Auvergne",
+   "name": "Auvergne",
+   "bytes": 129376609,
+   "maps": [
+    {
+     "id": "France_Auvergne_Allier",
+     "name": "Allier",
+     "bytes": 29109518
+    },
+    {
+     "id": "France_Auvergne_Cantal",
+     "name": "Cantal",
+     "bytes": 18847460
+    },
+    {
+     "id": "France_Auvergne_Haute-Loire",
+     "name": "Haute-Loire",
+     "bytes": 29448014
+    },
+    {
+     "id": "France_Auvergne_Puy-de-Dome",
+     "name": "Puy-de-Dôme",
+     "bytes": 51971617
+    }
+   ]
+  },
+  {
+   "id": "France_Lower Normandy",
+   "name": "Basse-Normandie",
+   "bytes": 112353310,
+   "maps": [
+    {
+     "id": "France_Lower Normandy_Calvados",
+     "name": "Calvados",
+     "bytes": 51119825
+    },
+    {
+     "id": "France_Lower Normandy_Manche",
+     "name": "Manche",
+     "bytes": 36825239
+    },
+    {
+     "id": "France_Lower Normandy_Orne",
+     "name": "Orne",
+     "bytes": 24408246
+    }
+   ]
+  },
+  {
+   "id": "France_Burgundy",
+   "name": "Bourgogne",
+   "bytes": 177526185,
+   "maps": [
+    {
+     "id": "France_Burgundy_Cote-dOr",
+     "name": "Côte-d’Or",
+     "bytes": 37527704
+    },
+    {
+     "id": "France_Burgundy_Nievre",
+     "name": "Nièvre",
+     "bytes": 25065662
+    },
+    {
+     "id": "France_Burgundy_Saone-et-Loire",
+     "name": "Saône-et-Loire",
+     "bytes": 79662339
+    },
+    {
+     "id": "France_Burgundy_Yonne",
+     "name": "Yonne",
+     "bytes": 35270480
+    }
+   ]
+  },
+  {
+   "id": "France_Brittany",
+   "name": "Bretagne",
+   "bytes": 240847374,
+   "maps": [
+    {
+     "id": "France_Brittany_Cotes-dArmor",
+     "name": "Côtes-d’Armor",
+     "bytes": 51358897
+    },
+    {
+     "id": "France_Brittany_Finistere",
+     "name": "Finistère",
+     "bytes": 71412202
+    },
+    {
+     "id": "France_Brittany_Ille-et-Vilaine",
+     "name": "Ille-et-Vilaine",
+     "bytes": 64478346
+    },
+    {
+     "id": "France_Brittany_Morbihan",
+     "name": "Morbihan",
+     "bytes": 53597929
+    }
+   ]
+  },
+  {
+   "id": "France_Centre-Val de Loire",
+   "name": "Centre-Val de Loire",
+   "bytes": 201699048,
+   "maps": [
+    {
+     "id": "France_Centre-Val de Loire_Cher",
+     "name": "Cher",
+     "bytes": 23240741
+    },
+    {
+     "id": "France_Centre-Val de Loire_Eure-et-Loir",
+     "name": "Eure-et-Loir",
+     "bytes": 23747982
+    },
+    {
+     "id": "France_Centre-Val de Loire_Indre",
+     "name": "Indre",
+     "bytes": 33450191
+    },
+    {
+     "id": "France_Centre-Val de Loire_Indre-et-Loire",
+     "name": "Indre-et-Loire",
+     "bytes": 46959561
+    },
+    {
+     "id": "France_Centre-Val de Loire_Loir-et-Cher",
+     "name": "Loir-et-Cher",
+     "bytes": 29310861
+    },
+    {
+     "id": "France_Centre-Val de Loire_Loiret",
+     "name": "Loiret",
+     "bytes": 44989712
+    }
+   ]
+  },
+  {
+   "id": "France_Champagne-Ardenne",
+   "name": "Champagne-Ardenne",
+   "bytes": 85794445,
+   "maps": [
+    {
+     "id": "France_Champagne-Ardenne",
+     "name": "Champagne-Ardenne",
+     "bytes": 85794445
+    }
+   ]
+  },
+  {
+   "id": "France_Corsica",
+   "name": "Corse",
+   "bytes": 25936141,
+   "maps": [
+    {
+     "id": "France_Corsica",
+     "name": "Corse",
+     "bytes": 25936141
+    }
+   ]
+  },
+  {
+   "id": "France_Free County_North",
+   "name": "Franche-Comté, nord",
+   "bytes": 54052866,
+   "maps": [
+    {
+     "id": "France_Free County_North",
+     "name": "Franche-Comté, nord",
+     "bytes": 54052866
+    }
+   ]
+  },
+  {
+   "id": "France_Free County_South",
+   "name": "Franche-Comté, sud",
+   "bytes": 45968369,
+   "maps": [
+    {
+     "id": "France_Free County_South",
+     "name": "Franche-Comté, sud",
+     "bytes": 45968369
+    }
+   ]
+  },
+  {
+   "id": "France_Upper Normandy",
+   "name": "Haute-Normandie",
+   "bytes": 82969954,
+   "maps": [
+    {
+     "id": "France_Upper Normandy",
+     "name": "Haute-Normandie",
+     "bytes": 82969954
+    }
+   ]
+  },
+  {
+   "id": "France_Ile-de-France",
+   "name": "Île-de-France",
+   "bytes": 244935450,
+   "maps": [
+    {
+     "id": "France_Ile-de-France_Essonne",
+     "name": "Essonne",
+     "bytes": 36995696
+    },
+    {
+     "id": "France_Ile-de-France_Hauts-de-Seine",
+     "name": "Hauts-de-Seine",
+     "bytes": 20442106
+    },
+    {
+     "id": "France_Ile-de-France_Paris",
+     "name": "Paris",
+     "bytes": 26960877
+    },
+    {
+     "id": "France_Ile-de-France_Seine-Saint-Denis",
+     "name": "Seine-Saint-Denis",
+     "bytes": 22152137
+    },
+    {
+     "id": "France_Ile-de-France_Seine-et-Marne",
+     "name": "Seine-et-Marne",
+     "bytes": 47450920
+    },
+    {
+     "id": "France_Ile-de-France_Val-dOise",
+     "name": "Val-d’Oise",
+     "bytes": 26870959
+    },
+    {
+     "id": "France_Ile-de-France_Val-de-Marne",
+     "name": "Val-de-Marne",
+     "bytes": 22991114
+    },
+    {
+     "id": "France_Ile-de-France_Yvelines",
+     "name": "Yvelines",
+     "bytes": 41071641
+    }
+   ]
+  },
+  {
+   "id": "France_Languedoc-Roussillon",
+   "name": "Languedoc-Roussillon",
+   "bytes": 198212982,
+   "maps": [
+    {
+     "id": "France_Languedoc-Roussillon_Aude",
+     "name": "Aude",
+     "bytes": 34765103
+    },
+    {
+     "id": "France_Languedoc-Roussillon_Gard",
+     "name": "Gard",
+     "bytes": 44747193
+    },
+    {
+     "id": "France_Languedoc-Roussillon_Herault",
+     "name": "Hérault",
+     "bytes": 68700330
+    },
+    {
+     "id": "France_Languedoc-Roussillon_Lozere",
+     "name": "Lozère",
+     "bytes": 15436340
+    },
+    {
+     "id": "France_Languedoc-Roussillon_Pyrenees-Orientales",
+     "name": "Pyrénées-Orientales",
+     "bytes": 34564016
+    }
+   ]
+  },
+  {
+   "id": "France_Limousin",
+   "name": "Limousin",
+   "bytes": 79845183,
+   "maps": [
+    {
+     "id": "France_Limousin",
+     "name": "Limousin",
+     "bytes": 79845183
+    }
+   ]
+  },
+  {
+   "id": "France_Lorraine",
+   "name": "Lorraine",
+   "bytes": 141943052,
+   "maps": [
+    {
+     "id": "France_Lorraine_Meurthe-et-Moselle",
+     "name": "Meurthe-et-Moselle",
+     "bytes": 38486472
+    },
+    {
+     "id": "France_Lorraine_Meuse",
+     "name": "Meuse",
+     "bytes": 17512004
+    },
+    {
+     "id": "France_Lorraine_Moselle",
+     "name": "Moselle",
+     "bytes": 52848017
+    },
+    {
+     "id": "France_Lorraine_Vosges",
+     "name": "Vosges",
+     "bytes": 33096559
+    }
+   ]
+  },
+  {
+   "id": "France_Midi-Pyrenees",
+   "name": "Midi-Pyrénées",
+   "bytes": 286129573,
+   "maps": [
+    {
+     "id": "France_Midi-Pyrenees_Ariege",
+     "name": "Ariège",
+     "bytes": 19332453
+    },
+    {
+     "id": "France_Midi-Pyrenees_Aveyron",
+     "name": "Aveyron",
+     "bytes": 42825416
+    },
+    {
+     "id": "France_Midi-Pyrenees_Gers",
+     "name": "Gers",
+     "bytes": 36607934
+    },
+    {
+     "id": "France_Midi-Pyrenees_Haute-Garonne",
+     "name": "Haute-Garonne",
+     "bytes": 71474339
+    },
+    {
+     "id": "France_Midi-Pyrenees_Hautes-Pyrenees",
+     "name": "Hautes-Pyrénées",
+     "bytes": 34756662
+    },
+    {
+     "id": "France_Midi-Pyrenees_Lot",
+     "name": "Lot",
+     "bytes": 29775613
+    },
+    {
+     "id": "France_Midi-Pyrenees_Tarn",
+     "name": "Tarn",
+     "bytes": 29724015
+    },
+    {
+     "id": "France_Midi-Pyrenees_Tarn-et-Garonne",
+     "name": "Tarn-et-Garonne",
+     "bytes": 21633141
+    }
+   ]
+  },
+  {
+   "id": "France_Nord-Pas-de-Calais",
+   "name": "Nord-Pas-de-Calais",
+   "bytes": 169823059,
+   "maps": [
+    {
+     "id": "France_Nord-Pas-de-Calais_Nord",
+     "name": "Nord",
+     "bytes": 44766775
+    },
+    {
+     "id": "France_Nord-Pas-de-Calais_Lille",
+     "name": "Nord, Lille",
+     "bytes": 55966641
+    },
+    {
+     "id": "France_Nord-Pas-de-Calais_Pas-de-Calais",
+     "name": "Pas-de-Calais",
+     "bytes": 69089643
+    }
+   ]
+  },
+  {
+   "id": "France_Pays de la Loire",
+   "name": "Pays de la Loire",
+   "bytes": 266841446,
+   "maps": [
+    {
+     "id": "France_Pays de la Loire_Loire-Atlantique_Nantes",
+     "name": "Loire-Atlantique, Nantes",
+     "bytes": 51442641
+    },
+    {
+     "id": "France_Pays de la Loire_Loire-Atlantique_Saint-Nazaire",
+     "name": "Loire-Atlantique, Saint-Nazaire",
+     "bytes": 31512062
+    },
+    {
+     "id": "France_Pays de la Loire_Maine-et-Loire",
+     "name": "Maine-et-Loire",
+     "bytes": 55227929
+    },
+    {
+     "id": "France_Pays de la Loire_Mayenne",
+     "name": "Mayenne",
+     "bytes": 23774285
+    },
+    {
+     "id": "France_Pays de la Loire_Sarthe",
+     "name": "Sarthe",
+     "bytes": 39351823
+    },
+    {
+     "id": "France_Pays de la Loire_Vendee",
+     "name": "Vendée",
+     "bytes": 65532706
+    }
+   ]
+  },
+  {
+   "id": "France_Picardy",
+   "name": "Picardie",
+   "bytes": 114806237,
+   "maps": [
+    {
+     "id": "France_Picardy_Aisne",
+     "name": "Aisne",
+     "bytes": 36226142
+    },
+    {
+     "id": "France_Picardy_Oise",
+     "name": "Oise",
+     "bytes": 44384752
+    },
+    {
+     "id": "France_Picardy_Somme",
+     "name": "Somme",
+     "bytes": 34195343
+    }
+   ]
+  },
+  {
+   "id": "France_Poitou-Charentes",
+   "name": "Poitou-Charentes",
+   "bytes": 164085473,
+   "maps": [
+    {
+     "id": "France_Poitou-Charentes_Charente",
+     "name": "Charente",
+     "bytes": 29091351
+    },
+    {
+     "id": "France_Poitou-Charentes_Charente-Maritime",
+     "name": "Charente-Maritime",
+     "bytes": 62256115
+    },
+    {
+     "id": "France_Poitou-Charentes_Deux-Sevres",
+     "name": "Deux-Sèvres",
+     "bytes": 37931832
+    },
+    {
+     "id": "France_Poitou-Charentes_Vienne",
+     "name": "Vienne",
+     "bytes": 34806175
+    }
+   ]
+  },
+  {
+   "id": "France_Provence-Alpes-Cote dAzur",
+   "name": "Provence-Alpes-Côte d’Azur",
+   "bytes": 254962592,
+   "maps": [
+    {
+     "id": "France_Provence-Alpes-Cote dAzur_Alpes-de-Haute-Provence",
+     "name": "Alpes-de-Haute-Provence",
+     "bytes": 26372622
+    },
+    {
+     "id": "France_Provence-Alpes-Cote dAzur_Bouches-du-Rhone",
+     "name": "Bouches-du-Rhône",
+     "bytes": 68919034
+    },
+    {
+     "id": "France_Provence-Alpes-Cote dAzur_Hautes-Alpes",
+     "name": "Hautes-Alpes",
+     "bytes": 26466870
+    },
+    {
+     "id": "France_Provence-Alpes-Cote dAzur_Maritime Alps",
+     "name": "Alpes-Maritimes",
+     "bytes": 38553488
+    },
+    {
+     "id": "France_Provence-Alpes-Cote dAzur_Var",
+     "name": "Var",
+     "bytes": 52639297
+    },
+    {
+     "id": "France_Provence-Alpes-Cote dAzur_Vaucluse",
+     "name": "Vaucluse",
+     "bytes": 42011281
+    }
+   ]
+  },
+  {
+   "id": "France_Rhone-Alpes",
+   "name": "Rhône-Alpes",
+   "bytes": 410909923,
+   "maps": [
+    {
+     "id": "France_Rhone-Alpes_Ain",
+     "name": "Ain",
+     "bytes": 48114090
+    },
+    {
+     "id": "France_Rhone-Alpes_Ardeche",
+     "name": "Ardèche",
+     "bytes": 36635599
+    },
+    {
+     "id": "France_Rhone-Alpes_Drome",
+     "name": "Drôme",
+     "bytes": 44486353
+    },
+    {
+     "id": "France_Rhone-Alpes_Haute-Savoie",
+     "name": "Haute-Savoie",
+     "bytes": 54895297
+    },
+    {
+     "id": "France_Rhone-Alpes_Isere",
+     "name": "Isère",
+     "bytes": 72898659
+    },
+    {
+     "id": "France_Rhone-Alpes_Loire",
+     "name": "Loire",
+     "bytes": 42446057
+    },
+    {
+     "id": "France_Rhone-Alpes_Rhone",
+     "name": "Rhône",
+     "bytes": 67099003
+    },
+    {
+     "id": "France_Rhone-Alpes_Savoie",
+     "name": "Savoie",
+     "bytes": 44334865
+    }
+   ]
+  }
+ ]
+}

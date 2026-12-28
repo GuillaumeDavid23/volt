@@ -1,0 +1,116 @@
+---
+// One page per model of MODEL_PAGES (components/v5/vehicles/context.ts): everything the catalogue and the content
+// files say about it. No photograph: figures, text and the charging curves.
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import Styles from '../../components/v5/vehicles/Styles.astro';
+import { functionsByPowertrain, modelPages, sheetContext } from '../../components/v5/vehicles/context';
+import { compat, frDate, LEVEL_LABEL, vehicles, vehicleVersions } from '../../lib/content';
+import {
+  bigFacts, bigFactsHtml, fmt, fmtRange, PT_LABEL, simulatorHref, slug as slugOf, summarize, versionsHtml, yearsText,
+} from '../../scripts/vehicles-core.ts';
+
+export const getStaticPaths = (() => modelPages().map((p) => ({ params: { slug: p.slug }, props: p }))) satisfies GetStaticPaths;
+
+const { model: m, notes } = Astro.props;
+const name = `${m.mk} ${m.md}`;
+const versions = vehicleVersions()[slugOf(m.mk)]?.[m.id] ?? [];
+const ctx = sheetContext();
+const c = compat();
+const meta = vehicles()?.meta;
+const allFn = functionsByPowertrain()[m.pt];
+const sum = summarize(versions);
+const curves = new Set(versions.flatMap((x) => (x.curve ? [JSON.stringify(x.curve)] : []))).size;
+const profileIds = [...new Set(versions.flatMap((x) => (x.obd ?? []).map((o) => o.p)))];
+const obdProfiles = (c?.obdProfiles ?? []).filter((p) => profileIds.includes(p.id));
+// OBD2 reading is only listed for a car that has a profile.
+const fn = { ...allFn, items: allFn.items.filter((f) => f.feature !== 'obd2-lecture' || obdProfiles.length > 0) };
+const sims = versions.flatMap((x) => (x.sim && ctx.sim.includes(x.sim) ? [{ id: x.sim, label: x.n?.replace(/^Profil VoltNav « (.*) »$/, '$1') ?? name }] : []));
+const sources = [...new Set(versions.map((x) => x.src))].flatMap((id) => (id === 'voltnav' ? ['profils établis par VoltNav'] : meta?.sources.filter((s) => s.id === id).map((s) => s.name) ?? []));
+
+const years = yearsText(m.yr);
+const parts = [
+  sum.kwh && `batterie utile de ${fmtRange(sum.kwh)} kWh`,
+  sum.dc && `recharge rapide jusqu'à ${fmt(sum.dc[1])} kW`,
+  sum.l100 && `${fmtRange(sum.l100)} L/100 km`,
+].filter(Boolean).join(', ');
+const lede = `${versions.length} versions dans le catalogue de VoltNav, ${/^\d/.test(years) ? `de ${years}` : years}${parts ? ` : ${parts}` : ''}.`;
+const obdLine = obdProfiles.length ? `Lecture OBD2 : ${[...new Set(obdProfiles.map((p) => LEVEL_LABEL[p.level].toLowerCase()))].join(' ou ')}, aucune validation sur route.` : 'Pas de lecture OBD2 pour ce modèle.';
+const description = `${name} et VoltNav : ${parts || PT_LABEL[m.pt].toLowerCase()}, ${curves ? 'courbe de recharge' : 'versions'} et source de chaque chiffre. ${obdLine}`;
+const site = Astro.site ?? new URL('https://volt.hexoria.fr');
+const crumbs = [{ name: 'Accueil', href: '/' }, { name: 'Catalogue des véhicules', href: '/compatibilite' }, { name, href: `/vehicules/${Astro.params.slug}` }];
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: new URL(x.href, site).href })),
+};
+const catalogueHref = `/compatibilite?${new URLSearchParams({ q: m.md, marque: slugOf(m.mk) })}`;
+---
+<Base title={`${name} : batterie, recharge et lecture OBD2`} description={description} jsonLd={[breadcrumb]}>
+  <Styles />
+  <header class="vc-head">
+    <div class="wrap">
+      <nav aria-label="Fil d'Ariane">
+        <ol class="vc-crumb" role="list">
+          {crumbs.map((x, i) => <li>{i < crumbs.length - 1 ? <a href={x.href}>{x.name}</a> : <span aria-current="page">{x.name}</span>}</li>)}
+        </ol>
+      </nav>
+      <h1 class="h-sec" id="titre">{name}</h1>
+      <p class="h-sub">{lede}</p>
+    </div>
+  </header>
+  <div class="vc vm light">
+    <div class="wrap">
+      <section class="vc-sec" aria-labelledby="chiffres">
+        <h2 id="chiffres">{PT_LABEL[m.pt]}, {years}</h2>
+        <Fragment set:html={bigFactsHtml(bigFacts(m.pt, sum))} />
+        {notes.map((n) => <p class="vc-lede">{n}</p>)}
+        <div class="vc-actions">
+          {sims.map((s) => <a class="btn btn-primary" href={simulatorHref(s.id)}>Simuler avec la {s.label}</a>)}
+          <a class="link5" href={catalogueHref}>Voir ce modèle dans le catalogue</a>
+        </div>
+      </section>
+
+      <section class="vc-sec" aria-labelledby="versions">
+        <h2 id="versions">Versions et recharge</h2>
+        <p class="vc-lede">{curves
+          ? `${curves === 1 ? 'Une courbe de recharge rapide est connue' : `${curves} courbes de recharge rapide sont connues`} pour ce modèle. Pour les autres versions, VoltNav en déduit une, prudente, de la puissance maximale.`
+          : "Aucune courbe de recharge rapide n'est publiée pour ce modèle : VoltNav en déduit une, prudente, de la puissance maximale."}</p>
+        <Fragment set:html={versionsHtml(m, versions, ctx)} />
+      </section>
+
+      <section class="vc-sec" aria-labelledby="obd2">
+        <h2 id="obd2">Lecture OBD2</h2>
+        {obdProfiles.length === 0
+          ? <p class="vc-lede">Aucun profil de lecture n'existe pour ce modèle : le boîtier n'est pas interrogé. VoltNav fonctionne en entier avec le niveau de batterie que vous saisissez au départ.</p>
+          : (
+            <>
+              <p class="vc-lede">Facultative. Aucun profil n'est encore validé sur une voiture : la valeur lue ne sert à la navigation qu'après votre accord, une fois comparée au tableau de bord.</p>
+              <ul class="vc-obd" role="list">
+                {obdProfiles.map((p) => (
+                  <li>
+                    <div class="c-head"><h3>{p.name}</h3><span class="lvl" data-l={p.level}>{LEVEL_LABEL[p.level]}</span></div>
+                    <p>{p.realCar ?? 'Jamais essayé sur une vraie voiture.'}</p>
+                    {p.reads && p.reads.length > 0 && <p><span class="vc-k">Ce qui est lu :</span> {p.reads.join(', ')}.</p>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        <p><a class="link5" href="/compatibilite#obd2">Boîtiers essayés et précautions</a></p>
+      </section>
+
+      {fn.items.length > 0 && (
+        <section class="vc-sec" aria-labelledby="fonctions">
+          <h2 id="fonctions">Ce que VoltNav fait avec cette voiture</h2>
+          <ul class="vc-notes">
+            {fn.items.map((f) => <li><a href={`/fonctionnalites#${f.feature}`}>{f.text}</a></li>)}
+          </ul>
+          {fn.state && <p class="vc-lede" style="margin-top: var(--space-4)"><span class="vc-k">{fn.state}.</span> {fn.validation}</p>}
+        </section>
+      )}
+
+      <p class="vc-small" style="margin-top: var(--space-7)">Données : {sources.join(', ')}.{meta && <> Catalogue de l'application au {frDate(meta.catalogDate)}.</>} Ce sont les chiffres publiés pour ce modèle, pas des mesures de VoltNav ; chacun peut être corrigé dans Mes véhicules.</p>
+    </div>
+  </div>
+</Base>

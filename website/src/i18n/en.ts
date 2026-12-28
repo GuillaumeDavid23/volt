@@ -16,5 +16,5 @@ export const en: Partial<Record<UiKey, string>> = {
   'footer.deletion': 'Delete your data',
   'footer.terms': 'Terms of use',
   'footer.notice': 'Legal notice',
-  'footer.status': 'Android app in private testing. Not yet on Google Play.',
+  'footer.status': 'Android app in internal testing on Google Play, by invitation.',
 };

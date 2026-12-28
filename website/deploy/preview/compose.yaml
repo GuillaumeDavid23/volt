@@ -1,0 +1,34 @@
+# PROPOSITION, NON DÉPLOYÉE. Prévisualisation de la V5 à côté du site en production : un second conteneur, un autre
+# nom, un autre projet compose. Le conteneur voltnav-site en service n'est ni arrêté ni reconstruit.
+#   docker compose -p voltnav-site-v5 -f deploy/preview/compose.yaml up -d --build --wait
+services:
+  voltnav-site-v5:
+    image: voltnav-site-v5:${VOLTNAV_SITE_TAG:-local}
+    build: ../..
+    container_name: voltnav-site-v5
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    cpus: 0.5
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: { max-size: 2m, max-file: "2" }
+    # Aucun port publié : seul Caddy joint le conteneur, par le réseau Docker commun.
+    networks: [caddy]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 60s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s
+
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:?nom du réseau Docker de Caddy, celui que joint déjà voltnav-site}

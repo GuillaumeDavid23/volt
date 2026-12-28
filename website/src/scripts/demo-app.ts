@@ -2,7 +2,7 @@
 // Every figure comes from demo.json; the only arithmetic is ratios and differences of engine figures (demo-core).
 import {
   availableValues, batteryPoints, categories, categoryOf, compareSeasons, contributionDeltas, CONTRIBUTION_LABELS, findResult, fmtDelta,
-  fmtDuration, fmtEur, fmtKm, fmtKwh, fmtKwhPer100, fmtPct, isDemoData, isOk, kwhPer100, plural, repair, ROUTE_LABELS, seasonDeltas,
+  fmtDuration, fmtEur, fmtKm, fmtKwh, fmtKwhPer100, fmtPct, fmtPrudentPct, isDemoData, isOk, kwhPer100, plural, repair, ROUTE_LABELS, seasonDeltas,
   paramsFlag, stationChanges, stopCountText, totalSeconds, usesClassDefaults,
 } from '../lib/demo-core';
 import type { DemoData, DemoResult, DemoSeason, DemoStop, Selection } from '../lib/demo-types';
@@ -231,7 +231,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     const cost = r.costEur;
     return `${flagsOf(r, s)}
       <dl class="kpis kpis-main">
-        <div class="kpi arrival"><dt>Batterie à l’arrivée</dt><dd>${esc(fmtPct(r.arrivalPct))}<small>${r.arrivalPrudentPct != null ? `hypothèse prudente : ${esc(fmtPct(r.arrivalPrudentPct))}` : ''}</small></dd></div>
+        <div class="kpi arrival"><dt>Batterie à l’arrivée</dt><dd>${esc(fmtPct(r.arrivalPct))}<small>${r.arrivalPrudentPct != null ? `hypothèse prudente : ${esc(fmtPrudentPct(r.arrivalPrudentPct))}` : ''}</small></dd></div>
         <div class="kpi"><dt>Temps total</dt><dd>${esc(fmtDuration(totalSeconds(r)))}<small>dont ${esc(fmtDuration(r.driveS))} de conduite</small></dd></div>
         <div class="kpi"><dt>Recharges</dt><dd>${stops.length}<small>${stops.length ? `${esc(fmtDuration(r.chargeS))} à la borne` : 'aucune nécessaire'}</small></dd></div>
         <div class="kpi"><dt>Payé aux bornes</dt><dd>${cost?.charging != null ? esc(fmtEur(cost.charging)) : '<span class="unknown">inconnu</span>'}<small>${stops.length ? plural(stops.length, 'recharge', 'recharges') : 'aucune recharge en route'}</small></dd></div>
@@ -265,7 +265,7 @@ export async function mount(root: HTMLElement): Promise<void> {
         ${[A, B].map((x) => `<span class="pk-row ${seasonClass(x.season)}"><span class="pk-s">${esc(x.season.label)}</span><span class="pk-v">${x.ok && x.result ? esc(f(x.result)) : '<span class="unknown">non calculé</span>'}</span>${sub && x.ok && x.result ? `<small>${esc(sub(x.result))}</small>` : ''}</span>`).join('')}
         <span class="pk-d${dv === 'identique' ? ' same' : ''}">${both ? `Écart : ${esc(dv)}` : 'Écart non calculé'}</span></dd></div>`;
     const prio = `<dl class="pks">
-        ${card('Batterie à l’arrivée', (r) => fmtPct(r.arrivalPct), fmtDelta(d.arrivalPct, 'pct'), (r) => (r.arrivalPrudentPct != null ? `prudent : ${fmtPct(r.arrivalPrudentPct)}` : ''), true)}
+        ${card('Batterie à l’arrivée', (r) => fmtPct(r.arrivalPct), fmtDelta(d.arrivalPct, 'pct'), (r) => (r.arrivalPrudentPct != null ? `prudent : ${fmtPrudentPct(r.arrivalPrudentPct)}` : ''), true)}
         ${card('Temps total', (r) => fmtDuration(totalSeconds(r)), fmtDelta(d.totalS, 'min'), (r) => `dont ${fmtDuration(r.chargeS ?? 0)} à la borne`)}
         ${card('Recharges', (r) => String(r.stops?.length ?? 0), fmtDelta(d.stops, 'count'))}
         ${card('Payé aux bornes', (r) => fmtEur(r.costEur?.charging), fmtDelta(d.charging, 'eur'))}

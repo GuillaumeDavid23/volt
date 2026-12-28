@@ -1,7 +1,7 @@
 {
   "meta": {
-    "engine": "energy-2.1 (Alpha 4.5.2, candidate 4.5.3)",
-    "status": "Vérifié par des tests automatiques et sur trois trajets réels seulement : la précision n'est pas encore établie.",
+    "engine": "energy-2.1 (Alpha 6.1)",
+    "status": "Vérifié par des tests automatiques et rejoué sur cinq trajets réels d'une seule voiture : la précision n'est pas établie. Pas encore réessayé en voiture avec l'Alpha 6.1.",
     "source": "docs/volt/ENERGY_MODEL.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/"
   },
   "factors": [

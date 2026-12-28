@@ -1,6 +1,19 @@
 ---
 import Base from '../layouts/Base.astro';
 import Glyph from '../components/Glyph.astro';
+
+const useful = [
+  ['/#simulateur', 'Calculer un trajet dans le simulateur'],
+  ['/fonctionnalites', 'Les fonctions et leur état'],
+  ['/compatibilite', 'Chercher votre voiture'],
+  ['/devenir-testeur', 'Devenir testeur'],
+  ['/gps-voiture-electrique', 'GPS pour voiture électrique'],
+  ['/planificateur-recharge', 'Planificateur de recharge'],
+  ['/gps-hors-ligne', 'GPS hors ligne'],
+  ['/android-auto', 'VoltNav dans Android Auto'],
+  ['/gps-hybride', 'Hybride, essence et diesel'],
+  ['/compatibilite-obd2', 'Compatibilité OBD2'],
+] as const;
 ---
 <Base title="Page introuvable" noindex>
   <section class="err">
@@ -12,6 +25,12 @@ import Glyph from '../components/Glyph.astro';
         <a class="btn btn-primary" href="/">Accueil <Glyph name="arrow" /></a>
         <a class="btn btn-ghost" href="/assistance">Assistance</a>
       </div>
+      <nav class="more" aria-labelledby="utile">
+        <h2 id="utile">Les pages les plus utiles</h2>
+        <ul role="list">
+          {useful.map(([href, label]) => <li><a class="link5" href={href}>{label}</a></li>)}
+        </ul>
+      </nav>
     </div>
   </section>
 </Base>
@@ -20,5 +39,8 @@ import Glyph from '../components/Glyph.astro';
   .code { font-size: var(--step-5); color: var(--cyan); line-height: 1; }
   h1 { font-size: var(--step-3); margin-top: var(--space-4); max-width: 20ch; }
   .lede { margin-top: var(--space-4); }
+  .more { margin-top: var(--space-8); }
+  .more h2 { font-size: var(--step-1); }
+  .more ul { margin-top: var(--space-3); display: grid; column-gap: var(--space-7); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), max-content)); }
   .links { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-6); }
 </style>

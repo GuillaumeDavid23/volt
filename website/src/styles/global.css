@@ -157,8 +157,7 @@
   .skip:focus { top: var(--space-4); }
 
   .rubric {
-    font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--cyan); font-stretch: 100%;
+    font-size: 0.9375rem; font-weight: 650; color: var(--cyan);
   }
   .paper .rubric { color: var(--electric-ink); }
   .lede { font-size: var(--step-1); line-height: 1.45; color: var(--mist); max-width: 40ch; }
@@ -284,4 +283,92 @@
     html.js [data-draw]:not(.is-in) .m-pop { opacity: 1; }
     [data-draw].is-in .m-draw, [data-draw].is-in .m-pop { animation: none; }
   }
+}
+
+/* ---- V5 kit: shared by the home page and the pages rebuilt for the V5 (docs/v5/DESIGN.md). ---- */
+@layer components {
+  /* Section titles carry the section alone: no small label above them. */
+  .h-sec { font-size: clamp(2.1rem, 1.3rem + 3.4vw, 3.9rem); font-weight: 740; letter-spacing: -0.03em; line-height: 1.02; }
+  /* Title on the left, its sentence on the right: a section head never leaves half the width empty. */
+  .head5 { display: grid; gap: var(--space-4) clamp(2rem, 6vw, 6rem); align-items: end; }
+  .head5 .h-sub { margin-top: 0; }
+  @media (min-width: 60rem) { .head5 { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); } }
+  .h-sub { font-size: var(--step-1); line-height: 1.42; color: var(--mist); max-width: 34rem; margin-top: var(--space-4); }
+  .paper .h-sub, .light .h-sub { color: var(--ink-2); }
+  .sec { padding-block: clamp(4.5rem, 3rem + 7vw, 9.5rem); position: relative; }
+  .light { background: #fff; color: var(--ink); }
+  .light a { color: var(--nav-blue-ink); }
+
+  /* A working fragment of the app's interface: its own borders, radii and sizes apply inside. */
+  .ui {
+    --ui-bg: #0f1b2d; --ui-2: #16263c; --ui-line: rgb(255 255 255 / 0.1); --ui-ink: #f2f6fb; --ui-soft: #a9b9cc;
+    background: var(--ui-bg); color: var(--ui-ink); border: 1px solid var(--ui-line); border-radius: 20px;
+    font-size: 0.9375rem; line-height: 1.4; font-variant-numeric: tabular-nums;
+  }
+  .ui[data-theme='day'] { --ui-bg: #fff; --ui-2: #edf2f7; --ui-line: rgb(11 18 32 / 0.12); --ui-ink: #0b1220; --ui-soft: #4b5b70; }
+
+  /* Segmented choice (radio group or pressed buttons). */
+  .seg5 { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(3 12 24 / 0.55); }
+  .seg5 > button, .seg5 > label > span {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; min-height: 44px; padding: 0 1rem; border: 0; border-radius: 10px;
+    background: transparent; color: #d7e2ee; font-weight: 600; font-size: 0.9375rem; cursor: pointer; white-space: nowrap;
+    transition: background-color .18s, color .18s, transform .18s var(--ease-out);
+  }
+  .seg5 > label { display: contents; }
+  .seg5 > label > input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg5 > button:hover, .seg5 > label > span:hover { background: rgb(255 255 255 / 0.08); }
+  .seg5 > button:active, .seg5 > label > span:active { transform: scale(0.97); }
+  .seg5 > button[aria-pressed='true'], .seg5 > button[aria-selected='true'], .seg5 > label > input:checked + span { background: var(--cyan); color: var(--cyan-ink); }
+  .seg5 > label > input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 2px; }
+  .seg5 > button:disabled, .seg5 > label > input:disabled + span { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
+  .paper .seg5, .light .seg5 { background: #e3ebf2; }
+  .paper .seg5 > button, .light .seg5 > button, .paper .seg5 > label > span, .light .seg5 > label > span { color: #24364a; }
+  .paper .seg5 > button:hover, .light .seg5 > button:hover, .paper .seg5 > label > span:hover, .light .seg5 > label > span:hover { background: rgb(11 18 32 / 0.07); }
+  .paper .seg5 > button[aria-pressed='true'], .light .seg5 > button[aria-pressed='true'], .paper .seg5 > button[aria-selected='true'], .light .seg5 > button[aria-selected='true'],
+  .paper .seg5 > label > input:checked + span, .light .seg5 > label > input:checked + span { background: var(--ink); color: #fff; }
+
+  /* Range slider with a solid track. --p is the filled share (0..100), set by the script. */
+  .range5 { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; margin: 0; }
+  .range5::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--energy) var(--p, 50%), rgb(255 255 255 / 0.16) var(--p, 50%)); }
+  .range5::-moz-range-track { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.16); }
+  .range5::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--energy); }
+  .range5::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 9px; background: #fff; border: 0; box-shadow: 0 0 0 3px var(--night-800); }
+  .range5::-moz-range-thumb { width: 28px; height: 28px; border-radius: 9px; background: #fff; border: 0; }
+  .range5:focus-visible { outline: none; }
+  .range5:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .range5:focus-visible::-moz-range-thumb { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .paper .range5::-webkit-slider-runnable-track, .light .range5::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--energy-ink) var(--p, 50%), #cfdae4 var(--p, 50%)); }
+  .paper .range5::-moz-range-track, .light .range5::-moz-range-track { background: #cfdae4; }
+  .paper .range5::-webkit-slider-thumb, .light .range5::-webkit-slider-thumb { background: var(--ink); box-shadow: 0 0 0 3px #fff; }
+
+  /* Phone holding a capture or a live fragment. */
+  .phone5 { position: relative; aspect-ratio: 9 / 19.5; border-radius: clamp(26px, 9%, 44px); background: #1c2838; padding: 7px; }
+  .phone5 > :first-child { width: 100%; height: 100%; border-radius: clamp(20px, 7.5%, 38px); overflow: hidden; display: block; object-fit: cover; object-position: top; }
+  .phone5 img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+
+  /* What a picture is: version, device, date. Never « capture » for a drawing. */
+  .cap5 { font-size: 0.8125rem; line-height: 1.45; color: var(--mist); margin-top: 0.75rem; max-width: 44rem; }
+  .paper .cap5, .light .cap5 { color: var(--ink-3); }
+
+  /* Availability of a feature, in words. */
+  .state5 { display: inline-flex; align-items: center; gap: 0.5em; font-size: 0.875rem; font-weight: 650; color: var(--energy); }
+  .state5::before { content: ''; width: 0.6em; height: 0.6em; background: currentColor; clip-path: circle(50%); }
+  .state5[data-s='experimental'] { color: var(--amber); }
+  .state5[data-s='experimental']::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .state5[data-s='prevu'] { color: var(--mist); }
+  .state5[data-s='prevu']::before { clip-path: inset(0 round 1px); }
+  .paper .state5, .light .state5 { color: var(--energy-ink); }
+  .paper .state5[data-s='experimental'], .light .state5[data-s='experimental'] { color: var(--amber-ink); }
+  .paper .state5[data-s='prevu'], .light .state5[data-s='prevu'] { color: var(--ink-2); }
+
+  .link5 { display: inline-flex; align-items: center; gap: 0.6em; min-height: 44px; font-weight: 650; text-decoration: none; color: var(--cyan); }
+  .link5::after { content: '→'; transition: transform .2s var(--ease-out); }
+  .link5:hover::after { transform: translateX(4px); }
+  .paper .link5, .light .link5 { color: var(--nav-blue-ink); }
+  .btn:active { transform: translateY(0) scale(0.98); }
+}
+@layer utilities {
+  /* Parts of a section enter one after the other: --i is the order (0, 1, 2…). */
+  .reveal { transition-delay: calc(var(--i, 0) * 80ms); }
+  @media (prefers-reduced-motion: reduce) { .reveal { transition-delay: 0s; } .seg5 > button, .seg5 > label > span, .link5::after { transition: none; } }
 }

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import Pending from '../components/Pending.astro';
 import { faq, paragraphs } from '../lib/content';
+import release from '../content/data/release.json';
 
 const f = faq();
 const faqLd = f
@@ -17,8 +18,8 @@ const faqLd = f
     }]
   : [];
 ---
-<Base title="Questions fréquentes et assistance" description="Questions fréquentes sur VoltNav : alpha privée, compatibilité, OBD2, estimations de batterie, recharge, hors connexion, vie privée et contact." jsonLd={faqLd}>
-  <PageHead rubric="Assistance" title="Questions fréquentes." lede="La réponse courte d'abord, le détail en dessous. VoltNav est en alpha privée : ce qui suit décrit l'application telle qu'elle est aujourd'hui." />
+<Base title="Questions fréquentes et assistance" description={`Questions fréquentes sur VoltNav : ${release.current.name} en test sur invitation, compatibilité, OBD2, estimations de batterie, recharge, hors connexion, vie privée et contact.`} jsonLd={faqLd}>
+  <PageHead rubric="Assistance" title="Questions fréquentes." lede={`La réponse courte d'abord, le détail en dessous. Ce qui suit décrit VoltNav ${release.current.name}, en test sur invitation.`} />
   <div class="paper body">
     <div class="wrap layout">
       <div class="faq" id="faq">
@@ -52,7 +53,7 @@ const faqLd = f
         <p>Pour toute question sur VoltNav :</p>
         <p class="mail"><a href="mailto:contact@hexoria.fr?subject=VoltNav">contact@hexoria.fr</a></p>
         <h3 id="testeurs">Devenir testeur</h3>
-        <p class="small">Pas d'inscription ouverte. Une liste d'attente pour les futurs testeurs ouvrira plus tard ; ce site ne recueille aucune adresse d'ici là.</p>
+        <p class="small">VoltNav s'installe sur invitation, depuis Google Play. Pour demander une place, ou utiliser une invitation déjà reçue : <a href="/devenir-testeur">Devenir testeur</a>.</p>
         <h3 id="signaler">Signaler un problème</h3>
         <ol>
           <li>Notez ce que vous faisiez, l'heure, et si possible le trajet (départ et destination approximatifs suffisent).</li>

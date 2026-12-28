@@ -1,0 +1,68 @@
+---
+// Guide: VoltNav in Android Auto, as it stands. Facts: features.json (android-auto-guidage, android-auto-domicile),
+// docs/volt/ALPHA61_FEATURE_MATRIX.md (nothing seen in a car since the rewrite). No Android Auto capture exists:
+// the only picture is the map engine rendered at a car-screen format, captioned as such by screenshots.json.
+import Guide from '../components/v5/Guide.astro';
+import release from '../content/data/release.json';
+
+const cur = release.current;
+const faq = [
+  { q: 'VoltNav fonctionne-t-il dans Android Auto ?', a: 'Il s’y affiche, sans être validé. Lors du seul essai en voiture, avec une version précédente, le guidage s’est affiché, puis la carte est devenue noire et l’application s’est fermée. Des causes possibles ont été corrigées, sans nouvel essai en voiture.' },
+  { q: 'Et Android Automotive, le système intégré à la voiture ?', a: 'Non. VoltNav ne s’installe pas sur Android Automotive. Il lui faut un téléphone Android relié à une voiture compatible Android Auto.' },
+  { q: 'Faut-il installer VoltNav depuis Google Play ?', a: 'Oui, pour l’écran de la voiture. Android Auto n’affiche que les applications installées depuis Google Play. Le test interne sur invitation passe par Google Play et remplit cette condition.' },
+  { q: 'VoltNav existe-t-il sur CarPlay ?', a: 'Non. VoltNav existe sur Android seulement. Une version iPhone et CarPlay est envisagée, sans date.' },
+];
+---
+<Guide
+  title="GPS électrique dans Android Auto : état de VoltNav"
+  description="VoltNav s’ouvre dans Android Auto avec la carte, les bornes et le guidage. Une partie expérimentale : ce qui a été essayé en voiture, ce qui manque."
+  h1="VoltNav dans Android Auto"
+  crumb="Android Auto"
+  answer="VoltNav s’ouvre dans Android Auto, avec la carte, la recherche, les bornes et le guidage. C’est la partie la moins éprouvée de l’application : le seul essai en voiture s’est terminé par une fermeture, et aucun n’a suivi."
+  tone="light"
+  shots={[{ name: 'rendu-format-voiture' }]}
+  state={{
+    s: 'experimental',
+    label: 'Expérimental, pas validé en voiture',
+    text: [
+      'Un seul essai en voiture, dans une Peugeot e-208, avec une version précédente. Le code Android Auto a été réécrit depuis et rien n’a été revu sur un écran de voiture.',
+      `L’${cur.name} est vue sur émulateur. Les essais sur téléphone et en voiture sont en cours.`,
+    ],
+  }}
+  faq={faq}
+  links={[
+    { href: '/#android-auto', label: 'Android Auto sur la page d’accueil' },
+    { href: '/fonctionnalites#android-auto-guidage', label: 'L’état des fonctions Android Auto' },
+    { href: '/vehicules/peugeot-e-208', label: 'La fiche de la Peugeot e-208' },
+    { href: '/devenir-testeur', label: 'Tester VoltNav dans votre voiture' },
+  ]}
+>
+  <h2>Ce que l’écran de la voiture affiche</h2>
+  <p>L’intégration reprend celle d’Organic Maps, complétée par VoltNav :</p>
+  <ul>
+    <li>la carte et la recherche de destination ;</li>
+    <li>les bornes de recharge, placées en première catégorie ;</li>
+    <li>le guidage, avec le niveau de batterie prévu à côté de l’heure d’arrivée ;</li>
+    <li>deux tuiles, Domicile et Travail, qui ouvrent la préparation du trajet en un appui.</li>
+  </ul>
+  <p>Le téléphone reste le point de départ. Vous y choisissez la voiture, le niveau de batterie et vos lieux enregistrés. L’écran de la voiture n’affiche aucun formulaire.</p>
+
+  <h2>Ce que l’essai en voiture a montré</h2>
+  <p>Un guidage a été lancé dans une Peugeot e-208, avec une version précédente de l’application. Il s’est affiché normalement. Puis la carte est devenue noire et l’application s’est fermée.</p>
+  <p>Des causes possibles ont été corrigées dans le code. Aucun nouvel essai en voiture n’a eu lieu depuis, donc rien ne dit encore que le défaut a disparu. Les deux tuiles Domicile et Travail n’ont pas été essayées en voiture.</p>
+
+  <h2>Ce qu’il faut pour l’essayer</h2>
+  <p>Un téléphone Android, une voiture compatible Android Auto et une invitation au test. Android Auto n’affiche sur l’écran de la voiture que les applications installées depuis Google Play : le test interne de VoltNav passe par Google Play.</p>
+  <p>Si vous roulez avec Android Auto, <a href="/devenir-testeur">dites-le dans votre demande</a>. Le formulaire pose la question, et vos retours sur cette partie comptent.</p>
+
+  <h2>Ce qui manque</h2>
+  <ul>
+    <li>La vue d’ensemble du trajet et le choix entre plusieurs itinéraires pendant le guidage ne sont pas faits dans Android Auto. Ils existent sur le téléphone.</li>
+    <li>Android Automotive, le système intégré à certaines voitures, n’est pas pris en charge.</li>
+    <li>CarPlay n’existe pas : VoltNav est sur Android seulement.</li>
+  </ul>
+
+  <h2>Pourquoi cette image n’est pas une capture</h2>
+  <p>Aucune capture d’Android Auto n’existe pour la version en cours, donc ce site n’en montre pas. L’image en tête de page vient du moteur de carte de VoltNav, calculée sur un ordinateur au format d’un écran de voiture. Elle montre le style de la carte, pas l’interface d’Android Auto.</p>
+  <p>Les captures du guidage sur téléphone sont sur la <a href="/#navigation">page d’accueil</a>.</p>
+</Guide>

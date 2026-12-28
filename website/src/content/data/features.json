@@ -1,11 +1,11 @@
 {
   "meta": {
-    "reference": "Candidate Alpha 4.5 (version de test privée), état du code au 18/12/2026 ; fiches « Essence, diesel et hybrides » : candidate 6.1, état du code au 25/12/2026",
+    "reference": "Alpha 6.1, en test interne Google Play sur invitation depuis le 27/12/2026. Vue sur émulateur ; essais sur téléphone et en voiture en cours.",
     "statusLegend": {
-      "teste-reel": "Essayé sur le téléphone de test ou dans la voiture, d'après un compte rendu écrit. Cela ne veut pas dire « sans défaut » : le détail dit ce qui a été vu.",
-      "test-prive": "Présent et actif dans la version de test, vérifié par des tests automatiques, pas encore validé sur téléphone ou en voiture.",
+      "teste-reel": "Essayé sur un téléphone ou en voiture, d'après un compte rendu écrit, souvent avec une version précédente. Cela ne veut pas dire « sans défaut » : le détail dit ce qui a été vu, et avec quelle version.",
+      "test-prive": "Présent et actif dans la version de test. Vérifié par des tests automatiques, parfois vu sur émulateur. Pas encore essayé sur téléphone ni en voiture avec cette version.",
       "experimental": "Présent, mais éteint par défaut ou explicitement marqué expérimental.",
-      "developpement": "Partiellement écrit, pas utilisable par un testeur.",
+      "developpement": "En cours d'écriture, ou écrit mais absent de la version distribuée. Pas utilisable par un testeur.",
       "envisage": "Idée ou étude, aucun développement."
     },
     "offlineLegend": {
@@ -20,33 +20,33 @@
       "area": "navigation",
       "title": "Guidage voiture pas à pas",
       "summary": "VoltNav calcule l'itinéraire et vous guide virage par virage, à l'écran et à la voix.",
-      "detail": "Le calcul et le guidage viennent du moteur d'Organic Maps, qui travaille sur les cartes enregistrées dans le téléphone. Il a été utilisé sur le téléphone de test lors des premiers essais ; ces essais ont fait remonter des défauts (zoom saccadé, annonces de rond-point en trop, fin de guidage à l'arrivée) qui ont été corrigés dans le code mais pas encore revérifiés sur la route.",
+      "detail": "Le calcul et le guidage travaillent sur les cartes enregistrées dans le téléphone. Le guidage a servi sur de vrais trajets avec l'Alpha 5. L'Alpha 6 a refait la caméra et les panneaux : cette présentation n'a été vue que sur émulateur. L'heure d'arrivée est optimiste sur autoroute et ne connaît pas les ralentissements.",
       "status": "teste-reel",
       "default": "on",
       "offline": true,
-      "evidence": "docs/volt/USER_FEEDBACK.md (FB-025, FB-026, FB-029) ; docs/volt/reviews/ALPHA2_FIELD_FEEDBACK.md"
+      "evidence": "docs/volt/ALPHA61_FEATURE_MATRIX.md (navigation de base : 8 pour l'Alpha 5, à revoir) ; docs/volt/reviews/LIVRAISON_6.1_LE_HAVRE.md (limites)"
     },
     {
       "id": "cartes-hors-ligne",
       "area": "hors-ligne",
       "title": "Cartes enregistrées dans le téléphone",
       "summary": "Les cartes se téléchargent région par région et servent ensuite sans réseau.",
-      "detail": "Les fichiers de cartes (données OpenStreetMap) viennent aujourd'hui des serveurs d'Organic Maps. VoltNav propose les régions autour de vous et signale, avant un trajet, les cartes qui manquent avec leur taille ; le téléchargement automatique est coupé par défaut. Une infrastructure de cartes indépendante est à l'étude.",
-      "status": "teste-reel",
+      "detail": "VoltNav fabrique ses cartes à partir d'OpenStreetMap et les sert lui-même : France métropolitaine, version du 26/12/2026. L'application propose les cartes autour de vous au premier lancement et nomme celles qui manquent avant un trajet. Téléchargement, reprise après une coupure et fichier abîmé ont été vus sur émulateur, pas encore sur téléphone avec cette version. Belgique et Luxembourg sont prévus, pas publiés.",
+      "status": "test-prive",
       "default": null,
       "offline": "partiel",
-      "evidence": "docs/volt/USER_FEEDBACK.md (FB-006) ; docs/volt/CHANGELOG_ALPHA3.md (cartes manquantes) ; audit-play §3.1 (O3)"
+      "evidence": "website/src/content/data/release.json (maps) ; CAHIER_DES_CHARGES_6.1.md 14.1, 25.8 ; ALPHA61_FEATURE_MATRIX.md (téléchargement des cartes VoltNav : 6)"
     },
     {
       "id": "recherche",
       "area": "recherche",
       "title": "Recherche d'adresses et de lieux",
       "summary": "La recherche d'adresses, de villes et de commerces marche sans réseau, avec les cartes téléchargées.",
-      "detail": "Moteur de recherche d'Organic Maps, complété par VoltNav : « St » et « Saint », fautes de frappe courantes, résultats pendant la saisie. Utilisée sur le téléphone lors des essais ; les corrections qui ont suivi n'ont pas été revérifiées sur téléphone. Un commerce absent ou mal nommé dans OpenStreetMap reste introuvable.",
+      "detail": "Recherche refaite avec l'Alpha 5 : communes de toute la France, adresses, commerces, « St » et « Saint », fautes de frappe, résultats pendant la saisie. Sur téléphone, un essai de l'Alpha 6 a montré un mauvais classement et une liste qui défilait toute seule ; c'est corrigé et revu sur émulateur seulement. La première recherche après l'ouverture prend environ 10 secondes sur émulateur. Le détail de toutes les adresses et de tous les commerces est réservé aux testeurs invités et ne couvre pas encore toute la France.",
       "status": "teste-reel",
       "default": "on",
       "offline": true,
-      "evidence": "docs/volt/USER_FEEDBACK.md (FB-009, FB-010, FB-024) ; docs/volt/ROADMAP.md (A2-2, A2-11)"
+      "evidence": "ALPHA61_FEATURE_MATRIX.md (recherche hors ligne unifiée : 7, en échec) ; CAHIER_DES_CHARGES_6.1.md 12.1 ; reviews/ALPHA6_ETAT_24DEC.md §5"
     },
     {
       "id": "recherche-vocale",
@@ -63,12 +63,12 @@
       "id": "garage",
       "area": "vehicule",
       "title": "Mes véhicules",
-      "summary": "Vous choisissez votre voiture dans un catalogue intégré, ou vous saisissez ses caractéristiques.",
-      "detail": "Le catalogue embarqué compte 1 318 véhicules (760 électriques d'OpenEV Data, 558 thermiques et hybrides de l'ADEME). Chaque valeur affiche sa provenance et peut être corrigée ; plusieurs véhicules peuvent être enregistrés et le véhicule actif se change à la préparation du trajet. Les données de catalogue sont inégales et ne sont pas vérifiées une par une.",
+      "summary": "Vous choisissez votre voiture dans un catalogue intégré, électrique, essence, diesel ou hybride, ou vous saisissez ses caractéristiques.",
+      "detail": "Le catalogue embarqué compte plus de 3 800 véhicules, tirés d'OpenEV Data et de l'ADEME. Chaque valeur affiche sa provenance et peut être corrigée ; plusieurs véhicules peuvent être enregistrés et le véhicule actif se change à la préparation du trajet. Les données de catalogue sont inégales et ne sont pas vérifiées une par une. Vu sur émulateur.",
       "status": "test-prive",
       "default": null,
       "offline": true,
-      "evidence": "android/app/src/main/assets/volt/vehicle_catalog.json ; docs/volt/VEHICLE_CATALOG.md ; docs/volt/CHANGELOG_ALPHA3.md"
+      "evidence": "android/app/src/main/assets/volt/vehicle_catalog.json au commit 6f533a0f : 3 819 entrées (3 822 dans le fichier du 27/12, postérieur) ; CAHIER_DES_CHARGES_6.1.md 11.1"
     },
     {
       "id": "niveau-depart",
@@ -86,11 +86,11 @@
       "area": "energie",
       "title": "Batterie estimée à l'arrivée",
       "summary": "VoltNav estime le pourcentage de batterie qui vous restera à l'arrivée, avec une marge de prudence.",
-      "detail": "Le moteur énergétique « energy-2.0 » découpe la route en tronçons d'un kilomètre et compte la vitesse, le relief, la température, le vent, la pluie, le chauffage ou la climatisation et la récupération. Il n'a été vérifié que sur des scénarios synthétiques : l'objectif d'un écart de 1 à 2 points n'est pas atteint à ce jour. Un premier essai réel, fait avec l'ancien moteur, prévoyait 34 % à l'arrivée pour environ 30 % constatés.",
+      "detail": "Le moteur énergétique « energy-2.1 » découpe la route en tronçons et compte la vitesse, le relief, la température, le vent, la pluie, le chauffage ou la climatisation et la récupération. Sur un trajet réel fait avec l'Alpha 5, la voiture est arrivée à 40,8 % pour 40,9 % prévus au départ, mais l'estimation avait varié en route. Le calcul a été retouché depuis et rejoué sur cinq trajets enregistrés d'une seule voiture. Il n'a pas été réessayé en voiture avec l'Alpha 6.1 : un trajet ne suffit pas à le dire fiable.",
       "status": "test-prive",
       "default": "on",
       "offline": "partiel",
-      "evidence": "docs/volt/ENERGY_MODEL.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt"
+      "evidence": "ALPHA61_FEATURE_MATRIX.md (estimation à l'arrivée : 5) ; ALPHA6_PLAN.md (40,8 % pour 40,9 %, pic à 44,1 %) ; EnergyEngine.kt VERSION = energy-2.1 au commit 6f533a0f"
     },
     {
       "id": "autonomie",
@@ -108,11 +108,11 @@
       "area": "energie",
       "title": "Apprentissage de votre consommation",
       "summary": "Au fil des trajets, VoltNav ajuste prudemment ses estimations à la consommation réelle de votre voiture.",
-      "detail": "Une fenêtre de mesure compte seulement entre deux niveaux fiables, sur au moins 20 km et 8 points ; la correction n'agit qu'après 2 fenêtres et 40 km, et reste bornée entre 0,75 et 1,6. Tout reste dans le téléphone. Aucune calibration réelle n'a encore été faite.",
+      "detail": "VoltNav apprend séparément la consommation de la voiture et l'effet d'une batterie froide, entre deux niveaux fiables seulement, avec une correction bornée. Tout reste dans le téléphone. L'apprentissage a été rejoué sur cinq trajets enregistrés d'une seule voiture ; il n'a pas été essayé en voiture avec cette version.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "docs/volt/ENERGY_MODEL.md §6 ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/ConsumptionLearner.kt"
+      "evidence": "docs/volt/ROADMAP.md (Alpha 6 : énergie et recharges) ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/ConsumptionLearner.kt"
     },
     {
       "id": "meteo-energie",
@@ -130,11 +130,11 @@
       "area": "recharge",
       "title": "Arrêts de recharge planifiés",
       "summary": "Si la batterie ne suffit pas, VoltNav ajoute des arrêts de recharge sur le trajet et indique combien charger.",
-      "detail": "Le planificateur choisit des bornes de la base nationale IRVE le long de l'itinéraire, vérifie chaque portion sur la route réelle avec une marge à chaque borne et à destination, et retire un arrêt qui n'apporte rien. Le temps affiché est le temps réel ; les pénalités servant au choix n'y sont jamais ajoutées. Jamais validé sur un vrai long trajet.",
+      "detail": "Le planificateur choisit des bornes de la base nationale le long de l'itinéraire, vérifie chaque portion et l'accès à chaque borne sur la route réelle, garde une marge à chaque borne et à destination, et retire un arrêt qui n'apporte rien. Le temps affiché est le temps réel. Vu sur émulateur ; les longs trajets ont été recalculés sur ordinateur, pas tous vus à l'écran. Hors de France, VoltNav ne connaît pas les bornes et le dit. Jamais validé sur un vrai long trajet.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/EVRoutePlanner.kt ; docs/volt/CHANGELOG_ALPHA3.md ; docs/volt/CHANGELOG_ALPHA4.md"
+      "evidence": "ALPHA61_FEATURE_MATRIX.md (arrêts de recharge : 6) ; CONVERGENCE_6.1.md (P1 longs trajets électriques) ; reviews/ALPHA5_FINAL/VERSIONS.md (accès réel)"
     },
     {
       "id": "choix-bornes",
@@ -174,11 +174,11 @@
       "area": "recharge",
       "title": "Accompagnement à la borne",
       "summary": "Arrivé sur un arrêt prévu, VoltNav propose de suivre la recharge, puis vous fait confirmer le niveau avant de repartir.",
-      "detail": "La durée est estimée à partir de la puissance de la borne, de la courbe de charge du véhicule et d'une marge d'incertitude ; la suite du trajet est replanifiée avec le niveau confirmé. Rien n'est supposé si vous ne confirmez pas.",
+      "detail": "La durée est estimée à partir de la puissance de la borne, de la courbe de charge du véhicule et d'une marge d'incertitude ; la suite du trajet est replanifiée avec le niveau confirmé. Rien n'est supposé si vous ne confirmez pas. Les durées annoncées n'ont pas été comparées à une vraie recharge avec cette version, et un redémarrage de l'application pendant une charge n'a pas encore été joué.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeSession.kt ; docs/volt/CHANGELOG_ALPHA3.md"
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeSession.kt ; CAHIER_DES_CHARGES_6.1.md 7.4 ; CONVERGENCE_6.1.md (7.21)"
     },
     {
       "id": "cout-trajet",
@@ -194,35 +194,35 @@
     {
       "id": "comparaison-itineraires",
       "area": "navigation",
-      "title": "Comparaison des itinéraires",
-      "summary": "Les itinéraires proposés sont comparés en temps, recharges comprises, en coût et en péage.",
-      "detail": "Une phrase résume l'écart avec l'autre itinéraire seulement quand il compte (au moins 3 minutes ou 0,50 €, ou un péage). Toucher une alternative la rend active et tout se recalcule. Sur un trajet avec étapes, le moteur ne propose pas d'alternatives.",
+      "title": "Comparaison de trois itinéraires",
+      "summary": "VoltNav propose jusqu'à trois itinéraires et les compare en temps, recharges comprises, en coût et en péage.",
+      "detail": "Le premier itinéraire s'affiche tout de suite, les autres suivent. Une route sans péage est proposée avec son écart de durée, et chaque itinéraire dit sa raison. Toucher une alternative la rend active et tout se recalcule. Vu sur émulateur seulement. Les variantes sont parfois trop proches l'une de l'autre, et un trajet repris avec des bornes déjà prévues n'a pas d'alternatives.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt ; docs/volt/ROADMAP.md (A3-7, Alpha 4.5)"
+      "evidence": "CAHIER_DES_CHARGES_6.1.md 2.1, 2.3 (validé sur émulateur) ; CONVERGENCE_6.1.md (P1 trois itinéraires)"
     },
     {
       "id": "panneau-guidage",
       "area": "navigation",
       "title": "Panneau de guidage électrique",
       "summary": "Pendant le guidage, vous voyez l'heure d'arrivée recharges comprises, la batterie actuelle et prévue, et la prochaine recharge.",
-      "detail": "Nouvelle présentation de l'Alpha 4.5 : bandeau de manœuvre avec la consigne suivante, vue d'ensemble du trajet restant, retour aux itinéraires sans perdre les étapes. Chaque valeur de batterie indique sa provenance (mesurée, saisie, estimée). Non essayé sur téléphone dans cette présentation.",
+      "detail": "Bandeau de manœuvre avec la consigne suivante, vue d'ensemble du trajet restant, retour aux itinéraires sans perdre les étapes. Chaque valeur de batterie indique sa provenance (mesurée, saisie, estimée). Panneaux allégés avec l'Alpha 6 et vus sur émulateur, pas sur téléphone.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "docs/volt/ROADMAP.md (Alpha 4.5) ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/nav/NavTripSummary.kt"
+      "evidence": "CAHIER_DES_CHARGES_6.1.md §18 ; docs/volt/ROADMAP.md (correctif Alpha 6)"
     },
     {
       "id": "reprise-trajet",
       "area": "navigation",
       "title": "Reprise du trajet après une interruption",
       "summary": "Si l'application s'arrête en cours de route, elle propose de reprendre le guidage là où il en était.",
-      "detail": "Le trajet, ses étapes et ses arrêts de recharge sont gardés dans le téléphone et survivent à un arrêt forcé du système. Rien n'est repris après un trajet terminé.",
+      "detail": "Le trajet, ses étapes et ses arrêts de recharge sont gardés dans le téléphone. Refait pour l'Alpha 6.1 : « Reprendre » restaure le trajet et seul « Démarrer » relance le guidage. Vu sur émulateur. Rien n'est repris après un trajet terminé.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripResume.kt ; docs/volt/CHANGELOG_ALPHA3.md"
+      "evidence": "CAHIER_DES_CHARGES_6.1.md 20.1 (validé sur émulateur) ; docs/volt/ROADMAP.md (correctif Alpha 6, candidate 6.1)"
     },
     {
       "id": "notification-guidage",
@@ -240,11 +240,11 @@
       "area": "navigation",
       "title": "Zones de danger (France)",
       "summary": "En France, VoltNav signale les zones de danger sans jamais donner l'emplacement exact des radars.",
-      "detail": "Les alertes radars d'Organic Maps, qui donnaient la position exacte, sont coupées : la loi française l'interdit. Hors de France, rien n'est affiché tant que la règle du pays n'est pas vérifiée. L'avertissement vocal de dépassement de vitesse est facultatif et éteint par défaut.",
+      "detail": "VoltNav ne donne jamais la position exacte d'un radar : la loi française l'interdit. Les cartes du 26/12/2026 contiennent de nouveau les zones de danger ; l'alerte n'a pas encore été vue à l'écran avec elles. Hors de France, rien n'est affiché tant que la règle du pays n'est pas vérifiée.",
       "status": "test-prive",
       "default": "on",
       "offline": true,
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/radar/SpeedCameraRules.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/radar/SpeedAssist.kt"
+      "evidence": "docs/volt/CONVERGENCE_6.1.md (P1, cartes 261226 avec les zones de danger depuis le 27/12, alerte à voir) ; SpeedCameraRules.kt"
     },
     {
       "id": "alertes-conduite",
@@ -282,46 +282,46 @@
     {
       "id": "trafic",
       "area": "trafic",
-      "title": "Infos trafic (Bison Futé)",
-      "summary": "En option, VoltNav affiche le prochain événement signalé sur votre itinéraire (accident, travaux, fermeture).",
-      "detail": "Données publiques Bison Futé et DIR, réseau routier national non concédé seulement, parfois anciennes de plus de 30 minutes. Affichage seul : le trafic ne modifie pas l'itinéraire. Éteint par défaut.",
+      "title": "Événements routiers (Bison Futé)",
+      "summary": "VoltNav affiche les événements signalés sur votre trajet : accident, travaux, fermeture.",
+      "detail": "Données publiques Bison Futé, relayées par le serveur de VoltNav pour les testeurs invités, sur le réseau routier national. Affichage seul : l'itinéraire et l'heure d'arrivée n'en tiennent pas compte, et la source ne donne aucune vitesse de circulation. Vérifié par des tests automatiques, jamais vu en route.",
       "status": "experimental",
-      "default": "off",
+      "default": null,
       "offline": false,
-      "evidence": "android/app/src/main/java/fr/hexoria/volt/app/traffic/TrafficCenter.kt ; docs/volt/ROADMAP.md (A2-9)"
+      "evidence": "ALPHA61_FEATURE_MATRIX.md (événements Bison Futé affichés : 5 ; itinéraire tenant compte du trafic : 2, hors 6.1) ; reviews/ALPHA6_ETAT_24DEC.md §5"
     },
     {
       "id": "voix-systeme",
       "area": "voix",
       "title": "Consignes vocales",
       "summary": "Les consignes sont lues par la voix de synthèse installée sur votre téléphone.",
-      "detail": "VoltNav utilise le moteur de synthèse vocale d'Android. Les annonces superflues de rond-point relevées lors d'un essai ont été corrigées dans le code, sans revérification sur route.",
+      "detail": "VoltNav utilise le moteur de synthèse vocale d'Android. Cette voix a servi sur de vrais trajets avec l'Alpha 5. Onze tournures françaises ont été corrigées depuis ; elles restent à écouter sur téléphone.",
       "status": "teste-reel",
       "default": "on",
       "offline": "partiel",
-      "evidence": "docs/volt/reviews/ALPHA2_FIELD_FEEDBACK.md (FB-026)"
+      "evidence": "ALPHA61_FEATURE_MATRIX.md (voix du système : 8) ; CAHIER_DES_CHARGES_6.1.md 22.2, 22.7"
     },
     {
       "id": "voix-natural",
       "area": "voix",
       "title": "Voix VoltNav Natural",
       "summary": "Une voix française plus naturelle, calculée dans le téléphone, à télécharger si vous le souhaitez.",
-      "detail": "Modèle Pocket TTS de Kyutai converti pour le téléphone ; les fichiers viennent de GitHub et de Hugging Face au moment où vous les téléchargez. Éteinte par défaut, jamais essayée sur téléphone ni en voiture ; les droits sur la voix utilisée sont en cours de confirmation.",
+      "detail": "Une voix calculée dans le téléphone existe dans le code. Elle est éteinte et en pause dans l'Alpha 6.1 : la voix du téléphone reste utilisée. Jamais essayée sur téléphone ni en voiture.",
       "status": "experimental",
       "default": "off",
       "offline": "partiel",
-      "evidence": "docs/volt/licenses/VOLTNAV_NATURAL.md ; android/app/src/main/java/fr/hexoria/volt/app/voice/natural/NaturalVoice.kt"
+      "evidence": "ALPHA61_FEATURE_MATRIX.md (voix neuronale : en pause, coupée, hors 6.1) ; CAHIER_DES_CHARGES_6.1.md 22.1"
     },
     {
       "id": "obd2-lecture",
       "area": "obd2",
       "title": "Lecture de la batterie par un adaptateur OBD2",
       "summary": "Avec un adaptateur Bluetooth branché sur la prise OBD2, VoltNav peut lire le niveau de batterie de certaines voitures.",
-      "detail": "Lecture seule : seules les requêtes de lecture d'une liste fermée sont envoyées. Une session réelle a eu lieu sur une Peugeot e-208 de 2020 avec un Vgate iCar Pro en Bluetooth classique : 684 échanges, niveau, tension, courant, énergie et état de santé lus, niveau comparé une fois au tableau de bord. La validation complète sur trois niveaux de batterie reste à faire, et la version actuelle du décodeur n'a pas encore lu la voiture.",
+      "detail": "Lecture seule : seules les demandes de lecture d'une liste fermée sont envoyées. La lecture a servi en voiture sur une Peugeot e-208 avec un adaptateur Vgate iCar Pro, jusqu'à l'Alpha 5. Elle n'a pas encore été refaite avec l'Alpha 6.1, et la reconnexion automatique de l'adaptateur n'a jamais été prouvée sur téléphone. Rien n'est validé : les autres voitures et les autres adaptateurs n'ont pas été essayés.",
       "status": "teste-reel",
       "default": null,
       "offline": true,
-      "evidence": "docs/volt/reviews/ALPHA4_OBD2_EXPORTS.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/Elm327.kt"
+      "evidence": "CAHIER_DES_CHARGES_6.1.md 6.2 à 6.6 ; ALPHA61_FEATURE_MATRIX.md (OBD2) ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/Elm327.kt"
     },
     {
       "id": "obd2-assistant",
@@ -361,18 +361,18 @@
       "area": "android-auto",
       "title": "VoltNav dans Android Auto",
       "summary": "VoltNav s'affiche sur l'écran de la voiture avec la carte, la recherche, les bornes et le guidage.",
-      "detail": "Intégration d'Organic Maps complétée par VoltNav : catégorie bornes en tête, texte de batterie à côté de l'heure d'arrivée. Un guidage a été lancé dans la Peugeot e-208 lors d'un premier essai : il s'affichait normalement, puis la carte est devenue noire et l'application a planté. Des causes possibles ont été corrigées sans être revérifiées ; Android Auto exige aussi une installation depuis Google Play pour l'écran de la voiture.",
+      "detail": "Le guidage s'est affiché en voiture avec l'Alpha 5 ; la recherche à la voix n'y fonctionnait pas, et l'application s'est arrêtée brutalement une fois en roulant. Les écrans ont été refaits depuis. L'Alpha 6.1 n'a jamais été affichée dans Android Auto, même sur simulateur : rien n'y est validé.",
       "status": "experimental",
       "default": null,
       "offline": true,
-      "evidence": "docs/volt/reviews/ALPHA4_ANDROID_AUTO.md ; docs/volt/ANDROID_AUTO.md"
+      "evidence": "CAHIER_DES_CHARGES_6.1.md §21 ; ALPHA61_FEATURE_MATRIX.md (Android Auto : 8 pour l'Alpha 5, 5 pour l'Alpha 6) ; ESSAI_PHYSIQUE_6.1.md"
     },
     {
       "id": "android-auto-domicile",
       "area": "android-auto",
       "title": "Domicile et Travail en un appui dans Android Auto",
       "summary": "Deux tuiles Domicile et Travail ouvrent directement la préparation du trajet sur l'écran de la voiture.",
-      "detail": "Les lieux se définissent sur le téléphone ; aucun formulaire dans la voiture. Non essayé dans la voiture. La vue d'ensemble et le choix d'itinéraires pendant le guidage ne sont pas faits dans Android Auto.",
+      "detail": "Les lieux se définissent sur le téléphone ; aucun formulaire dans la voiture. Jamais vu dans la voiture avec l'Alpha 6.1.",
       "status": "experimental",
       "default": "on",
       "offline": true,
@@ -403,24 +403,79 @@
     {
       "id": "telemetrie-test",
       "area": "confidentialite",
-      "title": "Télémétrie de test (testeurs volontaires)",
-      "summary": "Dans les seules versions de test, un testeur peut choisir d'envoyer des mesures de trajet pour améliorer les estimations.",
-      "detail": "Éteinte par défaut, activée après un écran de consentement et un jeton individuel ; positions arrondies à environ 1 km, purge après 30 jours, suppression possible depuis l'application. Elle n'existe pas dans la version destinée à Google Play.",
+      "title": "Partages facultatifs des testeurs",
+      "summary": "Un testeur invité peut choisir de partager des mesures de trajet ou des signalements pour améliorer VoltNav.",
+      "detail": "Cinq partages, tous éteints au départ. L'application marche en entier sans partage ni inscription. Vous pouvez retirer votre accord, quitter le programme et demander l'effacement depuis l'application. Vu sur émulateur avec le vrai serveur ; pas encore sur téléphone. Le détail de ce qui est envoyé est dans la page Confidentialité du programme de testeurs.",
       "status": "test-prive",
       "default": "off",
       "offline": false,
-      "evidence": "docs/volt/TEST_TELEMETRY.md ; android/app/build.gradle (VOLT_TELEMETRY_ALLOWED)"
+      "evidence": "CAHIER_DES_CHARGES_6.1.md 25.11, 25.12 ; reviews/ALPHA6_ETAT_24DEC.md §4 ; docs/volt/TESTERS.md"
     },
     {
       "id": "commerces-hors-ligne",
       "area": "recherche",
-      "title": "Commerces hors ligne (packs régionaux)",
-      "summary": "Des packs régionaux de commerces complètent la recherche sans réseau.",
-      "detail": "Moteur présent dans l'application ; les seuls packs existants (Somme, Pas-de-Calais) sont des fichiers d'essai importés à la main, pour un usage privé. Aucun pack n'est distribué.",
-      "status": "experimental",
+      "title": "Adresses et commerces détaillés hors ligne",
+      "summary": "Des fichiers par département ajoutent à la recherche toutes les adresses et les commerces, sans réseau.",
+      "detail": "Réservés aux testeurs invités et téléchargés avec les cartes. Au 24/12/2026, ils existaient pour la Somme et le Pas-de-Calais seulement ; l'application dit pour quels départements le détail manque. Sans eux, la recherche des cartes reste utilisable. Vu sur émulateur.",
+      "status": "test-prive",
       "default": null,
       "offline": true,
-      "evidence": "docs/volt/ROADMAP.md (A2-14) ; docs/volt/PLACES_PACK_FORMAT.md"
+      "evidence": "reviews/ALPHA6_ETAT_24DEC.md §3, §5 ; reviews/LIVRAISON_6.1_LE_HAVRE.md (limites)"
+    },
+    {
+      "id": "themes-carte",
+      "area": "navigation",
+      "title": "Trois thèmes de carte",
+      "summary": "Clarté, Graphite ou Nature : trois habillages de la carte, chacun de jour et de nuit.",
+      "detail": "Le choix se fait dans les réglages ; Clarté est le thème par défaut. Seules les couleurs changent, pas le contenu de la carte. Vus sur émulateur, pas encore sur téléphone ni dans Android Auto.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/MAP_THEMES.md ; CAHIER_DES_CHARGES_6.1.md 16.1 à 16.4 (validé sur émulateur)"
+    },
+    {
+      "id": "carte-3d",
+      "area": "navigation",
+      "title": "Carte fluide et bâtiments en 3D",
+      "summary": "La voiture avance sans à-coups, la caméra s'adapte à la vitesse et les bâtiments ont du volume.",
+      "detail": "Quand le téléphone peine, la carte retire d'abord les ombres, puis les bâtiments. La hauteur réelle n'est connue que pour 0,2 à 2 % des bâtiments ; les autres sont estimées. La fluidité a été mesurée en simulation sur ordinateur, jamais sur un téléphone.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/reviews/CARTE_ALPHA6.md ; docs/volt/reviews/CARTE_61.md ; ALPHA61_FEATURE_MATRIX.md (suivi à 60 images/s : 5, bâtiments 3D : 5)"
+    },
+    {
+      "id": "cartes-autour-de-vous",
+      "area": "hors-ligne",
+      "title": "Cartes « autour de vous »",
+      "summary": "Au premier lancement, VoltNav propose les cartes de votre région, avec la place qu'elles prennent.",
+      "detail": "La proposition arrive dès que le téléphone connaît votre position. Rien ne se télécharge sans votre accord. Vu sur émulateur.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": false,
+      "evidence": "CAHIER_DES_CHARGES_6.1.md 25.8 (validé sur émulateur) ; ALPHA61_FEATURE_MATRIX.md (cartes proposées autour de la position)"
+    },
+    {
+      "id": "eviter-villes",
+      "area": "navigation",
+      "title": "Éviter Paris et les grandes villes",
+      "summary": "Deux réglages demandent à l'itinéraire de contourner Paris ou les grandes villes.",
+      "detail": "Les villes sont évitées quand le détour reste raisonnable, jamais interdites : un trajet peut encore en traverser une. Vu sur émulateur.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "CAHIER_DES_CHARGES_6.1.md 2.11 (validé sur émulateur, candidate 566bfe86)"
+    },
+    {
+      "id": "recharge-en-route",
+      "area": "recharge",
+      "title": "Recharge proposée en route",
+      "summary": "Si la batterie baisse plus vite que prévu, VoltNav propose d'ajouter un arrêt de recharge.",
+      "detail": "Une seule question : « Ajouter l'arrêt » ou « Continuer ». Un refus est respecté tant que la situation ne change pas. Vérifié par des tests automatiques seulement : jamais essayé sur téléphone ni en voiture.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/ROADMAP.md (Alpha 6 : énergie et recharges) ; ALPHA61_FEATURE_MATRIX.md (recharge proposée en route : 5)"
     },
     {
       "id": "gabarit-vehicule",
@@ -432,6 +487,39 @@
       "default": "off",
       "offline": true,
       "evidence": "docs/volt/VEHICLE_RESTRICTIONS.md ; docs/volt/ROADMAP.md (A2-7, Reporté : restrictions réelles de gabarit)"
+    },
+    {
+      "id": "sorties-autoroute",
+      "area": "navigation",
+      "title": "Vue des sorties d'autoroute",
+      "summary": "Une image de l'embranchement à l'approche d'une sortie, avec les voies à prendre.",
+      "detail": "Écrite après la version distribuée : elle n'est pas dans l'Alpha 6.1. L'image n'apparaît que là où la carte connaît les voies, et n'a été vue qu'en rendu sur ordinateur. Dans l'Alpha 6.1, le tracé marque déjà les sorties et les fourches.",
+      "status": "developpement",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/CONVERGENCE_6.1.md (R8) ; docs/volt/JUNCTION_VIEW.md (absent du commit 6f533a0f) ; reviews/LIVRAISON_6.1_LE_HAVRE.md"
+    },
+    {
+      "id": "heure-depart",
+      "area": "navigation",
+      "title": "Heure de départ et trajets enregistrés",
+      "summary": "Choisir l'heure de départ d'un trajet et le retrouver plus tard dans « Mes trajets ».",
+      "detail": "Écrit après la version distribuée : pas dans l'Alpha 6.1.",
+      "status": "developpement",
+      "default": null,
+      "offline": true,
+      "evidence": "git log : 9301e19277, d4cb97f1de, cf66fc0dc7, postérieurs au commit 6f533a0f"
+    },
+    {
+      "id": "pause-repas",
+      "area": "recharge",
+      "title": "Repas pendant une recharge",
+      "summary": "Quand le trajet tombe sur l'heure d'un repas, VoltNav propose de manger pendant une recharge.",
+      "detail": "Écrit après la version distribuée : pas dans l'Alpha 6.1.",
+      "status": "developpement",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/MEAL_BREAK.md ; git log : eb706a3c61, postérieur au commit 6f533a0f"
     },
     {
       "id": "trafic-predictif",
@@ -459,12 +547,12 @@
       "id": "ios-carplay",
       "area": "navigation",
       "title": "iPhone et CarPlay",
-      "summary": "Une version iPhone et CarPlay est étudiée, sans développement à ce jour.",
-      "detail": "La logique métier est écrite pour pouvoir être réutilisée un jour ; seule une étude de portabilité existe.",
-      "status": "envisage",
+      "summary": "Une version iPhone est en cours d'écriture. Elle n'a jamais tourné sur un vrai iPhone ; CarPlay reste une étude.",
+      "detail": "L'application iPhone se compile et tourne sur simulateur seulement. L'OBD2 et l'envoi de mesures n'y sont pas commencés. Aucune date n'est prévue.",
+      "status": "developpement",
       "default": null,
       "offline": null,
-      "evidence": "docs/volt/ROADMAP.md (iOS / CarPlay) ; docs/volt/KMP.md"
+      "evidence": "ALPHA61_FEATURE_MATRIX.md (iPhone : 4, simulateur seulement ; CarPlay : 0) ; CONVERGENCE_6.1.md 24.2, 24.6"
     },
     {
       "id": "thermique-carburant",
@@ -481,12 +569,12 @@
       "id": "thermique-stations",
       "area": "thermique",
       "title": "Stations-service et prix des carburants",
-      "summary": "Les stations les plus proches et, pour les testeurs invités, les prix officiels des carburants, mis à jour chaque heure.",
-      "detail": "Les prix viennent du fichier officiel, relayé par le serveur d'Hexoria ; le téléphone garde le dernier fichier et dit son âge, ce qui permet de le consulter sans réseau. Une station dont les horaires sont inconnus n'est jamais annoncée ouverte. Les stations ont été vues sur émulateur, l'affichage des prix pas encore sur téléphone, et le calcul du détour pour faire le plein n'est pas encore à l'écran. Aucun vrai véhicule essence, diesel ou hybride n'a encore été essayé : les estimations restent à confronter à de vrais trajets.",
+      "summary": "Les stations-service les plus proches, et une station conseillée sur le trajet avec le coût du détour.",
+      "detail": "Stations proches et station conseillée ont été vues sur émulateur. Une station dont les horaires sont inconnus n'est jamais annoncée ouverte. L'affichage des prix des carburants n'a pas été vu sur téléphone : ne comptez pas dessus pour l'instant. Aucun vrai véhicule essence, diesel ou hybride n'a encore été essayé : les estimations restent à confronter à de vrais trajets.",
       "status": "test-prive",
       "default": null,
       "offline": "partiel",
-      "evidence": "docs/volt/CAHIER_DES_CHARGES_6.1.md §9.12-9.20 ; android/libs/ev (fuel/FuelPrices.kt, refuel/FuelStops.kt)"
+      "evidence": "CAHIER_DES_CHARGES_6.1.md 9.12 à 9.20 ; ALPHA61_FEATURE_MATRIX.md (prix des carburants : 5)"
     },
     {
       "id": "thermique-hybrides",

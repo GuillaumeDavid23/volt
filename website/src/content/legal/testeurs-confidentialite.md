@@ -28,6 +28,12 @@ HEXORIA, SASU, 6 rue Principale, 80150 Boufflers, éditrice de VoltNav. Contact 
 
 Aucun mot de passe n'est créé. Chaque téléphone reçoit son propre accès, conservé chiffré sur le téléphone, et retirable séparément.
 
+### Avant d'être testeur : votre candidature
+
+Si vous demandez une place par le formulaire de la page [Devenir testeur](/devenir-testeur), Hexoria enregistre votre adresse e-mail, le modèle de votre téléphone, votre véhicule et sa motorisation, vos réponses sur Android Auto et le boîtier OBD2, la date de la demande et la version du texte d'information acceptée. Ni nom, ni numéro de téléphone, ni adresse postale, ni position ; votre adresse IP n'est pas enregistrée avec la candidature. Ces réponses servent à choisir les testeurs et à vous répondre, sur la base de votre consentement, que vous pouvez retirer en écrivant à [contact@hexoria.fr](mailto:contact@hexoria.fr). Seule Hexoria les reçoit, sur le serveur décrit à la section 4.
+
+Une candidature en attente est effacée après 12 mois, une candidature refusée 30 jours après le refus. Une candidature acceptée est gardée aussi longtemps que votre accès de testeur : elle est effacée quand vous quittez le programme ou supprimez votre compte. Si l'invitation qui la suit n'est jamais utilisée, elle part avec elle, et au plus tard 12 mois après la décision. Aucun e-mail automatique n'est envoyé : la réponse vient d'une personne.
+
 ## 3. Ce que vous pouvez choisir de partager
 
 | Choix | Contenu | Jamais |

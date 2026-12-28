@@ -1,0 +1,69 @@
+---
+// Guide: how VoltNav places charging stops on a trip. Facts: features.json (planificateur-recharge, choix-bornes,
+// base-bornes, etat-bornes, suivi-recharge, cout-trajet), energy-factors.json (margins), screenshots.json (example trip).
+import Guide from '../components/v5/Guide.astro';
+import release from '../content/data/release.json';
+
+const cur = release.current;
+const faq = [
+  { q: 'Les bornes proposées seront-elles libres ?', a: 'Ce n’est jamais garanti. La liste vient de la base nationale des bornes publiques. L’état en temps réel, récupéré quand vous le demandez, vient des données publiées par les opérateurs : il peut être faux ou dépassé. Prévoyez une solution de repli.' },
+  { q: 'Le planificateur fonctionne-t-il sans réseau ?', a: 'Oui. La base des bornes est dans l’application et le calcul se fait dans le téléphone. Sans connexion, VoltNav prend la dernière prévision météo gardée ou une normale de saison, et le signale. L’état des bornes demande Internet.' },
+  { q: 'Puis-je choisir mes réseaux de recharge ?', a: 'Oui. Vous pouvez préférer ou éviter des réseaux, indiquer vos abonnements et choisir une stratégie rapide, équilibrée ou économique. Une borne proposée se remplace ou se retire, et le trajet est recalculé.' },
+  { q: 'Le planificateur couvre-t-il l’étranger ?', a: 'Non. La base contient les bornes publiques françaises et les cartes couvrent la France métropolitaine. La Belgique et le Luxembourg sont prévus, pas publiés.' },
+];
+---
+<Guide
+  title="Planificateur de recharge pour trajet électrique"
+  description="Comment VoltNav place les arrêts de recharge d’un trajet électrique : bornes choisies, niveau à atteindre, durée, marges. Et ce qu’il ne garantit pas."
+  h1="Planificateur de recharge"
+  crumb="Planificateur de recharge"
+  answer="Si la batterie ne suffit pas pour arriver, VoltNav ajoute des arrêts de recharge sur l’itinéraire. Il indique à quelle borne s’arrêter, jusqu’à quel niveau charger et combien de temps cela prend. Le calcul se fait dans le téléphone."
+  tone="paper"
+  flip
+  sideLeft
+  shots={[{ name: 'trajet-prepare' }, { name: 'voies-3d-jour' }]}
+  state={{
+    label: `Dans l’${cur.name}, vu sur émulateur`,
+    text: [
+      'Le planificateur a été vu sur émulateur, avec des trajets rejoués. Aucun long trajet réel ne l’a encore validé.',
+      'La disponibilité des bornes en temps réel reste inconnue tant que vous ne la demandez pas, et l’application l’annonce comme telle.',
+    ],
+  }}
+  faq={faq}
+  links={[
+    { href: '/#simulateur', label: 'Essayer un trajet dans le simulateur' },
+    { href: '/#recharge', label: 'La recharge sur la page d’accueil' },
+    { href: '/fonctionnalites#planificateur-recharge', label: 'L’état des fonctions de recharge' },
+    { href: '/gps-voiture-electrique', label: 'Le calcul de la batterie à l’arrivée' },
+    { href: '/devenir-testeur', label: 'Demander une place de testeur' },
+  ]}
+>
+  <h2>Un exemple : Autheux – Le Havre</h2>
+  <p>La capture en tête de page montre un trajet préparé dans l’application : 217 km, 2 h 57 en tout, une recharge de 42 minutes à Blangy-sur-Bresle et 15 % de batterie à l’arrivée. Les 2 h 57 comprennent la recharge.</p>
+  <p>Ce trajet a été rejoué sur émulateur. Il montre ce que l’écran affiche, pas ce qu’une voiture a consommé.</p>
+
+  <h2>Comment les arrêts sont choisis</h2>
+  <p>Les bornes viennent de la base nationale consolidée, publiée sur transport.data.gouv.fr sous Licence Ouverte 2.0. L’application en embarque une copie compacte, d’environ 44 000 stations à sa création, que vous mettez à jour d’un bouton.</p>
+  <p>Le planificateur retient des bornes proches de l’itinéraire, puis vérifie chaque portion sur la route réelle, détour compris. Il garde une marge à chaque étape : au moins 10 % en arrivant à une borne, 15 % à destination. Un arrêt qui n’apporte rien est retiré.</p>
+
+  <h2>Combien charger, combien de temps</h2>
+  <p>Pour chaque arrêt, VoltNav donne le niveau à atteindre avant de repartir. Il estime la durée à partir de la puissance de la borne et de la courbe de charge de la voiture, avec une marge d’incertitude.</p>
+  <p>Pour départager deux bornes, le calcul utilise des pénalités internes. Elles ne s’ajoutent pas au temps affiché : l’heure d’arrivée correspond au temps de route et de recharge prévu.</p>
+
+  <h2>Vos réseaux et vos abonnements</h2>
+  <p>Vous réglez vos préférences une fois :</p>
+  <ul>
+    <li>les réseaux à préférer ou à éviter ;</li>
+    <li>vos abonnements ;</li>
+    <li>une stratégie : rapide, équilibrée ou économique.</li>
+  </ul>
+  <p>Le choix tient compte du détour réel, de la puissance et des prix publiés dans QualiCharge quand ils existent. Une phrase explique pourquoi cette borne a été retenue. Vous pouvez la remplacer ou la retirer.</p>
+
+  <h2>À la borne</h2>
+  <p>Arrivé sur un arrêt prévu, VoltNav propose de suivre la recharge. Avant de repartir, vous confirmez le niveau atteint et la suite du trajet est recalculée avec ce niveau. Sans confirmation, l’application ne suppose rien.</p>
+
+  <h2>Ce que le planificateur ne garantit pas</h2>
+  <p>Une borne annoncée libre peut être occupée ou en panne à votre arrivée. L’état publié par les opérateurs se télécharge à votre demande, jamais en arrière-plan : environ 7 Mo de données QualiCharge. VoltNav ne s’en sert que s’il est récent et dit quand il ne l’utilise pas.</p>
+  <p>Les prix sont indicatifs et changent sans préavis. Les péages sont chiffrés sur les autoroutes APRR et AREA ; ailleurs, l’application écrit « prix inconnu », jamais « gratuit ».</p>
+  <p>Les bouchons ne sont pas pris en compte. Un ralentissement long change la consommation et l’heure d’arrivée à la borne.</p>
+</Guide>

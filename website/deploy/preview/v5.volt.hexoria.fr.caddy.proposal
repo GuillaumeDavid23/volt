@@ -1,0 +1,27 @@
+# PROPOSITION, NON DÉPLOYÉE. Un fichier de plus dans /opt/caddy-sites/ : aucun fichier existant n'est modifié.
+# Préalable : un enregistrement DNS A « v5.volt.hexoria.fr » vers le VPS (Caddy obtient alors le certificat seul).
+# Avant de recharger : `caddy validate`. Retour arrière : supprimer ce fichier, `caddy reload`.
+#
+# Accès protégé : remplacer EMPREINTE par la sortie de `caddy hash-password` (jamais le mot de passe en clair,
+# jamais dans le dépôt).
+v5.volt.hexoria.fr {
+	encode gzip
+	header {
+		# Jamais dans un moteur de recherche, quoi que disent les pages.
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	basic_auth {
+		guillaume EMPREINTE
+	}
+	respond /robots.txt "User-agent: *
+Disallow: /
+" 200
+	# La prévisualisation ne parle à aucun service réel : pas d'inscription, pas d'e-mail, pas de télémétrie.
+	@services path /testeurs/* /telemetrie/* /updates/* /packs/* /maps/* /recherche/*
+	respond @services "Service coupé sur la prévisualisation" 503
+	handle {
+		reverse_proxy voltnav-site-v5:8080
+	}
+}

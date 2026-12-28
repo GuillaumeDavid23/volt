@@ -1,0 +1,101 @@
+{
+  "note": "Registre des captures de l'application montrées par le site. Chaque image dit sa version, son support et sa date : une capture d'émulateur n'est jamais présentée comme une capture de téléphone ou de voiture. Ajouter une ligne à chaque image ; le site refuse de se construire si une image de src/assets/app/ n'est pas listée ici (tests/check-data.mjs).",
+  "sets": {
+    "61-emulateur-le-havre": {
+      "version": "version candidate",
+      "build": "candidate postérieure à l’Alpha 6.1 distribuée, commit 49168f1c",
+      "surface": "emulateur",
+      "date": "2026-12-28",
+      "caption": "Capture de la prochaine version de test, pas encore distribuée, sur émulateur Android, trajet rejoué",
+      "source": "campagne de rejeu Autheux → Le Havre (tools/volt-e2e), hors dépôt"
+    },
+    "6-rendu-format-voiture": {
+      "version": "Alpha 6",
+      "build": "moteur de carte de l’Alpha 6",
+      "surface": "rendu-pc",
+      "date": "2026-12-22",
+      "caption": "Rendu du moteur de carte au format d’un écran de voiture (1280 × 720), calculé sur ordinateur. Ce n’est pas une capture d’Android Auto.",
+      "source": "docs/volt/reviews/alpha6-carte/android-auto.jpg (CARTE_ALPHA6.md §4)"
+    }
+  },
+  "shots": [
+    {
+      "file": "app/61/sortie-3d-jour.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "navigation",
+      "alt": "Guidage de jour : vue en relief de la sortie 23 vers l’A 28, à 230 m, vitesse 105 km/h pour 130."
+    },
+    {
+      "file": "app/61/voies-3d-jour.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "navigation",
+      "alt": "Guidage de jour : vue en relief de l’A 29, flèches de voies, et proposition d’ajouter un arrêt de recharge."
+    },
+    {
+      "file": "app/61/sortie-carte-jour.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "navigation",
+      "alt": "Guidage de jour sur la carte : sortie 23 dans 1,1 km, niveaux prévus à la borne et à l’arrivée."
+    },
+    {
+      "file": "app/61/echangeur-jour.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "navigation",
+      "alt": "Guidage de jour : échangeur de la sortie 23 vers l’A 28 vu du dessus."
+    },
+    {
+      "file": "app/61/autoroute-nuit.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "navigation",
+      "alt": "Guidage de nuit sur l’A 16 : sortie 23 dans 12 km, 42 % maintenant, 25 % à la borne, 16 % à l’arrivée."
+    },
+    {
+      "file": "app/61/echangeur-nuit.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "navigation",
+      "alt": "Guidage de nuit : échangeur vers Le Tréport, Rouen et Le Havre après un nouveau calcul."
+    },
+    {
+      "file": "app/61/itineraires-compares.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "itineraires",
+      "alt": "Comparaison de trois itinéraires vers Le Havre : le plus rapide en 2 h 57, le plus rapide sans péage en 3 h 31."
+    },
+    {
+      "file": "app/61/trajet-prepare.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "preparation",
+      "alt": "Trajet préparé vers Le Havre : 2 h 57, 217 km, une recharge de 42 min à Blangy-sur-Bresle, 15 % à l’arrivée."
+    },
+    {
+      "file": "app/61/cartes-autour.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "hors-connexion",
+      "alt": "Écran « Cartes autour de vous » : Haute-Normandie et Calvados, 189 Mo à télécharger."
+    },
+    {
+      "file": "app/61/thermique-nuit.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "motorisations",
+      "alt": "Guidage de nuit avec une voiture thermique : A 29 vers Le Havre, arrivée à 14 h 33."
+    },
+    {
+      "file": "app/61/thermique-sortie-jour.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "motorisations",
+      "alt": "Guidage de jour avec une voiture thermique : sortie vers l’A 29 dans 390 m."
+    },
+    {
+      "file": "app/61/arrivee-jour.webp",
+      "set": "61-emulateur-le-havre",
+      "scene": "navigation",
+      "alt": "Carte de jour du centre du Havre à l’arrivée, bâtiments en relief."
+    },
+    {
+      "file": "app/61/rendu-format-voiture.webp",
+      "set": "6-rendu-format-voiture",
+      "scene": "android-auto",
+      "alt": "Carte en relief d’un centre-ville avec l’itinéraire en bleu, rendue au format large d’un écran de voiture."
+    }
+  ]
+}

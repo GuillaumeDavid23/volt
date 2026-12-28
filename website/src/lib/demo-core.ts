@@ -113,6 +113,15 @@ export function fmtPct(p: number | null | undefined): string {
   return `${nf0.format(Math.round(p))}\u202F%`;
 }
 
+/**
+ * The prudent arrival, shown the same way on every page: a whole percent rounded down, so the prudent figure is never
+ * displayed above the engine's value nor above the central one (14.5 reads « 14 % », not « 15 % » nor « 14,5 % »).
+ */
+export function fmtPrudentPct(p: number | null | undefined): string {
+  if (p == null || !Number.isFinite(p)) return 'inconnu';
+  return `${nf0.format(Math.floor(p + 1e-9))}\u202F%`;
+}
+
 export function fmtEur(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return 'inconnu';
   return eur.format(v);

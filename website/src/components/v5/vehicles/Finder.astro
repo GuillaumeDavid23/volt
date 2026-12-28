@@ -1,0 +1,72 @@
+---
+// The catalogue's list: one light line per model, rendered here; the script adds search, filters and the sheets.
+import { vehicles } from '../../../lib/content';
+import { BATTERIES, ENERGIES, PT_LABEL, pack, rowFacts, yearsText } from '../../../scripts/vehicles-core.ts';
+import { functionsByPowertrain, modelPages, sheetContext } from './context';
+
+const v = vehicles();
+const models = v?.models ?? [];
+const nf = new Intl.NumberFormat('fr-FR');
+const lastYear = Math.max(Number(v?.meta.catalogDate.slice(0, 4)) || 0, ...models.flatMap((m) => (m.yr ?? []).map(([a, b]) => b ?? a)));
+const firstYear = Math.min(...models.flatMap((m) => (m.yr ?? []).map(([a]) => a)));
+const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => lastYear - i);
+const data = { fn: functionsByPowertrain(), ...sheetContext(), pages: Object.fromEntries(modelPages().map((p) => [p.model.id, p.slug])) };
+---
+{v && (
+  <section class="vc light" aria-labelledby="vc-liste" data-finder>
+    <div class="wrap">
+      <h2 id="vc-liste" class="visually-hidden">Chercher un modèle</h2>
+      <form class="vc-form" role="search" data-search hidden>
+        <div class="vc-q">
+          <label for="q">Marque, modèle ou année</label>
+          <input id="q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="e-208, Kona 2024, Clio diesel" aria-describedby="q-count" />
+        </div>
+        <button type="button" class="vc-toggle" aria-expanded="false" aria-controls="vc-filters" data-toggle>Filtres</button>
+        <div class="vc-filters" id="vc-filters" data-filters>
+          <div>
+            <label for="f-marque">Marque</label>
+            <select id="f-marque" name="marque"><option value="">Toutes</option>{v.meta.makes.map((m) => <option value={m.slug}>{m.name}</option>)}</select>
+          </div>
+          <div>
+            <label for="f-energie">Motorisation</label>
+            <select id="f-energie" name="energie"><option value="">Toutes</option>{ENERGIES.map((e) => <option value={e.id}>{e.label}</option>)}</select>
+          </div>
+          <div>
+            <label for="f-annee">Année</label>
+            <select id="f-annee" name="annee"><option value="">Toutes</option>{years.map((y) => <option value={y}>{y}</option>)}</select>
+          </div>
+          <div>
+            <label for="f-batterie">Batterie utile</label>
+            <select id="f-batterie" name="batterie"><option value="">Toutes</option>{BATTERIES.map((b) => <option value={b.id}>{b.label}</option>)}</select>
+          </div>
+          <label class="vc-check"><input type="checkbox" name="obd" data-only-obd /> Lecture OBD2 prévue</label>
+        </div>
+        <div class="vc-status">
+          <p class="vc-count" id="q-count" role="status" aria-live="polite" data-count></p>
+          <button type="button" class="vc-reset" data-reset hidden>Tout effacer</button>
+        </div>
+      </form>
+      <noscript><p class="vc-lede">Les {nf.format(models.length)} modèles sont listés ci-dessous, par marque. La recherche, les filtres et le détail des versions demandent JavaScript.</p></noscript>
+
+      <ul class="vc-list" role="list" data-list>
+        {models.map((m) => (
+          <li id={`v-${m.id}`} data-v={pack(m)} data-a={m.al?.join('|')} data-obd={m.obd}><span class="nm">{m.mk} <b>{m.md}</b>{(m.conf === 'detailed' || m.conf === 'partly') && <em>profil VoltNav</em>}</span><span>{PT_LABEL[m.pt]}</span><span>{yearsText(m.yr)}</span><span class="fa">{rowFacts(m).join(' · ')}</span></li>
+        ))}
+      </ul>
+      <p class="vc-more"><button type="button" class="vc-more-btn" data-more hidden>Afficher plus de modèles</button></p>
+      <div class="vc-none" data-none hidden>
+        <p><b>Aucun modèle ne correspond.</b> Ce n'est pas un problème pour rouler :</p>
+        <ul>
+          <li>la navigation fonctionne avec toutes les voitures, électriques ou non ;</li>
+          <li>pour les estimations, entrez vous-même la batterie ou le réservoir et la consommation de votre voiture dans Mes véhicules.</li>
+        </ul>
+        <p>Essayez la marque seule, ou retirez un filtre.</p>
+        <p><button type="button" class="vc-reset" data-reset>Tout effacer</button></p>
+      </div>
+      <script type="application/json" id="vc-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+    </div>
+  </section>
+)}
+<script>
+  import '../../../scripts/vehicles-app.ts';
+</script>

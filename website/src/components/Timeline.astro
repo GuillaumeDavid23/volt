@@ -1,7 +1,7 @@
 ---
 // Energy chronology of a long trip, revealed step by step (same rail and capsules as the app).
 import { demo } from '../lib/content';
-import { defaultSelection, findResult, fmtDuration, fmtEur, fmtKm, fmtPct, isOk } from '../lib/demo-core';
+import { defaultSelection, findResult, fmtDuration, fmtEur, fmtKm, fmtPct, fmtPrudentPct, isOk } from '../lib/demo-core';
 import Glyph from './Glyph.astro';
 
 const data = demo();
@@ -63,7 +63,7 @@ let prevKm = 0;
         <div class="body">
           <p class="leg"><span class="num">{fmtKm((totalKm - prevKm) * 1000)}</span> de route</p>
           <p class="name">{to?.name}</p>
-          <p class="sub">Arrivée avec <b class="num">{fmtPct(r.arrivalPct)}</b>{r.arrivalPrudentPct != null && <> (prudent : <span class="num">{fmtPct(r.arrivalPrudentPct)}</span>)</>}</p>
+          <p class="sub">Arrivée avec <b class="num">{fmtPct(r.arrivalPct)}</b>{r.arrivalPrudentPct != null && <> (prudent : <span class="num">{fmtPrudentPct(r.arrivalPrudentPct)}</span>)</>}</p>
         </div>
       </li>
     </ol>

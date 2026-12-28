@@ -1,0 +1,225 @@
+---
+// « À combien j'arrive ? » : the visitor sets a trip and reads what the VoltNav engine computed for it. The first
+// answer is rendered at build time; the browser then fetches demo.json and only selects among precomputed results.
+import { basemap, demo, frDate } from '../../lib/content';
+import { defaultSelection } from '../../lib/demo-core';
+import { routeLabel, simMap, simView } from '../../lib/home-sim';
+
+const data = demo();
+const sel = data ? defaultSelection(data, { scenario: 'lille', vehicle: 'peugeot-e208-2020', soc: 80, season: 'summer', route: 'motorway' }) : undefined;
+const view = data && sel ? simView(data, sel) : undefined;
+const sc = data?.scenarios.find((s) => s.id === sel?.scenario);
+const MW = 640, MH = 430;
+// The first map is drawn without its background (it would weigh more than the rest of the section); the browser adds it.
+const svg = data && sel ? simMap(data, sel, undefined, MW, MH) : '';
+const x = (k: string) => view?.text[k] ?? '';
+const def = data?.engine?.plannerDefaults;
+const rows: [string, string, string?][] = [
+  ['distance', 'Distance'], ['drive', 'Conduite'], ['total', 'Durée totale'], ['stops', 'Recharges'], ['charge', 'Temps aux bornes'],
+  ['per100', 'Consommation'], ['cost', 'Énergie du trajet', 'paid'], ['tolls', 'Péages'],
+];
+void basemap;
+---
+<section class="sec deep" id="simulateur" aria-labelledby="sim-titre">
+  <span id="demonstration"></span>
+  <div class="wrap">
+    <div class="head5 reveal">
+      <h2 class="h-sec" id="sim-titre">À combien j’arrive&nbsp;?</h2>
+      <p class="h-sub">Réglez un trajet. Chaque résultat a été calculé à l’avance par le moteur de l’application, celui qui tourne sur le téléphone.</p>
+    </div>
+
+    {data && sel && view ? (
+      <div class="sim" data-sim data-sel={JSON.stringify(sel)}>
+        <form class="ui set reveal" data-ui style="--i:1" aria-label="Réglages du trajet">
+          <label class="f">Destination, au départ d’{data.places[sc?.from ?? '']?.name ?? 'Amiens'}
+            <select name="scenario">{data.scenarios.map((s) => <option value={s.id} selected={s.id === sel.scenario}>{data.places[s.to]?.name ?? s.id}</option>)}</select>
+          </label>
+          <label class="f">Voiture
+            <select name="vehicle">{data.vehicles.map((v) => <option value={v.id} selected={v.id === sel.vehicle}>{v.name}</option>)}</select>
+          </label>
+          <label class="f">Batterie au départ <output data-s="soc">{sel.soc}&nbsp;%</output>
+            <input class="range5" type="range" name="soc" min="0" max={data.socLevels.length - 1} step="1" value={data.socLevels.indexOf(sel.soc)}
+              data-levels={data.socLevels.join(',')} aria-valuetext={`${sel.soc} %`} style={`--p:${(data.socLevels.indexOf(sel.soc) / (data.socLevels.length - 1)) * 100}%`} />
+          </label>
+          <fieldset class="f"><legend>Saison</legend>
+            <div class="seg5">{data.seasons.map((s) => <label><input type="radio" name="season" value={s.id} checked={s.id === sel.season} /><span>{s.label} · {s.outsideC}&nbsp;°C</span></label>)}</div>
+          </fieldset>
+          <fieldset class="f"><legend>Itinéraire</legend>
+            <div class="seg5" data-s="routes">{Object.keys(sc?.routes ?? {}).map((k) => <label><input type="radio" name="route" value={k} checked={k === sel.route} /><span>{routeLabel(k)}</span></label>)}</div>
+          </fieldset>
+          <p class="pref">Recharge réglée comme dans l’application par défaut&nbsp;: {def?.arrivalMinSocPercent ?? 15}&nbsp;% gardés à l’arrivée, {def?.maxChargeSocPercent ?? 90}&nbsp;% au plus à la borne.</p>
+        </form>
+
+        <div class="out reveal" style="--i:2" aria-live="polite">
+          <div class="big" data-s="ok" hidden={!view.ok}>
+            <p class="trip" data-v="title">{x('title')}</p>
+            <p class="pct"><b data-v="arrival">{x('arrival')}</b><span>à l’arrivée<small>scénario prudent&nbsp;: <span data-v="prudent">{x('prudent')}</span></small></span></p>
+            <p class="other" data-v="other">{x('other')}</p>
+          </div>
+          <p class="none" data-s="none" hidden={view.ok}><b data-v="title">{x('title')}</b> <span data-v="reason">{x('reason')}</span></p>
+          <div class="plate" data-draw>
+            <svg class="map" viewBox={`0 0 ${MW} ${MH}`} role="img" aria-label="Carte du trajet et de ses recharges" data-s="map" set:html={svg} />
+          </div>
+          <dl class="nums" data-s="nums" hidden={!view.ok}>
+            {rows.map(([k, label, sub]) => <div><dt>{label}</dt><dd><span data-v={k}>{x(k)}</span>{sub && <small data-v={sub}>{x(sub)}</small>}</dd></div>)}
+          </dl>
+          <ol class="stops" data-s="stops" aria-label="Recharges prévues">
+            {view.stops.map((s) => <li><b>{s.name}</b><span>{[s.town, s.power].filter(Boolean).join(' · ')}</span><span class="lv">{s.levels}</span><span>{s.time}</span></li>)}
+          </ol>
+          <p class="flag" data-v="flag">{x('flag')}</p>
+        </div>
+      </div>
+    ) : (
+      <p class="h-sub">Les résultats de la simulation ne sont pas disponibles pour le moment.</p>
+    )}
+
+    {data && (
+      <p class="cap5 note">
+        Résultats précalculés le {frDate(data.generatedAt)} avec le moteur de l’{data.engine?.release ?? 'application'}. Batterie neuve, température constante, sans vent, pluie ni trafic.
+        Disponibilité des bornes inconnue. Prix indicatifs. Ces estimations sont en cours de validation sur route.
+        <a class="link5" href="/fonctionnalites#simulateur" data-s="full">Détail du calcul, kilomètre par kilomètre</a>
+      </p>
+    )}
+  </div>
+</section>
+
+<style>
+  .sim { display: grid; gap: clamp(1.25rem, 0.5rem + 3vw, 3rem); margin-top: clamp(2rem, 1rem + 4vw, 4rem); align-items: start; }
+  .set { padding: clamp(1rem, 0.6rem + 1.6vw, 1.75rem); display: grid; gap: 1.1rem; }
+  .f { display: grid; gap: 0.4rem; font-weight: 600; color: var(--ui-soft); border: 0; padding: 0; margin: 0; min-width: 0; }
+  .f legend { padding: 0; margin-bottom: 0.4rem; }
+  .f output { color: var(--energy); font-weight: 740; float: right; }
+  select { width: 100%; min-height: 48px; padding: 0 0.9rem; border-radius: 12px; border: 1px solid var(--ui-line); background: var(--ui-2); color: var(--ui-ink); font: inherit; font-weight: 600; }
+  .seg5 { display: flex; }
+  .seg5 :global(span) { flex: 1; }
+  .seg5 :global(label) { display: contents; }
+  .seg5 :global(input) { position: absolute; opacity: 0; pointer-events: none; }
+  .pref { color: var(--ui-soft); font-size: 0.875rem; }
+
+  .out { display: grid; gap: 1.25rem; min-width: 0; }
+  .trip { font-size: var(--step-1); font-weight: 650; }
+  .pct { display: flex; align-items: flex-end; gap: 1rem; margin-top: 0.25rem; }
+  .pct b { font-size: clamp(4.5rem, 2.5rem + 9vw, 8.5rem); font-weight: 800; letter-spacing: -0.05em; line-height: 0.86; color: var(--energy); font-variant-numeric: tabular-nums; }
+  .pct > span { display: grid; font-size: var(--step-1); font-weight: 650; padding-bottom: 0.3em; }
+  .pct small { font-size: 1rem; font-weight: 450; color: var(--amber); }
+  .other, .flag { color: var(--mist); }
+  .flag:empty, .other:empty { display: none; }
+  .none { font-size: var(--step-1); }
+  .plate { border-radius: 20px; overflow: hidden; background: #142033; }
+  .nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem clamp(0.75rem, 4vw, 1.5rem); margin: 0; }
+  .nums div { min-width: 0; }
+  .nums dt { color: var(--mist); font-size: 0.9375rem; }
+  .nums dd { margin: 0; font-size: clamp(1rem, 0.6rem + 2vw, var(--step-1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .nums small { display: block; font-size: 0.875rem; font-weight: 450; color: var(--mist); }
+  .stops { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+  .stops :global(li) { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: 0.8rem 1rem; border-radius: 14px; background: var(--night-800); }
+  .stops :global(li > :nth-child(2)) { color: var(--mist); font-size: 0.9375rem; grid-row: 2; }
+  .stops :global(.lv) { color: var(--energy); font-weight: 700; grid-row: 1; grid-column: 2; text-align: right; font-variant-numeric: tabular-nums; }
+  .stops :global(li > :last-child) { color: var(--mist); text-align: right; grid-row: 2; grid-column: 2; }
+  .note { max-width: 52rem; margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem); }
+  .note .link5 { display: flex; }
+  .sim[data-busy] .out { opacity: 0.999; }
+
+  @media (min-width: 40rem) { .nums { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 62rem) {
+    .sim { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); }
+    .set { position: sticky; top: 5.5rem; }
+  }
+</style>
+
+<script>
+  import { availableValues, findResult, isOk, repair } from '../../lib/demo-core';
+  import { routeLabel, simMap, simView } from '../../lib/home-sim';
+  import type { DemoData, Selection } from '../../lib/demo-types';
+
+  const root = document.querySelector<HTMLElement>('[data-sim]');
+  const form = root?.querySelector('form');
+  if (root && form) {
+    let sel = JSON.parse(root.dataset['sel'] ?? '{}') as Selection;
+    let data: DemoData | null = null;
+    let loading: Promise<void> | null = null;
+    const basemaps = new Map<string, unknown>();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const part = <T extends Element = HTMLElement>(k: string) => root.querySelector<T>(`[data-s="${k}"]`);
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    const range = form.elements.namedItem('soc') as HTMLInputElement;
+    const levels = (range.dataset['levels'] ?? '').split(',').map(Number);
+    let shown = Number.parseFloat(root.querySelector('[data-v="arrival"]')?.textContent ?? '');
+
+    const load = () => (loading ??= (async () => {
+      const d = (await (await fetch('/demo/demo.json')).json()) as DemoData;
+      if (!Array.isArray(d.results)) return;
+      data = d;
+      // « Simuler avec cette voiture » on a vehicle page lands here with ?vehicule=<id>.
+      const want = new URLSearchParams(location.search).get('vehicule');
+      if (want && d.vehicles.some((v) => v.id === want)) sel = repair(d, { ...sel, vehicle: want }, 'vehicle');
+      await paint();
+    })().catch(() => { loading = null; }));
+
+    async function bm(name: string | undefined) {
+      if (!name) return undefined;
+      if (!basemaps.has(name)) {
+        try { basemaps.set(name, await (await fetch(`/demo/${name.replace(/\.json$/, '')}.json`)).json()); } catch { basemaps.set(name, undefined); }
+      }
+      return basemaps.get(name);
+    }
+
+    function count(el: Element, to: number, text: string) {
+      if (still || !Number.isFinite(shown) || Math.round(shown) === Math.round(to)) { el.textContent = text; shown = to; return; }
+      const from = shown, t0 = performance.now();
+      shown = to;
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / 320);
+        if (shown !== to) return; // a newer value took over
+        el.textContent = k < 1 ? `${Math.round(from + (to - from) * (1 - (1 - k) ** 3))}\u202F%` : text;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    async function paint() {
+      if (!data) return;
+      const v = simView(data, sel);
+      for (const el of root!.querySelectorAll<HTMLElement>('[data-v]')) {
+        const k = el.dataset['v']!;
+        if (k === 'arrival' && v.arrival != null) count(el, v.arrival, v.text[k] ?? '');
+        else el.textContent = v.text[k] ?? '';
+      }
+      part('ok')!.hidden = !v.ok; part('nums')!.hidden = !v.ok; part('none')!.hidden = v.ok;
+      part('stops')!.innerHTML = v.stops.map((s) => `<li><b>${esc(s.name)}</b><span>${esc([s.town, s.power].filter(Boolean).join(' · '))}</span><span class="lv">${esc(s.levels)}</span><span>${esc(s.time)}</span></li>`).join('');
+      // Controls follow the selection (a change may have moved another control to a value that has a result).
+      (form!.elements.namedItem('scenario') as HTMLSelectElement).value = sel.scenario;
+      (form!.elements.namedItem('vehicle') as HTMLSelectElement).value = sel.vehicle;
+      const i = Math.max(0, levels.indexOf(sel.soc));
+      range.value = String(i); range.style.setProperty('--p', `${(i / Math.max(1, levels.length - 1)) * 100}%`); range.setAttribute('aria-valuetext', `${sel.soc} %`);
+      part('soc')!.textContent = `${sel.soc}\u00A0%`;
+      const sc = data.scenarios.find((s) => s.id === sel.scenario);
+      const okRoutes = availableValues(data, sel, 'route');
+      part('routes')!.innerHTML = Object.keys(sc?.routes ?? {}).map((k) =>
+        `<label><input type="radio" name="route" value="${esc(k)}"${k === sel.route ? ' checked' : ''}${okRoutes.has(k) ? '' : ' disabled'}><span>${esc(routeLabel(k))}</span></label>`).join('');
+      const okSeasons = availableValues(data, sel, 'season');
+      for (const r of form!.querySelectorAll<HTMLInputElement>('input[name="season"]')) { r.checked = r.value === sel.season; r.disabled = !okSeasons.has(r.value); }
+      const full = document.querySelector<HTMLAnchorElement>('#simulateur [data-s="full"]'); // the link sits in the note, outside the form's root
+      if (full) full.href = `/fonctionnalites?trajet=${sel.scenario}&vehicule=${sel.vehicle}&batterie=${sel.soc}&saison=${sel.season}&itineraire=${sel.route}#simulateur`;
+      const map = part<SVGElement>('map')!;
+      const key = JSON.stringify(sel);
+      map.dataset['key'] = key;
+      const base = await bm(sc?.basemap);
+      if (map.dataset['key'] === key) map.innerHTML = simMap(data, sel, base, 640, 430);
+    }
+
+    form.addEventListener('input', async (e) => {
+      await load();
+      if (!data) return;
+      const t = e.target as HTMLInputElement | HTMLSelectElement;
+      const key = t.name as keyof Selection;
+      const next = { ...sel, [key]: key === 'soc' ? (levels[Number(t.value)] ?? sel.soc) : t.value } as Selection;
+      // A setting with no computed result moves the others to the nearest that has one; the page then says so by its controls.
+      sel = isOk(findResult(data, next)) ? next : repair(data, next, key);
+      await paint();
+    });
+    form.addEventListener('submit', (e) => e.preventDefault());
+    new IntersectionObserver(([e], io) => { if (e?.isIntersecting) { io.disconnect(); void load(); } }, { rootMargin: '600px' }).observe(root);
+    if (location.search.includes('vehicule=')) void load();
+  }
+</script>

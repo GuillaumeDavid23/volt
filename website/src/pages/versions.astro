@@ -4,12 +4,18 @@ import PageHead from '../components/PageHead.astro';
 import Pending from '../components/Pending.astro';
 import Glyph from '../components/Glyph.astro';
 import { frDate, versions } from '../lib/content';
+import release from '../content/data/release.json';
 const v = versions();
+const cur = release.current;
 ---
-<Base title="Journal des versions" description="Les versions de test de VoltNav, ce qu'elles apportent et leurs limites connues.">
-  <PageHead rubric="Versions" title="Journal des versions." lede="Les versions de test distribuées à ce jour, de la plus récente à la plus ancienne, avec leurs limites connues." />
+<Base title="Journal des versions" description={`Les versions de test de VoltNav, de la plus récente à la plus ancienne. Version en cours : ${cur.name}.`}>
+  <PageHead rubric="Versions" title="Journal des versions." lede="Les versions de VoltNav, de la plus récente à la plus ancienne, avec ce que chacune apporte et ses limites connues." />
   <div class="deep body">
     <div class="wrap">
+      <p class="now">
+        <strong>Version en cours : {cur.name}</strong>, du <time datetime={cur.date}>{frDate(cur.date)}</time>. {cur.channelLabel}, sur {cur.platform}. {cur.validationLabel}
+        {' '}Les versions plus anciennes étaient des essais privés : elles n'ont pas été distribuées par Google Play.
+      </p>
       {v ? (
         <ol class="rel" role="list">
           {v.map((it, i) => (
@@ -34,6 +40,7 @@ const v = versions();
 </Base>
 <style>
   .body { padding-block: var(--space-8) var(--space-9); --glyph-ink: var(--night-900); }
+  .now { max-width: var(--measure); margin-bottom: var(--space-7); color: var(--snow); }
   .rel { position: relative; display: grid; }
   .rel::before { content: ''; position: absolute; left: 14px; top: 12px; bottom: 12px; width: 3px; background: var(--cyan); border-radius: 3px; }
   .rel > li { position: relative; display: grid; grid-template-columns: 30px minmax(0, 15rem) minmax(0, 1fr); gap: var(--space-5); padding-bottom: var(--space-8); }

@@ -5,10 +5,10 @@ name: VoltNav data
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'claude/voltnav-61-candidate']
+    branches: [main, 'claude/voltnav-*-candidate']
     paths: ['tools/volt/packs/tables/**']
   pull_request:
-    branches: [main, 'claude/voltnav-61-candidate']
+    branches: [main, 'claude/voltnav-*-candidate']
     paths:
       - tools/volt/packs/tables/**
       - tools/volt/packs/tables_release*

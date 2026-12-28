@@ -125,8 +125,9 @@ object VoltEnRouteCharge {
     @JvmStatic
     fun onNavigationUpdate(context: Context, info: RoutingInfo) {
         val now = SystemClock.elapsedRealtime()
-        val nextStop = Framework.nativeGetRoutePoints()
-            .firstOrNull { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }?.let { VoltNavTrip.stopId(it) }
+        val nextCharge = Framework.nativeGetRoutePoints()
+            .firstOrNull { !it.mIsPassed && VoltAutoStops.isChargingStop(it) }
+        val nextStop = nextCharge?.let { VoltNavTrip.stopId(it) }
         // At once for another stop: what is known is about the last one, and the plan showed through until then.
         if (now - lastTickMs < TICK_MS && nextStop == tickedStop) return
         lastTickMs = now
@@ -140,6 +141,8 @@ object VoltEnRouteCharge {
         val job = job(app, info, prefs, now)
         nextStopArrival = job?.arrival?.takeIf { it.atStop && !job.nearestOnly }
         arrivalAfterCharges = job?.afterCharges
+        // Not once at the charger, nor while a charge is followed.
+        if (job != null) VoltNextStopStatus.check(app, nextCharge?.let { VoltAutoStops.chargeEntry(it) }?.stationId)
         if (job == null) withdraw() else decide(app, job, prefs, now)
         val reserve = if (job?.arrival?.atStop == true) prefs.stationMinSocPercent else prefs.arrivalMinSocPercent
         VoltRoadLevel.onNavigationUpdate(app, info, job?.arrival, reserve)
@@ -186,6 +189,7 @@ object VoltEnRouteCharge {
         searchedAtMs = 0
         spokenNeed = ChargeNeed.NONE
         failed.clear()
+        VoltNextStopStatus.reset()
         VoltStopAdder.cancel()
         plannedArrivalPercent = null
         voice.clear()

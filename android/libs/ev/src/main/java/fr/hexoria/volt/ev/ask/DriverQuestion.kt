@@ -137,8 +137,11 @@ sealed interface DriverAnswer {
     data class Level(val percent: Double) : DriverAnswer
 }
 
-/** Told on every screen, nothing to answer: what becomes of a stop the driver accepted, and a way back in doubt. */
-enum class DriverNotice { ADDING_STOP, STOP_ADDED, STOP_NOT_ADDED, STOP_PARTLY_ADDED, RETURN_TO_CHECK }
+/**
+ * Told on every screen, nothing to answer: what becomes of a stop the driver accepted, a way back in doubt, the next
+ * charging stop reported out of service.
+ */
+enum class DriverNotice { ADDING_STOP, STOP_ADDED, STOP_NOT_ADDED, STOP_PARTLY_ADDED, RETURN_TO_CHECK, CHARGER_OUT }
 
 /**
  * The question waiting for the driver, one at a time, shared by every screen: answered on one, it leaves the others.

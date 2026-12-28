@@ -107,12 +107,15 @@ LOGCAT=$!
 # Both languages: a later image may refuse French, the captures would show it.
 SEARCH='^(Recherche|Search)$'
 START='^(Démarrer|Start)'
+# On a small screen, one of the two looks of the host leaves the search under the fold.
+home() { at "$1" "$SEARCH" > /dev/null && return; local w h; IFS=x read -r w h _ <<< "$VOLT_SCREEN"
+  adb shell input swipe $((w / 4)) $((h * 7 / 10)) $((w / 4)) $((h * 4 / 10)) 400; at 5 "$SEARCH" > /dev/null; }
 car() { adb shell dumpsys activity --user "$CAR_USER" service "$VOLT_PKG/app.organicmaps.car.AndroidAutoService" "$@" < /dev/null; }
-open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "$SEARCH" > /dev/null; sleep 8; tap 1 "^(Annuler|Cancel)$"; at 20 "$SEARCH" > /dev/null; }
-search() { tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; shot 02-search-open; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
+open_car() { adb shell am start --user "$CAR_USER" -n "$VOLT_PKG/androidx.car.app.activity.CarAppActivity" > /dev/null; at 90 "^(Domicile|Home)$" > /dev/null; sleep 8; tap 1 "^(Annuler|Cancel)$"; home 20; }
+search() { home 10 && tap 10 "$SEARCH" && sleep 3 && tap 10 "$SEARCH"; sleep 2; shot 02-search-open; adb shell input text Abbeville; adb shell input keyevent KEYCODE_ENTER; at 30 '^Abbeville' result > /dev/null; }
 route() { tap 5 '^Abbeville' result && at 60 "$START" > /dev/null; }
 # Neither the home screen nor the trip before its start.
-guided() { ! at 1 "$SEARCH|$START" > /dev/null; }
+guided() { ! at 1 "$SEARCH|$START|^(Domicile|Home)$" > /dev/null; }
 start_guidance() { tap 5 "$START" && sleep 5 && guided; }
 light() { adb shell cmd car_service day-night-mode "$1" > /dev/null; sleep 5; guided; }
 # The car leaves the route: it goes south, away from it. A jump would not count, the engine waits for a car that
@@ -141,7 +144,7 @@ end_guidance() {
   local w; w=${VOLT_SCREEN%%x*}
   touch_map; sleep 1; at 3 '%$' > /dev/null || { touch_map; sleep 1; }
   adb shell input tap $((w - 50)) 124
-  tap 10 '^Arrêter le guidage$' && tap 10 '^Terminer$' && at 20 "$SEARCH" > /dev/null
+  tap 10 '^Arrêter le guidage$' && tap 10 '^Terminer$' && home 20
 }
 # Offered once per trip by VoltNav, as soon as the level falls short of the destination: the alert stays a few seconds,
 # so the levels above have used it up. A new trip has its own.

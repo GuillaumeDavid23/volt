@@ -9,7 +9,8 @@ appId: fr.hexoria.volt.debug
     id: volt_home_search
 - inputText: ${DEST}
 - pressKey: Enter
-# The town itself, « Le Havre (Havre-de-Grâce) » included: once its maps are on the phone, streets named after it are listed first for a moment.
+# The town itself, « Le Havre (Havre-de-Grâce) » included: once its maps are on the phone, streets named after it are
+# listed first for a moment.
 - extendedWaitUntil:
     visible:
       id: fr\.hexoria\.volt.*:id/title

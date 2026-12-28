@@ -34,7 +34,7 @@ env:
   VOLT_PKG: fr.hexoria.volt
   # What a pull request with a label checks: the commit about to be delivered, or a first
   # commit then those to merge into it, while the delivery is not put together yet.
-  FIX: 444b4b7a1f7684232c5ce07c356502c1bdc19cd7 ed7447ae79fe4f1c6716bb16d48ca2da572274d7
+  FIX: 944ce34d80ca65ec68731458555d727e430a5f2b 414ec09349839a5eb1f4073641b62eeef7196d14
   # Maps of the destinations, with their search packs: on the phone from the start, kept from one run to the next
   # (tools/volt-e2e/phone_data.py), but for the jobs with VOLT_FRESH, where the app downloads them all from our server.
   PHONE_MAPS: France_Upper Normandy,France_Lower Normandy_Calvados
@@ -345,6 +345,21 @@ jobs:
       VOLT_DEST: Caen
       VOLT_START: full
       REPORT: battery
+    steps: *drive
+
+  hurry:
+    name: Delivered app, route asked for while maps arrive
+    needs: new
+    if: contains(github.event.pull_request.labels.*.name, 'delivered-battery')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAR: electric
+      VOLT_DEST: Caen
+      VOLT_START: full
+      VOLT_PICK: B
+      VOLT_HURRY: 'yes'
+      REPORT: hurry
     steps: *drive
 
   battery-update:

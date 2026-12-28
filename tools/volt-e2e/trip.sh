@@ -13,6 +13,7 @@
 #   toll: the routes and their tolls (toll.sh).
 #   VOLT_PHONE_DATA=<dir of phone_data.py>: the maps and packs of the destination are on the phone already; the first maps
 #   still come from our server. VOLT_FRESH=<map>: that map of the destination must have been downloaded by the app.
+#   VOLT_HURRY=yes: the route is asked for while the maps around the start still arrive.
 #   VOLT_FROM="lat lon", VOLT_DEST: another trip. VOLT_LANG: language of the app (fr-FR).
 # Reports in $VOLT_OUT: summary.txt, drive.tsv, memory.tsv, screenshots, logcat.txt. Exit 0 when everything passed.
 set -uo pipefail
@@ -110,9 +111,10 @@ t0=$(date +%s)
 for _ in $(seq 1 100); do [ -n "$(maps)" ] && break; sleep 3; done
 if [ -n "$(maps)" ]; then say "PASS first maps downloaded: $(maps | xargs -n1 basename | tr '\n' ' ')($(( $(date +%s) - t0 )) s)"
 else say "FAIL no map downloaded after 5 min"; fail=1; fi
-# With the maps of the destination already there nothing makes the trip wait for the ones around, and a map that arrives
-# cancels the route being worked out (seen on 30520596): the trip begins once they are all there.
-if [ -n "${VOLT_PHONE_DATA:-}" ]; then
+# With the maps of the destination already there nothing makes the trip wait for the ones around, and a map that arrived
+# cancelled the route being worked out (seen on 30520596): the trip begins once they are all there, but with
+# VOLT_HURRY=yes, which checks that very case.
+if [ -n "${VOLT_PHONE_DATA:-}" ] && [ "${VOLT_HURRY:-}" != yes ]; then
   for _ in $(seq 1 100); do grep -aq "DownloaderService: .*onDestroy" "$VOLT_OUT/logcat.txt" && break; sleep 3; done
   if grep -aq "DownloaderService: .*onDestroy" "$VOLT_OUT/logcat.txt"; then
     say "PASS maps around the start downloaded: $(grep -ac "Registering downloaded file: .* success: 1" "$VOLT_OUT/logcat.txt") ($(($(date +%s) - t0)) s)"
@@ -149,6 +151,14 @@ for m in "${VOLT_PHONE_DATA:-/nowhere}"/maps/*/*.mwm; do
   [ -e "$m" ] || continue
   if downloaded "$(basename "$m" .mwm)"; then say "FAIL $(basename "$m") was on the phone and downloaded again"; fail=1; fi
 done
+if [ "${VOLT_HURRY:-}" = yes ]; then
+  # A map registered between the start of a calculation and its end, the other routes included.
+  during=$(awk '/CalculateRoute\(\): Calculating the route/ { on = 1 }
+    /VoltNav alternatives:|Route calculation cancelled, elapsed/ { on = 0 }
+    on && /Registering downloaded file: .* success: 1/ { n++ } END { print n + 0 }' "$VOLT_OUT/logcat.txt")
+  if [ "$during" != 0 ]; then say "PASS route given although $during map(s) arrived while it was worked out"
+  else say "FAIL no map arrived while the route was worked out: nothing is proven"; fail=1; fi
+fi
 if [ -n "$(find "$VOLT_OUT/maestro" -name 14-other-route-chosen.png)" ]; then
   say "PASS another route chosen$([ "${VOLT_PICK:-A}" = B ] || echo ", then the first one")"
 else say "INFO no other route to choose from"; fi

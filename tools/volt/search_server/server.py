@@ -13,6 +13,7 @@ limit the answer is 429 at once. The IGN gets IGN_BUDGET_S seconds, then the ans
 Standard library only. Meant to run as an unprivileged process with resource limits (run.sh).
 """
 import argparse
+import collections
 import hashlib
 import hmac
 import json
@@ -65,6 +66,26 @@ class TokenBucket:
             return True
 
 
+class SlidingWindow:
+    """At most count requests in any window of window_s seconds (a token bucket would allow its burst on top of its
+    rate: 16 in the first second for 8 a second)."""
+
+    def __init__(self, count, window_s=1.0, clock=time.monotonic):
+        self.count, self.window_s, self.clock = int(count), window_s, clock
+        self.times = collections.deque()
+        self.lock = threading.Lock()
+
+    def take(self):
+        with self.lock:
+            now = self.clock()
+            while self.times and now - self.times[0] >= self.window_s:
+                self.times.popleft()
+            if len(self.times) >= self.count:
+                return False
+            self.times.append(now)
+            return True
+
+
 class Limits:
     """Per-client and global request limits. A client is known only by an HMAC of its address with a key drawn at
     start and never stored, so nothing here can be read back as an address, and everything goes at restart."""
@@ -74,7 +95,7 @@ class Limits:
         self.key = os.urandom(32)
         self.clock = clock
         self.client_rate, self.client_burst = client_rate, client_burst
-        self.upstream = TokenBucket(upstream_rate, upstream_rate, clock)
+        self.upstream = SlidingWindow(upstream_rate, 1.0, clock)
         self.clients = {}
         self.pruned_at = clock()
         self.lock = threading.Lock()
@@ -284,6 +305,10 @@ class RelayServer(ThreadingHTTPServer):
     """serve_forever() calls service_actions() about every 0.5 s, requests or not: fingerprints expire on time
     even when nobody searches."""
 
+    # The default backlog of 5 dropped simultaneous connections, which the client retried a second later.
+    request_queue_size = 128
+    daemon_threads = True
+
     def __init__(self, address, provider, limits):
         self.limits = limits
         super().__init__(address, make_handler(provider, limits))
@@ -303,6 +328,8 @@ def main():
     if a.provider == "ban-pack" and not a.packs:
         ap.error("--provider ban-pack needs --packs")
     provider = BanPackProvider(a.packs) if a.provider == "ban-pack" else IgnProvider()
+    # One thread per request: small stacks keep many simultaneous ones within the memory limits.
+    threading.stack_size(512 * 1024)
     RelayServer((a.host, a.port), provider, Limits()).serve_forever()
 
 

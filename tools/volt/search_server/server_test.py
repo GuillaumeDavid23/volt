@@ -147,7 +147,21 @@ class LimitsTest(unittest.TestCase):
         sent = sum(limits.allow(f"198.51.100.{i}") for i in range(50))
         self.assertEqual(8, sent)
         clock.now += 0.5
-        self.assertEqual(4, sum(limits.allow(f"203.0.113.{i}") for i in range(50)))
+        self.assertEqual(0, sum(limits.allow(f"203.0.113.{i}") for i in range(50)))
+        clock.now += 0.5
+        self.assertEqual(8, sum(limits.allow(f"192.0.2.{i}") for i in range(50)))
+
+    def test_never_more_than_eight_in_any_second_even_spread_out(self):
+        clock = FakeClock()
+        limits = server.Limits(client_burst=1000, clock=clock)
+        sent = []
+        for step in range(130):  # 1.3 s, one try every 10 ms
+            if limits.allow(f"198.51.100.{step % 200}"):
+                sent.append(clock.now)
+            clock.now += 0.01
+        self.assertLessEqual(len(sent), 16)
+        for i, t in enumerate(sent):
+            self.assertLessEqual(sum(1 for u in sent[i:] if u - t < 1.0), 8)
 
     def test_a_client_over_its_limit_does_not_spend_the_shared_budget(self):
         clock = FakeClock()

@@ -54,7 +54,8 @@ production n'est pas modifié).
 - Aucune requête, position ni adresse IP n'est écrite : le journal ne garde que méthode, chemin, statut, durée
   (test `server_test.py`). Requête de 2 Ko et texte de 120 caractères au plus, 10 résultats au plus.
 - Limites (28/12, testées) : par appareil, 6 requêtes d'un coup puis 1 par seconde ; pour tous ensemble, 8 par
-  seconde au plus vers l'IGN (qui en accepte 10 par serveur). Au-delà : 429 tout de suite, `Retry-After: 1`, rien
+  seconde au plus vers l'IGN dans toute fenêtre d'une seconde (qui en accepte 10 par serveur ; fenêtre glissante,
+  pas de réserve en plus). Au-delà : 429 tout de suite, `Retry-After: 1`, rien
   n'est envoyé à l'IGN ; un appareil au-delà de sa limite n'entame pas la part des autres. L'appareil n'est connu
   que par une empreinte HMAC de l'adresse vue par Caddy (`X-Forwarded-For`, que Caddy remplace : vérifié avec
   Caddy 2.10), clé tirée au démarrage et jamais écrite ; une empreinte disparaît au plus 60 s après la dernière

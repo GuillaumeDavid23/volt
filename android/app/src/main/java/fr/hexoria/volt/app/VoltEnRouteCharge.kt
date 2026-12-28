@@ -79,6 +79,10 @@ object VoltEnRouteCharge {
     /** What the watch makes of the arrival; null outside an electric trip. */
     internal val need: ChargeNeed? get() = watch?.need
 
+    /** The arrival at the next planned stop from the level now; null without a stop ahead, or when nothing is known. */
+    internal var nextStopArrival: ArrivalNow? = null
+        private set
+
     /** The energy counted on for the way back, watched apart: never a breakdown. */
     private var returnWatch: ReturnWatch? = null
 
@@ -105,6 +109,7 @@ object VoltEnRouteCharge {
         if (VoltStopAdder.busy) return
         val prefs = VoltDestinationCharge.whileDriving(VoltChargeTariffs.plannerPrefs(app))
         val job = job(app, info, prefs, now)
+        nextStopArrival = job?.arrival?.takeIf { it.atStop }
         if (job == null) withdraw() else decide(app, job, prefs, now)
     }
 
@@ -116,6 +121,7 @@ object VoltEnRouteCharge {
         controller.addRouteBuiltListener {
             generation++
             corridor = null
+            nextStopArrival = null
             search = null
             // Its station was chosen for the route just left.
             withdraw()
@@ -125,6 +131,7 @@ object VoltEnRouteCharge {
     private fun reset() {
         generation++
         corridor = null
+        nextStopArrival = null
         watch = null
         returnWatch = null
         search = null

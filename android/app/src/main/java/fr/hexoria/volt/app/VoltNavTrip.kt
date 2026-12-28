@@ -96,6 +96,7 @@ object VoltNavTrip {
         val charging = VoltChargeStore.active(context)?.progressAt(nowMs)?.remainingMin
             ?.takeIf { it.isFinite() }?.let { (it * SECONDS_PER_MIN).roundToLong() }
         return NavTripSummary.compute(nowMs, info.totalTimeInSeconds.toLong(), remainingKm, stops, charging)
+            .following(VoltEnRouteCharge.nextStopArrival)
     }
 
     /** The panel for [info], or null when the router gives nothing usable yet. */

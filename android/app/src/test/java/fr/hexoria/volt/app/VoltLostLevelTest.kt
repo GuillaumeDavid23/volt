@@ -121,7 +121,10 @@ class VoltLostLevelTest {
         assertFalse(panel().levelLost)
         assertEquals("the plan, as nothing better is known here", "17\u00A0%", panel().nextCellValue)
 
+        assertFalse(VoltCarTripPlan(app).levelLost(VoltGuidanceSignalTest.info(300.0)))
+
         read(lost = true)
+        assertTrue(VoltCarTripPlan(app).levelLost(VoltGuidanceSignalTest.info(300.0)))
         val lost = panel()
         assertTrue(lost.levelLost)
         assertFalse("${lost.nextCellValue}", lost.nextCellValue.orEmpty().contains('%'))

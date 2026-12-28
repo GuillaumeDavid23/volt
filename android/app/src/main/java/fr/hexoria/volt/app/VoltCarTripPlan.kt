@@ -12,6 +12,8 @@ import fr.hexoria.volt.ev.nav.NavTripSummary
 class VoltCarTripPlan(private val context: Context) : VoltCarTripSource.Source {
     override fun summary(info: RoutingInfo): NavTripSummary? = VoltNavTrip.summary(context, info)?.let(::live)
 
+    override fun levelLost(info: RoutingInfo): Boolean = VoltNavTrip.levelLost(context, info)
+
     override fun arrivalAfterCharges(): Double? = VoltEnRouteCharge.arrivalAfterCharges?.takeIf { it > 0 }
 
     internal fun live(summary: NavTripSummary): NavTripSummary =

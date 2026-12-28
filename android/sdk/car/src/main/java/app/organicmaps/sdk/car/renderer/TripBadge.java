@@ -3,6 +3,7 @@ package app.organicmaps.sdk.car.renderer;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import androidx.annotation.ColorInt;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import app.organicmaps.sdk.car.R;
@@ -20,16 +21,26 @@ public record TripBadge(@NonNull Kind kind, int levelPercent, @NonNull String te
     ARRIVAL,
     /// A bolt.
     CHARGING_STOP,
+    /// The battery itself, without a level.
+    BATTERY,
   }
 
   @NonNull
   Drawable icon(@NonNull Context context)
   {
-    final Drawable icon =
-        kind == Kind.ARRIVAL
-            ? new ArrivalIcon(context, levelPercent)
-            : Objects.requireNonNull(ContextCompat.getDrawable(context, R.drawable.ic_volt_badge_bolt)).mutate();
+    final Drawable icon = switch (kind)
+    {
+      case ARRIVAL -> new ArrivalIcon(context, levelPercent);
+      case CHARGING_STOP -> drawable(context, R.drawable.ic_volt_badge_bolt);
+      case BATTERY -> drawable(context, R.drawable.ic_volt_badge_battery);
+    };
     icon.setTint(iconColor);
     return icon;
+  }
+
+  @NonNull
+  private static Drawable drawable(@NonNull Context context, @DrawableRes int id)
+  {
+    return Objects.requireNonNull(ContextCompat.getDrawable(context, id)).mutate();
   }
 }

@@ -10,6 +10,7 @@ import app.organicmaps.R;
 import app.organicmaps.car.screens.ErrorScreen;
 import app.organicmaps.car.screens.MapPlaceholderScreen;
 import app.organicmaps.car.screens.MapScreen;
+import app.organicmaps.car.screens.NavigationScreen;
 import app.organicmaps.car.screens.PlaceScreen;
 import app.organicmaps.car.screens.VoltCarAvoids;
 import app.organicmaps.car.screens.VoltCarPreparation;
@@ -26,6 +27,7 @@ import app.organicmaps.sdk.display.DisplayChangedListener;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.display.DisplayType;
 import app.organicmaps.sdk.location.LocationUtils;
+import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.log.Logger;
 import fr.hexoria.volt.app.VoltLifecycle;
 import fr.hexoria.volt.app.VoltNavTrip;
@@ -39,6 +41,8 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   private final boolean mInitFailed;
   // Volt: « Start the prepared trip » was touched, the trip is still on the phone.
   private boolean mStartsPreparedTrip;
+  @NonNull
+  private final RoutingController.NavigationStateListener mNavigationListener = this::onNavigationStateChanged;
 
   public AndroidAutoSession(@NonNull OrganicMaps organicMapsContext, @NonNull DisplayManager displayManager,
                             @NonNull SessionInfo sessionInfo, boolean isDebug, boolean initFailed)
@@ -52,6 +56,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   {
     super.onCreate(owner);
     mDisplayManager.addListener(DisplayType.Car, this);
+    RoutingController.get().addNavigationStateListener(mNavigationListener);
     fr.hexoria.volt.app.VoltLifecycle.onCarSession(true);
     app.organicmaps.sdk.util.log.DiagnosticSink.state("aa.session", "started");
     // Volt: Android Auto shows the phone's arrival, charging included (application context: process-wide).
@@ -79,9 +84,21 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   public void onDestroy(@NonNull LifecycleOwner owner)
   {
     super.onDestroy(owner);
+    RoutingController.get().removeNavigationStateListener(mNavigationListener);
     mDisplayManager.removeListener(DisplayType.Car);
     fr.hexoria.volt.app.VoltLifecycle.onCarSession(false);
     app.organicmaps.sdk.util.log.DiagnosticSink.state("aa.session", "stopped");
+  }
+
+  /// Volt: the guidance ended on the phone. Its screen here is under the placeholder and is not told: left there, the
+  /// car would still be told that VoltNav guides.
+  private void onNavigationStateChanged(boolean active)
+  {
+    if (active || !mDisplayManager.isDeviceDisplayUsed())
+      return;
+    for (final Screen screen : List.copyOf(mScreenManager.getScreenStack()))
+      if (NavigationScreen.MARKER.equals(screen.getMarker()))
+        screen.finish();
   }
 
   @Override

@@ -190,7 +190,7 @@
 "volt_fuel_plug_in_no_capacity" = "Counted on fuel alone: enter the battery capacity in your garage";
 "volt_fuel_plug_in_no_level" = "Counted on fuel alone: enter the battery level";
 "volt_fuel_plug_in_empty" = "Battery at its minimum: driven on fuel";
-"volt_fuel_plug_in_battery" = "All on the battery: ≈ %1$@ kWh, arrival ≈ %2$ld %%";
+"volt_fuel_plug_in_battery" = "All on the battery: ≈ %1$@ kWh, arrival %2$ld %%";
 "volt_fuel_plug_in_both" = "Battery first (≈ %1$@ kWh), then fuel";
 "volt_fuel_type_title" = "Fuel used";
 "volt_fuel_name_diesel" = "Diesel";
@@ -205,7 +205,7 @@
 "volt_weather_source_cached" = "Weather: MET Norway forecast kept on the phone, several hours old";
 "volt_weather_source_seasonal" = "Weather: seasonal average, no forecast or measurement (less accurate estimate)";
 "volt_weather_source_offline" = "%1$@ · online weather off";
-"volt_car_prep_arrival" = "arrival ≈ %1$ld %%";
+"volt_car_prep_arrival" = "arrival %1$ld %%";
 "volt_nav_battery_charging_planned" = "%1$@Charging stop planned on the way";
 "volt_nav_duration_charge" = "incl. %1$@ of charging";
 "volt_value_unknown" = "–";
@@ -461,7 +461,7 @@
 "volt_resume_yes" = "Resume";
 "volt_resume_new" = "New trip";
 "volt_resume_unnamed" = "Place chosen on the map";
-"volt_resume_battery_about" = "≈ %1$ld %%";
+"volt_resume_battery_about" = "%1$ld %% (estimated)";
 "volt_resume_battery_cd" = "Battery: %1$ld %%";
 "volt_resume_battery_about_cd" = "Battery: about %1$ld %%, estimate";
 "volt_resume_confirm_title" = "Give up the trip to %1$@?";
@@ -907,7 +907,7 @@
 "volt_charge_power_ac" = "%1$@ kW, slow (AC)";
 "volt_charge_power_dc" = "%1$@ kW, fast (DC)";
 "volt_charge_resumed_line" = "Between %1$ld %% and %2$ld %%: VoltNav was closed and the charge may have stopped. Check the dashboard.";
-"volt_charge_soc" = "≈ %1$ld %%";
+"volt_charge_soc" = "%1$ld %%";
 "volt_charge_start" = "Start charging";
 "volt_charge_target_description" = "Level at which you plan to leave";
 "volt_charge_title" = "Charging stop";
@@ -961,7 +961,7 @@
 "volt_stay_no" = "On site: no charging";
 "volt_stay_unknown" = "On site: charging not certain";
 "volt_stay_unsaid" = "On site: can you charge? Tap to tell";
-"volt_stay_leaving" = "about %1$ld %% when you leave";
+"volt_stay_leaving" = "%1$ld %% when you leave";
 "volt_stay_back_covered" = "enough energy for the way back";
 "volt_stay_back_charge" = "charge to plan on the way back";
 "volt_stay_back_check" = "way back to check";

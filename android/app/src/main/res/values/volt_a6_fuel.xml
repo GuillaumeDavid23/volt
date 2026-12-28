@@ -35,7 +35,7 @@
   <string name="volt_fuel_plug_in_no_capacity">Counted on fuel alone: enter the battery capacity in your garage</string>
   <string name="volt_fuel_plug_in_no_level">Counted on fuel alone: enter the battery level</string>
   <string name="volt_fuel_plug_in_empty">Battery at its minimum: driven on fuel</string>
-  <string name="volt_fuel_plug_in_battery">All on the battery: ≈ %1$s kWh, arrival ≈ %2$d %%</string>
+  <string name="volt_fuel_plug_in_battery">All on the battery: ≈ %1$s kWh, arrival %2$d %%</string>
   <string name="volt_fuel_plug_in_both">Battery first (≈ %1$s kWh), then fuel</string>
   <string name="volt_fuel_tank_unknown">Tank size unknown: what comes after this stop is not checked. Add it in your garage.</string>
   <string name="volt_fuel_supermarkets">Prefer supermarket stations</string>

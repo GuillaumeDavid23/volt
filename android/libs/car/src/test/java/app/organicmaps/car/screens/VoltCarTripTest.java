@@ -18,6 +18,7 @@ import fr.hexoria.volt.ev.nav.NextStop;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -53,7 +54,7 @@ public class VoltCarTripTest
   public void arrivalReadsAsASentence()
   {
     final VoltCarTripLine line = line(arrival(18.2, false, MEASURED));
-    assertEquals(List.of("≈ 18 % à l’arrivée", "≈ 18 %"), variants(line));
+    assertEquals(List.of("18 % à l’arrivée", "Arrivée 18 %"), variants(line));
     assertEquals(CarColor.GREEN, line.tint());
   }
 
@@ -70,7 +71,7 @@ public class VoltCarTripTest
   public void aTightArrivalIsYellowAndAShortfallIsRed()
   {
     final VoltCarTripLine low = line(arrival(8, true, MEASURED));
-    assertEquals(List.of("Arrivée juste : ≈ 8 %", "≈ 8 %"), variants(low));
+    assertEquals(List.of("Arrivée juste : 8 %", "Arrivée 8 %"), variants(low));
     assertEquals(CarColor.YELLOW, low.tint());
 
     final VoltCarTripLine shortfall = line(new CarTripText.Shortfall(-12.0, MEASURED));
@@ -92,23 +93,27 @@ public class VoltCarTripTest
   @Test
   public void theOriginOfTheLevelIsTaggedInEveryForm()
   {
-    assertEquals(List.of("SIM ≈ 18 % à l’arrivée", "SIM ≈ 18 %"), variants(line(arrival(18, false, SIMULATED))));
-    assertEquals(List.of("✎ ≈ 18 % à l’arrivée", "✎ ≈ 18 %"), variants(line(arrival(18, false, NOT_MEASURED))));
+    assertEquals(List.of("SIM 18 % à l’arrivée", "SIM Arrivée 18 %"), variants(line(arrival(18, false, SIMULATED))));
+    assertEquals(List.of("✎ 18 % à l’arrivée", "✎ Arrivée 18 %"), variants(line(arrival(18, false, NOT_MEASURED))));
   }
 
   @Test
-  public void everyBatteryFigureIsMarkedAsAnEstimate()
+  public void everyBatteryFigureSaysItIsTheArrival()
   {
     for (CarTripText t : List.of(arrival(18, false, MEASURED), arrival(8, true, MEASURED)))
       for (String text : variants(line(t)))
-        assertTrue(text, text.contains("≈"));
+      {
+        assertTrue(text, text.toLowerCase(Locale.FRENCH).contains("arrivée"));
+        assertFalse(text, text.contains("≈"));
+      }
   }
 
   @Test
-  public void theLevelOnArrivalLeavesAtTheDoor()
+  public void onlyALevelOnArrivalToWatchTakesTheRow()
   {
-    assertTrue(VoltCarTrip.isUseful(arrival(64, false, MEASURED), 0.5));
-    assertFalse(VoltCarTrip.isUseful(arrival(64, false, MEASURED), 0.02));
+    assertFalse(VoltCarTrip.isUseful(arrival(51, false, MEASURED), 12));
+    assertTrue(VoltCarTrip.isUseful(arrival(8, true, MEASURED), 0.5));
+    assertFalse(VoltCarTrip.isUseful(arrival(8, true, MEASURED), 0.02));
     assertTrue(VoltCarTrip.isUseful(new CarTripText.ChargingStop(0L, MEASURED), 0.02));
     assertTrue(VoltCarTrip.isUseful(new CarTripText.Shortfall(-1, MEASURED), 0.02));
   }

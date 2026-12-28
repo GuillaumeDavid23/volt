@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_meal_title">Eat while charging?</string>
+  <string name="volt_meal_title">Eat on the way?</string>
   <string name="volt_meal_no">No thanks</string>
   <string name="volt_meal_fast_food">Fast food</string>
   <string name="volt_meal_restaurant">Restaurant</string>
@@ -12,9 +12,20 @@
   <string name="volt_meal_hours_unknown">hours unknown</string>
   <string name="volt_meal_line">Meal while charging: %1$s</string>
   <string name="volt_meal_line_none">Meal: no stop planned</string>
-  <string name="volt_meal_line_missed">Meal: no suitable charge without a long detour</string>
-  <string name="volt_meal_line_ask">Meal: eat while charging? Tap to tell</string>
+  <string name="volt_meal_line_missed">Meal: no suitable place without a long detour</string>
+  <string name="volt_meal_line_ask">Meal: eat on the way? Tap to tell</string>
   <string name="volt_meal_stopped">%1$s stopped</string>
   <string name="volt_meal_nav_stopped">incl. %1$s stopped</string>
   <string name="volt_meal_split">Driving %1$s · Stops %2$s</string>
+  <string name="volt_meal_ask_stop">Stop to eat at %1$s?</string>
+  <string name="volt_meal_another">Another place</string>
+  <string name="volt_meal_pause">Around %1$s, in %2$d km, about %3$d min of detour (%4$s)</string>
+  <string name="volt_meal_pause_time">The time of the meal is not counted in the arrival.</string>
+  <string name="volt_meal_line_stop">Meal: stop at %1$s</string>
+  <string name="volt_meal_line_wish">Meal: %1$s</string>
+  <string name="volt_meal_line_no_brand">(no %1$s without a long detour)</string>
+  <string name="volt_meal_brand">Preferred chain</string>
+  <string name="volt_meal_brand_any">No preference</string>
+  <string name="volt_meal_lunch">Usual time of lunch</string>
+  <string name="volt_meal_dinner">Usual time of dinner</string>
 </resources>

@@ -71,7 +71,7 @@
   <string name="volt_resume_new">New trip</string>
   <string name="volt_resume_label">Interrupted trip</string>
   <string name="volt_resume_unnamed">Place chosen on the map</string>
-  <string name="volt_resume_battery_about">≈ %1$d %%</string>
+  <string name="volt_resume_battery_about">%1$d %% (estimated)</string>
   <string name="volt_resume_battery_cd">Battery: %1$d %%</string>
   <string name="volt_resume_battery_about_cd">Battery: about %1$d %%, estimate</string>
   <string name="volt_resume_confirm_title">Give up the trip to %1$s?</string>
@@ -224,7 +224,7 @@
   <string name="volt_car_prep_unchecked">⚠ Range not checked: no charger list</string>
   <string name="volt_car_prep_route_failed">⚠ No route through the chargers was found</string>
   <string name="volt_car_prep_no_charge">No charge needed</string>
-  <string name="volt_car_prep_arrival">arrival ≈ %1$d %%</string>
+  <string name="volt_car_prep_arrival">arrival %1$d %%</string>
   <string name="volt_car_prep_not_kept">⚠ the route you chose was not kept</string>
   <string name="volt_car_prep_tight">⚠ tight margins</string>
   <plurals name="volt_car_prep_charges">

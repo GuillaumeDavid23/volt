@@ -5,7 +5,7 @@
   <string name="volt_stay_no">Sur place : pas de recharge</string>
   <string name="volt_stay_unknown">Sur place : recharge incertaine</string>
   <string name="volt_stay_unsaid">Sur place : pouvez-vous recharger ? Touchez pour le dire</string>
-  <string name="volt_stay_leaving">≈ %1$d %% en repartant</string>
+  <string name="volt_stay_leaving">%1$d %% en repartant</string>
   <string name="volt_stay_back_covered">assez d’énergie pour le retour</string>
   <string name="volt_stay_back_charge">recharge à prévoir au retour</string>
   <string name="volt_stay_back_check">retour à vérifier</string>

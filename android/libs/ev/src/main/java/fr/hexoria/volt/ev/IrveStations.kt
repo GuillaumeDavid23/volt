@@ -51,9 +51,11 @@ object IrvePack {
 
     /**
      * « [INVI] EES Saint Priest », « [PRIVEE] … »: their operator hides them from its own drivers, or tests them, but
-     * declares them open to all. Never a place to send a car with little battery.
+     * declares them open to all. Same thing for « Réservé exclusivement aux taxis », « Parking salariés »: the file
+     * says open to all, the name says who may enter. Never a place to send a car with little battery.
      */
-    private fun hidden(name: String) = name.startsWith('[') && HIDDEN.containsMatchIn(name)
+    private fun hidden(name: String) =
+        HIDDEN.containsMatchIn(name) || (RESERVED.containsMatchIn(name) && !CUSTOMERS.containsMatchIn(name))
 
     internal fun parse(line: String): ChargingStation? {
         val f = line.split('\t')
@@ -94,7 +96,17 @@ object IrvePack {
         )
     }
 
-    private val HIDDEN = Regex("^\\[(INVI|PRIV|PRIVEE|TEST)]", RegexOption.IGNORE_CASE)
+    private val HIDDEN = Regex("^(\\[(INVI|PRIV|PRIVEE|TEST)]|\\(PRIV[EÉ]E?\\))", RegexOption.IGNORE_CASE)
+
+    /** Only wordings seen in the national file; « Colis Privé », « La Flotte en Ré » or « Réserve » are places. */
+    private val RESERVED = Regex(
+        "R[EÉ]SERV[EÉ]E?S? (EXCLUSIVEMENT )?(AUX?|À) |BASE ARRI[EÈ]RE TAXI|PARKING FLOTTE|" +
+            "SALARI[EÉ]S|COLLABORATEURS|EMPLOY[EÉ]E?S|\\bPERSONNEL\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** « Collaborateurs & clients », « réservé aux employés et à la clientèle »: a driver may charge there. */
+    private val CUSTOMERS = Regex("CLIENT", RegexOption.IGNORE_CASE)
     private const val TOWN = 10
     private const val HOURS = 11
     private const val FAST = 12
